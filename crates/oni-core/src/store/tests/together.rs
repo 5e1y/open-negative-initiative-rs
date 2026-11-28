@@ -128,17 +128,17 @@ fn a_temperature_drag_moves_each_frame_by_its_distance_and_leaves_its_tint() {
 
 #[test]
 fn a_frame_held_at_a_knob_s_end_finds_its_offset_again_within_the_drag() {
-    let (mut store, dir, [_, b, _]) = three("together-end", balanced(1.6, 0.0), balanced(0.0, 0.0));
+    let (mut store, dir, [_, b, _]) = three("together-end", balanced(3.6, 0.0), balanced(0.0, 0.0));
     store.set_together(vec![b.clone()]);
     store.hold();
     store.apply_at(Command::Step { knob: Knob::Temperature, by: 0.6 }, 0.0);
     assert!(near(Knob::Temperature.get(&store.together_live()[0].1), Print::TEMPERATURE_RANGE.1), "held at the end");
     store.apply_at(Command::Step { knob: Knob::Temperature, by: -0.4 }, 0.1);
     store.release_at(0.2);
-    assert!(near(Knob::Temperature.get(&read(&b)), 1.8), "0.2 past its own");
+    assert!(near(Knob::Temperature.get(&read(&b)), 3.8), "0.2 past its own");
     // Twin: each notch laid on the last, the end ate the frame's offset.
     let notched = Knob::Temperature.set(&balanced(Print::TEMPERATURE_RANGE.1, 0.0), Print::TEMPERATURE_RANGE.1 - 0.4);
-    assert!(!near(Knob::Temperature.get(&notched), 1.8));
+    assert!(!near(Knob::Temperature.get(&notched), 3.8));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

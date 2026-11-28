@@ -43,7 +43,7 @@ pub struct Vignette {
 }
 
 impl Vignette {
-    pub const RANGE: (f32, f32) = (-2.0, 2.0);
+    pub const RANGE: (f32, f32) = (-4.0, 4.0);
 }
 
 /// The light a film's base sends back into its layers, before their development: its dose, the share of a clipped

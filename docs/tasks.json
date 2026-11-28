@@ -14979,5 +14979,12 @@
     "title": "A sheet's search answers start a margin under the bar, the one above it, and scroll under it",
     "status": "done",
     "detail": "Rémi saw the answers of Select Film Stock and The Lens DB's search stuck to the search bar, cards passing under it as they scrolled. SearchPane, which both sheets share, laid its margin under the bar inside the scroller, so it scrolled away: the bar's block now ends on that margin (Space.m, the one above the bar), outside the scroller, and the answers start at the scroller's top. search_margin::assert_even, run in both sheets' checks, measures the bar's margin above (to the head's rule) and under it (to the scroller) equal; its twin, the first answer exactly at the scroller's top, fails for a margin laid inside the scroller. ONI_BENCH=screens takes Select Film Stock too (stocks)."
+  },
+  {
+    "id": 4127,
+    "type": "feature",
+    "title": "Temperature, Tint, the C, M and Y filters and Vignette reach ±4; sidecar format 87 holds an older photo's filters as it read them",
+    "status": "done",
+    "detail": "Rémi asked for Temperature and Tint up to ±4 EV, and Vignette too with no compensation: Print::TEMPERATURE_RANGE (±2), TINT_RANGE (±1.5), FILTER_RANGE (±1.5, the C, M and Y read in CC, the same quantity) and Vignette::RANGE (±2) all become ±4; the gains, Blacks and Whites are untouched, and the auto key may now write up to ±4 through the same ranges. Nothing moves at rest. A sidecar's reading held its filters within FILTER_RANGE, so format 87 (migrate::wide_filters) holds an older photo's filters within the former ±1.5 as its reading did, and the Lighting migration keeps its own ±1.5 bounds (FORMER_FILTER_RANGE), so every older photo reads and migrates exactly as before; a vignette was never held on reading and reads as it is. The corpus's newer-version file moves to version-88. knob::tests::the_colour_filters_and_the_vignette_reach_four_stops: 3.5 holds, 4.5 is held at 4, on each knob; wide_filters' twin keeps a format 87 photo's filters past the former reach; the tests written on the former ends (a stored channel held to the read range, a together drag held at the end, the slider's 1 % twin) moved to the new ones."
   }
 ]

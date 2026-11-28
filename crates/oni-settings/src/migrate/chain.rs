@@ -167,6 +167,9 @@ pub const COLOUR_COMPRESSION_VERSION: i64 = 85;
 /// The version colour compression came to be stored as the share of chroma a paper takes, absent its own dose: a
 /// strength stored at format 85 becomes its paper's share.
 pub const ABSOLUTE_COMPRESSION_VERSION: i64 = 86;
+/// The version the print filters, Temperature's and Tint's, came to reach ±4 stops: an older photo's are held within
+/// the ±1.5 its reading held them to.
+pub const WIDE_FILTERS_VERSION: i64 = 87;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

@@ -9,9 +9,9 @@ fn an_arrow_moves_the_readout_by_one_and_lands_on_its_numbers() {
     let at = stepped(Field::Temperature, 0.186, 1, &track);
     assert_eq!(Field::Temperature.readout(at), "Warm +0.20 EV");
     assert_eq!(Field::Temperature.readout(stepped(Field::Temperature, at, -10, &track)), "Warm +0.10 EV");
-    // Twin: a step of 1 % of the range, as accessibility's was, skips three numbers in four.
+    // Twin: a step of 1 % of the range, as accessibility's was, skips seven numbers in eight.
     let span = top - *track.start();
-    assert_eq!(Field::Temperature.readout(0.20 + span / 100.0), "Warm +0.24 EV");
+    assert_eq!(Field::Temperature.readout(0.20 + span / 100.0), "Warm +0.28 EV");
     // Held at the track's end, and the black point keeps its shown sense: right lifts the black.
     assert_eq!(stepped(Field::Temperature, top, 5, &track), top);
     let black = track_range(Field::BlackPoint);

@@ -362,7 +362,7 @@ pub fn fitted(f: &Former, manual_curves: &CurveSet, curves: &CurveSet, gammas: V
     let density = if mono { f.density } else { former + first[density_at] };
     // Then the three filters, only where the balance or the former filters parted the channels.
     if !f.balance_is_neutral() || filters_moved {
-        let filters = minimised(vec![0.0; 3], &[Print::FILTER_RANGE; 3], &[1e-2; 3], &|p| {
+        let filters = minimised(vec![0.0; 3], &[super::wide_filters::FORMER_FILTER_RANGE; 3], &[1e-2; 3], &|p| {
             let mut trial = print;
             trial.red = Tone::exposure(p[0]);
             trial.green = Tone::exposure(p[1]);

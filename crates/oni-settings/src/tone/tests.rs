@@ -15,7 +15,7 @@ fn a_stored_contrast_past_the_widest_track_lands_on_its_stop() {
 
 #[test]
 fn a_stored_channel_reads_its_exposure_alone_held_to_a_stop() {
-    let stored = r#"{"contrast":0.2,"red":{"exposure":2,"contrast":0.3,"mids":0.1},"blue":{"exposure":-0.4,"shadows":0.1}}"#;
+    let stored = r#"{"contrast":0.2,"red":{"exposure":5,"contrast":0.3,"mids":0.1},"blue":{"exposure":-0.4,"shadows":0.1}}"#;
     let decoded: Print = serde_json::from_str(stored).unwrap();
     assert_eq!(decoded.red, Tone::exposure(Print::FILTER_RANGE.1));
     assert_eq!(decoded.blue, Tone::exposure(-0.4));

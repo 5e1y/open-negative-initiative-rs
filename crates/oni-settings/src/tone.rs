@@ -217,11 +217,11 @@ impl Print {
     /// Colour compression's scale, the share of a ring of saturated colours' chroma taken, the same for every paper, as
     /// a grain's Amount; each paper's file bakes its own rest and reach on it.
     pub const COMPRESSION_RANGE: (f32, f32) = (0.0, 0.6);
-    pub const FILTER_RANGE: (f32, f32) = (-1.5, 1.5);
+    pub const FILTER_RANGE: (f32, f32) = (-4.0, 4.0);
     pub const TEMPERATURE_AXIS: V3 = [0.5, 0.0, -0.5];
     pub const TINT_AXIS: V3 = [1.0 / 3.0, -2.0 / 3.0, 1.0 / 3.0];
-    pub const TEMPERATURE_RANGE: (f32, f32) = (-2.0, 2.0);
-    pub const TINT_RANGE: (f32, f32) = (-1.5, 1.5);
+    pub const TEMPERATURE_RANGE: (f32, f32) = (-4.0, 4.0);
+    pub const TINT_RANGE: (f32, f32) = (-4.0, 4.0);
     pub const CONTRAST_RANGE: (f32, f32) = (-0.5, 0.5);
     pub const END_RANGE: (f32, f32) = (-1.0, 1.0);
     pub const ZONE_RANGE: (f32, f32) = (-0.25, 0.25);
