@@ -67,7 +67,7 @@ pub fn balance_outcome(r: &mut Reader, copy: Copy, path: &str, s: &PipelineSetti
             (Some(roll), on)
         }
     };
-    let filters = filters(r, copy, &referenced, filter_balance::printable)?;
+    let filters = filters(r, copy, &referenced, filter_balance::witness)?;
     Some(Outcome { reference, filters })
 }
 
