@@ -76,14 +76,13 @@ pub(crate) fn the_roll_gestures_reach_what_swift_reaches() {
     rig.until("A open", Duration::from_secs(60), || ctl.state.borrow().open_path().is_some());
     rig.pump();
     assert_eq!((panel.get_roll_state(), panel.get_roll_measured(), panel.get_roll_unmeasured()), (RollState::Prepared, 2, 2));
-    // Balance strength, behind the balance key's settings, says it is the roll's two photos', and moved
-    // on A it reaches B, while C, left out of the roll, keeps its own.
+    // Balance strength, behind the balance key's settings, is the photo's own: moved on A, it stays A's, and B, on the
+    // same roll, keeps its own as C, left out of the roll, does.
     panel.set_tab(PanelTab::Color);
     panel.invoke_tab_picked(PanelTab::Color);
     rig.settle();
-    let shared = "Shared by the 2 photos of this roll.";
     // Closed at first, out of a beginner's way; its settings key, beside the balance key, opens it.
-    let hidden = || common::placed(w, Role::Text, "Auto White Balance Strength").is_empty() && common::placed(w, Role::Text, shared).is_empty();
+    let hidden = || common::placed(w, Role::Text, "Auto White Balance Strength").is_empty();
     assert!(hidden(), "Balance strength waits behind its settings key");
     let key = common::the(w, Role::Button, "Show Auto White Balance Strength");
     let balance = common::the(w, Role::Button, "AUTO WHITE BALANCE");
@@ -93,18 +92,18 @@ pub(crate) fn the_roll_gestures_reach_what_swift_reaches() {
     common::click(rig, w, key.middle());
     rig.settle();
     rig.shot("rolls-strength");
-    // Twin: open, the dose and its note show, and the key now hides them.
+    // Twin: open, the dose shows, no note claims the roll, and the key now hides it.
     assert!(!hidden());
+    assert!(common::placed(w, Role::Text, "Shared by the 2 photos of this roll.").is_empty(), "the dose is no roll's");
     assert_eq!(common::placed(w, Role::Button, "Hide Auto White Balance Strength").len(), 1);
-    let (named, note) = (common::the(w, Role::Text, "Auto White Balance Strength"), common::the(w, Role::Text, shared));
-    assert!(note.y > named.y && note.x == named.x, "the note under Balance strength: {named:?} {note:?}");
     let strength = |name: &str| settings_of(&canonical(name)).balance_strength;
     let resting = oni_settings::blocks::filter_balance::RESTING_STRENGTH;
     w.global::<oni_app::Store>().invoke_step(oni_app::fields::Field::BalanceStrength.index(), -10);
     rig.pump();
-    rig.until("B takes A's strength", Duration::from_secs(10), || (strength("B.tif") - resting).abs() > 0.05);
-    assert!((strength("B.tif") - ctl.state.borrow().store().settings().balance_strength).abs() < 1e-6);
-    assert_eq!(strength("C.tif"), resting, "twin: a photo outside the roll keeps its strength");
+    rig.until("A keeps its own strength", Duration::from_secs(10), || (strength("A.tif") - resting).abs() > 0.05);
+    assert!((strength("A.tif") - ctl.state.borrow().store().settings().balance_strength).abs() < 1e-6);
+    assert_eq!(strength("B.tif"), resting, "a photo of the same roll keeps its own strength");
+    assert_eq!(strength("C.tif"), resting, "a photo outside the roll keeps its own strength");
     panel.set_tab(PanelTab::Roll);
     panel.invoke_tab_picked(PanelTab::Roll);
     rig.settle();

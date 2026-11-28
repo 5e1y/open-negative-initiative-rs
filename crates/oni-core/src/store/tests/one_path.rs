@@ -180,3 +180,19 @@ fn a_selection_changed_under_the_hand_keeps_the_drag_one_held_step() {
     assert!((read(&p[2]).vignette.stops - 0.1).abs() < 1e-6 && (read(&p[1]).vignette.stops - 0.2).abs() < 1e-6);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn balance_strength_moved_on_one_photo_stays_its_own_while_a_roll_setting_reaches_the_roll() {
+    let r = Id::new();
+    let (mut store, dir, p) = frames("strength", vec![("a.tif", ceiling(r, 2.5)), ("b.tif", ceiling(r, 2.5))]);
+    let rest = read(&p[1]).balance_strength;
+    store.apply_at(Command::Set { knob: Knob::BalanceStrength, value: 0.2 }, 0.0);
+    store.flush();
+    assert_eq!(read(&p[0]).balance_strength, 0.2, "the open photo takes its own dose");
+    assert_eq!(read(&p[1]).balance_strength, rest, "a photo of the same roll keeps its own");
+    // Twin: a roll's own setting moved the same way still reaches the roll, so the check sees the roll's path.
+    store.apply_at(Command::Set { knob: Knob::DensityCeiling, value: 2.3 }, 1.0);
+    store.flush();
+    assert_eq!(read(&p[1]).density_ceiling, 2.3);
+    let _ = std::fs::remove_dir_all(&dir);
+}

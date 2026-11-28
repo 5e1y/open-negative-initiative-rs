@@ -15,13 +15,28 @@ fn a_knob_writes_its_own_field_and_holds_its_range() {
 }
 
 #[test]
+fn every_point_reaches_a_whole_window_either_way_on_colour_and_on_black_and_white() {
+    let colour = PipelineSettings::rest(oni_settings::ConversionMode::Negative, true);
+    let mono = PipelineSettings::rest(oni_settings::ConversionMode::Monochrome, true);
+    let knobs = [Knob::WhitePoint, Knob::BlackPoint, Knob::ChannelWhite(Channel::Red), Knob::ChannelBlack(Channel::Blue)];
+    for s in [&colour, &mono] {
+        for knob in knobs {
+            assert_eq!(knob.set(s, 1.0).print, knob.set(s, 9.0).print, "{knob:?} held at +100 %");
+            assert_eq!(knob.get(&knob.set(s, -1.0)), -1.0, "{knob:?} reaches -100 %");
+            // Twin: a third of the window is not the end of the track.
+            assert_ne!(knob.get(&knob.set(s, 1.0)), knob.get(&knob.set(s, 1.0 / 3.0)), "{knob:?}");
+        }
+    }
+}
+
+#[test]
 fn a_channels_point_writes_its_own_channel_on_the_global_tracks() {
     let s = PipelineSettings::rest(oni_settings::ConversionMode::Negative, true);
     let red = Knob::ChannelWhite(Channel::Red).set(&s, 0.2);
     assert_eq!(red.print.channel_white, [0.2, 0.0, 0.0]);
     assert_eq!(FieldSet::between(&s, &red).iter().collect::<Vec<_>>(), vec![Field::Print]);
     let blue = Knob::ChannelBlack(Channel::Blue).set(&s, -9.0);
-    assert_eq!(blue.print.channel_black, [0.0, 0.0, Print::BLACK_POINT_RANGE.0]);
+    assert_eq!(blue.print.channel_black, [0.0, 0.0, Print::POINT_RANGE.0]);
     assert_eq!(Knob::ChannelWhite(Channel::Green).set(&s, 9.0).print.channel_white[1], Print::POINT_RANGE.1);
     // Twin: the global white point is not the channel's, and stays where it was.
     assert_eq!(red.print.white_point, s.print.white_point);

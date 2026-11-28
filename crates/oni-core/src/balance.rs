@@ -6,7 +6,6 @@ use oni_settings::blocks::chroma_decompression;
 use oni_settings::frame::RollReference;
 use oni_settings::geometry::proposal;
 use oni_settings::levels::{Levels, LevelsChannel};
-use oni_settings::settings::roll_settings;
 use oni_settings::{AutoBalance, ConversionMode, PipelineSettings};
 
 /// A channel's handles as fractions of the graduation window, not the densities the handles store.
@@ -153,7 +152,7 @@ pub fn applied_outcome(outcome: &Outcome, settings: &PipelineSettings) -> Pipeli
     out.balance_method = None;
     out.balance_filters = Some(outcome.filters);
     let strength = out.balance_strength;
-    roll_settings::dosed(&out, strength)
+    out.dosed(strength)
 }
 
 /// Every outcome carrying the mean of all their corrections; each keeps its own roll reference.

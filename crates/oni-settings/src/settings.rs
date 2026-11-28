@@ -17,7 +17,7 @@ use crate::legacy_print::LegacyPrint;
 use crate::modes::{ConversionMode, SourceEncoding};
 use crate::paper::PaperStock;
 use crate::spectrogram::Spectrogram;
-use crate::tone::{Print, Tone};
+use crate::tone::Print;
 use crate::virtual_film::{VirtualFilm, VirtualStock};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -323,6 +323,18 @@ impl PipelineSettings {
     /// negative holds silver alone and is read as a monochrome roll's is.
     pub fn is_monochrome(&self) -> bool {
         self.mode.is_monochrome() || self.film().is_some_and(|f| f.stock.is_silver())
+    }
+
+    /// The photo's own Balance strength at `strength`, its filters the share of its key's full correction; a photo no key
+    /// balanced keeps its filters.
+    pub fn dosed(&self, strength: f32) -> PipelineSettings {
+        let mut out = self.clone();
+        out.balance_strength = strength.clamp(filter_balance::STRENGTH_RANGE.0, filter_balance::STRENGTH_RANGE.1);
+        if let Some(full) = self.balance_filters {
+            let s = out.balance_strength;
+            out.print.set_filters(full.map(|f| f * s));
+        }
+        out
     }
 
     /// Every neighbourhood stage off, for thumbnails and per-pixel checks.

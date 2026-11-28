@@ -181,7 +181,7 @@ fn the_roll_tab_lays_its_blocks_in_its_order() {
 #[test]
 fn the_black_point_runs_the_other_way() {
     let f = Field::BlackPoint;
-    assert_eq!(f.track(), (-Print::BLACK_POINT_RANGE.1, -Print::BLACK_POINT_RANGE.0));
+    assert_eq!(f.track(), (-Print::POINT_RANGE.1, -Print::POINT_RANGE.0));
     assert_eq!(f.shown(0.1), -0.1);
     assert_eq!(Field::WhitePoint.shown(0.1), 0.1);
 }
@@ -269,7 +269,7 @@ fn balance_strength_stands_behind_its_keys_settings_alone_in_the_panel() {
     assert!(panel.contains("    property <bool> balance-settings;\n"), "the key's settings open closed");
     let wired = |text: &str| text.matches(&format!("field: {strength}; ")).count();
     assert_eq!(wired(&panel), 1, "one Balance strength in the whole panel");
-    // Its reset is the slider's own: the Colour block's reset leaves the roll's share alone.
+    // Its reset is the slider's own: the Colour block's reset leaves the key's dose alone.
     assert_eq!(Field::BalanceStrength.block(), None);
     assert_eq!(Field::Temperature.block(), Some(Block::Color));
     // Twin: the dose at the surface, right under the key, is caught, and so is a second one.

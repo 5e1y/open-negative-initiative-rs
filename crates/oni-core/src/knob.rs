@@ -7,7 +7,6 @@ use oni_settings::blocks::{Bloom, ChromaDenoise, Gains, Grain, Halation, PaperCo
 use oni_settings::frame::{FlatField, Geometry};
 use oni_settings::lens::LensCorrection;
 use oni_settings::levels::Levels;
-use oni_settings::settings::roll_settings;
 use oni_settings::tone::{Print, color_density};
 use oni_settings::{PipelineSettings, VirtualFilm};
 
@@ -165,10 +164,7 @@ impl Knob {
             Knob::Contrast if mono => Print::MONOCHROME_CONTRAST_RANGE,
             Knob::Contrast => Print::CONTRAST_RANGE,
             Knob::Shadows | Knob::Highlights => Print::QUARTER_RANGE,
-            Knob::BlackPoint | Knob::WhitePoint if mono => Print::MONOCHROME_POINT_RANGE,
-            Knob::BlackPoint => Print::BLACK_POINT_RANGE,
-            Knob::WhitePoint | Knob::ChannelWhite(_) => Print::POINT_RANGE,
-            Knob::ChannelBlack(_) => Print::BLACK_POINT_RANGE,
+            Knob::BlackPoint | Knob::WhitePoint | Knob::ChannelWhite(_) | Knob::ChannelBlack(_) => Print::POINT_RANGE,
             Knob::ChannelMid(_) => Print::ZONE_RANGE,
             Knob::ChannelContrast(_) => Print::CONTRAST_RANGE,
             Knob::Temperature => Print::TEMPERATURE_RANGE,
@@ -255,7 +251,7 @@ impl Knob {
         }
         let v = self.range(s).map_or(value, |(lo, hi)| value.clamp(lo, hi));
         if self == Knob::BalanceStrength {
-            return roll_settings::dosed(s, v);
+            return s.dosed(v);
         }
         let mut out = s.clone();
         match self {

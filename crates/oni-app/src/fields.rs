@@ -190,7 +190,7 @@ impl Field {
         let s = |label, range, readout| Spec { label, range, bend: Bend::Even, readout, axis: None, inverted: false };
         let warmth = |spec: Spec| Spec { axis: Some(Axis::Warmth), ..spec };
         let tint = |spec: Spec| Spec { axis: Some(Axis::Tint), ..spec };
-        let black = |label| Spec { inverted: true, ..s(label, Print::BLACK_POINT_RANGE, Readout::SignedPercent) };
+        let black = |label| Spec { inverted: true, ..s(label, Print::POINT_RANGE, Readout::SignedPercent) };
         match self {
             // The print filters' gap in stops: red against blue, then magenta against green.
             Field::Temperature => warmth(s("Temperature", Print::TEMPERATURE_RANGE, Readout::Stops)),

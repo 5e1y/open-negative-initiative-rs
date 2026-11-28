@@ -73,7 +73,7 @@ fields! {
     MeasuredGains => "measuredGains", measured_gains, Frame;
     BalanceMethod => "balanceMethod", balance_method, Frame;
     BalanceFilters => "balanceFilters", balance_filters, Look;
-    BalanceStrength => "balanceStrength", balance_strength, Roll;
+    BalanceStrength => "balanceStrength", balance_strength, Look;
     Print => "print", print, Look;
     PrintPaper => "printPaper", print_paper, Look;
     LegacyPrint => "legacyPrint", legacy_print, Look;

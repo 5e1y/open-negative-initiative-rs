@@ -137,13 +137,13 @@ mod tests {
     fn a_scene_speaks_the_catalogue_and_leaves_the_rest_as_written() {
         let source = r#"// @tr("Colour") in a comment stays
 Text { text: @tr("Colour"); help: "Colour"; other: @tr("No such text in any catalogue"); }
-Text { text: @tr("Shared by the {} photos of this roll.", n); }"#;
+Text { text: @tr("Acts on the {} photos of this roll.", n); }"#;
         let french = spoken(source, Language::French);
         assert!(french.contains(r#"text: @tr("Couleur")"#), "{french}");
         assert!(french.starts_with(r#"// @tr("Colour") in a comment stays"#), "a comment is not code");
         assert!(french.contains(r#"help: "Colour""#), "a plain string is no text of @tr");
         assert!(french.contains(r#"@tr("No such text in any catalogue")"#), "a text the catalogue lacks stays English");
-        assert!(french.contains(r#"@tr("Partagée par les {} photos de cette pellicule.", n)"#), "the arguments follow the text: {french}");
+        assert!(french.contains(r#"@tr("Agit sur les {} photos de cette pellicule.", n)"#), "the arguments follow the text: {french}");
         let plural = spoken(r#"@tr("One photo has no thumbnail: its original cannot be reached." | "{n} photos have no thumbnail: their originals cannot be reached." % n)"#, Language::French);
         assert!(plural.contains(r#"@tr("Une photo n’a pas de vignette"#) && plural.contains(r#"| "{n} photos n’ont pas"#), "each form its own: {plural}");
         // Twin: in English the source is the source.

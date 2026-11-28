@@ -4,7 +4,7 @@ import { Store } from "../store.slint";
 import { News } from "../help.slint";
 import { Editors, CurvesEditor, SpectrogramEditor, SaturationEditor } from "../editors.slint";
 import { Exporting } from "../export.slint";
-import { Plots, PanelState, RollState } from "state.slint";
+import { Plots, PanelState } from "state.slint";
 import { StoreSlider, Block, EditorBlock, Pane, SettingsRow } from "parts.slint";
 import { FilmBlock } from "film_block.slint";
 
@@ -83,7 +83,7 @@ export component ColorPane inherits Pane {
         block: 0;
         modified: Store.color-modified;
         demo: "white-balance";
-        help: PanelState.filtration-cmy ? @tr("Auto White Balance reads the frame's light as it prints, its bright areas weighing most, and turns it toward grey with the filters. Auto White Balance Strength is the share of that correction they take: each photo keeps its own correction, the share is the roll's.\n\nC, M and Y each move one band of light on the negative, in stops, either way: C between cyan and red, M between magenta and green, Y between yellow and blue. Moved together they move the photograph's light: all three a stop down darken it a stop. Temperature and Tint, which Settings shows instead, read the differences between them; what the three share is told under Tint.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.") : @tr("Auto White Balance reads the frame's light as it prints, its bright areas weighing most, and turns it toward grey with Temperature and Tint. Auto White Balance Strength is the share of that correction they take: each photo keeps its own correction, the share is the roll's.\n\nTemperature moves the colour between blue and yellow, Tint between green and magenta; neither changes how light the photograph is.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.");
+        help: PanelState.filtration-cmy ? @tr("Auto White Balance reads the frame's light as it prints, its bright areas weighing most, and turns it toward grey with the filters. Auto White Balance Strength is the share of that correction they take: each photo keeps its own correction and its own share.\n\nC, M and Y each move one band of light on the negative, in stops, either way: C between cyan and red, M between magenta and green, Y between yellow and blue. Moved together they move the photograph's light: all three a stop down darken it a stop. Temperature and Tint, which Settings shows instead, read the differences between them; what the three share is told under Tint.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.") : @tr("Auto White Balance reads the frame's light as it prints, its bright areas weighing most, and turns it toward grey with Temperature and Tint. Auto White Balance Strength is the share of that correction they take: each photo keeps its own correction and its own share.\n\nTemperature moves the colour between blue and yellow, Tint between green and magenta; neither changes how light the photograph is.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.");
         SettingsRow {
             open <=> root.balance-settings;
             show-help: @tr("Show Auto White Balance Strength");
@@ -111,13 +111,9 @@ export component ColorPane inherits Pane {
             }
         }
         if PanelState.balance-note != "": Label { role: TextRole.note; text: PanelState.balance-note; }
-        // The key's dose, behind its settings key; the roll's, so it says which photos it reaches. Its
-        // reset is its own double click: the block's would rewrite every photo of the roll.
+        // The key's dose, the photo's own, behind its settings key; its reset is its own double click, the
+        // block's returning the colour and leaving the key's setting.
         if root.balance-settings: StoreSlider { field: 11; label: @tr("Auto White Balance Strength"); fraction: Store.balance-strength-fraction; readout: Store.balance-strength-readout; value-text: Store.balance-strength-value; }
-        if root.balance-settings && !PanelState.digital && PanelState.roll-state == RollState.prepared && PanelState.roll-measured > 1: Label {
-            role: TextRole.note;
-            text: @tr("Shared by the {} photos of this roll.", PanelState.roll-measured);
-        }
         if !PanelState.filtration-cmy: StoreSlider {
             near: colour-block.hovered;
             field: 0; label: @tr("Temperature"); fraction: Store.temperature-fraction; readout: Store.temperature-readout; value-text: Store.temperature-value;

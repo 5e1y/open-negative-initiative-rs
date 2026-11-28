@@ -10,7 +10,6 @@ use oni_measure::truncate::Stage;
 use oni_pipeline::Pipeline;
 use oni_settings::frame::RollReference;
 use oni_settings::levels::{Levels, LevelsSet};
-use oni_settings::settings::roll_settings::dosed;
 use oni_settings::tone::Print;
 use oni_settings::{ConversionMode, Id, LegacyPrint, PaperStock, PipelineSettings};
 
@@ -98,13 +97,13 @@ fn the_press_lands_the_three_means_together_through_the_kernel_and_the_dose_writ
     referenced.roll_reference = Some(reference.clone());
     referenced.balance_strength = 0.5;
     let pressed = applied_outcome(&Outcome { reference: Some(reference), filters: found }, &referenced);
-    let moved = dosed(&pressed, 0.8);
+    let moved = pressed.dosed(0.8);
     assert!((pressed.print.red.exposure - found[0] / 2.0).abs() < 1e-6 && (pressed.print.blue.exposure - found[2] / 2.0).abs() < 1e-6);
     assert_eq!(pressed.balance_filters, Some(found));
     assert!((moved.print.red.exposure - found[0] * 0.8).abs() < 1e-6 && (moved.print.blue.exposure - found[2] * 0.8).abs() < 1e-6);
     let mut unpressed = s.clone();
     unpressed.print.red.exposure = 0.31;
-    assert_eq!(dosed(&unpressed, 0.2).print.red.exposure, 0.31, "a frame no key balanced keeps its filters");
+    assert_eq!(unpressed.dosed(0.2).print.red.exposure, 0.31, "a frame no key balanced keeps its filters");
 
     let mut mono = s.clone();
     mono.mode = ConversionMode::Monochrome;

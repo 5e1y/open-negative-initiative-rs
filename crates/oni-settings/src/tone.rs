@@ -229,9 +229,8 @@ impl Print {
     pub const DISPLAY_GAMMA: f32 = 2.2;
     /// Contrast turns on 0.18 of light on the display gamma, the kernel's `ContrastPivot`.
     pub const CONTRAST_PIVOT: f32 = 0.45865645;
-    pub const POINT_RANGE: (f32, f32) = (-1.0 / 3.0, 1.0 / 3.0);
-    pub const BLACK_POINT_RANGE: (f32, f32) = (-0.2, 0.2);
-    pub const MONOCHROME_POINT_RANGE: (f32, f32) = (-0.5, 0.5);
+    /// Every black and white point's reach, in shares of the window: a whole window either way, held to `MINIMUM_SPAN`.
+    pub const POINT_RANGE: (f32, f32) = (-1.0, 1.0);
     pub const MONOCHROME_CONTRAST_RANGE: (f32, f32) = (-0.5, 1.0);
     pub const MINIMUM_SPAN: f32 = 0.02;
     pub const POINT_SATURATION_GAIN: f32 = 2.25;

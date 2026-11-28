@@ -39,9 +39,9 @@ fn channel_points_at_zero_write_no_key_and_read_back_held_to_their_tracks() {
     assert!(written.get("channelBlack").is_none());
     assert_eq!(serde_json::from_value::<Print>(written).unwrap(), red);
     // A stored point past its track lands on its stop; an absent key reads zero.
-    let stored: Print = serde_json::from_str(r#"{"channelWhite":[0.9,-0.1,-2],"channelBlack":[0.5,0,-0.3]}"#).unwrap();
+    let stored: Print = serde_json::from_str(r#"{"channelWhite":[1.9,-0.1,-2],"channelBlack":[1.5,0,-1.3]}"#).unwrap();
     assert_eq!(stored.channel_white, [Print::POINT_RANGE.1, -0.1, Print::POINT_RANGE.0]);
-    assert_eq!(stored.channel_black, [Print::BLACK_POINT_RANGE.1, 0.0, Print::BLACK_POINT_RANGE.0]);
+    assert_eq!(stored.channel_black, [Print::POINT_RANGE.1, 0.0, Print::POINT_RANGE.0]);
     assert_eq!(serde_json::from_str::<Print>("{}").unwrap().channel_white, [0.0; 3]);
 }
 

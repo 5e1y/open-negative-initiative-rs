@@ -10,11 +10,10 @@ pub enum Field {
     Levels,
     Decompression,
     DyeSet,
-    BalanceStrength,
 }
 
 impl Field {
-    pub const ALL: [Field; 9] = [
+    pub const ALL: [Field; 8] = [
         Field::Mode,
         Field::SourceEncoding,
         Field::FlatField,
@@ -23,7 +22,6 @@ impl Field {
         Field::Levels,
         Field::Decompression,
         Field::DyeSet,
-        Field::BalanceStrength,
     ];
 }
 
@@ -44,22 +42,8 @@ pub fn changed(before: &PipelineSettings, after: &PipelineSettings) -> BTreeSet<
                     != (after.chroma_decompression, after.chroma_decompression_by_hand)
             }
             Field::DyeSet => before.dye_set != after.dye_set,
-            Field::BalanceStrength => before.balance_strength != after.balance_strength,
         })
         .collect()
-}
-
-/// Balance strength re-doses the filters a frame no key balanced leaves alone.
-pub fn dosed(settings: &PipelineSettings, strength: f32) -> PipelineSettings {
-    let mut out = settings.clone();
-    out.balance_strength = strength.clamp(filter_balance::STRENGTH_RANGE.0, filter_balance::STRENGTH_RANGE.1);
-    if let Some(full) = settings.balance_filters {
-        let s = out.balance_strength;
-        out.print.red = Tone::exposure(full[0] * s);
-        out.print.green = Tone::exposure(full[1] * s);
-        out.print.blue = Tone::exposure(full[2] * s);
-    }
-    out
 }
 
 /// `target` carrying `donor`'s value of each field; a contact sheet never takes a second flat-field.
@@ -86,7 +70,6 @@ pub fn copied(fields: &BTreeSet<Field>, donor: &PipelineSettings, target: &Pipel
                 out.chroma_decompression_by_hand = donor.chroma_decompression_by_hand;
             }
             Field::DyeSet => out.dye_set = donor.dye_set,
-            Field::BalanceStrength => out = dosed(&out, donor.balance_strength),
         }
     }
     on_own_film(target, out)
