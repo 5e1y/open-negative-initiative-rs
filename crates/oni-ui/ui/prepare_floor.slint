@@ -167,7 +167,7 @@ component FrameCard inherits Rectangle {
         y: CardStyle.padding;
         width: parent.width - 2 * CardStyle.padding;
         height: parent.height - 2 * CardStyle.padding;
-        // The frame shown, and the next dissolving over it: a scrub through the roll never flashes.
+        // The frame shown, and the next dissolving over it as a key steps the roll; the scrubber lays each at once.
         for layer in 2: Picture {
             x: Preparing.card-boxes[4 * layer];
             y: Preparing.card-boxes[4 * layer + 1];

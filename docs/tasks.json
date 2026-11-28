@@ -14958,5 +14958,12 @@
     "title": "Every film stock list is a combobox: typed words filter it, the arrows and Return pick, Escape closes",
     "status": "done",
     "detail": "The owner asked that every film stock picked from a list be a combobox. A design-system StockField joins the field of the Camera and Lens comboboxes (face, words, chevron) to the stocks' menu (canisters, brands, scrolling, the line lit shown on the photo): clicked into or from its chevron it drops every stock; each word typed is sought in a stock's brand and name, as the stock sheet's search (a brand none of whose stocks remain leaves); the arrows walk the stocks left and Return picks the one lit, else the first; Escape or a press beside closes it with nothing changed, the stock in use back in the field. It stands in the editor's Roll tab and a digital photo's Film block, where the key dropped the menu, and in the export's EXIF Film stock, which opened the sheet and now picks the line's stock in place (Exporting's film-lines, film-dropping, film-searched, film-chosen; StockTarget::Export and the export's film row gone). Select Film Stock in the roll's card and in Prepare the Roll still open the sheet. A popup's functions are beyond its field's reach in Slint, so the field tells its menu the arrows and Return by counters the menu watches. Checked by stock_field::the_stocks_field_filters_as_it_is_typed_and_return_picks (portra 4 leaves Kodak's Portra 400s, Escape writes nothing, Return picks the first)."
+  },
+  {
+    "id": 4510,
+    "type": "ui",
+    "status": "done",
+    "title": "Prepare's scrubber lays each frame on the card at once, no fade; a key between frames still dissolves",
+    "detail": "Owner: no fade between Prepare's frames under the scrubber. The card dissolved every frame change over the last, paced so a scrub never flashed; the scrubber now lays the frame it stands on at once on both layers, a dissolve under way included (prepare::card::lay_card_at_once from slider_set), and the keys between frames keep their dissolve. Check: prepare_frames (each frame a scrub asks lies on the card at once, its luma whole at the first frame drawn: 542 to 391 at once; twin: a key between frames still shows the frame left the instant after, 371 against 542 settled); on the former scrub it fails, the frame asked held back by the dissolve's pace."
   }
 ]

@@ -114,6 +114,20 @@ impl Ctl {
         p.set_card_second(second);
     }
 
+    /// The frame the scrubber stands on, laid at once on both layers, a dissolve under way included: a scrub
+    /// replaces each frame with no fade, where a key between frames dissolves.
+    pub(super) fn lay_card_at_once(&self, path: Option<String>, picture: Image) {
+        let Some(w) = self.window() else { return };
+        {
+            let l = &mut self.state.borrow_mut().prepare.layers;
+            l.waiting.stop();
+            l.paths = [path.clone(), path];
+        }
+        let p = w.global::<Preparing>();
+        p.set_card_a(picture.clone());
+        p.set_card_b(picture);
+    }
+
     /// The latest frame asked, laid once the pace it waited on has passed.
     fn relay_card(&self) {
         let (path, picture) = card_picture(&self.state.borrow());

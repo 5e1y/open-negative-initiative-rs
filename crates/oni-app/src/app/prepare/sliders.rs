@@ -130,6 +130,10 @@ impl Ctl {
         {
             crate::timing::line(&format!("the flat-field sliders could not be kept: {e}"));
         }
+        if i == SCRUBBER {
+            let (path, picture) = card::card_picture(&self.state.borrow());
+            self.lay_card_at_once(path, picture);
+        }
         self.publish_prepare();
     }
 }
