@@ -1,8 +1,8 @@
 //! Auto Lighting on the graph: the White point laying a frame's lights on white, a speck alone never moving it, and the
-//! Exposure laying its middle on 18.4 %; each claim beside its twin.
+//! Exposure printing its highlights where a printer prints them; each claim beside its twin.
 
 use oni_graph::{Graph, Source};
-use oni_measure::lighting::{self, MIDDLE};
+use oni_measure::lighting::{self, HIGHLIGHTS};
 use oni_measure::reader::{Copy, Laying, Reader};
 use oni_pipeline::Pipeline;
 use oni_settings::PipelineSettings;
@@ -74,7 +74,7 @@ fn the_white_lays_the_frame_s_lights_on_white_and_a_speck_alone_never_moves_it()
 }
 
 #[test]
-fn the_exposure_lays_the_frame_s_middle_on_grey_between_its_held_ends() {
+fn the_exposure_prints_the_frame_s_highlights_where_a_printer_prints_them() {
     let Some(mut graph) = graph("lighting::exposure") else { return };
     let mut pipeline = Pipeline::new();
     let source = scene(&mut graph, &[]);
@@ -84,10 +84,10 @@ fn the_exposure_lays_the_frame_s_middle_on_grey_between_its_held_ends() {
     let white = lighting::white_point(&mut r, copy, &rest).unwrap();
     let stops = lighting::exposure(&mut r, copy, &rest, white).unwrap();
     let at = |stops: f32| PipelineSettings { print: oni_settings::tone::Print { white_point: white, exposure: stops, ..rest.print }, ..rest.clone() };
-    let middle = lighting::middle(&mut r, copy, &at(stops)).unwrap();
-    println!("Exposure {stops:+.2}: the middle at {middle:.4}");
-    assert!(stops.abs() < 3.9 && (middle / MIDDLE - 1.0).abs() < 0.02, "{middle} at {stops}");
-    // Twin: the same frame unexposed holds another middle, so the landing is the Exposure's.
-    let bare = lighting::middle(&mut r, copy, &at(0.0)).unwrap();
-    assert!((bare / MIDDLE - 1.0).abs() > 0.1, "{bare}");
+    let printed = lighting::highlights(&mut r, copy, &at(stops)).unwrap();
+    println!("Exposure {stops:+.2}: the highlights at {printed:.4}");
+    assert!(stops.abs() < 3.9 && (printed - HIGHLIGHTS).abs() < 0.01, "{printed} at {stops}");
+    // Twin: the same frame unexposed prints them elsewhere, so the landing is the Exposure's.
+    let bare = lighting::highlights(&mut r, copy, &at(0.0)).unwrap();
+    assert!((bare - HIGHLIGHTS).abs() > 0.02, "{bare}");
 }

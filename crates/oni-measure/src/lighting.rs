@@ -1,5 +1,5 @@
-//! Auto Lighting: each photo's white placed on its own lights and its exposure on its own middle, read through the
-//! frame as it renders, so the key writes Lighting's White point and Exposure and nothing else.
+//! Auto Lighting: each photo's white placed on its own lights and its exposure printed for its highlights, read
+//! through the frame as it renders, so the key writes Lighting's White point and Exposure and nothing else.
 
 use crate::plane::Plane;
 use crate::reader::{Copy, Reader};
@@ -12,11 +12,12 @@ use oni_settings::tone::Print;
 /// taken out; past it, dust and grain decide where the white lands.
 pub const WHITE_QUANTILE: f32 = 0.9999;
 
-/// The light the frame's middle is placed on: its log-mean luminance on an 18.4 % grey.
-pub const MIDDLE: f32 = 0.184;
+/// The frame's highlights, the share of its brightest shares under them, read as its white is.
+pub const HIGHLIGHTS_QUANTILE: f32 = 0.995;
 
-/// Rec. 2020's luminance weights, the working space's.
-const LUMA: [f32; 3] = [0.2627, 0.6780, 0.0593];
+/// Where the highlights print, a share of the window under its white: as a printer prints for them, never for the
+/// frame's middle, so a night lit by its lamps stays a night.
+pub const HIGHLIGHTS: f32 = 0.9;
 
 /// The sRGB code of a light, carried on past one as the inversion's curve is.
 fn code(l: f32) -> f32 {
@@ -85,8 +86,7 @@ pub fn quantile(mut values: Vec<f32>, q: f32) -> Option<f32> {
 
 /// The frame's lights as `s` shows them: `WHITE_QUANTILE` of its brightest shares in its measuring windows.
 pub fn lights(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<f32> {
-    let shares: Vec<f32> = windows(r, copy, s)?.iter().flat_map(|(w, h, pixels)| brightest_shares(*w, *h, pixels)).collect();
-    quantile(shares, WHITE_QUANTILE)
+    quantile(shares(r, copy, s)?, WHITE_QUANTILE)
 }
 
 /// The White point that lays the frame's lights, read with Lighting at rest, on white.
@@ -95,37 +95,35 @@ pub fn white_point(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<f
     Some((1.0 - lights).clamp(Print::POINT_RANGE.0, Print::POINT_RANGE.1))
 }
 
-/// The frame's log-mean luminance, a sheet's gutter left out and its black held at a floor.
-pub fn log_mean(pixels: &[[f32; 4]]) -> Option<f32> {
-    let logs: Vec<f64> = pixels.iter().filter(|p| p[3] > 0.5).map(|p| f64::from((LUMA[0] * p[0] + LUMA[1] * p[1] + LUMA[2] * p[2]).max(1e-4)).ln()).collect();
-    (!logs.is_empty()).then(|| (logs.iter().sum::<f64>() / logs.len() as f64).exp() as f32)
+/// The frame's brightest shares as `s` shows them, in its measuring windows, through a 3 × 3 median.
+fn shares(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<Vec<f32>> {
+    Some(windows(r, copy, s)?.iter().flat_map(|(w, h, pixels)| brightest_shares(*w, *h, pixels)).collect())
 }
 
-/// The frame's middle as `s` shows it: its log-mean luminance in its measuring windows.
-pub fn middle(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<f32> {
-    let pixels: Vec<[f32; 4]> = windows(r, copy, s)?.into_iter().flat_map(|(_, _, p)| p).collect();
-    log_mean(&pixels)
+/// The frame's highlights as `s` shows them: `HIGHLIGHTS_QUANTILE` of its brightest shares in its measuring windows.
+pub fn highlights(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<f32> {
+    quantile(shares(r, copy, s)?, HIGHLIGHTS_QUANTILE)
 }
 
-/// The Exposure that lays the frame's middle on `MIDDLE`, its White point at `white`: bisection on the frame as it
-/// renders, Exposure raising every tone between the window's held ends.
+/// The Exposure that prints the frame's highlights on `HIGHLIGHTS`, its White point at `white`: bisection on the frame
+/// as it renders, Exposure moving every tone between the window's held ends, so the lights stay where the white put them.
 pub fn exposure(r: &mut Reader, copy: Copy, s: &PipelineSettings, white: f32) -> Option<f32> {
     let mut lit = at_rest(s);
     lit.print.white_point = white;
-    let mut middle = |stops: f32| -> Option<f32> {
+    let mut printed = |stops: f32| -> Option<f32> {
         lit.print.exposure = stops;
-        middle(r, copy, &lit)
+        highlights(r, copy, &lit)
     };
     let (mut low, mut high) = Print::EXPOSURE_RANGE;
-    if middle(high)? <= MIDDLE {
+    if printed(high)? <= HIGHLIGHTS {
         return Some(high);
     }
-    if middle(low)? >= MIDDLE {
+    if printed(low)? >= HIGHLIGHTS {
         return Some(low);
     }
     for _ in 0..12 {
         let at = 0.5 * (low + high);
-        if middle(at)? < MIDDLE { low = at } else { high = at }
+        if printed(at)? < HIGHLIGHTS { low = at } else { high = at }
     }
     Some(0.5 * (low + high))
 }
