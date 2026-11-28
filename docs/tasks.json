@@ -14997,9 +14997,9 @@
   {
     "id": 4800,
     "type": "change",
-    "title": "Every black and white point reaches ±100 %: Lighting's pair and each channel's, on colour and black and white alike",
+    "title": "Lighting's black and white points reach ±100 %, on colour and black and white alike",
     "status": "done",
-    "detail": "The owner asked for the black and white points to move up to +100 % and −100 %. Lighting's White point held ±33 % of the window, its Black point ±20 %, a black and white print's pair ±50 %, and More Color Settings' channel points the same as Lighting's. One range now serves them all, Print::POINT_RANGE = ±1, a whole window either way: +100 % brings an end to the other, held short by MINIMUM_SPAN as before, −100 % carries it a window's width outward. The inversion's tone share takes any value, so nothing else moves; a sidecar's stored points read back within the wider range. Checked by knob::tests::every_point_reaches_a_whole_window_either_way_on_colour_and_on_black_and_white (its twin: a third of the window is not the track's end) and tone::tests::channel_points_at_zero_write_no_key_and_read_back_held_to_their_tracks."
+    "detail": "The owner asked for Lighting's black and white point sliders to run from −100 % to +100 %. Lighting's White point held ±33 % of the window, its Black point ±20 %, a black and white print's pair ±50 %. Print::POINT_RANGE = ±1 now serves the pair on every print, a whole window either way: +100 % brings an end to the other, held short by MINIMUM_SPAN as before, −100 % carries it a window's width outward. Each channel's own points in More Color Settings keep their reach (CHANNEL_WHITE_RANGE, CHANNEL_BLACK_RANGE), laid on Lighting's. The inversion's tone share takes any value, so nothing else moves; a sidecar's stored points read back within the wider range. Checked by knob::tests::lighting_s_points_reach_a_whole_window_either_way_on_colour_and_on_black_and_white (its twin: a third of the window is not the track's end) and tone::tests::channel_points_at_zero_write_no_key_and_read_back_held_to_their_tracks."
   },
   {
     "id": 4801,

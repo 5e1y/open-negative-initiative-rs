@@ -190,7 +190,7 @@ impl Field {
         let s = |label, range, readout| Spec { label, range, bend: Bend::Even, readout, axis: None, inverted: false };
         let warmth = |spec: Spec| Spec { axis: Some(Axis::Warmth), ..spec };
         let tint = |spec: Spec| Spec { axis: Some(Axis::Tint), ..spec };
-        let black = |label| Spec { inverted: true, ..s(label, Print::POINT_RANGE, Readout::SignedPercent) };
+        let black = |label, range| Spec { inverted: true, ..s(label, range, Readout::SignedPercent) };
         match self {
             // The print filters' gap in stops: red against blue, then magenta against green.
             Field::Temperature => warmth(s("Temperature", Print::TEMPERATURE_RANGE, Readout::Stops)),
@@ -200,7 +200,7 @@ impl Field {
             Field::Highlights => s("Highlights", Print::QUARTER_RANGE, Readout::SignedPercent),
             Field::Shadows => s("Shadows", Print::QUARTER_RANGE, Readout::SignedPercent),
             Field::WhitePoint => s("White point", Print::POINT_RANGE, Readout::SignedPercent),
-            Field::BlackPoint => black("Black point"),
+            Field::BlackPoint => black("Black point", Print::POINT_RANGE),
             Field::Contrast => s("Contrast", Print::CONTRAST_RANGE, Readout::SignedPercent),
             Field::Vignette => s("Vignette", Vignette::RANGE, Readout::Stops),
             Field::Chrome => s("Chrome", SAUCE_RANGE, Readout::Percent),
@@ -233,12 +233,12 @@ impl Field {
             Field::FlatTemperature => warmth(s("Temperature", FlatField::COLOUR_RANGE, Readout::SignedPercent)),
             Field::FlatTint => tint(s("Tint", FlatField::COLOUR_RANGE, Readout::SignedPercent)),
             // Each channel's own points, read as Lighting's.
-            Field::RedWhitePoint => s("Red white point", Print::POINT_RANGE, Readout::SignedPercent),
-            Field::GreenWhitePoint => s("Green white point", Print::POINT_RANGE, Readout::SignedPercent),
-            Field::BlueWhitePoint => s("Blue white point", Print::POINT_RANGE, Readout::SignedPercent),
-            Field::RedBlackPoint => black("Red black point"),
-            Field::GreenBlackPoint => black("Green black point"),
-            Field::BlueBlackPoint => black("Blue black point"),
+            Field::RedWhitePoint => s("Red white point", Print::CHANNEL_WHITE_RANGE, Readout::SignedPercent),
+            Field::GreenWhitePoint => s("Green white point", Print::CHANNEL_WHITE_RANGE, Readout::SignedPercent),
+            Field::BlueWhitePoint => s("Blue white point", Print::CHANNEL_WHITE_RANGE, Readout::SignedPercent),
+            Field::RedBlackPoint => black("Red black point", Print::CHANNEL_BLACK_RANGE),
+            Field::GreenBlackPoint => black("Green black point", Print::CHANNEL_BLACK_RANGE),
+            Field::BlueBlackPoint => black("Blue black point", Print::CHANNEL_BLACK_RANGE),
             // Each channel's own mids and contrast, read as Lighting's.
             Field::RedMid => s("Red mid", Print::ZONE_RANGE, Readout::SignedPercent),
             Field::GreenMid => s("Green mid", Print::ZONE_RANGE, Readout::SignedPercent),

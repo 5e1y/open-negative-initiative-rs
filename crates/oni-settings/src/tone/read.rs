@@ -46,8 +46,8 @@ impl<'de> Deserialize<'de> for Print {
             black_point: f("blackPoint", Print::RESTING_BLACK_POINT)?
                 .clamp(Print::POINT_RANGE.0, Print::POINT_RANGE.1),
             white_point: f("whitePoint", 0.0)?,
-            channel_white: channels("channelWhite", Print::POINT_RANGE)?,
-            channel_black: channels("channelBlack", Print::POINT_RANGE)?,
+            channel_white: channels("channelWhite", Print::CHANNEL_WHITE_RANGE)?,
+            channel_black: channels("channelBlack", Print::CHANNEL_BLACK_RANGE)?,
             channel_mid: channels("channelMid", Print::ZONE_RANGE)?,
             channel_contrast: channels("channelContrast", Print::CONTRAST_RANGE)?,
             colour_compensation: tolerant::opt::<bool, D::Error>(&map, "colourCompensation")?.unwrap_or(true),
