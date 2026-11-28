@@ -72,6 +72,8 @@ export global Icons {
     // A page opened outside ONI, in the browser.
     out property <image> open-out: @image-url("../icons/arrow-up-right.svg");
     out property <image> search: @image-url("../icons/search.svg");
+    // A tile of hatching, dark and light strokes in turn so it reads on a shadow as on a sky; laid repeated.
+    out property <image> hatch: @image-url("../icons/hatch.svg");
     public pure function line(glyph: MenuGlyph) -> image {
         if (glyph == MenuGlyph.edit) { return Icons.edit; }
         if (glyph == MenuGlyph.copy) { return Icons.copy; }

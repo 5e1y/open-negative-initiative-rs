@@ -14965,5 +14965,19 @@
     "status": "done",
     "title": "Prepare's scrubber lays each frame on the card at once, no fade; a key between frames still dissolves",
     "detail": "Owner: no fade between Prepare's frames under the scrubber. The card dissolved every frame change over the last, paced so a scrub never flashed; the scrubber now lays the frame it stands on at once on both layers, a dissolve under way included (prepare::card::lay_card_at_once from slider_set), and the keys between frames keep their dissolve. Check: prepare_frames (each frame a scrub asks lies on the card at once, its luma whole at the first frame drawn: 542 to 391 at once; twin: a key between frames still shows the frame left the instant after, 371 against 542 settled); on the former scrub it fails, the frame asked held back by the dissolve's pace."
+  },
+  {
+    "id": 4125,
+    "type": "feature",
+    "title": "Prepare the Roll's measuring window: all around it hatched, a pattern of the design system",
+    "status": "done",
+    "detail": "Rémi asked for visible hatching outside the frame on the Measure Window step. The design system gains Hatch, a surface tiled with a 12-point hatch (icons/hatch.svg: dark and light strokes in turn, so it reads on a shadow as on a sky), each band keeping one grid from its parent's corner so the stripes meet across the seams; FrameOverlay lays it on the four bands outside the frame where `hatched` is set, which Prepare's window step alone sets (the editor's window and the crop keep theirs). prepare_hatch::the_measuring_window_is_clear_and_all_around_it_hatched samples the frame card: every point outside the window hatched, none inside, none before the step; its twin, a hatch over the whole card, would cover the window's middle. ONI_BENCH=screens takes the window step too (prepare-window)."
+  },
+  {
+    "id": 4126,
+    "type": "fix",
+    "title": "A sheet's search answers start a margin under the bar, the one above it, and scroll under it",
+    "status": "done",
+    "detail": "Rémi saw the answers of Select Film Stock and The Lens DB's search stuck to the search bar, cards passing under it as they scrolled. SearchPane, which both sheets share, laid its margin under the bar inside the scroller, so it scrolled away: the bar's block now ends on that margin (Space.m, the one above the bar), outside the scroller, and the answers start at the scroller's top. search_margin::assert_even, run in both sheets' checks, measures the bar's margin above (to the head's rule) and under it (to the scroller) equal; its twin, the first answer exactly at the scroller's top, fails for a margin laid inside the scroller. ONI_BENCH=screens takes Select Film Stock too (stocks)."
   }
 ]

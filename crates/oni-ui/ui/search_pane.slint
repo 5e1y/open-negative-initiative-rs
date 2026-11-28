@@ -1,5 +1,6 @@
 // A sheet's search, The Lens DB's and the film stocks' alike: the words typed at its top, a choice beside them where
-// it has one, then its answers scrolling under, on the header's margins so every edge lines up under its title.
+// it has one, then its answers scrolling under, on the header's margins so every edge lines up under its title. The
+// answers start as far under the bar as the bar stands under the sheet's head, a margin they scroll under.
 import { Space, TextField, Picker, Scroller, SheetStyle } from "ds/ds.slint";
 
 export component SearchPane inherits VerticalLayout {
@@ -16,6 +17,7 @@ export component SearchPane inherits VerticalLayout {
         padding-left: SheetStyle.padding;
         padding-right: SheetStyle.padding;
         padding-top: Space.m;
+        padding-bottom: Space.m;
         HorizontalLayout {
             spacing: Space.s;
             TextField {
@@ -40,7 +42,6 @@ export component SearchPane inherits VerticalLayout {
         vertical-stretch: 1;
         content-height: answers.preferred-height;
         answers := VerticalLayout {
-            padding-top: Space.m;
             padding-bottom: Space.m;
             padding-left: SheetStyle.padding;
             padding-right: SheetStyle.padding;

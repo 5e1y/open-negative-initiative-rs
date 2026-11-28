@@ -79,6 +79,7 @@ pub(crate) fn the_kit_signs_in_searches_and_validates() {
     rig.key("nikon fm2");
     rig.until("the search answered", WAIT, || !kit.get_searching() && kit.get_found().row_count() > 0);
     rig.settle();
+    crate::search_margin::assert_even(w, "Search The Lens DB");
     let pages = opened.borrow().len();
     assert!(!common::placed(w, Role::Button, "Add").is_empty() && common::placed(w, Role::Button, "More for Nikon FM2").is_empty(), "the search's card ends with its Add");
     common::click(rig, w, common::the(w, Role::Button, "See Nikon FM2 on The Lens DB").middle());

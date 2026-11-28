@@ -6,6 +6,7 @@ import { Badge } from "badge.slint";
 import { TextRole, Label } from "base.slint";
 import { GuideLine } from "guides.slint";
 import { RingTone, Ring } from "marks.slint";
+import { Icons } from "icons.slint";
 
 export enum FrameStyle { crop, window }
 
@@ -103,6 +104,24 @@ component Bracket inherits Rectangle {
     }
 }
 
+// A surface hatched, its tile repeated: what lies outside a frame that measures, told apart from the frame by a
+// pattern rather than a shade, so the picture under it keeps its own tones.
+export component Hatch inherits Rectangle {
+    // The tile's side, the hatch icon's own; bands laid side by side keep one grid from their parent's corner, so
+    // their stripes meet across the seams.
+    property <length> tile: 12px;
+    clip: true;
+    Image {
+        x: -mod(root.x / 1px, root.tile / 1px) * 1px;
+        y: -mod(root.y / 1px, root.tile / 1px) * 1px;
+        width: parent.width + root.tile;
+        height: parent.height + root.tile;
+        source: Icons.hatch;
+        horizontal-tiling: repeat;
+        vertical-tiling: repeat;
+    }
+}
+
 // Handles: 0 the body, 1 to 4 the corners top-left, top-right, bottom-left, bottom-right, 5 to 8
 // the edges left, right, top, bottom.
 export component FrameOverlay inherits Rectangle {
@@ -112,6 +131,8 @@ export component FrameOverlay inherits Rectangle {
     in property <length> frame-height;
     in property <FrameStyle> look: FrameStyle.crop;
     in property <bool> body-moves: true;
+    // What lies outside the frame hatched, as a measuring window's on Prepare the Roll.
+    in property <bool> hatched;
     callback grabbed(int);
     callback dragged(int, length, length);
     callback released();
@@ -150,6 +171,28 @@ export component FrameOverlay inherits Rectangle {
         width: max(0px, parent.width - self.x);
         height: root.frame-height;
         background: Colour.scrim;
+    }
+    if root.hatched: Hatch {
+        y: 0;
+        width: parent.width;
+        height: max(0px, root.frame-y);
+    }
+    if root.hatched: Hatch {
+        y: root.frame-y + root.frame-height;
+        width: parent.width;
+        height: max(0px, parent.height - self.y);
+    }
+    if root.hatched: Hatch {
+        x: 0;
+        y: root.frame-y;
+        width: max(0px, root.frame-x);
+        height: root.frame-height;
+    }
+    if root.hatched: Hatch {
+        x: root.frame-x + root.frame-width;
+        y: root.frame-y;
+        width: max(0px, parent.width - self.x);
+        height: root.frame-height;
     }
     // The thirds: a whole point in the edge bars' rest ink, edged by the contrast shade, so it reads on a
     // shadow as on a sky and stays quieter than the frame; half a point falls between a 1x screen's pixels.

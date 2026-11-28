@@ -135,6 +135,7 @@ pub(crate) fn the_sheet_searches_its_stocks_within_the_brand_chosen() {
     lib.invoke_select_roll_type();
     rig.settle();
     let all = every_cell(&stocks).len();
+    crate::search_margin::assert_even(w, "Search Film Stocks");
     let brand = |name: &str| {
         let brands = stocks.get_brands();
         (0..brands.row_count()).find(|&i| brands.row_data(i).is_some_and(|b| b.starts_with(&format!("{name} · ")))).expect("the brand is listed") as i32

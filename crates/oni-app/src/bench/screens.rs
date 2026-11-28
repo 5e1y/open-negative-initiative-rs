@@ -1,6 +1,6 @@
 //! `ONI_BENCH=screens`: the main screens at the smallest window, each taken off the window into
 //! `ONI_SHOTS` as `<language>-<screen>.jpg`: the editor's three panes, the export, Settings, the gallery
-//! and Prepare the Roll, for the eye to judge a face or a language in the app's own build.
+//! Select Film Stock and Prepare the Roll with its measuring window, for the eye to judge a face or a language in the app's own build.
 
 use super::*;
 
@@ -17,10 +17,12 @@ enum Shot {
     Export,
     Settings,
     Gallery,
+    Stocks,
     Prepare,
+    Window,
 }
 
-const SHOTS: [Shot; 7] = [Shot::Colour, Shot::Roll, Shot::Details, Shot::Export, Shot::Settings, Shot::Gallery, Shot::Prepare];
+const SHOTS: [Shot; 9] = [Shot::Colour, Shot::Roll, Shot::Details, Shot::Export, Shot::Settings, Shot::Gallery, Shot::Stocks, Shot::Prepare, Shot::Window];
 
 impl Shot {
     fn name(self) -> &'static str {
@@ -31,7 +33,9 @@ impl Shot {
             Shot::Export => "export",
             Shot::Settings => "settings",
             Shot::Gallery => "gallery",
+            Shot::Stocks => "stocks",
             Shot::Prepare => "prepare",
+            Shot::Window => "prepare-window",
         }
     }
 
@@ -55,7 +59,12 @@ impl Shot {
                 w.global::<crate::AppSettings>().set_shown(false);
                 ctl.act(crate::Act::ToggleMode);
             }
-            Shot::Prepare => ctl.act(crate::Act::PrepareRoll),
+            Shot::Stocks => ctl.act(crate::Act::SelectRollType),
+            Shot::Prepare => {
+                w.global::<crate::Stocks>().invoke_chosen(-1);
+                ctl.act(crate::Act::PrepareRoll);
+            }
+            Shot::Window => w.global::<crate::Preparing>().invoke_step_picked(4),
         }
     }
 }
