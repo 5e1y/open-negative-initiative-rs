@@ -1,5 +1,4 @@
-//! The surface's model, pure: its steps, its frames, their picking and flagging, the card's
-//! shape and the loupe's cut, each checked against Swift's self-checks.
+//! The surface's model, pure: its steps, its frames and their picking, the card's shape and the loupe's cut.
 
 use super::*;
 use oni_library::paths;
@@ -40,22 +39,21 @@ pub struct Frame {
     pub crop: Rect,
     /// Width over height of the scan after its quarter turns.
     pub aspect: Option<f64>,
+    /// Measured with the roll; the frame taken as flat-field is not.
     pub ticked: bool,
-    /// Taking the roll's window but never measured, so it sets no end.
-    pub flagged: bool,
     pub capture: Option<CaptureExposure>,
     pub passes: Option<RgbPasses>,
 }
 
 impl Frame {
     pub(super) fn new(path: &str, fingerprint: &str) -> Frame {
-        Frame { path: path.into(), fingerprint: fingerprint.into(), crop: Rect::UNIT, aspect: None, ticked: true, flagged: false, capture: None, passes: None }
+        Frame { path: path.into(), fingerprint: fingerprint.into(), crop: Rect::UNIT, aspect: None, ticked: true, capture: None, passes: None }
     }
 }
 
-/// The frames ticked and not flagged.
+/// The frames the roll measures, every one ticked.
 pub fn measured(frames: &[Frame]) -> Vec<&Frame> {
-    frames.iter().filter(|f| f.ticked && !f.flagged).collect()
+    frames.iter().filter(|f| f.ticked).collect()
 }
 
 /// The scan's width over height after its quarter turns.
@@ -69,15 +67,6 @@ pub fn aspect(scan: Option<(usize, usize)>, geometry: &Geometry) -> Option<f64> 
 pub fn own_roll(picked: &str, folder: &[String], reference: impl Fn(&str) -> Option<Id>) -> Vec<String> {
     let own = reference(picked);
     folder.iter().filter(|p| *p == picked || reference(p).is_none_or(|r| Some(r) == own)).cloned().collect()
-}
-
-/// A click toggles the flag, and flagging brings an unticked frame back in.
-pub fn flagging(frames: &mut [Frame], index: usize) {
-    let Some(f) = frames.get_mut(index) else { return };
-    f.flagged = !f.flagged;
-    if f.flagged {
-        f.ticked = true;
-    }
 }
 
 /// A box of `aspect` centred in `size`.
@@ -213,7 +202,7 @@ impl Roll {
         let parts = self.dropped().into_iter().map(|part| {
             let here = self.sources.iter().filter(|f| paths::parent(&f.path) == part.folder);
             let frames: std::collections::BTreeMap<String, Mark> =
-                here.filter_map(|f| places.get(f.path.as_str()).map(|&(ticked, flagged)| (paths::name(&f.path), Mark { ticked, flagged }))).collect();
+                here.filter_map(|f| places.get(f.path.as_str()).map(|&ticked| (paths::name(&f.path), Mark { ticked }))).collect();
             let base = self.base.as_ref().filter(|b| paths::parent(&b.path) == part.folder).map(|b| Base { file: paths::name(&b.path), x: b.unit.0, y: b.unit.1, radius: b.radius });
             let draft = (!frames.is_empty()).then(|| Draft {
                 id,
@@ -246,9 +235,9 @@ impl Roll {
         parts
     }
 
-    /// Each frame's tick and flag, by its path.
-    pub(super) fn places(&self) -> HashMap<&str, (bool, bool)> {
-        self.frames.iter().map(|f| (f.path.as_str(), (f.ticked, f.flagged))).collect()
+    /// Each frame's tick, by its path.
+    pub(super) fn places(&self) -> HashMap<&str, bool> {
+        self.frames.iter().map(|f| (f.path.as_str(), f.ticked)).collect()
     }
 }
 

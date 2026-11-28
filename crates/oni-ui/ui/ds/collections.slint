@@ -12,7 +12,7 @@ import { ScrollKnob, Scroller, ListView } from "scroller.slint";
 export { ScrollKnob, Scroller, ListView }
 
 // `medal` lays the gallery's marks, its medal bottom-left and its seal a `Space.s` in; `apart` Prepare
-// the Roll's, the flag top-left, the apart disc where the medal stands and every seal an `xs` in.
+// the Roll's, the apart disc where the medal stands and every seal an `xs` in.
 export enum TileMarks { medal, apart }
 
 // A state's disc in a tile's corner, told by its glyph as much as by its ink: an original away, a frame shot apart.
@@ -57,8 +57,6 @@ export component TileView inherits Rectangle {
     in property <TileMarks> marks: TileMarks.medal;
     // A frame digitised with other settings than its roll's, its disc in the corner.
     in property <bool> apart;
-    // A frame the measure flags, its seal top-left: its ring destructive, outside it ringed unselected too.
-    in property <bool> flagged;
     in property <RingPlacement> ring: RingPlacement.inset;
     // A frame's corners round by a clip; the gallery's are painted in `behind`, a rounded clip drawing
     // each tile to a layer.
@@ -143,13 +141,6 @@ export component TileView inherits Rectangle {
             glyph: Reaches.glyph(root.away);
             ink: Tones.ink(Tone.on-fill);
         }
-        if root.frame && root.flagged: Badge {
-            x: root.inset;
-            y: root.inset;
-            tone: BadgeTone.seal;
-            metal: Metal.red;
-            text: @tr("Flagged");
-        }
         if !root.rounded: CardCorners {
             width: parent.width;
             height: parent.height;
@@ -157,16 +148,16 @@ export component TileView inherits Rectangle {
             ground: Tones.ground(root.behind);
         }
         if root.selected && !root.outset: SelectionRing {
-            tone: root.flagged ? SelectionTone.destructive : SelectionTone.selected;
+            tone: SelectionTone.selected;
         }
     }
     // Outside the picture's clip: a sheet's selection, and the hand's ring on the ground round any tile,
     // where it reads on a light photo as on a dark one and covers none of it.
-    if root.hovered || (root.outset && (root.selected || root.flagged)): SelectionRing {
+    if root.hovered || (root.outset && root.selected): SelectionRing {
         y: 0;
         height: root.picture-height;
         placement: RingPlacement.outset;
-        tone: !root.outset ? SelectionTone.hovered : root.flagged ? SelectionTone.destructive : root.selected ? SelectionTone.selected : SelectionTone.hovered;
+        tone: root.outset && root.selected ? SelectionTone.selected : SelectionTone.hovered;
     }
     if root.caption != "": HorizontalLayout {
         y: root.picture-height + TileStyle.caption-gap;

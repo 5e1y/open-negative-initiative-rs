@@ -1,4 +1,4 @@
-//! The steps: walking them, picking and flagging frames, the window, and the draft each saves.
+//! The steps: walking them, picking frames, the window, and the draft each saves.
 
 use super::*;
 
@@ -8,7 +8,7 @@ impl Ctl {
     pub(in crate::app) fn step_to(self: &Rc<Self>, step: Step) {
         let changed = {
             let r = &mut self.state.borrow_mut().prepare;
-            if !r.shown || r.progress.is_some() || step.skipped(r.capture, r.film) {
+            if !r.shown || r.progress.is_some() || step.skipped(r.film) {
                 return;
             }
             let changed = r.step != step;
@@ -26,14 +26,14 @@ impl Ctl {
     }
 
     pub(in crate::app) fn roll_advance(self: &Rc<Self>) {
-        let (step, capture, film) = {
+        let (step, film) = {
             let r = &self.state.borrow().prepare;
-            (r.step, r.capture, r.film)
+            (r.step, r.film)
         };
-        if walk_ends(step, capture, film) {
+        if walk_ends(step, film) {
             return self.measure_roll();
         }
-        self.step_to(neighbour(step, 1, capture, film));
+        self.step_to(neighbour(step, 1, film));
     }
 
     /// `onCancel`: Stop while measuring, else the roll left.
@@ -96,7 +96,7 @@ impl Ctl {
             let r = &mut self.state.borrow_mut().prepare;
             let Some(path) = r.frames.get(i).map(|f| f.path.clone()) else { return };
             match r.step {
-                Step::FlatField => r.flat_pick = Some(path),
+                Step::Film if r.offers_flat() => r.flat_pick = Some(path),
                 Step::Base => {
                     r.base_frame = i;
                     r.pointer = None;

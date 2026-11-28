@@ -104,12 +104,12 @@ impl Roll {
         true
     }
 
-    /// `laid` from the sources, each file keeping the tick and flag it holds as a frame now.
+    /// `laid` from the sources, each file keeping the tick it holds as a frame now.
     fn placed(&self, mut laid: Vec<Frame>) -> Vec<Frame> {
         let places = self.places();
         for f in &mut laid {
-            if let Some(&(ticked, flagged)) = places.get(f.path.as_str()) {
-                (f.ticked, f.flagged) = (ticked, flagged);
+            if let Some(&ticked) = places.get(f.path.as_str()) {
+                f.ticked = ticked;
             }
         }
         laid

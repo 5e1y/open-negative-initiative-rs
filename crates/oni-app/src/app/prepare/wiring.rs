@@ -77,32 +77,22 @@ impl Ctl {
             c.publish_prepare();
         });
         let c = me.clone();
-        p.on_clear_flags(move || {
-            for f in &mut c.state.borrow_mut().prepare.frames {
-                f.flagged = false;
-            }
-            c.publish_prepare();
-        });
-        let c = me.clone();
         p.on_previous(move || c.walk_window(-1));
         let c = me.clone();
         p.on_next(move || c.walk_window(1));
         let c = me.clone();
         p.on_cell_clicked(move |i| c.cell_clicked(usize::try_from(i).unwrap_or(usize::MAX)));
         let c = me.clone();
-        p.on_sheet_clicked(move |i| {
-            flagging(&mut c.state.borrow_mut().prepare.frames, usize::try_from(i).unwrap_or(usize::MAX));
-            c.publish_prepare();
-        });
+        p.on_sheet_clicked(move |i| c.cell_clicked(usize::try_from(i).unwrap_or(usize::MAX)));
         let c = me.clone();
         p.on_cancel(move || c.roll_cancel());
         let c = me.clone();
         p.on_back(move || {
-            let (step, capture, film) = {
+            let (step, film) = {
                 let r = &c.state.borrow().prepare;
-                (r.step, r.capture, r.film)
+                (r.step, r.film)
             };
-            c.step_to(neighbour(step, -1, capture, film));
+            c.step_to(neighbour(step, -1, film));
         });
         let c = me.clone();
         p.on_advance(move || c.roll_advance());

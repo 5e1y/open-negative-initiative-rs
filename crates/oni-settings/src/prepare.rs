@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 pub const FILE: &str = ".oni-prepare.json";
 /// Moved at every change of the file's shape; a newer file reads as none and is never rewritten.
-pub const VERSION: i64 = 1;
+pub const VERSION: i64 = 2;
 
 /// The folder's file: a frame belongs to one draft at most, a draft holds one frame at least.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -59,10 +59,10 @@ pub struct Base {
     pub radius: f64,
 }
 
+/// A frame's place in its roll: ticked, it is measured with the roll; a frame taken as flat-field is not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Mark {
     pub ticked: bool,
-    pub flagged: bool,
 }
 
 pub fn path(folder: &Path) -> PathBuf {
@@ -212,7 +212,7 @@ mod tests {
             flat_field: None,
             base: Some(Base { file: names[0].into(), x: 0.2, y: 0.3, radius: 4.0 }),
             window: Some(Rect::new(0.1, 0.1, 0.8, 0.8)),
-            frames: names.iter().map(|n| (n.to_string(), Mark { ticked: true, flagged: false })).collect(),
+            frames: names.iter().map(|n| (n.to_string(), Mark { ticked: true })).collect(),
         }
     }
 
@@ -231,7 +231,7 @@ mod tests {
         assert!(!path(&dir).exists());
         write(&dir, &names(&d), None).unwrap();
         // Twin: a newer file reads as none and is never rewritten.
-        let newer = br#"{"version": 2, "drafts": [], "more": true}"#;
+        let newer = br#"{"version": 3, "drafts": [], "more": true}"#;
         std::fs::write(path(&dir), newer).unwrap();
         assert_eq!(read(&dir), []);
         assert!(matches!(write(&dir, &names(&d), Some(&d)), Err(Error::Newer)));
@@ -280,6 +280,23 @@ mod tests {
     }
 
     #[test]
+    fn a_draft_written_with_flags_reads_with_its_ticks_and_is_written_back_without_them() {
+        let dir = scratch("prepare-flags");
+        let former = br#"{"version": 1, "drafts": [{"id": "9B5CA676-ACAD-4577-9450-0D2A9446044C", "step": "flags", "film": "negative",
+            "capture": "camera", "frames": {"A.NEF": {"ticked": true, "flagged": true}, "B.NEF": {"ticked": false, "flagged": false}}}]}"#;
+        std::fs::write(path(&dir), former).unwrap();
+        let drafts = read(&dir);
+        assert_eq!(drafts.len(), 1, "a draft of the former shape is read");
+        assert_eq!(drafts[0].frames.values().copied().collect::<Vec<_>>(), [Mark { ticked: true }, Mark { ticked: false }]);
+        write(&dir, &names(&drafts[0]), Some(&drafts[0])).unwrap();
+        let text = std::fs::read_to_string(path(&dir)).unwrap();
+        assert!(!text.contains("flagged") && text.contains("\"version\": 2"), "{text}");
+        // Twin: the former file itself still carries its flags, so the check reads the rewrite.
+        assert!(std::str::from_utf8(former).unwrap().contains("flagged"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn two_rolls_in_one_folder_keep_each_its_draft() {
         let dir = scratch("prepare-two");
         let (a, b) = (draft(&["A1.NEF", "A2.NEF"]), draft(&["B1.NEF", "B2.NEF"]));
@@ -287,7 +304,7 @@ mod tests {
         write(&dir, &names(&b), Some(&b)).unwrap();
         assert_eq!(read(&dir), [a.clone(), b.clone()]);
         // B's next step replaces B's alone; B left removes B's alone.
-        let later = Draft { step: "flags".into(), ..b.clone() };
+        let later = Draft { step: "window".into(), ..b.clone() };
         write(&dir, &names(&b), Some(&later)).unwrap();
         assert_eq!(read(&dir), [a.clone(), later]);
         write(&dir, &names(&b), None).unwrap();

@@ -41,13 +41,14 @@ fn contrast(a: f64, b: f64) -> f64 {
     (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
-/// The step bar's done check reads 3:1 on its dimmed disc; a step's caution keeps its orange in the
-/// triangle, its words in the panel's ink.
-fn the_flat_field_step_reads_its_check_and_its_caution(rig: &common::Rig, w: &oni_app::MainWindow, p: &Preparing) {
+/// The step bar's done check reads 3:1 on its dimmed disc, read on the base step; the film step's caution keeps its
+/// orange in the triangle, its words in the panel's ink.
+fn the_bar_reads_its_check_and_the_film_step_its_caution(rig: &common::Rig, w: &oni_app::MainWindow, p: &Preparing) {
     // Drawn at 2 pixels a point, as on the Mac: at 1 the check's strokes are thinner than a pixel.
     let k = 2.0;
     rig.window.dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor: k });
     rig.window.set_size(slint::PhysicalSize::new(2560, 1600));
+    p.invoke_step_picked(1);
     rig.settle();
     let (width, px) = rig.drawn();
     let at = |x: f32, y: f32| rgb(px[(y * k) as usize * width + (x * k) as usize]);
@@ -78,6 +79,8 @@ fn the_flat_field_step_reads_its_check_and_its_caution(rig: &common::Rig, w: &on
     assert!(contrast(blue, fill) < 3.0, "twin: an accent check falls short: {:.2}", contrast(blue, fill));
 
     // Set as the roll's frames would say it, and drawn before anything publishes it away.
+    p.invoke_step_picked(0);
+    rig.settle();
     let why = "Two frames were shot apart.";
     p.set_differ(why.into());
     let (width, px) = rig.drawn();
@@ -131,7 +134,7 @@ pub(crate) fn the_roll_loads_and_takes_its_mask_and_shows_and_measures_through_i
         let wanted = path(roll, name).to_string_lossy().into_owned();
         ctl.state.borrow().order().iter().position(|p| *p == wanted).unwrap_or_else(|| panic!("{roll}/{name}")) as i32
     };
-    // A camera's roll, so the flat-field step stands; its frames' previews landed.
+    // A camera's roll, so the film step lays its flat-field; its frames' previews landed.
     let prepare = |roll: &str| {
         lib.invoke_tile_clicked(index(roll, "A.tif"), false, false);
         rig.pump();
@@ -139,14 +142,13 @@ pub(crate) fn the_roll_loads_and_takes_its_mask_and_shows_and_measures_through_i
         rig.until("the roll's surface", Duration::from_secs(10), || p.get_shown() && p.get_cells().row_count() == 3);
         rig.until("every frame read", Duration::from_secs(10), || p.get_capture() == 0);
         p.invoke_capture_picked(1);
-        p.invoke_step_picked(1);
         rig.pump();
         rig.until("the previews", Duration::from_secs(60), || ctl.state.borrow().roll_previewed() == 3);
     };
     let tile = |i: usize| p.get_cells().row_data(i).unwrap().picture;
     let line = |title: &str| (0..p.get_mask_lines().row_count()).find(|&i| p.get_mask_lines().row_data(i).unwrap().text == title).unwrap_or_else(|| panic!("{title}")) as i32;
     let measure = || {
-        p.invoke_step_picked(4);
+        p.invoke_step_picked(2);
         rig.pump();
         p.invoke_advance();
         rig.until("the measure landed", Duration::from_secs(120), || !p.get_shown() || advice.get_shown());
@@ -154,10 +156,11 @@ pub(crate) fn the_roll_loads_and_takes_its_mask_and_shows_and_measures_through_i
     };
 
     prepare("R1");
-    assert_eq!(p.get_step(), 1);
+    assert_eq!(p.get_step(), 0, "the flat-field is the film step's");
+    assert_eq!(common::placed(w, Role::Text, "Flat-field").len(), 1, "a camera's roll lays its flat-field section");
     assert!(!p.get_can_take_flat() && !p.get_loading_flat(), "no frame picked yet");
     let bare = tile(0);
-    the_flat_field_step_reads_its_check_and_its_caution(rig, w, &p);
+    the_bar_reads_its_check_and_the_film_step_its_caution(rig, w, &p);
 
     // Load…: a cancelled panel does nothing; a file no reader takes says so; the panel's picture
     // becomes the roll's mask, its Amount as the hand left it, and no offer to move it out.
@@ -193,11 +196,13 @@ pub(crate) fn the_roll_loads_and_takes_its_mask_and_shows_and_measures_through_i
     rig.until("twin: the previews without it", Duration::from_secs(30), || apart(&tile(0), &bare) < 1.0);
     println!("without: {:.2}", apart(&tile(0), &bare));
 
-    // Use This Frame as Flat-Field: B picked, decoded as the mask at the whole Amount, then left out.
+    // Use This Frame as Flat-Field: B clicked on the roll's sheet, ringed, decoded as the mask at the whole Amount,
+    // then left out.
     assert_eq!(p.get_readouts().row_data(0).unwrap(), dialled);
-    p.invoke_cell_clicked(1);
+    p.invoke_sheet_clicked(1);
     rig.pump();
-    assert!(p.get_can_take_flat());
+    assert!(p.get_can_take_flat() && p.get_cells().row_data(1).unwrap().marked, "the sheet's click picks and rings B");
+    assert!(!p.get_cells().row_data(0).unwrap().marked, "twin: A stays unringed");
     p.invoke_take_flat();
     assert!(p.get_taking_flat(), "Setting… while the decode runs");
     rig.until("B taken", Duration::from_secs(60), || !p.get_taking_flat());
@@ -208,7 +213,7 @@ pub(crate) fn the_roll_loads_and_takes_its_mask_and_shows_and_measures_through_i
     assert!(!dialog.get_shown() && path("R1", "B.tif").exists(), "the roll offers no move out");
     // A frame no reader takes says so under Swift's title, and the mask stays.
     std::fs::write(path("R1", "C.tif"), b"no longer a picture").unwrap();
-    p.invoke_cell_clicked(2);
+    p.invoke_sheet_clicked(2);
     p.invoke_take_flat();
     rig.until("C refused", Duration::from_secs(60), || !p.get_taking_flat());
     assert_eq!((advice.get_title().as_str(), advice.get_message().as_str()), ("No Mask Set", "This file could not be decoded as a picture."));
@@ -216,22 +221,23 @@ pub(crate) fn the_roll_loads_and_takes_its_mask_and_shows_and_measures_through_i
     assert!(p.get_mask_title() == "B" && p.get_cells().row_data(2).unwrap().ticked);
     common::graded_tiff(&path("R1", "C.tif"), 120, 80, 0.5);
 
-    // The measure reads through the roll's mask: R1 on the panel, R2 bare, R3 on the panel again,
-    // A and C voting on each, B left out or flagged.
+    // The measure reads through the roll's mask: R1 on the panel, R2 bare, R3 on the panel again, A and C voting on
+    // each, B taken as the flat-field and left out before its roll's own mask is chosen.
     p.invoke_mask_chosen(line("panel"));
     measure();
-    let flag_b = || {
-        p.invoke_step_picked(3);
-        rig.pump();
+    let leave_b = || {
         p.invoke_sheet_clicked(1);
-        assert!(p.get_cells().row_data(1).unwrap().flagged);
+        p.invoke_take_flat();
+        rig.until("B taken", Duration::from_secs(60), || !p.get_taking_flat());
+        assert!(!p.get_cells().row_data(1).unwrap().ticked);
     };
     prepare("R2");
-    flag_b();
+    leave_b();
+    p.invoke_mask_chosen(line("None selected"));
     measure();
     prepare("R3");
+    leave_b();
     p.invoke_mask_chosen(line("panel"));
-    flag_b();
     measure();
     let (masked, bare, again) = (stops(&path("R1", "A.tif")), stops(&path("R2", "A.tif")), stops(&path("R3", "A.tif")));
     println!("stops on the mask {masked:?}, bare {bare:?}, again {again:?}");

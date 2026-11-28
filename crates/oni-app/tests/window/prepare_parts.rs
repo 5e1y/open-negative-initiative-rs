@@ -18,7 +18,7 @@ pub fn stored(draft: &Draft, n: &str, at: &dyn Fn(&str) -> PathBuf) -> RollDraft
     let m = draft.frames[n];
     let base = draft.base.as_ref().map(|b| DraftBase { path: at(&b.file).to_string_lossy().into_owned(), x: b.x, y: b.y, radius: b.radius });
     let (step, capture, film, window, flat_field) = (draft.step.clone(), draft.capture.clone(), draft.film, draft.window, draft.flat_field.clone());
-    RollDraft { id: draft.id, step, film, capture, pass_order: draft.pass_order, pass_offset: draft.pass_offset, flat_field, base, window, ticked: m.ticked, flagged: m.flagged }
+    RollDraft { id: draft.id, step, film, capture, pass_order: draft.pass_order, pass_offset: draft.pass_offset, flat_field, base, window, ticked: m.ticked }
 }
 
 /// `path`'s sidecar as an earlier build kept it, of format 21, `draft` inside.

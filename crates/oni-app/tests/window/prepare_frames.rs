@@ -40,7 +40,7 @@ pub(crate) fn the_frame_keys_name_their_frame_the_loupe_shows_its_film_and_a_scr
 
     // The base step: the arrows either side of the frame's name are the frame's keys, the footer's
     // Back and NEXT the step's; no key says Previous or Next alone.
-    p.invoke_step_picked(2);
+    common::click(rig, w, common::the(w, Role::Tab, "Base").middle());
     rig.until("the scan read", Duration::from_secs(60), || p.get_scan_ready() && p.get_base_name() == "A.tif");
     rig.settle();
     let (before, after) = (common::the(w, Role::Button, "Previous Frame"), common::the(w, Role::Button, "Next Frame"));
@@ -52,7 +52,7 @@ pub(crate) fn the_frame_keys_name_their_frame_the_loupe_shows_its_film_and_a_scr
     rig.until("the next frame's scan", Duration::from_secs(60), || p.get_scan_ready() && p.get_base_name() == "B.tif");
     common::click(rig, w, before.middle());
     rig.until("the first frame's scan again", Duration::from_secs(60), || p.get_scan_ready() && p.get_base_name() == "A.tif");
-    assert_eq!(p.get_step(), 2, "twin: the frame's keys never walk the steps");
+    assert_eq!(p.get_step(), 1, "twin: the frame's keys never walk the steps");
 
     // The loupe over the bare film: its disc shows the film it reads, bounded by a white ring on a
     // dark halo drawn as a border, never a shadow filling the disc.
@@ -84,7 +84,7 @@ pub(crate) fn the_frame_keys_name_their_frame_the_loupe_shows_its_film_and_a_scr
 
     // The window step: a scrub lays each frame it asks on the card at once, no fade; a key between frames still
     // dissolves the next one in.
-    p.invoke_step_picked(4);
+    common::click(rig, w, common::the(w, Role::Tab, "Window").middle());
     rig.until("the card on the first frame", Duration::from_secs(60), || ctl.state.borrow().roll_card().is_some_and(|c| c.ends_with("A.tif")));
     rig.until("every preview", Duration::from_secs(60), || ctl.state.borrow().roll_previewed() == names.len());
     std::thread::sleep(PACE);

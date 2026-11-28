@@ -39,7 +39,7 @@ pub(crate) fn prepare_ends_on_the_first_frame_alone_and_on_the_whole_roll_once_s
         w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
         rig.until("the roll's surface", Duration::from_secs(10), || p.get_shown() && p.get_cells().row_count() == 3);
         rig.until("every frame read", Duration::from_secs(10), || p.get_capture() == 0);
-        p.invoke_step_picked(4);
+        p.invoke_step_picked(2);
         rig.until("every frame placed", Duration::from_secs(20), || p.get_readouts().row_data(4).is_some_and(|r| r.ends_with(" / 3")));
         p.invoke_advance();
         let advice = w.global::<oni_app::Advice>();

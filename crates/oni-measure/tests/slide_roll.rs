@@ -75,7 +75,7 @@ fn a_negative_roll_of_the_same_frames_still_combines_into_one_reference_and_alig
     let film = ConversionMode::Negative;
     let rest = PipelineSettings::rest(film, false);
     let jobs: Vec<roll::Job> = (0..3)
-        .map(|i| roll::Job { path: format!("f{i}"), before: rest.clone(), start: roll::start(&rest, film, WINDOW, None, 0.0), flagged: false })
+        .map(|i| roll::Job { path: format!("f{i}"), before: rest.clone(), start: roll::start(&rest, film, WINDOW, None, 0.0) })
         .collect();
     let written = roll::measure_roll(&jobs, film, None, |j| m.with(&j.path, &j.start, |r, copy| key::roll_measured(r, copy, &j.path, &j.start))).expect("the roll reads");
     let ids: Vec<_> = written.frames.iter().map(|(_, _, s)| s.roll_reference.as_ref().map(|r| r.id)).collect();

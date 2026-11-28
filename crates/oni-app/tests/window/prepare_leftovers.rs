@@ -1,5 +1,5 @@
 //! Prepare the Roll's last gaps on the headless window: the flat-field sliders a hand last left open
-//! a fresh roll and are kept as they move; a flagged frame that cannot be read is written, as Swift's is.
+//! a fresh roll and are kept as they move; a frame that cannot be read is left as it was, named.
 
 use oni_app::{Bar, Library, Preparing};
 use oni_settings::frame::FlatField;
@@ -15,7 +15,7 @@ fn loaded(path: &Path) -> sidecar::Loaded {
     sidecar::read(path, false).unwrap()
 }
 
-pub(crate) fn the_roll_takes_the_flat_field_sliders_kept_and_writes_a_flagged_frame_it_cannot_read() {
+pub(crate) fn the_roll_takes_the_flat_field_sliders_kept_and_leaves_the_frames_it_cannot_read() {
     let root = common::Root::new("prepare-leftovers");
     let (scans, support) = (root.join("Scans"), root.join("Support"));
     for (name, tone) in [("A.tif", 0.9), ("B.tif", 0.7), ("C.tif", 0.5), ("D.tif", 0.3)] {
@@ -84,25 +84,19 @@ pub(crate) fn the_roll_takes_the_flat_field_sliders_kept_and_writes_a_flagged_fr
     assert_eq!((own.temperature, own.tint), (0.2, 0.0), "a frame's own sliders win over the ones kept");
     rig.key("\u{1b}");
 
-    // C flagged and D left in, both unreadable by the measure: C is written as Swift writes it, D left.
+    // C and D, unreadable by the measure, are left as they were, each named; the roll stands on A and B.
     prepare("A.tif", 4);
-    p.invoke_step_picked(3);
-    rig.pump();
-    p.invoke_sheet_clicked(2);
-    rig.pump();
-    assert!(p.get_cells().row_data(2).unwrap().flagged);
     for n in ["C.tif", "D.tif"] {
         std::fs::write(path("R1", n), b"no longer a picture").unwrap();
     }
-    p.invoke_step_picked(4);
+    p.invoke_step_picked(2);
     rig.pump();
-    assert_eq!(p.get_readouts().row_data(4).unwrap().as_str(), "1 / 3", "the flagged frame rides unmeasured");
+    assert_eq!(p.get_readouts().row_data(4).unwrap().as_str(), "1 / 4", "every frame ticked is measured");
     p.invoke_advance();
     rig.until("the measure landed", Duration::from_secs(120), || !p.get_shown());
     let advice = w.global::<oni_app::Advice>();
-    assert_eq!(advice.get_message().as_str(), "D.tif could not be read and was left as it was.", "the frame left out, by its name");
+    assert_eq!(advice.get_message().as_str(), "C.tif, D.tif could not be read and were left as they were.", "the frames left out, by their names");
     let id = |n: &str| loaded(&path("R1", n)).settings.roll_reference.map(|r| r.id);
-    assert!(id("B.tif").is_some(), "the roll measured");
-    assert_eq!(id("C.tif"), id("B.tif"), "the flagged frame rides on the roll, read or not");
-    assert_eq!(id("D.tif"), None, "twin: a frame left in that cannot be read is left as it was");
+    assert!(id("B.tif").is_some() && id("A.tif") == id("B.tif"), "the roll measured on the frames it read");
+    assert_eq!((id("C.tif"), id("D.tif")), (None, None), "twin: a frame that cannot be read is left as it was");
 }

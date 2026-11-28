@@ -5,8 +5,8 @@ use super::*;
 impl Ctl {
     // MARK: - The measure
 
-    /// `measureRoll`: every ticked frame read off this thread after the drafts' writes, the flagged
-    /// ones riding without a vote; the base read, the roll combined, every frame written onto it.
+    /// `measureRoll`: every ticked frame read off this thread after the drafts' writes; the base read, the roll
+    /// combined, every frame written onto it.
     pub(in crate::app) fn measure_roll(self: &Rc<Self>) {
         let film = self.state.borrow().prepare.film;
         match film {
@@ -20,7 +20,7 @@ impl Ctl {
             let live = s.store.settings().clone();
             let r = &mut s.prepare;
             let picked: Vec<Frame> = r.frames.iter().filter(|f| f.ticked).cloned().collect();
-            if !picked.iter().any(|f| !f.flagged) || r.progress.is_some() {
+            if picked.is_empty() || r.progress.is_some() {
                 return;
             }
             r.stop.store(false, Ordering::Relaxed);
@@ -37,7 +37,7 @@ impl Ctl {
                 };
                 let m = crate::measuring::measurer();
                 // RGB passes: each band's magnification read once on the first frames, then each frame's shifts on its own preview.
-                let triplets: Vec<(String, RgbPasses)> = picked.iter().filter(|f| !f.flagged).filter_map(|f| rgb_passes::named_by(&f.path).map(|p| (f.path.clone(), p))).collect();
+                let triplets: Vec<(String, RgbPasses)> = picked.iter().filter_map(|f| rgb_passes::named_by(&f.path).map(|p| (f.path.clone(), p))).collect();
                 let registrar = crate::passes::Registrar::new(&triplets);
                 let mut jobs: Vec<roll::Job> = Vec::new();
                 let mut frames = Vec::new();
@@ -72,20 +72,15 @@ impl Ctl {
                     if !writable {
                         continue;
                     }
-                    let job = roll::Job { path: f.path.clone(), before, start, flagged: f.flagged };
-                    // Every frame of the measure draws its tile, a flagged one too, on the measuring copy, uncropped.
+                    let job = roll::Job { path: f.path.clone(), before, start };
+                    // Every frame of the measure draws its tile on the measuring copy, uncropped.
                     let start = uncropped(&job.start);
                     let mut drawn = None;
                     let voted = frames.len();
-                    if f.flagged {
-                        if let Some(tile) = m.and_then(|m| m.with(&f.path, &start, |r, copy| oni_measure::tiles::tile(r, copy, &start, side))) {
-                            drawn = trace::Drawn::of(&tile, screen).zip(negative::of(&tile));
-                        }
-                        jobs.push(job);
-                    } else if let Some((frame, tile)) = m.and_then(|m| {
+                    if let Some((frame, tile)) = m.and_then(|m| {
                         m.with(&f.path, &start, |r, copy| Some((key::roll_measured(r, copy, &f.path, &start), oni_measure::tiles::tile(r, copy, &start, side))))
                     }) {
-                        // A frame holding nothing to place an end on, a blank one, rides on the roll unvoting as a flagged one does.
+                        // A frame holding nothing to place an end on, a blank one, rides on the roll without a vote.
                         match frame {
                             Some(frame) => frames.push(frame),
                             None => blank.push(f.path.clone()),

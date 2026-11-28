@@ -28,7 +28,6 @@ pub struct RollDraft {
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub window: Option<Rect>,
     pub ticked: bool,
-    pub flagged: bool,
 }
 
 /// The base pick as format 21 and under kept it: an absolute path.
@@ -119,7 +118,7 @@ pub fn found(folder: &Path, names: &[String]) -> Vec<Draft> {
 pub fn gathered<'a>(folder: &str, frames: impl IntoIterator<Item = (&'a str, &'a RollDraft)>) -> Vec<Draft> {
     let mut drafts: Vec<Draft> = Vec::new();
     for (name, d) in frames {
-        let mark = Mark { ticked: d.ticked, flagged: d.flagged };
+        let mark = Mark { ticked: d.ticked };
         if let Some(draft) = drafts.iter_mut().find(|g| g.id == d.id) {
             draft.frames.insert(name.to_string(), mark);
             continue;
@@ -156,7 +155,7 @@ fn parent(path: &str) -> &str {
 mod tests {
     use super::*;
 
-    fn stored(id: Id, base: &str, ticked: bool, flagged: bool) -> RollDraft {
+    fn stored(id: Id, base: &str, ticked: bool) -> RollDraft {
         RollDraft {
             id,
             step: "flags".into(),
@@ -168,7 +167,6 @@ mod tests {
             base: Some(DraftBase { path: base.into(), x: 0.1, y: 0.2, radius: 3.0 }),
             window: None,
             ticked,
-            flagged,
         }
     }
 
@@ -176,12 +174,12 @@ mod tests {
     fn each_id_keeps_its_own_frames_and_the_base_stays_in_its_own_folder() {
         let (roll, stray) = (Id::new(), Id::new());
         let base = "C:\\Scans\\Roll 8\\B.NEF";
-        let frames = [("A.NEF", stored(stray, base, true, false)), ("B.NEF", stored(roll, base, true, true)), ("C.NEF", stored(roll, base, false, false))];
+        let frames = [("A.NEF", stored(stray, base, true)), ("B.NEF", stored(roll, base, true)), ("C.NEF", stored(roll, base, false))];
         let drafts = gathered("E:/Roll 8", frames.iter().map(|(n, d)| (*n, d)));
         let ids: Vec<Id> = drafts.iter().map(|d| d.id).collect();
         assert_eq!(ids, [stray, roll], "each id its draft, none lost");
         let marks: Vec<(&str, Mark)> = drafts[1].frames.iter().map(|(n, m)| (n.as_str(), *m)).collect();
-        assert_eq!(marks, [("B.NEF", Mark { ticked: true, flagged: true }), ("C.NEF", Mark { ticked: false, flagged: false })]);
+        assert_eq!(marks, [("B.NEF", Mark { ticked: true }), ("C.NEF", Mark { ticked: false })]);
         assert_eq!(drafts[1].base.as_ref().map(|b| b.file.as_str()), Some("B.NEF"), "a stored path reduced to its file name");
         // Twin: the roll's other folder, holding a namesake of the base, keeps no base.
         let elsewhere = gathered("/Volumes/Scans/Roll 9", frames[1..].iter().map(|(n, d)| (*n, d)));
@@ -202,7 +200,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("oni-draft-renamed-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let roll = Id::new();
-        let draft = stored(roll, "/Volumes/Gone/Roll 8/B.NEF", true, false);
+        let draft = stored(roll, "/Volumes/Gone/Roll 8/B.NEF", true);
         let renamed = dir.join("one").join("Roll 8 Portra");
         frame(&renamed, "B.NEF", &draft);
         kept_in(&renamed, "B.NEF", &draft).unwrap();
@@ -216,7 +214,7 @@ mod tests {
         // Twin: the stored folder still there keeps the base there, never here.
         let standing = dir.join("three").join("Roll 8");
         std::fs::create_dir_all(&standing).unwrap();
-        let elsewhere = stored(roll, &standing.join("B.NEF").to_string_lossy(), true, false);
+        let elsewhere = stored(roll, &standing.join("B.NEF").to_string_lossy(), true);
         let other = dir.join("three").join("Other");
         frame(&other, "B.NEF", &elsewhere);
         kept_in(&other, "B.NEF", &elsewhere).unwrap();
@@ -229,7 +227,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("oni-draft-found-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let roll = Id::new();
-        let draft = stored(roll, &dir.join("B.NEF").to_string_lossy(), true, true);
+        let draft = stored(roll, &dir.join("B.NEF").to_string_lossy(), true);
         frame(&dir, "A.NEF", &draft);
         let before = std::fs::read(crate::sidecar::url_for(&dir.join("A.NEF"))).unwrap();
         let found = found(&dir, &["A.NEF".to_string()]);

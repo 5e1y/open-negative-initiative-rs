@@ -56,7 +56,6 @@ impl Roll {
             let draftless = std::mem::take(&mut self.draftless);
             for f in self.frames.iter_mut().filter(|f| draftless.contains(&f.path)) {
                 f.ticked = false;
-                f.flagged = false;
             }
             self.draftless = draftless;
             let capture = Capture::from_raw(&d.capture).unwrap_or(self.capture);
@@ -74,7 +73,7 @@ impl Roll {
         }
         let mark = mine.and_then(|d| d.frames.get(&paths::name(path))).copied().unwrap_or_default();
         if let Some(f) = self.frames.iter_mut().find(|f| f.path == path) {
-            (f.ticked, f.flagged) = (mark.ticked, mark.flagged);
+            f.ticked = mark.ticked;
         }
         first.is_some()
     }

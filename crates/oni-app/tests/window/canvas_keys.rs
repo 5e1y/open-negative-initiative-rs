@@ -180,7 +180,7 @@ pub(crate) fn prepares_floor_places_the_base_picker_and_the_window_by_the_keyboa
     let right = arrow(Key::RightArrow);
     w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
-    p.invoke_step_picked(2);
+    p.invoke_step_picked(1);
     rig.until("the scan read", Duration::from_secs(60), || p.get_scan_ready());
     rig.settle();
 
@@ -197,14 +197,14 @@ pub(crate) fn prepares_floor_places_the_base_picker_and_the_window_by_the_keyboa
     assert!(!p.get_ring_shown());
     let picker = p.get_loupe_x();
     press(rig, w, "\n");
-    assert_eq!(p.get_step(), 3, "Return picks the film under the picker and goes on");
-    p.invoke_step_picked(2);
+    assert_eq!(p.get_step(), 2, "Return picks the film under the picker and goes on");
+    p.invoke_step_picked(1);
     rig.pump();
     assert!(p.get_ring_shown() && (p.get_ring_x() - picker).abs() < 0.01, "the pick lies where the picker stood");
     rig.shot("canvas-keys-base");
 
     // On the window step its arrows move the window, ⌥ its right edge; the photos' arrow walks the frames.
-    p.invoke_step_picked(4);
+    p.invoke_step_picked(2);
     rig.settle();
     // Drawn first, so the frame card is laid and its window placed.
     let _ = rig.drawn();

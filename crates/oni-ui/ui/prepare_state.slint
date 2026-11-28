@@ -3,7 +3,7 @@ import { MenuLine, CrtCurve, CrtEcho, Place } from "ds/ds.slint";
 import { Canister } from "stocks.slint";
 
 // One frame of the roll as a cell shows it.
-export struct RollCell { picture: image, marked: bool, flagged: bool, apart: bool, ticked: bool, rgb: bool }
+export struct RollCell { picture: image, marked: bool, apart: bool, ticked: bool, rgb: bool }
 
 export global Preparing {
     in property <bool> shown;
@@ -17,8 +17,8 @@ export global Preparing {
     in property <image> tutorial;
     in property <int> tutorial-revision;
     // The steps a roll does not walk, and those behind the current one that hold their value.
-    in property <[bool]> skipped: [false, false, false, false, false];
-    in property <[bool]> done: [false, false, false, false, false];
+    in property <[bool]> skipped: [false, false, false];
+    in property <[bool]> done: [false, false, false];
     in property <string> heading;
     in property <string> detail;
     in property <string> status;
@@ -52,8 +52,6 @@ export global Preparing {
     in property <[string]> readouts: ["", "", "", "", ""];
     in property <string> base-note;
     in property <bool> has-base;
-    in property <string> flags-note;
-    in property <bool> can-clear-flags;
     in property <string> frame-name;
     in property <bool> can-previous;
     in property <bool> can-next;
@@ -153,7 +151,6 @@ export global Preparing {
     callback drag(int, length, length, bool);
     callback release(int); callback scroll(int, length, length, length, bool) -> bool; callback slider-step(int, int);
     callback clear-base();
-    callback clear-flags();
     callback previous();
     callback next();
     callback cell-clicked(int);

@@ -58,7 +58,7 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert_eq!(p.get_left_out().as_str(), "1 frame of this folder, prepared with another roll, is left out.");
     assert_eq!(p.get_heading().as_str(), "Select the Film Type");
     assert!(!p.get_has_tutorial(), "the film step offers no demo");
-    assert!(p.get_skipped().row_data(1).unwrap(), "a scanner's roll skips the flat-field");
+    assert!(common::placed(w, Role::Text, "Flat-field").is_empty(), "a scanner's roll shows no flat-field: its light is even");
     assert!(!menus.get_live().toggle_mode && !menus.get_live().measure_roll, "the mode's item stays dark meanwhile");
     let live = menus.get_live();
     let behind = [live.export, live.framing, live.correction, live.mirror, live.smaller, live.larger, live.remove, live.undo, live.redo, live.reset];
@@ -78,7 +78,7 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert!(!as_scanned(&inverted, cw, ch), "twin: its complement reads the other way");
 
     // The step bar: each step's words as wide as they are, the room left shared, so the gaps between them are even.
-    let steps = ["Film Type", "Flat-Field", "Base", "Flags", "Window"];
+    let steps = ["Film Type", "Base", "Window"];
     let words: Vec<common::Placed> = steps
         .iter()
         .map(|n| {
@@ -90,22 +90,22 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     let spread = |g: &[f32]| g.iter().copied().fold(f32::MIN, f32::max) - g.iter().copied().fold(f32::MAX, f32::min);
     assert!(spread(&gaps) < 1.0, "even gaps between the steps: {gaps:?}");
     let tabs: Vec<common::Placed> = steps.iter().map(|n| common::the(w, Role::Tab, n)).collect();
-    let cell = (tabs[4].x + tabs[4].width - tabs[0].x) / 5.0;
+    let cell = (tabs[2].x + tabs[2].width - tabs[0].x) / 3.0;
     let centred: Vec<f32> = words.windows(2).map(|w| cell - (w[0].width + w[1].width) / 2.0).collect();
     assert!(spread(&centred) > 4.0, "twin: the words centred in equal cells leave uneven gaps: {centred:?}");
 
-    // NEXT walks past the skipped flat-field to the base; the step reached rides in every sidecar.
+    // NEXT goes on to the base; the step reached rides in the folder's draft.
     let first = (common::the(w, Role::Button, "Cancel"), p.get_footer_height());
     let (x, y) = action();
     click(rig, x, y);
-    assert_eq!(p.get_step(), 2);
+    assert_eq!(p.get_step(), 1);
     rig.until("the draft written", Duration::from_secs(10), || drafted().is_some_and(|d| d.step == "base"));
     let d = drafted().unwrap();
     assert!(["A.tif", "B.tif", "C.tif"].iter().all(|n| mark(&d, n).is_some()) && mark(&d, "D.tif").is_none(), "each frame's place, D left out");
     assert!(["A.tif", "B.tif", "C.tif"].iter().all(|n| !keeps_draft(&canonical(n))), "twin: no frame's sidecar carries it");
     assert_eq!((p.get_base_note().as_str(), p.get_action_title().as_str(), p.get_action_enabled()), ("No base picked yet.", "NEXT", true));
-    let done = || (0..5).map(|i| p.get_done().row_data(i).unwrap()).collect::<Vec<bool>>();
-    assert_eq!(done(), [true, false, false, false, false], "the film step behind is done; the flat-field not walked and the current base are not");
+    let done = || (0..3).map(|i| p.get_done().row_data(i).unwrap()).collect::<Vec<bool>>();
+    assert_eq!(done(), [true, false, false], "the film step behind is done; the current base is not");
     // Cancel at the left; Back and the step's keycap a group's gap apart at the right, the footer laid as
     // on the film step, its keys on the same line; no key apart to pass the step with.
     rig.settle();
@@ -135,11 +135,11 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     // At the keycap's place, a click goes on without the base, which keeps no mark; Back returns to it.
     let (x, y) = action();
     click(rig, x, y);
-    assert_eq!(p.get_step(), 3, "NEXT passes the empty base");
-    assert_eq!(done(), [true, false, false, false, false], "a base passed empty holds no mark");
+    assert_eq!(p.get_step(), 2, "NEXT passes the empty base");
+    assert_eq!(done(), [true, false, false], "a base passed empty holds no mark");
     p.invoke_back();
     rig.pump();
-    assert_eq!(p.get_step(), 2);
+    assert_eq!(p.get_step(), 1);
 
     // The base's demo plays as its step shows; Hide puts it away, Show How plays it again.
     let demo = || p.get_tutorial().size().width;
@@ -189,8 +189,8 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     rig.pump();
     assert_eq!(pressed.get(), 0, "twin: the pointer over the scan picks nothing and clicks nothing");
     click(rig, on_scan.0, on_scan.1);
-    assert_eq!((p.get_step(), pressed.get()), (3, 1), "a pick goes on by itself, with a click");
-    p.invoke_step_picked(2);
+    assert_eq!((p.get_step(), pressed.get()), (2, 1), "a pick goes on by itself, with a click");
+    p.invoke_step_picked(1);
     rig.pump();
     assert!(p.get_ring_shown());
     assert_eq!((p.get_base_note().as_str(), p.get_action_title().as_str(), p.get_action_enabled()), ("On A.tif", "NEXT", true));
@@ -218,46 +218,21 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     println!("shot {}", rig.shot("prepare-base-picked").display());
     let (x, y) = action();
     click(rig, x, y);
-    assert_eq!(p.get_step(), 3, "NEXT goes on to the flags");
-    assert!(p.get_has_tutorial(), "the flags offer their own demo");
-    rig.until("the flags' own demo, played as its step shows", Duration::from_secs(5), || demo() > 0);
-    assert_eq!(done(), [true, false, true, false, false], "the base behind is done once it holds its pick");
+    assert_eq!(p.get_step(), 2, "NEXT goes on to the window");
+    assert!(p.get_has_tutorial(), "the window offers its own demo");
+    rig.until("the window's own demo, played as its step shows", Duration::from_secs(5), || demo() > 0);
+    assert_eq!(done(), [true, true, false], "the base behind is done once it holds its pick");
 
-    // A click on the sheet flags C; Clear Flags takes every flag off; a second click flags it again.
-    rig.settle();
-    let cell = |i: usize| {
-        let (pad, gap) = (24.0, 16.0);
-        let width = (p.get_sheet_width() - 2.0 * pad - 5.0 * gap) / 6.0;
-        (p.get_sheet_origin_x() + pad + i as f32 * (width + gap) + width / 2.0, p.get_sheet_origin_y() + pad + width / 3.0)
-    };
-    let (x, y) = cell(2);
-    click(rig, x, y);
-    assert_eq!(p.get_flags_note().as_str(), "2 measured, 1 flagged");
-    p.invoke_clear_flags();
-    rig.pump();
-    assert_eq!(p.get_flags_note().as_str(), "3 measured, 0 flagged", "twin: the flag is the click's, not the sheet's");
-    click(rig, x, y);
-    assert!(p.get_cells().row_data(2).unwrap().flagged);
-    // The flag rides in the draft only at a step change, so closing the window writes it.
-    rig.until("the flags step's draft", Duration::from_secs(10), || drafted().is_some_and(|d| d.step == "flags"));
-    assert!(!mark(&drafted().unwrap(), "C.tif").unwrap().flagged, "twin: the click alone writes nothing");
-    rig.window.dispatch_event(WindowEvent::CloseRequested);
-    rig.pump();
-    assert!(mark(&drafted().unwrap(), "C.tif").unwrap().flagged, "closing wrote the step as it stands");
-    assert!(p.get_shown());
-    rig.settle();
-    println!("shot {}", rig.shot("prepare-flags").display());
-
-    // The window step: two to measure, the arrows walk them, the body drags the window.
-    p.invoke_step_picked(4);
+    // The window step: every frame ticked to measure, the arrows walk them, the body drags the window.
     rig.pump();
     let walked = || p.get_readouts().row_data(4).unwrap_or_default();
-    assert_eq!((p.get_action_title().as_str(), walked().as_str()), ("PREPARE ROLL", "1 / 2"), "the bar's own key ends the walk over two frames");
+    assert_eq!((p.get_action_title().as_str(), walked().as_str()), ("PREPARE ROLL", "1 / 3"), "the bar's own key ends the walk over three frames");
     assert_eq!(p.get_frame_name().as_str(), "A.tif");
     rig.key("\u{F703}");
-    assert_eq!(p.get_frame_name().as_str(), "B.tif");
     rig.key("\u{F703}");
-    assert_eq!(p.get_frame_name().as_str(), "B.tif", "twin: the last frame holds");
+    assert_eq!(p.get_frame_name().as_str(), "C.tif");
+    rig.key("\u{F703}");
+    assert_eq!(p.get_frame_name().as_str(), "C.tif", "twin: the last frame holds");
     rig.settle();
     let (wx, wy) = (p.get_window_x(), p.get_window_y());
     let (cx, cy) = (p.get_card_origin_x() + wx + p.get_window_width() / 2.0, p.get_card_origin_y() + wy + p.get_window_height() / 2.0);
@@ -278,11 +253,11 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     rig.until("the draft written", Duration::from_secs(10), || drafted().is_some_and(|d| d.step == "window"));
     let draft = drafted().unwrap();
     let c = mark(&draft, "C.tif").unwrap();
-    assert!(c.flagged && c.ticked && draft.base.as_ref().is_some_and(|b| b.file == "A.tif"));
+    assert!(c.ticked && draft.base.as_ref().is_some_and(|b| b.file == "A.tif"));
     let dates = || roll.iter().map(|n| std::fs::metadata(sidecar::url_for(&canonical(n))).and_then(|m| m.modified()).ok()).collect::<Vec<_>>();
     let before = dates();
 
-    // Escape asks before it drops a roll holding a pick, a flag and a drawn window; the sheet's Cancel keeps it.
+    // Escape asks before it drops a roll holding a pick and a drawn window; the sheet's Cancel keeps it.
     let confirm = w.global::<Confirm>();
     rig.key("\u{1b}");
     assert!(confirm.get_shown() && p.get_shown(), "a roll holding choices asks before it is left");
@@ -307,9 +282,8 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     lib.invoke_tile_clicked(tile("B"), false, false);
     rig.pump();
     ctl.act(oni_app::Act::PrepareRoll);
-    rig.until("the roll resumed", Duration::from_secs(10), || p.get_shown() && p.get_step() == 4);
-    rig.until("every frame placed", Duration::from_secs(10), || walked().ends_with(" / 2"));
-    assert!(p.get_cells().row_data(2).unwrap().flagged);
+    rig.until("the roll resumed", Duration::from_secs(10), || p.get_shown() && p.get_step() == 2);
+    rig.until("every frame placed", Duration::from_secs(10), || walked().ends_with(" / 3"));
 
     // MEASURE: off this thread, then the editor on the roll's first frame alone; one gallery step lands it.
     let marked = || oni_library::folders::roll(&canonical("A.tif").parent().unwrap().to_string_lossy());
@@ -327,7 +301,7 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     rig.until("the first frame shown", Duration::from_secs(30), || w.global::<Canvas>().get_status().contains(" × "));
     assert!(p.get_landed_alone() && !w.global::<Canvas>().get_together(), "twin: no frames together");
     let ids: Vec<Option<Id>> = ["B.tif", "C.tif"].iter().map(|n| loaded(&canonical(n)).settings.roll_reference.map(|r| r.id)).collect();
-    assert!(ids[0].is_some() && ids[0] == ids[1], "B and the flagged C stand on one roll: {ids:?}");
+    assert!(ids[0].is_some() && ids[0] == ids[1], "B and C stand on one roll: {ids:?}");
     assert!(["B.tif", "C.tif"].iter().all(|n| !keeps_draft(&canonical(n))), "no frame keeps a draft of its own");
     rig.until("the folder's draft dropped", Duration::from_secs(10), || drafted().is_none());
     assert_eq!(ctl.state.borrow().store().settings().roll_reference.as_ref().map(|r| r.id), ids[0], "A, open, landed in memory");

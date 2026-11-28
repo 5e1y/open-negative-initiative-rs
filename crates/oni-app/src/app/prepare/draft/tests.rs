@@ -21,7 +21,7 @@ fn folder_draft(base: &str, frames: &[&str]) -> Draft {
         flat_field: None,
         base: Some(Base { file: base.into(), x: 0.1, y: 0.2, radius: 3.0 }),
         window: None,
-        frames: frames.iter().map(|n| (n.to_string(), Mark { ticked: true, flagged: false })).collect(),
+        frames: frames.iter().map(|n| (n.to_string(), Mark { ticked: true })).collect(),
     }
 }
 
@@ -49,9 +49,9 @@ fn a_draft_base_is_found_in_its_own_folder_wherever_the_folder_went() {
 }
 
 /// A draft of format 21 as a frame's sidecar kept it.
-fn kept(id: Id, step: &str, base: Option<DraftBase>, flagged: bool) -> RollDraft {
+fn kept(id: Id, step: &str, base: Option<DraftBase>) -> RollDraft {
     let film = ConversionMode::Negative;
-    RollDraft { id, step: step.into(), film, capture: "camera".into(), pass_order: None, pass_offset: None, flat_field: None, base, window: None, ticked: true, flagged }
+    RollDraft { id, step: step.into(), film, capture: "camera".into(), pass_order: None, pass_offset: None, flat_field: None, base, window: None, ticked: true }
 }
 
 /// A folder of `n` stand-in frames, each with a sidecar, and their paths.
@@ -124,7 +124,7 @@ fn the_drafts_frames_kept_in_format_21_join_their_folders_file_and_resume_the_ro
     let (roll_id, stray) = (Id::new(), Id::new());
     let base = DraftBase { path: format!("/Volumes/Scans/{}/{}", paths::name(&paths::parent(&paths[1])), paths::name(&paths[1])), x: 0.4, y: 0.5, radius: 2.0 };
     for (p, id) in paths.iter().zip([stray, roll_id, roll_id]) {
-        stored_with(p, &kept(id, "flags", Some(base.clone()), p == &paths[2]));
+        stored_with(p, &kept(id, "flags", Some(base.clone())));
     }
     let found = entered(&paths);
     let ids = |found: &[Option<Draft>]| found.iter().map(|f| f.as_ref().map(|d| d.id)).collect::<Vec<_>>();
@@ -133,9 +133,10 @@ fn the_drafts_frames_kept_in_format_21_join_their_folders_file_and_resume_the_ro
     for (p, f) in paths.iter().zip(&found) {
         r.resume(f.as_ref(), p, &passes::Known::new());
     }
-    assert_eq!((r.step, r.base.as_ref().map(|b| b.path.as_str())), (Step::Flags, Some(paths[1].as_str())));
-    let places: Vec<(bool, bool)> = r.frames.iter().map(|f| (f.ticked, f.flagged)).collect();
-    assert_eq!(places, [(false, false), (true, false), (true, true)], "the stray's frame left out");
+    // Kept at the flags, which the roll's medians replace, the roll resumes on its window.
+    assert_eq!((r.step, r.base.as_ref().map(|b| b.path.as_str())), (Step::Window, Some(paths[1].as_str())));
+    let places: Vec<bool> = r.frames.iter().map(|f| f.ticked).collect();
+    assert_eq!(places, [false, true, true], "the stray's frame left out");
     // The frames' own sidecars keep no draft once read: the folder's file holds both rolls.
     assert!(paths.iter().all(|p| !std::fs::read_to_string(sidecar::url_for(Path::new(p))).unwrap().contains("rollDraft")));
     let mut held: Vec<Id> = prepare::read(&dir).iter().map(|d| d.id).collect();
@@ -170,11 +171,11 @@ fn two_rolls_in_one_folder_resume_each_its_own_draft() {
     let mut ra = walked(a, Step::Base);
     assert!(written(ra.drafts().unwrap()).is_empty());
     assert_eq!(resuming(b), [None, None], "A's draft reaches no frame of B");
-    let mut rb = walked(b, Step::Flags);
+    let mut rb = walked(b, Step::Window);
     assert!(written(rb.drafts().unwrap()).is_empty());
     let (ida, idb) = (ra.draft_id.unwrap(), rb.draft_id.unwrap());
     assert_eq!(resuming(a), [Some((ida, "base".into())), Some((ida, "base".into()))], "B's step leaves A's draft");
-    assert_eq!(resuming(b), [Some((idb, "flags".into())), Some((idb, "flags".into()))]);
+    assert_eq!(resuming(b), [Some((idb, "window".into())), Some((idb, "window".into()))]);
     // B left or measured: its draft goes, A's stays.
     assert!(written(rb.dropped()).is_empty());
     assert_eq!((resuming(a)[0].clone(), resuming(b)), (Some((ida, "base".into())), vec![None, None]));
@@ -196,7 +197,7 @@ fn a_base_stored_in_one_folder_stays_off_its_namesake_in_another() {
     let paths: Vec<String> = ys.iter().chain(&xs).cloned().collect();
     let base_after = |base: DraftBase| {
         for p in &paths {
-            stored_with(p, &kept(id, "flags", Some(base.clone()), false));
+            stored_with(p, &kept(id, "flags", Some(base.clone())));
             std::fs::write(prepare::path(Path::new(&paths::parent(p))), br#"{"version": 1, "drafts": []}"#).unwrap();
         }
         let mut r = roll(&paths);

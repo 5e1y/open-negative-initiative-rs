@@ -1,5 +1,5 @@
-// Prepare the Roll's floor: the flags' sheet, the base's scan, the frame card with its window, or the
-// measure's screens; Rust holds every value and rule.
+// Prepare the Roll's floor: the roll's sheet, the base's scan, the frame card with its window, or the measure's
+// screens; Rust holds every value and rule.
 import { Space, Sprung, Place, Card, CardCorners, Scroller, TileView, TileMarks, RingPlacement, Pager, EmptyState, Picture, Ground, Fit, Pick, Loupe, FrameOverlay, FrameStyle, CardStyle, RollStyle, Motion, Clicks } from "ds/ds.slint";
 import { Preparing } from "prepare_state.slint";
 import { MeasureFloor } from "measure_floor.slint";
@@ -7,12 +7,12 @@ import { Converting } from "dng.slint";
 import { CanvasKeys } from "canvas_keys.slint";
 import { KeyWords } from "key_words.slint";
 
-// `RollFrameSheet`: six to a row, a click flagging a frame, an unticked one dimmed. Opened from the gallery,
-// its cells fly in from their tiles as a wave, one after the other; a tile the gallery laid off screen
-// rises into its cell from the sheet's foot. On the film step it shows the roll alone, answering no press,
-// its photo opened ringed.
-component FlagSheet inherits Scroller {
-    in property <bool> flagging: true;
+// `RollFrameSheet`: the roll six to a row on the film step, an unticked frame dimmed. Opened from the gallery, its
+// cells fly in from their tiles as a wave, one after the other; a tile the gallery laid off screen rises into its
+// cell from the sheet's foot. On a camera roll a click picks the flat-field's frame, ringed; else the photo the roll
+// was opened from is ringed, and no press answers.
+component RollSheet inherits Scroller {
+    in property <bool> picking;
     content-height: grid.preferred-height;
     function laid() {
         Preparing.sheet-origin-x = self.absolute-position.x;
@@ -62,12 +62,11 @@ component FlagSheet inherits Scroller {
                     rounded: true;
                     ring: RingPlacement.outset;
                     picture: Preparing.cells[parent.at].picture;
-                    flagged: Preparing.cells[parent.at].flagged;
                     apart: Preparing.cells[parent.at].apart;
                     rgb: Preparing.cells[parent.at].rgb;
                     left-out: !Preparing.cells[parent.at].ticked;
-                    selected: !root.flagging && parent.at == Preparing.opened-cell;
-                    responds: root.flagging;
+                    selected: root.picking ? Preparing.cells[parent.at].marked : parent.at == Preparing.opened-cell;
+                    responds: root.picking;
                     clicked => { Preparing.sheet-clicked(parent.at); }
                 }
             }
@@ -196,18 +195,21 @@ component FrameCard inherits Rectangle {
     }
 }
 
-// `rollFloor`: the flags' sheet, the base's scan, the frame card, or the measure's screens.
+// `rollFloor`: the roll's sheet, the base's scan, the frame card, or the measure's screens.
 export component RollFloor inherits Card {
-    if Preparing.step == 3: FlagSheet { width: parent.width; height: parent.height; }
-    if Preparing.step == 0 && !Preparing.measuring: FlagSheet { width: parent.width; height: parent.height; flagging: false; }
-    if Preparing.step == 2: BaseSurface { width: parent.width; height: parent.height; }
-    if Preparing.step != 0 && Preparing.step != 2 && Preparing.step != 3 && !Preparing.measuring: FrameCard { width: parent.width; height: parent.height; }
-    if Preparing.step == 4 && Preparing.measuring: MeasureFloor { width: parent.width; height: parent.height; }
+    if Preparing.step == 0 && !Preparing.measuring: RollSheet {
+        width: parent.width;
+        height: parent.height;
+        picking: !Preparing.digital && Preparing.capture != 0;
+    }
+    if Preparing.step == 1: BaseSurface { width: parent.width; height: parent.height; }
+    if Preparing.step == 2 && !Preparing.measuring: FrameCard { width: parent.width; height: parent.height; }
+    if Preparing.step == 2 && Preparing.measuring: MeasureFloor { width: parent.width; height: parent.height; }
     CardCorners { width: parent.width; height: parent.height; }
     // The floor's place in Tab's order on the two steps that place something on it.
     CanvasKeys {
-        property <bool> base: Preparing.step == 2 && Preparing.scan-ready;
-        property <bool> window: Preparing.step == 4 && !Preparing.measuring;
+        property <bool> base: Preparing.step == 1 && Preparing.scan-ready;
+        property <bool> window: Preparing.step == 2 && !Preparing.measuring;
         focus-on-tab-navigation: self.base || self.window;
         told-below: true;
         label: self.base ? Preparing.base-name : self.window ? Preparing.frame-name : "";

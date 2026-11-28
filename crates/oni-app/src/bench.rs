@@ -18,7 +18,7 @@
 //! `ONI_SUPPORT` on a scratch folder, as it writes a preset.
 //! `ONI_BENCH=console` opens the console window and waits for the session's log to show in it.
 //! `ONI_BENCH=prepare` prepares the open frame's roll from the gallery: the steps by the panel's key,
-//! the base clicked on its scan, a frame flagged on the sheet, the measure landed, then undone.
+//! the base clicked on its scan, the measure landed, then undone.
 //! `ONI_BENCH=grid` opens up to 36 frames together and drags Exposure over them.
 //! `ONI_BENCH=folded` pairs a phone over loopback and steps Exposure with the panel shown, then folded, counting
 //! each step rendered and drawn.

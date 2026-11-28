@@ -1,5 +1,5 @@
 //! Prepare's walk by the hand: NEXT alone goes on, past a step left empty, which keeps no mark; a pick on the
-//! film base goes straight on, there to see and take again from its step; a window with nothing to measure waits.
+//! film base goes straight on, there to see and take again from its step; the window ends the walk.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::{Bar, Clicks, Library, Preparing};
@@ -38,19 +38,17 @@ pub(crate) fn next_alone_passes_an_empty_step_and_a_pick_on_the_film_goes_straig
         common::click(rig, w, common::the(w, role, name).middle());
         rig.pump();
     };
-    let marks = || (0..5).map(|i| p.get_done().row_data(i).unwrap()).collect::<Vec<bool>>();
+    let marks = || (0..3).map(|i| p.get_done().row_data(i).unwrap()).collect::<Vec<bool>>();
     let no_skip = || assert!(common::placed(w, Role::Button, "Skip").is_empty() && common::placed(w, Role::Button, "NEXT").len() == 1, "NEXT alone goes on");
 
-    // A DSLR's roll walks its flat-field: left empty, NEXT is live and goes on, no mark on the step.
+    // A DSLR's roll lays its flat-field on the film step: left empty, NEXT is live and goes on to the base.
     press(Role::Tab, "DSLR Scan");
-    press(Role::Button, "NEXT");
-    assert_eq!(p.get_step(), 1);
     rig.settle();
     assert!(!p.get_flat_on() && p.get_action_enabled(), "an empty flat-field may go on");
     no_skip();
     press(Role::Button, "NEXT");
-    assert_eq!(p.get_step(), 2, "NEXT passes the empty flat-field");
-    assert_eq!(marks(), [true, false, false, false, false], "the flat-field passed empty holds no mark");
+    assert_eq!(p.get_step(), 1, "NEXT goes on past the empty flat-field");
+    assert_eq!(marks(), [true, false, false], "the film step behind holds its mark");
 
     // The base, its scan read: a pick outside it gives no value, and the step stays.
     rig.until("the scan read", Duration::from_secs(60), || p.get_scan_ready());
@@ -60,13 +58,13 @@ pub(crate) fn next_alone_passes_an_empty_step_and_a_pick_on_the_film_goes_straig
     let keys = presses.get();
     p.invoke_base_clicked(p.get_scan_x() - 1.0, p.get_scan_y() - 1.0);
     rig.pump();
-    assert_eq!((p.get_step(), p.get_has_base(), presses.get()), (2, false, keys), "a pick of no value stays, silent");
+    assert_eq!((p.get_step(), p.get_has_base(), presses.get()), (1, false, keys), "a pick of no value stays, silent");
     // NEXT passes it empty; Back returns.
     press(Role::Button, "NEXT");
-    assert_eq!((p.get_step(), p.get_has_base()), (3, false), "NEXT passes the empty base");
-    assert_eq!(marks(), [true, false, false, false, false], "a base passed empty holds no mark");
+    assert_eq!((p.get_step(), p.get_has_base()), (2, false), "NEXT passes the empty base");
+    assert_eq!(marks(), [true, false, false], "a base passed empty holds no mark");
     press(Role::Button, "Back");
-    assert_eq!(p.get_step(), 2);
+    assert_eq!(p.get_step(), 1);
 
     // A pick by the hand: a key's click, and straight on to the next step, its value in every draft.
     rig.until("the scan again", Duration::from_secs(60), || p.get_scan_ready());
@@ -79,17 +77,17 @@ pub(crate) fn next_alone_passes_an_empty_step_and_a_pick_on_the_film_goes_straig
     let at = on_scan(0.05, 0.1);
     hover(at);
     let keys = presses.get();
-    assert!(p.get_loupe_shown() && p.get_step() == 2, "twin: the hand over the scan picks nothing yet");
+    assert!(p.get_loupe_shown() && p.get_step() == 1, "twin: the hand over the scan picks nothing yet");
     common::click(rig, w, at);
     rig.pump();
-    assert_eq!((p.get_step(), p.get_has_base(), presses.get()), (3, true, keys + 1), "a pick goes straight on, with a click");
-    assert_eq!(marks(), [true, false, true, false, false], "the base behind holds its mark");
+    assert_eq!((p.get_step(), p.get_has_base(), presses.get()), (2, true, keys + 1), "a pick goes straight on, with a click");
+    assert_eq!(marks(), [true, true, false], "the base behind holds its mark");
     let drafted = || oni_settings::prepare::read(std::path::Path::new(&oni_library::paths::canonical(&folder))).pop();
-    rig.until("the pick in the draft", Duration::from_secs(10), || drafted().is_some_and(|d| d.step == "flags" && d.base.is_some() && d.frames.len() == 3));
+    rig.until("the pick in the draft", Duration::from_secs(10), || drafted().is_some_and(|d| d.step == "window" && d.base.is_some() && d.frames.len() == 3));
 
     // The pick stays reachable: its step, by the bar's tab, shows it, the loupe gone with the hand until it comes over the scan.
     press(Role::Tab, "Base");
-    assert_eq!(p.get_step(), 2);
+    assert_eq!(p.get_step(), 1);
     assert!(p.get_ring_shown() && p.get_base_note() == "On A.tif", "the pick shown on its step: {}", p.get_base_note());
     assert!(!p.get_loupe_shown(), "the hand left with the step");
     rig.settle();
@@ -101,19 +99,18 @@ pub(crate) fn next_alone_passes_an_empty_step_and_a_pick_on_the_film_goes_straig
     let keys = presses.get();
     common::click(rig, w, other);
     rig.pump();
-    assert_eq!((p.get_step(), presses.get()), (3, keys + 1), "picked again, it goes on again");
-    p.invoke_step_picked(2);
+    assert_eq!((p.get_step(), presses.get()), (2, keys + 1), "picked again, it goes on again");
+    p.invoke_step_picked(1);
     rig.pump();
     assert!(p.get_ring_x() != ring, "the new pick replaced the old: {} {ring}", p.get_ring_x());
 
-    // A step that may not go on stays so: every frame flagged, no window to measure, the keycap dark.
-    p.invoke_step_picked(3);
+    // The window ends the walk over every frame ticked, its keycap live.
+    p.invoke_step_picked(2);
     rig.pump();
-    (0..3).for_each(|i| p.invoke_sheet_clicked(i));
-    p.invoke_step_picked(4);
+    assert_eq!((p.get_action_title().as_str(), p.get_action_enabled()), ("PREPARE ROLL", true), "the roll's three frames to measure");
+    assert_eq!(p.get_readouts().row_data(4).unwrap().as_str(), "1 / 3");
+    // Twin: one step back, the keycap goes on.
+    p.invoke_step_picked(1);
     rig.pump();
-    assert_eq!((p.get_action_title().as_str(), p.get_action_enabled()), ("PREPARE ROLL", false), "nothing to measure, nothing to end on");
-    p.invoke_clear_flags();
-    rig.pump();
-    assert!(p.get_action_enabled(), "twin: a frame to measure lights it");
+    assert_eq!(p.get_action_title().as_str(), "NEXT");
 }

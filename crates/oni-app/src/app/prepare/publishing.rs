@@ -40,7 +40,6 @@ impl Ctl {
         let r = &s.prepare;
         let (_, apart) = apart(&frames);
         let ticked = r.ticked();
-        let flagged = r.flagged();
         let measuring = r.progress;
         let m = measured(&frames);
         let last = m.len().saturating_sub(1);
@@ -57,11 +56,10 @@ impl Ctl {
             .map(|(i, (f, picture))| RollCell {
                 picture,
                 marked: match step {
-                    Step::FlatField => r.flat_pick.as_deref() == Some(f.path.as_str()),
+                    Step::Film => r.flat_pick.as_deref() == Some(f.path.as_str()),
                     Step::Base => r.base_frame == i,
-                    _ => f.ticked,
+                    Step::Window => f.ticked,
                 },
-                flagged: f.flagged,
                 apart: apart.contains(&f.path),
                 ticked: f.ticked,
                 rgb: f.passes.is_some(),
@@ -83,12 +81,8 @@ impl Ctl {
         let look = r.look();
         let unpicked = if r.film == ConversionMode::Positive { tr("Nothing picked: the slides keep 5500 K.") } else { tr("No base picked yet.") };
         let base_note = r.base.as_ref().map_or(unpicked.to_string(), |b| tr!("On {name}", name = oni_library::paths::name(&b.path)));
-        // A roll walking no flags step measures every frame ticked; a digital one prepares every frame.
-        let measured = match r.film {
-            ConversionMode::Digital => frames.len(),
-            _ if Step::Flags.skipped(r.capture, r.film) => ticked,
-            _ => ticked - flagged,
-        };
+        // A roll measures every frame ticked; a digital one prepares every frame.
+        let measured = if r.film == ConversionMode::Digital { frames.len() } else { ticked };
         let heading = match measuring {
             Some((done, total)) => tr!("Measuring {done} of {total}\u{2026}", done = done, total = total),
             None => step.title(r.film).to_string(),
@@ -99,11 +93,11 @@ impl Ctl {
             String::new()
         };
         let walked = r.film;
-        let skipped: Vec<bool> = Step::ALL.iter().map(|s| s.skipped(r.capture, walked)).collect();
-        let done: Vec<bool> = Step::ALL.iter().map(|s| done(*s, step, r.capture, walked, &r.flat, r.base.is_some())).collect();
+        let skipped: Vec<bool> = Step::ALL.iter().map(|s| s.skipped(walked)).collect();
+        let done: Vec<bool> = Step::ALL.iter().map(|s| done(*s, step, walked, r.base.is_some())).collect();
         let (film, capture, flat, left_out, at, has_base) = (r.film, r.capture, r.flat.clone(), r.left_out, r.at, r.base.is_some());
         let stock = oni_settings::film::film_stock(r.stock_or_default().as_deref());
-        let ends = walk_ends(step, capture, film);
+        let ends = walk_ends(step, film);
         let show_card = shown_path != r.shown_path;
         let base_path = (step == Step::Base).then(|| r.base_shown().map(|f| f.path.clone())).flatten();
         let ask_scan = base_path.is_some() && base_path != r.asked_scan;
@@ -154,14 +148,12 @@ impl Ctl {
         p.set_readouts(ModelRc::new(VecModel::from(readouts)));
         p.set_base_note(base_note.into());
         p.set_has_base(has_base);
-        p.set_flags_note(tr!("{measured} measured, {flagged} flagged", measured = ticked - flagged, flagged = flagged).into());
-        p.set_can_clear_flags(flagged > 0);
         p.set_frame_name(m.get(at).map(|f| oni_library::paths::name(&f.path)).unwrap_or_default().into());
         p.set_can_previous(at > 0);
         p.set_can_next(at < last);
         lay_cells(&p, cells, &sources, &laid, &fresh);
         p.set_back_shown(step != Step::Film && measuring.is_none());
-        p.set_action_title(key(step, capture, film).into());
+        p.set_action_title(key(step, film).into());
         p.set_action_enabled(!ends || measured > 0);
         self.lay_card(shown_path, card);
         self.publish_passes(&p);
@@ -278,7 +270,7 @@ fn lay_cells(p: &Preparing, cells: Vec<RollCell>, sources: &[(String, u8)], laid
     };
     for (at, cell) in cells.into_iter().enumerate() {
         let Some(old) = kept.row_data(at) else { continue };
-        let marks = (old.marked, old.flagged, old.apart, old.ticked, old.rgb) != (cell.marked, cell.flagged, cell.apart, cell.ticked, cell.rgb);
+        let marks = (old.marked, old.apart, old.ticked, old.rgb) != (cell.marked, cell.apart, cell.ticked, cell.rgb);
         if marks || sources[at] != laid[at] || fresh.contains(&sources[at].0) {
             kept.set_row_data(at, cell);
         }

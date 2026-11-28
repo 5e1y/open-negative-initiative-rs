@@ -124,7 +124,7 @@ pub(crate) fn a_roll_of_passes_is_grouped_by_threes_ordered_by_its_light_and_reg
     rig.until("the order read again", Duration::from_secs(30), || strings(p.get_pass_letters()) == ["G", "R", "B"]);
 
     // Measured: each triplet registered, its passes joined to their lead, as one gallery step.
-    p.invoke_step_picked(4);
+    p.invoke_step_picked(2);
     rig.pump();
     assert_eq!(p.get_readouts().row_data(4).unwrap().as_str(), "1 / 2");
     p.invoke_advance();

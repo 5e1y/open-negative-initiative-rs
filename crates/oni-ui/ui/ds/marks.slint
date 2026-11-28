@@ -154,7 +154,7 @@ export component Medal inherits Rectangle {
 }
 
 export enum RingPlacement { inset, outset }
-export enum SelectionTone { selected, destructive, hovered }
+export enum SelectionTone { selected, hovered }
 
 // `TileLayers`, `RollFrameCell` and `TreeRowChrome.dropRing` alike: the ring on the bounds, a dark
 // edge just inside it, so it reads on a light photo as on a dark one; `outset` an `xs` out, no edge.
@@ -179,7 +179,7 @@ export component SelectionRing inherits Rectangle {
         height: parent.height + 2 * root.out;
         border-radius: root.radius + root.out;
         border-width: Stroke.emphasis;
-        border-color: root.tone == SelectionTone.destructive ? Colour.destructive : root.tone == SelectionTone.hovered ? Colour.marker : Colour.selected;
+        border-color: root.tone == SelectionTone.hovered ? Colour.marker : Colour.selected;
     }
 }
 

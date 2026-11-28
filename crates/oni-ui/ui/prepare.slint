@@ -1,6 +1,6 @@
-// Prepare the Roll: the panel with its five steps, beside the floor that shows a frame, the flags'
-// sheet or the base's scan. Rust holds every value and rule.
-import { Colour, Space, Motion, Sprung, Depth, ShellStyle, ButtonStyle, Surface, Label, TextRole, Tone, Button, Pager, Icons, Engraved, Tabs, Toggle, Slider, SliderFill, Field, Scroller, Picture, RollStyle, TileView, TileMarks, PassReorder, Picker, SheetFooter, WarningBand } from "ds/ds.slint";
+// Prepare the Roll: the panel with its three steps, beside the floor that shows the roll's sheet, the base's scan
+// or a frame. Rust holds every value and rule.
+import { Colour, Space, Motion, Sprung, Depth, ShellStyle, ButtonStyle, Surface, Label, TextRole, Tone, Button, Pager, Icons, Engraved, Tabs, Toggle, Slider, SliderFill, Field, Scroller, Picture, RollStyle, TileView, TileMarks, PassReorder, Picker, SheetFooter, WarningBand, Section, SectionStyle } from "ds/ds.slint";
 import { StockHero } from "stocks.slint";
 import { RollCell, Preparing } from "prepare_state.slint";
 export { RollCell, Preparing } from "prepare_state.slint";
@@ -35,7 +35,6 @@ component FrameGrid inherits VerticalLayout {
                 rounded: true;
                 picture: Preparing.cells[parent.at].picture;
                 selected: Preparing.cells[parent.at].marked;
-                flagged: Preparing.cells[parent.at].flagged;
                 apart: Preparing.cells[parent.at].apart;
                 rgb: Preparing.cells[parent.at].rgb;
                 clicked => { Preparing.cell-clicked(parent.at); }
@@ -62,7 +61,7 @@ component FlatFieldBlock inherits TouchArea {
         // `FlatFieldControls`: the switch and its word at the left, the settings key at the far right.
         HorizontalLayout {
             spacing: Space.s;
-            Toggle { label: @tr("Flat-field"); on: Preparing.flat-on; toggled(on) => { Preparing.flat-toggled(on); } }
+            Toggle { label: @tr("Even out the light"); on: Preparing.flat-on; toggled(on) => { Preparing.flat-toggled(on); } }
             Rectangle { horizontal-stretch: 1; }
             Button { has-icon: true; square: true; icon: Icons.options; help: root.settings ? @tr("Hide Amount and Colour") : @tr("Show Amount and Colour"); clicked => { root.settings = !root.settings; } }
         }
@@ -84,7 +83,8 @@ component FlatFieldBlock inherits TouchArea {
     }
 }
 
-// `RollPanel`: the step's title and detail, its body scrolling, then Cancel, Back and the step's key.
+// `RollPanel`: the step's title and detail, its body in sections as the export's, then Cancel, Back and the
+// step's key.
 export component RollPanel inherits Surface {
     width: ShellStyle.panel-width;
     // A new step's body comes in from the side the walk goes, forward from the right, back from the left.
@@ -104,11 +104,12 @@ export component RollPanel inherits Surface {
     property <bool> settled: root.settling && animation-tick() - root.began >= Motion.travel;
     changed settled => { if (root.settled) { root.settling = false; } }
     VerticalLayout {
-        padding: Space.l;
-        spacing: Space.m;
         VerticalLayout {
-            spacing: Space.s;
-            padding-bottom: Space.s;
+            padding-left: SectionStyle.inset;
+            padding-right: SectionStyle.inset;
+            padding-top: SectionStyle.before;
+            padding-bottom: SectionStyle.after;
+            spacing: Space.xs;
             Engraved { role: TextRole.section; text: Preparing.heading; wrap: word-wrap; }
             if Preparing.detail != "": Label { role: TextRole.note; text: Preparing.detail; }
         }
@@ -124,124 +125,154 @@ export component RollPanel inherits Surface {
             column := VerticalLayout {
                 width: body.width;
                 alignment: start;
-                spacing: Space.m;
                 // A tab bar may end the step: its well's lip keeps its room at the scroll's end.
                 padding-bottom: Depth.lip-reach;
-                // Each step's block in the column itself: under a layout between, Slint 1.18 measured a
+                // Each step's sections in the column itself: under a layout between, Slint 1.18 measured a
                 // wrapped note at the wrong width, and the grid below ran over its last lines.
-                if Preparing.step == 0: VerticalLayout {
-                    spacing: Space.m;
-                    if Preparing.left-out != "": Label { role: TextRole.note; text: Preparing.left-out; }
-                    Field {
-                        label: @tr("Film type");
-                        Tabs {
-                            tabs: [@tr("Negative"), @tr("Positive"), @tr("B&W"), @tr("Digital")];
-                            marked: [false, false, false, false];
-                            selected: Preparing.film;
-                            picked(i) => { Preparing.film = i; Preparing.film-picked(i); }
-                        }
+                if Preparing.step == 0 && Preparing.left-out != "": Section {
+                    foldable: false;
+                    separated: false;
+                    Label { role: TextRole.note; text: Preparing.left-out; }
+                }
+                if Preparing.step == 0: Section {
+                    title: @tr("Film type");
+                    foldable: false;
+                    separated: Preparing.left-out != "";
+                    Tabs {
+                        tabs: [@tr("Negative"), @tr("Positive"), @tr("B&W"), @tr("Digital")];
+                        marked: [false, false, false, false];
+                        selected: Preparing.film;
+                        picked(i) => { Preparing.film = i; Preparing.film-picked(i); }
                     }
-                    if !Preparing.digital: Field {
-                        label: @tr("Film stock");
-                        StockHero { stock: Preparing.stock; enabled: !Preparing.measuring; select => { Preparing.choose-stock(); } }
-                    }
-                    if !Preparing.digital: Field {
-                        label: @tr("Digitised with");
+                }
+                if Preparing.step == 0 && !Preparing.digital: Section {
+                    title: @tr("Film stock");
+                    foldable: false;
+                    StockHero { stock: Preparing.stock; enabled: !Preparing.measuring; select => { Preparing.choose-stock(); } }
+                }
+                if Preparing.step == 0 && !Preparing.digital: Section {
+                    title: @tr("Digitised with");
+                    foldable: false;
+                    VerticalLayout {
+                        spacing: Space.m;
                         Tabs {
                             tabs: [@tr("Scanner"), @tr("DSLR Scan"), @tr("RGB Passes")];
                             marked: [false, false, false];
                             selected: Preparing.capture;
                             picked(i) => { Preparing.capture = i; Preparing.capture-picked(i); }
                         }
+                        if Preparing.grouped: Field {
+                            label: @tr("Pass order");
+                            help: @tr("The first frame's three files in the order they were taken, each under the band it is read as. The order is read off the files when RGB Passes is chosen; drag a band between two others to move it. The order holds for the whole roll.");
+                            PassReorder {
+                                letters: Preparing.pass-letters;
+                                bands: Preparing.pass-bands;
+                                pictures: Preparing.pass-pictures;
+                                names: Preparing.pass-names;
+                                moved(from, to) => { Preparing.pass-moved(from, to); }
+                            }
+                        }
+                        if Preparing.grouped: HorizontalLayout {
+                            spacing: Space.s;
+                            Label { role: TextRole.note; text: Preparing.grouping-note; horizontal-stretch: 1; vertical-alignment: center; }
+                            Button { text: @tr("Shift by One File"); enabled: !Preparing.measuring; clicked => { Preparing.shift-grouping(); } }
+                        }
+                        if Preparing.grouped && Preparing.grouping-remark != "": Caution { title: @tr("Check the grouping"); text: Preparing.grouping-remark; }
+                        if Preparing.passes-note != "": Label { role: TextRole.note; text: Preparing.passes-note; }
+                        // Told once, beside the grid that marks the frames shot apart: the settings they were digitised with.
+                        if Preparing.differ != "": Caution { title: @tr("Settings differ across the roll"); text: Preparing.differ; }
                     }
-                    if !Preparing.digital && Preparing.grouped: Field {
-                        label: @tr("Pass order");
-                        help: @tr("The first frame's three files in the order they were taken, each under the band it is read as. The order is read off the files when RGB Passes is chosen; drag a band between two others to move it. The order holds for the whole roll.");
-                        PassReorder {
-                            letters: Preparing.pass-letters;
-                            bands: Preparing.pass-bands;
-                            pictures: Preparing.pass-pictures;
-                            names: Preparing.pass-names;
-                            moved(from, to) => { Preparing.pass-moved(from, to); }
+                }
+                // A camera's light panel is rarely even, a scanner's always: the flat-field is a camera roll's, its
+                // frame clicked on the roll's grid beside.
+                if Preparing.step == 0 && !Preparing.digital && Preparing.capture != 0: Section {
+                    title: @tr("Flat-field");
+                    help: @tr("Click the shot of the empty light panel on the roll beside, then Use This Frame as Flat-Field, or pick a mask you took before. If your light is even, leave it off; otherwise uneven light darkens or tints the corners of every frame.");
+                    foldable: false;
+                    FlatFieldBlock { }
+                }
+                if Preparing.step == 1: Section {
+                    title: Preparing.film == 1 ? @tr("White or grey") : @tr("Film base");
+                    foldable: false;
+                    VerticalLayout {
+                        spacing: Space.m;
+                        // As tall with its Clear key as without, so the slider below never jumps.
+                        HorizontalLayout {
+                            spacing: Space.s; min-height: ButtonStyle.height;
+                            Label { role: TextRole.note; text: Preparing.base-note; horizontal-stretch: 1; wrap: no-wrap; overflow: elide; }
+                            if Preparing.has-base: Button { text: @tr("Clear"); enabled: !Preparing.measuring; clicked => { Preparing.clear-base(); } }
+                        }
+                        RollSlider { field: 3; label: @tr("Picker size"); enabled: !Preparing.measuring; }
+                    }
+                }
+                // The frames to pick the scan from, the part that scrolls.
+                if Preparing.step == 1: Section {
+                    title: @tr("Frames");
+                    foldable: false;
+                    FrameGrid { }
+                }
+                if Preparing.step == 2: Section {
+                    title: @tr("Frames");
+                    foldable: false;
+                    VerticalLayout {
+                        spacing: Space.m;
+                        RollSlider { field: 4; label: @tr("Frame"); enabled: !Preparing.measuring; }
+                        Pager {
+                            name: Preparing.frame-name; can-previous: Preparing.can-previous && !Preparing.measuring; can-next: Preparing.can-next && !Preparing.measuring;
+                            previous => { Preparing.previous(); } next => { Preparing.next(); }
                         }
                     }
-                    if !Preparing.digital && Preparing.grouped: HorizontalLayout {
-                        spacing: Space.s;
-                        Label { role: TextRole.note; text: Preparing.grouping-note; horizontal-stretch: 1; vertical-alignment: center; }
-                        Button { text: @tr("Shift by One File"); enabled: !Preparing.measuring; clicked => { Preparing.shift-grouping(); } }
-                    }
-                    if !Preparing.digital && Preparing.grouped && Preparing.grouping-remark != "": Caution { title: @tr("Check the grouping"); text: Preparing.grouping-remark; }
-                    if !Preparing.digital && Preparing.passes-note != "": Label { role: TextRole.note; text: Preparing.passes-note; }
                 }
-                if Preparing.step == 1: VerticalLayout {
-                    spacing: Space.m;
-                    FlatFieldBlock { }
-                    // Told once, over the grid that marks the frames shot apart, on the step whose light they change.
-                    if Preparing.differ != "": Caution { title: @tr("Settings differ across the roll"); text: Preparing.differ; }
-                }
-                if Preparing.step == 2: VerticalLayout {
-                    spacing: Space.m;
-                    // As tall with its Clear key as without, so the slider below never jumps.
-                    HorizontalLayout {
-                        spacing: Space.s; min-height: ButtonStyle.height;
-                        Label { role: TextRole.note; text: Preparing.base-note; horizontal-stretch: 1; wrap: no-wrap; overflow: elide; }
-                        if Preparing.has-base: Button { text: @tr("Clear"); enabled: !Preparing.measuring; clicked => { Preparing.clear-base(); } }
-                    }
-                    RollSlider { field: 3; label: @tr("Picker size"); enabled: !Preparing.measuring; }
-                }
-                if Preparing.step == 3: HorizontalLayout {
-                    spacing: Space.s;
-                    Label { role: TextRole.note; text: Preparing.flags-note; horizontal-stretch: 1; }
-                    Button { text: @tr("Clear Flags"); enabled: Preparing.can-clear-flags && !Preparing.measuring; clicked => { Preparing.clear-flags(); } }
-                }
-                if Preparing.step == 4: VerticalLayout {
-                    spacing: Space.m;
-                    RollSlider { field: 4; label: @tr("Frame"); enabled: !Preparing.measuring; }
-                    Pager {
-                        name: Preparing.frame-name; can-previous: Preparing.can-previous && !Preparing.measuring; can-next: Preparing.can-next && !Preparing.measuring;
-                        previous => { Preparing.previous(); } next => { Preparing.next(); }
+                // The step's demo under the controls its text names, played on every step that has one; Hide puts it away.
+                if Preparing.has-tutorial: Section {
+                    foldable: false;
+                    VerticalLayout {
+                        spacing: Space.m;
+                        HorizontalLayout {
+                            alignment: start;
+                            Button { text: Preparing.tutorial.width > 0 ? @tr("Hide") : @tr("Show How"); clicked => { Preparing.tutorial-toggled(); } }
+                        }
+                        // As wide as the column holds it, at the demo's own proportion.
+                        if Preparing.tutorial.width > 0: HorizontalLayout {
+                            Picture {
+                                horizontal-stretch: 1;
+                                height: self.width * Preparing.tutorial.height / max(1, Preparing.tutorial.width);
+                                source: Preparing.tutorial;
+                                revision: Preparing.tutorial-revision;
+                                rounded: true;
+                            }
+                        }
                     }
                 }
-                // The step's demo under the controls its text names, played on every step that has one; Hide puts them away.
-                if Preparing.has-tutorial: HorizontalLayout {
-                    alignment: start;
-                    Button { text: Preparing.tutorial.width > 0 ? @tr("Hide") : @tr("Show How"); clicked => { Preparing.tutorial-toggled(); } }
-                }
-                // As wide as the column holds it, at the demo's own proportion.
-                if Preparing.tutorial.width > 0: HorizontalLayout {
-                    Picture {
-                        horizontal-stretch: 1;
-                        height: self.width * Preparing.tutorial.height / max(1, Preparing.tutorial.width);
-                        source: Preparing.tutorial;
-                        revision: Preparing.tutorial-revision;
-                        rounded: true;
-                    }
-                }
-                // The frames to pick from, last: the part that scrolls.
-                if Preparing.step == 1 || Preparing.step == 2: FrameGrid { }
             }
           }
         }
         // Cancel at the left; Back and the step's keycap at the right, the same on every step: the keycap
         // goes on past a step left empty, dark only where a step may not go on.
-        footer := SheetFooter {
-            function laid() {
-                Preparing.footer-x = self.absolute-position.x;
-                Preparing.footer-y = self.absolute-position.y;
-                Preparing.footer-width = self.width;
-                Preparing.footer-height = self.height;
+        // The footer's place is told from its box, which the column moves; the footer itself sits still inside it.
+        VerticalLayout {
+            padding: SectionStyle.inset;
+            changed y => { footer.laid(); }
+            changed width => { footer.laid(); }
+            footer := SheetFooter {
+                function laid() {
+                    Preparing.footer-x = self.absolute-position.x;
+                    Preparing.footer-y = self.absolute-position.y;
+                    Preparing.footer-width = self.width;
+                    Preparing.footer-height = self.height;
+                }
+                changed width => { self.laid(); }
+                changed y => { self.laid(); }
+                init => { self.laid(); }
+                default-commit: false;
+                cancel: Preparing.measuring ? @tr("Stop") : @tr("Cancel");
+                back: Preparing.back-shown ? @tr("Back") : "";
+                commit: Preparing.measuring ? @tr("Measuring…") : Preparing.action-title;
+                commit-enabled: Preparing.action-enabled && !Preparing.measuring;
+                cancelled => { Preparing.cancel(); }
+                backed => { Preparing.back(); }
+                committed => { Preparing.advance(); }
             }
-            changed width => { self.laid(); }
-            changed y => { self.laid(); }
-            init => { self.laid(); }
-            default-commit: false;
-            cancel: Preparing.measuring ? @tr("Stop") : @tr("Cancel");
-            back: Preparing.back-shown ? @tr("Back") : "";
-            commit: Preparing.measuring ? @tr("Measuring…") : Preparing.action-title;
-            commit-enabled: Preparing.action-enabled && !Preparing.measuring;
-            cancelled => { Preparing.cancel(); }
-            backed => { Preparing.back(); }
-            committed => { Preparing.advance(); }
         }
     }
 }

@@ -181,13 +181,12 @@ pub fn slide(before: &PipelineSettings, window: Rect, mask: Option<&FlatField>, 
     s
 }
 
-/// One frame Prepare the Roll was asked to read; a flagged frame joins the roll without voting.
+/// One frame Prepare the Roll was asked to read.
 #[derive(Clone, Debug)]
 pub struct Job {
     pub path: String,
     pub before: PipelineSettings,
     pub start: PipelineSettings,
-    pub flagged: bool,
 }
 
 /// What a roll's measuring writes: the reference and every frame's settings before and after.
@@ -197,8 +196,8 @@ pub struct Written {
     pub frames: Vec<(String, PipelineSettings, PipelineSettings)>,
 }
 
-/// `measureRoll` without its sheet: each unflagged frame measured, the roll combined, every frame
-/// written onto it; a frame that reads nothing is left out, and no measured frame writes nothing.
+/// `measureRoll` without its sheet: each frame measured, the roll combined, every frame written onto it; a frame
+/// that reads nothing is left out, and no measured frame writes nothing.
 pub fn measure_roll(
     jobs: &[Job],
     film: ConversionMode,
@@ -208,9 +207,7 @@ pub fn measure_roll(
     let mut measured = Vec::new();
     let mut kept = Vec::new();
     for job in jobs {
-        if job.flagged {
-            kept.push(job);
-        } else if let Some(frame) = measure(job) {
+        if let Some(frame) = measure(job) {
             measured.push(frame);
             kept.push(job);
         }

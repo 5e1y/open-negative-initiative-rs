@@ -73,9 +73,9 @@ pub(crate) fn the_base_loupe_shows_the_full_resolution_first_never_the_scan() {
     assert_eq!(held(), vec![a.clone()], "before the base step only the base frame is decoded");
 
     // On the base step the pointer over the scan: the loupe's first picture is the full resolution.
-    p.invoke_step_picked(2);
+    p.invoke_step_picked(1);
     rig.pump();
-    assert_eq!(p.get_step(), 2);
+    assert_eq!(p.get_step(), 1);
     let stepped = Instant::now();
     rig.until("the scan read", Duration::from_secs(60), || p.get_scan_ready());
     let _ = rig.drawn();
@@ -144,7 +144,7 @@ pub(crate) fn the_base_loupe_shows_the_full_resolution_first_never_the_scan() {
     // Past the base step, every full resolution is let go.
     let pick = (p.get_base_origin_x() + p.get_scan_x() + p.get_scan_width() * 0.05, p.get_base_origin_y() + p.get_scan_y() + p.get_scan_height() * 0.1);
     click(rig, pick.0, pick.1);
-    assert_eq!(p.get_step(), 3, "a pick goes on by itself");
+    assert_eq!(p.get_step(), 2, "a pick goes on by itself");
     assert!(held().is_empty(), "the flags step holds no full resolution: {:?}", held());
 }
 
@@ -166,7 +166,7 @@ pub(crate) fn an_unreadable_scan_says_why_on_the_base_step() {
     rig.pump();
     w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
-    p.invoke_step_picked(2);
+    p.invoke_step_picked(1);
     rig.pump();
     rig.until("the readable scan", Duration::from_secs(60), || p.get_scan_ready() && p.get_base_name() == "A.tif");
     assert_eq!(p.get_scan_failure(), "", "twin: a scan read says nothing");
@@ -178,6 +178,6 @@ pub(crate) fn an_unreadable_scan_says_why_on_the_base_step() {
     // A pick here gives no value: the step stays, its reason still said.
     p.invoke_base_clicked(10.0, 10.0);
     rig.pump();
-    assert!(p.get_step() == 2 && !p.get_has_base() && !p.get_scan_failure().is_empty(), "a pick of no value stays on its step");
+    assert!(p.get_step() == 1 && !p.get_has_base() && !p.get_scan_failure().is_empty(), "a pick of no value stays on its step");
     assert!(p.get_action_enabled(), "twin: NEXT goes on without it");
 }

@@ -9,7 +9,6 @@ pub(super) enum Prep {
     Entering,
     Walking,
     Base,
-    Flags,
     Window,
     Measuring,
     Landed,
@@ -76,10 +75,9 @@ pub(super) fn prepare(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
                 }
             }
             Prep::Walking => {
-                // A slide roll has no base and no flags: its film leads to the window.
-                if p.get_step() == 4 {
+                if p.get_step() == 2 {
                     phase.set(Prep::Window);
-                } else if p.get_step() == 2 {
+                } else if p.get_step() == 1 {
                     phase.set(Prep::Base);
                 } else {
                     click_at(&w, action_key(&p));
@@ -95,22 +93,12 @@ pub(super) fn prepare(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
                 let at = slint::LogicalPosition::new(p.get_base_origin_x() + p.get_scan_x() + p.get_scan_width() * 0.02, p.get_base_origin_y() + p.get_scan_y() + p.get_scan_height() * 0.5);
                 pointer_to(&w, at);
                 click_at(&w, at);
-                phase.set(Prep::Flags);
-            }
-            Prep::Flags => {
-                if p.get_step() != 3 {
-                    stuck("picking the base");
-                    return;
-                }
                 note(format!("base picked, {}", p.get_base_note()));
-                let width = (p.get_sheet_width() - 2.0 * 24.0 - 5.0 * 16.0) / 6.0;
-                click_at(&w, slint::LogicalPosition::new(p.get_sheet_origin_x() + 24.0 + width / 2.0, p.get_sheet_origin_y() + 24.0 + width / 3.0));
-                lines.borrow_mut().push(format!("flagged the first frame: {}", p.get_flags_note()));
                 click_at(&w, action_key(&p));
                 phase.set(Prep::Window);
             }
             Prep::Window => {
-                if p.get_step() != 4 {
+                if p.get_step() != 2 {
                     stuck("reaching the window");
                     return;
                 }

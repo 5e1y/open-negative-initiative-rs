@@ -16,7 +16,7 @@ draft: 74ABB1F1-CD52-4E0E-8261-89F5A929113A window Positive camera
   flat field: Some(FlatField { mask: None, custom: None, amount: 1.0, temperature: 0.0, tint: 0.0 })
   base: None
   window: Some(Rect { x: 0.18650405534351144, y: 0.20906935830152673, width: 0.6391168608920265, height: 0.618991158754771 })
-  ticked true flagged false
+  ticked true
 settings: PipelineSettings {
     mode: Positive,
     inverted_source: false,

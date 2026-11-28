@@ -25,7 +25,7 @@ impl Loaded {
                 let _ = writeln!(out, "  flat field: {:?}", d.flat_field);
                 let _ = writeln!(out, "  base: {base:?}");
                 let _ = writeln!(out, "  window: {:?}", d.window);
-                let _ = writeln!(out, "  ticked {} flagged {}", mark.ticked, mark.flagged);
+                let _ = writeln!(out, "  ticked {}", mark.ticked);
             }
         }
         let _ = writeln!(out, "settings: {:#?}", self.settings);

@@ -7,9 +7,8 @@ use std::time::Duration;
 /// The clip of a step of Prepare the Roll, by its index; a step without one shows none.
 pub fn clip(step: usize) -> Option<&'static [u8]> {
     match step {
-        2 => Some(include_bytes!("../resources/tutorials/roll-base.gif")),
-        3 => Some(include_bytes!("../resources/tutorials/roll-flags.gif")),
-        4 => Some(include_bytes!("../resources/tutorials/roll-window.gif")),
+        1 => Some(include_bytes!("../resources/tutorials/roll-base.gif")),
+        2 => Some(include_bytes!("../resources/tutorials/roll-window.gif")),
         _ => None,
     }
 }
@@ -86,7 +85,7 @@ mod tests {
 
     #[test]
     fn each_clip_plays_square_frames_at_twenty_a_second_once() {
-        for step in 2..=4 {
+        for step in 1..=2 {
             let mut frames = Frames::new(clip(step).expect("a clip")).expect("a GIF");
             let (w, h) = frames.size();
             assert!(w.abs_diff(h) <= 1, "step {step} is square to a pixel: {w} × {h}");
@@ -106,6 +105,6 @@ mod tests {
 
     #[test]
     fn a_step_without_a_clip_shows_none() {
-        assert!(clip(0).is_none() && clip(1).is_none() && clip(5).is_none());
+        assert!(clip(0).is_none() && clip(3).is_none());
     }
 }

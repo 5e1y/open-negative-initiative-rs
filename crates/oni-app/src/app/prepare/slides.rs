@@ -32,12 +32,11 @@ impl SlideRoll {
 }
 
 impl Roll {
-    /// The roll's film, its step brought back inside the steps that film walks: the window, else the
-    /// film step, which every roll walks.
+    /// The roll's film, its step brought back to the film step where that film walks no other.
     pub(super) fn set_film(&mut self, film: ConversionMode) {
         self.film = film;
-        if self.step.skipped(self.capture, self.film) {
-            self.step = if Step::Window.skipped(self.capture, self.film) { Step::Film } else { Step::Window };
+        if self.step.skipped(self.film) {
+            self.step = Step::Film;
         }
     }
 }
@@ -142,37 +141,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_slide_roll_walks_its_film_flat_field_white_and_window() {
+    fn a_slide_roll_walks_its_film_its_white_and_its_window() {
         let p = ConversionMode::Positive;
-        assert_eq!(neighbour(Step::Film, 1, Capture::Camera, p), Step::FlatField);
-        assert_eq!(neighbour(Step::FlatField, 1, Capture::Camera, p), Step::Base, "the white is picked on the base step");
-        assert_eq!(neighbour(Step::Base, 1, Capture::Camera, p), Step::Window, "no flags: nothing votes");
-        assert_eq!(neighbour(Step::Window, -1, Capture::Camera, p), Step::Base);
-        assert_eq!(neighbour(Step::Film, 1, Capture::Scanner, p), Step::Base, "a scanner's slides skip the flat-field");
-        assert!(Step::Flags.skipped(Capture::Camera, p) && ![Step::Base, Step::Window].iter().any(|s| s.skipped(Capture::Camera, p)));
+        assert_eq!(neighbour(Step::Film, 1, p), Step::Base, "the white is picked on the base step");
+        assert_eq!(neighbour(Step::Base, 1, p), Step::Window);
+        assert_eq!(neighbour(Step::Window, -1, p), Step::Base);
+        assert!(!Step::ALL.iter().any(|s| s.skipped(p)));
         assert_ne!(Step::Window.detail(p), Step::Window.detail(ConversionMode::Negative));
         assert_ne!((Step::Base.title(p), Step::Base.detail(p)), (Step::Base.title(ConversionMode::Negative), Step::Base.detail(ConversionMode::Negative)));
-        // Twin: a negative roll still walks its base.
-        let n = ConversionMode::Negative;
-        assert_eq!(neighbour(Step::FlatField, 1, Capture::Camera, n), Step::Base);
-        assert!(![Step::Base, Step::Flags, Step::Window].iter().any(|s| s.skipped(Capture::Camera, n)));
+        // Twin: a digital roll walks none of them.
+        assert!(Step::Base.skipped(ConversionMode::Digital));
     }
 
     #[test]
-    fn a_roll_turned_to_slides_keeps_its_base_step_for_the_white_and_leaves_its_flags() {
+    fn a_roll_turned_to_slides_keeps_its_base_step_for_the_white() {
         let mut r = Roll { step: Step::Base, capture: Capture::Camera, ..Roll::default() };
         r.set_film(ConversionMode::Positive);
         assert_eq!(r.step, Step::Base, "a slide roll picks its white on the base step");
-        let mut flags = Roll { step: Step::Flags, capture: Capture::Camera, ..Roll::default() };
-        flags.set_film(ConversionMode::Positive);
-        assert_eq!(flags.step, Step::Window, "a slide roll has no flags step");
-        // Twin: a negative roll keeps its flags step.
-        let mut negative = Roll { step: Step::Flags, capture: Capture::Camera, ..Roll::default() };
-        negative.set_film(ConversionMode::Negative);
-        assert_eq!(negative.step, Step::Flags);
+        // Twin: turned digital, it falls back on its film step.
+        r.set_film(ConversionMode::Digital);
+        assert_eq!(r.step, Step::Film);
         let mut frames = vec![Frame::new("a", ""), Frame::new("b", "")];
-        frames[1].flagged = true;
-        assert_eq!(measured(&frames).iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["a"], "a flagged slide votes not");
+        frames[1].ticked = false;
+        assert_eq!(measured(&frames).iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["a"], "an unticked slide is not measured");
     }
 
     #[test]

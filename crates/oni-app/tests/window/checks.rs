@@ -207,7 +207,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(phone::the_switch_off_hides_the_link_and_listens_nowhere),
     check!(phone_tabs::the_phone_s_tabs_step_the_panel_s_sliders_on_the_one_face),
     check!(prepare::a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one_gallery_step),
-    check!(prepare_leftovers::the_roll_takes_the_flat_field_sliders_kept_and_writes_a_flagged_frame_it_cannot_read),
+    check!(prepare_leftovers::the_roll_takes_the_flat_field_sliders_kept_and_leaves_the_frames_it_cannot_read),
     check!(prepare_measure::each_frame_measured_morphs_its_screens_the_roll_sums_and_a_measure_opens_dark),
     check!(prepare_masks::the_roll_loads_and_takes_its_mask_and_shows_and_measures_through_it_as_swift_does),
     check!(prepare_loupe::the_base_loupe_shows_the_full_resolution_first_never_the_scan),

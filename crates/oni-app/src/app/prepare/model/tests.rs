@@ -31,48 +31,26 @@ fn a_frame_brings_its_own_roll_and_every_unmeasured_frame_of_its_folder() {
     assert_ne!(own_roll("/r/2", &folder, reference), ["/r/0", "/r/3", "/r/4"]);
 }
 
-/// `RollPicking.selfCheck`'s `flagging`.
 #[test]
-fn a_click_flags_a_frame_a_second_unflags_it_and_flagging_ticks_it() {
-    let mut frames = vec![frame("a"), frame("b")];
-    flagging(&mut frames, 0);
-    assert!(frames[0].flagged && !frames[1].flagged);
-    flagging(&mut frames, 0);
-    assert!(!frames[0].flagged, "a second click unflags");
-    frames[1].ticked = false;
-    flagging(&mut frames, 1);
-    assert!(frames[1].flagged && frames[1].ticked, "the frame taken as flat-field comes back in");
-    // Twin: unflagging leaves the frame ticked, never unticked.
-    flagging(&mut frames, 1);
-    assert!(!frames[1].flagged && frames[1].ticked);
-}
-
-#[test]
-fn the_steps_walk_past_the_flat_field_on_a_scanner_and_hold_at_either_end() {
+fn a_roll_walks_its_film_its_base_and_its_window_and_holds_at_either_end() {
     let n = ConversionMode::Negative;
-    assert_eq!(neighbour(Step::Film, 1, Capture::Camera, n), Step::FlatField);
-    assert_eq!(neighbour(Step::Film, 1, Capture::Scanner, n), Step::Base);
-    assert_eq!(neighbour(Step::Base, -1, Capture::Scanner, n), Step::Film);
-    assert_eq!(neighbour(Step::Window, 1, Capture::Camera, n), Step::Window);
-    assert_eq!(neighbour(Step::Film, -1, Capture::Camera, n), Step::Film);
-    // Twin: on a camera the flat-field is a step of its own.
-    assert_ne!(neighbour(Step::Base, -1, Capture::Camera, n), Step::Film);
-    assert_eq!(Step::ALL.map(Step::name), ["film", "flatField", "base", "flags", "window"]);
-    assert_eq!(Step::named("flags"), Some(Step::Flags));
+    assert_eq!(neighbour(Step::Film, 1, n), Step::Base, "the flat-field is the film step's own");
+    assert_eq!(neighbour(Step::Base, 1, n), Step::Window, "no flags: the roll's medians leave the extremes out");
+    assert_eq!(neighbour(Step::Base, -1, n), Step::Film);
+    assert_eq!(neighbour(Step::Window, 1, n), Step::Window);
+    assert_eq!(neighbour(Step::Film, -1, n), Step::Film);
+    assert_eq!(Step::ALL.map(Step::name), ["film", "base", "window"]);
+    // A draft stored at a step since folded in resumes where that step's work now stands.
+    assert_eq!((Step::named("flatField"), Step::named("flags"), Step::named("base")), (Some(Step::Film), Some(Step::Window), Some(Step::Base)));
+    // Twin: a name no step ever had resumes nowhere.
+    assert_eq!(Step::named("sheet"), None);
     assert_eq!(Capture::ALL.map(Capture::raw), ["scanner", "camera", "rgbPasses"]);
-    let flat = FlatField { mask: oni_settings::frame::FlatFieldMask::ValoiEasy35V1, ..FlatField::default() };
-    assert!(filled(Step::FlatField, &flat, false) && !filled(Step::FlatField, &FlatField::default(), false));
-    assert!(!filled(Step::Base, &flat, false) && filled(Step::Base, &flat, true) && filled(Step::Flags, &FlatField::default(), false));
-    // A step behind is done once it holds its value; a skipped one or one not walked never is.
-    assert!(done(Step::FlatField, Step::Base, Capture::Camera, n, &flat, false) && done(Step::Film, Step::Base, Capture::Camera, n, &flat, false));
-    assert!(!done(Step::FlatField, Step::Base, Capture::Camera, n, &FlatField::default(), false), "twin: a flat-field skipped is not done");
-    assert!(!done(Step::Base, Step::Flags, Capture::Camera, n, &flat, false) && done(Step::Base, Step::Flags, Capture::Camera, n, &flat, true));
-    assert!(!done(Step::FlatField, Step::Base, Capture::Scanner, n, &flat, false), "a step the roll does not walk is not done");
-    assert!(!done(Step::Base, Step::Base, Capture::Camera, n, &flat, true), "twin: the current step is not behind");
+    assert!(!filled(Step::Base, false) && filled(Step::Base, true) && filled(Step::Film, false));
+    // A step behind is done once it holds its value; the current one never is.
+    assert!(done(Step::Film, Step::Base, n, false) && !done(Step::Base, Step::Window, n, false) && done(Step::Base, Step::Window, n, true));
+    assert!(!done(Step::Base, Step::Base, n, true), "twin: the current step is not behind");
     // The keycap names the walk's end as the bar's key does, and NEXT on every other step, picked or not.
-    let c = Capture::Camera;
-    assert_eq!((key(Step::Window, c, n), key(Step::Flags, c, n), key(Step::Base, c, n)), ("PREPARE ROLL", "NEXT", "NEXT"));
-    assert_ne!(key(Step::FlatField, c, n), "Skip", "twin: no step turns its keycap into Skip");
+    assert_eq!((key(Step::Window, n), key(Step::Base, n), key(Step::Film, n)), ("PREPARE ROLL", "NEXT", "NEXT"));
     assert_eq!(left_out_text(1), "1 frame of this folder, prepared with another roll, is left out.");
     assert_eq!(left_out_text(2), "2 frames of this folder, prepared with another roll, are left out.");
 }
@@ -81,28 +59,28 @@ fn the_steps_walk_past_the_flat_field_on_a_scanner_and_hold_at_either_end() {
 fn a_digital_roll_walks_its_film_step_alone_and_ends_there() {
     let d = ConversionMode::Digital;
     for capture in Capture::ALL {
-        let walked: Vec<Step> = Step::ALL.into_iter().filter(|s| !s.skipped(capture, d)).collect();
+        let walked: Vec<Step> = Step::ALL.into_iter().filter(|s| !s.skipped(d)).collect();
         assert_eq!(walked, [Step::Film], "{capture:?}");
-        assert_eq!(neighbour(Step::Film, 1, capture, d), Step::Film, "nothing after the film step");
-        assert_eq!(key(Step::Film, capture, d), "PREPARE ROLL", "the film step ends a digital roll's walk");
+        assert_eq!(neighbour(Step::Film, 1, d), Step::Film, "nothing after the film step");
+        assert_eq!(key(Step::Film, d), "PREPARE ROLL", "the film step ends a digital roll's walk");
     }
     assert_ne!(Step::Film.detail(d), Step::Film.detail(ConversionMode::Negative));
     // Twin: a negative roll's film step goes on to its base, NEXT on its keycap.
     let n = ConversionMode::Negative;
-    assert_eq!(key(Step::Film, Capture::Scanner, n), "NEXT");
-    assert!(!Step::Base.skipped(Capture::Scanner, n));
-    assert_eq!(neighbour(Step::Film, 1, Capture::Scanner, n), Step::Base);
+    assert_eq!(key(Step::Film, n), "NEXT");
+    assert!(!Step::Base.skipped(n));
+    assert_eq!(neighbour(Step::Film, 1, n), Step::Base);
 }
 
 #[test]
 fn a_roll_turned_digital_falls_back_on_its_film_step() {
-    for from in [Step::Flags, Step::Window, Step::Base, Step::FlatField] {
+    for from in [Step::Window, Step::Base] {
         let mut r = Roll { step: from, capture: Capture::Camera, ..Roll::default() };
         r.set_film(ConversionMode::Digital);
         assert_eq!(r.step, Step::Film, "from {from:?}");
     }
-    // Twin: a slide roll from its flags lands on its window, which it walks.
-    let mut slides = Roll { step: Step::Flags, capture: Capture::Camera, ..Roll::default() };
+    // Twin: a slide roll keeps its window, which it walks.
+    let mut slides = Roll { step: Step::Window, capture: Capture::Camera, ..Roll::default() };
     slides.set_film(ConversionMode::Positive);
     assert_eq!(slides.step, Step::Window);
 }
@@ -123,10 +101,10 @@ fn a_quarter_turned_frame_shows_in_its_own_scans_shape() {
 }
 
 /// A folder's draft of `id` on `capture`, its frames' places by file name.
-fn folder_draft(id: Id, capture: &str, frames: &[(&str, bool, bool)]) -> Draft {
+fn folder_draft(id: Id, capture: &str, frames: &[(&str, bool)]) -> Draft {
     Draft {
         id,
-        step: "flags".into(),
+        step: "window".into(),
         film: ConversionMode::Negative,
         stock: None,
         capture: capture.into(),
@@ -135,7 +113,7 @@ fn folder_draft(id: Id, capture: &str, frames: &[(&str, bool, bool)]) -> Draft {
         flat_field: None,
         base: None,
         window: None,
-        frames: frames.iter().map(|&(n, ticked, flagged)| (n.to_string(), Mark { ticked, flagged })).collect(),
+        frames: frames.iter().map(|&(n, ticked)| (n.to_string(), Mark { ticked })).collect(),
     }
 }
 
@@ -149,16 +127,16 @@ fn a_draft_resumes_its_step_and_leaves_out_the_frames_of_none() {
     let frames = vec![frame("a"), frame("b"), frame("c")];
     let mut r = Roll { sources: frames.clone(), frames, ..Roll::default() };
     let id = Id::new();
-    let draft = Draft { base: Some(Base { file: "b".into(), x: 0.1, y: 0.2, radius: 3.0 }), ..folder_draft(id, "scanner", &[("b", true, true)]) };
+    let draft = Draft { base: Some(Base { file: "b".into(), x: 0.1, y: 0.2, radius: 3.0 }), ..folder_draft(id, "scanner", &[("b", true)]) };
     let known = passes::Known::new();
     r.resume(None, "a", &known);
     assert!(r.frames[0].ticked, "with no draft yet a frame keeps its tick");
     r.resume(Some(&draft), "b", &known);
-    assert_eq!((r.step, r.film, r.capture), (Step::Flags, ConversionMode::Negative, Capture::Scanner));
+    assert_eq!((r.step, r.film, r.capture), (Step::Window, ConversionMode::Negative, Capture::Scanner));
     assert_eq!(r.base, Some(BasePick { path: "b".into(), unit: (0.1, 0.2), radius: 3.0 }));
     assert!(!r.frames[0].ticked, "a frame landed before the draft, of none, is left out");
-    assert!(r.frames[1].ticked && r.frames[1].flagged);
-    let other = Draft { id: Id::new(), ..folder_draft(id, "scanner", &[("c", true, false)]) };
+    assert!(r.frames[1].ticked);
+    let other = Draft { id: Id::new(), ..folder_draft(id, "scanner", &[("c", true)]) };
     r.resume(Some(&other), "c", &known);
     assert!(!r.frames[2].ticked, "twin: another draft's frame is left out");
     // The draft written back carries each frame's own place; none before every frame is read, the
@@ -173,9 +151,9 @@ fn a_draft_resumes_its_step_and_leaves_out_the_frames_of_none() {
     assert!(r.draft_landed(), "the last frame read writes the step's draft");
     assert!(!r.draft_landed(), "once");
     let drafts = r.drafts().unwrap();
-    let (off, on) = (Mark { ticked: false, flagged: false }, Mark { ticked: true, flagged: true });
+    let (off, on) = (Mark { ticked: false }, Mark { ticked: true });
     assert_eq!(marks(&drafts), [("a".into(), off), ("b".into(), on), ("c".into(), off)]);
-    assert_eq!(drafts.iter().map(|p| p.draft.as_ref().map(|d| (d.id, d.step.as_str()))).collect::<Vec<_>>(), [Some((id, "flags"))], "one draft for the folder");
+    assert_eq!(drafts.iter().map(|p| p.draft.as_ref().map(|d| (d.id, d.step.as_str()))).collect::<Vec<_>>(), [Some((id, "window"))], "one draft for the folder");
 }
 
 /// A draft walked on RGB Passes lists its leads, never their passes; resumed, the roll's files are
@@ -185,7 +163,7 @@ fn a_roll_resumed_on_rgb_passes_groups_its_files_and_keeps_each_leads_place() {
     let _turn = holding();
     let files = ["/r/a1", "/r/a2", "/r/a3", "/r/b1", "/r/b2", "/r/b3"].map(frame).to_vec();
     let fresh = || Roll { shown: true, sources: files.clone(), frames: files.clone(), base_frame: 4, ..Roll::default() };
-    let draft = folder_draft(Id::new(), "rgbPasses", &[("a1", true, true), ("b1", false, false)]);
+    let draft = folder_draft(Id::new(), "rgbPasses", &[("a1", true), ("b1", false)]);
     let known = passes::Known::new();
     let mut r = fresh();
     // Every file lands with its folder's draft, in its order.
@@ -197,7 +175,7 @@ fn a_roll_resumed_on_rgb_passes_groups_its_files_and_keeps_each_leads_place() {
     assert_eq!(r.frame_paths(), ["/r/a1", "/r/b1"], "the roll's frames are its leads");
     assert!(r.grouping.is_some() && r.frames.iter().all(|f| f.passes.is_some()));
     assert_eq!(oni_library::rgb_passes::named_by("/r/a1").map(|p| p.green), Some("a2".into()), "the measure finds each lead's passes");
-    assert!(r.frames[0].ticked && r.frames[0].flagged, "the lead landed first keeps its flag");
+    assert!(r.frames[0].ticked, "the lead landed first keeps its tick");
     assert!(!r.frames[1].ticked, "the lead landed after it takes its own place");
     assert_eq!(r.base_frame, 0, "the base step's frame is counted among the leads");
     // The draft written back names the grouping it was made on and lists the leads alone.
@@ -239,7 +217,7 @@ fn a_roll_regrouped_after_its_draft_resumes_on_its_last_grouping() {
     let files = ["/r/a1", "/r/a2", "/r/a3", "/r/b1", "/r/b2", "/r/b3", "/r/c1"].map(frame).to_vec();
     let known = passes::Known::new();
     let walked = |capture, offset| {
-        let mut r = Roll { shown: true, step: Step::Flags, sources: files.clone(), frames: files.clone(), ..Roll::default() };
+        let mut r = Roll { shown: true, step: Step::Window, sources: files.clone(), frames: files.clone(), ..Roll::default() };
         r.read = files.iter().map(|f| (f.path.clone(), PipelineSettings::default())).collect();
         r.group_as(capture, PassOrder::Rgb, offset, &known);
         r
@@ -268,38 +246,34 @@ fn a_roll_regrouped_after_its_draft_resumes_on_its_last_grouping() {
     oni_library::rgb_passes::release();
 }
 
-/// A regrouping, by pass order or by capture, keeps the tick and the flag each frame holds by hand.
+/// A regrouping, by pass order or by capture, keeps the tick each frame holds.
 #[test]
-fn a_regrouping_keeps_each_frames_tick_and_flag() {
+fn a_regrouping_keeps_each_frames_tick() {
     let _turn = holding();
     let files = ["/r/a1", "/r/a2", "/r/a3", "/r/b1", "/r/b2", "/r/b3"].map(frame).to_vec();
     let known = passes::Known::new();
     let mut r = Roll { shown: true, sources: files.clone(), frames: files.clone(), ..Roll::default() };
     r.group_as(Capture::RgbPasses, PassOrder::Rgb, 0, &known);
-    flagging(&mut r.frames, 0);
     r.frames[1].ticked = false;
     r.group_as(Capture::RgbPasses, PassOrder::Bgr, 0, &known);
-    let places = |r: &Roll| r.frames.iter().map(|f| (f.ticked, f.flagged)).collect::<Vec<_>>();
-    assert_eq!((r.frame_paths(), places(&r)), (vec!["/r/a1".to_string(), "/r/b1".into()], vec![(true, true), (false, false)]));
+    let places = |r: &Roll| r.frames.iter().map(|f| f.ticked).collect::<Vec<_>>();
+    assert_eq!((r.frame_paths(), places(&r)), (vec!["/r/a1".to_string(), "/r/b1".into()], vec![true, false]));
     r.group_as(Capture::Camera, PassOrder::Bgr, 0, &known);
-    assert_eq!(places(&r)[..4], [(true, true), (true, false), (true, false), (false, false)], "back to six frames, a1 still flagged and b1 out");
-    // Twin: the same regrouping laid from the sources, as the files came, loses both.
+    assert_eq!(places(&r)[..4], [true, true, true, false], "back to six frames, b1 still out");
+    // Twin: the same regrouping laid from the sources, as the files came, loses it.
     r.frames = r.sources.clone();
     r.group_as(Capture::RgbPasses, PassOrder::Rgb, 0, &known);
-    assert_eq!(places(&r), [(true, false), (true, false)]);
+    assert_eq!(places(&r), [true, true]);
     oni_library::rgb_passes::release();
 }
 
 #[test]
-fn a_roll_holds_a_choice_once_a_base_is_picked_a_frame_flagged_or_its_window_drawn() {
+fn a_roll_holds_a_choice_once_a_base_is_picked_or_its_window_drawn() {
     let mut r = Roll { frames: vec![frame("a"), frame("b")], ..Roll::default() };
     assert!(!r.holds_choices(), "a roll walked by NEXT alone holds nothing to lose");
     r.base = Some(BasePick { path: "a".into(), unit: (0.1, 0.1), radius: 2.0 });
     assert!(r.holds_choices());
     r.base = None;
-    flagging(&mut r.frames, 1);
-    assert!(r.holds_choices());
-    flagging(&mut r.frames, 1);
     r.window.x += 0.05;
     assert!(r.holds_choices(), "a window drawn away from the one the roll brought");
     // Twin: drawn back where it was laid, the window holds no choice.

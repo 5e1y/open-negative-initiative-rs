@@ -73,18 +73,19 @@ pub(crate) fn a_slide_roll_takes_the_gains_of_the_white_picked_through_one_windo
     rig.pump();
     ctl.act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(10), || p.get_shown() && p.get_cells().row_count() == FRAMES);
-    let skipped = || (0..5).map(|i| p.get_skipped().row_data(i).unwrap()).collect::<Vec<bool>>();
-    // Twin first: a negative scanner roll walks past the flat-field to its base, flags and measure.
-    p.invoke_film_picked(0);
+    let skipped = || (0..3).map(|i| p.get_skipped().row_data(i).unwrap()).collect::<Vec<bool>>();
+    // Twin first: a digital roll walks its film step alone, so the check reads the steps a film walks.
+    p.invoke_film_picked(3);
     rig.pump();
-    assert_eq!(skipped(), [false, true, false, false, false]);
-    assert_eq!(p.get_action_title().as_str(), "NEXT");
+    assert_eq!(skipped(), [false, true, true]);
+    assert_eq!(p.get_action_title().as_str(), "PREPARE ROLL");
     p.invoke_film_picked(1);
     rig.pump();
-    assert_eq!(skipped(), [false, true, false, true, false], "a slide roll picks a white on its base step and has no flags");
+    assert_eq!(skipped(), [false, false, false], "a slide roll picks a white on its base step");
+    assert_eq!(p.get_action_title().as_str(), "NEXT");
     p.invoke_advance();
     rig.pump();
-    assert_eq!(p.get_step(), 2, "the film leads to the white");
+    assert_eq!(p.get_step(), 1, "the film leads to the white");
     assert!(!p.get_has_base() && p.get_action_enabled(), "no white yet: NEXT goes on without one");
     // A white picked on a slide's warm ramp: its colour alone goes to grey on every slide.
     rig.until("the scan read", Duration::from_secs(60), || p.get_scan_ready());
@@ -93,7 +94,7 @@ pub(crate) fn a_slide_roll_takes_the_gains_of_the_white_picked_through_one_windo
     rig.pump();
     p.invoke_base_clicked(p.get_scan_x() + p.get_scan_width() * 0.5, p.get_scan_y() + p.get_scan_height() * 0.5);
     rig.pump();
-    assert_eq!((p.get_step(), p.get_has_base()), (4, true), "the white picked leads straight to the window");
+    assert_eq!((p.get_step(), p.get_has_base()), (2, true), "the white picked leads straight to the window");
     assert_eq!(p.get_readouts().row_data(4).unwrap().as_str(), "1 / 3", "every slide measured");
     assert!(p.get_window_shown());
     let disk = |i: usize| sidecar::read(&canonical(&slides, i), false).unwrap().settings;
@@ -147,7 +148,7 @@ pub(crate) fn a_slide_roll_takes_the_gains_of_the_white_picked_through_one_windo
     ctl.act(oni_app::Act::PrepareRoll);
     rig.until("the roll again", Duration::from_secs(10), || p.get_shown());
     p.invoke_film_picked(1);
-    p.invoke_step_picked(2);
+    p.invoke_step_picked(1);
     rig.pump();
     if p.get_has_base() {
         p.invoke_clear_base();

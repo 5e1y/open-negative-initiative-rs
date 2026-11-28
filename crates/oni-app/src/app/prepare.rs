@@ -1,4 +1,4 @@
-//! Prepare the Roll (`.roll`): five steps over the roll's frames, a draft in each of their folders,
+//! Prepare the Roll (`.roll`): three steps over the roll's frames, a draft in each of their folders,
 //! the measure off this thread with its progress and Stop, landed as one gallery step, then the editor.
 
 use super::{Ctl, State, frames, position, stored_at, with_shell};
@@ -264,7 +264,12 @@ impl Roll {
 
     /// `rollFlatField`: none while neutral or on a scanner.
     fn mask(&self) -> Option<FlatField> {
-        (!self.flat.is_neutral() && self.capture != Capture::Scanner).then(|| self.flat.clone())
+        (!self.flat.is_neutral() && self.offers_flat()).then(|| self.flat.clone())
+    }
+
+    /// A camera's light panel is rarely even, a scanner's always, and a digital photo has none: the flat-field is a camera roll's.
+    pub(in crate::app) fn offers_flat(&self) -> bool {
+        self.capture != Capture::Scanner && self.film != ConversionMode::Digital
     }
 
     fn look(&self) -> Look {
@@ -273,11 +278,6 @@ impl Roll {
 
     /// `rollShownFrame`.
     fn shown_frame(&self) -> Option<&Frame> {
-        if self.step == Step::FlatField
-            && let Some(pick) = &self.flat_pick
-        {
-            return self.frames.iter().find(|f| &f.path == pick);
-        }
         if self.step == Step::Window {
             let m = measured(&self.frames);
             return m.get(self.at).or(m.first()).copied();
@@ -316,13 +316,9 @@ impl Roll {
         self.frames.iter().filter(|f| f.ticked).count()
     }
 
-    fn flagged(&self) -> usize {
-        self.frames.iter().filter(|f| f.ticked && f.flagged).count()
-    }
-
-    /// A choice that leaving would drop: a base picked, a frame flagged or the window drawn.
+    /// A choice that leaving would drop: a base picked or the window drawn.
     fn holds_choices(&self) -> bool {
-        self.base.is_some() || self.flagged() > 0 || self.window != self.laid_window
+        self.base.is_some() || self.window != self.laid_window
     }
 
     fn post(&self, job: Job) {
