@@ -163,10 +163,6 @@ pub(crate) fn a_folder_is_a_roll_its_first_field_marks_and_its_stock_writes_its_
     assert_eq!(marker().and_then(|f| f.stock), Some("kodak-portra400".to_string()));
     assert_eq!(families(), vec![DyeSet::of("kodak-portra-400"); 3], "Portra writes its dyes on every frame");
     assert_eq!(family(&other.join("D.tif")), DyeSet::of("generic-c41"), "twin: a frame outside the roll keeps its own");
-    rig.until("the card reads Portra's dyes off the frames", Duration::from_secs(10), || {
-        rig.pump();
-        lib.get_stock_dyes().as_str() == "Frames read as Kodak Portra 400"
-    });
     rig.settle();
     println!("shot {}", rig.shot("roll-card-made").display());
     ctl.act(oni_app::Act::Undo);
@@ -177,14 +173,11 @@ pub(crate) fn a_folder_is_a_roll_its_first_field_marks_and_its_stock_writes_its_
     rig.landed(&ctl);
     assert_eq!(families(), vec![DyeSet::of("kodak-portra-400"); 3]);
 
-    // A black-and-white stock leaves every frame's dyes alone, and the card says the dyes the frames
-    // still unmix under a stock naming none.
+    // A black-and-white stock leaves every frame's dyes alone.
     lib.invoke_select_roll_type();
     stocks.invoke_chosen(stock("ilford-hp5"));
     rig.landed(&ctl);
     assert_eq!(families(), vec![DyeSet::of("kodak-portra-400"); 3], "black and white writes no dyes");
-    rig.pump();
-    assert_eq!(lib.get_stock_dyes().as_str(), "Frames read as Kodak Portra 400");
 
     // A measured frame takes the banner away once the roll's frames are read again.
     let measured = frames[1].clone();
@@ -214,10 +207,6 @@ pub(crate) fn a_folder_is_a_roll_its_first_field_marks_and_its_stock_writes_its_
     stocks.invoke_chosen(stock("fujifilm-superia-xtra400"));
     rig.landed(&ctl);
     assert_eq!(ctl.state.borrow().store().settings().dye_set, DyeSet::of("fujifilm-xtra-400"));
-    rig.until("the card reads Superia", Duration::from_secs(10), || {
-        rig.pump();
-        lib.get_stock_dyes().as_str() == "Frames read as Fujifilm Superia X-TRA 400"
-    });
     // A stock no profile measures: the generic one.
     lib.invoke_select_roll_type();
     stocks.invoke_chosen(stock("lucky-color200"));

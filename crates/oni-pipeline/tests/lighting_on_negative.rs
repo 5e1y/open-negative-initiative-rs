@@ -12,7 +12,7 @@ use frames::*;
 use oni_graph::Image;
 use oni_pipeline::look_lab::measure;
 use oni_pipeline::{conversion, film, stages};
-use oni_render::{Negative, Paper, Shown, Stage47, cpu};
+use oni_render::{Negative, Shown, Stage47, cpu};
 use oni_settings::tone::Print;
 use oni_settings::{ConversionMode, LegacyMachine, LegacyPrint, PaperStock, PipelineSettings, VirtualStock};
 
@@ -147,16 +147,6 @@ fn lab(v: [f32; 3]) -> [f64; 3] {
     measure::oklab(std::array::from_fn(|r| (0..3).map(|c| m[r][c] * v[c]).sum::<f64>().max(0.0)))
 }
 
-/// Oklab ΔE × 100 between two prints, the worst and the median over the patches.
-fn apart(a: &[[f32; 3]], b: &[[f32; 3]]) -> (f64, f64) {
-    let mut e: Vec<f64> = a.iter().zip(b).map(|(x, y)| {
-        let (p, q) = (lab(*x), lab(*y));
-        100.0 * ((p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2) + (p[2] - q[2]).powi(2)).sqrt()
-    }).collect();
-    e.sort_by(|x, y| x.total_cmp(y));
-    (*e.last().unwrap(), e[e.len() / 2])
-}
-
 /// The scan pixel holding densities `d` through the frame's own gains, a slide's as its own reading takes them.
 fn scan_of(s: &PipelineSettings, d: [f32; 3]) -> V4 {
     let pedestal = oni_settings::axis::density_axis::pedestal(conversion::rendered_ceiling(s));
@@ -176,7 +166,11 @@ fn at_share(s: &PipelineSettings, t: f32) -> V4 {
 
 /// `k`'s Exposure of `stops` laid unanchored, in the film's log exposure as its development takes a stop.
 fn unanchored(k: Stage47, stops: f32) -> Stage47 {
-    Stage47 { negative: k.negative.map(|n| Negative { odds: 0.0, shift: n.shift.map(|v| v + stops * std::f32::consts::LOG10_2), ..n }), ..k }
+    // The share's own stop is its odds' gain alone, unfaded by the ends the share's development holds.
+    let open = |d: &'static oni_render::Development| -> &'static oni_render::Development {
+        if d.share > 0.0 { Box::leak(Box::new(oni_render::Development { foot: [1e-6; 3], top: [1.0 - 1e-6; 3], ..d.clone() })) } else { d }
+    };
+    Stage47 { negative: k.negative.map(|n| Negative { odds: 0.0, shift: n.shift.map(|v| v + stops * std::f32::consts::LOG10_2), development: open(n.development), ..n }), ..k }
 }
 
 #[test]
@@ -236,45 +230,34 @@ fn chroma(print: &[[f32; 3]], above: f64) -> (f64, usize) {
     (lit.iter().sum::<f64>() / lit.len().max(1) as f64, lit.len())
 }
 
-/// The enlarger's time, in stops, that prints `scan`'s grey as bright as `target`, from the frame's rest `k`.
-fn timed_to(scan: &[V4], k: &Stage47, target: f32) -> Stage47 {
-    let p = k.paper().unwrap();
-    let timed = |t: f32| Stage47 { shown: Shown::Paper(Paper { curve_low: p.curve_low - t * std::f32::consts::LOG10_2 / p.latitude, ..p }), ..*k };
-    let (mut low, mut high) = (-6.0f32, 6.0f32);
-    for _ in 0..50 {
-        let mid = 0.5 * (low + high);
-        if luma(printed(scan, &timed(mid))[8]) < target { low = mid } else { high = mid }
-    }
-    timed(0.5 * (low + high))
+/// The most a colour's Oklab hue turns from `rest` to `print`, in degrees, over the colours both hold in some chroma.
+fn hue_turn(rest: &[[f32; 3]], print: &[[f32; 3]]) -> f64 {
+    rest[15..].iter().zip(&print[15..]).map(|(a, b)| (lab(*a), lab(*b))).filter(|(a, b)| a[1].hypot(a[2]) > 0.02 && b[1].hypot(b[2]) > 0.02).map(|(a, b)| {
+        let turn = (b[2].atan2(b[1]) - a[2].atan2(a[1])).to_degrees().rem_euclid(360.0);
+        turn.min(360.0 - turn)
+    }).fold(0.0, f64::max)
 }
 
 #[test]
-fn brightening_on_the_negative_keeps_the_films_colour() {
+fn brightening_on_the_negative_keeps_each_colours_hue_and_most_of_its_chroma() {
     let negative = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..shot_on(VirtualStock::of("kodak-portra-400")) };
     let photo = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..digital() };
     for (label, s, stock) in [("negative", negative, VirtualStock::of("kodak-portra-400")), ("digital", photo, VirtualStock::of("kodak-portra-800"))] {
         let scan = scanned(stock, 0.0);
-        let rest = conversion::stage47(&s);
+        let before = chroma(&printed(&scan, &conversion::stage47(&s)), 0.0).0;
+        let rest = printed(&scan, &conversion::stage47(&s));
         for stops in [1.0f32, 2.0] {
-            let on_negative = printed(&scan, &conversion::stage47(&lit(&s, |p| p.exposure += stops)));
-            let shot = printed(&scanned(stock, stops), &rest);
-            let by_time = printed(&scan, &timed_to(&scan, &rest, luma(on_negative[8])));
-            let grey = lab(on_negative[8])[0];
-            let ((kept, n), (film, _), (lost, _)) = (chroma(&on_negative, grey), chroma(&shot, grey), chroma(&by_time, grey));
-            let (all, every) = (chroma(&on_negative, 0.0).0, chroma(&by_time, 0.0).0);
-            let (gain, all_gain) = (100.0 * (kept / lost - 1.0), 100.0 * (all / every - 1.0));
-            println!("{label}, Exposure {stops:+}: the {n} colours lighter than the grey keep chroma {kept:.4} on the negative,");
-            println!("  {film:.4} shot so, {lost:.4} by the time ({gain:+.1} %); every colour {all:.4} and {every:.4} ({all_gain:+.1} %)");
-            // A digital photo keeps nearly its film's colour, the white held drawing the lighter ones in (92 % on ONI
-            // Standard); a scan about the time's.
-            let floor = if label == "digital" { film * 0.9 } else { lost * 0.85 };
-            // Every colour keeps the chroma of the film shot so or of the time, the lesser, within 2 %.
-            let shot_all = chroma(&shot, 0.0).0;
-            assert!(all > every.min(shot_all) * 0.98, "{label}, {stops}: {all} {every} {shot_all}");
-            // Two stops up, the colours over the grey near the white Exposure holds, and lose some of their chroma there.
-            assert!(stops > 1.0 || (n >= 6 && kept > floor), "{label}, {stops}");
-            // Twin: the time's print, its grey as bright, is another print.
-            assert!(apart(&by_time, &on_negative).0 > 1.0, "{label}, {stops}");
+            let brighter = lit(&s, |p| p.exposure += stops);
+            let on_negative = printed(&scan, &conversion::stage47(&brighter));
+            let (kept, turn) = (chroma(&on_negative, 0.0).0 / before, hue_turn(&rest, &on_negative));
+            println!("{label}, Exposure {stops:+}: every colour keeps {kept:.3} of its chroma at rest, its hue within {turn:.1}°");
+            // Brighter, the colours keep their hue within 6° a stop more and most of their chroma, the white held drawing
+            // the lightest in (about 0.8 a stop up, 0.55 two up, hues within 12° and 16°).
+            let floor = 0.9 - 0.2 * f64::from(stops);
+            assert!(turn < 6.0 * (1.0 + f64::from(stops)) && kept > floor, "{label}, {stops}: {kept} {turn}");
+            // Twin: the same print greyed by Saturation shows the fall the check refuses.
+            let greyed = printed(&scan, &conversion::stage47(&PipelineSettings { density: -0.5, ..brighter.clone() }));
+            assert!(chroma(&greyed, 0.0).0 / before < floor, "{label}, {stops}: {}", chroma(&greyed, 0.0).0 / before);
         }
     }
 }
@@ -393,3 +376,24 @@ fn the_gpu_lays_lighting_on_the_negative_as_its_reference_does() {
 
 
 
+
+#[test]
+fn a_scans_stock_moves_no_pixel_under_any_lighting() {
+    let scan = pixels();
+    let moves: [fn(&mut Print); 4] = [|p| p.exposure = 1.3, |p| p.contrast = 0.4, |p| p.set_filters([0.3, -0.2, 0.0]), |p| (p.highlights, p.shadows) = (-0.3, 0.2)];
+    for paper in [None, Some(PaperStock::of("kodak-endura-premier"))] {
+        let on = |set: &'static str, f: fn(&mut Print)| {
+            let s = lit(&PipelineSettings { dye_set: oni_settings::DyeSet::of(set), print_paper: paper, ..prepared_negative() }, f);
+            printed(&scan, &conversion::stage47(&s))
+        };
+        for f in moves {
+            assert_eq!(on("kodak-portra-800", f), on("kodak-gold-200", f), "{paper:?}");
+        }
+    }
+    // Twin: a legacy print, as the version that edited it, reads its scan through its stock's curve.
+    let legacy = |set: &'static str| {
+        let s = PipelineSettings { dye_set: oni_settings::DyeSet::of(set), legacy_print: Some(LegacyPrint::default()), ..prepared_negative() };
+        printed(&scan, &conversion::stage47(&lit(&s, |p| p.contrast = 0.4)))
+    };
+    assert_ne!(legacy("kodak-portra-800"), legacy("kodak-gold-200"));
+}

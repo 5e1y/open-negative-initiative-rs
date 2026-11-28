@@ -2,7 +2,7 @@
 //! files read, every film's bake, every scanned stock's development, every paper's sheet, a slide's projection.
 
 use oni_pipeline::{film, negative, paper};
-use oni_settings::{DyeSet, PaperStock, VirtualStock};
+use oni_settings::{PaperStock, VirtualStock};
 use std::time::Instant;
 
 fn timed<T>(what: &str, f: impl FnOnce() -> T) -> (T, f64) {
@@ -30,9 +30,7 @@ fn main() {
     }
     println!("{:<48} {total:>8.1} ms ({} films, the slowest {} {:.1} ms, {:.1} MB)", "every film baked", films.len(), worst.1, worst.0, bytes as f64 / 1e6);
     timed("Portra 800 again (kept)", || film::stock(VirtualStock::default()).table.len());
-    let sets = DyeSet::all();
-    let (_, dev) = timed("every scanned stock's development", || sets.iter().map(|d| negative::development(negative::Film::Dyes(*d)).foot[0]).sum::<f32>());
-    println!("{:<48} {:>8.1} ms each on average ({} stocks)", "", dev / sets.len() as f64, sets.len());
+    timed("a colour scan's development, its share", || negative::development(negative::Film::Share).share);
     timed("a black and white scan's development", || negative::development(negative::Film::Silver).foot[0]);
     timed("Ektachrome E100's projection", || film::projection::projected(VirtualStock::SLIDE).table.len());
     timed("Ektachrome E100's scans read back", || film::projection::scanned(VirtualStock::SLIDE).table.len());

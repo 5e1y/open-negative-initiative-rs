@@ -43,6 +43,11 @@ const NEGATIVE_STEPS: u32 = 4u;
 // Channel `c` of the normal curve (`after` false) or the pulled one, and its slope: held at its first node under it,
 // straight on past its last.
 fn negative_at(after: bool, e: f32, c: u32) -> vec2<f32> {
+    let k = P.foot.w;
+    if (k > 0.0) {
+        let u = 1.0 / (1.0 + exp(-k * e));
+        return vec2<f32>(u, k * u * (1.0 - u));
+    }
     let f = (e - P.slope_low.w) / P.shift_step.w;
     if (f < 0.0) {
         if (after) { return vec2<f32>(P.after[0][c], 0.0); }
@@ -59,7 +64,14 @@ fn negative_at(after: bool, e: f32, c: u32) -> vec2<f32> {
     return vec2<f32>(mix(a, b, f - i), (b - a) / P.shift_step.w);
 }
 
+// The share's own development read back between its foot and its shoulder: the log of exposure its odds lay.
+fn negative_share_back(density: f32, c: u32) -> f32 {
+    let u = clamp(density, P.foot[c], P.top[c]);
+    return log(u / (1.0 - u)) / P.foot.w;
+}
+
 fn negative_back(density: f32, c: u32) -> f32 {
+    if (P.foot.w > 0.0) { return negative_share_back(density, c); }
     var low = 0u;
     var high = NEGATIVE_CURVE_NODES - 1u;
     while (high - low > 1u) {
@@ -185,7 +197,14 @@ fn negative_px(s: vec4<f32>) -> vec4<f32> {
         let pivot = P.pivot_sense.xyz;
         let fog = P.after[0].xyz;
         let share = select(vec3<f32>(1.0), clamp((own_density - fog) / max(P.foot.xyz - fog, vec3<f32>(1e-6)), vec3<f32>(0.0), vec3<f32>(1.0)), own_density < P.foot.xyz);
-        density = (own_density + share * (negative_developed(pivot + (e - pivot) * slope + shift) - read)) * scale;
+        let developed = negative_developed(pivot + (e - pivot) * slope + shift);
+        density = (own_density + share * (developed - read)) * scale;
+        // On the share's own development its foot's and shoulder's moves, less the nearer the window's ends, which stay.
+        if (P.foot.w > 0.0) {
+            let each = clamp(min(own_density / P.foot.xyz, (vec3<f32>(1.0) - own_density) / (vec3<f32>(1.0) - P.top.xyz)), vec3<f32>(0.0), vec3<f32>(1.0));
+            let near = min(each.x, min(each.y, each.z));
+            density = (own_density + near * (developed - read)) * scale;
+        }
     }
     let printed = negative_toned(sense * negative_exposed(density)) + P.black_guard.xyz;
     return vec4<f32>(exp2(-3.3219280948873623 * printed), s.a);

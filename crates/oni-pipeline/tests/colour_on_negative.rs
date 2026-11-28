@@ -198,16 +198,19 @@ fn the_saturation_curve_reads_the_prints_own_lightness() {
         let x = |v: [f32; 3]| (0..3).map(|c| LUMA[c] * v[c]).sum::<f32>().max(0.0).powf(1.0 / 2.2).min(1.0);
         let lightness = |table: &[f32; oni_render::LIGHTNESS_NODES], q: V4| {
             let about = as_grey(&n, q);
-            Negative { lightness: *table, ..n }.lightness_at((0..3).map(|c| LUMA[c] * about[c]).sum())
+            Negative { lightness: *table, ..n }.lightness_at(n.tone_of(about))
         };
         let scans = scanned(&curved, &scene);
-        let off = |table: &[f32; oni_render::LIGHTNESS_NODES]| (0..GREYS).map(|i| (lightness(table, scans[i]) - x(rest[i])).abs()).fold(0.0f32, f32::max);
+        // On the share's own development the tools lay nothing past the window's ends, so its lightness is read within.
+        let within = |q: V4| n.development.share <= 0.0 || n.read(q).iter().zip(n.scale).all(|(d, s)| *d / s > 0.0 && *d / s < 1.0);
+        let off = |table: &[f32; oni_render::LIGHTNESS_NODES]| (0..GREYS).filter(|i| within(scans[*i])).map(|i| (lightness(table, scans[i]) - x(rest[i])).abs()).fold(0.0f32, f32::max);
         let shifted: [f32; oni_render::LIGHTNESS_NODES] = std::array::from_fn(|i| n.lightness[(i + 2).min(oni_render::LIGHTNESS_NODES - 1)]);
         let (held, twin) = (off(&n.lightness), off(&shifted));
         println!("{label}: a grey's lightness on the curve within {held:.1e} of its print's; two nodes off, {twin:.1e}");
         // A digital photo's greys print up to C* 4.7 off neutral (`digital_scan`), so their luma strays from a grey's by
         // 1.3e-2.
-        assert!(held < 1.5e-2 && twin > 4e-2, "{label}: {held} {twin}");
+        // Twin: the table two nodes off misses by twice that at least.
+        assert!(held < 1.5e-2 && twin > 3e-2, "{label}: {held} {twin}");
         // Monotone along the greys: a lighter grey prints lighter.
         // The Frontier's table prints its greys a hair darker past its white, by 4e-4.
         assert!(n.lightness.windows(2).all(|w| w[1] - w[0] >= -1e-3), "{label}: {:?}", n.lightness);

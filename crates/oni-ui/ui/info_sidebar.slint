@@ -56,14 +56,6 @@ export component Info inherits Surface {
                         StockHero {
                             stock: Library.stock;
                             select => { Library.select-roll-type(); }
-                            if Library.stock-dyes != "" && Library.stock-dyes-fix == "": Label { text: Library.stock-dyes; role: TextRole.note; centred: true; }
-                            // Frames read on another stock warn, the key laying the roll's right under the warning.
-                            if Library.stock-dyes-fix != "": WarningBand { text: Library.stock-dyes; }
-                            if Library.stock-dyes-fix != "": Button {
-                                text: Library.stock-dyes-fix;
-                                help: @tr("Sets every frame of this roll to this film stock, the curve Lighting reads each one back through.");
-                                clicked => { Library.stock-dyes-laid(); }
-                            }
                         }
                     }
                     Section {

@@ -3,6 +3,10 @@
 
 use super::*;
 
+/// The window's share a unit of tone spans on the share's own development: the lightness's eight units run from half
+/// the window under its black to half past its white, where the inversion carries the light on.
+pub const SHARE_TONE: f32 = 0.25;
+
 impl Negative {
     /// Exposure on `density`'s tone share in the development's sense, its odds taken by `odds`: the window's black and
     /// white stay, the tones by each scale about it as by a gain, monotone however far; past the ends, none.
@@ -38,5 +42,21 @@ impl Negative {
             0.0
         };
         map(u, |c, v| (midded(v + lift, self.mids[c]) - self.origin) * self.span[c])
+    }
+
+    /// The tone a colour `about` the pivot is read at on the print's lightness: on a film's development its layers' luma
+    /// weight; on the share's own the share the inversion shows its luminance at, off the grey's by `SHARE_TONE` a unit.
+    pub fn tone_of(&self, about: V3) -> f32 {
+        let d = self.development;
+        if d.share <= 0.0 {
+            return dot(about, LUMA);
+        }
+        let light = map(about, |c, a| super::super::inversion::decoded(1.0 / (1.0 + (-d.share * (self.pivot[c] + a)).exp())));
+        (super::super::neutral_negative::screen_code(dot(light, LUMA)) - dot(self.share_grey(), LUMA)) / SHARE_TONE
+    }
+
+    /// The share each layer holds the reference grey at on the share's own development.
+    pub fn share_grey(&self) -> V3 {
+        self.pivot.map(|p| 1.0 / (1.0 + (-self.development.share * p).exp()))
     }
 }

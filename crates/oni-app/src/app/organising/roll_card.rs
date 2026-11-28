@@ -1,48 +1,27 @@
-//! The info sidebar's roll card, beyond Swift: a folder of photos is a roll, its stock is written on every frame, the
-//! card reads the stock its frames' negatives are read through, and an unmeasured roll says so.
+//! The info sidebar's roll card, beyond Swift: a folder of photos is a roll, its stock is written on every frame, and an
+//! unmeasured roll says so.
 
 use super::*;
-use crate::app::roll_tab::dye_set_name;
 use oni_settings::dyes::dye_set;
 use oni_settings::{DyeSet, PipelineSettings};
 
-/// What the roll card reads off its frames: whether one is measured, and the stocks their negatives are read through,
-/// in the stocks' order.
+/// What the roll card reads off its frames: whether one is measured.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(in crate::app) struct Frames {
     pub measured: bool,
-    pub sets: Vec<DyeSet>,
 }
 
 impl Frames {
-    fn read(settings: impl Iterator<Item = PipelineSettings>) -> Frames {
-        let mut out = Frames::default();
-        for s in settings {
-            out.measured |= measured_or_slide(&s);
-            if let Some(set) = read_through(&s).filter(|set| !out.sets.contains(set)) {
-                out.sets.push(set);
-            }
-        }
-        out.sets.sort_by_key(|s| DyeSet::all().iter().position(|t| t == s));
-        out
-    }
-}
-
-/// The scanned stock Lighting reads a frame's negative back through, as the pipeline runs it: a colour negative's, none
-/// in black and white, on a slide or on a digital photo, whose virtual film is its own and not the roll's.
-fn read_through(s: &PipelineSettings) -> Option<DyeSet> {
-    match oni_pipeline::negative::Film::of(s) {
-        oni_pipeline::negative::Film::Dyes(set) if s.film().is_none() => Some(set),
-        _ => None,
+    fn read(mut settings: impl Iterator<Item = PipelineSettings>) -> Frames {
+        Frames { measured: settings.any(|s| measured_or_slide(&s)) }
     }
 }
 
 impl State {
-    /// What of the open photo the roll card reads, in memory: its stock and whether it is measured.
-    /// A hand moving them moves its roll's with them.
+    /// What of the open photo the roll card reads, in memory: whether it is measured. A hand moving it moves its roll's.
     pub(in crate::app) fn open_bearing(&self) -> String {
         let s = self.store.settings();
-        format!("{:?}", self.open_path().map(|p| (p, s.dye_set, read_through(s), measured_or_slide(s))))
+        format!("{:?}", self.open_path().map(|p| (p, measured_or_slide(s))))
     }
 
     /// The photos a folder's marker gathers: every frame lying in it, passes and trashed photos aside.
@@ -71,20 +50,6 @@ pub(in crate::app) fn dyed(settings: &mut PipelineSettings, stock: Option<&str>)
     }
 }
 
-/// The card's words under a roll's stock, then its fix key's: the stock the frames are read through, else a warning and
-/// the roll's stock offered when they differ; both empty while the frames read or none is read through a stock.
-pub(super) fn dyes_note(stock: Option<&str>, held: Option<&Frames>) -> (String, String) {
-    let Some(held) = held.filter(|h| !h.sets.is_empty()) else { return Default::default() };
-    let names = |sets: &mut dyn Iterator<Item = &DyeSet>| sets.map(|s| dye_set_name(*s)).collect::<Vec<_>>().join(", ");
-    match stock.and_then(dye_set) {
-        Some(named) if held.sets != [named] => (
-            tr!("Frames read as {family}, but this film stock is {named}", family = names(&mut held.sets.iter().filter(|s| **s != named)), named = dye_set_name(named)),
-            tr!("Read as {named}", named = dye_set_name(named)),
-        ),
-        _ => (tr!("Frames read as {stocks}", stocks = names(&mut held.sets.iter())), String::new()),
-    }
-}
-
 impl Ctl {
     /// `setFilmStock`, and beyond Swift the stock it names on every frame of the roll: one gallery step with the
     /// marker.
@@ -99,19 +64,6 @@ impl Ctl {
         }
         let members = self.state.borrow().folder_frames(folder);
         self.lay_dyes(&members, stock, tr("Set Film Stock"));
-    }
-
-    /// The card's fix: the roll's stock written again on every frame of the roll.
-    pub(in crate::app) fn stock_dyes_laid(self: &Rc<Self>) {
-        let Some(roll) = self.state.borrow().roll() else { return };
-        let Some(stock) = roll.film.stock.clone() else { return };
-        let Some(set) = dye_set(&stock) else { return };
-        let named = dye_set_name(set);
-        let members = match &roll.marker {
-            Some(folder) => self.state.borrow().folder_frames(folder),
-            None => roll.paths,
-        };
-        self.lay_dyes(&members, &stock, &tr!("Read as {named}", named = named));
     }
 
     /// The scanned stock `stock` names written on `members` as one gallery step.
@@ -204,7 +156,7 @@ pub(in crate::app) fn unprepared(folder: &std::path::Path) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Frames, dyes_note, measured_or_slide};
+    use super::{Frames, measured_or_slide};
     use oni_settings::{ConversionMode, DyeSet, PipelineSettings};
 
     fn negative(set: DyeSet) -> PipelineSettings {
@@ -212,32 +164,11 @@ mod tests {
     }
 
     #[test]
-    fn the_card_reads_the_stocks_the_frames_are_read_through_in_their_order() {
+    fn a_roll_holding_a_slide_or_a_measured_frame_asks_for_no_measure() {
         let slide = PipelineSettings::rest(ConversionMode::Positive, true);
-        let grey = PipelineSettings { dye_set: DyeSet::of("fujifilm-c200"), ..PipelineSettings::rest(ConversionMode::Monochrome, true) };
-        let read = Frames::read([negative(DyeSet::of("kodak-gold-200")), negative(DyeSet::of("generic-c41")), negative(DyeSet::of("generic-c41")), slide, grey].into_iter());
-        assert_eq!(read.sets, [DyeSet::of("generic-c41"), DyeSet::of("kodak-gold-200")], "a slide and a grey are read through none");
-        assert!(read.measured, "a slide asks for no measure");
-        // Twin: a digital photo reads its own virtual film, whatever stock it names.
-        let digital = PipelineSettings { dye_set: DyeSet::of("fujifilm-c200"), ..PipelineSettings::rest(ConversionMode::Digital, true) };
-        assert_eq!(Frames::read([digital, negative(DyeSet::of("kodak-gold-200"))].into_iter()).sets, [DyeSet::of("kodak-gold-200")]);
-        // Twin: no slide, the negatives unmeasured, leaves the roll unmeasured.
+        assert!(Frames::read([negative(DyeSet::of("kodak-gold-200")), slide].into_iter()).measured);
+        // Twin: its negatives unmeasured, the roll is unmeasured.
         assert!(!Frames::read([negative(DyeSet::of("kodak-gold-200"))].into_iter()).measured);
-    }
-
-    #[test]
-    fn the_card_warns_of_frames_off_the_rolls_stock_and_offers_it() {
-        let fujicolor = Some("fujifilm-fujicolor");
-        let quiet = |text: &str| (text.to_string(), String::new());
-        let on = |sets: &[DyeSet]| Frames { sets: sets.to_vec(), ..Frames::default() };
-        assert_eq!(dyes_note(fujicolor, Some(&on(&[DyeSet::of("fujifilm-c200")]))), quiet("Frames read as Fujifilm C200"));
-        // Twin: frames on Gold under a Fujicolor stock warn, naming both, and offer the stock's.
-        let warned = ("Frames read as Kodak Gold 200, but this film stock is Fujifilm C200".to_string(), "Read as Fujifilm C200".to_string());
-        assert_eq!(dyes_note(fujicolor, Some(&on(&[DyeSet::of("kodak-gold-200")]))), warned);
-        assert_eq!(dyes_note(fujicolor, Some(&on(&[DyeSet::of("kodak-gold-200"), DyeSet::of("fujifilm-c200")]))), warned, "only the frames off the stock's are named");
-        assert_eq!(dyes_note(None, Some(&on(&[DyeSet::of("generic-c41")]))), quiet("Frames read as Generic C-41"));
-        assert_eq!(dyes_note(fujicolor, None), quiet(""), "nothing is said while the frames read");
-        assert_eq!(dyes_note(fujicolor, Some(&on(&[]))), quiet(""), "nor when no frame is read through a stock");
     }
 
     #[test]

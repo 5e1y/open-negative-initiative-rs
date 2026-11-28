@@ -25,7 +25,7 @@ static SMOOTH: std::sync::LazyLock<Development> = std::sync::LazyLock::new(|| {
             sigmoid(0.5 * (a + b), c)
         })
     });
-    Development { normal, after, log_low: low, log_step: step, foot: [-10.0; 3], top: [10.0; 3], couplers: COUPLERS }
+    Development { normal, after, log_low: low, log_step: step, foot: [-10.0; 3], top: [10.0; 3], couplers: COUPLERS, share: 0.0 }
 });
 
 fn at_rest() -> Negative {
@@ -147,6 +147,7 @@ fn a_positive_reads_its_light_and_its_tone_share_runs_from_its_densest() {
         foot: [-127.0; 3],
         top: [127.0; 3],
         couplers: [[0.0; 3]; 3],
+        share: 0.0,
     };
     let line: &'static Development = Box::leak(Box::new(line));
     let k = Negative { sense: -1.0, development: line, span: [-2.0; 3], origin: 1.0, shift: [0.3; 3], ..at_rest() };
@@ -267,4 +268,43 @@ fn exposure_on_the_tone_share_holds_the_windows_ends_and_scales_each_ends_tones_
     let positive = Negative { sense: -1.0, span: [-2.0; 3], origin: 1.0, odds: 0.4, ..k };
     assert_eq!(positive.exposed([0.0; 3])[0], 0.0);
     assert!(positive.exposed([-1.0; 3])[0] > -1.0, "{:?}", positive.exposed([-1.0; 3]));
+}
+
+/// The share's own development: its odds, its tables unread, its foot and shoulder a thousandth in from its ends.
+static SHARE: std::sync::LazyLock<Development> = std::sync::LazyLock::new(|| {
+    let none = [[0.0; 3]; NEGATIVE_CURVE_NODES];
+    Development { normal: none, after: none, log_low: 0.0, log_step: 1.0, foot: [1e-3; 3], top: [1.0 - 1e-3; 3], couplers: [[0.0; 3]; 3], share: 2.1 }
+});
+
+#[test]
+fn on_the_shares_development_every_move_holds_the_windows_ends_and_turns_about_the_grey() {
+    let grey = 0.4664f32;
+    let on = |d: &'static Development, scale: f32| Negative {
+        development: d,
+        scale: [scale; 3],
+        pivot: [((grey / (1.0 - grey)).ln() / d.share.max(1e-6)); 3],
+        slope: [4f32.powf(0.5); 3],
+        shift: [0.3; 3],
+        own_shift: [0.2, 0.0, -0.2],
+        ..at_rest()
+    };
+    let k = on(&SHARE, 1.0);
+    let shares: Vec<f32> = (0..=200).map(|i| i as f32 / 200.0).collect();
+    let lit = |k: &Negative, u: f32| k.redeveloped([u; 3]);
+    for &u in &shares {
+        let v = lit(&k, u);
+        assert!(v.iter().all(|x| (0.0..=1.0).contains(x)), "{u}: {v:?}");
+    }
+    assert_eq!((lit(&k, 0.0), lit(&k, 1.0)), ([0.0; 3], [1.0; 3]), "the window's ends stay");
+    assert_eq!((lit(&k, -0.1), lit(&k, 1.2)), ([-0.1; 3], [1.2; 3]), "past them, none");
+    // Under the foot a move fades to none at the end: half way down, half the foot's.
+    let foot = lit(&k, 1e-3)[1] - 1e-3;
+    assert!(((lit(&k, 5e-4)[1] - 5e-4) - 0.5 * foot).abs() < 1e-6 && foot.abs() > 1e-4, "{foot}");
+    // Contrast alone turns about the grey: the grey stays, a share either side moves away from it.
+    let turned = Negative { shift: [0.0; 3], own_shift: [0.0; 3], ..k };
+    assert!((lit(&turned, grey)[1] - grey).abs() < 1e-5 && lit(&turned, 0.7)[1] > 0.7 && lit(&turned, 0.2)[1] < 0.2);
+    // Twin: the same moves on a film's tables carry the shoulder's move past the window's white.
+    let film = Negative { development: &SMOOTH, pivot: [0.6; 3], ..on(&SMOOTH, 1.0 / 2.6) };
+    let past = shares.iter().map(|&u| lit(&film, u)[1]).fold(0.0f32, f32::max);
+    assert!(past > 1.0, "{past}");
 }

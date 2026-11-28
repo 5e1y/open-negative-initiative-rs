@@ -46,12 +46,19 @@ pub struct Development {
     pub top: V3,
     /// The DIR couplers: the row's density lowers the column's log exposure.
     pub couplers: [V3; 3],
+    /// The window's share developed as its odds, `1 / (1 + e^(−share · log))`, no table read and no end moved: the odds
+    /// a log of exposure lays; 0 where the tables develop.
+    pub share: f32,
 }
 
 impl Development {
     /// Channel `c` of `table` at `log` and its slope: held at its first node under it, as no exposure develops under the
     /// fog, straight on past its last.
     fn at(&self, table: &[V3; NEGATIVE_CURVE_NODES], log: f32, c: usize) -> (f32, f32) {
+        if self.share > 0.0 {
+            let u = 1.0 / (1.0 + (-self.share * log).exp());
+            return (u, self.share * u * (1.0 - u));
+        }
         let f = (log - self.log_low) / self.log_step;
         if f < 0.0 {
             return (table[0][c], 0.0);
@@ -63,6 +70,10 @@ impl Development {
     }
 
     fn back(&self, table: &[V3; NEGATIVE_CURVE_NODES], density: f32, c: usize) -> f32 {
+        if self.share > 0.0 {
+            let u = clamp(density, self.foot[c], self.top[c]);
+            return (u / (1.0 - u)).ln() / self.share;
+        }
         let (mut low, mut high) = (0usize, NEGATIVE_CURVE_NODES - 1);
         while high - low > 1 {
             let mid = (low + high) / 2;
@@ -102,13 +113,19 @@ impl Development {
     }
 
     /// The log exposure at which a grey develops each layer's density from what it develops on: equal on the three
-    /// layers where they print a neutral.
+    /// layers where they print a neutral. On the share's own development a grey develops each layer as it is.
     pub fn as_grey(&self, inhibited: V3) -> V3 {
+        if self.share > 0.0 {
+            return inhibited;
+        }
         map(inhibited, |c, x| self.back(&self.normal, self.at(&self.after, x, c).0, c))
     }
 
     /// What each layer develops on to hold the density a grey develops at `log`.
     pub fn from_grey(&self, log: V3) -> V3 {
+        if self.share > 0.0 {
+            return log;
+        }
         map(log, |c, e| self.back(&self.after, self.at(&self.normal, e, c).0, c))
     }
 
@@ -212,7 +229,7 @@ impl Negative {
             v3(c[0], 0.0),
             v3(c[1], 0.0),
             v3(c[2], 0.0),
-            v3(d.foot, 0.0),
+            v3(d.foot, d.share),
             v3(d.top, 0.0),
             v3(self.own_pivot, 0.0),
             v3(self.own_slope, 0.0),
@@ -307,7 +324,7 @@ impl Negative {
             }
         }
         if let Some(curve) = &self.curve {
-            let factor = curve.factor(self.lightness_at(neutral + lift));
+            let factor = curve.factor(self.lightness_at(self.tone_of(about) + lift));
             chroma = chroma.map(|v| v * factor);
         }
         // The luminance as it was: a colour spread or greyed keeps its brightness, as on the former print.
@@ -328,7 +345,7 @@ impl Negative {
     /// The light the negative passes for a print's neutral, the grey `n` log of exposure from the reference's.
     pub fn grey(&self, n: f32) -> V4 {
         let d = self.development;
-        let developed = d.developed_on(d.from_grey(self.pivot.map(|p| p + n)));
+        let developed = if d.share > 0.0 { self.share_grey().map(|g| g + n * tones::SHARE_TONE) } else { d.developed_on(d.from_grey(self.pivot.map(|p| p + n))) };
         let density = map(developed, |c, v| self.sense * v * self.scale[c]);
         with_alpha(map(self.toned(density), |c, v| (-LOG2_10 * (v + self.black[c])).exp2()), 1.0)
     }
@@ -340,7 +357,8 @@ impl Negative {
     }
 
     /// `density` developed again under the moves and the colour tools. Over the shoulder a density takes the shoulder's
-    /// move; under the toe's foot the foot's, less the nearer the fog, which no exposure moves.
+    /// move; under the toe's foot the foot's, less the nearer the fog, which no exposure moves. On the share's own
+    /// development the whole colour's move, less the nearer its channel nearest an end, which with all past it stays.
     fn developed_again(&self, density: V3) -> V3 {
         if !self.develops() && !self.colours() {
             return density;
@@ -349,7 +367,12 @@ impl Negative {
         let own = map(density, |c, v| v / self.scale[c]);
         let read = map(own, |c, v| v.max(d.foot[c]).min(d.top[c]));
         let developed = d.developed_on(self.coloured_on(self.owned(d.inhibited(self.moved(d.exposures(read))))));
+        // On the share's own development a colour moves as its channel nearest an end lets it, its hue kept.
+        let near = (0..3).map(|c| clamp((own[c] / d.foot[c]).min((1.0 - own[c]) / (1.0 - d.top[c])), 0.0, 1.0)).fold(1.0, f32::min);
         map(own, |c, v| {
+            if d.share > 0.0 {
+                return (v + near * (developed[c] - read[c])) * self.scale[c];
+            }
             let fog = d.after[0][c];
             let share = if v < d.foot[c] { clamp((v - fog) / (d.foot[c] - fog).max(1e-6), 0.0, 1.0) } else { 1.0 };
             (v + share * (developed[c] - read[c])) * self.scale[c]

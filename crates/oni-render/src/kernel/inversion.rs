@@ -4,7 +4,7 @@
 use super::*;
 
 /// The light an sRGB code holds, its straight foot carried on under none and its power past one.
-fn decoded(code: f32) -> f32 {
+pub(crate) fn decoded(code: f32) -> f32 {
     if code <= 0.04045 { code / 12.92 } else { ((code + 0.055) / 1.055).powf(2.4) }
 }
 

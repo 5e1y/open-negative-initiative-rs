@@ -1,7 +1,7 @@
-//! Lighting on the negative, the one operation every pipe takes: a frame's density read back to each layer's log
-//! exposure through its stock's development, Contrast, the colour tools and the filters laid there as a shot exposed
-//! otherwise, the film developed again, then Exposure on its tone share, held at the window's black and white, and its
-//! points, zones and mids; the print, ONI's or a paper, at its rest, so it bounds every colour the tools lay.
+//! Lighting on the negative, the one operation every pipe takes: a frame's density read back to the log exposure its
+//! development lays, Contrast, the colour tools and the filters laid there, developed again, then Exposure on its tone
+//! share, and its points, zones and mids; the print, ONI's or a paper, at its rest, so it bounds every colour the tools
+//! lay. A colour negative, scanned or a digital photo's, develops as its window's share's odds: no film, its ends held.
 
 use crate::finishing;
 use crate::film::bake;
@@ -33,7 +33,10 @@ const LIGHT_SPAN: f64 = 8.0;
 /// The film a frame's Lighting develops again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Film {
-    /// A scanned colour negative's stock, by its name, read on its mean layer; the generic set on the C-41 profiles'.
+    /// A colour negative, scanned or a digital photo's: its window's share as its odds, no film's curve, so a stock chosen
+    /// moves no pixel and Prepare's black and white hold under every move.
+    Share,
+    /// A colour negative on a legacy print, as the version that edited it read it: its stock's mean layer, by its name.
     Dyes(DyeSet),
     /// A scanned black and white negative: the C-41 profiles' mean curve on its one layer, no couplers.
     Silver,
@@ -46,16 +49,16 @@ pub enum Film {
 
 impl Film {
     /// What `s`'s Lighting develops again on stage 4-7; a projected slide's is its stock's (`slide`). A digital
-    /// photo's scan is read as a scanned negative of its film is: on its dyes' mean layer, a silver film's one curve.
+    /// photo's scan is read as a scanned negative is: a colour film's on its share, a silver film's on the one curve.
     pub fn of(s: &PipelineSettings) -> Film {
         if s.mode.reads_positive() {
             Film::Light
-        } else if let Some(f) = s.film() {
-            if f.stock.is_silver() { Film::Silver } else { Film::Dyes(f.stock.dye_set()) }
-        } else if s.mode.is_monochrome() {
+        } else if s.film().map_or(s.mode.is_monochrome(), |f| f.stock.is_silver()) {
             Film::Silver
+        } else if s.legacy().is_some() {
+            Film::Dyes(s.film().map_or(s.dye_set, |f| f.stock.dye_set()))
         } else {
-            Film::Dyes(s.dye_set)
+            Film::Share
         }
     }
 
@@ -64,7 +67,7 @@ impl Film {
         match self {
             Film::Dyes(d) => d.entry().revision,
             Film::Silver => DyeSet::default().entry().revision,
-            Film::Light => 0,
+            Film::Share | Film::Light => 0,
             Film::Slide(v) => v.entry().revision,
         }
     }
@@ -122,13 +125,19 @@ fn tabled(le: &[f64], normal: &[[f64; 3]], after: &[[f64; 3]], couplers: [V3; 3]
     let reads = |c: usize, i: usize| f64::from(after[i + 1][c] - after[i][c]) >= READABLE * step;
     let foot = std::array::from_fn(|c| (0..NEGATIVE_CURVE_NODES - 1).find(|i| reads(c, *i)).map_or(after[0][c], |i| after[i][c]));
     let top = std::array::from_fn(|c| (0..NEGATIVE_CURVE_NODES - 1).rev().find(|i| reads(c, *i)).map_or(after[NEGATIVE_CURVE_NODES - 1][c], |i| after[i + 1][c]));
-    Development { normal: rising(le, normal), after, log_low: low as f32, log_step: step as f32, foot, top, couplers }
+    Development { normal: rising(le, normal), after, log_low: low as f32, log_step: step as f32, foot, top, couplers, share: 0.0 }
 }
 
 fn developed(film: Film) -> Development {
     match film {
-        // A scan's three layers are read on one curve, its stock's mean layer, each scaled to the frame's own: its windows
-        // print the frame's neutral, which every common move then keeps, a digital photo's scan's as a scanned negative's.
+        // The share's odds, each layer the window's share of its own channel, its tables unread, its foot and its shoulder
+        // `SHARE_FOOT` in from its ends.
+        Film::Share => {
+            let none = [[0.0; 3]; NEGATIVE_CURVE_NODES];
+            let (foot, top) = ([SHARE_FOOT; 3], [1.0 - SHARE_FOOT; 3]);
+            Development { normal: none, after: none, log_low: 0.0, log_step: 1.0, foot, top, couplers: [[0.0; 3]; 3], share: share_odds() }
+        }
+        // A legacy print's three layers are read on one curve, its stock's mean layer, each scaled to the frame's own.
         Film::Dyes(set) => {
             let (le, density) = match set.entry().source {
                 DyeSource::Profile(json) => {
@@ -154,9 +163,22 @@ fn developed(film: Film) -> Development {
             let table = rising(&le, &line);
             let (low, step) = (-LIGHT_SPAN as f32, (2.0 * LIGHT_SPAN / (NEGATIVE_CURVE_NODES - 1) as f64) as f32);
             let (foot, top) = ([-LIGHT_SPAN as f32; 3], [LIGHT_SPAN as f32; 3]);
-            Development { normal: table, after: table, log_low: low, log_step: step, foot, top, couplers: [[0.0; 3]; 3] }
+            Development { normal: table, after: table, log_low: low, log_step: step, foot, top, couplers: [[0.0; 3]; 3], share: 0.0 }
         }
     }
+}
+
+/// The share from either end of the window over which a move on the share's own development fades to none, the whole
+/// colour's at once: past a scan's grain near its white (0.03), so a sky's speckle never flips a colour's move.
+pub const SHARE_FOOT: f32 = 0.05;
+
+/// The odds a log of exposure lays on the share's own development: a stop either side of the scene's grey moves its odds
+/// as the pure inversion's code of twice and half that grey's light does, so a stop of Exposure reads as one.
+pub fn share_odds() -> f32 {
+    let code = |l: f32| 1.055 * l.powf(1.0 / 2.4) - 0.055;
+    let odds = |u: f32| (u / (1.0 - u)).ln();
+    let grey = crate::film::GREY;
+    0.5 * (odds(code(2.0 * grey)) - odds(code(0.5 * grey))) / std::f32::consts::LOG10_2
 }
 
 /// The film's development, baked at first use and again once its file changes.
@@ -198,16 +220,16 @@ pub fn negative(s: &PipelineSettings, k: &Stage47) -> Option<Negative> {
     let film = Film::of(s);
     let anchors = paper::anchors(s);
     let development = development(film);
-    // A colour negative's layers developed so its reference grey is the stock's neutral at the speed's exposure, so
-    // every common move on that neutral stays neutral; a positive's and silver's layers are one already, a black and
-    // white film's density its own curve's.
+    // A colour negative's layers are its window's shares, so a grey, which every window reads alike, stays neutral under
+    // every common move; a positive's and silver's layers are one already, a black and white film's density its own curve's.
     let grey = anchors[2].map(|v| sense * v);
+    let span = anchors[1].map(spanned);
     let speed = development.normal[development.at_speed()];
     let scale = match film {
+        Film::Share => span,
         Film::Dyes(_) => std::array::from_fn(|c| grey[c] / speed[c]),
         Film::Silver | Film::Light | Film::Slide(_) => [1.0; 3],
     };
-    let span = anchors[1].map(spanned);
     let read = Read {
         gain: k.gain,
         pedestal: k.pedestal,

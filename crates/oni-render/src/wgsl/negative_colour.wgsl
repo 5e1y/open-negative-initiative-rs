@@ -36,6 +36,19 @@ fn negative_lightness(n: f32) -> f32 {
     return mix(P.lightness[at / 4u][at % 4u], P.lightness[next / 4u][next % 4u], f - i);
 }
 
+// The tone a colour `about` the pivot is read at, as `Negative::tone_of`: its layers' luma weight on a film's development;
+// on the share's own the share the inversion shows its luminance at, off the grey's by a quarter of the window a unit.
+fn negative_tone(about: vec3<f32>) -> f32 {
+    let k = P.foot.w;
+    if (k <= 0.0) { return dot(about, LUMA); }
+    let u = vec3<f32>(1.0) / (vec3<f32>(1.0) + exp(-k * (P.pivot_sense.xyz + about)));
+    let light = select(pow((u + vec3<f32>(0.055)) / 1.055, vec3<f32>(2.4)), u / 12.92, u <= vec3<f32>(0.04045));
+    let y = dot(light, LUMA);
+    let code = select(1.055 * pow(y, 1.0 / 2.4) - 0.055, 12.92 * y, y <= 0.0031308);
+    let grey = vec3<f32>(1.0) / (vec3<f32>(1.0) + exp(-k * P.pivot_sense.xyz));
+    return (code - dot(grey, LUMA)) / 0.25;
+}
+
 // The saturation curve's factor at lightness `x`: its natural cubic spline, doubled.
 fn negative_curve(x: f32) -> f32 {
     let knots = P.knots_high.xyz;
@@ -51,6 +64,7 @@ fn negative_curve(x: f32) -> f32 {
 }
 
 fn negative_back_normal(density: f32, c: u32) -> f32 {
+    if (P.foot.w > 0.0) { return negative_share_back(density, c); }
     var low = 0u;
     var high = NEGATIVE_CURVE_NODES - 1u;
     while (high - low > 1u) {
@@ -64,6 +78,8 @@ fn negative_back_normal(density: f32, c: u32) -> f32 {
 
 // What each layer develops on, read as the log exposure a grey develops its density at, its colour moved, read back.
 fn negative_scene(x: vec3<f32>) -> vec3<f32> {
+    // On the share's own development a grey develops each layer as it is.
+    if (P.foot.w > 0.0) { return negative_coloured(x); }
     let grey = vec3<f32>(
         negative_back_normal(negative_at(true, x.x, 0u).x, 0u),
         negative_back_normal(negative_at(true, x.y, 1u).x, 1u),
@@ -114,7 +130,7 @@ fn negative_coloured(e: vec3<f32>) -> vec3<f32> {
         }
     }
     if (P.colour.y > 0.5) {
-        chroma = chroma * negative_curve(negative_lightness(neutral + lift));
+        chroma = chroma * negative_curve(negative_lightness(negative_tone(about) + lift));
     }
     // The scene's luminance as it was: a colour spread or greyed keeps its brightness.
     let was = dot(exp2(before * 3.3219280948873623), LUMA);

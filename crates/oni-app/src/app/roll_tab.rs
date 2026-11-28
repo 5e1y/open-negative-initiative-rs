@@ -6,14 +6,9 @@ use crate::{MenuLine, PanelState};
 use oni_i18n::tr;
 use oni_core::Command;
 use oni_settings::frame::{FlatField, FlatFieldMask};
-use oni_settings::{ConversionMode, DyeSet, LegacyMachine, LegacyPrint, PipelineSettings, SourceEncoding, VirtualStock};
+use oni_settings::{ConversionMode, LegacyMachine, LegacyPrint, PipelineSettings, SourceEncoding, VirtualStock};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::rc::Rc;
-
-/// The name a scanned stock goes by: its own, the generic one's.
-pub(super) fn dye_set_name(set: DyeSet) -> String {
-    set.stock_name().map_or_else(|| tr("Generic C-41").to_string(), str::to_string)
-}
 
 /// The enlarger's filtration the paper prints through, in CC, as the Colour tab says it.
 pub(super) fn filtration_line(cc: [f32; 3]) -> String {
@@ -286,13 +281,6 @@ impl Ctl {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_dye_set_goes_by_its_stocks_name_and_the_generic_set_by_its_own() {
-        assert_eq!(dye_set_name(DyeSet::of("kodak-portra-400")), "Kodak Portra 400");
-        // Twin: the generic set names no stock.
-        assert_eq!(dye_set_name(DyeSet::of("generic-c41")), "Generic C-41");
-    }
 
     #[test]
     fn the_toggle_takes_a_mask_to_choose_at_the_whole_amount_and_off_keeps_the_rest() {

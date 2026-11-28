@@ -38,26 +38,24 @@ fn every_lighting_slider_keeps_the_pick_where_the_rest_prints_it() {
 }
 
 #[test]
-fn the_whites_stay_free() {
+fn contrast_holds_prepares_white_on_a_colour_negative() {
     let mut seen = 0;
-    for (label, s) in frames() {
+    // A black and white film keeps its one curve, which Contrast develops again.
+    for (label, s) in frames().into_iter().filter(|(label, _)| *label != "black and white") {
         let [_, rest_white, _] = printed_on(&s, &conversion::stage47(&s));
         for travel in [-0.3f32, 0.3] {
             let k = conversion::stage47(&moved(&s, |t| t.print.contrast = travel));
-            let (white, free) = (printed_on(&s, &k)[1], printed_on(&s, &unanchored(k))[1]);
-            let (moved_by, free_by, apart) = (worst(white, rest_white), worst(free, rest_white), worst(white, free));
-            println!("{label}, Contrast {travel:+}: the densest read {white:?} from {rest_white:?} (moved {moved_by:.1e}), unanchored {free:?} ({free_by:.1e}), apart {apart:.1e}");
-            // The densest read moves as the enlarger moves it, unanchored, within a hundredth of that move.
-            assert!(apart <= 0.01 * free_by + 2e-5, "{label}, {travel}: {apart} {free_by}");
-            // Twin: a white anchored too stays where the rest prints it, off the free move by all of it, where it moves.
-            if free_by > 1e-3 {
-                assert!(worst(rest_white, free) > 0.01 * free_by + 2e-5, "{label}, {travel}");
-                seen += 1;
-            }
+            let white = printed_on(&s, &k)[1];
+            println!("{label}, Contrast {travel:+}: the densest read {white:?}, at rest {rest_white:?}");
+            assert!(worst(white, rest_white) < 2e-5, "{label}, {travel}: {white:?} {rest_white:?}");
+            // Twin: a tone at 95 % of the window, by the white, moves under the same Contrast.
+            let near = scan_at(&s, s.levels.windows().map(|l| l.black + 0.95 * (l.white - l.black)));
+            let (at_rest, lit) = (rgb(cpu::stage47(near, &conversion::stage47(&s))), rgb(cpu::stage47(near, &k)));
+            assert!(worst(lit, at_rest) > 1e-3, "{label}, {travel}: {lit:?} {at_rest:?}");
+            seen += 1;
         }
     }
-    // Black and white's and a digital photo's densest read sit at the paper's white either way, the negatives' darken.
-    assert!(seen >= 3, "{seen}");
+    assert!(seen == 8, "{seen}");
 }
 
 /// The frame's neutral from its pick (0) through its reference grey (1), as the window's shares.

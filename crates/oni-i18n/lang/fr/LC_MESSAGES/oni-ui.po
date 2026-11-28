@@ -956,10 +956,6 @@ msgid "What this roll was shot on — never guessed, only ever what a hand picks
 msgstr "L’émulsion sur laquelle cette pellicule a été prise : jamais devinée, seulement choisie à la main."
 
 #: crates/oni-ui/ui/info_sidebar.slint
-msgid "Sets every frame of this roll to this film stock, the curve Lighting reads each one back through."
-msgstr "Règle toutes les vues de cette pellicule sur cette émulsion, la courbe par laquelle Lumière relit chacune."
-
-#: crates/oni-ui/ui/info_sidebar.slint
 msgid "Shot Date"
 msgstr "Date de prise de vue"
 
@@ -4125,18 +4121,6 @@ msgid_plural "{n} originals missing"
 msgstr[0] "{n} original introuvable"
 msgstr[1] "{n} originaux introuvables"
 
-#: crates/oni-app/src/app/organising/roll_card.rs
-msgid "Frames read as {family}, but this film stock is {named}"
-msgstr "Vues lues comme {family}, mais cette émulsion est {named}"
-
-#: crates/oni-app/src/app/organising/roll_card.rs
-msgid "Read as {named}"
-msgstr "Lire comme {named}"
-
-#: crates/oni-app/src/app/organising/roll_card.rs
-msgid "Frames read as {stocks}"
-msgstr "Vues lues comme {stocks}"
-
 #: crates/oni-app/src/app/organising/tree_menu.rs crates/oni-library/src/project.rs
 msgid "Delete Project"
 msgstr "Supprimer le projet"
@@ -4262,8 +4246,8 @@ msgid "A digital photo has no film to measure: PREPARE ROLL sets every photo of 
 msgstr "Une photo numérique n’a pas de film à mesurer : PRÉPARER règle chaque photo de la pellicule en numérique, sa couleur ensuite réglée par Température et Teinte."
 
 #: crates/oni-app/src/app/prepare/model/step.rs
-msgid "Choose the film type, the film stock and what the roll was digitised with. The wrong film type converts every frame of the roll wrong; the stock sets the curve Lighting reads every frame back through."
-msgstr "Choisissez le type de film, l’émulsion et ce qui a numérisé le rouleau. Un mauvais type de film convertit mal toutes les vues du rouleau ; l’émulsion fixe la courbe par laquelle Lumière relit chaque vue."
+msgid "Choose the film type, the film stock and what the roll was digitised with. The wrong film type converts every frame of the roll wrong; the stock names the film, in every frame's EXIF and on its box."
+msgstr "Choisissez le type de film, l’émulsion et ce qui a numérisé le rouleau. Un mauvais type de film convertit mal toutes les vues du rouleau ; l’émulsion nomme le film, dans les EXIF de chaque vue et sur sa boîte."
 
 #: crates/oni-app/src/app/prepare/model/step.rs
 msgid "Click the shot of the empty light panel, or pick one you loaded before. If your light is even, go on with NEXT; otherwise uneven light darkens or tints the corners of every frame."
@@ -4328,10 +4312,6 @@ msgid "No base picked yet."
 msgstr "Aucune base prélevée pour l’instant."
 
 #: crates/oni-app/src/app/prepare/publishing.rs
-msgid "No profile measures this film stock: Lighting reads it back on the mean curve of the measured colour negatives."
-msgstr "Aucun profil ne mesure cette émulsion : Lumière la relit sur la courbe moyenne des négatifs couleur mesurés."
-
-#: crates/oni-app/src/app/prepare/publishing.rs
 msgid "Measuring the roll · {done} of {total}"
 msgstr "Mesure de la pellicule · {done} sur {total}"
 
@@ -4354,10 +4334,6 @@ msgstr "{count} vues, regroupées lors de la dernière préparation de la pellic
 #: crates/oni-app/src/app/prepare/publishing.rs
 msgid "{measured} measured, {flagged} flagged"
 msgstr "{measured} mesurées, {flagged} marquées"
-
-#: crates/oni-app/src/app/prepare/publishing.rs
-msgid "The precise stock is not specified: Lighting reads it back on {stock}'s curve until one is picked."
-msgstr "L’émulsion précise n’est pas renseignée : Lumière la relit sur la courbe de {stock} jusqu’à ce qu’une émulsion soit choisie."
 
 #: crates/oni-app/src/app/prepare/trace.rs
 msgid "Reading the first frame…"
@@ -4508,10 +4484,6 @@ msgstr "{name} : décodage impossible"
 #: crates/oni-app/src/app/rendering/landing.rs
 msgid "Not rendered: {e}"
 msgstr "Rendu impossible : {e}"
-
-#: crates/oni-app/src/app/roll_tab.rs
-msgid "Generic C-41"
-msgstr "C-41 générique"
 
 #: crates/oni-app/src/app/roll_tab.rs
 msgid "Scanner ONI look (legacy)"
