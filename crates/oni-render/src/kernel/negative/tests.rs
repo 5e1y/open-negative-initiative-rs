@@ -277,7 +277,7 @@ static SHARE: std::sync::LazyLock<Development> = std::sync::LazyLock::new(|| {
 });
 
 #[test]
-fn on_the_shares_development_every_move_holds_the_windows_ends_and_turns_about_the_grey() {
+fn on_the_shares_development_every_move_holds_the_windows_ends_at_a_bounded_slope_and_turns_about_the_grey() {
     let grey = 0.4664f32;
     let on = |d: &'static Development, scale: f32| Negative {
         development: d,
@@ -297,9 +297,16 @@ fn on_the_shares_development_every_move_holds_the_windows_ends_and_turns_about_t
     }
     assert_eq!((lit(&k, 0.0), lit(&k, 1.0)), ([0.0; 3], [1.0; 3]), "the window's ends stay");
     assert_eq!((lit(&k, -0.1), lit(&k, 1.2)), ([-0.1; 3], [1.2; 3]), "past them, none");
-    // Under the foot a move fades to none at the end: half way down, half the foot's.
-    let foot = lit(&k, 1e-3)[1] - 1e-3;
-    assert!(((lit(&k, 5e-4)[1] - 5e-4) - 0.5 * foot).abs() < 1e-6 && foot.abs() > 1e-4, "{foot}");
+    // At either end the moves leave at a bounded slope, so a grain there stays a grain.
+    let end_slopes = |f: &dyn Fn(f32) -> f32| [(f(1e-3) - f(0.0)) / 1e-3, (f(1.0) - f(1.0 - 1e-3)) / 1e-3];
+    let softer = Negative { slope: [0.5; 3], ..k };
+    for n in [&k, &softer] {
+        let ends = end_slopes(&|u| lit(n, u)[1]);
+        assert!(ends.iter().all(|s| (0.1..10.0).contains(s)), "{ends:?}");
+    }
+    // Twin: a softer Contrast as a power of the odds leaves the ends without bound.
+    let power = end_slopes(&|u: f32| if u <= 0.0 || u >= 1.0 { u } else { 1.0 / (1.0 + ((1.0 - u) / u).powf(0.5)) });
+    assert!(power.iter().all(|s| *s > 10.0), "{power:?}");
     // Contrast alone turns about the grey: the grey stays, a share either side moves away from it.
     let turned = Negative { shift: [0.0; 3], own_shift: [0.0; 3], ..k };
     assert!((lit(&turned, grey)[1] - grey).abs() < 1e-5 && lit(&turned, 0.7)[1] > 0.7 && lit(&turned, 0.2)[1] < 0.2);

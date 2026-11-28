@@ -180,6 +180,32 @@ fn negative_exposed(density: vec3<f32>) -> vec3<f32> {
     return select(density, lit, u > vec3<f32>(0.0) & u < vec3<f32>(1.0));
 }
 
+// `t` of an interval on the arc of odds that leaves its start at slope `a` and reaches its end at `1 / a`.
+fn negative_arc(t: f32, a: f32) -> f32 {
+    return a * t / (1.0 + (a - 1.0) * t);
+}
+
+// A share turned about the grey's at slope `s` there: two arcs of odds meeting at the grey, the ends held, past them none.
+fn negative_turned(v: f32, grey: f32, s: f32) -> f32 {
+    if (s == 1.0 || v <= 0.0 || v >= 1.0) { return v; }
+    if (v < grey) { return grey * negative_arc(v / grey, 1.0 / s); }
+    return grey + (1.0 - grey) * negative_arc((v - grey) / (1.0 - grey), s);
+}
+
+// On the share's own development: Contrast turns each share about the grey on two arcs, then the filters and colour tools
+// move its odds as they move those of its share read inside the foot and the shoulder; a share at or past an end stays.
+fn negative_share_moved(own: vec3<f32>, pivot: vec3<f32>, slope: vec3<f32>, shift: vec3<f32>) -> vec3<f32> {
+    let grey = vec3<f32>(1.0) / (vec3<f32>(1.0) + exp(-P.foot.w * pivot));
+    let s = slope * P.own_slope.xyz;
+    let turned = vec3<f32>(negative_turned(own.x, grey.x, s.x), negative_turned(own.y, grey.y, s.y), negative_turned(own.z, grey.z, s.z));
+    let read = min(max(turned, P.foot.xyz), P.top.xyz);
+    let x = negative_scene(negative_exposures(read) + shift + P.own_shift.xyz);
+    let moved = vec3<f32>(negative_at(true, x.x, 0u).x, negative_at(true, x.y, 1u).x, negative_at(true, x.z, 2u).x);
+    let up = turned * moved * (vec3<f32>(1.0) - read);
+    let down = (vec3<f32>(1.0) - turned) * (vec3<f32>(1.0) - moved) * read;
+    return select(turned, up / (up + down), turned > vec3<f32>(0.0) & turned < vec3<f32>(1.0));
+}
+
 fn negative_px(s: vec4<f32>) -> vec4<f32> {
     let sense = P.pivot_sense.w;
     let guard = P.black_guard.w;
@@ -189,21 +215,19 @@ fn negative_px(s: vec4<f32>) -> vec4<f32> {
     let shift = P.shift_step.xyz;
     let own = any(P.own_slope.xyz != vec3<f32>(1.0)) || any(P.own_shift.xyz != vec3<f32>(0.0));
     if (any(slope != vec3<f32>(1.0)) || any(shift != vec3<f32>(0.0)) || own || NEGATIVE_COLOURS) {
-        // On the stock's own development; over the shoulder a density takes the shoulder's move, under the toe's foot the
-        // foot's, less the nearer the fog.
         let own_density = density / scale;
-        let read = min(max(own_density, P.foot.xyz), P.top.xyz);
-        let e = negative_exposures(read);
         let pivot = P.pivot_sense.xyz;
-        let fog = P.after[0].xyz;
-        let share = select(vec3<f32>(1.0), clamp((own_density - fog) / max(P.foot.xyz - fog, vec3<f32>(1e-6)), vec3<f32>(0.0), vec3<f32>(1.0)), own_density < P.foot.xyz);
-        let developed = negative_developed(pivot + (e - pivot) * slope + shift);
-        density = (own_density + share * (developed - read)) * scale;
-        // On the share's own development its foot's and shoulder's moves, less the nearer the window's ends, which stay.
         if (P.foot.w > 0.0) {
-            let each = clamp(min(own_density / P.foot.xyz, (vec3<f32>(1.0) - own_density) / (vec3<f32>(1.0) - P.top.xyz)), vec3<f32>(0.0), vec3<f32>(1.0));
-            let near = min(each.x, min(each.y, each.z));
-            density = (own_density + near * (developed - read)) * scale;
+            density = negative_share_moved(own_density, pivot, slope, shift) * scale;
+        } else {
+            // On the stock's own development; over the shoulder a density takes the shoulder's move, under the toe's foot
+            // the foot's, less the nearer the fog.
+            let read = min(max(own_density, P.foot.xyz), P.top.xyz);
+            let e = negative_exposures(read);
+            let fog = P.after[0].xyz;
+            let share = select(vec3<f32>(1.0), clamp((own_density - fog) / max(P.foot.xyz - fog, vec3<f32>(1e-6)), vec3<f32>(0.0), vec3<f32>(1.0)), own_density < P.foot.xyz);
+            let developed = negative_developed(pivot + (e - pivot) * slope + shift);
+            density = (own_density + share * (developed - read)) * scale;
         }
     }
     let printed = negative_toned(sense * negative_exposed(density)) + P.black_guard.xyz;

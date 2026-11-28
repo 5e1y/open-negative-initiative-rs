@@ -168,8 +168,8 @@ fn developed(film: Film) -> Development {
     }
 }
 
-/// The share from either end of the window over which a move on the share's own development fades to none, the whole
-/// colour's at once: past a scan's grain near its white (0.03), so a sky's speckle never flips a colour's move.
+/// The share from either end of the window inside which the filters and colour tools read a pixel: the odds stretch a
+/// scan's grain without bound at the ends, and it reaches 0.03 near its white.
 pub const SHARE_FOOT: f32 = 0.05;
 
 /// The odds a log of exposure lays on the share's own development: a stop either side of the scene's grey moves its odds

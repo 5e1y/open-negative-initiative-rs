@@ -166,11 +166,7 @@ fn at_share(s: &PipelineSettings, t: f32) -> V4 {
 
 /// `k`'s Exposure of `stops` laid unanchored, in the film's log exposure as its development takes a stop.
 fn unanchored(k: Stage47, stops: f32) -> Stage47 {
-    // The share's own stop is its odds' gain alone, unfaded by the ends the share's development holds.
-    let open = |d: &'static oni_render::Development| -> &'static oni_render::Development {
-        if d.share > 0.0 { Box::leak(Box::new(oni_render::Development { foot: [1e-6; 3], top: [1.0 - 1e-6; 3], ..d.clone() })) } else { d }
-    };
-    Stage47 { negative: k.negative.map(|n| Negative { odds: 0.0, shift: n.shift.map(|v| v + stops * std::f32::consts::LOG10_2), development: open(n.development), ..n }), ..k }
+    Stage47 { negative: k.negative.map(|n| Negative { odds: 0.0, shift: n.shift.map(|v| v + stops * std::f32::consts::LOG10_2), ..n }), ..k }
 }
 
 #[test]
@@ -316,38 +312,39 @@ fn extremes() -> Vec<(&'static str, fn(&mut Print))> {
     ]
 }
 
+/// How far a print turns back along the window, a fifth of its range either side, and whether it stays finite from
+/// well under the bare film to well past the densest read.
+fn turned_back(s: &PipelineSettings, k: &Stage47) -> (f32, bool) {
+    let (bare, densest) = oni_pipeline::paper::film_ends(s);
+    let (mut last, mut turned, mut finite) = (f32::NAN, 0.0f32, true);
+    for i in 0..=600 {
+        let t = -0.6 + 2.2 * i as f32 / 600.0;
+        let out = cpu::stage47(scan_of(s, std::array::from_fn(|c| bare[c] + t * (densest[c] - bare[c]))), k);
+        finite &= out.iter().all(|v| v.is_finite());
+        let y = luma(rgb(out));
+        if last.is_finite() && (-0.2..=1.2).contains(&t) {
+            // A negative prints lighter the denser it is, a positive darker; under a ten-thousandth of light, past the
+            // bare film, the couplers may trade a hair between layers.
+            let fall = if s.mode.reads_positive() { y - last } else { last - y };
+            turned = turned.max((fall - 1e-4).max(0.0) / last.abs().max(1e-3));
+        }
+        last = y;
+    }
+    (turned, finite)
+}
+
 #[test]
 fn every_print_stays_finite_and_monotone_past_the_curves_ends() {
     for (label, s) in pipes() {
-        let positive = s.mode.reads_positive();
-        let (bare, densest) = oni_pipeline::paper::film_ends(&s);
         for (name, f) in extremes() {
-            let k = conversion::stage47(&lit(&s, f));
-            let mut last = f32::NAN;
-            let mut turned = 0.0f32;
-            // From well under the bare film to well past the densest read: monotone from a fifth of the range either side
-            // of it, finite everywhere; past it, the couplers of a shoulder read back may trade a hair between layers.
-            for i in 0..=600 {
-                let t = -0.6 + 2.2 * i as f32 / 600.0;
-                let d: [f32; 3] = std::array::from_fn(|c| bare[c] + t * (densest[c] - bare[c]));
-                let out = cpu::stage47(scan_of(&s, d), &k);
-                assert!(out.iter().all(|v| v.is_finite()), "{label}, {name}: {d:?} {out:?}");
-                let y = luma(rgb(out));
-                if last.is_finite() && (-0.2..=1.2).contains(&t) {
-                    // A negative prints lighter the denser it is, a positive darker; under a ten-thousandth of light,
-                    // past the bare film, the couplers may trade a hair between layers.
-                    let fall = if positive { y - last } else { last - y };
-                    turned = turned.max((fall - 1e-4).max(0.0) / last.abs().max(1e-3));
-                }
-                last = y;
-            }
-            assert!(turned < 1e-3, "{label}, {name}: the print turns back by {turned:.2e}");
+            let (turned, finite) = turned_back(&s, &conversion::stage47(&lit(&s, f)));
+            assert!(finite && turned < 1e-3, "{label}, {name}: the print turns back by {turned:.2e}, finite {finite}");
         }
         // Twin: a slope under none on the negative turns the print over.
         let k = conversion::stage47(&lit(&s, |p| p.contrast = 0.2));
         let over = Stage47 { negative: k.negative.map(|n| Negative { slope: [-1.0; 3], ..n }), ..k };
-        let ends = [0.2f32, 0.8].map(|t| luma(rgb(cpu::stage47(scan_of(&s, std::array::from_fn(|c| bare[c] + t * (densest[c] - bare[c]))), &over))));
-        assert!((ends[1] < ends[0]) != positive, "{label}: {ends:?}");
+        let (turned, finite) = turned_back(&s, &over);
+        assert!(!finite || turned > 1e-3, "{label}: {turned}");
     }
 }
 

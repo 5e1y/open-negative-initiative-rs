@@ -357,22 +357,19 @@ impl Negative {
     }
 
     /// `density` developed again under the moves and the colour tools. Over the shoulder a density takes the shoulder's
-    /// move; under the toe's foot the foot's, less the nearer the fog, which no exposure moves. On the share's own
-    /// development the whole colour's move, less the nearer its channel nearest an end, which with all past it stays.
+    /// move; under the toe's foot the foot's, less the nearer the fog, which no exposure moves.
     fn developed_again(&self, density: V3) -> V3 {
         if !self.develops() && !self.colours() {
             return density;
         }
         let d = self.development;
         let own = map(density, |c, v| v / self.scale[c]);
+        if d.share > 0.0 {
+            return map(self.share_moved(own), |c, v| v * self.scale[c]);
+        }
         let read = map(own, |c, v| v.max(d.foot[c]).min(d.top[c]));
         let developed = d.developed_on(self.coloured_on(self.owned(d.inhibited(self.moved(d.exposures(read))))));
-        // On the share's own development a colour moves as its channel nearest an end lets it, its hue kept.
-        let near = (0..3).map(|c| clamp((own[c] / d.foot[c]).min((1.0 - own[c]) / (1.0 - d.top[c])), 0.0, 1.0)).fold(1.0, f32::min);
         map(own, |c, v| {
-            if d.share > 0.0 {
-                return (v + near * (developed[c] - read[c])) * self.scale[c];
-            }
             let fog = d.after[0][c];
             let share = if v < d.foot[c] { clamp((v - fog) / (d.foot[c] - fog).max(1e-6), 0.0, 1.0) } else { 1.0 };
             (v + share * (developed[c] - read[c])) * self.scale[c]
@@ -391,6 +388,7 @@ pub fn negative(s: V4, k: &Negative) -> V4 {
     with_alpha(map(k.lit(s), |c, v| (-LOG2_10 * (v + k.black[c])).exp2()), s[3])
 }
 
+mod share;
 mod tones;
 
 #[cfg(test)]
