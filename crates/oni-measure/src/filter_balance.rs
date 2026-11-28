@@ -1,5 +1,5 @@
 //! `FilterBalance`: the print's light read by Shades of Gray, each channel's sixth-power mean of the
-//! rendered frame's unsaturated pixels, brought onto green's by Temperature and Tint; Balance strength then doses it.
+//! rendered frame, brought onto green's by Temperature and Tint; Balance strength then doses it.
 
 use oni_settings::tone::{Print, Tone};
 use oni_settings::PipelineSettings;
@@ -29,15 +29,6 @@ pub fn filters_to_axes(f: [f32; 3]) -> (f32, f32) {
 /// A pixel the print can show; a dust past white rides through the filters and holds the means apart.
 pub fn printable(p: [f32; 3]) -> bool {
     p.iter().all(|v| *v < 1.0) && finite(p)
-}
-
-/// The most a pixel's brightest channel holds over its darkest and still shows the light: past it a surface shows its
-/// dye, and one wide enough, read channel by channel, lends one channel's mean alone to the whole frame.
-pub const SATURATION: f32 = 5.0;
-
-/// A pixel the key reads the light by: printable, and no more saturated than `SATURATION`.
-pub fn witness(p: [f32; 3]) -> bool {
-    printable(p) && p[0].max(p[1]).max(p[2]) <= SATURATION * p[0].min(p[1]).min(p[2]).max(0.0)
 }
 
 /// Every pixel kept, the twin a check reads to see the dust it should leave out.
@@ -133,20 +124,6 @@ mod tests {
         // Twin: left at zero the same frame stays parted.
         let bare = read([0.0; 3]).unwrap();
         assert!((bare[0] / bare[1] - 1.0).abs() > 0.1);
-    }
-
-    #[test]
-    fn a_wide_saturated_surface_lends_no_channel_its_mean() {
-        // A warm grey scene, then the same with a blue cloth over most of it, as a billiard table's felt.
-        let grey: Vec<[f32; 3]> = (0..400).map(|i| { let v = 0.1 + 0.4 * (i as f32 / 400.0); [1.1 * v, v, 0.8 * v] }).collect();
-        let felt: Vec<[f32; 3]> = grey.iter().cloned().chain((0..1600).map(|_| [0.02, 0.07, 0.3])).collect();
-        let kept = |px: &[[f32; 3]], keep: fn([f32; 3]) -> bool| minkowski(&px.iter().copied().filter(|p| keep(*p)).collect::<Vec<_>>()).unwrap();
-        let (alone, covered) = (kept(&grey, witness), kept(&felt, witness));
-        assert!((0..3).all(|c| (alone[c] - covered[c]).abs() < 1e-6), "the cloth moves no mean: {alone:?} {covered:?}");
-        // Twin: read by every printable pixel, the cloth lends the blue mean its own.
-        let read = kept(&felt, printable);
-        assert!((read[2] / read[1]).ln() - (alone[2] / alone[1]).ln() > 0.2, "{read:?} {alone:?}");
-        assert!(witness([0.3, 0.3, 0.3]) && !witness([0.02, 0.07, 0.3]) && !witness([0.0, 0.2, 0.2]));
     }
 
     #[test]
