@@ -1,6 +1,7 @@
 //! Prepare the Roll's measuring window: on its step, what lies outside the window is hatched across the whole frame
 //! card, the window itself left clear, so the frame shows what is measured apart from what is not.
 
+use i_slint_backend_testing::AccessibleRole as Role;
 use i_slint_backend_testing::ElementRoot;
 use oni_app::{Bar, Library, Preparing};
 use slint::ComponentHandle;
@@ -42,7 +43,7 @@ pub(crate) fn the_measuring_window_is_clear_and_all_around_it_hatched() {
     w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
     assert!(hatched(w).is_empty(), "no hatching before the window's step");
-    p.invoke_step_picked(4);
+    common::click(rig, w, common::the(w, Role::Tab, "Window").middle());
     rig.until("the window on the card", Duration::from_secs(60), || p.get_window_shown() && ctl.state.borrow().roll_card().is_some());
     rig.settle();
     let rects = hatched(w);
