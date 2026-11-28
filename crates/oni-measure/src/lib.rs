@@ -11,6 +11,7 @@ pub mod dust;
 pub mod filter_balance;
 pub mod histogram;
 pub mod key;
+pub mod lighting;
 pub mod pipette;
 pub mod plane;
 pub mod reader;

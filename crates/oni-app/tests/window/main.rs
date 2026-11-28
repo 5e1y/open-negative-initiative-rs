@@ -10,6 +10,7 @@ mod submenus;
 mod archive;
 mod upgrade;
 mod auto_balance;
+mod auto_lighting;
 mod auto_dust;
 mod balance_kept;
 mod button_group;

@@ -62,6 +62,14 @@ pub fn measurer() -> Option<&'static Measurer> {
         .as_ref()
 }
 
+/// Auto Lighting's White point and Exposure on a frame, read on its measuring copy; `None` where nothing reads.
+pub fn lighting(path: &str, s: &PipelineSettings) -> Option<(f32, f32)> {
+    measurer()?.with(path, s, |r, copy| {
+        let white = oni_measure::lighting::white_point(r, copy, s)?;
+        Some((white, oni_measure::lighting::exposure(r, copy, s, white)?))
+    })
+}
+
 /// Every frame's Auto White Balance outcome on the settings given, the one kept when it still holds;
 /// one read here is not kept, as these settings may be a preview's. A frame that reads nothing is absent.
 pub fn balance_outcomes(frames: &[(String, PipelineSettings)]) -> HashMap<String, Outcome> {

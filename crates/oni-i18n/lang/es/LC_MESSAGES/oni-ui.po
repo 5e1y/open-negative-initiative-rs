@@ -6274,3 +6274,21 @@ msgstr "Demasiado grande para un JPEG, que admite como máximo 65.535 píxeles p
 #: crates/oni-export/src/lib.rs
 msgid "A file ONI did not export already has that name, an original perhaps: it is left as it was. Pick another folder or another name."
 msgstr "Un archivo que ONI no exportó ya tiene ese nombre, quizá un original: se deja como estaba. Elige otra carpeta u otro nombre."
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Auto"
+msgstr "Auto"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "White point on this photo's own lights and Exposure on its middle"
+msgstr "Punto blanco en las luces de esta foto, Exposición en su punto medio"
+
+#: crates/oni-app/src/app/rolls/lighting_key.rs
+msgid "Auto found nothing to read on this photo."
+msgstr "Auto no encontró nada que leer en esta foto."
+
+#: crates/oni-core/src/store/several.rs
+msgid "Auto Lighting on {n} photo"
+msgid_plural "Auto Lighting on {n} photos"
+msgstr[0] "Luz automática en {n} foto"
+msgstr[1] "Luz automática en {n} fotos"
