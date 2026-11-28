@@ -1,7 +1,7 @@
 // `StockPickerSheet`: Select Film Stock as The Lens DB's sheet is laid, the stocks searched and filtered by brand, each a
 // card of the Kit's whose Select picks it and closes; `StockHero`, a stock shown large with its key to the sheet, or to
 // the menu that shows each stock on the open photo.
-import { Space, StockStyle, SectionStyle, Label, TextRole, Button, StockIcon, StockLine, StockMenu, Bounds } from "ds/ds.slint";
+import { Space, StockStyle, SectionStyle, Label, TextRole, Button, StockIcon, StockLine, StockField } from "ds/ds.slint";
 import { Badge, BadgeTone, Metal, KitStyle, ShellStyle, SheetStyle, Sheet, SheetHeader } from "ds/ds.slint";
 import { KitMark } from "gear_state.slint";
 import { PieceCard } from "kit.slint";
@@ -30,6 +30,8 @@ export global Stocks {
     in property <[StockLine]> lines;
     in property <int> in-use: -1;
     callback dropping();
+    // The words typed in the editor's field: the menu laid again on the stocks they leave.
+    callback searched(string);
     callback lit(int);
     callback picked(int);
 }
@@ -74,7 +76,8 @@ export component StockPickerSheet inherits Sheet {
 }
 
 // `heroStock`: the canister large, the name and its line under it, what a place adds, then the key to the sheet,
-// or, `drops`, to the menu dropped under it, which the canister and the name open too.
+// or, `drops`, the field whose list of stocks drops under it as it is clicked into or typed in, which the canister
+// and the name open too.
 export component StockHero inherits VerticalLayout {
     in property <Canister> stock;
     // The light a virtual film is balanced for, named on a holographic seal beside its name: 1 daylight, 2 tungsten.
@@ -82,13 +85,8 @@ export component StockHero inherits VerticalLayout {
     in property <bool> enabled: true;
     in property <bool> drops;
     callback select();
-    // The menu's close, by a choice, Escape or a press outside: the photo shows its own stock again.
-    property <bool> open: menu.is-open;
-    changed open => { if (!self.open) { Stocks.lit(-1); } }
-    function drop() {
-        Stocks.dropping();
-        menu.show();
-    }
+    // Bumped by a press on the canister or the name, which drops the field's list.
+    property <int> asked;
     spacing: SectionStyle.gap;
     face := Rectangle {
         height: column.preferred-height;
@@ -117,29 +115,28 @@ export component StockHero inherits VerticalLayout {
         TouchArea {
             enabled: root.drops && root.enabled;
             mouse-cursor: self.enabled ? MouseCursor.pointer : MouseCursor.default;
-            clicked => { root.drop(); }
+            clicked => { root.asked += 1; }
         }
     }
     @children
-    key := Button {
+    if !root.drops: Button {
         text: @tr("Select Film Stock");
         enabled: root.enabled;
-        clicked => {
-            if (root.drops) {
-                root.drop();
-            } else {
-                root.select();
-            }
-        }
+        clicked => { root.select(); }
     }
-    menu := StockMenu {
-        x: key.x;
-        y: key.y + key.height + Space.xxs;
-        span: key.width;
-        // The window's height under the key, a few lines at least, so the menu never covers its key.
-        room: max(Bounds.height - key.absolute-position.y - key.height - Space.xxs - Space.m, 6 * StockStyle.line);
+    // The list's close, by a choice, Escape or a press outside: the photo shows its own stock again.
+    if root.drops: StockField {
+        asked: root.asked;
+        name: @tr("Select Film Stock");
+        placeholder: @tr("Select Film Stock");
+        enabled: root.enabled;
         lines: Stocks.lines;
         current: Stocks.in-use;
+        empty: @tr("No film stock matches these words.");
+        chevron-help: @tr("Every film stock, or type to find one");
+        changed open => { if (!self.open) { Stocks.lit(-1); } }
+        dropping => { Stocks.dropping(); }
+        searched(t) => { Stocks.searched(t); }
         lit(i) => { Stocks.lit(i); }
         chosen(i) => { Stocks.picked(i); }
     }

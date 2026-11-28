@@ -36,18 +36,18 @@ pub(crate) fn dropped(w: &MainWindow) -> bool {
 }
 
 /// The menu's stocks by name, the brands' lines left out, and the brands themselves.
-fn menu(stocks: &Stocks) -> (Vec<String>, Vec<String>) {
+pub(crate) fn menu(stocks: &Stocks) -> (Vec<String>, Vec<String>) {
     let lines = stocks.get_lines();
     let lines: Vec<oni_app::StockLine> = (0..lines.row_count()).filter_map(|i| lines.row_data(i)).collect();
     let names = lines.iter().filter(|l| !l.brand).map(|l| l.name.to_string()).collect();
     (names, lines.iter().filter(|l| l.brand).map(|l| l.name.to_string()).collect())
 }
 
-/// The key pressed, its menu dropped under it.
+/// The field pressed, its list dropped under it.
 pub(crate) fn drop_menu(rig: &common::Rig, w: &MainWindow) {
-    common::click(rig, w, common::the(w, Role::Button, "Select Film Stock").middle());
+    common::click(rig, w, common::the(w, Role::TextInput, "Select Film Stock").middle());
     rig.pump();
-    assert!(dropped(w), "the key drops the stocks' menu");
+    assert!(dropped(w), "the field drops the stocks' list");
 }
 
 pub(crate) fn point(rig: &common::Rig, (x, y): (f32, f32)) {
@@ -61,7 +61,7 @@ pub(crate) fn sidecar(path: &Path) -> String {
 }
 
 /// The shell on a folder of two negatives, at `height`.
-fn shell_on(root: common::Root, height: u32) -> Option<(common::App, PathBuf)> {
+pub(crate) fn shell_on(root: common::Root, height: u32) -> Option<(common::App, PathBuf)> {
     let folder = root.scans();
     for (name, tone) in [("A.tif", 0.8), ("B.tif", 0.5)] {
         common::graded_tiff(&folder.join(name), 240, 160, tone);

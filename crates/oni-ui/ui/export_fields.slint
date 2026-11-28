@@ -1,6 +1,6 @@
 // The export's words for each photo: its EXIF card, each label over its field, and its file's name under
 // its picture.
-import { Icons, Space, Label, Tone, Button, ButtonSize, TextField, Picker, Surface, FormStyle, Field, KnownField } from "ds/ds.slint";
+import { Icons, Space, Label, Tone, Button, ButtonSize, TextField, Surface, FormStyle, Field, KnownField, StockField } from "ds/ds.slint";
 import { ExportLine, Exporting } from "export_state.slint";
 import { Gear, Kit } from "gear_state.slint";
 
@@ -74,9 +74,18 @@ export component FrameFields inherits VerticalLayout {
             }
             Field {
                 label: @tr("Film stock");
-                Picker {
-                    value: root.line.film == "" ? @tr("Choose…") : root.line.film;
-                    open => { if (root.line.ready) { Exporting.pick-film(root.at); } }
+                StockField {
+                    name: @tr("Film stock");
+                    value: root.line.film;
+                    placeholder: @tr("Choose…");
+                    enabled: root.line.ready;
+                    lines: Exporting.film-lines;
+                    current: Exporting.film-in-use;
+                    empty: @tr("No film stock matches these words.");
+                    chevron-help: @tr("Every film stock, or type to find one");
+                    dropping => { Exporting.film-dropping(root.at); }
+                    searched(t) => { Exporting.film-searched(root.at, t); }
+                    chosen(i) => { Exporting.film-chosen(root.at, i); }
                 }
             }
             Field {

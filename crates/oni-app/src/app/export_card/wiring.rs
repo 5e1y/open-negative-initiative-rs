@@ -174,28 +174,19 @@ impl Ctl {
         let p = me.clone();
         e.on_date_settled(move |row| p.publish_line(row.max(0) as usize));
         let p = me.clone();
-        e.on_pick_film(move |row| {
-            let current = {
-                let mut c = p.export.borrow_mut();
-                c.film_row = Some(row.max(0) as usize);
-                let film = c.rows.get(row.max(0) as usize).cloned().flatten().map(|r| r.row.metadata.film).unwrap_or_default();
-                stocks().iter().position(|k| k.display_name == film).map_or(-1, |i| i as i32)
-            };
-            // This frame alone: the stock is the frame's, not the roll's.
-            let id = usize::try_from(current).ok().map(|i| stocks()[i].id);
-            p.open_stock_picker(crate::app::StockTarget::Export, id);
-        });
+        e.on_film_dropping(move |row| p.lay_export_films(row.max(0) as usize, ""));
         let p = me.clone();
-        e.on_stock_chosen(move |i| {
-            let row = p.export.borrow_mut().film_row.take();
-            if let (Some(row), Some(kind)) = (row, usize::try_from(i).ok().and_then(|i| stocks().get(i).copied()))
+        e.on_film_searched(move |row, words| p.lay_export_films(row.max(0) as usize, &words));
+        let p = me.clone();
+        // This frame alone: the stock is the frame's, not the roll's.
+        e.on_film_chosen(move |row, i| {
+            let row = row.max(0) as usize;
+            if let Some(kind) = usize::try_from(i).ok().and_then(|i| stocks().get(i).copied())
                 && let Some(Some(r)) = p.export.borrow_mut().rows.get_mut(row)
             {
                 r.row.metadata.film = kind.display_name.to_owned();
             }
-            if let Some(row) = row {
-                p.publish_line(row);
-            }
+            p.publish_line(row);
             p.publish_export();
         });
         let p = me.clone();

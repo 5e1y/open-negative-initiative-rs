@@ -25,8 +25,8 @@ const BAND: f32 = 8.0;
 /// `FormStyle.fields-width`: the EXIF's card.
 const CARD: f32 = 260.0;
 
-/// The EXIF typed in, by the names assistive tools read; the film's picker is named by its value.
-const TYPED: [&str; 6] = ["Camera", "Lens", "ISO", "Date", "Artist", "Copyright"];
+/// The EXIF typed in, by the names assistive tools read, the film's field among them.
+const TYPED: [&str; 7] = ["Camera", "Lens", "Film stock", "ISO", "Date", "Artist", "Copyright"];
 
 /// The `k`-th from the top of what is so named.
 fn nth(w: &oni_app::MainWindow, role: Role, name: &str, k: usize) -> common::Placed {
@@ -36,10 +36,22 @@ fn nth(w: &oni_app::MainWindow, role: Role, name: &str, k: usize) -> common::Pla
     found[k]
 }
 
-/// Each EXIF field of line `k`, from the top: the typed fields and the film's picker.
+/// Every field's face shown, where the layout put it.
+fn faces(w: &oni_app::MainWindow) -> Vec<common::Placed> {
+    use i_slint_backend_testing::ElementRoot;
+    w.root_element()
+        .query_descendants()
+        .match_inherits("FieldFace")
+        .find_all()
+        .into_iter()
+        .map(|e| common::Placed { x: e.absolute_position().x, y: e.absolute_position().y, width: e.size().width, height: e.size().height })
+        .filter(|p| p.width > 0.0 && p.height > 0.0)
+        .collect()
+}
+
+/// Each EXIF field of line `k`, from the top.
 fn fields(w: &oni_app::MainWindow, k: usize) -> Vec<(&'static str, common::Placed)> {
     let mut out: Vec<_> = TYPED.iter().map(|&name| (name, nth(w, Role::TextInput, name, k))).collect();
-    out.push(("Film stock", nth(w, Role::Button, "Choose…", k)));
     out.sort_by(|a, b| a.1.y.total_cmp(&b.1.y));
     out
 }
@@ -106,12 +118,13 @@ pub(crate) fn the_exif_folds_beside_each_picture_and_the_name_stays_under_it() {
     assert!(w.global::<Exporting>().get_exif_shown(), "the key opens the EXIF");
     for k in 0..2 {
         let laid = fields(w, k);
-        let face = |(n, f): &(&str, common::Placed)| if *n == "Film stock" { f.x } else { f.x - ACROSS };
+        let face = |(_, f): &(&str, common::Placed)| f.x - ACROSS;
         assert!(laid.iter().all(|f| (face(f) - face(&laid[0])).abs() < 1.0), "line {k}'s fields one above the other: {laid:?}");
         let open = picture(k);
         assert!(laid.iter().all(|(_, f)| f.x + f.width + NEAR <= open), "line {k}'s fields left of its picture: {laid:?} {open}");
-        // The card's face ends a padding past its fields; the picture's slot starts a gap after it.
-        let card = laid.iter().map(|(_, f)| f.x + f.width).fold(0.0, f32::max) + PAD;
+        // The card's face ends a padding past its fields' faces; the picture's slot starts a gap after it.
+        let (top, bottom) = (laid[0].1.y, laid[laid.len() - 1].1.y + laid[laid.len() - 1].1.height);
+        let card = faces(w).into_iter().filter(|f| f.y >= top - 1.0 && f.y + f.height <= bottom + 1.0 && f.x + f.width <= open).map(|f| f.x + f.width).fold(0.0, f32::max) + PAD;
         assert!(centred(k, card + NEAR), "line {k}'s picture in the room the card leaves: {open} {}", end(k));
         assert!((keys[k].x + CARD - card).abs() < 1.5, "line {k}'s card in its key's place: {card} {:?}", keys[k]);
         assert!(common::placed(w, Role::Button, "Show the EXIF").is_empty(), "open, the card's cross stands for the key");

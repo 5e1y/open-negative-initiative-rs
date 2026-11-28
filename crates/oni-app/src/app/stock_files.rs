@@ -103,7 +103,7 @@ impl Ctl {
             s.lit = None;
             s.render_anew();
         }
-        self.lay_stock_menu();
+        self.lay_stock_menu("");
         self.lay_paper_menu();
         self.stock_picker_again();
         self.publish_roll_tab();

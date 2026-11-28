@@ -133,7 +133,6 @@ pub struct Card {
     /// The clash dialog's files and whether its key replaces earlier exports.
     confirm: Option<(Vec<PathBuf>, bool)>,
     quality: QualityHand,
-    film_row: Option<usize>,
     pub notice: Option<(String, String)>,
     /// The export under way or the last one ended, which the status bar follows.
     pub job: Option<job::Job>,
@@ -213,7 +212,6 @@ impl Card {
             chooser: None,
             confirm: None,
             quality: QualityHand::default(),
-            film_row: None,
             notice: None,
             job: None,
             apart: None,

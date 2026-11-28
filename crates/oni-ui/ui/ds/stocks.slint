@@ -30,11 +30,23 @@ export component StockMenu inherits PopupWindow {
     in property <length> span: MenuStyle.width;
     // The height it may take, its lines scrolling past it.
     in property <length> room;
+    // What it says while it lists nothing, as a search that finds no stock; empty for nothing.
+    in property <string> empty;
     // The stock lit, by its place in the catalogue, -1 once the pointer leaves the menu.
     callback lit(int);
     callback chosen(int);
     property <int> at: -1;
-    property <length> whole: root.lines.length * StockStyle.line;
+    property <bool> bare: root.lines.length == 0 && root.empty != "";
+    property <length> whole: (root.bare ? 1 : root.lines.length) * StockStyle.line;
+    // Lines laid anew, as a search's, light none until the hand or the arrows do.
+    changed lines => { root.light(-1); }
+    // A field typed over it walks it and chooses by bumping these, as its arrows and Return.
+    in property <int> walked-down;
+    in property <int> walked-up;
+    in property <int> taken;
+    changed walked-down => { root.step(1); }
+    changed walked-up => { root.step(-1); }
+    changed taken => { root.choose-lit(); }
     close-policy: close-on-click-outside;
     forward-focus: keys;
     width: root.span;
@@ -72,6 +84,14 @@ export component StockMenu inherits PopupWindow {
             root.close();
         }
     }
+    // Return from a field typed over it: the stock lit, else the first it lists.
+    function choose-lit() {
+        if (root.at >= 0) {
+            root.choose(root.at);
+        } else if (root.lines.length > 0) {
+            root.choose(root.lines[0].brand ? 1 : 0);
+        }
+    }
     keys := FocusScope {
         width: 0px;
         height: 0px;
@@ -98,6 +118,16 @@ export component StockMenu inherits PopupWindow {
             list := Scroller {
                 height: min(root.whole, root.room - 2 * Space.xs);
                 content-height: root.whole;
+                if root.bare: Label {
+                    x: Space.s;
+                    width: parent.width - 2 * Space.s;
+                    height: StockStyle.line;
+                    text: root.empty;
+                    role: TextRole.note;
+                    tone: Tone.secondary;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
                 for line[i] in root.lines: Rectangle {
                     y: i * StockStyle.line;
                     width: parent.width;

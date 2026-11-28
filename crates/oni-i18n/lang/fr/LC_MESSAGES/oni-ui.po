@@ -775,6 +775,14 @@ msgstr "Émulsion"
 msgid "Choose…"
 msgstr "Choisir…"
 
+#: crates/oni-ui/ui/export_fields.slint crates/oni-ui/ui/stocks.slint
+msgid "No film stock matches these words."
+msgstr "Aucune pellicule ne correspond à ces mots."
+
+#: crates/oni-ui/ui/export_fields.slint crates/oni-ui/ui/stocks.slint
+msgid "Every film stock, or type to find one"
+msgstr "Toutes les pellicules, ou tapez pour en trouver une"
+
 #: crates/oni-ui/ui/export_fields.slint
 msgid "ISO"
 msgstr "ISO"
@@ -2494,10 +2502,6 @@ msgstr "Une marque, une pellicule : Portra 400, HP5…"
 #: crates/oni-ui/ui/stocks.slint
 msgid "Every brand or one"
 msgstr "Toutes les marques ou une seule"
-
-#: crates/oni-ui/ui/stocks.slint
-msgid "No film stock matches these words."
-msgstr "Aucune pellicule ne correspond à ces mots."
 
 #: crates/oni-ui/ui/stocks.slint
 msgid "No film stock of this brand matches these words."

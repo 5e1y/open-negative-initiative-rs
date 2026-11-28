@@ -4,13 +4,14 @@
 //! on the open photo unwritten.
 
 use super::Ctl;
-use crate::{Exporting, PanelState, StockLine, Stocks};
+use crate::{PanelState, StockLine, Stocks};
 use oni_settings::film::{FilmStockKind, film_stock, stocks};
 use oni_settings::{PaperStock, PipelineSettings};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::rc::Rc;
 
 pub(super) mod find;
+mod lines;
 mod sheet;
 
 /// What an editor's menu lights on the open photo, nothing written: a stock by its place in the catalogue, or a paper,
@@ -70,8 +71,6 @@ pub(super) fn picked(settings: &PipelineSettings, kind: &FilmStockKind, own: Opt
 pub(crate) enum StockTarget {
     /// The roll the info sidebar shows: `setFilmStock`.
     Roll,
-    /// The export row whose film field opened it: this frame alone.
-    Export,
     /// Prepare the Roll's Film step: the roll it prepares, written with its measure.
     Prepare,
 }
@@ -82,7 +81,9 @@ impl Ctl {
         let p = me.clone();
         g.on_chosen(move |i| p.stock_chosen(usize::try_from(i).ok()));
         let p = me.clone();
-        g.on_dropping(move || p.lay_stock_menu());
+        g.on_dropping(move || p.lay_stock_menu(""));
+        let p = me.clone();
+        g.on_searched(move |words| p.lay_stock_menu(&words));
         let p = me.clone();
         g.on_lit(move |i| p.light(Lit::stock(i)));
         let p = me.clone();
@@ -109,33 +110,6 @@ impl Ctl {
         panel.on_paper_lit(move |i| p.light(Lit::paper(i)));
         let p = me.clone();
         panel.on_paper_chosen(move |i| p.menu_picked(Lit::paper(i)));
-    }
-
-    /// The editor's menu on the open photo's film: a digital photo's virtual films alone, else every stock a roll
-    /// takes, its line shown among them; each with its canister at a tree row's side, the stock in use checked.
-    pub(super) fn lay_stock_menu(&self) {
-        let Some(w) = self.window() else { return };
-        let (film, own) = {
-            let s = self.state.borrow();
-            (s.store.settings().film().is_some(), s.open_stock().map(|k| k.id))
-        };
-        let side = crate::stocks::row_side(&w);
-        let listed = if film { crate::stocks::virtual_by_brand() } else { crate::stocks::by_brand(own) };
-        let all = stocks();
-        let mut lines = Vec::new();
-        for (brand, kinds) in listed {
-            lines.push(StockLine { index: -1, name: brand.into(), brand: true, ..Default::default() });
-            for i in kinds {
-                let kind = all[i];
-                let artwork = crate::stocks::row_icon(kind.id, side);
-                lines.push(StockLine { index: i as i32, name: crate::stocks::shown_name(&kind).into(), has_artwork: artwork.is_some(), artwork: artwork.unwrap_or_default(), brand: false });
-            }
-        }
-        let in_use = lines.iter().position(|l| !l.brand && Some(all[l.index as usize].id) == own).map_or(-1, |i| i as i32);
-        let g = w.global::<Stocks>();
-        g.set_lines(ModelRc::new(VecModel::from(lines)));
-        g.set_in_use(in_use);
-        self.state.borrow_mut().menu_baked = false;
     }
 
     /// The Colour tab's menu on the open photo's paper: no paper first, then every paper of the catalogue by maker, a
@@ -242,7 +216,6 @@ impl Ctl {
         let kind = i.and_then(|i| stocks().get(i).copied());
         match (target, kind) {
             (Some(StockTarget::Roll), Some(kind)) => self.set_roll_stock(kind.id),
-            (Some(StockTarget::Export), _) => w.global::<Exporting>().invoke_stock_chosen(i.map_or(-1, |i| i as i32)),
             (Some(StockTarget::Prepare), Some(kind)) => {
                 self.state.borrow_mut().prepare.stock = Some(kind.id.to_string());
                 self.save_draft();

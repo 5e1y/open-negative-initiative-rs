@@ -128,7 +128,7 @@ impl Ctl {
     pub(in crate::app) fn export_escape(self: &Rc<Self>) {
         let sheet = {
             let c = self.export.borrow();
-            c.confirm.is_some() || c.notice.is_some() || c.naming.is_some() || c.film_row.is_some() || c.papers.shown
+            c.confirm.is_some() || c.notice.is_some() || c.naming.is_some() || c.papers.shown
         };
         if sheet {
             self.close_export_sheets();
@@ -149,7 +149,6 @@ impl Ctl {
             c.notice = None;
             c.naming = None;
             c.draft.clear();
-            c.film_row = None;
             c.papers.shown = false;
         }
         self.publish_export();

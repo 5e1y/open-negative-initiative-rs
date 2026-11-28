@@ -1,6 +1,6 @@
 // The export surface's state: its lines, its settings and the paper profiles sheet, which Rust sets.
 
-import { PreviewState, SheetBox, MenuLine } from "ds/ds.slint";
+import { PreviewState, SheetBox, MenuLine, StockLine } from "ds/ds.slint";
 
 // A frame on the contact sheet the export writes, where the column lays it: its preview and its
 // number, empty when it has none.
@@ -137,8 +137,12 @@ export global Exporting {
     callback edited(int, string, string);
     // The date's field let go: its line shown again as the file will carry it.
     callback date-settled(int);
-    callback pick-film(int);
-    callback stock-chosen(int);
+    // An export line's film field: its list laid as it drops, then as the words typed leave it, and the stock chosen.
+    in property <[StockLine]> film-lines;
+    in property <int> film-in-use: -1;
+    callback film-dropping(int);
+    callback film-searched(int, string);
+    callback film-chosen(int, int);
     callback cancel();
     callback export();
     callback confirmed(bool);
