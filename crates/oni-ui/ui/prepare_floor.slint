@@ -97,7 +97,7 @@ component FrameCard inherits Rectangle {
             y: Preparing.card-boxes[4 * layer + 1];
             width: Preparing.card-boxes[4 * layer + 2];
             height: Preparing.card-boxes[4 * layer + 3];
-            ground: Ground.canvas-surround;
+            ground: Ground.canvas;
             fit: Fit.fill;
             source: layer == 0 ? Preparing.card-a : Preparing.card-b;
             opacity: layer == 0 || Preparing.card-second ? 1 : 0;
@@ -127,7 +127,7 @@ component FrameCard inherits Rectangle {
 // `rollFloor`: the roll's sheet, the frame card, or the measure's screens.
 export component RollFloor inherits Card {
     // The editor's canvas ground, so a scan's black film edge stands apart from it as in the editor.
-    ground: Colour.canvas-surround;
+    ground: Colour.canvas;
     if Preparing.step == 0 && !Preparing.measuring: RollSheet {
         width: parent.width;
         height: parent.height;

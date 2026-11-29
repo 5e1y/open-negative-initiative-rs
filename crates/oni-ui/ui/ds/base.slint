@@ -17,7 +17,7 @@ export enum TextRole { label, value, caption, title, section, heading, button, n
 // `lcd` reads on the scanner's glass.
 export enum Tone { primary, secondary, tertiary, on-fill, on-light, warning, caution, lcd }
 export enum Gap { none, xxs, xs, s, m, l }
-export enum Ground { ground, canvas, canvas-surround, canvas-cropping, sheet, well, paper, skeleton }
+export enum Ground { ground, canvas, canvas-cropping, sheet, well, paper, skeleton }
 // How a picture meets its box: whole inside it, filling it cropped, or stretched to it.
 export enum Fit { contain, cover, fill }
 
@@ -73,7 +73,6 @@ export global Tones {
     }
     public pure function ground(ground: Ground) -> color {
         if (ground == Ground.canvas) { return Colour.canvas; }
-        if (ground == Ground.canvas-surround) { return Colour.canvas-surround; }
         if (ground == Ground.canvas-cropping) { return Colour.canvas-cropping; }
         if (ground == Ground.sheet) { return Colour.black; }
         if (ground == Ground.well) { return Colour.well; }

@@ -12,9 +12,8 @@ export { Type }
 // Surfaces from back to front, then inks, then the meaning colours.
 export global Colour {
     out property <color> ground: DS.palette-panel;
+    // The canvas, the gallery and the histogram's glass: one very dark grey, so a scan's black film edge stands apart.
     out property <color> canvas: DS.palette-canvas;
-    // Around the photo in the editor: dark, yet light enough that a scan's black film edge stands apart from it.
-    out property <color> canvas-surround: DS.palette-canvas-surround;
     out property <color> well: DS.palette-tile;
     out property <color> raised: DS.palette-keycap;
     out property <color> ink: DS.system-primary;

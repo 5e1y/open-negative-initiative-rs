@@ -90,13 +90,13 @@ pub(crate) fn the_measuring_window_is_clear_and_all_around_it_hatched() {
     w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
     assert!(hatched(w).is_empty(), "no hatching before the window's step");
-    // The floor's ground under the roll's sheet, by its foot, is the editor's canvas ground; twin: not the canvas black.
+    // The floor's ground under the roll's sheet, by its foot, is the canvas's one grey; twin: not the panel's.
     rig.settle();
     let (f, ds) = (floor(w), w.global::<DS>());
     let (width, buffer) = rig.drawn();
     let ground = buffer[(f.y + f.height - 8.0) as usize * width + (f.x + f.width / 2.0) as usize].0;
-    assert_eq!(ground, rgb565(ds.get_palette_canvas_surround()), "Prepare's floor on the editor's canvas ground");
-    assert_ne!(ground, rgb565(ds.get_palette_canvas()), "twin: the canvas black is another colour");
+    assert_eq!(ground, rgb565(ds.get_palette_canvas()), "Prepare's floor on the canvas's grey");
+    assert_ne!(ground, rgb565(ds.get_palette_panel()), "twin: the panel's grey is another colour");
     common::click(rig, w, common::the(w, Role::Tab, "Window").middle());
     rig.until("the window on the card", Duration::from_secs(60), || p.get_window_shown() && ctl.state.borrow().roll_card().is_some());
     rig.settle();

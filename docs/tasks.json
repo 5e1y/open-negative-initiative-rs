@@ -15546,5 +15546,12 @@
     "title": "The Edit Together check waits for the renders it says landed and holds the GPU over its resize, as a slow machine does",
     "status": "done",
     "detail": "Windows run 46297936060 (WARP, renders 3 to 12 s late): the resize step read (600, 0.316, 0.342, 0.861) then (320, 0.968, 0.016, 0.861) for the sheet's width, the picture's share of it, its place on it and the numbers' place. The sheet, its ground and its numbers followed the window; the picture compared was another one each time. Cause, in the check: its zoom step waited on the view's geometry alone, which the stretched picture meets at once, so the zoomed render (the middle tile alone, 1112 and 1028 of 3252 at scale 1) landed after the view went back to fitted, and the fitted render (13 and 787 of 813 at scale 1/4) landed between the two reads of the resize. Fixed at the check: the zoom waits for the zoomed render's own share of the sheet, the way back for the fitted one's, and the resize runs with the engine held on a thread of its own (common::App::hold_renders): the picture shown stays the same texture while the window shrinks and the hand rests, the ground and numbers following it. Twin: the GPU let go, the render at the new size lands with the same shares. The app's resize was right; a zoomed render landing after the view left it showing only the tiles it drew is the app's way for a single photo too, left as it is."
+  },
+  {
+    "id": 4989,
+    "type": "change",
+    "title": "One very dark grey for the canvas, the gallery and the histogram: DS.palette-canvas #0d0d0d, canvas-surround gone",
+    "status": "done",
+    "detail": "Owner's words: the black ground everywhere and the canvas's grey take the histogram's grey. The histogram showed ScannerStyle.glass, #0d0d0d (13 in the real window's capture), a literal outside the tokens; DS.palette-canvas is now #0d0d0d and the glass reads it, one token for the canvas, the gallery, canvas-cropping, the fields' ground and the histogram. palette-canvas-surround (#141414), Colour.canvas-surround and Ground.canvas-surround leave, nothing setting them apart; cropping no longer darkens the canvas, both one grey. The welcome's and Wrapped's staging grounds and the display kernel's GROUND, under a render's clear texels, are untouched. Real window before/after (screens bench): histogram 13 -> 13, editor canvas 21 -> 13, gallery 0 -> 13, panel 26; Depth's lit edges still read. Window checks: corners reads the new token; prepare_hatch finds Prepare's floor on the canvas's grey (twin, not the panel's)."
   }
 ]

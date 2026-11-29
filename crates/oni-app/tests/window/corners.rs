@@ -33,7 +33,7 @@ pub(crate) fn the_canvas_squares_its_corner_against_a_readout_run_edge_to_edge()
     let common::App { rig, shell, .. } = &app;
     let (ctl, w) = (shell.ctl.clone(), &shell.window);
     let ds = w.global::<DS>();
-    let (ground, canvas) = (rgb565(ds.get_palette_panel()), rgb565(ds.get_palette_canvas_surround()));
+    let (ground, canvas) = (rgb565(ds.get_palette_panel()), rgb565(ds.get_palette_canvas()));
     rig.settle();
     let panel = w.get_panel_x();
 
