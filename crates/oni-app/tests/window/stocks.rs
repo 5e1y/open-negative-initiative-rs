@@ -93,11 +93,12 @@ pub(crate) fn a_rolls_stock_is_picked_by_brand_and_shown_with_its_artwork() {
     rig.settle();
     println!("shot {}", rig.shot("stock-picker-line").display());
 
-    // Portra 160 picked: the precise stock named, nothing left to say, the line gone from the sheet.
+    // Portra 160 picked: the precise stock named, no note of the roll's, the line gone from the sheet.
     let precise = oni_settings::film::stocks().iter().position(|k| k.id == "kodak-portra160").unwrap();
     stocks.invoke_chosen(precise as i32);
     rig.pump();
-    assert_eq!((lib.get_stock().name.as_str(), lib.get_stock().note.as_str()), ("Kodak Portra 160", ""));
+    // Its card names its maker where the roll gives no note, as Select Film Stock's card does.
+    assert_eq!((lib.get_stock().name.as_str(), lib.get_stock().note.as_str()), ("Kodak Portra 160", "Kodak"));
     lib.invoke_select_roll_type();
     rig.pump();
     let cells = every_cell(&stocks);

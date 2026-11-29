@@ -15322,5 +15322,12 @@
     "title": "ONI's own tones as papers: ONI Default, the owner's curve with its middle tones where Exposure at +1.5 stops lays them, ONI Shadows deeper under the grey, ONI Highlights brighter over it; ONI Flat, no paper, the pure inversion; the Paper block named Tone; a new photo on ONI Default",
     "status": "done",
     "detail": "Owner's calls (\"on fait des papiers plutôt que des courbes, et on part sur ONI Default ; plutôt que Paper, on nomme la section Tone\", \"pour les midtones, l'équivalent de +1,50 EV du slider d'expo\", \"un pied plus gros pour les ombres\", \"des highlights plus prononcées\"). scripts/oni-papers.py writes stocks/oni-{default,shadows,highlights}.json: no crosstalk, no D-min, the identity's primaries, no filtration, each node's density the one whose light, laid from the window's black on pure black, is the sRGB code's of the curve, so a tone shows the pure inversion through its curve and nothing else; rests none. ONI Default is the owner's Bezier, handles (0.12, 0.06) and (0.41, 0.945), a scene grey's share 0.466 laid at 0.687 (Exposure at +1.5 on ONI Flat: 0.689); ONI Shadows bends its shares under the grey down by 0.9 v (1 - v)^2, ONI Highlights its shares over it up by 0.9 v^2 (1 - v), the grey and the other side kept. ONI Flat is the menu's no-paper line, leading ONI's group: a photo stored on no paper renders on it to the bit, no migration. PipelineSettings::rest names ONI Default. A paper resting on no lift marks none. Checks: inversion (a rest prints on ONI Default, ONI Flat shows the inversion), paper_ends, every_paper, stocks (counts; a tone draws no box); fixtures standing for the inversion or for photos of earlier formats name no paper. The Lighting tone curve this replaces stays on a local branch."
+  },
+  {
+    "id": 4142,
+    "type": "fix",
+    "title": "The stocks check reads a picked stock's card naming its maker where the roll gives no note",
+    "status": "done",
+    "detail": "stocks::a_rolls_stock_is_picked_by_brand_and_shown_with_its_artwork still awaited an empty note under Kodak Portra 160 picked; the card of #4137 names the maker there, as Select Film Stock's card does. help, sheets and migration pass at 11f0d918 on this Mac, their welcome turned on its held clock (#4141)."
   }
 ]
