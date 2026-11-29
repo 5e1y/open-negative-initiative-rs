@@ -15469,5 +15469,12 @@
     "title": "A progress bar follows its work on a fixed ease-out, never past its fraction nor back",
     "status": "done",
     "detail": "Owner's word on the opening's load bar: no spring, no bounce. The design system's Progress filled on Motion.settle with ease-out-back, which carried the fill past each fraction and back; it now reaches each new fraction in Motion.progress (240 ms, none under Reduce Motion) on ease-out, for every counted bar. Check: the progress bar never passes its work nor steps back, its animation read from forms.slint and replayed as Slint restarts it from the width shown on the hope a load draws (twin, the former ease-out-back passes it)."
+  },
+  {
+    "id": 4426,
+    "type": "change",
+    "title": "Prepare's hatching runs to the floor's edge, and its floor lies on the editor's canvas ground",
+    "status": "done",
+    "detail": "Owner's words (\"les rayures ne vont pas jusqu'au bord du canevas. Aussi le fond noir dans prepare doit passer au gris très foncé comme le canevas d'édition\"). The window step's FrameOverlay lay inside the card's inner rectangle, CardStyle.padding in from the floor, so its hatch stopped short of the edge with a black band around it: it now spans the whole floor, its window offset by that padding. RollFloor, and the frame's pictures under it, take Colour.canvas-surround, the editor's canvas ground (#4133), on the roll's sheet as on the window step. Check: prepare_hatch (a point in from each of the floor's sides outside the window hatched, twin: the former picture area leaves them bare; the floor's ground under the sheet the canvas-surround token, twin: not the canvas black)."
   }
 ]

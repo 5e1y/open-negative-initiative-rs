@@ -1,9 +1,10 @@
 //! Prepare the Roll's measuring window: on its step, what lies outside the window is hatched across the whole frame
-//! card, the window itself left clear, so the frame shows what is measured apart from what is not.
+//! card to its edge, the window itself left clear, so the frame shows what is measured apart from what is not; Prepare's
+//! floor lies on the editor's canvas ground.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use i_slint_backend_testing::ElementRoot;
-use oni_app::{Bar, Library, Preparing};
+use oni_app::{Bar, DS, Library, Preparing};
 use slint::ComponentHandle;
 use std::time::Duration;
 
@@ -57,6 +58,16 @@ fn steps(d: &Drawn, scale: f32, hatched: &[Placed], clear: impl Fn(f32, f32) -> 
     (along, across.get(across.len() * 95 / 100).copied().unwrap_or(0.0))
 }
 
+/// Where the layout put Prepare's floor.
+fn floor(w: &oni_app::MainWindow) -> Placed {
+    let e = w.root_element().query_descendants().match_inherits("RollFloor").find_first().expect("Prepare's floor");
+    Placed { x: e.absolute_position().x, y: e.absolute_position().y, width: e.size().width, height: e.size().height }
+}
+
+fn rgb565(c: slint::Color) -> u16 {
+    ((u16::from(c.red()) >> 3) << 11) | ((u16::from(c.green()) >> 2) << 5) | (u16::from(c.blue()) >> 3)
+}
+
 fn covers(rects: &[Placed], (x, y): (f32, f32)) -> bool {
     rects.iter().any(|r| x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height)
 }
@@ -79,6 +90,13 @@ pub(crate) fn the_measuring_window_is_clear_and_all_around_it_hatched() {
     w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
     assert!(hatched(w).is_empty(), "no hatching before the window's step");
+    // The floor's ground under the roll's sheet, by its foot, is the editor's canvas ground; twin: not the canvas black.
+    rig.settle();
+    let (f, ds) = (floor(w), w.global::<DS>());
+    let (width, buffer) = rig.drawn();
+    let ground = buffer[(f.y + f.height - 8.0) as usize * width + (f.x + f.width / 2.0) as usize].0;
+    assert_eq!(ground, rgb565(ds.get_palette_canvas_surround()), "Prepare's floor on the editor's canvas ground");
+    assert_ne!(ground, rgb565(ds.get_palette_canvas()), "twin: the canvas black is another colour");
     common::click(rig, w, common::the(w, Role::Tab, "Window").middle());
     rig.until("the window on the card", Duration::from_secs(60), || p.get_window_shown() && ctl.state.borrow().roll_card().is_some());
     rig.settle();
@@ -111,6 +129,16 @@ pub(crate) fn the_measuring_window_is_clear_and_all_around_it_hatched() {
         y += step;
     }
     assert!(outside > 0 && inside > 0, "points on both sides: {outside} outside, {inside} inside");
+    // The hatching reaches the floor's very edge, a point in from each side outside the window; twin: the card's picture
+    // area alone, where the hatching stopped, leaves those points bare.
+    let f = floor(w);
+    let edges = [(f.x + 1.0, wy + wh / 2.0), (f.x + f.width - 1.0, wy + wh / 2.0), (wx + ww / 2.0, f.y + 1.0), (wx + ww / 2.0, f.y + f.height - 1.0)];
+    let outside = |(x, y): (f32, f32)| !(x > wx && x < wx + ww && y > wy && y < wy + wh);
+    for e in edges.into_iter().filter(|e| outside(*e)) {
+        assert!(covers(&rects, e), "{e:?} by the floor's edge is not hatched");
+        assert!(!covers(&[Placed { x: ox, y: oy, width: cw, height: ch }], e), "twin: {e:?} lies past the picture's area");
+    }
+    assert!(edges.into_iter().filter(|e| outside(*e)).count() >= 2, "a window clear of two of the floor's sides at least");
     // Twin: the window's own middle is a point a hatch laid over the whole card would cover.
     let whole = [Placed { x: ox, y: oy, width: cw, height: ch }];
     assert!(covers(&whole, (wx + ww / 2.0, wy + wh / 2.0)) && !covers(&rects, (wx + ww / 2.0, wy + wh / 2.0)));

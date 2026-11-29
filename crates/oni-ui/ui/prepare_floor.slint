@@ -1,6 +1,6 @@
 // Prepare the Roll's floor: the roll's sheet, the frame card with its window, or the measure's screens; Rust holds
 // every value and rule.
-import { Space, Sprung, Place, Card, CardCorners, Scroller, TileView, TileMarks, RingPlacement, Picture, Ground, Fit, FrameOverlay, FrameStyle, CardStyle, RollStyle, Motion, Clicks } from "ds/ds.slint";
+import { Colour, Space, Sprung, Place, Card, CardCorners, Scroller, TileView, TileMarks, RingPlacement, Picture, Ground, Fit, FrameOverlay, FrameStyle, CardStyle, RollStyle, Motion, Clicks } from "ds/ds.slint";
 import { Preparing } from "prepare_state.slint";
 import { MeasureFloor } from "measure_floor.slint";
 import { CanvasKeys } from "canvas_keys.slint";
@@ -74,7 +74,7 @@ component RollSheet inherits Scroller {
 }
 
 // `RollFrameView`: the frame placed where its crop lies in its own turned scan, the measuring
-// window over the whole scan on the window step.
+// window over the whole scan on the window step, all around it hatched to the card's edge.
 component FrameCard inherits Rectangle {
     function laid() {
         Preparing.card-width = self.width - 2 * CardStyle.padding;
@@ -97,31 +97,33 @@ component FrameCard inherits Rectangle {
             y: Preparing.card-boxes[4 * layer + 1];
             width: Preparing.card-boxes[4 * layer + 2];
             height: Preparing.card-boxes[4 * layer + 3];
-            ground: Ground.canvas;
+            ground: Ground.canvas-surround;
             fit: Fit.fill;
             source: layer == 0 ? Preparing.card-a : Preparing.card-b;
             opacity: layer == 0 || Preparing.card-second ? 1 : 0;
             animate opacity { duration: Motion.dissolve; }
         }
-        if Preparing.window-shown: FrameOverlay {
-            width: parent.width;
-            height: parent.height;
-            look: FrameStyle.window;
-            hatched: true;
-            frame-x: Preparing.window-x;
-            frame-y: Preparing.window-y;
-            frame-width: Preparing.window-width;
-            frame-height: Preparing.window-height;
-            // Taken up and set down with a key's two clicks, so the window answers the hand.
-            grabbed(h) => { Clicks.press(); Preparing.window-grabbed(h); }
-            dragged(h, dx, dy) => { Preparing.window-dragged(h, dx, dy); }
-            released => { Clicks.release(); Preparing.window-released(); }
-        }
+    }
+    if Preparing.window-shown: FrameOverlay {
+        width: parent.width;
+        height: parent.height;
+        look: FrameStyle.window;
+        hatched: true;
+        frame-x: CardStyle.padding + Preparing.window-x;
+        frame-y: CardStyle.padding + Preparing.window-y;
+        frame-width: Preparing.window-width;
+        frame-height: Preparing.window-height;
+        // Taken up and set down with a key's two clicks, so the window answers the hand.
+        grabbed(h) => { Clicks.press(); Preparing.window-grabbed(h); }
+        dragged(h, dx, dy) => { Preparing.window-dragged(h, dx, dy); }
+        released => { Clicks.release(); Preparing.window-released(); }
     }
 }
 
 // `rollFloor`: the roll's sheet, the frame card, or the measure's screens.
 export component RollFloor inherits Card {
+    // The editor's canvas ground, so a scan's black film edge stands apart from it as in the editor.
+    ground: Colour.canvas-surround;
     if Preparing.step == 0 && !Preparing.measuring: RollSheet {
         width: parent.width;
         height: parent.height;
