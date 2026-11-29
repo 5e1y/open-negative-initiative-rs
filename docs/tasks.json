@@ -15154,5 +15154,12 @@
     "title": "Select Film Stock: the stock in use shows Current in place of its Select, no selection ground",
     "status": "done",
     "detail": "Owner's call (\"que le film stock actuel n'ait pas son effet actif ; juste qu'il n'ait pas de bouton, comme le gear de TLDB quand on a déjà un gear dans notre kit\"). The sheet's card of the stock in use is laid as a piece already held: The Lens DB's In your Kit caption, its words Current (Actuelle, Actual), and no key; the selection ground leaves the card, which nothing else used. Proof: window stocks (the stock in use says Current once and holds no Select; twin, the cards beside it in its row keep their Select; on the former sheet no card says Current)."
+  },
+  {
+    "id": 4129,
+    "type": "feature",
+    "title": "The bare film is picked in the editor: Film Base heads the Colour tab of a measured negative's roll, the rest of the colour waiting on it on a roll prepared without it; one pick lays it on the whole roll and folds the block; Prepare walks a negative's film and window, a slide's white staying its base step",
+    "status": "done",
+    "detail": "Owner's call: « pick film base soit la première section en haut, à la sortie du prepare, et toutes les autres sections soient grisées tant qu'on n'a pas pické le film base. Ça picke le film base pour tout le rouleau, et une fois pické il se replie sur lui-même », with a new demo. Prepare skips the base step but on slides and measures a negative's roll without a base, its reference marked awaitingBase (no format bump: an absent key reads false, so a roll prepared before keeps the block open and its colour free, owner's confirmation). A click on the photo reads the bare film off the thread on the settings the roll was measured from (measuring_start, shared with the measure) and oni_measure::roll::rebased lays each channel's black on it at the roll's gains, the arithmetic combined uses, so the pick later lays what the measure would have laid at once (checked against combined, its twin missing the gains); the store's pick_base lays it on every frame of the roll as one undoable step (another roll untouched, its twin). Section gains locked and summary; Block and EditorBlock lock while the Colour tab waits on the base. The Picker Size is Prepare's preference. A film type changed in Prepare is written to its draft, as a step reached is. Demo film-base filmed from a test copy of the help cards' RAW. The roll's automatic balance at the pick waits on the automatic modes' entry (pick_base takes the per-frame transform)."
   }
 ]

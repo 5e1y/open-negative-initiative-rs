@@ -11,6 +11,7 @@ import { Converting } from "dng.slint";
 import { CanvasKeys } from "canvas_keys.slint";
 
 import { Canvas, Mark } from "canvas_state.slint";
+import { BasePick } from "base_pick.slint";
 export { Canvas, Mark }
 
 export component CanvasCard inherits Card {
@@ -267,6 +268,7 @@ export component CanvasCard inherits Card {
                 }
             }
         }
+        if Canvas.picking-base: BasePick { width: parent.width; height: parent.height; refocused => { root.refocused(); } }
         if Canvas.split >= 0: SplitGuide {
             x: parent.width * Canvas.split - self.width / 2;
             height: parent.height;

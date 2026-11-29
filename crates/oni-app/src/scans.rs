@@ -105,7 +105,7 @@ mod tests {
         use oni_settings::frame::RollReference;
         let mut measured = oni_settings::PipelineSettings::rest(oni_settings::ConversionMode::Negative, true);
         let id = oni_settings::id::Id::new();
-        measured.roll_reference = Some(RollReference { id, stops: [0.4, 0.0, -0.3], black: [0.12, 0.14, 0.18], white: [0.61, 0.66, 0.7], base: None, median: None });
+        measured.roll_reference = Some(RollReference { id, stops: [0.4, 0.0, -0.3], black: [0.12, 0.14, 0.18], white: [0.61, 0.66, 0.7], base: None, median: None, awaiting_base: false });
         assert!(is_converted(&measured));
         let mut framed = oni_core::parameters::unconverted(&measured);
         assert!(!is_converted(&framed), "reset to default it shows its scan again");

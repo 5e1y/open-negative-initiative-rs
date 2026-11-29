@@ -171,7 +171,7 @@ pub(crate) mod tests {
         let dir = std::env::temp_dir().join(format!("oni-app-store-together-reset-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let reference = |id| Some(oni_settings::frame::RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None });
+        let reference = |id| Some(oni_settings::frame::RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
         let (portra, fuji) = (oni_settings::Id::new(), oni_settings::Id::new());
         let dyed = |id, set| PipelineSettings { dye_set: set, roll_reference: reference(id), ..PipelineSettings::rest(ConversionMode::Negative, false) };
         let kodak = DyeSet::of("kodak-portra-400");

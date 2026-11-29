@@ -132,7 +132,7 @@ mod tests {
     fn a_copy_of_a_roll_beside_it_is_out_of_reach() {
         let scratch = Scratch::new("roll-membership-copy");
         let root = paths::normal(&scratch.path().to_string_lossy()).into_owned();
-        let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None };
+        let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
         let mut library = Vec::new();
         for folder in ["Roll 8", "Roll 8 copy"] {
             for name in ["a.ARW", "b.ARW"] {

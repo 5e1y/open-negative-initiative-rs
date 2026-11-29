@@ -32,11 +32,15 @@ fn a_frame_brings_its_own_roll_and_every_unmeasured_frame_of_its_folder() {
 }
 
 #[test]
-fn a_roll_walks_its_film_its_base_and_its_window_and_holds_at_either_end() {
+fn a_roll_walks_its_film_and_its_window_a_slide_its_white_between_and_holds_at_either_end() {
     let n = ConversionMode::Negative;
-    assert_eq!(neighbour(Step::Film, 1, n), Step::Base, "the flat-field is the film step's own");
-    assert_eq!(neighbour(Step::Base, 1, n), Step::Window, "no flags: the roll's medians leave the extremes out");
-    assert_eq!(neighbour(Step::Base, -1, n), Step::Film);
+    assert_eq!(neighbour(Step::Film, 1, n), Step::Window, "a negative's bare film is picked in the editor");
+    assert_eq!(neighbour(Step::Window, -1, n), Step::Film);
+    // Twin: a slide picks its white between them.
+    let p = ConversionMode::Positive;
+    assert_eq!(neighbour(Step::Film, 1, p), Step::Base, "the flat-field is the film step's own");
+    assert_eq!(neighbour(Step::Base, 1, p), Step::Window, "no flags: the roll's medians leave the extremes out");
+    assert_eq!(neighbour(Step::Base, -1, p), Step::Film);
     assert_eq!(neighbour(Step::Window, 1, n), Step::Window);
     assert_eq!(neighbour(Step::Film, -1, n), Step::Film);
     assert_eq!(Step::ALL.map(Step::name), ["film", "base", "window"]);
@@ -47,7 +51,7 @@ fn a_roll_walks_its_film_its_base_and_its_window_and_holds_at_either_end() {
     assert_eq!(Capture::ALL.map(Capture::raw), ["scanner", "camera", "rgbPasses"]);
     assert!(!filled(Step::Base, false) && filled(Step::Base, true) && filled(Step::Film, false));
     // A step behind is done once it holds its value; the current one never is.
-    assert!(done(Step::Film, Step::Base, n, false) && !done(Step::Base, Step::Window, n, false) && done(Step::Base, Step::Window, n, true));
+    assert!(done(Step::Film, Step::Base, p, false) && !done(Step::Base, Step::Window, p, false) && done(Step::Base, Step::Window, p, true));
     assert!(!done(Step::Base, Step::Base, n, true), "twin: the current step is not behind");
     // The keycap names the walk's end as the bar's key does, and NEXT on every other step, picked or not.
     assert_eq!((key(Step::Window, n), key(Step::Base, n), key(Step::Film, n)), ("PREPARE ROLL", "NEXT", "NEXT"));
@@ -65,11 +69,11 @@ fn a_digital_roll_walks_its_film_step_alone_and_ends_there() {
         assert_eq!(key(Step::Film, d), "PREPARE ROLL", "the film step ends a digital roll's walk");
     }
     assert_ne!(Step::Film.detail(d), Step::Film.detail(ConversionMode::Negative));
-    // Twin: a negative roll's film step goes on to its base, NEXT on its keycap.
+    // Twin: a negative roll's film step goes on to its window, NEXT on its keycap.
     let n = ConversionMode::Negative;
     assert_eq!(key(Step::Film, n), "NEXT");
-    assert!(!Step::Base.skipped(n));
-    assert_eq!(neighbour(Step::Film, 1, n), Step::Base);
+    assert!(Step::Base.skipped(n) && !Step::Window.skipped(n));
+    assert_eq!(neighbour(Step::Film, 1, n), Step::Window);
 }
 
 #[test]

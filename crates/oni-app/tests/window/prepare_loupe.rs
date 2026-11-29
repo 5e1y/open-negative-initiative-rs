@@ -63,6 +63,8 @@ pub(crate) fn the_base_loupe_shows_the_full_resolution_first_never_the_scan() {
     let entered = Instant::now();
     w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
+    // A slide's white is picked on the base step, a negative's bare film in the editor.
+    p.invoke_film_picked(1);
     let held = || ctl.state.borrow().roll_fulls();
     let (a, b, c) = (canonical(&names[0]), canonical(&names[1]), canonical(&names[2]));
 
@@ -166,6 +168,7 @@ pub(crate) fn an_unreadable_scan_says_why_on_the_base_step() {
     rig.pump();
     w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
+    p.invoke_film_picked(1);
     p.invoke_step_picked(1);
     rig.pump();
     rig.until("the readable scan", Duration::from_secs(60), || p.get_scan_ready() && p.get_base_name() == "A.tif");

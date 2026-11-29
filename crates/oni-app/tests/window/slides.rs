@@ -36,7 +36,7 @@ pub(crate) fn a_slide_roll_takes_the_gains_of_the_white_picked_through_one_windo
     let canonical = |folder: &Path, i: usize| PathBuf::from(oni_library::paths::canonical(&folder.join(format!("F{i}.tif"))));
     // The negatives stand on a roll already, so they open in the editor.
     let mut measured = PipelineSettings::rest(ConversionMode::Negative, false);
-    measured.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None });
+    measured.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
     // The slides are unprepared positives, so one opens in the editor before any roll.
     let slide = PipelineSettings::rest(ConversionMode::Positive, false);
     for i in 0..FRAMES {

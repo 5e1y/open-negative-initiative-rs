@@ -20,7 +20,7 @@ fn photo(path: &Path, sidecar: Option<ConversionMode>, measured: bool) {
     if let Some(mode) = sidecar {
         let mut s = PipelineSettings::rest(mode, false);
         if measured {
-            s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None });
+            s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
         }
         sidecar::write(&s, path, WriteOptions::default()).unwrap();
     }

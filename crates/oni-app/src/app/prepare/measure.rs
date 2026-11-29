@@ -2,6 +2,22 @@
 
 use super::*;
 
+/// The settings a frame of a negative's roll is read from, its RGB passes aside: on the roll's film, window and mask,
+/// read through its stock's curve, as the base picked on it later is.
+pub(in crate::app) fn measuring_start(
+    before: &PipelineSettings,
+    film: ConversionMode,
+    window: Rect,
+    mask: Option<&FlatField>,
+    stops: f32,
+    stock: Option<&str>,
+) -> PipelineSettings {
+    let mut start = roll::start(before, film, window, mask, stops);
+    start.inverted_source = false;
+    crate::app::organising::roll_card::dyed(&mut start, stock);
+    start
+}
+
 impl Ctl {
     // MARK: - The measure
 
@@ -26,7 +42,7 @@ impl Ctl {
             }
             r.stop.store(false, Ordering::Relaxed);
             r.progress = Some((0, picked.len()));
-            let (window, mask, pick, film, stop, session) = (r.window, r.mask(), r.base.clone(), r.film, r.stop.clone(), r.session);
+            let (window, mask, film, stop, session) = (r.window, r.mask(), r.film, r.stop.clone(), r.session);
             let stock = r.stock_or_default();
             let screen = s.screen;
             let job: Job = Box::new(move || {
@@ -45,18 +61,15 @@ impl Ctl {
                 let side = oni_measure::tiles::roll_tile();
                 let mut blank = Vec::new();
                 let mut readings = autos::Readings::new();
-                // What a frame is measured from, the base frame's too: its sidecar, whether the measure
-                // may write it, and its start on the roll's film, window, mask and passes.
+                // What a frame is measured from: its sidecar, whether the measure may write it, and its start on the
+                // roll's film, window, mask and passes.
                 let measured_from = |path: &str| {
                     let (before, writable) = if Some(path) == open.as_deref() {
                         (live.clone(), true)
                     } else {
                         sidecar::read(Path::new(path), mosaic(path)).map(|l| (l.settings, l.writable)).unwrap_or_default()
                     };
-                    let mut start = roll::start(&before, film, window, mask.as_ref(), stops(path));
-                    start.inverted_source = false;
-                    // A roll prepared now is read through its stock's curve.
-                    crate::app::organising::roll_card::dyed(&mut start, stock.as_deref());
+                    let mut start = measuring_start(&before, film, window, mask.as_ref(), stops(path), stock.as_deref());
                     if let Some(passes) = rgb_passes::named_by(path) {
                         let passes = registrar.registered(path, passes);
                         rgb_passes::hold_one(path, passes.clone());
@@ -64,8 +77,6 @@ impl Ctl {
                     }
                     (before, writable, start)
                 };
-                // The base read first, so the roll's screen places the black the roll will take.
-                let base = pick.and_then(|p| m?.base(&p.path, &measured_from(&p.path).2, Point::new(p.unit.0, p.unit.1), p.radius));
                 for f in &picked {
                     if stop.load(Ordering::Relaxed) {
                         break;
@@ -100,17 +111,18 @@ impl Ctl {
                         }
                     }
                     // The roll as it would combine now, sent once per frame that voted.
-                    let roll = (frames.len() > voted).then(|| roll::combined(&frames, film, base)).flatten().map(|r| (trace::Drawn::roll(&frames, &r, film), frames.len()));
+                    let roll = (frames.len() > voted).then(|| roll::combined(&frames, film, None)).flatten().map(|r| (trace::Drawn::roll(&frames, &r, film), frames.len()));
                     let landed = trace::Landed { name: oni_library::paths::name(&f.path), frame: drawn, roll };
                     with_shell(move |c| c.measure_progressed(session, landed));
                 }
                 let stopped = stop.load(Ordering::Relaxed);
-                let base = base.filter(|_| !stopped);
-                let reference = if stopped { None } else { roll::combined(&frames, film, base) };
+                // The bare film is picked in the editor, on the roll measured: until then its colour waits on it.
+                let reference = if stopped { None } else { roll::combined(&frames, film, None).map(|r| oni_settings::frame::RollReference { awaiting_base: true, ..r }) };
                 let mut written: Option<Written> =
                     reference.map(|reference| jobs.iter().map(|j| (j.path.clone(), j.before.clone(), oni_core::balance::written(&reference, &j.start))).collect());
+                // The white stands on the window's white, there without the base; the balance waits on the base's pick.
                 if let Some(written) = written.as_mut() {
-                    autos::laid_on(written, modes, &readings, &stop, session);
+                    autos::laid_on(written, oni_core::auto::Modes { balance: None, ..modes }, &readings, &stop, session);
                 }
                 let stopped = stop.load(Ordering::Relaxed);
                 let written = written.filter(|_| !stopped);

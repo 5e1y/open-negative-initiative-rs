@@ -1,5 +1,5 @@
-//! Prepare's walk by the hand: NEXT alone goes on, past a step left empty, which keeps no mark; a pick on the
-//! film base goes straight on, there to see and take again from its step; the window ends the walk.
+//! Prepare's walk by the hand: NEXT alone goes on, past a step left empty, which keeps no mark; a slide's white
+//! picked goes straight on, there to see and take again from its step; the window ends the walk.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::{Bar, Clicks, Library, Preparing};
@@ -41,6 +41,9 @@ pub(crate) fn next_alone_passes_an_empty_step_and_a_pick_on_the_film_goes_straig
     let marks = || (0..3).map(|i| p.get_done().row_data(i).unwrap()).collect::<Vec<bool>>();
     let no_skip = || assert!(common::placed(w, Role::Button, "Skip").is_empty() && common::placed(w, Role::Button, "NEXT").len() == 1, "NEXT alone goes on");
 
+    // A negative's bare film is picked in the editor: the base step is a slide's white, walked on slides.
+    p.invoke_film_picked(1);
+    rig.settle();
     // A DSLR's roll lays its flat-field on the film step: left empty, NEXT is live and goes on to the base.
     press(Role::Tab, "DSLR Scan");
     rig.settle();

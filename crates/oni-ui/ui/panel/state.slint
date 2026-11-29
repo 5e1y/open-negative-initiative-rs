@@ -29,6 +29,16 @@ export enum RollState { alone, prepared, finding }
 
 export global PanelState {
     in-out property <PanelTab> tab: PanelTab.color;
+    // Film Base: a measured negative's bare film picked on the photo for its roll, the rest of the colour waiting on it
+    // where the roll was prepared without it; folded on its pick, the Picker Size Prepare's own.
+    in property <bool> base-shown;
+    in property <bool> base-awaited;
+    in property <bool> base-picked;
+    in-out property <bool> base-folded;
+    in property <string> base-summary;
+    in property <float> base-radius-fraction;
+    in property <string> base-radius-readout;
+    callback base-fold-toggled(bool);
     // The header's height, plot band and tab bar down to its rule, laid by the panel.
     in-out property <length> header;
     // `DSSection`'s fold under `sectionFold.<title>`: the stored one, else the block's default.

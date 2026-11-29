@@ -1,0 +1,20 @@
+// Film Base: a corner of the scan with its bare film along the edge; the hand's click lays the picker's disc there.
+import { Colour, Type, Ring } from "../../oni-ui/ui/ds/ds.slint";
+import { Scene } from "parts.slint";
+export { Raster, Depth } from "../../oni-ui/ui/ds/ds.slint";
+
+export component PhotoPick inherits Window {
+    in property <image> photo <=> scene.photo;
+    out property <length> photo-x: scene.photo-x;
+    out property <length> photo-y: scene.photo-y;
+    out property <length> photo-width: scene.photo-width;
+    out property <length> photo-height: scene.photo-height;
+    in property <bool> picked;
+    in property <length> pick-x;
+    in property <length> pick-y;
+    in property <length> pick-diameter;
+    background: Colour.ground;
+    default-font-family: Type.family;
+    scene := Scene { }
+    if root.picked: Ring { centre-x: root.pick-x; centre-y: root.pick-y; diameter: root.pick-diameter; }
+}

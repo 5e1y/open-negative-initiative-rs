@@ -16,6 +16,15 @@ impl EditorStore {
         self.lay_on(targets, |_, s| rested(s), |n| trn("Reset {n} photo", "Reset {n} photos", n as u64))
     }
 
+    /// The bare film picked on a roll: every frame measured with it laid on its reference picked, then `then` on each,
+    /// what the roll's automatic modes read on it, one step.
+    pub fn pick_base(&mut self, reference: &oni_settings::frame::RollReference, then: impl Fn(&str, PipelineSettings) -> PipelineSettings) -> usize {
+        let members: Vec<String> = self.measured_with(reference.id).into_iter().collect();
+        let on_roll = |s: &PipelineSettings| s.roll_reference.as_ref().is_some_and(|r| r.id == reference.id);
+        let based = |p: &str, s: &PipelineSettings| if on_roll(s) { then(p, balance::rebased(reference, s)) } else { s.clone() };
+        self.lay_on(&members, based, |_| tr("Pick the Film Base").to_string())
+    }
+
     /// The conversion mode on every target; the open frame alone takes it as its own edit.
     pub fn apply_mode(&mut self, mode: ConversionMode, targets: &[String]) -> usize {
         if targets.len() == 1 && self.path() == Some(targets[0].as_str()) {

@@ -45,7 +45,7 @@ fn a_document_writes_every_field_the_table_names() {
         s.source_encoding = Some(oni_settings::SourceEncoding::Linear);
         s.rgb_passes = Some(RgbPasses { red: "r".into(), green: "g".into(), blue: "b".into(), registration: None });
         let (stops, black, white) = ([0.0; 3], [0.0; 3], [3.0; 3]);
-        s.roll_reference = Some(oni_settings::frame::RollReference { id: Id::new(), stops, black, white, base: None, median: None });
+        s.roll_reference = Some(oni_settings::frame::RollReference { id: Id::new(), stops, black, white, base: None, median: None, awaiting_base: false });
         s.balance_method = Some("classic".into());
         (s.balance_filters, s.inverted_source, s.measured_gains) = (Some([0.0; 3]), true, Some([0.0; 3]));
         s.balance_mode = Some(oni_settings::blocks::filter_balance::Auto::Warm);

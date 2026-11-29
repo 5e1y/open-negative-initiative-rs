@@ -80,6 +80,18 @@ pub fn written(reference: &RollReference, settings: &PipelineSettings) -> Pipeli
     out
 }
 
+/// A frame of the roll on its reference picked again: each channel's ends where the roll's now lie, every other move of
+/// the hand kept.
+pub fn rebased(reference: &RollReference, settings: &PipelineSettings) -> PipelineSettings {
+    let mut out = settings.clone();
+    for (c, levels) in [&mut out.levels.red, &mut out.levels.green, &mut out.levels.blue].into_iter().enumerate() {
+        levels.black = graduation::value(reference.black[c], settings.mode);
+        levels.white = graduation::value(reference.white[c], settings.mode);
+    }
+    out.roll_reference = Some(reference.clone());
+    out
+}
+
 /// No balance key named, the gains and per-channel windows at rest.
 pub fn unbalanced(settings: &PipelineSettings) -> bool {
     let rest = PipelineSettings::rest(settings.mode, settings.decoded_from_mosaic);
@@ -238,7 +250,7 @@ mod tests {
     use oni_settings::Id;
 
     fn reference() -> RollReference {
-        RollReference { id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None }
+        RollReference { id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None, awaiting_base: false }
     }
 
     #[test]

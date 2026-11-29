@@ -7,6 +7,7 @@ import { Exporting } from "../export.slint";
 import { Plots, PanelState } from "state.slint";
 import { StoreSlider, Block, EditorBlock, Pane, SettingsRow } from "parts.slint";
 import { FilmBlock } from "film_block.slint";
+import { FilmBaseBlock } from "base_block.slint";
 
 // The paper's field, dropping no paper then the papers by maker in the stocks' menu: the line lit shows on the photo unwritten,
 // the photo's own again once the menu closes, by a choice, Escape or a press outside.
@@ -75,13 +76,15 @@ export component ColorPane inherits Pane {
     property <[string]> balance-modes: [@tr("Auto Neutral"), @tr("Auto Natural"), @tr("Auto Warm"), @tr("Auto Cold"), @tr("Manual")];
     // The channel More Color Settings shows, red first.
     property <int> channel-tab;
+    // A measured negative's bare film, first: the roll's black, which every other colour setting reads.
+    if PanelState.base-shown: FilmBaseBlock {}
     // A digital photo's film, as it decides what it prints.
     if PanelState.digital: FilmBlock {}
     // The colour first, then the light with its contrast, then the effects.
     // `ColorPane`: a black and white film has no colour for this block to move.
     if !PanelState.monochrome: colour-block := Block {
         title: @tr("Colour");
-        separated: false;
+        separated: PanelState.base-shown;
         block: 0;
         modified: Store.color-modified;
         demo: "white-balance";

@@ -366,7 +366,7 @@ fn a_roll_asked_for_beside_another_folder_is_found_whole_back_in_its_own() {
     let dir = std::env::temp_dir().join(format!("oni-core-store-beside-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let id = Id::new();
-    let reference = oni_settings::frame::RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None };
+    let reference = oni_settings::frame::RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
     let on_roll = PipelineSettings { roll_reference: Some(reference), ..PipelineSettings::default() };
     let laid = |name: &str, settings: &PipelineSettings| {
         let path = dir.join(name);

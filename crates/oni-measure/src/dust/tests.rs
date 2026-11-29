@@ -80,7 +80,7 @@ fn a_positives_pixel_is_past_where_stage_4_leaves_its_black() {
 fn the_rolls_window_sets_the_limits_and_a_hands_levels_do_not() {
     use oni_settings::frame::RollReference;
     let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
-    let reference = RollReference { id: oni_settings::Id::new(), stops: [0.2, 0.1, -0.1], black: [0.2; 3], white: [0.6; 3], base: None, median: None };
+    let reference = RollReference { id: oni_settings::Id::new(), stops: [0.2, 0.1, -0.1], black: [0.2; 3], white: [0.6; 3], base: None, median: None, awaiting_base: false };
     s.roll_reference = Some(reference);
     let at_roll = Limits::of(&s);
     s.levels.red = Levels::with_ends(0.1, 1.0);

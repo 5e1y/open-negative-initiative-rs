@@ -30,7 +30,7 @@ mod entering;
 mod steps;
 mod sliders;
 mod card;
-mod measure;
+pub(in crate::app) mod measure;
 mod previews;
 mod publishing;
 mod flat_masks;
@@ -306,6 +306,9 @@ impl Roll {
     /// The frames whose full resolution the loupe holds ready: the base frame from the roll's entry, its
     /// neighbours on the base step, none past it, so the loupe's first picture is already the sensor's.
     fn fulls_wanted(&self) -> Vec<String> {
+        if Step::Base.skipped(self.film) {
+            return Vec::new();
+        }
         let Some(at) = self.base_shown().map(|_| self.base_frame.min(self.frames.len() - 1)) else { return Vec::new() };
         let mut wanted = match self.step.index().cmp(&Step::Base.index()) {
             std::cmp::Ordering::Greater => return Vec::new(),
@@ -350,16 +353,21 @@ fn picture(b: &Bitmap) -> Image {
 
 /// The radius the base step's Picker Size is remembered at, `Pipette.radius` of the stored value;
 /// the value a drag holds first, from memory, as every publish reads it.
-fn base_radius(s: &State) -> f64 {
+pub(in crate::app) fn base_radius(s: &State) -> f64 {
     let stored = s.prepare.picker.map(f64::from).or_else(|| s.preferences.value(roll::BASE_RADIUS_KEY).and_then(serde_json::Value::as_f64));
     pipette::radius(stored.unwrap_or(roll::BASE_RADIUS))
+}
+
+/// A step's slider as its track shows it, the editor's Film Base reading the Picker Size here too.
+pub(in crate::app) fn slider_fraction(s: &State, i: usize) -> f32 {
+    Ctl::slider_fraction(&s.prepare, base_radius(s), i)
 }
 
 /// The sliders the panel holds, by their index in `Preparing.fractions`.
 const AMOUNT: usize = 0;
 const TEMPERATURE: usize = 1;
 const TINT: usize = 2;
-const PICKER: usize = 3;
+pub(in crate::app) const PICKER: usize = 3;
 const SCRUBBER: usize = 4;
 
 fn flat_field(slider: usize) -> Field {

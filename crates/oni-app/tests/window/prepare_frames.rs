@@ -38,8 +38,10 @@ pub(crate) fn the_frame_keys_name_their_frame_the_loupe_shows_its_film_and_a_scr
     w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
 
-    // The base step: the arrows either side of the frame's name are the frame's keys, the footer's
-    // Back and NEXT the step's; no key says Previous or Next alone.
+    // The base step, a slide's white: the arrows either side of the frame's name are the frame's keys, the
+    // footer's Back and NEXT the step's; no key says Previous or Next alone.
+    p.invoke_film_picked(1);
+    rig.settle();
     common::click(rig, w, common::the(w, Role::Tab, "Base").middle());
     rig.until("the scan read", Duration::from_secs(60), || p.get_scan_ready() && p.get_base_name() == "A.tif");
     rig.settle();

@@ -40,7 +40,7 @@ fn photo(folder: &Path, measured: bool) {
     common::linear_tiff(&path, 64, 48, 0.5);
     if measured {
         let mut s = PipelineSettings::rest(ConversionMode::Negative, false);
-        s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None });
+        s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
         sidecar::write(&s, &path, WriteOptions::default()).unwrap();
     }
 }

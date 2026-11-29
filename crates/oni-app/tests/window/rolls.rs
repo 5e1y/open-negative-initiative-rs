@@ -22,7 +22,7 @@ fn settings_of(path: &Path) -> PipelineSettings {
 /// A sidecar naming roll `id` and carrying `film`, as Prepare the Roll leaves a frame.
 fn measured(path: &Path, id: Id, film: &Film) {
     let mut s = PipelineSettings::rest(ConversionMode::Negative, false);
-    s.roll_reference = Some(RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None });
+    s.roll_reference = Some(RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
     s.film = Some(film.clone());
     sidecar::write(&s, path, WriteOptions::default()).unwrap();
 }

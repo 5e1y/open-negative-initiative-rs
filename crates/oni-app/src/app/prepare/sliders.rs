@@ -135,5 +135,8 @@ impl Ctl {
             self.lay_card_at_once(path, picture);
         }
         self.publish_prepare();
+        if i == PICKER {
+            self.publish_film_base();
+        }
     }
 }

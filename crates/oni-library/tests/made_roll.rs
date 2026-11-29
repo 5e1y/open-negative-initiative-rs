@@ -34,7 +34,7 @@ fn made(label: &str) -> Made {
     let film = Film { stock: Some("fujifilm-fujicolor".into()), ..Film::new("Roll A") };
     folders::set_roll(Some(&film), &roll.to_string_lossy()).unwrap();
     let reference = Id::new();
-    let rolled = RollReference { id: reference, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None };
+    let rolled = RollReference { id: reference, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
     for i in 0..FRAMES {
         let frame = roll.join(format!("DSC_{i:04}.NEF"));
         std::fs::write(&frame, b"").unwrap();

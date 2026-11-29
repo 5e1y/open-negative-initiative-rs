@@ -27,7 +27,7 @@ fn negative() -> PipelineSettings {
 fn on_roll() -> PipelineSettings {
     let mut s = negative();
     let (black, white) = ([0.362, 0.348, 0.319], [0.716, 0.754, 0.850]);
-    s.roll_reference = Some(RollReference { id: Id::new(), stops: s.gains.stops, black, white, base: None, median: None });
+    s.roll_reference = Some(RollReference { id: Id::new(), stops: s.gains.stops, black, white, base: None, median: None, awaiting_base: false });
     s
 }
 

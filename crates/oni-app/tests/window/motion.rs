@@ -117,7 +117,7 @@ pub(crate) fn the_photo_flies_between_its_tile_and_the_canvas_and_reduce_motion_
     w.global::<Bar>().invoke_act(Act::PrepareRoll);
     rig.settle();
     let prepare = w.global::<Preparing>();
-    for (step, name) in [(1, "prepare-forward"), (0, "prepare-back")] {
+    for (step, name) in [(2, "prepare-forward"), (0, "prepare-back")] {
         rig.freeze();
         prepare.invoke_step_picked(step);
         shoot(name);

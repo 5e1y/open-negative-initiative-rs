@@ -116,6 +116,9 @@ pub(crate) fn prepare_s_step_and_wave_are_drawn_on_their_way_after_the_timers_ra
     // The sheet, right of the column and left of the step's, its cells still dark on its ground.
     moving_at_first("the wave", &wave, (280, 150, 1050, 800), 12, 0.1);
     rig.settle();
+    // The base step, a slide's white: its body slides in over the film step's.
+    prepare.invoke_film_picked(1);
+    rig.settle();
     let step = drawn_after(rig, "step", || prepare.invoke_step_picked(1));
     // The step's column, its body coming in faded.
     moving_at_first("Prepare's step", &step, (1100, 200, 1390, 850), 76, 0.05);

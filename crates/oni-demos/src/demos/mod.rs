@@ -4,6 +4,7 @@ mod crop;
 mod dust;
 mod editing;
 mod editors;
+mod film_base;
 mod film_type;
 mod flat_field;
 mod gesture;
@@ -18,6 +19,7 @@ mod white_balance;
 pub use crop::Crop;
 pub use dust::Dust;
 pub use editors::{curves, saturation_curve, spectrogram};
+pub use film_base::FilmBase;
 pub use film_type::FilmType;
 pub use flat_field::FlatField;
 pub use measured_roll::MeasuredRoll;
@@ -39,6 +41,7 @@ use crate::stage::{SCALE, Stage};
 pub fn all() -> Result<Vec<Box<dyn Demo>>, String> {
     Ok(vec![
         Box::new(sharpening()),
+        Box::new(FilmBase::new()),
         Box::new(WhiteBalance::new()),
         Box::new(Crop::new()),
         Box::new(MeasuredRoll::new()),

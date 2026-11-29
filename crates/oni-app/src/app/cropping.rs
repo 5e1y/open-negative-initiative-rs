@@ -132,6 +132,7 @@ impl Ctl {
             c.set_window_width(wd as f32);
             c.set_window_height(ht as f32);
         }
+        self.publish_film_base();
     }
 
     /// A frame on the canvas held, moved and let go: one undo step, constrained on every event.
@@ -313,6 +314,7 @@ impl Ctl {
         let left = self.state.borrow().route.shown;
         self.route_moved(tab);
         self.balance_on_leaving(left, tab);
+        self.publish_film_base();
         if tab == crate::PanelTab::Crop {
             // Crop's handles take the deck's edge, and the deck with its preview.
             self.clear_hover();

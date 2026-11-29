@@ -30,6 +30,8 @@ impl Ctl {
         p.on_film_picked(move |i| {
             if let Some(m) = usize::try_from(i).ok().and_then(|i| ConversionMode::ALL.get(i).copied()) {
                 c.state.borrow_mut().prepare.set_film(m);
+                // The film is a choice a quit resumes, as a step reached is.
+                c.save_draft();
                 c.publish_prepare();
             }
         });

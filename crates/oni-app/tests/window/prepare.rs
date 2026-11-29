@@ -28,7 +28,7 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     let mark = |d: &Draft, n: &str| d.frames.get(n).copied();
     // D stands on another roll: a frame of this folder the measure leaves out.
     let mut other = PipelineSettings::rest(ConversionMode::Negative, false);
-    other.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None });
+    other.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
     sidecar::write(&other, &canonical("D.tif"), WriteOptions::default()).unwrap();
     let radius = || oni_app::preferences::Preferences::load(&support).value(oni_measure::roll::BASE_RADIUS_KEY).and_then(serde_json::Value::as_f64);
     let Some(launched) = common::launch(root).with(|o| o.require_roll = true).show() else { return };
@@ -94,6 +94,9 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     let centred: Vec<f32> = words.windows(2).map(|w| cell - (w[0].width + w[1].width) / 2.0).collect();
     assert!(spread(&centred) > 4.0, "twin: the words centred in equal cells leave uneven gaps: {centred:?}");
 
+    // A negative's bare film is picked in the editor: the base step is a slide's white, walked on slides.
+    p.invoke_film_picked(1);
+    rig.settle();
     // NEXT goes on to the base; the step reached rides in the folder's draft.
     let first = (common::the(w, Role::Button, "Cancel"), p.get_footer_height());
     let (x, y) = action();
@@ -103,7 +106,7 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     let d = drafted().unwrap();
     assert!(["A.tif", "B.tif", "C.tif"].iter().all(|n| mark(&d, n).is_some()) && mark(&d, "D.tif").is_none(), "each frame's place, D left out");
     assert!(["A.tif", "B.tif", "C.tif"].iter().all(|n| !keeps_draft(&canonical(n))), "twin: no frame's sidecar carries it");
-    assert_eq!((p.get_base_note().as_str(), p.get_action_title().as_str(), p.get_action_enabled()), ("No base picked yet.", "NEXT", true));
+    assert_eq!((p.get_base_note().as_str(), p.get_action_title().as_str(), p.get_action_enabled()), ("Nothing picked: the slides keep 5500 K.", "NEXT", true));
     let done = || (0..3).map(|i| p.get_done().row_data(i).unwrap()).collect::<Vec<bool>>();
     assert_eq!(done(), [true, false, false], "the film step behind is done; the current base is not");
     // Cancel at the left; Back and the step's keycap a group's gap apart at the right, the footer laid as
@@ -222,6 +225,10 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert!(p.get_has_tutorial(), "the window offers its own demo");
     rig.until("the window's own demo, played as its step shows", Duration::from_secs(5), || demo() > 0);
     assert_eq!(done(), [true, true, false], "the base behind is done once it holds its pick");
+    // Back on negatives the roll walks to its window alone, the pick a slide's.
+    p.invoke_film_picked(0);
+    rig.settle();
+    assert_eq!((p.get_step(), done()), (2, vec![true, false, false]), "a negative's base is no step of its walk");
 
     // The window step: every frame ticked to measure, the arrows walk them, the body drags the window.
     rig.pump();

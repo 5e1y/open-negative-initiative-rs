@@ -210,7 +210,7 @@ fn a_reset_to_default_reaches_whole_rolls_never_a_neighbour() {
     use oni_settings::frame::RollReference;
     use std::collections::BTreeSet;
     let dir = scratch("reset-reach");
-    let roll = || RollReference { id: oni_settings::Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None };
+    let roll = || RollReference { id: oni_settings::Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
     let (a, b) = (roll(), roll());
     let file = |name: &str, reference: Option<&RollReference>| -> String {
         let path = dir.join(name);

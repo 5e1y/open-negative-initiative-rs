@@ -59,9 +59,14 @@ impl Step {
         }
     }
 
-    /// A digital photo has no film to measure: its roll walks the film step alone.
+    /// A digital photo has no film to measure: its roll walks the film step alone. A negative's bare film is picked in
+    /// the editor once its roll is measured, so the base step is a slide's white alone.
     pub fn skipped(self, film: ConversionMode) -> bool {
-        self != Step::Film && film == ConversionMode::Digital
+        match self {
+            Step::Film => false,
+            Step::Base => film != ConversionMode::Positive,
+            Step::Window => film == ConversionMode::Digital,
+        }
     }
 }
 

@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 mod balance_words;
+pub(in crate::app) mod film_base;
 mod lighting_key;
 
 /// Frames balanced at once: each holds a preview decode, about 100 MB, until its copy is made.

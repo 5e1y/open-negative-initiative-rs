@@ -126,11 +126,6 @@ pub fn combined(frames: &[Measured], mode: ConversionMode, base: Option<[f32; 3]
     };
     let mut black = end(0);
     let highs = end(1);
-    let shifted = base.map(|picked| [0, 1, 2].map(|c| picked[c] + auto_levels::shift(stops[c], mode)));
-    // Each channel's black on the bare film itself: the scene's own zero, neutral by construction.
-    if let Some(s) = shifted {
-        black = s;
-    }
     let mut white = [0.0f32; 3];
     for c in 0..3 {
         black[c] = black[c].max(0.0).min(1.0 - auto_levels::MINIMUM_SPAN);
@@ -147,7 +142,17 @@ pub fn combined(frames: &[Measured], mode: ConversionMode, base: Option<[f32; 3]
             )
         })
     });
-    Some(RollReference { id: Id::new(), stops, black, white, base: shifted, median })
+    let reference = RollReference { id: Id::new(), stops, black, white, base: None, median, awaiting_base: false };
+    Some(base.map_or_else(|| reference.clone(), |picked| rebased(&reference, picked, mode)))
+}
+
+/// The roll's reference on the bare film picked: each channel's black on it, moved to the roll's gains, the scene's own
+/// zero and neutral by construction; its white held a span above. The same roll, its id kept.
+pub fn rebased(reference: &RollReference, picked: [f32; 3], mode: ConversionMode) -> RollReference {
+    let base = [0, 1, 2].map(|c| picked[c] + auto_levels::shift(reference.stops[c], mode));
+    let black = base.map(|b| b.max(0.0).min(1.0 - auto_levels::MINIMUM_SPAN));
+    let white = [0, 1, 2].map(|c| reference.white[c].max(black[c] + auto_levels::MINIMUM_SPAN).min(1.0));
+    RollReference { black, white, base: Some(base), awaiting_base: false, ..reference.clone() }
 }
 
 /// The settings a frame of the roll is measured from: the look at rest, framing, flat-field and dust

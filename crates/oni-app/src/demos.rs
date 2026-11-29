@@ -42,6 +42,7 @@ fn worded(topic: &str, language: Language) -> Option<&'static [u8]> {
 fn english(topic: &str) -> Option<&'static [u8]> {
     match topic {
         "sharpening" => Some(include_bytes!("../resources/demos/sharpening.gif")),
+        "film-base" => Some(include_bytes!("../resources/demos/film-base.gif")),
         "white-balance" => Some(include_bytes!("../resources/demos/white-balance.gif")),
         "crop" => Some(include_bytes!("../resources/demos/crop.gif")),
         "measured-roll" => Some(include_bytes!("../resources/demos/measured-roll.gif")),
@@ -64,6 +65,7 @@ fn english(topic: &str) -> Option<&'static [u8]> {
 
 /// The topics that have a demo.
 pub const TOPICS: &[&str] = &[
+    "film-base",
     "sharpening",
     "white-balance",
     "crop",

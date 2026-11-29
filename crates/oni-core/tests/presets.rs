@@ -86,7 +86,7 @@ fn a_preset_lays_its_rows_on_every_target_as_one_step() {
 #[test]
 fn a_preset_carrying_a_roll_field_stays_on_its_targets() {
     let (dir, frames) = roll("roll", &["a.tif", "b.tif"]);
-    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None };
+    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
     let measured = PipelineSettings { roll_reference: Some(reference), ..PipelineSettings::default() };
     sidecar::write(&measured, Path::new(&frames[1]), WriteOptions::default()).unwrap();
     let mut store = EditorStore::new(Archive::new(frames.clone(), |_: &Path| false));

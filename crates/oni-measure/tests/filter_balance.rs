@@ -93,7 +93,7 @@ fn the_press_lands_the_light_on_grey_through_the_kernel_and_the_dose_writes_its_
     let apart = (0..3).map(|c| (lit[c] - unlit_light[c]).abs()).fold(0.0, f32::max);
     assert!(apart > 2e-3, "read lit, the same filters read another light: {lit:?} {unlit_light:?}");
 
-    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None };
+    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
     let mut referenced = s.clone();
     referenced.roll_reference = Some(reference.clone());
     referenced.balance_strength = 0.5;

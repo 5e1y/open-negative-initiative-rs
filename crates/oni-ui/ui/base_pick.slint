@@ -1,0 +1,28 @@
+// The Film Base pick over the editor's canvas: the picker's disc follows the pointer over the picture, a click picks
+// the bare film under it.
+import { Ring, RollStyle } from "ds/ds.slint";
+import { Canvas } from "canvas_state.slint";
+
+export component BasePick inherits Rectangle {
+    callback refocused();
+    if pick.over: Ring {
+        centre-x: pick.mouse-x;
+        centre-y: pick.mouse-y;
+        diameter: max(Canvas.base-diameter, RollStyle.pick);
+    }
+    pick := TouchArea {
+        out property <bool> over: self.has-hover
+            && self.mouse-x >= Canvas.picture-x && self.mouse-x <= Canvas.picture-x + Canvas.picture-width
+            && self.mouse-y >= Canvas.picture-y && self.mouse-y <= Canvas.picture-y + Canvas.picture-height;
+        mouse-cursor: self.over ? MouseCursor.crosshair : MouseCursor.default;
+        clicked => {
+            if (self.over) {
+                root.refocused();
+                Canvas.base-picked(self.mouse-x, self.mouse-y);
+            }
+        }
+        scroll-event(event) => {
+            Canvas.scrolled(event.delta-x, event.delta-y, self.mouse-x, self.mouse-y, event.modifiers.control) ? EventResult.accept : EventResult.reject
+        }
+    }
+}

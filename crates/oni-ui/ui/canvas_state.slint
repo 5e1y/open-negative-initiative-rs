@@ -73,6 +73,10 @@ export global Canvas {
     callback frame-grabbed(bool, int);
     callback frame-dragged(bool, int, length, length);
     callback frame-released(bool);
+    // Film Base: a click on the picture picks the roll's bare film, the disc the picker's size.
+    in property <bool> picking-base;
+    in property <length> base-diameter;
+    callback base-picked(length, length);
     // De-dust: painting armed, the picture the brush shows over, the stroke being painted, the marks.
     in property <bool> painting;
     in property <length> picture-x;

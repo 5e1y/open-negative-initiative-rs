@@ -125,7 +125,7 @@ fn a_value_rests_on_the_frames_own_import_state_and_measure() {
     assert_eq!((Field::Exposure.base(&negative), Field::Exposure.base(&slide)), (0.0, 0.0));
     let mut measured = negative.clone();
     let id = oni_settings::Id::new();
-    measured.roll_reference = Some(oni_settings::frame::RollReference { id, stops: [0.3, 0.0, -0.2], black: [0.0; 3], white: [1.0; 3], base: None, median: None });
+    measured.roll_reference = Some(oni_settings::frame::RollReference { id, stops: [0.3, 0.0, -0.2], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
     assert_eq!(Field::GainRed.base(&measured), 0.3, "a gain rests on the roll's stops");
     // Twin: the frame's own stops are not its rest.
     measured.gains.stops = [0.5, 0.0, 0.0];

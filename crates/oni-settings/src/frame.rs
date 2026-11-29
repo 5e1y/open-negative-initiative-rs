@@ -313,6 +313,9 @@ pub struct RollReference {
     pub base: Option<[f32; 3]>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub median: Option<[f32; 3]>,
+    /// Prepared without its bare film: the editor asks for the base before any other colour setting.
+    #[serde(rename = "awaitingBase", skip_serializing_if = "std::ops::Not::not", default)]
+    pub awaiting_base: bool,
 }
 
 impl RollReference {

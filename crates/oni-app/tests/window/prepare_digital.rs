@@ -18,7 +18,7 @@ pub(crate) fn a_digital_photos_roll_is_prepared_on_its_film_step_alone() {
     let folder = root.join("Phone");
     let canonical = |name: &str| PathBuf::from(oni_library::paths::canonical(&folder.join(name)));
     // A measured roll whose first photo was turned digital by hand: the second still a negative on it.
-    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None };
+    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
     for (name, mode) in [("A.tif", ConversionMode::Digital), ("B.tif", ConversionMode::Negative)] {
         common::graded_tiff(&folder.join(name), 240, 160, 0.5);
         let mut s = PipelineSettings::rest(mode, false);
@@ -64,7 +64,7 @@ pub(crate) fn a_digital_photos_roll_is_prepared_on_its_film_step_alone() {
     press(Role::Tab, "Negative");
     assert!(!p.get_digital() && shown(Role::Tab, "DSLR Scan"));
     assert!(shown(Role::Button, "NEXT") && !shown(Role::Button, "PREPARE ROLL"));
-    assert_eq!(skipped(), [false, false, false], "a scanner's negatives walk to their base");
+    assert_eq!(skipped(), [false, true, false], "a scanner's negatives walk to their window, their bare film picked in the editor");
 
     // Back on Digital, the keycap prepares the roll: both photos digital, no roll reference, one step.
     press(Role::Tab, "Digital");

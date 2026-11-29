@@ -28,7 +28,7 @@ fn exposure(path: &Path) -> f32 {
 /// A sidecar naming roll `id`, so a paste can cross rolls.
 fn on_roll(path: &Path, id: Id) {
     let mut s = PipelineSettings::rest(ConversionMode::Negative, false);
-    s.roll_reference = Some(RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None });
+    s.roll_reference = Some(RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
     sidecar::write(&s, path, WriteOptions::default()).unwrap();
 }
 

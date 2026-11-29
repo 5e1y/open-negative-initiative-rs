@@ -74,7 +74,7 @@ fn a_paste_on_frames_together_is_one_step_undone_to_each_one_s_own_settings() {
 
 #[test]
 fn a_roll_field_moved_together_stays_on_the_frames_of_that_roll() {
-    let roll = |id| oni_settings::frame::RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None };
+    let roll = |id| oni_settings::frame::RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
     let (r1, r2) = (Id::new(), Id::new());
     let on = |id| PipelineSettings { roll_reference: Some(roll(id)), ..PipelineSettings::default() };
     let (mut store, dir, [_, b, c]) = three("together-rolls", on(r2), on(r1));

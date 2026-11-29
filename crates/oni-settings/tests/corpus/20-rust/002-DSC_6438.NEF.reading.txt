@@ -127,6 +127,7 @@ settings: PipelineSettings {
                     0.46585703,
                 ],
             ),
+            awaiting_base: false,
         },
     ),
     measured_gains: None,

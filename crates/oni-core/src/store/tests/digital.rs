@@ -51,7 +51,7 @@ fn frames_made_digital_together_each_land_on_their_film_in_one_step() {
 #[test]
 fn a_roll_prepared_as_digital_lands_on_its_film_and_leaves_its_reference_in_one_step() {
     let roll = Id::new();
-    let reference = oni_settings::frame::RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [3.0; 3], base: None, median: None };
+    let reference = oni_settings::frame::RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [3.0; 3], base: None, median: None, awaiting_base: false };
     let (mut store, dir, [a, b, c]) = frames("prepared", |s| s.roll_reference = Some(reference.clone()));
     let all = [a.clone(), b.clone(), c.clone()];
     assert_eq!(store.make_digital(&all, &Default::default()), 3);

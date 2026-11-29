@@ -3,7 +3,7 @@
 import { Icons, Slider, Section, Scroller, Button, ButtonSize, Space } from "../ds/ds.slint";
 import { Store } from "../store.slint";
 import { Editors } from "../editors.slint";
-import { PanelState } from "state.slint";
+import { PanelState, PanelTab } from "state.slint";
 
 export component StoreSlider inherits Slider {
     rest: Store.rests[self.field];
@@ -22,6 +22,8 @@ export component StoreSlider inherits Slider {
 // A Store block: its fold read from `sectionFold.<title>` when it is laid, written at each toggle.
 export component Block inherits Section {
     folded: PanelState.folds-read ? PanelState.fold-of(self.title, self.folded-by-default) : self.folded-by-default;
+    // The colour waits on a roll's bare film where its roll was prepared without it.
+    locked: PanelState.base-awaited && PanelState.tab == PanelTab.color;
     reset(b) => { Store.reset(b); }
     fold-toggled(f) => { PanelState.fold-changed(self.title, f); }
 }
@@ -43,6 +45,7 @@ export component SettingsRow inherits HorizontalLayout {
 
 // A block whose reset an editor owns, numbered as `Editors.reset` reads it.
 export component EditorBlock inherits Section {
+    locked: PanelState.base-awaited && PanelState.tab == PanelTab.color;
     reset(b) => { Editors.reset(b); }
     fold-toggled(f) => { PanelState.fold-changed(self.title, f); }
 }

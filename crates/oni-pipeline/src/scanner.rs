@@ -248,6 +248,7 @@ pub fn check_roll() -> PipelineSettings {
         white: [0.7; 3],
         base: None,
         median: Some([median; 3]),
+        awaiting_base: false,
     });
     s
 }

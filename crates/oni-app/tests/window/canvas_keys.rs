@@ -204,6 +204,8 @@ pub(crate) fn prepares_floor_places_the_base_picker_and_the_window_by_the_keyboa
     let right = arrow(Key::RightArrow);
     w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
+    // The base's picker is a slide's white, a negative's bare film picked in the editor.
+    p.invoke_film_picked(1);
     p.invoke_step_picked(1);
     rig.until("the scan read", Duration::from_secs(60), || p.get_scan_ready());
     rig.settle();

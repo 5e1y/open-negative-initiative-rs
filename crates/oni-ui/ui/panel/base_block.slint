@@ -1,0 +1,37 @@
+// Film Base: the roll's bare film picked on the photo, first in the Colour tab of a measured negative's roll; open
+// until it is picked, the rest of the colour waiting on it, then folded on what it holds.
+import { Section, Slider, Label, TextRole } from "../ds/ds.slint";
+import { Preparing } from "../prepare_state.slint";
+import { PanelState } from "state.slint";
+
+export component FilmBaseBlock inherits Section {
+    title: @tr("Film Base");
+    separated: false;
+    demo: "film-base";
+    help: @tr("Click on bare film in the photo: the border or the gap between two frames. Every channel's black of every frame of the roll lies on it, so the blacks are neutral, the film's own zero. A click on the picture instead shifts the blacks and colours of the whole roll. Picker Size is how wide the disc read is.");
+    foldable: !PanelState.base-awaited;
+    folded <=> PanelState.base-folded;
+    summary: PanelState.base-summary;
+    fold-toggled(f) => { PanelState.base-fold-toggled(f); }
+    Label {
+        role: TextRole.note;
+        wrap: word-wrap;
+        text: PanelState.base-awaited
+            ? @tr("Click on bare film in the photo, the border or the gap between two frames: every frame of the roll takes its black from it. The other colour settings wait on it.")
+            : @tr("Click on bare film in the photo, the border or the gap between two frames: every frame of the roll takes its black from it.");
+    }
+    // Prepare's own Picker Size, the same preference.
+    Slider {
+        field: 3;
+        label: @tr("Picker size");
+        fraction: PanelState.base-radius-fraction;
+        readout: PanelState.base-radius-readout;
+        value-text: PanelState.base-radius-readout;
+        press(f, fine) => { return Preparing.press(f, fine); }
+        drag(f, t, s, fine) => { Preparing.drag(f, t, s, fine); }
+        release(f) => { Preparing.release(f); }
+        scroll(f, dx, dy, s, fine) => { return Preparing.scroll(f, dx, dy, s, fine); }
+        step(f, by) => { Preparing.slider-step(f, by); }
+        typed(f, by) => { Preparing.slider-step(f, by); }
+    }
+}

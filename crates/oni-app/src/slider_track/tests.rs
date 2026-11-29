@@ -119,7 +119,7 @@ fn a_sliders_tick_its_double_click_and_its_blocks_reset_are_one_rest() {
     let mut measured = PipelineSettings::rest(ConversionMode::Negative, true);
     let id = oni_settings::Id::new();
     let stops = [0.3, 0.0, -0.2];
-    measured.roll_reference = Some(oni_settings::frame::RollReference { id, stops, black: [0.0; 3], white: [1.0; 3], base: None, median: None });
+    measured.roll_reference = Some(oni_settings::frame::RollReference { id, stops, black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
     let mut frames: Vec<PipelineSettings> = ConversionMode::ALL.iter().flat_map(|m| [true, false].map(|mosaic| PipelineSettings::rest(*m, mosaic))).collect();
     frames.push(measured);
     for frame in &frames {

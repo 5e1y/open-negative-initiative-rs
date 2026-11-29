@@ -8,7 +8,7 @@ use oni_settings::DyeSet;
 use oni_settings::frame::RollReference;
 
 fn roll(id: Id) -> RollReference {
-    RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None }
+    RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false }
 }
 
 fn on(id: Id) -> PipelineSettings {
@@ -194,5 +194,26 @@ fn balance_strength_moved_on_one_photo_stays_its_own_while_a_roll_setting_reache
     store.apply_at(Command::Set { knob: Knob::DensityCeiling, value: 2.3 }, 1.0);
     store.flush();
     assert_eq!(read(&p[1]).density_ceiling, 2.3);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_base_picked_lays_the_roll_s_reference_on_every_frame_of_its_roll_and_no_other() {
+    let (r, other) = (Id::new(), Id::new());
+    let awaiting = |id| PipelineSettings { roll_reference: Some(RollReference { awaiting_base: true, ..roll(id) }), ..PipelineSettings::default() };
+    let laid = vec![("a.tif", awaiting(r)), ("b.tif", awaiting(r)), ("c.tif", awaiting(other))];
+    let (mut store, dir, p) = frames("pick-base", laid);
+    let picked = RollReference { black: [0.2, 0.25, 0.3], base: Some([0.2, 0.25, 0.3]), ..roll(r) };
+    assert_eq!(store.pick_base(&picked, |_, s| s), 2);
+    let ends = |s: &PipelineSettings| [s.levels.red.black, s.levels.green.black, s.levels.blue.black];
+    let want = picked.black.map(|b| oni_settings::axis::graduation::value(b, ConversionMode::Negative));
+    for s in [store.settings().clone(), read(&p[1])] {
+        assert_eq!(s.roll_reference.as_ref(), Some(&picked), "the open frame and the roll's other frame stand on the base");
+        assert_eq!(ends(&s), want);
+    }
+    // Twin: another roll keeps its base awaited, and one undo takes the roll back to it.
+    assert!(read(&p[2]).roll_reference.is_some_and(|r| r.awaiting_base && r.base.is_none()));
+    store.undo();
+    assert!(read(&p[1]).roll_reference.is_some_and(|r| r.awaiting_base && r.base.is_none()));
     let _ = std::fs::remove_dir_all(&dir);
 }

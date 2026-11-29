@@ -233,6 +233,8 @@ export global SectionStyle {
     out property <length> help-mark: 14px;
     // The fold's chevron before the title, the tree's own: one look for folding across the app.
     out property <length> fold: DS.control-toggle-glyph;
+    // A block that waits on another: seen, too faint to read as ready.
+    out property <float> locked: 0.35;
 }
 
 export { FieldStyle } from "theme_fields.slint";

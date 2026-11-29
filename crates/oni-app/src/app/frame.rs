@@ -26,6 +26,8 @@ pub(in crate::app) struct Frame {
     pub painting_stroke: dedusting::live::Live,
     /// Opened read-only as its original was in the cloud: read again once the decode downloaded it.
     pub away: bool,
+    /// The Film Base block as the hand folded it on this frame; none folds it on its pick.
+    pub base_fold: Option<bool>,
 }
 
 impl Frame {
@@ -46,6 +48,7 @@ impl Frame {
             straightening: None,
             painting_stroke: Default::default(),
             away: false,
+            base_fold: None,
         }
     }
 

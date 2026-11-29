@@ -183,6 +183,7 @@ impl Ctl {
         Ctl::wire_navigator(me, window);
         Ctl::wire_presets(me, window);
         Ctl::wire_rolls(me, window);
+        Ctl::wire_film_base(me, window);
         Ctl::wire_roll_tab(me, window);
         Ctl::wire_help(me, window);
         Ctl::wire_told(me, window);

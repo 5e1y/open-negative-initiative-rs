@@ -95,7 +95,7 @@ mod tests {
         s.print.exposure = 0.4;
         s.gains.stops = [0.1, 0.0, -0.2];
         (s.levels.red.black, s.levels.green.black, s.levels.blue.black) = (0.35, 0.62, 0.9);
-        s.roll_reference = Some(RollReference { id: crate::Id::new(), stops: [0.3, 0.0, -0.4], black: [0.0; 3], white: [1.0; 3], base: None, median: None });
+        s.roll_reference = Some(RollReference { id: crate::Id::new(), stops: [0.3, 0.0, -0.4], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
         s
     }
 

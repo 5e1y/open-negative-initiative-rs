@@ -3,7 +3,7 @@
 
 use oni_core::balance::written;
 use oni_measure::auto_levels::shift;
-use oni_measure::roll::{Measured, combined, summed};
+use oni_measure::roll::{Measured, combined, rebased, summed};
 use oni_pipeline::conversion::{colour_factor, decompression_weights};
 use oni_settings::axis::density_axis;
 use oni_settings::frame::RollReference;
@@ -52,6 +52,21 @@ fn a_picked_base_is_every_channel_s_black_and_reaches_the_roll_s_gains() {
 }
 
 #[test]
+fn a_base_picked_after_the_measure_lays_what_the_measure_would_have_laid_on_the_same_roll() {
+    let dark = |lows: [f32; 3]| measured([0.5, 0.0, -0.3], [0, 1, 2].map(|c| [lows[c], 0.8]), None);
+    let frames: Vec<Measured> = [[0.12, 0.17, 0.16], [0.10, 0.12, 0.19], [0.20, 0.22, 0.24]].iter().map(|l| dark(*l)).collect();
+    let picked = [0.14, 0.09, 0.13];
+    let awaiting = RollReference { awaiting_base: true, ..combined(&frames, NEGATIVE, None).unwrap() };
+    let later = rebased(&awaiting, picked, NEGATIVE);
+    let at_once = combined(&frames, NEGATIVE, Some(picked)).unwrap();
+    assert_eq!((later.black, later.white, later.base, later.stops), (at_once.black, at_once.white, at_once.base, at_once.stops));
+    assert!(later.id == awaiting.id && !later.awaiting_base, "the same roll, its base no longer awaited");
+    // Twin: the pick laid without the roll's gains misses the measure's black by a whole shift.
+    let ungained = rebased(&RollReference { stops: [0.0; 3], ..awaiting }, picked, NEGATIVE);
+    assert!((ungained.black[0] - at_once.black[0]).abs() > 0.01, "{:?} against {:?}", ungained.black, at_once.black);
+}
+
+#[test]
 fn the_roll_s_gains_are_each_channel_s_median_and_the_tails_move_with_them() {
     let moved = combined(
         &[frame(0.70, [0.2, 0.0, -0.4]), frame(0.50, [0.6, 0.0, 0.0]), frame(0.80, [1.0, 0.0, 0.2])],
@@ -92,7 +107,7 @@ fn the_roll_s_median_is_the_middle_frame_s_moved_and_one_frame_without_its_own_g
 
 #[test]
 fn a_frame_on_the_roll_s_window_carries_its_colour_whole_and_a_narrower_one_by_its_span() {
-    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.19, 0.23, 0.31], white: [0.53, 0.58, 0.67], base: None, median: None };
+    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.19, 0.23, 0.31], white: [0.53, 0.58, 0.67], base: None, median: None, awaiting_base: false };
     let base = PipelineSettings { density_ceiling: density_axis::MOSAIC_REST, ..PipelineSettings::default() };
     let on_roll = written(&reference, &base);
     assert_eq!(decompression_weights(&on_roll), (1.0, 0.0), "the windows' colour whole, the film's none");

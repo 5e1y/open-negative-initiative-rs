@@ -56,7 +56,7 @@ fn every_rest_follows_the_mode_and_a_placed_value_stays() {
 fn a_roll_turned_digital_from_its_open_frame_rests_every_frame_on_digital_in_one_step() {
     let roll = Id::new();
     let (mut store, dir, paths) = frames("roll", &["a.NEF", "b.NEF", "c.NEF"], |name, s| {
-        s.roll_reference = Some(RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [3.0; 3], base: None, median: None });
+        s.roll_reference = Some(RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [3.0; 3], base: None, median: None, awaiting_base: false });
         if name == "c.NEF" {
             s.print.exposure = 0.7;
         }

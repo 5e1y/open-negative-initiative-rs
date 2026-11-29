@@ -57,6 +57,7 @@ fn a_slide_joins_its_roll_on_its_window_unmeasured_its_earlier_roll_and_look_at_
         white: [0.8; 3],
         base: None,
         median: None,
+        awaiting_base: false,
     });
     let mask = FlatField { amount: 0.5, ..FlatField::default() };
     let window = oni_settings::cg::Rect::new(0.1, 0.1, 0.8, 0.8);

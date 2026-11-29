@@ -91,6 +91,10 @@ export component Section inherits VerticalLayout {
     in property <int> block: -1;
     in property <bool> modified;
     in property <bool> separated: true;
+    // Greyed and deaf to the hand while another block must be settled first.
+    in property <bool> locked;
+    // What a folded block holds, beside its title.
+    in property <string> summary;
     // A page of settings lays its sections open, with no key to fold them.
     in property <bool> foldable: true;
     in property <length> inset: SectionStyle.inset;
@@ -120,6 +124,7 @@ export component Section inherits VerticalLayout {
     out property <bool> hovered: body.has-hover;
     if root.separated: Divider { }
     body := TouchArea {
+      opacity: root.locked ? SectionStyle.locked : 1;
       VerticalLayout {
         padding-left: root.inset;
         padding-right: root.inset;
@@ -148,6 +153,14 @@ export component Section inherits VerticalLayout {
             if root.news != "": VerticalLayout {
                 alignment: center;
                 Badge { tone: BadgeTone.seal; text: root.news; note: root.news-note; read => { root.news-read(); } }
+            }
+            if root.folded && root.summary != "": Label {
+                role: TextRole.note;
+                text: root.summary;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+                min-width: 0;
             }
             Rectangle { horizontal-stretch: 1; }
             // Always there, so the hand finds it at rest too; the reset, when it shows, comes after it.
@@ -183,6 +196,7 @@ export component Section inherits VerticalLayout {
             }
         }
       }
+      if root.locked: TouchArea { mouse-cursor: MouseCursor.not-allowed; }
     }
 }
 

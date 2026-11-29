@@ -47,7 +47,7 @@ pub(crate) fn the_accent_lands_on_each_screens_own_commit() {
     let done = measured.join("C.tif");
     common::graded_tiff(&done, 120, 80, 0.6);
     let mut s = PipelineSettings::rest(ConversionMode::Negative, false);
-    s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None });
+    s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
     sidecar::write(&s, &done, WriteOptions::default()).unwrap();
     let Some(app) = common::launch(root).size(1728, 900).show() else { return };
     let common::App { rig, shell, .. } = &app;
