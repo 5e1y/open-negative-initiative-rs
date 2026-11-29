@@ -254,6 +254,8 @@ export component ColorPane inherits Pane {
             field: 7; label: @tr("Black point"); fraction: Store.black-point-fraction; readout: Store.black-point-readout; value-text: Store.black-point-value;
             fill: SliderFill.ramp; tint: Colour.black; knob: Colour.black;
         }
+        // On the window's shares before a paper prints them: where neither does, no Secret Sauce.
+        if PanelState.paper-offered: StoreSlider { field: 59; label: @tr("Secret Sauce"); fraction: Store.shoulder-fraction; readout: Store.shoulder-readout; value-text: Store.shoulder-value; }
         PrintRows {}
     }
     // The tone the photo prints on, ONI Default by default, then the print's finish: its saturated colours compressed, its

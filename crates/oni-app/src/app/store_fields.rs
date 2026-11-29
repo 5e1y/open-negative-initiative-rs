@@ -82,6 +82,7 @@ fields! {
     ColourCompression => set_colour_compression_fraction, get_colour_compression_fraction, set_colour_compression_readout, set_colour_compression_value;
     BlackLift => set_black_lift_fraction, get_black_lift_fraction, set_black_lift_readout, set_black_lift_value;
     WhiteLift => set_white_lift_fraction, get_white_lift_fraction, set_white_lift_readout, set_white_lift_value;
+    Shoulder => set_shoulder_fraction, get_shoulder_fraction, set_shoulder_readout, set_shoulder_value;
 }
 
 pub(super) fn set_modified(g: &Store, b: Block, on: bool) {

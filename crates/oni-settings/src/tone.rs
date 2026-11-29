@@ -152,6 +152,10 @@ pub struct Print {
     /// shadows, the blacks held; none on ONI's print.
     #[serde(skip_serializing_if = "at_zero")]
     pub brightness: f32,
+    /// Secret Sauce: the window's shares bent by two tone curves before a paper prints them, the slider's own value, 0
+    /// none; right of it the white lies down into a shoulder.
+    #[serde(skip_serializing_if = "at_zero")]
+    pub shoulder: f32,
     /// Colour compression: how hard the print's saturated colours are eased toward a ceiling, lightness and hue kept, 0
     /// none; none stored, its paper's own (none without a paper).
     #[serde(rename = "colourCompression", skip_serializing_if = "Option::is_none")]
@@ -189,6 +193,7 @@ impl Default for Print {
             channel_contrast: [0.0; 3],
             colour_compensation: true,
             brightness: 0.0,
+            shoulder: 0.0,
             colour_compression: None,
             black_lift: 0.0,
             white_lift: 0.0,
@@ -217,6 +222,7 @@ fn at_zero(v: &f32) -> bool {
 impl Print {
     pub const EXPOSURE_RANGE: (f32, f32) = (-4.0, 4.0);
     pub const BRIGHTNESS_RANGE: (f32, f32) = (-4.0, 4.0);
+    pub const SHOULDER_RANGE: (f32, f32) = (-50.0, 50.0);
     /// Colour compression's rail, Black lift's and White lift's, the same with or without a paper, each paper's file
     /// baking its rests on them.
     pub const COMPRESSION_RANGE: (f32, f32) = (0.0, 2.5);

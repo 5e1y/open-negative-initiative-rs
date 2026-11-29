@@ -174,6 +174,8 @@ pub const FINISH_VERSION: i64 = 89;
 /// The version Auto White Balance Strength left: each choice lays its own share, Soft named for Natural, and the key's
 /// correction kept without a choice's warmth.
 pub const AUTO_CHOICES_VERSION: i64 = 90;
+/// The version Lighting came to hold Secret Sauce, `print.shoulder`: an older photo stores none, which reads none.
+pub const SHOULDER_VERSION: i64 = 91;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

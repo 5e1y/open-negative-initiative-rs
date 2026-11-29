@@ -31,6 +31,7 @@ pub(crate) mod paper;
 pub(crate) mod projection;
 pub(crate) mod output_clip;
 pub(crate) mod saturation_curve;
+pub(crate) mod shoulder;
 pub(crate) mod scanner;
 pub(crate) mod spectrogram;
 pub(crate) mod stage47;

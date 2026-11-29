@@ -59,6 +59,7 @@ impl Field {
             Field::BlueContrast => "blue-contrast",
             Field::FilmExposure => "film-exposure",
             Field::Brightness => "brightness",
+            Field::Shoulder => "shoulder",
             Field::Cyan => "cyan",
             Field::Magenta => "magenta",
             Field::Yellow => "yellow",

@@ -23,6 +23,7 @@ pub use crate::kernel::output_clip::{output_clip, output_ended};
 pub use crate::kernel::paper::paper;
 pub use crate::kernel::projection::projection;
 pub use crate::kernel::saturation_curve::saturation_curve;
+pub use crate::kernel::shoulder::shoulder;
 pub use crate::kernel::scanner::{scanner_density, scanner_output, scanner_encode};
 pub use crate::kernel::stage47::{stage47, windowed};
 pub use crate::kernel::stroke_mask::stroke_mask;

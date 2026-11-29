@@ -52,6 +52,7 @@ impl<'de> Deserialize<'de> for Print {
             channel_contrast: channels("channelContrast", Print::CONTRAST_RANGE)?,
             colour_compensation: tolerant::opt::<bool, D::Error>(&map, "colourCompensation")?.unwrap_or(true),
             brightness: f("brightness", 0.0)?.clamp(Print::BRIGHTNESS_RANGE.0, Print::BRIGHTNESS_RANGE.1),
+            shoulder: on_rail(&map, "shoulder", Print::SHOULDER_RANGE)?.unwrap_or(0.0),
             colour_compression: on_rail(&map, "colourCompression", Print::COMPRESSION_RANGE)?,
             black_lift: on_rail(&map, "blackLift", Print::BLACK_LIFT_RANGE)?.unwrap_or(0.0),
             white_lift: on_rail(&map, "whiteLift", Print::WHITE_LIFT_RANGE)?.unwrap_or(0.0),

@@ -115,6 +115,7 @@ mod panel_frame;
 mod paper;
 mod paper_finish;
 mod paper_menu;
+mod shoulder;
 mod paper_sheet_window;
 mod phone;
 mod phone_canvas;

@@ -55,6 +55,7 @@ impl Field {
             Field::Bloom => Knob::Bloom,
             Field::FilmExposure => Knob::FilmExposure,
             Field::Brightness => Knob::Brightness,
+            Field::Shoulder => Knob::Shoulder,
             Field::ColourCompression => Knob::ColourCompression,
             Field::BlackLift => Knob::BlackLift,
             Field::WhiteLift => Knob::WhiteLift,

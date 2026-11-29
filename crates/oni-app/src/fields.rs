@@ -82,6 +82,8 @@ pub enum Field {
     ColourCompression,
     BlackLift,
     WhiteLift,
+    /// Secret Sauce: Lighting's tone curve on the window's shares before a paper prints them.
+    Shoulder,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -98,7 +100,7 @@ pub struct Spec {
 }
 
 impl Field {
-    pub const ALL: [Field; 59] = [
+    pub const ALL: [Field; 60] = [
         Field::Temperature,
         Field::Tint,
         Field::ColorDensity,
@@ -158,6 +160,7 @@ impl Field {
         Field::ColourCompression,
         Field::BlackLift,
         Field::WhiteLift,
+        Field::Shoulder,
     ];
 
     pub fn index(self) -> i32 {
@@ -173,7 +176,8 @@ impl Field {
     }
 
     /// Whether the panel shows this value for `settings`: a digital photo's film, its effects and its lens on it alone,
-    /// Brightness on a paper alone, so a block's reset and its key read only what it shows.
+    /// Brightness on a paper alone, Secret Sauce where a paper or the pure inversion shows the shares, so a block's
+    /// reset and its key read only what it shows.
     pub fn shown_in(self, settings: &oni_settings::PipelineSettings) -> bool {
         let mode = settings.mode;
         match self {
@@ -182,6 +186,7 @@ impl Field {
             Field::Distortion | Field::FringeRed | Field::FringeBlue | Field::LensVignetting => mode.is_digital(),
             Field::FilmExposure => mode.is_digital(),
             Field::Brightness => settings.paper().is_some(),
+            Field::Shoulder => settings.takes_paper(),
             _ => true,
         }
     }
@@ -271,6 +276,7 @@ impl Field {
             Field::ColourCompression => s("Colour compression", Print::COMPRESSION_RANGE, Readout::Decimal),
             Field::BlackLift => s("Black lift", Print::BLACK_LIFT_RANGE, Readout::FinePercent),
             Field::WhiteLift => s("White lift", Print::WHITE_LIFT_RANGE, Readout::Percent),
+            Field::Shoulder => s("Secret Sauce", Print::SHOULDER_RANGE, Readout::SignedWhole),
         }
     }
 

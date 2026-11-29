@@ -232,6 +232,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(paper::a_digital_photo_names_no_paper_at_rest),
     check!(paper_menu::a_paper_under_the_pointer_shows_on_the_photo_unwritten),
     check!(paper_finish::the_finish_lies_under_lighting_with_or_without_a_paper_on_each_papers_compression),
+    check!(shoulder::secret_sauce_lies_under_lighting_where_the_shares_show_and_a_number_typed_renders_anew),
     check!(colour_compensation::the_switch_renders_again_and_lays_no_dashed_guide),
     check!(digital::digital_shows_a_negatives_blocks_on_its_film),
     check!(digital::a_digital_folders_sidebar_names_no_film_stock),

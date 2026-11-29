@@ -27,6 +27,7 @@ pub use kernel::neutral_negative::{NEUTRAL_NODES, NeutralNegative};
 pub use kernel::orient::Orient;
 pub use kernel::paper::{PAPER_CURVE_NODES, Paper, fade, lifted, share, viewed};
 pub use kernel::saturation_curve::SaturationCurve;
+pub use kernel::shoulder::{Bend, SHOULDER_END, SHOULDER_LEFT, SHOULDER_RIGHT, Shoulder, shouldered};
 pub use kernel::scanner::{ScannerDensity, ScannerOutput, ScannerEncode};
 pub use kernel::spectrogram::Spectrogram;
 pub use kernel::stage47::{Packed, Shown, Stage47};

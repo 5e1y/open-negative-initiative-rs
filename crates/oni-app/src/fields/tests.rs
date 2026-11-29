@@ -11,13 +11,13 @@ fn every_readout_writes_its_number_one_way() {
     assert_eq!(Field::Chrome.spec().readout.format(0.5), "50%");
     assert_eq!(Field::SharpenRadius.spec().readout.format(2.092), "2.1 px");
     assert_eq!(Field::Angle.spec().readout.format(-1.0), "\u{2212}1.00°");
-    // Every slider names what its number counts, the ceiling's bare density, the compression's bare strength and a lens
-    // correction's share of its slider aside.
+    // Every slider names what its number counts, the ceiling's bare density, the compression's bare strength, a lens
+    // correction's share of its slider and Secret Sauce's own value aside.
     let bare = |text: &str| text.ends_with(|c: char| c.is_ascii_digit());
     let lens = [Field::Distortion, Field::FringeRed, Field::FringeBlue, Field::LensVignetting];
     for f in Field::ALL {
         let shown = f.readout(f.spec().range.1);
-        assert_eq!(bare(&shown), f == Field::DensityCeiling || f == Field::ColourCompression || lens.contains(&f), "{f:?} reads {shown}");
+        assert_eq!(bare(&shown), f == Field::DensityCeiling || f == Field::ColourCompression || f == Field::Shoulder || lens.contains(&f), "{f:?} reads {shown}");
     }
     assert_eq!((Field::Distortion.readout(-37.4), Field::LensVignetting.readout(0.3)), ("\u{2212}37".into(), "0".into()));
     // Twin: a number written without its unit is caught.

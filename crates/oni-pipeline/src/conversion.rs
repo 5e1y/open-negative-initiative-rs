@@ -1,7 +1,7 @@
 //! Stages 4 to 7: the fused kernel's arguments as `Pipeline.apply` passes them, with the models they
 //! read (the points reaching the windows, chroma decompression, the roll's factor).
 
-use oni_render::{ColorMatrix, Finish, Negative, Shown, Stage47};
+use oni_render::{ColorMatrix, Finish, Negative, Shoulder, Shown, Stage47};
 use oni_settings::axis::{density_axis, graduation, pipeline};
 use oni_settings::levels::Levels;
 use oni_settings::tone::Print;
@@ -53,12 +53,13 @@ pub fn printing(s: &PipelineSettings) -> Option<crate::paper::Printing> {
 }
 
 /// `k` printed on the frame's paper, with its printing, or shown as its pure inversion where it names none, either
-/// finished; on a legacy print's own curve and for a measure upstream of the print, as it is.
+/// under Secret Sauce and finished; on a legacy print's own curve and for a measure upstream of the print, as it is.
 fn on_paper(s: &PipelineSettings, k: Stage47) -> (Stage47, Option<crate::paper::Printing>) {
+    let shoulder = Shoulder { amount: s.print.shoulder };
     match crate::paper::printing(s, &k) {
-        Some(p) => (Stage47 { print_on: 0.0, hunt: 0.0, shown: Shown::Paper(p.paper), finish: crate::paper::finish(s), ..k }, Some(p)),
+        Some(p) => (Stage47 { print_on: 0.0, hunt: 0.0, shown: Shown::Paper(p.paper), shoulder, finish: crate::paper::finish(s), ..k }, Some(p)),
         None if s.shows_inversion() && !s.print.bypassed => {
-            (Stage47 { print_on: 0.0, hunt: 0.0, shown: Shown::Inversion, finish: crate::paper::finish(s), ..k }, None)
+            (Stage47 { print_on: 0.0, hunt: 0.0, shown: Shown::Inversion, shoulder, finish: crate::paper::finish(s), ..k }, None)
         }
         None => (k, None),
     }
@@ -123,6 +124,7 @@ fn unprinted(s: &PipelineSettings) -> Stage47 {
         film_share,
         negative: None,
         shown: Shown::Curve,
+        shoulder: Shoulder::NONE,
         finish: Finish::NONE,
     }
 }

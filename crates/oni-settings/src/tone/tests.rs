@@ -87,3 +87,14 @@ fn contrast_is_monotone_pinned_and_inverted_by_its_opposite() {
     // Twin: a travel of the same sign does not undo it.
     assert!((contrast::apply(there, 0.4, 0.5) - x).abs() > 0.01);
 }
+
+#[test]
+fn the_shoulder_is_stored_as_it_reads_held_to_its_track_and_absent_at_rest() {
+    let stored = |g: f32| serde_json::to_value(Print { shoulder: g, ..Print::default() }).unwrap();
+    let reopened = |g: f32| serde_json::from_value::<Print>(stored(g)).unwrap().shoulder;
+    assert_eq!((reopened(23.7), reopened(-50.0), reopened(80.0)), (23.7, -50.0, 50.0));
+    assert_eq!(stored(-12.0)["shoulder"], -12.0);
+    // Twin: at rest no key is written, and none read is the rest.
+    assert!(stored(0.0).get("shoulder").is_none());
+    assert_eq!(serde_json::from_str::<Print>("{}").unwrap().shoulder, 0.0);
+}
