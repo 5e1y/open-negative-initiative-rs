@@ -110,22 +110,18 @@ impl Ctl {
         }
     }
 
-    /// `paths`' RAWs decoded into the disk cache in turn, behind the hand's own, each under the reading its opening asks;
-    /// asked again, the former paths are dropped.
+    /// `paths`' RAWs decoded in turn behind the hand's own, each under the reading its opening asks: the first `IN_MEMORY`
+    /// laid on the GPU among the previews kept, the rest into the disk cache; asked again, the former paths are dropped.
     fn decode_ahead(&self, paths: Vec<String>) {
         let near: Vec<String> = paths.into_iter().filter(|p| oni_decode::route(Path::new(p.as_str())) == oni_decode::Branch::Mosaic).collect();
         let mine = self.state.borrow().asks.near.next();
         let done = self.state.borrow().near_done.clone();
+        let (engine, previews) = (self.engine.clone(), self.state.borrow().previews.clone());
         std::thread::spawn(move || {
             crate::decode_gate::in_background();
-            for p in near {
-                if !mine.current() {
-                    return;
-                }
-                let path = Path::new(&p);
-                let _ = render::decode(path, render::sidecar_reading(path));
+            if decoded_ahead(&engine, &previews, near, || mine.current()) {
+                done.fetch_max(mine.number(), std::sync::atomic::Ordering::Relaxed);
             }
-            done.fetch_max(mine.number(), std::sync::atomic::Ordering::Relaxed);
         });
     }
 
@@ -238,3 +234,33 @@ impl Ctl {
         self.decode_open(&path);
     }
 }
+
+/// The photos either side of the one open, kept in memory as the photos opened last are, so a step to one lands at once.
+const IN_MEMORY: usize = 2;
+
+/// `near` decoded in turn while `wanted` holds, the first `IN_MEMORY` laid among `previews`; whether all were.
+fn decoded_ahead(engine: &render::Shared, previews: &Arc<Mutex<render::Previews>>, near: Vec<String>, wanted: impl Fn() -> bool) -> bool {
+    for (i, p) in near.into_iter().enumerate() {
+        if !wanted() {
+            return false;
+        }
+        let reading = render::sidecar_reading(Path::new(&p));
+        if i >= IN_MEMORY {
+            let _ = render::decode(Path::new(&p), reading);
+            continue;
+        }
+        if previews.lock().is_ok_and(|k| k.holds_read(&p, &reading)) {
+            continue;
+        }
+        if let Ok((negative, _)) = super::workers::prepared_keeping(engine, &p, reading.clone())
+            && wanted()
+            && let Ok(mut kept) = previews.lock()
+        {
+            kept.insert(p, reading, negative);
+        }
+    }
+    true
+}
+
+#[cfg(test)]
+mod ahead_tests;

@@ -15413,5 +15413,12 @@
     "title": "Auto White Balance reads the photo before its paper, as Auto White Point does: the same filters and the same fingerprint on ONI Flat and on any paper",
     "status": "done",
     "detail": "Owner's rule: the balance sees the image before Lighting, as the automatic White point does, and the paper prints after Lighting. filter_balance::unlit kept print_paper, so the walk read the paper's print and its fingerprint held the paper: since #4424 lifts every paper's middle tones, a warm photo's wall at 0.30 printed in Endura's shoulder, the cast crushed, and the key read it elsewhere; a paper changed also read the photo again. unlit now lays the paper aside as lighting::before_points does, and the fingerprint, derived from it, leaves the paper out. On the photographer's sidecars, all on ONI Default: P1073628 (the night) from T −1.16, N +0.71 through the paper to −2.33, +0.99 (its neutrals −2.81, +1.24); P1073620 from +0.15, +0.39 to +0.11, +0.40; P1073625 from −2.43, +0.79 to −2.38, +0.86. Checks: filter_balance::the_key_reads_the_photo_before_its_paper (a warm digital photo: the same filters and fingerprint on ONI Flat and Endura, T −1.21; twin, the walk on Endura's print lands at 0, 0, its cast crushed); the fingerprint's looks take print_paper; the billiard reads the same on ONI Default."
+  },
+  {
+    "id": 4982,
+    "type": "feature",
+    "title": "The photos either side of the one open are kept in memory, so an arrow lands on a decode laid on the GPU",
+    "status": "done",
+    "detail": "Owner's decision 2 of the opening study: the neighbours' decodes ahead lay the photo after and the photo before on the GPU among the previews kept (IN_MEMORY, two), the farther two into the disk cache as before; an opening that superseded the ask lays nothing more. Check: the photos either side are kept in memory and the farther ones on disk (twin, a superseded ask lays nothing). Walk by the arrows on roll #8, interleaved on the internal disk under load 10 to 17: median 74 and 94 ms -> 14 and 11 ms; the gallery's first opening, a cold decode, is unchanged."
   }
 ]

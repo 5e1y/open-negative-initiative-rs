@@ -41,6 +41,11 @@ impl Previews {
         Some(negative)
     }
 
+    /// Whether `path` read under `reading` is kept, its place among the kept left as it is.
+    pub fn holds_read(&self, path: &str, reading: &Reading) -> bool {
+        self.kept.iter().any(|(p, r, _)| p == path && r == reading)
+    }
+
     pub fn insert(&mut self, path: String, reading: Reading, negative: Arc<Negative>) {
         self.kept.retain(|(p, ..)| *p != path);
         if self.kept.len() >= KEPT_PREVIEWS {
