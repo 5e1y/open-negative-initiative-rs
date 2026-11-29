@@ -1,5 +1,6 @@
-//! Auto Lighting on the graph: the White point laying a frame's lights on white, a speck alone never moving it, and the
-//! Exposure printing its highlights where a printer prints them; each claim beside its twin.
+//! Auto Lighting on the graph: the White point laying a frame's lights on white, a speck alone never moving it, the
+//! Exposure lifting its highlights where a printer prints them and never lowering highlights that lie by its lights, all
+//! read on one render of the frame; each claim beside its twin.
 
 use oni_graph::{Graph, Source};
 use oni_measure::lighting::{self, HIGHLIGHTS};
@@ -77,17 +78,57 @@ fn the_white_lays_the_frame_s_lights_on_white_and_a_speck_alone_never_moves_it()
 fn the_exposure_prints_the_frame_s_highlights_where_a_printer_prints_them() {
     let Some(mut graph) = graph("lighting::exposure") else { return };
     let mut pipeline = Pipeline::new();
-    let source = scene(&mut graph, &[]);
+    // A lamp, four pixels a side, past the frame's own highlights.
+    let source = scene(&mut graph, &[(48, 30, 4)]);
     let copy = Copy { source: &source, full_width: None };
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
     let rest = settings();
-    let white = lighting::white_point(&mut r, copy, &rest).unwrap();
-    let stops = lighting::exposure(&mut r, copy, &rest, white).unwrap();
+    let (white, stops) = lighting::auto(&mut r, copy, &rest).unwrap();
     let at = |stops: f32| PipelineSettings { print: oni_settings::tone::Print { white_point: white, exposure: stops, ..rest.print }, ..rest.clone() };
     let printed = lighting::highlights(&mut r, copy, &at(stops)).unwrap();
     println!("Exposure {stops:+.2}: the highlights at {printed:.4}");
-    assert!(stops.abs() < 3.9 && (printed - HIGHLIGHTS).abs() < 0.01, "{printed} at {stops}");
+    assert!(stops > 0.0 && stops < 3.9 && (printed - HIGHLIGHTS).abs() < 0.01, "the solve lands where the render prints: {printed} at {stops}");
     // Twin: the same frame unexposed prints them elsewhere, so the landing is the Exposure's.
     let bare = lighting::highlights(&mut r, copy, &at(0.0)).unwrap();
     assert!((bare - HIGHLIGHTS).abs() > 0.02, "{bare}");
+}
+
+#[test]
+fn highlights_lying_by_the_lights_keep_the_exposure_at_rest_where_lower_ones_are_lifted() {
+    let Some(mut graph) = graph("lighting::bright") else { return };
+    let mut pipeline = Pipeline::new();
+    // A sky: an eighth of the frame as dense as the lights, so its highlights and its lights are one tone.
+    let source = scene(&mut graph, &[(0, 0, 28)]);
+    let copy = Copy { source: &source, full_width: None };
+    let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
+    let rest = settings();
+    let (white, stops) = lighting::auto(&mut r, copy, &rest).unwrap();
+    let placed = PipelineSettings { print: oni_settings::tone::Print { white_point: white, ..rest.print }, ..rest.clone() };
+    let printed = lighting::highlights(&mut r, copy, &placed).unwrap();
+    println!("White point {white:+.3}: the highlights at {printed:.4}, Exposure {stops:+.2}");
+    assert!(printed > HIGHLIGHTS && stops == 0.0, "highlights by the lights keep Exposure at rest: {printed}, {stops}");
+    // Twins: lowering them onto `HIGHLIGHTS` through odds held at the white takes over half a stop off the whole frame,
+    // and highlights under `HIGHLIGHTS` are lifted.
+    let per_stop = lighting::per_stop(&placed);
+    let odds = |u: f32| (u / (1.0 - u)).ln();
+    let share = printed * (1.0 - white);
+    assert!((odds(HIGHLIGHTS * (1.0 - white)) - odds(share)) / per_stop < -0.5, "{share} at {per_stop} a stop");
+    assert!(lighting::lifted(0.6, white, per_stop) > 0.5);
+}
+
+#[test]
+fn one_press_reads_the_frame_on_one_render() {
+    let Some(mut graph) = graph("lighting::once") else { return };
+    let mut pipeline = Pipeline::new();
+    let source = scene(&mut graph, &[]);
+    let copy = Copy { source: &source, full_width: None };
+    let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
+    let before = lighting::reads();
+    lighting::auto(&mut r, copy, &settings()).unwrap();
+    assert_eq!(lighting::reads() - before, 1, "Auto renders the frame once");
+    // Twin: the white then the highlights apart render it twice, so the count sees every render.
+    let before = lighting::reads();
+    lighting::white_point(&mut r, copy, &settings()).unwrap();
+    lighting::highlights(&mut r, copy, &settings()).unwrap();
+    assert_eq!(lighting::reads() - before, 2);
 }
