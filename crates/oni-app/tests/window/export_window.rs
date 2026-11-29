@@ -129,6 +129,9 @@ pub(crate) fn the_export_surface_writes_what_the_proofed_canvas_shows_and_only_o
     let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
     let engine = oni_app::render::Engine::shared(&gpu);
     // A Display P3 screen, so a proof narrower than the screen is visible on it.
+    // Settings' balance off: the photo exported is the one its sidecar holds.
+    let mut preferences = oni_app::preferences::Preferences::load(&support);
+    preferences.set(oni_app::preferences::AUTO_BALANCE, oni_app::preferences::BALANCE_OFF.into()).unwrap();
     let options = Options { screen: Screen::DisplayP3, canvas: false, support: support.clone(), caches: root.join("caches"), picker: Box::new(|| None), ..Options::default() };
     let shell = Shell::new(store, engine, options).unwrap();
     window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.0 });

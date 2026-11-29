@@ -16,6 +16,7 @@ impl Ctl {
         self.leave_landed();
         self.leave_modes();
         let remembered = self.remembered_flat_field();
+        let default = self.automatic_modes().balance;
         let (failure, stranded) = {
             let mut s = self.state.borrow_mut();
             // The frame left is stranded when its edits join the unsaved ones with this opening.
@@ -24,12 +25,14 @@ impl Ctl {
             let kept = |s: &State| leaving.as_ref().is_some_and(|l| s.store.unsaved().iter().any(|u| &u.path == l));
             let was_kept = kept(&s);
             // The flat-field sliders last dialled reach a frame that never had its own; a frame never
-            // balanced opens with its measuring window proposed and armed.
-            let armed = std::cell::Cell::new(false);
+            // balanced opens with its measuring window proposed and armed, and on its kept Auto White Balance.
+            let (armed, following) = (std::cell::Cell::new(false), std::cell::Cell::new(false));
             let opened = s.store.open_adjusted(path, |o| {
                 o.flat_field = crate::flat_fields::with_remembered(&o.flat_field, remembered);
                 armed.set(oni_core::balance::opening_window(o));
+                following.set(super::rolls::balance_opened::on_opening(path, o, default));
             });
+            s.balancing.follow = following.get().then(|| path.to_string());
             let away = matches!(opened, Err(oni_settings::sidecar::Error::Held(oni_settings::migrate::Refusal::Away)));
             let opened = opened.err().map(|e| oni_library::refusal::said(&e));
             s.route.armed = armed.get();
@@ -89,16 +92,12 @@ impl Ctl {
     /// The two frames either side of the one opened, the next first, decoded into the disk cache behind the hand's own,
     /// so a step to one, or two quick steps, read their decode back rather than LibRaw's; a later opening drops the rest.
     fn prefetch_neighbours(&self, path: &str) {
-        let near: Vec<String> = {
-            let s = self.state.borrow();
-            let Some(at) = s.order.iter().position(|p| p == path) else { return };
-            [at + 1, at.wrapping_sub(1), at + 2, at.wrapping_sub(2)].iter().filter_map(|&i| s.order.get(i)).cloned().collect()
-        };
+        let near = self.state.borrow().neighbours(path);
         self.decode_ahead(near);
     }
 
-    /// The photo the gallery's selection settles on alone, decoded into the disk cache ahead of its opening: a double
-    /// click's first press starts it, and the opening waits for that decode rather than running LibRaw again.
+    /// The photo the gallery's selection settles on alone, decoded into the disk cache and its balance read ahead of its
+    /// opening: a double click's first press starts it, and the opening waits for that decode rather than running LibRaw again.
     pub(in crate::app) fn prefetch_selected(&self) {
         let one = {
             let s = self.state.borrow();
@@ -106,7 +105,8 @@ impl Ctl {
             (selection.len() == 1).then(|| selection.iter().next().cloned()).flatten()
         };
         if let Some(path) = one.filter(|p| self.state.borrow().open_path() != Some(p.as_str())) {
-            self.decode_ahead(vec![path]);
+            self.decode_ahead(vec![path.clone()]);
+            self.balance_ahead_with(Some(path));
         }
     }
 

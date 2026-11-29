@@ -178,7 +178,7 @@ component AutoPage inherits Page {
             selected: AppSettings.auto-balance;
             picked(i) => { AppSettings.auto-balance-picked(i); }
         }
-        Label { role: TextRole.note; text: @tr("Applies this balance to every photo when you prepare a roll, and a photo's Reset and Compare's before return to it. Off keeps the roll's own balance."); }
+        Label { role: TextRole.note; text: @tr("Each colour photo opens on this balance, read on its own light, unless you set its balance yourself; a photo's Reset and Compare's before return to it. Off leaves every balance to you."); }
     }
 }
 

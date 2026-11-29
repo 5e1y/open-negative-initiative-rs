@@ -2468,8 +2468,8 @@ msgid "Off"
 msgstr "Non"
 
 #: crates/oni-ui/ui/settings.slint
-msgid "Applies this balance to every photo when you prepare a roll, and a photo's Reset and Compare's before return to it. Off keeps the roll's own balance."
-msgstr "Applique cette balance à chaque photo quand vous préparez une pellicule, et la réinitialisation d’une photo comme l’avant de la comparaison y reviennent. Non garde la balance propre à la pellicule."
+msgid "Each colour photo opens on this balance, read on its own light, unless you set its balance yourself; a photo's Reset and Compare's before return to it. Off leaves every balance to you."
+msgstr "Chaque photo en couleur s’ouvre sur cette balance, lue sur sa propre lumière, sauf si vous avez réglé sa balance vous-même ; la réinitialisation d’une photo comme l’avant de la comparaison y reviennent. Non vous laisse toute la balance."
 
 #: crates/oni-ui/ui/settings.slint crates/oni-ui/ui/toolbar.slint
 msgid "Phone Remote"

@@ -57,9 +57,13 @@ the code; a costly trap keeps its constraint and its number in two lines.
 - **Auto White Balance is learned** (owner's call, 2026-11-29): FFCC (Barron and Tsai 2017) reads the print's light on the frame's witnesses,
   pixels within five to one of grey or near a lamp's or a sky's light on the Planckian locus (a billiard's felt is neither), its 49 KB model
   fitted on Cube++ (CC BY 4.0, credited in About); the key walks Temperature and Tint to where it reads nearest grey, a step halved until the
-  frame reads there, every step on the witnesses the frame shows unfiltered (`oni_measure::ffcc`, `key::filters`). The Auto White Balance select lays it: Auto Neutral at Strength 100 %, Auto
-  Natural at 50 %, Auto Warm and Auto Cold Neutral with Temperature moved `balance::WARMTH` (0.5 EV) either way. It shows the choice the
-  photo keeps (`balanceMode`, format 88), Manual once a hand moves Temperature, Tint or a filter, or its filters are no longer that choice's.
+  frame reads there, every step on the witnesses the frame shows unfiltered (`oni_measure::ffcc`, `key::filters`). It is read once a photo,
+  ahead (the open photo, its neighbours, the gallery's selection), kept in its sidecar under the fingerprint of what the walk renders
+  (`key::balance_inputs`), read again only when that moves (a base picked, a roll redone), never for a Lighting move; Auto White Point reads
+  none of it, nor it the points (owner's call, 2026-11-29). The select's choices derive from it unread: Neutral lays it whole, Soft half,
+  Warm and Cold Neutral with Temperature moved `balance::WARMTH` (0.5 EV) either way; a photo never balanced opens on Settings' choice, Auto
+  Warm by default, a slide, a monochrome photo and a hand's balance keeping theirs (`balance::opened`). The select shows the choice the
+  photo keeps (`balanceMode`), none once a hand moves Temperature, Tint or a filter.
 - **`wgpu` with WGSL** runs on Metal (macOS) and DirectX 12 (Windows). Kernels read with
   `textureLoad` or storage buffers and interpolate themselves: `rgba32float` filtering is optional.
 - **A digital photo is shot on a virtual film** (owner's call, 2026-11-21): no Digital pipeline of its own. Its scene, in the light its decode balanced

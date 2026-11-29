@@ -171,6 +171,28 @@ pub fn pressed(outcome: &Outcome, settings: &PipelineSettings, auto: Auto) -> Pi
     out
 }
 
+/// Whether Settings' automatic balance lays itself on the photo: a slide and a monochrome photo keep theirs.
+pub fn automatic(s: &PipelineSettings) -> bool {
+    !s.mode.is_slide() && !s.is_monochrome()
+}
+
+/// The photo on its balance's reading as it opens: one showing a choice follows the correction read, one never balanced
+/// takes `default`; one the hand balanced, a slide, a monochrome photo or a frame still waiting on its roll stays.
+pub fn opened(s: &PipelineSettings, outcome: &Outcome, default: Option<Auto>) -> Option<PipelineSettings> {
+    let unbalanced = s.balance_filters.is_none() && s.balance_mode.is_none() && s.print.filters() == [0.0; 3];
+    let on_roll = match &s.roll_reference {
+        Some(r) => !r.awaiting_base,
+        None => outcome.reference.is_none(),
+    };
+    let auto = match s.auto_balance_mode() {
+        Some(own) => own,
+        None if unbalanced && on_roll && automatic(s) => default?,
+        None => return None,
+    };
+    let next = pressed(outcome, s, auto);
+    (next != *s).then_some(next)
+}
+
 /// Every outcome carrying the mean of all their corrections; each keeps its own roll reference.
 pub fn averaged(outcomes: &[Outcome]) -> Vec<Outcome> {
     let count = outcomes.len().max(1) as f32;
@@ -330,5 +352,28 @@ mod tests {
         sheet.geometry.measure_window = Some(drawn);
         opening_window(&mut sheet);
         assert_eq!(sheet.geometry.measure_window, Some(drawn));
+    }
+
+    #[test]
+    fn a_photo_opens_on_its_own_choice_or_the_default_and_the_hand_s_balance_stays() {
+        let (read, again) = (Outcome { reference: None, filters: [0.3, -0.1, -0.2] }, Outcome { reference: None, filters: [-0.2, 0.0, 0.2] });
+        let on_roll = PipelineSettings { roll_reference: Some(reference()), ..PipelineSettings::rest(ConversionMode::Negative, true) };
+        let opened_warm = opened(&on_roll, &read, Some(Auto::Warm)).expect("a photo never balanced takes the default");
+        assert_eq!(opened_warm, pressed(&read, &on_roll, Auto::Warm));
+        let cold = pressed(&read, &on_roll, Auto::Cold);
+        assert_eq!(opened(&cold, &again, Some(Auto::Warm)), Some(pressed(&again, &cold, Auto::Cold)), "a choice follows its reading");
+        assert_eq!(opened(&cold, &read, Some(Auto::Warm)), None, "the same reading lays nothing");
+        // Twins: no default, the hand's filters, a slide, a monochrome photo, a roll waiting on its base or a frame on none.
+        assert_eq!(opened(&on_roll, &read, None), None);
+        assert_eq!(opened(&crate::knob::Knob::Temperature.set(&cold, 0.1), &again, Some(Auto::Warm)), None);
+        let awaiting = RollReference { awaiting_base: true, ..reference() };
+        for s in [
+            PipelineSettings { mode: ConversionMode::Positive, ..on_roll.clone() },
+            PipelineSettings { mode: ConversionMode::Monochrome, ..on_roll.clone() },
+            PipelineSettings { roll_reference: Some(awaiting), ..on_roll.clone() },
+            PipelineSettings::rest(ConversionMode::Negative, true),
+        ] {
+            assert_eq!(opened(&s, &Outcome { reference: Some(reference()), ..read.clone() }, Some(Auto::Warm)), None, "{:?}", s.mode);
+        }
     }
 }

@@ -1,5 +1,5 @@
-//! The automatic modes Settings lays on a roll: each photo's own balance, then its own White point, read on the photo as
-//! the step that writes the roll leaves it and laid in that step, shown on their controls; a photo's rest lays them again.
+//! The automatic modes Settings sets: each photo's own White point, read as the step that writes its roll leaves it and
+//! laid in that step, and its balance's choice, laid as it opens; shown on their controls, a photo's rest lays them again.
 
 use crate::balance::{self, Auto, Outcome};
 use crate::parameters::imported;
@@ -45,9 +45,8 @@ impl Modes {
     }
 }
 
-/// The readings the automatic modes take on a photo, each `None` where its frame reads nothing.
+/// The reading Auto White Point takes on a photo, `None` where its frame reads nothing.
 pub trait Reads {
-    fn balance(&self, path: &str, s: &PipelineSettings) -> Option<Outcome>;
     /// The White point that lays the photo's lights on white.
     fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32>;
 }
@@ -59,8 +58,8 @@ pub fn whitened(s: &PipelineSettings, white: f32) -> PipelineSettings {
     out
 }
 
-/// What the modes found on one photo: its balance's outcome with the choice that lays it, then its White point read on
-/// the photo that balance turned; each `None` where its mode is off or its frame reads nothing.
+/// What the modes lay on one photo: its balance's outcome with the choice that lays it, and its White point; each `None`
+/// where its mode is off or its frame reads nothing.
 #[derive(Clone, Debug, Default)]
 pub struct Found {
     pub balance: Option<(Outcome, Auto)>,
@@ -71,15 +70,13 @@ impl Found {
     /// What the photo keeps of what the modes found on it, for the modes on: its key's correction under the balance's
     /// choice, its White point found when its roll was prepared.
     pub fn kept(s: &PipelineSettings, modes: Modes) -> Found {
-        let balance = modes.balance.zip(s.balance_filters).map(|(auto, filters)| (Outcome { reference: None, filters }, auto));
+        let balance = modes.balance.filter(|_| balance::automatic(s)).zip(s.balance_filters).map(|(auto, filters)| (Outcome { reference: None, filters }, auto));
         Found { balance, white: s.auto_white_point.filter(|_| modes.white) }
     }
 
-    /// The photo read as the modes ask: its balance first, as the white is read on the light the balance turns.
+    /// The photo's White point read as the modes ask; its balance is read as it opens.
     pub fn read(path: &str, s: &PipelineSettings, modes: Modes, reads: &dyn Reads) -> Found {
-        let balance = modes.balance.and_then(|auto| Some((reads.balance(path, s)?, auto)));
-        let white = modes.white.then(|| reads.white_point(path, &Found { balance: balance.clone(), white: None }.laid(s))).flatten();
-        Found { balance, white }
+        Found { balance: None, white: modes.white.then(|| reads.white_point(path, s)).flatten() }
     }
 
     /// The photo with what was found laid, the White point kept for its rest; a part found nothing leaves as it was.
@@ -103,21 +100,12 @@ pub fn rested(s: &PipelineSettings, modes: Modes) -> PipelineSettings {
 mod tests {
     use super::*;
     use oni_settings::ConversionMode;
-    use std::cell::RefCell;
 
-    /// Each photo reads its own light and its own lights, and the white is read on the balance laid.
-    struct Photos {
-        balanced_seen: RefCell<Vec<[f32; 3]>>,
-    }
+    /// Each photo reads its own lights; none reads a balance, read as it opens instead.
+    struct Photos;
 
     impl Reads for Photos {
-        fn balance(&self, path: &str, _: &PipelineSettings) -> Option<Outcome> {
-            let f = if path == "a" { 0.3 } else { -0.2 };
-            Some(Outcome { reference: None, filters: [f, 0.0, -f] })
-        }
-
-        fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32> {
-            self.balanced_seen.borrow_mut().push(s.print.filters());
+        fn white_point(&self, path: &str, _: &PipelineSettings) -> Option<f32> {
             match path {
                 "a" => Some(0.12),
                 "b" => Some(-0.05),
@@ -127,23 +115,18 @@ mod tests {
     }
 
     #[test]
-    fn each_photo_takes_its_own_balance_then_its_own_white_and_a_photo_reading_nothing_keeps_the_roll_s() {
+    fn each_photo_takes_its_own_white_and_a_photo_reading_nothing_keeps_the_roll_s() {
         let mut rest = PipelineSettings::rest(ConversionMode::Negative, true);
         rest.print.exposure = 0.4;
-        let reads = Photos { balanced_seen: RefCell::new(Vec::new()) };
-        let modes = Modes { white: true, balance: Some(Auto::Neutral) };
-        let laid = |p: &str, modes: Modes| Found::read(p, &rest, modes, &reads).laid(&rest);
+        let modes = Modes { white: true, balance: Some(Auto::Warm) };
+        let laid = |p: &str, modes: Modes| Found::read(p, &rest, modes, &Photos).laid(&rest);
         let [a, b, c] = ["a", "b", "c"].map(|p| laid(p, modes));
         assert_eq!((a.print.white_point, b.print.white_point), (0.12, -0.05));
         assert_eq!((a.print.exposure, b.print.exposure), (0.4, 0.4), "Exposure stays where it was");
-        assert_ne!(a.print.filters(), b.print.filters(), "each photo its own balance");
+        assert_eq!((a.print.filters(), a.balance_mode), (rest.print.filters(), None), "the balance waits on the photo's opening");
         assert_eq!(c.print.white_point, rest.print.white_point);
-        assert_eq!(reads.balanced_seen.borrow()[0], a.print.filters(), "the white is read on the photo the balance turned");
-        // Twins: the modes off leave the photo whole; the balance off leaves its filters.
-        assert_eq!(laid("a", Modes::OFF), rest);
-        let unbalanced = laid("a", Modes { white: true, balance: None });
-        assert_eq!(unbalanced.print.filters(), rest.print.filters());
-        assert_ne!(unbalanced.print.white_point, rest.print.white_point);
+        // Twin: the white off leaves the photo whole.
+        assert_eq!(laid("a", Modes { white: false, ..modes }), rest);
     }
 
     #[test]
@@ -163,6 +146,8 @@ mod tests {
         assert_eq!((off.print.white_point, off.print.filters(), off.print.exposure), (rest.print.white_point, rest.print.filters(), rest.print.exposure));
         assert_eq!((off.balance_filters, off.auto_white_point), (Some([0.3, 0.0, -0.3]), Some(0.07)));
         assert_eq!(rested(&off, both), prepared);
+        let slide = PipelineSettings { mode: ConversionMode::Positive, ..edited.clone() };
+        assert_eq!(rested(&slide, both).auto_balance_mode(), None, "a slide's rest lays no automatic balance");
         // A photo whose roll found nothing rests on the bare rest whatever the modes.
         assert_eq!(rested(&crate::knob::Knob::WhitePoint.set(&rest, -0.2), both), rest);
     }

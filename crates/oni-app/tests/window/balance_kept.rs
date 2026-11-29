@@ -71,6 +71,9 @@ fn rigged(check: &str) -> Option<Rigged> {
     oni_decode::cache::keep_in(root.join("Decodes"), 8 << 30);
     let rig = common::rig();
     let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
+    // Settings' balance off: these frames open as they stand, so each landing below is a press's own.
+    let mut preferences = oni_app::preferences::Preferences::load(&root.join("Support"));
+    preferences.set(oni_app::preferences::AUTO_BALANCE, oni_app::preferences::BALANCE_OFF.into()).unwrap();
     let options = Options { support: root.join("Support"), caches: root.join("Caches"), picker: Box::new(|| None), ..Options::default() };
     let shell = Shell::new(store, oni_app::render::Engine::shared(&gpu), options).unwrap();
     rig.window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.0 });
@@ -97,6 +100,11 @@ impl Rigged {
         paths.iter().all(|p| measuring::kept(&common::spelt(p), &self.settings(p)).is_some())
     }
 
+    /// The open frame and the two after it, read ahead as its neighbours.
+    fn read_ahead(&self) {
+        self.rig.until("the open frame and its neighbours read ahead", Duration::from_secs(120), || self.kept(&self.paths[..3]));
+    }
+
     fn balanced(&self, path: &Path) -> bool {
         self.settings(path).balance_filters.is_some()
     }
@@ -105,6 +113,7 @@ impl Rigged {
     fn pressed_at_once(&self, paths: &[PathBuf], what: &str) -> Duration {
         let (ctl, panel) = (&self.shell.ctl, self.shell.window.global::<PanelState>());
         self.rig.until(&format!("{what}: every balance read ahead"), Duration::from_secs(120), || self.kept(paths));
+        self.read_ahead();
         for p in paths {
             let s = self.settings(p);
             let kept = || measuring::kept(&common::spelt(p), &s).unwrap().reference.expect("a negative is read on a roll");
@@ -208,6 +217,7 @@ pub(crate) fn de_dust_is_read_once_its_tab_is_left_never_stroke_by_stroke() {
     r.rig.until("the first render", Duration::from_secs(120), || ctl.state.borrow().renders() >= 1 && c.get_frame().size().width > 0);
     let open = vec![PathBuf::from(ctl.state.borrow().open_path().unwrap())];
     r.rig.until("the balance read ahead", Duration::from_secs(120), || r.kept(&open));
+    r.read_ahead();
     let rested = || rested(&r.rig);
     rested();
     let readings = READINGS.load(Ordering::SeqCst);

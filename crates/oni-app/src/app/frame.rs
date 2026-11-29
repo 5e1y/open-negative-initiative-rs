@@ -87,6 +87,12 @@ impl State {
         self.frame.as_ref().map(|f| f.path.as_str())
     }
 
+    /// The two photos either side of `path` in the gallery's order, the next first: where a step goes from it.
+    pub(in crate::app) fn neighbours(&self, path: &str) -> Vec<String> {
+        let Some(at) = self.order.iter().position(|p| p == path) else { return Vec::new() };
+        [at + 1, at.wrapping_sub(1), at + 2, at.wrapping_sub(2)].iter().filter_map(|&i| self.order.get(i)).cloned().collect()
+    }
+
     /// The open frame's preview, once decoded.
     pub(in crate::app) fn negative(&self) -> Option<&Arc<Negative>> {
         self.frame.as_ref()?.negative.as_ref()

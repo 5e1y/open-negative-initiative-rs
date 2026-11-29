@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 mod balance_words;
+pub(in crate::app) mod balance_opened;
 pub(in crate::app) mod film_base;
 mod lighting_key;
 
@@ -40,16 +41,18 @@ pub(super) struct Batch {
     pub started: std::time::Instant,
 }
 
-/// The balance's run under way, and the choice picked last, which a choice of Each or Average carries.
-#[derive(Clone, Copy)]
+/// The balance's run under way, the choice picked last, which a choice of Each or Average carries, and the photo followed.
+#[derive(Clone)]
 pub(super) struct Balancing {
     pub run: Option<Batch>,
     pub auto: oni_core::balance::Auto,
+    /// The open photo whose balance is laid as its reading lands, none being kept for it when it opened.
+    pub follow: Option<String>,
 }
 
 impl Default for Balancing {
     fn default() -> Balancing {
-        Balancing { run: None, auto: oni_core::balance::Auto::Neutral }
+        Balancing { run: None, auto: oni_core::balance::Auto::Neutral, follow: None }
     }
 }
 
@@ -340,42 +343,6 @@ impl Ctl {
         if let Some(b) = batch {
             panel.set_balance_fraction(b.done as f32 / b.total.max(1) as f32);
             panel.set_balance_progress(balance_words::progress(b.done, b.total).into());
-        }
-    }
-}
-
-/// The tabs whose strokes and fields the balance is read again for only once they are left: the
-/// Roll's, the crop's and De-dust's.
-const READ_ON_LEAVING: [crate::PanelTab; 3] = [crate::PanelTab::Roll, crate::PanelTab::Crop, crate::PanelTab::Dedust];
-
-impl Ctl {
-    /// Every frame shown read ahead for the balance key, nothing laid: the open one first, on its live
-    /// settings and with its measuring copy, then those together whose sources stand, on their sidecars'.
-    pub(super) fn balance_ahead(&self) {
-        let frames = {
-            let s = self.state.borrow();
-            let Some(open) = s.open_path().map(str::to_string) else { return };
-            let mut frames = vec![(open.clone(), Some(s.store.settings().clone()), true)];
-            if let Some(g) = s.together.as_ref() {
-                frames.extend(g.decoded().filter(|p| **p != open).map(|p| (p.clone(), None, false)));
-            }
-            frames
-        };
-        crate::measuring::ahead(frames);
-    }
-
-    /// The balance read again as a gesture that may move it ends, at the hand's rest, unless on a tab
-    /// read again only once left.
-    pub(super) fn balance_at_rest(&self) {
-        if !READ_ON_LEAVING.contains(&self.state.borrow().route.shown) {
-            self.balance_ahead();
-        }
-    }
-
-    /// A tab left: one read again only once left asks the balance again, once.
-    pub(super) fn balance_on_leaving(&self, left: crate::PanelTab, now: crate::PanelTab) {
-        if left != now && READ_ON_LEAVING.contains(&left) {
-            self.balance_ahead();
         }
     }
 }

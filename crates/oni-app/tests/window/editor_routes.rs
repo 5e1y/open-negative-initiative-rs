@@ -182,11 +182,15 @@ pub(crate) fn the_panels_routes_and_the_measuring_window_behave_as_swifts() {
     rig.pump();
     assert_eq!(ctl.state.borrow().picked().len(), 2);
     w.global::<Presets>().invoke_apply(0);
-    assert!(panel.get_balancing() && !w.global::<Choice>().get_shown(), "the preset balances, asking no strategy");
+    assert!(!w.global::<Choice>().get_shown(), "the preset balances, asking no strategy");
     rig.pump();
+    let balanced = |i: usize| {
+        let p = std::path::Path::new(&names[i]);
+        oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).is_ok_and(|l| l.settings.auto_balance_mode() == Some(oni_core::balance::Auto::Neutral))
+    };
     rig.until("the preset's balance", Duration::from_secs(120), || {
         rig.pump();
-        !panel.get_balancing()
+        !panel.get_balancing() && balanced(1) && balanced(2)
     });
     // Twin: the key pressed on the same two asks Each or Average.
     panel.invoke_auto_balance();

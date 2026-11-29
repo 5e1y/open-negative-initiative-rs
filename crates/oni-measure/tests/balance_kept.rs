@@ -2,7 +2,7 @@
 //! fingerprint, and every look the reading leaves at rest moves neither the fingerprint nor the
 //! outcome; on roll #8, the editor's half decode kept on disk reads the balance LibRaw's own reads.
 
-use oni_core::balance::{Measure, Outcome};
+use oni_core::balance::{self, Auto, Measure, Outcome};
 use oni_graph::Graph;
 use oni_measure::key::{self, Decoded, Measurer};
 use oni_pipeline::flat_field::Mask;
@@ -54,7 +54,7 @@ const MOVING: [&str; 12] =
     ["mode", "capture_stops", "crop", "measure_window", "angle", "gains", "density_ceiling", "flat_field", "corrections", "levels", "roll_reference", "density"];
 
 /// Every look the reading leaves at rest, each moved.
-const LOOKS: [Change; 29] = [
+const LOOKS: [Change; 33] = [
     ("print.exposure", |s| s.print.exposure = 0.8),
     ("print.contrast", |s| s.print.contrast = 0.5),
     ("print.shadows", |s| s.print.shadows = -0.4),
@@ -91,6 +91,10 @@ const LOOKS: [Change; 29] = [
     ("film", |s| s.film = serde_json::from_value(serde_json::json!({"id": Id::new(), "name": "Portra 400"})).ok()),
     ("print.green", |s| s.print.green = Tone::exposure(0.1)),
     ("sharpen.halo", |s| s.sharpen.halo = 0.9),
+    ("balance_mode", |s| s.balance_mode = Some(Auto::Warm)),
+    ("grain", |s| s.grain.amount = 0.6),
+    ("halation", |s| s.halation.amount = 0.4),
+    ("bloom", |s| s.bloom.size = 0.3),
 ];
 
 fn reference() -> RollReference {
@@ -128,6 +132,23 @@ fn the_fingerprint_moves_with_every_input_and_with_no_look() {
     // The files the frame reads are its facts: another size or date is another fingerprint.
     assert_ne!(key::balance_fingerprint(&base, "file 1@3"), print);
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Every choice of the key lands in the fingerprint it was read under, so the next choice lays the kept outcome unread.
+#[test]
+fn no_choice_pressed_moves_the_fingerprint() {
+    let base = on_roll();
+    let print = key::balance_fingerprint(&base, "file 1@2");
+    let outcome = Outcome { reference: None, filters: [0.2, -0.1, -0.1] };
+    let mut s = base.clone();
+    for auto in Auto::ALL {
+        s = balance::pressed(&outcome, &s, auto);
+        assert_eq!(s.auto_balance_mode(), Some(auto));
+        assert_eq!(key::balance_fingerprint(&s, "file 1@2"), print, "{auto:?} moved the fingerprint");
+    }
+    // Twin: an input the walk reads moves it, on a photo pressed as on one at rest.
+    s.gains.stops[0] += 0.2;
+    assert_ne!(key::balance_fingerprint(&s, "file 1@2"), print);
 }
 
 const W: u32 = 120;

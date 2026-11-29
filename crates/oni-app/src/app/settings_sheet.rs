@@ -24,7 +24,7 @@ impl Ctl {
         let p = me.clone();
         window.global::<AppSettings>().on_auto_balance_picked(move |i| {
             let auto = usize::try_from(i - 1).ok().and_then(|i| oni_core::balance::Auto::ALL.get(i));
-            let name = auto.and_then(|a| serde_json::to_value(a).ok()).unwrap_or_else(|| "off".into());
+            let name = auto.and_then(|a| serde_json::to_value(a).ok()).unwrap_or_else(|| crate::preferences::BALANCE_OFF.into());
             p.remember(crate::preferences::AUTO_BALANCE, name);
             p.rest_on_auto_modes();
         });

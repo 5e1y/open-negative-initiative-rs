@@ -33,7 +33,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(one_face::a_photo_edited_on_the_scanner_opens_on_its_legacy_print_and_switches_it),
     check!(one_face::settings_read_the_filters_as_c_m_and_y_each_band_either_way),
     check!(archive::a_folder_opens_on_the_gallery_and_its_thumbnails_are_drawn_once),
-    check!(auto_balance::the_key_balances_the_open_frame_off_the_interface_thread_and_one_undo_takes_it_back),
+    check!(auto_balance::a_photo_opens_on_auto_warm_and_each_choice_lands_in_the_next_render_unread),
     check!(auto_lighting::the_auto_key_beside_lighting_s_reset_writes_the_white_point_alone_in_one_undo_step),
     check!(auto_after_prepare::a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_settings_chose),
     check!(auto_after_prepare::a_negative_roll_ends_on_each_ticked_frame_s_own_lighting_and_a_frame_left_out_keeps_the_hand_s),

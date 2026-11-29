@@ -181,37 +181,52 @@ pub fn measured(path: &str, s: &PipelineSettings) -> Option<Outcome> {
     Some(found)
 }
 
-/// A frame read ahead: its path, its settings or `None` for its sidecar's, and whether its measuring
-/// copy is made even when its balance is kept, as the open frame's is for the other keys.
+/// Whether an outcome is kept for the frame as it reads now; the session's written into its sidecar once it has one, as
+/// a photo read before its first edit wrote it. A sidecar is never seeded.
+fn kept_written(path: &str, s: &PipelineSettings) -> bool {
+    let Some(print) = fingerprint(path, s) else { return false };
+    let held = KEPT.lock().unwrap_or_else(|e| e.into_inner()).iter().rev().find(|(p, k)| p == path && k.fingerprint == print).map(|(_, k)| k.clone());
+    match held {
+        Some(k) => {
+            let _ = oni_settings::sidecar::set_auto_balance(Path::new(path), oni_decode::decodes_via_mosaic(Path::new(path)), &k.stored());
+            true
+        }
+        None => kept(path, s).is_some(),
+    }
+}
+
+/// A frame read ahead: its path, its settings or `None` for its sidecar's, and whether it is the open frame, whose
+/// measuring copy is made even when its balance is kept, as the other keys read it, and whose reading is heard.
 pub type Ahead = (String, Option<PipelineSettings>, bool);
 
-static AHEAD: Latest<Vec<Ahead>> = Latest::new();
+static AHEAD: Latest<(Vec<Ahead>, fn(String))> = Latest::new();
 static WARMER: std::sync::Once = std::sync::Once::new();
 
-/// Reads the frames' balances ahead of a press, one at a time off the interface thread and behind
-/// any decode the hand waits on; a newer list replaces this one, from its next frame.
-pub fn ahead(frames: Vec<Ahead>) {
+/// Reads the frames' balances ahead of a press, one at a time off the interface thread and behind any decode the hand
+/// waits on; a newer list replaces this one, from its next frame. `heard` hears the open frame's path once it is kept.
+pub fn ahead(frames: Vec<Ahead>, heard: fn(String)) {
     WARMER.call_once(|| {
         let _ = std::thread::Builder::new().name("balance ahead".into()).spawn(|| {
             crate::decode_gate::in_background();
-            while let Taken::Value(frames) = AHEAD.take(None) {
+            while let Taken::Value((frames, heard)) = AHEAD.take(None) {
                 let mut prepared = None;
-                for (path, s, prepare) in frames {
+                for (path, s, open) in frames {
                     if AHEAD.waiting() {
                         break;
                     }
                     let mosaic = oni_decode::decodes_via_mosaic(Path::new(&path));
                     let Some(s) = s.or_else(|| oni_settings::sidecar::read(Path::new(&path), mosaic).ok().map(|l| l.settings)) else { continue };
                     // A frame that cannot be read leaves the frames after it to be read.
-                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        if prepare && let Some(m) = measurer() {
+                    let read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        if open && let Some(m) = measurer() {
                             m.prepare(&path, &s);
                         }
-                        if kept(&path, &s).is_none() {
-                            measured(&path, &s);
-                        }
+                        kept_written(&path, &s) || measured(&path, &s).is_some()
                     }));
-                    if prepare {
+                    if open {
+                        if read.unwrap_or(false) {
+                            heard(path.clone());
+                        }
                         prepared = Some((path, s));
                     }
                 }
@@ -222,5 +237,5 @@ pub fn ahead(frames: Vec<Ahead>) {
             }
         });
     });
-    AHEAD.put(frames);
+    AHEAD.put((frames, heard));
 }

@@ -6,7 +6,7 @@ use crate::histogram::Histogram;
 use crate::pipette;
 use crate::reader::{Copy, Laying, Reader, on_graph};
 use crate::roll::{self, Measured};
-use crate::truncate::Stage;
+use crate::truncate::{Stage, truncated};
 use crate::window::sheet_reads;
 use oni_core::balance::{self, Outcome};
 use oni_graph::{Graph, Image, Source};
@@ -87,32 +87,26 @@ pub fn balance_outcome(r: &mut Reader, copy: Copy, path: &str, s: &PipelineSetti
     Some(Outcome { reference, filters })
 }
 
-/// The settings `outcome` reads: every field no reading of it reaches laid at rest, so a look moved
-/// after the press leaves the balance's fingerprint as it was. A field left here only costs a reading.
+/// The settings `outcome` reads: what its walk renders, Lighting and its own filters at rest and every stage past its
+/// reading laid at rest as `truncated` lays them, then what nothing renders; a press or a look moves no fingerprint.
 pub fn balance_inputs(s: &PipelineSettings) -> PipelineSettings {
+    let mut read = truncated(&unlit(s), Stage::ManualCurves);
+    filtered(&mut read, [0.0; 3]);
     let rest = PipelineSettings::default();
     PipelineSettings {
-        // `unlit` and `filtered` write the whole print the filters read; before the levels it is bypassed.
-        print: rest.print,
-        // `truncated` lays these at rest in front of every stage a reading takes.
-        manual_curves: rest.manual_curves,
-        spectrogram: rest.spectrogram,
-        saturation: rest.saturation,
-        vignette: rest.vignette,
-        secret_sauce: rest.secret_sauce,
-        texture: rest.texture,
-        chroma: rest.chroma,
+        // At no dose the sharpening's radius and halo show nothing.
         sharpen: rest.sharpen,
         // A legacy print lays its look past every stage a balance reads.
         legacy_print: None,
+        // What the press and Lighting's Auto write, and what is read past the render or never.
         balance_filters: None,
-        auto_white_point: None,
+        balance_mode: None,
         balance_method: None,
-        // Read past the render or never: the paper's correction, the gallery's order and the roll's name.
+        auto_white_point: None,
         paper_correction: rest.paper_correction,
         manual_order: None,
         film: None,
-        ..s.clone()
+        ..read
     }
 }
 
@@ -307,10 +301,6 @@ impl balance::Measure for Measurer {
 }
 
 impl oni_core::auto::Reads for Measurer {
-    fn balance(&self, path: &str, s: &PipelineSettings) -> Option<Outcome> {
-        balance::Measure::balance(self, path, s)
-    }
-
     fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32> {
         self.with(path, s, |r, copy| crate::lighting::white_point(r, copy, s))
     }

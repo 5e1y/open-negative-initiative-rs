@@ -1,23 +1,16 @@
 //! The Film Base block: a measured negative's bare film picked in the editor, on the photo, for its whole roll. A roll
 //! prepared without it holds the rest of its colour until it is picked; the block folds on what it holds once it is.
 
-use crate::app::prepare::autos::read_roll;
 use crate::app::prepare::measure::measuring_start;
-use crate::app::prepare::mosaic;
 use crate::app::prepare::{PICKER, base_radius};
 use crate::app::{Ctl, State, with_shell};
 use crate::{App, Canvas, PanelState, PanelTab};
 use oni_i18n::tr;
-use oni_core::auto::{Found, Modes};
 use oni_settings::cg::Point;
 use oni_settings::frame::RollReference;
-use oni_settings::sidecar;
 use oni_settings::{ConversionMode, PipelineSettings};
 use slint::ComponentHandle;
-use std::collections::HashMap;
-use std::path::Path;
 use std::rc::Rc;
-use std::sync::atomic::AtomicBool;
 
 /// What the open frame's roll asks of the block.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -191,8 +184,8 @@ impl Ctl {
         });
     }
 
-    /// The bare film read: every frame of the roll on its reference picked, the roll's automatic balance read on each
-    /// as the pick leaves it when Settings asks for it, all one undoable step, the block folded on it.
+    /// The bare film read: every frame of the roll on its reference picked and the open photo's balance read on the roll
+    /// the pick leaves, its choice following it in the same undoable step; the others read theirs as they open.
     fn base_read(self: &Rc<Self>, path: &str, picked: Option<[f32; 3]>) {
         let (reference, members, live) = {
             let mut s = self.state.borrow_mut();
@@ -209,29 +202,22 @@ impl Ctl {
             let members: Vec<String> = s.store.measured_with(reference.id).into_iter().collect();
             (based, members, settings)
         };
-        let modes = self.automatic_modes();
-        if modes.balance.is_none() {
-            return self.base_laid(&reference, &members, &HashMap::new());
-        }
-        // The white was laid at the roll's end, on the window's white the base leaves where it was.
-        let modes = Modes { white: false, ..modes };
         let open = path.to_string();
         std::thread::spawn(move || {
-            let frames = members
-                .iter()
-                .map(|p| {
-                    let before = if *p == open { live.clone() } else { sidecar::read(Path::new(p), mosaic(p)).map(|l| l.settings).unwrap_or_default() };
-                    (p.clone(), oni_core::balance::rebased(&reference, &before))
-                })
-                .collect();
-            let found = read_roll(frames, modes, &AtomicBool::new(false), &|_, _| {});
-            with_shell(move |c| c.base_laid(&reference, &members, &found));
+            let based = oni_core::balance::rebased(&reference, &live);
+            let outcome = crate::measuring::kept(&open, &based).or_else(|| crate::measuring::measured(&open, &based));
+            with_shell(move |c| c.base_laid(&reference, &members, &open, outcome));
         });
     }
 
-    /// The pick laid on the roll with what its automatic balance found, one step, and the block folded on it.
-    fn base_laid(self: &Rc<Self>, reference: &RollReference, members: &[String], found: &HashMap<String, Found>) {
-        self.gesture_as(tr("Pick the Film Base"), members, |store| store.pick_base(reference, |p, s| found.get(p).map_or(s.clone(), |f| f.laid(&s))));
+    /// The pick laid on the roll, the open photo on the balance read for it, one step, and the block folded on it.
+    fn base_laid(self: &Rc<Self>, reference: &RollReference, members: &[String], open: &str, outcome: Option<oni_core::balance::Outcome>) {
+        let default = self.automatic_modes().balance;
+        let followed = |p: &str, s: PipelineSettings| match &outcome {
+            Some(o) if p == open => oni_core::balance::opened(&s, o, default).unwrap_or(s),
+            _ => s,
+        };
+        self.gesture_as(tr("Pick the Film Base"), members, |store| store.pick_base(reference, followed));
         if let Some(f) = self.state.borrow_mut().frame.as_mut() {
             f.base_fold = None;
         }

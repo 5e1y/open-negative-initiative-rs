@@ -137,3 +137,30 @@ fn a_frame_kept_from_its_roll_s_reading_lands_where_a_reading_on_its_roll_does()
     let unmoved = oni_measure::lighting_kept::white_point(&mut r, &kept, &before).unwrap();
     assert!((unmoved - read).abs() > 0.01, "{unmoved} {read}");
 }
+
+/// Auto White Point and Auto White Balance each read the frame before Lighting, never through the other: the white reads
+/// no filter the balance lays, the balance no point the white lays. Twins: read through them, each moves.
+#[test]
+fn the_white_point_and_the_balance_never_read_each_other() {
+    use oni_measure::filter_balance::{self, filtered, witness};
+    let Some(mut graph) = graph("lighting::independent") else { return };
+    let mut pipeline = Pipeline::new();
+    let source = scene(&mut graph, &[(40, 20, 8)]);
+    let copy = Copy { source: &source, full_width: None };
+    let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
+    let s = settings();
+    let mut balanced = s.clone();
+    filtered(&mut balanced, [0.4, 0.0, -0.4]);
+    let white = lighting::white_point(&mut r, copy, &s).expect("the frame reads");
+    assert_eq!(lighting::white_point(&mut r, copy, &balanced), Some(white), "the white reads no filter of the balance");
+    let (seen, filtered_seen) = (lighting::lights(&mut r, copy, &s).unwrap(), lighting::lights(&mut r, copy, &balanced).unwrap());
+    assert!((seen - filtered_seen).abs() > 1e-3, "twin: the frame's lights as shown move with the filters: {seen} {filtered_seen}");
+
+    let whitened = oni_core::auto::whitened(&s, -0.3);
+    let walk = oni_measure::key::filters(&mut r, copy, &s, witness).expect("the frame balances");
+    assert_eq!(oni_measure::key::filters(&mut r, copy, &whitened, witness), Some(walk), "the balance reads no point of the white");
+    let through = filter_balance::filters(false, |f| oni_measure::key::light(&mut r, copy, &whitened, f, witness)).unwrap();
+    let bare = filter_balance::filters(false, |f| oni_measure::key::light(&mut r, copy, &s, f, witness)).unwrap();
+    let gap = (0..3).map(|c| (through[c] - bare[c]).abs()).fold(0.0, f32::max);
+    assert!(gap > 1e-4, "twin: walked on the frame as the white shows it, the balance moves: {through:?} {bare:?}");
+}

@@ -1,5 +1,5 @@
-//! The automatic modes Settings lays on a roll: each photo read for them off the interface thread, counted as it goes,
-//! and laid in the step that wrote the roll (its Prepare, or its bare film's pick), so one undo takes both back.
+//! Auto White Point as Settings lays it on a roll: each photo read off the interface thread, counted as it goes, and laid
+//! in the step that wrote the roll, so one undo takes both back; the balance is read as each photo opens.
 
 use super::*;
 use oni_core::auto::{Found, Modes, Reads};
@@ -20,17 +20,13 @@ pub(super) fn laid_on(written: &mut Written, modes: Modes, readings: &Readings, 
     }
 }
 
-/// The modes' readings: the balance on the frame's own copy, the white on the reading the roll's measure kept.
+/// Auto White Point read on the reading the roll's measure kept.
 struct Carried<'a> {
     m: &'a Measurer,
     readings: &'a Readings,
 }
 
 impl Reads for Carried<'_> {
-    fn balance(&self, path: &str, s: &PipelineSettings) -> Option<oni_core::balance::Outcome> {
-        Reads::balance(self.m, path, s)
-    }
-
     fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32> {
         let kept = self.readings.get(path)?;
         self.m.bare(|r| oni_measure::lighting_kept::white_point(r, kept, s))
@@ -48,13 +44,13 @@ pub(in crate::app) fn read_roll(frames: Vec<(String, PipelineSettings)>, modes: 
 /// next one's decoded meanwhile, as a decode costs about what a reading does. `progress` hears photos done of photos.
 pub(super) fn found_on(frames: Vec<(String, PipelineSettings)>, modes: Modes, readings: Option<&Readings>, stop: &AtomicBool, progress: &(dyn Fn(usize, usize) + Sync)) -> HashMap<String, Found> {
     let mut out = HashMap::new();
-    let Some(m) = crate::measuring::measurer().filter(|_| modes.any() && !frames.is_empty()) else { return out };
+    let Some(m) = crate::measuring::measurer().filter(|_| modes.white && !frames.is_empty()) else { return out };
     let carried = readings.map(|readings| Carried { m, readings });
     let reads: &dyn Reads = match &carried {
         Some(c) => c,
         None => m,
     };
-    let copies = modes.balance.is_some() || readings.is_none();
+    let copies = readings.is_none();
     let (total, started) = (frames.len(), Instant::now());
     progress(0, total);
     std::thread::scope(|scope| {
@@ -75,7 +71,7 @@ pub(super) fn found_on(frames: Vec<(String, PipelineSettings)>, modes: Modes, re
 }
 
 impl Ctl {
-    /// The automatic modes Settings sets, for a step that writes a roll to read them with `read_roll`.
+    /// The automatic modes Settings sets: the White point a step writing a roll reads, the balance each photo opens on.
     pub(in crate::app) fn automatic_modes(&self) -> Modes {
         self.state.borrow().preferences.auto_modes()
     }
