@@ -15497,5 +15497,12 @@
     "title": "Five window checks hold where renders land late or the interface is compiled: a stock's light, the walked row brought into view, the welcome's stage built, its languages' loop left on any screen, and the Colour tab's every fold key in a window 1600 points tall",
     "status": "done",
     "detail": "Windows run 46297936060 at 553993df: 8 failures, none an app defect under Windows. stock_menu waits for the light's render before counting (rig.quiet); sidebar_reveal waits for the walked photo's row in view; welcome_keys waits for the stage's shader, built off the interface thread, as welcome_reel does; welcome_card stands on the first gift before asking for its key, the compiled interface on Windows reading every language so the loop ends on the message; panel_frame's window grows to 1600 points, the Lighting rows added since (Secret Sauce #5100, Contrast #4423) pushing Saturation Curve's row past 1440. Named, not fixed: together's resize, on a software adapter, shows a sheet of frames opened together on one frame's ground until its render lands; motion_clock's Prepare step is rewritten by #5211 and judged on the next Windows run; welcome_keys' Wrapped cards kept after Enter ONI on Windows, unexplained without the runner's log."
+  },
+  {
+    "id": 4145,
+    "type": "bug",
+    "title": "The Film Base pick's loupe follows the pointer as the hand hovers the photo, no button held",
+    "status": "done",
+    "detail": "Owner's report: the loupe of PICK FILM BASE did not work. BasePick fed the pointer through the TouchArea's moved, which Slint calls only under a press: the loupe stood where the pointer entered the picture and never followed it. It now follows mouse-x and mouse-y. film_base's check moves a real pointer, no press: the loupe centred on it where it enters, then where it goes; twins, it left the entry point, none off the picture, none once Escape lets the pick go. Run on the former base_pick.slint, the check fails with the loupe held at its entry point."
   }
 ]

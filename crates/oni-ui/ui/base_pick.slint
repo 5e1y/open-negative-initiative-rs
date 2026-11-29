@@ -7,7 +7,9 @@ export component BasePick inherits Rectangle {
     callback refocused();
     pick := TouchArea {
         mouse-cursor: MouseCursor.crosshair;
-        moved => { Canvas.base-hover(self.mouse-x, self.mouse-y, true); }
+        // `moved` fires only under a press: the pointer's place is followed as the hand hovers.
+        changed mouse-x => { Canvas.base-hover(self.mouse-x, self.mouse-y, self.has-hover); }
+        changed mouse-y => { Canvas.base-hover(self.mouse-x, self.mouse-y, self.has-hover); }
         changed has-hover => { Canvas.base-hover(self.mouse-x, self.mouse-y, self.has-hover); }
         clicked => {
             root.refocused();

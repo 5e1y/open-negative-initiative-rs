@@ -7,7 +7,8 @@ use oni_app::{App, Bar, Canvas, Library, PanelState, Preparing};
 use oni_settings::frame::RollReference;
 use oni_settings::sidecar::{self, WriteOptions};
 use oni_settings::{ConversionMode, Id, PipelineSettings};
-use slint::{ComponentHandle, Model};
+use slint::platform::WindowEvent;
+use slint::{ComponentHandle, LogicalPosition, Model};
 use std::path::Path;
 use std::time::Duration;
 
@@ -104,15 +105,31 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     assert!(!panel.get_base_armed(), "the key pressed again lets it go");
     common::click(rig, w, pick_key());
     rig.settle();
-    // The loupe follows the pointer over the picture, the canvas's pixels under it.
+    // The loupe follows the pointer the hand moves over the picture, no button held, centred on it, the canvas's
+    // pixels under it; twins, off the picture or the pick let go, no loupe.
+    let corner = (w.global::<oni_app::Flight>().get_canvas_x(), w.global::<oni_app::Flight>().get_canvas_y());
+    let hover = |(x, y): (f32, f32)| {
+        rig.window.dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(corner.0 + x, corner.1 + y) });
+        rig.pump();
+    };
+    let on = |(x, y): (f32, f32)| canvas.get_loupe_shown() && (canvas.get_loupe_x() - x).abs() < 0.5 && (canvas.get_loupe_y() - y).abs() < 0.5;
     let at = (canvas.get_picture_x() + canvas.get_picture_width() * 0.5, canvas.get_picture_y() + canvas.get_picture_height() * 0.5);
-    canvas.invoke_base_hover(at.0, at.1, true);
-    rig.settle();
+    let entered = (at.0 - 40.0, at.1 - 30.0);
+    hover(entered);
+    assert!(on(entered), "the loupe on the pointer entering the picture: {:?}", (canvas.get_loupe_x(), canvas.get_loupe_y()));
+    hover(at);
     let cut: Vec<i32> = canvas.get_loupe_cut().iter().collect();
-    assert!(canvas.get_loupe_shown() && cut[2] > 0 && cut[3] > 0, "the loupe over the picture: {cut:?}");
+    assert!(on(at) && cut[2] > 0 && cut[3] > 0, "the loupe follows the pointer: {cut:?} at {:?}", (canvas.get_loupe_x(), canvas.get_loupe_y()));
+    assert!(!on(entered), "twin: the loupe left where the pointer entered");
     println!("shot {}", rig.shot("film-base-armed").display());
-    canvas.invoke_base_hover(1.0, 1.0, true);
+    hover((1.0, 1.0));
     assert!(!canvas.get_loupe_shown(), "twin: off the picture, no loupe");
+    rig.key("\u{1b}");
+    rig.settle();
+    hover(at);
+    assert!(!canvas.get_picking_base() && !canvas.get_loupe_shown(), "twin: the pick let go, no loupe over the picture");
+    common::click(rig, w, pick_key());
+    rig.settle();
     // One click on the picture lays the bare film on every frame of the roll, as one step, and folds the block.
     canvas.invoke_base_picked(at.0, at.1);
     rig.until("the base laid", Duration::from_secs(60), || panel.get_base_picked());
