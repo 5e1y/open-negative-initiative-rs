@@ -92,7 +92,7 @@ mod masks;
 mod navigator;
 mod organising;
 mod help;
-mod prepare;
+pub(crate) mod prepare;
 mod presets;
 mod roll_tab;
 mod rolls;

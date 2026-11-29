@@ -64,7 +64,10 @@ impl Shot {
                 w.global::<crate::Stocks>().invoke_chosen(-1);
                 ctl.act(crate::Act::PrepareRoll);
             }
-            Shot::Window => w.global::<crate::Preparing>().invoke_step_picked(4),
+            Shot::Window => {
+                let window = i32::try_from(crate::app::prepare::Step::Window.index()).unwrap_or_default();
+                w.global::<crate::Preparing>().invoke_step_picked(window);
+            }
         }
     }
 }

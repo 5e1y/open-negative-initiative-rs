@@ -1,6 +1,6 @@
 // The gauges of single views: the preset deck, the Help menu's windows, the stock picker.
 import { DS } from "tokens.slint";
-import { Motion, SheetStyle } from "theme.slint";
+import { Colour, Motion, SheetStyle } from "theme.slint";
 
 // `PresetCarousel`'s gauge: a card at the 35 mm frame's 3:2, wide enough for a name on one line;
 // the tab, a 24 pt target; the lift; the sheets, the editor's list beside the save sheet's form.
@@ -76,4 +76,14 @@ export global KitStyle {
     out property <length> sheet-width: 660px;
     out property <length> sheet-height: 620px;
     out property <int> columns: 2;
+}
+
+// Prepare's hatching outside the measuring window: strokes in the window's own colour, each shaded so it reads on a
+// sky as on a shadow, and no veil; the tile's side is its icons' own.
+export global HatchStyle {
+    out property <color> veil: transparent;
+    out property <color> ink: Colour.unaligned-balance.transparentize(40%);
+    out property <color> shade: Colour.contrast-edge-idle;
+    out property <length> shade-offset: 1px;
+    out property <length> tile: 12px;
 }

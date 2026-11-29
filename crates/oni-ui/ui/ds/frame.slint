@@ -7,6 +7,7 @@ import { TextRole, Label } from "base.slint";
 import { GuideLine } from "guides.slint";
 import { RingTone, Ring } from "marks.slint";
 import { Icons } from "icons.slint";
+import { HatchStyle } from "theme_views.slint";
 
 export enum FrameStyle { crop, window }
 
@@ -104,19 +105,24 @@ component Bracket inherits Rectangle {
     }
 }
 
-// A surface hatched, its tile repeated: what lies outside a frame that measures, told apart from the frame by a
-// pattern rather than a shade, so the picture under it keeps its own tones.
+// A surface hatched, its tiles repeated: what lies outside a frame that measures, told apart from the frame by a
+// pattern rather than a shade alone. Bands laid side by side keep one grid from their parent's corner.
 export component Hatch inherits Rectangle {
-    // The tile's side, the hatch icon's own; bands laid side by side keep one grid from their parent's corner, so
-    // their stripes meet across the seams.
-    property <length> tile: 12px;
+    background: HatchStyle.veil;
     clip: true;
-    Image {
-        x: -mod(root.x / 1px, root.tile / 1px) * 1px;
-        y: -mod(root.y / 1px, root.tile / 1px) * 1px;
-        width: parent.width + root.tile;
-        height: parent.height + root.tile;
+    // Tiles start at the image's corner: a centred tiling shifts each band's stripes by half its own width. The shade
+    // is the strokes' own mask a point down and right, so one rasterised tile serves both and their seams meet.
+    for tile in [{ ink: HatchStyle.shade, by: HatchStyle.shade-offset }, { ink: HatchStyle.ink, by: 0px }]: Image {
+        x: -mod(root.x / 1px, HatchStyle.tile / 1px) * 1px - HatchStyle.tile + tile.by;
+        y: -mod(root.y / 1px, HatchStyle.tile / 1px) * 1px - HatchStyle.tile + tile.by;
+        width: root.width + 3 * HatchStyle.tile;
+        height: root.height + 3 * HatchStyle.tile;
         source: Icons.hatch;
+        // A transparent colorize draws the mask itself, black: a layer of no ink is not drawn.
+        visible: tile.ink != transparent;
+        colorize: tile.ink;
+        horizontal-alignment: left;
+        vertical-alignment: top;
         horizontal-tiling: repeat;
         vertical-tiling: repeat;
     }

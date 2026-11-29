@@ -21,6 +21,42 @@ fn hatched(w: &oni_app::MainWindow) -> Vec<Placed> {
         .collect()
 }
 
+/// A drawn window's brightness, 0 to 1, at a physical pixel.
+struct Drawn {
+    across: usize,
+    down: usize,
+    bytes: Vec<u8>,
+}
+
+impl Drawn {
+    fn at(&self, x: usize, y: usize) -> f32 {
+        self.bytes[(y * self.across + x) * 4..][..3].iter().map(|c| f32::from(*c)).sum::<f32>() / 765.0
+    }
+}
+
+/// The steps along the stripes' own diagonal and across them, over the hatched points `clear` keeps: a stripe that runs
+/// whole steps nowhere along it, while across it every few pixels pass from stroke to gap.
+fn steps(d: &Drawn, scale: f32, hatched: &[Placed], clear: impl Fn(f32, f32) -> bool) -> (f32, f32) {
+    let kept = |x: usize, y: usize| {
+        let (lx, ly) = (x as f32 / scale, y as f32 / scale);
+        covers(hatched, (lx, ly)) && clear(lx, ly)
+    };
+    let (mut along, mut across) = (0.0f32, Vec::new());
+    for y in 4..d.down - 4 {
+        for x in 1..d.across - 4 {
+            if !kept(x, y) || !kept(x + 1, y - 1) {
+                continue;
+            }
+            along = along.max((d.at(x, y) - d.at(x + 1, y - 1)).abs());
+            if kept(x + 3, y + 3) {
+                across.push((d.at(x, y) - d.at(x + 3, y + 3)).abs());
+            }
+        }
+    }
+    across.sort_by(f32::total_cmp);
+    (along, across.get(across.len() * 95 / 100).copied().unwrap_or(0.0))
+}
+
 fn covers(rects: &[Placed], (x, y): (f32, f32)) -> bool {
     rects.iter().any(|r| x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height)
 }
@@ -78,5 +114,31 @@ pub(crate) fn the_measuring_window_is_clear_and_all_around_it_hatched() {
     // Twin: the window's own middle is a point a hatch laid over the whole card would cover.
     let whole = [Placed { x: ox, y: oy, width: cw, height: ch }];
     assert!(covers(&whole, (wx + ww / 2.0, wy + wh / 2.0)) && !covers(&rects, (wx + ww / 2.0, wy + wh / 2.0)));
+    // The strokes run whole across the tiles' and the bands' seams: no step along a stripe, its own grain under it aside.
     println!("shot {}", rig.shot("prepare-window-hatched").display());
+    let shot = w.window().take_snapshot().unwrap();
+    let mut drawn = Drawn { across: shot.width() as usize, down: shot.height() as usize, bytes: shot.as_bytes().to_vec() };
+    let scale = drawn.across as f32 / w.window().size().width as f32 * w.window().scale_factor();
+    // Kept on the picture, whose own edges under the hatching are no seam, and clear of the window's lines and handles.
+    let boxes: Vec<f32> = slint::Model::iter(&p.get_card_boxes()).collect();
+    let (px, py, pw, ph) = (ox + boxes[0], oy + boxes[1], boxes[2], boxes[3]);
+    let margin = 24.0;
+    let clear = |x: f32, y: f32| {
+        let inside = |a: f32, lo: f32, hi: f32| a > lo && a < hi;
+        inside(x, px + 2.0, px + pw - 2.0)
+            && inside(y, py + 2.0, py + ph - 2.0)
+            && !(inside(x, wx - margin, wx + ww + margin) && inside(y, wy - margin, wy + wh + margin))
+    };
+    let (along, across) = steps(&drawn, scale, &rects, clear);
+    println!("picture {pw} × {ph} at ({px}, {py}), scale {scale}: along the stripes {along:.3}, across them {across:.3}");
+    assert!(across > 0.05, "the hatching shows: {across:.3} across its stripes");
+    assert!(along < across / 2.0, "a stripe runs whole across every seam: a step of {along:.3} along it, {across:.3} across");
+    // Twin: the bands right of the window drawn three pixels further right break each stripe at their seam.
+    let seam = ((wx + ww) * scale) as usize;
+    for y in 0..drawn.down {
+        let row = &mut drawn.bytes[y * drawn.across * 4..(y + 1) * drawn.across * 4];
+        row.copy_within(seam * 4..(drawn.across - 3) * 4, (seam + 3) * 4);
+    }
+    let (broken, _) = steps(&drawn, scale, &rects, clear);
+    assert!(broken >= across / 2.0, "twin: a band shifted by three pixels is seen, a step of {broken:.3} along its stripes");
 }
