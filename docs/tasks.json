@@ -15280,5 +15280,12 @@
     "title": "The film stock card of Select Film Stock wherever a roll's or a photo's stock is chosen: the Roll tab, Prepare's Film step, the gallery's roll card and a digital photo's Film block",
     "status": "done",
     "detail": "Owner's words: « est-ce possible de reprendre le design de la carte des film stocks de la modale de recherche partout où la film stock est impliquée, sauf là où elle est en petit, comme les EXIF ? » StockHero is now the modal's PieceCard, its canister, name and note (the brand when the file gives none) and a Change key (fr Changer, es Cambiar). In the Roll tab and the Film block the key drops the typing list just below the card, no modal, its search words, arrows, Enter and Escape as before, the separate combobox gone; in Prepare and on the gallery's card it opens the modal. stock_hero, stock_field (twin: no field before Change, gone after Escape), virtual_film, roll_card and prepare check it; the screens bench shoots Prepare on its Film step too (prepare-film)."
+  },
+  {
+    "id": 4135,
+    "type": "fix",
+    "title": "Two checks hold on every platform: legacy_print's CPU prints within a ΔE of 0.1 of the kept ones, never their bits; polls races until its drains, whatever the device's speed",
+    "status": "done",
+    "detail": "Windows CI on 783e1f05 (run 46268857247). legacy_print compared the CPU print's FNV fingerprint, bits recorded on the Mac, which another platform's libm rounds otherwise: the CPU test now keeps the prints themselves (legacy_print/cpu_prints.json, every fourth pixel of each band, written from this build with ONI_LEGACY_PRINTS_WRITE) and holds each within a ΔE76 of 0.1 through D65 Lab, the same on every platform; twins: half a percent of red, a Scanner photo read as Pro's or without its legacy print, each strays past it. The Metal fingerprint of the whole chain stays bit for bit on Apple silicon. polls judged a race by a fixed two seconds: the runner's software adapter drained 16 times in them (103,191 waits ran out), short of the 21 the judge asks; the race now runs its two seconds and its drains, within a minute, and the judge asks those drains."
   }
 ]

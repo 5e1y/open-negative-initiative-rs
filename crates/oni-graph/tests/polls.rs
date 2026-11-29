@@ -1,12 +1,15 @@
 //! Threads polling the one device: a wait that runs out while another thread retires the work it
 //! waits on is a timeout, the next slice seeing it run, never a panic in the waiting thread.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-/// How long the threads race: wgpu-core 30 unpatched panics within half a second.
+/// How long the threads race at least: wgpu-core 30 unpatched panics within half a second; and the drains a race
+/// holds, which a software adapter's copies take longer to reach, within a ceiling.
 const RACE: Duration = Duration::from_secs(2);
+const DRAINS: u64 = 21;
+const CEILING: Duration = Duration::from_secs(60);
 
 /// 32 MB copies a submission: more GPU time than `ran`'s slice, as a render takes.
 const COPIES: usize = 8;
@@ -31,11 +34,13 @@ fn race(waiters: usize) -> Option<Raced> {
     let (from, to) = (buffer("race from"), buffer("race to"));
     let latest: Arc<Mutex<Option<wgpu::SubmissionIndex>>> = Arc::default();
     let (submitted, timeouts, emptied) = (AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0));
-    let ends = Instant::now() + RACE;
+    let (started, done) = (Instant::now(), AtomicBool::new(false));
+    // The race runs its time and its drains, the waiters until the drains stop: a slow device lengthens it, never thins it.
+    let racing = |emptied: u64| started.elapsed() < RACE || (emptied < DRAINS && started.elapsed() < CEILING);
     let panics = std::thread::scope(|s| {
         // Each copy is drained to an empty queue, the moment a waiter's slice may be running out.
         let mut threads = vec![s.spawn(|| {
-            while Instant::now() < ends {
+            while racing(emptied.load(Ordering::Relaxed)) {
                 let mut encoder = device.create_command_encoder(&Default::default());
                 for _ in 0..COPIES {
                     encoder.copy_buffer_to_buffer(&from, 0, &to, 0, size);
@@ -45,11 +50,12 @@ fn race(waiters: usize) -> Option<Raced> {
                 while !matches!(device.poll(wgpu::PollType::Poll), Ok(wgpu::PollStatus::QueueEmpty) | Err(_)) {}
                 emptied.fetch_add(1, Ordering::Relaxed);
             }
+            done.store(true, Ordering::Relaxed);
         })];
         for waiter in 0..waiters {
-            let (device, latest, timeouts) = (&device, &latest, &timeouts);
+            let (device, latest, timeouts, done) = (&device, &latest, &timeouts, &done);
             threads.push(s.spawn(move || {
-                while Instant::now() < ends {
+                while !done.load(Ordering::Relaxed) {
                     let Some(index) = latest.lock().unwrap().clone() else { continue };
                     if waiter == 0 {
                         oni_graph::ran(device, &index).expect("the device holds");
@@ -75,7 +81,7 @@ fn race(waiters: usize) -> Option<Raced> {
 
 /// The race was run: waits ran out by the thousand while the drains emptied the queue under them.
 fn ran_the_race(raced: &Raced) -> bool {
-    raced.timeouts > 1000 && raced.emptied > 20
+    raced.timeouts > 1000 && raced.emptied >= DRAINS
 }
 
 #[test]

@@ -1,7 +1,7 @@
-//! Format 46 keeps every look: each Scanner-face case and corpus sidecar renders to the bit as `legacy_print/fingerprints.json`
-//! holds, format 45's look on format 66's unmixed data-sheet dyes, Lighting and Saturation at rest or moving the
-//! negative: the whole chain on the GPU, stage 4-7 and the look on the CPU. A photo Pro rendered, which the file names
-//! with no fingerprint, takes no legacy print and renders as this build lays its settings.
+//! Format 46 keeps every look: each Scanner-face case and corpus sidecar prints within a ΔE of `legacy_print/cpu_prints.json`
+//! on the CPU (stage 4-7 and the look) and to the bit of `legacy_print/fingerprints.json` on Metal (the whole chain): format
+//! 45's look on format 66's unmixed data-sheet dyes, Lighting and Saturation at rest or moving the negative. A photo Pro
+//! rendered, which the file names with no fingerprint, takes no legacy print and renders as this build lays its settings.
 
 use oni_graph::Graph;
 use oni_pipeline::{Inputs, Pipeline, Request, conversion, frontier_look, oni_look, scanner};
@@ -38,6 +38,41 @@ fn fingerprint(px: &[[f32; 4]]) -> String {
         }
     }
     format!("{h:016x}")
+}
+
+/// A print's pixels a check compares: every fourth of each tinted band's first row.
+fn sampled(px: &[[f32; 4]]) -> Vec<[f32; 3]> {
+    (0..H).step_by(4).flat_map(|y| (0..W).step_by(4).map(move |x| px[(y * W + x) as usize])).map(|p| [p[0], p[1], p[2]]).collect()
+}
+
+/// CIE 1976 ΔE between two sRGB-coded colours, read through D65 Lab.
+fn delta_e(a: [f32; 3], b: [f32; 3]) -> f32 {
+    let lab = |c: [f32; 3]| {
+        let l = c.map(|v| if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) });
+        let xyz = [
+            (0.4124 * l[0] + 0.3576 * l[1] + 0.1805 * l[2]) / 0.95047,
+            0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2],
+            (0.0193 * l[0] + 0.1192 * l[1] + 0.9505 * l[2]) / 1.08883,
+        ];
+        let f = xyz.map(|t| if t > 0.008856 { t.cbrt() } else { 7.787 * t + 16.0 / 116.0 });
+        [116.0 * f[1] - 16.0, 500.0 * (f[0] - f[1]), 200.0 * (f[1] - f[2])]
+    };
+    let (p, q) = (lab(a), lab(b));
+    ((p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2) + (p[2] - q[2]).powi(2)).sqrt()
+}
+
+/// The largest a print may stray from its kept one: a tenth of the ΔE an eye tells apart side by side, so a platform's
+/// own rounding of the same arithmetic passes and any change of look does not.
+const MAX_DELTA_E: f32 = 0.1;
+
+/// The prints `legacy_print/cpu_prints.json` keeps, by document.
+fn kept_prints() -> BTreeMap<String, Vec<[f32; 3]>> {
+    serde_json::from_slice(&std::fs::read(here().join("legacy_print/cpu_prints.json")).unwrap()).unwrap()
+}
+
+fn strays(got: &[[f32; 3]], kept: &[[f32; 3]]) -> f32 {
+    assert_eq!(got.len(), kept.len());
+    got.iter().zip(kept).map(|(a, b)| delta_e(*a, *b)).fold(0.0, f32::max)
 }
 
 /// The scene through stage 4-7 and the legacy print's look on the CPU, as the Scanner face laid them.
@@ -92,20 +127,32 @@ fn on_face(bytes: &[u8], face: &str) -> PipelineSettings {
 #[test]
 fn every_photo_prints_its_machine_s_look_as_format_45_did_on_the_cpu() {
     let (mut scanned, mut pro, mut moved) = (0, 0, Vec::new());
+    // The kept prints written again from this build: the arithmetic of a change of look, never of a platform.
+    let writing = std::env::var_os("ONI_LEGACY_PRINTS_WRITE").is_some();
+    let (mut kept, mut written) = (if writing { BTreeMap::new() } else { kept_prints() }, BTreeMap::new());
     for (name, bytes, prints) in documents() {
         let s = read(&bytes);
-        let print = |t: &PipelineSettings| fingerprint(&cpu_print(&scene(), t));
+        let print = |t: &PipelineSettings| sampled(&cpu_print(&scene(), t));
         let stored: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(stored["settings"]["face"] == "scanner", prints.is_some(), "{name}: a fingerprint for a Scanner photo alone");
-        if let Some([_, want]) = prints {
-            if print(&s) != want {
-                moved.push(format!("{name}: {} for {want}", print(&s)));
+        if prints.is_some() {
+            if writing {
+                written.insert(name.clone(), print(&s));
+                kept.insert(name.clone(), print(&s));
             }
-            // Twins: a photo the Scanner face rendered, read as Pro's or migrated without its legacy print, moves.
+            let want = kept.get(&name).unwrap_or_else(|| panic!("{name}: no print kept"));
+            let stray = strays(&print(&s), want);
+            if stray > MAX_DELTA_E {
+                moved.push(format!("{name}: ΔE {stray:.3}"));
+            }
+            // Twins: half a percent of red strays past the bound, as a photo the Scanner face rendered read as Pro's or migrated
+            // without its legacy print does.
+            let nudged: Vec<[f32; 3]> = want.iter().map(|p| [p[0] + 0.005, p[1], p[2]]).collect();
+            assert!(strays(&nudged, want) > MAX_DELTA_E, "{name}: half a percent of red is seen");
             scanned += 1;
-            assert_ne!(print(&on_face(&bytes, "pro")), want, "{name} read as Pro's");
+            assert!(strays(&print(&on_face(&bytes, "pro")), want) > MAX_DELTA_E, "{name} read as Pro's");
             if s.legacy_print.is_some() {
-                assert_ne!(print(&PipelineSettings { legacy_print: None, ..s.clone() }), want, "{name} without its legacy print");
+                assert!(strays(&print(&PipelineSettings { legacy_print: None, ..s.clone() }), want) > MAX_DELTA_E, "{name} without its legacy print");
             }
         } else {
             // A photo Pro rendered takes no legacy print; twin: its Scanner settings taken instead, it moves.
@@ -114,8 +161,12 @@ fn every_photo_prints_its_machine_s_look_as_format_45_did_on_the_cpu() {
             assert_ne!(print(&on_face(&bytes, "scanner")), print(&s), "{name} read as the Scanner's");
         }
     }
+    if writing {
+        let lines: Vec<String> = written.iter().map(|(n, px)| format!("  {}: {}", serde_json::to_string(n).unwrap(), serde_json::to_string(px).unwrap())).collect();
+        std::fs::write(here().join("legacy_print/cpu_prints.json"), format!("{{\n{}\n}}\n", lines.join(",\n"))).unwrap();
+    }
     assert!(moved.is_empty(), "moved on the CPU: {moved:#?}");
-    println!("{scanned} photos the Scanner face rendered and {pro} Pro rendered print to the bit");
+    println!("{scanned} photos the Scanner face rendered and {pro} Pro rendered print within ΔE {MAX_DELTA_E}");
     assert!(scanned >= 19 && pro >= 20, "{scanned} {pro}");
 }
 
