@@ -255,7 +255,7 @@ fn every_stock_rests_its_ends_on_every_paper() {
             let (bare, white) = (baked.shot([0.0, 0.0, 0.0, 1.0], 0.0), baked.shot([sat, sat, sat, 1.0], 0.0));
             let black = cpu::stage47(bare, &k);
             let share = cpu::windowed(white, &k)[1];
-            let off = (0..3).map(|c| (black[c] - k.finish.black[c]).abs()).fold((share - 1.0).abs(), f32::max);
+            let off = (0..3).map(|c| (black[c] - paper::ends(&s).black[c]).abs()).fold((share - 1.0).abs(), f32::max);
             if off > 2e-4 || !cpu::stage47(white, &k).iter().chain(&black).all(|v| v.is_finite()) {
                 missed.push(format!("{stock:?} on {p:?}: {off:.1e}"));
             }

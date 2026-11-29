@@ -1,5 +1,5 @@
 //! The print's finish, past the paper or the pure inversion: its saturated colours compressed toward a ceiling in Oklab,
-//! lightness and hue kept, then its ends, the black and the white the print's light is laid between.
+//! lightness and hue kept. Its ends are laid past the output clip (`output_clip::Ends`).
 
 use super::*;
 
@@ -13,20 +13,17 @@ const FROM_LMS: [V3; 3] = [[2.140_140_4, -1.246_355_9, 0.106_431_726], [-0.884_8
 const TO_LAB: [V3; 3] = [[0.210_454_26, 0.793_617_8, -0.004_072_047], [1.977_998_5, -2.428_592_2, 0.450_593_7], [0.025_904_037, 0.782_771_77, -0.808_675_77]];
 const FROM_LAB: [V3; 3] = [[1.0, 0.396_337_8, 0.215_803_76], [1.0, -0.105_561_34, -0.063_854_175], [1.0, -0.089_484_18, -1.291_485_5]];
 
-/// The finish: how hard the saturated colours are compressed, and each channel's black and white.
+/// The finish: how hard the saturated colours are compressed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Finish {
     pub compression: f32,
-    pub black: V3,
-    pub white: V3,
 }
 
 impl Finish {
-    /// No compression, the print's light laid on pure black and pure white.
-    pub const NONE: Finish = Finish { compression: 0.0, black: [0.0; 3], white: [1.0; 3] };
+    pub const NONE: Finish = Finish { compression: 0.0 };
 
     pub fn rows(&self) -> Vec<V4> {
-        vec![v3(self.black, self.compression), v3(self.white, 0.0)]
+        vec![[self.compression, 0.0, 0.0, 0.0]]
     }
 }
 
@@ -58,10 +55,9 @@ pub fn compressed_light(light: V3, k: f32) -> V3 {
     applied(&FROM_LMS, lms)
 }
 
-/// One pixel of the print finished: compressed, then laid between its black and its white; alpha kept.
+/// One pixel of the print finished: its colours compressed; alpha kept.
 pub fn finish(s: V4, f: &Finish) -> V4 {
-    let light = compressed_light(rgb(s), f.compression);
-    with_alpha(map(light, |c, v| f.black[c] + v * (f.white[c] - f.black[c])), s[3])
+    with_alpha(compressed_light(rgb(s), f.compression), s[3])
 }
 
 #[cfg(test)]
@@ -91,12 +87,4 @@ mod tests {
         assert!(compressed(0.3, 1.0) > COMPRESSION_THRESHOLD + 0.05);
     }
 
-    #[test]
-    fn the_lifts_lay_the_print_between_its_black_and_its_white() {
-        let f = Finish { compression: 0.0, black: [0.01, 0.012, 0.011], white: [0.8, 0.75, 0.9] };
-        assert_eq!(rgb(finish([0.0, 0.0, 0.0, 1.0], &f)), f.black);
-        assert!((0..3).all(|c| (finish([1.0; 4], &f)[c] - f.white[c]).abs() < 1e-7));
-        // Twin: no finish passes the light as it is.
-        assert_eq!(finish([0.3, 0.2, 0.1, 0.5], &Finish::NONE), [0.3, 0.2, 0.1, 0.5]);
-    }
 }

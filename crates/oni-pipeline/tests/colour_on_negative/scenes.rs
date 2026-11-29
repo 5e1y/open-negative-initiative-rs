@@ -88,8 +88,8 @@ pub fn rgb(v: V4) -> [f32; 3] {
 }
 
 pub fn printed(s: &PipelineSettings, scene: &[V4]) -> Vec<[f32; 3]> {
-    let k = conversion::stage47(s);
-    scanned(s, scene).iter().map(|p| rgb(cpu::stage47(*p, &k))).collect()
+    let (k, ends) = (conversion::stage47(s), oni_pipeline::paper::ends(s));
+    scanned(s, scene).iter().map(|p| rgb(cpu::output_ended(cpu::stage47(*p, &k), &ends))).collect()
 }
 
 /// Oklab of a print's linear Rec. 2020 light, clipped to the screen as the render's output is.

@@ -19,7 +19,7 @@ pub use crate::kernel::finish::finish;
 pub use crate::kernel::inversion::inversion;
 pub use crate::kernel::negative::negative;
 pub use crate::kernel::orient::orient;
-pub use crate::kernel::output_clip::output_clip;
+pub use crate::kernel::output_clip::{output_clip, output_ended};
 pub use crate::kernel::paper::paper;
 pub use crate::kernel::projection::projection;
 pub use crate::kernel::saturation_curve::saturation_curve;

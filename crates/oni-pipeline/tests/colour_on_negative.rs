@@ -193,8 +193,9 @@ fn the_saturation_curve_reads_the_prints_own_lightness() {
         let curved = with(&s, |u| u.saturation = SaturationCurve { points: points.clone() });
         let k = conversion::stage47(&curved);
         let n = k.negative.expect("the curve lays on the negative");
-        // A grey's lightness on the curve's axis is the print's own: its luma on a display gamma.
-        let rest = printed(&s, &scene);
+        // A grey's lightness on the curve's axis is the print's own, before its ends: its luma on a display gamma.
+        let raw = |t: &PipelineSettings| -> Vec<[f32; 3]> { scanned(t, &scene).iter().map(|p| rgb(cpu::stage47(*p, &conversion::stage47(t)))).collect() };
+        let rest = raw(&s);
         let x = |v: [f32; 3]| (0..3).map(|c| LUMA[c] * v[c]).sum::<f32>().max(0.0).powf(1.0 / 2.2).min(1.0);
         let lightness = |table: &[f32; oni_render::LIGHTNESS_NODES], q: V4| {
             let about = as_grey(&n, q);
@@ -215,7 +216,7 @@ fn the_saturation_curve_reads_the_prints_own_lightness() {
         // The Frontier's table prints its greys a hair darker past its white, by 4e-4.
         assert!(n.lightness.windows(2).all(|w| w[1] - w[0] >= -1e-3), "{label}: {:?}", n.lightness);
         // The shadows lose colour, the highlights keep theirs.
-        let now = printed(&curved, &scene);
+        let now = raw(&curved);
         let (mut dark, mut light) = (Vec::new(), Vec::new());
         for i in GREYS..scene.len() {
             let ratio = chroma(now[i]) / chroma(rest[i]).max(1e-6);

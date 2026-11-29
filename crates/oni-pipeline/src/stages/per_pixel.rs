@@ -2,7 +2,7 @@
 
 use super::*;
 use oni_graph::Image;
-use oni_render::{Finish, HeldBlack, Negative, NeutralNegative, Paper, Shown};
+use oni_render::{Ends, Finish, HeldBlack, Negative, NeutralNegative, Paper, Shown};
 
 /// A kernel's composed shader; for one reading only its input, its source and its call on `v`, the
 /// input at `p`, so `laid` may run several in one pass.
@@ -75,7 +75,7 @@ pub fn inversion() -> PerPixel {
     PerPixel { name: "inversion", kernel: &INVERSION, params: uniform(HEAD, &[]) }
 }
 
-/// The print's finish: its saturated colours compressed, its black and white.
+/// The print's finish: its saturated colours compressed.
 pub fn finish(k: &Finish) -> PerPixel {
     PerPixel { name: "finish", kernel: &FINISH, params: uniform(HEAD, &k.rows()) }
 }
@@ -109,7 +109,12 @@ pub fn neutral_negative(k: &NeutralNegative) -> PerPixel {
 }
 
 pub fn output_clip() -> PerPixel {
-    PerPixel { name: "output-clip", kernel: &OUTPUT_CLIP, params: uniform(HEAD, &[]) }
+    output_ended(&Ends::PURE)
+}
+
+/// The output clip, then the print's ends laid on the clipped light.
+pub fn output_ended(e: &Ends) -> PerPixel {
+    PerPixel { name: "output-clip", kernel: &OUTPUT_CLIP, params: uniform(HEAD, &e.rows()) }
 }
 
 /// The division by the mask its first auxiliary image holds, laid on the frame's extent.

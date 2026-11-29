@@ -16,6 +16,7 @@ pub use kernel::dye_amounts::{DYE_DAMPING, DYE_FLOOR, DYE_HIGH, DYE_LOW, DYE_STE
 pub use kernel::exposure_adjust::ExposureAdjust;
 pub use kernel::reciprocal::Reciprocal;
 pub use kernel::finish::{COMPRESSION_THRESHOLD, COMPRESSION_WIDTH, Finish, compressed, compressed_light};
+pub use kernel::output_clip::Ends;
 pub use kernel::flat_field::FlatField;
 pub use kernel::gaussian::Gaussian;
 pub use kernel::grain::{GRAIN_CELLS, GRAIN_CLOUD, GRAIN_STEP, Grain, GrainedNegative};

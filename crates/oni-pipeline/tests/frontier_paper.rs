@@ -247,10 +247,11 @@ fn the_gpu_prints_the_frontier_as_its_reference_does() {
         judge(&format!("Frontier, lit {label}, on pure black"), &out, &reference, &twin);
         let (e, t) = (error(&out, &reference), error(&out, &twin));
         assert!(e < 1.5e-5 && t > 1e-2, "{label}: {e:.2e}, twin {t:.2e}");
-        // Print lift off lays the pick on pure black.
-        let dark = conversion::stage47(&own_ends(lit.clone()));
-        let lifted = error(&reference, &mapped(&pixels, |p| cpu::stage47(p, &dark)));
-        println!("{label}: pure black moves the print {lifted:.1e}, its pick printed at {:?}", dark.finish.black);
+        // Its lifts at rest lay the pick on pure black; on the paper's marks the clipped print is laid on its own ends.
+        let ends = oni_pipeline::paper::ends(&own_ends(lit.clone()));
+        let clipped = mapped(&reference, cpu::output_clip);
+        let lifted = error(&clipped, &mapped(&reference, |p| cpu::output_ended(p, &ends)));
+        println!("{label}: its own ends move the print {lifted:.1e}, its pick printed at {:?}", ends.black);
         assert!(lifted > 0.0, "{label}");
     }
 }

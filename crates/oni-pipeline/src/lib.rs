@@ -307,7 +307,7 @@ impl Pipeline {
         if measuring {
             return Ok(stages::laid(sharpened, run));
         }
-        run.push(stages::output_clip());
+        run.push(stages::output_ended(&paper::ends(s)));
         let clipped = stages::laid(sharpened, run);
         Ok(if sheet { clipped.then(OnGround) } else { clipped })
     }

@@ -1,7 +1,7 @@
 // The print's finish, operation for operation as `cpu::finish`: its Oklab chroma compressed past the threshold, lightness
-// and hue kept, then each channel laid between its black and its white; alpha kept.
+// and hue kept; alpha kept.
 
-struct Params { head: vec4<u32>, black: vec4<f32>, white: vec4<f32> }
+struct Params { head: vec4<u32>, k: vec4<f32> }
 
 const FINISH_THRESHOLD: f32 = 0.10;
 const FINISH_WIDTH: f32 = 0.10;
@@ -35,6 +35,5 @@ fn finish_compressed(light: vec3<f32>, k: f32) -> vec3<f32> {
 }
 
 fn finish_px(s: vec4<f32>) -> vec4<f32> {
-    let light = finish_compressed(s.rgb, P.black.w);
-    return vec4<f32>(P.black.xyz + light * (P.white.xyz - P.black.xyz), s.a);
+    return vec4<f32>(finish_compressed(s.rgb, P.k.x), s.a);
 }

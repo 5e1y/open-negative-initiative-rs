@@ -19,12 +19,12 @@ use oni_settings::PipelineSettings;
 fn every_lighting_slider_keeps_the_pick_where_the_rest_prints_it() {
     // On the paper's own ends, where the pick prints its own black.
     for (label, s) in frames().map(|(label, s)| (label, own_ends(s))) {
-        let rest = printed_on(&s, &conversion::stage47(&s))[0];
+        let rest = ended(&s, printed_on(&s, &conversion::stage47(&s))[0]);
         let mut lifted = 0;
         for (name, f) in SLIDERS {
             let t = moved(&s, f);
             let k = conversion::stage47(&t);
-            let (now, before) = (printed_on(&s, &k)[0], printed_on(&s, &unanchored(k))[0]);
+            let (now, before) = (ended(&s, printed_on(&s, &k)[0]), printed_on(&s, &unanchored(k))[0]);
             let (held, lift) = (worst(now, rest), worst(before, rest));
             println!("{label}, {name}: the pick {now:?} from {rest:?} (off {held:.1e}); unanchored {before:?} (off {lift:.1e})");
             assert!(held < 1e-6, "{label}, {name}: {now:?} {rest:?}");

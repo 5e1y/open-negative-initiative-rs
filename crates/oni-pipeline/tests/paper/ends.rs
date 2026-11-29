@@ -76,6 +76,11 @@ pub fn printed_on(s: &PipelineSettings, k: &Stage47) -> [[f32; 3]; 3] {
     anchor_scans(s).map(|q| rgb(cpu::stage47(q, k)))
 }
 
+/// `v` as the render's output lays it: clipped, then on `s`'s ends.
+pub fn ended(s: &PipelineSettings, v: [f32; 3]) -> [f32; 3] {
+    rgb(cpu::output_ended([v[0], v[1], v[2], 1.0], &paper::ends(s)))
+}
+
 /// The same print with no ends: the paper's light at its colour density, as before the pick was anchored.
 pub fn unanchored(k: Stage47) -> Stage47 {
     Stage47 { shown: k.paper().map_or(k.shown, |p| Shown::Paper(Paper { pick: [0.0; 3], white: [1.0; 3], brightness: 0.0, ..p })), finish: oni_render::Finish::NONE, ..k }

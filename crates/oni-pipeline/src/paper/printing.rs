@@ -3,7 +3,7 @@
 //! here too.
 
 use super::*;
-use oni_render::{Finish, Paper, Shown, Stage47, cpu};
+use oni_render::{Ends, Finish, Paper, Shown, Stage47, cpu};
 use oni_settings::PipelineSettings;
 use oni_settings::axis::pipeline::DMAX;
 use oni_settings::levels::LevelsChannel;
@@ -133,9 +133,17 @@ pub fn printing(s: &PipelineSettings, k: &Stage47) -> Option<Printing> {
     Some(super::lighting::lit(&at_rest, std::array::from_fn(|c| densest[c] - bare[c]), 1.0, white, s, k, sheet.filtration))
 }
 
-/// The print's finish: its colour compression, then its black and white, Black lift and White lift in its paper's own
-/// tints (a black and white print's neutral), pure black and white without a paper.
+/// The print's finish: its colour compression.
 pub fn finish(s: &PipelineSettings) -> Finish {
+    Finish { compression: s.colour_compression() }
+}
+
+/// The print's ends past the output clip, Black lift and White lift in its paper's own tints (a black and white print's
+/// neutral, pure ones without a paper); pure on a legacy print's own curve, which takes no finish.
+pub fn ends(s: &PipelineSettings) -> Ends {
+    if matches!(crate::conversion::stage47(s).shown, Shown::Curve) {
+        return Ends::PURE;
+    }
     let rests = s.paper().and_then(|p| p.rests()).filter(|_| !s.is_monochrome());
     let tint = |v: V3| {
         let l = oni_settings::paper::luminance(v);
@@ -143,5 +151,5 @@ pub fn finish(s: &PipelineSettings) -> Finish {
     };
     let (black, white) = rests.map_or(([1.0; 3], [1.0; 3]), |r| (tint(r.black), tint(r.white.map(|v| 1.0 - v))));
     let (b, w) = s.lifts();
-    Finish { compression: s.colour_compression(), black: black.map(|t| t * b), white: white.map(|t| 1.0 - t * w) }
+    Ends { black: black.map(|t| t * b), white: white.map(|t| 1.0 - t * w) }
 }

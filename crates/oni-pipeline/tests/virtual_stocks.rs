@@ -208,7 +208,7 @@ fn the_gpu_prints_every_stocks_neutral_ramp_neutral() {
             continue;
         }
         assert!(worst < CHROMA, "{stock:?}: {lit:?}");
-        // The two points lay the white neutral on the film's own light; another light's colours it.
-        assert!(twin_white > seen(&lit[WHITE]) + 5.0, "{stock:?}: twin's white at C*ab {twin_white} only");
+        // The two points lay the ramp neutral on the film's own light; another light's colours it, its white clipped first.
+        assert!(twin > worst + 5.0, "{stock:?}: twin's ramp at C*ab {twin} only, its white {twin_white}");
     }
 }

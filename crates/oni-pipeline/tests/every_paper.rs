@@ -36,8 +36,8 @@ fn every_paper_lays_the_bare_film_on_black_and_the_windows_white_on_white_whatev
         // Twins: its finish on its marks lays the paper's own ends, and a legacy print laid takes no paper.
         let mut own = on(p);
         (own.print.black_lift, own.print.white_lift) = p.rests().expect("its rests").lifts();
-        let finish = conversion::stage47(&own).finish;
-        assert!(finish.black != [0.0; 3] && finish.white != [1.0; 3], "{p:?}: its own ends");
+        let ends = paper::ends(&own);
+        assert!(ends.black != [0.0; 3] && ends.white != [1.0; 3], "{p:?}: its own ends");
         assert!(conversion::stage47(&PipelineSettings { legacy_print: Some(LegacyPrint::default()), ..on(p) }).paper().is_none(), "{p:?}");
     }
 }
