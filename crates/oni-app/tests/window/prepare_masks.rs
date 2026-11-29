@@ -123,7 +123,7 @@ pub(crate) fn the_roll_loads_and_takes_its_mask_and_shows_and_measures_through_i
     let chosen: Rc<RefCell<Option<PathBuf>>> = Rc::new(RefCell::new(None));
     let asked = chosen.clone();
     let Some(app) = common::launch(root).with(|o| o.mask_picker = Box::new(move || asked.borrow().clone())).show() else { return };
-    let common::App { rig, shell, root, .. } = &app;
+    let common::App { rig, shell, .. } = &app;
     let ctl = shell.ctl.clone();
     let w = &shell.window;
     let (lib, p, advice, dialog) = (w.global::<Library>(), w.global::<Preparing>(), w.global::<Advice>(), w.global::<MaskDialog>());
@@ -248,6 +248,7 @@ pub(crate) fn the_roll_loads_and_takes_its_mask_and_shows_and_measures_through_i
     // until R2 shows, then gives the panel's bytes.
     #[cfg(unix)]
     {
+        let root = &app.root;
         let pipe = root.join("Rig/slow.tif");
         oni_fixtures::fifo::make(&pipe);
         let panel = std::fs::read(&panel_file).unwrap();

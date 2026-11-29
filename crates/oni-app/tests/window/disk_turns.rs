@@ -3,9 +3,7 @@
 
 use crate::freshness::{disk, gpu, names, on_disk, opened, rig, row_titles, told};
 use oni_app::{Act, Library, Navigator, Told};
-use oni_library::places::{Place, Places};
 use oni_library::index::LibraryIndex;
-use oni_library::paths;
 use slint::{ComponentHandle, Model};
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -149,10 +147,16 @@ pub(crate) fn a_marks_rows_are_read_back_off_the_window() {
 
 /// A favourite kept in another spelling takes the archive's off the window, and its row opens there.
 pub(crate) fn a_favourite_in_another_spelling_opens_in_the_archives() {
+    // Another spelling is made by a symbolic link, which Windows grants only to a privileged account.
+    #[cfg(target_os = "macos")]
+    favourite_respelt();
+}
+
+#[cfg(target_os = "macos")]
+fn favourite_respelt() {
+    use oni_library::paths;
+    use oni_library::places::{Place, Places};
     let Some(gpu) = gpu("a favourite's spelling") else { return };
-    if !cfg!(target_os = "macos") {
-        return;
-    }
     let d = disk("spelt", &["Home/Scans/Roll 8/A.tif"]);
     let roll = d.path("Home/Scans/Roll 8");
     // Another spelling of the scratch, wherever it lies: a link to it, which the disk resolves.

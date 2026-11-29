@@ -15189,5 +15189,12 @@
     "title": "Digital draws an SD card: an anthracite body with its corner cut, its lock and its groove, a night-blue label of gold, white and red bars, no word nor mark",
     "status": "done",
     "detail": "Owner's call (\"magnifique\"), after a SanDisk Extreme PRO he chose as its inspiration: stocks/generic-digital.svg, 48 x 48, the card 30 x 40 so it reads the size of a canister in the list, nothing under a pixel, the canisters' inner light on its edge and a faint diagonal gloss on its label; generic-digital.json names it. Check: stocks::tests draws it, not its kind's canister."
+  },
+  {
+    "id": 4131,
+    "type": "fix",
+    "title": "The window checks build on Windows again: a favourite's other spelling, made by a symbolic link, is checked on the Mac alone; prepare_masks takes its root inside the unix block that alone reads it",
+    "status": "done",
+    "detail": "Windows CI failed compiling the checks (runs on 574bb4e6 and 0bffb90b): disk_turns called std::os::unix::fs::symlink, absent there, the test returning early off macOS only at run time. A symbolic link needs a privileged account on Windows, so the case is the Mac's: its body compiles on macOS alone, its imports with it so none goes unused elsewhere. The windows-msvc target could not be checked on the Mac (ring and LibRaw need the Windows SDK's headers); the other unix calls of the checks were already gated. prepare_masks' root, read only by its FIFO's unix block, is taken there."
   }
 ]
