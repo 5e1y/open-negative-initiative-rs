@@ -216,6 +216,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(prepare_frames::the_frame_keys_name_their_frame_and_a_scrub_lays_each_frame_at_once),
     check!(prepare_hatch::the_measuring_window_is_clear_and_all_around_it_hatched),
     check!(film_base::a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_lays_it_on_the_whole_roll),
+    check!(film_base::a_roll_skips_its_base_once_for_every_frame_its_pick_still_offered),
     check!(panel_rules::a_digital_photo_s_film_block_is_ruled_off_its_colour_block_as_every_block_is),
     check!(prepare_first::the_roll_prepared_decodes_while_the_gallery_stands_still),
     check!(prepare_ending::prepare_ends_on_the_first_frame_alone_and_on_the_whole_roll_once_settings_asks),

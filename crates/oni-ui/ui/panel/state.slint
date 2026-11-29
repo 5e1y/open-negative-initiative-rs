@@ -45,6 +45,8 @@ export global PanelState {
     in-out property <length> base-key-y;
     in-out property <length> base-key-height;
     callback base-arm-toggled();
+    // Skip: the roll goes on without its bare film, never asked again.
+    callback base-skipped();
     // The header's height, plot band and tab bar down to its rule, laid by the panel.
     in-out property <length> header;
     // `DSSection`'s fold under `sectionFold.<title>`: the stored one, else the block's default.

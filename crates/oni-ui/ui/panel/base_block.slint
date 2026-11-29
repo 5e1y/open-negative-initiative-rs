@@ -1,6 +1,6 @@
 // Film Base: the roll's bare film picked on the photo, first in the Colour tab of a measured negative's roll; open
 // until it is picked, the rest of the colour waiting on it, then folded on what it holds.
-import { Section, Slider, Label, TextRole, Button, ButtonKind } from "../ds/ds.slint";
+import { Section, Slider, Label, TextRole, Button, ButtonKind, Space } from "../ds/ds.slint";
 import { Preparing } from "../prepare_state.slint";
 import { PanelState } from "state.slint";
 
@@ -13,8 +13,10 @@ export component FilmBaseBlock inherits Section {
     folded <=> PanelState.base-folded;
     summary: PanelState.base-summary;
     fold-toggled(f) => { PanelState.base-fold-toggled(f); }
-    // The keycap arms the pick, which the card's ring and its tab show; pressed again or Escape lets it go.
+    // The keycap arms the pick, which the card's ring and its tab show; pressed again or Escape lets it go. Skip, while
+    // the roll waits, lets it go on without its bare film.
     HorizontalLayout {
+        spacing: Space.s;
         key := Button {
             property <length> top: self.absolute-position.y;
             init => { PanelState.base-key-y = self.top; PanelState.base-key-height = self.height; }
@@ -26,6 +28,11 @@ export component FilmBaseBlock inherits Section {
             text: @tr("PICK FILM BASE");
             help: PanelState.base-armed ? @tr("Click on bare film in the photo; Escape lets it go") : @tr("Pick the bare film on the photo");
             clicked => { PanelState.base-arm-toggled(); }
+        }
+        if PanelState.base-awaited: Button {
+            text: @tr("Skip");
+            help: @tr("Go on without the film base: the roll keeps the blacks read off its frames");
+            clicked => { PanelState.base-skipped(); }
         }
     }
     Label { role: TextRole.note; wrap: word-wrap; text: @tr("Pick the film base for more accurate blacks across your roll"); }

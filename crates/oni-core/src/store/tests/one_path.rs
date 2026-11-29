@@ -188,7 +188,7 @@ fn a_base_picked_lays_the_roll_s_reference_on_every_frame_of_its_roll_and_no_oth
     let laid = vec![("a.tif", awaiting(r)), ("b.tif", awaiting(r)), ("c.tif", awaiting(other))];
     let (mut store, dir, p) = frames("pick-base", laid);
     let picked = RollReference { black: [0.2, 0.25, 0.3], base: Some([0.2, 0.25, 0.3]), ..roll(r) };
-    assert_eq!(store.pick_base(&picked, |_, s| s), 2);
+    assert_eq!(store.lay_base(&picked, "Pick the Film Base", |_, s| s), 2);
     let ends = |s: &PipelineSettings| [s.levels.red.black, s.levels.green.black, s.levels.blue.black];
     let want = picked.black.map(|b| oni_settings::axis::graduation::value(b, ConversionMode::Negative));
     for s in [store.settings().clone(), read(&p[1])] {

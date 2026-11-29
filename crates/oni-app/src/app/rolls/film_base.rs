@@ -1,5 +1,5 @@
 //! The Film Base block: a measured negative's bare film picked in the editor, on the photo, for its whole roll. A roll
-//! prepared without it holds the rest of its colour until it is picked; the block folds on what it holds once it is.
+//! prepared without it holds the rest of its colour until it is picked or skipped; the block folds on either.
 
 use crate::app::prepare::measure::measuring_start;
 use crate::app::prepare::{PICKER, base_radius};
@@ -44,6 +44,8 @@ impl Ctl {
         let c = me.clone();
         window.global::<PanelState>().on_base_arm_toggled(move || c.base_arm_toggled());
         let c = me.clone();
+        window.global::<PanelState>().on_base_skipped(move || c.base_skipped());
+        let c = me.clone();
         window.global::<Canvas>().on_base_picked(move |x, y| c.base_picked(f64::from(x), f64::from(y)));
         let c = me.clone();
         window.global::<Canvas>().on_base_hover(move |x, y, on| c.base_hover(f64::from(x), f64::from(y), on));
@@ -65,7 +67,7 @@ impl Ctl {
         panel.set_base_picked(base.picked);
         panel.set_base_folded(folded);
         panel.set_base_armed(armed && base.shown && !folded);
-        panel.set_base_summary(if base.picked { tr("Picked for the whole roll").into() } else { Default::default() });
+        panel.set_base_summary(if base.picked { tr("Picked for the whole roll") } else { tr("Not picked") }.into());
         panel.set_base_radius_fraction(fraction);
         panel.set_base_radius_readout(crate::fields::number(radius, 0, false, crate::fields::Unit::Pixels).into());
         let editing = !w.global::<App>().get_gallery() && panel.get_tab() == PanelTab::Color;
@@ -202,21 +204,42 @@ impl Ctl {
             let members: Vec<String> = s.store.measured_with(reference.id).into_iter().collect();
             (based, members, settings)
         };
-        let open = path.to_string();
+        self.lay_base((reference, members, path.to_string(), live), tr("Pick the Film Base"));
+    }
+
+    /// Skip: the roll goes on without its bare film, its blacks as its frames read them, written on every frame so no
+    /// photo of it waits again; the block folds, its pick still offered.
+    fn base_skipped(self: &Rc<Self>) {
+        let job = {
+            let mut s = self.state.borrow_mut();
+            let settings = s.store.settings().clone();
+            let (Some(open), Some(reference)) = (s.open_path().map(str::to_string), settings.roll_reference.clone()) else { return };
+            if !FilmBase::of(&settings).awaited {
+                return;
+            }
+            let members: Vec<String> = s.store.measured_with(reference.id).into_iter().collect();
+            (RollReference { awaiting_base: false, ..reference }, members, open, settings)
+        };
+        self.lay_base(job, tr("Skip the Film Base"));
+    }
+
+    /// `reference` laid on the roll once the open photo's balance is read on it, off this thread.
+    fn lay_base(self: &Rc<Self>, (reference, members, open, live): (RollReference, Vec<String>, String, PipelineSettings), label: &'static str) {
         std::thread::spawn(move || {
             let based = oni_core::balance::rebased(&reference, &live);
             let outcome = crate::measuring::kept(&open, &based).or_else(|| crate::measuring::measured(&open, &based));
-            with_shell(move |c| c.base_laid(&reference, &members, &open, outcome));
+            with_shell(move |c| c.base_laid(&reference, &members, &open, outcome, label));
         });
     }
 
-    /// The pick laid on the roll, the open photo on the balance read for it, one step, and the block folded on it.
-    fn base_laid(self: &Rc<Self>, reference: &RollReference, members: &[String], open: &str, outcome: Option<oni_core::balance::Outcome>) {
+    /// The base picked or passed laid on the roll, the open photo on the balance read for it, one step, and the block
+    /// folded on it.
+    fn base_laid(self: &Rc<Self>, reference: &RollReference, members: &[String], open: &str, outcome: Option<oni_core::balance::Outcome>, label: &str) {
         let default = self.automatic_modes().balance;
         let followed = |p: &str, s: PipelineSettings| if p == open { oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s) } else { s };
-        self.gesture_as(tr("Pick the Film Base"), members, |store| store.pick_base(reference, followed));
+        self.gesture_as(label, members, |store| store.lay_base(reference, label, followed));
         if let Some(f) = self.state.borrow_mut().frame.as_mut() {
-            f.base_fold = None;
+            f.base_fold = reference.base.is_none().then_some(true);
         }
         self.publish_film_base();
     }

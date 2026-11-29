@@ -1,6 +1,6 @@
 // The Film Base pick over the editor's canvas, armed by its key: the loupe follows the pointer over the picture, its
-// disc the picker's size, and the next click picks the bare film under it.
-import { Loupe, Colour } from "ds/ds.slint";
+// disc the picker's size, what to do said above it, and the next click picks the bare film under it.
+import { Loupe, Colour, RollStyle, Space, TipCard } from "ds/ds.slint";
 import { Canvas } from "canvas_state.slint";
 
 export component BasePick inherits Rectangle {
@@ -35,5 +35,11 @@ export component BasePick inherits Rectangle {
         disc-x: Canvas.loupe-rings[0];
         disc-y: Canvas.loupe-rings[1];
         disc: Canvas.loupe-rings[2];
+    }
+    // What the hand is asked, standing above the loupe as long as it shows.
+    if Canvas.loupe-shown: TipCard {
+        text: @tr("Pick the film base");
+        x: Canvas.loupe-x - self.width / 2;
+        y: Canvas.loupe-y - RollStyle.loupe / 2 - Space.xs - self.height;
     }
 }

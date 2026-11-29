@@ -157,6 +157,10 @@ msgstr "Signaler un bug / Donner votre avis…"
 msgid "Show My Year on Film"
 msgstr "Afficher mon année en argentique"
 
+#: crates/oni-ui/ui/base_pick.slint
+msgid "Pick the film base"
+msgstr "Prélevez la base du film"
+
 #: crates/oni-ui/ui/canvas.slint
 msgid "Read-only: settings will not be saved"
 msgstr "Lecture seule : les réglages ne seront pas enregistrés"
@@ -1346,6 +1350,14 @@ msgstr "Cliquez sur du film nu dans la photo ; Échap annule"
 #: crates/oni-ui/ui/panel/base_block.slint
 msgid "Pick the bare film on the photo"
 msgstr "Prélever le film nu sur la photo"
+
+#: crates/oni-ui/ui/panel/base_block.slint
+msgid "Skip"
+msgstr "Passer"
+
+#: crates/oni-ui/ui/panel/base_block.slint
+msgid "Go on without the film base: the roll keeps the blacks read off its frames"
+msgstr "Continuer sans la base du film : le rouleau garde les noirs lus sur ses vues"
 
 #: crates/oni-ui/ui/panel/base_block.slint
 msgid "Pick the film base for more accurate blacks across your roll"
@@ -4541,13 +4553,21 @@ msgstr "Lecture de {done} sur {total}…"
 msgid "Picked for the whole roll"
 msgstr "Prélevée pour tout le rouleau"
 
-#: crates/oni-app/src/app/rolls/film_base.rs crates/oni-core/src/store/several.rs
+#: crates/oni-app/src/app/rolls/film_base.rs
+msgid "Not picked"
+msgstr "Non prélevée"
+
+#: crates/oni-app/src/app/rolls/film_base.rs
 msgid "Pick the Film Base"
 msgstr "Prélever la base du film"
 
 #: crates/oni-app/src/app/rolls/film_base.rs
 msgid "Nothing could be read there: click inside the photo, on bare film."
 msgstr "Rien n'a pu être lu là : cliquez dans la photo, sur du film nu."
+
+#: crates/oni-app/src/app/rolls/film_base.rs
+msgid "Skip the Film Base"
+msgstr "Passer la base du film"
 
 #: crates/oni-app/src/app/rolls/lighting_key.rs
 msgid "Auto found nothing to read on this photo."

@@ -121,9 +121,19 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     let cut: Vec<i32> = canvas.get_loupe_cut().iter().collect();
     assert!(on(at) && cut[2] > 0 && cut[3] > 0, "the loupe follows the pointer: {cut:?} at {:?}", (canvas.get_loupe_x(), canvas.get_loupe_y()));
     assert!(!on(entered), "twin: the loupe left where the pointer entered");
+    // What to do stands above the loupe as long as it shows, and goes with it.
+    let said = || common::placed(w, Role::Text, "Pick the film base");
+    rig.settle();
+    let top = corner.1 + canvas.get_loupe_y() - 80.0;
+    match said()[..] {
+        [t] => assert!(t.y + t.height <= top + 0.5 && (t.x + t.width / 2.0 - corner.0 - canvas.get_loupe_x()).abs() < 1.0, "above the loupe, centred on it: {t:?} over {top}"),
+        ref found => panic!("one line above the loupe: {found:?}"),
+    }
     println!("shot {}", rig.shot("film-base-armed").display());
     hover((1.0, 1.0));
     assert!(!canvas.get_loupe_shown(), "twin: off the picture, no loupe");
+    rig.settle();
+    assert!(said().is_empty(), "twin: no loupe, no line");
     rig.key("\u{1b}");
     rig.settle();
     hover(at);
@@ -180,4 +190,59 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     rig.settle();
     assert!(!temperature(), "an older roll's colour takes the hand");
     common::click(rig, w, colour_title(w).middle());
+}
+
+/// Skip beside PICK FILM BASE: the roll goes on without its bare film, the block folds and the colour is free; every frame
+/// of the roll keeps the choice, so no photo of it asks again, its pick still offered; one undo takes it back.
+pub(crate) fn a_roll_skips_its_base_once_for_every_frame_its_pick_still_offered() {
+    let root = common::Root::new("film-base-skip");
+    let folder = root.join("Scans").join("New");
+    for (i, name) in ["A.tif", "B.tif", "C.tif"].iter().enumerate() {
+        common::graded_tiff(&folder.join(name), 300, 200, 0.8 - 0.2 * i as f32);
+    }
+    let path = |n: &str| oni_library::paths::canonical(&folder.join(n));
+    let Some(launched) = common::launch(root).with(|o| o.require_roll = true).show() else { return };
+    let common::App { rig, shell, .. } = &launched;
+    let (ctl, w) = (shell.ctl.clone(), &shell.window);
+    let (lib, p, panel, canvas) = (w.global::<Library>(), w.global::<Preparing>(), w.global::<PanelState>(), w.global::<Canvas>());
+    shell.open_folder(&folder);
+    rig.until("the folder read", Duration::from_secs(60), || ctl.state.borrow().read_done() && ctl.state.borrow().photos() == 3);
+    let index = |name: &str| ctl.state.borrow().order().iter().position(|p| p.ends_with(name)).unwrap_or_else(|| panic!("{name}")) as i32;
+    lib.invoke_tile_clicked(index("A.tif"), false, false);
+    rig.until("the film step in the sidebar", Duration::from_secs(30), || p.get_staged() && p.get_capture() == 0);
+    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    rig.until("the window step", Duration::from_secs(30), || p.get_shown() && p.get_step() == 1);
+    p.invoke_advance();
+    rig.until("the measure landed", Duration::from_secs(120), || !p.get_shown());
+    panel.set_tab(oni_app::PanelTab::Color);
+    panel.invoke_tab_picked(oni_app::PanelTab::Color);
+    rig.until("the frame shown", Duration::from_secs(60), || canvas.get_status().contains(" × ") && panel.get_base_shown());
+    rig.settle();
+    let shown = |name: &str| !common::placed(w, Role::Button, name).is_empty();
+    assert!(panel.get_base_awaited() && shown("Skip") && shown("PICK FILM BASE"), "the roll waits, Skip beside the key");
+
+    // Skip: the block folds, the colour is free, and every frame of the roll keeps the choice, its base still unpicked.
+    common::click(rig, w, common::the(w, Role::Button, "Skip").middle());
+    rig.until("the base skipped", Duration::from_secs(60), || !panel.get_base_awaited() && panel.get_base_folded());
+    rig.settle();
+    assert!(!shown("Skip") && !panel.get_base_picked(), "no Skip once skipped, no base picked");
+    assert_eq!(panel.get_base_summary().as_str(), "Not picked");
+    rig.until("the roll's frames written", Duration::from_secs(10), || ["B.tif", "C.tif"].iter().all(|n| reference_of(&path(n)).is_some_and(|r| !r.awaiting_base)));
+    assert!(["A.tif", "B.tif", "C.tif"].iter().all(|n| reference_of(&path(n)).is_some_and(|r| r.base.is_none())), "the blacks as the frames read them");
+    println!("shot {}", rig.shot("film-base-skipped").display());
+
+    // B opens free, its pick still offered in the block.
+    lib.invoke_tile_opened(index("B.tif"));
+    rig.until("B open", Duration::from_secs(30), || ctl.state.borrow().open_path().is_some_and(|o| o.ends_with("B.tif")) && panel.get_base_shown());
+    rig.settle();
+    assert!(!panel.get_base_awaited() && !shown("Skip"), "B never asks again");
+    if panel.get_base_folded() {
+        panel.invoke_base_fold_toggled(false);
+        rig.settle();
+    }
+    assert!(shown("PICK FILM BASE"), "the pick stays in the block");
+
+    // Twin: one undo takes the skip back, the roll waiting on its base again.
+    ctl.act(oni_app::Act::Undo);
+    rig.until("the skip undone", Duration::from_secs(10), || ["A.tif", "C.tif"].iter().all(|n| reference_of(&path(n)).is_some_and(|r| r.awaiting_base)));
 }
