@@ -1,5 +1,5 @@
-//! The accent on each screen's one primary: ADD FOLDER… on an empty archive, PREPARE ROLL beside a roll
-//! never measured, EXPORT at the bar's right end once it can act, in the gallery as in the editor, a tool's
+//! The accent on each screen's one primary: ADD FOLDER… on an empty archive, PREPARE THE ROLL at the foot of the
+//! gallery's column beside a roll never measured, the bar's PREPARE ROLL grey, EXPORT at the bar's right end once it can act, in the gallery as in the editor, a tool's
 //! DONE while the crop or De-dust stands open, none on the projects or in the ONI Trash. Each is a keycap
 //! filled with the accent, as a DONE is.
 
@@ -74,16 +74,17 @@ pub(crate) fn the_accent_lands_on_each_screens_own_commit() {
     assert!(filled(add) && export.0 == 0, "ADD FOLDER… alone filled with the accent: {add:?} {export:?}");
     assert_eq!(at_end(), (true, 0), "EXPORT at the gallery's right end");
     assert!(key("ADD FOLDER…").x < key("Reset").x, "ADD FOLDER… in the centre, before Reset");
-    // A roll never measured: Prepare Roll takes it.
+    // A roll never measured: the column's PREPARE THE ROLL takes it, the bar's PREPARE ROLL grey.
     app.read(&folder);
     rig.until("the roll found unmeasured", Duration::from_secs(10), || lib.get_roll_unmeasured());
+    rig.until("the film step in the column", Duration::from_secs(10), || w.global::<oni_app::Preparing>().get_staged());
+    rig.settle();
+    let column = blue(rig, common::the(w, Role::Button, "PREPARE THE ROLL"));
     let (prepare, add, export) = (face("PREPARE ROLL"), face("ADD FOLDER…"), face("EXPORT"));
     println!("shot {}", rig.shot("toolbar-accent-unmeasured").display());
-    assert!(filled(prepare) && add.0 == 0 && export.0 == 0, "PREPARE ROLL alone filled: {prepare:?} {add:?} {export:?}");
-    // One Prepare Roll on screen: the info column's notice points to the bar's, with no key of its own.
+    assert!(filled(column) && prepare.0 == 0 && add.0 == 0 && export.0 == 0, "the column's key alone filled: {column:?} {prepare:?} {add:?} {export:?}");
     let keys = |label: &str| common::placed(w, Role::Button, label).len();
-    assert_eq!((keys("PREPARE ROLL"), keys("Prepare Roll")), (1, 0), "the bar's key alone prepares the roll");
-    assert_eq!(common::placed(w, Role::Text, "Not prepared yet").len(), 1, "twin: the notice the key stood under shows");
+    assert_eq!((keys("PREPARE ROLL"), keys("PREPARE THE ROLL")), (1, 1), "one key in the bar, one at the column's foot");
     // The editor's commit is EXPORT until a tool opens: the tool's DONE takes the accent while it stands.
     let tile = |name: &str| oni_app::app::tiles(w).into_iter().find(|t| t.caption == name).unwrap_or_else(|| panic!("{name}")).index;
     lib.invoke_tile_opened(tile("A"));

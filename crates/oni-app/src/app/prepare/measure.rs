@@ -221,6 +221,7 @@ impl Ctl {
         {
             let mut s = self.state.borrow_mut();
             s.last_change = Some(Instant::now());
+            s.prepare.landed += 1;
             s.prepare.draft_id = None;
             s.prepare.set_shown(false);
         }

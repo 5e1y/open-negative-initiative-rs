@@ -27,10 +27,10 @@ impl Ctl {
         });
     }
 
-    /// Whether Prepare still shows the roll a mask was asked for: one left meanwhile takes no mask.
+    /// Whether Prepare still holds the roll a mask was asked for: one left meanwhile takes no mask.
     fn same_roll(&self, roll: &[String]) -> bool {
         let r = &self.state.borrow().prepare;
-        r.shown && r.roll() == roll
+        r.loaded() && r.roll() == roll
     }
 
     fn roll_mask_taken(self: &Rc<Self>, roll: Vec<String>, path: &str, result: Result<Entry, Failure>) {

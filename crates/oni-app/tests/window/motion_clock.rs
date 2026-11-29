@@ -1,7 +1,7 @@
 //! Every motion as the real window draws it: its first frame comes once the event loop has run its timers, 20 to 60 ms
-//! after the gesture, and must still show the motion on its way: the photo's flight, a pane, a step of Prepare, the wave.
+//! after the gesture, and must still show the motion on its way: the photo's flight and a pane.
 
-use oni_app::{Library, PanelState, PanelTab, Preparing};
+use oni_app::{Library, PanelState, PanelTab};
 use slint::ComponentHandle;
 use slint::platform::software_renderer::Rgb565Pixel;
 use std::time::Duration;
@@ -91,37 +91,4 @@ pub(crate) fn the_flight_and_the_panes_are_drawn_on_their_way_after_the_timers_r
     });
     // The right column under its tab bar, where the pane slides in.
     moving_at_first("the pane", &panes, (1100, 200, 1390, 850), 76, 0.1);
-}
-
-/// A step of Prepare slides its body in; a roll opened from the gallery lands on its sheet as a wave.
-pub(crate) fn prepare_s_step_and_wave_are_drawn_on_their_way_after_the_timers_ran() {
-    let root = common::Root::new("motion-clock-prepare");
-    let folder = tones(&root, 12);
-    let Some(app) = common::launch(root).size(1400, 900).with(|o| o.require_roll = true).show() else { return };
-    let common::App { rig, shell, .. } = &app;
-    let w = &shell.window;
-    let (lib, prepare) = (w.global::<Library>(), w.global::<Preparing>());
-    app.read(&folder);
-    rig.until("the thumbnails", Duration::from_secs(60), || {
-        rig.pump();
-        slint::Model::iter(&lib.get_tiles()).all(|t| t.picture.size().width > 0)
-    });
-    rig.settle();
-    std::thread::sleep(oni_app::system::double_click() + Duration::from_millis(50));
-    let wave = drawn_after(rig, "wave", || {
-        lib.invoke_tile_clicked(3, false, false);
-        lib.invoke_tile_clicked(3, false, false);
-        rig.until("the cells", Duration::from_secs(30), || prepare.get_shown() && slint::Model::row_count(&prepare.get_cells()) == 12);
-    });
-    // The sheet, right of the column and left of the step's, its cells still dark on its ground.
-    moving_at_first("the wave", &wave, (280, 150, 1050, 800), 12, 0.1);
-    rig.settle();
-    // Back from the window step, its demo put away so the slide alone moves: the film step's body slides in.
-    prepare.invoke_step_picked(1);
-    rig.settle();
-    prepare.invoke_tutorial_toggled();
-    rig.settle();
-    let step = drawn_after(rig, "step", || prepare.invoke_step_picked(0));
-    // The step's column, its body coming in faded: words and keys on the panel, a sparse share of its pixels.
-    moving_at_first("Prepare's step", &step, (1100, 200, 1390, 850), 76, 0.01);
 }

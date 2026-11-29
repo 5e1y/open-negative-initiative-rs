@@ -67,7 +67,7 @@ impl Roll {
     /// `regroupRoll`: on RGB Passes, the files grouped from the offset and held, the frames their
     /// leads; else, or once every file leads passes, the files as they came. True when they changed.
     fn regroup(&mut self, known: &Known) -> bool {
-        if !self.shown || self.progress.is_some() {
+        if !self.loaded() || self.progress.is_some() {
             return false;
         }
         let grouped = !self.sources.is_empty() && self.sources.iter().all(|f| known.get(&f.path).is_some_and(|k| k.1));
@@ -187,7 +187,7 @@ impl Ctl {
         let known = self.known();
         {
             let r = &mut self.state.borrow_mut().prepare;
-            let current = r.shown && r.passes_asked == ticket && r.capture == Capture::RgbPasses && r.first_files().as_deref() == Some(files);
+            let current = r.loaded() && r.passes_asked == ticket && r.capture == Capture::RgbPasses && r.first_files().as_deref() == Some(files);
             let Some(reads) = reads.filter(|_| current) else { return };
             r.pass_pictures = reads.iter().map(|p| (p.path.clone(), picture(&p.picture))).collect();
             let shares: Vec<[f64; 3]> = reads.iter().map(|p| p.share).collect();

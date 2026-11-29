@@ -2,12 +2,11 @@
 //! alone, the keycap PREPARE ROLL; pressed, every photo of the roll is digital with no roll reference, one
 //! undo taking both back. Twin: a negative's film step asks what it was digitised with and goes on with NEXT.
 
-use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::{Act, App, Library, Menus, Preparing};
 use oni_settings::frame::RollReference;
 use oni_settings::sidecar::{self, WriteOptions};
 use oni_settings::{ConversionMode, Id, PipelineSettings};
-use slint::{ComponentHandle, Model};
+use slint::ComponentHandle;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -32,12 +31,6 @@ pub(crate) fn a_digital_photos_roll_is_prepared_on_its_film_step_alone() {
     let (ctl, w) = (shell.ctl.clone(), &shell.window);
     let (lib, p) = (w.global::<Library>(), w.global::<Preparing>());
     let settings = || ctl.state.borrow().store().settings().clone();
-    let shown = |role: Role, name: &str| !common::placed(w, role, name).is_empty();
-    let press = |role: Role, name: &str| {
-        rig.settle();
-        common::click(rig, w, common::the(w, role, name).middle());
-        rig.pump();
-    };
 
     app.read(&folder);
     rig.settle();
@@ -47,34 +40,16 @@ pub(crate) fn a_digital_photos_roll_is_prepared_on_its_film_step_alone() {
     rig.settle();
     assert_eq!(settings().mode, ConversionMode::Digital);
 
-    // The editor's menu item, live on a digital photo, opens the sheet on Digital.
+    // The editor's menu item, live on a digital photo, prepares its roll at once, no step on screen: both photos
+    // digital, no roll reference, one step.
     assert!(!p.get_shown() && w.global::<Menus>().get_live().measure_roll, "Prepare the Roll… live in the editor on a digital photo");
     w.global::<App>().invoke_menu(Act::PrepareRoll);
-    rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown() && p.get_cells().row_count() == 2);
-    rig.until("every frame read", Duration::from_secs(30), || p.get_capture() == 0 && p.get_film() == 3);
-    rig.settle();
-    assert!(p.get_digital() && shown(Role::Tab, "Digital"), "the film step opens on Digital");
-    assert!(!shown(Role::Tab, "DSLR Scan"), "nothing to say what a digital photo was digitised with");
-    assert!(shown(Role::Tab, "Film Type") && !shown(Role::Tab, "Window"), "a digital roll's bar shows its film step alone");
-    assert!(shown(Role::Button, "PREPARE ROLL") && !shown(Role::Button, "NEXT") && p.get_action_enabled());
-    println!("shot {}", rig.shot("prepare-digital").display());
-
-    // Twin: a negative's film step asks what it was digitised with and goes on with NEXT.
-    press(Role::Tab, "Negative");
-    assert!(!p.get_digital() && shown(Role::Tab, "DSLR Scan"));
-    assert!(shown(Role::Button, "NEXT") && !shown(Role::Button, "PREPARE ROLL"));
-    assert!(shown(Role::Tab, "Window") && !shown(Role::Tab, "Base"), "a scanner's negatives walk to their window, their bare film picked in the editor");
-
-    // Back on Digital, the keycap prepares the roll: both photos digital, no roll reference, one step.
-    press(Role::Tab, "Digital");
-    assert_eq!(p.get_step(), 0);
-    press(Role::Button, "PREPARE ROLL");
-    rig.until("the sheet closed", Duration::from_secs(30), || !p.get_shown());
+    rig.until("the roll prepared", Duration::from_secs(30), || stored(&b).mode == ConversionMode::Digital && stored(&b).roll_reference.is_none());
+    assert!(!p.get_shown(), "no step on screen");
     rig.settle();
     assert!(!w.global::<App>().get_gallery(), "the editor on the roll's first photo");
     assert_eq!(ctl.state.borrow().open_path().map(str::to_string), Some(a.to_string_lossy().into_owned()));
     assert_eq!((settings().mode, settings().roll_reference), (ConversionMode::Digital, None));
-    assert_eq!((stored(&b).mode, stored(&b).roll_reference), (ConversionMode::Digital, None));
     assert!(oni_settings::prepare::read(Path::new(&oni_library::paths::canonical(&folder))).is_empty(), "no draft left in the folder");
     ctl.act(Act::Undo);
     rig.pump();

@@ -142,3 +142,64 @@ pub(super) fn screens(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
         since.set(Instant::now());
     });
 }
+
+/// The window the film step is taken in, a laptop's, so the sidebar reads as the eye sees it.
+const LAPTOP: (f32, f32) = (1440.0, 900.0);
+
+/// `ONI_BENCH=film-step`: the gallery on the roll named, its first photo picked, Prepare's film step laid in the sidebar
+/// on a negative's DSLR scan, taken off the window into `ONI_SHOTS` as `<language>-gallery-film-step.jpg`.
+pub(super) fn film_step(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
+    let folder = std::env::var_os("ONI_SHOTS").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let language = oni_i18n::current().key();
+    let timer = Rc::new(Timer::default());
+    let phase = Cell::new(0);
+    let since = Cell::new(Instant::now());
+    let done = RefCell::new(Some(done));
+    let started = Instant::now();
+    let me = Rc::downgrade(ctl);
+    let held = timer.clone();
+    timer.start(TimerMode::Repeated, Duration::from_millis(100), move || {
+        let Some(ctl) = me.upgrade() else { return held.stop() };
+        let Some(w) = ctl.window() else { return };
+        let finish = |text: String| {
+            held.stop();
+            if let Some(done) = done.borrow_mut().take() {
+                done(text);
+            }
+        };
+        if started.elapsed() > LOADING {
+            return finish(format!("film-step: stuck at phase {}", phase.get()));
+        }
+        let p = w.global::<crate::Preparing>();
+        match phase.get() {
+            // The bench opened the roll's first photo, which went on to Prepare's window: back to the gallery, nothing
+            // kept, its first photo picked.
+            0 if ctl.state.borrow().read_done() && ctl.state.borrow().renders() >= 1 => {
+                w.window().set_size(slint::LogicalSize::new(LAPTOP.0, LAPTOP.1));
+                phase.set(1);
+            }
+            1 if p.get_shown() => ctl.act(crate::Act::LeaveRoll),
+            1 if !w.global::<crate::App>().get_gallery() => ctl.act(crate::Act::ToggleMode),
+            1 => {
+                if let Some(first) = w.global::<crate::Library>().get_tiles().iter().map(|t| t.index).min() {
+                    w.global::<crate::Library>().invoke_tile_clicked(first, false, false);
+                    phase.set(2);
+                }
+            }
+            // A negative's roll scanned with a camera: the step's every section shows.
+            2 if p.get_staged() && ctl.state.borrow().prepare.read_whole() => {
+                p.invoke_film_picked(0);
+                p.invoke_capture_picked(1);
+                since.set(Instant::now());
+                phase.set(3);
+            }
+            3 if since.get().elapsed() >= SETTLE => {
+                let path = folder.join(format!("{language}-gallery-film-step.jpg"));
+                let taken = w.window().take_snapshot().ok().and_then(|s| crate::thumbnails::jpeg(s.as_bytes(), s.width() as usize, s.height() as usize));
+                let written = taken.map(|data| std::fs::write(&path, data));
+                finish(format!("film-step ({language}): {}", if matches!(written, Some(Ok(()))) { "taken" } else { "not taken" }));
+            }
+            _ => {}
+        }
+    });
+}

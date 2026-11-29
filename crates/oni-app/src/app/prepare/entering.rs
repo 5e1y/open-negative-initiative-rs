@@ -6,11 +6,129 @@ use crate::app::Pending;
 impl Ctl {
     // MARK: - Entering and leaving
 
-    /// `prepareRoll(propagationTargets)`: one frame brings its folder's own roll, several come as
-    /// they are; none picked in the gallery, the roll it shows.
+    /// PREPARE ROLL, from the bar, the menu, the gallery's column or the editor's Roll tab: the selection's roll, one
+    /// frame bringing its folder's own, loaded as the gallery's sidebar holds it, then gone on from its film step.
     pub(in crate::app) fn prepare_roll(self: &Rc<Self>) {
         let targets = self.roll_targets();
-        self.roll_of(targets, |c, paths, left| c.enter_roll(&paths, left));
+        let back = self.window().is_some_and(|w| w.global::<App>().get_gallery());
+        self.roll_of(targets, move |c, paths, left| c.go_on_roll(&paths, left, back));
+    }
+
+    /// The gallery's sidebar on a roll never prepared: its film step loaded on the selection, no step on screen; a single
+    /// photo picked of a camera's roll is the one Use This Frame as Flat-Field takes.
+    pub(in crate::app) fn stage_roll(self: &Rc<Self>) {
+        let (targets, single) = {
+            let s = self.state.borrow();
+            if s.prepare.shown || s.prepare.progress.is_some() {
+                return;
+            }
+            let targets = s.roll_targets(true);
+            let single = (s.picks.selection.len() == 1).then(|| s.picks.selection.iter().next().cloned()).flatten();
+            (targets, single)
+        };
+        self.roll_of(targets, move |c, paths, left| {
+            c.load_roll(&paths, left);
+            {
+                let r = &mut c.state.borrow_mut().prepare;
+                r.flat_pick = single.filter(|p| r.frames.iter().any(|f| &f.path == p));
+            }
+            c.publish_prepare();
+        });
+    }
+
+    /// The gallery's sidebar off a roll never prepared: the roll loaded for it let go, unless it is going on to its window.
+    pub(in crate::app) fn unstage_roll(&self) {
+        let staged = {
+            let r = &mut self.state.borrow_mut().prepare;
+            let staged = r.staged && r.progress.is_none() && !r.going_on;
+            if staged {
+                r.staged = false;
+                r.session += 1;
+                r.going_on = false;
+            }
+            staged
+        };
+        if staged {
+            self.publish_prepare();
+        }
+    }
+
+    /// The roll on `paths` gone on from its film step, once its first frame is read; Cancel then returns to the
+    /// gallery when `back` says so.
+    pub(in crate::app) fn go_on_roll(self: &Rc<Self>, paths: &[String], left: usize, back: bool) {
+        if !self.load_roll(paths, left) {
+            return;
+        }
+        {
+            let r = &mut self.state.borrow_mut().prepare;
+            r.going_on = true;
+            r.back_to_gallery = back;
+        }
+        self.go_on();
+    }
+
+    /// The film step gone on: a digital roll prepared at once, any other's window on screen; held until the roll's
+    /// first frame, which names its film, is read.
+    pub(super) fn go_on(self: &Rc<Self>) {
+        let film = {
+            let r = &mut self.state.borrow_mut().prepare;
+            let read = r.sources.first().is_some_and(|f| r.read.contains_key(&f.path));
+            if !r.going_on || !read || r.shown {
+                return;
+            }
+            r.going_on = false;
+            r.film
+        };
+        if film == ConversionMode::Digital {
+            return self.measure_roll();
+        }
+        self.show_window();
+    }
+
+    /// The window step on screen, the roll's previews asked for its card.
+    fn show_window(self: &Rc<Self>) {
+        let Some(w) = self.window() else { return };
+        let paths = {
+            let mut s = self.state.borrow_mut();
+            s.shelf.hovered = None;
+            let r = &mut s.prepare;
+            r.step = Step::Window;
+            r.staged = false;
+            r.at = 0;
+            r.tutorial_hidden = false;
+            r.set_shown(true);
+            r.refresh_previews();
+            r.frame_paths()
+        };
+        self.flight_left();
+        self.dng_roll_entered(&paths);
+        self.save_draft();
+        self.publish_menus();
+        self.publish_bar();
+        self.publish_prepare();
+        w.invoke_refocus();
+    }
+
+    /// Back to the film step: the gallery's sidebar again, the roll as it stands, its choices kept.
+    pub(in crate::app) fn back_to_film(self: &Rc<Self>) {
+        {
+            let r = &mut self.state.borrow_mut().prepare;
+            if !r.shown || r.progress.is_some() {
+                return;
+            }
+            r.step = Step::Film;
+            r.set_shown(false);
+            r.staged = true;
+        }
+        if let Some(w) = self.window() {
+            w.global::<App>().set_gallery(true);
+        }
+        self.save_draft();
+        self.publish_prepare();
+        self.publish_tiles();
+        self.publish_menus();
+        self.publish_bar();
+        self.request_render();
     }
 
     /// `roll(of:)`: the frame's gallery group read off this thread, kept to its own roll; a project's
@@ -40,31 +158,28 @@ impl Ctl {
         });
     }
 
-    /// `enterRollReference`: every frame ticked, the film step, then each sidecar read off this thread.
-    pub(in crate::app) fn enter_roll(self: &Rc<Self>, paths: &[String], left_out: usize) {
-        let Some(w) = self.window() else { return };
+    /// `enterRollReference`: every frame ticked, the film step, then each sidecar read off this thread; whether the
+    /// roll on `paths` is the one loaded, the one loaded already kept as it stands.
+    pub(in crate::app) fn load_roll(self: &Rc<Self>, paths: &[String], left_out: usize) -> bool {
         // A roll asked for before the export or a sheet stood lands under neither.
         if self.covered() {
-            return;
+            return false;
         }
         let wanted: HashSet<&String> = paths.iter().collect();
-        let (ordered, session) = {
+        let session = {
             let mut s = self.state.borrow_mut();
             let ordered: Vec<(String, String)> = s.rows().iter().filter(|e| wanted.contains(&e.path)).map(|e| (e.path.clone(), e.fingerprint.clone())).collect();
             if ordered.is_empty() || s.prepare.progress.is_some() {
-                return;
+                return false;
             }
-            // The roll shown asked again (its own key landing after the automatic entry) keeps its step.
             let same = ordered.len() == s.prepare.sources.len() && s.prepare.sources.iter().all(|f| ordered.iter().any(|(p, _)| *p == f.path));
-            if s.prepare.shown && same {
-                return;
+            if s.prepare.loaded() && same {
+                return true;
             }
-            let gallery = w.global::<App>().get_gallery();
-            s.shelf.hovered = None;
+            if s.prepare.shown {
+                return false;
+            }
             let r = &mut s.prepare;
-            if !r.shown {
-                r.back_to_gallery = gallery;
-            }
             r.frames = ordered.iter().map(|(p, f)| Frame::new(p, f)).collect();
             r.sources = r.frames.clone();
             (r.pass_offset, r.grouping) = (0, None);
@@ -84,19 +199,14 @@ impl Ctl {
             r.draft_id = None;
             r.draftless.clear();
             r.draft_waiting = false;
-            r.tutorial_hidden = false;
-            r.set_shown(true);
+            r.going_on = false;
+            r.staged = true;
             if let Some(p) = &r.previews {
                 p.reset(r.session);
             }
-            (ordered, r.session)
+            r.session
         };
-        let paths: Vec<String> = ordered.into_iter().map(|(p, _)| p).collect();
-        self.flight_left();
-        let gallery = w.global::<App>().get_gallery() || std::mem::take(&mut self.state.borrow_mut().prepare.from_gallery);
-        self.wave_from_gallery(&paths, gallery);
-        self.dng_roll_entered(&paths);
-        let reading = paths.clone();
+        let reading = paths.to_vec();
         std::thread::spawn(move || {
             let captures: Vec<Option<CaptureExposure>> = reading.iter().map(|p| CaptureExposure::read(Path::new(p))).collect();
             with_shell(move |c| {
@@ -118,6 +228,7 @@ impl Ctl {
         });
         // The folders' drafts read first, as a draft is the roll's choice; then framings land frame by frame,
         // none waiting for a slower scan. On the drafts' thread, so a roll just left is read once its drafts go.
+        let paths = paths.to_vec();
         self.state.borrow().prepare.post(Box::new(move || {
             let loaded: Vec<Option<sidecar::Loaded>> = paths.iter().map(|p| sidecar::read(Path::new(p), mosaic(p)).ok()).collect();
             let found = draft::found(&paths);
@@ -127,10 +238,8 @@ impl Ctl {
                 with_shell(move |c| c.land_frame(session, &path, read, found, index == 0, aspect));
             }
         }));
-        self.publish_menus();
-        self.publish_bar();
         self.publish_prepare();
-        w.invoke_refocus();
+        true
     }
 
     /// `landRollFrame`: the frame's framing, its preview asked, the roll's values off the first.
@@ -143,7 +252,7 @@ impl Ctl {
             let kept = self.remembered_flat_field();
             let mut s = self.state.borrow_mut();
             let r = &mut s.prepare;
-            if !r.shown || r.session != session {
+            if !r.loaded() || r.session != session {
                 return;
             }
             r.read.insert(path.to_string(), read.clone());
@@ -162,7 +271,7 @@ impl Ctl {
                 }
                 f.crop = whole.geometry.crop;
                 f.aspect = aspect;
-                if let Some(p) = &r.previews {
+                if let Some(p) = r.previews.as_ref().filter(|_| r.shown) {
                     p.add(path, &whole);
                 }
             }
@@ -195,6 +304,9 @@ impl Ctl {
             self.save_draft();
         }
         self.publish_prepare();
+        if first {
+            self.go_on();
+        }
     }
 
     /// Cancel, Escape and the GALLERY key: the roll left, asked first while it holds a choice, never while it measures.
@@ -227,6 +339,7 @@ impl Ctl {
             let mut s = self.state.borrow_mut();
             let r = &mut s.prepare;
             r.set_shown(false);
+            r.staged = false;
             r.session += 1;
             rgb_passes::release();
             r.tiles.clear();
@@ -245,8 +358,8 @@ impl Ctl {
         self.request_render();
     }
 
-    /// `requireRoll`: a frame never measured, opened in the editor, goes to Prepare the Roll on its
-    /// selection or its folder; Cancel then leaves for the gallery.
+    /// `requireRoll`: a frame never measured, opened in the editor, goes on to Prepare the Roll's window on its
+    /// selection or its folder, as PREPARE ROLL does; Cancel then leaves for the gallery.
     pub(in crate::app) fn require_roll(self: &Rc<Self>, path: &str) {
         let picked: Vec<String> = {
             let mut s = self.state.borrow_mut();
@@ -256,7 +369,6 @@ impl Ctl {
                 return;
             }
             let among = std::mem::take(&mut s.prepare.opened_among);
-            s.prepare.from_gallery = self.window().is_some_and(|w| w.global::<App>().get_gallery());
             if among.contains(path) { s.order.iter().filter(|p| among.contains(*p)).cloned().collect() } else { vec![path.to_string()] }
         };
         let path = path.to_string();
@@ -269,10 +381,7 @@ impl Ctl {
             if !still {
                 return;
             }
-            c.enter_roll(&paths, left);
-            if c.state.borrow().prepare.shown {
-                c.state.borrow_mut().prepare.back_to_gallery = true;
-            }
+            c.go_on_roll(&paths, left, true);
         });
     }
 }

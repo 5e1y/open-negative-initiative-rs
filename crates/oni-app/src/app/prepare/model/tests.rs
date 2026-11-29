@@ -297,13 +297,13 @@ fn the_rolls_settings_differ_note_counts_the_frames_shot_apart() {
     frames[2].capture = Some(CaptureExposure { aperture: 8.0, ..c });
     assert_eq!(
         differ_text(&frames),
-        "1 of 3 frames, marked, were digitised with other settings than the roll's 1/50 s, f/5.6, ISO 100. Their exposure is evened out to it. Shoot the light panel at f/5.6, as most of the roll; a frame at another aperture may keep slightly uneven corners."
+        "1 of 3 frames were digitised with other settings than the roll's 1/50 s, f/5.6, ISO 100. Their exposure is evened out to it. Shoot the light panel at f/5.6, as most of the roll; a frame at another aperture may keep slightly uneven corners."
     );
     // Twin: a frame apart at the roll's aperture leaves the light panel as it is.
     frames[2].capture = Some(CaptureExposure { shutter: 1.0 / 25.0, ..c });
     assert_eq!(
         differ_text(&frames),
-        "1 of 3 frames, marked, were digitised with other settings than the roll's 1/50 s, f/5.6, ISO 100. Their exposure is evened out to it: nothing to do."
+        "1 of 3 frames were digitised with other settings than the roll's 1/50 s, f/5.6, ISO 100. Their exposure is evened out to it: nothing to do."
     );
     // Twin: a frame whose EXIF reads nothing is never apart.
     frames[2].capture = None;

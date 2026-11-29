@@ -102,14 +102,14 @@ pub fn differ_text(frames: &[Frame]) -> String {
     let (apart, count, capture) = (apart.len(), frames.len(), common.label());
     if frames.iter().all(|f| f.capture.is_none_or(|c| c.aperture == common.aperture)) {
         return tr!(
-            "{apart} of {count} frames, marked, were digitised with other settings than the roll's {capture}. Their exposure is evened out to it: nothing to do.",
+            "{apart} of {count} frames were digitised with other settings than the roll's {capture}. Their exposure is evened out to it: nothing to do.",
             apart = apart,
             count = count,
             capture = capture,
         );
     }
     tr!(
-        "{apart} of {count} frames, marked, were digitised with other settings than the roll's {capture}. Their exposure is evened out to it. Shoot the light panel at {aperture}, as most of the roll; a frame at another aperture may keep slightly uneven corners.",
+        "{apart} of {count} frames were digitised with other settings than the roll's {capture}. Their exposure is evened out to it. Shoot the light panel at {aperture}, as most of the roll; a frame at another aperture may keep slightly uneven corners.",
         apart = apart,
         count = count,
         capture = capture,
@@ -167,7 +167,7 @@ impl Roll {
     /// The drafts a step writes now, and the frames whose sidecar still keeps one, kept until a discard
     /// whatever the write; a step taken while a frame is still read waits for the last one.
     pub(super) fn step_drafts(&mut self) -> Option<Drafts> {
-        self.draft_waiting = self.shown && self.read.len() < self.sources.len();
+        self.draft_waiting = self.loaded() && self.read.len() < self.sources.len();
         self.drafts()
     }
 
@@ -184,7 +184,7 @@ impl Roll {
     pub(super) fn drafts(&mut self) -> Option<Drafts> {
         use oni_settings::prepare::{Draft, Mark};
         let unwritten = self.film == ConversionMode::Digital || (self.step == Step::Film && self.draft_id.is_none());
-        if !self.shown || self.progress.is_some() || unwritten || self.sources.is_empty() || self.read.len() < self.sources.len() {
+        if !self.loaded() || self.progress.is_some() || unwritten || self.sources.is_empty() || self.read.len() < self.sources.len() {
             return None;
         }
         let id = *self.draft_id.get_or_insert_with(Id::new);

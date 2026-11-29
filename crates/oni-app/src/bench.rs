@@ -17,16 +17,16 @@
 //! hovering it and applies it by a click, all through the window's pointer events; run it with
 //! `ONI_SUPPORT` on a scratch folder, as it writes a preset.
 //! `ONI_BENCH=console` opens the console window and waits for the session's log to show in it.
-//! `ONI_BENCH=prepare` prepares the open frame's roll from the gallery: the steps by the panel's key,
-//! the base clicked on its scan, the measure landed, then undone.
+//! `ONI_BENCH=prepare` prepares the open frame's roll from the gallery: its window by the panel's key, the measure
+//! landed, then undone.
 //! `ONI_BENCH=grid` opens up to 36 frames together and drags Exposure over them.
 //! `ONI_BENCH=folded` pairs a phone over loopback and steps Exposure with the panel shown, then folded, counting
 //! each step rendered and drawn.
 //! `ONI_BENCH=sweep` zooms between 40 % and 120 % by `ONI_SWEEP` (pinch, wheel, keys), each move timed to its photon.
 //! `ONI_BENCH=stocks` lights each stock of the open photo's menu, cold, warm and in a sweep, each light timed to its photon;
 //! `ONI_BENCH=papers` the same with the Colour tab's papers.
-//! `ONI_BENCH=wave` opens a roll never prepared from the gallery, laid at once then as a wave, at the screen's size.
 //! `ONI_BENCH=screens` takes the main screens at the smallest window into `ONI_SHOTS`, in the language spoken.
+//! `ONI_BENCH=film-step` takes the gallery on a roll never prepared, its film step in the sidebar, into `ONI_SHOTS`.
 //! `ONI_BENCH=motion` times the interface's frames over its journeys, laid at once and moving, at the screen's size.
 //! `ONI_BENCH=walk` walks the editor by its arrows, slowly, in a burst and held, each walk's line in the log.
 //! `ONI_BENCH=wrapped` shows the year on film, holds each scene until it is told and saves every card.
@@ -58,7 +58,6 @@ mod walk;
 mod maximise;
 mod answers;
 mod screens;
-mod wave;
 mod wrapped;
 mod traverse;
 pub mod chain;
@@ -166,7 +165,7 @@ pub enum Mode {
     Motion,
     Walk,
     Screens,
-    Wave,
+    FilmStep,
     Wrapped,
 }
 
@@ -207,7 +206,7 @@ pub fn requested() -> Option<Mode> {
         "motion" => Some(Mode::Motion),
         "walk" => Some(Mode::Walk),
         "screens" => Some(Mode::Screens),
-        "wave" => Some(Mode::Wave),
+        "film-step" => Some(Mode::FilmStep),
         "wrapped" => Some(Mode::Wrapped),
         _ => None,
     }
@@ -283,8 +282,8 @@ pub fn start(ctl: &Rc<Ctl>, mode: Mode, done: impl FnOnce(String) + 'static) {
     if mode == Mode::Screens {
         return screens::screens(ctl, done);
     }
-    if mode == Mode::Wave {
-        return wave::wave(ctl, done);
+    if mode == Mode::FilmStep {
+        return screens::film_step(ctl, done);
     }
     if mode == Mode::Wrapped {
         return wrapped(ctl, done);

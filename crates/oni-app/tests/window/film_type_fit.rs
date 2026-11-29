@@ -1,5 +1,5 @@
-//! Film Type's four tabs on the narrowest window in every language, on the panel and on Prepare's film
-//! step: inside their column, each language's words, as its catalogue spells them and Inter sets them,
+//! Film Type's four tabs on the narrowest window in every language, on the panel and on Prepare's film step in the
+//! gallery's sidebar: inside their column, each language's words, as its catalogue spells them and Inter sets them,
 //! within the track. A build reading the interface live shows English tabs, measured all the same.
 
 use i_slint_backend_testing::AccessibleRole as Role;
@@ -67,10 +67,13 @@ pub(crate) fn film_types_tabs_fit_the_narrowest_window_in_every_language() {
         assert!(need <= track, "{language:?}: Film Type's words need {need:.1} pt, the track holds {track:.1}");
         needs.push(need);
     }
-    // Prepare the Roll's film step holds the same four tabs in its own column, under its field's label.
+    // The gallery's sidebar holds Prepare's film step, the same four tabs in its own column.
     let p = w.global::<oni_app::Preparing>();
-    shell.ctl.act(oni_app::Act::PrepareRoll);
-    rig.until("the roll's surface", std::time::Duration::from_secs(30), || p.get_shown() && p.get_step() == 0);
+    shell.ctl.act(oni_app::Act::ToggleMode);
+    rig.pump();
+    let first = oni_app::app::tiles(w).iter().map(|t| t.index).min().expect("a tile");
+    w.global::<oni_app::Library>().invoke_tile_clicked(first, false, false);
+    rig.until("the film step in the sidebar", std::time::Duration::from_secs(30), || p.get_staged());
     for language in [Language::French, Language::Spanish, Language::English] {
         oni_app::language::speak(Some(language));
         rig.settle();

@@ -36,11 +36,6 @@ impl Ctl {
             }
         });
         let c = me.clone();
-        p.on_choose_stock(move || {
-            let current = c.state.borrow().prepare.stock_or_default();
-            c.open_stock_picker(crate::app::StockTarget::Prepare, current.as_deref());
-        });
-        let c = me.clone();
         p.on_capture_picked(move |i| {
             if let Some(capture) = usize::try_from(i).ok().and_then(|i| Capture::ALL.get(i).copied()) {
                 c.capture_picked(capture);
@@ -78,8 +73,6 @@ impl Ctl {
         let c = me.clone();
         p.on_next(move || c.walk_window(1));
         let c = me.clone();
-        p.on_sheet_clicked(move |i| c.cell_clicked(usize::try_from(i).unwrap_or(usize::MAX)));
-        let c = me.clone();
         p.on_cancel(move || c.roll_cancel());
         let c = me.clone();
         p.on_back(move || {
@@ -91,6 +84,8 @@ impl Ctl {
         });
         let c = me.clone();
         p.on_advance(move || c.roll_advance());
+        let c = me.clone();
+        p.on_prepare_roll(move || c.prepare_roll());
         let c = me.clone();
         p.on_tutorial_toggled(move || c.toggle_tutorial());
         let c = me.clone();

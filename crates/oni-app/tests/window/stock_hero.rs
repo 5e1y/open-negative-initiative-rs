@@ -74,16 +74,17 @@ pub(crate) fn shell_on(root: common::Root, height: u32) -> Option<(common::App, 
 
 pub(crate) fn prepare_picks_the_stock_on_its_hero() {
     let root = common::Root::new("stock-hero-prepare");
-    let Some((app, _)) = shell_on(root, 900) else { return };
+    let Some((app, folder)) = shell_on(root, 900) else { return };
     let common::App { rig, shell, .. } = &app;
     let (ctl, w) = (shell.ctl.clone(), &shell.window);
-    let (p, stocks) = (w.global::<Preparing>(), w.global::<Stocks>());
-    ctl.act(oni_app::Act::PrepareRoll);
-    rig.until("the roll's surface", Duration::from_secs(10), || p.get_shown());
+    let (p, stocks, lib) = (w.global::<Preparing>(), w.global::<Stocks>(), w.global::<Library>());
+    // The gallery's film step on the roll: its card shows the mode's default, its canister drawn large, its key live.
+    let first = oni_app::app::tiles(w).iter().map(|t| t.index).min().unwrap();
+    lib.invoke_tile_clicked(first, false, false);
+    rig.until("the film step in the sidebar", Duration::from_secs(10), || p.get_staged() && p.get_capture() == 0);
     rig.settle();
-    // The mode's default on the hero, its canister drawn large, its key live.
-    assert_eq!(p.get_stock().name.as_str(), "Generic Colour Negative");
-    assert!(p.get_stock().has_artwork);
+    assert_eq!(lib.get_stock().name.as_str(), "Generic Colour Negative");
+    assert!(lib.get_stock().has_artwork);
     let key = common::the(w, Role::Button, "Change");
     common::click(rig, w, key.middle());
     rig.pump();
@@ -92,7 +93,7 @@ pub(crate) fn prepare_picks_the_stock_on_its_hero() {
     stocks.invoke_chosen(stock("kodak-portra400"));
     rig.settle();
     assert!(!stocks.get_shown());
-    let hero = p.get_stock();
+    let hero = lib.get_stock();
     assert_eq!(hero.name.as_str(), "Kodak Portra 400");
     assert!(hero.has_artwork && hero.note.as_str() == "Kodak", "a stock its own profile measures shows its brand alone: {}", hero.note);
     println!("shot {}", rig.shot("stock-hero-prepare").display());
@@ -100,7 +101,17 @@ pub(crate) fn prepare_picks_the_stock_on_its_hero() {
     common::click(rig, w, key.middle());
     stocks.invoke_chosen(-1);
     rig.pump();
-    assert_eq!(p.get_stock().name.as_str(), "Kodak Portra 400");
+    assert_eq!(lib.get_stock().name.as_str(), "Kodak Portra 400");
+    // The roll prepared takes the stock its card names, on every frame.
+    ctl.act(oni_app::Act::PrepareRoll);
+    rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_step() == 1);
+    p.invoke_advance();
+    rig.until("the measure landed", Duration::from_secs(120), || !p.get_shown());
+    let portra = oni_settings::dyes::dye_set("kodak-portra400").expect("Portra 400 names its dyes");
+    let dyes = |name: &str| oni_settings::sidecar::read(&folder.join(name), false).map(|l| l.settings.dye_set).ok();
+    for name in ["A.tif", "B.tif"] {
+        rig.until("the stock's dyes on the frame", Duration::from_secs(10), || dyes(name) == Some(portra));
+    }
 }
 
 pub(crate) fn the_roll_tab_changes_the_rolls_stock_as_one_undoable_step() {

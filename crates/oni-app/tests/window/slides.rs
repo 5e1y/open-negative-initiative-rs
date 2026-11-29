@@ -72,21 +72,13 @@ pub(crate) fn a_slide_roll_lays_one_window_and_its_gains_at_rest_on_every_slide(
     sidecar::write(&once, &canonical(&slides, 1), WriteOptions::default()).unwrap();
     lib.invoke_tile_clicked(first(), false, false);
     rig.pump();
-    ctl.act(oni_app::Act::PrepareRoll);
-    rig.until("the roll's surface", Duration::from_secs(10), || p.get_shown() && p.get_cells().row_count() == FRAMES);
     let tab = |n: &str| !common::placed(w, i_slint_backend_testing::AccessibleRole::Tab, n).is_empty();
-    // Twin first: a digital roll walks its film step alone, so the check reads the steps a film walks.
-    p.invoke_film_picked(3);
-    rig.settle();
-    assert!(tab("Film Type") && !tab("Window"));
-    assert_eq!(p.get_action_title().as_str(), "PREPARE ROLL");
-    p.invoke_film_picked(1);
+    // A slide roll: PREPARE ROLL goes on to its window, the bar showing its film and its window, no white picked.
+    ctl.act(oni_app::Act::PrepareRoll);
+    rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_step() == 1 && p.get_cells().row_count() == FRAMES);
     rig.settle();
     assert!(tab("Film Type") && tab("Window") && !tab("Base"), "a slide roll walks its film and its window, no white picked");
-    assert_eq!(p.get_action_title().as_str(), "NEXT");
-    p.invoke_advance();
-    rig.pump();
-    assert_eq!(p.get_step(), 1, "the film leads to the window");
+    assert_eq!(p.get_action_title().as_str(), "PREPARE ROLL");
     assert_eq!(p.get_readouts().row_data(4).unwrap().as_str(), "1 / 3", "every slide measured");
     assert!(p.get_window_shown());
     let disk = |i: usize| sidecar::read(&canonical(&slides, i), false).unwrap().settings;

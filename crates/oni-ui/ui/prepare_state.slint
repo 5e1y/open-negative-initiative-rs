@@ -1,12 +1,13 @@
 // Prepare the Roll's state: every value Rust sets and every callback the panel, the card and the bar raise.
-import { MenuLine, CrtCurve, CrtEcho, Place } from "ds/ds.slint";
-import { Canister } from "stocks.slint";
+import { MenuLine, CrtCurve, CrtEcho } from "ds/ds.slint";
 
 // One frame of the roll as a cell shows it.
 export struct RollCell { picture: image, marked: bool, apart: bool, ticked: bool, rgb: bool }
 
 export global Preparing {
+    // The window step on screen; the film step loaded on the gallery's sidebar, no step on screen.
     in property <bool> shown;
+    in property <bool> staged;
     in property <bool> measuring;
     // The measure landed on the roll's first frame alone, until the editor leaves it: the status bar
     // then says how to show the whole roll.
@@ -24,8 +25,6 @@ export global Preparing {
     in property <string> differ;
     in property <string> left-out;
     in-out property <int> film;
-    // The roll's film stock, its line saying what curve its frames are read back through where it is not its own.
-    in property <Canister> stock;
     // A digital roll walks the film step alone and is digitised with nothing to choose.
     in property <bool> digital;
     in-out property <int> capture: 1;
@@ -53,14 +52,6 @@ export global Preparing {
     in property <bool> can-previous;
     in property <bool> can-next;
     in property <[RollCell]> cells;
-    // Prepare opened from the gallery: each cell's tile where the gallery laid it in the window, none of
-    // no width where it lay off screen; each serial lays the roll's cells by a wave from there.
-    in property <[Place]> wave-from;
-    in property <int> wave;
-    // The last wave a sheet played: a sheet laid after its serial was bumped plays it as it shows.
-    in-out property <int> wave-played;
-    // The cell of the photo the roll was opened from, ringed on the roll's sheet; -1 for none.
-    in property <int> opened-cell: -1;
     in property <bool> back-shown;
     // The step's keycap, in one place on every step, live unless the step may not go on.
     in property <string> action-title: @tr("NEXT");
@@ -78,12 +69,9 @@ export global Preparing {
     in property <length> window-y;
     in property <length> window-width;
     in property <length> window-height;
-    // Where the card, the sheet and the panel's footer stand in the window, for a hand that aims.
+    // Where the card and the panel's footer stand in the window, for a hand that aims.
     in-out property <length> card-origin-x;
     in-out property <length> card-origin-y;
-    in-out property <length> sheet-origin-x;
-    in-out property <length> sheet-origin-y;
-    in-out property <length> sheet-width;
     in-out property <length> footer-x;
     in-out property <length> footer-y;
     in-out property <length> footer-width;
@@ -105,7 +93,6 @@ export global Preparing {
     callback roll-trace-resized(length, length);
     callback step-picked(int);
     callback film-picked(int);
-    callback choose-stock();
     callback capture-picked(int);
     callback pass-moved(int, int);
     callback shift-grouping();
@@ -117,10 +104,11 @@ export global Preparing {
     callback release(int); callback scroll(int, length, length, length, bool) -> bool; callback slider-step(int, int);
     callback previous();
     callback next();
-    callback sheet-clicked(int);
     callback cancel();
     callback back();
     callback advance();
+    // The gallery's PREPARE THE ROLL, as the bar's PREPARE ROLL.
+    callback prepare-roll();
     callback tutorial-toggled();
     callback card-resized();
     callback window-grabbed(int);

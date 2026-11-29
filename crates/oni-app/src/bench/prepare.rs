@@ -7,7 +7,6 @@ pub(super) enum Prep {
     Loading,
     Picked,
     Entering,
-    Walking,
     Window,
     Measuring,
     Landed,
@@ -72,17 +71,9 @@ pub(super) fn prepare(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
             Prep::Entering => {
                 if p.get_shown() && ctl.state.borrow().prepare.read_whole() {
                     note(format!("{} frames entered and read", p.get_cells().row_count()));
-                    p.invoke_step_picked(0);
-                    phase.set(Prep::Walking);
-                } else {
-                    stuck("entering");
-                }
-            }
-            Prep::Walking => {
-                if p.get_step() == window_step() {
                     phase.set(Prep::Window);
                 } else {
-                    click_at(&w, action_key(&p));
+                    stuck("entering");
                 }
             }
             Prep::Window => {

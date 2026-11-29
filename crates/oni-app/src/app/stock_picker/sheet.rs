@@ -2,17 +2,17 @@
 //! cards a row, and the filter's brands, each with how many stocks it lists.
 
 use super::super::Ctl;
-use super::{StockTarget, find};
+use super::find;
 use crate::{StockCell, StockRow, Stocks};
 use oni_settings::film::stocks;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 impl Ctl {
     /// The sheet on `current`, the stock picked marked, searched for nothing and on every brand.
-    pub(crate) fn open_stock_picker(&self, target: StockTarget, current: Option<&str>) {
+    pub(crate) fn open_stock_picker(&self, current: Option<&str>) {
         {
             let mut s = self.state.borrow_mut();
-            (s.stock_target, s.stock_current, s.stock_find) = (Some(target), current.map(str::to_owned), find::Find::default());
+            (s.stock_open, s.stock_current, s.stock_find) = (true, current.map(str::to_owned), find::Find::default());
         }
         self.lay_stock_picker();
         if let Some(w) = self.window() {
@@ -62,7 +62,7 @@ impl Ctl {
     /// The sheet, where it is open, laid again on the catalogue in use, its target, pick, words and brand kept.
     pub(in crate::app) fn stock_picker_again(&self) {
         let shown = self.window().is_some_and(|w| w.global::<Stocks>().get_shown());
-        if shown && self.state.borrow().stock_target.is_some() {
+        if shown && self.state.borrow().stock_open {
             self.lay_stock_picker();
         }
     }

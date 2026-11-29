@@ -9,9 +9,13 @@ impl Ctl {
     pub(in crate::app) fn publish_prepare(&self) {
         let Some(w) = self.window() else { return };
         let p = w.global::<Preparing>();
-        let shown = self.state.borrow().prepare.shown;
+        let (shown, loaded) = {
+            let r = &self.state.borrow().prepare;
+            (r.shown, r.loaded())
+        };
         p.set_shown(shown);
-        if !shown {
+        p.set_staged(loaded && !shown);
+        if !loaded {
             p.set_measuring(false);
             self.keep_tutorial(None);
             return;
@@ -20,7 +24,7 @@ impl Ctl {
         Self::ask_thumbnails(&mut s);
         let radius = base_radius(&s);
         let masks = s.masks.clone();
-        let (taking, picked, loading) = (s.masking.setting, s.prepare.flat_pick.is_some(), s.prepare.loading_mask);
+        let (taking, picked, loading) = (s.masking.setting, s.prepare.flat_pick.is_some() && s.prepare.offers_flat(), s.prepare.loading_mask);
         let settled = s.prepare.frames.iter().filter(|f| s.thumbs.contains(&f.fingerprint) || s.failed.contains(&f.fingerprint)).count();
         let frames = s.prepare.frames.clone();
         let mut pictures = Vec::with_capacity(frames.len());
@@ -92,7 +96,6 @@ impl Ctl {
         let walked = r.film;
         let done: Vec<bool> = Step::ALL.iter().map(|s| done(*s, step, walked)).collect();
         let (film, capture, flat, left_out, at) = (r.film, r.capture, r.flat.clone(), r.left_out, r.at);
-        let stock = oni_settings::film::film_stock(r.stock_or_default().as_deref());
         let ends = walk_ends(step, film);
         let show_card = shown_path != r.shown_path;
         if let Some(previews) = &r.previews {
@@ -118,7 +121,6 @@ impl Ctl {
         p.set_left_out(left_out_text(left_out).into());
         p.set_film(ConversionMode::ALL.iter().position(|f| *f == film).unwrap_or(0) as i32);
         p.set_digital(film == ConversionMode::Digital);
-        p.set_stock(crate::stocks::canister(stock, String::new()));
         p.set_capture(Capture::ALL.iter().position(|c| *c == capture).unwrap_or(1) as i32);
         p.set_passes_note(passes_note.into());
         p.set_flat_on(flat.mask != oni_settings::frame::FlatFieldMask::None);

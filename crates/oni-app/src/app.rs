@@ -97,7 +97,7 @@ mod roll_tab;
 mod rolls;
 pub(crate) mod stock_files;
 mod stock_picker;
-pub(crate) use stock_picker::{StockTarget, offers_paper};
+pub(crate) use stock_picker::offers_paper;
 mod updates;
 mod year;
 mod scroll;
@@ -267,8 +267,8 @@ pub struct State {
     last_change: Option<Instant>,
     /// The store revision `publish` last saw, so any edit of the open frame arms its write.
     published_revision: u64,
-    /// Where the stock picker's choice lands while it shows.
-    stock_target: Option<StockTarget>,
+    /// The stock picker open on the roll the info sidebar shows.
+    stock_open: bool,
     /// The stock the open sheet marks picked, which it is laid again on when the catalogue changes.
     stock_current: Option<String>,
     /// The stock sheet's search and the brands it leaves out.

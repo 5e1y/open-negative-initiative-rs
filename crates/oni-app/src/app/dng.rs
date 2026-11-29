@@ -344,7 +344,7 @@ impl Ctl {
                 match &origin {
                     Origin::Folder => {}
                     Origin::Editor(path) => me.open_photo(path),
-                    Origin::Roll(paths) => me.enter_roll(paths, 0),
+                    Origin::Roll(paths) => me.go_on_roll(paths, 0, true),
                 }
             });
         });

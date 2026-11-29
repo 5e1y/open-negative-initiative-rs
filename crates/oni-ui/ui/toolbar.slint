@@ -242,7 +242,8 @@ component GalleryKeys inherits Centre {
         action: Act.prepare-roll;
         text: root.bare ? "" : @tr("PREPARE ROLL");
         icon: Icons.prepare;
-        kind: Bar.prepare-first ? ButtonKind.accent : ButtonKind.plain;
+        // Grey whatever the roll: a roll to prepare has its key at the foot of the gallery's column.
+        kind: ButtonKind.plain;
         help: @tr("Prepare the Roll");
         enabled: Bar.can-prepare;
     }

@@ -5,20 +5,21 @@ use super::*;
 impl Ctl {
     // MARK: - The steps
 
+    /// A step of the bar or Back: the film step is the gallery's sidebar, the window the step on screen.
     pub(in crate::app) fn step_to(self: &Rc<Self>, step: Step) {
-        let changed = {
+        let (shown, staged) = {
             let r = &mut self.state.borrow_mut().prepare;
-            if !r.shown || r.progress.is_some() || step.skipped(r.film) {
+            if r.progress.is_some() || step.skipped(r.film) {
                 return;
             }
-            let changed = r.step != step;
-            r.step = step;
-            changed
+            r.going_on |= step == Step::Window && r.staged;
+            (r.shown, r.staged)
         };
-        if changed {
-            self.save_draft();
+        match step {
+            Step::Film if shown => self.back_to_film(),
+            Step::Window if staged => self.go_on(),
+            _ => {}
         }
-        self.publish_prepare();
     }
 
     pub(in crate::app) fn roll_advance(self: &Rc<Self>) {
@@ -76,42 +77,19 @@ impl Ctl {
         self.publish_prepare();
     }
 
-    /// The flat-field's pick, on a camera roll's film step.
-    pub(in crate::app) fn cell_clicked(self: &Rc<Self>, i: usize) {
+    /// A row of the library column clicked while the window step is on screen: the roll keeps the window, a frame
+    /// it measures shown under the window; any other row answers nothing until the roll is left.
+    pub(in crate::app) fn row_in_roll(self: &Rc<Self>, photo: Option<&str>) -> bool {
         {
             let r = &mut self.state.borrow_mut().prepare;
-            let Some(path) = r.frames.get(i).map(|f| f.path.clone()) else { return };
-            if r.step != Step::Film || !r.offers_flat() {
-                return;
-            }
-            r.flat_pick = Some(path);
-        }
-        self.publish_prepare();
-    }
-
-    /// A row of the library column clicked while the roll is prepared: the roll keeps the window, a photo of its own
-    /// shown in the step as its cell's click shows it; any other row answers nothing until the roll is left.
-    pub(in crate::app) fn row_in_roll(self: &Rc<Self>, photo: Option<&str>) -> bool {
-        let (step, cell, window) = {
-            let r = &self.state.borrow().prepare;
             if !r.shown {
                 return false;
             }
-            if r.progress.is_some() {
-                return true;
-            }
-            let Some(photo) = photo else { return true };
-            (r.step, r.frames.iter().position(|f| f.path == photo), measured(&r.frames).iter().position(|f| f.path == photo))
-        };
-        match (step, cell, window) {
-            (Step::Window, _, Some(at)) => {
-                self.state.borrow_mut().prepare.at = at;
-                self.publish_prepare();
-            }
-            (Step::Window, _, None) => {}
-            (_, Some(i), _) => self.cell_clicked(i),
-            _ => {}
+            let at = photo.filter(|_| r.progress.is_none()).and_then(|p| measured(&r.frames).iter().position(|f| f.path == p));
+            let Some(at) = at else { return true };
+            r.at = at;
         }
+        self.publish_prepare();
         true
     }
 

@@ -36,7 +36,7 @@ export component CardStatus inherits HorizontalLayout {
         horizontal-stretch: 1;
         busy: root.loading || root.exporting || root.migrating;
         text: root.loading ? Library.loading : root.exporting ? Exporting.job-title : root.migrating ? Upgraded.line
-            : Preparing.shown ? Preparing.status : root.gallery ? Library.status : root.editor-line + root.saved;
+            : Preparing.shown || Preparing.measuring ? Preparing.status : root.gallery ? Library.status : root.editor-line + root.saved;
         count: root.exporting ? Exporting.job-count : Library.loading-count;
         fraction: root.exporting ? Exporting.job-fraction : root.loading ? Library.loading-fraction : root.migrating ? Upgraded.fraction : -1;
         seal: Preparing.shown ? "" : root.gallery ? Library.status-seal : Library.editor-seal;

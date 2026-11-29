@@ -109,7 +109,7 @@ impl Shell {
             last_change: None,
             published_revision: 0,
             quitting: false,
-            stock_target: None,
+            stock_open: false,
             stock_current: None,
             stock_find: Default::default(),
             _stock_files: stock_files::start(&options.support),

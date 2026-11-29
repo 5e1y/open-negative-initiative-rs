@@ -8,8 +8,16 @@ use oni_settings::ConversionMode;
 use oni_settings::film::FilmStockKind;
 
 impl Ctl {
+    /// The sidebar of what the gallery stands on; a roll never prepared shows Prepare's film step there alone, loaded on
+    /// the selection, so it is told what it was shot on and digitised with before PREPARE THE ROLL.
     pub(in crate::app) fn publish_info(&self) {
-        let Some(w) = self.window() else { return };
+        let staged = self.info_shown();
+        crate::app::with_shell(move |c| if staged { c.stage_roll() } else { c.unstage_roll() });
+    }
+
+    /// The sidebar laid; whether it shows a roll never prepared.
+    fn info_shown(&self) -> bool {
+        let Some(w) = self.window() else { return false };
         let lib = w.global::<Library>();
         let mut s = self.state.borrow_mut();
         if s.org.projects_surface {
@@ -18,7 +26,7 @@ impl Ctl {
                 lib.set_info_kind(crate::InfoKind::None);
                 lib.set_info_empty(tr("Select a project").into());
                 s.org.info_loaded = None;
-                return;
+                return false;
             };
             lib.set_info_kind(crate::InfoKind::Project);
             lib.set_info_title(group.project.name.clone().into());
@@ -47,7 +55,7 @@ impl Ctl {
                 lib.set_description(group.project.description.clone().into());
                 s.org.info_loaded = Some(key);
             }
-            return;
+            return false;
         }
         if s.trash_shown() {
             let (count, key) = oni_trash::inspector(s.org.trashed.len(), s.trash_picks.selection.len());
@@ -57,7 +65,7 @@ impl Ctl {
             lib.set_trash_count(count.into());
             lib.set_trash_key(key.into());
             s.org.info_loaded = None;
-            return;
+            return false;
         }
         // Nothing picked since a click on the empty room, or no roll stood on: the person's collection.
         if !s.shown_picks().selection.is_empty() {
@@ -68,7 +76,7 @@ impl Ctl {
             lib.set_roll_unmeasured(false);
             lib.set_info_kind(crate::InfoKind::Collection);
             s.org.info_loaded = None;
-            return;
+            return false;
         };
         let film = &roll.film;
         lib.set_info_kind(crate::InfoKind::Roll);
@@ -94,7 +102,9 @@ impl Ctl {
         let frames_key = format!("{} {}", roll.key(), roll.paths.join("\n"));
         drop(s);
         let read = self.roll_frames(&frames_key, &roll.paths);
-        lib.set_roll_unmeasured(read.as_ref().is_some_and(|r| !r.measured));
+        let unmeasured = read.as_ref().is_some_and(|r| !r.measured);
+        lib.set_roll_unmeasured(unmeasured);
+        unmeasured && w.global::<crate::App>().get_gallery()
     }
 
     /// `updateRoll`, one gallery step whatever the field: a folder's marker, made by its first field

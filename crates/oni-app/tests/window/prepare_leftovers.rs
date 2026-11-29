@@ -44,15 +44,17 @@ pub(crate) fn the_roll_takes_the_flat_field_sliders_kept_and_leaves_the_frames_i
     let index = |name: &str| ctl.state.borrow().order().iter().position(|p| p.ends_with(name)).unwrap_or_else(|| panic!("{name}")) as i32;
     let prepare = |name: &str, frames: usize| {
         lib.invoke_tile_clicked(index(name), false, false);
-        rig.pump();
-        w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
-        rig.until("the roll's surface", Duration::from_secs(10), || p.get_shown() && p.get_cells().row_count() == frames);
+        rig.until("the film step in the sidebar", Duration::from_secs(10), || p.get_staged() && p.get_cells().row_count() == frames);
         rig.until("every frame read", Duration::from_secs(10), || p.get_capture() == 0);
+    };
+    let window = || {
+        w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+        rig.until("the window step", Duration::from_secs(10), || p.get_shown());
     };
 
     // A roll whose first frame was never dialled opens on the colour kept, its Amount whole.
     prepare("A.tif", 4);
-    p.invoke_advance();
+    window();
     let drafted = |roll: &str| oni_settings::prepare::read(path(roll, "B.tif").parent().unwrap()).pop();
     rig.until("the draft written", Duration::from_secs(10), || drafted("R1").is_some());
     let flat = drafted("R1").unwrap().flat_field.unwrap();
@@ -78,7 +80,7 @@ pub(crate) fn the_roll_takes_the_flat_field_sliders_kept_and_leaves_the_frames_i
 
     // A roll whose first frame was dialled keeps its own colour.
     prepare("E.tif", 2);
-    p.invoke_advance();
+    window();
     rig.until("R2's draft written", Duration::from_secs(10), || drafted("R2").is_some());
     let own = drafted("R2").unwrap().flat_field.unwrap();
     assert_eq!((own.temperature, own.tint), (0.2, 0.0), "a frame's own sliders win over the ones kept");

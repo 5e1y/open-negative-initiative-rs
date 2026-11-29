@@ -35,13 +35,12 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     let (p, settings_sheet) = (w.global::<Preparing>(), w.global::<AppSettings>());
     let open = || ctl.state.borrow().store().settings().clone();
     let lit = |s: &PipelineSettings| s.print.white_point;
+    // The editor's menu item on a digital roll prepares it at once, no step on screen.
     let prepare = |asked: &str| {
+        let before = ctl.state.borrow().rolls_prepared();
         w.global::<App>().invoke_menu(Act::PrepareRoll);
-        rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown() && p.get_cells().row_count() == 2);
-        rig.until("every frame read", Duration::from_secs(30), || p.get_film() == 3);
-        rig.settle();
-        common::click(rig, w, common::the(w, Role::Button, "PREPARE ROLL").middle());
-        rig.until(asked, Duration::from_secs(120), || !p.get_shown());
+        rig.until(asked, Duration::from_secs(120), || ctl.state.borrow().rolls_prepared() > before);
+        assert!(!p.get_shown(), "a digital roll is prepared with no step on screen");
         rig.settle();
     };
 

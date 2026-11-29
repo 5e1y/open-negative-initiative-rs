@@ -1,5 +1,6 @@
-//! Prepare the Roll (`.roll`): its steps over the roll's frames, a draft in each of their folders,
-//! the measure off this thread with its progress and Stop, landed as one gallery step, then the editor.
+//! Prepare the Roll (`.roll`): the film step in the gallery's sidebar on the selection's roll, then the window over
+//! its frames, a draft in each of their folders, the measure off this thread with its progress and Stop, landed as
+//! one gallery step, then the editor.
 
 use super::{Ctl, State, frames, position, stored_at, with_shell};
 use crate::fields::Field;
@@ -53,8 +54,14 @@ const DRAFT_FLUSH: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// The roll being prepared: `mode == .roll` and every `roll…` value of the scene.
 pub(crate) struct Roll {
-    /// Written through `set_shown` alone, which holds the app's background decodes while it is set.
+    /// The window step on screen; written through `set_shown` alone, which holds the app's background decodes while it is set.
     pub shown: bool,
+    /// Loaded for the gallery's sidebar, its film step there, no step on screen.
+    pub staged: bool,
+    /// Prepare Roll asked before the roll's first frame was read: the film step goes on once it is.
+    going_on: bool,
+    /// The rolls prepared since the launch, which a check waits on.
+    pub(in crate::app) landed: u64,
     /// The background decodes held back while the roll is shown, so its own come first.
     held: Option<crate::decode_gate::Held<'static>>,
     back_to_gallery: bool,
@@ -106,8 +113,6 @@ pub(crate) struct Roll {
     asked: HashSet<String>,
     /// `work.openedAmong`: the selection a load narrowed, when it held the frame opened.
     pub opened_among: HashSet<String>,
-    /// The roll asked by a photo opened from the gallery: its frames fly in from their tiles as it shows.
-    pub from_gallery: bool,
     /// The measure landed on one frame alone, until the editor leaves it.
     landed_alone: bool,
     pub require: bool,
@@ -125,6 +130,9 @@ impl Default for Roll {
     fn default() -> Self {
         Roll {
             shown: false,
+            staged: false,
+            going_on: false,
+            landed: 0,
             held: None,
             back_to_gallery: true,
             frames: Vec::new(),
@@ -166,7 +174,6 @@ impl Default for Roll {
             last_press: None,
             asked: HashSet::new(),
             opened_among: HashSet::new(),
-            from_gallery: false,
             landed_alone: false,
             require: false,
             tutorial: None,
@@ -193,6 +200,11 @@ impl Roll {
         } else if !shown && self.held.take().is_some() {
             crate::timing::line("the background decodes resume, the roll left");
         }
+    }
+
+    /// The roll loaded, on the gallery's sidebar or on screen.
+    pub(in crate::app) fn loaded(&self) -> bool {
+        self.shown || self.staged
     }
 
     /// The stock the roll is prepared on: the one picked or its marker's, else its film type's generic one.

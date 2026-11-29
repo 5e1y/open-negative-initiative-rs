@@ -121,6 +121,11 @@ impl State {
     }
 
     /// The roll's frames shown on their own preview rather than their thumbnail.
+    /// The rolls prepared since the launch.
+    pub fn rolls_prepared(&self) -> u64 {
+        self.prepare.landed
+    }
+
     pub fn roll_previewed(&self) -> usize {
         self.prepare.previewed()
     }

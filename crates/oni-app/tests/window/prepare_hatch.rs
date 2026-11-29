@@ -2,7 +2,6 @@
 //! the window itself and the canvas around the picture left clear, so the frame shows what is measured apart from what
 //! is not; Prepare's floor lies on the editor's canvas ground.
 
-use i_slint_backend_testing::AccessibleRole as Role;
 use i_slint_backend_testing::ElementRoot;
 use oni_app::{Bar, DS, Library, Preparing};
 use slint::ComponentHandle;
@@ -86,20 +85,18 @@ pub(crate) fn the_measuring_window_is_clear_and_all_around_it_hatched() {
     rig.until("the folder read", Duration::from_secs(60), || ctl.state.borrow().read_done());
     let first = oni_app::app::tiles(w).into_iter().min_by_key(|t| t.index).unwrap().index;
     w.global::<Library>().invoke_tile_clicked(first, false, false);
-    rig.pump();
-    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
-    rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
-    assert!(hatched(w).is_empty(), "no hatching before the window's step");
-    // The floor's ground under the roll's sheet, by its foot, is the canvas's one grey; twin: not the panel's.
+    rig.until("the film step in the sidebar", Duration::from_secs(30), || p.get_staged() && p.get_capture() == 0);
     rig.settle();
+    assert!(hatched(w).is_empty(), "no hatching before the window's step");
+    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    rig.until("the window on the card", Duration::from_secs(60), || p.get_window_shown() && ctl.state.borrow().roll_card().is_some());
+    rig.settle();
+    // The floor's ground under the card, by its foot, is the canvas's one grey; twin: not the panel's.
     let (f, ds) = (floor(w), w.global::<DS>());
     let (width, buffer) = rig.drawn();
     let ground = buffer[(f.y + f.height - 8.0) as usize * width + (f.x + f.width / 2.0) as usize].0;
     assert_eq!(ground, rgb565(ds.get_palette_canvas()), "Prepare's floor on the canvas's grey");
     assert_ne!(ground, rgb565(ds.get_palette_panel()), "twin: the panel's grey is another colour");
-    common::click(rig, w, common::the(w, Role::Tab, "Window").middle());
-    rig.until("the window on the card", Duration::from_secs(60), || p.get_window_shown() && ctl.state.borrow().roll_card().is_some());
-    rig.settle();
     let rects = hatched(w);
     let (ox, oy) = (p.get_card_origin_x(), p.get_card_origin_y());
     let (cw, ch) = (p.get_card_width(), p.get_card_height());

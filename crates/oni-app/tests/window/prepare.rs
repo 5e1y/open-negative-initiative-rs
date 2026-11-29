@@ -46,29 +46,35 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     let names = || (0..p.get_cells().row_count()).count();
     let action = || (p.get_footer_x() + p.get_footer_width() - 12.0, p.get_footer_y() + p.get_footer_height() / 2.0);
 
-    // Nothing picked, the roll shown is the one to prepare; one frame picked prepares its own roll.
+    // Nothing picked, the roll shown is the one to prepare; one frame picked prepares its own roll, its film step laid
+    // in the gallery's sidebar, no step on screen.
     assert!(menus.get_live().measure_roll && w.global::<Bar>().get_can_prepare());
     lib.invoke_tile_clicked(tile("A"), false, false);
-    rig.pump();
-    assert!(menus.get_live().measure_roll && w.global::<Bar>().get_can_prepare());
-    assert!(menus.get_live().export && menus.get_live().medal, "twin: in the gallery the selection's items are live");
-    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
-    rig.until("the roll's surface", Duration::from_secs(10), || p.get_shown() && names() == 3);
+    rig.until("the film step in the sidebar", Duration::from_secs(10), || p.get_staged() && names() == 3);
     rig.until("every frame read", Duration::from_secs(10), || p.get_capture() == 0);
+    rig.settle();
+    assert!(!p.get_shown() && app.get_gallery(), "the gallery stays, no step on screen");
     assert_eq!(p.get_left_out().as_str(), "1 frame of this folder, prepared with another roll, is left out.");
-    assert_eq!(p.get_heading().as_str(), "Select the Film Type");
-    assert!(!p.get_has_tutorial(), "the film step offers no demo");
+    rig.until("the sidebar asks what the roll was digitised with", Duration::from_secs(10), || !common::placed(w, Role::Tab, "Scanner").is_empty());
     assert!(common::placed(w, Role::Text, "Flat-field").is_empty(), "a scanner's roll shows no flat-field: its light is even");
+    assert!(menus.get_live().measure_roll && w.global::<Bar>().get_can_prepare());
+    assert!(menus.get_live().export && menus.get_live().medal, "twin: in the gallery the selection's items stay live beside the film step");
+    assert!(drafted().is_none(), "the film step writes no draft");
+    println!("shot {}", rig.shot("prepare-film").display());
+
+    // A slide's film step: PREPARE ROLL goes on to its window, on screen; the step reached rides in the folder's draft.
+    p.invoke_film_picked(1);
+    rig.settle();
+    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_step() == 1);
+    assert_eq!(p.get_heading().as_str(), "Place the Measuring Window");
     assert!(!menus.get_live().toggle_mode && !menus.get_live().measure_roll, "the mode's item stays dark meanwhile");
     let live = menus.get_live();
     let behind = [live.export, live.framing, live.correction, live.mirror, live.smaller, live.larger, live.remove, live.undo, live.redo, live.reset];
     let more = [live.copy_settings, live.paste_settings, live.paste_to_roll, live.medal, live.new_roll, live.save_preset, live.apply_preset];
     assert!(behind.iter().chain(more.iter()).all(|on| !on), "nothing reaches the editor the roll hides: {live:?}");
-    assert!(drafted().is_none(), "twin: the film step writes no draft");
-    rig.settle();
-    println!("shot {}", rig.shot("prepare-film").display());
 
-    // The card shows the frame as its scan, as the window step will: one look across the steps.
+    // The card shows the frame as its scan: one look across the steps.
     rig.until("the previews", Duration::from_secs(60), || ctl.state.borrow().roll_previewed() == 3);
     let card = if p.get_card_second() { p.get_card_b() } else { p.get_card_a() };
     let card = card.to_rgba8().expect("the card holds pixels");
@@ -78,26 +84,18 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert!(!as_scanned(&inverted, cw, ch), "twin: its complement reads the other way");
 
     // The step bar shows the steps the roll walks: its film and its window, no base, picked in the editor.
+    rig.settle();
     let tab = |n: &str| !common::placed(w, Role::Tab, n).is_empty();
     assert!(tab("Film Type") && tab("Window"), "the bar shows the film step and the window's");
     assert!(!tab("Base"), "twin: no base step, whatever the film");
-
-    // A slide walks the same: NEXT goes on to the window; the step reached rides in the folder's draft.
-    p.invoke_film_picked(1);
-    rig.settle();
-    assert!(!tab("Base"), "a slide picks no white");
-    let first = (common::the(w, Role::Button, "Cancel"), p.get_footer_height());
-    let (x, y) = action();
-    click(rig, x, y);
-    assert_eq!(p.get_step(), 1);
     rig.until("the draft written", Duration::from_secs(10), || drafted().is_some_and(|d| d.step == "window"));
     let d = drafted().unwrap();
     assert!(["A.tif", "B.tif", "C.tif"].iter().all(|n| mark(&d, n).is_some()) && mark(&d, "D.tif").is_none(), "each frame's place, D left out");
     assert!(["A.tif", "B.tif", "C.tif"].iter().all(|n| !keeps_draft(&canonical(n))), "twin: no frame's sidecar carries it");
     let done = || (0..2).map(|i| p.get_done().row_data(i).unwrap()).collect::<Vec<bool>>();
     assert_eq!(done(), [true, false], "the film step behind is done; the current window is not");
-    // Cancel at the left; Back and the step's keycap a group's gap apart at the right, the footer laid as
-    // on the film step, its keys on the same line; no key apart to pass the step with.
+    // Cancel at the left; Back and the step's keycap a group's gap apart at the right, its keys on the same line; no
+    // key apart to pass the step with.
     rig.settle();
     let key = |name: &str| common::the(w, Role::Button, name);
     let (cancel, back, commit) = (key("Cancel"), key("Back"), key("PREPARE ROLL"));
@@ -105,7 +103,6 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert!((group - 8.0).abs() < 1.0, "Back beside the keycap: {back:?} {commit:?}");
     assert!(back.x - (cancel.x + cancel.width) >= 2.0 * group, "twin: Cancel stands far from them: {cancel:?} {back:?}");
     assert!(common::placed(w, Role::Button, "Skip").is_empty(), "the keycap alone goes on");
-    assert_eq!((cancel.y, cancel.height, p.get_footer_height()), (first.0.y, first.0.height, first.1), "one footer on every step");
     assert!(p.get_footer_height() > 32.0, "twin: keycaps lay the footer, taller than a flat key's 32 pt");
     // A key named as long as French names the last step's: the commit takes a line of its own under Cancel
     // and Back, as wide as the footer, every key inside it; twin: on one line the keys outrun the footer.
@@ -256,7 +253,7 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert!(marked().is_none(), "twin: the same undo takes the roll's marker back");
     rig.until("A back at rest", Duration::from_secs(5), || loaded(&canonical("A.tif")).settings.roll_reference.is_none());
 
-    // A frame never measured, opened in the editor, goes to Prepare the Roll; Escape leaves for the gallery.
+    // A frame never measured, opened in the editor, goes on to Prepare the Roll's window; Escape leaves for the gallery.
     std::thread::sleep(oni_app::system::double_click() + Duration::from_millis(50));
     lib.invoke_tile_clicked(tile("C"), false, false);
     lib.invoke_tile_clicked(tile("C"), false, false);
@@ -265,10 +262,10 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert_eq!(names(), 3);
     rig.key("\u{1b}");
     assert!(app.get_gallery(), "Cancel leaves for the gallery, not the editor");
-    // C, still the photo open, opened again goes to Prepare the Roll again, on its first step.
+    // C, still the photo open, opened again goes on to Prepare the Roll's window again.
     lib.invoke_tile_opened(tile("C"));
     rig.until("the roll asked for again", Duration::from_secs(30), || p.get_shown());
-    assert_eq!(p.get_step(), 0, "the roll left keeps no step");
+    assert_eq!(p.get_step(), 1, "the roll goes on to its window again");
     rig.key("\u{1b}");
     assert!(app.get_gallery());
     // Twin: a frame on a roll opens in the editor and stays there.
