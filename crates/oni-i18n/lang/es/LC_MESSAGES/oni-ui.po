@@ -1328,12 +1328,12 @@ msgid "Film Base"
 msgstr "Base de la película"
 
 #: crates/oni-ui/ui/panel/base_block.slint
-msgid "Press Pick, then click on bare film in the photo: the border or the gap between two frames. Every channel's black of every frame of the roll lies on it, so the blacks are neutral, the film's own zero. A click on the picture instead shifts the blacks and colours of the whole roll. Picker Size is how wide the disc read is."
-msgstr "Pulsa Elegir y haz clic sobre película sin imagen en la foto: el borde o el espacio entre dos fotogramas. El negro de cada canal de cada fotograma del rollo se apoya en ella, así que los negros son neutros, el cero propio de la película. Un clic sobre la imagen, en cambio, desplaza los negros y los colores de todo el rollo. El tamaño del selector es el ancho del disco leído."
+msgid "Press PICK FILM BASE, then click on bare film in the photo: the border or the gap between two frames. Every channel's black of every frame of the roll lies on it, so the blacks are neutral, the film's own zero. A click on the picture instead shifts the blacks and colours of the whole roll. Picker Size is how wide the disc read is."
+msgstr "Pulsa ELEGIR LA BASE DE LA PELÍCULA y haz clic sobre película sin imagen en la foto: el borde o el espacio entre dos fotogramas. El negro de cada canal de cada fotograma del rollo se apoya en ella, así que los negros son neutros, el cero propio de la película. Un clic sobre la imagen, en cambio, desplaza los negros y los colores de todo el rollo. El tamaño del selector es el ancho del disco leído."
 
 #: crates/oni-ui/ui/panel/base_block.slint
-msgid "Pick"
-msgstr "Elegir"
+msgid "PICK FILM BASE"
+msgstr "ELEGIR LA BASE DE LA PELÍCULA"
 
 #: crates/oni-ui/ui/panel/base_block.slint
 msgid "Click on bare film in the photo; Escape lets it go"
@@ -1344,12 +1344,12 @@ msgid "Pick the bare film on the photo"
 msgstr "Elegir la película sin imagen en la foto"
 
 #: crates/oni-ui/ui/panel/base_block.slint
-msgid "Press Pick, then click on bare film in the photo, the border or the gap between two frames: every frame of the roll takes its black from it. The other colour settings wait on it."
-msgstr "Pulsa Elegir y haz clic sobre película sin imagen en la foto, el borde o el espacio entre dos fotogramas: cada fotograma del rollo toma de ahí su negro. Los demás ajustes de color la esperan."
+msgid "Press PICK FILM BASE, then click on bare film in the photo, the border or the gap between two frames: every frame of the roll takes its black from it. The other colour settings wait on it."
+msgstr "Pulsa ELEGIR LA BASE DE LA PELÍCULA y haz clic sobre película sin imagen en la foto, el borde o el espacio entre dos fotogramas: cada fotograma del rollo toma de ahí su negro. Los demás ajustes de color la esperan."
 
 #: crates/oni-ui/ui/panel/base_block.slint
-msgid "Press Pick, then click on bare film in the photo, the border or the gap between two frames: every frame of the roll takes its black from it."
-msgstr "Pulsa Elegir y haz clic sobre película sin imagen en la foto, el borde o el espacio entre dos fotogramas: cada fotograma del rollo toma de ahí su negro."
+msgid "Press PICK FILM BASE, then click on bare film in the photo, the border or the gap between two frames: every frame of the roll takes its black from it."
+msgstr "Pulsa ELEGIR LA BASE DE LA PELÍCULA y haz clic sobre película sin imagen en la foto, el borde o el espacio entre dos fotogramas: cada fotograma del rollo toma de ahí su negro."
 
 #: crates/oni-ui/ui/panel/base_block.slint crates/oni-ui/ui/prepare.slint
 msgid "Picker size"

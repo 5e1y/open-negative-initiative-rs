@@ -1,5 +1,5 @@
-//! Colour › Film Base: a roll measured without its bare film, its blacks read off its frames; the hand presses Pick, the
-//! loupe follows it over the photo, and its click on the bare film lays every black on the film's own zero.
+//! Colour › Film Base: a roll measured without its bare film, its blacks read off its frames; the hand presses PICK FILM
+//! BASE, the loupe follows it over the photo, its click on the bare film lays every black on it and the block folds.
 
 use oni_measure::{key, roll};
 use oni_settings::cg::Point;
@@ -23,13 +23,13 @@ const ASPECT: f64 = 1.5;
 const CORNER: Rect = Rect { x: 0.05, y: 0.0, width: 0.45, height: 0.4 };
 /// The bare film picked between two holes, on the scan with y down.
 const PICK: (f64, f64) = (0.25, 0.958);
-/// The picker's disc on the card, in points, and the loupe's cut of the picture, in its pixels.
+/// The picker's disc on the card, in points, shown in the loupe, and the loupe's cut of the picture, in its pixels.
 const DISC: f32 = 6.0;
 const CUT: f32 = 40.0;
 /// The hand presses Pick, then picks on the bare film, and rests.
 const PRESS: f32 = 0.9;
-const CLICK: f32 = 2.6;
-const HOME: f32 = 4.3;
+const CLICK: f32 = 2.4;
+const HOME: f32 = 3.9;
 
 pub struct FilmBase {
     settings: PipelineSettings,
@@ -91,7 +91,7 @@ impl Demo for FilmBase {
     }
 
     fn seconds(&self) -> f32 {
-        4.8
+        4.4
     }
 
     fn source(&self) -> std::path::PathBuf {
@@ -104,20 +104,18 @@ impl Demo for FilmBase {
 
     /// The loupe magnifies the grain, which the default packing would carry past the ceiling.
     fn tuning(&self) -> Tuning {
-        Tuning { tolerance: 26, colours: 48 }
+        Tuning { tolerance: 34, colours: 48 }
     }
 
     fn prepare(&mut self, stage: &Stage, photo: &mut Photo) -> Result<(), String> {
+        stage.set("held-height", Value::Number(f64::from(stage.number("open-height"))));
         let (w, h) = Picture::of(stage).pixels();
         let (before, after) = self.rolls()?;
         self.states.pictures = vec![photo.cover(&before, w, h)?, photo.cover(&after, w, h)?];
         let aim = Self::on_card(stage);
-        stage.set("pick-x", Value::Number(f64::from(aim.0)));
-        stage.set("pick-y", Value::Number(f64::from(aim.1)));
-        stage.set("pick-diameter", Value::Number(f64::from(DISC)));
         let key = (stage.number("key-x"), stage.number("key-y"));
         // The key pressed, then the loupe over the picture's middle, down to the bare film, and away.
-        let middle = (stage.number("photo-x") + stage.number("photo-width") * 0.45, stage.number("photo-y") + stage.number("photo-height") * 0.45);
+        let middle = (stage.number("photo-x") + stage.number("photo-width") * 0.5, stage.number("photo-y") + stage.number("photo-height") * 0.78);
         let off = away(key);
         self.path = Track::from(off).hold(PRESS - 0.6).to(PRESS, key).hold(PRESS + 0.3).to(PRESS + 0.8, middle).hold(CLICK - 0.7).to(CLICK, aim).hold(CLICK + 0.4).to(HOME, off);
         self.presses = Presses(vec![(PRESS + 0.1, PRESS + 0.22), (CLICK + 0.1, CLICK + 0.22)]);

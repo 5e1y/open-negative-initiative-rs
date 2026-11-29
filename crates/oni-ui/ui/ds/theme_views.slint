@@ -87,3 +87,8 @@ export global HatchStyle {
     out property <length> shade-offset: 1px;
     out property <length> tile: 12px;
 }
+
+// Film Base's key: a keycap the section's width in its own colour, the step the rest of the colour waits on.
+export global BaseStyle {
+    out property <color> key: ToolStyle.sheet;
+}

@@ -84,7 +84,7 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     println!("shot {}", rig.shot("film-base-open").display());
 
     // Unarmed, a click on the photo picks nothing; Pick lights its key and arms the photo, Escape lets it go.
-    let pick_key = || common::the(w, Role::Button, "Pick").middle();
+    let pick_key = || common::the(w, Role::Button, "PICK FILM BASE").middle();
     let frame = canvas.get_frame_x() + canvas.get_frame_width() * 0.5;
     canvas.invoke_base_picked(frame, canvas.get_frame_y() + canvas.get_frame_height() * 0.5);
     rig.settle();
