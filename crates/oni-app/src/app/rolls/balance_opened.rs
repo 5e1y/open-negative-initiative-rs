@@ -101,4 +101,14 @@ impl Ctl {
             self.balance_ahead();
         }
     }
+
+    /// The open photo's balance followed from its next reading, as after its opening: what a rest lays on a reading not
+    /// kept yet is laid again on it once read, as a press would.
+    pub(in crate::app) fn follow_balance(&self) {
+        let open = self.state.borrow().open_path().map(str::to_string);
+        if let Some(path) = open {
+            self.state.borrow_mut().balancing.follow = Some(path);
+            self.balance_ahead();
+        }
+    }
 }

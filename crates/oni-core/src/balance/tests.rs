@@ -137,3 +137,21 @@ fn original_lays_the_filters_at_rest_to_the_bit_and_a_photo_on_it_opens_on_it() 
     assert_eq!((laid.auto_balance_mode(), bits(&laid)), (Some(Auto::Original), bits(&rest)));
     assert_eq!(opened(&on_roll, None, Some(Auto::Warm)), None, "twin: Warm waits on a reading");
 }
+
+/// A Reset lays the choice on the reading kept for the photo as it rests, as a press does, to the bit, on a roll or on
+/// none, where a press writes the roll its reading measured. Twin: laid on the correction the photo kept, it differs.
+#[test]
+fn a_reset_lays_its_choice_on_the_reading_as_a_press_does() {
+    let bits = |p: &PipelineSettings| p.print.filters().map(f32::to_bits);
+    let stale = Outcome { reference: None, filters: [0.1, 0.0, -0.1] };
+    for (rest, read) in [
+        (PipelineSettings { roll_reference: Some(reference()), ..PipelineSettings::rest(ConversionMode::Negative, true) }, Outcome { reference: None, filters: [0.3, -0.1, -0.2] }),
+        (PipelineSettings::rest(ConversionMode::Negative, true), Outcome { reference: Some(reference()), filters: [0.3, -0.1, -0.2] }),
+    ] {
+        let kept_rest = pressed(&stale, &rest, Auto::Warm);
+        let click = pressed(&read, &rest, Auto::Warm);
+        let reset = rest_read(kept_rest.clone(), Some(&read));
+        assert_eq!((bits(&reset), &reset), (bits(&click), &click), "a Reset and a press on Warm, one picture");
+        assert_ne!(bits(&rest_read(kept_rest, None)), bits(&click), "twin: the kept correction is another picture");
+    }
+}

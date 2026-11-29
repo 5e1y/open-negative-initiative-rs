@@ -10,6 +10,16 @@ impl EditorStore {
         self.reset_each(targets, parameters::reset_blank)
     }
 
+    /// `reset_frames`, each frame's balance laid on what `read` keeps for it as it rests, as a press lays it (`rest_read`).
+    pub fn reset_frames_read(&mut self, targets: &[String], read: impl Fn(&str, &PipelineSettings) -> Option<balance::Outcome>) -> usize {
+        let rested = |path: &str, s: &PipelineSettings| {
+            let rest = parameters::reset_blank(s);
+            let found = read(path, &rest);
+            balance::rest_read(rest, found.as_ref())
+        };
+        self.lay_on(targets, rested, |n| trn("Reset {n} photo", "Reset {n} photos", n as u64))
+    }
+
     /// Each target back to its own rest, `rested` read off its own settings, one step: a rest depends
     /// on the frame's mode, decode and measure, so no frame takes another's.
     pub fn reset_each(&mut self, targets: &[String], rested: impl Fn(&PipelineSettings) -> PipelineSettings) -> usize {
