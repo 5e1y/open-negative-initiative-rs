@@ -255,8 +255,8 @@ fn assemble(files: &[Loaded]) -> Result<Catalogue, (usize, String)> {
             File::Paper(p) => {
                 let (look, profile) = (Arc::from(p.look.get()), p.profile.as_ref().map(|r| Arc::from(r.get())));
                 let (paper, canister) = (PaperStock::of(intern(&p.key)), p.canister.as_deref().map(intern));
-                let compression = compression(p.look.get());
-                c.papers.push(PaperEntry { paper, name: intern(&p.name), brand: intern(&p.brand), canister, look, profile, compression, revision: l.hash });
+                let rests = rests(p.look.get());
+                c.papers.push(PaperEntry { paper, name: intern(&p.name), brand: intern(&p.brand), canister, look, profile, rests, revision: l.hash });
             }
         }
     }
@@ -329,17 +329,13 @@ fn entry_key<'a>(file: &'a File, space: Space, key: &'a str) -> &'a str {
     found.unwrap_or(key)
 }
 
-/// A paper's colour compression scale as its look bakes it, kept only where it reads as one (`CompressionScale::new`).
-fn compression(look: &str) -> Option<Arc<crate::paper::CompressionScale>> {
-    #[derive(serde::Deserialize)]
-    struct Scale {
-        strengths: Vec<f32>,
-        removed: Vec<f32>,
-    }
+/// The finish a paper's look rests on, kept only where every number is one and its white lies over its black.
+fn rests(look: &str) -> Option<crate::paper::Rests> {
     #[derive(serde::Deserialize)]
     struct Look {
-        compression: Option<Scale>,
+        rests: Option<crate::paper::Rests>,
     }
-    let s = serde_json::from_str::<Look>(look).ok()?.compression?;
-    crate::paper::CompressionScale::new(s.strengths, s.removed).map(Arc::new)
+    let r = serde_json::from_str::<Look>(look).ok()?.rests?;
+    let finite = r.black.iter().chain(&r.white).chain([&r.compression]).all(|v| v.is_finite());
+    (finite && r.compression >= 0.0 && (0..3).all(|c| 0.0 <= r.black[c] && r.black[c] < r.white[c])).then_some(r)
 }

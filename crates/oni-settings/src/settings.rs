@@ -195,20 +195,18 @@ impl PipelineSettings {
         self.print_paper.filter(|p| self.takes_paper() && p.is_known())
     }
 
-    /// The colour compression its paper prints, the share of chroma it takes: the stored one within that paper's reach,
-    /// or its own dose; 0 where its file bakes no scale. What the slider shows, the stored value kept for a paper reaching it.
+    /// The colour compression the print takes: the stored one, or its paper's rest, none without a paper.
     pub fn colour_compression(&self) -> f32 {
-        self.paper().and_then(|p| p.compression()).map_or(0.0, |c| self.print.colour_compression.map_or(c.rest(), |v| v.clamp(0.0, c.reach())))
+        self.print.colour_compression.unwrap_or_else(|| self.paper().and_then(|p| p.rests()).map_or(0.0, |r| r.compression))
     }
 
-    /// The strength of its paper's crosstalk the render lays: 1, the paper as baked, at its own dose or with no scale.
-    pub fn compression_strength(&self) -> f32 {
-        let scale = self.paper().and_then(|p| p.compression());
-        scale.zip(self.print.colour_compression).map_or(1.0, |(c, v)| c.strength(v.clamp(0.0, c.reach())))
+    /// Black lift and White lift as the print lays them.
+    pub fn lifts(&self) -> (f32, f32) {
+        (self.print.black_lift, self.print.white_lift)
     }
 
-    /// These settings as a hand picks `paper`: printed on it at its own dose, as a film picked lays its own effects; the
-    /// paper already in use writes nothing.
+    /// These settings as a hand picks `paper`: printed on it at its own compression, as a film picked lays its own
+    /// effects, its lifts kept; the paper already in use writes nothing.
     pub fn on_paper(&self, paper: Option<PaperStock>) -> PipelineSettings {
         if paper == self.print_paper {
             return self.clone();

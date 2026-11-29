@@ -28,7 +28,7 @@ fn pipes() -> Vec<(&'static str, PipelineSettings)> {
     let mut legacy = unpapered(prepared_negative());
     legacy.legacy_print = Some(LegacyPrint { machine: LegacyMachine::Frontier, d: 1, c: 2, m: -1, y: 0, w: 3, laid: true });
     let mut bright = prepared_negative();
-    (bright.print.brightness, bright.print.print_lift) = (0.7, false);
+    (bright.print.brightness, bright.print.black_lift, bright.print.white_lift) = (0.7, 0.0, 0.0);
     let frontier = PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-frontier-sp-3000")), ..digital() };
     vec![
         ("Endura Premier, negative", endura(prepared_negative())),
@@ -128,9 +128,9 @@ fn saturation_spreads_the_layers_and_the_paper_bounds_every_colour() {
         let redder = Negative { pivot: [n.pivot[0] + 0.1, n.pivot[1], n.pivot[2]], ..n };
         // A grey is read within a thousandth of a log of neutral, which the spread doubles.
         assert!(off(&n) < 4e-3 && off(&redder) > 2e-2, "{label}: the grey's negative moved by {}, {}", off(&n), off(&redder));
-        // On a paper whose print is its dyes' own light, its pick and white on their anchors, every colour at the track's ends lies
-        // within what its dyes print; the former print-side Saturation pushed twice as far, the twin, laid colours past them.
-        let dyed = |p: &Paper| !p.luma && p.anchor == p.pick && p.white_anchor == p.white && rest.iter().all(|v| past_the_dyes(p, *v) < 1e-3);
+        // On a paper at its own ends, its print its dyes' own light, every colour at the track's ends lies within what its
+        // dyes print; the former print-side Saturation pushed twice as far, the twin, laid colours past them.
+        let dyed = |p: &Paper| !p.luma && rest.iter().all(|v| past_the_dyes(p, *v) < 1e-3);
         // The Frontier prints its fitted table, not its dyes' own light.
         let fitted = s.paper().map(|p| p.is_machine());
         if let Some(p) = conversion::stage47(&s).paper().filter(dyed).filter(|_| fitted != Some(true)) {
@@ -145,8 +145,8 @@ fn saturation_spreads_the_layers_and_the_paper_bounds_every_colour() {
             assert!(former > 1e-2, "{label}: {former}");
         }
     }
-    // The Frontier's print is its fitted table's, the other papers' without Print lift laid on pure black: three prints are read.
-    assert_eq!(checked, 3);
+    // The Frontier's print is its fitted table's: the four other prints are read.
+    assert_eq!(checked, 4);
 }
 
 #[test]

@@ -20,18 +20,19 @@ pub fn endura(s: PipelineSettings) -> PipelineSettings {
     PipelineSettings { print_paper: Some(ENDURA), ..s }
 }
 
+/// `s` with Black lift and White lift on its paper's own black and white, where its paper marks them.
+pub fn own_ends(mut s: PipelineSettings) -> PipelineSettings {
+    (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).map_or((0.0, 0.0), |r| r.lifts());
+    s
+}
+
 /// `s` naming no paper: its pure inversion, or a legacy print's own curve.
 pub fn unpapered(s: PipelineSettings) -> PipelineSettings {
     PipelineSettings { print_paper: None, ..s }
 }
 
-fn on_print_lift(mut s: PipelineSettings) -> PipelineSettings {
-    s.print.print_lift = true;
-    s
-}
-
 pub fn digital() -> PipelineSettings {
-    on_print_lift(PipelineSettings { print_paper: Some(SHEET_PAPER), ..PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("kodak-portra-800")) })
+    PipelineSettings { print_paper: Some(SHEET_PAPER), ..PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("kodak-portra-800")) }
 }
 
 pub fn prepared_negative() -> PipelineSettings {
@@ -43,7 +44,7 @@ pub fn prepared_negative() -> PipelineSettings {
     }
     s.dye_set = DyeSet::of("kodak-portra-400");
     s.print_paper = Some(SHEET_PAPER);
-    on_print_lift(s)
+    s
 }
 
 /// The scan pixel holding densities `d`, through the frame's gains and pedestal.
@@ -65,7 +66,7 @@ pub fn anchor_scans(s: &PipelineSettings) -> [V4; 3] {
 }
 
 pub fn mono() -> PipelineSettings {
-    on_print_lift(PipelineSettings { print_paper: Some(SHEET_PAPER), ..PipelineSettings::rest(ConversionMode::Monochrome, true) })
+    PipelineSettings { print_paper: Some(SHEET_PAPER), ..PipelineSettings::rest(ConversionMode::Monochrome, true) }
 }
 
 /// `s` moved by `f`, its anchors printed.

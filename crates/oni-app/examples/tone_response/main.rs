@@ -3,7 +3,7 @@
 //! references; then each file as its pipe prints it, with its L* spread. A digital photo's ramp is a scene; a scan's is
 //! its stock's mean layer read through the frame's own measure; a slide's needs `SLIDE_CURVE` (JSON `x`, `m`: density
 //! above its least along log exposure from its grey). `STOCK`, `DYES`, `PAPER` (a paper's key), `BLACKS`
-//! (Print lift on) and `DERIVED` (a digital photo on its stock's derived reference) override.
+//! (the paper's own ends, else pure ones) and `DERIVED` (a digital photo on its stock's derived reference) override.
 
 mod curve;
 mod patches;
@@ -118,7 +118,8 @@ fn traced(s: &PipelineSettings, input: V4) -> (Option<(V3, V3, V3)>, V4) {
 
 fn rest_lighting(s: &PipelineSettings) -> PipelineSettings {
     let mut s = s.clone();
-    s.print = Print { print_lift: std::env::var("BLACKS").is_ok(), ..Print::default() };
+    let own = s.paper().and_then(|p| p.rests()).filter(|_| std::env::var("BLACKS").is_ok()).map_or((0.0, 0.0), |r| r.lifts());
+    s.print = Print { black_lift: own.0, white_lift: own.1, ..Print::default() };
     s
 }
 
@@ -150,11 +151,11 @@ fn overridden(mut s: PipelineSettings) -> PipelineSettings {
     {
         s.dye_set = serde_json::from_str(&key(&dyes)).expect("a dye set's key");
     }
-    if std::env::var("BLACKS").is_ok() {
-        s.print.print_lift = true;
-    }
     if let Ok(k) = std::env::var("PAPER") {
         s.print_paper = Some(serde_json::from_str(&key(&k)).expect("a paper's key"));
+    }
+    if let Some(r) = s.paper().and_then(|p| p.rests()).filter(|_| std::env::var("BLACKS").is_ok()) {
+        (s.print.black_lift, s.print.white_lift) = r.lifts();
     }
     if std::env::var("DERIVED").is_ok()
         && let Some(f) = s.film()

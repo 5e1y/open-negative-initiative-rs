@@ -271,9 +271,9 @@ fn the_gpu_develops_the_negative_its_reference_does() {
 /// A digital photo at rest on Endura Premier's own black, its grain and neighbourhood stages off so a pixel prints alone.
 fn filmed() -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("kodak-portra-800")).per_pixel_only();
-    s.print.print_lift = true;
     s.print_paper = Some(oni_settings::PaperStock::of("kodak-endura-premier"));
     s.grain.amount = 0.0;
+    (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).unwrap().lifts();
     s
 }
 
@@ -299,7 +299,7 @@ fn the_film_prints_a_grey_and_its_negative_is_read_as_any_negative() {
     let mut pipeline = Pipeline::new();
     let digital = filmed();
     let on = pipeline.render(&mut g, &source, &digital, &Request::default(), &Default::default(), None).unwrap().1;
-    let pure = PipelineSettings { print: oni_settings::tone::Print { print_lift: false, ..digital.print }, ..digital.clone() };
+    let pure = PipelineSettings { print: oni_settings::tone::Print { black_lift: 0.0, white_lift: 0.0, ..digital.print }, ..digital.clone() };
     let stretched = pipeline.render(&mut g, &source, &pure, &Request::default(), &Default::default(), None).unwrap().1[0];
     println!("a scene grey: the film {:?}, on pure black {stretched:?}", on[0]);
     let white = oni_pipeline::conversion::stage47(&digital).paper().expect("a digital photo's paper").white;

@@ -104,9 +104,9 @@ fn a_drag_held_on_rest_lands_on_it_exactly() {
     let (ceiling, track) = (Field::DensityCeiling, track_on(Field::DensityCeiling, &s));
     let (at, base) = (rests(&s)[ceiling.index() as usize], ceiling.base(&s));
     assert!((stored_on(ceiling, at, &track) - s.density_ceiling).abs() < 1e-5, "the ceiling rests where the frame came in");
-    assert_eq!(landed(ceiling, at + 2e-6, &track, base), base);
+    assert_eq!(landed(ceiling, at + 2e-6, &track, base, None), base);
     // Twin: a place a hair past rest is the hand's own, never rest.
-    assert_ne!(landed(ceiling, at + 1e-3, &track, base), base);
+    assert_ne!(landed(ceiling, at + 1e-3, &track, base, None), base);
     // A slide's ceiling rests elsewhere on its track.
     let slide = PipelineSettings::rest(ConversionMode::Positive, true);
     assert_ne!(rests(&slide)[ceiling.index() as usize], at);

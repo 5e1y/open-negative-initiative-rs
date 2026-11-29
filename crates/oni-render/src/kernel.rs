@@ -15,6 +15,7 @@ pub(crate) mod curves;
 pub(crate) mod detail;
 pub(crate) mod dye_amounts;
 pub(crate) mod exposure_adjust;
+pub(crate) mod finish;
 pub(crate) mod reciprocal;
 pub(crate) mod flat_field;
 pub(crate) mod gaussian;

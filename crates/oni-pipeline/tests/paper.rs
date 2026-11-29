@@ -146,7 +146,7 @@ fn the_print_is_the_papers_own_its_colour_density_included() {
         let paper_alone = |q: V4| {
             let read = k.negative.as_ref().map_or(q, |n| cpu::negative(q, n));
             let shares = cpu::windowed(read, &k.after_negative());
-            cpu::paper([shares[0], shares[1], shares[2], read[3]], &p)
+            cpu::finish(cpu::paper([shares[0], shares[1], shares[2], read[3]], &p), &k.finish)
         };
         let worst = |k: &Stage47| pixels.iter().map(|q| {
             let (a, b) = (cpu::stage47(*q, k), paper_alone(*q));
@@ -205,13 +205,13 @@ fn the_gpu_prints_on_the_paper_as_its_reference_does() {
     (lit.print.exposure, lit.print.contrast, lit.print.shadows, lit.print.highlights) = (2.0, 0.2, 0.1, -0.1);
     lit.print.set_filters([0.2, -0.1, 0.0]);
     (lit.print.black_point, lit.print.white_point, lit.print.channel_contrast, lit.print.channel_mid) = (0.03, 0.05, [0.1, 0.0, -0.1], [0.0, 0.1, 0.0]);
-    (lit.print.channel_white, lit.print.channel_black, lit.print.brightness, lit.print.print_lift) = ([0.02, 0.0, 0.0], [0.0, 0.0, 0.03], 0.5, false);
+    (lit.print.channel_white, lit.print.channel_black, lit.print.brightness) = ([0.02, 0.0, 0.0], [0.0, 0.0, 0.03], 0.5);
     lit.density = 0.3;
     let mut mono = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..mono() };
-    (mono.print.contrast, mono.print.highlights, mono.print.white_point, mono.print.brightness, mono.print.print_lift) = (0.3, -0.2, 0.04, -0.5, false);
+    (mono.print.contrast, mono.print.highlights, mono.print.white_point, mono.print.brightness) = (0.3, -0.2, 0.04, -0.5);
     let dpii = PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-crystal-archive-digital-dpii")), ..prepared_negative() };
     let frontier = PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-frontier-sp-3000")), ..prepared_negative() };
-    let mut anchored = PipelineSettings { print: Print { print_lift: true, brightness: -0.7, ..lit.print }, ..lit.clone() };
+    let mut anchored = own_ends(PipelineSettings { print: Print { brightness: -0.7, ..lit.print }, ..lit.clone() });
     anchored.print.exposure -= 3.0;
     let darker = PipelineSettings { print: Print { brightness: -4.0, ..anchored.print }, ..anchored.clone() };
     let brighter = PipelineSettings { print: Print { brightness: 4.0, ..lit.print }, ..lit.clone() };
@@ -251,12 +251,11 @@ fn every_stock_rests_its_ends_on_every_paper() {
         for p in PaperStock::all() {
             let s = PipelineSettings { print_paper: Some(p), ..digital().on_stock(stock) };
             let k = conversion::stage47(&s);
-            let q = k.paper().unwrap();
             let sat = film::saturation();
             let (bare, white) = (baked.shot([0.0, 0.0, 0.0, 1.0], 0.0), baked.shot([sat, sat, sat, 1.0], 0.0));
             let black = cpu::stage47(bare, &k);
             let share = cpu::windowed(white, &k)[1];
-            let off = (0..3).map(|c| (black[c] - q.anchor[c]).abs()).fold((share - 1.0).abs(), f32::max);
+            let off = (0..3).map(|c| (black[c] - k.finish.black[c]).abs()).fold((share - 1.0).abs(), f32::max);
             if off > 2e-4 || !cpu::stage47(white, &k).iter().chain(&black).all(|v| v.is_finite()) {
                 missed.push(format!("{stock:?} on {p:?}: {off:.1e}"));
             }

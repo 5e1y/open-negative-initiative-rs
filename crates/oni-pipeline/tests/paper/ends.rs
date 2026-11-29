@@ -78,7 +78,7 @@ pub fn printed_on(s: &PipelineSettings, k: &Stage47) -> [[f32; 3]; 3] {
 
 /// The same print with no ends: the paper's light at its colour density, as before the pick was anchored.
 pub fn unanchored(k: Stage47) -> Stage47 {
-    Stage47 { shown: k.paper().map_or(k.shown, |p| Shown::Paper(Paper { anchor: p.pick, brightness: 0.0, ..p })), ..k }
+    Stage47 { shown: k.paper().map_or(k.shown, |p| Shown::Paper(Paper { pick: [0.0; 3], white: [1.0; 3], brightness: 0.0, ..p })), finish: oni_render::Finish::NONE, ..k }
 }
 
 /// The paper's own Dmax as its print shows it.

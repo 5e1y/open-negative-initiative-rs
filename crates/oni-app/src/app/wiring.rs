@@ -43,11 +43,11 @@ impl Ctl {
             let i = f.index() as usize;
             let (at, live, offer) = {
                 let mut s = p.state.borrow_mut();
-                let (range, rest) = (track_on(f, s.store.settings()), f.base(s.store.settings()));
+                let (range, rest, mark) = (track_on(f, s.store.settings()), f.base(s.store.settings()), f.mark(s.store.settings()));
                 let slide = &mut s.slides[i];
                 let Some(drag) = slide.drag.as_mut() else { return };
                 let asked = track::clamped(track::asked(drag.from, translation, span, fine));
-                let live = crate::slider_track::landed(f, asked, &range, rest);
+                let live = crate::slider_track::landed(f, asked, &range, rest, mark);
                 // A notched knob stands on the notch the hand is nearest, never between two.
                 let at = if range.levels.is_some() { position_on(f, live, &range) } else { asked };
                 let now = Instant::now();

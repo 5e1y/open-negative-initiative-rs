@@ -15,6 +15,7 @@ pub use crate::kernel::grain::{grain, grain_field, grain_on};
 pub use crate::kernel::halation::{halation, halation_laid, halation_tail};
 pub use crate::kernel::held_black::held_black;
 pub use crate::kernel::grid::Grid;
+pub use crate::kernel::finish::finish;
 pub use crate::kernel::inversion::inversion;
 pub use crate::kernel::negative::negative;
 pub use crate::kernel::orient::orient;

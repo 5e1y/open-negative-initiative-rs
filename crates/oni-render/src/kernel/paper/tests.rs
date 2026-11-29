@@ -20,8 +20,6 @@ fn narrow() -> Paper {
         reach: 0.1,
         pick: [0.01, 0.02, 0.03],
         white: [0.8, 0.85, 0.9],
-        anchor: [0.01, 0.02, 0.03],
-        white_anchor: [0.8, 0.85, 0.9],
         luma: false,
     }
 }
@@ -42,43 +40,21 @@ fn the_curves_hold_their_ends_and_run_between_their_nodes_on_the_windows_share()
 }
 
 #[test]
-fn the_ends_lay_the_pick_on_its_anchor_and_hold_the_white() {
+fn the_ends_lay_the_pick_on_black_and_the_papers_white_on_white_exactly() {
     let k = narrow();
-    for anchor in [k.pick, [0.0; 3], [0.005, 0.03, 0.01]] {
-        let p = Paper { anchor, ..k };
-        let (black, white) = (p.ended(k.pick), p.ended(k.white));
-        assert!((0..3).all(|c| (black[c] - anchor[c]).abs() < 1e-7 && (white[c] - k.white[c]).abs() < 1e-6), "{black:?} {white:?}");
-    }
-    // On pure black: a straight line in light from no light to the white, the middle of the range at half the white;
-    // under the pick a gain onto no light, past the white a straight line on.
-    let laid = Paper { anchor: [0.0; 3], ..k };
+    assert_eq!((k.ended(k.pick), k.ended(k.white)), ([0.0; 3], [1.0; 3]), "to the bit");
+    // Between them a straight line in light, the middle of the range at one half, rising throughout; under the pick
+    // none, past the white a straight line on.
     let mid = map(k.pick, |c, b| b + 0.5 * (k.white[c] - b));
-    assert!((0..3).all(|c| (laid.ended(mid)[c] - 0.5 * k.white[c]).abs() < 1e-6), "{:?}", laid.ended(mid));
-    assert_eq!(laid.ended(map(k.pick, |_, v| v * 0.5)), [0.0; 3]);
-    let past = map(k.white, |_, v| v + 0.1);
-    assert!((0..3).all(|c| laid.ended(past)[c] > k.white[c]), "{:?}", laid.ended(past));
-    // Twin: at rest the print's light passes as it is, the pick its own.
-    assert_eq!(k.ended(k.pick), k.pick);
-    assert_eq!(k.ended(mid), mid);
-}
-
-#[test]
-fn pure_ends_lay_the_pick_on_black_and_the_papers_white_on_white_exactly() {
-    let k = narrow();
-    let pure = Paper { anchor: [0.0; 3], white_anchor: [1.0; 3], ..k };
-    assert_eq!((pure.ended(k.pick), pure.ended(k.white)), ([0.0; 3], [1.0; 3]), "to the bit");
-    // Between them a straight line in light, the middle of the range at one half, rising throughout.
-    let mid = map(k.pick, |c, b| b + 0.5 * (k.white[c] - b));
-    assert!(pure.ended(mid).iter().all(|v| (v - 0.5).abs() < 1e-6), "{:?}", pure.ended(mid));
-    let tones: Vec<V3> = (0..=200).map(|i| pure.ended(map(k.white, |_, w| w * 1.1 * i as f32 / 200.0))).collect();
+    assert!(k.ended(mid).iter().all(|v| (v - 0.5).abs() < 1e-6), "{:?}", k.ended(mid));
+    let tones: Vec<V3> = (0..=200).map(|i| k.ended(map(k.white, |_, w| w * 1.1 * i as f32 / 200.0))).collect();
     assert!(tones.windows(2).all(|w| (0..3).all(|c| w[1][c] >= w[0][c])), "monotone");
-    // Twin: the white held, as on the pick's anchor alone, misses pure white by the paper's own base.
-    let held = Paper { anchor: [0.0; 3], ..k };
-    assert!(held.ended(k.white).iter().all(|v| *v < 0.95), "{:?}", held.ended(k.white));
-    // Twin: the white laid alone, the pick on its own anchor, leaves the black where it was.
-    let white_only = Paper { white_anchor: [1.0; 3], ..k };
-    let (black, white) = (white_only.ended(k.pick), white_only.ended(k.white));
-    assert!((0..3).all(|c| (black[c] - k.pick[c]).abs() < 1e-7 && (white[c] - 1.0).abs() < 1e-6), "{black:?} {white:?}");
+    assert_eq!(k.ended(map(k.pick, |_, v| v * 0.5)), [0.0; 3]);
+    assert!(k.ended(map(k.white, |_, v| v + 0.1)).iter().all(|v| *v > 1.0));
+    // Twin: a print whose pick is no light and whose white is one passes as it is.
+    let plain = Paper { pick: [0.0; 3], white: [1.0; 3], ..k };
+    assert_eq!(plain.ended(mid), mid);
+    assert!((0..3).any(|c| (k.ended(mid)[c] - mid[c]).abs() > 0.05));
 }
 
 /// The slopes of `f` over `n` steps of x, from under the pick to past the end of the largest darkening's fade.

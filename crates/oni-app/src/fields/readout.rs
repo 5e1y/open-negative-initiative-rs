@@ -80,6 +80,10 @@ pub enum Readout {
     SignedPercent,
     /// The value times 100, in percent.
     Percent,
+    /// The value times 100, in percent, one place.
+    FinePercent,
+    /// Two places, bare.
+    Decimal,
     /// Three places.
     Ceiling,
     /// Degrees, signed, two places.
@@ -103,7 +107,7 @@ impl Readout {
     pub fn scaled(self, v: f32) -> f64 {
         let v = f64::from(v);
         match self {
-            Readout::SignedPercent | Readout::Percent => v * 100.0,
+            Readout::SignedPercent | Readout::Percent | Readout::FinePercent => v * 100.0,
             _ => v,
         }
     }
@@ -133,6 +137,8 @@ impl Readout {
             Readout::Stops => (2, true, Unit::Stops),
             Readout::SignedPercent => (0, true, Unit::Percent),
             Readout::Percent => (0, false, Unit::Percent),
+            Readout::FinePercent => (1, false, Unit::Percent),
+            Readout::Decimal => (2, false, Unit::Bare),
             Readout::Ceiling => (3, false, Unit::Bare),
             Readout::Degrees => (2, true, Unit::Degrees),
             Readout::Times => (2, false, Unit::Times),

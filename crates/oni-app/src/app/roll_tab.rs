@@ -140,8 +140,6 @@ impl Ctl {
         let p = me.clone();
         panel.on_colour_compensation_toggled(move |on| p.write_settings(|s| s.print.colour_compensation = on));
         let p = me.clone();
-        panel.on_print_lift_toggled(move |on| p.write_settings(|s| s.print.print_lift = on));
-        let p = me.clone();
         panel.on_projected_blacks_toggled(move |on| p.write_settings(|s| s.print.projected_blacks = on));
         let p = me.clone();
         // A legacy print laid keeps its own curve, so laying it takes the paper away.
@@ -213,13 +211,13 @@ impl Ctl {
     }
 
     /// The Colour tab's print switches: the Auto White Balance choice the photo shows, a legacy print's colour compensation,
-    /// the paper it prints on or none, its name, the filtration and Print lift; a slide's projector and its Projected blacks.
+    /// the paper it prints on or none, its name and the filtration it prints through; a slide's projector and its Projected
+    /// blacks.
     pub(super) fn publish_paper(&self, panel: &PanelState, settings: &PipelineSettings) {
         let auto = settings.auto_balance_mode();
         let shown = auto.and_then(|a| oni_core::balance::Auto::ALL.iter().position(|b| *b == a)).unwrap_or(oni_core::balance::Auto::ALL.len());
         panel.set_balance_mode(shown as i32);
         panel.set_colour_compensation(settings.print.colour_compensation);
-        panel.set_print_lift(settings.print.print_lift);
         let projector = settings.projector();
         panel.set_projected(projector.is_some());
         panel.set_projected_blacks(settings.print.projected_blacks);
@@ -229,7 +227,6 @@ impl Ctl {
         panel.set_projector_note(note.into());
         panel.set_paper_offered(super::stock_picker::offers_paper(settings));
         panel.set_paper_shown(settings.paper().is_some());
-        panel.set_compression_shown(crate::fields::Field::ColourCompression.shown_in(settings));
         let title = match settings.print_paper {
             Some(paper) if paper.is_known() => paper.name().to_string(),
             Some(paper) => crate::stocks::missing(paper.key()),

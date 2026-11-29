@@ -155,7 +155,7 @@ fn every_frame_a_paper_may_print_shows_its_inversion_until_it_names_one() {
         assert!(shown(&measured) == Shown::Curve && conversion::stage47(&measured).print_on == 0.0, "{mode:?}");
         // A paper's own settings move nothing a frame on no paper shows; on a paper they do.
         let mut ended = rest.clone();
-        (ended.print.brightness, ended.print.print_lift) = (1.0, true);
+        ended.print.brightness = 1.0;
         assert_eq!(conversion::stage47(&ended), conversion::stage47(&rest), "{mode:?}");
         let ended_on_paper = PipelineSettings { print_paper: Some(PAPER), ..ended };
         assert_ne!(conversion::stage47(&ended_on_paper), conversion::stage47(&on_paper), "{mode:?}");

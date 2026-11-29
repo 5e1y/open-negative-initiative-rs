@@ -185,9 +185,19 @@ pub fn beyond(s: &oni_settings::PipelineSettings) -> Vec<f32> {
     Field::ALL.iter().map(|f| past(*f).max(0.0)).collect()
 }
 
-/// `stored_on`, but rest itself where a drag holds on rest's place, as the double click lands it.
-pub fn landed(f: Field, at: f32, track: &Track, rest: f32) -> f32 {
-    if (at - position_on(f, rest, track)).abs() < 1e-5 { rest } else { stored_on(f, at, track) }
+/// Where each field's paper marks its track on these settings, by its index: -1 where none.
+pub fn marks(s: &oni_settings::PipelineSettings) -> Vec<f32> {
+    Field::ALL.iter().map(|f| f.mark(s).map_or(-1.0, |m| position_on(*f, m, &track_on(*f, s)))).collect()
+}
+
+/// `stored_on`, but rest or the mark itself where a drag holds on its place, as the double click lands rest.
+pub fn landed(f: Field, at: f32, track: &Track, rest: f32, mark: Option<f32>) -> f32 {
+    let on = |v: f32| (at - position_on(f, v, track)).abs() < 1e-5;
+    match mark {
+        _ if on(rest) => rest,
+        Some(m) if on(m) => m,
+        _ => stored_on(f, at, track),
+    }
 }
 
 /// Where a stored value sits on its track.

@@ -1,6 +1,6 @@
 //! The paper's ends: whatever Lighting moves, the frame's pick prints where the rest lays it, the whites stay free, the
 //! points move the ends, Brightness holds the pick, barely moves the deep shadows and moves the mids as the enlarger's
-//! time does, the print continuous and monotone; pure ends are `print_lift`'s. Each verdict has a twin.
+//! time does, the print continuous and monotone; pure ends are Black lift's and White lift's at rest. Each verdict has a twin.
 
 mod common;
 #[path = "paper/frames.rs"]
@@ -17,7 +17,8 @@ use oni_settings::PipelineSettings;
 
 #[test]
 fn every_lighting_slider_keeps_the_pick_where_the_rest_prints_it() {
-    for (label, s) in frames() {
+    // On the paper's own ends, where the pick prints its own black.
+    for (label, s) in frames().map(|(label, s)| (label, own_ends(s))) {
         let rest = printed_on(&s, &conversion::stage47(&s))[0];
         let mut lifted = 0;
         for (name, f) in SLIDERS {
@@ -118,11 +119,11 @@ fn brightnesss_reach_lies_where_the_neutral_prints_l_25_over_the_pick_whatever_l
             let light = on_black(&Paper { brightness: 0.0, ..p }, lit(low));
             assert!(p.reach > 0.0 && (light / BRIGHTNESS_REACH_LIGHT - 1.0).abs() < 1e-3, "{label}, {name}: reach {} at {light}", p.reach);
             // The anchor leaves the reach where it is: it is read on the print's own range.
-            assert_eq!(paper::ended(&p, pick, densest, 1.0, p.white, None, 0.5).reach, p.reach, "{label}, {name}");
+            assert_eq!(paper::ended(&p, pick, densest, 1.0, p.white, 0.5).reach, p.reach, "{label}, {name}");
         }
         let p = paper_of(&moved(&s, |u| u.print.brightness = 0.5));
         println!("{label}: the reach {:.3} of log exposure under the pick", p.reach);
-        // Twin: the reach's light read on the print as shown with Print lift, its pick on its anchor, lies elsewhere.
+        // Twin: the reach's light read on a print whose pick lies elsewhere lies elsewhere.
         let k = conversion::stage47(&s);
         let [pick, densest, _] = anchor_shares(&s, &k);
         let toward = |x: f32| -> [f32; 3] { std::array::from_fn(|c| pick[c] + x * (densest[c] - pick[c])) };
@@ -132,7 +133,7 @@ fn brightnesss_reach_lies_where_the_neutral_prints_l_25_over_the_pick_whatever_l
             if under_pick(&p, toward(mid)) < p.reach { low = mid } else { high = mid }
         }
         let luma = |v: [f32; 3]| 0.2627 * v[0] + 0.678 * v[1] + 0.0593 * v[2];
-        let shown = Paper { anchor: p.pick.map(|v| v + 0.01), brightness: 0.0, ..p }.shown(toward(low));
+        let shown = Paper { pick: p.pick.map(|v| v * 0.5), brightness: 0.0, ..p }.shown(toward(low));
         assert!((luma(shown) / BRIGHTNESS_REACH_LIGHT - 1.0).abs() > 0.01, "{label}");
     }
 }
@@ -141,8 +142,8 @@ fn brightnesss_reach_lies_where_the_neutral_prints_l_25_over_the_pick_whatever_l
 fn brightness_holds_the_pick_spares_the_deep_shadows_and_moves_the_mids_as_exposure_does() {
     let (mut followed, mut deep_seen, mut greys) = (0, 0, 0);
     for (label, s) in frames() {
-        for (brightness, print_lift) in [(-4.0f32, true), (-1.0, true), (-0.5, false), (0.5, true), (1.0, false), (4.0, true)] {
-            let t = moved(&s, |u| (u.print.brightness, u.print.print_lift) = (brightness, print_lift));
+        for brightness in [-4.0f32, -1.0, -0.5, 0.5, 1.0, 4.0] {
+            let t = moved(&s, |u| u.print.brightness = brightness);
             let p = paper_of(&t);
             let at_rest = Paper { brightness: 0.0, ..p };
             // The enlarger's time, as many stops: Exposure's move on the print.
@@ -216,7 +217,7 @@ fn brightness_holds_the_pick_spares_the_deep_shadows_and_moves_the_mids_as_expos
                 // Twin: Exposure at twice the stops misses wherever the print is not held where the paper's white
                 // lands or at its black.
                 let off = worst(now, twice.shown(a));
-                assert!(off > 1e-4 || worst(now, p.white_anchor) < 1e-3 || now[1] < 1e-3, "{label}, {brightness}: {off}");
+                assert!(off > 1e-4 || worst(now, [1.0; 3]) < 1e-3 || now[1] < 1e-3, "{label}, {brightness}: {off}");
             }
         }
     }
@@ -240,8 +241,15 @@ fn the_points_still_move_the_ends() {
             let pick_scale = rest_pick.iter().copied().fold(0.0f32, f32::max);
             println!("{label}, {name}: the pick {pick:?} from {rest_pick:?}, the densest read {densest:?} from {rest_white:?}, 0.6 of the range {high:?} from {rest_high:?}");
             if black != 0.0 {
-                // A black point crushes the pick below where the rest prints it; a negative one lifts it.
-                assert!(sank > 0.01 * pick_scale && (0..3).all(|c| (pick[c] < rest_pick[c]) == (black > 0.0)), "{label}, {name}");
+                // A black point crushes the deep shadows onto the print's black, never under it; a negative one lifts the pick.
+                let near = |k: &Stage47| lit_shown(&s, k, span.map(|a| a * 0.05));
+                let (deep, rest_deep) = (near(&k), near(&conversion::stage47(&s)));
+                if black > 0.0 {
+                    let held = (0..3).all(|c| deep[c] < rest_deep[c] && (pick[c] - rest_pick[c]).abs() < 1e-6);
+                    assert!(worst(deep, rest_deep) > 0.01 * pick_scale && held, "{label}, {name}: {deep:?} {rest_deep:?}");
+                } else {
+                    assert!(sank > 0.01 * pick_scale && (0..3).all(|c| pick[c] > rest_pick[c]), "{label}, {name}");
+                }
                 // Twin: the pick anchored through the points stays where the rest prints it.
                 let through = Paper { pick: p.printed(paper::shares_of(&t, &k, k.negative.unwrap().toned([0.0; 3]))), ..p };
                 let held = rgb(cpu::stage47(anchor_scans(&s)[0], &Stage47 { shown: Shown::Paper(through), ..k }));
@@ -258,12 +266,16 @@ fn the_points_still_move_the_ends() {
 fn the_print_is_continuous_and_monotone_from_past_the_pick_to_past_the_white() {
     let settings: [Move; 6] = [
         ("at rest", |_| {}),
-        ("pure ends", |s| s.print.print_lift = false),
+        ("own ends", |s| (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).unwrap().lifts()),
         ("Brightness -4", |s| s.print.brightness = -4.0),
-        ("Brightness +4, pure ends", |s| (s.print.brightness, s.print.print_lift) = (4.0, false)),
+        ("Brightness +4, own ends", |s| {
+            s.print.brightness = 4.0;
+            (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).unwrap().lifts();
+        }),
         ("Exposure +2, Brightness -1", |s| (s.print.exposure, s.print.brightness) = (s.print.exposure + 2.0, -1.0)),
-        ("Exposure -1, Contrast +0.3, pure ends, Brightness +1", |s| {
-            (s.print.exposure, s.print.contrast, s.print.print_lift, s.print.brightness) = (s.print.exposure - 1.0, 0.3, false, 1.0);
+        ("Exposure -1, Contrast +0.3, own ends, Brightness +1", |s| {
+            (s.print.exposure, s.print.contrast, s.print.brightness) = (s.print.exposure - 1.0, 0.3, 1.0);
+            (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).unwrap().lifts();
         }),
     ];
     for (label, s) in frames() {

@@ -152,14 +152,16 @@ pub struct Print {
     /// shadows, the blacks held; none on ONI's print.
     #[serde(skip_serializing_if = "at_zero")]
     pub brightness: f32,
-    /// Colour compression: the share of saturated colours' chroma a paper's dyes take, 0 each channel its own dye alone,
-    /// none the paper's own dose; a grey prints the same at any value.
+    /// Colour compression: how hard the print's saturated colours are eased toward a ceiling, lightness and hue kept, 0
+    /// none; none stored, its paper's own (none without a paper).
     #[serde(rename = "colourCompression", skip_serializing_if = "Option::is_none")]
     pub colour_compression: Option<f32>,
-    /// Print lift: a paper's print with its own ends, the frame's pick where the paper's rest prints it and the paper's
-    /// white; off, the pick on pure black and that white on pure white, for a print shown on a screen.
-    #[serde(rename = "printLift", skip_serializing_if = "is_off")]
-    pub print_lift: bool,
+    /// Black lift and White lift: the luminance the print's black rises to and its white falls by, in its paper's tint;
+    /// at rest none, pure black and pure white on every paper, its paper's own a mark on their tracks.
+    #[serde(rename = "blackLift", skip_serializing_if = "at_zero")]
+    pub black_lift: f32,
+    #[serde(rename = "whiteLift", skip_serializing_if = "at_zero")]
+    pub white_lift: f32,
     /// Projected blacks: a slide on its screen's own black, its film's densest under the room's veil, and its bare film's
     /// white; off, that black on pure black and that white on pure white, for a slide shown on a display.
     #[serde(rename = "projectedBlacks", skip_serializing_if = "is_off")]
@@ -188,7 +190,8 @@ impl Default for Print {
             colour_compensation: true,
             brightness: 0.0,
             colour_compression: None,
-            print_lift: false,
+            black_lift: 0.0,
+            white_lift: 0.0,
             projected_blacks: false,
             bypassed: false,
         }
@@ -214,9 +217,11 @@ fn at_zero(v: &f32) -> bool {
 impl Print {
     pub const EXPOSURE_RANGE: (f32, f32) = (-4.0, 4.0);
     pub const BRIGHTNESS_RANGE: (f32, f32) = (-4.0, 4.0);
-    /// Colour compression's scale, the share of a ring of saturated colours' chroma taken, the same for every paper, as
-    /// a grain's Amount; each paper's file bakes its own rest and reach on it.
-    pub const COMPRESSION_RANGE: (f32, f32) = (0.0, 0.6);
+    /// Colour compression's rail, Black lift's and White lift's, the same with or without a paper, each paper's file
+    /// baking its rests on them.
+    pub const COMPRESSION_RANGE: (f32, f32) = (0.0, 2.5);
+    pub const BLACK_LIFT_RANGE: (f32, f32) = (0.0, 0.05);
+    pub const WHITE_LIFT_RANGE: (f32, f32) = (0.0, 0.5);
     pub const FILTER_RANGE: (f32, f32) = (-4.0, 4.0);
     pub const TEMPERATURE_AXIS: V3 = [0.5, 0.0, -0.5];
     pub const TINT_AXIS: V3 = [1.0 / 3.0, -2.0 / 3.0, 1.0 / 3.0];

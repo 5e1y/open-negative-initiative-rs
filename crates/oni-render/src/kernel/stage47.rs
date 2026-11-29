@@ -37,6 +37,8 @@ pub struct Stage47 {
     /// Lighting on the negative, in the pass the print reads; none while Lighting rests.
     pub negative: Option<super::negative::Negative>,
     pub shown: Shown,
+    /// The print's finish past what shows the shares: its colours compressed, its black and white.
+    pub finish: super::finish::Finish,
 }
 
 impl Stage47 {
@@ -62,6 +64,7 @@ impl Stage47 {
             film_share: 0.0,
             negative: None,
             shown: Shown::Curve,
+            finish: super::finish::Finish::NONE,
         }
     }
 
@@ -173,7 +176,7 @@ fn printed(n: f32, stops: f32) -> f32 {
 }
 
 /// Stages 4 to 7 on one pixel: Lighting on the negative, each channel's window, then the pure inversion, the paper, or
-/// a legacy print's curve, its chroma decompression first.
+/// a legacy print's curve, its chroma decompression first, and the print's finish.
 pub fn stage47(s: [f32; 4], k: &Stage47) -> [f32; 4] {
     let s = match &k.negative {
         Some(n) => super::negative::negative(s, n),
@@ -182,11 +185,12 @@ pub fn stage47(s: [f32; 4], k: &Stage47) -> [f32; 4] {
     let k = k.after_negative();
     let film = density(s, &k);
     let shares = window(film, &k);
-    match &k.shown {
+    let shown = match &k.shown {
         Shown::Inversion => super::inversion::inversion(with_alpha(shares, s[3])),
         Shown::Paper(p) => super::paper::paper(with_alpha(shares, s[3]), p),
         Shown::Curve => with_alpha(printed3(decompressed(film, shares, &k), &k), s[3]),
-    }
+    };
+    if k.finish == super::finish::Finish::NONE { shown } else { super::finish::finish(shown, &k.finish) }
 }
 
 /// Stage 4: each channel's density, turned over on a positive.

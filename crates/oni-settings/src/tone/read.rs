@@ -52,12 +52,16 @@ impl<'de> Deserialize<'de> for Print {
             channel_contrast: channels("channelContrast", Print::CONTRAST_RANGE)?,
             colour_compensation: tolerant::opt::<bool, D::Error>(&map, "colourCompensation")?.unwrap_or(true),
             brightness: f("brightness", 0.0)?.clamp(Print::BRIGHTNESS_RANGE.0, Print::BRIGHTNESS_RANGE.1),
-            colour_compression: tolerant::opt::<f32, D::Error>(&map, "colourCompression")?
-                .filter(|v| v.is_finite())
-                .map(|v| v.clamp(Print::COMPRESSION_RANGE.0, Print::COMPRESSION_RANGE.1)),
-            print_lift: tolerant::opt::<bool, D::Error>(&map, "printLift")?.unwrap_or(false),
+            colour_compression: on_rail(&map, "colourCompression", Print::COMPRESSION_RANGE)?,
+            black_lift: on_rail(&map, "blackLift", Print::BLACK_LIFT_RANGE)?.unwrap_or(0.0),
+            white_lift: on_rail(&map, "whiteLift", Print::WHITE_LIFT_RANGE)?.unwrap_or(0.0),
             projected_blacks: tolerant::opt::<bool, D::Error>(&map, "projectedBlacks")?.unwrap_or(false),
             bypassed: false,
         })
     }
+}
+
+/// A value stored on a rail, kept within it; none where none is stored or it is not a number.
+fn on_rail<E: serde::de::Error>(map: &serde_json::Map<String, Value>, key: &str, (low, high): (f32, f32)) -> Result<Option<f32>, E> {
+    Ok(tolerant::opt::<f32, E>(map, key)?.filter(|v| v.is_finite()).map(|v| v.clamp(low, high)))
 }

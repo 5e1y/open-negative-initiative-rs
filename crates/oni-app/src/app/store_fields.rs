@@ -81,6 +81,8 @@ fields! {
     Magenta => set_magenta_fraction, get_magenta_fraction, set_magenta_readout, set_magenta_value;
     Yellow => set_yellow_fraction, get_yellow_fraction, set_yellow_readout, set_yellow_value;
     ColourCompression => set_colour_compression_fraction, get_colour_compression_fraction, set_colour_compression_readout, set_colour_compression_value;
+    BlackLift => set_black_lift_fraction, get_black_lift_fraction, set_black_lift_readout, set_black_lift_value;
+    WhiteLift => set_white_lift_fraction, get_white_lift_fraction, set_white_lift_readout, set_white_lift_value;
 }
 
 pub(super) fn set_modified(g: &Store, b: Block, on: bool) {

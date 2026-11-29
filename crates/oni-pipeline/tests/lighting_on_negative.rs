@@ -36,7 +36,7 @@ fn stored_pipes() -> Vec<(&'static str, PipelineSettings)> {
     // At its machine's entry, as format 58 stored it.
     legacy.print.exposure = oni_settings::migrate::one_face::look_entry_exposure(legacy.mode) - oni_settings::migrate::departure::former_rest(legacy.mode);
     let mut bright = prepared_negative();
-    (bright.print.brightness, bright.print.print_lift) = (0.7, false);
+    (bright.print.brightness, bright.print.black_lift, bright.print.white_lift) = (0.7, 0.0, 0.0);
     let frontier = PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-frontier-sp-3000")), ..digital() };
     vec![
         ("Endura Premier, negative", endura(prepared_negative())),

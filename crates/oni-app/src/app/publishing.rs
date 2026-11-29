@@ -27,8 +27,10 @@ impl Ctl {
             if jump {
                 moved = Field::ALL.to_vec();
             }
-            let reranged: Vec<Field> = Field::ALL.into_iter().filter(|f| !moved.contains(f) && s.slides[f.index() as usize].published.map(|p| p.1) != Some(ranges[f.index() as usize])).collect();
-            moved.extend(reranged);
+            // A slider whose value or range another field moves, as a paper picked moves its compression's rest.
+            let published = |f: Field| Some((store::get(&s.store, f), ranges[f.index() as usize]));
+            let others: Vec<Field> = Field::ALL.into_iter().filter(|f| !moved.contains(f) && s.slides[f.index() as usize].published != published(*f)).collect();
+            moved.extend(others);
             let mut out = Vec::new();
             for f in moved {
                 let (v, range) = (store::get(&s.store, f), ranges[f.index() as usize]);
@@ -63,12 +65,12 @@ impl Ctl {
         let told = if shared.abs() < 0.005 { String::new() } else { oni_i18n::tr!("C, M and Y move the light by {stops}", stops = self.readout_at(Field::Cyan, shared)) };
         g.set_filters_shared(told.into());
         let beside = self.beside().blocks;
-        let (modified, rests, beyond, marked) = {
+        let (modified, rests, beyond, marked, marks) = {
             let s = self.state.borrow();
             let shown = |i: usize| (Block::ALL[i], beside[i] || store::is_modified(s.store.settings(), Block::ALL[i]));
             let marked = store::channel_marked(s.store.settings());
             let tracks = (crate::slider_track::rests(s.store.settings()), crate::slider_track::beyond(s.store.settings()));
-            (std::array::from_fn::<_, { Block::ALL.len() }, _>(shown), tracks.0, tracks.1, marked)
+            (std::array::from_fn::<_, { Block::ALL.len() }, _>(shown), tracks.0, tracks.1, marked, crate::slider_track::marks(s.store.settings()))
         };
         let notches = crate::slider_track::notches(self.state.borrow().store.settings());
         let laid = g.get_notches();
@@ -88,6 +90,10 @@ impl Ctl {
         let shown = g.get_rests();
         if shown.row_count() != rests.len() || rests.iter().enumerate().any(|(i, r)| shown.row_data(i) != Some(*r)) {
             g.set_rests(ModelRc::new(VecModel::from(rests)));
+        }
+        let laid = g.get_marks();
+        if laid.row_count() != marks.len() || marks.iter().enumerate().any(|(i, m)| laid.row_data(i) != Some(*m)) {
+            g.set_marks(ModelRc::new(VecModel::from(marks)));
         }
         let out = g.get_beyond();
         if out.row_count() != beyond.len() || beyond.iter().enumerate().any(|(i, b)| out.row_data(i) != Some(*b)) {

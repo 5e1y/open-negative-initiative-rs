@@ -1468,26 +1468,6 @@ msgid "Blue contrast"
 msgstr "Contraste bleu"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Paper"
-msgstr "Papier"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "With no paper, a photo is its pure inversion: each colour's density, read between the black and the white picked in Prepare the Roll, goes straight to the screen, that black on pure black and that white on pure white, with no curve laid over it.\n\nA paper is a choice laid over that inversion, as an enlarger prints it: in true density, that black on the paper's black and that white on the paper's white, the paper's own filtration keeping a grey neutral from one to the other. Each paper brings its own curves, dyes and white.\n\nColour compression is how much of the vivid colours' strength the paper's dyes take: at 0 % they come out pure and bright, further right flatter and closer to one another, and the greys never move. Each paper rests on its own dose, marked on the track.\n\nPrint lift keeps the paper's own black and white, as on a print held in the hand; off, that black lies on pure black and that white on pure white."
-msgstr "Sans papier, une photo est son inversion pure : la densité de chaque couleur, lue entre le noir et le blanc choisis dans Préparer la pellicule, va droit à l’écran, ce noir sur le noir pur et ce blanc sur le blanc pur, sans aucune courbe par-dessus.\n\nUn papier est un choix posé sur cette inversion, comme le fait un agrandisseur : en densité vraie, ce noir sur le noir du papier et ce blanc sur le blanc du papier, la filtration propre au papier gardant un gris neutre de l’un à l’autre. Chaque papier apporte ses propres courbes, colorants et blanc.\n\nLa compression des couleurs dit quelle part de leur force les colorants du papier prennent aux couleurs vives : à 0 % elles sortent pures et éclatantes, plus à droite plus ternes et plus proches les unes des autres, et les gris ne bougent jamais. Chaque papier repose sur sa propre dose, marquée sur le rail.\n\nNoirs et blancs du papier garde le noir et le blanc propres au papier, comme sur un tirage tenu en main ; désactivé, ce noir repose sur le noir pur et ce blanc sur le blanc pur."
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Colour compression"
-msgstr "Compression des couleurs"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Print lift"
-msgstr "Noirs et blancs du papier"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "On, the print keeps the paper's own ends: the black picked in Prepare the Roll on the paper's black, and its white on the paper's white, as on a print held in the hand. Off, that black lies on pure black and that white on pure white, as a print shown on a screen."
-msgstr "Activé, le tirage garde les extrémités du papier : le noir choisi dans Préparer la pellicule sur le noir du papier, et son blanc sur le blanc du papier, comme sur un tirage tenu en main. Désactivé, ce noir repose sur le noir pur et ce blanc sur le blanc pur, comme un tirage montré sur un écran."
-
-#: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Projector"
 msgstr "Projecteur"
 
@@ -1538,6 +1518,26 @@ msgstr "Hautes lumières"
 #: crates/oni-app/src/editors/levels.rs crates/oni-ui/ui/panel/color_tab.slint
 msgid "Shadows"
 msgstr "Ombres"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Paper"
+msgstr "Papier"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "With no paper, a photo is its pure inversion: each colour's density, read between the black and the white picked in Prepare the Roll, goes straight to the screen, that black on pure black and that white on pure white, with no curve laid over it.\n\nA paper is a choice laid over that inversion, as an enlarger prints it: in true density, the paper's own filtration keeping a grey neutral from black to white. Each paper brings its own curves, dyes and white.\n\nColour compression eases the most vivid colours toward a ceiling, their lightness and hue kept, so a green stays green; the colours of skins, skies and leaves stay as they are. Black lift raises the black, White lift lowers the white. Each paper rests on its own compression, black and white, marked on the track; with no paper all three rest at none."
+msgstr "Sans papier, une photo est son inversion pure : la densité de chaque couleur, lue entre le noir et le blanc choisis dans Préparer la pellicule, va droit à l’écran, ce noir sur le noir pur et ce blanc sur le blanc pur, sans aucune courbe posée dessus.\n\nUn papier est un choix posé sur cette inversion, tel qu’un agrandisseur le tire : en vraie densité, la filtration propre du papier gardant un gris neutre du noir au blanc. Chaque papier apporte ses courbes, ses colorants et son blanc.\n\nLa compression des couleurs tasse les couleurs les plus vives vers un plafond, leur clarté et leur teinte gardées, si bien qu’un vert reste vert ; les couleurs des peaux, des ciels et des feuillages restent telles quelles. Noir relevé remonte le noir, Blanc abaissé descend le blanc. Chaque papier repose sur sa propre compression, son noir et son blanc, marqués sur le rail ; sans papier, les trois reposent à zéro."
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Colour compression"
+msgstr "Compression des couleurs"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Black lift"
+msgstr "Noir relevé"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "White lift"
+msgstr "Blanc abaissé"
 
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
 msgid "Paper Correction"

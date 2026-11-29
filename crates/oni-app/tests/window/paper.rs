@@ -1,8 +1,8 @@
-//! The Paper section of the Colour tab in the headless window, open right after More Color Settings: a negative on no
-//! paper at rest, its field alone; a paper picked by its name, then Print lift, off at rest and rendering anew each way it
-//! turns, the enlarger's filtration and Lighting's Brightness; another paper, the Frontier SP-3000 among them, and no
-//! paper again; a slide projected, the Paper section gone and the Projector's Projected blacks in its place; a digital
-//! photo on no paper at rest.
+//! The Paper section of the Colour tab in the headless window, open right after Lighting: a negative on no paper at rest,
+//! its field and the finish's three sliders; a paper picked by its name, its lifts at none with its own black and white
+//! marked, rendering anew as White lift lands on its mark, the enlarger's filtration and Lighting's Brightness; another paper, the Frontier SP-3000 among
+//! them, and no paper again; a slide projected, the Paper section gone and the Projector's Projected blacks in its place;
+//! a digital photo on no paper at rest.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::app::{Options, Shell};
@@ -47,23 +47,25 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     rig.pump();
     let count = |role: Role, label: &str| common::placed(w, role, label).len();
 
-    // A negative never prepared names no paper, its pure inversion: the Paper section, open, holds its field alone, with
-    // no Print lift, no filtration, no Brightness and no Colour compensation.
+    // A negative never prepared names no paper, its pure inversion: the Paper section, open, holds its field and the
+    // finish's three sliders, with no filtration, no Brightness and no Colour compensation.
     let histogram = || ctl.state.borrow().histogram().cloned();
     let chosen = |paper: PaperStock| PaperStock::all().iter().position(|p| *p == paper).unwrap() as i32 + 1;
     assert!(panel.get_paper_offered() && !panel.get_paper_shown() && panel.get_paper_title() == "No paper", "{}", panel.get_paper_title());
     assert!(settings().print_paper.is_none() && settings().shows_inversion());
     let switches = || (count(Role::Checkbox, "Virtual enlarger"), count(Role::Checkbox, "Print on paper"), count(Role::Checkbox, "Print lift"));
-    assert_eq!(switches(), (0, 0, 0));
+    let finish = || (count(Role::Slider, "Colour compression"), count(Role::Slider, "Black lift"), count(Role::Slider, "White lift"));
+    assert_eq!((switches(), finish()), ((0, 0, 0), (1, 1, 1)));
+    assert_eq!(settings().lifts(), (0.0, 0.0), "pure ends without a paper");
     assert_eq!((count(Role::Slider, "Brightness"), count(Role::Checkbox, "Colour compensation")), (0, 0));
     assert_eq!((count(Role::Button, "No paper"), panel.get_paper_filtration().as_str()), (1, ""));
-    section_laid_after_more_color_settings(w);
+    section_laid_after_lighting(w);
     rig.until("the inversion's histogram", Duration::from_secs(60), || ctl.state.borrow().shown_settings().is_some() && histogram().is_some());
     let inverted = histogram();
     rig.settle();
     println!("shot {}", rig.shot("colour-negative-on-no-paper").display());
-    // Endura Premier picked by its name: the negative prints on it, another picture, with Print lift, off at rest, the
-    // enlarger's filtration and Lighting's Brightness.
+    // Endura Premier picked by its name: the negative prints on it, another picture, its lifts at none and its own black
+    // and white marked on their tracks, the enlarger's filtration and Lighting's Brightness.
     let renders = ctl.state.borrow().renders();
     panel.invoke_paper_chosen(chosen(PaperStock::of("kodak-endura-premier")));
     rig.pump();
@@ -71,36 +73,42 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     assert_eq!(settings().paper(), Some(PaperStock::of("kodak-endura-premier")));
     rig.until("the frame printed on Endura Premier", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
     rig.until("Endura Premier's own histogram", Duration::from_secs(60), || histogram().is_some_and(|h| Some(&h) != inverted.as_ref()));
-    assert_eq!(switches(), (0, 0, 1));
+    assert_eq!((switches(), finish()), ((0, 0, 0), (1, 1, 1)));
     assert_eq!((count(Role::Slider, "Brightness"), count(Role::Checkbox, "Colour compensation")), (1, 0));
-    assert!(!settings().print.print_lift && !panel.get_print_lift(), "pure ends at rest, the switch off");
+    // Its compression's rest read on the slider, though no stored value moved.
+    let rest = PaperStock::of("kodak-endura-premier").rests().expect("its rests").compression;
+    assert_eq!(w.global::<Store>().get_colour_compression_readout().as_str(), format!("{rest:.2}"));
+    let own = PaperStock::of("kodak-endura-premier").rests().expect("its rests").lifts();
+    assert!(settings().lifts() == (0.0, 0.0) && own.1 > 0.2, "pure ends at rest: {own:?}");
+    let marks = w.global::<Store>().get_marks();
+    let mark = marks.row_data(Field::WhiteLift.index() as usize).unwrap_or(-1.0);
+    assert!((mark - own.1 / oni_settings::tone::Print::WHITE_LIFT_RANGE.1).abs() < 1e-4, "the paper's white marked: {mark}");
+    assert_eq!(marks.row_data(Field::Exposure.index() as usize), Some(-1.0), "no mark elsewhere");
     assert!(panel.get_paper_filtration().starts_with("Enlarger filtration: C "), "{}", panel.get_paper_filtration());
-    let (field, lift) = (common::the(w, Role::Button, "Kodak Endura Premier"), common::the(w, Role::Checkbox, "Print lift"));
+    let (field, lift) = (common::the(w, Role::Button, "Kodak Endura Premier"), common::the(w, Role::Slider, "White lift"));
     let filtration = common::the(w, Role::Text, &panel.get_paper_filtration());
-    assert!(field.y < lift.y && lift.y < filtration.y, "the paper, then its Print lift and its filtration");
-    section_laid_after_more_color_settings(w);
+    assert!(field.y < lift.y && lift.y < filtration.y, "the paper, then its finish and its filtration");
+    section_laid_after_lighting(w);
     rig.settle();
     println!("shot {}", rig.shot("colour-negative-on-endura-premier").display());
     rig.until("the paper's histogram", Duration::from_secs(60), || ctl.state.borrow().shown_settings().is_some() && histogram().is_some());
     let renders = ctl.state.borrow().renders();
     let pure = histogram();
-    panel.invoke_print_lift_toggled(true);
+    // White lift typed onto the paper's own white: another picture, its own histogram.
+    let steps = (own.1 * 100.0).round() as i32;
+    w.global::<Store>().invoke_typed(Field::WhiteLift.index(), steps);
     rig.pump();
-    assert!(settings().print.print_lift && panel.get_print_lift());
-    rig.until("the print on the paper's own ends", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
-    // The paper's own black and white are another picture than pure black and pure white, its own histogram.
-    let lifted = |on: bool| ctl.state.borrow().shown_settings().is_some_and(|s| s.print.print_lift == on);
-    rig.until("the paper's own ends' histogram", Duration::from_secs(60), || lifted(true) && histogram().is_some_and(|h| Some(&h) != pure.as_ref()));
-    println!("shot {}", rig.shot("colour-negative-print-lift").display());
+    assert!((settings().print.white_lift - own.1).abs() < 0.006, "{}", settings().print.white_lift);
+    rig.until("the print on the paper's white", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
+    let lowered = |s: &oni_settings::PipelineSettings| s.print.white_lift > 0.0;
+    rig.until("the paper's white's histogram", Duration::from_secs(60), || ctl.state.borrow().shown_settings().is_some_and(lowered) && histogram().is_some_and(|h| Some(&h) != pure.as_ref()));
+    println!("shot {}", rig.shot("colour-negative-white-lift-own").display());
+    // Its rest lays pure white back, rendered anew.
     let renders = ctl.state.borrow().renders();
-    panel.invoke_print_lift_toggled(false);
+    w.global::<Store>().invoke_rest(Field::WhiteLift.index());
     rig.pump();
-    assert!(!settings().print.print_lift && !panel.get_print_lift());
-    rig.until("the print on pure ends again", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
-    let renders = ctl.state.borrow().renders();
-    panel.invoke_print_lift_toggled(true);
-    rig.pump();
-    rig.until("the print on the paper's own ends again", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
+    assert_eq!(settings().print.white_lift, 0.0);
+    rig.until("the print on pure white again", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
     let renders = ctl.state.borrow().renders();
     w.global::<Store>().invoke_step(Field::Brightness.index(), 4);
     rig.pump();
@@ -135,13 +143,14 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     panel.invoke_paper_chosen(frontier);
     rig.pump();
     assert_eq!((ctl.state.borrow().renders(), ctl.state.borrow().store().revision()), (renders, revision));
-    // No paper picked again: the paper's rows leave, its Brightness and Print lift kept for the next paper.
+    // No paper picked again: the paper's rows leave, its Brightness kept for the next paper, the finish on no paper's rests.
     panel.invoke_paper_chosen(0);
     rig.pump();
     assert!(settings().print_paper.is_none() && !panel.get_paper_shown() && panel.get_paper_title() == "No paper");
-    assert!(settings().print.print_lift && settings().print.brightness > 0.0, "a paper's settings are kept");
+    assert!(settings().print.brightness > 0.0 && settings().lifts() == (0.0, 0.0), "a paper's Brightness kept, pure ends");
+    assert_eq!(w.global::<Store>().get_marks().row_data(Field::WhiteLift.index() as usize), Some(-1.0), "no paper, no mark");
     rig.until("the frame's inversion again", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
-    assert_eq!((switches(), count(Role::Slider, "Brightness")), ((0, 0, 0), 0));
+    assert_eq!((switches(), finish(), count(Role::Slider, "Brightness")), ((0, 0, 0), (1, 1, 1), 0));
     panel.invoke_paper_chosen(crystal_archive);
     rig.pump();
 
@@ -155,7 +164,7 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     assert!(settings().paper().is_none() && oni_pipeline::conversion::stage47(&settings()).paper().is_none());
     rig.until("the slide projected", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
     rig.pump();
-    assert_eq!((switches(), count(Role::Slider, "Brightness"), count(Role::Checkbox, "Colour compensation")), ((0, 0, 0), 0, 0));
+    assert_eq!((switches(), finish(), count(Role::Slider, "Brightness"), count(Role::Checkbox, "Colour compensation")), ((0, 0, 0), (0, 0, 0), 0, 0));
     assert_eq!(count(Role::Checkbox, "Projected blacks"), 1);
     assert!(!panel.get_projected_blacks() && !settings().print.projected_blacks, "off at rest");
     assert_eq!(panel.get_projector_note(), "Kodak Ektachrome under a 3200 K projector lamp");
@@ -187,14 +196,13 @@ fn papers_listed(panel: &PanelState) -> Vec<String> {
     (0..lines.row_count()).filter_map(|i| lines.row_data(i)).filter(|l| !l.brand).map(|l| l.name.to_string()).collect()
 }
 
-/// The Paper section open, its fold key between More Color Settings' and Lighting's.
-fn section_laid_after_more_color_settings(w: &oni_app::MainWindow) {
+/// The Paper section open, its fold key under Lighting's.
+fn section_laid_after_lighting(w: &oni_app::MainWindow) {
     let key = |name: &str| common::placed(w, Role::Button, name);
     let (paper, folded) = (key("Hide Paper"), key("Show Paper"));
     assert!(paper.len() == 1 && folded.is_empty(), "the section open: {paper:?} {folded:?}");
-    let (more, lighting) = (key("Show More Color Settings"), key("Hide Lighting"));
-    assert!(more.len() == 1 && lighting.len() == 1, "{more:?} {lighting:?}");
-    assert!(more[0].y < paper[0].y && paper[0].y < lighting[0].y, "{more:?} {paper:?} {lighting:?}");
+    let lighting = key("Hide Lighting");
+    assert!(lighting.len() == 1 && lighting[0].y < paper[0].y, "{lighting:?} {paper:?}");
 }
 
 pub(crate) fn a_digital_photo_names_no_paper_at_rest() {
@@ -229,15 +237,13 @@ pub(crate) fn a_digital_photo_names_no_paper_at_rest() {
     rig.pump();
     assert!(settings().mode.is_digital(), "{:?}", settings().mode);
     rig.until("the photo shot on its film", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
-    // A digital photo names no paper at rest, its negative's pure inversion: the paper's field alone, no Print lift.
+    // A digital photo names no paper at rest, its negative's pure inversion: the paper's field and the finish's sliders.
     assert!(settings().paper().is_none() && settings().shows_inversion(), "on no paper");
     assert!(panel.get_paper_offered() && !panel.get_paper_shown() && panel.get_paper_title() == "No paper");
     let count = |role: Role, label: &str| common::placed(w, role, label).len();
-    assert_eq!((count(Role::Checkbox, "Print lift"), count(Role::Checkbox, "Colour compensation"), count(Role::Slider, "Brightness")), (0, 0, 0));
-    // Twin: the photo's Film block leads the tab, the Paper section still right before Lighting.
-    let key = |name: &str| common::placed(w, Role::Button, name);
-    let (paper, lighting) = (key("Hide Paper"), key("Hide Lighting"));
-    assert!(paper.len() == 1 && lighting.len() == 1 && paper[0].y < lighting[0].y, "{paper:?} {lighting:?}");
+    assert_eq!((count(Role::Slider, "White lift"), count(Role::Checkbox, "Colour compensation"), count(Role::Slider, "Brightness")), (1, 0, 0));
+    // Twin: the photo's Film block leads the tab, the Paper section still right under Lighting.
+    section_laid_after_lighting(w);
     rig.settle();
     println!("shot {}", rig.shot("colour-digital-on-no-paper").display());
     drop(ctl);

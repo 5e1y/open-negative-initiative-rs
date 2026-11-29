@@ -167,11 +167,10 @@ fn at_any_exposure_a_paper_lays_prepares_black_and_white_on_its_own_ends() {
         for exposure in [0.0f32, -1.5, 1.0] {
             let t = PipelineSettings { print: oni_settings::tone::Print { exposure, ..s.print }, ..s.clone() };
             let k = conversion::stage47(&t);
-            let p = k.paper().expect("a paper");
             let [black, white, _] = anchor_scans(&t).map(|q| cpu::stage47(q, &k));
             let off = |v: V4, a: [f32; 3]| (0..3).map(|c| (v[c] - a[c]).abs()).fold(0.0f32, f32::max);
             println!("{label}, Exposure {exposure:+}: black {black:?}, white {white:?}");
-            assert!(off(black, p.anchor) < 1e-5 && off(white, p.white_anchor) < 1e-4, "{label}, {exposure}: {black:?} {white:?}");
+            assert!(off(black, k.finish.black) < 1e-5 && off(white, k.finish.white) < 1e-4, "{label}, {exposure}: {black:?} {white:?}");
         }
         // Twin: Exposure moves the tones between, the grey a stop and a half under printing darker by half a stop at least.
         let under = PipelineSettings { print: oni_settings::tone::Print { exposure: -1.5, ..s.print }, ..s.clone() };

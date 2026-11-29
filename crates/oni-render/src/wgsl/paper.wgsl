@@ -1,6 +1,6 @@
 // The paper, operation for operation as `cpu::paper`: Brightness faded in from the pick, each layer's dye amount off its
 // curve at its channel's share, each channel reading them through the Status A crosstalk over the D-min, each density's
-// light through the primaries, then its ends: the pick and the paper's white each on its anchor; alpha kept.
+// light through the primaries, then its ends: the pick on pure black and the paper's white on pure white; alpha kept.
 
 struct Params {
     head: vec4<u32>,
@@ -9,8 +9,6 @@ struct Params {
     primaries: array<vec4<f32>, 3>,
     pick: vec4<f32>,
     white: vec4<f32>,
-    anchor: vec4<f32>,
-    white_anchor: vec4<f32>,
     floor: vec4<f32>,
     crosstalk: array<vec4<f32>, 3>,
     curves: array<vec4<f32>, 256>,
@@ -60,12 +58,9 @@ fn paper_px(t: vec4<f32>) -> vec4<f32> {
         out = vec3<f32>(dot(out, LUMA));
     }
     let pick = P.pick.xyz;
-    let anchor = P.anchor.xyz;
     let white = P.white.xyz;
-    let white_anchor = P.white_anchor.xyz;
-    if (any(anchor != pick) || any(white_anchor != white)) {
-        let above = anchor + (white_anchor - anchor) * ((out - pick) / (white - pick));
-        out = select(above, out * anchor / pick, out <= pick);
+    if (any(pick != vec3<f32>(0.0)) || any(white != vec3<f32>(1.0))) {
+        out = select((out - pick) / (white - pick), vec3<f32>(0.0), out <= pick);
     }
     return vec4<f32>(out, t.a);
 }

@@ -64,6 +64,8 @@ impl Field {
             Field::Magenta => "magenta",
             Field::Yellow => "yellow",
             Field::ColourCompression => "colour-compression",
+            Field::BlackLift => "black-lift",
+            Field::WhiteLift => "white-lift",
         }
     }
 }

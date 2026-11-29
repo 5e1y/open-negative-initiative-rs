@@ -1,5 +1,5 @@
-//! Print lift: off, whatever Lighting moves, the frame's pick prints on pure black, and the window's white on pure white
-//! as Exposure leaves it; on, the paper's own ends. Each verdict has a twin.
+//! Black lift and White lift on a paper: at rest, none, whatever Lighting moves, the frame's pick prints on pure black,
+//! and the window's white on pure white as Exposure leaves it; on the paper's marks, its own ends. Each verdict has a twin.
 
 mod common;
 #[path = "paper/frames.rs"]
@@ -8,8 +8,9 @@ mod frames;
 mod ends;
 
 use ends::*;
+use frames::own_ends;
 use oni_pipeline::conversion;
-use oni_render::{Paper, Shown, Stage47};
+use oni_render::{Finish, Stage47};
 use oni_settings::PipelineSettings;
 
 /// Amounts far past any the negative holds: the paper's own white, its curves held at their end.
@@ -18,9 +19,9 @@ fn past_the_white(s: &PipelineSettings) -> [f32; 3] {
 }
 
 #[test]
-fn without_print_lift_the_pick_lies_on_pure_black_and_the_windows_white_on_pure_white() {
+fn at_rest_the_pick_lies_on_pure_black_and_the_windows_white_on_pure_white() {
     for (label, s) in frames() {
-        let off = moved(&s, |t| t.print.print_lift = false);
+        let off = s.clone();
         let k = conversion::stage47(&off);
         let (rest, white) = (printed_on(&s, &k)[0], printed_on(&s, &k)[1]);
         println!("{label}: pure black lays the pick at {rest:?}, pure white the window's white at {white:?}");
@@ -42,23 +43,23 @@ fn without_print_lift_the_pick_lies_on_pure_black_and_the_windows_white_on_pure_
         println!("{label}: the paper's own white at {paper_white:?}");
         let sheet = s.paper().is_some_and(|p| !p.is_machine());
         assert!(!sheet || paper_white.iter().all(|v| *v > 1.01), "{label}: {paper_white:?}");
-        // Twin: the window's white held where the paper prints it, as with Print lift, prints under pure white.
-        let held = Stage47 { shown: k.paper().map_or(k.shown, |p| Shown::Paper(Paper { white_anchor: p.white, ..p })), ..k };
+        // Twin: the window's white held where the paper prints it, as on its mark, prints under pure white.
+        let held = Stage47 { finish: Finish { white: k.paper().unwrap().white, ..k.finish }, ..k };
         assert!(printed_on(&s, &held)[1].iter().all(|v| *v < 0.99), "{label}");
     }
 }
 
 #[test]
-fn print_lift_keeps_the_papers_own_ends() {
+fn on_the_papers_marks_the_lifts_keep_its_own_ends() {
     for (label, s) in frames() {
-        let k = conversion::stage47(&s);
+        let k = conversion::stage47(&own_ends(s.clone()));
         let p = k.paper().unwrap();
         let (pick, white) = (printed_on(&s, &k)[0], printed_on(&s, &k)[1]);
-        println!("{label}: Print lift prints the pick at {pick:?}, the window's white at {white:?}");
+        println!("{label}: on its marks the pick prints at {pick:?}, the window's white at {white:?}");
         let off_white = (0..3).map(|c| (white[c] - p.white[c]).abs()).fold(0.0f32, f32::max);
-        assert!(p.white_anchor == p.white && off_white < 1e-5, "{label}: {white:?} {:?}", p.white);
-        // Twin: off, the same frame's pick lies on pure black and its window's white on pure white, above the paper's own.
-        let off = conversion::stage47(&moved(&s, |t| t.print.print_lift = false));
+        assert!(off_white < 1e-4, "{label}: {white:?} {:?}", p.white);
+        // Twin: at rest, the same frame's pick lies on pure black and its window's white on pure white, above the paper's own.
+        let off = conversion::stage47(&s);
         assert!(pick.iter().all(|v| *v > 0.0) && printed_on(&s, &off)[0].iter().all(|v| v.abs() < 1e-6), "{label}: {pick:?}");
         // A data sheet's own white lies under pure white; the Frontier's is its table's, near it.
         let sheet = s.paper().is_some_and(|p| !p.is_machine());

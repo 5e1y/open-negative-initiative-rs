@@ -79,8 +79,10 @@ pub enum Field {
     Cyan,
     Magenta,
     Yellow,
-    /// How much of each dye a paper's channels read beside their own: the saturated colours tamed or set free.
+    /// The print's saturated colours eased toward a ceiling; its black risen and its white lowered.
     ColourCompression,
+    BlackLift,
+    WhiteLift,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -97,7 +99,7 @@ pub struct Spec {
 }
 
 impl Field {
-    pub const ALL: [Field; 58] = [
+    pub const ALL: [Field; 60] = [
         Field::Temperature,
         Field::Tint,
         Field::ColorDensity,
@@ -156,6 +158,8 @@ impl Field {
         Field::Magenta,
         Field::Yellow,
         Field::ColourCompression,
+        Field::BlackLift,
+        Field::WhiteLift,
     ];
 
     pub fn index(self) -> i32 {
@@ -180,7 +184,6 @@ impl Field {
             Field::Distortion | Field::FringeRed | Field::FringeBlue | Field::LensVignetting => mode.is_digital(),
             Field::FilmExposure => mode.is_digital(),
             Field::Brightness => settings.paper().is_some(),
-            Field::ColourCompression => settings.paper().is_some_and(|p| p.compression().is_some()),
             _ => true,
         }
     }
@@ -267,8 +270,10 @@ impl Field {
             Field::Cyan => s("C", Print::FILTER_RANGE, Readout::Stops),
             Field::Magenta => s("M", Print::FILTER_RANGE, Readout::Stops),
             Field::Yellow => s("Y", Print::FILTER_RANGE, Readout::Stops),
-            // The share of saturated colours' chroma the paper takes, 0 % its pure dyes; each paper's reach is its knob's range.
-            Field::ColourCompression => s("Colour compression", Print::COMPRESSION_RANGE, Readout::Percent),
+            // How hard the saturated colours are eased, 0 none; the luminance the black rises to and the white falls by.
+            Field::ColourCompression => s("Colour compression", Print::COMPRESSION_RANGE, Readout::Decimal),
+            Field::BlackLift => s("Black lift", Print::BLACK_LIFT_RANGE, Readout::FinePercent),
+            Field::WhiteLift => s("White lift", Print::WHITE_LIFT_RANGE, Readout::Percent),
         }
     }
 
@@ -284,7 +289,7 @@ impl Field {
             rest = settings.clone();
             rest.gains.stops = stops;
         }
-        // A paper's colour compression rests on its own dose.
+        // Colour compression rests on its paper's own.
         if self == Field::ColourCompression {
             rest.print_paper = settings.print_paper;
         }
@@ -374,13 +379,9 @@ impl Field {
         }
     }
 
-    /// The travel the track lays on these settings: colour compression's whole scale on every paper, as a grain's
-    /// Amount, its paper's reach within it; elsewhere the knob's own range.
+    /// The travel the track lays on these settings: the knob's own range.
     pub fn travel(self, settings: &oni_settings::PipelineSettings) -> (f32, f32) {
-        match self {
-            Field::ColourCompression => self.spec().range,
-            _ => self.knob().range(settings).unwrap_or(self.spec().range),
-        }
+        self.knob().range(settings).unwrap_or(self.spec().range)
     }
 
     /// The range the track spans, in the shown sense.

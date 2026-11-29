@@ -209,30 +209,6 @@ export component ColorPane inherits Pane {
         }
         if root.channel-tab == 2: StoreSlider { field: 51; label: @tr("Blue contrast"); fraction: Store.blue-contrast-fraction; readout: Store.blue-contrast-readout; value-text: Store.blue-contrast-value; }
     }
-    // The paper the photo may print on, none by default: the paper by its name, then, on one, its ends and the enlarger's
-    // filtration.
-    if PanelState.paper-offered: Block {
-        title: @tr("Paper");
-        help: @tr("With no paper, a photo is its pure inversion: each colour's density, read between the black and the white picked in Prepare the Roll, goes straight to the screen, that black on pure black and that white on pure white, with no curve laid over it.\n\nA paper is a choice laid over that inversion, as an enlarger prints it: in true density, that black on the paper's black and that white on the paper's white, the paper's own filtration keeping a grey neutral from one to the other. Each paper brings its own curves, dyes and white.\n\nColour compression is how much of the vivid colours' strength the paper's dyes take: at 0 % they come out pure and bright, further right flatter and closer to one another, and the greys never move. Each paper rests on its own dose, marked on the track.\n\nPrint lift keeps the paper's own black and white, as on a print held in the hand; off, that black lies on pure black and that white on pure white.");
-        PaperPicker { }
-        if PanelState.compression-shown: StoreSlider { field: 57; label: @tr("Colour compression"); fraction: Store.colour-compression-fraction; readout: Store.colour-compression-readout; value-text: Store.colour-compression-value; }
-        if PanelState.paper-shown: HorizontalLayout {
-            spacing: Space.xs;
-            Toggle {
-                label: @tr("Print lift");
-                on: PanelState.print-lift;
-                toggled(on) => { PanelState.print-lift-toggled(on); }
-            }
-            VerticalLayout {
-                alignment: center;
-                HelpMark {
-                    subject: @tr("Print lift");
-                    note: @tr("On, the print keeps the paper's own ends: the black picked in Prepare the Roll on the paper's black, and its white on the paper's white, as on a print held in the hand. Off, that black lies on pure black and that white on pure white, as a print shown on a screen.");
-                }
-            }
-        }
-        if PanelState.paper-shown: Label { role: TextRole.note; text: PanelState.paper-filtration; }
-    }
     // A slide on the projector's screen, never on a paper: the film and lamp it is shown by, then its screen's ends.
     if PanelState.projected: Block {
         title: @tr("Projector");
@@ -284,6 +260,17 @@ export component ColorPane inherits Pane {
             fill: SliderFill.ramp; tint: Colour.black; knob: Colour.black;
         }
         PrintRows {}
+    }
+    // The paper the photo may print on, none by default, then the print's finish, with a paper or without: its saturated
+    // colours compressed, its black risen and its white lowered.
+    if PanelState.paper-offered: Block {
+        title: @tr("Paper");
+        help: @tr("With no paper, a photo is its pure inversion: each colour's density, read between the black and the white picked in Prepare the Roll, goes straight to the screen, that black on pure black and that white on pure white, with no curve laid over it.\n\nA paper is a choice laid over that inversion, as an enlarger prints it: in true density, the paper's own filtration keeping a grey neutral from black to white. Each paper brings its own curves, dyes and white.\n\nColour compression eases the most vivid colours toward a ceiling, their lightness and hue kept, so a green stays green; the colours of skins, skies and leaves stay as they are. Black lift raises the black, White lift lowers the white. Each paper rests on its own compression, black and white, marked on the track; with no paper all three rest at none.");
+        PaperPicker { }
+        StoreSlider { field: 57; label: @tr("Colour compression"); fraction: Store.colour-compression-fraction; readout: Store.colour-compression-readout; value-text: Store.colour-compression-value; }
+        StoreSlider { field: 58; label: @tr("Black lift"); fraction: Store.black-lift-fraction; readout: Store.black-lift-readout; value-text: Store.black-lift-value; }
+        StoreSlider { field: 59; label: @tr("White lift"); fraction: Store.white-lift-fraction; readout: Store.white-lift-readout; value-text: Store.white-lift-value; }
+        if PanelState.paper-shown: Label { role: TextRole.note; text: PanelState.paper-filtration; }
     }
     // Only on a paper: in any other working space the gains do nothing.
     if Exporting.on-paper: paper-block := Block {

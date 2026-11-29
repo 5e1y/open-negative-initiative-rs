@@ -70,20 +70,16 @@ pub fn scan_of(s: &PipelineSettings, d: [f32; 3]) -> V4 {
     [light[0], light[1], light[2], 1.0]
 }
 
-/// The colour pipes, each with Print lift so a paper's print is its dyes' own light.
+/// The colour pipes, each paper on its own ends so its print is its dyes' own light.
 pub fn colour_pipes() -> Vec<(&'static str, PipelineSettings)> {
-    let lifted = |mut s: PipelineSettings| {
-        s.print.print_lift = true;
-        s
-    };
     let negative = shot_on();
     vec![
-        ("Endura Premier, digital", endura(digital())),
-        ("Endura Premier, negative", endura(negative.clone())),
+        ("Endura Premier, digital", own_ends(endura(digital()))),
+        ("Endura Premier, negative", own_ends(endura(negative.clone()))),
         ("projector, slide", slide()),
-        ("paper, digital", digital()),
-        ("paper, Frontier", PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-frontier-sp-3000")), ..digital() }),
-        ("paper, negative", lifted(PipelineSettings { print_paper: Some(PaperStock::of("kodak-royal-digital")), ..negative })),
+        ("paper, digital", own_ends(digital())),
+        ("paper, Frontier", own_ends(PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-frontier-sp-3000")), ..digital() })),
+        ("paper, negative", own_ends(PipelineSettings { print_paper: Some(PaperStock::of("kodak-royal-digital")), ..negative })),
     ]
 }
 

@@ -14,6 +14,8 @@ pub const NEGATIVE_COLOURED: &str = concat!(include_str!("wgsl/negative.wgsl"), 
 pub const PAPER: &str = include_str!("wgsl/paper.wgsl");
 /// `inversion_px(t)`, on the window's shares where no paper prints.
 pub const INVERSION: &str = include_str!("wgsl/inversion.wgsl");
+/// `finish_px(s)`, on the print's light past the paper or the pure inversion.
+pub const FINISH: &str = include_str!("wgsl/finish.wgsl");
 /// `stage47_px(s)`.
 pub const STAGE47: &str = include_str!("wgsl/stage47.wgsl");
 /// `output_clip_px(s)`.

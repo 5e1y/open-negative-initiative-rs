@@ -27,8 +27,8 @@ const LIGHT_CHROMA: f32 = 9.0;
 /// rests; a slide is projected, no paper named.
 fn on(stock: VirtualStock) -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock).per_pixel_only();
-    s.print.print_lift = true;
     s.print_paper = s.takes_paper().then_some(PaperStock::of("kodak-endura-premier"));
+    (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).map_or((0.0, 0.0), |r| r.lifts());
     s
 }
 

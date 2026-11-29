@@ -12,13 +12,13 @@ fn every_readout_writes_its_number_one_way() {
     assert_eq!(Field::BalanceStrength.spec().readout.format(0.67), "67%");
     assert_eq!(Field::SharpenRadius.spec().readout.format(2.092), "2.1 px");
     assert_eq!(Field::Angle.spec().readout.format(-1.0), "\u{2212}1.00°");
-    // Every slider names what its number counts, the ceiling's bare density and a lens correction's share of
-    // its slider aside.
+    // Every slider names what its number counts, the ceiling's bare density, the compression's bare strength and a lens
+    // correction's share of its slider aside.
     let bare = |text: &str| text.ends_with(|c: char| c.is_ascii_digit());
     let lens = [Field::Distortion, Field::FringeRed, Field::FringeBlue, Field::LensVignetting];
     for f in Field::ALL {
         let shown = f.readout(f.spec().range.1);
-        assert_eq!(bare(&shown), f == Field::DensityCeiling || lens.contains(&f), "{f:?} reads {shown}");
+        assert_eq!(bare(&shown), f == Field::DensityCeiling || f == Field::ColourCompression || lens.contains(&f), "{f:?} reads {shown}");
     }
     assert_eq!((Field::Distortion.readout(-37.4), Field::LensVignetting.readout(0.3)), ("\u{2212}37".into(), "0".into()));
     // Twin: a number written without its unit is caught.
@@ -90,14 +90,23 @@ fn every_field_has_its_place_in_the_slint_store() {
 #[test]
 fn each_slider_spans_its_knobs_range_on_a_mosaic_negative() {
     let s = oni_settings::PipelineSettings::rest(oni_settings::ConversionMode::Negative, true);
-    for f in Field::ALL.into_iter().filter(|f| *f != Field::ColourCompression) {
+    for f in Field::ALL {
         assert_eq!(f.knob().range(&s), Some(f.spec().range), "{f:?}");
     }
-    // Colour compression spans its paper's reach, within the spec's widest travel; no paper, its rest alone.
+    // The finish's rails are the same with a paper or none: compression rests on its paper's own, the lifts at none.
     let royal = oni_settings::PipelineSettings { print_paper: Some(oni_settings::PaperStock::of("kodak-royal-digital")), ..s.clone() };
-    let reach = oni_settings::PaperStock::of("kodak-royal-digital").compression().unwrap().reach();
-    assert_eq!(Field::ColourCompression.knob().range(&royal), Some((0.0, reach)));
-    assert_eq!(Field::ColourCompression.knob().range(&s), Some((0.0, 0.0)));
+    for f in [Field::ColourCompression, Field::BlackLift, Field::WhiteLift] {
+        assert_eq!(f.knob().range(&royal), f.knob().range(&s), "{f:?}");
+        assert!(f.base(&s) == 0.0 && f.mark(&s).is_none(), "{f:?}");
+    }
+    assert!(Field::ColourCompression.base(&royal) > 0.0 && Field::ColourCompression.mark(&royal).is_none());
+    let own = oni_settings::PaperStock::of("kodak-royal-digital").rests().unwrap().lifts();
+    assert_eq!((Field::BlackLift.base(&royal), Field::BlackLift.mark(&royal), Field::WhiteLift.mark(&royal)), (0.0, Some(own.0), Some(own.1)));
+    // Twin: a drag onto the mark's place lands on the mark itself, one a hair off it does not.
+    let track = crate::slider_track::track_on(Field::WhiteLift, &royal);
+    let at = crate::slider_track::position_on(Field::WhiteLift, own.1, &track);
+    assert_eq!(crate::slider_track::landed(Field::WhiteLift, at, &track, 0.0, Some(own.1)), own.1);
+    assert_ne!(crate::slider_track::landed(Field::WhiteLift, at + 0.01, &track, 0.0, Some(own.1)), own.1);
     // Twin: on a plain file the ceiling's axis is another, which the spec does not claim to follow.
     let plain = oni_settings::PipelineSettings::rest(oni_settings::ConversionMode::Negative, false);
     assert_ne!(Field::DensityCeiling.knob().range(&plain), Some(Field::DensityCeiling.spec().range));
@@ -232,10 +241,10 @@ fn behind_the_settings_key(panel: &str, title: &str) -> Vec<i32> {
     out
 }
 
-/// Whether the Colour tab lays the colour with each channel's own points inside it, then the paper it prints on or the
-/// projector a slide shows on, the light, the proofing paper's correction and the effects.
+/// Whether the Colour tab lays the colour with each channel's own points inside it, then the projector a slide shows on,
+/// the light, the paper it prints on with its finish, the proofing paper's correction and the effects.
 fn colour_first(titles: &[String]) -> bool {
-    titles.windows(7).any(|w| w == ["Colour", "More Color Settings", "Paper", "Projector", "Lighting", "Paper Correction", "Effects"])
+    titles.windows(7).any(|w| w == ["Colour", "More Color Settings", "Projector", "Lighting", "Paper", "Paper Correction", "Effects"])
 }
 
 #[test]
@@ -248,11 +257,11 @@ fn the_colour_tab_lays_the_colour_first_contrast_with_the_light() {
     assert_eq!(wired_in(&panel, "Lighting"), indices(Block::Lighting));
     assert_eq!(wired_in(&panel, "Effects"), indices(Block::Effects));
     assert_eq!(Field::Contrast.block(), Some(Block::Lighting));
-    // Twin: the light ahead of the colour, and Contrast among the effects, are each caught.
+    // Twin: the light ahead of the colour, the paper ahead of the light, and Contrast among the effects, are each caught.
     let swapped = ["Lighting", "Colour", "More Color Settings", "Paper", "Projector", "Paper Correction", "Effects"].map(String::from);
     assert!(!colour_first(&swapped));
-    let paper_last = ["Colour", "More Color Settings", "Projector", "Lighting", "Paper", "Paper Correction", "Effects"].map(String::from);
-    assert!(!colour_first(&paper_last));
+    let paper_first = ["Colour", "More Color Settings", "Paper", "Projector", "Lighting", "Paper Correction", "Effects"].map(String::from);
+    assert!(!colour_first(&paper_first));
     let old = ": Block {\n        title: @tr(\"Effects\");\n        StoreSlider { field: 8; }\n        StoreSlider { field: 9; }\n        StoreSlider { field: 10; }\n";
     assert_ne!(wired_in(old, "Effects"), indices(Block::Effects));
 }

@@ -66,8 +66,8 @@ pub struct PaperEntry {
     pub look: Arc<str>,
     /// The data sheet's profile it was baked from, which its file keeps; none for a machine measured (the Frontier's).
     pub profile: Option<Arc<str>>,
-    /// Its colour compression scale, baked in its look; none where its file bakes none, which then prints as baked.
-    pub compression: Option<Arc<crate::paper::CompressionScale>>,
+    /// The finish its look rests on; none where its file bakes none, which then rests as no paper does.
+    pub rests: Option<crate::paper::Rests>,
     pub revision: u64,
 }
 

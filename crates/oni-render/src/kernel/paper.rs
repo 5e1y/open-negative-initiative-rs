@@ -1,6 +1,6 @@
 //! The paper, a look at the chain's end: each layer's dye amount read off its curve at its channel's window share, the
 //! dyes' Status A crosstalk over the D-min, each density's light on its own channel through the paper's primaries, then
-//! its ends: the frame's pick and the paper's white each on its anchor. Every curve is baked in the paper's file
+//! its ends: the frame's pick on pure black and the paper's white on pure white. Every curve is baked in the paper's file
 //! (`scripts/paper-looks.py`); Brightness moves the light as a time does, faded in from the pick over the deep shadows.
 //! Lighting's other sliders and the colour tools act on the negative before it (`negative`).
 
@@ -37,10 +37,6 @@ pub struct Paper {
     /// read between.
     pub pick: V3,
     pub white: V3,
-    /// Where the pick and the paper's white land: pure black and pure white, or for Print lift where the paper's rest
-    /// prints the pick and the paper's own white.
-    pub anchor: V3,
-    pub white_anchor: V3,
     /// A black and white print reads its luma on its three channels.
     pub luma: bool,
 }
@@ -58,8 +54,6 @@ impl Paper {
             v3(m[2], 0.0),
             v3(self.pick, 0.0),
             v3(self.white, 0.0),
-            v3(self.anchor, 0.0),
-            v3(self.white_anchor, 0.0),
             v3(self.floor, 0.0),
             v3(self.crosstalk[0], 0.0),
             v3(self.crosstalk[1], 0.0),
@@ -112,16 +106,13 @@ impl Paper {
         if self.luma { [dot(light, LUMA); 3] } else { light }
     }
 
-    /// Each channel laid from the printed pick K on its anchor A and the paper's white W on its anchor T: a straight
-    /// line in light through both, under K one onto no light, so the print stays above none.
+    /// Each channel laid from the printed pick on pure black and the paper's white on pure white, a straight line in
+    /// light through both, under the pick none, so the print stays above none.
     pub fn ended(&self, light: V3) -> V3 {
-        if self.anchor == self.pick && self.white_anchor == self.white {
+        if self.pick == [0.0; 3] && self.white == [1.0; 3] {
             return light;
         }
-        map(light, |c, v| {
-            let (k, a, w, t) = (self.pick[c], self.anchor[c], self.white[c], self.white_anchor[c]);
-            if v <= k { v * a / k } else { a + (t - a) * ((v - k) / (w - k)) }
-        })
+        map(light, |c, v| if v <= self.pick[c] { 0.0 } else { (v - self.pick[c]) / (self.white[c] - self.pick[c]) })
     }
 
     /// What the print shows of the window's `shares`: its light between its ends.

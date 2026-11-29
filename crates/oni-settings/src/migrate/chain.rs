@@ -162,17 +162,15 @@ pub const REFITTED_VERSION: i64 = 83;
 /// The version the papers were redone, ONI Standard and every retired key gone, and a cube no film: a paper stays only where
 /// its photo chose it over the pure inversion and it still ships, a legacy print laid on its own curve, a cube's film neutral.
 pub const PAPERS_REDONE_VERSION: i64 = 84;
-/// The version a paper's print came to take a colour compression, absent the paper as baked: an older photo reads 1.
-pub const COLOUR_COMPRESSION_VERSION: i64 = 85;
-/// The version colour compression came to be stored as the share of chroma a paper takes, absent its own dose: a
-/// strength stored at format 85 becomes its paper's share.
-pub const ABSOLUTE_COMPRESSION_VERSION: i64 = 86;
 /// The version the print filters, Temperature's and Tint's, came to reach ±4 stops: an older photo's are held within
 /// the ±1.5 its reading held them to.
 pub const WIDE_FILTERS_VERSION: i64 = 87;
 /// The version a photo came to keep the Auto White Balance choice that laid its filters: an older one's are Auto
 /// Neutral's where they are exactly its key's at its strength, Auto Natural's at half, else laid by hand.
 pub const AUTO_MODE_VERSION: i64 = 88;
+/// The version the print came to be finished past its paper or its inversion: its colour compression a strength on one
+/// rail, Black lift and White lift its ends, Print lift laid on its paper's own.
+pub const FINISH_VERSION: i64 = 89;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

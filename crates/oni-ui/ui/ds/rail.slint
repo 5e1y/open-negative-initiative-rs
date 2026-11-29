@@ -16,8 +16,9 @@ export component Rail inherits Rectangle {
     in property <color> low;
     in property <color> high;
     in property <length> overhang;
-    // The value a reset brings back, ticked across the rail; none below 0.
+    // The value a reset brings back, and a value marked beside it, each ticked across the rail; none below 0.
     in property <float> rest: -1;
+    in property <float> mark: -1;
     // The share of the travel past what the value can reach, veiled toward the panel and closed by a tick.
     in property <float> beyond;
     // Levels laid evenly along the rail, each ticked shorter than rest's; none below 2.
@@ -103,6 +104,13 @@ export component Rail inherits Rectangle {
     }
     if root.rest >= 0: Rectangle {
         x: root.overhang + root.rest * root.travel - self.width / 2;
+        y: (parent.height - self.height) / 2;
+        width: Stroke.line;
+        height: SliderStyle.knob-height / 2;
+        background: SliderStyle.rest-ink;
+    }
+    if root.mark >= 0: Rectangle {
+        x: root.overhang + root.mark * root.travel - self.width / 2;
         y: (parent.height - self.height) / 2;
         width: Stroke.line;
         height: SliderStyle.knob-height / 2;

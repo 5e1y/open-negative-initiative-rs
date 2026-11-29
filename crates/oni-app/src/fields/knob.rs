@@ -1,4 +1,5 @@
-//! Each panel field's store knob: the one value of the settings its slider reads and moves.
+//! Each panel field's store knob: the one value of the settings its slider reads and moves, and the value its paper
+//! marks on its track.
 
 use super::Field;
 use oni_core::knob::{Channel, Knob};
@@ -56,6 +57,8 @@ impl Field {
             Field::FilmExposure => Knob::FilmExposure,
             Field::Brightness => Knob::Brightness,
             Field::ColourCompression => Knob::ColourCompression,
+            Field::BlackLift => Knob::BlackLift,
+            Field::WhiteLift => Knob::WhiteLift,
             Field::Cyan => Knob::Filtration(Channel::Red),
             Field::Magenta => Knob::Filtration(Channel::Green),
             Field::Yellow => Knob::Filtration(Channel::Blue),
@@ -65,6 +68,16 @@ impl Field {
             Field::RedContrast => Knob::ChannelContrast(Channel::Red),
             Field::GreenContrast => Knob::ChannelContrast(Channel::Green),
             Field::BlueContrast => Knob::ChannelContrast(Channel::Blue),
+        }
+    }
+
+    /// The value its paper marks on this field's track, which a drag holds on as on rest: its own black and white.
+    pub fn mark(self, settings: &oni_settings::PipelineSettings) -> Option<f32> {
+        let own = settings.paper().and_then(|p| p.rests()).map(|r| r.lifts())?;
+        match self {
+            Field::BlackLift => Some(own.0),
+            Field::WhiteLift => Some(own.1),
+            _ => None,
         }
     }
 }

@@ -7,7 +7,8 @@ bare film on 0.9 Dmax of its neutral and the window's white on D-min + 0.04 (ISO
 that prints a grey neutral along the window; its look's crosstalk is the broad-band 3x3 that best stands for the print
 through its dyes' spectra under D50 read by the 1931 observer, the curves unmixed through it so a grey keeps the sheet's
 densities. The Frontier SP-3000: its measured table's neutral line from its black to its
-white, greys exactly as it prints them, and a crosstalk fitted on the 1,440 nodes its measurements constrain.
+white, a crosstalk fitted on the 1,440 nodes its measurements constrain, then its greys on Crystal Archive DP II's tone
+curve between those ends and its hues turned back by the constant turn its table measures.
 
 Run: scripts/paper-looks.py <emulsion-dataset>, which rewrites each paper file's `look` from its `profile` and its sheet's
 dye spectra (read by scripts/datasheet-profiles.py), or the Frontier's from its table.
@@ -32,12 +33,12 @@ WHITE_OVER_DMIN, BLACK_OF_DMAX, SAMPLES = 0.04, 0.9, 33
 XYZ_TO_2020 = [[1.7166512, -0.3556708, -0.2533663], [-0.6666844, 1.6164812, 0.0157685], [0.0176399, -0.0427706, 0.9421031]]
 SRGB_TO_2020 = [[0.627404, 0.329283, 0.043313], [0.069097, 0.919540, 0.011362], [0.016391, 0.088013, 0.895595]]
 IDENTITY = np.eye(3).tolist()
-# Colour compression's scale, one for every paper: the share of a ring of saturated colours' Oklab chroma a print takes
-# from its pure dyes' print, RING's twelve hues 0.3 off a mid grey, up to MAXIMUM. A paper's rest is the share its own
-# print takes, through its dyes' spectra or on its measured table; its scale runs by STEP of its crosstalk's strength
-# until MAXIMUM, until a step takes no more chroma, a layer rises with the share or falls under no dye by HELD, or the
-# crosstalk nears singular.
-MAXIMUM, STEP, HELD = 0.6, 0.05, 5e-3
+# The finish's colour compression, as the app lays it (`kernel::finish`): past THRESHOLD of Oklab chroma, each colour's
+# excess eased by k over WIDTH, lightness and hue kept, k up to MOST. A paper's rest is the k at which its print keeps as
+# much of RING's twelve hues' chroma, 0.3 off a mid grey, as its print through its dyes' spectra or its measured table.
+THRESHOLD, WIDTH, MOST = 0.10, 0.10, 2.5
+TO_LMS = np.array([[0.616688442, 0.360159070, 0.023043294], [0.265140196, 0.635856485, 0.099030234], [0.100150645, 0.204004323, 0.696324677]])
+TO_LAB = np.array([[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099], [0.0259040371, 0.7827717662, -0.8086757660]])
 RING = np.radians(np.arange(0, 360, 30))
 RING_SHARES = np.stack([0.5 + 0.3 * np.cos(RING + d) for d in (0.0, -2 * np.pi / 3, 2 * np.pi / 3)], -1)
 
@@ -157,32 +158,40 @@ def broad_band(sheet, amounts, dyes):
     return mix / np.diag(mix), {"median": round(float(np.median(errors)), 3), "p90": round(float(np.percentile(errors, 90)), 3)}
 
 
-def ring_chroma(light):
-    """The ring's mean Oklab chroma under `light`, a print's light of the window's shares, laid between its ends."""
+def ring_chromas(light):
+    """The ring's Oklab chromas under `light`, a print's light of the window's shares laid between its ends, as the app's finish reads them."""
     black, white = light(np.zeros(3)), light(np.ones(3))
-    lab = oklab((light(RING_SHARES) - black) / (white - black))
-    return float(np.hypot(lab[:, 1], lab[:, 2]).mean())
+    lab = np.cbrt(((light(RING_SHARES) - black) / (white - black)) @ TO_LMS.T) @ TO_LAB.T
+    return np.hypot(lab[:, 1], lab[:, 2])
+
+
+def compressed(c, k):
+    excess = c - THRESHOLD
+    return np.where((k > 0) & (excess > 0), THRESHOLD + excess / (1.0 + k * np.maximum(excess, 0) / WIDTH), c)
+
+
+def compression_rest(printed, target):
+    """The compression at which the ring's `printed` chromas keep as much chroma as `target`'s, by bisection: none where
+    they keep less already, MOST where even it keeps more."""
+    want = target.mean()
+    if compressed(printed, 0.0).mean() <= want:
+        return 0.0
+    if compressed(printed, MOST).mean() > want:
+        return MOST
+    low, high = 0.0, MOST
+    for _ in range(50):
+        mid = 0.5 * (low + high)
+        low, high = (mid, high) if compressed(printed, mid).mean() > want else (low, mid)
+    return 0.5 * (low + high)
+
+
+def rests(light, k):
+    """The finish a paper rests on: its compression, and the light its print lays on the window's black and white."""
+    return {"compression": round(float(k), 4), "black": [round(float(v), 6) for v in light(np.zeros(3))], "white": [round(float(v), 6) for v in light(np.ones(3))]}
 
 
 def look_light(curves, mix, floor, primaries):
     return lambda s: (10.0 ** -(floor + np.stack([np.interp(s[..., c], SHARES, curves[:, c]) for c in range(3)], -1) @ mix.T)) @ primaries.T
-
-
-def strength_of(curves, mix, floor, primaries, removed):
-    """The strength of `mix` at which the print takes `removed` of the ring's chroma from its pure dyes', by bisection."""
-    own = np.diag(np.diag(mix))
-    at = lambda k: ring_chroma(look_light(compressed(curves, mix, k), own + k * (mix - own), floor, primaries))
-    pure, (low, high) = at(0.0), (0.0, 8.0)
-    for _ in range(50):
-        mid = 0.5 * (low + high)
-        low, high = (mid, high) if 1.0 - at(mid) / pure < removed else (low, mid)
-    return 0.5 * (low + high), pure
-
-
-def at_strength(curves, mix, k):
-    """`curves` and `mix` with the crosstalk at strength `k` of its side reads, a grey's densities kept."""
-    own = np.diag(np.diag(mix))
-    return compressed(curves, mix, k), own + k * (mix - own)
 
 
 def sheet_look(data, dyes):
@@ -190,18 +199,15 @@ def sheet_look(data, dyes):
     offsets, black, latitude = sheet.placed()
     log = black + offsets - latitude * SHARES[:, None]
     amounts = sheet.amounts(log)
-    band, figures = broad_band(sheet, amounts, dyes)
-    # The broad band at the strength whose print takes as much of the ring's chroma as the spectral print does.
+    mix, figures = broad_band(sheet, amounts, dyes)
     grey = amounts @ sheet.crosstalk.T
     weights, clear = eye(), np.nan_to_num(dyes)
     spectral = lambda s: 10.0 ** -sheet.floor * ((10.0 ** -(np.stack([np.interp(s[..., c], SHARES, amounts[:, c]) for c in range(3)], -1) @ clear.T)) @ weights)
-    band_curves = grey @ np.linalg.inv(band).T
-    pure = ring_chroma(look_light(grey, np.eye(3), sheet.floor, np.eye(3)))
-    rest, _ = strength_of(band_curves, band, sheet.floor, np.eye(3), 1.0 - ring_chroma(spectral) / pure)
-    mix = np.eye(3) + rest * (band - np.eye(3))
     # A grey keeps the sheet's densities through the crosstalk, each layer's amount never rising with the share.
     curves = np.minimum.accumulate(grey @ np.linalg.inv(mix).T, axis=0)
-    print(f"  broad band against the dyes' spectral print: {figures}; the spectral print takes {1 - ring_chroma(spectral) / pure:.3f}, at strength {rest:.3f}")
+    light = look_light(curves, mix, sheet.floor, np.eye(3))
+    k = compression_rest(ring_chromas(light), ring_chromas(spectral))
+    print(f"  broad band against the dyes' spectral print: {figures}; its compression rest {k:.3f}")
     return {
         "axis": [LOW, HIGH],
         "curves": [[round(float(v), 7) for v in row] for row in curves],
@@ -210,6 +216,7 @@ def sheet_look(data, dyes):
         "primaries": IDENTITY,
         "latitude": round(float(latitude), 7),
         "filtration": [round(float(v), 4) for v in (offsets.max() - offsets) * 100.0],
+        "rests": rests(light, k),
     }
 
 
@@ -271,6 +278,48 @@ def oklab(lin2020):
     return np.cbrt(lin @ m1.T) @ m2.T
 
 
+# The paper whose grey the Frontier prints its tones on, its own colour, ends and latitude kept, and that tone's slope
+# at the print's grey, 18 % of light, eased by SOFTER on two arcs of odds, its black and white held.
+TONE = "fujifilm-crystal-archive-digital-dpii"
+SOFTER, PRINT_GREY = 0.9, 0.184
+
+
+def turned(v, grey, s):
+    """`v` turned about `grey` at slope `s` there on two arcs of odds, 0 and 1 held, as Lighting's Contrast turns a share."""
+    arc = lambda t, a: a * t / (1.0 + (a - 1.0) * t)
+    low = grey * arc(np.clip(v / grey, 0, 1), 1.0 / s)
+    high = grey + (1 - grey) * arc(np.clip((v - grey) / (1 - grey), 0, 1), s)
+    return np.where((v <= 0) | (v >= 1), v, np.where(v < grey, low, high))
+
+
+def toned(black, white):
+    """TONE's grey as its print shows it, the light of equal shares between its black and its white, softened by
+    SOFTER, laid between the densities `black` at the window's share 0 and `white` at its share 1."""
+    look = json.loads((STOCKS / f"{TONE}.json").read_text())["look"]
+    curves, mix = np.array(look["curves"]), np.array(look["crosstalk"])
+    light = look_light(curves, mix, np.array(look["floor"]), np.array(look["primaries"]))(np.repeat(SHARES[:, None], 3, 1))
+    y = light @ np.array([0.2627, 0.678, 0.0593])
+    at = lambda s: np.interp(s, SHARES, y)
+    shown = turned((y - at(0.0)) / (at(1.0) - at(0.0)), PRINT_GREY, SOFTER)
+    low, high = 10.0 ** -black, 10.0 ** -white
+    return np.minimum.accumulate(-np.log10(np.maximum(low + shown * (high - low), 1e-6)))
+
+
+# The turn of the Frontier's hues about the grey its table measures, every lightness alike (about a third of its hue's
+# error against the pure inversion): taken back by a 3 x 3 on its light, rows summing to 1 so a grey stays, in its primaries.
+HUE_TURN = -7.0
+
+
+def turned_hues(light):
+    """The 3 x 3 on a print's linear Rec. 2020 `light`, rows summing to 1, that best turns its Oklab hues by HUE_TURN."""
+    lab = oklab(light)
+    c, h = np.hypot(lab[:, 1], lab[:, 2]), np.arctan2(lab[:, 2], lab[:, 1]) + np.radians(HUE_TURN)
+    want = np.stack([lab[:, 0], c * np.cos(h), c * np.sin(h)], -1)
+    matrix = lambda p: np.eye(3) + np.array([[p[0], p[1], -p[0] - p[1]], [p[2], p[3], -p[2] - p[3]], [p[4], p[5], -p[4] - p[5]]])
+    p = fitted(lambda p: (oklab(light @ matrix(p).T) - want).ravel() * 100, np.zeros(6), 40)
+    return matrix(p)
+
+
 def frontier_look():
     table = Table()
     # Its neutral line between 0.15 D, under which it prints black, and its reach; held outside.
@@ -280,6 +329,7 @@ def frontier_look():
     grey_code = table.code(np.stack([rb[:, 0], greens, rb[:, 1]], -1)).mean(1)
     white = float(greens[np.argmax(grey_code)])
     to_2020 = np.array(SRGB_TO_2020)
+    primaries = to_2020
 
     def densities(s):
         g = np.clip(s, 0, 1) * white
@@ -296,11 +346,13 @@ def frontier_look():
     grey = -np.log10(np.maximum(decoded(table.code(densities(np.repeat(SHARES[:, None], 3, 1)))).mean(1), 1e-6))
     # A grey never prints darker on a thinner window's share: the table's noise near its black is held.
     grey = np.minimum.accumulate(grey)
+    # Its greys on TONE's curve between its own black and white, fitted first on its table's so its colour stays its own.
+    tone = toned(grey[np.searchsorted(SHARES, 0.0)], grey[np.searchsorted(SHARES, 1.0)])
 
     def printed(mix, s):
         curves = np.linalg.solve(mix, np.stack([grey] * 3)).T
         amounts = lambda s: np.stack([np.interp(s[..., c], SHARES, curves[:, c]) for c in range(3)], -1)
-        light = lambda a: (10.0 ** -(a @ mix.T)) @ to_2020.T
+        light = lambda a: (10.0 ** -(a @ mix.T)) @ primaries.T
         black, top = light(amounts(np.zeros(3))), light(amounts(np.ones(3)))
         return ended(light(amounts(s)), black, top), curves
 
@@ -315,14 +367,13 @@ def frontier_look():
     s_nodes, want = shares(nodes), oklab(measured(nodes))
     residual = lambda p: (oklab(printed(p.reshape(3, 3), s_nodes)[0]) - want).ravel() * 100
     p = fitted(residual, np.eye(3).ravel(), 80)
-    fit = p.reshape(3, 3) / p.reshape(3, 3)[1, 1]
-    # The fitted crosstalk at the strength whose print takes as much of the ring's chroma as the table does.
-    fit_curves = printed(fit, s_nodes)[1]
+    mix = p.reshape(3, 3) / p.reshape(3, 3)[1, 1]
+    grey = tone
+    primaries = turned_hues(look_light(printed(mix, s_nodes)[1], mix, np.zeros(3), to_2020)(s_nodes)) @ to_2020
     table_light = lambda s: decoded(table.code(densities(s).reshape(-1, 3))).reshape(np.shape(s)) @ to_2020.T
-    removed = 1.0 - ring_chroma(table_light) / ring_chroma(look_light(*at_strength(fit_curves, fit, 0.0), np.zeros(3), to_2020))
-    rest, _ = strength_of(fit_curves, fit, np.zeros(3), to_2020, removed)
-    mix = np.diag(np.diag(fit)) + rest * (fit - np.diag(np.diag(fit)))
-    print(f"Frontier: its table takes {removed:.3f} of the ring's chroma, its fitted crosstalk at strength {rest:.3f}")
+    light = look_light(printed(mix, s_nodes)[1], mix, np.zeros(3), primaries)
+    k = compression_rest(ring_chromas(light), ring_chromas(table_light))
+    print(f"Frontier: its compression rest {k:.3f}")
     got, curves = printed(mix, s_nodes)
     errors = np.linalg.norm(oklab(got) - want, axis=1) * 100
     figures = {"nodes": int(len(nodes)), "median": round(float(np.median(errors)), 3), "p90": round(float(np.percentile(errors, 90)), 3), "max": round(float(errors.max()), 3)}
@@ -332,8 +383,9 @@ def frontier_look():
         "curves": [[round(float(v), 7) for v in row] for row in curves],
         "crosstalk": mix.tolist(),
         "floor": [0.0, 0.0, 0.0],
-        "primaries": SRGB_TO_2020,
+        "primaries": [[round(float(v), 7) for v in row] for row in primaries],
         "latitude": round(white, 7),
+        "rests": rests(light, k),
     }
     look["provenance"] = {
         "table": "crates/oni-pipeline/resources/scanner/frontier.cube",
@@ -349,36 +401,6 @@ def frontier_look():
         },
     }
     return look
-
-
-def compressed(curves, mix, k):
-    """The curves at colour compression `k`, as the app lays them: each channel reading its own dye alone at 0, the
-    crosstalk as baked at 1, a grey's densities kept along the way."""
-    own = np.diag(np.diag(mix))
-    side = (1.0 - k) * (mix - own)
-    return curves + curves @ (np.linalg.inv(own + k * (mix - own)) @ side).T
-
-
-def compression(look):
-    """The strengths the slider runs through, by STEP from the pure dyes, and the share of the ring's chroma each takes:
-    the slider's absolute scale, the paper's rest at strength 1, up to MAXIMUM or the last strength its curves hold."""
-    curves, mix = np.array(look["curves"]), np.array(look["crosstalk"])
-    floor, primaries = np.array(look["floor"]), np.array(look["primaries"])
-    own = np.diag(np.diag(mix))
-    chroma = lambda k: ring_chroma(look_light(*(at_strength(curves, mix, k) if k != 1.0 else (curves, mix)), floor, primaries))
-    pure = chroma(0.0)
-    strengths, removed = [0.0], [0.0]
-    while removed[-1] < MAXIMUM:
-        k = round(strengths[-1] + STEP, 2)
-        a = compressed(curves, mix, k)
-        if np.diff(a, axis=0).max() > HELD or a.min() < -HELD or np.linalg.det(own + k * (mix - own)) <= 0.05:
-            break
-        taken = round(1.0 - chroma(k) / pure, 6)
-        if taken <= removed[-1]:
-            break
-        strengths.append(k)
-        removed.append(taken)
-    return {"strengths": strengths, "removed": removed}
 
 
 def write(path, paper):
@@ -409,10 +431,6 @@ def main():
         else:
             paper.pop("frontier", None)
             paper["look"] = frontier_look()
-        paper["look"].pop("compression_limit", None)
-        paper["look"]["compression"] = compression(paper["look"])
-        c = paper["look"]["compression"]
-        print(f"  colour compression: {c['removed'][c['strengths'].index(1.0)]:.3f} at rest, {c['removed'][-1]:.3f} at {c['strengths'][-1]}")
         write(path, paper)
 
 

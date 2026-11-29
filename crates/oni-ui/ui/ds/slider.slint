@@ -52,6 +52,8 @@ export component Slider inherits VerticalLayout {
     // Rest as a fraction of the travel, none below 0: the rail ticks it, a drag holds on it, and a double
     // click on the rail or on the name, whose tooltip `help` is, brings the slider back to it.
     in property <float> rest: -1;
+    // A value marked on the rail, none below 0: ticked as rest is, and a drag holds on it as on rest.
+    in property <float> mark: -1;
     // The share of the travel past what the value can reach, veiled on the rail: one scale for every case, as a
     // grain's Amount, its own reach marked within it.
     in property <float> beyond;
@@ -97,19 +99,22 @@ export component Slider inherits VerticalLayout {
     // under the hand at its index.
     property <length> reach: root.dial ? (track.width + SliderStyle.knob-width) / 2 * (DialStyle.turn / 1rad) * root.span : track.width;
     property <float> sense: root.dial ? -1 : 1;
-    // The detent: a drag reaching rest on a rail holds there for `SliderStyle.detent` of the hand's travel,
-    // then goes on, so leaving never jumps; a dial's scale stays under the hand. Fractions of the travel.
-    pure function detented(from: float, to: float) -> float {
+    // The detent: a drag reaching rest or the mark on a rail holds there for `SliderStyle.detent` of the hand's
+    // travel, then goes on, so leaving never jumps; a dial's scale stays under the hand. Fractions of the travel.
+    pure function held(from: float, to: float, at: float) -> float {
         let width = SliderStyle.detent / max(1px, root.reach);
-        let before = abs(from - root.rest) < 0.0001 ? 0 : from - root.rest;
-        let after = to - root.rest;
-        if (root.rest < 0 || root.dial || (before < 0 && after < 0) || (before > 0 && after > 0)) {
+        let before = abs(from - at) < 0.0001 ? 0 : from - at;
+        let after = to - at;
+        if (at < 0 || root.dial || (before < 0 && after < 0) || (before > 0 && after > 0)) {
             return to;
         }
         if (abs(after) <= width) {
-            return root.rest;
+            return at;
         }
         return after > 0 ? to - width : to + width;
+    }
+    pure function detented(from: float, to: float) -> float {
+        root.held(from, root.held(from, to, root.rest), root.mark)
     }
     // A continuous drag's travel from the press, held at rest unless ⌥ asks for the finest move.
     function travel(dx: length) -> length {
@@ -192,6 +197,7 @@ export component Slider inherits VerticalLayout {
                     low: root.low;
                     high: root.high;
                     rest: root.rest;
+                    mark: root.mark;
                     beyond: root.beyond;
                     notches: root.notches;
                     deep: root.handled;

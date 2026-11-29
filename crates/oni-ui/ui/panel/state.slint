@@ -89,8 +89,6 @@ export global PanelState {
     // paper's, and the enlarger's filtration.
     in property <bool> paper-offered;
     in property <bool> paper-shown;
-    // A paper whose file bakes how far its colours may be compressed.
-    in property <bool> compression-shown;
     in property <string> paper-title;
     in property <string> paper-filtration;
     // The papers' menu, laid by `paper-dropping` as it opens: its lines by maker and the one in use. The paper lit
@@ -100,9 +98,6 @@ export global PanelState {
     callback paper-dropping();
     callback paper-lit(int);
     callback paper-chosen(int);
-    // The frame's pick printed on the paper's own black; off, on pure black, its white kept.
-    in property <bool> print-lift;
-    callback print-lift-toggled(bool);
     // A slide projected on a white screen in place of any print: the film and lamp it is shown by, and its screen's own
     // black and white kept; off, on pure black and pure white.
     in property <bool> projected;

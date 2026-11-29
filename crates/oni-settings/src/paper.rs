@@ -2,7 +2,6 @@
 //! SP-3000's print refitted from its measured table. A paper is a choice laid over the pure inversion, never a default.
 
 use crate::stocks::PaperEntry;
-use std::sync::Arc;
 
 crate::stocks::keyed!(
     /// A paper by the key a sidecar stores, its file's (`crate::stocks`). A key no file defines is kept as stored and
@@ -40,9 +39,9 @@ impl PaperStock {
         self.entry().and_then(|e| e.canister)
     }
 
-    /// The colour compression scale its file's look bakes; none where it bakes none, which then prints as baked.
-    pub fn compression(self) -> Option<Arc<CompressionScale>> {
-        self.entry()?.compression
+    /// The finish its file's look rests on: its compression, its black and its white.
+    pub fn rests(self) -> Option<Rests> {
+        self.entry()?.rests
     }
 
     /// A machine measured, the Frontier SP-3000, rather than a data sheet's profile.
@@ -51,50 +50,25 @@ impl PaperStock {
     }
 }
 
-/// A paper's colour compression as its look bakes it (`scripts/paper-looks.py`): the strengths of its crosstalk the slider
-/// runs through, from the pure dyes', 0, to its reach, its own at 1; and the share of a ring of saturated colours' chroma
-/// each takes from the pure dyes' print, rising: the slider's absolute scale.
-#[derive(Debug, Clone, PartialEq)]
-pub struct CompressionScale {
-    pub strengths: Vec<f32>,
-    pub removed: Vec<f32>,
+/// The finish a paper rests on as its look bakes it (`scripts/paper-looks.py`): the colour compression its print through
+/// its dyes' spectra or on its measured table lays over its look, and the light it lays on the window's black and white.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
+pub struct Rests {
+    pub compression: f32,
+    pub black: [f32; 3],
+    pub white: [f32; 3],
 }
 
-impl CompressionScale {
-    /// The scale, refused unless it starts on the pure dyes, holds the paper's own strength, and rises on both.
-    pub fn new(strengths: Vec<f32>, removed: Vec<f32>) -> Option<CompressionScale> {
-        let rising = |v: &[f32]| v.windows(2).all(|w| w[1] > w[0]) && v.iter().all(|x| x.is_finite());
-        let held = strengths.len() == removed.len() && strengths.len() >= 2 && strengths[0] == 0.0 && removed[0] == 0.0;
-        (held && rising(&strengths) && rising(&removed) && strengths.contains(&1.0) && removed.iter().all(|r| *r <= 1.0))
-            .then_some(CompressionScale { strengths, removed })
-    }
-
-    /// The share the paper takes at its own strength: its rest.
-    pub fn rest(&self) -> f32 {
-        self.removed[self.strengths.iter().position(|k| *k == 1.0).unwrap_or(0)]
-    }
-
-    /// The most it takes: its reach.
-    pub fn reach(&self) -> f32 {
-        self.removed[self.removed.len() - 1]
-    }
-
-    /// The strength taking `removed`, between the scale's nodes, held at its ends; a node's own strength exactly.
-    pub fn strength(&self, removed: f32) -> f32 {
-        along(&self.removed, &self.strengths, removed)
-    }
-
-    /// The share `strength` takes, between the scale's nodes, held at its ends.
-    pub fn removed_at(&self, strength: f32) -> f32 {
-        along(&self.strengths, &self.removed, strength)
+impl Rests {
+    /// Black lift and White lift on its own black and white: the luminance its black rises to and its white falls by.
+    pub fn lifts(&self) -> (f32, f32) {
+        (luminance(self.black), 1.0 - luminance(self.white))
     }
 }
 
-/// `y` at `x` along the rising `xs`, straight between nodes, held at either end; a node's own `y` exactly.
-fn along(xs: &[f32], ys: &[f32], x: f32) -> f32 {
-    let x = x.clamp(xs[0], xs[xs.len() - 1]);
-    let i = xs.partition_point(|v| *v <= x).clamp(1, xs.len() - 1) - 1;
-    ys[i] + (x - xs[i]) / (xs[i + 1] - xs[i]) * (ys[i + 1] - ys[i])
+/// A light's luminance in Rec. 2020.
+pub fn luminance(v: [f32; 3]) -> f32 {
+    0.2627 * v[0] + 0.678 * v[1] + 0.0593 * v[2]
 }
 
 #[cfg(test)]
