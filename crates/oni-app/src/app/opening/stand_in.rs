@@ -15,7 +15,7 @@ impl Ctl {
         let (wanted, screen, geometry) = {
             let s = self.state.borrow();
             let kept = s.frame.as_ref().is_some_and(|f| f.negative.is_some() || s.previews.lock().is_ok_and(|p| p.holds_read(path, &f.reading)));
-            (s.viewport.scale.is_none() && !kept, s.screen, s.store.settings().geometry.clone())
+            (s.viewport.scale.is_none() && !kept, s.screen, s.store.settings().geometry)
         };
         let Some(side) = self.canvas_size().filter(|_| wanted).map(|(cw, ch)| cw.max(ch).round() as usize) else { return false };
         if !oni_decode::decodes_via_mosaic(Path::new(path)) {
