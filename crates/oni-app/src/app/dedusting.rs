@@ -57,7 +57,7 @@ impl Ctl {
             }
             let s = &*s;
             // A heal waiting on the frame's full-resolution build is already under way.
-            let healing = s.healing() || s.open_path().is_some_and(|p| s.building_full.as_deref() == Some(p));
+            let healing = s.healing() || s.open_path().is_some_and(|p| s.building_full.as_ref().is_some_and(|(b, _)| b == p));
             let key = oni_pipeline::corrections::PatchKey::under(s.store.settings());
             let pending = |c: &oni_settings::frame::Correction| healing && !s.dust.patched.contains(&key(c)) && !s.dust.unhealable.contains(&key(c));
             // Every stroke and source as the canvas shows them, mapped once from the scan.

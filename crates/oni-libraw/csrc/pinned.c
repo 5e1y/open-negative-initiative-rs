@@ -32,7 +32,17 @@ typedef struct {
     int cut;
     // The camera's As Shot multipliers as its metadata names them, read and never applied.
     float cam_mul[4];
+    // Set non-zero by another thread when the decode is no longer wanted: LibRaw stops at its next step.
+    const int *abandoned;
 } oni_decoded;
+
+// LibRaw's progress callback: a non-zero answer cancels the decode between two of its steps.
+static int oni_progress(void *data, enum LibRaw_progress stage, int iteration, int expected)
+{
+    (void)stage; (void)iteration; (void)expected;
+    const oni_decoded *d = data;
+    return d->abandoned && *(const volatile int *)d->abandoned;
+}
 
 // LibRaw tells a data error at the file's end by an offset of -1; others are left to its decoders.
 static void oni_data_error(void *data, const char *file, const INT64 offset)
@@ -59,6 +69,7 @@ int oni_open(const char *path, void *stream, float exposure_gain, int min_side, 
     libraw_data_t *lr = libraw_init(0);
     if (!lr) { oni_release(out); return -1; }
     libraw_set_dataerror_handler(lr, oni_data_error, out);
+    libraw_set_progress_handler(lr, oni_progress, out);
     libraw_output_params_t *p = &lr->params;
     p->use_camera_wb = 0;
     p->use_auto_wb = 0;

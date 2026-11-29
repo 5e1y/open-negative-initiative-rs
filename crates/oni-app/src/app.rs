@@ -299,8 +299,8 @@ pub struct State {
     viewport: Viewport,
     full_size: Option<(f64, f64)>,
     views: Notches,
-    /// The frame a full resolution is being built for.
-    building_full: Option<String>,
+    /// The frame a full resolution is being built for, and the flag that calls its decode off once the frame is left.
+    building_full: Option<(String, oni_decode::Abandon)>,
     /// The frames whose full-resolution decode failed under their current reading.
     full_failed: HashSet<String>,
     loupe: loupe::Held,

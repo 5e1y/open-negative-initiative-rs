@@ -20,6 +20,7 @@ pub(crate) struct Decoded {
     pub(crate) stream: *mut c_void,
     pub(crate) cut: c_int,
     pub(crate) cam_mul: [c_float; 4],
+    pub(crate) abandoned: *const c_int,
 }
 
 unsafe extern "C" {

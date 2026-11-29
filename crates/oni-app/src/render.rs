@@ -35,6 +35,8 @@ mod tests;
 #[cfg(test)]
 mod scan_tests;
 #[cfg(test)]
+mod ahead_tests;
+#[cfg(test)]
 mod upload_tests;
 #[cfg(test)]
 mod door_tests;

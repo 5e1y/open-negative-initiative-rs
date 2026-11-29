@@ -6,6 +6,8 @@ pub mod container;
 pub mod embedded;
 pub mod plain;
 pub mod cache;
+mod abandon;
+pub use abandon::{Abandon, watched_by};
 mod linear;
 mod source;
 mod neutral;
@@ -58,6 +60,8 @@ pub const NO_COLOUR_MATRIX: i32 = -4;
 pub const CUT_SHORT: i32 = -5;
 /// Nikon's High Efficiency RAW (HE, HE*), which LibRaw identifies but cannot unpack.
 pub const NIKON_HE: i32 = -6;
+/// The decode was called off by its `Abandon` (LibRaw's `LIBRAW_CANCELLED_BY_CALLBACK`).
+pub const ABANDONED: i32 = -100_010;
 
 impl DecodeError {
     pub fn is_cut_short(&self) -> bool {
@@ -66,6 +70,10 @@ impl DecodeError {
 
     pub fn is_nikon_he(&self) -> bool {
         self.0 == NIKON_HE
+    }
+
+    pub fn is_abandoned(&self) -> bool {
+        self.0 == ABANDONED
     }
 }
 
@@ -116,6 +124,10 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     // A shorter copy LibRaw reads at half size is the `HALF` decode pixel for pixel: one kept serves it.
     let half = (side > HALF).then(|| keyed(HALF)).flatten();
     // The same decode running on another thread, a photo's ahead of its opening, is waited for and read back.
+    let watch = abandon::watching();
+    if watch.as_ref().is_some_and(Abandon::abandoned) {
+        return Err(DecodeError(ABANDONED));
+    }
     let _flight = key.as_deref().map(cache::Flight::take);
     let kept = key.as_deref().and_then(cache::read).or_else(|| half.as_deref().and_then(cache::read).filter(|k| k.factor == 2 && k.width.max(k.height) >= side));
     if let Some(k) = kept {
@@ -130,6 +142,8 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     if rc != 0 {
         return Err(DecodeError(rc));
     }
+    // The flag outlives the session: `watch` is held to the end of this function.
+    s.0.abandoned = watch.as_ref().map_or(std::ptr::null(), Abandon::as_ptr);
     let rc = s.unpack();
     if rc != 0 {
         return Err(DecodeError(rc));

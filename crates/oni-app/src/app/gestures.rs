@@ -157,8 +157,8 @@ impl Ctl {
         w.global::<App>().set_gallery(true);
         self.leave_together();
         {
-            // A full resolution under way keeps its mark: its landing clears it and drops what lands here.
             let mut s = self.state.borrow_mut();
+            s.leave_full(None);
             if let Some(f) = s.frame.as_mut() {
                 f.release_full();
             }

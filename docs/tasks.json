@@ -15364,5 +15364,12 @@
     "title": "Six more checks wait for what a software adapter lands late: a render in flight, the thumbnails' load bar, the open's balance read ahead",
     "status": "done",
     "detail": "Windows run 46285684896 failed compare_pan, picture_plots and hand_rest (a render still in flight when the check began; Rig::quiet waits 400 ms with none landing, ten times that on a software adapter), gallery (the status line under the thumbnails' load bar), stock_menu (the sidecar taken before the open's balance read ahead kept its finding, shared with paper_menu as film_effects::balance_kept; a pick's interface-thread bound stretched where WARP's renders take the cores). It confirmed #4135 on Windows: polls and legacy_print pass."
+  },
+  {
+    "id": 4979,
+    "type": "fix",
+    "title": "A photo left calls its full-resolution decode off, and a digital photo's scans ahead stop once another photo opens",
+    "status": "done",
+    "detail": "Measured on the loaded machine (dev build, roll #8 walked by its arrows at a look's pace): each photo shown a second started LibRaw's whole decode (2.3 to 2.8 s), which ran on after the photo was left, held the neighbours' decodes ahead back up to 7.3 s and kept the next frame's full build waiting; walking on paid a cold decode, 600 to 1280 ms. LibRaw's progress callback now reads an Abandon flag the frame left sets (oni_decode::Abandon, watched_by), so the decode stops at LibRaw's next step and nothing is laid on the GPU; a build called off is no failure. The render thread's scans ahead are made for the photo open alone (Worker::opening). The first opening's warm-up seen on the benches was the bench opening while the launch compiled its kernels, which the starter covers for a person: nothing changed there. Checks: a whole decode called off stops long before its end (twin, one no one calls off runs to its end); a frame left frees its build's mark (twin, the frame opened again keeps it); another photo opened stops the scans ahead (twin, the photo staying open has every notch made). Walk before/after: median 130 -> 108 ms, openings past 400 ms 4 -> 2 (both under the held key), neighbours waited 7.3 -> 3.8 s."
   }
 ]

@@ -106,6 +106,8 @@ fn mosaic(path: &Path, side: usize, reading: &Reading) -> Result<Decoded, String
     let neutral = if reading.slide { oni_decode::Neutral::Slide } else { oni_decode::Neutral::Swift };
     let (d, factor) = oni_decode::decode_with(path, 1.0, side, neutral, !reading.camera_channels).map_err(|e| match e {
         e if e.is_cut_short() => cut_short(),
+        // Called off as its frame was left: said nowhere, as a decode superseded in its queue is.
+        e if e.is_abandoned() => String::new(),
         e if e.is_nikon_he() => tr("it is Nikon’s High Efficiency RAW (HE or HE*), which LibRaw does not read yet: set the camera to Lossless compressed RAW").into(),
         e => tr!("LibRaw cannot decode it (code {code})", code = e.0),
     })?;

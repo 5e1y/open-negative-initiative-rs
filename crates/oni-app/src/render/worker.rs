@@ -70,6 +70,8 @@ pub(crate) const MEASURE_SMALL: f64 = 0.35;
 
 pub struct Worker {
     slot: Arc<Latest<Job>>,
+    /// The photo open: a digital photo's scans ahead are made for it alone, so they stop once another opens.
+    open: Arc<std::sync::Mutex<Option<PathBuf>>>,
     thread: Option<std::thread::JoinHandle<()>>,
 }
 
@@ -77,6 +79,9 @@ impl Worker {
     pub fn new(mut renderer: Box<dyn Renderer>, deliver: impl Fn(Delivery) + Send + 'static) -> Worker {
         let slot: Arc<Latest<Job>> = Arc::new(Latest::new());
         let shared = slot.clone();
+        let open: Arc<std::sync::Mutex<Option<PathBuf>>> = Arc::default();
+        let opened = open.clone();
+        let is_open = move |path: &PathBuf| opened.lock().is_ok_and(|o| o.as_ref().is_none_or(|o| o == path));
         let thread = std::thread::Builder::new()
             .name("render".into())
             .spawn(move || {
@@ -90,7 +95,7 @@ impl Worker {
                 // it whose scans are made one by one while no job waits.
                 let mut drawn_last: Option<(PathBuf, PipelineSettings)> = None;
                 let mut moved: Option<(crate::fields::Field, bool)> = None;
-                let mut ahead: Option<(Arc<Negative>, Vec<PipelineSettings>)> = None;
+                let mut ahead: Option<(PathBuf, Arc<Negative>, Vec<PipelineSettings>)> = None;
                 let mut busy = super::busy::Busy::default();
                 // A digital photo's full scan under way, made a band at a time while no job waits.
                 let mut scanning = false;
@@ -124,7 +129,10 @@ impl Worker {
                                 }
                             }
                             Taken::TimedOut => {
-                                if let Some((negative, notches)) = ahead.as_mut()
+                                if ahead.as_ref().is_some_and(|(path, _, _)| !is_open(path)) {
+                                    ahead = None;
+                                }
+                                if let Some((_, negative, notches)) = ahead.as_mut()
                                     && !notches.is_empty()
                                 {
                                     let next = notches.remove(0);
@@ -134,7 +142,7 @@ impl Worker {
                                         }
                                     });
                                 }
-                                if ahead.as_ref().is_some_and(|(_, n)| n.is_empty()) {
+                                if ahead.as_ref().is_some_and(|(_, _, n)| n.is_empty()) {
                                     ahead = None;
                                 }
                             }
@@ -193,8 +201,8 @@ impl Worker {
                         }
                         drawn_last = Some((job.path.clone(), job.settings.clone()));
                         // At rest, the scans of the notches beside the hand's are made before it asks for them.
-                        if !job.held && job.settings.film().is_some() {
-                            ahead = Some((job.negative.clone(), super::ahead::neighbours(&job.settings, moved)));
+                        if !job.held && job.settings.film().is_some() && is_open(&job.path) {
+                            ahead = Some((job.path.clone(), job.negative.clone(), super::ahead::neighbours(&job.settings, moved)));
                         }
                         if renderer.provisional() {
                             sharpen = Some(job);
@@ -207,12 +215,19 @@ impl Worker {
                 }
             })
             .expect("render thread");
-        Worker { slot, thread: Some(thread) }
+        Worker { slot, open, thread: Some(thread) }
     }
 
     /// Lays `job` in the slot, replacing a job still waiting there.
     pub fn submit(&self, job: Job) {
         self.slot.put(job);
+    }
+
+    /// `path` opens: the scans ahead of the photo left are made no more.
+    pub fn opening(&self, path: &str) {
+        if let Ok(mut open) = self.open.lock() {
+            *open = Some(PathBuf::from(path));
+        }
     }
 }
 

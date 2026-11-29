@@ -5,6 +5,11 @@ use crate::heal::Made;
 use oni_pipeline::corrections::PatchKey;
 
 impl State {
+    /// The full resolution under way called off once its frame is left, so the next frame builds its own at once.
+    pub(in crate::app) fn leave_full(&mut self, staying: Option<&str>) {
+        left(&mut self.building_full, staying);
+    }
+
     /// The canvas asked again at the next render though no setting moved, one frame or frames together:
     /// a proof, a table or a measure changed what they show.
     pub(in crate::app) fn render_anew(&mut self) {
@@ -125,10 +130,11 @@ impl Ctl {
             if !decoded || s.building_full.is_some() || s.full_failed.contains(&path) {
                 return None;
             }
-            s.building_full = Some(path.clone());
-            (path, render::Reading::of(s.store.settings()))
+            let abandon = oni_decode::Abandon::default();
+            s.building_full = Some((path.clone(), abandon.clone()));
+            (path, render::Reading::of(s.store.settings()), abandon)
         };
-        self.build_full(asked.0, asked.1);
+        self.build_full(asked.0, asked.1, asked.2);
         self.publish_dedust();
         None
     }
@@ -218,14 +224,19 @@ impl Ctl {
 
     /// The open frame decoded again at full resolution off this thread, then shown where the view
     /// wants it; one decoded under a reading the frame has since left is dropped.
-    fn build_full(self: &Rc<Self>, path: String, converted: render::Reading) {
+    fn build_full(self: &Rc<Self>, path: String, converted: render::Reading, abandon: oni_decode::Abandon) {
         let engine = self.engine.clone();
         let ticket = crate::decode_gate::FULL.ask();
         std::thread::spawn(move || {
             let reading = converted.clone();
+            oni_decode::watched_by(Some(abandon.clone()));
             let built = crate::decode_gate::FULL.run(ticket, || {
                 let started = Instant::now();
                 let decoded = render::decode_full(Path::new(&path), converted)?;
+                // A frame left while LibRaw finished lays nothing on the GPU.
+                if abandon.abandoned() {
+                    return Err(String::new());
+                }
                 let (decoded_in, held) = (started.elapsed(), Instant::now());
                 let full = engine.full(decoded);
                 timing::line(&format!(
@@ -242,7 +253,7 @@ impl Ctl {
                 {
                     let mut s = c.state.borrow_mut();
                     // Another frame's build may hold the mark: only this one's is cleared.
-                    if s.building_full.as_deref() == Some(path.as_str()) {
+                    if s.building_full.as_ref().is_some_and(|(b, _)| *b == path) {
                         s.building_full = None;
                     }
                     let current = editing && s.wants(&path, &reading);
@@ -252,7 +263,9 @@ impl Ctl {
                                 f.full = Some(full);
                             }
                         }
+                        // A build called off as its frame was left is no failure: the frame builds it again.
                         Some(Ok(_)) | None => {}
+                        Some(Err(e)) if e.is_empty() => {}
                         Some(Err(e)) => {
                             timing::line(&format!("full resolution not built: {e}"));
                             s.full_failed.insert(path);
@@ -325,5 +338,31 @@ mod tests {
         assert_eq!(gone, vec![removed]);
         let (kept, gone) = landed(made, &[c(stays), c(removed)]);
         assert_eq!((kept.len(), gone.len()), (2, 0), "twin: with both still there, both land");
+    }
+}
+
+/// `building`'s decode called off and its mark cleared unless it is the frame `staying`'s.
+fn left(building: &mut Option<(String, oni_decode::Abandon)>, staying: Option<&str>) {
+    if building.as_ref().is_some_and(|(b, _)| Some(b.as_str()) != staying)
+        && let Some((_, abandon)) = building.take()
+    {
+        abandon.abandon();
+    }
+}
+
+#[cfg(test)]
+mod left_tests {
+    #[test]
+    fn a_frame_left_calls_its_full_resolution_off_and_frees_the_mark() {
+        let flag = oni_decode::Abandon::default();
+        let mut building = Some(("a".to_string(), flag.clone()));
+        super::left(&mut building, Some("a"));
+        assert!(building.is_some() && !flag.abandoned(), "twin: the frame opened again keeps its build");
+        super::left(&mut building, Some("b"));
+        assert!(building.is_none() && flag.abandoned(), "another frame opened calls the build off");
+        let flag = oni_decode::Abandon::default();
+        let mut building = Some(("a".to_string(), flag.clone()));
+        super::left(&mut building, None);
+        assert!(building.is_none() && flag.abandoned(), "the gallery calls the build off");
     }
 }

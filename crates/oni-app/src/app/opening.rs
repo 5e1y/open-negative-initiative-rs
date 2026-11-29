@@ -7,6 +7,7 @@ mod missing;
 impl Ctl {
     /// Opens a photo in the store, with no mode; the canvas renders once its negative is decoded.
     pub(super) fn open_photo(self: &Rc<Self>, path: &str) {
+        self.worker.opening(path);
         self.walk_from(path);
         // A hand still down lands on the frame it was on; a frame held belongs to the photo left.
         self.let_go_all();
@@ -19,6 +20,7 @@ impl Ctl {
             let mut s = self.state.borrow_mut();
             // The frame left is stranded when its edits join the unsaved ones with this opening.
             let leaving = s.store.path().map(str::to_string);
+            s.leave_full(Some(path));
             let kept = |s: &State| leaving.as_ref().is_some_and(|l| s.store.unsaved().iter().any(|u| &u.path == l));
             let was_kept = kept(&s);
             // The flat-field sliders last dialled reach a frame that never had its own; a frame never
