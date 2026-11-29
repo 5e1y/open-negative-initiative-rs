@@ -77,7 +77,7 @@ impl Demo for PaperCorrection {
             return Err(format!("{} is missing: the paper this demo is proofed on", file.display()));
         }
         let paper = OutputProfile::new(file.to_string_lossy().into_owned());
-        let found = oni_colour::paper::automatic(&paper).ok_or("Auto Paper Correction read nothing off the paper")?;
+        let found = oni_colour::paper::automatic(&paper).ok_or("Auto ICC Correction read nothing off the paper")?;
         self.corrected.paper_correction = found;
         photo.proof(Space::Profile(paper));
         let (w, h) = Picture::of(stage).pixels();

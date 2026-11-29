@@ -56,7 +56,7 @@ glyph and word on it; two keys side by side read apart by the ground between the
 is its glyph and word alone, its ground shown only under the hand. A `Keycap` stands only where the use site sets
 `keycap: true`: the mode switch (EDIT, BACK), a screen's or a sheet's commit (EXPORT, ADD FOLDER…,
 PREPARE ROLL, the prepare footer's NEXT, every DONE, GOT IT, GET STARTED, SEND), the
-automatic actions run on a click (AUTO WHITE BALANCE, AUTO PAPER CORRECTION, DETECT, REMOVE) and the sliders'
+automatic actions run on a click (AUTO WHITE BALANCE, AUTO ICC CORRECTION, DETECT, REMOVE) and the sliders'
 step keys, − and + beside every slider's rail. A choice holding one keycap holds keycaps alone: its
 Cancel, its step back and its other answers are keycaps on the face of the ground they stand on (`ground`),
 the commit alone standing out; a choice with none, as a passing notice's OK or a question of options, stays

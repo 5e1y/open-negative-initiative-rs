@@ -277,14 +277,14 @@ export component ColorPane inherits Pane {
     }
     // Only on a paper: in any other working space the gains do nothing.
     if Exporting.on-paper: paper-block := Block {
-        title: @tr("Paper Correction");
+        title: @tr("ICC Profile Correction");
         demo: "paper-correction";
         block: 7;
         modified: Store.paper-correction-modified;
-        help: @tr("Red, Green and Blue are gains laid last, on a colour or a black and white print alike, for the paper the picture is proofed on; in any other working space they do nothing.\n\nAuto Paper Correction reads the paper's own white off its profile, never the picture, and sets the gains that print a grey as grey. The strongest stays at 0, so nothing clips.");
+        help: @tr("Red, Green and Blue are gains laid last, on a colour or a black and white print alike, for the paper the picture is proofed on; in any other working space they do nothing.\n\nAuto ICC Correction reads the paper's own white off its profile, never the picture, and sets the gains that print a grey as grey. The strongest stays at 0, so nothing clips.");
         ButtonGroup { plate: true;
             Button {
-                text: @tr("AUTO PAPER CORRECTION");
+                text: @tr("AUTO ICC CORRECTION");
                 keycap: true;
                 help: @tr("Sets the three gains from the paper profile alone");
                 clicked => { Exporting.auto-paper(); }

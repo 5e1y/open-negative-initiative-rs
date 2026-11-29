@@ -1567,17 +1567,17 @@ msgstr "Negro elevado"
 msgid "White lift"
 msgstr "Blanco rebajado"
 
-#: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
-msgid "Paper Correction"
-msgstr "Corrección de papel"
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "ICC Profile Correction"
+msgstr "Corrección del perfil ICC"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Red, Green and Blue are gains laid last, on a colour or a black and white print alike, for the paper the picture is proofed on; in any other working space they do nothing.\n\nAuto Paper Correction reads the paper's own white off its profile, never the picture, and sets the gains that print a grey as grey. The strongest stays at 0, so nothing clips."
-msgstr "Rojo, Verde y Azul son ganancias aplicadas al final, tanto en una copia en color como en blanco y negro, para el papel con el que se hace la prueba de la imagen; en cualquier otro espacio de trabajo no hacen nada.\n\nLa corrección de papel automática lee el blanco propio del papel en su perfil, nunca en la imagen, y define las ganancias que imprimen un gris como gris. La más fuerte se queda en 0 para que nada se recorte."
+msgid "Red, Green and Blue are gains laid last, on a colour or a black and white print alike, for the paper the picture is proofed on; in any other working space they do nothing.\n\nAuto ICC Correction reads the paper's own white off its profile, never the picture, and sets the gains that print a grey as grey. The strongest stays at 0, so nothing clips."
+msgstr "Rojo, Verde y Azul son ganancias aplicadas al final, tanto en una copia en color como en blanco y negro, para el papel con el que se hace la prueba de la imagen; en cualquier otro espacio de trabajo no hacen nada.\n\nLa corrección ICC automática lee el blanco propio del papel en su perfil, nunca en la imagen, y define las ganancias que imprimen un gris como gris. La más fuerte se queda en 0 para que nada se recorte."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "AUTO PAPER CORRECTION"
-msgstr "CORRECCIÓN DE PAPEL AUTOMÁTICA"
+msgid "AUTO ICC CORRECTION"
+msgstr "CORRECCIÓN ICC AUTOMÁTICA"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Sets the three gains from the paper profile alone"
@@ -5902,6 +5902,10 @@ msgstr "Color (Temperatura, Matiz)"
 #: crates/oni-core/src/preset_parameters.rs
 msgid "Chroma Decompression"
 msgstr "Descompresión de croma"
+
+#: crates/oni-core/src/preset_parameters.rs
+msgid "Paper Correction"
+msgstr "Corrección de papel"
 
 #: crates/oni-core/src/preset_parameters.rs
 msgid "Not carried leaves every photo its own balance. Copied WB pastes this photo's gains and per-channel levels as numbers. Automatic WB re-measures each photo it lands on."

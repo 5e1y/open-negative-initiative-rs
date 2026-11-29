@@ -67,7 +67,7 @@ pub fn rows(s: &PipelineSettings, on_paper: bool) -> Vec<Row> {
         (Tab::Roll, "Highlight Detail", true, &[DensityCeiling]),
         (Tab::Color, "Color", !mono, &[BalanceStrength, Temperature, Tint, ColorDensity]),
         (Tab::Color, "Lighting", true, &[Exposure, Contrast, Highlights, Shadows, WhitePoint, BlackPoint]),
-        (Tab::Color, "Paper Correction", on_paper, &[PaperRed, PaperGreen, PaperBlue]),
+        (Tab::Color, "ICC Profile Correction", on_paper, &[PaperRed, PaperGreen, PaperBlue]),
         (Tab::Color, "Effects", true, if mono { &[Vignette] } else { &[Vignette, Chrome] }),
         (Tab::Details, "Sharpening", !sheet, &[SharpenAmount, SharpenRadius, SharpenHalo]),
         (Tab::Details, "Chroma Denoise", !sheet && !mono, &[ChromaAmount, ChromaRadius]),

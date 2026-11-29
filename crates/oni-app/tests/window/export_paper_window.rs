@@ -186,7 +186,7 @@ pub(crate) fn a_paper_proofs_the_canvas_and_its_correction_is_laid_on_the_paper_
     settled_after(n, "colour only off");
     assert!(differing(&paper, &frame(w)) * 1000 < pixels, "colour only off is the paper proof again");
 
-    // Auto Paper Correction reads the profile alone and writes the gains it shows.
+    // Auto ICC Correction reads the profile alone and writes the gains it shows.
     let n = renders();
     e.invoke_auto_paper();
     let solved = stops();
