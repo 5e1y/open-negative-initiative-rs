@@ -138,8 +138,8 @@ pub fn finish(s: &PipelineSettings) -> Finish {
     Finish { compression: s.colour_compression() }
 }
 
-/// The print's ends past the output clip, Black lift and White lift in its paper's own tints (a black and white print's
-/// neutral, pure ones without a paper); pure on a legacy print's own curve, which takes no finish.
+/// The print's ends past the output clip, Black lift, White lift and Secret Sauce's lowering in its paper's own tints (a
+/// black and white print's neutral, pure ones without a paper); pure on a legacy print's own curve, which takes no finish.
 pub fn ends(s: &PipelineSettings) -> Ends {
     if matches!(crate::conversion::stage47(s).shown, Shown::Curve) {
         return Ends::PURE;
@@ -151,5 +151,6 @@ pub fn ends(s: &PipelineSettings) -> Ends {
     };
     let (black, white) = rests.map_or(([1.0; 3], [1.0; 3]), |r| (tint(r.black), tint(r.white.map(|v| 1.0 - v))));
     let (b, w) = s.lifts();
-    Ends { black: black.map(|t| t * b), white: white.map(|t| 1.0 - t * w) }
+    let lowered = oni_render::Shoulder { amount: s.print.shoulder }.lowering();
+    Ends { black: black.map(|t| t * b), white: white.map(|t| (1.0 - t * w) * (1.0 - t * lowered)) }
 }

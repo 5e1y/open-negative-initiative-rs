@@ -1,6 +1,6 @@
-//! Secret Sauce lies on the window's shares, between Lighting and what shows them, the pure inversion or a paper; a
-//! legacy print's curve and a measure upstream take none; at rest it lays no pass; the GPU its reference. Each verdict
-//! has a twin.
+//! Secret Sauce lies on the window's shares, between Lighting and what shows them, the pure inversion or a paper, and right
+//! of rest lays the print lower past the output clip as White lift does; a legacy print's curve and a measure upstream
+//! take none; at rest it lays no pass; the GPU its reference. Each verdict has a twin.
 
 mod common;
 #[path = "paper/frames.rs"]
@@ -9,9 +9,9 @@ mod frames;
 use common::{V4, graph, judge, mapped, noise, whole};
 use frames::*;
 use oni_graph::Image;
-use oni_pipeline::{conversion, stages};
+use oni_pipeline::{conversion, paper, stages};
 use oni_render::{Shoulder, Shown, cpu};
-use oni_settings::{LegacyPrint, PipelineSettings};
+use oni_settings::{LegacyPrint, PaperStock, PipelineSettings};
 
 /// `s` with Secret Sauce at `g`.
 fn shouldered(s: PipelineSettings, g: f32) -> PipelineSettings {
@@ -87,4 +87,29 @@ fn the_gpu_lays_secret_sauce_as_its_reference_does() {
         let out = whole(&mut g, &stages::converted(Image::new(&film), &k));
         judge("Secret Sauce in the chain", &out, &mapped(&scans, |p| cpu::stage47(p, &k)), &mapped(&scans, |p| cpu::stage47(p, &twin)));
     }
+}
+
+#[test]
+fn right_of_rest_secret_sauce_lays_the_print_lower_past_the_clip_as_a_white_lift_of_a_quarter_does() {
+    let oni = |s: PipelineSettings| PipelineSettings { print_paper: Some(PaperStock::of("oni-default")), ..s };
+    let lifted = |s: &PipelineSettings, w: f32| {
+        let mut l = s.clone();
+        l.print.white_lift = w;
+        l
+    };
+    for s in [oni(digital()), unpapered(digital()), endura(digital()), unpapered(prepared_negative()), mono()] {
+        // At the track's end, a quarter; half way, an eighth; left of rest and at rest, none, to the bit.
+        assert_eq!(paper::ends(&shouldered(s.clone(), 50.0)), paper::ends(&lifted(&s, 0.25)));
+        assert_eq!(paper::ends(&shouldered(s.clone(), 25.0)), paper::ends(&lifted(&s, 0.125)));
+        assert_eq!(paper::ends(&shouldered(s.clone(), -50.0)), paper::ends(&s));
+        // With White lift of its own, each lays its share of the light down.
+        let both = paper::ends(&lifted(&shouldered(s.clone(), 50.0), 0.25)).white;
+        let one = paper::ends(&lifted(&s, 0.25)).white;
+        assert!((0..3).all(|c| (both[c] - one[c] * one[c]).abs() < 1e-6), "{both:?} {one:?}");
+        // Twin: a fifth's lift misses the track's end.
+        assert!(paper::ends(&shouldered(s.clone(), 50.0)) != paper::ends(&lifted(&s, 0.2)));
+    }
+    // A legacy print takes none.
+    let legacy = PipelineSettings { legacy_print: Some(LegacyPrint::default()), ..shouldered(unpapered(prepared_negative()), 50.0) };
+    assert_eq!(paper::ends(&legacy), oni_render::Ends::PURE);
 }

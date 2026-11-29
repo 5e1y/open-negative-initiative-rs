@@ -34,6 +34,10 @@ pub const SHOULDER_LEFT: Bend = Bend { s: [0.108, -8.603, 9.095, 0.0], white: 1.
 /// The track's end, where the curve takes its whole bend.
 pub const SHOULDER_END: f32 = 50.0;
 
+/// The print's light laid lower past the output clip at the track's right end, as a White lift of a quarter lays it: the
+/// lights gather there on any paper, which a curve before the paper could not do.
+pub const SHOULDER_LOWERING: f32 = 0.25;
+
 /// Secret Sauce's amount, the slider's own value: 0 lays nothing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Shoulder {
@@ -47,6 +51,11 @@ impl Shoulder {
     pub fn laid(&self) -> (f32, Bend) {
         let bend = if self.amount >= 0.0 { SHOULDER_RIGHT } else { SHOULDER_LEFT };
         (self.amount.abs() / SHOULDER_END, bend)
+    }
+
+    /// The share of the print's light it lays lower past the output clip, as White lift does: none left of rest.
+    pub fn lowering(&self) -> f32 {
+        if self.amount > 0.0 { SHOULDER_LOWERING * self.amount / SHOULDER_END } else { 0.0 }
     }
 
     pub fn rows(&self) -> Vec<V4> {
