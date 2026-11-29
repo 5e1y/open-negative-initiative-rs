@@ -28,6 +28,8 @@ pub(in crate::app) struct Frame {
     pub away: bool,
     /// The Film Base block as the hand folded it on this frame; none folds it on its pick.
     pub base_fold: Option<bool>,
+    /// The Film Base key pressed: the photo's next click picks the bare film.
+    pub base_armed: bool,
 }
 
 impl Frame {
@@ -49,6 +51,7 @@ impl Frame {
             painting_stroke: Default::default(),
             away: false,
             base_fold: None,
+            base_armed: false,
         }
     }
 

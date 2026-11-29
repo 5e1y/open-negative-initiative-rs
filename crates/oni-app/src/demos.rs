@@ -27,7 +27,7 @@ pub fn file(topic: &str, language: Language) -> String {
 }
 
 /// The topics whose demo shows words, the tabs' names, filmed once per language.
-pub const WORDED: &[&str] = &["film-type", "source-encoding"];
+pub const WORDED: &[&str] = &["film-type", "source-encoding", "film-base"];
 
 fn worded(topic: &str, language: Language) -> Option<&'static [u8]> {
     match (topic, language) {
@@ -35,6 +35,8 @@ fn worded(topic: &str, language: Language) -> Option<&'static [u8]> {
         ("film-type", Language::Spanish) => Some(include_bytes!("../resources/demos/film-type.es.gif")),
         ("source-encoding", Language::French) => Some(include_bytes!("../resources/demos/source-encoding.fr.gif")),
         ("source-encoding", Language::Spanish) => Some(include_bytes!("../resources/demos/source-encoding.es.gif")),
+        ("film-base", Language::French) => Some(include_bytes!("../resources/demos/film-base.fr.gif")),
+        ("film-base", Language::Spanish) => Some(include_bytes!("../resources/demos/film-base.es.gif")),
         _ => None,
     }
 }

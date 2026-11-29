@@ -1,28 +1,36 @@
-// The Film Base pick over the editor's canvas: the picker's disc follows the pointer over the picture, a click picks
-// the bare film under it.
-import { Ring, RollStyle } from "ds/ds.slint";
+// The Film Base pick over the editor's canvas, armed by its key: the loupe follows the pointer over the picture, its
+// disc the picker's size, and the next click picks the bare film under it.
+import { Loupe } from "ds/ds.slint";
 import { Canvas } from "canvas_state.slint";
 
 export component BasePick inherits Rectangle {
     callback refocused();
-    if pick.over: Ring {
-        centre-x: pick.mouse-x;
-        centre-y: pick.mouse-y;
-        diameter: max(Canvas.base-diameter, RollStyle.pick);
-    }
     pick := TouchArea {
-        out property <bool> over: self.has-hover
-            && self.mouse-x >= Canvas.picture-x && self.mouse-x <= Canvas.picture-x + Canvas.picture-width
-            && self.mouse-y >= Canvas.picture-y && self.mouse-y <= Canvas.picture-y + Canvas.picture-height;
-        mouse-cursor: self.over ? MouseCursor.crosshair : MouseCursor.default;
+        mouse-cursor: MouseCursor.crosshair;
+        moved => { Canvas.base-hover(self.mouse-x, self.mouse-y, true); }
+        changed has-hover => { Canvas.base-hover(self.mouse-x, self.mouse-y, self.has-hover); }
         clicked => {
-            if (self.over) {
-                root.refocused();
-                Canvas.base-picked(self.mouse-x, self.mouse-y);
-            }
+            root.refocused();
+            Canvas.base-picked(self.mouse-x, self.mouse-y);
         }
         scroll-event(event) => {
             Canvas.scrolled(event.delta-x, event.delta-y, self.mouse-x, self.mouse-y, event.modifiers.control) ? EventResult.accept : EventResult.reject
         }
+    }
+    if Canvas.loupe-shown: Loupe {
+        x: Canvas.loupe-x - self.width / 2;
+        y: Canvas.loupe-y - self.height / 2;
+        source: Canvas.frame;
+        cut-x: Canvas.loupe-cut[0];
+        cut-y: Canvas.loupe-cut[1];
+        cut-width: Canvas.loupe-cut[2];
+        cut-height: Canvas.loupe-cut[3];
+        cut-at-x: Canvas.loupe-at[0];
+        cut-at-y: Canvas.loupe-at[1];
+        cut-shown-width: Canvas.loupe-at[2];
+        cut-shown-height: Canvas.loupe-at[3];
+        disc-x: Canvas.loupe-rings[0];
+        disc-y: Canvas.loupe-rings[1];
+        disc: Canvas.loupe-rings[2];
     }
 }

@@ -79,6 +79,9 @@ impl Ctl {
         if text == "\u{1b}" && self.cancel_frame_drag() {
             return true;
         }
+        if text == "\u{1b}" && self.base_disarmed() {
+            return true;
+        }
         if text == "\u{1b}" && w.global::<Pairing>().get_shown() {
             self.close_pairing();
             return true;

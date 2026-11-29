@@ -1,5 +1,6 @@
-// Film Base: a corner of the scan with its bare film along the edge; the hand's click lays the picker's disc there.
-import { Colour, Type, Ring } from "../../oni-ui/ui/ds/ds.slint";
+// Film Base: a corner of the scan with its bare film along the edge, the block's Pick key under it; the key lit, the
+// loupe follows the hand over the photo and the click lays the picker's disc on the bare film.
+import { Colour, Type, Space, Ring, Loupe, Button, ButtonSize, Icons, Label, TextRole } from "../../oni-ui/ui/ds/ds.slint";
 import { Scene } from "parts.slint";
 export { Raster, Depth } from "../../oni-ui/ui/ds/ds.slint";
 
@@ -9,12 +10,43 @@ export component PhotoPick inherits Window {
     out property <length> photo-y: scene.photo-y;
     out property <length> photo-width: scene.photo-width;
     out property <length> photo-height: scene.photo-height;
+    out property <length> key-x: key.absolute-position.x + key.width / 2;
+    out property <length> key-y: key.absolute-position.y + key.height / 2;
+    in property <bool> armed;
     in property <bool> picked;
     in property <length> pick-x;
     in property <length> pick-y;
     in property <length> pick-diameter;
+    in property <bool> loupe-shown;
+    in property <length> loupe-x;
+    in property <length> loupe-y;
+    in property <[int]> loupe-cut: [0, 0, 0, 0];
+    in property <length> loupe-disc;
     background: Colour.ground;
     default-font-family: Type.family;
-    scene := Scene { }
+    scene := Scene {
+        HorizontalLayout {
+            alignment: start;
+            vertical-stretch: 0;
+            spacing: Space.s;
+            key := Button { has-icon: true; icon: Icons.pipette; text: @tr("Pick"); size: ButtonSize.mini; on: root.armed; }
+            // The block's word once picked, as its folded title shows it, laid from the start so the photo never moves.
+            Label { role: TextRole.note; text: @tr("Picked for the whole roll"); vertical-alignment: center; opacity: root.picked ? 1 : 0; }
+        }
+    }
     if root.picked: Ring { centre-x: root.pick-x; centre-y: root.pick-y; diameter: root.pick-diameter; }
+    if root.loupe-shown: Loupe {
+        x: root.loupe-x - self.width / 2;
+        y: root.loupe-y - self.height / 2;
+        source: root.photo;
+        cut-x: root.loupe-cut[0];
+        cut-y: root.loupe-cut[1];
+        cut-width: root.loupe-cut[2];
+        cut-height: root.loupe-cut[3];
+        cut-shown-width: self.width;
+        cut-shown-height: self.height;
+        disc-x: self.width / 2;
+        disc-y: self.height / 2;
+        disc: root.loupe-disc;
+    }
 }

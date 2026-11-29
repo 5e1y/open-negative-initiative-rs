@@ -77,6 +77,14 @@ export global Canvas {
     in property <bool> picking-base;
     in property <length> base-diameter;
     callback base-picked(length, length);
+    // The pick's loupe: the canvas's own pixels under the pointer, laid by Rust as Prepare's is.
+    callback base-hover(length, length, bool);
+    in property <bool> loupe-shown;
+    in property <length> loupe-x;
+    in property <length> loupe-y;
+    in property <[int]> loupe-cut: [0, 0, 0, 0];
+    in property <[length]> loupe-at: [0px, 0px, 0px, 0px];
+    in property <[length]> loupe-rings: [0px, 0px, 0px, 0px, 0px, 0px];
     // De-dust: painting armed, the picture the brush shows over, the stroke being painted, the marks.
     in property <bool> painting;
     in property <length> picture-x;

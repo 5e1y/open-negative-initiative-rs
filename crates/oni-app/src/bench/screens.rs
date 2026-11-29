@@ -21,10 +21,11 @@ enum Shot {
     Stocks,
     Prepare,
     Window,
+    Pick,
 }
 
-const SHOTS: [Shot; 10] =
-    [Shot::Colour, Shot::Roll, Shot::Details, Shot::Export, Shot::Settings, Shot::AutoModes, Shot::Gallery, Shot::Stocks, Shot::Prepare, Shot::Window];
+const SHOTS: [Shot; 11] =
+    [Shot::Colour, Shot::Pick, Shot::Roll, Shot::Details, Shot::Export, Shot::Settings, Shot::AutoModes, Shot::Gallery, Shot::Stocks, Shot::Prepare, Shot::Window];
 
 /// Settings' Automatic Modes page, by the section number its page keeps.
 const AUTO_MODES: i32 = 6;
@@ -42,6 +43,7 @@ impl Shot {
             Shot::Stocks => "stocks",
             Shot::Prepare => "prepare",
             Shot::Window => "prepare-window",
+            Shot::Pick => "colour-pick",
         }
     }
 
@@ -54,6 +56,12 @@ impl Shot {
         };
         match self {
             Shot::Colour => tab(crate::PanelTab::Color),
+            // Film Base's key pressed, the loupe over the picture's lower edge, where a scan holds its bare film.
+            Shot::Pick => {
+                w.global::<crate::PanelState>().invoke_base_arm_toggled();
+                let c = w.global::<crate::Canvas>();
+                c.invoke_base_hover(c.get_picture_x() + c.get_picture_width() * 0.5, c.get_picture_y() + c.get_picture_height() * 0.97, true);
+            }
             Shot::Roll => tab(crate::PanelTab::Roll),
             Shot::Details => tab(crate::PanelTab::Details),
             Shot::Export => ctl.act(crate::Act::Export),

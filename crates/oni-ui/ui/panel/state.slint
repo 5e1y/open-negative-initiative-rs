@@ -39,6 +39,9 @@ export global PanelState {
     in property <float> base-radius-fraction;
     in property <string> base-radius-readout;
     callback base-fold-toggled(bool);
+    // Armed by its key, the photo picks at the next click; the key again or Escape lets it go.
+    in property <bool> base-armed;
+    callback base-arm-toggled();
     // The header's height, plot band and tab bar down to its rule, laid by the panel.
     in-out property <length> header;
     // `DSSection`'s fold under `sectionFold.<title>`: the stored one, else the block's default.

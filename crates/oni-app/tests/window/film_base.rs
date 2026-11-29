@@ -1,6 +1,6 @@
 //! Film Base: a negative's roll prepared now opens on the Film Base block, first in the Colour tab, every other colour
-//! block locked; one click on the photo lays the bare film on every frame of the roll, folds the block and frees the
-//! rest. A roll prepared before without a base keeps the block open and its colour free.
+//! block locked; its Pick key arms the photo, the loupe under the pointer, and the next click lays the bare film on
+//! every frame of the roll, folds the block and frees the rest. A roll prepared before keeps the block open and free.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::{App, Bar, Canvas, Library, PanelState, Preparing};
@@ -68,7 +68,8 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     rig.settle();
 
     // The roll waits on its base: the block open and first, every frame awaiting, the colour locked.
-    assert!(panel.get_base_awaited() && !panel.get_base_folded() && canvas.get_picking_base(), "the block open, the photo picking");
+    assert!(panel.get_base_awaited() && !panel.get_base_folded(), "the block open");
+    assert!(!canvas.get_picking_base() && !panel.get_base_armed(), "the photo picks nothing until the key arms it");
     for n in ["B.tif", "C.tif"] {
         assert!(reference_of(&path(n)).is_some_and(|r| r.awaiting_base && r.base.is_none()), "{n} awaits its base");
     }
@@ -82,8 +83,35 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     assert!(temperature(), "a locked block takes no click: its title folds nothing");
     println!("shot {}", rig.shot("film-base-open").display());
 
-    // One click on the picture lays the bare film on every frame of the roll, as one step, and folds the block.
+    // Unarmed, a click on the photo picks nothing; Pick lights its key and arms the photo, Escape lets it go.
+    let pick_key = || common::the(w, Role::Button, "Pick").middle();
+    let frame = canvas.get_frame_x() + canvas.get_frame_width() * 0.5;
+    canvas.invoke_base_picked(frame, canvas.get_frame_y() + canvas.get_frame_height() * 0.5);
+    rig.settle();
+    assert!(!panel.get_base_picked(), "twin: no pick without the key");
+    common::click(rig, w, pick_key());
+    rig.settle();
+    assert!(panel.get_base_armed() && canvas.get_picking_base(), "the key lit, the photo picking");
+    rig.key("\u{1b}");
+    rig.settle();
+    assert!(!panel.get_base_armed() && !canvas.get_picking_base(), "Escape lets the pick go");
+    common::click(rig, w, pick_key());
+    rig.settle();
+    common::click(rig, w, pick_key());
+    rig.settle();
+    assert!(!panel.get_base_armed(), "the key pressed again lets it go");
+    common::click(rig, w, pick_key());
+    rig.settle();
+    // The loupe follows the pointer over the picture, the canvas's pixels under it.
     let at = (canvas.get_picture_x() + canvas.get_picture_width() * 0.5, canvas.get_picture_y() + canvas.get_picture_height() * 0.5);
+    canvas.invoke_base_hover(at.0, at.1, true);
+    rig.settle();
+    let cut: Vec<i32> = canvas.get_loupe_cut().iter().collect();
+    assert!(canvas.get_loupe_shown() && cut[2] > 0 && cut[3] > 0, "the loupe over the picture: {cut:?}");
+    println!("shot {}", rig.shot("film-base-armed").display());
+    canvas.invoke_base_hover(1.0, 1.0, true);
+    assert!(!canvas.get_loupe_shown(), "twin: off the picture, no loupe");
+    // One click on the picture lays the bare film on every frame of the roll, as one step, and folds the block.
     canvas.invoke_base_picked(at.0, at.1);
     rig.until("the base laid", Duration::from_secs(60), || panel.get_base_picked());
     rig.settle();
@@ -102,10 +130,13 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     assert!(!temperature(), "the colour free once the base is picked");
     common::click(rig, w, colour_title(w).middle());
     rig.settle();
-    // Opened again by the hand, the block picks again.
+    // Opened again by the hand, its key arms the pick again.
     panel.invoke_base_fold_toggled(false);
     rig.settle();
-    assert!(canvas.get_picking_base() && !panel.get_base_folded(), "reopened, the photo picks again");
+    assert!(!panel.get_base_folded() && !canvas.get_picking_base(), "reopened, unarmed");
+    common::click(rig, w, pick_key());
+    rig.settle();
+    assert!(canvas.get_picking_base(), "reopened, the key arms the photo again");
 
     // A roll prepared before: the block open, nothing locked.
     lib.invoke_tile_opened(index("D.tif"));

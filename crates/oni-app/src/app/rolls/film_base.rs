@@ -41,30 +41,39 @@ impl Ctl {
         let c = me.clone();
         window.global::<PanelState>().on_base_fold_toggled(move |folded| c.base_fold_toggled(folded));
         let c = me.clone();
+        window.global::<PanelState>().on_base_arm_toggled(move || c.base_arm_toggled());
+        let c = me.clone();
         window.global::<Canvas>().on_base_picked(move |x, y| c.base_picked(f64::from(x), f64::from(y)));
+        let c = me.clone();
+        window.global::<Canvas>().on_base_hover(move |x, y, on| c.base_hover(f64::from(x), f64::from(y), on));
     }
 
     /// The block, the lock it lays on the rest of the colour, and the canvas's pick while it stands open.
     pub(in crate::app) fn publish_film_base(&self) {
         let Some(w) = self.window() else { return };
-        let (base, folded, fraction, radius) = {
+        let (base, folded, armed, fraction, radius) = {
             let s = self.state.borrow();
             let base = FilmBase::of(s.store.settings());
             let radius = base_radius(&s);
-            (base, s.base_folded(base), crate::app::prepare::slider_fraction(&s, PICKER), radius)
+            let armed = s.frame.as_ref().is_some_and(|f| f.base_armed);
+            (base, s.base_folded(base), armed, crate::app::prepare::slider_fraction(&s, PICKER), radius)
         };
         let panel = w.global::<PanelState>();
         panel.set_base_shown(base.shown);
         panel.set_base_awaited(base.awaited);
         panel.set_base_picked(base.picked);
         panel.set_base_folded(folded);
+        panel.set_base_armed(armed && base.shown && !folded);
         panel.set_base_summary(if base.picked { tr("Picked for the whole roll").into() } else { Default::default() });
         panel.set_base_radius_fraction(fraction);
         panel.set_base_radius_readout(crate::fields::number(radius, 0, false, crate::fields::Unit::Pixels).into());
         let editing = !w.global::<App>().get_gallery() && panel.get_tab() == PanelTab::Color;
         let canvas = w.global::<Canvas>();
-        let picking = base.shown && !folded && editing;
+        let picking = base.shown && !folded && editing && armed;
         canvas.set_picking_base(picking);
+        if !picking {
+            canvas.set_loupe_shown(false);
+        }
         if let Some(f) = self.image_frame(false).filter(|_| picking) {
             canvas.set_picture_x(f.0 as f32);
             canvas.set_picture_y(f.1 as f32);
@@ -91,8 +100,51 @@ impl Ctl {
     fn base_fold_toggled(self: &Rc<Self>, folded: bool) {
         if let Some(f) = self.state.borrow_mut().frame.as_mut() {
             f.base_fold = Some(folded);
+            f.base_armed = false;
         }
         self.publish_film_base();
+    }
+
+    /// The key: armed, the photo's next click picks; pressed again, it lets go.
+    fn base_arm_toggled(self: &Rc<Self>) {
+        if let Some(f) = self.state.borrow_mut().frame.as_mut() {
+            f.base_armed = !f.base_armed;
+        }
+        self.publish_film_base();
+    }
+
+    /// Escape while the pick is armed lets it go; whether it was.
+    pub(in crate::app) fn base_disarmed(self: &Rc<Self>) -> bool {
+        let was = self.state.borrow_mut().frame.as_mut().is_some_and(|f| std::mem::take(&mut f.base_armed));
+        if was {
+            self.publish_film_base();
+        }
+        was
+    }
+
+    /// The loupe under the pointer over the picture: the canvas's own pixels about it, its disc the picker's on the
+    /// canvas, laid as Prepare's loupe lays the scan's.
+    fn base_hover(&self, x: f64, y: f64, on: bool) {
+        let Some(w) = self.window() else { return };
+        let c = w.global::<Canvas>();
+        let over = self.image_frame(false).is_some_and(|f| x >= f.0 && y >= f.1 && x <= f.0 + f.2 && y <= f.1 + f.3);
+        let shown = (f64::from(c.get_frame_x()), f64::from(c.get_frame_y()), f64::from(c.get_frame_width()), f64::from(c.get_frame_height()));
+        let clip = (c.get_frame_clip_width().max(0) as usize, c.get_frame_clip_height().max(0) as usize);
+        let radius = base_radius(&self.state.borrow());
+        let disc = self.base_diameter(radius).unwrap_or(0.0).max(1.0);
+        if !on || !over || clip.0 == 0 || clip.1 == 0 || shown.2 <= 0.0 {
+            c.set_loupe_shown(false);
+            return;
+        }
+        // The disc's pixels on the frame: `loupe` reads them as the radius over this width of display.
+        let display = (2.0 * radius * shown.2 / disc).round().max(1.0) as usize;
+        let l = crate::app::prepare::loupe((x, y), shown, display, clip, true, radius, None);
+        c.set_loupe_shown(true);
+        c.set_loupe_x(x as f32);
+        c.set_loupe_y(y as f32);
+        c.set_loupe_cut(slint::ModelRc::new(slint::VecModel::from(l.cut.to_vec())));
+        c.set_loupe_at(slint::ModelRc::new(slint::VecModel::from(l.at.iter().map(|v| *v as f32).collect::<Vec<_>>())));
+        c.set_loupe_rings(slint::ModelRc::new(slint::VecModel::from(l.rings.iter().map(|v| *v as f32).collect::<Vec<_>>())));
     }
 
     /// A click on the picture: the bare film read there off this thread, on the settings the roll was measured from,
@@ -100,7 +152,8 @@ impl Ctl {
     fn base_picked(self: &Rc<Self>, x: f64, y: f64) {
         let Some(f) = self.image_frame(false) else { return };
         let framed = ((x - f.0) / f.2, (y - f.1) / f.3);
-        if !(0.0..=1.0).contains(&framed.0) || !(0.0..=1.0).contains(&framed.1) {
+        let armed = self.state.borrow().frame.as_ref().is_some_and(|f| f.base_armed);
+        if !armed || !(0.0..=1.0).contains(&framed.0) || !(0.0..=1.0).contains(&framed.1) {
             return;
         }
         let job = {
@@ -116,9 +169,13 @@ impl Ctl {
             start.rgb_passes = settings.rgb_passes.clone();
             (path, start, unit, base_radius(&s))
         };
+        if let Some(f) = self.state.borrow_mut().frame.as_mut() {
+            f.base_armed = false;
+        }
         if let Some(w) = self.window() {
             w.global::<crate::Clicks>().invoke_press();
         }
+        self.publish_film_base();
         std::thread::spawn(move || {
             let (path, start, unit, radius) = job;
             let picked = crate::measuring::measurer().and_then(|m| m.base(&path, &start, unit, radius));
