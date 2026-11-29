@@ -273,6 +273,8 @@ pub(crate) struct Fitting {
     /// Preview scans made ahead for the notches beside the hand's, the photo's whose preview key is `ahead_for`.
     pub(super) ahead: Vec<(u64, Source)>,
     pub(super) ahead_for: Option<u64>,
+    /// The scan ahead under way, a band at a time.
+    pub(super) ahead_build: Option<oni_graph::HalfBuild>,
     pub(super) held: bool,
     pub(super) provisional: bool,
     /// The scans made since the engine began, preview and full: a pan makes none.
@@ -287,6 +289,7 @@ impl Fitting {
     pub(super) fn ahead_of(&mut self, photo: u64) {
         if self.ahead_for != Some(photo) {
             self.ahead.clear();
+            self.ahead_build = None;
             self.ahead_for = Some(photo);
         }
     }

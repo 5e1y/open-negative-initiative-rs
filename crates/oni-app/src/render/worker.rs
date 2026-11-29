@@ -135,12 +135,14 @@ impl Worker {
                                 if let Some((_, negative, notches)) = ahead.as_mut()
                                     && !notches.is_empty()
                                 {
-                                    let next = notches.remove(0);
-                                    busy.run("a scan ahead", || {
-                                        if renderer.preload(negative, &next) {
-                                            renderer.ran();
-                                        }
-                                    });
+                                    // One band, then the GPU let finish it: a job taken next waits behind one band alone.
+                                    let band = busy.run("a scan ahead's band", || renderer.preload_band(negative, &notches[0]));
+                                    if band.is_some() {
+                                        busy.run("the GPU finishing a band", || renderer.ran());
+                                    }
+                                    if band != Some(true) {
+                                        notches.remove(0);
+                                    }
                                 }
                                 if ahead.as_ref().is_some_and(|(_, _, n)| n.is_empty()) {
                                     ahead = None;

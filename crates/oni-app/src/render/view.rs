@@ -60,9 +60,10 @@ pub trait Renderer: Send {
         false
     }
 
-    /// A digital photo's preview scan on `settings` made ahead of the hand; whether one was made.
-    fn preload(&mut self, _negative: &Negative, _settings: &PipelineSettings) -> bool {
-        false
+    /// The next band of a digital photo's preview scan on `settings` made ahead of the hand: `None` where none is to
+    /// make, else whether bands remain.
+    fn preload_band(&mut self, _negative: &Negative, _settings: &PipelineSettings) -> Option<bool> {
+        None
     }
 
     /// Whether a digital photo's full scan is under way, a band at a time.
@@ -91,8 +92,8 @@ impl Renderer for Shared {
         self.lock().is_ok_and(|e| e.provisional())
     }
 
-    fn preload(&mut self, negative: &Negative, settings: &PipelineSettings) -> bool {
-        self.lock().ok().and_then(|mut e| e.preload(negative, settings).ok()).unwrap_or(false)
+    fn preload_band(&mut self, negative: &Negative, settings: &PipelineSettings) -> Option<bool> {
+        self.lock().ok().and_then(|mut e| e.preload_band(negative, settings).ok()).flatten()
     }
 
     fn scanning(&mut self) -> bool {

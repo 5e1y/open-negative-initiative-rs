@@ -75,8 +75,20 @@ impl Engine {
     /// A digital photo's preview scan on `settings` made ahead of the hand, as a render would make it; false where
     /// it is already made or the photo is no digital one.
     pub fn preload(&mut self, negative: &Negative, settings: &PipelineSettings) -> Result<bool, String> {
+        loop {
+            match self.preload_band(negative, settings)? {
+                None => return Ok(false),
+                Some(true) => {}
+                Some(false) => return Ok(true),
+            }
+        }
+    }
+
+    /// The next band of `preload`'s scan, so a job taken meanwhile waits behind one band alone: `None` where none is
+    /// to make, else whether bands remain.
+    pub fn preload_band(&mut self, negative: &Negative, settings: &PipelineSettings) -> Result<Option<bool>, String> {
         if settings.film().is_none() {
-            return Ok(false);
+            return Ok(None);
         }
         let request = Request { full_width: Some(negative.full_width), ..Request::default() };
         let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
@@ -84,11 +96,16 @@ impl Engine {
         let key = image.key();
         self.fitted.ahead_of(Image::new(&negative.preview).key());
         if self.fitted.scan.as_ref().is_some_and(|(k, _)| *k == key) || self.fitted.ahead.iter().any(|(k, _)| *k == key) {
-            return Ok(false);
+            return Ok(None);
         }
-        let made = self.graph.materialise_half_cached(&image, Some(&mut self.fitted.scan_stages)).map_err(|e| e.to_string())?;
+        if self.fitted.ahead_build.as_ref().is_none_or(|b| b.key() != key) {
+            self.fitted.ahead_build = Some(self.graph.half_build(&image, SCAN_BAND));
+        }
+        let build = self.fitted.ahead_build.as_mut().expect("a scan ahead under way");
+        let Some(made) = self.graph.half_step(build, None).map_err(|e| e.to_string())? else { return Ok(Some(true)) };
+        self.fitted.ahead_build = None;
         self.fitted.keep_ahead((key, made));
-        Ok(true)
+        Ok(Some(false))
     }
 
     /// Whether the next render holds a digital photo's full scan back for a rest; a render's own when none runs it.
