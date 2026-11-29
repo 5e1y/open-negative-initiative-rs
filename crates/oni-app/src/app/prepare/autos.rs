@@ -14,20 +14,27 @@ pub(super) fn laid_on(written: &mut Written, modes: Modes, stop: &AtomicBool, se
     }
 }
 
-/// What the modes find on each of `frames`, read on the settings given; none with the modes off or no reader.
+/// What the modes find on each of `frames`, read on the settings given; none with the modes off or no reader. The next
+/// frame's measuring copy is decoded while this one is read, as a decode costs about what a reading does.
 pub(super) fn found_on(frames: Vec<(String, PipelineSettings)>, modes: Modes, stop: &AtomicBool, session: u64) -> HashMap<String, Found> {
     let mut out = HashMap::new();
     let Some(m) = crate::measuring::measurer().filter(|_| modes.any() && !frames.is_empty()) else { return out };
-    let total = frames.len();
+    let (total, started) = (frames.len(), Instant::now());
     with_shell(move |c| c.autos_progressed(session, 0, total));
-    for (i, (path, s)) in frames.into_iter().enumerate() {
-        if stop.load(Ordering::Relaxed) {
-            break;
+    std::thread::scope(|scope| {
+        for (i, (path, s)) in frames.iter().enumerate() {
+            if stop.load(Ordering::Relaxed) {
+                break;
+            }
+            let ahead = frames.get(i + 1).map(|(next, s)| scope.spawn(move || m.prepare(next, s)));
+            out.insert(path.clone(), Found::read(path, s, modes, m));
+            if let Some(ahead) = ahead {
+                let _ = ahead.join();
+            }
+            with_shell(move |c| c.autos_progressed(session, i + 1, total));
         }
-        let found = Found::read(&path, &s, modes, m);
-        out.insert(path, found);
-        with_shell(move |c| c.autos_progressed(session, i + 1, total));
-    }
+    });
+    crate::timing::line(&format!("automatic modes: {} of {total} photos read in {:.1} s", out.len(), started.elapsed().as_secs_f64()));
     out
 }
 
