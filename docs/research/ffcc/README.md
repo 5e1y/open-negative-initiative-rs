@@ -73,3 +73,7 @@ Rémi adopted FFCC on the corrected key's pixels: AUTO lays its correction at Au
 ## The select (2026-11-29, #4954)
 
 The two keys became one select, Auto White Balance, as Rémi asked: Auto Neutral lays the correction at Strength 100 %, Auto Natural at 50 %, Auto Warm and Auto Cold lay Auto Neutral with Temperature moved `oni_core::balance::WARMTH` (0.5 EV) either way, part of the correction that Strength doses. On the billiard Auto Warm lands at T +0.59, N +0.32, 0.08 from Rémi's own balance.
+
+## Manual (2026-11-29, #4956)
+
+The select shows the choice that laid the photo's balance, kept with the photo (`balanceMode`, sidecar format 88), and Manual once a hand moves Temperature, Tint or a C, M or Y filter, a paste lays another photo's filters, or the filters are no longer exactly what the choice laid at the photo's Balance strength (`PipelineSettings::auto_balance_mode`). Picking Manual moves no value. An older photo opens on Auto Neutral where its filters are exactly its key's at its strength, Auto Natural at half, else Manual.

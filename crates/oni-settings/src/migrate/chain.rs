@@ -170,6 +170,9 @@ pub const ABSOLUTE_COMPRESSION_VERSION: i64 = 86;
 /// The version the print filters, Temperature's and Tint's, came to reach ±4 stops: an older photo's are held within
 /// the ±1.5 its reading held them to.
 pub const WIDE_FILTERS_VERSION: i64 = 87;
+/// The version a photo came to keep the Auto White Balance choice that laid its filters: an older one's are Auto
+/// Neutral's where they are exactly its key's at its strength, Auto Natural's at half, else laid by hand.
+pub const AUTO_MODE_VERSION: i64 = 88;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

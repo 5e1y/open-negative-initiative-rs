@@ -1335,6 +1335,26 @@ msgstr "La densité de couleur que le tirage d’ONI pose de lui-même quand sa 
 msgid "This photo was edited on the former Scanner face and keeps its print as that face laid it: the machine's look over ONI's print, or on a paper its keys alone, with the keypad's D, C, M, Y and TEMP read below. Off, the photo prints as the sliders above say, and the legacy print is kept to be laid again; a photo never edited there has none."
 msgstr "Cette photo a été retouchée sur l’ancienne face Scanner et garde son tirage tel que cette face le posait : le rendu de la machine sur le tirage d’ONI, ou sur un papier ses touches seules, avec les D, C, M, Y et TEMP du clavier lus ci-dessous. Désactivé, la photo s’imprime comme le disent les curseurs ci-dessus, et le tirage hérité est gardé pour être reposé ; une photo jamais retouchée là n’en a pas."
 
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Auto Neutral"
+msgstr "Auto neutre"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Auto Natural"
+msgstr "Auto naturel"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Auto Warm"
+msgstr "Auto chaud"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Auto Cold"
+msgstr "Auto froid"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Manual"
+msgstr "Manuel"
+
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel.slint crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/presets.slint
 msgid "Colour"
 msgstr "Couleur"
@@ -1362,22 +1382,6 @@ msgstr "Recadrez avant d’utiliser la balance automatique"
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Auto White Balance"
 msgstr "Balance des blancs auto"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Auto Neutral"
-msgstr "Auto neutre"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Auto Natural"
-msgstr "Auto naturel"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Auto Warm"
-msgstr "Auto chaud"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Auto Cold"
-msgstr "Auto froid"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Turns the frame's light toward grey with Temperature and Tint, on the photos selected"

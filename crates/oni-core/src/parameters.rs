@@ -110,7 +110,7 @@ pub fn all() -> &'static [Row] {
             // Temperature, Tint, the balance correction and its share, under the id stored presets name.
             Row {
                 id: "curves",
-                covers: &["balanceFilters", "balanceStrength"],
+                covers: &["balanceFilters", "balanceStrength", "balanceMode"],
                 sliders: vec![
                     slider("print.red", carry!(print.red)),
                     slider("print.green", carry!(print.green)),
@@ -121,6 +121,8 @@ pub fn all() -> &'static [Row] {
                 carry: |from, to| {
                     (to.print.red, to.print.green, to.print.blue) = (from.print.red, from.print.green, from.print.blue);
                     (to.balance_filters, to.balance_strength) = (from.balance_filters, from.balance_strength);
+                    // Another photo's filters are no Auto choice of this one's.
+                    to.balance_mode = None;
                 },
             },
             // The other curve set, a row of its own: sharing one would paste the wrong stage's tables.

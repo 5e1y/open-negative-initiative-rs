@@ -319,6 +319,10 @@ impl Knob {
                 }
             }
         }
+        // A hand that moves the filters takes the balance from the Auto choice that laid them.
+        if out.print.filters() != s.print.filters() {
+            out.balance_mode = None;
+        }
         out
     }
 }

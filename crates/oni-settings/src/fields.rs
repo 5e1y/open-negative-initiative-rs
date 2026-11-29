@@ -74,6 +74,7 @@ fields! {
     BalanceMethod => "balanceMethod", balance_method, Frame;
     BalanceFilters => "balanceFilters", balance_filters, Look;
     BalanceStrength => "balanceStrength", balance_strength, Look;
+    BalanceMode => "balanceMode", balance_mode, Look;
     Print => "print", print, Look;
     PrintPaper => "printPaper", print_paper, Look;
     LegacyPrint => "legacyPrint", legacy_print, Look;

@@ -212,9 +212,12 @@ impl Ctl {
         self.publish_paper(&panel, &settings);
     }
 
-    /// The Colour tab's print switches: a legacy print's colour compensation, the paper the photo prints on or none, its
-    /// name, the filtration it prints through and Print lift; a slide's projector and its Projected blacks.
+    /// The Colour tab's print switches: the Auto White Balance choice the photo shows, a legacy print's colour compensation,
+    /// the paper it prints on or none, its name, the filtration and Print lift; a slide's projector and its Projected blacks.
     pub(super) fn publish_paper(&self, panel: &PanelState, settings: &PipelineSettings) {
+        let auto = settings.auto_balance_mode();
+        let shown = auto.and_then(|a| oni_core::balance::Auto::ALL.iter().position(|b| *b == a)).unwrap_or(oni_core::balance::Auto::ALL.len());
+        panel.set_balance_mode(shown as i32);
         panel.set_colour_compensation(settings.print.colour_compensation);
         panel.set_print_lift(settings.print.print_lift);
         let projector = settings.projector();

@@ -6,6 +6,7 @@ use crate::knob::Knob;
 mod digital;
 mod kept;
 mod lighting;
+mod manual;
 mod modes;
 mod narrowed;
 mod one_history;

@@ -86,6 +86,9 @@ pub struct PipelineSettings {
     pub balance_filters: Option<[f32; 3]>,
     #[serde(rename = "balanceStrength")]
     pub balance_strength: f32,
+    /// The Auto White Balance choice that laid the photo's filters; none once a hand moved them, or never laid.
+    #[serde(rename = "balanceMode", skip_serializing_if = "Option::is_none", default)]
+    pub balance_mode: Option<filter_balance::Auto>,
     pub print: Print,
     /// The paper the enlarger prints the negative on; none shows the pure inversion, or on a legacy print the print it
     /// was edited on.
@@ -145,6 +148,7 @@ impl Default for PipelineSettings {
             balance_method: None,
             balance_filters: None,
             balance_strength: filter_balance::RESTING_STRENGTH,
+            balance_mode: None,
             print: Print::default(),
             print_paper: None,
             legacy_print: None,
@@ -323,6 +327,13 @@ impl PipelineSettings {
     /// negative holds silver alone and is read as a monochrome roll's is.
     pub fn is_monochrome(&self) -> bool {
         self.mode.is_monochrome() || self.film().is_some_and(|f| f.stock.is_silver())
+    }
+
+    /// The Auto White Balance choice the photo shows: the one that laid its filters while they are still exactly what it
+    /// laid at the photo's Balance strength, none (Manual) once anything else wrote them.
+    pub fn auto_balance_mode(&self) -> Option<filter_balance::Auto> {
+        let full = self.balance_filters?;
+        (self.print.filters() == full.map(|f| f * self.balance_strength)).then_some(self.balance_mode).flatten()
     }
 
     /// The photo's own Balance strength at `strength`, its filters the share of its key's full correction; a photo no key

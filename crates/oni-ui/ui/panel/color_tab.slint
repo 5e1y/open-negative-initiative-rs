@@ -71,6 +71,8 @@ component PrintRows inherits VerticalLayout {
 
 export component ColorPane inherits Pane {
     property <bool> balance-settings;
+    // The Auto White Balance select's choices in `oni_core::balance::Auto::ALL`'s order, Manual last.
+    property <[string]> balance-modes: [@tr("Auto Neutral"), @tr("Auto Natural"), @tr("Auto Warm"), @tr("Auto Cold"), @tr("Manual")];
     // The channel More Color Settings shows, red first.
     property <int> channel-tab;
     // A digital photo's film, as it decides what it prints.
@@ -100,8 +102,10 @@ export component ColorPane inherits Pane {
                     wrap: word-wrap;
                 }
                 Picker {
-                    value: @tr("Auto White Balance");
-                    entries: [@tr("Auto Neutral"), @tr("Auto Natural"), @tr("Auto Warm"), @tr("Auto Cold")];
+                    label: @tr("Auto White Balance");
+                    value: root.balance-modes[PanelState.balance-mode];
+                    current: PanelState.balance-mode;
+                    entries: root.balance-modes;
                     help: @tr("Turns the frame's light toward grey with Temperature and Tint, on the photos selected");
                     enabled: !PanelState.balancing;
                     chosen(i) => { PanelState.auto-balance-picked(i); }

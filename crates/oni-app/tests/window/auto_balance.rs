@@ -88,6 +88,14 @@ pub(crate) fn the_key_balances_the_open_frame_off_the_interface_thread_and_one_u
     let axes = |f: [f32; 3]| (f[0] - f[2], (f[0] + f[2]) / 2.0 - f[1]);
     let ((wt, wn), (nt, nn)) = (axes(warm), axes(laid));
     assert!((wt - nt - oni_core::balance::WARMTH).abs() < 1e-5 && (wn - nn).abs() < 1e-5, "Auto Warm is Auto Neutral, warmer: {warm:?} {laid:?}");
+    rig.pump();
+    assert_eq!(panel.get_balance_mode(), 2, "the select shows Auto Warm");
+    shell.window.global::<oni_app::Store>().invoke_step(oni_app::fields::Field::Temperature.index(), 1);
+    rig.pump();
+    assert_eq!(panel.get_balance_mode(), 4, "a hand on Temperature shows Manual");
+    ctl.act(oni_app::Act::Undo);
+    rig.pump();
+    assert_eq!(panel.get_balance_mode(), 2, "twin: undone, Auto Warm is back");
 
     for step in ["Auto Warm", "Auto Natural"] {
         ctl.act(oni_app::Act::Undo);

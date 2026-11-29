@@ -151,48 +151,21 @@ pub fn applied_outcome(outcome: &Outcome, settings: &PipelineSettings) -> Pipeli
     };
     out.balance_method = None;
     out.balance_filters = Some(outcome.filters);
+    out.balance_mode = Some(Auto::Neutral);
     let strength = out.balance_strength;
     out.dosed(strength)
 }
 
-/// How far Auto Warm and Auto Cold move Temperature from Auto Neutral, in EV either way.
-pub const WARMTH: f32 = 0.5;
-
-/// The Auto White Balance select's choices: Neutral lays the whole correction, Natural half of it, Warm and Cold the
-/// whole of it with Temperature moved `WARMTH` either way.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Auto {
-    Neutral,
-    Natural,
-    Warm,
-    Cold,
-}
-
-impl Auto {
-    /// In the select's order.
-    pub const ALL: [Auto; 4] = [Auto::Neutral, Auto::Natural, Auto::Warm, Auto::Cold];
-
-    /// The share of the correction it writes as the photo's Balance strength.
-    pub fn dose(self) -> f32 {
-        if self == Auto::Natural { 0.5 } else { 1.0 }
-    }
-
-    /// The Temperature it adds to the correction.
-    pub fn warmth(self) -> f32 {
-        match self {
-            Auto::Warm => WARMTH,
-            Auto::Cold => -WARMTH,
-            Auto::Neutral | Auto::Natural => 0.0,
-        }
-    }
-}
+pub use oni_settings::blocks::filter_balance::{Auto, WARMTH};
 
 /// The outcome a choice lays, its warmth part of the correction and its dose written as the photo's Balance strength,
-/// both the photo's to move after.
+/// both the photo's to move after; the photo keeps the choice until a hand moves its filters.
 pub fn pressed(outcome: &Outcome, settings: &PipelineSettings, auto: Auto) -> PipelineSettings {
     let axis = oni_settings::tone::Print::TEMPERATURE_AXIS;
     let filters = std::array::from_fn(|c| outcome.filters[c] + axis[c] * auto.warmth());
-    applied_outcome(&Outcome { reference: outcome.reference.clone(), filters }, settings).dosed(auto.dose())
+    let mut out = applied_outcome(&Outcome { reference: outcome.reference.clone(), filters }, settings).dosed(auto.dose());
+    out.balance_mode = Some(auto);
+    out
 }
 
 /// Every outcome carrying the mean of all their corrections; each keeps its own roll reference.

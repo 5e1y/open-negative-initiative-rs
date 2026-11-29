@@ -125,8 +125,10 @@ export global PanelState {
     // The light the open photo's virtual film is balanced for: 0 none of its own, 1 daylight, 2 tungsten.
     in property <int> film-balance;
     callback auto-balance();
-    // The Auto White Balance select's choice, in `oni_core::balance::Auto::ALL`'s order.
+    // The Auto White Balance select's choice, in `oni_core::balance::Auto::ALL`'s order, then Manual; and the one the open
+    // photo shows.
     callback auto-balance-picked(int);
+    in property <int> balance-mode: 4;
     // Auto Lighting: the key's press, and whether a measure of it runs.
     callback auto-lighting();
     in property <bool> lighting;
