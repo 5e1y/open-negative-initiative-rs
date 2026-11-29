@@ -4,7 +4,7 @@
 //! Settings holds found on it. Twins: the white off rests it, the balance Off the filters, at Prepare, opening and Reset.
 
 use i_slint_backend_testing::AccessibleRole as Role;
-use oni_app::fields::Field;
+use oni_app::fields::{Block, Field};
 use oni_app::{Act, App, AppSettings, Bar, Library, PanelState, Preparing, Store};
 use oni_core::balance::Auto;
 use oni_core::compare;
@@ -128,6 +128,21 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     assert_eq!(panel.get_balance_mode(), 3, "Warm lit again");
     let before = compare::reference(&back);
     assert_eq!((lit(&before), before.print.filters()), (white, warm), "Compare's before holds them");
+    // A block's reset lays them as the bar's does: Lighting's on A's own White point, Colour's on Warm.
+    let block = |b: Block| Block::ALL.iter().position(|x| *x == b).unwrap() as i32;
+    let moved = |f: Field, notches: i32| {
+        store.invoke_step(f.index(), notches);
+        rig.pump();
+    };
+    moved(Field::WhitePoint, 6);
+    moved(Field::Temperature, 5);
+    assert!(lit(&open()) != white && open().print.filters() != warm);
+    store.invoke_reset(block(Block::Lighting));
+    rig.pump();
+    assert_eq!(lit(&open()), white, "Lighting's reset lands on A's own White point");
+    store.invoke_reset(block(Block::Color));
+    rig.pump();
+    assert_eq!((open().print.filters(), panel.get_balance_mode()), (warm, 3), "Colour's reset lands on Warm, lit");
     // Twins: Settings turns both modes off; Reset and the before forget them as any other value.
     ctl.act(Act::AutoWhitePointAfterPrepare);
     settings_sheet.invoke_auto_balance_picked(0);
@@ -139,6 +154,10 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     assert_eq!((lit(&bare), bare.print.filters()), (lit(&rest), rest.print.filters()), "off, Reset rests the White point and the filters");
     assert_eq!((lit(&before), before.print.filters()), (lit(&rest), rest.print.filters()), "off, the before shows neither");
     assert_eq!(panel.get_balance_mode(), -1);
+    moved(Field::WhitePoint, 6);
+    store.invoke_reset(block(Block::Lighting));
+    rig.pump();
+    assert_eq!(lit(&open()), lit(&rest), "off, Lighting's reset rests the White point");
 }
 
 pub(crate) fn a_negative_roll_ends_on_each_ticked_frame_s_own_lighting_and_a_frame_left_out_keeps_the_hand_s() {

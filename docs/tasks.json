@@ -15525,5 +15525,12 @@
     "title": "Contrast runs from -200 % to +200 %, its slope at the grey 4^contrast from 1/16 to 16",
     "status": "done",
     "detail": "Owner's words: Contrast reaches -200 % too. Print::CONTRAST_RANGE runs -2 to 2, the same family on the window's share (#4411, #4423): its slope at the grey 4^contrast, monotone for every slope and its ends held by the share. The value is stored as shown, so nothing stored moves and no format step is needed; each channel's own contrast keeps its +-0.5. The black and white migration of format 92 (#4986) keeps the former rail as its tables' foot (FORMER_FOOT) and its three softest nodes are fitted again on the wider rail. Checks: at -200 % the print stays monotone and holds its ends on a colour negative, a digital photo, a black and white roll and a photo on HP5 (twin, the tones between move toward the grey); a value of the former rail keeps its slope to the bit (twin, a value past its foot is softer); tone tests (a value past the rail lands on its end; twin, -0.5 and -1.9 survive to the bit)."
+  },
+  {
+    "id": 4146,
+    "type": "test",
+    "title": "A block's reset lays the automatic modes as the bar's Reset does: Lighting's on the photo's own White point, Colour's on Warm; off, Lighting's rests the White point",
+    "status": "done",
+    "detail": "Owner's report: Reset no longer gave the automatic White point. Not reproduced at 7f01fcbc on a roll prepared with both modes: the bar's Reset, Lighting's reset and Colour's reset land on the White point the Prepare read and on Warm; the White point at rest is the one the photo keeps (autoWhitePoint), read by a step writing a roll, never at the Reset. auto_after_prepare now proves the two block resets and the twin, the modes off."
   }
 ]
