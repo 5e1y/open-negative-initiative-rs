@@ -124,6 +124,8 @@ export global Motion {
     out property <duration> settle: DS.motion-settle-response * 1s;
     // A frame of the roll dissolving in over the last under a scrub, whole well before the next may begin.
     out property <duration> dissolve: 67ms;
+    // A progress bar following its work, each new fraction reached in this time.
+    out property <duration> progress: Motion.reduced ? 0ms : 240ms;
     // A photo's render dissolving in over the camera's own JPEG that stood in for it.
     out property <duration> dissolve-in: Motion.reduced ? 0ms : 240ms;
     // The system tooltip's delay before it shows.

@@ -15462,5 +15462,12 @@
     "title": "Brightness leaves: no slider, field, kernel step or text of its own",
     "status": "done",
     "detail": "Owner's call (\"supprime entièrement le slider brightness\"). The Tone block's slider, Print::brightness and its rail, the knob and field, the paper kernel's fade from the pick (CPU and WGSL: its uniform row, share, fade and lifted), the enlarger's reach sought for it, its texts in the Lighting help and its translations all go; the projector's held black keeps its reach as its own constant, 0.044155. No published build wrote the key (it came with format 44 during 2.0's work): a sidecar carrying it opens as before and writes it no more, no migration. Checks: paper_rest_bits (every paper's print on four frames frozen to the bit from the build before; twin, Exposure +0.01 moves every one), oni-settings paper_ends (a sidecar carrying brightness opens and writes it no more; twin, a known key at a value it cannot read is read), window paper (no Brightness in Tone on a paper; twin, Tone's Contrast counted)."
+  },
+  {
+    "id": 4984,
+    "type": "fix",
+    "title": "A progress bar follows its work on a fixed ease-out, never past its fraction nor back",
+    "status": "done",
+    "detail": "Owner's word on the opening's load bar: no spring, no bounce. The design system's Progress filled on Motion.settle with ease-out-back, which carried the fill past each fraction and back; it now reaches each new fraction in Motion.progress (240 ms, none under Reduce Motion) on ease-out, for every counted bar. Check: the progress bar never passes its work nor steps back, its animation read from forms.slint and replayed as Slint restarts it from the width shown on the hope a load draws (twin, the former ease-out-back passes it)."
   }
 ]

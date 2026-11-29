@@ -119,8 +119,8 @@ export component Progress inherits Rectangle {
     Rectangle {
         x: root.counted ? 0 : (root.width - self.width) * root.eased;
         width: root.counted ? root.width * clamp(root.fraction, 0, 1) : root.width * DS.control-progress-segment;
-        // `Motion.settle`, a spring of 0.38 s damped 0.72: a slight overshoot.
-        animate width { duration: Motion.settle; easing: ease-out-back; }
+        // A fixed time on an easing that never overshoots: the bar never passes its work nor steps back.
+        animate width { duration: Motion.progress; easing: ease-out; }
         border-radius: self.height / 2;
         background: Colour.selected;
     }
