@@ -1,6 +1,6 @@
-//! Prepare the Roll's measuring window: on its step, what lies outside the window is hatched across the whole frame
-//! card to its edge, the window itself left clear, so the frame shows what is measured apart from what is not; Prepare's
-//! floor lies on the editor's canvas ground.
+//! Prepare the Roll's measuring window: on its step, the picture is hatched outside the window and up to its own edges,
+//! the window itself and the canvas around the picture left clear, so the frame shows what is measured apart from what
+//! is not; Prepare's floor lies on the editor's canvas ground.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use i_slint_backend_testing::ElementRoot;
@@ -106,18 +106,21 @@ pub(crate) fn the_measuring_window_is_clear_and_all_around_it_hatched() {
     let (wx, wy, ww, wh) = (ox + p.get_window_x(), oy + p.get_window_y(), p.get_window_width(), p.get_window_height());
     println!("card {cw} × {ch} at ({ox}, {oy}), window {ww} × {wh} at ({wx}, {wy}), hatched {rects:?}");
     assert!(ww > 10.0 && wh > 10.0 && (ww < cw - 1.0 || wh < ch - 1.0), "a window inside the card");
-    // Every point of the card outside the window hatched, none inside it.
+    // Every point of the picture outside the window hatched, none inside it, none on the canvas around the picture.
+    let boxes: Vec<f32> = slint::Model::iter(&p.get_card_boxes()).collect();
+    let (px, py, pw, ph) = (ox + boxes[0], oy + boxes[1], boxes[2], boxes[3]);
     let step = 7.0;
     let (mut outside, mut inside) = (0, 0);
     let mut y = oy + 1.0;
     while y < oy + ch - 1.0 {
         let mut x = ox + 1.0;
         while x < ox + cw - 1.0 {
-            let within = x > wx + 0.5 && x < wx + ww - 0.5 && y > wy + 0.5 && y < wy + wh - 0.5;
+            let off_picture = x < px - 0.5 || x > px + pw + 0.5 || y < py - 0.5 || y > py + ph + 0.5;
+            let within = off_picture || (x > wx + 0.5 && x < wx + ww - 0.5 && y > wy + 0.5 && y < wy + wh - 0.5);
             let on_edge = (x - wx).abs() < 1.0 || (x - wx - ww).abs() < 1.0 || (y - wy).abs() < 1.0 || (y - wy - wh).abs() < 1.0;
             if !on_edge {
                 if within {
-                    assert!(!covers(&rects, (x, y)), "({x}, {y}) inside the window is hatched");
+                    assert!(!covers(&rects, (x, y)), "({x}, {y}) inside the window or off the picture is hatched");
                     inside += 1;
                 } else {
                     assert!(covers(&rects, (x, y)), "({x}, {y}) outside the window is not hatched");
@@ -129,16 +132,19 @@ pub(crate) fn the_measuring_window_is_clear_and_all_around_it_hatched() {
         y += step;
     }
     assert!(outside > 0 && inside > 0, "points on both sides: {outside} outside, {inside} inside");
-    // The hatching reaches the floor's very edge, a point in from each side outside the window; twin: the card's picture
-    // area alone, where the hatching stopped, leaves those points bare.
+    // A point just past each of the picture's sides, on the canvas, is bare where the picture beside it is hatched; twin:
+    // a hatch over the whole floor, the former one, covers those points.
     let f = floor(w);
-    let edges = [(f.x + 1.0, wy + wh / 2.0), (f.x + f.width - 1.0, wy + wh / 2.0), (wx + ww / 2.0, f.y + 1.0), (wx + ww / 2.0, f.y + f.height - 1.0)];
-    let outside = |(x, y): (f32, f32)| !(x > wx && x < wx + ww && y > wy && y < wy + wh);
-    for e in edges.into_iter().filter(|e| outside(*e)) {
-        assert!(covers(&rects, e), "{e:?} by the floor's edge is not hatched");
-        assert!(!covers(&[Placed { x: ox, y: oy, width: cw, height: ch }], e), "twin: {e:?} lies past the picture's area");
+    let sides = [((px - 2.0, wy + wh / 2.0), (px + 2.0, wy + wh / 2.0)), ((px + pw + 2.0, wy + wh / 2.0), (px + pw - 2.0, wy + wh / 2.0)),
+        ((wx + ww / 2.0, py - 2.0), (wx + ww / 2.0, py + 2.0)), ((wx + ww / 2.0, py + ph + 2.0), (wx + ww / 2.0, py + ph - 2.0))];
+    let in_window = |(x, y): (f32, f32)| x > wx && x < wx + ww && y > wy && y < wy + wh;
+    let mut seen = 0;
+    for (past, on) in sides.into_iter().filter(|(_, on)| !in_window(*on)) {
+        assert!(!covers(&rects, past) && covers(&rects, on), "{past:?} past the picture hatched, or {on:?} on it bare");
+        assert!(covers(&[f], past), "twin: {past:?} lies on the floor a whole hatch covers");
+        seen += 1;
     }
-    assert!(edges.into_iter().filter(|e| outside(*e)).count() >= 2, "a window clear of two of the floor's sides at least");
+    assert!(seen >= 2, "a window clear of two of the picture's sides at least");
     // Twin: the window's own middle is a point a hatch laid over the whole card would cover.
     let whole = [Placed { x: ox, y: oy, width: cw, height: ch }];
     assert!(covers(&whole, (wx + ww / 2.0, wy + wh / 2.0)) && !covers(&rects, (wx + ww / 2.0, wy + wh / 2.0)));
@@ -148,8 +154,6 @@ pub(crate) fn the_measuring_window_is_clear_and_all_around_it_hatched() {
     let mut drawn = Drawn { across: shot.width() as usize, down: shot.height() as usize, bytes: shot.as_bytes().to_vec() };
     let scale = drawn.across as f32 / w.window().size().width as f32 * w.window().scale_factor();
     // Kept on the picture, whose own edges under the hatching are no seam, and clear of the window's lines and handles.
-    let boxes: Vec<f32> = slint::Model::iter(&p.get_card_boxes()).collect();
-    let (px, py, pw, ph) = (ox + boxes[0], oy + boxes[1], boxes[2], boxes[3]);
     let margin = 24.0;
     let clear = |x: f32, y: f32| {
         let inside = |a: f32, lo: f32, hi: f32| a > lo && a < hi;

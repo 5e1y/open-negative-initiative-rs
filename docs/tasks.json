@@ -15483,5 +15483,12 @@
     "title": "A double click centres White point, Temperature and Tint, their rest ticks at the centre, whatever the automatic modes laid",
     "status": "done",
     "detail": "Owner's words: the rest of the White point, Temperature and Tint stays at the centre on a double click. Field::base, the track's tick and the double click's landing, laid what Settings' automatic modes found (#4977); these three now rest on the bare rest (base_under), the colour's filters still on the modes'. The photo's Reset and a block's reset lay the modes as before: rested_under lays the White point found on its block, the colour block its balance; the block's reset key compares with what its reset writes. Check: a double click centres the three after a Warm balance and an automatic White point (twins: the photo's Reset, the colour block's and the White point's block's resets lay Warm and the White point found)."
+  },
+  {
+    "id": 4427,
+    "type": "change",
+    "title": "Prepare's hatching lies on the picture alone, up to its own edges",
+    "status": "done",
+    "detail": "Owner's words (\"finalement en fait je veux les hachures que sur l'image\"), replacing #4426's hatching to the floor's edge; the floor's canvas ground stays. FrameOverlay takes the area it hatches (hatch-x, hatch-y, hatch-width, hatch-height, the whole overlay by default) and lays its four bands within it, around the frame; Prepare gives it the shown picture's box, so the canvas around the picture stays bare and the handles keep the whole floor. Check: prepare_hatch (every point of the picture outside the window hatched, none inside it or on the canvas around; a point just past each of the picture's sides bare beside a hatched one on it, twin: a hatch over the whole floor covers it)."
   }
 ]

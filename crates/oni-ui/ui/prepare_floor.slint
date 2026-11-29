@@ -74,7 +74,7 @@ component RollSheet inherits Scroller {
 }
 
 // `RollFrameView`: the frame placed where its crop lies in its own turned scan, the measuring
-// window over the whole scan on the window step, all around it hatched to the card's edge.
+// window over the whole scan on the window step, the picture hatched all around it.
 component FrameCard inherits Rectangle {
     function laid() {
         Preparing.card-width = self.width - 2 * CardStyle.padding;
@@ -109,6 +109,10 @@ component FrameCard inherits Rectangle {
         height: parent.height;
         look: FrameStyle.window;
         hatched: true;
+        hatch-x: CardStyle.padding + Preparing.card-boxes[0];
+        hatch-y: CardStyle.padding + Preparing.card-boxes[1];
+        hatch-width: Preparing.card-boxes[2];
+        hatch-height: Preparing.card-boxes[3];
         frame-x: CardStyle.padding + Preparing.window-x;
         frame-y: CardStyle.padding + Preparing.window-y;
         frame-width: Preparing.window-width;

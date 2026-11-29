@@ -137,8 +137,18 @@ export component FrameOverlay inherits Rectangle {
     in property <length> frame-height;
     in property <FrameStyle> look: FrameStyle.crop;
     in property <bool> body-moves: true;
-    // What lies outside the frame hatched, as a measuring window's on Prepare the Roll.
+    // What lies outside the frame hatched, as a measuring window's on Prepare the Roll, within the area given: the whole
+    // overlay, or the picture alone.
     in property <bool> hatched;
+    in property <length> hatch-x: 0px;
+    in property <length> hatch-y: 0px;
+    in property <length> hatch-width: root.width;
+    in property <length> hatch-height: root.height;
+    property <length> hatch-right: root.hatch-x + root.hatch-width;
+    property <length> hatch-bottom: root.hatch-y + root.hatch-height;
+    // The rows beside the frame, within the hatched area.
+    property <length> beside-y: max(root.frame-y, root.hatch-y);
+    property <length> beside-height: max(0px, min(root.frame-y + root.frame-height, root.hatch-bottom) - root.beside-y);
     callback grabbed(int);
     callback dragged(int, length, length);
     callback released();
@@ -179,26 +189,28 @@ export component FrameOverlay inherits Rectangle {
         background: Colour.scrim;
     }
     if root.hatched: Hatch {
-        y: 0;
-        width: parent.width;
-        height: max(0px, root.frame-y);
+        x: root.hatch-x;
+        y: root.hatch-y;
+        width: root.hatch-width;
+        height: max(0px, min(root.frame-y, root.hatch-bottom) - self.y);
     }
     if root.hatched: Hatch {
-        y: root.frame-y + root.frame-height;
-        width: parent.width;
-        height: max(0px, parent.height - self.y);
+        x: root.hatch-x;
+        y: max(root.frame-y + root.frame-height, root.hatch-y);
+        width: root.hatch-width;
+        height: max(0px, root.hatch-bottom - self.y);
     }
     if root.hatched: Hatch {
-        x: 0;
-        y: root.frame-y;
-        width: max(0px, root.frame-x);
-        height: root.frame-height;
+        x: root.hatch-x;
+        y: root.beside-y;
+        width: max(0px, min(root.frame-x, root.hatch-right) - self.x);
+        height: root.beside-height;
     }
     if root.hatched: Hatch {
-        x: root.frame-x + root.frame-width;
-        y: root.frame-y;
-        width: max(0px, parent.width - self.x);
-        height: root.frame-height;
+        x: max(root.frame-x + root.frame-width, root.hatch-x);
+        y: root.beside-y;
+        width: max(0px, root.hatch-right - self.x);
+        height: root.beside-height;
     }
     // The thirds: a whole point in the edge bars' rest ink, edged by the contrast shade, so it reads on a
     // shadow as on a sky and stays quieter than the frame; half a point falls between a 1x screen's pixels.
