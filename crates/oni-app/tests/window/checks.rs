@@ -318,6 +318,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(stock_hero::a_digital_photos_film_is_picked_among_the_virtual_films),
     check!(stock_files::a_stock_file_dropped_edited_and_removed_updates_the_menu_and_the_photo),
     check!(stock_menu::a_stock_under_the_pointer_shows_on_the_photo_unwritten),
+    check!(stock_menu::a_stock_picked_on_a_digital_photo_holds_the_interface_thread_under_a_frame),
     check!(bw_film::a_black_and_white_film_lit_and_picked_shows_the_photo_in_black_and_white),
     check!(row_marks::the_rows_lay_their_marks_on_one_edge_and_draw_their_rolls_canister),
     check!(tab_bar::a_tab_bar_bound_one_way_follows_its_owner_after_a_click),

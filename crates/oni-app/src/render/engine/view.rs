@@ -140,83 +140,6 @@ impl Engine {
         Ok((image, Some(region), Some(placed)))
     }
 
-    /// A digital photo's scan from its preview, and from its full frame when one is given; each made once while the
-    /// film's settings hold, in half floats as a decode is. While the scan is held back the preview's stands in for a
-    /// full one not yet made, marked provisional, so a gesture or a film lit in its menu renders at the preview's cost.
-    fn scanned(&mut self, negative: &Negative, settings: &PipelineSettings, full: Option<&Source>) -> Result<(Source, Option<Source>), String> {
-        let request = Request { full_width: Some(negative.full_width), ..Request::default() };
-        let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
-        let image = self.pipeline.scan(&mut self.graph, &negative.preview, settings, &request, &inputs).map_err(|e| e.to_string())?;
-        let preview = match &self.fitted.scan {
-            Some((key, kept)) if *key == image.key() => kept.clone(),
-            _ => {
-                let made = match self.fitted.ahead.iter().position(|(k, _)| *k == image.key()) {
-                    Some(i) => self.fitted.ahead.remove(i).1,
-                    None => {
-                        let at = std::time::Instant::now();
-                        let made = self.graph.materialise_half_cached(&image, Some(&mut self.fitted.scan_stages)).map_err(|e| e.to_string())?;
-                        crate::timing::line(&format!("a digital photo's preview scan made, {} px wide, encoded in {:.0} ms", made.extent().w, at.elapsed().as_secs_f64() * 1000.0));
-                        made
-                    }
-                };
-                // The scan left stays ahead, so the hand going back finds it made.
-                if let Some(left) = self.fitted.scan.replace((image.key(), made.clone())) {
-                    self.fitted.keep_ahead(left);
-                }
-                // A film's settings moved: the full scan kept is no longer this film's.
-                self.fitted.full_scan = None;
-                made
-            }
-        };
-        let Some(full) = full else { return Ok((preview, None)) };
-        let image = self.pipeline.scan(&mut self.graph, full, settings, &request, &inputs).map_err(|e| e.to_string())?;
-        if let Some((key, kept)) = &self.fitted.full_scan
-            && *key == image.key()
-        {
-            return Ok((preview, Some(kept.clone())));
-        }
-        if self.fitted.held {
-            self.fitted.provisional = true;
-            return Ok((preview, None));
-        }
-        // The last full scan goes before the next is made: two would hold twice a full frame.
-        self.fitted.full_scan = None;
-        let at = std::time::Instant::now();
-        let made = self.graph.materialise_half(&image).map_err(|e| e.to_string())?;
-        crate::timing::line(&format!("a digital photo's full scan made, {} px wide, encoded in {:.0} ms", made.extent().w, at.elapsed().as_secs_f64() * 1000.0));
-        self.fitted.full_scan = Some((image.key(), made.clone()));
-        Ok((preview, Some(made)))
-    }
-
-    /// A digital photo's preview scan on `settings` made ahead of the hand, as a render would make it; false where
-    /// it is already made or the photo is no digital one.
-    pub fn preload(&mut self, negative: &Negative, settings: &PipelineSettings) -> Result<bool, String> {
-        if settings.film().is_none() {
-            return Ok(false);
-        }
-        let request = Request { full_width: Some(negative.full_width), ..Request::default() };
-        let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
-        let image = self.pipeline.scan(&mut self.graph, &negative.preview, settings, &request, &inputs).map_err(|e| e.to_string())?;
-        let key = image.key();
-        self.fitted.ahead_of(Image::new(&negative.preview).key());
-        if self.fitted.scan.as_ref().is_some_and(|(k, _)| *k == key) || self.fitted.ahead.iter().any(|(k, _)| *k == key) {
-            return Ok(false);
-        }
-        let made = self.graph.materialise_half_cached(&image, Some(&mut self.fitted.scan_stages)).map_err(|e| e.to_string())?;
-        self.fitted.keep_ahead((key, made));
-        Ok(true)
-    }
-
-    /// Whether the next render holds a digital photo's full scan back for a rest; a render's own when none runs it.
-    pub fn hold_scan(&mut self, held: bool) {
-        self.fitted.held = held;
-    }
-
-    /// Whether the last render read the preview's scan in place of a full one it waits for.
-    pub fn provisional(&self) -> bool {
-        self.fitted.provisional
-    }
-
     pub(super) fn one_texture(&mut self, image: &Image, region: Option<Rect>) -> Result<Source, String> {
         let region = region.unwrap_or_else(|| image.extent());
         let source = self.graph.materialise_cached(image, region, Some(&mut self.cache)).map_err(|e| e.to_string())?;
@@ -332,24 +255,28 @@ const SHOWN: usize = 2;
 /// The halvings of the bases the canvas reads, and the last whole reduction made from one.
 #[derive(Default)]
 pub(crate) struct Fitting {
-    halves: Vec<(u64, Vec<Source>)>,
-    kept: Option<((u64, u64), Source)>,
+    pub(super) halves: Vec<(u64, Vec<Source>)>,
+    pub(super) kept: Option<((u64, u64), Source)>,
     /// The histogram's picture and Compare's before, each with the recipe it was made from.
-    counted: Option<(u64, Source)>,
-    before: Option<((u64, Option<Rect>), Source)>,
+    pub(super) counted: Option<(u64, Source)>,
+    pub(super) before: Option<((u64, Option<Rect>), Source)>,
     /// The canvas's last renders, each with its recipe.
-    shown: Vec<(u64, Source)>,
+    pub(super) shown: Vec<(u64, Source)>,
     /// A digital photo's scans, from the preview and from the full frame, each with its recipe; whether a hand holds
     /// the setting rendered and whether the last render stood the preview's scan in for a full one.
-    scan: Option<(u64, Source)>,
-    full_scan: Option<(u64, Source)>,
+    pub(super) scan: Option<(u64, Source)>,
+    pub(super) full_scan: Option<(u64, Source)>,
+    /// The full scan under way, a band at a time.
+    pub(super) building: Option<oni_graph::HalfBuild>,
     /// The preview scan's stages a film notch leaves as they are, a band each, so the notch reruns only what follows.
-    scan_stages: Vec<oni_graph::Cache>,
+    pub(super) scan_stages: Vec<oni_graph::Cache>,
     /// Preview scans made ahead for the notches beside the hand's, the photo's whose preview key is `ahead_for`.
-    ahead: Vec<(u64, Source)>,
-    ahead_for: Option<u64>,
-    held: bool,
-    provisional: bool,
+    pub(super) ahead: Vec<(u64, Source)>,
+    pub(super) ahead_for: Option<u64>,
+    pub(super) held: bool,
+    pub(super) provisional: bool,
+    /// The scans made since the engine began, preview and full: a pan makes none.
+    pub(super) made: u32,
 }
 
 /// The preview scans kept ahead, a notch either side of each scanned field: twelve hold about 255 MB on a 47 Mpx photo.
@@ -357,7 +284,7 @@ pub(crate) const AHEAD: usize = 12;
 
 impl Fitting {
     /// The scans ahead dropped when they are another photo's.
-    fn ahead_of(&mut self, photo: u64) {
+    pub(super) fn ahead_of(&mut self, photo: u64) {
         if self.ahead_for != Some(photo) {
             self.ahead.clear();
             self.ahead_for = Some(photo);
@@ -365,7 +292,7 @@ impl Fitting {
     }
 
     /// A scan kept ahead, the oldest let go past `AHEAD`.
-    fn keep_ahead(&mut self, scan: (u64, Source)) {
+    pub(super) fn keep_ahead(&mut self, scan: (u64, Source)) {
         self.ahead.retain(|(k, _)| *k != scan.0);
         if self.ahead.len() == AHEAD {
             self.ahead.remove(0);

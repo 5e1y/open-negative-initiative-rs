@@ -19,6 +19,7 @@ mod originals;
 mod tiles;
 pub use tiles::Laid;
 mod view;
+mod scans;
 mod edge;
 pub(crate) use edge::rebuilt_edge;
 pub(crate) use view::AHEAD;

@@ -92,12 +92,26 @@ impl Worker {
                 let mut moved: Option<(crate::fields::Field, bool)> = None;
                 let mut ahead: Option<(Arc<Negative>, Vec<PipelineSettings>)> = None;
                 let mut busy = super::busy::Busy::default();
+                // A digital photo's full scan under way, made a band at a time while no job waits.
+                let mut scanning = false;
                 loop {
                     let (job, sharpening) = loop {
-                        let idle = (resting.is_some() || sharpen.is_some()).then_some(REST).or(ahead.as_ref().map(|_| Duration::ZERO));
+                        let idle = match scanning {
+                            true => Some(Duration::ZERO),
+                            false => (resting.is_some() || sharpen.is_some()).then_some(REST).or(ahead.as_ref().map(|_| Duration::ZERO)),
+                        };
                         match shared.take(idle) {
                             Taken::Value(job) => break (job, false),
                             Taken::Closed => return,
+                            // One band, then the GPU let finish it, so a job taken next waits behind one band alone; the
+                            // last laid, the render it sharpens follows at once.
+                            Taken::TimedOut if scanning => {
+                                scanning = busy.run("a full scan's band", || renderer.scan_band());
+                                busy.run("the GPU finishing a band", || renderer.ran());
+                                if !scanning && let Some(job) = sharpen.take() {
+                                    break (Job { held: false, asked: Instant::now(), ..job }, true);
+                                }
+                            }
                             // The sharp render is asked as the hand rests: its wait and its time to the screen run from then.
                             Taken::TimedOut if sharpen.is_some() => {
                                 break (Job { held: false, asked: Instant::now(), ..sharpen.take().expect("a job to sharpen") }, true);
@@ -185,6 +199,7 @@ impl Worker {
                         if renderer.provisional() {
                             sharpen = Some(job);
                         }
+                        scanning = renderer.scanning();
                     }
                     // The next job waits for the GPU to run this one: taken sooner, it queues behind it there,
                     // and the window's frames behind both, 50 to 100 ms late under a pinch.

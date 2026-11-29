@@ -21,6 +21,7 @@ pub use device::{Gpu, gpu, ran};
 mod rendering;
 mod dispatch;
 mod half;
+pub use half::HalfBuild;
 mod batch;
 pub use batch::{Batch, Laid};
 mod instanced;

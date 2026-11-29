@@ -64,6 +64,16 @@ pub trait Renderer: Send {
     fn preload(&mut self, _negative: &Negative, _settings: &PipelineSettings) -> bool {
         false
     }
+
+    /// Whether a digital photo's full scan is under way, a band at a time.
+    fn scanning(&mut self) -> bool {
+        false
+    }
+
+    /// The next band of the full scan under way made; whether one is still to come.
+    fn scan_band(&mut self) -> bool {
+        false
+    }
 }
 
 impl Renderer for Shared {
@@ -83,6 +93,14 @@ impl Renderer for Shared {
 
     fn preload(&mut self, negative: &Negative, settings: &PipelineSettings) -> bool {
         self.lock().ok().and_then(|mut e| e.preload(negative, settings).ok()).unwrap_or(false)
+    }
+
+    fn scanning(&mut self) -> bool {
+        self.lock().is_ok_and(|e| e.scanning())
+    }
+
+    fn scan_band(&mut self) -> bool {
+        self.lock().ok().and_then(|mut e| e.scan_band().ok()).unwrap_or(false)
     }
 
     fn inputs(&mut self, negative: &Negative, settings: &PipelineSettings, held: bool, wanted: [bool; 2]) -> Option<InputHistograms> {

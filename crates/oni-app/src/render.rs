@@ -33,6 +33,8 @@ pub use {decode::*, engine::*, view::*, previews::*, worker::*, histogram::*};
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod scan_tests;
+#[cfg(test)]
 mod upload_tests;
 #[cfg(test)]
 mod door_tests;

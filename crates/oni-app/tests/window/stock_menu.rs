@@ -121,3 +121,40 @@ pub(crate) fn a_stock_under_the_pointer_shows_on_the_photo_unwritten() {
     rig.settle();
     assert_eq!((stored(), shown()), (own.clone(), own), "Undo takes the pick back");
 }
+
+/// A frame of a 60 Hz screen: what a pick may hold the interface thread at most.
+const FRAME: Duration = Duration::from_millis(16);
+
+/// A stock picked on a digital photo holds the interface thread less than a frame, its film baked and its scans made
+/// off it, the photo keeping its picture until the new one lands; twin, a stock's bake run on this thread takes longer
+/// than any pick held it, so the check would see one laid there.
+pub(crate) fn a_stock_picked_on_a_digital_photo_holds_the_interface_thread_under_a_frame() {
+    let root = common::Root::new("stock-pick-time");
+    std::fs::create_dir_all(root.join("Scans")).unwrap();
+    common::graded_tiff(&root.join("Scans/A.tif"), 1200, 800, 0.7);
+    let Some(app) = crate::film_effects::opened(root) else { return };
+    let common::App { rig, shell, .. } = &app;
+    let (ctl, w) = (shell.ctl.clone(), &shell.window);
+    rig.settle();
+    // Twin, timed before any menu bakes its stocks behind the hand: a stock's bake run on this thread.
+    let cold = ctl.state.borrow().store().settings().picking(VirtualStock::of("kodak-ektar100"));
+    let t = std::time::Instant::now();
+    oni_pipeline::bake_ahead(&cold);
+    let bake = t.elapsed();
+    let mut longest = Duration::ZERO;
+    for id in ["kodak-gold-200", "fujifilm-c200", "kodak-vision3-500t", "ilford-hp5"] {
+        drop_menu(rig, w);
+        let renders = ctl.state.borrow().renders();
+        let t = std::time::Instant::now();
+        w.global::<oni_app::Stocks>().invoke_picked(crate::stock_hero::stock(VirtualStock::of(id).catalogue_id()));
+        let held = t.elapsed();
+        longest = longest.max(held);
+        assert!(held < FRAME, "{id}: the pick held the interface thread {held:?}");
+        let shown = w.global::<oni_app::Canvas>().get_frame().size();
+        assert!(shown.width > 0 && ctl.state.borrow().renders() == renders, "{id}: the photo keeps its picture until the new one lands");
+        rig.key("\u{1b}");
+        rig.until("the photo rendered on the stock picked", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
+        rig.settle();
+    }
+    assert!(bake > longest, "twin: a stock's bake on this thread takes {bake:?}, past the longest pick, {longest:?}");
+}
