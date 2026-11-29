@@ -1,5 +1,5 @@
-//! `RollPreviews` and the base's scans: each frame at rest on the roll's film and flat-field, framed
-//! with its mask and dust on screen values, uninverted as the base's scan, so every step shows one look.
+//! `RollPreviews`: each frame at rest on the roll's film and flat-field, framed with its mask and dust on screen
+//! values, uninverted, so every step shows one look.
 
 use crate::display::{Params, Screen};
 use crate::render::{self, Linear, Reading};
@@ -38,11 +38,6 @@ pub struct Bitmap {
 pub enum Out {
     Tile(String, Bitmap),
     Card(String, Bitmap),
-    /// The base's scan and the size of its full resolution, which the loupe is laid at before it
-    /// lands; else why it cannot be read.
-    Scan(String, Result<(Bitmap, (usize, usize)), String>),
-    /// The loupe's full resolution, none when it cannot be decoded.
-    Full(String, Option<Bitmap>),
 }
 
 /// The frame carried onto the roll's film at rest, its flat-field the roll's
@@ -73,22 +68,17 @@ struct Queue {
     card_now: bool,
     large: Option<(String, Arc<Source>)>,
     large_at: Option<(String, Instant)>,
-    scan: Option<String>,
-    /// The full resolution asked, and whether it is a neighbour's, decoded as the roll's work.
-    full: Option<(String, bool)>,
 }
 
 enum Work {
     Card(String, Arc<Source>, PipelineSettings, Look),
-    Scan(String),
     Large(String),
     Decode(String),
     Tile(String, Arc<Source>, PipelineSettings, Look),
-    Full(String, bool),
 }
 
 impl Queue {
-    /// The next job: the card, the base's scan and its full size, then the tiles; else how long to wait.
+    /// The next job: the card, then the tiles; else how long to wait.
     fn next(&mut self, now: Instant) -> Result<Work, Option<Duration>> {
         if self.card_now {
             self.card_now = false;
@@ -103,13 +93,6 @@ impl Queue {
                     return Ok(Work::Card(path, source, base, look));
                 }
             }
-        }
-        if let Some(path) = self.scan.take() {
-            return Ok(Work::Scan(path));
-        }
-        // The loupe's full scan ahead of the roll's tiles: it decodes on its own thread.
-        if let Some((path, neighbour)) = self.full.take() {
-            return Ok(Work::Full(path, neighbour));
         }
         if let Some((path, at)) = self.large_at.clone()
             && at <= now
@@ -193,16 +176,6 @@ impl Previews {
             }
         });
     }
-
-    /// The base step's scan of `path`, the last asked winning.
-    pub fn scan(&self, path: Option<&str>) {
-        self.with(|q| q.scan = path.map(str::to_string));
-    }
-
-    /// The loupe's full resolution of `path`, the last asked winning; a neighbour's yields to the hand's decodes, never to the gallery's.
-    pub fn full(&self, path: &str, neighbour: bool) {
-        self.with(|q| q.full = Some((path.to_string(), neighbour)));
-    }
 }
 
 fn run(queue: Arc<(Mutex<Queue>, Condvar)>, post: Post) {
@@ -233,30 +206,6 @@ fn run(queue: Arc<(Mutex<Queue>, Condvar)>, post: Post) {
                 if let Some(b) = picture(graph, pipeline, resident, &source, &rendered(&base, &look), seed) {
                     post(session, Out::Card(path, b));
                 }
-            }
-            Work::Scan(path) => {
-                let scan = reduced(graph, &path, oni_measure::reader::MEASURE_SIDE).map(|s| (encoded(&s.linear, seed), whole(&s)));
-                let (lock, _) = &*queue;
-                let fresh = { let q = lock.lock().expect("roll previews"); current(&q) && q.scan.is_none() };
-                // An empty failure is a decode superseded while it waited, which a later ask answers.
-                if fresh && !matches!(&scan, Err(e) if e.is_empty()) {
-                    post(session, Out::Scan(path, scan));
-                }
-            }
-            // Posted whatever was asked since: the window keeps the base frame's and its neighbours'.
-            Work::Full(path, neighbour) => {
-                let (queue, post) = (queue.clone(), post.clone());
-                let ticket = crate::decode_gate::ROLL_FULL.ask();
-                std::thread::spawn(move || {
-                    if neighbour {
-                        crate::decode_gate::for_the_roll();
-                    }
-                    let decode = || render::decode_full(Path::new(&path), reading(&path)).ok().map(|d| encoded(&d.linear, seed));
-                    let Some(full) = crate::decode_gate::ROLL_FULL.run(ticket, decode) else { return };
-                    if queue.0.lock().expect("roll previews").session == session {
-                        post(session, Out::Full(path, full));
-                    }
-                });
             }
             Work::Large(path) => {
                 let large = reduced(graph, &path, oni_measure::reader::MEASURE_SIDE).ok().map(Arc::new);
@@ -332,13 +281,6 @@ fn picture(graph: &mut Graph, pipeline: &mut Pipeline, resident: &mut Resident, 
     }
     let pixels = graph.render(&framed, e, None).ok()?;
     Some(encoded(&Linear { width: e.w as usize, height: e.h as usize, pixels }, seed))
-}
-
-/// The frame's size at full resolution, its height on the reduced copy's aspect.
-fn whole(s: &Source) -> (usize, usize) {
-    let l = &s.linear;
-    let width = if s.full_width > 0.0 { s.full_width } else { l.width as f64 };
-    (width.round() as usize, (width * l.height as f64 / l.width.max(1) as f64).round() as usize)
 }
 
 fn encoded(linear: &Linear, seed: u32) -> Bitmap {

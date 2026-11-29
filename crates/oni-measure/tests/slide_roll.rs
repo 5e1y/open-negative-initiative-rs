@@ -1,5 +1,5 @@
-//! Prepare the Roll on slides: the roll's gains from a white picked on one slide, its windows at rest,
-//! one window laid on every slide; a negative roll still combines into one reference.
+//! Prepare the Roll: one window laid on every slide; a negative roll still combines into one reference, its base read
+//! on its passes composed.
 
 use oni_measure::key::{self, Decoded, Measurer};
 use oni_measure::truncate::Stage;
@@ -44,29 +44,8 @@ fn measurer() -> Option<Measurer> {
     ))
 }
 
-/// The gains a click at `unit` on the frame's scan gives the roll, the frame read uncropped at rest.
-fn picked(m: &Measurer, path: &str, unit: (f64, f64)) -> Option<[f32; 3]> {
-    let bare = PipelineSettings::rest(ConversionMode::Positive, false);
-    let read = m.base(path, &bare, Point::new(unit.0, unit.1), 4.0);
-    read.and_then(|f| oni_measure::slide_gains::white(f, ConversionMode::Positive))
-}
-
 fn alike(s: &PipelineSettings) -> bool {
     s.levels.red == s.levels.green && s.levels.green == s.levels.blue
-}
-
-#[test]
-fn a_white_picked_on_a_slide_gives_the_roll_its_gains() {
-    let Some(m) = measurer() else { return eprintln!("no GPU adapter: the slide roll is not exercised") };
-    // The near-white border is neutral: the roll's gains stay at rest.
-    let border = picked(&m, "f1", (0.1, 0.1)).expect("the border reads");
-    assert!(border.iter().all(|g| g.abs() < 0.02), "{border:?}");
-    // Twin: a click on the warm ramp brings it to grey, red down and blue up, the gains' mean held.
-    let ramp = picked(&m, "f1", (0.5, 0.5)).expect("the ramp reads");
-    assert!(ramp[0] < -0.05 && ramp[2] > 0.05 && ramp.iter().sum::<f32>().abs() < 1e-4, "{ramp:?}");
-    // The same click on a darker exposure of the same ramp asks the same gains: the light's colour, not its level.
-    let darker = picked(&m, "f0", (0.5, 0.5)).expect("the darker ramp reads");
-    assert!((0..3).all(|c| (darker[c] - ramp[c]).abs() < 0.05), "{darker:?} against {ramp:?}");
 }
 
 #[test]
@@ -129,22 +108,6 @@ fn split(m: &Measurer, path: &str, decoded: &PipelineSettings, start: &PipelineS
 
 fn apart(a: [f32; 3], b: [f32; 3]) -> f32 {
     (0..3).map(|c| (a[c] - b[c]).abs()).fold(0.0, f32::max)
-}
-
-#[test]
-fn a_white_picked_on_a_slide_never_prepared_is_read_on_the_slides_own_decode() {
-    let Some(m) = decoding() else { return eprintln!("no GPU adapter: the white's decode is not exercised") };
-    // A slide never prepared: its sidecar still says negative, decoded at 5000 K.
-    let before = PipelineSettings::rest(ConversionMode::Negative, false);
-    let start = roll::slide(&before, WINDOW, None, 0.0);
-    let white = m.base("slide", &start, Point::new(0.5, 0.5), 4.0).expect("the white reads");
-    let gains = oni_measure::slide_gains::white(white, ConversionMode::Positive).expect("gains");
-    assert!(gains.iter().all(|g| g.abs() < 0.02), "a neutral slide asks no gains: {gains:?}");
-    assert!(apart(white, m.base("grey", &start, Point::new(0.5, 0.5), 4.0).unwrap()) < 1e-4);
-    // Twin: decoded on the sidecar and read on the slide's start, the white takes the 5000 K cast.
-    let cast = split(&m, "slide", &before, &start).expect("the white reads");
-    let wrong = oni_measure::slide_gains::white(cast, ConversionMode::Positive).expect("gains");
-    assert!(wrong.iter().any(|g| g.abs() > 0.05), "{wrong:?}");
 }
 
 #[test]

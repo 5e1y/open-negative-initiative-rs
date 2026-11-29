@@ -1,5 +1,5 @@
-//! A slide roll: one measuring window for the roll, one set of gains from the white picked, none
-//! without a pick, never a roll reference (owner's call).
+//! A slide roll: one measuring window for the roll, its gains at rest on the decode's white, never a roll reference
+//! (owner's call).
 
 use super::*;
 use super::trace::{BINS, Drawn};
@@ -42,8 +42,8 @@ impl Roll {
 }
 
 impl Ctl {
-    /// A slide roll: the white picked read once, its gains laid on every ticked slide, none when no
-    /// white was picked; each slide read off this thread for the roll's screen and its blank frames.
+    /// A slide roll: every ticked slide on the window, its gains at rest; each slide read off this thread for the roll's
+    /// screen and its blank frames.
     pub(super) fn prepare_slides(self: &Rc<Self>) {
         let modes = self.automatic_modes();
         let job = {
@@ -58,7 +58,7 @@ impl Ctl {
             }
             r.stop.store(false, Ordering::Relaxed);
             r.progress = Some((0, picked.len()));
-            let (window, mask, pick, stop, session) = (r.window, r.mask(), r.base.clone(), r.stop.clone(), r.session);
+            let (window, mask, stop, session) = (r.window, r.mask(), r.stop.clone(), r.session);
             let stock = r.stock_or_default();
             let job: Job = Box::new(move || {
                 let paths: Vec<String> = picked.iter().map(|f| f.path.clone()).collect();
@@ -69,16 +69,6 @@ impl Ctl {
                 };
                 let m = crate::measuring::measurer();
                 let film = ConversionMode::Positive;
-                // The white read first, its colour alone kept, on the start its slide is read from.
-                let white = pick.and_then(|p| {
-                    let before = if Some(&p.path) == open.as_ref() {
-                        live.clone()
-                    } else {
-                        sidecar::read(Path::new(&p.path), mosaic(&p.path)).map(|l| l.settings).unwrap_or_default()
-                    };
-                    m?.base(&p.path, &roll::slide(&before, window, mask.as_ref(), stops(&p.path)), Point::new(p.unit.0, p.unit.1), p.radius)
-                });
-                let gains = white.and_then(|w| oni_measure::slide_gains::white(w, film));
                 let side = oni_measure::tiles::roll_tile();
                 let mut written: Written = Vec::new();
                 let mut blank = Vec::new();
@@ -124,12 +114,11 @@ impl Ctl {
                     let landed = trace::Landed { name: oni_library::paths::name(path), frame: drawn, roll: shown };
                     with_shell(move |c| c.measure_progressed(session, landed));
                 }
-                // The white's gains, else the camera's 5500 K at rest: the base each Source Balance rests on.
-                let stops = gains.unwrap_or([Gains::BASE; 3]);
-                let balance = oni_core::balance::Balance { stops, levels: oni_measure::auto_levels::resting(film) };
+                // The decode's white at rest: the base each Source Balance rests on.
+                let balance = oni_core::balance::Balance { stops: [Gains::BASE; 3], levels: oni_measure::auto_levels::resting(film) };
                 for (_, _, s) in &mut written {
                     *s = oni_core::balance::levelled(&balance, s);
-                    s.measured_gains = gains;
+                    s.measured_gains = None;
                     // Projected as the roll's reversal film, where its sheet is profiled.
                     crate::app::organising::roll_card::dyed(s, stock.as_deref());
                 }
@@ -154,23 +143,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_slide_roll_walks_its_film_its_white_and_its_window() {
+    fn a_slide_roll_walks_its_film_and_its_window() {
         let p = ConversionMode::Positive;
-        assert_eq!(neighbour(Step::Film, 1, p), Step::Base, "the white is picked on the base step");
-        assert_eq!(neighbour(Step::Base, 1, p), Step::Window);
-        assert_eq!(neighbour(Step::Window, -1, p), Step::Base);
+        assert_eq!(neighbour(Step::Film, 1, p), Step::Window, "a slide's film leads to its window");
+        assert_eq!(neighbour(Step::Window, -1, p), Step::Film);
         assert!(!Step::ALL.iter().any(|s| s.skipped(p)));
         assert_ne!(Step::Window.detail(p), Step::Window.detail(ConversionMode::Negative));
-        assert_ne!((Step::Base.title(p), Step::Base.detail(p)), (Step::Base.title(ConversionMode::Negative), Step::Base.detail(ConversionMode::Negative)));
-        // Twin: a digital roll walks none of them.
-        assert!(Step::Base.skipped(ConversionMode::Digital));
+        // Twin: a digital roll walks its film step alone.
+        assert!(Step::Window.skipped(ConversionMode::Digital));
     }
 
     #[test]
-    fn a_roll_turned_to_slides_keeps_its_base_step_for_the_white() {
-        let mut r = Roll { step: Step::Base, capture: Capture::Camera, ..Roll::default() };
+    fn a_roll_turned_digital_falls_back_on_its_film_step() {
+        let mut r = Roll { step: Step::Window, capture: Capture::Camera, ..Roll::default() };
         r.set_film(ConversionMode::Positive);
-        assert_eq!(r.step, Step::Base, "a slide roll picks its white on the base step");
+        assert_eq!(r.step, Step::Window, "a slide roll keeps its window step");
         // Twin: turned digital, it falls back on its film step.
         r.set_film(ConversionMode::Digital);
         assert_eq!(r.step, Step::Film);

@@ -49,11 +49,11 @@ pub(crate) fn a_photo_clicked_in_the_column_keeps_the_roll_and_shows_its_frame_i
     // The window step: C's row shows C under the window.
     p.invoke_advance();
     rig.settle();
-    assert_eq!(p.get_step(), 2, "a negative's walk goes from its film to its window");
+    assert_eq!(p.get_step(), 1, "a negative's walk goes from its film to its window");
     assert!(p.get_frame_name().starts_with('A'), "{}", p.get_frame_name());
     lib.invoke_row_clicked(photo_row(&lib, "C"), false, false);
     rig.pump();
-    assert!(p.get_shown() && p.get_step() == 2);
+    assert!(p.get_shown() && p.get_step() == 1);
     assert!(p.get_frame_name().starts_with('C'), "C's row shows C: {}", p.get_frame_name());
 
     // Twin: the roll left, the same row opens its photo, as it always did.

@@ -162,7 +162,6 @@ pub(crate) fn a_negative_roll_ends_on_each_ticked_frame_s_own_lighting_and_a_fra
         pass_order: None,
         pass_offset: None,
         flat_field: None,
-        base: None,
         window: None,
         frames,
     };
@@ -179,7 +178,7 @@ pub(crate) fn a_negative_roll_ends_on_each_ticked_frame_s_own_lighting_and_a_fra
     rig.pump();
     w.global::<Bar>().invoke_act(Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown() && p.get_cells().row_count() == 3);
-    rig.until("the draft resumed on the window", Duration::from_secs(60), || p.get_step() == 2 && p.get_action_enabled());
+    rig.until("the draft resumed on the window", Duration::from_secs(60), || p.get_step() == 1 && p.get_action_enabled());
     rig.settle();
     assert_eq!(p.get_action_title().as_str(), "PREPARE ROLL");
     common::click(rig, w, common::the(w, Role::Button, "PREPARE ROLL").middle());

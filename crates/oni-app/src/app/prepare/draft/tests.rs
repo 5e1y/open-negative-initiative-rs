@@ -1,57 +1,17 @@
 use super::*;
-use oni_settings::migrate::draft::{DraftBase, RollDraft};
-use oni_settings::prepare::Mark;
+use oni_settings::migrate::draft::RollDraft;
 use oni_settings::sidecar::WriteOptions;
 use std::path::PathBuf;
 
 fn roll(paths: &[String]) -> Roll {
     let frames: Vec<Frame> = paths.iter().map(|p| Frame::new(p, "print")).collect();
-    Roll { shown: true, step: Step::Base, sources: frames.clone(), frames, ..Roll::default() }
-}
-
-fn folder_draft(base: &str, frames: &[&str]) -> Draft {
-    Draft {
-        id: Id::new(),
-        step: "flags".into(),
-        film: ConversionMode::Negative,
-        stock: None,
-        capture: "camera".into(),
-        pass_order: None,
-        pass_offset: None,
-        flat_field: None,
-        base: Some(Base { file: base.into(), x: 0.1, y: 0.2, radius: 3.0 }),
-        window: None,
-        frames: frames.iter().map(|n| (n.to_string(), Mark { ticked: true })).collect(),
-    }
-}
-
-#[test]
-fn a_draft_base_is_found_in_its_own_folder_wherever_the_folder_went() {
-    let draft = folder_draft("DSC_0002.NEF", &["DSC_0001.NEF", "DSC_0002.NEF"]);
-    let known = passes::Known::new();
-    for folder in ["/Volumes/T7/Roll 8 bis", "/Volumes/Other/Roll 8", "E:/Roll 8"] {
-        let paths: Vec<String> = ["DSC_0001.NEF", "DSC_0002.NEF"].iter().map(|n| format!("{folder}/{n}")).collect();
-        let mut r = roll(&paths);
-        assert!(r.resume(Some(&draft), &paths[0], &known));
-        assert_eq!(r.base.as_ref().map(|b| b.path.as_str()), Some(paths[1].as_str()), "{folder}");
-    }
-    // Two folders holding the name: the base is the one in the draft's folder, never ambiguous.
-    let paths = ["/r/a/DSC_0002.NEF", "/r/b/DSC_0002.NEF"].map(String::from);
-    let mut r = roll(&paths);
-    r.resume(Some(&draft), &paths[1], &known);
-    assert_eq!(r.base.map(|b| b.path), Some(paths[1].clone()));
-    // Twin: a draft storing the absolute path a renamed folder left finds no base.
-    let renamed = ["/Volumes/T7/Roll 8 bis/DSC_0001.NEF", "/Volumes/T7/Roll 8 bis/DSC_0002.NEF"].map(String::from);
-    let mut r = roll(&renamed);
-    let pathed = Draft { base: Some(Base { file: "/Volumes/T7/Roll 8/DSC_0002.NEF".into(), x: 0.1, y: 0.2, radius: 3.0 }), ..draft };
-    r.resume(Some(&pathed), &renamed[0], &known);
-    assert_eq!(r.base, None);
+    Roll { shown: true, step: Step::Window, sources: frames.clone(), frames, ..Roll::default() }
 }
 
 /// A draft of format 21 as a frame's sidecar kept it.
-fn kept(id: Id, step: &str, base: Option<DraftBase>) -> RollDraft {
+fn kept(id: Id, step: &str) -> RollDraft {
     let film = ConversionMode::Negative;
-    RollDraft { id, step: step.into(), film, capture: "camera".into(), pass_order: None, pass_offset: None, flat_field: None, base, window: None, ticked: true }
+    RollDraft { id, step: step.into(), film, capture: "camera".into(), pass_order: None, pass_offset: None, flat_field: None, window: None, ticked: true }
 }
 
 /// A folder of `n` stand-in frames, each with a sidecar, and their paths.
@@ -106,7 +66,7 @@ fn a_step_over_thirty_eight_frames_writes_one_file_and_leaving_removes_it_alone(
     let after = listed(&dir);
     assert_eq!(changed(&before, &after), 1, "one write for the step");
     let draft = prepare::read(&dir).pop().unwrap();
-    assert_eq!((draft.frames.len(), draft.step.as_str()), (38, "base"));
+    assert_eq!((draft.frames.len(), draft.step.as_str()), (38, "window"));
     // Leaving removes that file and moves no sidecar.
     assert!(written(r.dropped()).is_empty());
     assert_eq!(listed(&dir), before);
@@ -122,9 +82,8 @@ fn a_step_over_thirty_eight_frames_writes_one_file_and_leaving_removes_it_alone(
 fn the_drafts_frames_kept_in_format_21_join_their_folders_file_and_resume_the_roll() {
     let (dir, paths) = stood("stored", 3);
     let (roll_id, stray) = (Id::new(), Id::new());
-    let base = DraftBase { path: format!("/Volumes/Scans/{}/{}", paths::name(&paths::parent(&paths[1])), paths::name(&paths[1])), x: 0.4, y: 0.5, radius: 2.0 };
     for (p, id) in paths.iter().zip([stray, roll_id, roll_id]) {
-        stored_with(p, &kept(id, "flags", Some(base.clone())));
+        stored_with(p, &kept(id, "flags"));
     }
     let found = entered(&paths);
     let ids = |found: &[Option<Draft>]| found.iter().map(|f| f.as_ref().map(|d| d.id)).collect::<Vec<_>>();
@@ -134,7 +93,7 @@ fn the_drafts_frames_kept_in_format_21_join_their_folders_file_and_resume_the_ro
         r.resume(f.as_ref(), p, &passes::Known::new());
     }
     // Kept at the flags, which the roll's medians replace, the roll resumes on its window.
-    assert_eq!((r.step, r.base.as_ref().map(|b| b.path.as_str())), (Step::Window, Some(paths[1].as_str())));
+    assert_eq!(r.step, Step::Window);
     let places: Vec<bool> = r.frames.iter().map(|f| f.ticked).collect();
     assert_eq!(places, [false, true, true], "the stray's frame left out");
     // The frames' own sidecars keep no draft once read: the folder's file holds both rolls.
@@ -168,17 +127,17 @@ fn walked(paths: &[String], step: Step) -> Roll {
 fn two_rolls_in_one_folder_resume_each_its_own_draft() {
     let (dir, paths) = stood("two-rolls", 4);
     let (a, b) = (&paths[..2], &paths[2..]);
-    let mut ra = walked(a, Step::Base);
+    let mut ra = walked(a, Step::Window);
     assert!(written(ra.drafts().unwrap()).is_empty());
     assert_eq!(resuming(b), [None, None], "A's draft reaches no frame of B");
     let mut rb = walked(b, Step::Window);
     assert!(written(rb.drafts().unwrap()).is_empty());
     let (ida, idb) = (ra.draft_id.unwrap(), rb.draft_id.unwrap());
-    assert_eq!(resuming(a), [Some((ida, "base".into())), Some((ida, "base".into()))], "B's step leaves A's draft");
+    assert_eq!(resuming(a), [Some((ida, "window".into())), Some((ida, "window".into()))], "B's step leaves A's draft");
     assert_eq!(resuming(b), [Some((idb, "window".into())), Some((idb, "window".into()))]);
     // B left or measured: its draft goes, A's stays.
     assert!(written(rb.dropped()).is_empty());
-    assert_eq!((resuming(a)[0].clone(), resuming(b)), (Some((ida, "base".into())), vec![None, None]));
+    assert_eq!((resuming(a)[0].clone(), resuming(b)), (Some((ida, "window".into())), vec![None, None]));
     // Twin: a roll of A's frames and one of B's takes them, A keeping none and its draft gone.
     let mut rc = walked(&paths[..3], Step::Window);
     assert!(written(rc.drafts().unwrap()).is_empty());
@@ -189,33 +148,9 @@ fn two_rolls_in_one_folder_resume_each_its_own_draft() {
 }
 
 #[test]
-fn a_base_stored_in_one_folder_stays_off_its_namesake_in_another() {
-    let ((x, xs), (y, ys)) = (stood("base-x", 2), stood("base-y", 2));
-    let id = Id::new();
-    let in_folder = |dir: &Path| DraftBase { path: format!("/Volumes/Old/{}/DSC_0002.NEF", paths::name(&dir.to_string_lossy())), x: 0.4, y: 0.5, radius: 2.0 };
-    // Y's frames land first, each folder holding a DSC_0002.
-    let paths: Vec<String> = ys.iter().chain(&xs).cloned().collect();
-    let base_after = |base: DraftBase| {
-        for p in &paths {
-            stored_with(p, &kept(id, "flags", Some(base.clone())));
-            std::fs::write(prepare::path(Path::new(&paths::parent(p))), br#"{"version": 1, "drafts": []}"#).unwrap();
-        }
-        let mut r = roll(&paths);
-        for (p, f) in paths.iter().zip(entered(&paths)) {
-            r.resume(f.as_ref(), p, &passes::Known::new());
-        }
-        r.base.map(|b| b.path)
-    };
-    assert_eq!(base_after(in_folder(&x)), Some(xs[1].clone()), "on X's frame, never Y's namesake");
-    // Twin: a base stored under a folder of neither name is found on no frame, never guessed.
-    assert_eq!(base_after(in_folder(Path::new("/Volumes/Old/Roll 12"))), None);
-    let _ = (std::fs::remove_dir_all(&x), std::fs::remove_dir_all(&y));
-}
-
-#[test]
 fn a_digital_roll_writes_no_draft_and_leaves_its_folders_as_they_were() {
     let (dir, paths) = stood("digital", 2);
-    let mut negative = walked(&paths, Step::Base);
+    let mut negative = walked(&paths, Step::Window);
     assert!(written(negative.drafts().unwrap()).is_empty());
     let kept = listed(&dir);
     let mut r = walked(&paths, Step::Film);
@@ -224,7 +159,7 @@ fn a_digital_roll_writes_no_draft_and_leaves_its_folders_as_they_were() {
     assert!(r.drafts().is_none() && r.step_drafts().is_none(), "nothing written for a digital roll");
     assert_eq!(listed(&dir), kept, "the negative's draft kept as it was");
     let id = negative.draft_id.unwrap();
-    assert_eq!(resuming(&paths), vec![Some((id, "base".to_string())); 2]);
+    assert_eq!(resuming(&paths), vec![Some((id, "window".to_string())); 2]);
     // Twin: a negative roll on its film step, a draft already begun, writes one.
     r.set_film(ConversionMode::Negative);
     assert!(written(r.drafts().unwrap()).is_empty());

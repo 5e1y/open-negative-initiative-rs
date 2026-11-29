@@ -12,8 +12,8 @@ use crate::panel_bindings::opened;
 
 const FILM_TYPE: &str = concat!(
     "What the photo is: a colour negative, a slide, black and white, or a digital photo. A slide is read as a plain RAW, ",
-    "its dyes never separated; Prepare the Roll balances a slide roll on a white or grey you click, its colour alone; ",
-    "without a click, the slides keep the camera's 5500 K. A digital photo is shot on a virtual film, the Film block on the ",
+    "its dyes never separated; Prepare the Roll keeps a slide roll at the camera's 5500 K. A digital photo is shot on a ",
+    "virtual film, the Film block on the ",
     "Colour tab: its negative is read as any negative is, its filtration, levels and dyes resting on the film's own reference, ",
     "and Prepare the Roll only sets its photos as digital."
 );

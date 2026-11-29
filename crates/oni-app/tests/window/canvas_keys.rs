@@ -1,7 +1,7 @@
 //! The canvas by the keyboard: Tab from the photos walks the bar, the sidebar, the canvas, then the
 //! panel, whose sliders stay in the tree four frames together; the canvas holding the keyboard is read
 //! as the photo, its arrows place the measuring window, the crop and their right and bottom edges,
-//! Return keeps them; Prepare's floor places the base's picker and the measuring window alike.
+//! Return keeps them; Prepare's floor places the measuring window too.
 
 use oni_app::PanelTab;
 use i_slint_backend_testing::{AccessibleRole as Role, ElementHandle};
@@ -199,7 +199,7 @@ pub(crate) fn the_canvas_holding_the_keyboard_places_the_window_the_crop_and_the
     assert_eq!((panel.get_tab(), geometry().crop), (PanelTab::Color, shifted), "Return keeps the crop and leaves it");
 }
 
-pub(crate) fn prepares_floor_places_the_base_picker_and_the_window_by_the_keyboard() {
+pub(crate) fn prepares_floor_places_the_window_by_the_keyboard() {
     let Some(app) = editor("prepare-keys", 3) else { return };
     let common::App { rig, shell, .. } = &app;
     let w = &shell.window;
@@ -207,33 +207,9 @@ pub(crate) fn prepares_floor_places_the_base_picker_and_the_window_by_the_keyboa
     let right = arrow(Key::RightArrow);
     w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
-    // The base's picker is a slide's white, a negative's bare film picked in the editor.
-    p.invoke_film_picked(1);
-    p.invoke_step_picked(1);
-    rig.until("the scan read", Duration::from_secs(60), || p.get_scan_ready());
-    rig.settle();
-
-    // The photos' arrow places nothing; Tab to the floor and its arrows walk the picker, its loupe with it.
-    press(rig, w, &right);
-    assert!(!p.get_loupe_shown(), "twin: the photos holding the keyboard, no picker moves");
-    tab_to_canvas(rig, w, &p.get_base_name());
-    press(rig, w, &right);
-    let (x, y) = (p.get_loupe_x(), p.get_loupe_y());
-    let middle = (p.get_scan_x() + p.get_scan_width() / 2.0, p.get_scan_y() + p.get_scan_height() / 2.0);
-    assert!(p.get_loupe_shown() && (x - middle.0 - 1.0).abs() < 0.01 && (y - middle.1).abs() < 0.01, "the picker starts mid-scan: {x}, {y}");
-    rig.chord(Key::Shift, &right);
-    assert!((p.get_loupe_x() - x - 10.0).abs() < 0.01, "⇧ moves it ten times as far");
-    assert!(!p.get_ring_shown());
-    let picker = p.get_loupe_x();
-    press(rig, w, "\n");
-    assert_eq!(p.get_step(), 2, "Return picks the film under the picker and goes on");
-    p.invoke_step_picked(1);
-    rig.pump();
-    assert!(p.get_ring_shown() && (p.get_ring_x() - picker).abs() < 0.01, "the pick lies where the picker stood");
-    rig.shot("canvas-keys-base");
 
     // On the window step its arrows move the window, ⌥ its right edge; the photos' arrow walks the frames.
-    p.invoke_step_picked(2);
+    p.invoke_step_picked(1);
     rig.settle();
     // Drawn first, so the frame card is laid and its window placed.
     let _ = rig.drawn();

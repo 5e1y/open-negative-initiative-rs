@@ -1,6 +1,6 @@
-// Prepare the Roll: the panel with its three steps, beside the floor that shows the roll's sheet, the base's scan
-// or a frame. Rust holds every value and rule.
-import { Colour, Space, Motion, Sprung, Depth, ShellStyle, ButtonStyle, Surface, Label, TextRole, Tone, Button, Pager, Icons, Engraved, Tabs, Toggle, Slider, SliderFill, Field, Scroller, Picture, RollStyle, TileView, TileMarks, PassReorder, Picker, SheetFooter, WarningBand, Section, SectionStyle } from "ds/ds.slint";
+// Prepare the Roll: the panel with its steps, beside the floor that shows the roll's sheet or a frame. Rust holds
+// every value and rule.
+import { Colour, Space, Motion, Sprung, Depth, ShellStyle, ButtonStyle, Surface, Label, TextRole, Tone, Button, Pager, Icons, Engraved, Tabs, Toggle, Slider, SliderFill, Field, Scroller, Picture, PassReorder, Picker, SheetFooter, WarningBand, Section, SectionStyle } from "ds/ds.slint";
 import { StockHero } from "stocks.slint";
 import { RollCell, Preparing } from "prepare_state.slint";
 export { RollCell, Preparing } from "prepare_state.slint";
@@ -16,31 +16,6 @@ component RollSlider inherits Slider {
     scroll(f, dx, dy, s, fine) => { return Preparing.scroll(f, dx, dy, s, fine); }
     step(f, by) => { Preparing.slider-step(f, by); }
     typed(f, by) => { Preparing.slider-step(f, by); }
-}
-
-// `RollPanel.frameGrid`: three to a row, the step's own mark on each.
-component FrameGrid inherits VerticalLayout {
-    spacing: Space.s;
-    for row in Math.ceil(Preparing.cells.length / RollStyle.columns): HorizontalLayout {
-        spacing: Space.s;
-        alignment: start;
-        for column in RollStyle.columns: Rectangle {
-            property <int> at: row * RollStyle.columns + column;
-            width: (root.width - (RollStyle.columns - 1) * Space.s) / RollStyle.columns;
-            height: self.width * RollStyle.well-ratio;
-            if self.at < Preparing.cells.length: TileView {
-                width: parent.width;
-                picture-height: parent.height;
-                marks: TileMarks.apart;
-                rounded: true;
-                picture: Preparing.cells[parent.at].picture;
-                selected: Preparing.cells[parent.at].marked;
-                apart: Preparing.cells[parent.at].apart;
-                rgb: Preparing.cells[parent.at].rgb;
-                clicked => { Preparing.cell-clicked(parent.at); }
-            }
-        }
-    }
 }
 
 // What the step asks to check: the warning's triangle beside its title, the reason under it in the
@@ -192,26 +167,6 @@ export component RollPanel inherits Surface {
                     FlatFieldBlock { }
                 }
                 if Preparing.step == 1: Section {
-                    title: Preparing.film == 1 ? @tr("White or grey") : @tr("Film base");
-                    foldable: false;
-                    VerticalLayout {
-                        spacing: Space.m;
-                        // As tall with its Clear key as without, so the slider below never jumps.
-                        HorizontalLayout {
-                            spacing: Space.s; min-height: ButtonStyle.height;
-                            Label { role: TextRole.note; text: Preparing.base-note; horizontal-stretch: 1; wrap: no-wrap; overflow: elide; }
-                            if Preparing.has-base: Button { text: @tr("Clear"); enabled: !Preparing.measuring; clicked => { Preparing.clear-base(); } }
-                        }
-                        RollSlider { field: 3; label: @tr("Picker size"); enabled: !Preparing.measuring; }
-                    }
-                }
-                // The frames to pick the scan from, the part that scrolls.
-                if Preparing.step == 1: Section {
-                    title: @tr("Frames");
-                    foldable: false;
-                    FrameGrid { }
-                }
-                if Preparing.step == 2: Section {
                     title: @tr("Frames");
                     foldable: false;
                     VerticalLayout {

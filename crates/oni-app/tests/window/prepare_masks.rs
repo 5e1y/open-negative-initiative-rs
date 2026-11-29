@@ -148,7 +148,7 @@ pub(crate) fn the_roll_loads_and_takes_its_mask_and_shows_and_measures_through_i
     let tile = |i: usize| p.get_cells().row_data(i).unwrap().picture;
     let line = |title: &str| (0..p.get_mask_lines().row_count()).find(|&i| p.get_mask_lines().row_data(i).unwrap().text == title).unwrap_or_else(|| panic!("{title}")) as i32;
     let measure = || {
-        p.invoke_step_picked(2);
+        p.invoke_step_picked(1);
         rig.pump();
         p.invoke_advance();
         rig.until("the measure landed", Duration::from_secs(120), || !p.get_shown() || advice.get_shown());

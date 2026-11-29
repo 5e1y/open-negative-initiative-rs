@@ -30,11 +30,8 @@ fn main() {
     match migrate::reading(&bytes, &facts, true) {
         Ok((converted, held)) => {
             let name = Path::new(&stem).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            // The draft as its frame's folder gathers it, the base kept in the folder its path names.
-            let gathered = converted.draft.as_ref().and_then(|d| {
-                let folder = d.base.as_ref().and_then(|b| Path::new(&b.path).parent()).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-                draft::gathered(&folder, [(name.as_str(), d)]).pop()
-            });
+            // The draft as its frame's folder gathers it.
+            let gathered = converted.draft.as_ref().and_then(|d| draft::gathered([(name.as_str(), d)]).pop());
             let mark = gathered.as_ref().and_then(|d| d.frames.values().next().copied()).unwrap_or_default();
             let loaded = Loaded::of(converted.document, held.is_none(), held);
             print!("{}", loaded.said(gathered.as_ref().map(|d| (d, mark))));

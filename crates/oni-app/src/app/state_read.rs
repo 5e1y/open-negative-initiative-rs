@@ -130,11 +130,6 @@ impl State {
         self.prepare.card_shown()
     }
 
-    /// The frames whose full resolution the base step's loupe holds ready.
-    pub fn roll_fulls(&self) -> Vec<String> {
-        self.prepare.fulls.iter().map(|(p, _, _)| p.clone()).collect()
-    }
-
     pub fn filter(&self) -> &crate::library::Filter {
         &self.filter
     }

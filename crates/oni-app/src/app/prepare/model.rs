@@ -79,16 +79,6 @@ pub fn fitted(aspect: f64, size: (f64, f64)) -> (f64, f64, f64, f64) {
     ((size.0 - w) / 2.0, (size.1 - h) / 2.0, w, h)
 }
 
-/// An image of `image` pixels scaled whole into `size`, centred.
-pub fn fitted_image(image: (f64, f64), size: (f64, f64)) -> (f64, f64, f64, f64) {
-    if image.0 <= 0.0 || image.1 <= 0.0 || size.0 <= 0.0 || size.1 <= 0.0 {
-        return (0.0, 0.0, 0.0, 0.0);
-    }
-    let scale = (size.0 / image.0).min(size.1 / image.1);
-    let (w, h) = (image.0 * scale, image.1 * scale);
-    ((size.0 - w) / 2.0, (size.1 - h) / 2.0, w, h)
-}
-
 pub fn left_out_text(n: usize) -> String {
     match n {
         0 => String::new(),
@@ -188,11 +178,11 @@ impl Roll {
         landed
     }
 
-    /// The draft the roll's folders share, each listing its own frames' places, the base only in the
-    /// base's folder, so any folder's resumes the grouping. `None` until it may be written, and on a
+    /// The draft the roll's folders share, each listing its own frames' places, so any folder's resumes the
+    /// grouping. `None` until it may be written, and on a
     /// digital roll, which holds no choice to resume: a draft already there is kept for its film.
     pub(super) fn drafts(&mut self) -> Option<Drafts> {
-        use oni_settings::prepare::{Base, Draft, Mark};
+        use oni_settings::prepare::{Draft, Mark};
         let unwritten = self.film == ConversionMode::Digital || (self.step == Step::Film && self.draft_id.is_none());
         if !self.shown || self.progress.is_some() || unwritten || self.sources.is_empty() || self.read.len() < self.sources.len() {
             return None;
@@ -203,7 +193,6 @@ impl Roll {
             let here = self.sources.iter().filter(|f| paths::parent(&f.path) == part.folder);
             let frames: std::collections::BTreeMap<String, Mark> =
                 here.filter_map(|f| places.get(f.path.as_str()).map(|&ticked| (paths::name(&f.path), Mark { ticked }))).collect();
-            let base = self.base.as_ref().filter(|b| paths::parent(&b.path) == part.folder).map(|b| Base { file: paths::name(&b.path), x: b.unit.0, y: b.unit.1, radius: b.radius });
             let draft = (!frames.is_empty()).then(|| Draft {
                 id,
                 step: self.step.name().into(),
@@ -213,7 +202,6 @@ impl Roll {
                 pass_order: Some(self.pass_order),
                 pass_offset: Some(self.pass_offset),
                 flat_field: Some(self.flat.clone()),
-                base,
                 window: Some(self.window),
                 frames,
             });

@@ -13,10 +13,6 @@ impl Ctl {
             }
             let changed = r.step != step;
             r.step = step;
-            // The scan goes with its step, its surface telling no pointer's leaving.
-            if changed {
-                r.pointer = None;
-            }
             changed
         };
         if changed {
@@ -80,29 +76,15 @@ impl Ctl {
         self.publish_prepare();
     }
 
-    pub(in crate::app) fn walk_base(self: &Rc<Self>, by: i32) {
-        {
-            let r = &mut self.state.borrow_mut().prepare;
-            let last = r.frames.len().saturating_sub(1) as i32;
-            r.base_frame = (r.base_frame as i32 + by).clamp(0, last.max(0)) as usize;
-            r.pointer = None;
-        }
-        self.publish_prepare();
-    }
-
-    /// The flat-field's pick, or the scan the base step shows.
+    /// The flat-field's pick, on a camera roll's film step.
     pub(in crate::app) fn cell_clicked(self: &Rc<Self>, i: usize) {
         {
             let r = &mut self.state.borrow_mut().prepare;
             let Some(path) = r.frames.get(i).map(|f| f.path.clone()) else { return };
-            match r.step {
-                Step::Film if r.offers_flat() => r.flat_pick = Some(path),
-                Step::Base => {
-                    r.base_frame = i;
-                    r.pointer = None;
-                }
-                _ => return,
+            if r.step != Step::Film || !r.offers_flat() {
+                return;
             }
+            r.flat_pick = Some(path);
         }
         self.publish_prepare();
     }

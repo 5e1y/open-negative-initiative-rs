@@ -74,16 +74,9 @@ impl Ctl {
             c.keep_picker();
         });
         let c = me.clone();
-        p.on_clear_base(move || {
-            c.state.borrow_mut().prepare.base = None;
-            c.publish_prepare();
-        });
-        let c = me.clone();
         p.on_previous(move || c.walk_window(-1));
         let c = me.clone();
         p.on_next(move || c.walk_window(1));
-        let c = me.clone();
-        p.on_cell_clicked(move |i| c.cell_clicked(usize::try_from(i).unwrap_or(usize::MAX)));
         let c = me.clone();
         p.on_sheet_clicked(move |i| c.cell_clicked(usize::try_from(i).unwrap_or(usize::MAX)));
         let c = me.clone();
@@ -108,19 +101,6 @@ impl Ctl {
         p.on_window_dragged(move |_, dx, dy| c.window_dragged(f64::from(dx), f64::from(dy)));
         let c = me.clone();
         p.on_window_released(move || c.state.borrow_mut().prepare.window_gesture = None);
-        let c = me.clone();
-        p.on_base_previous(move || c.walk_base(-1));
-        let c = me.clone();
-        p.on_base_next(move || c.walk_base(1));
-        let c = me.clone();
-        p.on_base_resized(move || c.publish_prepare());
-        let c = me.clone();
-        p.on_base_hover(move |x, y, on| {
-            c.state.borrow_mut().prepare.pointer = on.then_some((f64::from(x), f64::from(y)));
-            c.publish_base();
-        });
-        let c = me.clone();
-        p.on_base_clicked(move |x, y| c.base_clicked(f64::from(x), f64::from(y)));
         let c = me.clone();
         window.global::<crate::PanelState>().on_prepare_roll(move || c.prepare_roll());
     }

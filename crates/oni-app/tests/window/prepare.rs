@@ -68,7 +68,7 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     rig.settle();
     println!("shot {}", rig.shot("prepare-film").display());
 
-    // The card shows the frame as its scan, as the base step will: one look across the steps.
+    // The card shows the frame as its scan, as the window step will: one look across the steps.
     rig.until("the previews", Duration::from_secs(60), || ctl.state.borrow().roll_previewed() == 3);
     let card = if p.get_card_second() { p.get_card_b() } else { p.get_card_a() };
     let card = card.to_rgba8().expect("the card holds pixels");
@@ -77,45 +77,32 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     let inverted: Vec<u8> = card.as_bytes().chunks(4).flat_map(|p| [255 - p[0], 255 - p[1], 255 - p[2], p[3]]).collect();
     assert!(!as_scanned(&inverted, cw, ch), "twin: its complement reads the other way");
 
-    // The step bar: each step's words as wide as they are, the room left shared, so the gaps between them are even.
-    let steps = ["Film Type", "Base", "Window"];
-    let words: Vec<common::Placed> = steps
-        .iter()
-        .map(|n| {
-            let found = common::placed(w, Role::Text, n).into_iter().filter(|t| t.y < w.global::<Bar>().get_height() && t.width > 0.0);
-            found.min_by(|a, b| a.width.total_cmp(&b.width)).unwrap_or_else(|| panic!("the step {n:?} in the bar"))
-        })
-        .collect();
-    let gaps: Vec<f32> = words.windows(2).map(|w| w[1].x - (w[0].x + w[0].width)).collect();
-    let spread = |g: &[f32]| g.iter().copied().fold(f32::MIN, f32::max) - g.iter().copied().fold(f32::MAX, f32::min);
-    assert!(spread(&gaps) < 1.0, "even gaps between the steps: {gaps:?}");
-    let tabs: Vec<common::Placed> = steps.iter().map(|n| common::the(w, Role::Tab, n)).collect();
-    let cell = (tabs[2].x + tabs[2].width - tabs[0].x) / 3.0;
-    let centred: Vec<f32> = words.windows(2).map(|w| cell - (w[0].width + w[1].width) / 2.0).collect();
-    assert!(spread(&centred) > 4.0, "twin: the words centred in equal cells leave uneven gaps: {centred:?}");
+    // The step bar shows the steps the roll walks: its film and its window, no base, picked in the editor.
+    let tab = |n: &str| !common::placed(w, Role::Tab, n).is_empty();
+    assert!(tab("Film Type") && tab("Window"), "the bar shows the film step and the window's");
+    assert!(!tab("Base"), "twin: no base step, whatever the film");
 
-    // A negative's bare film is picked in the editor: the base step is a slide's white, walked on slides.
+    // A slide walks the same: NEXT goes on to the window; the step reached rides in the folder's draft.
     p.invoke_film_picked(1);
     rig.settle();
-    // NEXT goes on to the base; the step reached rides in the folder's draft.
+    assert!(!tab("Base"), "a slide picks no white");
     let first = (common::the(w, Role::Button, "Cancel"), p.get_footer_height());
     let (x, y) = action();
     click(rig, x, y);
     assert_eq!(p.get_step(), 1);
-    rig.until("the draft written", Duration::from_secs(10), || drafted().is_some_and(|d| d.step == "base"));
+    rig.until("the draft written", Duration::from_secs(10), || drafted().is_some_and(|d| d.step == "window"));
     let d = drafted().unwrap();
     assert!(["A.tif", "B.tif", "C.tif"].iter().all(|n| mark(&d, n).is_some()) && mark(&d, "D.tif").is_none(), "each frame's place, D left out");
     assert!(["A.tif", "B.tif", "C.tif"].iter().all(|n| !keeps_draft(&canonical(n))), "twin: no frame's sidecar carries it");
-    assert_eq!((p.get_base_note().as_str(), p.get_action_title().as_str(), p.get_action_enabled()), ("Nothing picked: the slides keep 5500 K.", "NEXT", true));
-    let done = || (0..3).map(|i| p.get_done().row_data(i).unwrap()).collect::<Vec<bool>>();
-    assert_eq!(done(), [true, false, false], "the film step behind is done; the current base is not");
+    let done = || (0..2).map(|i| p.get_done().row_data(i).unwrap()).collect::<Vec<bool>>();
+    assert_eq!(done(), [true, false], "the film step behind is done; the current window is not");
     // Cancel at the left; Back and the step's keycap a group's gap apart at the right, the footer laid as
     // on the film step, its keys on the same line; no key apart to pass the step with.
     rig.settle();
     let key = |name: &str| common::the(w, Role::Button, name);
-    let (cancel, back, next) = (key("Cancel"), key("Back"), key("NEXT"));
-    let group = next.x - (back.x + back.width);
-    assert!((group - 8.0).abs() < 1.0, "Back beside the keycap: {back:?} {next:?}");
+    let (cancel, back, commit) = (key("Cancel"), key("Back"), key("PREPARE ROLL"));
+    let group = commit.x - (back.x + back.width);
+    assert!((group - 8.0).abs() < 1.0, "Back beside the keycap: {back:?} {commit:?}");
     assert!(back.x - (cancel.x + cancel.width) >= 2.0 * group, "twin: Cancel stands far from them: {cancel:?} {back:?}");
     assert!(common::placed(w, Role::Button, "Skip").is_empty(), "the keycap alone goes on");
     assert_eq!((cancel.y, cancel.height, p.get_footer_height()), (first.0.y, first.0.height, first.1), "one footer on every step");
@@ -134,27 +121,19 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert!(cancel.width + back.width + long.width + 3.0 * 8.0 > room, "twin: one line outruns the footer: {room}");
     p.set_action_title(title);
     rig.settle();
-    assert_eq!(key("NEXT").y, key("Cancel").y, "the short key back on Cancel's line");
-    // At the keycap's place, a click goes on without the base, which keeps no mark; Back returns to it.
-    let (x, y) = action();
-    click(rig, x, y);
-    assert_eq!(p.get_step(), 2, "NEXT passes the empty base");
-    assert_eq!(done(), [true, false, false], "a base passed empty holds no mark");
-    p.invoke_back();
-    rig.pump();
-    assert_eq!(p.get_step(), 1);
+    assert_eq!(key("PREPARE ROLL").y, key("Cancel").y, "the short key back on Cancel's line");
 
-    // The base's demo plays as its step shows; Hide puts it away, Show How plays it again.
+    // The window's demo plays as its step shows; Hide puts it away, Show How plays it again.
     let demo = || p.get_tutorial().size().width;
-    assert!(p.get_has_tutorial(), "the base offers its demo");
-    rig.until("the base's demo, played with its step, unasked", Duration::from_secs(5), || demo() > 0);
+    assert!(p.get_has_tutorial(), "the window offers its demo");
+    rig.until("the window's demo, played with its step, unasked", Duration::from_secs(5), || demo() > 0);
     p.invoke_tutorial_toggled();
     rig.pump();
     assert_eq!(demo(), 0, "Hide puts it away");
     p.invoke_tutorial_toggled();
     rig.until("twin: Show How plays it again", Duration::from_secs(5), || demo() > 0);
 
-    // Picker Size: held in memory while it slides, written once let go.
+    // The editor's Picker Size: held in memory while it slides, written once let go.
     let before = radius();
     assert!(!p.invoke_press(3, false));
     for t in [10.0, 20.0, 30.0] {
@@ -174,61 +153,14 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     rig.pump();
     assert!(radius().is_some_and(|r| Some(r) != dragged), "the rest writes the size: {:?}", radius());
 
-    // The base step's scan reads as the card did: the same look on every step.
-    rig.until("the scan read", Duration::from_secs(60), || p.get_scan_ready());
-    let scan = p.get_scan().to_rgba8().expect("the scan holds pixels");
-    assert!(as_scanned(scan.as_bytes(), scan.width() as usize, scan.height() as usize), "the base's scan reads as the card");
+    // Back on negatives the roll stands on its window still.
+    p.invoke_film_picked(0);
     rig.settle();
-    println!("shot {}", rig.shot("prepare-base").display());
-
-    // A click on the scan picks the bare film there with a key's click and goes straight on; back on the
-    // step, the ring and the note show the pick.
+    assert_eq!((p.get_step(), done()), (1, vec![true, false]), "a negative walks the same steps");
     let (pressed, released) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
     let (pc, rc) = (pressed.clone(), released.clone());
     w.global::<Clicks>().on_press(move || pc.set(pc.get() + 1));
     w.global::<Clicks>().on_release(move || rc.set(rc.get() + 1));
-    let on_scan = (p.get_base_origin_x() + p.get_scan_x() + p.get_scan_width() * 0.05, p.get_base_origin_y() + p.get_scan_y() + p.get_scan_height() * 0.1);
-    rig.window.dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(on_scan.0, on_scan.1) });
-    rig.pump();
-    assert_eq!(pressed.get(), 0, "twin: the pointer over the scan picks nothing and clicks nothing");
-    click(rig, on_scan.0, on_scan.1);
-    assert_eq!((p.get_step(), pressed.get()), (2, 1), "a pick goes on by itself, with a click");
-    p.invoke_step_picked(1);
-    rig.pump();
-    assert!(p.get_ring_shown());
-    assert_eq!((p.get_base_note().as_str(), p.get_action_title().as_str(), p.get_action_enabled()), ("On A.tif", "NEXT", true));
-    // The pick shows the colour it sampled: within the scan's own colours in its disc, never the far corner's.
-    let (sx, sy, r) = (scan.width() as usize, scan.height() as usize, oni_measure::pipette::radius(radius().unwrap_or(oni_measure::roll::BASE_RADIUS)));
-    let span = |fx: f32, fy: f32| {
-        let (cx, cy) = (f64::from(fx) * sx as f64, f64::from(fy) * sy as f64);
-        let inside = (0..sx * sy).filter(|i| ((i % sx) as f64 + 0.5 - cx).powi(2) + ((i / sx) as f64 + 0.5 - cy).powi(2) <= r * r);
-        inside.fold([(255u8, 0u8); 3], |mut b, i| {
-            for (c, v) in b.iter_mut().zip(&scan.as_bytes()[i * 4..i * 4 + 3]) {
-                *c = (c.0.min(*v), c.1.max(*v));
-            }
-            b
-        })
-    };
-    let within = |c: [u8; 3], b: [(u8, u8); 3]| c.iter().zip(b).all(|(v, (lo, hi))| (lo..=hi).contains(v));
-    let ring = p.get_ring_colour();
-    let (pick, corner) = (span(0.05, 0.1), span(0.95, 0.9));
-    println!("the pick's colour {ring:?}, its disc {pick:?}, the far corner's {corner:?}");
-    assert!(within([ring.red(), ring.green(), ring.blue()], pick), "the pick's colour is the scan's in its disc");
-    assert!(!within([ring.red(), ring.green(), ring.blue()], corner), "twin: it is not the far corner's");
-    // The hand gone, the loupe with it: the pick's mark alone shows where and what it sampled.
-    rig.window.dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(p.get_footer_x(), p.get_footer_y() - 40.0) });
-    rig.settle();
-    println!("shot {}", rig.shot("prepare-base-picked").display());
-    let (x, y) = action();
-    click(rig, x, y);
-    assert_eq!(p.get_step(), 2, "NEXT goes on to the window");
-    assert!(p.get_has_tutorial(), "the window offers its own demo");
-    rig.until("the window's own demo, played as its step shows", Duration::from_secs(5), || demo() > 0);
-    assert_eq!(done(), [true, true, false], "the base behind is done once it holds its pick");
-    // Back on negatives the roll walks to its window alone, the pick a slide's.
-    p.invoke_film_picked(0);
-    rig.settle();
-    assert_eq!((p.get_step(), done()), (2, vec![true, false, false]), "a negative's base is no step of its walk");
 
     // The window step: every frame ticked to measure, the arrows walk them, the body drags the window.
     rig.pump();
@@ -260,11 +192,11 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     rig.until("the draft written", Duration::from_secs(10), || drafted().is_some_and(|d| d.step == "window"));
     let draft = drafted().unwrap();
     let c = mark(&draft, "C.tif").unwrap();
-    assert!(c.ticked && draft.base.as_ref().is_some_and(|b| b.file == "A.tif"));
+    assert!(c.ticked && draft.window.is_some());
     let dates = || roll.iter().map(|n| std::fs::metadata(sidecar::url_for(&canonical(n))).and_then(|m| m.modified()).ok()).collect::<Vec<_>>();
     let before = dates();
 
-    // Escape asks before it drops a roll holding a pick and a drawn window; the sheet's Cancel keeps it.
+    // Escape asks before it drops a roll holding a drawn window; the sheet's Cancel keeps it.
     let confirm = w.global::<Confirm>();
     rig.key("\u{1b}");
     assert!(confirm.get_shown() && p.get_shown(), "a roll holding choices asks before it is left");
@@ -282,14 +214,14 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert_eq!(dates(), before, "leaving moves no sidecar");
     // The roll as a quit of an earlier build leaves it: a draft in each frame's sidecar, gathered on entry.
     for n in roll {
-        kept_in_frame(&canonical(n), &stored(&draft, n, &canonical));
+        kept_in_frame(&canonical(n), &stored(&draft, n));
     }
 
     // B picked brings the same roll back where it stood.
     lib.invoke_tile_clicked(tile("B"), false, false);
     rig.pump();
     ctl.act(oni_app::Act::PrepareRoll);
-    rig.until("the roll resumed", Duration::from_secs(10), || p.get_shown() && p.get_step() == 2);
+    rig.until("the roll resumed", Duration::from_secs(10), || p.get_shown() && p.get_step() == 1);
     rig.until("every frame placed", Duration::from_secs(10), || walked().ends_with(" / 3"));
 
     // MEASURE: off this thread, then the editor on the roll's first frame alone; one gallery step lands it.

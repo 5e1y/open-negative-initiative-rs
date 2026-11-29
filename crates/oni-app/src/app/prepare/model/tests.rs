@@ -1,7 +1,7 @@
 //! The model's checks, each against Swift's self-check where one exists.
 
 use super::*;
-use oni_settings::prepare::{Base, Draft, Mark};
+use oni_settings::prepare::{Draft, Mark};
 use std::sync::{Mutex, MutexGuard};
 
 fn frame(path: &str) -> Frame {
@@ -32,29 +32,24 @@ fn a_frame_brings_its_own_roll_and_every_unmeasured_frame_of_its_folder() {
 }
 
 #[test]
-fn a_roll_walks_its_film_and_its_window_a_slide_its_white_between_and_holds_at_either_end() {
+fn a_roll_walks_its_film_and_its_window_whatever_its_film_and_holds_at_either_end() {
     let n = ConversionMode::Negative;
-    assert_eq!(neighbour(Step::Film, 1, n), Step::Window, "a negative's bare film is picked in the editor");
-    assert_eq!(neighbour(Step::Window, -1, n), Step::Film);
-    // Twin: a slide picks its white between them.
-    let p = ConversionMode::Positive;
-    assert_eq!(neighbour(Step::Film, 1, p), Step::Base, "the flat-field is the film step's own");
-    assert_eq!(neighbour(Step::Base, 1, p), Step::Window, "no flags: the roll's medians leave the extremes out");
-    assert_eq!(neighbour(Step::Base, -1, p), Step::Film);
+    for film in [n, ConversionMode::Positive, ConversionMode::Monochrome] {
+        assert_eq!(neighbour(Step::Film, 1, film), Step::Window, "{film:?}: its film leads to its window, the bare film picked in the editor");
+        assert_eq!(neighbour(Step::Window, -1, film), Step::Film);
+    }
     assert_eq!(neighbour(Step::Window, 1, n), Step::Window);
     assert_eq!(neighbour(Step::Film, -1, n), Step::Film);
-    assert_eq!(Step::ALL.map(Step::name), ["film", "base", "window"]);
+    assert_eq!(Step::ALL.map(Step::name), ["film", "window"]);
     // A draft stored at a step since folded in resumes where that step's work now stands.
-    assert_eq!((Step::named("flatField"), Step::named("flags"), Step::named("base")), (Some(Step::Film), Some(Step::Window), Some(Step::Base)));
+    assert_eq!((Step::named("flatField"), Step::named("flags"), Step::named("base")), (Some(Step::Film), Some(Step::Window), Some(Step::Window)));
     // Twin: a name no step ever had resumes nowhere.
     assert_eq!(Step::named("sheet"), None);
     assert_eq!(Capture::ALL.map(Capture::raw), ["scanner", "camera", "rgbPasses"]);
-    assert!(!filled(Step::Base, false) && filled(Step::Base, true) && filled(Step::Film, false));
-    // A step behind is done once it holds its value; the current one never is.
-    assert!(done(Step::Film, Step::Base, p, false) && !done(Step::Base, Step::Window, p, false) && done(Step::Base, Step::Window, p, true));
-    assert!(!done(Step::Base, Step::Base, n, true), "twin: the current step is not behind");
-    // The keycap names the walk's end as the bar's key does, and NEXT on every other step, picked or not.
-    assert_eq!((key(Step::Window, n), key(Step::Base, n), key(Step::Film, n)), ("PREPARE ROLL", "NEXT", "NEXT"));
+    // A step behind is done; the current one never is.
+    assert!(done(Step::Film, Step::Window, n) && !done(Step::Window, Step::Window, n), "twin: the current step is not behind");
+    // The keycap names the walk's end as the bar's key does, and NEXT on the step before.
+    assert_eq!((key(Step::Window, n), key(Step::Film, n)), ("PREPARE ROLL", "NEXT"));
     assert_eq!(left_out_text(1), "1 frame of this folder, prepared with another roll, is left out.");
     assert_eq!(left_out_text(2), "2 frames of this folder, prepared with another roll, are left out.");
 }
@@ -72,17 +67,15 @@ fn a_digital_roll_walks_its_film_step_alone_and_ends_there() {
     // Twin: a negative roll's film step goes on to its window, NEXT on its keycap.
     let n = ConversionMode::Negative;
     assert_eq!(key(Step::Film, n), "NEXT");
-    assert!(Step::Base.skipped(n) && !Step::Window.skipped(n));
+    assert!(!Step::Window.skipped(n) && Step::Window.skipped(d));
     assert_eq!(neighbour(Step::Film, 1, n), Step::Window);
 }
 
 #[test]
 fn a_roll_turned_digital_falls_back_on_its_film_step() {
-    for from in [Step::Window, Step::Base] {
-        let mut r = Roll { step: from, capture: Capture::Camera, ..Roll::default() };
-        r.set_film(ConversionMode::Digital);
-        assert_eq!(r.step, Step::Film, "from {from:?}");
-    }
+    let mut r = Roll { step: Step::Window, capture: Capture::Camera, ..Roll::default() };
+    r.set_film(ConversionMode::Digital);
+    assert_eq!(r.step, Step::Film);
     // Twin: a slide roll keeps its window, which it walks.
     let mut slides = Roll { step: Step::Window, capture: Capture::Camera, ..Roll::default() };
     slides.set_film(ConversionMode::Positive);
@@ -115,7 +108,6 @@ fn folder_draft(id: Id, capture: &str, frames: &[(&str, bool)]) -> Draft {
         pass_order: (capture == "rgbPasses").then_some(PassOrder::Rgb),
         pass_offset: (capture == "rgbPasses").then_some(0),
         flat_field: None,
-        base: None,
         window: None,
         frames: frames.iter().map(|&(n, ticked)| (n.to_string(), Mark { ticked })).collect(),
     }
@@ -131,13 +123,12 @@ fn a_draft_resumes_its_step_and_leaves_out_the_frames_of_none() {
     let frames = vec![frame("a"), frame("b"), frame("c")];
     let mut r = Roll { sources: frames.clone(), frames, ..Roll::default() };
     let id = Id::new();
-    let draft = Draft { base: Some(Base { file: "b".into(), x: 0.1, y: 0.2, radius: 3.0 }), ..folder_draft(id, "scanner", &[("b", true)]) };
+    let draft = folder_draft(id, "scanner", &[("b", true)]);
     let known = passes::Known::new();
     r.resume(None, "a", &known);
     assert!(r.frames[0].ticked, "with no draft yet a frame keeps its tick");
     r.resume(Some(&draft), "b", &known);
     assert_eq!((r.step, r.film, r.capture), (Step::Window, ConversionMode::Negative, Capture::Scanner));
-    assert_eq!(r.base, Some(BasePick { path: "b".into(), unit: (0.1, 0.2), radius: 3.0 }));
     assert!(!r.frames[0].ticked, "a frame landed before the draft, of none, is left out");
     assert!(r.frames[1].ticked);
     let other = Draft { id: Id::new(), ..folder_draft(id, "scanner", &[("c", true)]) };
@@ -166,7 +157,7 @@ fn a_draft_resumes_its_step_and_leaves_out_the_frames_of_none() {
 fn a_roll_resumed_on_rgb_passes_groups_its_files_and_keeps_each_leads_place() {
     let _turn = holding();
     let files = ["/r/a1", "/r/a2", "/r/a3", "/r/b1", "/r/b2", "/r/b3"].map(frame).to_vec();
-    let fresh = || Roll { shown: true, sources: files.clone(), frames: files.clone(), base_frame: 4, ..Roll::default() };
+    let fresh = || Roll { shown: true, sources: files.clone(), frames: files.clone(), at: 4, ..Roll::default() };
     let draft = folder_draft(Id::new(), "rgbPasses", &[("a1", true), ("b1", false)]);
     let known = passes::Known::new();
     let mut r = fresh();
@@ -181,7 +172,7 @@ fn a_roll_resumed_on_rgb_passes_groups_its_files_and_keeps_each_leads_place() {
     assert_eq!(oni_library::rgb_passes::named_by("/r/a1").map(|p| p.green), Some("a2".into()), "the measure finds each lead's passes");
     assert!(r.frames[0].ticked, "the lead landed first keeps its tick");
     assert!(!r.frames[1].ticked, "the lead landed after it takes its own place");
-    assert_eq!(r.base_frame, 0, "the base step's frame is counted among the leads");
+    assert_eq!(r.at, 0, "the window step's frame is counted among the leads");
     // The draft written back names the grouping it was made on and lists the leads alone.
     r.read = r.sources.iter().map(|f| (f.path.clone(), PipelineSettings::default())).collect();
     let written = r.drafts().unwrap();
@@ -272,12 +263,9 @@ fn a_regrouping_keeps_each_frames_tick() {
 }
 
 #[test]
-fn a_roll_holds_a_choice_once_a_base_is_picked_or_its_window_drawn() {
+fn a_roll_holds_a_choice_once_its_window_is_drawn() {
     let mut r = Roll { frames: vec![frame("a"), frame("b")], ..Roll::default() };
     assert!(!r.holds_choices(), "a roll walked by NEXT alone holds nothing to lose");
-    r.base = Some(BasePick { path: "a".into(), unit: (0.1, 0.1), radius: 2.0 });
-    assert!(r.holds_choices());
-    r.base = None;
     r.window.x += 0.05;
     assert!(r.holds_choices(), "a window drawn away from the one the roll brought");
     // Twin: drawn back where it was laid, the window holds no choice.

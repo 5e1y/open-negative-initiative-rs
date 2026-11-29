@@ -3,7 +3,7 @@
 use super::*;
 
 /// The settings a frame of a negative's roll is read from, its RGB passes aside: on the roll's film, window and mask,
-/// read through its stock's curve, as the base picked on it later is.
+/// read through its stock's curve, as the base picked on it in the editor later is.
 pub(in crate::app) fn measuring_start(
     before: &PipelineSettings,
     film: ConversionMode,
@@ -21,8 +21,8 @@ pub(in crate::app) fn measuring_start(
 impl Ctl {
     // MARK: - The measure
 
-    /// `measureRoll`: every ticked frame read off this thread after the drafts' writes; the base read, the roll
-    /// combined, every frame written onto it.
+    /// `measureRoll`: every ticked frame read off this thread after the drafts' writes, the roll combined, every
+    /// frame written onto it.
     pub(in crate::app) fn measure_roll(self: &Rc<Self>) {
         let film = self.state.borrow().prepare.film;
         match film {

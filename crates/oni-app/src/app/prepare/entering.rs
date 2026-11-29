@@ -78,13 +78,8 @@ impl Ctl {
             r.session += 1;
             r.tiles.clear();
             r.card = None;
-            (r.scan, r.unreadable) = (None, None);
-            (r.fulls, r.asked_full) = (Vec::new(), None);
-            r.asked_scan = None;
             r.shown_path = None;
             r.stop.store(false, Ordering::Relaxed);
-            r.base = None;
-            r.base_frame = 0;
             r.laid_window = r.window;
             r.draft_id = None;
             r.draftless.clear();
@@ -214,7 +209,7 @@ impl Ctl {
         if !holds {
             return self.drop_roll();
         }
-        let message = tr("The base picked and the measuring window drawn are dropped, and the roll opens again on its first step.");
+        let message = tr("The measuring window drawn is dropped, and the roll opens again on its first step.");
         self.ask(tr("Discard This Roll's Preparation?"), message, tr("Discard"), true, Pending::Run(Box::new(|c: &Rc<Ctl>| c.drop_roll())));
     }
 
@@ -236,8 +231,6 @@ impl Ctl {
             rgb_passes::release();
             r.tiles.clear();
             r.card = None;
-            (r.scan, r.unreadable) = (None, None);
-            (r.fulls, r.asked_full) = (Vec::new(), None);
             if let Some(p) = &r.previews {
                 p.reset(r.session);
             }

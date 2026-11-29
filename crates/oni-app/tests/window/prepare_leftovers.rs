@@ -89,7 +89,7 @@ pub(crate) fn the_roll_takes_the_flat_field_sliders_kept_and_leaves_the_frames_i
     for n in ["C.tif", "D.tif"] {
         std::fs::write(path("R1", n), b"no longer a picture").unwrap();
     }
-    p.invoke_step_picked(2);
+    p.invoke_step_picked(1);
     rig.pump();
     assert_eq!(p.get_readouts().row_data(4).unwrap().as_str(), "1 / 4", "every frame ticked is measured");
     p.invoke_advance();

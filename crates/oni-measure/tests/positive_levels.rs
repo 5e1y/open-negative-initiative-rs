@@ -1,8 +1,7 @@
-//! A slide's gains: the white picked brought to grey by them alone, a black or clipped one placing
-//! nothing, its windows at rest.
+//! A slide's gains: balanced by them alone, its windows at rest.
 
 use oni_core::balance::{Balance, levelled};
-use oni_measure::auto_levels::{self, shift};
+use oni_measure::auto_levels;
 use oni_measure::roll;
 use oni_settings::frame::FlatField;
 use oni_settings::{ConversionMode, PipelineSettings};
@@ -15,23 +14,6 @@ fn frame(mode: ConversionMode) -> PipelineSettings {
     let mut s = PipelineSettings::rest(mode, true);
     s.gains.stops = [0.4, 0.0, -0.7];
     s
-}
-
-#[test]
-fn a_picked_white_s_cast_is_brought_to_grey_by_the_gains_alone() {
-    // A white under a warm light: red above green above blue on the counted window.
-    let white = [0.74, 0.70, 0.61];
-    let stops = oni_measure::slide_gains::white(white, POSITIVE).expect("the white speaks of the light");
-    assert!(stops[0] < stops[1] && stops[1] < stops[2], "red down, blue up: {stops:?}");
-    let at = [0, 1, 2].map(|k| white[k] + shift(stops[k], POSITIVE));
-    assert!((at[0] - at[1]).abs() < 2e-3 && (at[2] - at[1]).abs() < 2e-3, "the white lands grey: {at:?}");
-    // Its colour alone moves: the gains' mean holds, where green held still would lift it.
-    assert!(stops.iter().sum::<f32>().abs() < 1e-5, "{stops:?}");
-    let green_held = [0, 1, 2].map(|k| auto_levels::stops_for_shift(white[1] - white[k], POSITIVE));
-    assert!(green_held.iter().sum::<f32>().abs() > 0.05, "{green_held:?}");
-    // Twins: a clipped light or the sensor's black holds no colour of the light, and places nothing.
-    assert_eq!(oni_measure::slide_gains::white([0.99, 0.97, 0.90], POSITIVE), None);
-    assert_eq!(oni_measure::slide_gains::white([0.30, 0.01, 0.20], POSITIVE), None);
 }
 
 #[test]

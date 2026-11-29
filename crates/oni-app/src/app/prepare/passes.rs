@@ -76,7 +76,7 @@ impl Roll {
             self.grouping = None;
             if self.frames.iter().map(|f| &f.path).ne(self.sources.iter().map(|f| &f.path)) {
                 self.frames = self.placed(self.sources.clone());
-                (self.at, self.base_frame) = (0, 0);
+                self.at = 0;
                 return true;
             }
             return false;
@@ -100,7 +100,7 @@ impl Roll {
             .collect();
         self.frames = self.placed(leads);
         self.grouping = Some(grouping);
-        (self.at, self.base_frame) = (0, 0);
+        self.at = 0;
         true
     }
 

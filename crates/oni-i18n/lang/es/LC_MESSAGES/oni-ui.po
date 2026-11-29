@@ -161,7 +161,7 @@ msgstr "Mostrar mi año en película"
 msgid "Read-only: settings will not be saved"
 msgstr "Solo lectura: los ajustes no se guardarán"
 
-#: crates/oni-ui/ui/canvas.slint crates/oni-ui/ui/dng.slint crates/oni-ui/ui/prepare_floor.slint
+#: crates/oni-ui/ui/canvas.slint crates/oni-ui/ui/dng.slint
 msgid "Convert to DNG"
 msgstr "Convertir a DNG"
 
@@ -1347,7 +1347,7 @@ msgstr "Elegir la película sin imagen en la foto"
 msgid "Pick the film base for more accurate blacks across your roll"
 msgstr "Elige la base de la película para unos negros más precisos en todo tu rollo"
 
-#: crates/oni-ui/ui/panel/base_block.slint crates/oni-ui/ui/prepare.slint
+#: crates/oni-ui/ui/panel/base_block.slint
 msgid "Picker size"
 msgstr "Tamaño del selector"
 
@@ -1940,8 +1940,8 @@ msgid "Film Type"
 msgstr "Tipo de película"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
-msgid "What the photo is: a colour negative, a slide, black and white, or a digital photo. A slide is read as a plain RAW, its dyes never separated; Prepare the Roll balances a slide roll on a white or grey you click, its colour alone; without a click, the slides keep the camera's 5500 K. A digital photo is shot on a virtual film, the Film block on the Colour tab: its negative is read as any negative is, its filtration, levels and dyes resting on the film's own reference, and Prepare the Roll only sets its photos as digital."
-msgstr "Qué es la foto: un negativo en color, una diapositiva, blanco y negro o una foto digital. Una diapositiva se lee como un RAW normal, sin separar nunca sus colorantes; Preparar el rollo equilibra un rollo de diapositivas sobre un blanco o un gris en el que hace clic, solo su color; sin clic, las diapositivas conservan los 5500 K de la cámara. Una foto digital se toma sobre una película virtual, el bloque Película de la pestaña Color: su negativo se lee como cualquier negativo, su filtrado, sus niveles y sus tintes descansan sobre la referencia propia de la película, y Preparar el rollo solo marca sus fotos como digitales."
+msgid "What the photo is: a colour negative, a slide, black and white, or a digital photo. A slide is read as a plain RAW, its dyes never separated; Prepare the Roll keeps a slide roll at the camera's 5500 K. A digital photo is shot on a virtual film, the Film block on the Colour tab: its negative is read as any negative is, its filtration, levels and dyes resting on the film's own reference, and Prepare the Roll only sets its photos as digital."
+msgstr "Qué es la foto: un negativo en color, una diapositiva, blanco y negro o una foto digital. Una diapositiva se lee como un RAW normal, sin separar nunca sus colorantes; Preparar el rollo mantiene un rollo de diapositivas en los 5500 K de la cámara. Una foto digital se toma sobre una película virtual, el bloque Película de la pestaña Color: su negativo se lee como cualquier negativo, su filtrado, sus niveles y sus tintes descansan sobre la referencia propia de la película, y Preparar el rollo solo marca sus fotos como digitales."
 
 #: crates/oni-app/src/app/roll_tab.rs crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Negative"
@@ -2231,18 +2231,6 @@ msgstr "Los ajustes varían a lo largo del rollo"
 msgid "Click the shot of the empty light panel on the roll beside, then Use This Frame as Flat-Field, or pick a mask you took before. If your light is even, leave it off; otherwise uneven light darkens or tints the corners of every frame."
 msgstr "Haz clic en la toma del panel de luz vacío en el rollo de al lado, luego en Usar este fotograma como flat-field, o elige una máscara que ya hayas tomado. Si tu luz es uniforme, déjalo desactivado; si no, la luz desigual oscurece o tiñe las esquinas de cada fotograma."
 
-#: crates/oni-ui/ui/prepare.slint
-msgid "White or grey"
-msgstr "Blanco o gris"
-
-#: crates/oni-ui/ui/prepare.slint
-msgid "Film base"
-msgstr "Base de la película"
-
-#: crates/oni-ui/ui/prepare.slint
-msgid "Clear"
-msgstr "Borrar"
-
 #: crates/oni-app/src/wrapped.rs crates/oni-ui/ui/prepare.slint
 msgid "Frames"
 msgstr "Fotogramas"
@@ -2266,22 +2254,6 @@ msgstr "Atrás"
 #: crates/oni-ui/ui/prepare.slint
 msgid "Measuring…"
 msgstr "Midiendo…"
-
-#: crates/oni-ui/ui/prepare_floor.slint
-msgid "Reading the Scan"
-msgstr "Lectura del escaneo"
-
-#: crates/oni-ui/ui/prepare_floor.slint
-msgid "This Scan Cannot Be Read"
-msgstr "Este escaneo no se puede leer"
-
-#: crates/oni-ui/ui/prepare_floor.slint
-msgid "The whole scan, its rebate included, shows here."
-msgstr "Aquí se muestra el escaneo completo, con su margen incluido."
-
-#: crates/oni-ui/ui/prepare_floor.slint
-msgid "Arrows move the picker, {} ten times as far. Return picks the film base under it."
-msgstr "Las flechas mueven el selector, {} diez veces más lejos. Retorno elige la base de la película debajo."
 
 #: crates/oni-ui/ui/prepare_floor.slint
 msgid "Arrows move the measuring window, {}-arrows its right or bottom edge, {} ten times as far."
@@ -2362,10 +2334,6 @@ msgstr "Todas las fotos"
 #: crates/oni-ui/ui/rating_filter.slint
 msgid "All"
 msgstr "Todas"
-
-#: crates/oni-ui/ui/roll_step_keys.slint
-msgid "Base"
-msgstr "Base"
 
 #: crates/oni-ui/ui/roll_step_keys.slint
 msgid "Window"
@@ -4268,8 +4236,8 @@ msgstr[0] "Un teléfono vinculado, ninguno conectado."
 msgstr[1] "{n} teléfonos vinculados, ninguno conectado."
 
 #: crates/oni-app/src/app/prepare/entering.rs
-msgid "The base picked and the measuring window drawn are dropped, and the roll opens again on its first step."
-msgstr "La base elegida y la ventana de medición dibujada se descartan, y el rollo vuelve a abrirse en su primer paso."
+msgid "The measuring window drawn is dropped, and the roll opens again on its first step."
+msgstr "La ventana de medición dibujada se descarta, y el rollo vuelve a abrirse en su primer paso."
 
 #: crates/oni-app/src/app/prepare/entering.rs
 msgid "Discard This Roll's Preparation?"
@@ -4302,14 +4270,6 @@ msgid "Select the Film Type"
 msgstr "Seleccionar el tipo de película"
 
 #: crates/oni-app/src/app/prepare/model/step.rs
-msgid "Pick a White or Grey"
-msgstr "Elegir un blanco o un gris"
-
-#: crates/oni-app/src/app/prepare/model/step.rs crates/oni-app/src/app/rolls/film_base.rs crates/oni-core/src/store/several.rs
-msgid "Pick the Film Base"
-msgstr "Elegir la base de la película"
-
-#: crates/oni-app/src/app/prepare/model/step.rs
 msgid "Place the Measuring Window"
 msgstr "Colocar la ventana de medición"
 
@@ -4318,20 +4278,12 @@ msgid "Draw the window inside the picture, clear of the holder and the film's ed
 msgstr "Dibuja la ventana dentro de la imagen, lejos del soporte y de los bordes de la película, y usa el control deslizante para comprobarla en cada escaneo. Cada diapositiva la conserva como ventana de medición."
 
 #: crates/oni-app/src/app/prepare/model/step.rs
-msgid "Choose a scan, then click on something white or grey: a cloud, a wall, a grey road, or the bare light through a sprocket hole. The roll's gains make its colour neutral and keep its brightness; with nothing picked, the slides keep the camera's 5500 K. Avoid blacks: a slide's are rarely neutral."
-msgstr "Elija un escaneo y haga clic en algo blanco o gris: una nube, una pared, una carretera gris o la luz desnuda a través de una perforación. Las ganancias del rollo neutralizan su color y conservan su brillo; sin clic, las diapositivas conservan los 5500 K de la cámara. Evite los negros: los de una diapositiva rara vez son neutros."
-
-#: crates/oni-app/src/app/prepare/model/step.rs
 msgid "A digital photo has no film to measure: PREPARE ROLL sets every photo of the roll as digital, its colour then set by Temperature and Tint."
 msgstr "Una foto digital no tiene película que medir: PREPARAR ROLLO marca cada foto del rollo como digital; su color lo fijan después Temperatura y Matiz."
 
 #: crates/oni-app/src/app/prepare/model/step.rs
 msgid "Choose the film type, the film stock and what the roll was digitised with. The wrong film type converts every frame of the roll wrong; the stock names the film, in every frame's EXIF and on its box."
 msgstr "Elija el tipo de película, la emulsión y con qué se digitalizó el rollo. Un tipo de película equivocado convierte mal todos los fotogramas del rollo; la emulsión nombra la película, en los EXIF de cada fotograma y en su caja."
-
-#: crates/oni-app/src/app/prepare/model/step.rs
-msgid "Choose a scan, then click on bare film: the border or the gap between two frames. A click on the picture instead shifts the blacks and colours of the whole roll."
-msgstr "Elige un escaneo y haz clic en la película sin imagen: el borde o el espacio entre dos fotogramas. Un clic en la imagen, en cambio, desplaza los negros y los colores de todo el rollo."
 
 #: crates/oni-app/src/app/prepare/model/step.rs
 msgid "Draw the window inside the picture, clear of the holder and the film's edges, and use the slider to check it on every scan. An edge caught inside skews the whole roll."
@@ -4376,14 +4328,6 @@ msgid "None selected"
 msgstr "Ninguna seleccionada"
 
 #: crates/oni-app/src/app/prepare/publishing.rs
-msgid "Nothing picked: the slides keep 5500 K."
-msgstr "Nada elegido: las diapositivas conservan 5500 K."
-
-#: crates/oni-app/src/app/prepare/publishing.rs
-msgid "No base picked yet."
-msgstr "Aún no se ha elegido ninguna base."
-
-#: crates/oni-app/src/app/prepare/publishing.rs
 msgid "Automatic modes · {done} of {total}"
 msgstr "Modos automáticos · {done} de {total}"
 
@@ -4394,10 +4338,6 @@ msgstr "Midiendo el rollo · {done} de {total}"
 #: crates/oni-app/src/app/prepare/publishing.rs
 msgid "Loading the roll's thumbnails · {settled} of {total}"
 msgstr "Cargando las miniaturas del rollo · {settled} de {total}"
-
-#: crates/oni-app/src/app/prepare/publishing.rs
-msgid "On {name}"
-msgstr "En {name}"
 
 #: crates/oni-app/src/app/prepare/publishing.rs
 msgid "Measuring {done} of {total}…"
@@ -4604,6 +4544,10 @@ msgstr "Leyendo {done} de {total}…"
 #: crates/oni-app/src/app/rolls/film_base.rs
 msgid "Picked for the whole roll"
 msgstr "Elegida para todo el rollo"
+
+#: crates/oni-app/src/app/rolls/film_base.rs crates/oni-core/src/store/several.rs
+msgid "Pick the Film Base"
+msgstr "Elegir la base de la película"
 
 #: crates/oni-app/src/app/rolls/film_base.rs
 msgid "Nothing could be read there: click inside the photo, on bare film."

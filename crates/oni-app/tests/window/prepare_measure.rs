@@ -48,7 +48,7 @@ pub(crate) fn each_frame_measured_morphs_its_screens_the_roll_sums_and_a_measure
     rig.pump();
     ctl.act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(10), || p.get_shown() && p.get_cells().row_count() == FRAMES);
-    p.invoke_step_picked(2);
+    p.invoke_step_picked(1);
     rig.until("every frame placed", Duration::from_secs(20), || p.get_readouts().row_data(4).is_some_and(|r| r.ends_with(&format!(" / {FRAMES}"))));
     rig.settle();
 

@@ -38,7 +38,6 @@ pub(crate) fn a_digital_photos_roll_is_prepared_on_its_film_step_alone() {
         common::click(rig, w, common::the(w, role, name).middle());
         rig.pump();
     };
-    let skipped = || (0..3).map(|i| p.get_skipped().row_data(i).unwrap()).collect::<Vec<bool>>();
 
     app.read(&folder);
     rig.settle();
@@ -56,7 +55,7 @@ pub(crate) fn a_digital_photos_roll_is_prepared_on_its_film_step_alone() {
     rig.settle();
     assert!(p.get_digital() && shown(Role::Tab, "Digital"), "the film step opens on Digital");
     assert!(!shown(Role::Tab, "DSLR Scan"), "nothing to say what a digital photo was digitised with");
-    assert_eq!(skipped(), [false, true, true], "a digital roll walks its film step alone");
+    assert!(shown(Role::Tab, "Film Type") && !shown(Role::Tab, "Window"), "a digital roll's bar shows its film step alone");
     assert!(shown(Role::Button, "PREPARE ROLL") && !shown(Role::Button, "NEXT") && p.get_action_enabled());
     println!("shot {}", rig.shot("prepare-digital").display());
 
@@ -64,7 +63,7 @@ pub(crate) fn a_digital_photos_roll_is_prepared_on_its_film_step_alone() {
     press(Role::Tab, "Negative");
     assert!(!p.get_digital() && shown(Role::Tab, "DSLR Scan"));
     assert!(shown(Role::Button, "NEXT") && !shown(Role::Button, "PREPARE ROLL"));
-    assert_eq!(skipped(), [false, true, false], "a scanner's negatives walk to their window, their bare film picked in the editor");
+    assert!(shown(Role::Tab, "Window") && !shown(Role::Tab, "Base"), "a scanner's negatives walk to their window, their bare film picked in the editor");
 
     // Back on Digital, the keycap prepares the roll: both photos digital, no roll reference, one step.
     press(Role::Tab, "Digital");

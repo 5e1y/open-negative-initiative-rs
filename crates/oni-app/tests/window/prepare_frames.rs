@@ -1,10 +1,9 @@
-//! Prepare's frames by the hand: the keys between frames named by their frame, never Back's and
-//! NEXT's words; the loupe's disc showing the film it reads; a scrub laying each frame at once, a key dissolving it in.
+//! Prepare's frames by the hand: the keys between frames named by their frame, never Back's and the commit's words;
+//! a scrub laying each frame at once, a key dissolving it in.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::{Bar, Library, Motion, Preparing};
-use slint::platform::WindowEvent;
-use slint::{ComponentHandle, LogicalPosition, Model};
+use slint::ComponentHandle;
 use std::time::Duration;
 
 use crate::common;
@@ -18,7 +17,7 @@ fn luma(drawn: &(usize, Vec<slint::platform::software_renderer::Rgb565Pixel>), (
     u32::from((v >> 11) & 0x1f) * 255 / 31 + u32::from((v >> 5) & 0x3f) * 255 / 63 + u32::from(v & 0x1f) * 255 / 31
 }
 
-pub(crate) fn the_frame_keys_name_their_frame_the_loupe_shows_its_film_and_a_scrub_lays_each_frame_at_once() {
+pub(crate) fn the_frame_keys_name_their_frame_and_a_scrub_lays_each_frame_at_once() {
     let root = common::Root::new("prepare-frames");
     let folder = root.join("Scans");
     let names = ["A.tif", "B.tif", "C.tif", "D.tif", "E.tif"];
@@ -38,56 +37,22 @@ pub(crate) fn the_frame_keys_name_their_frame_the_loupe_shows_its_film_and_a_scr
     w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
 
-    // The base step, a slide's white: the arrows either side of the frame's name are the frame's keys, the
-    // footer's Back and NEXT the step's; no key says Previous or Next alone.
-    p.invoke_film_picked(1);
-    rig.settle();
-    common::click(rig, w, common::the(w, Role::Tab, "Base").middle());
-    rig.until("the scan read", Duration::from_secs(60), || p.get_scan_ready() && p.get_base_name() == "A.tif");
+    // The window step: the arrows either side of the frame's name are the frame's keys, the footer's Back and
+    // PREPARE ROLL the step's; no key says Previous or Next alone. A scrub lays each frame it asks on the card at
+    // once, no fade; a key between frames still dissolves the next one in.
+    common::click(rig, w, common::the(w, Role::Tab, "Window").middle());
+    rig.until("the card on the first frame", Duration::from_secs(60), || ctl.state.borrow().roll_card().is_some_and(|c| c.ends_with("A.tif")));
     rig.settle();
     let (before, after) = (common::the(w, Role::Button, "Previous Frame"), common::the(w, Role::Button, "Next Frame"));
     assert!(common::placed(w, Role::Button, "Previous").is_empty() && common::placed(w, Role::Button, "Next").is_empty());
     // Twin: the search finds the step's own keys, named by the step.
-    let (back, next) = (common::the(w, Role::Button, "Back"), common::the(w, Role::Button, "NEXT"));
-    assert!(before.level_with(&after) && back.level_with(&next) && after.y < back.y, "the frame's keys over the scan, the step's in the footer");
+    let (back, commit) = (common::the(w, Role::Button, "Back"), common::the(w, Role::Button, "PREPARE ROLL"));
+    assert!(before.level_with(&after) && back.level_with(&commit) && after.y < back.y, "the frame's keys over the footer, the step's in it");
     common::click(rig, w, after.middle());
-    rig.until("the next frame's scan", Duration::from_secs(60), || p.get_scan_ready() && p.get_base_name() == "B.tif");
+    assert_eq!(p.get_frame_name().as_str(), "B.tif");
     common::click(rig, w, before.middle());
-    rig.until("the first frame's scan again", Duration::from_secs(60), || p.get_scan_ready() && p.get_base_name() == "A.tif");
+    assert_eq!(p.get_frame_name().as_str(), "A.tif");
     assert_eq!(p.get_step(), 1, "twin: the frame's keys never walk the steps");
-
-    // The loupe over the bare film: its disc shows the film it reads, bounded by a white ring on a
-    // dark halo drawn as a border, never a shadow filling the disc.
-    let at = (p.get_scan_x() + p.get_scan_width() * 0.4, p.get_scan_y() + p.get_scan_height() * 0.4);
-    let hover = || {
-        let _ = rig.drawn();
-        let position = LogicalPosition::new(p.get_base_origin_x() + at.0, p.get_base_origin_y() + at.1);
-        rig.window.dispatch_event(WindowEvent::PointerMoved { position });
-        rig.pump();
-    };
-    rig.until("the loupe's full resolution", Duration::from_secs(60), || {
-        hover();
-        p.get_loupe_shown() && p.get_loupe_cut().row_data(2).unwrap_or(0) > 0
-    });
-    let rings = p.get_loupe_rings();
-    let corner = (p.get_base_origin_x() + p.get_loupe_x() - 80.0, p.get_base_origin_y() + p.get_loupe_y() - 80.0);
-    let (cx, cy, r) = (corner.0 + rings.row_data(0).unwrap(), corner.1 + rings.row_data(1).unwrap(), rings.row_data(2).unwrap() / 2.0);
-    assert!(r >= 4.0, "a disc wide enough to look into: {r}");
-    let drawn = rig.drawn();
-    // Along the disc's radius: the white ring 1 pt either side of its edge, the halo the point past it.
-    let across = |from: f32, to: f32| (0..=4).map(|i| luma(&drawn, (cx + from + (to - from) * i as f32 / 4.0, cy))).collect::<Vec<u32>>();
-    let (centre, film, ring, halo) = (luma(&drawn, (cx, cy)), luma(&drawn, (cx + r + 6.0, cy)), across(r - 1.0, r + 1.0), across(r + 1.0, r + 2.5));
-    println!("loupe: centre {centre}, film {film}, ring {ring:?}, halo {halo:?}");
-    assert!(centre.abs_diff(film) < 40, "the disc shows the film it reads: {centre} against {film}");
-    assert!(ring.iter().max().is_some_and(|l| *l > film + 60), "the white ring: {ring:?} against {film}");
-    assert!(halo.iter().min().is_some_and(|l| l * 100 < film * 88), "its dark halo: {halo:?} against {film}");
-    // Twin: inside the disc, past the halo's inner edge, the film again, never darkened.
-    assert!(luma(&drawn, (cx + r - 3.5, cy)).abs_diff(film) < 40);
-
-    // The window step: a scrub lays each frame it asks on the card at once, no fade; a key between frames still
-    // dissolves the next one in.
-    common::click(rig, w, common::the(w, Role::Tab, "Window").middle());
-    rig.until("the card on the first frame", Duration::from_secs(60), || ctl.state.borrow().roll_card().is_some_and(|c| c.ends_with("A.tif")));
     rig.until("every preview", Duration::from_secs(60), || ctl.state.borrow().roll_previewed() == names.len());
     std::thread::sleep(PACE);
     for i in 0..12 {

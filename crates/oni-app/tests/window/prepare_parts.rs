@@ -3,22 +3,21 @@
 
 use crate::common;
 use oni_settings::prepare::Draft;
-use oni_settings::migrate::draft::{DraftBase, RollDraft};
+use oni_settings::migrate::draft::RollDraft;
 use oni_settings::sidecar;
 use slint::LogicalPosition;
 use slint::platform::{PointerEventButton, WindowEvent};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub fn loaded(path: &Path) -> sidecar::Loaded {
     sidecar::read(path, false).unwrap()
 }
 
-/// `n`'s place in `draft` as a frame's sidecar of format 21 keeps it, its base by path.
-pub fn stored(draft: &Draft, n: &str, at: &dyn Fn(&str) -> PathBuf) -> RollDraft {
+/// `n`'s place in `draft` as a frame's sidecar of format 21 keeps it.
+pub fn stored(draft: &Draft, n: &str) -> RollDraft {
     let m = draft.frames[n];
-    let base = draft.base.as_ref().map(|b| DraftBase { path: at(&b.file).to_string_lossy().into_owned(), x: b.x, y: b.y, radius: b.radius });
     let (step, capture, film, window, flat_field) = (draft.step.clone(), draft.capture.clone(), draft.film, draft.window, draft.flat_field.clone());
-    RollDraft { id: draft.id, step, film, capture, pass_order: draft.pass_order, pass_offset: draft.pass_offset, flat_field, base, window, ticked: m.ticked }
+    RollDraft { id: draft.id, step, film, capture, pass_order: draft.pass_order, pass_offset: draft.pass_offset, flat_field, window, ticked: m.ticked }
 }
 
 /// `path`'s sidecar as an earlier build kept it, of format 21, `draft` inside.

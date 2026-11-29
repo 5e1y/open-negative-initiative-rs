@@ -1,9 +1,8 @@
-// Prepare the Roll's floor: the roll's sheet, the base's scan, the frame card with its window, or the measure's
-// screens; Rust holds every value and rule.
-import { Space, Sprung, Place, Card, CardCorners, Scroller, TileView, TileMarks, RingPlacement, Pager, EmptyState, Picture, Ground, Fit, Pick, Loupe, FrameOverlay, FrameStyle, CardStyle, RollStyle, Motion, Clicks } from "ds/ds.slint";
+// Prepare the Roll's floor: the roll's sheet, the frame card with its window, or the measure's screens; Rust holds
+// every value and rule.
+import { Space, Sprung, Place, Card, CardCorners, Scroller, TileView, TileMarks, RingPlacement, Picture, Ground, Fit, FrameOverlay, FrameStyle, CardStyle, RollStyle, Motion, Clicks } from "ds/ds.slint";
 import { Preparing } from "prepare_state.slint";
 import { MeasureFloor } from "measure_floor.slint";
-import { Converting } from "dng.slint";
 import { CanvasKeys } from "canvas_keys.slint";
 import { KeyWords } from "key_words.slint";
 
@@ -74,80 +73,6 @@ component RollSheet inherits Scroller {
     }
 }
 
-// `RollBaseSurface`: the frame's name between its arrows, then its whole scan to click the bare film on.
-component BaseSurface inherits VerticalLayout {
-    padding: CardStyle.padding;
-    spacing: Space.s;
-    Pager {
-        name: Preparing.base-name; name-width: RollStyle.name-width; can-previous: Preparing.base-can-previous; can-next: Preparing.base-can-next;
-        previous => { Preparing.base-previous(); } next => { Preparing.base-next(); }
-    }
-    area := Rectangle {
-        vertical-stretch: 1;
-        function laid() {
-            Preparing.base-width = self.width;
-            Preparing.base-height = self.height;
-            Preparing.base-origin-x = self.absolute-position.x;
-            Preparing.base-origin-y = self.absolute-position.y;
-            Preparing.base-resized();
-        }
-        changed width => { self.laid(); }
-        changed height => { self.laid(); }
-        init => { self.laid(); }
-        if !Preparing.scan-ready: EmptyState {
-            width: parent.width;
-            height: parent.height;
-            title: Preparing.scan-failure == "" ? @tr("Reading the Scan") : @tr("This Scan Cannot Be Read");
-            detail: Preparing.scan-failure == "" ? @tr("The whole scan, its rebate included, shows here.") : Preparing.scan-failure;
-            action: Preparing.scan-convertible ? @tr("Convert to DNG") : "";
-            acted => { Converting.offered(); }
-        }
-        if Preparing.scan-ready: Picture {
-            x: Preparing.scan-x;
-            y: Preparing.scan-y;
-            width: Preparing.scan-width;
-            height: Preparing.scan-height;
-            ground: Ground.canvas;
-            fit: Fit.fill;
-            source: Preparing.scan;
-        }
-        if Preparing.scan-ready && Preparing.ring-shown: Pick {
-            centre-x: Preparing.ring-x;
-            centre-y: Preparing.ring-y;
-            sampled: Preparing.ring-diameter;
-            colour: Preparing.ring-colour;
-        }
-        if Preparing.scan-ready: TouchArea {
-            changed has-hover => { Preparing.base-hover(self.mouse-x, self.mouse-y, self.has-hover); }
-            moved => { Preparing.base-hover(self.mouse-x, self.mouse-y, true); }
-            pointer-event(event) => {
-                if (event.kind == PointerEventKind.move) { Preparing.base-hover(self.mouse-x, self.mouse-y, true); }
-            }
-            clicked => { Preparing.base-clicked(self.mouse-x, self.mouse-y); }
-        }
-        if Preparing.scan-ready: Loupe { visible: Preparing.loupe-shown; // kept while the pointer leaves: its source is the whole frame
-            x: Preparing.loupe-x - self.width / 2;
-            y: Preparing.loupe-y - self.height / 2;
-            source: Preparing.loupe-source;
-            cut-x: Preparing.loupe-cut[0];
-            cut-y: Preparing.loupe-cut[1];
-            cut-width: Preparing.loupe-cut[2];
-            cut-height: Preparing.loupe-cut[3];
-            cut-at-x: Preparing.loupe-shown-at[0];
-            cut-at-y: Preparing.loupe-shown-at[1];
-            cut-shown-width: Preparing.loupe-shown-at[2];
-            cut-shown-height: Preparing.loupe-shown-at[3];
-            disc-x: Preparing.loupe-rings[0];
-            disc-y: Preparing.loupe-rings[1];
-            disc: Preparing.loupe-rings[2];
-            picked-shown: Preparing.loupe-picked;
-            picked-x: Preparing.loupe-rings[3];
-            picked-y: Preparing.loupe-rings[4];
-            picked-disc: Preparing.loupe-rings[5];
-        }
-    }
-}
-
 // `RollFrameView`: the frame placed where its crop lies in its own turned scan, the measuring
 // window over the whole scan on the window step.
 component FrameCard inherits Rectangle {
@@ -195,26 +120,23 @@ component FrameCard inherits Rectangle {
     }
 }
 
-// `rollFloor`: the roll's sheet, the base's scan, the frame card, or the measure's screens.
+// `rollFloor`: the roll's sheet, the frame card, or the measure's screens.
 export component RollFloor inherits Card {
     if Preparing.step == 0 && !Preparing.measuring: RollSheet {
         width: parent.width;
         height: parent.height;
         picking: !Preparing.digital && Preparing.capture != 0;
     }
-    if Preparing.step == 1: BaseSurface { width: parent.width; height: parent.height; }
-    if Preparing.step == 2 && !Preparing.measuring: FrameCard { width: parent.width; height: parent.height; }
-    if Preparing.step == 2 && Preparing.measuring: MeasureFloor { width: parent.width; height: parent.height; }
+    if Preparing.step == 1 && !Preparing.measuring: FrameCard { width: parent.width; height: parent.height; }
+    if Preparing.step == 1 && Preparing.measuring: MeasureFloor { width: parent.width; height: parent.height; }
     CardCorners { width: parent.width; height: parent.height; }
-    // The floor's place in Tab's order on the two steps that place something on it.
+    // The floor's place in Tab's order on the window step, the one that places something on it.
     CanvasKeys {
-        property <bool> base: Preparing.step == 1 && Preparing.scan-ready;
-        property <bool> window: Preparing.step == 2 && !Preparing.measuring;
-        focus-on-tab-navigation: self.base || self.window;
+        property <bool> window: Preparing.step == 1 && !Preparing.measuring;
+        focus-on-tab-navigation: self.window;
         told-below: true;
-        label: self.base ? Preparing.base-name : self.window ? Preparing.frame-name : "";
-        told: self.base ? @tr("Arrows move the picker, {} ten times as far. Return picks the film base under it.", KeyWords.shift)
-            : self.window ? @tr("Arrows move the measuring window, {}-arrows its right or bottom edge, {} ten times as far.", KeyWords.option, KeyWords.shift) : "";
+        label: self.window ? Preparing.frame-name : "";
+        told: self.window ? @tr("Arrows move the measuring window, {}-arrows its right or bottom edge, {} ten times as far.", KeyWords.option, KeyWords.shift) : "";
     }
 }
 

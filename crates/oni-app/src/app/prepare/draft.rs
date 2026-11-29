@@ -2,7 +2,7 @@
 
 use super::*;
 use oni_library::paths;
-use oni_settings::prepare::{self, Base, Draft};
+use oni_settings::prepare::{self, Draft};
 use std::collections::BTreeMap;
 
 /// Each frame's draft on entering: its folder's that lists it, or its own sidecar's while that is of an
@@ -33,13 +33,6 @@ fn most(ids: impl Iterator<Item = Id>) -> Option<Id> {
     counts.into_iter().find(|(_, n)| *n == top).map(|(id, _)| id)
 }
 
-/// The frame `base` names in the folder of `path`, the frame that landed with its draft.
-fn base_at(base: &Base, path: &str, frames: &[Frame]) -> Option<BasePick> {
-    let wanted = paths::join(&paths::parent(path), &base.file);
-    let frame = frames.iter().find(|f| paths::same(&f.path, &wanted))?;
-    Some(BasePick { path: frame.path.clone(), unit: (base.x, base.y), radius: base.radius })
-}
-
 impl Roll {
     /// `resume(_:at:)`: the first draft found sets where the roll stands, its files grouped as it says;
     /// each frame then takes its place in its folder's, one of none or of another's left out. True for the first.
@@ -51,7 +44,6 @@ impl Roll {
             self.set_film(d.film);
             self.stock = d.stock.clone().or(self.stock.take());
             self.flat = d.flat_field.clone().unwrap_or_else(|| self.flat.clone());
-            self.base = None;
             self.window = d.window.unwrap_or(self.window);
             let draftless = std::mem::take(&mut self.draftless);
             for f in self.frames.iter_mut().filter(|f| draftless.contains(&f.path)) {
@@ -65,13 +57,7 @@ impl Roll {
             self.draftless.insert(path.to_string());
             return false;
         };
-        let mine = draft.filter(|d| d.id == id);
-        if self.base.is_none()
-            && let Some(b) = mine.and_then(|d| d.base.as_ref())
-        {
-            self.base = base_at(b, path, &self.frames);
-        }
-        let mark = mine.and_then(|d| d.frames.get(&paths::name(path))).copied().unwrap_or_default();
+        let mark = draft.filter(|d| d.id == id).and_then(|d| d.frames.get(&paths::name(path))).copied().unwrap_or_default();
         if let Some(f) = self.frames.iter_mut().find(|f| f.path == path) {
             f.ticked = mark.ticked;
         }

@@ -8,10 +8,14 @@ pub(super) enum Prep {
     Picked,
     Entering,
     Walking,
-    Base,
     Window,
     Measuring,
     Landed,
+}
+
+/// The window step's index, as the panel holds it.
+fn window_step() -> i32 {
+    i32::try_from(crate::app::prepare::Step::Window.index()).unwrap_or_default()
 }
 
 /// The panel's step key, at the footer's trailing end.
@@ -75,30 +79,14 @@ pub(super) fn prepare(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
                 }
             }
             Prep::Walking => {
-                if p.get_step() == 2 {
+                if p.get_step() == window_step() {
                     phase.set(Prep::Window);
-                } else if p.get_step() == 1 {
-                    phase.set(Prep::Base);
                 } else {
                     click_at(&w, action_key(&p));
                 }
             }
-            Prep::Base => {
-                if !p.get_scan_ready() {
-                    stuck("on the base's scan");
-                    return;
-                }
-                note("the base's scan shown".into());
-                // The scan's top-left rebate, where a holder leaves bare film.
-                let at = slint::LogicalPosition::new(p.get_base_origin_x() + p.get_scan_x() + p.get_scan_width() * 0.02, p.get_base_origin_y() + p.get_scan_y() + p.get_scan_height() * 0.5);
-                pointer_to(&w, at);
-                click_at(&w, at);
-                note(format!("base picked, {}", p.get_base_note()));
-                click_at(&w, action_key(&p));
-                phase.set(Prep::Window);
-            }
             Prep::Window => {
-                if p.get_step() != 2 {
+                if p.get_step() != window_step() {
                     stuck("reaching the window");
                     return;
                 }

@@ -53,9 +53,10 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown() && p.get_cells().row_count() == 3);
     rig.until("every frame read", Duration::from_secs(30), || p.get_capture() == 0);
-    let skipped: Vec<bool> = p.get_skipped().iter().collect();
-    assert_eq!(skipped, [false, true, false], "a negative's roll walks its film and its window");
-    p.invoke_step_picked(2);
+    rig.settle();
+    let tab = |name: &str| !common::placed(w, Role::Tab, name).is_empty();
+    assert!(tab("Film Type") && tab("Window") && !tab("Base"), "a negative's roll walks its film and its window");
+    p.invoke_step_picked(1);
     rig.until("every frame placed", Duration::from_secs(30), || p.get_readouts().row_data(4).is_some_and(|r| r.ends_with(" / 3")));
     p.invoke_advance();
     let advice = w.global::<oni_app::Advice>();

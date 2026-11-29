@@ -1,5 +1,5 @@
 //! The rolls being prepared, kept in one file in each of their frames' folders so a preparation left
-//! halfway resumes: one write a step, each roll by its id, its base named by file, which travels with its folder.
+//! halfway resumes: one write a step, each roll by its id, its frames named by file, which travel with their folder.
 
 use crate::atomic;
 use crate::cg::Rect;
@@ -40,23 +40,11 @@ pub struct Draft {
     pub pass_offset: Option<usize>,
     #[serde(rename = "flatField", skip_serializing_if = "Option::is_none", default)]
     pub flat_field: Option<FlatField>,
-    /// In the folder that holds the base frame only.
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub base: Option<Base>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub window: Option<Rect>,
     /// Each frame of this folder in the roll, by file name; a file absent is no frame of it.
     #[serde(default)]
     pub frames: BTreeMap<String, Mark>,
-}
-
-/// The base pick: a frame of the same folder by its file name, never a path.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Base {
-    pub file: String,
-    pub x: f64,
-    pub y: f64,
-    pub radius: f64,
 }
 
 /// A frame's place in its roll: ticked, it is measured with the roll; a frame taken as flat-field is not.
@@ -172,10 +160,7 @@ pub fn laid(drafts: &mut Vec<Draft>, draft: Draft) -> bool {
         return false;
     }
     match drafts.iter_mut().find(|d| d.id == draft.id) {
-        Some(mine) => {
-            mine.frames.extend(draft.frames);
-            mine.base = mine.base.take().or(draft.base);
-        }
+        Some(mine) => mine.frames.extend(draft.frames),
         None => drafts.push(draft),
     }
     true
@@ -203,14 +188,13 @@ mod tests {
     fn draft(names: &[&str]) -> Draft {
         Draft {
             id: Id::new(),
-            step: "base".into(),
+            step: "window".into(),
             film: ConversionMode::Negative,
             stock: None,
             capture: "camera".into(),
             pass_order: Some(PassOrder::Bgr),
             pass_offset: Some(0),
             flat_field: None,
-            base: Some(Base { file: names[0].into(), x: 0.2, y: 0.3, radius: 4.0 }),
             window: Some(Rect::new(0.1, 0.1, 0.8, 0.8)),
             frames: names.iter().map(|n| (n.to_string(), Mark { ticked: true })).collect(),
         }
