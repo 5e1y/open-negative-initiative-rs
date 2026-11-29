@@ -27,11 +27,10 @@ pub(crate) fn code(l: f32) -> f32 {
     if l <= 0.003_130_8 { l * 12.92 } else { 1.055 * l.max(0.0).powf(1.0 / 2.4) - 0.055 }
 }
 
-/// The frame as Lighting shows it before its points, on no paper: Exposure, Contrast and the filters laid, the points
-/// and zones at rest, so each channel reads the share the White point stretches.
+/// The frame as Lighting finds it before its points, on no paper: every move it lays on the negative at rest, as the
+/// points lay the photo's window first and the moves hold it, so each channel reads the share the White point stretches.
 pub(crate) fn before_points(s: &PipelineSettings) -> PipelineSettings {
-    let print = Print { black_point: 0.0, white_point: 0.0, shadows: 0.0, highlights: 0.0, ..s.print };
-    PipelineSettings { print, print_paper: None, legacy_print: None, ..s.clone() }
+    PipelineSettings { print: s.print.unlit(), print_paper: None, legacy_print: None, ..s.clone() }
 }
 
 /// The frame rendered as it reads in its measuring windows, each window's pixels as a grid, rows top first: the picture

@@ -82,13 +82,16 @@ fn the_white_lands_the_lights_on_white_under_the_photo_s_own_exposure_which_it_l
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
     let mut exposed = settings();
     exposed.print.exposure = 0.8;
+    // The points lay the photo's window before Exposure, which holds its ends: the white is read before them, whatever
+    // the photo's Exposure, and lays its lights on white under it.
     let white = lighting::white_point(&mut r, copy, &exposed).unwrap();
+    assert_eq!(white, lighting::white_point(&mut r, copy, &settings()).unwrap());
     let placed = PipelineSettings { print: oni_settings::tone::Print { white_point: white, ..exposed.print }, ..exposed.clone() };
     let lit = lighting::lights(&mut r, copy, &placed).unwrap();
     assert!((lit - 1.0).abs() < 0.02, "the lights on white with the photo's Exposure: {lit}");
-    // Twin: the white read at rest, the photo's Exposure ignored, leaves its lights off white.
-    let rest = lighting::white_point(&mut r, copy, &settings()).unwrap();
-    let off = PipelineSettings { print: oni_settings::tone::Print { white_point: rest, ..exposed.print }, ..exposed.clone() };
+    // Twin: the white read on the lights as Exposure leaves them lays them past white.
+    let after = lighting::lights(&mut r, copy, &PipelineSettings { print: oni_settings::tone::Print { white_point: 0.0, ..exposed.print }, ..exposed.clone() }).unwrap();
+    let off = PipelineSettings { print: oni_settings::tone::Print { white_point: 1.0 - after, ..exposed.print }, ..exposed.clone() };
     assert!((lighting::lights(&mut r, copy, &off).unwrap() - 1.0).abs() > 0.02);
 }
 

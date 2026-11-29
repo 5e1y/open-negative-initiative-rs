@@ -251,7 +251,7 @@ fn the_points_still_move_the_ends() {
                     assert!(sank > 0.01 * pick_scale && (0..3).all(|c| pick[c] > rest_pick[c]), "{label}, {name}");
                 }
                 // Twin: the pick anchored through the points stays where the rest prints it.
-                let through = Paper { pick: p.printed(paper::shares_of(&t, &k, k.negative.unwrap().toned([0.0; 3]))), ..p };
+                let through = Paper { pick: p.printed(paper::shares_of(&t, &k, k.negative.unwrap().pointed([0.0; 3]))), ..p };
                 let held = rgb(cpu::stage47(anchor_scans(&s)[0], &Stage47 { shown: Shown::Paper(through), ..k }));
                 assert!(worst(held, rest_pick) < 1e-6, "{label}, {name}: {held:?}");
             } else {

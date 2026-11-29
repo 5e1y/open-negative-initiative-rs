@@ -147,17 +147,29 @@ fn negative_midded(p: f32, mids: f32) -> f32 {
     return p + mids * 16.0 * p * p * (1.0 - p) * (1.0 - p);
 }
 
+// The density, in the development's sense, on the photo's own window: each channel's tone share read between its black and
+// white points, so every move after holds those ends; none while the points rest.
+fn negative_pointed(density: vec3<f32>) -> vec3<f32> {
+    let black = P.points_black_shadows.xyz;
+    let white = P.points_white_highlights.xyz;
+    if (all(black == vec3<f32>(0.0)) && all(white == vec3<f32>(0.0))) { return density; }
+    let sense = P.pivot_sense.w;
+    let span = P.span_origin.xyz;
+    let origin = P.span_origin.w;
+    let u = (vec3<f32>(origin) + sense * density / span - black) / (vec3<f32>(1.0) - black - white);
+    return sense * (u - vec3<f32>(origin)) * span;
+}
+
+// The zones and the mids on the tone share.
 fn negative_toned(density: vec3<f32>) -> vec3<f32> {
     let span = P.span_origin.xyz;
     let origin = P.span_origin.w;
-    let black = P.points_black_shadows.xyz;
-    let white = P.points_white_highlights.xyz;
     let zones = vec2<f32>(P.points_black_shadows.w, P.points_white_highlights.w);
     let mids = P.mids.xyz;
-    if (all(black == vec3<f32>(0.0)) && all(white == vec3<f32>(0.0)) && all(zones == vec2<f32>(0.0)) && all(mids == vec3<f32>(0.0))) {
+    if (all(zones == vec2<f32>(0.0)) && all(mids == vec3<f32>(0.0))) {
         return density;
     }
-    let u = (vec3<f32>(origin) + density / span - black) / (vec3<f32>(1.0) - black - white);
+    let u = vec3<f32>(origin) + density / span;
     let tone = (u.x + u.y + u.z) / 3.0;
     var lift = 0.0;
     if (any(zones != vec2<f32>(0.0)) && tone >= 0.0 && tone <= 1.0) {
@@ -209,7 +221,7 @@ fn negative_share_moved(own: vec3<f32>, pivot: vec3<f32>, slope: vec3<f32>, shif
 fn negative_px(s: vec4<f32>) -> vec4<f32> {
     let sense = P.pivot_sense.w;
     let guard = P.black_guard.w;
-    var density = sense * (-log(max((s.rgb + P.gain_pedestal.w) * P.gain_pedestal.xyz, vec3<f32>(guard))) * LOG10_E - P.black_guard.xyz);
+    var density = negative_pointed(sense * (-log(max((s.rgb + P.gain_pedestal.w) * P.gain_pedestal.xyz, vec3<f32>(guard))) * LOG10_E - P.black_guard.xyz));
     let scale = P.scale.xyz;
     let slope = P.slope_low.xyz;
     let shift = P.shift_step.xyz;

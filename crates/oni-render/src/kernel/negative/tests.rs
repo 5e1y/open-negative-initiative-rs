@@ -156,11 +156,13 @@ fn a_positive_reads_its_light_and_its_tone_share_runs_from_its_densest() {
     assert!((0..3).all(|c| (lit[c] - ([1.0, 0.5, 0.0][c] - 0.3)).abs() < 1e-5), "{lit:?}");
     // Its black point darkens its densest film, where it prints black.
     let pointed = Negative { points_black: [0.1; 3], shift: [0.0; 3], ..k };
-    let dense = pointed.toned([1.9; 3]);
-    assert!(dense[0] > 1.9 + 0.1 && (pointed.toned([0.0; 3])[0] - 0.0).abs() < 0.25, "{dense:?}");
+    // The photo's window, read on a density in the print's sense as `toned` reads it.
+    let windowed = |n: &Negative, d: V3| n.pointed(d.map(|v| n.sense * v)).map(|v| n.sense * v);
+    let dense = windowed(&pointed, [1.9; 3]);
+    assert!(dense[0] > 1.9 + 0.1 && (windowed(&pointed, [0.0; 3])[0] - 0.0).abs() < 0.25, "{dense:?}");
     // Twin: read as a negative, the same point lifts its clear film instead.
     let negative = Negative { sense: 1.0, span: [2.0; 3], origin: 0.0, ..pointed };
-    assert!(negative.toned([0.0; 3])[0] < -0.1);
+    assert!(windowed(&negative, [0.0; 3])[0] < -0.1);
 }
 
 #[test]
@@ -169,9 +171,9 @@ fn the_tones_stretch_the_range_lay_the_zones_by_tone_and_hold_both_ends() {
     let ends = |p: &Negative| (p.toned([0.0; 3]), p.toned(p.span));
     // The points: a black point of 0.1 reads a tenth of the range as bare film, a white point the top tenth as the densest.
     let pointed = Negative { points_black: [0.1; 3], points_white: [0.1; 3], ..k };
-    let at = pointed.toned([0.1, 0.12, 0.14]);
+    let at = pointed.pointed([0.1, 0.12, 0.14]);
     assert!(at.iter().all(|v| v.abs() < 1e-6), "the black point's density reads as bare film: {at:?}");
-    let top = pointed.toned([0.9, 1.08, 1.26]);
+    let top = pointed.pointed([0.9, 1.08, 1.26]);
     assert!((0..3).all(|c| (top[c] - k.span[c]).abs() < 1e-5), "the white point's as the densest: {top:?}");
     // The zones: no density at the bare film or at the densest, Shadows lifting the lower range most, Highlights the upper.
     for zones in [[0.25, 0.0], [-0.25, 0.0], [0.0, 0.25], [0.0, -0.4]] {
@@ -314,4 +316,18 @@ fn on_the_shares_development_every_move_holds_the_windows_ends_at_a_bounded_slop
     let film = Negative { development: &SMOOTH, pivot: [0.6; 3], ..on(&SMOOTH, 1.0 / 2.6) };
     let past = shares.iter().map(|&u| lit(&film, u)[1]).fold(0.0f32, f32::max);
     assert!(past > 1.0, "{past}");
+}
+
+#[test]
+fn exposure_holds_the_photos_own_white_point_and_no_tone_passes_it() {
+    // White point at −50 %: the photo's white at half the roll's window; Exposure +2 stops on top.
+    let k = Negative { span: [1.0; 3], points_white: [0.5; 3], odds: 2.0 * 0.62, ..at_rest() };
+    let share = |d: V3| k.toned(k.redeveloped(k.pointed(d)))[1] / k.span[1];
+    let tones: Vec<f32> = (0..=50).map(|i| share([i as f32 * 0.01; 3])).collect();
+    println!("the photo's white {:.6}, the tones under it at most {:.6}", share([0.5; 3]), tones[..50].iter().copied().fold(0.0f32, f32::max));
+    assert!((share([0.5; 3]) - 1.0).abs() < 1e-6, "the photo's white stays its white");
+    assert!(tones[..50].iter().all(|u| *u < 1.0) && tones.windows(2).all(|w| w[1] > w[0]), "no tone under it passes it");
+    // Twin: Exposure held at the roll's window, then the points, pushes a tone under the photo's white past it.
+    let roll_first = |d: V3| (k.exposed(d)[1] / k.span[1]) / 0.5;
+    assert!((0..50).any(|i| roll_first([i as f32 * 0.01; 3]) > 1.0));
 }

@@ -1,7 +1,7 @@
 //! Lighting on the negative: a pixel's density above the bare film read back to each layer's log exposure through its
 //! stock's development, couplers included, Contrast, the colour tools and the filters laid there and the film developed
-//! again, as a shot exposed otherwise; then Exposure on its tone share, the points, zones and mids, and that density
-//! coded on the bare film's own as the light the window reads.
+//! again, as a shot exposed otherwise, all on the photo's own window its points lay first; then Exposure on its tone share,
+//! the zones and mids, and that density coded on the bare film's own as the light the window reads.
 
 use super::*;
 use super::saturation_curve::SaturationCurve;
@@ -346,7 +346,7 @@ impl Negative {
     pub fn grey(&self, n: f32) -> V4 {
         let d = self.development;
         let developed = if d.share > 0.0 { self.share_grey().map(|g| g + n * tones::SHARE_TONE) } else { d.developed_on(d.from_grey(self.pivot.map(|p| p + n))) };
-        let density = map(developed, |c, v| self.sense * v * self.scale[c]);
+        let density = map(self.pointed(map(developed, |c, v| v * self.scale[c])), |_, v| self.sense * v);
         with_alpha(map(self.toned(density), |c, v| (-LOG2_10 * (v + self.black[c])).exp2()), 1.0)
     }
 
@@ -376,9 +376,9 @@ impl Negative {
         })
     }
 
-    /// A pixel's density above the bare film under Lighting.
+    /// A pixel's density above the bare film under Lighting: on the photo's window first, its moves held there.
     pub fn lit(&self, s: V4) -> V3 {
-        let redeveloped = self.redeveloped(self.read(s));
+        let redeveloped = self.redeveloped(self.pointed(self.read(s)));
         self.toned(map(redeveloped, |_, v| self.sense * v))
     }
 }

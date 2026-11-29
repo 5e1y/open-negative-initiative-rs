@@ -1,5 +1,5 @@
-//! The tones Lighting lays on the negative's density, each read on its tone share: Exposure held at the window's ends,
-//! then the points, the zones and the mids.
+//! The tones Lighting lays on the negative's density, each read on its tone share: first the photo's own window, its
+//! black and white points; then Exposure held at that window's ends, and the zones and the mids.
 
 use super::*;
 
@@ -26,15 +26,31 @@ impl Negative {
 
     /// Whether the points, zones or mids lay any density.
     pub fn tones(&self) -> bool {
-        self.points_black != [0.0; 3] || self.points_white != [0.0; 3] || self.zones != [0.0; 2] || self.mids != [0.0; 3]
+        self.points() || self.zones != [0.0; 2] || self.mids != [0.0; 3]
     }
 
-    /// The density above the bare film Lighting's tones leave, each read on its tone share.
-    pub fn toned(&self, density: V3) -> V3 {
-        if !self.tones() {
+    fn points(&self) -> bool {
+        self.points_black != [0.0; 3] || self.points_white != [0.0; 3]
+    }
+
+    /// `density`, in the development's sense, on the photo's own window: each channel's tone share read between its black
+    /// and white points, so every move after holds those ends; none while the points rest.
+    pub fn pointed(&self, density: V3) -> V3 {
+        if !self.points() {
             return density;
         }
-        let u = map(density, |c, d| (self.origin + d / self.span[c] - self.points_black[c]) / (1.0 - self.points_black[c] - self.points_white[c]));
+        map(density, |c, d| {
+            let u = (self.origin + self.sense * d / self.span[c] - self.points_black[c]) / (1.0 - self.points_black[c] - self.points_white[c]);
+            self.sense * (u - self.origin) * self.span[c]
+        })
+    }
+
+    /// The density above the bare film Lighting's zones and mids leave, each read on its tone share.
+    pub fn toned(&self, density: V3) -> V3 {
+        if self.zones == [0.0; 2] && self.mids == [0.0; 3] {
+            return density;
+        }
+        let u = map(density, |c, d| self.origin + d / self.span[c]);
         let tone = (u[0] + u[1] + u[2]) / 3.0;
         let lift = if self.zones != [0.0; 2] && (0.0..=1.0).contains(&tone) {
             quartered(quartered(tone, self.zones[0], false), self.zones[1], true) - tone

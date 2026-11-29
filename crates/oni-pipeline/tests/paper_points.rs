@@ -88,9 +88,9 @@ fn the_points_move_the_density_read_as_bare_film_and_as_the_densest() {
             // Each channel's density at its black point prints as the bare film printed at rest, its white point's as the densest.
             let at_black: [f32; 3] = std::array::from_fn(|c| black[c] * span[c]);
             let at_white: [f32; 3] = std::array::from_fn(|c| (1.0 - white[c]) * span[c]);
-            let (b, w) = (apart(p.printed(sh(&s, n.toned(at_black))), base), apart(p.printed(sh(&s, n.toned(at_white))), densest));
+            let (b, w) = (apart(p.printed(sh(&s, n.pointed(at_black))), base), apart(p.printed(sh(&s, n.pointed(at_white))), densest));
             // The paper's light is read where it is exposed: the densest prints near the paper's white, its log exposure apart.
-            let exposure = |q: &Paper, a: [f32; 3]| sh(&s, n.toned(a)).map(|t| -q.latitude * t);
+            let exposure = |q: &Paper, a: [f32; 3]| sh(&s, n.pointed(a)).map(|t| -q.latitude * t);
             let rest_at = |a: [f32; 3]| sh(&s, a).map(|t| -rest.latitude * t);
             let gap = |x: [f32; 3], y: [f32; 3]| (0..3).map(|c| (x[c] - y[c]).abs()).fold(0.0f32, f32::max);
             let (eb, ew) = (gap(exposure(&p, at_black), rest_at([0.0; 3])), gap(exposure(&p, at_white), rest_at(span)));
@@ -148,7 +148,7 @@ fn each_channels_mids_and_contrast_are_its_own_in_density() {
         let mid = span.map(|a| a * 0.5);
         let (lit, was) = (p.printed(sh(&s, n.toned(mid))), rest.printed(sh(&s, mid)));
         println!("{frame}, red mid +0.2: the middle {lit:?} from {was:?}");
-        let held = |a: [f32; 3]| apart(p.printed(sh(&s, n.toned(a))), rest.printed(sh(&s, a))) < 1e-6;
+        let held = |a: [f32; 3]| apart(p.printed(sh(&s, n.pointed(a))), rest.printed(sh(&s, a))) < 1e-6;
         assert!(lit[0] > was[0] * 1.05 && held([0.0; 3]) && held(span), "{frame}");
         // Twin: the same mid on green moves green, not red.
         let green = negative_of(&moved(&s, |q| q.channel_mid = [0.0, 0.2, 0.0])).toned(mid);
