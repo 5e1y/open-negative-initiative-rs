@@ -38,6 +38,8 @@ pub struct Options {
     pub tldb: TldbSite,
     /// Where the Kit's token lies; none takes the site's own, and a check hands one that counts its calls.
     pub vault: Option<std::sync::Arc<dyn Vault>>,
+    /// The system's Reduce Motion in the app; a check moves as on a machine that animates, whatever its runner says.
+    pub reduce_motion: fn() -> bool,
 }
 
 /// Which The Lens DB the Kit asks.
@@ -109,6 +111,7 @@ impl Default for Options {
             browse: Box::new(system::open_url),
             tldb: TldbSite::None,
             vault: None,
+            reduce_motion: || false,
         }
     }
 }

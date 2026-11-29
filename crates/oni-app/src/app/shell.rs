@@ -28,6 +28,7 @@ impl Shell {
         let mut laps = crate::starter::Laps::new("Building the app");
         crate::keycaps::serve(&window);
         crate::slider_track::serve(&window);
+        window.global::<crate::Motion>().set_reduced((options.reduce_motion)());
         let caches = engine.lock().ok().and_then(|e| e.caches.clone());
         crate::measuring::set_folders(&options.support, caches);
         let worker = Worker::new(Box::new(engine.clone()), |done| with_shell(move |c| c.deliver(done)));
@@ -230,7 +231,6 @@ impl Shell {
                     if let Some(window) = w.upgrade() {
                         window.global::<App>().set_gallery(true);
                         window.global::<App>().set_dev(!crate::updates::stamped());
-                        window.global::<crate::Motion>().set_reduced(crate::system::reduce_motion());
                     }
                     c.publish(true);
                     c.publish_bar();

@@ -15301,5 +15301,12 @@
     "title": "A digital photo's film effects lie in its Film block, under Shooting exposure: Grain, Grain size, Halation, Halation size and Bloom, no Film Effects block of their own",
     "status": "done",
     "detail": "Owner's words: « les film effects, on peut mettre tous les sliders à la suite de Shooting Exposure dans \"Film\", ça fait plus de sens ». Block::FilmEffects joins Block::Film (one Reset clears the exposure and the effects, each resting on its film's own), the Film block's help carries the effects' after its own, the notches, rests and ± keys unchanged. film_effects checks Grain under Shooting exposure and above the Colour block, and no Film Effects title (twin: a negative lays no Grain); panel_rules and one_face read the tab without it."
+  },
+  {
+    "id": 4140,
+    "type": "fix",
+    "title": "A window check moves as on a machine that animates: Reduce Motion is the shell's Options' to hand, the system's in the app",
+    "status": "done",
+    "detail": "Windows CI's window checks of motion failed (\"the tile lifts off the grid\", \"0.00 of the region differs from its rest\", the welcome's overture): the runner's \"Show animations in Windows\" is off, and the app, reading SPI_GETCLIENTAREAANIMATION at launch, rightly stood every motion still (\"flight into the editor: none, under Reduce Motion\"). The shell reads Reduce Motion through Options.reduce_motion, the app handing system::reduce_motion and a check none, so a check sees the motion it tests on every runner and sets Reduce Motion itself where it tests it (motion, medal_keys, migration)."
   }
 ]

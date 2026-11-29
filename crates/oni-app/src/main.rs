@@ -171,6 +171,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     require_roll: true,
                     pasteboard,
                     computer: oni_library::navigator::Computer::system(),
+                    reduce_motion: oni_app::system::reduce_motion,
                     updates: (!alone && benched.is_none()).then(oni_app::app::Updater::system),
                     reporter: Options::online_reporter(),
                     phone,
