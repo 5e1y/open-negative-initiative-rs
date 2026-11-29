@@ -15147,5 +15147,12 @@
     "title": "The keyboard walk's check reads the panel's sliders on screen, whatever block lies there, four frames together",
     "status": "done",
     "detail": "canvas_keys::tab_walks_the_bar_the_sidebar_the_canvas_then_the_panel failed on canvas (\"Lighting's Exposure is in the tree\", none found). Bisected: it passes at cf2eaa31 and fails from 574bb4e6, the same cause as #4973: #4413 moved the Paper block under Lighting. The check's backward walk ends on the Colour pane's last key (Help on Saturation Curve), which scrolls the pane to its foot, and the pane keeps its scroll; Lighting, last before, stood on screen there, and now lies above it, so its Exposure left the tree as any slider off screen does. The check coded the former order, not a defect: it now takes the panel's sliders wholly under its tab bar before the four frames are together, each once, and asserts the same are in the tree once they are, whatever block shows there; its twin, Details shown, finds none of them."
+  },
+  {
+    "id": 4511,
+    "type": "change",
+    "title": "Select Film Stock: the stock in use shows Current in place of its Select, no selection ground",
+    "status": "done",
+    "detail": "Owner's call (\"que le film stock actuel n'ait pas son effet actif ; juste qu'il n'ait pas de bouton, comme le gear de TLDB quand on a déjà un gear dans notre kit\"). The sheet's card of the stock in use is laid as a piece already held: The Lens DB's In your Kit caption, its words Current (Actuelle, Actual), and no key; the selection ground leaves the card, which nothing else used. Proof: window stocks (the stock in use says Current once and holds no Select; twin, the cards beside it in its row keep their Select; on the former sheet no card says Current)."
   }
 ]

@@ -1004,16 +1004,16 @@ msgid "Add"
 msgstr "Ajouter"
 
 #: crates/oni-ui/ui/kit.slint
+msgid "In your Kit"
+msgstr "Dans votre kit"
+
+#: crates/oni-ui/ui/kit.slint
 msgid "Added"
 msgstr "Ajouté"
 
 #: crates/oni-ui/ui/kit.slint
 msgid "Takes it out before Done"
 msgstr "Le retire avant Terminé"
-
-#: crates/oni-ui/ui/kit.slint
-msgid "In your Kit"
-msgstr "Dans votre kit"
 
 #: crates/oni-ui/ui/kit.slint
 msgid "More for {}"
@@ -2570,6 +2570,10 @@ msgstr "Aucune pellicule de cette marque ne correspond à ces mots."
 #: crates/oni-ui/ui/stocks.slint
 msgid "Select"
 msgstr "Choisir"
+
+#: crates/oni-ui/ui/stocks.slint
+msgid "Current"
+msgstr "Actuelle"
 
 #: crates/oni-ui/ui/stocks.slint
 msgid "Daylight"

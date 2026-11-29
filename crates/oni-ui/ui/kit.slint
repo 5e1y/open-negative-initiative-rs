@@ -1,7 +1,7 @@
 // Where nothing is picked in the archive: the person's Kit, their bodies and lenses kept on The Lens DB.
 // Signed out it offers the service; signed in it lists the Kit and searches the catalogue in a sheet over
 // the window, whose Done sends what was added in one call.
-import { Section, Label, TextRole, Tone, TextField, Button, ButtonKind, ButtonSize, Surface, Space, Icons, TldbMark, GearCardBody, Menu, Sheet, SheetHeader, Scroller, KitStyle, Divider, Picker, SheetStyle, Icon, Colour, TldbPair, ShellStyle, StockIcon, PickedGround } from "ds/ds.slint";
+import { Section, Label, TextRole, Tone, TextField, Button, ButtonKind, ButtonSize, Surface, Space, Icons, TldbMark, GearCardBody, Menu, Sheet, SheetHeader, Scroller, KitStyle, Divider, Picker, SheetStyle, Icon, Colour, TldbPair, ShellStyle, StockIcon } from "ds/ds.slint";
 import { GearKind, Kit, KitLink, KitPiece, KitMark } from "gear_state.slint";
 import { SearchPane } from "search_pane.slint";
 
@@ -25,14 +25,13 @@ export component PieceCard inherits Surface {
     in property <bool> linked: true;
     in property <string> take: @tr("Add");
     in property <bool> take-glyph: true;
-    // The one in use where a sheet picks one, on the selection's ground.
-    in property <bool> picked;
+    // The words a piece already held shows in place of its key.
+    in property <string> kept: @tr("In your Kit");
     callback taken();
     callback removed();
     callback preferred();
     rounded: true;
     outlined: true;
-    if root.picked: PickedGround { picked: true; }
     VerticalLayout {
         HorizontalLayout {
             padding-top: Space.s;
@@ -66,7 +65,7 @@ export component PieceCard inherits Surface {
                         help: @tr("Takes it out before Done");
                         clicked => { root.taken(); }
                     }
-                    if root.piece.mark == KitMark.kept: Label { text: @tr("In your Kit"); role: TextRole.caption; tone: Tone.tertiary; }
+                    if root.piece.mark == KitMark.kept: Label { text: root.kept; role: TextRole.caption; tone: Tone.tertiary; }
                 }
             }
             if !root.adding: VerticalLayout {

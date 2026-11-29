@@ -1,6 +1,6 @@
 // `StockPickerSheet`: Select Film Stock as The Lens DB's sheet is laid, the stocks searched and filtered by brand, each a
-// card of the Kit's whose Select picks it and closes; `StockHero`, a stock shown large with its key to the sheet, or to
-// the menu that shows each stock on the open photo.
+// card of the Kit's whose Select picks it and closes, the one in use keyless and named Current; `StockHero`, a stock
+// shown large with its key to the sheet, or to the menu that shows each stock on the open photo.
 import { Space, StockStyle, SectionStyle, Label, TextRole, Button, StockIcon, StockLine, StockField } from "ds/ds.slint";
 import { Badge, BadgeTone, Metal, KitStyle, ShellStyle, SheetStyle, Sheet, SheetHeader } from "ds/ds.slint";
 import { KitMark } from "gear_state.slint";
@@ -65,10 +65,10 @@ export component StockPickerSheet inherits Sheet {
                 linked: false;
                 take: @tr("Select");
                 take-glyph: false;
-                picked: cell.picked;
+                kept: @tr("Current");
                 artwork: cell.artwork;
                 has-artwork: cell.has-artwork;
-                piece: { name: cell.name, detail: cell.detail, mark: KitMark.free, photos: -1 };
+                piece: { name: cell.name, detail: cell.detail, mark: cell.picked ? KitMark.kept : KitMark.free, photos: -1 };
                 taken => { Stocks.chosen(cell.index); }
             }
         }

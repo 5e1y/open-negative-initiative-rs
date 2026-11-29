@@ -106,7 +106,22 @@ pub(crate) fn a_rolls_stock_is_picked_by_brand_and_shown_with_its_artwork() {
     assert!(!cells.iter().any(|c| c.name == "Kodak Portra"), "twin: once a stock is picked the line is no longer shown");
     let every = stocks.get_brands().row_data(0).unwrap();
     assert!(every.ends_with(&format!(" · {}", cells.len())), "twin: the filter counts the line no more: {every}");
+    rig.settle();
+    current_has_no_key(w);
     rig.key("\u{1b}");
+}
+
+/// The stock in use, scrolled into view, says Current where its key was, keyless; twin, the cards beside it in its row
+/// keep their Select.
+fn current_has_no_key(w: &oni_app::MainWindow) {
+    let current = common::placed(w, Role::Text, "Current");
+    let keys = common::placed(w, Role::Button, "Select");
+    assert_eq!(current.len(), 1, "the stock in use says Current once");
+    let c = &current[0];
+    let row = |k: &&common::Placed| (k.y + k.height / 2.0 - (c.y + c.height / 2.0)).abs() < 24.0;
+    let own = |k: &&common::Placed| (k.x + k.width - (c.x + c.width)).abs() < 40.0;
+    assert!(!keys.iter().any(|k| row(&k) && own(&k)), "the card in use holds no Select: {c:?} among {keys:?}");
+    assert!(keys.iter().any(|k| row(&k) && !own(&k)), "twin: a card beside it, in its row, holds its Select");
 }
 
 /// Every cell the sheet shows, brand after brand.
