@@ -35,6 +35,8 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(archive::a_folder_opens_on_the_gallery_and_its_thumbnails_are_drawn_once),
     check!(auto_balance::the_key_balances_the_open_frame_off_the_interface_thread_and_one_undo_takes_it_back),
     check!(auto_lighting::the_auto_key_beside_lighting_s_reset_writes_white_point_and_exposure_in_one_undo_step),
+    check!(auto_after_prepare::a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_settings_chose),
+    check!(auto_after_prepare::a_negative_roll_ends_on_each_ticked_frame_s_own_lighting_and_a_frame_left_out_keeps_the_hand_s),
     check!(balance_kept::a_kept_balance_lands_at_once_alone_and_six_together),
     check!(balance_kept::de_dust_is_read_once_its_tab_is_left_never_stroke_by_stroke),
     check!(canvas_layout::the_shell_lays_its_pieces_where_swift_does),

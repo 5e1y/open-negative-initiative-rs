@@ -15,6 +15,12 @@ impl Ctl {
         let p = me.clone();
         window.global::<AppSettings>().on_language_picked(move |i| p.pick_language(i));
         let p = me.clone();
+        window.global::<AppSettings>().on_auto_balance_picked(move |i| {
+            let name = usize::try_from(i - 1).ok().and_then(|i| crate::preferences::BALANCE_KEYS.get(i)).map_or("off", |(name, _)| *name);
+            p.remember(crate::preferences::AUTO_BALANCE, name.into());
+            p.publish_settings();
+        });
+        let p = me.clone();
         window.global::<AppSettings>().on_close(move || p.act(crate::Act::CloseSettings));
         window.global::<AppSettings>().on_open_credit(|i| {
             if let Some(url) = CREDITS.get(i as usize) {
@@ -86,6 +92,10 @@ impl Ctl {
         s.set_keep_zoom(crate::viewport::KEEP_ZOOM.load(Ordering::Relaxed));
         s.set_full_decode(crate::render::FULL_DECODE.load(Ordering::Relaxed));
         s.set_whole_roll_after_prepare(self.state.borrow().preferences.whole_roll_after_prepare());
+        let modes = self.state.borrow().preferences.auto_modes();
+        s.set_auto_lighting(modes.lighting);
+        let chosen = modes.balance.and_then(|a| oni_core::balance::Auto::ALL.iter().position(|b| *b == a));
+        s.set_auto_balance(chosen.map_or(0, |i| i as i32 + 1));
         s.set_filtration_cmy(self.state.borrow().preferences.filtration_cmy());
         s.set_share_invite(self.state.borrow().preferences.export_invite());
         s.set_screen_gamut(self.state.borrow().screen_gamut);

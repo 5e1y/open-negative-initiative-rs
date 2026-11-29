@@ -59,6 +59,7 @@ impl Ctl {
             r.progress = Some((0, picked.len()));
             let (window, mask, pick, stop, session) = (r.window, r.mask(), r.base.clone(), r.stop.clone(), r.session);
             let stock = r.stock_or_default();
+            let modes = s.preferences.auto_modes();
             let job: Job = Box::new(move || {
                 let paths: Vec<String> = picked.iter().map(|f| f.path.clone()).collect();
                 let common = CaptureExposure::common(&paths.iter().map(|p| CaptureExposure::read(Path::new(p))).collect::<Vec<_>>());
@@ -114,7 +115,6 @@ impl Ctl {
                     let landed = trace::Landed { name: oni_library::paths::name(path), frame: drawn, roll: shown };
                     with_shell(move |c| c.measure_progressed(session, landed));
                 }
-                let stopped = stop.load(Ordering::Relaxed);
                 // The white's gains, else the camera's 5500 K at rest: the base each Source Balance rests on.
                 let stops = gains.unwrap_or([Gains::BASE; 3]);
                 let balance = oni_core::balance::Balance { stops, levels: oni_measure::auto_levels::resting(film) };
@@ -124,6 +124,10 @@ impl Ctl {
                     // Projected as the roll's reversal film, where its sheet is profiled.
                     crate::app::organising::roll_card::dyed(s, stock.as_deref());
                 }
+                if !stop.load(Ordering::Relaxed) {
+                    autos::laid_on(&mut written, modes, &stop, session);
+                }
+                let stopped = stop.load(Ordering::Relaxed);
                 let written = (!stopped).then_some(written);
                 with_shell(move |c| c.land_measure(session, written, stopped, &paths, &blank));
             });

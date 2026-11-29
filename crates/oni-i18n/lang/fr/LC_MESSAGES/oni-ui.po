@@ -1379,7 +1379,7 @@ msgstr "Masquer l’intensité de la balance des blancs auto"
 msgid "Crop before using the automatic balance"
 msgstr "Recadrez avant d’utiliser la balance automatique"
 
-#: crates/oni-ui/ui/panel/color_tab.slint
+#: crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/settings.slint
 msgid "Auto White Balance"
 msgstr "Balance des blancs auto"
 
@@ -2435,6 +2435,26 @@ msgstr "Décoder les fichiers RAW en pleine résolution"
 msgid "Off, a RAW is read at half its size, 3 to 5 times faster, and every zoom shows it. On, it is read whole, for the finest grain past 50%. Details, De-dust and every export always read the whole RAW. Takes effect on the next photo opened."
 msgstr "Désactivé, un RAW est lu à la moitié de sa taille, 3 à 5 fois plus vite, et tous les zooms l’affichent. Activé, il est lu en entier, pour le grain le plus fin au-delà de 50 %. Détails, Dépoussiérage et tous les exports lisent toujours le RAW entier. Prend effet à l’ouverture de la photo suivante."
 
+#: crates/oni-ui/ui/settings.slint
+msgid "Auto Lighting"
+msgstr "Lumière auto"
+
+#: crates/oni-ui/ui/settings.slint
+msgid "Auto Lighting after Prepare"
+msgstr "Lumière auto après la préparation"
+
+#: crates/oni-ui/ui/settings.slint
+msgid "On, Prepare the Roll ends with Lighting's Auto on each photo: its White point on its own lights, its Exposure printed for its highlights, both shown on Lighting's sliders."
+msgstr "Activée, la préparation de la pellicule finit par l’Auto de Lumière sur chaque photo : son point blanc sur ses propres lumières, son exposition tirée pour ses hautes lumières, tous deux affichés sur les curseurs de Lumière."
+
+#: crates/oni-ui/ui/settings.slint
+msgid "Off"
+msgstr "Non"
+
+#: crates/oni-ui/ui/settings.slint
+msgid "The Auto White Balance Prepare the Roll ends with on each photo, laid as the Colour block's choice of the same name lays it and shown on Temperature and Tint. Off, each photo keeps the roll's own balance."
+msgstr "La balance des blancs auto par laquelle la préparation de la pellicule finit sur chaque photo, posée comme le choix du même nom du bloc Couleur la pose et affichée sur Température et Teinte. Sur Non, chaque photo garde la balance propre à la pellicule."
+
 #: crates/oni-ui/ui/settings.slint crates/oni-ui/ui/toolbar.slint
 msgid "Phone Remote"
 msgstr "Télécommande sur téléphone"
@@ -2510,6 +2530,10 @@ msgstr "Général"
 #: crates/oni-app/src/app/menus.rs crates/oni-ui/ui/settings.slint
 msgid "Editor"
 msgstr "Éditeur"
+
+#: crates/oni-ui/ui/settings.slint
+msgid "Automatic Modes"
+msgstr "Modes automatiques"
 
 #: crates/oni-ui/ui/settings.slint crates/oni-ui/ui/toolbar.slint
 msgid "Phone"
@@ -4334,6 +4358,10 @@ msgstr "Rien de choisi : les diapositives gardent 5500 K."
 #: crates/oni-app/src/app/prepare/publishing.rs
 msgid "No base picked yet."
 msgstr "Aucune base prélevée pour l’instant."
+
+#: crates/oni-app/src/app/prepare/publishing.rs
+msgid "Automatic modes · {done} of {total}"
+msgstr "Modes automatiques · {done} sur {total}"
 
 #: crates/oni-app/src/app/prepare/publishing.rs
 msgid "Measuring the roll · {done} of {total}"

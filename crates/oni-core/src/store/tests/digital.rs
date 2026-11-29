@@ -54,7 +54,7 @@ fn a_roll_prepared_as_digital_lands_on_its_film_and_leaves_its_reference_in_one_
     let reference = oni_settings::frame::RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [3.0; 3], base: None, median: None };
     let (mut store, dir, [a, b, c]) = frames("prepared", |s| s.roll_reference = Some(reference.clone()));
     let all = [a.clone(), b.clone(), c.clone()];
-    assert_eq!(store.make_digital(&all), 3);
+    assert_eq!(store.make_digital(&all, &Default::default()), 3);
     assert_eq!(store.history().undo_label(), Some("Prepare the roll of 3 photos"));
     store.flush();
     for p in &all {

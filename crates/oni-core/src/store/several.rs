@@ -85,13 +85,7 @@ impl EditorStore {
     /// and a frame `found` leaves out keeps its own.
     pub fn auto_lighting(&mut self, found: &HashMap<String, (f32, f32)>) -> usize {
         let targets: Vec<String> = found.keys().cloned().collect();
-        let lit = |path: &str, s: &PipelineSettings| {
-            let mut out = s.clone();
-            if let Some(&(white, stops)) = found.get(path) {
-                (out.print.white_point, out.print.exposure) = (white, stops);
-            }
-            out
-        };
+        let lit = |path: &str, s: &PipelineSettings| found.get(path).map_or_else(|| s.clone(), |&lit| crate::auto::lit(s, lit));
         self.lay_on(&targets, lit, |n| trn("Auto Lighting on {n} photo", "Auto Lighting on {n} photos", n as u64))
     }
 

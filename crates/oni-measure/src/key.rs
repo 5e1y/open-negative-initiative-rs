@@ -281,3 +281,13 @@ impl balance::Measure for Measurer {
         self.with(path, settings, |r, copy| outcome(r, copy, path, settings))
     }
 }
+
+impl oni_core::auto::Reads for Measurer {
+    fn balance(&self, path: &str, s: &PipelineSettings) -> Option<Outcome> {
+        balance::Measure::balance(self, path, s)
+    }
+
+    fn lighting(&self, path: &str, s: &PipelineSettings) -> Option<(f32, f32)> {
+        self.with(path, s, |r, copy| crate::lighting::auto(r, copy, s))
+    }
+}

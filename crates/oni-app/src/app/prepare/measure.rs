@@ -28,6 +28,7 @@ impl Ctl {
             let (window, mask, pick, film, stop, session) = (r.window, r.mask(), r.base.clone(), r.film, r.stop.clone(), r.session);
             let stock = r.stock_or_default();
             let screen = s.screen;
+            let modes = s.preferences.auto_modes();
             let job: Job = Box::new(move || {
                 let paths: Vec<String> = picked.iter().map(|f| f.path.clone()).collect();
                 let common = CaptureExposure::common(&paths.iter().map(|p| CaptureExposure::read(Path::new(p))).collect::<Vec<_>>());
@@ -98,8 +99,13 @@ impl Ctl {
                 let stopped = stop.load(Ordering::Relaxed);
                 let base = base.filter(|_| !stopped);
                 let reference = if stopped { None } else { roll::combined(&frames, film, base) };
-                let written: Option<Written> =
+                let mut written: Option<Written> =
                     reference.map(|reference| jobs.iter().map(|j| (j.path.clone(), j.before.clone(), oni_core::balance::written(&reference, &j.start))).collect());
+                if let Some(written) = written.as_mut() {
+                    autos::laid_on(written, modes, &stop, session);
+                }
+                let stopped = stop.load(Ordering::Relaxed);
+                let written = written.filter(|_| !stopped);
                 with_shell(move |c| c.land_measure(session, written, stopped, &paths, &blank));
             });
             (job, session)
@@ -175,6 +181,7 @@ impl Ctl {
                 return None;
             }
             r.progress = None;
+            r.laying = None;
             r.session += 1;
             r.tiles.clear();
             r.card = None;

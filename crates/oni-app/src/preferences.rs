@@ -1,6 +1,8 @@
 //! What the Swift app keeps in `UserDefaults`, kept in one JSON file of the support folder under the
 //! same keys, so a value read at launch is the one written by the last session.
 
+use oni_core::auto::Modes;
+use oni_core::balance::Auto;
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 
@@ -27,6 +29,12 @@ pub const COPY_CARRIES: &str = "copyCarries";
 pub const WHOLE_ROLL_AFTER_PREPARE: &str = "wholeRollAfterPrepare";
 /// Colour's filters read as an enlarger's C, M and Y, a choice this build adds; Temperature and Tint without it.
 pub const FILTRATION_CMY: &str = "filtrationCmy";
+/// Auto Lighting laid on every photo at the end of Prepare the Roll; on in a file written without the key.
+pub const AUTO_LIGHTING: &str = "autoLighting";
+/// The Auto White Balance choice laid on every photo at the end of Prepare the Roll, by `BALANCE_KEYS`; none without it or on `off`.
+pub const AUTO_BALANCE: &str = "autoBalance";
+/// Each Auto White Balance choice under the name the file keeps it by, in the choice's order.
+pub const BALANCE_KEYS: [(&str, Auto); 4] = [("neutral", Auto::Neutral), ("natural", Auto::Natural), ("warm", Auto::Warm), ("cold", Auto::Cold)];
 /// The export's notice keeps its invitation to share off for good, until Settings brings it back.
 pub const EXPORT_INVITE_HIDDEN: &str = "exportInviteHidden";
 
@@ -92,6 +100,12 @@ impl Preferences {
     /// Whether Prepare the Roll ends on the whole roll together; off in a file written without the key.
     pub fn whole_roll_after_prepare(&self) -> bool {
         self.bool(WHOLE_ROLL_AFTER_PREPARE).unwrap_or(false)
+    }
+
+    /// The automatic modes a Prepare the Roll ends with: Auto Lighting unless turned off, the balance only once chosen.
+    pub fn auto_modes(&self) -> Modes {
+        let balance = self.string(AUTO_BALANCE).and_then(|k| BALANCE_KEYS.iter().find(|(name, _)| *name == k)).map(|(_, auto)| *auto);
+        Modes { lighting: self.bool(AUTO_LIGHTING).unwrap_or(true), balance }
     }
 
     pub fn export_invite(&self) -> bool {
@@ -213,6 +227,26 @@ mod tests {
         let mut values = read_by_1_5_6(file).expect("1.5.6 reads the file before its write");
         values.insert(key.to_owned(), value);
         std::fs::write(file, serde_json::to_vec_pretty(&values).unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_prepare_ends_on_auto_lighting_and_no_balance_until_settings_choose_otherwise() {
+        let dir = std::env::temp_dir().join(format!("oni-app-preferences-auto-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(Preferences::load(&dir).auto_modes(), Modes { lighting: true, balance: None }, "without its keys");
+        let mut p = Preferences::load(&dir);
+        p.set(AUTO_LIGHTING, false.into()).unwrap();
+        p.set(AUTO_BALANCE, "warm".into()).unwrap();
+        assert_eq!(Preferences::load(&dir).auto_modes(), Modes { lighting: false, balance: Some(Auto::Warm) });
+        assert_eq!(BALANCE_KEYS.map(|(_, auto)| auto), Auto::ALL, "the file's names in the select's order, as Settings' tabs read both");
+        // Twins: every choice reads back as itself, and a name no build wrote reads as no balance.
+        for (name, auto) in BALANCE_KEYS {
+            p.set(AUTO_BALANCE, name.into()).unwrap();
+            assert_eq!(Preferences::load(&dir).auto_modes().balance, Some(auto));
+        }
+        p.set(AUTO_BALANCE, "sepia".into()).unwrap();
+        assert_eq!(Preferences::load(&dir).auto_modes().balance, None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

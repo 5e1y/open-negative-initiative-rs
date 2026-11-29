@@ -1,6 +1,7 @@
 //! The editing model, headless, that the desktop interface and the phone remote both drive: the
 //! open frame's store and commands, undo, paste, presets, roll-wide gestures and the phone link.
 
+pub mod auto;
 pub mod balance;
 pub mod command;
 pub mod compare;

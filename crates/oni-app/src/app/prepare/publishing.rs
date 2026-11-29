@@ -44,10 +44,11 @@ impl Ctl {
         let m = measured(&frames);
         let last = m.len().saturating_sub(1);
         let step = r.step;
-        let status = match measuring {
-            Some((done, total)) => tr!("Measuring the roll · {done} of {total}", done = done, total = total),
-            None if settled < frames.len() => tr!("Loading the roll's thumbnails · {settled} of {total}", settled = settled, total = frames.len()),
-            None => String::new(),
+        let status = match (r.laying, measuring) {
+            (Some((done, total)), _) => tr!("Automatic modes · {done} of {total}", done = done, total = total),
+            (None, Some((done, total))) => tr!("Measuring the roll · {done} of {total}", done = done, total = total),
+            (None, None) if settled < frames.len() => tr!("Loading the roll's thumbnails · {settled} of {total}", settled = settled, total = frames.len()),
+            (None, None) => String::new(),
         };
         let cells: Vec<RollCell> = frames
             .iter()

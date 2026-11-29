@@ -120,9 +120,9 @@ impl EditorStore {
     }
 
     /// A roll prepared as digital, one step: the open frame in memory, the others through their
-    /// sidecars, each on its film's reference; every roll found again on the next ask.
-    pub fn make_digital(&mut self, paths: &[String]) -> usize {
-        let frames = self.lay_on(paths, |_, s| digital(s), measure_label);
+    /// sidecars, each on its film's reference with what the automatic modes `found` on it; every roll found again on the next ask.
+    pub fn make_digital(&mut self, paths: &[String], found: &HashMap<String, crate::auto::Found>) -> usize {
+        let frames = self.lay_on(paths, |p, s| found.get(p).map_or_else(|| digital(s), |f| f.laid(&digital(s))), measure_label);
         self.measured.clear();
         frames
     }

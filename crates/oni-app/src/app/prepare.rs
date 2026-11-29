@@ -40,6 +40,7 @@ mod trace;
 mod negative;
 mod slides;
 mod digital;
+mod autos;
 pub use model::*;
 
 /// `RollBasePick`: the bare film's point on a scan, origin top left, and the disc's radius.
@@ -92,6 +93,8 @@ pub(crate) struct Roll {
     loading_mask: bool,
     base_frame: usize,
     progress: Option<(usize, usize)>,
+    /// The automatic modes laid once the roll is measured, photos done of photos asked.
+    laying: Option<(usize, usize)>,
     stop: Arc<AtomicBool>,
     draft_id: Option<Id>,
     draftless: HashSet<String>,
@@ -170,6 +173,7 @@ impl Default for Roll {
             loading_mask: false,
             base_frame: 0,
             progress: None,
+            laying: None,
             stop: Arc::default(),
             draft_id: None,
             draftless: HashSet::new(),

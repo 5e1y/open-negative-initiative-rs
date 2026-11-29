@@ -1,0 +1,142 @@
+//! The automatic modes at the end of Prepare the Roll: on by default, Auto Lighting gives each photo its own White point
+//! and Exposure in the Prepare's step, one undo taking both back; the balance Settings chooses lays its own filters; a
+//! frame left out of the roll keeps the hand's. Twins: Auto Lighting off rests Lighting, the balance Off the filters.
+
+use i_slint_backend_testing::AccessibleRole as Role;
+use oni_app::{Act, App, AppSettings, Bar, Library, Preparing};
+use oni_settings::prepare::{Draft, Mark};
+use oni_settings::sidecar::{self, WriteOptions};
+use oni_settings::{ConversionMode, Id, PipelineSettings};
+use slint::{ComponentHandle, Model};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use crate::common;
+
+pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_settings_chose() {
+    let root = common::Root::new("auto-after-prepare");
+    let folder = root.join("Phone");
+    let canonical = |name: &str| PathBuf::from(oni_library::paths::canonical(&folder.join(name)));
+    let rest = PipelineSettings::rest(ConversionMode::Digital, false);
+    // Two photos of their own light: one dim, one bright.
+    for (name, tone) in [("A.tif", 0.45), ("B.tif", 0.95)] {
+        common::graded_tiff(&folder.join(name), 240, 160, tone);
+        sidecar::write(&rest, &canonical(name), WriteOptions::default()).unwrap();
+    }
+    let b = canonical("B.tif");
+    let stored = |p: &Path| sidecar::read(p, false).unwrap().settings;
+    let Some(app) = common::launch(root).with(|o| o.require_roll = true).show() else { return };
+    let common::App { rig, shell, .. } = &app;
+    let (ctl, w) = (shell.ctl.clone(), &shell.window);
+    let (p, settings_sheet) = (w.global::<Preparing>(), w.global::<AppSettings>());
+    let open = || ctl.state.borrow().store().settings().clone();
+    let lit = |s: &PipelineSettings| (s.print.white_point, s.print.exposure);
+    let prepare = |asked: &str| {
+        w.global::<App>().invoke_menu(Act::PrepareRoll);
+        rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown() && p.get_cells().row_count() == 2);
+        rig.until("every frame read", Duration::from_secs(30), || p.get_film() == 3);
+        rig.settle();
+        common::click(rig, w, common::the(w, Role::Button, "PREPARE ROLL").middle());
+        rig.until(asked, Duration::from_secs(120), || !p.get_shown());
+        rig.settle();
+    };
+
+    app.read(&folder);
+    rig.settle();
+    w.global::<Library>().invoke_tile_opened(oni_app::app::tiles(w).iter().map(|t| t.index).min().unwrap());
+    rig.until("A open", Duration::from_secs(30), || ctl.state.borrow().open_path().is_some_and(|o| o.ends_with("A.tif")));
+    rig.settle();
+    ctl.act(Act::Settings);
+    rig.pump();
+    assert!(settings_sheet.get_auto_lighting() && settings_sheet.get_auto_balance() == 0, "Settings shows Auto Lighting on, no balance");
+    ctl.act(Act::CloseSettings);
+    rig.pump();
+
+    prepare("the roll prepared with Auto Lighting");
+    let (a_lit, b_lit) = (lit(&open()), lit(&stored(&b)));
+    println!("A: White point {:+.3}, Exposure {:+.2}; B: White point {:+.3}, Exposure {:+.2}", a_lit.0, a_lit.1, b_lit.0, b_lit.1);
+    assert_ne!(a_lit, lit(&rest), "the open photo takes its own Lighting");
+    assert_ne!(b_lit, lit(&rest), "the other through its sidecar");
+    assert_ne!(a_lit, b_lit, "each photo its own");
+    assert_eq!(open().print.filters(), rest.print.filters(), "no balance until Settings chooses one");
+    ctl.act(Act::Undo);
+    rig.pump();
+    assert_eq!((lit(&open()), lit(&stored(&b))), (lit(&rest), lit(&rest)), "one undo takes the Prepare and its Lighting back");
+
+    // Settings turns Auto Lighting off and picks Warm, the fourth tab after Off.
+    ctl.act(Act::AutoLightingAfterPrepare);
+    settings_sheet.invoke_auto_balance_picked(3);
+    rig.pump();
+    assert!(!settings_sheet.get_auto_lighting() && settings_sheet.get_auto_balance() == 3);
+    prepare("the roll prepared with Auto Warm");
+    assert_eq!((lit(&open()), lit(&stored(&b))), (lit(&rest), lit(&rest)), "twin: Auto Lighting off leaves Lighting at rest");
+    for (photo, s) in [("A", open()), ("B", stored(&b))] {
+        assert_ne!(s.print.filters(), rest.print.filters(), "{photo} takes the balance Settings chose");
+        assert_eq!(s.balance_strength, 1.0, "{photo}: Auto Warm lays the whole correction");
+    }
+    ctl.act(Act::Undo);
+    rig.pump();
+
+    // Twin: the balance Off leaves the filters as the Prepare writes them.
+    settings_sheet.invoke_auto_balance_picked(0);
+    rig.pump();
+    prepare("the roll prepared with no automatic mode");
+    assert_eq!((open().print, stored(&b).print), (rest.print, rest.print), "with both modes off, Lighting and the filters rest");
+}
+
+pub(crate) fn a_negative_roll_ends_on_each_ticked_frame_s_own_lighting_and_a_frame_left_out_keeps_the_hand_s() {
+    let root = common::Root::new("auto-after-prepare-negative");
+    let folder = root.join("Scans");
+    let canonical = |name: &str| PathBuf::from(oni_library::paths::canonical(&folder.join(name)));
+    for (name, tone) in [("A.tif", 0.8), ("B.tif", 0.5), ("C.tif", 0.3)] {
+        common::graded_tiff(&folder.join(name), 240, 160, tone);
+    }
+    // C set by the hand, then left out of the roll its draft resumes on the window step.
+    let mut hand = PipelineSettings::rest(ConversionMode::Negative, false);
+    (hand.print.white_point, hand.print.exposure) = (-0.1, 0.7);
+    sidecar::write(&hand, &canonical("C.tif"), WriteOptions::default()).unwrap();
+    let frames = [("A.tif", true), ("B.tif", true), ("C.tif", false)].map(|(n, ticked)| (n.to_string(), Mark { ticked })).into();
+    let draft = Draft {
+        id: Id::new(),
+        step: "window".into(),
+        film: ConversionMode::Negative,
+        stock: None,
+        capture: "camera".into(),
+        pass_order: None,
+        pass_offset: None,
+        flat_field: None,
+        base: None,
+        window: None,
+        frames,
+    };
+    let names: Vec<String> = ["A.tif", "B.tif", "C.tif"].map(String::from).into();
+    oni_settings::prepare::write(Path::new(&oni_library::paths::canonical(&folder)), &names, Some(&draft)).unwrap();
+    let stored = |n: &str| sidecar::read(&canonical(n), false).unwrap().settings;
+    let Some(app) = common::launch(root).with(|o| o.require_roll = true).show() else { return };
+    let common::App { rig, shell, .. } = &app;
+    let (ctl, w, p) = (shell.ctl.clone(), &shell.window, shell.window.global::<Preparing>());
+    shell.open_folder(&folder);
+    rig.until("the folder read", Duration::from_secs(60), || ctl.state.borrow().read_done());
+    let first = oni_app::app::tiles(w).into_iter().min_by_key(|t| t.index).unwrap().index;
+    w.global::<Library>().invoke_tile_clicked(first, false, false);
+    rig.pump();
+    w.global::<Bar>().invoke_act(Act::PrepareRoll);
+    rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown() && p.get_cells().row_count() == 3);
+    rig.until("the draft resumed on the window", Duration::from_secs(60), || p.get_step() == 2 && p.get_action_enabled());
+    rig.settle();
+    assert_eq!(p.get_action_title().as_str(), "PREPARE ROLL");
+    common::click(rig, w, common::the(w, Role::Button, "PREPARE ROLL").middle());
+    rig.until("the roll prepared", Duration::from_secs(120), || !p.get_shown());
+    rig.settle();
+    let rest = PipelineSettings::rest(ConversionMode::Negative, false);
+    let lit = |s: &PipelineSettings| (s.print.white_point, s.print.exposure);
+    let (a, b) = (lit(&stored("A.tif")), lit(&stored("B.tif")));
+    println!("A: White point {:+.3}, Exposure {:+.2}; B: White point {:+.3}, Exposure {:+.2}", a.0, a.1, b.0, b.1);
+    assert!(stored("A.tif").roll_reference.is_some(), "A measured with the roll");
+    assert_ne!(a, lit(&rest), "A takes its own Lighting");
+    assert_ne!(b, lit(&rest), "B its own");
+    assert_ne!(a, b, "each frame its own");
+    // Twin: the frame left out keeps the hand's Lighting and no roll.
+    let c = stored("C.tif");
+    assert_eq!((lit(&c), c.roll_reference.is_none()), (lit(&hand), true), "C as the hand left it");
+}

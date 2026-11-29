@@ -85,6 +85,11 @@ impl Ctl {
                 self.remember(preferences::EXPORT_INVITE_HIDDEN, hidden.into());
                 self.publish_settings();
             }
+            Act::AutoLightingAfterPrepare => {
+                let on = !self.state.borrow().preferences.auto_modes().lighting;
+                self.remember(preferences::AUTO_LIGHTING, on.into());
+                self.publish_settings();
+            }
             Act::WholeRollAfterPrepare => {
                 let whole = !self.state.borrow().preferences.whole_roll_after_prepare();
                 self.remember(preferences::WHOLE_ROLL_AFTER_PREPARE, whole.into());
