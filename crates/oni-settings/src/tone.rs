@@ -227,8 +227,8 @@ impl Print {
     pub const TINT_AXIS: V3 = [1.0 / 3.0, -2.0 / 3.0, 1.0 / 3.0];
     pub const TEMPERATURE_RANGE: (f32, f32) = (-4.0, 4.0);
     pub const TINT_RANGE: (f32, f32) = (-4.0, 4.0);
-    /// Contrast's rail: half the grade under, two grades over, its slope at the grey 4^contrast (owner's call).
-    pub const CONTRAST_RANGE: (f32, f32) = (-0.5, 2.0);
+    /// Contrast's rail: two grades either way, its slope at the grey 4^contrast, 1/16 to 16 (owner's call).
+    pub const CONTRAST_RANGE: (f32, f32) = (-2.0, 2.0);
     /// Each channel's own contrast, laid on Lighting's.
     pub const CHANNEL_CONTRAST_RANGE: (f32, f32) = (-0.5, 0.5);
     pub const END_RANGE: (f32, f32) = (-1.0, 1.0);

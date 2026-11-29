@@ -52,7 +52,7 @@ fn a_channels_mid_and_contrast_write_their_own_channel_and_hold_their_tracks() {
     assert_eq!((green.print.channel_mid, green.print.channel_contrast), ([0.0, 0.1, 0.0], [0.0; 3]));
     assert_eq!(FieldSet::between(&s, &green).iter().collect::<Vec<_>>(), vec![Field::Print]);
     assert_eq!(Knob::ChannelMid(Channel::Red).set(&s, 9.0).print.channel_mid[0], Print::ZONE_RANGE.1);
-    assert_eq!(Knob::ChannelContrast(Channel::Blue).set(&s, -9.0).print.channel_contrast[2], Print::CONTRAST_RANGE.0);
+    assert_eq!(Knob::ChannelContrast(Channel::Blue).set(&s, -9.0).print.channel_contrast[2], Print::CHANNEL_CONTRAST_RANGE.0);
     let soft = Knob::Bloom.set(&s, 99.0);
     assert_eq!(soft.bloom.size, oni_settings::blocks::Bloom::RANGE.1);
     assert_eq!(FieldSet::between(&s, &soft).iter().collect::<Vec<_>>(), vec![Field::Bloom]);

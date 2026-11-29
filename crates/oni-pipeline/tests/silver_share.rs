@@ -4,7 +4,7 @@
 use oni_pipeline::conversion;
 use oni_pipeline::negative::{self, Film};
 use oni_render::{Stage47, cpu};
-use oni_settings::migrate::silver_share::{DIGITAL, SCANNED, nearest};
+use oni_settings::migrate::silver_share::{DIGITAL, FORMER_FOOT, SCANNED, nearest};
 use oni_settings::tone::Print;
 use oni_settings::{ConversionMode, LegacyMachine, LegacyPrint, PipelineSettings, VirtualStock};
 
@@ -41,7 +41,7 @@ fn the_contrast_carried_prints_nearest_the_sheets_curve() {
     for (label, s, table) in photos() {
         assert_eq!(negative::Film::of(&s), Film::Share, "{label} develops on its share");
         for i in 0..26 {
-            let old = Print::CONTRAST_RANGE.0 + 0.1 * i as f32;
+            let old = FORMER_FOOT + 0.1 * i as f32;
             let carried = nearest(table, old);
             // The carried value is the nearest on the track: a step either way lies no nearer.
             let here = apart(&s, old, carried);
