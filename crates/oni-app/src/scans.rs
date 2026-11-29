@@ -17,7 +17,7 @@ pub fn scan(path: &Path) -> Option<Vec<u8>> {
     if oni_decode::decodes_via_mosaic(path) {
         let e = oni_decode::embedded::embedded(path)?;
         let (rgb, w, h) = match e.preview {
-            oni_decode::embedded::Preview::Jpeg(bytes) => rgb_of(&bytes)?,
+            oni_decode::embedded::Preview::Jpeg(bytes) => rgb_of(&bytes, SIDE)?,
             oni_decode::embedded::Preview::Rgb { width, height, pixels } => (pixels, width, height),
         };
         let (rgb, w, h) = oni_decode::embedded::turned(&rgb, (w, h), e.flip);
@@ -30,11 +30,55 @@ pub fn scan(path: &Path) -> Option<Vec<u8>> {
     jpeg(&rgba, l.width, l.height)
 }
 
-/// A JPEG's pixels as RGB rows, grey widened, decoded no larger than the tile needs: a camera's
-/// full-size preview read at an eighth costs a tenth of its whole decode.
-fn rgb_of(bytes: &[u8]) -> Option<(Vec<u8>, usize, usize)> {
+/// A RAW's own preview framed as its photo is (`geometry`, on a frame `full_width` pixels wide), as RGBA on `screen`'s
+/// primaries no longer than `side`: what the canvas shows while ONI decodes the photo. `None` for a file carrying none.
+pub fn stand_in(path: &Path, side: usize, screen: Screen, geometry: &oni_settings::frame::Geometry, full_width: f64) -> Option<(Vec<u8>, usize, usize)> {
+    let e = oni_decode::embedded::embedded(path)?;
+    let (rgb, w, h) = match e.preview {
+        oni_decode::embedded::Preview::Jpeg(bytes) => rgb_of(&bytes, side)?,
+        oni_decode::embedded::Preview::Rgb { width, height, pixels } => (pixels, width, height),
+    };
+    let (rgb, w, h) = oni_decode::embedded::turned(&rgb, (w, h), e.flip);
+    let rgba: Vec<u8> = rgb.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect();
+    let (rgba, w, h) = framed(&rgba, (w, h), geometry, full_width, side);
+    Some((crate::thumbnails::to_screen(rgba, screen), w, h))
+}
+
+/// `rgba`, the whole frame `w` by `h` read at `w / full_width` of its pixels, laid as stage 0 lays the photo: turned,
+/// mirrored, rotated by its angle and cropped, read bilinearly, no longer than `side`; past the frame is transparent.
+pub fn framed(rgba: &[u8], (w, h): (usize, usize), g: &oni_settings::frame::Geometry, full_width: f64, side: usize) -> (Vec<u8>, usize, usize) {
+    let input = oni_graph::Rect::new(0, 0, w as u32, h as u32);
+    let scale = w as f64 / full_width;
+    let e = oni_pipeline::geometry::extent(g, input, scale);
+    // Points of what stage 0 leaves onto the full-resolution grid, then onto this copy's.
+    let m = oni_pipeline::geometry::scan_from(g, input, scale).map(|r| r.map(|v| v * scale));
+    let k = (side as f64 / f64::from(e.w.max(e.h).max(1))).min(1.0);
+    let (ow, oh) = (((f64::from(e.w) * k).round() as usize).max(1), ((f64::from(e.h) * k).round() as usize).max(1));
+    let read = |x: i64, y: i64, c: usize| -> f64 {
+        if x < 0 || y < 0 || x >= w as i64 || y >= h as i64 { 0.0 } else { f64::from(rgba[(y as usize * w + x as usize) * 4 + c]) }
+    };
+    let mut out = vec![0u8; ow * oh * 4];
+    for oy in 0..oh {
+        for ox in 0..ow {
+            let p = [f64::from(e.x) + (ox as f64 + 0.5) / k, f64::from(e.y) + (oy as f64 + 0.5) / k];
+            let at = [m[0][0] * p[0] + m[0][1] * p[1] + m[0][2] - 0.5, m[1][0] * p[0] + m[1][1] * p[1] + m[1][2] - 0.5];
+            let (fx, fy) = (at[0].floor(), at[1].floor());
+            let (tx, ty, x, y) = (at[0] - fx, at[1] - fy, fx as i64, fy as i64);
+            for c in 0..4 {
+                let top = read(x, y, c) * (1.0 - tx) + read(x + 1, y, c) * tx;
+                let bottom = read(x, y + 1, c) * (1.0 - tx) + read(x + 1, y + 1, c) * tx;
+                out[(oy * ow + ox) * 4 + c] = (top * (1.0 - ty) + bottom * ty).round() as u8;
+            }
+        }
+    }
+    (out, ow, oh)
+}
+
+/// A JPEG's pixels as RGB rows, grey widened, decoded no smaller than `side` needs: a camera's full-size preview read
+/// at an eighth costs a tenth of its whole decode.
+fn rgb_of(bytes: &[u8], side: usize) -> Option<(Vec<u8>, usize, usize)> {
     let mut decoder = jpeg_decoder::Decoder::new(bytes);
-    let side = u16::try_from(SIDE).ok()?;
+    let side = u16::try_from(side.min(usize::from(u16::MAX))).ok()?;
     decoder.scale(side, side).ok()?;
     let pixels = decoder.decode().ok()?;
     let info = decoder.info()?;
@@ -131,5 +175,34 @@ mod tests {
         std::fs::write(&text, b"not an image").unwrap();
         assert!(scan(&text).is_none());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod framed_tests {
+    use super::*;
+    use oni_settings::frame::Geometry;
+
+    /// A 4 by 2 frame whose red names each pixel by its place.
+    fn named() -> Vec<u8> {
+        (0..8u8).flat_map(|i| [i * 30, 0, 0, 255]).collect()
+    }
+
+    #[test]
+    fn the_stand_in_is_framed_as_stage_0_frames_the_photo() {
+        let red = |px: &[u8], w: usize, x: usize, y: usize| px[(y * w + x) * 4];
+        let (same, w, h) = framed(&named(), (4, 2), &Geometry::default(), 4.0, 100);
+        assert_eq!((same.clone(), w, h), (named(), 4, 2), "twin: a frame left as it is reads as the JPEG");
+        let turned = Geometry { quarter_turns: 1, ..Geometry::default() };
+        let (px, w, h) = framed(&named(), (4, 2), &turned, 4.0, 100);
+        assert_eq!((w, h), (2, 4), "a quarter turn stands the frame up");
+        let corners = [red(&px, w, 0, 0), red(&px, w, 1, 0), red(&px, w, 0, 3), red(&px, w, 1, 3)];
+        let source = [0, 30, 60, 90, 120, 150, 180, 210];
+        assert!(corners.iter().all(|c| source.contains(c)), "every pixel one of the frame's own: {corners:?}");
+        assert_ne!(corners, [0, 30, 120, 150], "and turned, not the frame's own corners read in place");
+        let cropped = Geometry { crop: oni_settings::cg::Rect { x: 0.5, y: 0.0, width: 0.5, height: 1.0 }, ..Geometry::default() };
+        let (px, w, h) = framed(&named(), (4, 2), &cropped, 4.0, 100);
+        assert_eq!((w, h), (2, 2), "the crop keeps its half");
+        assert_eq!([red(&px, w, 0, 0), red(&px, w, 1, 0)], [60, 90], "the right half, on a bottom-left origin read y down");
     }
 }

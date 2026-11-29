@@ -300,7 +300,7 @@ pub struct State {
     views: Notches,
     /// The frame a full resolution is built for and the flag calling its decode off once it is left; the frames whose
     /// decode failed under their reading; the last neighbours' ask all decoded, which a build at fit waits for.
-    building_full: Option<(String, oni_decode::Abandon)>,
+    building_full: Option<(String, oni_decode::Abandon, Instant)>,
     full_failed: HashSet<String>,
     near_done: Arc<std::sync::atomic::AtomicU64>,
     loupe: loupe::Held,

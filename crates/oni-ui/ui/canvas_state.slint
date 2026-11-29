@@ -14,6 +14,9 @@ export struct Mark {
 
 export global Canvas {
     in property <image> frame;
+    // A digital photo's own JPEG over the frame while ONI decodes it, dissolving once ONI's render lands.
+    in property <image> stand-in;
+    in property <bool> stand-in-shown;
     // `Picture.revision` for `frame` and `before`, the textures each render rewrites in place.
     in property <int> frame-revision;
     in property <int> before-revision;

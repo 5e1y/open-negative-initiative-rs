@@ -164,6 +164,7 @@ mod settings_rows;
 mod sheet_stack;
 mod welcome_card;
 mod welcome_reel;
+mod stand_in;
 mod welcome_keys;
 mod mode_header;
 mod sheets;

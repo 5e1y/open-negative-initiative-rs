@@ -4720,6 +4720,10 @@ msgid "Opening the frames together"
 msgstr "Ouverture des vues ensemble"
 
 #: crates/oni-app/src/app/state_read.rs
+msgid "Loading the photo"
+msgstr "Chargement de la photo"
+
+#: crates/oni-app/src/app/state_read.rs
 msgid "Loading full resolution"
 msgstr "Chargement en pleine résolution"
 

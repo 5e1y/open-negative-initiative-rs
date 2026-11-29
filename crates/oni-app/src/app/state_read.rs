@@ -267,7 +267,14 @@ impl State {
         if let Some((done, total)) = self.together.as_ref().map(|g| g.loaded()).filter(|(done, total)| done < total) {
             return Some(LoadBar::counted(tr("Opening the frames together"), done, total));
         }
-        self.building_full.as_ref().map(|_| LoadBar::busy(tr("Loading full resolution")))
+        if let Some(f) = self.frame.as_ref().filter(|f| !f.failed) {
+            let opening = f.decoded_at.map_or(self.opened_at.elapsed(), |at| at.duration_since(self.opened_at));
+            let landed = f.decoded_at.map(|at| at.elapsed());
+            if let Some(hope) = opening_hope(opening, landed, seeded(&f.path)) {
+                return Some(LoadBar::hoped(tr("Loading the photo"), hope));
+            }
+        }
+        self.building_full.as_ref().map(|(path, _, began)| LoadBar::hoped(tr("Loading full resolution"), hoped(began.elapsed(), seeded(path))))
     }
 
     /// the walk group: the open frame's group, which the arrows walk: its project on the Projects tab,
@@ -305,15 +312,21 @@ impl State {
 pub struct LoadBar {
     pub title: String,
     pub progress: Option<(usize, usize)>,
+    /// A load nothing counts, shown as `hoped` draws it.
+    pub hope: Option<f32>,
 }
 
 impl LoadBar {
     fn counted(title: &str, done: usize, total: usize) -> LoadBar {
-        LoadBar { title: title.into(), progress: Some((done, total)) }
+        LoadBar { title: title.into(), progress: Some((done, total)), hope: None }
     }
 
     fn busy(title: &str) -> LoadBar {
-        LoadBar { title: title.into(), progress: None }
+        LoadBar { title: title.into(), progress: None, hope: None }
+    }
+
+    fn hoped(title: &str, hope: f32) -> LoadBar {
+        LoadBar { title: title.into(), progress: None, hope: Some(hope) }
     }
 
     /// The count on the glass, `3/38`; nothing when the work does not count.
@@ -323,7 +336,7 @@ impl LoadBar {
 
     /// The fraction done, below zero when the bar sweeps.
     pub fn fraction(&self) -> f32 {
-        self.progress.map_or(-1.0, |(done, total)| done as f32 / total.max(1) as f32)
+        self.hope.unwrap_or_else(|| self.progress.map_or(-1.0, |(done, total)| done as f32 / total.max(1) as f32))
     }
 }
 
@@ -381,3 +394,6 @@ mod tests {
         assert_eq!(LoadBar::counted("Reading the library", 0, 0).fraction(), 0.0, "no work is not a sweep");
     }
 }
+
+mod hope;
+use hope::{hoped, opening_hope, seeded};

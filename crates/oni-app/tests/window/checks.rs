@@ -286,6 +286,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(welcome_card::the_welcome_stands_on_the_windows_middle_line_at_every_size),
     check!(welcome_reel::a_welcome_seen_plays_again_from_its_first_gift),
     check!(welcome_reel::the_welcome_is_unwrapped_screen_by_screen),
+    check!(stand_in::a_photo_decoding_stands_on_its_thumbnail_and_its_render_dissolves_over_it),
     check!(welcome_keys::the_welcome_asked_again_while_it_shows_starts_over_and_plays),
     check!(welcome_keys::a_second_press_in_a_hurry_waits_for_the_screen_it_meant),
     check!(welcome_keys::a_key_held_down_presses_the_welcome_once),

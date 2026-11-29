@@ -82,6 +82,9 @@ impl Ctl {
     /// The open frame's decode failed under the reading it still wants: the card says why, and offers
     /// the conversion when the file is a Nikon HE RAW.
     pub(in crate::app) fn decode_failed(self: &Rc<Self>, path: &str, e: String) {
+        if let Some(f) = self.state.borrow_mut().frame_for(path) {
+            f.failed = true;
+        }
         let name = Path::new(path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let failure = if e == crate::render::cut_short() { tr!("{name}: cut short", name = name) } else { tr!("{name}: could not be decoded", name = name) };
         let convertible = crate::adobe_dng::is_nikon_he(Path::new(path));
@@ -259,6 +262,7 @@ impl Ctl {
         let c = w.global::<Canvas>();
         if let (Some(image), ..) = &image {
             c.set_frame(image.clone());
+            c.set_stand_in_shown(false);
         }
         c.set_frame_clip_width(image.2.0 as i32);
         c.set_frame_clip_height(image.2.1 as i32);

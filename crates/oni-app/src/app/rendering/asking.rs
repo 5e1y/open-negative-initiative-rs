@@ -131,7 +131,7 @@ impl Ctl {
                 return None;
             }
             let abandon = oni_decode::Abandon::default();
-            s.building_full = Some((path.clone(), abandon.clone()));
+            s.building_full = Some((path.clone(), abandon.clone(), Instant::now()));
             (path, render::Reading::of(s.store.settings()), abandon)
         };
         self.build_full(asked.0, asked.1, asked.2);
@@ -253,7 +253,7 @@ impl Ctl {
                 {
                     let mut s = c.state.borrow_mut();
                     // Another frame's build may hold the mark: only this one's is cleared.
-                    if s.building_full.as_ref().is_some_and(|(b, _)| *b == path) {
+                    if s.building_full.as_ref().is_some_and(|(b, ..)| *b == path) {
                         s.building_full = None;
                     }
                     let current = editing && s.wants(&path, &reading);
@@ -342,9 +342,9 @@ mod tests {
 }
 
 /// `building`'s decode called off and its mark cleared unless it is the frame `opening`'s.
-fn left(building: &mut Option<(String, oni_decode::Abandon)>, opening: &str) {
-    if building.as_ref().is_some_and(|(b, _)| b != opening)
-        && let Some((_, abandon)) = building.take()
+fn left(building: &mut Option<(String, oni_decode::Abandon, Instant)>, opening: &str) {
+    if building.as_ref().is_some_and(|(b, ..)| b != opening)
+        && let Some((_, abandon, _)) = building.take()
     {
         abandon.abandon();
     }
@@ -355,7 +355,7 @@ mod left_tests {
     #[test]
     fn a_frame_left_calls_its_full_resolution_off_and_frees_the_mark() {
         let flag = oni_decode::Abandon::default();
-        let mut building = Some(("a".to_string(), flag.clone()));
+        let mut building = Some(("a".to_string(), flag.clone(), std::time::Instant::now()));
         super::left(&mut building, "a");
         assert!(building.is_some() && !flag.abandoned(), "twin: the frame opened again keeps its build");
         super::left(&mut building, "b");

@@ -3,6 +3,7 @@
 use super::*;
 
 mod missing;
+mod stand_in;
 
 impl Ctl {
     /// Opens a photo in the store, with no mode; the canvas renders once its negative is decoded.
@@ -69,7 +70,9 @@ impl Ctl {
             Some(message) if !absent => self.say(&message),
             _ => {}
         }
-        self.show_thumbnail(path);
+        if !self.stand_in_for(path) {
+            self.show_thumbnail(path);
+        }
         self.publish_status();
         self.publish(true);
         self.publish_tree();
@@ -210,6 +213,7 @@ impl Ctl {
                     f.full = full;
                 }
                 f.negative = Some(negative);
+                f.decoded_at.get_or_insert_with(Instant::now);
                 true
             }
             None => false,
