@@ -1,6 +1,6 @@
 // The editor's canvas card: the photo the display kernel wrote, its overlays and the keys in its band.
 import { Act } from "act.slint";
-import { DS, Flight, WalkIn, Card, CardCorners, Picture, Ground, SplitGuide, EdgePrint, FrameOverlay, FrameStyle, CorrectionMark, DustVeil, DustStyle, RingTone, Badge, Button, ButtonGroup, ButtonStyle, GroupAlign, ButtonSize, Label, TextRole, Space, Stroke, CardStyle, Icons, Progress, Tone, BadgeTone, Fit, Ring, Trace, TraceTone, Menu, Tips, StatusStyle } from "ds/ds.slint";
+import { DS, Colour, Flight, WalkIn, Card, CardCorners, Picture, Ground, SplitGuide, EdgePrint, FrameOverlay, FrameStyle, CorrectionMark, DustVeil, DustStyle, RingTone, Badge, Button, ButtonGroup, ButtonStyle, GroupAlign, ButtonSize, Label, TextRole, Space, Stroke, CardStyle, Icons, Progress, Tone, BadgeTone, Fit, Ring, Trace, TraceTone, Menu, Tips, StatusStyle } from "ds/ds.slint";
 import { PanelState, PanelTab } from "panel.slint";
 import { Library } from "library.slint";
 import { PresetDeck } from "preset_deck.slint";
@@ -21,6 +21,7 @@ export component CanvasCard inherits Card {
     callback refocused();
     // A column key pressed: true for the Library's, so the shell drops that column's reveal.
     dimmed: Canvas.cropping;
+    ground: Colour.canvas-surround;
     // Square against the panel's readout, which runs edge to edge beside it; a column folded squares
     // both corners of its side.
     square-top-right: true;
@@ -51,7 +52,7 @@ export component CanvasCard inherits Card {
         Picture {
             width: parent.width;
             height: parent.height;
-            ground: Canvas.cropping ? Ground.canvas-cropping : Ground.canvas;
+            ground: Canvas.cropping ? Ground.canvas-cropping : Ground.canvas-surround;
         }
         if Canvas.together: Picture { x: Canvas.sheet.x; y: Canvas.sheet.y; width: Canvas.sheet.width; height: Canvas.sheet.height; ground: Ground.sheet; }
         if Canvas.together: Picture {
@@ -68,7 +69,7 @@ export component CanvasCard inherits Card {
             y: Canvas.frame-y;
             width: Canvas.frame-width;
             height: Canvas.frame-height;
-            ground: Canvas.cropping ? Ground.canvas-cropping : Canvas.together ? Ground.sheet : Ground.canvas;
+            ground: Canvas.cropping ? Ground.canvas-cropping : Canvas.together ? Ground.sheet : Ground.canvas-surround;
             fit: Fit.fill;
             source: Canvas.frame;
             revision: Canvas.frame-revision;
@@ -90,7 +91,7 @@ export component CanvasCard inherits Card {
                 y: Canvas.frame-y;
                 width: Canvas.frame-width;
                 height: Canvas.frame-height;
-                ground: Canvas.together ? Ground.sheet : Ground.canvas;
+                ground: Canvas.together ? Ground.sheet : Ground.canvas-surround;
                 fit: Fit.fill;
                 source: Canvas.before;
                 revision: Canvas.before-revision;

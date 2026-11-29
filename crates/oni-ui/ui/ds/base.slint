@@ -17,7 +17,7 @@ export enum TextRole { label, value, caption, title, section, heading, button, n
 // `lcd` reads on the scanner's glass.
 export enum Tone { primary, secondary, tertiary, on-fill, on-light, warning, caution, lcd }
 export enum Gap { none, xxs, xs, s, m, l }
-export enum Ground { ground, canvas, canvas-cropping, sheet, well, paper, skeleton }
+export enum Ground { ground, canvas, canvas-surround, canvas-cropping, sheet, well, paper, skeleton }
 // How a picture meets its box: whole inside it, filling it cropped, or stretched to it.
 export enum Fit { contain, cover, fill }
 
@@ -73,6 +73,7 @@ export global Tones {
     }
     public pure function ground(ground: Ground) -> color {
         if (ground == Ground.canvas) { return Colour.canvas; }
+        if (ground == Ground.canvas-surround) { return Colour.canvas-surround; }
         if (ground == Ground.canvas-cropping) { return Colour.canvas-cropping; }
         if (ground == Ground.sheet) { return Colour.black; }
         if (ground == Ground.well) { return Colour.well; }
@@ -254,7 +255,9 @@ export component Card inherits Rectangle {
     in property <bool> square-right;
     // The screen's pixels to a point, which a move to a screen of another density changes.
     out property <float> density: 1px / 1phx;
-    background: root.dimmed ? Colour.canvas-cropping : Colour.canvas;
+    // Its ground at rest: the canvas's, the editor's photo the surround's.
+    in property <color> ground: Colour.canvas;
+    background: root.dimmed ? Colour.canvas-cropping : root.ground;
     border-top-left-radius: root.square-left ? 0px : CardStyle.radius;
     border-top-right-radius: root.square-right || root.square-top-right ? 0px : CardStyle.radius;
     border-bottom-right-radius: root.square-right ? 0px : CardStyle.radius;

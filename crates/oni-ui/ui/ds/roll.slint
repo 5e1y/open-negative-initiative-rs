@@ -69,9 +69,11 @@ export component Loupe inherits Rectangle {
     in property <length> picked-x;
     in property <length> picked-y;
     in property <length> picked-disc;
+    // What lies past the picture's edge: the canvas's ground, the editor's surround there.
+    in property <color> ground: Colour.canvas;
     width: RollStyle.loupe;
     height: RollStyle.loupe;
-    background: Colour.canvas;
+    background: root.ground;
     border-radius: Radius.card;
     clip: true;
     if root.cut-width > 0 && root.cut-height > 0: Image {

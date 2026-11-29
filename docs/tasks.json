@@ -15203,5 +15203,12 @@
     "title": "The freeze check's six failures fixed at their cause: the worded demos in one order, the sidebars' balance note as the select says it, the adversarial branches no field reads any longer gone, roll #8's tests on what ONI wrote",
     "status": "done",
     "detail": "Freeze check on canvas 7323c81f with ONI_RAW_DIR on roll #8's clone. WORDED follows the demos' own order (film-base first). sidebars' twin read the Auto White Balance note the key had before it became a select (#4954). adversarial: dye-fuji, dye-generic, dye-ecn2, dye-e6 set separationFamily and separation, and scanner-finish face and scannerFinish, fields no sidecar of this format holds (the dye separation left the prints; the Scanner face lives on only through the one-face migration of format 45 and under, which its own tests check): dead, not broken, so removed. roll_prepare checked a measure against what Swift wrote, and roll #8 has since been prepared again by ONI, so its measure now changes nothing: it moves a third of the roll off its measure itself and checks the measure lands them back as one step, a frame standing on its measure reading back unchanged (its twin the moved ones differing). roll8 and library::tests compared the roll with Swift's id and stock: they read the roll's marker on disk instead."
+  },
+  {
+    "id": 4133,
+    "type": "change",
+    "title": "The editor's canvas around the photo is a very dark grey, #141414, its own token, so a scan's black film edge stands apart from it; the rest of the interface stays on the canvas's black",
+    "status": "done",
+    "detail": "Owner's words: « le fond du canevas, finalement on le laisse gris très foncé plutôt que noir, car c'est trop compliqué de picker la base quand on ne voit pas ce qui est la photo et ce qui ne l'est pas ». Colour.canvas is shared by the gallery's ground, Prepare's floor and many controls, so the editor's card and its pictures take a token of their own, Colour.canvas-surround (palette #141414, between the tile's #0c0c0c and the panel's #1a1a1a), through Card's ground and Ground.canvas-surround; a crop keeps its black. The Film Base pick's loupe shows the surround past the picture's edge, Prepare's its canvas black."
   }
 ]

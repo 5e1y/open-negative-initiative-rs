@@ -1,6 +1,6 @@
 // The Film Base pick over the editor's canvas, armed by its key: the loupe follows the pointer over the picture, its
 // disc the picker's size, and the next click picks the bare film under it.
-import { Loupe } from "ds/ds.slint";
+import { Loupe, Colour } from "ds/ds.slint";
 import { Canvas } from "canvas_state.slint";
 
 export component BasePick inherits Rectangle {
@@ -20,6 +20,7 @@ export component BasePick inherits Rectangle {
     if Canvas.loupe-shown: Loupe {
         x: Canvas.loupe-x - self.width / 2;
         y: Canvas.loupe-y - self.height / 2;
+        ground: Colour.canvas-surround;
         source: Canvas.frame;
         cut-x: Canvas.loupe-cut[0];
         cut-y: Canvas.loupe-cut[1];
