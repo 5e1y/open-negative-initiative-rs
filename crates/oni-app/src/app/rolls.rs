@@ -39,6 +39,19 @@ pub(super) struct Batch {
     pub started: std::time::Instant,
 }
 
+/// The balance keys' run under way, and the dose of the key pressed last, which a choice of Each or Average carries.
+#[derive(Clone, Copy)]
+pub(super) struct Balancing {
+    pub run: Option<Batch>,
+    pub dose: f32,
+}
+
+impl Default for Balancing {
+    fn default() -> Balancing {
+        Balancing { run: None, dose: oni_core::balance::FULL }
+    }
+}
+
 /// A balance run shows in the status bar once it lasts this long; a quicker one never flashes it.
 pub(super) const BALANCE_BAR_AFTER: std::time::Duration = std::time::Duration::from_millis(300);
 
@@ -182,17 +195,18 @@ impl Ctl {
     // MARK: - Auto White Balance over several frames
 
     /// `press(.balance)`: the open frame alone balances at once; a selection asks Each or Average;
-    /// frames shown together take the average of their balances, as one look across them.
-    pub(super) fn auto_balance(self: &Rc<Self>) {
+    /// frames shown together take the average of their balances, as one look across them. `dose` is the key's.
+    pub(super) fn auto_balance(self: &Rc<Self>, dose: f32) {
+        self.state.borrow_mut().balancing.dose = dose;
         if self.together_shown() {
-            return self.run_auto_balance(Strategy::Average);
+            return self.run_auto_balance(Strategy::Average, Some(dose));
         }
         let count = self.state.borrow().balance_targets().len();
-        if count == 0 || self.state.borrow().batch.is_some() {
+        if count == 0 || self.state.borrow().balancing.run.is_some() {
             return;
         }
         if !choice::asks_choice(count) {
-            return self.run_auto_balance(Strategy::Each);
+            return self.run_auto_balance(Strategy::Each, Some(dose));
         }
         let Some(w) = self.window() else { return };
         let (title, detail) = balance_words::asked(count);
@@ -212,16 +226,19 @@ impl Ctl {
             w.invoke_refocus();
         }
         match i.and_then(|i| choice::STRATEGIES.get(i)) {
-            Some(&strategy) => self.run_auto_balance(strategy),
+            Some(&strategy) => {
+                let dose = self.state.borrow().balancing.dose;
+                self.run_auto_balance(strategy, Some(dose))
+            }
             None => self.publish_bar(),
         }
     }
 
     /// `runAutoBalance`: the open frame on its live settings and the others on their own sidecars; a
     /// frame whose balance is kept for them lands at once, the others read off this thread, the key
-    /// showing how far the run is; one undo step.
-    pub(super) fn run_auto_balance(self: &Rc<Self>, strategy: Strategy) {
-        if self.state.borrow().batch.is_some() || self.busy_said(tr("Balance")) {
+    /// showing how far the run is; one undo step. `dose` is the key's, `None` each photo's own strength.
+    pub(super) fn run_auto_balance(self: &Rc<Self>, strategy: Strategy, dose: Option<f32>) {
+        if self.state.borrow().balancing.run.is_some() || self.busy_said(tr("Balance")) {
             return;
         }
         let frames: Vec<(String, PipelineSettings)> = {
@@ -254,9 +271,9 @@ impl Ctl {
         }
         let targets: Vec<String> = frames.into_iter().map(|(p, _)| p).collect();
         if lacking.is_empty() {
-            return self.land_balance(&targets, strategy, &kept);
+            return self.land_balance(&targets, strategy, dose, &kept);
         }
-        self.state.borrow_mut().batch = Some(Batch { done: 0, total: lacking.len(), started: std::time::Instant::now() });
+        self.state.borrow_mut().balancing.run = Some(Batch { done: 0, total: lacking.len(), started: std::time::Instant::now() });
         self.publish_batch();
         std::thread::spawn(move || {
             // Each frame's measuring copy is a decode, 0.35 s of the 0.4 s a frame takes, made off the
@@ -274,7 +291,7 @@ impl Ctl {
                             }
                             let count = done.fetch_add(1, Ordering::Relaxed) + 1;
                             with_shell(move |c| {
-                                if let Some(b) = c.state.borrow_mut().batch.as_mut() {
+                                if let Some(b) = c.state.borrow_mut().balancing.run.as_mut() {
                                     b.done = b.done.max(count);
                                 }
                                 c.publish_batch();
@@ -288,22 +305,22 @@ impl Ctl {
             }
             let outcomes = std::mem::take(&mut *outcomes.lock().expect("outcomes"));
             with_shell(move |c| {
-                c.state.borrow_mut().batch = None;
-                c.land_balance(&targets, strategy, &outcomes);
+                c.state.borrow_mut().balancing.run = None;
+                c.land_balance(&targets, strategy, dose, &outcomes);
             });
         });
     }
 
     /// The outcomes laid on the targets, one undo step; none while a gesture moving files runs, its
     /// step never cutting the one whose walk still runs.
-    fn land_balance(self: &Rc<Self>, targets: &[String], strategy: Strategy, outcomes: &HashMap<String, oni_core::balance::Outcome>) {
+    fn land_balance(self: &Rc<Self>, targets: &[String], strategy: Strategy, dose: Option<f32>, outcomes: &HashMap<String, oni_core::balance::Outcome>) {
         if self.busy_said(tr("Balance")) {
             return self.publish_batch();
         }
         let measure = |path: &str, _: &PipelineSettings| outcomes.get(path).cloned();
         let failure = {
             let mut s = self.state.borrow_mut();
-            let failure = s.store.auto_balance(targets, strategy, &measure);
+            let failure = s.store.auto_balance(targets, strategy, dose, &measure);
             s.last_change = Some(std::time::Instant::now());
             failure
         };
@@ -316,7 +333,7 @@ impl Ctl {
 
     fn publish_batch(&self) {
         let Some(w) = self.window() else { return };
-        let batch = self.state.borrow().batch;
+        let batch = self.state.borrow().balancing.run;
         let panel = w.global::<PanelState>();
         panel.set_balancing(batch.is_some());
         if let Some(b) = batch {

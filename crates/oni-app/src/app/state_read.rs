@@ -251,7 +251,7 @@ impl State {
         if let Some(gesture) = &self.org.disk_busy {
             return Some(LoadBar::busy(gesture));
         }
-        if let Some(bar) = balance_bar(self.batch, std::time::Instant::now()) {
+        if let Some(bar) = balance_bar(self.balancing.run, std::time::Instant::now()) {
             return Some(bar);
         }
         let (done, total) = self.creating;

@@ -222,7 +222,7 @@ component AboutPage inherits Page {
             acts: [Act.check-updates, Act.whats-new];
         }
     }
-    // The data and the model the virtual films are shot on, credited as their licences ask.
+    // The data and the models the virtual films are shot on and the balance reads with, credited as their licences ask.
     Section {
         inset: SectionStyle.flush;
         foldable: false;
@@ -233,8 +233,13 @@ component AboutPage inherits Page {
             wrap: word-wrap;
             text: @tr("The virtual films and the papers are made from each film's and paper's data sheet, which ONI develops and prints its own way after spektrafilm's model by Andrea Volpato, and from the spectra of Wenzel Jakob and Johannes Hanika's spectral upsampling, under the BSD 2-clause licence, shipped unchanged with its licence.");
         }
+        Label {
+            role: TextRole.note;
+            wrap: word-wrap;
+            text: @tr("Auto White Balance reads the light with Fast Fourier Color Constancy, after Jonathan T. Barron and Yun-Ta Tsai, its model learned on the Cube++ dataset by Egor Ershov and his co-authors, under the Creative Commons Attribution 4.0 licence.");
+        }
         ButtonRows {
-            keys: [@tr("spektrafilm"), @tr("vkdt")];
+            keys: [@tr("spektrafilm"), @tr("vkdt"), @tr("Cube++")];
             pressed(i) => { AppSettings.open-credit(i); }
         }
     }

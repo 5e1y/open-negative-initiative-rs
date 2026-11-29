@@ -88,7 +88,7 @@ impl Shell {
             tree_centred: None,
             reveal: Default::default(),
             shelf: Default::default(),
-            batch: None,
+            balancing: Default::default(),
             org: organising::Organising::new(options.browse, options.tldb, options.vault, &options.support),
             // A stored count off the ladder lands on its nearest rung.
             columns: Preferences::load(&options.support)

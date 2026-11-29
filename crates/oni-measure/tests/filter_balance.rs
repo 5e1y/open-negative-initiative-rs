@@ -1,9 +1,9 @@
-//! `FilterBalance.selfCheck` on the graph: a cast frame with Lighting and the colour density moved,
-//! balanced through the kernel on Temperature and Tint alone; each claim beside its twin.
+//! `FilterBalance.selfCheck` on the graph: a cast frame with Lighting and the colour density moved, balanced through
+//! the kernel on Temperature and Tint alone until FFCC reads its light grey; each claim beside its twin.
 
 use oni_core::balance::{Outcome, applied_outcome};
 use oni_graph::{Graph, Source};
-use oni_measure::filter_balance::{filters_to_axes, finite, printable, unlit};
+use oni_measure::filter_balance::{filters_to_axes, finite, printable, unlit, witness};
 use oni_measure::key;
 use oni_measure::reader::{Copy, Laying, Reader};
 use oni_measure::truncate::Stage;
@@ -66,7 +66,7 @@ fn stopped(filters: [f32; 3]) -> bool {
 }
 
 #[test]
-fn the_press_lands_the_three_means_together_through_the_kernel_and_the_dose_writes_its_share() {
+fn the_press_lands_the_light_on_grey_through_the_kernel_and_the_dose_writes_its_share() {
     let check = "filter_balance::press";
     let Some(mut graph) = graph(check) else { return };
     let mut pipeline = Pipeline::new();
@@ -75,11 +75,11 @@ fn the_press_lands_the_three_means_together_through_the_kernel_and_the_dose_writ
     let copy = Copy { source: &source, full_width: None };
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
     let s = settings(2.3);
-    let found = key::filters(&mut r, copy, &s, printable).expect("the cast frame reads");
-    let balanced = key::shades(&mut r, copy, &unlit(&s), found, printable).unwrap();
-    let bare = key::shades(&mut r, copy, &unlit(&s), [0.0; 3], printable).unwrap();
+    let found = key::filters(&mut r, copy, &s, witness).expect("the cast frame reads");
+    let balanced = key::light(&mut r, copy, &unlit(&s), found, witness).unwrap();
+    let bare = key::light(&mut r, copy, &unlit(&s), [0.0; 3], witness).unwrap();
     let (t, n) = filters_to_axes(found);
-    println!("Temperature {t:+.3}, Tint {n:+.3}, the means part by {:.1e}", parted(balanced));
+    println!("Temperature {t:+.3}, Tint {n:+.3}, the light parts by {:.1e}", parted(balanced));
     assert!(parted(balanced) < 1e-3 && (found[0] + found[1] + found[2]).abs() < 1e-6, "{found:?} parts by {}", parted(balanced));
     // Twin: left at zero they part.
     assert!(parted(bare) > 0.02, "{}", parted(bare));
@@ -88,9 +88,10 @@ fn the_press_lands_the_three_means_together_through_the_kernel_and_the_dose_writ
     let mut brighter = s.clone();
     brighter.print.exposure = -1.3;
     brighter.print.contrast = 0.31;
-    assert_eq!(key::filters(&mut r, copy, &brighter, printable), Some(found));
-    let lit = key::shades(&mut r, copy, &brighter, found, printable).unwrap();
-    assert!(parted(lit) > 2e-3, "read lit the same filters part by {}", parted(lit));
+    assert_eq!(key::filters(&mut r, copy, &brighter, witness), Some(found));
+    let (lit, unlit_light) = (key::light(&mut r, copy, &brighter, found, witness).unwrap(), key::light(&mut r, copy, &unlit(&s), found, witness).unwrap());
+    let apart = (0..3).map(|c| (lit[c] - unlit_light[c]).abs()).fold(0.0, f32::max);
+    assert!(apart > 2e-3, "read lit, the same filters read another light: {lit:?} {unlit_light:?}");
 
     let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None };
     let mut referenced = s.clone();
@@ -107,7 +108,7 @@ fn the_press_lands_the_three_means_together_through_the_kernel_and_the_dose_writ
 
     let mut mono = s.clone();
     mono.mode = ConversionMode::Monochrome;
-    assert_eq!(key::filters(&mut r, copy, &mono, printable), Some([0.0; 3]));
+    assert_eq!(key::filters(&mut r, copy, &mono, witness), Some([0.0; 3]));
     assert_ne!(found, [0.0; 3]);
 }
 
@@ -117,21 +118,28 @@ fn a_dust_speck_past_white_is_left_out_and_read_it_pulls_the_filters_away() {
     let Some(mut graph) = graph(check) else { return };
     let mut pipeline = Pipeline::new();
     let source = scene(&mut graph, &[(0, 96, [0.12, 0.14, 0.17])], Some((44, 28, 8, 8, [0.012, 0.025, 0.04])));
-    let copy = Copy { source: &source, full_width: None };
+    let clean = scene(&mut graph, &[(0, 96, [0.12, 0.14, 0.17])], None);
+    let (copy, clean) = (Copy { source: &source, full_width: None }, Copy { source: &clean, full_width: None });
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
     // On no paper and on one: the dust lies past the window's white, which the stage holds nowhere and a paper prints on
     // its own white end.
     let narrow = settings(1.2);
     let on_paper = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..narrow.clone() };
+    let apart = |a: [f32; 3], b: [f32; 3]| {
+        let ((t, n), (u, v)) = (filters_to_axes(a), filters_to_axes(b));
+        (t - u).hypot(n - v)
+    };
     for (label, s) in [("no paper", &narrow), ("a paper", &on_paper)] {
         let kept = key::filters(&mut r, copy, s, printable).unwrap();
+        let unspecked = key::filters(&mut r, clean, s, printable).unwrap();
         let blinded = key::filters(&mut r, copy, s, finite).unwrap();
-        let means = key::shades(&mut r, copy, &unlit(s), kept, printable).unwrap();
-        println!("{label}: kept {:?}, blinded {:?}", filters_to_axes(kept), filters_to_axes(blinded));
-        assert!(parted(means) < 1e-3 && !stopped(kept), "{label}: the rest parts by {} at {:?}", parted(means), filters_to_axes(kept));
-        // Twin: read, the dust pulls the filters a tenth of an axis away.
-        let ((t, n), (bt, bn)) = (filters_to_axes(kept), filters_to_axes(blinded));
-        assert!((t - bt).hypot(n - bn) > 0.05, "{label}: {:?}", filters_to_axes(blinded));
+        let light = key::light(&mut r, copy, &unlit(s), kept, printable).unwrap();
+        println!("{label}: kept {:?}, unspecked {:?}, blinded {:?}", filters_to_axes(kept), filters_to_axes(unspecked), filters_to_axes(blinded));
+        assert!(parted(light) < 2e-3 && !stopped(kept), "{label}: the rest parts by {} at {:?}", parted(light), filters_to_axes(kept));
+        // A paper's print moves the speck's rim a little, which the key reads.
+        assert!(apart(kept, unspecked) < 5e-3, "{label}: left out, the speck reads as no speck");
+        // Twin: read, the dust pulls the filters away from the frame without it.
+        assert!(apart(blinded, unspecked) > 0.02, "{label}: {:?}", filters_to_axes(blinded));
     }
 }
 
@@ -145,8 +153,8 @@ fn the_balance_reads_onis_print_under_a_legacy_print_which_renders_its_own() {
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
     let pro = settings(2.3);
     let scanner = PipelineSettings { legacy_print: Some(LegacyPrint { d: 2, ..LegacyPrint::default() }), ..pro.clone() };
-    let found = key::filters(&mut r, copy, &pro, printable).expect("the cast frame reads");
-    assert_eq!(key::filters(&mut r, copy, &scanner, printable), Some(found), "the filters are ONI's print's under either");
+    let found = key::filters(&mut r, copy, &pro, witness).expect("the cast frame reads");
+    assert_eq!(key::filters(&mut r, copy, &scanner, witness), Some(found), "the filters are ONI's print's under either");
     assert_eq!(key::roll_measured(&mut r, copy, "", &scanner), key::roll_measured(&mut r, copy, "", &pro), "the roll's measure reads ONI's windows");
     // Twin: in front of the curves the legacy print renders its own picture, which a balance would misread.
     let mut read = |s: &PipelineSettings| r.plane(copy, s, Stage::ManualCurves).expect("the frame renders").pixels;
@@ -169,20 +177,15 @@ fn a_digital_photo_s_key_balances_its_print_on_its_films_reference() {
     let s = PipelineSettings::rest(ConversionMode::Digital, false);
     let found = key::balance_outcome(&mut r, copy, "digital", &s).expect("the cast photo reads");
     assert!(found.reference.is_none() && found.filters != [0.0; 3], "filters on no roll: {found:?}");
-    let means = |r: &mut Reader, f: [f32; 3]| {
-        let mut laid = oni_measure::filter_balance::unlit(&s);
-        oni_measure::filter_balance::filtered(&mut laid, f);
-        let pixels: Vec<[f32; 3]> = r.balance_pixels(copy, &laid).unwrap().into_iter().filter(|p| printable(*p)).collect();
-        oni_measure::filter_balance::minkowski(&pixels).unwrap()
-    };
-    assert!(parted(means(&mut r, found.filters)) < 1e-2, "{found:?} parts by {}", parted(means(&mut r, found.filters)));
-    assert!(parted(means(&mut r, [0.0; 3])) > 0.05, "twin: unfiltered the cast stays");
+    let light = |r: &mut Reader, f: [f32; 3]| key::light(r, copy, &unlit(&s), f, witness).unwrap();
+    assert!(parted(light(&mut r, found.filters)) < 1e-2, "{found:?} parts by {}", parted(light(&mut r, found.filters)));
+    assert!(parted(light(&mut r, [0.0; 3])) > 0.05, "twin: unfiltered the cast stays");
     let pressed = applied_outcome(&found, &s);
     assert_eq!((pressed.gains, pressed.levels, pressed.roll_reference.is_none()), (s.gains, s.levels, true), "the film's reference kept");
 }
 
 /// On a paper the key reads the paper's print, its Temperature and Tint the enlarger's filtration: the filters it finds land
-/// the paper's means together; twin: no filter leaves them parted.
+/// the paper's light on grey; twin: no filter leaves it parted.
 #[test]
 fn on_a_paper_the_key_balances_the_papers_own_print() {
     let check = "filter_balance::paper";
@@ -193,10 +196,10 @@ fn on_a_paper_the_key_balances_the_papers_own_print() {
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
     let paper = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..PipelineSettings::rest(ConversionMode::Digital, false) };
     assert!(paper.paper().is_some(), "a digital photo on the paper it names");
-    let found = key::filters(&mut r, copy, &paper, printable).expect("the cast photo reads");
-    let balanced = parted(key::shades(&mut r, copy, &unlit(&paper), found, printable).unwrap());
-    let unfiltered = parted(key::shades(&mut r, copy, &unlit(&paper), [0.0; 3], printable).unwrap());
-    println!("on the paper {:?}; the paper's means part by {balanced:.1e}, by {unfiltered:.1e} unfiltered", filters_to_axes(found));
+    let found = key::filters(&mut r, copy, &paper, witness).expect("the cast photo reads");
+    let balanced = parted(key::light(&mut r, copy, &unlit(&paper), found, witness).unwrap());
+    let unfiltered = parted(key::light(&mut r, copy, &unlit(&paper), [0.0; 3], witness).unwrap());
+    println!("on the paper {:?}; the paper's light parts by {balanced:.1e}, by {unfiltered:.1e} unfiltered", filters_to_axes(found));
     assert!(balanced < 1e-3, "{found:?} parts by {balanced}");
-    assert!(unfiltered > 3e-3, "twin: unfiltered the paper's means part by {unfiltered}");
+    assert!(unfiltered > 3e-3, "twin: unfiltered the paper's light parts by {unfiltered}");
 }

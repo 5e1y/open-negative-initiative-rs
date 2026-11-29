@@ -54,6 +54,9 @@ the code; a costly trap keeps its constraint and its number in two lines.
 - **The balance is 5000 K / tint 0** (Planckian), derived from the camera's own matrix
   and adapted to D65 by Bradford; never the as-shot one or `pre_mul`. LibRaw's highlight mode 1 keeps
   every channel under the 16-bit ceiling. The exposure is 2^BaselineExposure, 0.48 stop when absent.
+- **Auto White Balance is learned** (owner's call, 2026-11-29): FFCC (Barron and Tsai 2017) reads the print's light on the frame's unsaturated
+  pixels, its 49 KB model fitted on Cube++ (CC BY 4.0, credited in About), the key walking Temperature and Tint until it reads grey, each
+  step halved until the frame reads there (`oni_measure::ffcc`, `key::filters`); AUTO lays it at Strength 100 %, AUTO SOFT at 50 %.
 - **`wgpu` with WGSL** runs on Metal (macOS) and DirectX 12 (Windows). Kernels read with
   `textureLoad` or storage buffers and interpolate themselves: `rgba32float` filtering is optional.
 - **A digital photo is shot on a virtual film** (owner's call, 2026-11-21): no Digital pipeline of its own. Its scene, in the light its decode balanced

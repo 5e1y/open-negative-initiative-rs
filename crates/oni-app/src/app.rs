@@ -248,8 +248,8 @@ pub struct State {
     tree_centred: Option<String>,
     reveal: tree_reveal::Reveal,
     shelf: presets::Shelf,
-    /// The balance key's run under way, which the key shows instead of itself.
-    batch: Option<rolls::Batch>,
+    /// The balance keys' run under way, which the keys show instead of themselves, and the dose pressed last.
+    balancing: rolls::Balancing,
     org: organising::Organising,
     columns: usize,
     scroll: f32,

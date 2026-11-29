@@ -35,14 +35,18 @@ impl EditorStore {
         if parameters::auto_balances(&preset.parameters)
             && let Some(measure) = measure
         {
-            self.auto_balance(targets, Strategy::Each, measure);
+            self.auto_balance(targets, Strategy::Each, None, measure);
         }
         count
     }
 
     /// The balance key on every target, read from each frame's own sidecar, never the screen; one
-    /// step, so one undo takes the press back.
-    pub fn auto_balance(&mut self, targets: &[String], strategy: Strategy, measure: &dyn Measure) -> Option<String> {
+    /// step, so one undo takes the press back. `dose` is the key's, `None` each photo's own Balance strength.
+    pub fn auto_balance(&mut self, targets: &[String], strategy: Strategy, dose: Option<f32>, measure: &dyn Measure) -> Option<String> {
+        let lay = |o: &balance::Outcome, s: &PipelineSettings| match dose {
+            Some(dose) => balance::pressed(o, s, dose),
+            None => balance::applied_outcome(o, s),
+        };
         self.release();
         let open = self.path().map(str::to_string);
         let frames: Vec<(String, PipelineSettings)> = targets
@@ -62,11 +66,11 @@ impl EditorStore {
         if let Some(outcome) = open.as_ref().and_then(|p| outcomes.get(p))
             && self.writable()
         {
-            let next = balance::applied_outcome(outcome, &self.settings);
+            let next = lay(outcome, &self.settings);
             step = self.lay_open(next, targets);
         }
         let others: Vec<String> = outcomes.keys().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        gather(&mut step, self.modify(&others, |p, s| outcomes.get(p).map(|o| balance::applied_outcome(o, s))));
+        gather(&mut step, self.modify(&others, |p, s| outcomes.get(p).map(|o| lay(o, s))));
         let n = step.0.keys().filter(|p| outcomes.contains_key(*p)).count();
         let label = trn("Balance {n} photo", "Balance {n} photos", n as u64);
         self.history.record(&step.0, &step.1, &label, None);

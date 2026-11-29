@@ -155,6 +155,15 @@ pub fn applied_outcome(outcome: &Outcome, settings: &PipelineSettings) -> Pipeli
     out.dosed(strength)
 }
 
+/// The key's two doses, written on Balance strength: Auto lays the whole correction, Auto Soft half of it.
+pub const FULL: f32 = 1.0;
+pub const SOFT: f32 = 0.5;
+
+/// The outcome a key lays at its dose, written as the photo's Balance strength, which stays the photo's to move.
+pub fn pressed(outcome: &Outcome, settings: &PipelineSettings, dose: f32) -> PipelineSettings {
+    applied_outcome(outcome, settings).dosed(dose)
+}
+
 /// Every outcome carrying the mean of all their corrections; each keeps its own roll reference.
 pub fn averaged(outcomes: &[Outcome]) -> Vec<Outcome> {
     let count = outcomes.len().max(1) as f32;
@@ -248,6 +257,20 @@ mod tests {
         assert_eq!(on.roll_reference.as_ref(), Some(&r));
         // Twin: the same fraction placed in positive mode lands elsewhere on the axis.
         assert_ne!(on.levels.blue.black, graduation::value(0.15, ConversionMode::Positive));
+    }
+
+    #[test]
+    fn auto_soft_lays_exactly_half_of_auto() {
+        let outcome = Outcome { reference: Some(reference()), filters: [0.37, -0.11, -0.26] };
+        let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
+        s.balance_strength = 0.8;
+        let (full, soft) = (pressed(&outcome, &s, FULL), pressed(&outcome, &s, SOFT));
+        assert_eq!((full.balance_strength, soft.balance_strength), (1.0, 0.5));
+        assert_eq!(full.print.filters(), outcome.filters);
+        assert_eq!(soft.print.filters(), full.print.filters().map(|f| f * 0.5));
+        assert_eq!(soft.balance_filters, full.balance_filters, "one correction, two doses");
+        // Twin: the photo's own share, which a preset's press keeps, is not the half.
+        assert_ne!(applied_outcome(&outcome, &s).print.filters(), soft.print.filters());
     }
 
     #[test]

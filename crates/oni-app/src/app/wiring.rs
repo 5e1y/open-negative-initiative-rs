@@ -146,6 +146,11 @@ impl Ctl {
             p.act(crate::Act::AutoBalance);
         });
         let p = me.clone();
+        window.global::<PanelState>().on_auto_balance_soft(move || {
+            p.journal_balanced();
+            p.act(crate::Act::AutoBalanceSoft);
+        });
+        let p = me.clone();
         window.global::<PanelState>().on_auto_lighting(move || p.auto_lighting());
         let p = me.clone();
         window.global::<PanelState>().on_film_type_picked(move |i| {

@@ -6,7 +6,7 @@ use crate::AppSettings;
 use std::sync::atomic::Ordering;
 
 /// The projects the About page credits, in its keys' order.
-const CREDITS: [&str; 2] = ["https://github.com/andreavolpato/spektrafilm", "https://github.com/hanatos/vkdt"];
+const CREDITS: [&str; 3] = ["https://github.com/andreavolpato/spektrafilm", "https://github.com/hanatos/vkdt", "https://github.com/Visillect/CubePlusPlus"];
 
 impl Ctl {
     pub(super) fn wire_settings(me: &Rc<Self>, window: &MainWindow) {

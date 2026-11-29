@@ -1,14 +1,10 @@
-//! `FilterBalance`: the print's light read by Shades of Gray, each channel's sixth-power mean of the
-//! rendered frame's unsaturated pixels, brought onto green's by Temperature and Tint; Balance strength then doses it.
+//! `FilterBalance`: the print's light read by FFCC (`crate::ffcc`) on the rendered frame's unsaturated pixels, brought
+//! onto grey by Temperature and Tint; Balance strength then doses it.
 
 use oni_settings::tone::{Print, Tone};
 use oni_settings::PipelineSettings;
 
-/// Shades of Gray's exponent, the Minkowski mean that estimates a scene's light best over a large
-/// calibrated set (Finlayson and Trezzi).
-pub const MINKOWSKI: f32 = 6.0;
-
-/// The side the rendered frame is read at: the means are of areas, not of grain.
+/// The side the rendered frame is read at: the light is read on areas and their edges, not on grain.
 pub const READ_SIDE: f64 = 480.0;
 
 /// The Newton step's probe on each axis, and its most iterations.
@@ -26,13 +22,13 @@ pub fn filters_to_axes(f: [f32; 3]) -> (f32, f32) {
     (f[0] - f[2], (f[0] + f[2]) / 2.0 - f[1])
 }
 
-/// A pixel the print can show; a dust past white rides through the filters and holds the means apart.
+/// A pixel the print can show; a dust past white rides through the filters and pulls the light its way.
 pub fn printable(p: [f32; 3]) -> bool {
     p.iter().all(|v| *v < 1.0) && finite(p)
 }
 
 /// The most a pixel's brightest channel holds over its darkest and still shows the light: past it a surface shows its
-/// dye, and one wide enough, read channel by channel, lends one channel's mean alone to the whole frame.
+/// dye, and one wide enough, a billiard's felt, reads as the light itself.
 pub const SATURATION: f32 = 5.0;
 
 /// A pixel the key reads the light by: printable, and no more saturated than `SATURATION`.
@@ -59,24 +55,8 @@ pub fn filtered(s: &mut PipelineSettings, f: [f32; 3]) {
     s.print.blue = Tone::exposure(f[2]);
 }
 
-/// Each channel's Minkowski mean over the kept pixels, in f64 as the sum runs; `None` on no pixel.
-pub fn minkowski(pixels: &[[f32; 3]]) -> Option<[f32; 3]> {
-    if pixels.is_empty() {
-        return None;
-    }
-    let p = f64::from(MINKOWSKI);
-    let mut sums = [0.0f64; 3];
-    for pixel in pixels {
-        for c in 0..3 {
-            sums[c] += f64::from(pixel[c].max(0.0)).powf(p);
-        }
-    }
-    let count = pixels.len() as f64;
-    Some(sums.map(|s| (s / count).powf(1.0 / p) as f32))
-}
-
-/// The full correction: Temperature and Tint bringing red's and blue's sixth-power means onto green's,
-/// Newton on the kernel's own output through `read`; none in monochrome.
+/// The full correction: Temperature and Tint bringing the light `read` returns onto grey, Newton on the kernel's own
+/// output; none in monochrome.
 pub fn filters(monochrome: bool, mut read: impl FnMut([f32; 3]) -> Option<[f32; 3]>) -> Option<[f32; 3]> {
     if monochrome {
         return Some([0.0; 3]);
@@ -87,34 +67,48 @@ pub fn filters(monochrome: bool, mut read: impl FnMut([f32; 3]) -> Option<[f32; 
     Some(axes_to_filters(e[0], e[1]))
 }
 
-/// The two axes, held to `low`…`high`, that bring red's and blue's means read through `read` onto green's:
-/// Newton from zero on the frame as it renders.
+/// The two axes, held to `low`…`high`, that bring red and blue of the light read through `read` onto green: Newton
+/// from zero on the frame as it renders, each step halved until the frame reads there and lies nearer grey.
 pub fn grey(mut read: impl FnMut([f32; 2]) -> Option<[f32; 3]>, low: [f32; 2], high: [f32; 2]) -> Option<[f32; 2]> {
     let mut error = |e: [f32; 2]| -> Option<[f32; 2]> {
         let means = read(e)?;
         let green = means[1].max(1e-6);
         Some([(means[0].max(1e-6) / green).ln(), (means[2].max(1e-6) / green).ln()])
     };
+    let size = |v: [f32; 2]| v[0].hypot(v[1]);
     let mut e = [0.0f32; 2];
+    let mut here = error(e)?;
     for _ in 0..ITERATIONS {
-        let here = error(e)?;
         if !(here[0].abs() > 1e-4 || here[1].abs() > 1e-4) {
             break;
         }
-        let t = error([e[0] + STEP, e[1]])?;
-        let u = error([e[0], e[1] + STEP])?;
+        let (Some(t), Some(u)) = (error([e[0] + STEP, e[1]]), error([e[0], e[1] + STEP])) else { break };
         let dt = [(t[0] - here[0]) / STEP, (t[1] - here[1]) / STEP];
         let du = [(u[0] - here[0]) / STEP, (u[1] - here[1]) / STEP];
         let det = dt[0] * du[1] - du[0] * dt[1];
         if !(det.abs() > 1e-8) {
             break;
         }
-        let delta = [(du[0] * here[1] - here[0] * du[1]) / det, (dt[1] * here[0] - dt[0] * here[1]) / det];
-        // Held at the track's stop, never refused: a cast past it still moves as far as it can.
-        e = [(e[0] + delta[0]).max(low[0]).min(high[0]), (e[1] + delta[1]).max(low[1]).min(high[1])];
+        let mut delta = [(du[0] * here[1] - here[0] * du[1]) / det, (dt[1] * here[0] - dt[0] * here[1]) / det];
+        // A reading whose prior holds it short of the cast asks a long step, which can reach where no pixel is read.
+        let mut landed = None;
+        for _ in 0..HALVINGS {
+            // Held at the track's stop, never refused: a cast past it still moves as far as it can.
+            let next = [(e[0] + delta[0]).max(low[0]).min(high[0]), (e[1] + delta[1]).max(low[1]).min(high[1])];
+            if let Some(there) = error(next).filter(|there| size(*there) < size(here)) {
+                landed = Some((next, there));
+                break;
+            }
+            delta = delta.map(|d| d / 2.0);
+        }
+        let Some((next, there)) = landed else { break };
+        (e, here) = (next, there);
     }
     Some(e)
 }
+
+/// The most times a step is halved before the walk stops where it stands.
+pub const HALVINGS: usize = 6;
 
 #[cfg(test)]
 mod tests {
@@ -136,17 +130,22 @@ mod tests {
     }
 
     #[test]
-    fn a_wide_saturated_surface_lends_no_channel_its_mean() {
-        // A warm grey scene, then the same with a blue cloth over most of it, as a billiard table's felt.
-        let grey: Vec<[f32; 3]> = (0..400).map(|i| { let v = 0.1 + 0.4 * (i as f32 / 400.0); [1.1 * v, v, 0.8 * v] }).collect();
-        let felt: Vec<[f32; 3]> = grey.iter().cloned().chain((0..1600).map(|_| [0.02, 0.07, 0.3])).collect();
-        let kept = |px: &[[f32; 3]], keep: fn([f32; 3]) -> bool| minkowski(&px.iter().copied().filter(|p| keep(*p)).collect::<Vec<_>>()).unwrap();
-        let (alone, covered) = (kept(&grey, witness), kept(&felt, witness));
-        assert!((0..3).all(|c| (alone[c] - covered[c]).abs() < 1e-6), "the cloth moves no mean: {alone:?} {covered:?}");
-        // Twin: read by every printable pixel, the cloth lends the blue mean its own.
-        let read = kept(&felt, printable);
-        assert!((read[2] / read[1]).ln() - (alone[2] / alone[1]).ln() > 0.2, "{read:?} {alone:?}");
-        assert!(witness([0.3, 0.3, 0.3]) && !witness([0.02, 0.07, 0.3]) && !witness([0.0, 0.2, 0.2]));
+    fn a_step_past_where_the_frame_reads_is_halved_until_it_reads() {
+        // A reading held short of the cast, as a prior holds it, which reads nothing past a Temperature of 0.6.
+        let read = |e: [f32; 2]| (e[0].abs() < 0.6).then(|| [(0.3 * ((0.4 - e[0]) / 0.3).tanh()).exp(), 1.0, (0.2 - e[1]).exp()]);
+        let found = grey(read, [-4.0, -4.0], [4.0, 4.0]).expect("the walk stays where the frame reads");
+        assert!((found[0] - 0.4).abs() < 1e-3 && (found[1] - 0.2).abs() < 1e-3, "{found:?}");
+        // Twin: the first full step lands where nothing reads.
+        let (here, ahead) = (read([0.0, 0.0]).unwrap()[0].ln(), read([STEP, 0.0]).unwrap()[0].ln());
+        assert!((-here / ((ahead - here) / STEP)).abs() > 0.6, "the first step stays inside: no halving was needed");
+        assert!(grey(|_| None, [-4.0, -4.0], [4.0, 4.0]).is_none(), "a frame that reads nothing has no balance");
+    }
+
+    #[test]
+    fn a_saturated_surface_is_no_witness_of_the_light() {
+        assert!(witness([0.3, 0.3, 0.3]) && witness([0.5, 0.3, 0.11]));
+        // Twins: a billiard's felt, a black channel and a dust past white are left out.
+        assert!(!witness([0.02, 0.07, 0.3]) && !witness([0.0, 0.2, 0.2]) && !witness([1.2, 1.1, 1.0]));
     }
 
     #[test]

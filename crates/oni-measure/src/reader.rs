@@ -95,9 +95,9 @@ impl Reader<'_> {
         blocks::reading(&read, &windows, blocks::BINS)
     }
 
-    /// The balance's pixels: ONI's render with no legacy print's look, whose print the filters weighed are written in,
-    /// through its windows at `READ_SIDE`, one linear pixel each; a transparent one is a sheet's gutter, left out.
-    pub fn balance_pixels(&mut self, copy: Copy, s: &PipelineSettings) -> Option<Vec<[f32; 3]>> {
+    /// The balance's pixels as their grid, rows top first: ONI's render with no legacy print's look, whose print the
+    /// filters weighed are written in, through its windows at `READ_SIDE`; a transparent one is a sheet's gutter.
+    pub fn balance_raster(&mut self, copy: Copy, s: &PipelineSettings) -> Option<(usize, usize, Vec<[f32; 4]>)> {
         let image = self.image(copy, &PipelineSettings { legacy_print: None, ..s.clone() }, Stage::ManualCurves)?;
         let e = image.extent();
         let extent = cg::Rect::new(0.0, 0.0, f64::from(e.w), f64::from(e.h));
@@ -119,7 +119,7 @@ impl Reader<'_> {
         }
         let at = reduced.extent();
         let raw = self.graph.render(&reduced, at, None).ok()?;
-        Some(raw.into_iter().filter(|p| p[3] > 0.5).map(|p| [p[0], p[1], p[2]]).collect())
+        Some((at.w as usize, at.h as usize, raw))
     }
 
     /// A preview reduced to the measuring side, its edge rebuilt.

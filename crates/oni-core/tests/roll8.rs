@@ -247,7 +247,7 @@ fn the_balance_key_writes_only_on_a_press_and_one_undo_takes_it_back() {
     store.apply_at(Command::Step { knob: Knob::Exposure, by: 0.1 }, 0.0);
     assert_eq!(reads.load(std::sync::atomic::Ordering::Relaxed), 0);
     let targets = vec![open.clone(), roll.frames[1].clone(), roll.frames[2].clone()];
-    assert_eq!(store.auto_balance(&targets, Strategy::Each, &measure), None);
+    assert_eq!(store.auto_balance(&targets, Strategy::Each, Some(oni_core::balance::FULL), &measure), None);
     assert_eq!(reads.load(std::sync::atomic::Ordering::Relaxed), 3);
     assert_eq!(store.settings().balance_filters, Some([0.3, 0.0, -0.3]));
     assert_eq!(roll.settings(&roll.frames[2]).balance_filters, Some([0.3, 0.0, -0.3]));
@@ -256,7 +256,7 @@ fn the_balance_key_writes_only_on_a_press_and_one_undo_takes_it_back() {
     assert_ne!(store.settings().balance_filters, Some([0.3, 0.0, -0.3]));
     // Twin: an unreadable frame stops the run there, and what read before it stays written.
     let blind = |path: &str, s: &PipelineSettings| if path == roll.frames[1] { None } else { measure(path, s) };
-    assert!(store.auto_balance(&targets, Strategy::Each, &blind).is_some());
+    assert!(store.auto_balance(&targets, Strategy::Each, Some(oni_core::balance::FULL), &blind).is_some());
     assert_eq!(roll.bytes()[&roll.frames[2]], snapshot[&roll.frames[2]]);
 }
 

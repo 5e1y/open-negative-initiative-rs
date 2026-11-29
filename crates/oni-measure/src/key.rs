@@ -1,7 +1,7 @@
 //! The automatic keys on the graph: a frame's roll, Auto White Balance and the base pick, each read
 //! in front of the stage it writes, never off the screen.
 
-use crate::filter_balance::{self, filtered, minkowski, unlit};
+use crate::filter_balance::{self, filtered, unlit};
 use crate::histogram::Histogram;
 use crate::pipette;
 use crate::reader::{Copy, Laying, Reader, on_graph};
@@ -37,21 +37,22 @@ pub fn slide_read(r: &mut Reader, copy: Copy, start: &PipelineSettings) -> Optio
     read.cells.iter().any(crate::slide_gains::usable).then_some(read.histogram)
 }
 
-/// Each channel's sixth-power mean under given filters, over the kept pixels.
-pub fn shades(r: &mut Reader, copy: Copy, s: &PipelineSettings, filters: [f32; 3], keeping: fn([f32; 3]) -> bool) -> Option<[f32; 3]> {
+/// The frame's light under given filters, as FFCC reads it on the kept pixels, green 1.
+pub fn light(r: &mut Reader, copy: Copy, s: &PipelineSettings, filters: [f32; 3], keeping: fn([f32; 3]) -> bool) -> Option<[f32; 3]> {
     let mut t = s.clone();
     filtered(&mut t, filters);
-    let pixels: Vec<[f32; 3]> = r.balance_pixels(copy, &t)?.into_iter().filter(|p| keeping(*p)).collect();
-    minkowski(&pixels)
+    let (w, h, raster) = r.balance_raster(copy, &t)?;
+    crate::ffcc::model().light(w, h, &raster, keeping)
 }
 
-/// The balance's filters by Newton on the frame as it renders, Lighting at rest but for its filters.
+/// The balance's filters by Newton on the frame as it renders, Lighting at rest but for its filters, until FFCC reads
+/// its light grey: FFCC's prior holds each reading short of the cast, which the walk makes up step by step.
 pub fn filters(r: &mut Reader, copy: Copy, s: &PipelineSettings, keeping: fn([f32; 3]) -> bool) -> Option<[f32; 3]> {
     if s.is_monochrome() {
         return Some([0.0; 3]);
     }
     let base = unlit(s);
-    filter_balance::filters(false, |f| shades(r, copy, &base, f, keeping))
+    filter_balance::filters(false, |f| light(r, copy, &base, f, keeping))
 }
 
 /// The balance's outcome: a negative on no roll is first measured as a roll of one; a slide is read as

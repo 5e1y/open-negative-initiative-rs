@@ -83,7 +83,7 @@ export component ColorPane inherits Pane {
         block: 0;
         modified: Store.color-modified;
         demo: "white-balance";
-        help: PanelState.filtration-cmy ? @tr("Auto White Balance reads the frame's light as it prints, its bright areas weighing most, and turns it toward grey with the filters. Auto White Balance Strength is the share of that correction they take: each photo keeps its own correction and its own share.\n\nC, M and Y each move one band of light on the negative, in stops, either way: C between cyan and red, M between magenta and green, Y between yellow and blue. Moved together they move the photograph's light: all three a stop down darken it a stop. Temperature and Tint, which Settings shows instead, read the differences between them; what the three share is told under Tint.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.") : @tr("Auto White Balance reads the frame's light as it prints, its bright areas weighing most, and turns it toward grey with Temperature and Tint. Auto White Balance Strength is the share of that correction they take: each photo keeps its own correction and its own share.\n\nTemperature moves the colour between blue and yellow, Tint between green and magenta; neither changes how light the photograph is.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.");
+        help: PanelState.filtration-cmy ? @tr("Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with the filters: AUTO all the way, AUTO SOFT halfway. Auto White Balance Strength is the share of that correction they take, which each key sets and the hand moves after: each photo keeps its own correction and its own share.\n\nC, M and Y each move one band of light on the negative, in stops, either way: C between cyan and red, M between magenta and green, Y between yellow and blue. Moved together they move the photograph's light: all three a stop down darken it a stop. Temperature and Tint, which Settings shows instead, read the differences between them; what the three share is told under Tint.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.") : @tr("Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with Temperature and Tint: AUTO all the way, AUTO SOFT halfway. Auto White Balance Strength is the share of that correction they take, which each key sets and the hand moves after: each photo keeps its own correction and its own share.\n\nTemperature moves the colour between blue and yellow, Tint between green and magenta; neither changes how light the photograph is.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.");
         SettingsRow {
             open <=> root.balance-settings;
             show-help: @tr("Show Auto White Balance Strength");
@@ -101,11 +101,18 @@ export component ColorPane inherits Pane {
                 }
                 ButtonGroup { plate: true;
                     Button {
-                        text: @tr("AUTO WHITE BALANCE");
+                        text: @tr("AUTO");
                         keycap: true;
-                        help: @tr("The frame's light toward grey with Temperature and Tint, scaled by Auto White Balance Strength");
+                        help: @tr("The frame's light all the way to grey with Temperature and Tint: Auto White Balance Strength at 100 %");
                         enabled: !PanelState.balancing;
                         clicked => { PanelState.auto-balance(); }
+                    }
+                    Button {
+                        text: @tr("AUTO SOFT");
+                        keycap: true;
+                        help: @tr("The frame's light halfway to grey with Temperature and Tint, some of its cast kept: Auto White Balance Strength at 50 %");
+                        enabled: !PanelState.balancing;
+                        clicked => { PanelState.auto-balance-soft(); }
                     }
                 }
             }

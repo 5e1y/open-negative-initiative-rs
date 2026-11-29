@@ -85,7 +85,7 @@ pub(crate) fn the_roll_gestures_reach_what_swift_reaches() {
     let hidden = || common::placed(w, Role::Text, "Auto White Balance Strength").is_empty();
     assert!(hidden(), "Balance strength waits behind its settings key");
     let key = common::the(w, Role::Button, "Show Auto White Balance Strength");
-    let balance = common::the(w, Role::Button, "AUTO WHITE BALANCE");
+    let balance = common::the(w, Role::Button, "AUTO SOFT");
     let beside = |k: &common::Placed| k.x > balance.x + balance.width && k.y + k.height <= balance.y + balance.height;
     assert!(beside(&key), "the settings key beside the balance key, never under it: {key:?} {balance:?}");
     assert!(!beside(&common::Placed { y: balance.y + balance.height, ..key }), "twin: a key laid under it is refused");
