@@ -343,7 +343,7 @@ fn uncropped(s: &PipelineSettings) -> PipelineSettings {
     out
 }
 
-fn mosaic(path: &str) -> bool {
+pub(in crate::app) fn mosaic(path: &str) -> bool {
     oni_decode::decodes_via_mosaic(Path::new(path))
 }
 

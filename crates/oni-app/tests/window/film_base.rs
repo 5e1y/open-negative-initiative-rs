@@ -137,6 +137,14 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     common::click(rig, w, pick_key());
     rig.settle();
     assert!(canvas.get_picking_base(), "reopened, the key arms the photo again");
+    // Settings' automatic balance on, a pick reads it on each frame of the roll as the pick leaves it, in the same step.
+    let balanced = |n: &str| sidecar::read(Path::new(&path(n)), false).ok().and_then(|l| l.settings.balance_mode).is_some();
+    assert!(!balanced("B.tif") && !balanced("C.tif"), "twin: the balance off, the first pick moved no colour");
+    w.global::<oni_app::AppSettings>().invoke_auto_balance_picked(1);
+    canvas.invoke_base_picked(at.0, at.1);
+    rig.until("the roll balanced with its base", Duration::from_secs(120), || balanced("B.tif") && balanced("C.tif"));
+    assert!(reference_of(&path("B.tif")).is_some_and(|r| r.base.is_some() && !r.awaiting_base), "the base laid with the balance");
+    w.global::<oni_app::AppSettings>().invoke_auto_balance_picked(0);
 
     // A roll prepared before: the block open, nothing locked.
     lib.invoke_tile_opened(index("D.tif"));

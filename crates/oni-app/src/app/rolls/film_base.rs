@@ -1,15 +1,23 @@
 //! The Film Base block: a measured negative's bare film picked in the editor, on the photo, for its whole roll. A roll
 //! prepared without it holds the rest of its colour until it is picked; the block folds on what it holds once it is.
 
+use crate::app::prepare::autos::read_roll;
 use crate::app::prepare::measure::measuring_start;
+use crate::app::prepare::mosaic;
 use crate::app::prepare::{PICKER, base_radius};
 use crate::app::{Ctl, State, with_shell};
 use crate::{App, Canvas, PanelState, PanelTab};
 use oni_i18n::tr;
+use oni_core::auto::{Found, Modes};
 use oni_settings::cg::Point;
+use oni_settings::frame::RollReference;
+use oni_settings::sidecar;
 use oni_settings::{ConversionMode, PipelineSettings};
 use slint::ComponentHandle;
+use std::collections::HashMap;
+use std::path::Path;
 use std::rc::Rc;
+use std::sync::atomic::AtomicBool;
 
 /// What the open frame's roll asks of the block.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -183,25 +191,47 @@ impl Ctl {
         });
     }
 
-    /// The bare film read: every frame of the roll on its reference picked, one undoable step, the block folded on it.
+    /// The bare film read: every frame of the roll on its reference picked, the roll's automatic balance read on each
+    /// as the pick leaves it when Settings asks for it, all one undoable step, the block folded on it.
     fn base_read(self: &Rc<Self>, path: &str, picked: Option<[f32; 3]>) {
-        let (reference, members) = {
+        let (reference, members, live) = {
             let mut s = self.state.borrow_mut();
             if s.open_path() != Some(path) {
                 return;
             }
-            let settings = s.store.settings();
-            let mode = settings.mode;
+            let settings = s.store.settings().clone();
             let Some(reference) = settings.roll_reference.clone() else { return };
             let Some(picked) = picked else {
                 drop(s);
                 return self.told(tr("Pick the Film Base"), tr("Nothing could be read there: click inside the photo, on bare film."));
             };
-            let based = oni_measure::roll::rebased(&reference, picked, mode);
+            let based = oni_measure::roll::rebased(&reference, picked, settings.mode);
             let members: Vec<String> = s.store.measured_with(reference.id).into_iter().collect();
-            (based, members)
+            (based, members, settings)
         };
-        self.gesture_as(tr("Pick the Film Base"), &members, |store| store.pick_base(&reference, |_, s| s));
+        let modes = self.automatic_modes();
+        if modes.balance.is_none() {
+            return self.base_laid(&reference, &members, &HashMap::new());
+        }
+        // The white was laid at the roll's end, on the window's white the base leaves where it was.
+        let modes = Modes { white: false, ..modes };
+        let open = path.to_string();
+        std::thread::spawn(move || {
+            let frames = members
+                .iter()
+                .map(|p| {
+                    let before = if *p == open { live.clone() } else { sidecar::read(Path::new(p), mosaic(p)).map(|l| l.settings).unwrap_or_default() };
+                    (p.clone(), oni_core::balance::rebased(&reference, &before))
+                })
+                .collect();
+            let found = read_roll(frames, modes, &AtomicBool::new(false), &|_, _| {});
+            with_shell(move |c| c.base_laid(&reference, &members, &found));
+        });
+    }
+
+    /// The pick laid on the roll with what its automatic balance found, one step, and the block folded on it.
+    fn base_laid(self: &Rc<Self>, reference: &RollReference, members: &[String], found: &HashMap<String, Found>) {
+        self.gesture_as(tr("Pick the Film Base"), members, |store| store.pick_base(reference, |p, s| found.get(p).map_or(s.clone(), |f| f.laid(&s))));
         if let Some(f) = self.state.borrow_mut().frame.as_mut() {
             f.base_fold = None;
         }
