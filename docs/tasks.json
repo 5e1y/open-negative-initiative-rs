@@ -15490,5 +15490,12 @@
     "title": "Prepare's hatching lies on the picture alone, up to its own edges",
     "status": "done",
     "detail": "Owner's words (\"finalement en fait je veux les hachures que sur l'image\"), replacing #4426's hatching to the floor's edge; the floor's canvas ground stays. FrameOverlay takes the area it hatches (hatch-x, hatch-y, hatch-width, hatch-height, the whole overlay by default) and lays its four bands within it, around the frame; Prepare gives it the shown picture's box, so the canvas around the picture stays bare and the handles keep the whole floor. Check: prepare_hatch (every point of the picture outside the window hatched, none inside it or on the canvas around; a point just past each of the picture's sides bare beside a hatched one on it, twin: a hatch over the whole floor covers it)."
+  },
+  {
+    "id": 4144,
+    "type": "test",
+    "title": "Five window checks hold where renders land late or the interface is compiled: a stock's light, the walked row brought into view, the welcome's stage built, its languages' loop left on any screen, and the Colour tab's every fold key in a window 1600 points tall",
+    "status": "done",
+    "detail": "Windows run 46297936060 at 553993df: 8 failures, none an app defect under Windows. stock_menu waits for the light's render before counting (rig.quiet); sidebar_reveal waits for the walked photo's row in view; welcome_keys waits for the stage's shader, built off the interface thread, as welcome_reel does; welcome_card stands on the first gift before asking for its key, the compiled interface on Windows reading every language so the loop ends on the message; panel_frame's window grows to 1600 points, the Lighting rows added since (Secret Sauce #5100, Contrast #4423) pushing Saturation Curve's row past 1440. Named, not fixed: together's resize, on a software adapter, shows a sheet of frames opened together on one frame's ground until its render lands; motion_clock's Prepare step is rewritten by #5211 and judged on the next Windows run; welcome_keys' Wrapped cards kept after Enter ONI on Windows, unexplained without the runner's log."
   }
 ]

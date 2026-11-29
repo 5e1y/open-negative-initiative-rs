@@ -124,7 +124,11 @@ pub(crate) fn the_welcome_asked_again_while_it_shows_starts_over_and_plays() {
         walk.press("Next Gift");
         walk.step(1.0);
         assert_eq!(walk.page(), 2, "round {round}: on to the next gift");
-        assert!(walk.help().get_stage_live(), "round {round}: the gifts are drawn");
+        // The stage's shader is built off the interface's thread, seconds long on a software adapter.
+        walk.rig.until(&format!("round {round}: the gifts are drawn"), std::time::Duration::from_secs(60), || {
+            walk.shell.ctl.welcome_hold(Some(walk.clock.get()));
+            walk.help().get_stage_live()
+        });
     }
 }
 

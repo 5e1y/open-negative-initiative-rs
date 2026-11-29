@@ -98,7 +98,8 @@ pub(crate) fn the_welcome_fills_the_window_in_every_language() {
     }
     oni_app::language::speak(Some(Language::English));
 
-    // Wrapped, a gift's key unwraps it; twin: opened, it goes on.
+    // Wrapped, a gift's key unwraps it; twin: opened, it goes on. The first gift's, wherever the languages left it.
+    shown(&rig, &help, 1);
     help.set_opened_time(-1.0);
     rig.settle();
     common::the(&window, Role::Button, tr("Open the Gift"));

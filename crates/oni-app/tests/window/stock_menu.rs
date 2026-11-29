@@ -109,7 +109,7 @@ pub(crate) fn a_stock_under_the_pointer_shows_on_the_photo_unwritten() {
     drop_menu(rig, w);
     let renders = ctl.state.borrow().renders();
     common::click(rig, w, common::in_popup(w, Role::Button, next.name()).middle());
-    rig.settle();
+    rig.quiet(&ctl);
     assert_eq!(ctl.state.borrow().renders(), renders + 1, "the pick renders nothing past what its light showed");
     assert!(!dropped(w), "a click closes the menu");
     assert_eq!(on(&stored()), Some(next), "the click writes the stock under the pointer");

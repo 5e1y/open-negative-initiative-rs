@@ -120,6 +120,8 @@ pub(crate) fn opening_a_photo_unfolds_its_folders_and_brings_its_row_into_view()
     // An arrow walks to the roll's next photo, which unfolds the roll again and shows its row.
     rig.key("\u{F703}");
     rig.pump();
+    // The column brings the row into view as the photo opens, which a software adapter lands late.
+    rig.until("the walked photo's row in view", Duration::from_secs(30), || photo(&lib, &open_name(&ctl)).is_some_and(|(_, row)| in_view(&lib, height, &row)));
     let walked = open_name(&ctl);
     assert!(walked.starts_with('B') && walked != "B18", "the arrow opens a neighbour in Roll B: {walked}");
     assert!(folder(&lib, "Roll B").1.expanded, "the walk unfolds the roll");
