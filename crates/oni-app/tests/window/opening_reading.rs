@@ -59,8 +59,8 @@ pub(crate) fn a_decode_under_a_reading_left_never_lands_on_the_canvas() {
     assert_eq!(renders(), 0, "nothing renders before a decode lands");
     drop(held);
     rendered_past(0, "the opening's render");
-    // Read on the first render, after both decodes as the preview gate runs them in turn: the full
-    // resolution, due once the frame stayed a second, renders later and would hide a stale preview.
+    // Read on the first render, after both decodes as the preview gate runs them in turn: a full resolution
+    // would render later and hide a stale preview.
     assert!(ctl.state.borrow().placed().is_some_and(|p| !p.at_full_resolution), "the picture is the preview's");
     let shown = mean(&c);
 

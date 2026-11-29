@@ -238,8 +238,8 @@ impl Ctl {
         }
     }
 
-    /// `negative.fullIfReady`, built ahead for the open frame alone: as De-dust opens, or once the frame
-    /// has stayed on screen, so a stroke's patch and a zoom read it at once (about 390 MB a 24 Mpx frame).
+    /// `negative.fullIfReady`, built for the open frame alone once it serves: De-dust, or a view showing more pixels
+    /// than the preview holds (about 390 MB a 24 Mpx frame).
     pub(super) fn ready_full(self: &Rc<Self>) {
         let Some(w) = self.window() else { return };
         if w.global::<App>().get_gallery() || self.together_shown() {
@@ -247,7 +247,10 @@ impl Ctl {
         }
         let due = {
             let s = self.state.borrow();
-            s.rendered() != 0 && ahead(self.painting(), s.opened_at.elapsed(), s.hands.load(Ordering::Relaxed) > 0)
+            let near_done = s.near_done.load(Ordering::Relaxed) >= s.asks.near.latest();
+            let past = self.canvas_size().is_some_and(|size| s.reads_past_preview(size));
+            let wanted = self.painting() || crate::render::FULL_DECODE.load(Ordering::Relaxed);
+            s.rendered() != 0 && ahead(wanted, s.hands.load(Ordering::Relaxed) > 0, past, s.viewport.scale.is_some(), near_done)
         };
         if due {
             self.ensure_full();
@@ -256,6 +259,13 @@ impl Ctl {
 }
 
 impl State {
+    /// Whether the open frame, viewed on a canvas of `size` drawable pixels, shows more of its pixels than its preview holds.
+    fn reads_past_preview(&self, size: (f64, f64)) -> bool {
+        let Some(f) = self.frame.as_ref() else { return false };
+        let (Some(placed), Some(negative)) = (f.placed, f.negative.as_ref()) else { return false };
+        past_preview(self.viewport.effective_scale(placed.full, size), f64::from(negative.size().0) / negative.full_width)
+    }
+
     /// A correction of the open frame with no patch on disk under its settings nor a failed generation;
     /// a patch seen once is not looked for again, so a notch stats no file.
     pub(super) fn unhealed(&mut self) -> bool {
@@ -291,25 +301,37 @@ fn bounding(c: &oni_settings::frame::Correction, full: (f64, f64)) -> (f64, f64,
     (x0 - rx, y0 - ry, x1 - x0 + 2.0 * rx, y1 - y0 + 2.0 * ry)
 }
 
-/// A frame looked at this long has its full resolution built; arrows walking a roll pass sooner.
-const DWELL: std::time::Duration = std::time::Duration::from_secs(1);
+/// Whether a view drawing `shown` screen pixels to each of the frame's reads past a preview holding `ratio` of them.
+fn past_preview(shown: f64, ratio: f64) -> bool {
+    shown.is_finite() && shown > ratio
+}
 
-/// Whether the open frame's full resolution is built now: never under a hand, at once for De-dust,
-/// else once the frame has been shown `DWELL`.
-fn ahead(painting: bool, shown_for: std::time::Duration, held: bool) -> bool {
-    !held && (painting || shown_for >= DWELL)
+/// Whether the open frame's full resolution is built now: never under a hand; at once for De-dust, the whole decode
+/// Settings asks, or a view zoomed past the preview; past it at fit, as on a large screen, once the neighbours are done.
+fn ahead(wanted: bool, held: bool, past: bool, zoomed: bool, near_done: bool) -> bool {
+    !held && (wanted || past && (zoomed || near_done))
 }
 
 #[cfg(test)]
 mod ahead_tests {
     use super::*;
-    use std::time::Duration;
 
     #[test]
-    fn a_frame_stayed_on_builds_its_full_resolution_and_one_walked_past_does_not() {
-        assert!(ahead(false, Duration::from_millis(1000), false));
-        assert!(!ahead(false, Duration::from_millis(400), false), "twin: a frame the arrows pass builds nothing");
-        assert!(ahead(true, Duration::ZERO, false), "De-dust builds at once");
-        assert!(!ahead(true, Duration::from_secs(5), true), "never under a hand");
+    fn the_full_resolution_is_built_once_it_serves_and_never_for_a_frame_looked_at() {
+        assert!(!ahead(false, false, false, false, true), "a frame looked at at fit on its preview builds nothing");
+        assert!(ahead(false, false, true, true, false), "a zoom past the preview builds at once");
+        assert!(!ahead(false, false, true, false, false), "at fit past the preview, the neighbours first");
+        assert!(ahead(false, false, true, false, true), "twin: then the full resolution");
+        assert!(ahead(true, false, false, false, false), "De-dust or the whole decode builds at once");
+        assert!(!ahead(true, true, true, true, true), "never under a hand");
+    }
+
+    #[test]
+    fn a_view_reads_past_the_preview_once_it_shows_more_pixels_than_it_holds() {
+        // A 6048 px frame read at half size: fit in a 2200 px canvas shows 0.36 of its pixels, 100 % all of them.
+        assert!(!past_preview(2200.0 / 6048.0, 0.5));
+        assert!(past_preview(1.0, 0.5), "twin: 100 % reads past the half-size preview");
+        assert!(past_preview(4800.0 / 6048.0, 0.5), "a 5K canvas at fit reads past it too");
+        assert!(!past_preview(f64::NAN, 0.5), "no placement read, nothing built");
     }
 }

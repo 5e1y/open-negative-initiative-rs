@@ -157,8 +157,8 @@ impl Ctl {
         w.global::<App>().set_gallery(true);
         self.leave_together();
         {
+            // A full resolution under way keeps its mark: a quick return waits on it, another photo opened calls it off.
             let mut s = self.state.borrow_mut();
-            s.leave_full(None);
             if let Some(f) = s.frame.as_mut() {
                 f.release_full();
             }

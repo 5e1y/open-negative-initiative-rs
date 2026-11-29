@@ -6,8 +6,8 @@ use oni_pipeline::corrections::PatchKey;
 
 impl State {
     /// The full resolution under way called off once its frame is left, so the next frame builds its own at once.
-    pub(in crate::app) fn leave_full(&mut self, staying: Option<&str>) {
-        left(&mut self.building_full, staying);
+    pub(in crate::app) fn leave_full(&mut self, opening: &str) {
+        left(&mut self.building_full, opening);
     }
 
     /// The canvas asked again at the next render though no setting moved, one frame or frames together:
@@ -341,9 +341,9 @@ mod tests {
     }
 }
 
-/// `building`'s decode called off and its mark cleared unless it is the frame `staying`'s.
-fn left(building: &mut Option<(String, oni_decode::Abandon)>, staying: Option<&str>) {
-    if building.as_ref().is_some_and(|(b, _)| Some(b.as_str()) != staying)
+/// `building`'s decode called off and its mark cleared unless it is the frame `opening`'s.
+fn left(building: &mut Option<(String, oni_decode::Abandon)>, opening: &str) {
+    if building.as_ref().is_some_and(|(b, _)| b != opening)
         && let Some((_, abandon)) = building.take()
     {
         abandon.abandon();
@@ -356,13 +356,9 @@ mod left_tests {
     fn a_frame_left_calls_its_full_resolution_off_and_frees_the_mark() {
         let flag = oni_decode::Abandon::default();
         let mut building = Some(("a".to_string(), flag.clone()));
-        super::left(&mut building, Some("a"));
+        super::left(&mut building, "a");
         assert!(building.is_some() && !flag.abandoned(), "twin: the frame opened again keeps its build");
-        super::left(&mut building, Some("b"));
+        super::left(&mut building, "b");
         assert!(building.is_none() && flag.abandoned(), "another frame opened calls the build off");
-        let flag = oni_decode::Abandon::default();
-        let mut building = Some(("a".to_string(), flag.clone()));
-        super::left(&mut building, None);
-        assert!(building.is_none() && flag.abandoned(), "the gallery calls the build off");
     }
 }

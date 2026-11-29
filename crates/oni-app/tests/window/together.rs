@@ -153,8 +153,6 @@ pub(crate) fn frames_opened_together_take_one_drag_as_one_step_and_one_left_out_
     rig.until("D alone", Duration::from_secs(60), || canvas.get_status().contains(" × "));
     assert!(ctl.state.borrow().store().together().is_empty());
     assert!(!canvas.get_together() && numbers().is_empty(), "twin: one frame alone on the canvas's own ground");
-    // The full resolution is built as the frame opens, for every render, a stroke or a zoom.
-    rig.until("D's full resolution", Duration::from_secs(10), || ctl.state.borrow().full_built());
 
     // Beside the photo, a ⌘-click in the column shows the two frames together at once, no double click.
     let row = |n: &str| lib.get_rows().iter().position(|r| r.kind == 2 && r.title == n).unwrap_or_else(|| panic!("{n}'s row")) as i32;

@@ -136,8 +136,7 @@ pub(crate) fn a_preview_landing_for_a_frame_left_changes_nothing() {
     ctl.act(oni_app::Act::ToggleMode);
     w.global::<Library>().invoke_tile_opened(1);
     rig.until("B rendered", Duration::from_secs(120), || ctl.state.borrow().open_path().is_some_and(|p| p.ends_with("B.tif")) && ctl.state.borrow().renders() >= 2);
-    // B's own full resolution, built once B has stayed a second, then let go with the editor: no build of B is under way.
-    rig.until("B's full resolution", Duration::from_secs(60), || ctl.state.borrow().full_built());
+    // B at fit builds no full resolution of its own: no build of B is under way as the editor is let go.
     ctl.act(oni_app::Act::ToggleMode);
     assert!(w.global::<App>().get_gallery() && !ctl.state.borrow().full_resident(), "the gallery lets B's full resolution go");
     // Every decode place held before B comes back with its preview kept, so its next build waits on any machine.

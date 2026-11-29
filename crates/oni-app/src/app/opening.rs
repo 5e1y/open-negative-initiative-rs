@@ -21,7 +21,7 @@ impl Ctl {
             let mut s = self.state.borrow_mut();
             // The frame left is stranded when its edits join the unsaved ones with this opening.
             let leaving = s.store.path().map(str::to_string);
-            s.leave_full(Some(path));
+            s.leave_full(path);
             let kept = |s: &State| leaving.as_ref().is_some_and(|l| s.store.unsaved().iter().any(|u| &u.path == l));
             let was_kept = kept(&s);
             // The flat-field sliders last dialled reach a frame that never had its own; a frame never
@@ -115,6 +115,7 @@ impl Ctl {
     fn decode_ahead(&self, paths: Vec<String>) {
         let near: Vec<String> = paths.into_iter().filter(|p| oni_decode::route(Path::new(p.as_str())) == oni_decode::Branch::Mosaic).collect();
         let mine = self.state.borrow().asks.near.next();
+        let done = self.state.borrow().near_done.clone();
         std::thread::spawn(move || {
             crate::decode_gate::in_background();
             for p in near {
@@ -124,6 +125,7 @@ impl Ctl {
                 let path = Path::new(&p);
                 let _ = render::decode(path, render::sidecar_reading(path));
             }
+            done.fetch_max(mine.number(), std::sync::atomic::Ordering::Relaxed);
         });
     }
 

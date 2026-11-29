@@ -145,6 +145,7 @@ impl Shell {
             full_size: None,
             views: Notches::default(),
             building_full: None,
+            near_done: Arc::default(),
             full_failed: HashSet::new(),
             befores: 0,
             dust: dedusting::Dust {

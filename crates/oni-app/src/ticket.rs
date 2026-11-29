@@ -36,6 +36,11 @@ impl Ticket {
         Asked { of: self.clone(), n }
     }
 
+    /// The newest ask's number.
+    pub fn latest(&self) -> u64 {
+        self.0.load(Ordering::Relaxed)
+    }
+
     /// Every ask so far superseded, with none newer.
     pub fn supersede(&self) {
         self.0.fetch_add(1, Ordering::Relaxed);
@@ -61,6 +66,11 @@ impl PartialEq for Asked {
 impl Asked {
     pub fn current(&self) -> bool {
         self.of.0.load(Ordering::Relaxed) == self.n
+    }
+
+    /// This ask's number, which `Ticket::latest` reads once it is the newest.
+    pub fn number(&self) -> u64 {
+        self.n
     }
 }
 

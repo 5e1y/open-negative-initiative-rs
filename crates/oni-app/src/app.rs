@@ -12,14 +12,13 @@ use crate::viewport::{self, Viewport};
 use crate::framing::{self as frames, Handle};
 use oni_settings::{cg::Rect as Fraction, frame::Geometry, geometry::{self as geom, Framing as Remembered}};
 use crate::phone::{self, Phone};
-use crate::store;
+use crate::{store, system};
 use crate::timing::{self, Kind, Notches};
 use crate::{Act, App, Bar, Canvas, Confirm, Heading, Mark, Library, MainWindow, MenuLive, MenuTitles, Menus, Pairing, PanelState, Plots, Store, Tile, TreeRow};
 use oni_core::{Command, EditorStore, PasteCheck};
 use crate::link::Outward;
 use oni_link::HostEvent;
 use crate::motion::Sprung;
-use crate::system;
 use oni_i18n::{tr, trn};
 use crate::track::{self, Hand, Offer};
 use slint::{ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, Timer, TimerMode, VecModel};
@@ -299,10 +298,11 @@ pub struct State {
     viewport: Viewport,
     full_size: Option<(f64, f64)>,
     views: Notches,
-    /// The frame a full resolution is being built for, and the flag that calls its decode off once the frame is left.
+    /// The frame a full resolution is built for and the flag calling its decode off once it is left; the frames whose
+    /// decode failed under their reading; the last neighbours' ask all decoded, which a build at fit waits for.
     building_full: Option<(String, oni_decode::Abandon)>,
-    /// The frames whose full-resolution decode failed under their current reading.
     full_failed: HashSet<String>,
+    near_done: Arc<std::sync::atomic::AtomicU64>,
     loupe: loupe::Held,
     dust: dedusting::Dust,
     /// How many distinct befores Compare encoded, a kept one adding none.
