@@ -189,10 +189,15 @@ fn on_a_paper_the_key_balances_the_papers_own_print() {
     let check = "filter_balance::paper";
     let Some(mut graph) = graph(check) else { return };
     let mut pipeline = Pipeline::new();
-    let source = scene(&mut graph, &[(0, 96, [0.30, 0.22, 0.14]), (32, 64, [0.05, 0.035, 0.022]), (0, 32, [0.55, 0.42, 0.27])], None);
+    // The same warm scene lowered by the stops the paper's bake lifts its middle tones, so it prints where it prints unlifted.
+    let endura = PaperStock::of("kodak-endura-premier");
+    let look: serde_json::Value = serde_json::from_str(&endura.entry().expect("its file").look).unwrap();
+    let down = |c: [f32; 3]| c.map(|v| v * 2f32.powf(-(look["lift"].as_f64().expect("its lift") as f32)));
+    let columns = [(0, 96, down([0.30, 0.22, 0.14])), (32, 64, down([0.05, 0.035, 0.022])), (0, 32, down([0.55, 0.42, 0.27]))];
+    let source = scene(&mut graph, &columns, None);
     let copy = Copy { source: &source, full_width: None };
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
-    let paper = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..PipelineSettings::rest(ConversionMode::Digital, false) };
+    let paper = PipelineSettings { print_paper: Some(endura), ..PipelineSettings::rest(ConversionMode::Digital, false) };
     assert!(paper.paper().is_some(), "a digital photo on the paper it names");
     let found = key::filters(&mut r, copy, &paper, witness).expect("the cast photo reads");
     let balanced = parted(key::light(&mut r, copy, &unlit(&paper), found, witness).unwrap());

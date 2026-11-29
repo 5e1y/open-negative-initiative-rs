@@ -1,14 +1,14 @@
 //! The Frontier SP-3000 as a paper like any other, its look baked from its measured table (`scripts/paper-looks.py`): its
 //! greys neutral on Crystal Archive DP II's tone curve, a tenth softer at the grey, between its own black and white, its
 //! hues turned back by its table's constant turn and near the table's on the
-//! nodes the measurements constrain, Lighting on the negative as on every paper, the GPU its reference. Each verdict has
+//! nodes the measurements constrain, read before the lift every paper's middle tones take, Lighting on the negative as on every paper, the GPU its reference. Each verdict has
 //! a twin.
 
 mod common;
 #[path = "paper/frames.rs"]
 mod frames;
 
-use common::{V4, error, graph, judge, mapped, noise, whole};
+use common::{V4, error, graph, judge, lift_of, mapped, noise, unlifted, whole};
 use frames::*;
 use oni_graph::Image;
 use oni_pipeline::look_lab::measure::{self, centile, constrained, median};
@@ -96,7 +96,7 @@ fn against(p: &Paper) -> (f64, f64) {
 const SRGB_TO_2020: [[f32; 3]; 3] = [[0.627_404, 0.329_283, 0.043_313], [0.069_097, 0.919_54, 0.011_362], [0.016_391, 0.088_013, 0.895_595]];
 
 /// The mean signed turn, in degrees, of `p`'s Oklab hues from the pure inversion's on a ring of twelve vivid shares.
-fn turn_from_inversion(p: &Paper) -> f64 {
+fn turn_from_inversion(p: &Paper, gain: f32) -> f64 {
     let hue = |v: [f32; 3]| {
         let lab = measure::oklab(v.map(|x| f64::from(x.clamp(0.0, 1.0))));
         (lab[2].atan2(lab[1]), lab[1].hypot(lab[2]))
@@ -106,7 +106,7 @@ fn turn_from_inversion(p: &Paper) -> f64 {
             let a = (i as f32 * 30.0).to_radians();
             let t: [f32; 3] = std::array::from_fn(|c| 0.5 + 0.3 * (a - c as f32 * 2.094_395).cos());
             let inverted = oni_render::cpu::inversion([t[0], t[1], t[2], 1.0]);
-            let ((h0, _), (h1, c1)) = (hue([inverted[0], inverted[1], inverted[2]]), hue(p.shown(t)));
+            let ((h0, _), (h1, c1)) = (hue([inverted[0], inverted[1], inverted[2]]), hue(p.shown(t.map(|u| unlifted(u, gain)))));
             if c1 > 0.03 { ((h1 - h0).to_degrees() + 540.0).rem_euclid(360.0) - 180.0 } else { f64::NAN }
         })
         .filter(|v| !v.is_nan())
@@ -117,8 +117,9 @@ fn turn_from_inversion(p: &Paper) -> f64 {
 #[test]
 fn its_hues_are_turned_back_by_the_constant_turn_its_table_measures() {
     let p = paper_of(&frames()[0].1);
+    let gain = lift_of(FRONTIER);
     let rows = p.primaries.map(|r| r.iter().sum::<f32>());
-    let (now, before) = (turn_from_inversion(&p), turn_from_inversion(&Paper { primaries: SRGB_TO_2020, ..p }));
+    let (now, before) = (turn_from_inversion(&p, gain), turn_from_inversion(&Paper { primaries: SRGB_TO_2020, ..p }, gain));
     println!("the Frontier's hues {now:+.1}° from the pure inversion's on a vivid ring, {before:+.1}° unturned; its primaries' rows {rows:?}");
     // Its primaries' rows sum to the sRGB matrix's, so a grey stays grey.
     assert!(now.abs() < 4.0 && rows.iter().zip(SRGB_TO_2020.map(|r| r.iter().sum::<f32>())).all(|(a, b)| (a - b).abs() < 1e-4), "{now} {rows:?}");
@@ -130,21 +131,22 @@ fn its_hues_are_turned_back_by_the_constant_turn_its_table_measures() {
 fn its_greys_print_crystal_archives_tone_a_tenth_softer_and_its_colours_keep_their_tables_hue() {
     let p = paper_of(&frames()[0].1);
     let dpii = conversion::stage47(&PipelineSettings { print_paper: Some(oni_settings::PaperStock::of("fujifilm-crystal-archive-digital-dpii")), ..frames()[0].1.clone() }).paper().unwrap();
-    let tone = |q: &Paper| (0..=32).map(|i| q.shown([i as f32 / 32.0; 3])).map(|v| 0.2627 * v[0] + 0.678 * v[1] + 0.0593 * v[2]).collect::<Vec<_>>();
+    let gain = lift_of(FRONTIER) - lift_of(oni_settings::PaperStock::of("fujifilm-crystal-archive-digital-dpii"));
+    let tone = |q: &Paper, stops: f32| (0..=32).map(|i| q.shown([unlifted(i as f32 / 32.0, -stops); 3])).map(|v| 0.2627 * v[0] + 0.678 * v[1] + 0.0593 * v[2]).collect::<Vec<_>>();
     let apart = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(x, y)| (x - y).abs()).fold(0.0f32, f32::max);
-    // DP II's tone turned about 18 % of light at 0.9 its slope on two arcs of odds, its ends held.
+    // DP II's tone before its lift, turned about 18 % of light at 0.9 its slope on two arcs of odds, its ends held.
     let arc = |t: f32, a: f32| a * t / (1.0 + (a - 1.0) * t);
     let softer = |v: f32| if v < 0.184 { 0.184 * arc(v / 0.184, 1.0 / 0.9) } else { 0.184 + 0.816 * arc((v - 0.184) / 0.816, 0.9) };
-    let want: Vec<f32> = tone(&dpii).into_iter().map(softer).collect();
-    let off = apart(&tone(&p), &want);
+    let want: Vec<f32> = tone(&dpii, gain).into_iter().map(softer).collect();
+    let off = apart(&tone(&p, 0.0), &want);
     // Its hue on the nodes its table's measurements constrain, its tone another paper's.
     let (med, p90) = against(&p);
     println!("the Frontier's grey within {off:.1e} of Crystal Archive's tone softened; its hue {med:.1}° from its table's at the median, {p90:.1}° at p90");
     assert!(off < 2e-3 && med < 7.5 && p90 < 17.0, "{off} {med} {p90}");
     // Twins: a tenth of a log brighter misses the tone, and the dyes unmixed, each channel its own grey, turn the hues.
     let shifted: [[f32; 3]; PAPER_CURVE_NODES] = std::array::from_fn(|i| p.amounts([p.curve_low + p.curve_step * i as f32 - 0.1 / p.latitude; 3]));
-    assert!(apart(&tone(&Paper { curves: shifted, ..p }), &want) > 1e-2);
-    assert!(apart(&tone(&dpii), &want) > 2e-3, "DP II's own tone is another");
+    assert!(apart(&tone(&Paper { curves: shifted, ..p }, 0.0), &want) > 1e-2);
+    assert!(apart(&tone(&dpii, gain), &want) > 2e-3, "DP II's own tone is another");
     let greys: [[f32; 3]; PAPER_CURVE_NODES] = std::array::from_fn(|i| p.dyed(p.amounts([p.curve_low + p.curve_step * i as f32; 3])));
     let (med, p90) = against(&Paper { curves: greys, crosstalk: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ..p });
     println!("twin, no crosstalk: its hue {med:.1}° at the median, {p90:.1}° at p90");

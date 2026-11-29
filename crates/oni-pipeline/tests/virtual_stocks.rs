@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{V4, graph};
+use common::{V4, graph, lift_of};
 use oni_pipeline::film::{self, GREY, cie};
 use oni_pipeline::{Pipeline, Request, conversion};
 use oni_render::cpu;
@@ -122,7 +122,10 @@ fn a_tungsten_stock_turns_a_daylight_scene_blue() {
         let decoded = oni_settings::white::apply(&oni_settings::white::inverse(&day.map(|r| r.map(f64::from))), [f64::from(GREY); 3]);
         let lit: [f64; 3] = std::array::from_fn(|r| (0..3).map(|c| f64::from(to_white[r][c]) * decoded[c]).sum());
         let st = film::stock(stock);
-        let k = conversion::stage47(&on(stock));
+        // On the paper's own tone, before the lift its bake lays on the middle tones.
+        let mut s = on(stock);
+        s.print.exposure -= s.paper().map_or(0.0, lift_of);
+        let k = conversion::stage47(&s);
         let p = cpu::stage47(cpu::virtual_negative([lit[0] as f32, lit[1] as f32, lit[2] as f32, 1.0], &st.kernel_at(0.0), &st.table), &k);
         let white = k.paper().map_or([1.0; 3], |q| q.white);
         let luma = oni_render::LUMA.iter().zip(white).map(|(w, v)| w * v).sum::<f32>();

@@ -6,7 +6,7 @@ mod common;
 #[path = "paper/frames.rs"]
 mod frames;
 
-use common::{V4, graph, judge, mapped, noise, whole};
+use common::{V4, graph, judge, lift_of, mapped, noise, unlifted, whole};
 use frames::*;
 use oni_graph::Image;
 use oni_pipeline::film::{self, bake};
@@ -64,7 +64,7 @@ fn every_data_sheets_look_is_its_sheets_curves_under_one_enlarger() {
         // it rises: one enlarger lays every layer down by the latitude along the window, each apart from green's by its filtration.
         let unmix = bake::inverse(&sheet.crosstalk);
         let held = |t: f32| -> [f32; 3] {
-            let d = k.dyed(k.amounts([t; 3]));
+            let d = k.dyed(k.amounts([unlifted(t, lift_of(paper)); 3]));
             bake::apply(&unmix, std::array::from_fn(|c| f64::from(d[c] - k.floor[c]))).map(|v| v as f32)
         };
         let off = |latitude: f32| -> f64 {

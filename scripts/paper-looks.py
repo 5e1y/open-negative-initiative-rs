@@ -10,6 +10,11 @@ densities. The Frontier SP-3000: its measured table's neutral line from its blac
 white, a crosstalk fitted on the 1,440 nodes its measurements constrain, then its greys on Crystal Archive DP II's tone
 curve between those ends and its hues turned back by the constant turn its table measures.
 
+Every such paper then lifts its middle tones as ONI Default does (owner's call): its curves read at a share whose odds a
+gain raises, black and white held, the gain the one that prints a scene grey where Exposure at +1.5 stops lays it on the
+pure inversion; its colour, crosstalk and ends stay its own, the gain kept as the look's `lift` in stops. ONI's own
+papers are scripts/oni-papers.py's, left as they are.
+
 Run: scripts/paper-looks.py <emulsion-dataset>, which rewrites each paper file's `look` from its `profile` and its sheet's
 dye spectra (read by scripts/datasheet-profiles.py), or the Frontier's from its table.
 """
@@ -40,6 +45,10 @@ THRESHOLD, WIDTH, MOST = 0.10, 0.10, 2.5
 TO_LMS = np.array([[0.616688442, 0.360159070, 0.023043294], [0.265140196, 0.635856485, 0.099030234], [0.100150645, 0.204004323, 0.696324677]])
 TO_LAB = np.array([[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099], [0.0259040371, 0.7827717662, -0.8086757660]])
 RING = np.radians(np.arange(0, 360, 30))
+# Where the pure inversion shows a scene grey, and the light ONI Default prints it at: that share's odds raised by
+# +1.5 stops of the film's own, 1.8594 a stop (`scripts/oni-papers.py`).
+GREY_SHARE, STOP_ODDS, MIDDLE_LIFT = 1.055 * 0.184 ** (1 / 2.4) - 0.055, 1.8594, 1.5
+LUMA = np.array([0.2627, 0.678, 0.0593])
 RING_SHARES = np.stack([0.5 + 0.3 * np.cos(RING + d) for d in (0.0, -2 * np.pi / 3, 2 * np.pi / 3)], -1)
 
 
@@ -292,10 +301,9 @@ def turned(v, grey, s):
     return np.where((v <= 0) | (v >= 1), v, np.where(v < grey, low, high))
 
 
-def toned(black, white):
+def toned(black, white, look):
     """TONE's grey as its print shows it, the light of equal shares between its black and its white, softened by
     SOFTER, laid between the densities `black` at the window's share 0 and `white` at its share 1."""
-    look = json.loads((STOCKS / f"{TONE}.json").read_text())["look"]
     curves, mix = np.array(look["curves"]), np.array(look["crosstalk"])
     light = look_light(curves, mix, np.array(look["floor"]), np.array(look["primaries"]))(np.repeat(SHARES[:, None], 3, 1))
     y = light @ np.array([0.2627, 0.678, 0.0593])
@@ -320,7 +328,7 @@ def turned_hues(light):
     return matrix(p)
 
 
-def frontier_look():
+def frontier_look(tone):
     table = Table()
     # Its neutral line between 0.15 D, under which it prints black, and its reach; held outside.
     greens = np.linspace(0.15, table.reach[1][1], 163)
@@ -347,7 +355,7 @@ def frontier_look():
     # A grey never prints darker on a thinner window's share: the table's noise near its black is held.
     grey = np.minimum.accumulate(grey)
     # Its greys on TONE's curve between its own black and white, fitted first on its table's so its colour stays its own.
-    tone = toned(grey[np.searchsorted(SHARES, 0.0)], grey[np.searchsorted(SHARES, 1.0)])
+    tone = toned(grey[np.searchsorted(SHARES, 0.0)], grey[np.searchsorted(SHARES, 1.0)], tone)
 
     def printed(mix, s):
         curves = np.linalg.solve(mix, np.stack([grey] * 3)).T
@@ -403,6 +411,29 @@ def frontier_look():
     return look
 
 
+def odds_lifted(s, gain):
+    """Each share's odds raised by `gain`, 0 and 1 held, carried on past either end along the slope it reaches there."""
+    inside = gain * s / (1.0 + (gain - 1.0) * np.clip(s, 0.0, 1.0))
+    return np.where(s < 0, gain * s, np.where(s > 1, 1.0 + (s - 1.0) / gain, inside))
+
+
+def middle_lifted(look):
+    """`look` with its curves read at shares lifted by the gain that prints a scene grey where ONI Default prints it."""
+    curves = np.array(look["curves"])
+    light = lambda c, s: look_light(c, np.array(look["crosstalk"]), np.array(look["floor"]), np.array(look["primaries"]))(np.full(3, s))
+    resampled = lambda gain: np.stack([np.interp(odds_lifted(SHARES, gain), SHARES, curves[:, c]) for c in range(3)], -1)
+    grey = lambda c: float(ended(light(c, GREY_SHARE), light(c, 0.0), light(c, 1.0)) @ LUMA)
+    gain = STOP_ODDS ** MIDDLE_LIFT
+    target = float(decoded(np.array(gain * GREY_SHARE / (1.0 + (gain - 1.0) * GREY_SHARE))))
+    low, high = 0.0, 6.0
+    for _ in range(60):
+        stops = 0.5 * (low + high)
+        low, high = (stops, high) if grey(resampled(STOP_ODDS ** stops)) < target else (low, stops)
+    stops = 0.5 * (low + high)
+    print(f"  middle tones lifted by {stops:.3f} stops, a scene grey printed at {grey(resampled(STOP_ODDS ** stops)):.4f} ({target:.4f})")
+    return {**look, "curves": [[round(float(v), 7) for v in row] for row in resampled(STOP_ODDS ** stops)], "lift": round(stops, 4)}
+
+
 def write(path, paper):
     text = json.dumps(paper, indent=1, ensure_ascii=False) + "\n"
     path.write_text(text)
@@ -419,18 +450,20 @@ def datasheets(dataset):
 
 def main():
     sheets = datasheets(sys.argv[1])
+    sheet_of = lambda paper: sheet_look(paper["profile"]["data"], sheets.paper_dyes(sheets.STOCK[paper["profile"]["provenance"]["dataset_id"]])[0])
+    print(f"{TONE}, the Frontier's tone, unlifted:")
+    tone = sheet_of(json.loads((STOCKS / f"{TONE}.json").read_text()))
     for path in sorted(p for p in STOCKS.glob("*.json") if not p.name.startswith(".")):
         paper = json.loads(path.read_text())
-        if paper.get("oni") != "paper":
+        if paper.get("oni") != "paper" or paper["look"].get("provenance", {}).get("baked") == "scripts/oni-papers.py":
             continue
         if "profile" in paper:
             print(f"{paper['name']}:")
-            dyes, _ = sheets.paper_dyes(sheets.STOCK[paper["profile"]["provenance"]["dataset_id"]])
-            paper["look"] = sheet_look(paper["profile"]["data"], dyes)
+            paper["look"] = middle_lifted(sheet_of(paper))
             print(f"{paper['name']}: latitude {paper['look']['latitude']:.3f}, filtration {paper['look']['filtration']} CC")
         else:
             paper.pop("frontier", None)
-            paper["look"] = frontier_look()
+            paper["look"] = middle_lifted(frontier_look(tone))
         write(path, paper)
 
 

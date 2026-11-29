@@ -68,3 +68,15 @@ pub fn gap(a: &[V4], b: &[V4]) -> (f64, f64, f64) {
     e.sort_by(|x, y| x.total_cmp(y));
     (mean, e[e.len() * 99 / 100], *e.last().unwrap())
 }
+
+/// The stops a paper's bake lifts its middle tones by (`scripts/paper-looks.py`'s `lift`), none on ONI's own.
+pub fn lift_of(paper: oni_settings::PaperStock) -> f32 {
+    let look: serde_json::Value = serde_json::from_str(&paper.entry().expect("its file").look).unwrap();
+    look["lift"].as_f64().map_or(0.0, |v| v as f32)
+}
+
+/// The share whose odds, raised by `stops` of the film's own (1.8594 a stop), lay it on `u`.
+pub fn unlifted(u: f32, stops: f32) -> f32 {
+    let gain = 1.8594f32.powf(stops);
+    u / (gain - (gain - 1.0) * u)
+}

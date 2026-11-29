@@ -7,7 +7,7 @@ mod common;
 #[path = "paper/frames.rs"]
 mod frames;
 
-use common::{V4, graph, judge, mapped, noise, whole};
+use common::{V4, graph, judge, lift_of, mapped, noise, whole};
 use frames::*;
 use oni_graph::Image;
 use oni_pipeline::look_lab::measure;
@@ -236,8 +236,10 @@ fn hue_turn(rest: &[[f32; 3]], print: &[[f32; 3]]) -> f64 {
 
 #[test]
 fn brightening_on_the_negative_keeps_each_colours_hue_and_most_of_its_chroma() {
-    let negative = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..shot_on(VirtualStock::of("kodak-portra-400")) };
-    let photo = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..digital() };
+    // On Endura's own tone, before the lift its bake lays on the middle tones.
+    let endura = PaperStock::of("kodak-endura-premier");
+    let on_endura = |s: PipelineSettings| lit(&PipelineSettings { print_paper: Some(endura), ..s }, |p| p.exposure -= lift_of(endura));
+    let (negative, photo) = (on_endura(shot_on(VirtualStock::of("kodak-portra-400"))), on_endura(digital()));
     for (label, s, stock) in [("negative", negative, VirtualStock::of("kodak-portra-400")), ("digital", photo, VirtualStock::of("kodak-portra-800"))] {
         let scan = scanned(stock, 0.0);
         let before = chroma(&printed(&scan, &conversion::stage47(&s)), 0.0).0;

@@ -111,3 +111,24 @@ fn a_papers_baked_filtration_holds_a_neutral_ramp_nearer_neutral_than_none() {
     println!("Royal Digital: filtered {:.4}, unfiltered {:.4}, filtration {cc:?} CC", strays(&q), strays(&unfiltered));
     assert!(strays(&q) < strays(&unfiltered), "{} {}", strays(&q), strays(&unfiltered));
 }
+
+/// Where `q` prints the window's share `u` on its three channels, its luminance.
+fn grey_printed(q: &Paper, u: f32) -> f32 {
+    oni_settings::paper::luminance(q.shown([u; 3]))
+}
+
+#[test]
+fn every_paper_prints_a_scene_grey_where_oni_default_does() {
+    let grey = 1.055 * 0.184f32.powf(1.0 / 2.4) - 0.055;
+    let default = grey_printed(&paper_of(&on(PaperStock::ONI_DEFAULT)), grey);
+    for p in PaperStock::all().into_iter().filter(|p| p.brand() != "ONI") {
+        let q = paper_of(&on(p));
+        let printed = grey_printed(&q, grey);
+        assert!((printed - default).abs() < 5e-3, "{p:?}: a scene grey at {printed}, ONI Default's at {default}");
+        // Twin: the bake before its lift, the same curves read at the share its gain undoes, prints far darker.
+        let look: serde_json::Value = serde_json::from_str(&p.entry().expect("its file").look).unwrap();
+        let gain = 1.8594f32.powf(look["lift"].as_f64().expect("its lift") as f32);
+        let before = grey_printed(&q, grey / (gain - (gain - 1.0) * grey));
+        assert!(before < default - 0.1, "{p:?}: before its lift a scene grey at {before}");
+    }
+}
