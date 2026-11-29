@@ -32,6 +32,11 @@ fn paper_of(s: &PipelineSettings) -> Paper {
     conversion::stage47(s).paper().expect("a negative on the Frontier")
 }
 
+/// The log exposure the Frontier's window spans.
+fn latitude() -> f32 {
+    oni_pipeline::paper::sheet(FRONTIER).expect("its look").latitude
+}
+
 #[derive(serde::Deserialize)]
 struct Look {
     provenance: Provenance,
@@ -144,7 +149,7 @@ fn its_greys_print_crystal_archives_tone_a_tenth_softer_and_its_colours_keep_the
     println!("the Frontier's grey within {off:.1e} of Crystal Archive's tone softened; its hue {med:.1}° from its table's at the median, {p90:.1}° at p90");
     assert!(off < 2e-3 && med < 7.5 && p90 < 17.0, "{off} {med} {p90}");
     // Twins: a tenth of a log brighter misses the tone, and the dyes unmixed, each channel its own grey, turn the hues.
-    let shifted: [[f32; 3]; PAPER_CURVE_NODES] = std::array::from_fn(|i| p.amounts([p.curve_low + p.curve_step * i as f32 - 0.1 / p.latitude; 3]));
+    let shifted: [[f32; 3]; PAPER_CURVE_NODES] = std::array::from_fn(|i| p.amounts([p.curve_low + p.curve_step * i as f32 - 0.1 / latitude(); 3]));
     assert!(apart(&tone(&Paper { curves: shifted, ..p }, 0.0), &want) > 1e-2);
     assert!(apart(&tone(&dpii, gain), &want) > 2e-3, "DP II's own tone is another");
     let greys: [[f32; 3]; PAPER_CURVE_NODES] = std::array::from_fn(|i| p.dyed(p.amounts([p.curve_low + p.curve_step * i as f32; 3])));
@@ -174,7 +179,7 @@ fn the_rest_prints_a_grey_neutral_along_the_window_with_no_offset_of_the_machine
         if label != "black and white" {
             let shifted: [[f32; 3]; PAPER_CURVE_NODES] = std::array::from_fn(|i| {
                 let t = p.curve_low + p.curve_step * i as f32;
-                [p.amounts([t + 0.1 / p.latitude; 3])[0], p.curves[i][1], p.curves[i][2]]
+                [p.amounts([t + 0.1 / latitude(); 3])[0], p.curves[i][1], p.curves[i][2]]
             });
             let redder = Paper { curves: shifted, ..p };
             let pure = |q: &Paper| Paper { pick: q.printed([0.0; 3]), white: q.printed([1.0; 3]), ..*q };
@@ -207,7 +212,7 @@ fn lighting_moves_the_negative_it_prints_and_the_enlarger_stays_at_rest() {
             // Black and white reads no filter.
             let filtered = name == "warmer" && label == "black and white";
             assert!(k.negative.is_some() != filtered, "{label}, {name}: Lighting lays its move on the negative");
-            assert_eq!((p.curve_low, p.latitude, p.crosstalk), (rest.curve_low, rest.latitude, rest.crosstalk), "{label}, {name}: the paper at its rest");
+            assert_eq!((p.curve_low, p.crosstalk), (rest.curve_low, rest.crosstalk), "{label}, {name}: the paper at its rest");
             let is = cpu::stage47(grey_scan(&s), &k);
             println!("{label}, {name}: the grey's luma {:.4} from {:.4}, red over blue {:.3} from {:.3}", luma(is), luma(was), is[0] / is[2], was[0] / was[2]);
             match name {
@@ -235,7 +240,7 @@ fn the_gpu_prints_the_frontier_as_its_reference_does() {
     let light = |mut s: PipelineSettings| {
         (s.print.exposure, s.print.contrast, s.print.shadows, s.print.highlights) = (s.print.exposure + 0.7, 0.2, 0.1, -0.1);
         s.print.set_filters([0.2, -0.1, 0.0]);
-        (s.print.black_point, s.print.white_point, s.print.brightness, s.print.black_lift, s.print.white_lift) = (0.03, 0.05, 0.5, 0.0, 0.0);
+        (s.print.black_point, s.print.white_point, s.print.black_lift, s.print.white_lift) = (0.03, 0.05, 0.0, 0.0);
         s
     };
     for (label, s) in frames() {

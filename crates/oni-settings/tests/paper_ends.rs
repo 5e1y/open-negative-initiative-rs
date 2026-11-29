@@ -1,6 +1,6 @@
-//! A paper's Brightness and the print's Black lift and White lift in the sidecar: written only when moved, an older
-//! document's retired switches dropped, carried by a settings paste, and a document that carries them stamped past every
-//! build that cannot read them.
+//! The print's Black lift and White lift in the sidecar: written only when moved, an older document's retired switches
+//! and Brightness dropped, carried by a settings paste, and a document that carries them stamped past every build that
+//! cannot read them.
 //! Each verdict has a twin.
 
 use oni_settings::document::VERSION;
@@ -16,7 +16,7 @@ fn stored(settings: &PipelineSettings) -> Value {
 fn lit() -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
     s.print_paper = Some(PaperStock::of("kodak-endura-premier"));
-    (s.print.brightness, s.print.black_lift, s.print.white_lift) = (0.75, 0.02, 0.1);
+    (s.print.black_lift, s.print.white_lift) = (0.02, 0.1);
     s
 }
 
@@ -25,15 +25,16 @@ fn read(document: &Value) -> PipelineSettings {
 }
 
 #[test]
-fn brightness_and_the_lifts_are_written_only_when_moved_and_read_back() {
+fn the_lifts_are_written_only_when_moved_and_read_back() {
     let print = &stored(&lit())["settings"]["print"];
-    assert_eq!((print["brightness"].clone(), print["blackLift"].clone(), print["whiteLift"].clone()), (json!(0.75), json!(0.02f32), json!(0.1f32)));
-    assert!(print.get("trueBlacks").is_none() && print.get("paperBlacks").is_none(), "the retired keys are never written");
+    assert_eq!((print["blackLift"].clone(), print["whiteLift"].clone()), (json!(0.02f32), json!(0.1f32)));
+    let retired = ["trueBlacks", "paperBlacks", "brightness"];
+    assert!(retired.iter().all(|k| print.get(k).is_none()), "the retired keys are never written");
     assert_eq!(read(&stored(&lit())), lit());
     // Twin: at rest both keys are left out, so a document at rest is written as before.
     let rest = PipelineSettings::rest(ConversionMode::Negative, true);
     let print = &stored(&rest)["settings"]["print"];
-    assert!(print.get("brightness").is_none() && print.get("blackLift").is_none() && print.get("whiteLift").is_none());
+    assert!(print.get("blackLift").is_none() && print.get("whiteLift").is_none());
 }
 
 #[test]
@@ -55,7 +56,7 @@ fn an_older_document_opens_its_retired_switches_dropped_and_its_paper_kept_only_
         (older["settings"]["print"]["trueBlacks"], older["settings"]["print"]["paperBlacks"]) = (json!(true), json!(true));
         older["settings"]["print"]["brightness"] = json!(-0.5);
         let s = read(&older);
-        assert!(s.print.brightness == -0.5 && s.lifts() == (0.0, 0.0) && s.print_paper.is_none(), "format {version}: a default paper then");
+        assert!(s.lifts() == (0.0, 0.0) && s.print_paper.is_none(), "format {version}: a default paper then");
     }
     // Twin: from format 73 a paper is a choice, and it stays, its ends pure as Print lift off laid them.
     let mut chosen = stored(&lit());
@@ -68,9 +69,9 @@ fn an_older_document_opens_its_retired_switches_dropped_and_its_paper_kept_only_
 fn a_paste_carries_them_with_lighting() {
     let target = PipelineSettings::rest(ConversionMode::Negative, true);
     let pasted = look_settings::copied(&lit(), &target);
-    assert!(pasted.print.brightness == 0.75 && pasted.print.black_lift == 0.02 && pasted.print_paper.is_some());
+    assert!(pasted.print.black_lift == 0.02 && pasted.print_paper.is_some());
     // Twin: the target's own Lighting before the paste.
-    assert!(target.print.brightness == 0.0 && target.print.black_lift == 0.0);
+    assert!(target.print.black_lift == 0.0);
 }
 
 #[test]
@@ -109,4 +110,18 @@ fn a_photo_of_format_87_takes_the_balance_choice_then_its_print_lift_in_that_ord
     assert!(chain::FINISH_VERSION == chain::AUTO_MODE_VERSION + 1 && VERSION >= chain::FINISH_VERSION);
     // Twin: this format reads no Print lift, its lifts as stored.
     assert_eq!(at(chain::FINISH_VERSION).lifts(), (0.0, 0.0));
+}
+
+#[test]
+fn a_sidecar_carrying_brightness_opens_and_writes_it_no_more() {
+    // Brightness was written by no published build: its key, at any value, is read past and never written back.
+    let mut carried = stored(&lit());
+    carried["settings"]["print"]["brightness"] = json!(-0.5);
+    let opened = migrate::document(&serde_json::to_vec(&carried).unwrap()).expect("it opens").document.settings;
+    assert_eq!(opened, lit());
+    assert!(stored(&opened)["settings"]["print"].get("brightness").is_none(), "written back without it");
+    // Twin: a key the reader knows, carried at a value it cannot read, is no longer read past.
+    let mut wrong = stored(&lit());
+    wrong["settings"]["print"]["blackLift"] = json!("bright");
+    assert!(migrate::document(&serde_json::to_vec(&wrong).unwrap()).map(|o| o.document.settings) != Ok(lit()), "a known key is read");
 }

@@ -99,9 +99,8 @@ fn measures(st: &[f32], l: &[f32], y: &[f32]) -> String {
     )
 }
 
-/// Stage 4-7 on the CPU, the paper's received shares, the shares Brightness moves and developed density per layer where
-/// one prints.
-fn traced(s: &PipelineSettings, input: V4) -> (Option<(V3, V3, V3)>, V4) {
+/// Stage 4-7 on the CPU, the paper's received shares and developed density per layer where one prints.
+fn traced(s: &PipelineSettings, input: V4) -> (Option<(V3, V3)>, V4) {
     let k = conversion::stage47(s);
     let mut x = input;
     if let Some(n) = &k.negative {
@@ -110,8 +109,7 @@ fn traced(s: &PipelineSettings, input: V4) -> (Option<(V3, V3, V3)>, V4) {
     let after = k.after_negative();
     let paper = after.paper().map(|p| {
         let a = cpu::windowed(x, &after);
-        let e = p.brightened(a);
-        (a, e, p.dyed(p.amounts(e)))
+        (a, p.dyed(p.amounts(a)))
     });
     (paper, cpu::stage47(input, &k))
 }
@@ -199,7 +197,8 @@ impl Run<'_> {
             let (p, out) = traced(s, scene(ramp[i]));
             let cl = lstar(luminance(&out));
             cpu_miss = cpu_miss.max((cl - ls[i]).abs());
-            let (a, lh, pd) = p.unwrap_or(([f32::NAN; 3], [f32::NAN; 3], [f32::NAN; 3]));
+            let (lh, pd) = p.unwrap_or(([f32::NAN; 3], [f32::NAN; 3]));
+            let a = lh;
             if p.is_some() {
                 received.push(lh);
             }

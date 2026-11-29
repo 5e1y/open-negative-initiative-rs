@@ -25,7 +25,7 @@ pub use kernel::held_black::HeldBlack;
 pub use kernel::negative::{LIGHTNESS_HIGH, LIGHTNESS_LOW, LIGHTNESS_NODES, NEGATIVE_CURVE_NODES, NEGATIVE_STEPS, Development, Negative};
 pub use kernel::neutral_negative::{NEUTRAL_NODES, NeutralNegative};
 pub use kernel::orient::Orient;
-pub use kernel::paper::{PAPER_CURVE_NODES, Paper, fade, lifted, share, viewed};
+pub use kernel::paper::{PAPER_CURVE_NODES, Paper, viewed};
 pub use kernel::saturation_curve::SaturationCurve;
 pub use kernel::shoulder::{Bend, SHOULDER_END, SHOULDER_LEFT, SHOULDER_LOWERING, SHOULDER_RIGHT, Shoulder, shouldered};
 pub use kernel::scanner::{ScannerDensity, ScannerOutput, ScannerEncode};

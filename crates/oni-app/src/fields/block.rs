@@ -45,7 +45,7 @@ impl Block {
         use Field::*;
         match self {
             Block::Color => &[Temperature, Tint, ColorDensity],
-            Block::Lighting => &[Exposure, Brightness, Contrast, Highlights, Shadows, WhitePoint, BlackPoint, Shoulder],
+            Block::Lighting => &[Exposure, Contrast, Highlights, Shadows, WhitePoint, BlackPoint, Shoulder],
             Block::Effects => &[Vignette, Chrome],
             Block::DensityCeiling => &[DensityCeiling],
             Block::Sharpening => &[SharpenAmount, SharpenRadius, SharpenHalo],

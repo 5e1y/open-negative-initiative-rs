@@ -1,15 +1,10 @@
-//! The enlarger at its rest on a negative Lighting has moved (`crate::negative`): Brightness the enlarger's light faded in
-//! over the deep shadows; the print's pick, the bare film as Lighting develops it, then laid on pure black and the
-//! window's white on pure white.
+//! The enlarger at its rest on a negative Lighting has moved (`crate::negative`): the print's pick, the bare film as
+//! Lighting develops it, laid on pure black and the window's white on pure white.
 
-use super::printing::{bisected, luma, shares_of};
+use super::printing::{luma, shares_of};
 use super::*;
 use oni_render::{Paper, Stage47};
 use oni_settings::PipelineSettings;
-
-/// Where Brightness reaches Exposure's whole move: the light the print holds there, its pick on black and its white
-/// the paper's, L* 25; under it the blacks and the shadows, held more the darker they print.
-pub const BRIGHTNESS_REACH_LIGHT: f32 = 0.044155;
 
 /// `p`'s print of `pick` and the light `white` laid on pure black and pure white.
 pub fn laid(p: &Paper, pick: V3, white: V3) -> Paper {
@@ -17,26 +12,9 @@ pub fn laid(p: &Paper, pick: V3, white: V3) -> Paper {
     Paper { pick: p.printed(pick), white, ..*p }
 }
 
-/// `p` with its ends, `laid` from `pick` and `white`, and Brightness's stops faded in up to its reach: where the
-/// neutral from the pick toward `toward`, sought up to `sought` times as far, prints `BRIGHTNESS_REACH_LIGHT` over the
-/// pick, on black and on that white.
-pub fn ended(p: &Paper, pick: V3, toward: V3, sought: f32, white: V3, brightness: f32) -> Paper {
-    let plain = Paper { brightness: 0.0, ..*p };
-    let pick_share = (pick[0] + pick[1] + pick[2]) / 3.0;
-    let ended = laid(&plain, pick, white);
-    let (k, w) = (luma(ended.pick), luma(ended.white));
-    let neutral = |t: f32| std::array::from_fn(|c| pick[c] + t * (toward[c] - pick[c]));
-    let light = |t: f32| (luma(ended.printed(neutral(t))) - k) / (w - k) * w;
-    let t = bisected(0.0, sought, BRIGHTNESS_REACH_LIGHT, light);
-    let reach = ended.toward_light(pick_share, neutral(t));
-    Paper { brightness, pick_share, reach, ..ended }
-}
-
-/// `at_rest`, the enlarger's light at its time through the paper's `filtration`, its ends and Brightness on the negative
-/// as Lighting develops it: the pick, the bare film, printed where the rest prints it whatever Lighting moves; Brightness
-/// sought toward `toward` over the bare film, `white` laid on white.
-pub(super) fn lit(at_rest: &Paper, toward: V3, sought: f32, white: V3, s: &PipelineSettings, k: &Stage47, filtration: Option<V3>) -> Printing {
-    // The pick and the tone sought as Lighting develops the film, read through the window as every pixel is.
-    let developed = |a: V3| shares_of(s, k, k.negative.as_ref().map_or(a, |n| n.redeveloped(a)));
-    Printing { paper: ended(at_rest, developed([0.0; 3]), developed(toward), sought, white, s.print.brightness), filtration }
+/// `at_rest`, the enlarger's light at its time through the paper's `filtration`, its pick the bare film as Lighting
+/// develops it, read through the window as every pixel is, so it prints where the rest prints it whatever Lighting moves.
+pub(super) fn lit(at_rest: &Paper, white: V3, s: &PipelineSettings, k: &Stage47, filtration: Option<V3>) -> Printing {
+    let pick = shares_of(s, k, k.negative.as_ref().map_or([0.0; 3], |n| n.redeveloped([0.0; 3])));
+    Printing { paper: laid(at_rest, pick, white), filtration }
 }

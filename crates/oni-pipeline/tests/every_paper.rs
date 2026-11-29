@@ -103,7 +103,7 @@ fn a_papers_baked_filtration_holds_a_neutral_ramp_nearer_neutral_than_none() {
     let cc = sheet.filtration.expect("a data sheet's filtration");
     let unfiltered: [[f32; 3]; PAPER_CURVE_NODES] = std::array::from_fn(|i| {
         let t = q.curve_low + q.curve_step * i as f32;
-        std::array::from_fn(|c| q.amounts([t - cc[c] / 100.0 / q.latitude; 3])[c])
+        std::array::from_fn(|c| q.amounts([t - cc[c] / 100.0 / sheet.latitude; 3])[c])
     });
     let unfiltered = Paper { curves: unfiltered, ..q };
     let unfiltered = Paper { pick: unfiltered.printed([0.0; 3]), white: unfiltered.printed([1.0; 3]), ..unfiltered };

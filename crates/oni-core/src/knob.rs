@@ -53,8 +53,6 @@ pub enum Knob {
     DensityCeiling,
     Level(Channel, Handle),
     Exposure,
-    /// A paper's print lit as Exposure lights it, its blacks and first shadows held.
-    Brightness,
     /// Secret Sauce: the window's shares bent by a tone curve before a paper prints them.
     Shoulder,
     /// The print's saturated colours eased toward a ceiling, 0 none; its black risen and its white lowered.
@@ -113,7 +111,6 @@ impl Knob {
             Knob::DensityCeiling => Field::DensityCeiling,
             Knob::Level(..) => Field::Levels,
             Knob::Exposure
-            | Knob::Brightness
             | Knob::Shoulder
             | Knob::ColourCompression
             | Knob::BlackLift
@@ -160,7 +157,6 @@ impl Knob {
             Knob::Level(_, Handle::Highlights) => Levels::HIGHLIGHT_RANGE,
             Knob::Level(..) => return None,
             Knob::Exposure => Print::EXPOSURE_RANGE,
-            Knob::Brightness => Print::BRIGHTNESS_RANGE,
             Knob::Shoulder => Print::SHOULDER_RANGE,
             Knob::ColourCompression => Print::COMPRESSION_RANGE,
             Knob::BlackLift => Print::BLACK_LIFT_RANGE,
@@ -207,7 +203,6 @@ impl Knob {
             Knob::DensityCeiling => s.density_ceiling,
             Knob::Level(c, h) => handle(levels(s, c), h),
             Knob::Exposure => p.exposure,
-            Knob::Brightness => p.brightness,
             Knob::Shoulder => p.shoulder,
             Knob::ColourCompression => s.colour_compression(),
             Knob::BlackLift => s.lifts().0,
@@ -265,7 +260,6 @@ impl Knob {
             Knob::DensityCeiling => out.density_ceiling = v,
             Knob::Level(c, h) => set_handle(levels_mut(&mut out, c), h, v),
             Knob::Exposure => out.print.exposure = v,
-            Knob::Brightness => out.print.brightness = v,
             Knob::Shoulder => out.print.shoulder = v,
             Knob::ColourCompression => out.print.colour_compression = Some(v),
             Knob::BlackLift => out.print.black_lift = v,

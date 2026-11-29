@@ -47,10 +47,6 @@ pub fn printed_grey(paper: oni_settings::PaperStock) -> Option<f32> {
         floor: sheet.floor,
         crosstalk: sheet.crosstalk,
         primaries: sheet.primaries,
-        latitude: sheet.latitude,
-        brightness: 0.0,
-        pick_share: 0.0,
-        reach: 0.0,
         pick: [0.0; 3],
         white: [1.0; 3],
         luma: false,
@@ -131,8 +127,8 @@ pub(crate) fn spanned(v: f32) -> f32 {
     if v.abs() < 1e-4 { 1e-4f32.copysign(v) } else { v }
 }
 
-/// The frame's paper at the window's shares: its look as baked, then Brightness and the ends on the print of the negative
-/// as Lighting develops it. None where the frame names no paper, and while the print is bypassed.
+/// The frame's paper at the window's shares: its look as baked, then the ends on the print of the negative as Lighting
+/// develops it. None where the frame names no paper, and while the print is bypassed.
 pub fn printing(s: &PipelineSettings, k: &Stage47) -> Option<Printing> {
     let paper = s.paper().filter(|_| !s.print.bypassed)?;
     let sheet = sheet(paper)?;
@@ -143,18 +139,13 @@ pub fn printing(s: &PipelineSettings, k: &Stage47) -> Option<Printing> {
         floor: sheet.floor,
         crosstalk: sheet.crosstalk,
         primaries: sheet.primaries,
-        latitude: sheet.latitude,
-        brightness: 0.0,
-        pick_share: 0.0,
-        reach: 0.0,
         pick: [0.0; 3],
         white: [1.0; 3],
         luma: s.is_monochrome(),
     };
-    // The window's white at rest is the light laid on white; Brightness's reach is sought up to it.
+    // The window's white at rest is the light laid on white.
     let white = Paper { luma: false, ..at_rest }.printed([1.0; 3]);
-    let (bare, densest) = film_ends(s);
-    Some(super::lighting::lit(&at_rest, std::array::from_fn(|c| densest[c] - bare[c]), 1.0, white, s, k, sheet.filtration))
+    Some(super::lighting::lit(&at_rest, white, s, k, sheet.filtration))
 }
 
 /// The print's finish: its colour compression.

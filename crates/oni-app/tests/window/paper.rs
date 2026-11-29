@@ -1,6 +1,6 @@
 //! The Paper section of the Colour tab in the headless window, open right after Lighting: a negative on no paper at rest,
 //! its field and the finish's three sliders; a paper picked by its name, its lifts at none with its own black and white
-//! marked, rendering anew as White lift lands on its mark, the enlarger's filtration and Lighting's Brightness; another paper, the Frontier SP-3000 among
+//! marked, rendering anew as White lift lands on its mark, the enlarger's filtration and no Brightness in Tone; another paper, the Frontier SP-3000 among
 //! them, and no paper again; a slide projected, the Paper section gone and the Projector's Projected blacks in its place;
 //! a digital photo on no paper at rest.
 
@@ -69,7 +69,7 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     rig.settle();
     println!("shot {}", rig.shot("colour-negative-on-no-paper").display());
     // Endura Premier picked by its name: the negative prints on it, another picture, its lifts at none and its own black
-    // and white marked on their tracks, the enlarger's filtration and Lighting's Brightness.
+    // and white marked on their tracks, the enlarger's filtration; Tone holds no Brightness on a paper either.
     let renders = ctl.state.borrow().renders();
     panel.invoke_paper_chosen(chosen(PaperStock::of("kodak-endura-premier")));
     rig.pump();
@@ -78,7 +78,8 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     rig.until("the frame printed on Endura Premier", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
     rig.until("Endura Premier's own histogram", Duration::from_secs(60), || histogram().is_some_and(|h| Some(&h) != inverted.as_ref()));
     assert_eq!((switches(), finish()), ((0, 0, 0), (1, 1, 1)));
-    assert_eq!((count(Role::Slider, "Brightness"), count(Role::Checkbox, "Colour compensation")), (1, 0));
+    // Twin: Tone's own Contrast is counted where Brightness is not.
+    assert_eq!((count(Role::Slider, "Brightness"), count(Role::Slider, "Contrast"), count(Role::Checkbox, "Colour compensation")), (0, 1, 0));
     // Its compression's rest read on the slider, though no stored value moved.
     let rest = PaperStock::of("kodak-endura-premier").rests().expect("its rests").compression;
     assert_eq!(w.global::<Store>().get_colour_compression_readout().as_str(), format!("{rest:.2}"));
@@ -113,11 +114,6 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     rig.pump();
     assert_eq!(settings().print.white_lift, 0.0);
     rig.until("the print on pure white again", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
-    let renders = ctl.state.borrow().renders();
-    w.global::<Store>().invoke_step(Field::Brightness.index(), 4);
-    rig.pump();
-    assert!(settings().print.brightness > 0.0, "{}", settings().print.brightness);
-    rig.until("the print brightened", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
     let (mut names, mut listed) = (papers_listed(&panel), PaperStock::all().iter().map(|p| p.name().to_string()).collect::<Vec<_>>());
     assert_eq!(names.remove(0), "ONI Flat", "no paper leads the menu");
     names.sort();
@@ -147,11 +143,11 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     panel.invoke_paper_chosen(frontier);
     rig.pump();
     assert_eq!((ctl.state.borrow().renders(), ctl.state.borrow().store().revision()), (renders, revision));
-    // No paper picked again: the paper's rows leave, its Brightness kept for the next paper, the finish on no paper's rests.
+    // No paper picked again: the paper's rows leave, the finish on no paper's rests.
     panel.invoke_paper_chosen(0);
     rig.pump();
     assert!(settings().print_paper.is_none() && !panel.get_paper_shown() && panel.get_paper_title() == "ONI Flat");
-    assert!(settings().print.brightness > 0.0 && settings().lifts() == (0.0, 0.0), "a paper's Brightness kept, pure ends");
+    assert_eq!(settings().lifts(), (0.0, 0.0), "pure ends");
     assert_eq!(w.global::<Store>().get_marks().row_data(Field::WhiteLift.index() as usize), Some(-1.0), "no paper, no mark");
     rig.until("the frame's inversion again", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
     assert_eq!((switches(), finish(), count(Role::Slider, "Brightness")), ((0, 0, 0), (1, 1, 1), 0));

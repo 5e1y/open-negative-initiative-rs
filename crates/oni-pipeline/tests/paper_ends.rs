@@ -1,6 +1,6 @@
 //! The paper's ends: whatever Lighting moves, the frame's pick prints where the rest lays it, the whites stay free, the
-//! points move the ends, Brightness holds the pick, barely moves the deep shadows and moves the mids as the enlarger's
-//! time does, the print continuous and monotone; pure ends are Black lift's and White lift's at rest. Each verdict has a twin.
+//! points move the ends, the print continuous and monotone; pure ends are Black lift's and White lift's at rest. Each
+//! verdict has a twin.
 
 mod common;
 #[path = "paper/frames.rs"]
@@ -11,8 +11,7 @@ mod ends;
 use ends::*;
 use frames::*;
 use oni_pipeline::{conversion, paper};
-use oni_pipeline::paper::BRIGHTNESS_REACH_LIGHT;
-use oni_render::{Paper, Shown, Stage47, cpu, fade};
+use oni_render::{Paper, Shown, Stage47, cpu};
 use oni_settings::PipelineSettings;
 
 #[test]
@@ -32,7 +31,7 @@ fn every_lighting_slider_keeps_the_pick_where_the_rest_prints_it() {
         }
         // On the negative every move leaves the bare film at its fog; twin: an eighth of the enlarger's time lifts it,
         // unanchored, by a tenth of its light at least.
-        let timed = |p: Paper| unanchored(Stage47 { shown: Shown::Paper(timed(&p, -3.0)), ..conversion::stage47(&s) });
+        let timed = |p: Paper| unanchored(Stage47 { shown: Shown::Paper(timed(&p, latitude_of(&s), -3.0)), ..conversion::stage47(&s) });
         let most = rest.iter().copied().fold(0.0f32, f32::max);
         assert!(lifted == 0 && worst(printed_on(&s, &timed(paper_of(&s)))[0], rest) > 0.1 * most, "{label}: {lifted} of {} moves lift the pick", SLIDERS.len());
     }
@@ -59,170 +58,14 @@ fn contrast_holds_prepares_white_on_a_colour_negative() {
     assert!(seen == 8, "{seen}");
 }
 
-/// The frame's neutral from its pick (0) through its reference grey (1), as the window's shares.
-fn neutral(s: &PipelineSettings, t: f32) -> [f32; 3] {
-    let [pick, _, grey] = anchor_shares(s, &conversion::stage47(s));
-    std::array::from_fn(|c| pick[c] + t * (grey[c] - pick[c]))
-}
-
-/// How far a tone's mean log exposure lies from the pick's toward the light on `p`.
-fn under_pick(p: &Paper, shares: [f32; 3]) -> f32 {
-    p.toward_light(p.pick_share, shares)
+/// The log exposure the window's span lays on `s`'s paper.
+fn latitude_of(s: &PipelineSettings) -> f32 {
+    paper::sheet(s.paper().expect("a paper")).expect("its look").latitude
 }
 
 /// `p` under the enlarger's light `stops` longer: every share read where the light that much stronger lays it.
-fn timed(p: &Paper, stops: f32) -> Paper {
-    Paper { curve_low: p.curve_low + stops * std::f32::consts::LOG10_2 / p.latitude, ..*p }
-}
-
-/// The light `p` prints for `shares` above its pick, its pick laid on black and its white the paper's.
-fn on_black(p: &Paper, shares: [f32; 3]) -> f32 {
-    let luma = |v: [f32; 3]| 0.2627 * v[0] + 0.678 * v[1] + 0.0593 * v[2];
-    let (k, w) = (luma(p.pick), luma(p.white));
-    (luma(p.printed(shares)) - k) / (w - k) * w
-}
-
-/// What `p` shows of `shares` with the tone's mean log exposure from the pick moved by `f` in Brightness's place.
-fn shown_moved(p: &Paper, shares: [f32; 3], f: impl Fn(f32) -> f32) -> [f32; 3] {
-    let x = p.toward_light(p.pick_share, shares);
-    let moved = f(x) - x;
-    let light = p.viewed(p.dyed(p.amounts(shares.map(|t| t + moved / p.latitude))));
-    let light = if p.luma { [0.2627 * light[0] + 0.678 * light[1] + 0.0593 * light[2]; 3] } else { light };
-    p.ended(light)
-}
-
-/// CIE L* of a print's light, its luma read on D65's white.
-fn lstar(v: [f32; 3]) -> f32 {
-    let y = 0.2627 * v[0] + 0.678 * v[1] + 0.0593 * v[2];
-    if y > 0.008856 { 116.0 * y.cbrt() - 16.0 } else { 903.3 * y }
-}
-
-#[test]
-fn brightnesss_reach_lies_where_the_neutral_prints_l_25_over_the_pick_whatever_lighting_does() {
-    for (label, s) in frames() {
-        for (name, f) in SLIDERS {
-            let t = moved(&s, |u| {
-                f(u);
-                u.print.brightness = 0.5;
-            });
-            let (k, p) = (conversion::stage47(&t), paper_of(&t));
-            let [pick, densest, _] = anchor_shares(&t, &k);
-            let lit = |x: f32| -> [f32; 3] { std::array::from_fn(|c| pick[c] + x * (densest[c] - pick[c])) };
-            // The neutral's tone, pick to the window's white as Lighting develops them, whose exposure lies at the reach
-            // prints its light.
-            let (mut low, mut high) = (0.0f32, 1.0f32);
-            for _ in 0..60 {
-                let mid = 0.5 * (low + high);
-                if under_pick(&p, lit(mid)) < p.reach { low = mid } else { high = mid }
-            }
-            // Read at rest: Brightness itself moves that tone.
-            let light = on_black(&Paper { brightness: 0.0, ..p }, lit(low));
-            assert!(p.reach > 0.0 && (light / BRIGHTNESS_REACH_LIGHT - 1.0).abs() < 1e-3, "{label}, {name}: reach {} at {light}", p.reach);
-            // The anchor leaves the reach where it is: it is read on the print's own range.
-            assert_eq!(paper::ended(&p, pick, densest, 1.0, p.white, 0.5).reach, p.reach, "{label}, {name}");
-        }
-        let p = paper_of(&moved(&s, |u| u.print.brightness = 0.5));
-        println!("{label}: the reach {:.3} of log exposure under the pick", p.reach);
-        // Twin: the reach's light read on a print whose pick lies elsewhere lies elsewhere.
-        let k = conversion::stage47(&s);
-        let [pick, densest, _] = anchor_shares(&s, &k);
-        let toward = |x: f32| -> [f32; 3] { std::array::from_fn(|c| pick[c] + x * (densest[c] - pick[c])) };
-        let (mut low, mut high) = (0.0f32, 1.0f32);
-        for _ in 0..60 {
-            let mid = 0.5 * (low + high);
-            if under_pick(&p, toward(mid)) < p.reach { low = mid } else { high = mid }
-        }
-        let luma = |v: [f32; 3]| 0.2627 * v[0] + 0.678 * v[1] + 0.0593 * v[2];
-        let shown = Paper { pick: p.pick.map(|v| v * 0.5), brightness: 0.0, ..p }.shown(toward(low));
-        assert!((luma(shown) / BRIGHTNESS_REACH_LIGHT - 1.0).abs() > 0.01, "{label}");
-    }
-}
-
-#[test]
-fn brightness_holds_the_pick_spares_the_deep_shadows_and_moves_the_mids_as_exposure_does() {
-    let (mut followed, mut deep_seen, mut greys) = (0, 0, 0);
-    for (label, s) in frames() {
-        for brightness in [-4.0f32, -1.0, -0.5, 0.5, 1.0, 4.0] {
-            let t = moved(&s, |u| u.print.brightness = brightness);
-            let p = paper_of(&t);
-            let at_rest = Paper { brightness: 0.0, ..p };
-            // The enlarger's time, as many stops: Exposure's move on the print.
-            let exposure = timed(&Paper { brightness: 0.0, ..p }, -brightness);
-            // The pick and the tones beyond it print as at rest, to the bit.
-            let mut beyond = 0;
-            for i in 0..=100 {
-                let a = neutral(&s, -0.5 + 0.5 * i as f32 / 100.0);
-                if under_pick(&p, a) <= 0.0 {
-                    beyond += 1;
-                    assert_eq!(p.shown(a), at_rest.shown(a), "{label}, {brightness}");
-                }
-            }
-            assert!(beyond > 20, "{label}, {brightness}: {beyond}");
-            // Tones 0.5 to 3 L* over the pick move 0.4 of Exposure's move at most brightening, 0.8 darkening (Exposure
-            // crushes them on black), and less than a straight fade over the same width.
-            let width = fade(brightness * std::f32::consts::LOG10_2, p.reach);
-            let straight = |a: [f32; 3]| {
-                let lift = brightness * std::f32::consts::LOG10_2;
-                shown_moved(&p, a, |x| if lift >= 0.0 { x + lift * (x / width).clamp(0.0, 1.0) } else { x + lift * (x / (width + lift.abs())).clamp(0.0, 1.0) })
-            };
-            let (mut worst_share, mut straight_share) = (0.0f32, 0.0f32);
-            let black = lstar(at_rest.shown(neutral(&s, 0.0)));
-            for i in 1..=1600 {
-                let a = neutral(&s, i as f32 / 1600.0);
-                let was = lstar(at_rest.shown(a));
-                if !(0.5..=3.0).contains(&(was - black)) {
-                    continue;
-                }
-                let by_exposure = lstar(exposure.shown(a)) - was;
-                if by_exposure.abs() < 0.2 {
-                    continue;
-                }
-                deep_seen += 1;
-                // The twin's print is the kernel's own when it moves the tone as Brightness does.
-                let own = shown_moved(&p, a, |x| oni_render::lifted(x, brightness * std::f32::consts::LOG10_2, p.reach));
-                assert!(worst(own, p.shown(a)) < 1e-6, "{label}, {brightness}");
-                worst_share = worst_share.max((lstar(p.shown(a)) - was) / by_exposure);
-                straight_share = straight_share.max((lstar(straight(a)) - was) / by_exposure);
-            }
-            println!("{label}, Brightness {brightness:+}: the deep shadows take {worst_share:.2} of Exposure's move at most; a straight fade {straight_share:.2}");
-            // Below a straight fade by 0.02 at least, 0.4 of Exposure's move at most brightening and 0.8 darkening. The
-            // Frontier's fit lays its pick at a density of 4.2, its first L* over it far up its shoulder: it is not weighed.
-            let bound = if brightness > 0.0 { 0.4 } else { 0.8 };
-            let weighed = label != "Frontier negative";
-            assert!(!weighed || (worst_share < bound && worst_share < straight_share - 0.02), "{label}, {brightness}: {worst_share} {straight_share}");
-            // Past the reach and what a darkening folds under it, a light grey, twice the reference grey's share over the
-            // pick, prints within 1.5 L* of Exposure's own print, the gap its moved pick lays; nearer the pick, no darker
-            // than that, held off the black Exposure crushes it on.
-            let lift = brightness.abs() * std::f32::consts::LOG10_2;
-            let light_grey = neutral(&s, 2.0);
-            let (grey, wanted) = (lstar(p.shown(light_grey)), lstar(exposure.shown(light_grey)));
-            println!("{label}, Brightness {brightness:+}: the light grey at L* {grey:.2}, Exposure's {wanted:.2}");
-            if under_pick(&p, light_grey) >= width + lift {
-                greys += 1;
-                assert!((grey - wanted).abs() < 1.5, "{label}, {brightness}: {grey} {wanted}");
-            } else {
-                assert!(grey > wanted - 1.5, "{label}, {brightness}: {grey} {wanted}");
-            }
-            // Past the reach and what a darkening folds under it, each tone prints as Exposure's light would, the ends
-            // kept.
-            let twice = timed(&Paper { brightness: 0.0, ..p }, -2.0 * brightness);
-            for i in 0..=40 {
-                let a = neutral(&s, 0.5 + 1.5 * i as f32 / 40.0);
-                if under_pick(&p, a) < width + lift {
-                    continue;
-                }
-                followed += 1;
-                let (now, want) = (p.shown(a), exposure.shown(a));
-                assert!(worst(now, want) < 2e-5 * want.iter().copied().fold(0.0, f32::max) + 1e-7, "{label}, {brightness}: {now:?} {want:?}");
-                // Twin: Exposure at twice the stops misses wherever the print is not held where the paper's white
-                // lands or at its black.
-                let off = worst(now, twice.shown(a));
-                assert!(off > 1e-4 || worst(now, [1.0; 3]) < 1e-3 || now[1] < 1e-3, "{label}, {brightness}: {off}");
-            }
-        }
-    }
-    println!("{followed} tones past the reach checked against Exposure, {greys} greys, {deep_seen} deep shadows");
-    assert!(followed > 200 && greys >= 10 && deep_seen > 100, "{followed} {greys} {deep_seen}");
+fn timed(p: &Paper, latitude: f32, stops: f32) -> Paper {
+    Paper { curve_low: p.curve_low + stops * std::f32::consts::LOG10_2 / latitude, ..*p }
 }
 
 #[test]
@@ -264,17 +107,12 @@ fn the_points_still_move_the_ends() {
 
 #[test]
 fn the_print_is_continuous_and_monotone_from_past_the_pick_to_past_the_white() {
-    let settings: [Move; 6] = [
+    let settings: [Move; 4] = [
         ("at rest", |_| {}),
         ("own ends", |s| (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).unwrap().lifts()),
-        ("Brightness -4", |s| s.print.brightness = -4.0),
-        ("Brightness +4, own ends", |s| {
-            s.print.brightness = 4.0;
-            (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).unwrap().lifts();
-        }),
-        ("Exposure +2, Brightness -1", |s| (s.print.exposure, s.print.brightness) = (s.print.exposure + 2.0, -1.0)),
-        ("Exposure -1, Contrast +0.3, own ends, Brightness +1", |s| {
-            (s.print.exposure, s.print.contrast, s.print.brightness) = (s.print.exposure - 1.0, 0.3, 1.0);
+        ("Exposure +2", |s| s.print.exposure += 2.0),
+        ("Exposure -1, Contrast +0.3, own ends", |s| {
+            (s.print.exposure, s.print.contrast) = (s.print.exposure - 1.0, 0.3);
             (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).unwrap().lifts();
         }),
     ];
@@ -286,16 +124,8 @@ fn the_print_is_continuous_and_monotone_from_past_the_pick_to_past_the_white() {
             let (falls_by, lowest) = (fall(&print, 4000), least(&print, 4000));
             println!("{label}, {name}: the largest step {coarse:.2e} over 2000 tones, {fine:.2e} over 4000; its largest fall {falls_by:.1e}, its least light {lowest:.1e}");
             assert!(fine < 0.6 * coarse, "{label}, {name}");
-            // Monotone and at or above black, but for f32's step near the white times Brightness's slope there; the
-            // Frontier's fit falls 6.5e-6 near its white at rest and prints its Dmax a hair under no light. Each pure dye
-            // shows its layer alone: Exposure +2 leaves the digital photo's blue layer 60 % slower than its tone's mean
-            // by the pick, where Brightness -1's one shift on the three (`fade`) turns it back by 2.0e-4.
-            let (falls, floor) = match label {
-                "Frontier negative" => (3e-5, -2e-5),
-                "digital" => (3e-4, 0.0),
-                _ => (1e-6, 0.0),
-            };
-            assert!(falls_by < falls && lowest >= floor, "{label}, {name}");
+            // Monotone and at or above black on every paper and frame, to f32's step.
+            assert!(falls_by < 1e-6 && lowest >= 0.0, "{label}, {name}");
             // Twin: a jump of a tenth past the middle keeps its step whatever the sampling, so the check refuses it.
             let jump = |u: f32| print(u).map(|v| if u > 0.5 { v + 0.1 } else { v });
             assert!(steps(&jump, 4000) >= 0.6 * steps(&jump, 2000), "{label}, {name}");

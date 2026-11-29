@@ -126,17 +126,17 @@ export component ColorPane inherits Pane {
         // The same filters, each band's alone, in stops either way.
         if PanelState.filtration-cmy: StoreSlider {
             near: colour-block.hovered;
-            field: 53; label: @tr("C"); fraction: Store.cyan-fraction; readout: Store.cyan-readout; value-text: Store.cyan-value;
+            field: 52; label: @tr("C"); fraction: Store.cyan-fraction; readout: Store.cyan-readout; value-text: Store.cyan-value;
             fill: SliderFill.bipolar; low: Colour.channel-cyan; high: Colour.channel-red;
         }
         if PanelState.filtration-cmy: StoreSlider {
             near: colour-block.hovered;
-            field: 54; label: @tr("M"); fraction: Store.magenta-fraction; readout: Store.magenta-readout; value-text: Store.magenta-value;
+            field: 53; label: @tr("M"); fraction: Store.magenta-fraction; readout: Store.magenta-readout; value-text: Store.magenta-value;
             fill: SliderFill.bipolar; low: Colour.channel-magenta; high: Colour.channel-green;
         }
         if PanelState.filtration-cmy: StoreSlider {
             near: colour-block.hovered;
-            field: 55; label: @tr("Y"); fraction: Store.yellow-fraction; readout: Store.yellow-readout; value-text: Store.yellow-value;
+            field: 54; label: @tr("Y"); fraction: Store.yellow-fraction; readout: Store.yellow-readout; value-text: Store.yellow-value;
             fill: SliderFill.bipolar; low: Colour.channel-yellow; high: Colour.channel-blue;
         }
         StoreSlider { field: 2; label: @tr("Saturation"); fraction: Store.color-density-fraction; readout: Store.color-density-readout; value-text: Store.color-density-value; }
@@ -239,10 +239,8 @@ export component ColorPane inherits Pane {
         action-help: @tr("White point on this photo's own lights");
         action-enabled: !PanelState.lighting;
         acted => { PanelState.auto-lighting(); }
-        help: @tr("The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade. On a paper, Brightness is Exposure sparing that black and the first shadows.");
+        help: @tr("The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade.");
         StoreSlider { field: 3; label: @tr("Exposure"); fraction: Store.exposure-fraction; readout: Store.exposure-readout; value-text: Store.exposure-value; }
-        // A paper's print brightened between its black and white: no paper, no Brightness.
-        if PanelState.paper-shown: StoreSlider { field: 52; label: @tr("Brightness"); fraction: Store.brightness-fraction; readout: Store.brightness-readout; value-text: Store.brightness-value; }
         StoreSlider { field: 8; label: @tr("Contrast"); fraction: Store.contrast-fraction; readout: Store.contrast-readout; value-text: Store.contrast-value; }
         StoreSlider { field: 4; label: @tr("Highlights"); fraction: Store.highlights-fraction; readout: Store.highlights-readout; value-text: Store.highlights-value; }
         StoreSlider { field: 5; label: @tr("Shadows"); fraction: Store.shadows-fraction; readout: Store.shadows-readout; value-text: Store.shadows-value; }
@@ -255,7 +253,7 @@ export component ColorPane inherits Pane {
             fill: SliderFill.ramp; tint: Colour.black; knob: Colour.black;
         }
         // On the window's shares before a paper prints them: where neither does, no Secret Sauce.
-        if PanelState.paper-offered: StoreSlider { field: 59; label: @tr("Secret Sauce"); fraction: Store.shoulder-fraction; readout: Store.shoulder-readout; value-text: Store.shoulder-value; }
+        if PanelState.paper-offered: StoreSlider { field: 58; label: @tr("Secret Sauce"); fraction: Store.shoulder-fraction; readout: Store.shoulder-readout; value-text: Store.shoulder-value; }
         PrintRows {}
     }
     // The tone the photo prints on, ONI Default by default, then the print's finish: its saturated colours compressed, its
@@ -264,9 +262,9 @@ export component ColorPane inherits Pane {
         title: @tr("Tone");
         help: @tr("ONI Flat is the photo's pure inversion: each colour's density, read between the black and the white picked in Prepare the Roll, goes straight to the screen, that black on pure black and that white on pure white, with no curve laid over it. ONI Default lays a curve over it, a small toe and a wide shoulder, its middle tones a stop and a half brighter; ONI Shadows deepens the shadows under them, ONI Highlights brightens the lights over them.\n\nA paper is a tone as an enlarger prints it: in true density, the paper's own filtration keeping a grey neutral from black to white. Each paper brings its own curves, dyes and white.\n\nColour compression eases the most vivid colours toward a ceiling, their lightness and hue kept, so a green stays green; the colours of skins, skies and leaves stay as they are. Black lift raises the black, White lift lowers the white. Each paper rests on its own compression, black and white, marked on the track; ONI's tones rest all three at none.");
         PaperPicker { }
-        StoreSlider { field: 56; label: @tr("Colour compression"); fraction: Store.colour-compression-fraction; readout: Store.colour-compression-readout; value-text: Store.colour-compression-value; }
-        StoreSlider { field: 57; label: @tr("Black lift"); fraction: Store.black-lift-fraction; readout: Store.black-lift-readout; value-text: Store.black-lift-value; }
-        StoreSlider { field: 58; label: @tr("White lift"); fraction: Store.white-lift-fraction; readout: Store.white-lift-readout; value-text: Store.white-lift-value; }
+        StoreSlider { field: 55; label: @tr("Colour compression"); fraction: Store.colour-compression-fraction; readout: Store.colour-compression-readout; value-text: Store.colour-compression-value; }
+        StoreSlider { field: 56; label: @tr("Black lift"); fraction: Store.black-lift-fraction; readout: Store.black-lift-readout; value-text: Store.black-lift-value; }
+        StoreSlider { field: 57; label: @tr("White lift"); fraction: Store.white-lift-fraction; readout: Store.white-lift-readout; value-text: Store.white-lift-value; }
         if PanelState.paper-shown && PanelState.paper-filtration != "": Label { role: TextRole.note; text: PanelState.paper-filtration; }
     }
     // Only on a paper: in any other working space the gains do nothing.

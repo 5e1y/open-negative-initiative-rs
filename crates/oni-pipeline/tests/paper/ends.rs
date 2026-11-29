@@ -18,7 +18,7 @@ pub fn frames() -> [(&'static str, PipelineSettings); 5] {
 pub type Move = (&'static str, fn(&mut PipelineSettings));
 
 /// Every Lighting slider but the points, each at a visible travel either way.
-pub const SLIDERS: [Move; 22] = [
+pub const SLIDERS: [Move; 20] = [
     ("Exposure -1", |s| s.print.exposure -= 1.0),
     ("Exposure +1", |s| s.print.exposure += 1.0),
     ("Contrast -0.3", |s| s.print.contrast = -0.3),
@@ -37,13 +37,11 @@ pub const SLIDERS: [Move; 22] = [
     ("channel mids", |s| s.print.channel_mid = [0.2, -0.2, 0.0]),
     ("Saturation -0.5", |s| s.density = -0.5),
     ("Saturation +0.5", |s| s.density = 0.5),
-    ("Brightness -1", |s| s.print.brightness = -1.0),
-    ("Brightness +1", |s| s.print.brightness = 1.0),
     ("Exposure +1, Contrast +0.3, Temperature +1", |s| {
         (s.print.exposure, s.print.contrast) = (s.print.exposure + 1.0, 0.3);
         s.print.set_filters(Print::TEMPERATURE_AXIS);
     }),
-    ("Exposure -1, Saturation +0.5, Brightness +1", |s| (s.print.exposure, s.density, s.print.brightness) = (s.print.exposure - 1.0, 0.5, 1.0)),
+    ("Exposure -1, Saturation +0.5", |s| (s.print.exposure, s.density) = (s.print.exposure - 1.0, 0.5)),
 ];
 
 pub fn moved(s: &PipelineSettings, f: impl Fn(&mut PipelineSettings)) -> PipelineSettings {
@@ -83,7 +81,7 @@ pub fn ended(s: &PipelineSettings, v: [f32; 3]) -> [f32; 3] {
 
 /// The same print with no ends: the paper's light at its colour density, as before the pick was anchored.
 pub fn unanchored(k: Stage47) -> Stage47 {
-    Stage47 { shown: k.paper().map_or(k.shown, |p| Shown::Paper(Paper { pick: [0.0; 3], white: [1.0; 3], brightness: 0.0, ..p })), finish: oni_render::Finish::NONE, ..k }
+    Stage47 { shown: k.paper().map_or(k.shown, |p| Shown::Paper(Paper { pick: [0.0; 3], white: [1.0; 3], ..p })), finish: oni_render::Finish::NONE, ..k }
 }
 
 /// The paper's own Dmax as its print shows it.

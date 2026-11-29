@@ -73,7 +73,6 @@ pub enum Field {
     GreenContrast,
     BlueContrast,
     FilmExposure,
-    Brightness,
     /// Temperature and Tint read as an enlarger's C, M and Y, a choice of Settings.
     Cyan,
     Magenta,
@@ -100,7 +99,7 @@ pub struct Spec {
 }
 
 impl Field {
-    pub const ALL: [Field; 60] = [
+    pub const ALL: [Field; 59] = [
         Field::Temperature,
         Field::Tint,
         Field::ColorDensity,
@@ -153,7 +152,6 @@ impl Field {
         Field::GreenContrast,
         Field::BlueContrast,
         Field::FilmExposure,
-        Field::Brightness,
         Field::Cyan,
         Field::Magenta,
         Field::Yellow,
@@ -176,8 +174,8 @@ impl Field {
     }
 
     /// Whether the panel shows this value for `settings`: a digital photo's film, its effects and its lens on it alone,
-    /// Brightness on a paper alone, Secret Sauce where a paper or the pure inversion shows the shares, so a block's
-    /// reset and its key read only what it shows.
+    /// Secret Sauce where a paper or the pure inversion shows the shares, so a block's reset and its key read only what
+    /// it shows.
     pub fn shown_in(self, settings: &oni_settings::PipelineSettings) -> bool {
         let mode = settings.mode;
         match self {
@@ -185,7 +183,6 @@ impl Field {
             Field::HalationAmount | Field::HalationSize | Field::Bloom => mode.is_digital(),
             Field::Distortion | Field::FringeRed | Field::FringeBlue | Field::LensVignetting => mode.is_digital(),
             Field::FilmExposure => mode.is_digital(),
-            Field::Brightness => settings.paper().is_some(),
             Field::Shoulder => settings.takes_paper(),
             _ => true,
         }
@@ -266,8 +263,6 @@ impl Field {
             Field::LensVignetting => s("Vignetting", LensCorrection::RANGE, Readout::SignedWhole),
             // The stops of light a virtual film takes over the scene's own.
             Field::FilmExposure => s("Shooting exposure", VirtualFilm::EXPOSURE_RANGE, Readout::Stops),
-            // A paper's print brightened between its anchored pick and its white, in the stops of ONI's Exposure.
-            Field::Brightness => s("Brightness", Print::BRIGHTNESS_RANGE, Readout::Stops),
             // Each band's filter on the negative, in stops either way: C on red's band, M on green's, Y on blue's.
             Field::Cyan => s("C", Print::FILTER_RANGE, Readout::Stops),
             Field::Magenta => s("M", Print::FILTER_RANGE, Readout::Stops),

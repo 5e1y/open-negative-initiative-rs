@@ -155,12 +155,6 @@ fn every_frame_a_paper_may_print_rests_on_oni_default_and_shows_its_inversion_on
         let mut measured = rest.clone();
         measured.print.bypassed = true;
         assert!(shown(&measured) == Shown::Curve && conversion::stage47(&measured).print_on == 0.0, "{mode:?}");
-        // A paper's own settings move nothing a frame on no paper shows; on a paper they do.
-        let mut ended = flat.clone();
-        ended.print.brightness = 1.0;
-        assert_eq!(conversion::stage47(&ended), conversion::stage47(&flat), "{mode:?}");
-        let ended_on_paper = PipelineSettings { print_paper: Some(PAPER), ..ended };
-        assert_ne!(conversion::stage47(&ended_on_paper), conversion::stage47(&on_paper), "{mode:?}");
     }
     // A slide is projected, and one shot on a reversal film too: neither shows the inversion, with or without a paper named.
     let slide = PipelineSettings::rest(ConversionMode::Positive, true);

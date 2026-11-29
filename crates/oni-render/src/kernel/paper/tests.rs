@@ -14,10 +14,6 @@ fn narrow() -> Paper {
         floor: [0.0; 3],
         crosstalk: IDENTITY,
         primaries: IDENTITY,
-        latitude: 1.0,
-        brightness: 0.0,
-        pick_share: 0.5,
-        reach: 0.1,
         pick: [0.01, 0.02, 0.03],
         white: [0.8, 0.85, 0.9],
         luma: false,
@@ -55,107 +51,6 @@ fn the_ends_lay_the_pick_on_black_and_the_papers_white_on_white_exactly() {
     let plain = Paper { pick: [0.0; 3], white: [1.0; 3], ..k };
     assert_eq!(plain.ended(mid), mid);
     assert!((0..3).any(|c| (k.ended(mid)[c] - mid[c]).abs() > 0.05));
-}
-
-/// The slopes of `f` over `n` steps of x, from under the pick to past the end of the largest darkening's fade.
-fn slopes(f: &dyn Fn(f32) -> f32, reach: f32, n: usize) -> Vec<f32> {
-    let h = 8.0 * reach / n as f32;
-    (0..n).map(|i| -reach + h * i as f32).map(|x| (f(x + h) - f(x)) / h).collect()
-}
-
-/// How far the slope of `f` right of `at` departs from its slope left of it, each read over `h`.
-fn kink(f: &dyn Fn(f32) -> f32, at: f32, h: f32) -> f32 {
-    ((f(at + h) - f(at)) / h - (f(at) - f(at - h)) / h).abs()
-}
-
-/// Brightness's lifts in log exposure, its track's ends (±4 stops) included.
-const LIFTS: [f32; 9] = [-1.2042, -0.3, -0.15, -0.01, 0.0, 0.01, 0.15, 0.3, 1.2042];
-
-#[test]
-fn brightness_fades_in_from_the_pick_and_moves_past_its_reach_as_exposure_does() {
-    // A frame's reach, and one so near the pick that the fade's floor sets its width.
-    for reach in [0.3f32, 0.05] {
-        for lift in LIFTS {
-            let f = |x: f32| lifted(x, lift, reach);
-            let width = fade(lift, reach);
-            assert!(width >= reach && width >= (lift.abs() * std::f32::consts::LOG10_2).sqrt() - 1e-7, "{reach} {lift}: {width}");
-            // The pick and the tones beyond it keep their exposure, to the bit.
-            for x in [-0.3f32, -1e-7, 0.0] {
-                assert_eq!(f(x), x, "{reach} {lift} {x}");
-            }
-            // Past the fade, and past what a darkening folds under it, the whole lift: Exposure's own shift.
-            for x in [width + lift.abs() + 1e-4, width + lift.abs() + 0.5, 4.0] {
-                assert!((f(x) - (x + lift)).abs() < 3e-7, "{reach} {lift} {x}: {}", f(x));
-            }
-            // The deep shadows, a tenth of the reach from the pick, take under 3 % of the lift.
-            let deep = 0.1 * reach;
-            assert!((f(deep) - deep).abs() <= 0.03 * lift.abs() + 1e-7, "{reach} {lift}: {}", f(deep) - deep);
-            // Every slope within a smoothstep's steepest and its inverse, inside 4 and ¼ over the whole track, so no tone
-            // passes another; C1 at the pick, the fade's end and where a darkening's fold ends.
-            let (low, high) = slopes(&f, width, 4000).into_iter().fold((f32::MAX, 0.0f32), |(l, h), v| (l.min(v), h.max(v)));
-            let steepest = 1.0 + 1.5 * lift.abs() / width;
-            let (least, most) = if lift >= 0.0 { (1.0, steepest) } else { (1.0 / steepest, 1.0) };
-            assert!(low > least - 2e-3 && high < most + 2e-3 && low > 0.25 - 2e-3 && high < 4.0 + 2e-3, "{reach} {lift}: slopes {low} to {high}");
-            for at in [0.0, width, width + lift.abs()] {
-                let (coarse, fine) = (kink(&f, at, 2e-3), kink(&f, at, 1e-3));
-                assert!(fine < 0.6 * coarse + 2e-3, "{reach} {lift} at {at}: {coarse} then {fine}");
-            }
-            // Darkening undoes brightening: −b brings back what +b moved.
-            for i in 0..=200 {
-                let x = -0.1 + 1.5 * i as f32 / 200.0;
-                assert!((lifted(lifted(x, lift, reach), -lift, reach) - x).abs() < 2e-6, "{reach} {lift} {x}");
-            }
-        }
-        // More lift never moves a tone back: at each x the map rises with the lift.
-        for i in 0..=300 {
-            let x = -0.1 + 2.0 * i as f32 / 300.0;
-            let moved: Vec<f32> = (0..=240).map(|j| lifted(x, -1.2042 + 2.4084 * j as f32 / 240.0, reach)).collect();
-            assert!(moved.windows(2).all(|w| w[1] >= w[0] - 1e-6), "{reach} {x}");
-        }
-    }
-    let reach = 0.3;
-    // Twin: a corner, the lift laid on straight from the pick, keeps its kink whatever h.
-    let corner = |x: f32| x + 0.3 * clamp(x / reach, 0.0, 1.0);
-    assert!(kink(&corner, 0.0, 1e-3) > 0.9 * kink(&corner, 0.0, 2e-3));
-    // Twin: that straight fade moves the deep shadows by a tenth of the lift.
-    assert!(corner(0.1 * reach) - 0.1 * reach > 0.09 * 0.3);
-    // Twin: darkening by the same smoothstep, not its inverse, turns tones back at the track's end.
-    let folded = |x: f32| x - 1.2042 * share(x, fade(1.2042, reach));
-    assert!(slopes(&folded, reach, 4000).iter().any(|s| *s < 0.0));
-    // Twin: that fold leaves −b short of undoing +b.
-    assert!((folded(lifted(0.2, 1.2042, reach)) - 0.2).abs() > 0.05);
-    // Twin: a fade held at a reach near the pick steepens the track's end far past 4.
-    let held = |x: f32| x + 1.2042 * share(x, 0.05);
-    assert!(slopes(&held, 0.05, 4000).iter().any(|s| *s > 8.0));
-    // Twin: a fade widening as the lift itself, not its root, moves the deepest tones back as the lift grows.
-    let proportional = |lift: f32| 0.01 + lift * share(0.01, lift);
-    assert!(proportional(1.2) < proportional(0.6), "{} {}", proportional(1.2), proportional(0.6));
-}
-
-#[test]
-fn brightness_moves_the_three_shares_by_one_shift_as_far_as_their_mean_lies_past_the_pick() {
-    let k = Paper { brightness: 1.0, ..narrow() };
-    // Past the reach, the three shares a stop of light toward the white: log10 2 of the latitude each.
-    let far = [1.1, 1.3, 1.2];
-    let moved = k.brightened(far);
-    assert!((0..3).all(|c| (moved[c] - far[c] - std::f32::consts::LOG10_2).abs() < 1e-6), "{moved:?}");
-    // Within the reach, one shift on the three, their differences kept, a part of the stop.
-    let between = [0.62, 0.58, 0.6];
-    let shifted = k.brightened(between);
-    let by: V3 = map(between, |c, v| shifted[c] - v);
-    assert!(by[0] > 0.01 && (by[0] - by[1]).abs() < 1e-7 && (by[0] - by[2]).abs() < 1e-7, "{by:?}");
-    assert!(by[0] < std::f32::consts::LOG10_2 - 0.01, "{by:?}");
-    // A wider latitude moves the shares less: a stop is less of its window.
-    let wide = Paper { latitude: 2.0, ..k }.brightened(far);
-    assert!((wide[0] - far[0] - 0.5 * std::f32::consts::LOG10_2).abs() < 1e-6, "{wide:?}");
-    // The pick and the tones beyond it print where they did.
-    let rest = narrow();
-    for shares in [[0.5; 3], [0.4, 0.3, 0.2]] {
-        assert_eq!(k.shown(shares), rest.shown(shares), "{shares:?}");
-    }
-    // Twin: each share moved by its own distance past the pick lays different shifts on them.
-    let own: V3 = map(between, |_, v| v + lifted(v - k.pick_share, std::f32::consts::LOG10_2, k.reach) - (v - k.pick_share));
-    assert!((own[0] - between[0] - (own[2] - between[2])).abs() > 1e-3, "{own:?}");
 }
 
 #[test]

@@ -13,7 +13,6 @@ use oni_pipeline::film::{self, bake};
 use oni_pipeline::paper;
 use oni_pipeline::{conversion, stages};
 use oni_render::{Negative, PAPER_CURVE_NODES, Paper, Shown, Stage47, cpu};
-use oni_settings::tone::Print;
 use oni_settings::{LegacyPrint, PaperStock, PipelineSettings, VirtualStock};
 use serde::Deserialize;
 
@@ -56,6 +55,7 @@ fn every_data_sheets_look_is_its_sheets_curves_under_one_enlarger() {
     for paper in PaperStock::all().into_iter().filter(|p| !p.is_machine()) {
         let s = PipelineSettings { print_paper: Some(paper), ..film::on_reference(VirtualStock::of("kodak-portra-800"), &VirtualStock::of("kodak-portra-800").reference()) };
         let k = conversion::stage47(&s).paper().expect("a negative on its paper");
+        let latitude = oni_pipeline::paper::sheet(paper).unwrap().latitude;
         let (sheet, cc) = (sheet_of(paper), oni_pipeline::paper::sheet(paper).unwrap().filtration.expect("a data sheet's filtration"));
         let nodes = sheet_amounts(&sheet);
         let top: [f64; 3] = std::array::from_fn(|c| nodes[nodes.len() - 1][c]);
@@ -87,10 +87,10 @@ fn every_data_sheets_look_is_its_sheets_curves_under_one_enlarger() {
             }
             worst
         };
-        println!("{}: its look on its sheet's curves within {:.1e} of log exposure, latitude {:.3}, filtration {cc:?} CC", paper.name(), off(k.latitude), k.latitude);
-        assert!(off(k.latitude) < 5e-3, "{paper:?}: {}", off(k.latitude));
+        println!("{}: its look on its sheet's curves within {:.1e} of log exposure, latitude {:.3}, filtration {cc:?} CC", paper.name(), off(latitude), latitude);
+        assert!(off(latitude) < 5e-3, "{paper:?}: {}", off(latitude));
         // Twin: the same amounts read under a window a fifth wider.
-        assert!(off(1.2 * k.latitude) > 0.05, "{paper:?}");
+        assert!(off(1.2 * latitude) > 0.05, "{paper:?}");
     }
 }
 
@@ -205,22 +205,18 @@ fn the_gpu_prints_on_the_paper_as_its_reference_does() {
     (lit.print.exposure, lit.print.contrast, lit.print.shadows, lit.print.highlights) = (2.0, 0.2, 0.1, -0.1);
     lit.print.set_filters([0.2, -0.1, 0.0]);
     (lit.print.black_point, lit.print.white_point, lit.print.channel_contrast, lit.print.channel_mid) = (0.03, 0.05, [0.1, 0.0, -0.1], [0.0, 0.1, 0.0]);
-    (lit.print.channel_white, lit.print.channel_black, lit.print.brightness) = ([0.02, 0.0, 0.0], [0.0, 0.0, 0.03], 0.5);
+    (lit.print.channel_white, lit.print.channel_black) = ([0.02, 0.0, 0.0], [0.0, 0.0, 0.03]);
     lit.density = 0.3;
     let mut mono = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..mono() };
-    (mono.print.contrast, mono.print.highlights, mono.print.white_point, mono.print.brightness) = (0.3, -0.2, 0.04, -0.5);
+    (mono.print.contrast, mono.print.highlights, mono.print.white_point) = (0.3, -0.2, 0.04);
     let dpii = PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-crystal-archive-digital-dpii")), ..prepared_negative() };
     let frontier = PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-frontier-sp-3000")), ..prepared_negative() };
-    let mut anchored = own_ends(PipelineSettings { print: Print { brightness: -0.7, ..lit.print }, ..lit.clone() });
+    let mut anchored = own_ends(lit.clone());
     anchored.print.exposure -= 3.0;
-    let darker = PipelineSettings { print: Print { brightness: -4.0, ..anchored.print }, ..anchored.clone() };
-    let brighter = PipelineSettings { print: Print { brightness: 4.0, ..lit.print }, ..lit.clone() };
     let frames = [
         ("digital", digital()),
         ("lit negative", lit),
         ("lit negative, its pick on its rest", anchored),
-        ("lit negative, Brightness -4", darker),
-        ("lit negative, Brightness +4", brighter),
         ("black and white", mono),
         ("Crystal Archive DPII", dpii),
         ("Frontier, its scanner's mix", frontier),
@@ -229,15 +225,15 @@ fn the_gpu_prints_on_the_paper_as_its_reference_does() {
         let k = conversion::stage47(&s);
         let out = whole(&mut g, &stages::converted(Image::new(&source), &k));
         let reference = mapped(&pixels, |p| cpu::stage47(p, &k));
-        let twin = Stage47 { shown: k.paper().map_or(k.shown, |p| Shown::Paper(Paper { curve_low: p.curve_low + 1.1f32.log10() / p.latitude, ..p })), ..k };
+        let twin = Stage47 { shown: k.paper().map_or(k.shown, |p| Shown::Paper(Paper { curve_low: p.curve_low + 0.04, ..p })), ..k };
         judge(&format!("paper, {label}"), &out, &reference, &mapped(&pixels, |p| cpu::stage47(p, &twin)));
     }
     // The paper's pass alone, on its own reading.
     let k = conversion::stage47(&digital());
     let p = k.paper().unwrap();
     let alone = whole(&mut g, &Image::new(&source).then(stages::paper(&p)));
-    let brighter = Paper { brightness: 0.1, ..p };
-    judge("paper alone", &alone, &mapped(&pixels, |q| cpu::paper(q, &p)), &mapped(&pixels, |q| cpu::paper(q, &brighter)));
+    let shifted = Paper { curve_low: p.curve_low + 0.04, ..p };
+    judge("paper alone", &alone, &mapped(&pixels, |q| cpu::paper(q, &p)), &mapped(&pixels, |q| cpu::paper(q, &shifted)));
 }
 
 /// Every stock a digital photo is shot on rests on every paper with its bare film on the paper's black and the sensor's
@@ -266,7 +262,7 @@ fn every_stock_rests_its_ends_on_every_paper() {
     let s = PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-frontier-sp-3000")), ..digital() };
     let k = conversion::stage47(&s);
     let rest = k.paper().unwrap();
-    let longer = Stage47 { shown: Shown::Paper(Paper { curve_low: rest.curve_low + 1.1f32.log10() / rest.latitude, ..rest }), ..k };
+    let longer = Stage47 { shown: Shown::Paper(Paper { curve_low: rest.curve_low + 1.1f32.log10() / paper::sheet(PaperStock::of("fujifilm-frontier-sp-3000")).unwrap().latitude, ..rest }), ..k };
     let white = film::stock(VirtualStock::of("kodak-portra-800")).shot([1.0; 4], 0.0);
     assert!((cpu::stage47(white, &longer)[1] - cpu::stage47(white, &k)[1]).abs() > 1e-3);
 }

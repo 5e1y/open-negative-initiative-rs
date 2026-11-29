@@ -47,12 +47,16 @@ pub fn ends(s: &PipelineSettings, stock: VirtualStock) -> Option<ColorMatrix> {
     (!s.print.projected_blacks).then(|| projection::pure(projection::projected(stock)))
 }
 
+/// Over how much light past its black the screen lays the lit slide back onto its rest: L* 25, under it the deep shadows
+/// held more the darker they print.
+const HELD_REACH: f32 = 0.044155;
+
 /// Where `s`'s screen holds its black under Lighting: the film's densest as the screen shows it, none of a slider's move
-/// there, the whole from Brightness's reach above it, the light a paper's print takes Brightness whole from.
+/// there, the whole from `HELD_REACH` above it.
 pub fn held(s: &PipelineSettings, stock: VirtualStock) -> HeldBlack {
     let p = projection::projected(stock);
     let black = if s.print.projected_blacks { (0..3).map(|c| LUMA[c] * p.black[c]).sum() } else { 0.0 };
-    HeldBlack { black, reach: crate::paper::BRIGHTNESS_REACH_LIGHT }
+    HeldBlack { black, reach: HELD_REACH }
 }
 
 /// One pixel of `s`'s slide, its dyes' amounts coded as `10^-amount`, on the screen: the reference the render runs.

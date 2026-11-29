@@ -1528,16 +1528,12 @@ msgid "White point on this photo's own lights"
 msgstr "Point blanc sur les propres lumières de cette photo"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade. On a paper, Brightness is Exposure sparing that black and the first shadows."
-msgstr "Le négatif ramené à la lumière selon une ligne droite : le point noir sur le noir pur, le blanc sur le blanc pur.\n\nChaque curseur sauf Contraste éclaircit vers la droite ; Contraste courbe le tirage en S autour d’un gris moyen, extrémités tenues. Point noir et Point blanc déplacent les extrémités du scan lui-même.\n\nLes curseurs agissent sur le négatif comme en chambre noire, le noir choisi dans Préparer la pellicule tenu : Exposition est la lumière, Température et Teinte ses filtres, Contraste la gradation. Sur un papier, Luminosité est Exposition épargnant ce noir et le début des ombres."
+msgid "The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade."
+msgstr "Le négatif ramené à la lumière selon une ligne droite : le point noir sur le noir pur, le blanc sur le blanc pur.\n\nChaque curseur sauf Contraste éclaircit vers la droite ; Contraste courbe le tirage en S autour d’un gris moyen, extrémités tenues. Point noir et Point blanc déplacent les extrémités du scan lui-même.\n\nLes curseurs agissent sur le négatif comme en chambre noire, le noir choisi dans Préparer la pellicule tenu : Exposition est la lumière, Température et Teinte ses filtres, Contraste la gradation."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Exposure"
 msgstr "Exposition"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Brightness"
-msgstr "Luminosité"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Contrast"

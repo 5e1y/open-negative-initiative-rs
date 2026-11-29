@@ -1,0 +1,44 @@
+negative on Fujifilm Crystal Archive Digital Pearl: bcaaa4fa6c00b994
+negative on Fujifilm Crystal Archive Digital Type DP II: 33663cf3d276ca98
+negative on Fujifilm Frontier SP-3000: 023c321280f31f72
+negative on Kodak Ektacolor Edge: 87f2ebe1c79a5d62
+negative on Kodak Endura Premier: 48a8b53049bad866
+negative on Kodak Endura Premier Metallic: 85bb53b4278e252d
+negative on Kodak Photo Book: f0b9244f39746420
+negative on Kodak Royal Digital: a987937c5d3032ec
+negative on ONI Default: 0ccd12c25ad8bbd5
+negative on ONI Highlights: cf8d862900f812b0
+negative on ONI Shadows: 2eb22a2f89534347
+digital on Fujifilm Crystal Archive Digital Pearl: 2be919b3b7634205
+digital on Fujifilm Crystal Archive Digital Type DP II: 7f296ddaae5add6c
+digital on Fujifilm Frontier SP-3000: ae57c8c5a44b026c
+digital on Kodak Ektacolor Edge: 914a866f3d747c33
+digital on Kodak Endura Premier: f959d1f224ca55c8
+digital on Kodak Endura Premier Metallic: fa7ed94dd04b87dd
+digital on Kodak Photo Book: 086057f49b8dc523
+digital on Kodak Royal Digital: cdb36f07c9702e1d
+digital on ONI Default: f88bd47227378601
+digital on ONI Highlights: 7936b5566b53c159
+digital on ONI Shadows: 7cae0e6896a8b1d7
+black and white on Fujifilm Crystal Archive Digital Pearl: 18ef296bbb760458
+black and white on Fujifilm Crystal Archive Digital Type DP II: a99d09e74cdcd020
+black and white on Fujifilm Frontier SP-3000: 2aad691947ffe40a
+black and white on Kodak Ektacolor Edge: dfe534b469b3be05
+black and white on Kodak Endura Premier: 1dfe83640a956eee
+black and white on Kodak Endura Premier Metallic: 6ce1c0298fa4a527
+black and white on Kodak Photo Book: 09ba173c57453d49
+black and white on Kodak Royal Digital: 277c5c0631af03da
+black and white on ONI Default: 6c88c120f316ec8c
+black and white on ONI Highlights: 2cb90950d3af995b
+black and white on ONI Shadows: b48b98ccc835bcf7
+lit negative on Fujifilm Crystal Archive Digital Pearl: f337ce9a9667675e
+lit negative on Fujifilm Crystal Archive Digital Type DP II: 3cba8d0221f4246f
+lit negative on Fujifilm Frontier SP-3000: b45195e42f43fed9
+lit negative on Kodak Ektacolor Edge: c232abcc7e2ebee6
+lit negative on Kodak Endura Premier: 6f724836ff39f347
+lit negative on Kodak Endura Premier Metallic: 32bd50b458572084
+lit negative on Kodak Photo Book: de3fcb2e54006b79
+lit negative on Kodak Royal Digital: 1c0ca92bea0aed57
+lit negative on ONI Default: 4fb8cb0edd4f0fd8
+lit negative on ONI Highlights: ba50968169a800ae
+lit negative on ONI Shadows: 9dcd625a7c318983

@@ -69,8 +69,8 @@ pub const EXPOSURE_GEAR_VERSION: i64 = 42;
 /// The version Lighting's colour compensation came to be switched off, a key a build before it cannot read: no step,
 /// as every older document reads it on.
 pub const COLOUR_COMPENSATION_VERSION: i64 = 43;
-/// The version a paper's print came to keep its Brightness and True blacks, keys a build before it cannot read: no step,
-/// as every older document reads Brightness 0 and True blacks off.
+/// The version a paper's print came to keep its own ends, keys a build before it cannot read: no step, as every older
+/// document reads them at rest.
 pub const PAPER_ENDS_VERSION: i64 = 44;
 /// The version a photo came to print on the Frontier SP-3000, a paper key a build before it cannot read: no step, as
 /// no older document names it.

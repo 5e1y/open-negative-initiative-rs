@@ -1528,16 +1528,12 @@ msgid "White point on this photo's own lights"
 msgstr "Punto blanco en las propias luces de esta foto"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade. On a paper, Brightness is Exposure sparing that black and the first shadows."
-msgstr "El negativo devuelto a la luz a lo largo de una línea recta: el punto negro en negro puro y el blanco en blanco puro.\n\nCada regulador salvo Contraste aclara hacia la derecha; Contraste curva la copia en una S alrededor de un gris medio, con los extremos fijos. Punto negro y Punto blanco mueven los extremos del propio escaneo.\n\nLos reguladores actúan sobre el negativo como en un cuarto oscuro, con el negro elegido en Preparar el rollo fijo: Exposición es la luz, Temperatura y Matiz sus filtros, Contraste el grado. En un papel, Luminosidad es Exposición respetando ese negro y el comienzo de las sombras."
+msgid "The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade."
+msgstr "El negativo devuelto a la luz a lo largo de una línea recta: el punto negro en negro puro y el blanco en blanco puro.\n\nCada regulador salvo Contraste aclara hacia la derecha; Contraste curva la copia en una S alrededor de un gris medio, con los extremos fijos. Punto negro y Punto blanco mueven los extremos del propio escaneo.\n\nLos reguladores actúan sobre el negativo como en un cuarto oscuro, con el negro elegido en Preparar el rollo fijo: Exposición es la luz, Temperatura y Matiz sus filtros, Contraste el grado."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Exposure"
 msgstr "Exposición"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Brightness"
-msgstr "Luminosidad"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Contrast"

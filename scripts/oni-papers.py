@@ -78,7 +78,7 @@ def look(curve, name):
         a = round(-math.log10(light), 7)
         curves.append([a, a, a])
     identity = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
-    # Brightness's unit: the log exposure a share spans at the grey, sRGB's slope there.
+    # The log exposure a share spans at the grey, sRGB's slope there.
     latitude = round(2.4 / (math.log(10) * GREY_SHARE), 6)
     return {
         'axis': list(AXIS), 'curves': curves, 'crosstalk': identity, 'floor': [0.0, 0.0, 0.0], 'primaries': identity,

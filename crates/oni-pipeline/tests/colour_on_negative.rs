@@ -27,8 +27,6 @@ fn pipes() -> Vec<(&'static str, PipelineSettings)> {
     uncompensated.print.colour_compensation = false;
     let mut legacy = unpapered(prepared_negative());
     legacy.legacy_print = Some(LegacyPrint { machine: LegacyMachine::Frontier, d: 1, c: 2, m: -1, y: 0, w: 3, laid: true });
-    let mut bright = prepared_negative();
-    (bright.print.brightness, bright.print.black_lift, bright.print.white_lift) = (0.7, 0.0, 0.0);
     let frontier = PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-frontier-sp-3000")), ..digital() };
     vec![
         ("Endura Premier, negative", endura(prepared_negative())),
@@ -38,7 +36,6 @@ fn pipes() -> Vec<(&'static str, PipelineSettings)> {
         ("Endura Premier, black and white", endura(mono())),
         ("projector, slide", slide()),
         ("paper, negative", prepared_negative()),
-        ("paper, negative, Brightness", bright),
         ("paper, digital", digital()),
         ("paper, black and white", mono()),
         ("paper, Frontier", frontier),
