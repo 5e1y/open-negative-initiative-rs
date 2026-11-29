@@ -15182,5 +15182,12 @@
     "title": "A digital photo is read on the working primaries and a file the RAW engine does not read lays its white on a RAW's: a JPEG or a TIFF no longer oversaturates nor sits 0.48 stop under every film's white",
     "status": "done",
     "detail": "Owner's call, at the source for every film: a plain file's sRGB numbers were taken for Rec. 2020 (primaries_converted rests false, meant for a scan's windows), a red 200/30/30 exporting as 215/0/6, and its white at 1 sat 0.48 stop under the saturation every film's white is laid on, a white exporting at 0.93. Reading::of converts a digital photo's primaries whatever its flag; film::exposure adds the saturation's stops to the film's exposure of a digital photo decoded from no mosaic, no pass of its own, so a film notch costs a JPEG what it costs a RAW. Checks: export::digital_tests (a red keeps its Oklab chroma, its twin on its own primaries 25 % over; a plain file's white lands on Neutral's as a RAW's, 254.74 of 255, its twin 237.37) and heal_tests (a retouched JPEG's stroke heals again on the new reading, kept). A digital JPEG or TIFF already edited renders anew, its dust patches made again."
+  },
+  {
+    "id": 4418,
+    "type": "change",
+    "title": "Digital draws an SD card: an anthracite body with its corner cut, its lock and its groove, a night-blue label of gold, white and red bars, no word nor mark",
+    "status": "done",
+    "detail": "Owner's call (\"magnifique\"), after a SanDisk Extreme PRO he chose as its inspiration: stocks/generic-digital.svg, 48 x 48, the card 30 x 40 so it reads the size of a canister in the list, nothing under a pixel, the canisters' inner light on its edge and a faint diagonal gloss on its label; generic-digital.json names it. Check: stocks::tests draws it, not its kind's canister."
   }
 ]

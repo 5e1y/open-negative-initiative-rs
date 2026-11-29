@@ -322,7 +322,7 @@ fn on_a_sheets_film_the_halation_lies_on_its_layers_exposures_before_their_curve
     let filmed = Pipeline::new().filmed(&mut g, Image::new(&source), &s, Some(scan)).unwrap();
     let out = whole(&mut g, &filmed);
     let stock = film::stock(stock_key);
-    let (k, dose) = (stock.kernel_at(0.0), halation::kernel(&s));
+    let (k, dose) = (stock.kernel_at(film::exposure(&s, s.film().unwrap())), halation::kernel(&s));
     let sigma = halation::deviation(&s, scan) as f32;
     let n = side as usize;
     let exposed = mapped(&pixels, |p| cpu::virtual_exposure(p, &k, &stock.table));

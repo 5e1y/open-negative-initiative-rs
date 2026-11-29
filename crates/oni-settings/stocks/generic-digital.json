@@ -6,6 +6,7 @@
  "brand": "Generic",
  "generic": true,
  "type": "colour-negative",
+ "canister": "generic-digital.svg",
  "offered": false,
  "film": {
   "key": "digital",

@@ -86,8 +86,9 @@ fn a_stock_draws_the_canister_its_catalogue_line_names() {
     let pixels = |id: &str| row_icon(id, 44).and_then(|i| i.to_rgba8()).map(|p| p.as_slice().to_vec());
     assert!(pixels("kodak-portra400").is_some() && pixels("kodak-portra400") == pixels("kodak-portra"), "Portra 400 draws the Portra canister");
     assert!(pixels("generic-neutral") == pixels("generic-color-negative") && icon("generic-neutral").is_some(), "an undrawn negative draws its kind's");
-    // Twin: a stock of its own draws its own, never its brand's line.
+    // Twin: a stock of its own draws its own, never its brand's line nor its kind's: Digital its SD card.
     assert_ne!(pixels("kodak-gold200"), pixels("kodak-portra"));
+    assert!(pixels("generic-digital").is_some() && pixels("generic-digital") != pixels("generic-color-negative"));
 }
 
 /// Every paper draws its own box, named by its file, as a stock draws its canister.
@@ -158,9 +159,10 @@ fn fnv(data: &[u8]) -> u64 {
 
 /// The owner's own artworks, as 1.5.6 shipped them and the site shows them: a stock's canister is
 /// never redrawn here; a new one comes from the owner, dropped in the folder under its stock's key.
-const ORIGINAL: [(&str, u64); 75] = [
+const ORIGINAL: [(&str, u64); 76] = [
     ("generic-azure", 0xe5b9ddefcbbbf16e),
     ("generic-black-and-white", 0x86243de8f26df732),
+    ("generic-digital", 0xe4cfafce3c108078),
     ("generic-color-negative", 0xf6f28336b3522056),
     ("generic-color-positive", 0x5fd6fff2118caf2f),
     ("generic-redscale", 0xa9ae41ca9f053c77),

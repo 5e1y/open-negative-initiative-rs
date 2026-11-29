@@ -125,7 +125,8 @@ pub(crate) fn a_press_on_halations_rail_makes_a_highlight_glow_red() {
     let (ctl, w) = (shell.ctl.clone(), &shell.window);
     let halation = || ctl.state.borrow().store().settings().halation;
     let g = w.global::<Store>();
-    assert!(halation().amount == 0.0 && !g.get_film_effects_modified(), "the photo opens with no halation");
+    let rest = oni_settings::VirtualStock::NEUTRAL.effects().halation;
+    assert!(halation() == rest && rest.amount > 0.0 && !g.get_film_effects_modified(), "the photo opens on the neutral film's halation");
     // The red of a band beside the lit window's right edge, 6 to 30 pixels of the scan out, on the canvas.
     let canvas = w.global::<Canvas>();
     let ring = || -> f32 {
@@ -135,13 +136,15 @@ pub(crate) fn a_press_on_halations_rail_makes_a_highlight_glow_red() {
         let reds: Vec<f32> = band(600.0, 800.0).flat_map(|y| band(1306.0, 1330.0).map(move |x| (x, y))).map(|(x, y)| f32::from(frame.as_slice()[y * frame.width() as usize + x].r)).collect();
         reds.iter().sum::<f32>() / reds.len() as f32
     };
-    let unlit = ring();
     let rendered = |rig: &common::Rig, what: &str, press: &dyn Fn()| {
         let renders = ctl.state.borrow().renders();
         press();
         rig.until(what, Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
         rig.settle();
     };
+    rendered(rig, "no halation rendered", &|| press_rail(rig, w, "Halation", 0.02));
+    assert_eq!(halation().amount, 0.0, "a press at the rail's foot lays none");
+    let unlit = ring();
     rendered(rig, "the halation rendered", &|| {
         press_rail(rig, w, "Halation", 0.95);
         press_rail(rig, w, "Halation size", 0.95);
