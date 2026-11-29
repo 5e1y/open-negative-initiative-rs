@@ -1,5 +1,6 @@
-//! The papers a print may be made on: the colour papers each profiled from its maker's data sheet, and the Frontier
-//! SP-3000's print refitted from its measured table. A paper is a choice laid over the pure inversion, never a default.
+//! The papers a print may be made on: ONI's own tones, the colour papers each profiled from its maker's data sheet, and
+//! the Frontier SP-3000's print refitted from its measured table. A paper is a choice laid over the pure inversion; a
+//! new photo prints on ONI Default.
 
 use crate::stocks::PaperEntry;
 
@@ -10,6 +11,9 @@ crate::stocks::keyed!(
 );
 
 impl PaperStock {
+    /// The tone a new photo prints on: the owner's own curve over the pure inversion.
+    pub const ONI_DEFAULT: PaperStock = PaperStock::of("oni-default");
+
     /// Every paper of the catalogue in use, in the menu's order.
     pub fn all() -> Vec<PaperStock> {
         crate::stocks::current().papers().iter().map(|p| p.paper).collect()

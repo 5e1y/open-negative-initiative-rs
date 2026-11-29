@@ -15,7 +15,7 @@ const NEUTRAL: VirtualStock = VirtualStock::NEUTRAL;
 
 /// A new digital photo's reading at rest, before any print: stage 4's density and stage 5's windows.
 fn reading() -> Stage47 {
-    conversion::stage47(&PipelineSettings::rest(ConversionMode::Digital, true))
+    conversion::stage47(&PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) })
 }
 
 /// The pure inversion's light of a window's share, by the render's own kernel.
@@ -25,7 +25,7 @@ fn inverted(share: f32) -> f32 {
 
 /// A new digital photo, its grain, its halation and its neighbourhood stages off, so each pixel renders alone.
 fn plain() -> PipelineSettings {
-    let mut s = PipelineSettings::rest(ConversionMode::Digital, true).per_pixel_only();
+    let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.per_pixel_only();
     (s.grain.amount, s.halation.amount) = (0.0, 0.0);
     s
 }
@@ -166,7 +166,7 @@ fn the_range_moves_no_share() {
 /// The displayed light of a scene grey shot on `stock` at rest, read through its pure inversion, and its contrast: the
 /// stops it shows for each stop of the scene about that grey.
 fn grey_and_contrast(stock: VirtualStock) -> (f32, f32) {
-    let s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock);
+    let s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.on_stock(stock);
     let k = conversion::stage47(&s);
     let shown = |light: f32| {
         let lit = conversion::scene_white(&s).map_or([light, light, light, 1.0], |m| cpu::color_matrix([light, light, light, 1.0], &m));
@@ -253,7 +253,7 @@ fn grained(g: &mut oni_graph::Graph, k: &oni_render::Grain, stops: f32) -> (f32,
 #[test]
 fn the_grain_is_uniform_on_the_negative_and_weakens_as_the_tone_rises() {
     let Some(mut g) = graph("the_grain_is_uniform_on_the_negative_and_weakens_as_the_tone_rises") else { return };
-    let mut s = PipelineSettings::rest(ConversionMode::Digital, true).per_pixel_only();
+    let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.per_pixel_only();
     s.grain.amount = 1.0;
     // A region of a 24 Mpx scan, its grains a few pixels wide.
     let scan = Rect::new(0, 0, 6048, 4032);
@@ -280,7 +280,7 @@ fn a_real_negative_takes_no_grain() {
         assert!(grain::grain(&s, scan, 1.0).is_none(), "{mode:?}");
     }
     // Twin: a digital photo with the same Amount is grained, on its negative.
-    let mut digital = PipelineSettings::rest(ConversionMode::Digital, true);
+    let mut digital = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) };
     digital.grain.amount = 1.0;
     assert!(grain::grain(&digital, scan, 1.0).is_some_and(|k| k.negative.is_some() && k.deviation[1] > 0.0));
     let luma = |p: V4| p[0] * LUMA[0] + p[1] * LUMA[1] + p[2] * LUMA[2];

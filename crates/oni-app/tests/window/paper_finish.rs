@@ -34,7 +34,10 @@ pub(crate) fn the_finish_lies_under_lighting_with_or_without_a_paper_on_each_pap
     let count = |label: &str| common::placed(w, Role::Slider, label).len();
     let chosen = |paper: PaperStock| PaperStock::all().iter().position(|p| *p == paper).unwrap() as i32 + 1;
 
-    // No paper: the three sliders, at none, under Lighting.
+    // On ONI Flat, no paper: the three sliders, at none, under Lighting.
+    assert_eq!(settings().print_paper, Some(PaperStock::ONI_DEFAULT), "a new photo prints on ONI Default");
+    panel.invoke_paper_chosen(0);
+    rig.settle();
     assert!(settings().paper().is_none());
     assert_eq!((count(LABEL), count("Black lift"), count("White lift")), (1, 1, 1));
     assert_eq!((settings().colour_compression(), settings().lifts(), slider_value(w)), (0.0, (0.0, 0.0), "0.00".to_string()));

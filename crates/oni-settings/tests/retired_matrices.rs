@@ -26,7 +26,7 @@ fn a_sidecar_from_under_a_camera_matrix_keeps_its_look_through_its_gains_once() 
     migrate::install(Some(Arc::new(move |p: &Path, mosaic: Option<bool>, then: &mut dyn FnMut(&Facts)| {
         then(&Facts { mosaic: migrate::Mosaic::Known(mosaic.unwrap_or(true)), matrix: &|| Ok((p == held).then_some(MATRIX)), scan: &|_| Err(migrate::Refusal::ScanUnknown), exif: &|| None })
     })));
-    let mut edited = PipelineSettings::rest(ConversionMode::Negative, true);
+    let mut edited = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Negative, true) };
     edited.print.exposure = 0.4;
     edited.gains.stops = [0.1, 0.0, -0.2];
     for original in [&matched, &other] {

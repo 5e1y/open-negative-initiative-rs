@@ -173,9 +173,11 @@ impl Default for PipelineSettings {
 }
 
 impl PipelineSettings {
-    /// The state a photograph is imported in, on no paper; a digital photo on the neutral film, with its rests.
+    /// The state a photograph is imported in, on ONI Default; a digital photo on the neutral film, with its rests.
     pub fn rest(mode: ConversionMode, mosaic: bool) -> PipelineSettings {
-        let mut block = PipelineSettings { mode, decoded_from_mosaic: mosaic, ..PipelineSettings::default() };
+        let mut block = PipelineSettings { mode, decoded_from_mosaic: mosaic, print_paper: None, ..PipelineSettings::default() };
+        // A slide is projected, never printed.
+        block.print_paper = (!mode.is_slide()).then_some(PaperStock::ONI_DEFAULT);
         block.density_ceiling = density_axis::rest(mosaic, mode);
         block.levels = LevelsSet::neutral(mode, block.density_ceiling);
         if mode.is_digital() {
@@ -286,6 +288,9 @@ impl PipelineSettings {
             }
             if self.halation == from.halation {
                 moved.halation = to.halation;
+            }
+            if self.print_paper == from.print_paper {
+                moved.print_paper = to.print_paper;
             }
         }
         moved

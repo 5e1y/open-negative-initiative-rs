@@ -59,7 +59,7 @@ impl Render {
     /// The render of `key` on `stock`, read on that stock's own reference.
     pub fn of(key: &'static str, stock: film::Stock) -> Render {
         let v = VirtualStock::of(key);
-        let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(v);
+        let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.on_stock(v);
         s.gains.stops = stock.reference.stops;
         s.levels = stock.reference.levels();
         let to_2020 = matmul(&inv(&M2020), &SRGB_TO_XYZ);

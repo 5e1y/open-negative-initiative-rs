@@ -47,7 +47,7 @@ pub(crate) fn opened_with(name: &str, seed: impl FnOnce(&std::path::Path)) -> Op
     app.edit_first();
     rig.settle();
     // The Paper section folded: open, it lays Lighting past a short window's edge.
-    if let [key] = common::placed(&shell.window, Role::Button, "Hide Paper")[..] {
+    if let [key] = common::placed(&shell.window, Role::Button, "Hide Tone")[..] {
         click(rig, key.middle().0, key.middle().1);
         rig.settle();
     }

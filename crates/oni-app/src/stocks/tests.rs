@@ -91,13 +91,14 @@ fn a_stock_draws_the_canister_its_catalogue_line_names() {
     assert!(pixels("generic-digital").is_some() && pixels("generic-digital") != pixels("generic-color-negative"));
 }
 
-/// Every paper draws its own box, named by its file, as a stock draws its canister.
+/// Every paper draws its own box, named by its file, as a stock draws its canister; ONI's tones, no paper one holds, none.
 #[test]
 fn every_paper_draws_its_box() {
-    for paper in oni_settings::PaperStock::all() {
+    for paper in oni_settings::PaperStock::all().into_iter().filter(|p| p.entry().is_some_and(|e| e.brand != "ONI")) {
         assert_eq!(paper.canister(), Some(format!("{}.svg", paper.key())).as_deref(), "{} names its box", paper.key());
         assert!(paper_icon(paper, 44).is_some(), "{} draws its box", paper.key());
     }
+    assert!(paper_icon(oni_settings::PaperStock::ONI_DEFAULT, 44).is_none(), "a tone draws no box, its line its name alone");
     // Twin: a paper no file defines draws nothing.
     assert!(paper_icon(oni_settings::PaperStock::of("oni-standard"), 44).is_none());
 }

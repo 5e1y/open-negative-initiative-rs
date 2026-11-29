@@ -53,13 +53,13 @@ pub(crate) fn a_paper_under_the_pointer_shows_on_the_photo_unwritten() {
     rig.until("the balance read ahead kept", Duration::from_secs(30), || read().is_some() && kept() == read());
     let (own, undo, written) = (stored(), menus.get_live().undo, sidecar(&path));
     let own_paper: Option<PaperStock> = own.paper();
-    assert!(own_paper.is_none() && own.print_paper.is_none() && panel.get_paper_title() == "No paper", "a digital photo names no paper at rest");
+    assert!(own_paper == Some(PaperStock::ONI_DEFAULT) && panel.get_paper_title() == "ONI Default", "a digital photo prints on ONI Default at rest");
 
     // The menu lists no paper first, then every paper of the catalogue once, under its maker; the line in use checked.
     drop_menu(rig, w);
     let laid = lines(&panel);
     let line = |i: i32| if i == 0 { None } else { Some(PaperStock::all()[i as usize - 1]) };
-    assert_eq!(laid[0], (0, "No paper".to_string()), "no paper leads the menu");
+    assert_eq!(laid[..2], [(-1, "ONI".to_string()), (0, "ONI Flat".to_string())], "ONI's tones lead the menu, ONI Flat first");
     let order: Vec<Option<PaperStock>> = laid.iter().filter(|(i, _)| *i >= 0).map(|(i, _)| line(*i)).collect();
     let mut sorted = laid.iter().filter(|(i, _)| *i >= 0).map(|(i, _)| *i as usize).collect::<Vec<_>>();
     sorted.sort();
@@ -80,7 +80,7 @@ pub(crate) fn a_paper_under_the_pointer_shows_on_the_photo_unwritten() {
     assert_eq!(makers.len(), makers.iter().collect::<std::collections::BTreeSet<_>>().len());
     let others: Vec<Option<PaperStock>> = order.iter().copied().filter(|p| *p != own_paper).collect();
     let (next, third) = (others[0], others[others.len() - 1]);
-    let label = |p: Option<PaperStock>| p.map_or("No paper", |p| p.name()).to_string();
+    let label = |p: Option<PaperStock>| p.map_or("ONI Flat", |p| p.name()).to_string();
 
     // The pointer on a line shows its paper on the photo; nothing is written.
     let renders = ctl.state.borrow().renders();

@@ -73,10 +73,12 @@ impl Field {
     /// The value its paper marks on this field's track, which a drag holds on as on rest: its own black and white.
     pub fn mark(self, settings: &oni_settings::PipelineSettings) -> Option<f32> {
         let own = settings.paper().and_then(|p| p.rests()).map(|r| r.lifts())?;
+        // A paper resting on none, as ONI's tones, marks nothing beside the rail's own rest.
         match self {
             Field::BlackLift => Some(own.0),
             Field::WhiteLift => Some(own.1),
             _ => None,
         }
+        .filter(|v| v.abs() > 1e-6)
     }
 }

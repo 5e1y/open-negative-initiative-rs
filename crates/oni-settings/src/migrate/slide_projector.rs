@@ -53,7 +53,7 @@ mod tests {
         assert_eq!(read_back, PipelineSettings { print_paper: None, ..slide.clone() }, "nothing moves but the paper, a default then");
         assert!(read_back.projector().is_some() && read_back.paper().is_none() && !read_back.print.projected_blacks);
         // A digital photo on a reversal film prints on none; on a negative film, on its own.
-        let digital = PipelineSettings::rest(ConversionMode::Digital, true);
+        let digital = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) };
         let on_slide = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..digital.on_stock(VirtualStock::of("fujifilm-velvia-50")) };
         let read_slide = read(&stored(&on_slide, older));
         assert!(read_slide.print_paper.is_none() && read_slide.paper().is_none());

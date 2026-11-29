@@ -108,7 +108,7 @@ mod tests {
 
     fn photo(stock: VirtualStock) -> PipelineSettings {
         // A photo of that format rested on no halation.
-        let rest = PipelineSettings { halation: crate::blocks::Halation::default(), ..PipelineSettings::rest(ConversionMode::Digital, true) };
+        let rest = PipelineSettings { halation: crate::blocks::Halation::default(), print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) };
         on_former(&rest, stock)
     }
 
@@ -133,14 +133,14 @@ mod tests {
         // profiled and a file of this format stay as they are.
         assert_ne!(gold.gains, own.gains);
         let on_mixed = |stock: VirtualStock| {
-            let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock);
+            let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.on_stock(stock);
             (s.gains.stops, s.levels) = (mixed(stock).stops, mixed(stock).levels());
             // The grain a new photo rested on before format 78, and no halation, as such a file holds them.
             (s.grain.amount, s.halation) = (0.25, crate::blocks::Halation::default());
             s
         };
         // Each lands as a photo the hand put on its film, format 75 laying the film's effects.
-        let own = |stock: VirtualStock| PipelineSettings::rest(ConversionMode::Digital, true).picking(stock);
+        let own = |stock: VirtualStock| PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.picking(stock);
         let twin = on_mixed(VirtualStock::of("kodak-portra-800"));
         assert_eq!(read(&stored(&twin, older, Some("kodak-portra-800-datasheet"))), own(VirtualStock::of("kodak-portra-800")));
         let reala = on_mixed(VirtualStock::of("fujifilm-superia-reala"));

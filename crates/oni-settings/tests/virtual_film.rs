@@ -110,7 +110,7 @@ fn a_filmed_photo_of_format_37_keeps_its_hand_moves_on_the_stocks_reference() {
 
 #[test]
 fn a_film_frame_of_format_37_opens_as_it_was() {
-    let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
+    let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Negative, true) };
     (s.print.exposure, s.gains.stops) = (0.9, [0.2, 0.0, -0.1]);
     let read_back = read(&at(&s, 37)).settings;
     assert_eq!(read_back, migrate::departure::read_back(37, s.clone()));
@@ -145,7 +145,7 @@ fn a_photo_on_any_stock_is_written_past_every_build_that_cannot_read_its_key() {
     }
     // A photo of 46 on the default paper of then, grain off as every photo of then, names no paper, its format's
     // default left.
-    let mut portra = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("kodak-portra-800"));
+    let mut portra = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.on_stock(VirtualStock::of("kodak-portra-800"));
     (portra.grain.amount, portra.halation) = (0.0, Default::default());
     // Its film effects at rest take the film's own.
     let rests = VirtualStock::of("kodak-portra-800").effects();

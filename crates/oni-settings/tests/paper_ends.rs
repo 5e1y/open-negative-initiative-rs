@@ -37,9 +37,11 @@ fn brightness_and_the_lifts_are_written_only_when_moved_and_read_back() {
 }
 
 #[test]
-fn a_new_photo_names_no_paper_and_its_lifts_rest_on_none() {
+fn a_new_photo_prints_on_oni_default_and_its_lifts_rest_on_none() {
     let digital = PipelineSettings::rest(ConversionMode::Digital, true);
-    assert!(digital.paper().is_none() && digital.shows_inversion() && digital.lifts() == (0.0, 0.0), "a new photo on no paper, pure ends");
+    assert!(digital.paper() == Some(PaperStock::ONI_DEFAULT) && digital.lifts() == (0.0, 0.0), "a new photo on ONI Default, pure ends");
+    // Twin: a photo stored on no paper, ONI Flat, reads so.
+    assert_eq!(read(&stored(&PipelineSettings { print_paper: None, ..digital.clone() })).print_paper, None);
     // Twin: a lift, once moved, is what a sidecar keeps.
     let on = PipelineSettings { print: oni_settings::tone::Print { black_lift: 0.01, ..digital.print }, ..digital.clone() };
     assert_eq!(read(&stored(&on)).print.black_lift, 0.01);

@@ -89,7 +89,7 @@ mod tests {
     }
 
     fn on_mixed(stock: VirtualStock) -> PipelineSettings {
-        let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock);
+        let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.on_stock(stock);
         (s.gains.stops, s.levels) = (mixed(stock).stops, mixed(stock).levels());
         // The grain a new photo rested on before format 78, and no halation, as such a file holds them.
         (s.grain.amount, s.halation) = (0.25, crate::blocks::Halation::default());
@@ -120,10 +120,10 @@ mod tests {
         assert_eq!(read(&current, VERSION), current);
         // A black and white film's reference this step leaves; the sensor's saturation's step lands it on its own.
         let hp5 = VirtualStock::of("ilford-hp5-plus");
-        let silver = PipelineSettings { halation: crate::blocks::Halation::default(), ..PipelineSettings::rest(ConversionMode::Digital, true).on_stock(hp5) };
+        let silver = PipelineSettings { halation: crate::blocks::Halation::default(), print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true).on_stock(hp5) };
         let then = PipelineSettings { levels: super::super::sensor_white::grey_placed(hp5).levels(), ..silver.clone() };
         assert_eq!(read(&then, older), silver.picking(hp5), "format 75 lays the film's effects");
-        let scan = PipelineSettings::rest(ConversionMode::Negative, true);
+        let scan = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Negative, true) };
         assert_eq!(read(&scan, older), read(&scan, VERSION));
     }
 }

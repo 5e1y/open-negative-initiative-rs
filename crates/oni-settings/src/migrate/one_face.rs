@@ -175,7 +175,7 @@ mod tests {
     }
 
     fn pro_edit() -> PipelineSettings {
-        let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
+        let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Negative, true) };
         s.print.exposure = 2.0;
         s.print.shadows = 0.1;
         s.print.red.exposure = 0.3;

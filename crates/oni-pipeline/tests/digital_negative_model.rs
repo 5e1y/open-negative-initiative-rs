@@ -106,7 +106,7 @@ const NEUTRAL_ENDS: f64 = 2.0;
 
 #[test]
 fn a_grey_ramp_lit_at_the_films_white_shows_its_ends_neutral() {
-    let white = oni_pipeline::conversion::scene_white(&PipelineSettings::rest(ConversionMode::Digital, true).on_stock(CINE)).unwrap();
+    let white = oni_pipeline::conversion::scene_white(&PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.on_stock(CINE)).unwrap();
     let rows = [white.r_vector, white.g_vector, white.b_vector].map(|r| [f64::from(r[0]), f64::from(r[1]), f64::from(r[2])]);
     let back = oni_settings::white::inverse(&rows);
     let lit = |v: f64| oni_settings::white::apply(&back, [chart::dec(v); 3]);

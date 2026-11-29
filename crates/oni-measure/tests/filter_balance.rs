@@ -171,7 +171,8 @@ fn a_digital_photo_s_key_balances_its_print_on_its_films_reference() {
     let source = scene(&mut graph, &[(0, 96, [0.30, 0.22, 0.14]), (32, 64, [0.05, 0.035, 0.022]), (0, 32, [0.55, 0.42, 0.27])], None);
     let copy = Copy { source: &source, full_width: None };
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
-    let s = PipelineSettings::rest(ConversionMode::Digital, false);
+    // On ONI Flat, the pure inversion: a paper's print is the next check's.
+    let s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, false) };
     let found = key::balance_outcome(&mut r, copy, "digital", &s).expect("the cast photo reads");
     assert!(found.reference.is_none() && found.filters != [0.0; 3], "filters on no roll: {found:?}");
     let light = |r: &mut Reader, f: [f32; 3]| key::light(r, copy, &unlit(&s), f, witness).unwrap();

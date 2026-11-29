@@ -41,9 +41,10 @@ fn lab_tiff(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
     (dir, file)
 }
 
-/// The photo as it opens on `stock`, nothing set.
+/// The photo as it opens on `stock` on ONI Flat, the pure inversion, nothing else set.
 fn opened(file: &Path, stock: VirtualStock) -> PipelineSettings {
-    PipelineSettings::rest(ConversionMode::Digital, oni_decode::decodes_via_mosaic(file)).picking(stock)
+    let rest = PipelineSettings::rest(ConversionMode::Digital, oni_decode::decodes_via_mosaic(file));
+    PipelineSettings { print_paper: None, ..rest }.picking(stock)
 }
 
 /// `decoded` rendered on `settings` and exported in 16-bit sRGB: its codes.
@@ -132,7 +133,7 @@ fn a_plain_file_s_white_lands_on_the_neutral_film_s_white_as_a_raw_s() {
     let mut white = |mosaic: bool, level: f32| {
         let linear = Linear { width: side, height: side, pixels: vec![[level, level, level, 1.0]; side * side] };
         let decoded = Decoded { linear, full_width: side as f64, undeclared: None, seed: [0, 0] };
-        let settings = PipelineSettings::rest(ConversionMode::Digital, mosaic);
+        let settings = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, mosaic) };
         f64::from(exported(&mut engine, decoded, &settings)[(side * side / 2 + side / 2) * 4 + 1]) / 257.0
     };
     let (raw, plain) = (white(true, oni_pipeline::film::saturation()), white(false, 1.0));

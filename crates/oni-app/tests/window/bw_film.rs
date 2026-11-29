@@ -43,6 +43,8 @@ pub(crate) fn a_black_and_white_film_lit_and_picked_shows_the_photo_in_black_and
     let (panel, menus) = (w.global::<PanelState>(), w.global::<Menus>());
     panel.set_tab(PanelTab::Color);
     panel.invoke_tab_picked(PanelTab::Color);
+    // On ONI Flat, the films' own print.
+    panel.invoke_paper_chosen(0);
     rig.settle();
     let stored = || ctl.state.borrow().store().settings().clone();
     let shown = || ctl.state.borrow().shown_settings().cloned().expect("the canvas asked");

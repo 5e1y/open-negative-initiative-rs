@@ -37,7 +37,9 @@ fn every_paper_lays_the_bare_film_on_black_and_the_windows_white_on_white_whatev
         let mut own = on(p);
         (own.print.black_lift, own.print.white_lift) = p.rests().expect("its rests").lifts();
         let ends = paper::ends(&own);
-        assert!(ends.black != [0.0; 3] && ends.white != [1.0; 3], "{p:?}: its own ends");
+        // ONI's tones rest on pure ends; every other paper on its own.
+        let none = own.lifts().0.abs() < 1e-6 && own.lifts().1.abs() < 1e-6;
+        assert!(none || (ends.black != [0.0; 3] && ends.white != [1.0; 3]), "{p:?}: its own ends");
         assert!(conversion::stage47(&PipelineSettings { legacy_print: Some(LegacyPrint::default()), ..on(p) }).paper().is_none(), "{p:?}");
     }
 }

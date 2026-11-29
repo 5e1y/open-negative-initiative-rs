@@ -15,7 +15,7 @@ const PAPER: PaperStock = PaperStock::of("kodak-endura-premier");
 
 /// A prepared colour negative on a camera scan: each channel's own gain and window, in density, no paper named.
 fn prepared() -> PipelineSettings {
-    let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
+    let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Negative, true) };
     s.gains.stops = [-0.9, 0.0, 0.7];
     (s.levels.red, s.levels.green, s.levels.blue) = (Levels::with_ends(0.31, 1.62), Levels::with_ends(0.28, 1.71), Levels::with_ends(0.35, 1.48));
     s
@@ -134,11 +134,13 @@ fn the_graph_shows_the_pure_inversion_as_its_reference_does() {
 }
 
 #[test]
-fn every_frame_a_paper_may_print_shows_its_inversion_until_it_names_one() {
+fn every_frame_a_paper_may_print_rests_on_oni_default_and_shows_its_inversion_on_oni_flat() {
     let shown = |s: &PipelineSettings| conversion::stage47(s).shown;
     for mode in [ConversionMode::Negative, ConversionMode::Monochrome, ConversionMode::Digital] {
         let rest = PipelineSettings::rest(mode, true);
-        assert!(rest.print_paper.is_none() && shown(&rest) == Shown::Inversion, "{mode:?}");
+        assert!(rest.print_paper == Some(PaperStock::ONI_DEFAULT) && matches!(shown(&rest), Shown::Paper(_)), "{mode:?}");
+        let flat = PipelineSettings { print_paper: None, ..rest.clone() };
+        assert!(shown(&flat) == Shown::Inversion, "{mode:?}");
         // A paper named prints, and a legacy print keeps its own curve.
         let on_paper = PipelineSettings { print_paper: Some(PAPER), ..rest.clone() };
         assert!(matches!(shown(&on_paper), Shown::Paper(_)) && conversion::printing(&on_paper).is_some(), "{mode:?}");
@@ -154,9 +156,9 @@ fn every_frame_a_paper_may_print_shows_its_inversion_until_it_names_one() {
         measured.print.bypassed = true;
         assert!(shown(&measured) == Shown::Curve && conversion::stage47(&measured).print_on == 0.0, "{mode:?}");
         // A paper's own settings move nothing a frame on no paper shows; on a paper they do.
-        let mut ended = rest.clone();
+        let mut ended = flat.clone();
         ended.print.brightness = 1.0;
-        assert_eq!(conversion::stage47(&ended), conversion::stage47(&rest), "{mode:?}");
+        assert_eq!(conversion::stage47(&ended), conversion::stage47(&flat), "{mode:?}");
         let ended_on_paper = PipelineSettings { print_paper: Some(PAPER), ..ended };
         assert_ne!(conversion::stage47(&ended_on_paper), conversion::stage47(&on_paper), "{mode:?}");
     }

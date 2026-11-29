@@ -93,6 +93,9 @@ pub(crate) fn tab_walks_the_bar_the_sidebar_the_canvas_then_the_panel() {
     let Some(app) = editor("canvas-tab", 4) else { return };
     let common::App { rig, shell, .. } = &app;
     let w = &shell.window;
+    // On ONI Flat, the panel as a frame on no paper lays it.
+    w.global::<PanelState>().invoke_paper_chosen(0);
+    rig.settle();
     let (forward, read) = walk(rig, w, false);
     assert_eq!(forward, ["bar", "sidebar", "canvas", "panel", "bar"], "Tab from the photos walks the window from its top");
     assert!(read, "the canvas takes the keyboard, read as the photo");

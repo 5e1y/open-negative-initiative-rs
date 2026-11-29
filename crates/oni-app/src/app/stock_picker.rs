@@ -112,16 +112,25 @@ impl Ctl {
         panel.on_paper_chosen(move |i| p.menu_picked(Lit::paper(i)));
     }
 
-    /// The Colour tab's menu on the open photo's paper: no paper first, then every paper of the catalogue by maker, a
-    /// line's index its place past that first; the one in use checked.
+    /// The Colour tab's menu on the open photo's paper: ONI's tones first, ONI Flat, no paper, leading them, then every
+    /// other paper of the catalogue by maker, a line's index its place past that first; the one in use checked.
     pub(super) fn lay_paper_menu(&self) {
         let Some(w) = self.window() else { return };
         let own = self.state.borrow().store.settings().print_paper;
         let side = crate::stocks::row_side(&w);
         let papers = PaperStock::all();
-        let mut lines = vec![StockLine { index: 0, name: no_paper().into(), ..Default::default() }];
-        for (maker, listed) in crate::stocks::papers_by_maker() {
+        let flat = StockLine { index: 0, name: no_paper().into(), ..Default::default() };
+        let mut makers = crate::stocks::papers_by_maker();
+        makers.sort_by_key(|(maker, _)| *maker != ONI);
+        if makers.first().is_none_or(|(maker, _)| *maker != ONI) {
+            makers.insert(0, (ONI, Vec::new()));
+        }
+        let mut lines = Vec::new();
+        for (maker, listed) in makers {
             lines.push(StockLine { index: -1, name: maker.into(), brand: true, ..Default::default() });
+            if maker == ONI {
+                lines.push(flat.clone());
+            }
             lines.extend(listed.into_iter().map(|i| {
                 let artwork = crate::stocks::paper_icon(papers[i], side);
                 StockLine { index: i as i32 + 1, name: papers[i].name().into(), has_artwork: artwork.is_some(), artwork: artwork.unwrap_or_default(), brand: false }
@@ -243,9 +252,12 @@ impl Ctl {
     }
 }
 
-/// The papers' menu's first line and the paper's field on a photo no paper prints.
+/// ONI's own papers' maker, whose tones lead the menu.
+const ONI: &str = "ONI";
+
+/// The pure inversion's line among ONI's tones, and the paper's field on a photo no paper prints: a tone of no curve.
 pub(crate) fn no_paper() -> &'static str {
-    oni_i18n::tr("No paper")
+    oni_i18n::tr("ONI Flat")
 }
 
 #[cfg(test)]

@@ -332,7 +332,7 @@ fn the_film_prints_a_grey_and_its_negative_is_read_as_any_negative() {
 fn a_tungsten_film_prints_a_daylight_grey_blue_and_the_filtration_takes_it_away() {
     let Some(mut g) = graph("a_tungsten_film_prints_a_daylight_grey_blue_and_the_filtration_takes_it_away") else { return };
     let shot = |key: &'static str| {
-        let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of(key)).per_pixel_only();
+        let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.on_stock(VirtualStock::of(key)).per_pixel_only();
         (s.grain.amount, s.halation.amount) = (0.0, 0.0);
         s
     };

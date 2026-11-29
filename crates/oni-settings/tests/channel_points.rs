@@ -15,7 +15,7 @@ fn stored(settings: &PipelineSettings, version: i64) -> Vec<u8> {
 
 #[test]
 fn a_document_from_before_the_channels_points_reads_them_at_zero_and_a_current_one_keeps_them() {
-    let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
+    let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Negative, true) };
     s.print.white_point = 0.125;
     s.print.exposure = 0.3137;
     let older = stored(&s, chain::CHANNEL_POINTS_VERSION - 1);

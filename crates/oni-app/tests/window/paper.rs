@@ -47,18 +47,22 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     rig.pump();
     let count = |role: Role, label: &str| common::placed(w, role, label).len();
 
-    // A negative never prepared names no paper, its pure inversion: the Paper section, open, holds its field and the
+    // On ONI Flat, the pure inversion; a new photo prints on ONI Default.
+    assert_eq!(settings().print_paper, Some(PaperStock::ONI_DEFAULT));
+    panel.invoke_paper_chosen(0);
+    rig.settle();
+    // A negative never prepared on ONI Flat, its pure inversion: the Tone section, open, holds its field and the
     // finish's three sliders, with no filtration, no Brightness and no Colour compensation.
     let histogram = || ctl.state.borrow().histogram().cloned();
     let chosen = |paper: PaperStock| PaperStock::all().iter().position(|p| *p == paper).unwrap() as i32 + 1;
-    assert!(panel.get_paper_offered() && !panel.get_paper_shown() && panel.get_paper_title() == "No paper", "{}", panel.get_paper_title());
+    assert!(panel.get_paper_offered() && !panel.get_paper_shown() && panel.get_paper_title() == "ONI Flat", "{}", panel.get_paper_title());
     assert!(settings().print_paper.is_none() && settings().shows_inversion());
     let switches = || (count(Role::Checkbox, "Virtual enlarger"), count(Role::Checkbox, "Print on paper"), count(Role::Checkbox, "Print lift"));
     let finish = || (count(Role::Slider, "Colour compression"), count(Role::Slider, "Black lift"), count(Role::Slider, "White lift"));
     assert_eq!((switches(), finish()), ((0, 0, 0), (1, 1, 1)));
     assert_eq!(settings().lifts(), (0.0, 0.0), "pure ends without a paper");
     assert_eq!((count(Role::Slider, "Brightness"), count(Role::Checkbox, "Colour compensation")), (0, 0));
-    assert_eq!((count(Role::Button, "No paper"), panel.get_paper_filtration().as_str()), (1, ""));
+    assert_eq!((count(Role::Button, "ONI Flat"), panel.get_paper_filtration().as_str()), (1, ""));
     section_laid_after_lighting(w);
     rig.until("the inversion's histogram", Duration::from_secs(60), || ctl.state.borrow().shown_settings().is_some() && histogram().is_some());
     let inverted = histogram();
@@ -115,7 +119,7 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     assert!(settings().print.brightness > 0.0, "{}", settings().print.brightness);
     rig.until("the print brightened", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
     let (mut names, mut listed) = (papers_listed(&panel), PaperStock::all().iter().map(|p| p.name().to_string()).collect::<Vec<_>>());
-    assert_eq!(names.remove(0), "No paper", "no paper leads the menu");
+    assert_eq!(names.remove(0), "ONI Flat", "no paper leads the menu");
     names.sort();
     listed.sort();
     assert_eq!(names, listed, "then every paper once");
@@ -146,7 +150,7 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     // No paper picked again: the paper's rows leave, its Brightness kept for the next paper, the finish on no paper's rests.
     panel.invoke_paper_chosen(0);
     rig.pump();
-    assert!(settings().print_paper.is_none() && !panel.get_paper_shown() && panel.get_paper_title() == "No paper");
+    assert!(settings().print_paper.is_none() && !panel.get_paper_shown() && panel.get_paper_title() == "ONI Flat");
     assert!(settings().print.brightness > 0.0 && settings().lifts() == (0.0, 0.0), "a paper's Brightness kept, pure ends");
     assert_eq!(w.global::<Store>().get_marks().row_data(Field::WhiteLift.index() as usize), Some(-1.0), "no paper, no mark");
     rig.until("the frame's inversion again", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
@@ -199,7 +203,7 @@ fn papers_listed(panel: &PanelState) -> Vec<String> {
 /// The Paper section open, its fold key under Lighting's.
 fn section_laid_after_lighting(w: &oni_app::MainWindow) {
     let key = |name: &str| common::placed(w, Role::Button, name);
-    let (paper, folded) = (key("Hide Paper"), key("Show Paper"));
+    let (paper, folded) = (key("Hide Tone"), key("Show Tone"));
     assert!(paper.len() == 1 && folded.is_empty(), "the section open: {paper:?} {folded:?}");
     let lighting = key("Hide Lighting");
     assert!(lighting.len() == 1 && lighting[0].y < paper[0].y, "{lighting:?} {paper:?}");
@@ -220,7 +224,8 @@ pub(crate) fn a_digital_photo_names_no_paper_at_rest() {
     let options = Options { support, caches, picker: Box::new(|| None), ..Options::default() };
     let shell = Shell::new(store, engine, options).unwrap();
     rig.window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.0 });
-    rig.window.set_size(slint::PhysicalSize::new(1280, 1600));
+    // Tall enough for a digital photo's Film block, its effects in it, and the Tone section under Lighting.
+    rig.window.set_size(slint::PhysicalSize::new(1280, 2200));
     shell.window.show().unwrap();
     let ctl = shell.ctl.clone();
     let w = &shell.window;
@@ -237,9 +242,13 @@ pub(crate) fn a_digital_photo_names_no_paper_at_rest() {
     rig.pump();
     assert!(settings().mode.is_digital(), "{:?}", settings().mode);
     rig.until("the photo shot on its film", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
-    // A digital photo names no paper at rest, its negative's pure inversion: the paper's field and the finish's sliders.
+    // On ONI Flat, the pure inversion; a new photo prints on ONI Default.
+    assert_eq!(settings().print_paper, Some(PaperStock::ONI_DEFAULT));
+    panel.invoke_paper_chosen(0);
+    rig.settle();
+    // A digital photo on ONI Flat, its negative's pure inversion: the paper's field and the finish's sliders.
     assert!(settings().paper().is_none() && settings().shows_inversion(), "on no paper");
-    assert!(panel.get_paper_offered() && !panel.get_paper_shown() && panel.get_paper_title() == "No paper");
+    assert!(panel.get_paper_offered() && !panel.get_paper_shown() && panel.get_paper_title() == "ONI Flat");
     let count = |role: Role, label: &str| common::placed(w, role, label).len();
     assert_eq!((count(Role::Slider, "White lift"), count(Role::Checkbox, "Colour compensation"), count(Role::Slider, "Brightness")), (1, 0, 0));
     // Twin: the photo's Film block leads the tab, the Paper section still right under Lighting.
