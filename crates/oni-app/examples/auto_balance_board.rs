@@ -1,5 +1,5 @@
 //! `auto_balance_board <out> <neutrals> <photo>...`: each photo balanced by the app's own key, rendered with no balance,
-//! AUTO, AUTO SOFT and its own filters, and the filters that grey its real neutrals (`name x0 y0 x1 y1 ...`, fractions of
+//! each Auto White Balance choice and its own filters, and the filters that grey its real neutrals (`name x0 y0 x1 y1 ...`, fractions of
 //! the rendered frame, rows top first); each render written as `w h` then f32 RGB, linear Rec. 2020.
 
 use oni_app::render::{self, Device, Engine, Linear, Reading};
@@ -75,9 +75,8 @@ fn main() {
             .map(|l| l.split_whitespace().skip(1).map(|v| v.parse().unwrap()).collect::<Vec<f32>>().chunks_exact(4).map(|c| [c[0], c[1], c[2], c[3]]).collect())
             .unwrap_or_default();
         let grey = filter_balance::filters(false, |f| boxed(&e.render(&negative, &pure(f), Some(600)).ok()?, &rects)).unwrap_or([0.0; 3]);
-        let auto = balance::pressed(&outcome, &s, balance::FULL).print.filters();
-        let soft = balance::pressed(&outcome, &s, balance::SOFT).print.filters();
-        let variants = [("none", [0.0; 3]), ("auto", auto), ("soft", soft), ("own", s.print.filters()), ("grey", grey)];
+        let [neutral, natural, warm, cold] = balance::Auto::ALL.map(|a| balance::pressed(&outcome, &s, a).print.filters());
+        let variants = [("none", [0.0; 3]), ("neutral", neutral), ("natural", natural), ("warm", warm), ("cold", cold), ("own", s.print.filters()), ("grey", grey)];
         println!("{name}: the key in {took:?}");
         for (label, f) in &variants {
             let (t, n) = filters_to_axes(*f);

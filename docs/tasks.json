@@ -15063,5 +15063,12 @@
     "title": "Auto White Balance cools a night under sodium lamps: a grey near a lamp's light is a witness, and the walk keeps its nearest grey",
     "status": "done",
     "detail": "P1073628 stayed as shot: at no filter its sodium-lit greys lie past five to one, so FFCC read the few white-lit pixels near grey and a walk keeping only steps nearer grey never left zero. filter_balance::witness also takes a pixel within LOCUS_BAND (0.8 in log chroma) of the Planckian locus, 1667 K to 25000 K (Kim et al. 2002's splines, a 256 x 256 table built once); the billiard's felt lies past any sky and stays out, five to one stays for casts off the locus. filter_balance::grey halves a step only where the frame reads nothing and keeps the point read nearest grey. P1073628 lands at T -2.50 N +1.06, its real neutrals grey at -2.61 +1.12; the billiard at +0.09 +0.32. Checks: the witness's lamp grey with its green twin; the night on its photographer's folder cooled past T -2, twin read on five to one near grey; the billiard's; balance_kept and the balance's window checks."
+  },
+  {
+    "id": 4954,
+    "type": "interface",
+    "title": "Auto White Balance is one select: Auto Neutral, Auto Natural, Auto Warm, Auto Cold",
+    "status": "done",
+    "detail": "Owner's call (\"un select avec auto white balance et le choix entre Auto Neutral, Auto Natural, Auto Warm, Auto Cold ; warm et cold sont juste le auto neutral avec un decalage du slider de temp\"). The design system's Picker, named Auto White Balance, in the AUTO and AUTO SOFT keys' place; a choice lays it on the selection. oni_core::balance::Auto: Neutral at Strength 100 %, Natural at 50 %, Warm and Cold Neutral with Temperature moved balance::WARMTH (0.5 EV) either way, part of the correction Strength doses; Store::auto_balance takes the choice, None keeping each photo's own strength for a preset's press. Checks: Natural exactly half of Neutral, Warm and Cold WARMTH either way on Temperature and none on Tint, with twins (oni-core); the window picks Neutral, Natural and Warm on roll #8's first frame, each taken back by one undo; the select drops its four choices and closes (rolls check, shot rolls-auto-balance-menu)."
   }
 ]

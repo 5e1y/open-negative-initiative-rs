@@ -117,8 +117,7 @@ impl Ctl {
             Act::Open => self.pick(false),
             Act::AddFolder => self.pick(true),
             Act::Refresh => self.refresh(),
-            Act::AutoBalance => self.auto_balance(oni_core::balance::FULL),
-            Act::AutoBalanceSoft => self.auto_balance(oni_core::balance::SOFT),
+            Act::AutoBalance => self.auto_balance(oni_core::balance::Auto::Neutral),
             // The gallery's roll: the editor's film drops its menu under its key.
             Act::SelectRollType => {
                 if app.get_gallery() {

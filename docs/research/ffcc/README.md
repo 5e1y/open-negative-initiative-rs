@@ -69,3 +69,7 @@ Rémi adopted FFCC on the corrected key's pixels: AUTO lays its correction at Au
 - P1073628 stayed as shot: at no filter almost every sodium-lit pixel lies past five to one, so the witnesses were the few white-lit ones, which FFCC reads near grey (19,000 of 153,000 pixels). Cooling first turned those blue before the lamp-lit ones joined, so a walk keeping only steps nearer grey stayed at zero. Mapped over Temperature and Tint, FFCC reads it grey at T −2.5, N +1.0 (140,000 witnesses), where its real neutrals are grey (T −2.61, N +1.12).
 - A witness is now a pixel within five to one of grey or within 0.8 in log chroma of a light on the Planckian locus, 1667 K to 25000 K: a grey under a sodium lamp shows the light, the felt, past any sky, does not. Five to one stays: a frame with a strong green or magenta cast has no pixel near the locus. The walk keeps the point it read nearest grey, a step halved only where the frame reads nothing.
 - On canvas 6c263474, distance to the reference: billiard 0.51 (T +0.09, N +0.32); nights P1073628 0.13 (T −2.50, N +1.06), P1073625 0.32 (T −2.50, N +0.88); daylight 0.12, 0.14, 0.24, 0.13.
+
+## The select (2026-11-29, #4954)
+
+The two keys became one select, Auto White Balance, as Rémi asked: Auto Neutral lays the correction at Strength 100 %, Auto Natural at 50 %, Auto Warm and Auto Cold lay Auto Neutral with Temperature moved `oni_core::balance::WARMTH` (0.5 EV) either way, part of the correction that Strength doses. On the billiard Auto Warm lands at T +0.59, N +0.32, 0.08 from Rémi's own balance.

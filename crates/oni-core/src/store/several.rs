@@ -41,10 +41,10 @@ impl EditorStore {
     }
 
     /// The balance key on every target, read from each frame's own sidecar, never the screen; one
-    /// step, so one undo takes the press back. `dose` is the key's, `None` each photo's own Balance strength.
-    pub fn auto_balance(&mut self, targets: &[String], strategy: Strategy, dose: Option<f32>, measure: &dyn Measure) -> Option<String> {
-        let lay = |o: &balance::Outcome, s: &PipelineSettings| match dose {
-            Some(dose) => balance::pressed(o, s, dose),
+    /// step, so one undo takes the press back. `auto` is the select's choice, `None` each photo's own Balance strength.
+    pub fn auto_balance(&mut self, targets: &[String], strategy: Strategy, auto: Option<balance::Auto>, measure: &dyn Measure) -> Option<String> {
+        let lay = |o: &balance::Outcome, s: &PipelineSettings| match auto {
+            Some(auto) => balance::pressed(o, s, auto),
             None => balance::applied_outcome(o, s),
         };
         self.release();

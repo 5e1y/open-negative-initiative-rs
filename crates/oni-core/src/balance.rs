@@ -155,13 +155,44 @@ pub fn applied_outcome(outcome: &Outcome, settings: &PipelineSettings) -> Pipeli
     out.dosed(strength)
 }
 
-/// The key's two doses, written on Balance strength: Auto lays the whole correction, Auto Soft half of it.
-pub const FULL: f32 = 1.0;
-pub const SOFT: f32 = 0.5;
+/// How far Auto Warm and Auto Cold move Temperature from Auto Neutral, in EV either way.
+pub const WARMTH: f32 = 0.5;
 
-/// The outcome a key lays at its dose, written as the photo's Balance strength, which stays the photo's to move.
-pub fn pressed(outcome: &Outcome, settings: &PipelineSettings, dose: f32) -> PipelineSettings {
-    applied_outcome(outcome, settings).dosed(dose)
+/// The Auto White Balance select's choices: Neutral lays the whole correction, Natural half of it, Warm and Cold the
+/// whole of it with Temperature moved `WARMTH` either way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Auto {
+    Neutral,
+    Natural,
+    Warm,
+    Cold,
+}
+
+impl Auto {
+    /// In the select's order.
+    pub const ALL: [Auto; 4] = [Auto::Neutral, Auto::Natural, Auto::Warm, Auto::Cold];
+
+    /// The share of the correction it writes as the photo's Balance strength.
+    pub fn dose(self) -> f32 {
+        if self == Auto::Natural { 0.5 } else { 1.0 }
+    }
+
+    /// The Temperature it adds to the correction.
+    pub fn warmth(self) -> f32 {
+        match self {
+            Auto::Warm => WARMTH,
+            Auto::Cold => -WARMTH,
+            Auto::Neutral | Auto::Natural => 0.0,
+        }
+    }
+}
+
+/// The outcome a choice lays, its warmth part of the correction and its dose written as the photo's Balance strength,
+/// both the photo's to move after.
+pub fn pressed(outcome: &Outcome, settings: &PipelineSettings, auto: Auto) -> PipelineSettings {
+    let axis = oni_settings::tone::Print::TEMPERATURE_AXIS;
+    let filters = std::array::from_fn(|c| outcome.filters[c] + axis[c] * auto.warmth());
+    applied_outcome(&Outcome { reference: outcome.reference.clone(), filters }, settings).dosed(auto.dose())
 }
 
 /// Every outcome carrying the mean of all their corrections; each keeps its own roll reference.
@@ -260,17 +291,21 @@ mod tests {
     }
 
     #[test]
-    fn auto_soft_lays_exactly_half_of_auto() {
+    fn natural_lays_half_of_neutral_and_warm_and_cold_move_its_temperature() {
         let outcome = Outcome { reference: Some(reference()), filters: [0.37, -0.11, -0.26] };
         let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
         s.balance_strength = 0.8;
-        let (full, soft) = (pressed(&outcome, &s, FULL), pressed(&outcome, &s, SOFT));
-        assert_eq!((full.balance_strength, soft.balance_strength), (1.0, 0.5));
-        assert_eq!(full.print.filters(), outcome.filters);
-        assert_eq!(soft.print.filters(), full.print.filters().map(|f| f * 0.5));
-        assert_eq!(soft.balance_filters, full.balance_filters, "one correction, two doses");
-        // Twin: the photo's own share, which a preset's press keeps, is not the half.
-        assert_ne!(applied_outcome(&outcome, &s).print.filters(), soft.print.filters());
+        let [neutral, natural, warm, cold] = Auto::ALL.map(|a| pressed(&outcome, &s, a));
+        assert_eq!((neutral.balance_strength, natural.balance_strength, warm.balance_strength), (1.0, 0.5, 1.0));
+        assert_eq!(neutral.print.filters(), outcome.filters);
+        assert_eq!(natural.print.filters(), neutral.print.filters().map(|f| f * 0.5), "Natural is exactly half of Neutral");
+        let temperature = |p: &PipelineSettings| p.print.filters()[0] - p.print.filters()[2];
+        let tint = |p: &PipelineSettings| (p.print.filters()[0] + p.print.filters()[2]) / 2.0 - p.print.filters()[1];
+        assert!((temperature(&warm) - temperature(&neutral) - WARMTH).abs() < 1e-6 && (tint(&warm) - tint(&neutral)).abs() < 1e-6);
+        assert!((temperature(&cold) - temperature(&neutral) + WARMTH).abs() < 1e-6 && (tint(&cold) - tint(&neutral)).abs() < 1e-6);
+        // Twins: the photo's own share, which a preset's press keeps, is not the half; Warm is not Neutral.
+        assert_ne!(applied_outcome(&outcome, &s).print.filters(), natural.print.filters());
+        assert_ne!(warm.print.filters(), neutral.print.filters());
     }
 
     #[test]

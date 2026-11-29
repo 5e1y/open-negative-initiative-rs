@@ -62,7 +62,7 @@ pub(crate) fn digital_shows_a_negatives_blocks_on_its_film() {
     println!("shot {}", rig.shot("digital-roll").display());
 
     tab(PanelTab::Color);
-    assert!(shown(Role::Button, "AUTO") && shown(Role::Button, "AUTO SOFT") && shown(Role::Button, "Show Auto White Balance Strength"), "a negative's balance");
+    assert!(shown(Role::Button, "Auto White Balance") && shown(Role::Button, "Show Auto White Balance Strength"), "a negative's balance");
     assert!(value("Temperature").ends_with("EV"), "the print's filters, never a kelvin: {}", value("Temperature"));
     assert!(shown(Role::Text, "Film") && !shown(Role::Text, "Black and White") && !shown(Role::Text, "Levels"), "its film, no switch, no picture levels");
     println!("shot {}", rig.shot("digital-colour").display());

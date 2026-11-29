@@ -1,5 +1,5 @@
-//! The Auto White Balance keys in the window: AUTO pressed on roll #8's first frame, read off the interface thread,
-//! laid whole; AUTO SOFT then lays exactly half of it; each taken back whole by one undo.
+//! The Auto White Balance select in the window: Auto Neutral picked on roll #8's first frame, read off the interface thread,
+//! laid whole; Auto Natural then lays exactly half of it, Auto Warm moves its Temperature; each taken back by one undo.
 
 use oni_app::PanelState;
 use oni_app::app::{Options, Shell};
@@ -63,27 +63,38 @@ pub(crate) fn the_key_balances_the_open_frame_off_the_interface_thread_and_one_u
     // Twin: the frame carries no press before the key, so a landing below is the key's own.
     assert!(before.balance_filters.is_none());
 
-    shell.window.global::<PanelState>().invoke_auto_balance();
+    let panel = shell.window.global::<PanelState>();
+    panel.invoke_auto_balance_picked(0);
     rig.until("the press", Duration::from_secs(300), || ctl.state.borrow().store().settings().balance_filters.is_some());
     let after = ctl.state.borrow().store().settings().clone();
     let filters = after.balance_filters.unwrap();
     println!("DSC_6432 balanced to {filters:?}, Balance Strength {}", after.balance_strength);
     assert!((filters[0] + filters[1] + filters[2]).abs() < 1e-5, "the filters carry no common part");
     let laid = after.print.filters();
-    assert_eq!((after.balance_strength, laid), (oni_core::balance::FULL, filters), "AUTO lays the whole correction");
+    assert_eq!((after.balance_strength, laid), (1.0, filters), "Auto Neutral lays the whole correction");
     assert_eq!(after.roll_reference, before.roll_reference, "a frame on its roll keeps its reference");
 
-    shell.window.global::<PanelState>().invoke_auto_balance_soft();
-    rig.until("the soft press", Duration::from_secs(300), || ctl.state.borrow().store().settings().balance_strength == oni_core::balance::SOFT);
-    let soft = ctl.state.borrow().store().settings().clone();
-    assert_eq!(soft.balance_filters, Some(filters), "one correction, two doses");
-    assert_eq!(soft.print.filters(), filters.map(|f| f * 0.5), "AUTO SOFT lays exactly half of AUTO");
-    // Twin: AUTO's own landing is not the half.
-    assert_ne!(soft.print.filters(), laid);
+    panel.invoke_auto_balance_picked(1);
+    rig.until("Auto Natural", Duration::from_secs(300), || ctl.state.borrow().store().settings().balance_strength == 0.5);
+    let natural = ctl.state.borrow().store().settings().clone();
+    assert_eq!(natural.balance_filters, Some(filters), "one correction, two doses");
+    assert_eq!(natural.print.filters(), filters.map(|f| f * 0.5), "Auto Natural lays exactly half of Auto Neutral");
+    // Twin: Auto Neutral's own landing is not the half.
+    assert_ne!(natural.print.filters(), laid);
 
-    ctl.act(oni_app::Act::Undo);
-    rig.pump();
-    assert_eq!(*ctl.state.borrow().store().settings(), after, "one undo takes the soft press back whole");
+    panel.invoke_auto_balance_picked(2);
+    rig.until("Auto Warm", Duration::from_secs(300), || ctl.state.borrow().store().settings().balance_strength == 1.0);
+    let warm = ctl.state.borrow().store().settings().print.filters();
+    let axes = |f: [f32; 3]| (f[0] - f[2], (f[0] + f[2]) / 2.0 - f[1]);
+    let ((wt, wn), (nt, nn)) = (axes(warm), axes(laid));
+    assert!((wt - nt - oni_core::balance::WARMTH).abs() < 1e-5 && (wn - nn).abs() < 1e-5, "Auto Warm is Auto Neutral, warmer: {warm:?} {laid:?}");
+
+    for step in ["Auto Warm", "Auto Natural"] {
+        ctl.act(oni_app::Act::Undo);
+        rig.pump();
+        println!("undid {step}");
+    }
+    assert_eq!(*ctl.state.borrow().store().settings(), after, "each undo takes its choice back whole");
     ctl.act(oni_app::Act::Undo);
     rig.pump();
     assert_eq!(*ctl.state.borrow().store().settings(), before, "one undo takes the press back whole");

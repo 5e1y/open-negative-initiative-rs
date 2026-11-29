@@ -146,9 +146,11 @@ impl Ctl {
             p.act(crate::Act::AutoBalance);
         });
         let p = me.clone();
-        window.global::<PanelState>().on_auto_balance_soft(move || {
-            p.journal_balanced();
-            p.act(crate::Act::AutoBalanceSoft);
+        window.global::<PanelState>().on_auto_balance_picked(move |i| {
+            if let Some(&auto) = oni_core::balance::Auto::ALL.get(i as usize) {
+                p.journal_balanced();
+                p.auto_balance(auto);
+            }
         });
         let p = me.clone();
         window.global::<PanelState>().on_auto_lighting(move || p.auto_lighting());

@@ -1340,12 +1340,12 @@ msgid "Colour"
 msgstr "Couleur"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with the filters: AUTO all the way, AUTO SOFT halfway. Auto White Balance Strength is the share of that correction they take, which each key sets and the hand moves after: each photo keeps its own correction and its own share.\n\nC, M and Y each move one band of light on the negative, in stops, either way: C between cyan and red, M between magenta and green, Y between yellow and blue. Moved together they move the photograph's light: all three a stop down darken it a stop. Temperature and Tint, which Settings shows instead, read the differences between them; what the three share is told under Tint.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold."
-msgstr "La balance des blancs auto lit la lumière de la vue telle qu’elle s’imprime d’après les couleurs de ses zones peu saturées et de leurs contours, comme la lit un modèle appris sur des photographies à la lumière connue, et la ramène vers le gris avec les filtres : AUTO jusqu’au bout, AUTO DOUCE à mi-chemin. L’intensité de la balance des blancs auto est la part de cette correction qu’ils prennent, que chaque touche règle et que la main déplace ensuite : chaque photo garde sa propre correction et sa propre part.\n\nC, M et Y déplacent chacun une bande de lumière sur le négatif, en diaphragmes, dans les deux sens : C entre cyan et rouge, M entre magenta et vert, Y entre jaune et bleu. Déplacés ensemble, ils déplacent la lumière de la photo : les trois baissés d’un diaphragme l’assombrissent d’un diaphragme. Température et Teinte, que les Réglages montrent à la place, lisent leurs écarts ; ce que les trois ont en commun est indiqué sous Teinte.\n\nSaturation rend toutes les couleurs plus fortes ou plus grises à la fois, sur le négatif, si bien qu’aucune ne dépasse ce que le tirage peut rendre."
+msgid "Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with the filters: Auto Neutral all the way, Auto Natural halfway, Auto Warm and Auto Cold all the way then a little warmer or cooler. Auto White Balance Strength is the share of that correction they take, which each choice sets and the hand moves after: each photo keeps its own correction and its own share.\n\nC, M and Y each move one band of light on the negative, in stops, either way: C between cyan and red, M between magenta and green, Y between yellow and blue. Moved together they move the photograph's light: all three a stop down darken it a stop. Temperature and Tint, which Settings shows instead, read the differences between them; what the three share is told under Tint.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold."
+msgstr "La balance des blancs auto lit la lumière de la vue telle qu’elle s’imprime d’après les couleurs de ses zones peu saturées et de leurs contours, comme la lit un modèle appris sur des photographies à la lumière connue, et la ramène vers le gris avec les filtres : Auto neutre jusqu’au bout, Auto naturel à mi-chemin, Auto chaud et Auto froid jusqu’au bout puis un peu plus chaud ou plus froid. L’intensité de la balance des blancs auto est la part de cette correction qu’ils prennent, que chaque choix règle et que la main déplace ensuite : chaque photo garde sa propre correction et sa propre part.\n\nC, M et Y déplacent chacun une bande de lumière sur le négatif, en diaphragmes, dans les deux sens : C entre cyan et rouge, M entre magenta et vert, Y entre jaune et bleu. Déplacés ensemble, ils déplacent la lumière de la photo : les trois baissés d’un diaphragme l’assombrissent d’un diaphragme. Température et Teinte, que les Réglages montrent à la place, lisent leurs écarts ; ce que les trois ont en commun est indiqué sous Teinte.\n\nSaturation rend toutes les couleurs plus fortes ou plus grises à la fois, sur le négatif, si bien qu’aucune ne dépasse ce que le tirage peut rendre."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with Temperature and Tint: AUTO all the way, AUTO SOFT halfway. Auto White Balance Strength is the share of that correction they take, which each key sets and the hand moves after: each photo keeps its own correction and its own share.\n\nTemperature moves the colour between blue and yellow, Tint between green and magenta; neither changes how light the photograph is.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold."
-msgstr "La balance des blancs auto lit la lumière de la vue telle qu’elle s’imprime d’après les couleurs de ses zones peu saturées et de leurs contours, comme la lit un modèle appris sur des photographies à la lumière connue, et la ramène vers le gris avec Température et Teinte : AUTO jusqu’au bout, AUTO DOUCE à mi-chemin. L’intensité de la balance des blancs auto est la part de cette correction qu’ils prennent, que chaque touche règle et que la main déplace ensuite : chaque photo garde sa propre correction et sa propre part.\n\nTempérature déplace la couleur entre le bleu et le jaune, Teinte entre le vert et le magenta ; aucune ne change la luminosité de la photo.\n\nSaturation rend toutes les couleurs plus fortes ou plus grises à la fois, sur le négatif, si bien qu’aucune ne dépasse ce que le tirage peut rendre."
+msgid "Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with Temperature and Tint: Auto Neutral all the way, Auto Natural halfway, Auto Warm and Auto Cold all the way then a little warmer or cooler. Auto White Balance Strength is the share of that correction they take, which each choice sets and the hand moves after: each photo keeps its own correction and its own share.\n\nTemperature moves the colour between blue and yellow, Tint between green and magenta; neither changes how light the photograph is.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold."
+msgstr "La balance des blancs auto lit la lumière de la vue telle qu’elle s’imprime d’après les couleurs de ses zones peu saturées et de leurs contours, comme la lit un modèle appris sur des photographies à la lumière connue, et la ramène vers le gris avec Température et Teinte : Auto neutre jusqu’au bout, Auto naturel à mi-chemin, Auto chaud et Auto froid jusqu’au bout puis un peu plus chaud ou plus froid. L’intensité de la balance des blancs auto est la part de cette correction qu’ils prennent, que chaque choix règle et que la main déplace ensuite : chaque photo garde sa propre correction et sa propre part.\n\nTempérature déplace la couleur entre le bleu et le jaune, Teinte entre le vert et le magenta ; aucune ne change la luminosité de la photo.\n\nSaturation rend toutes les couleurs plus fortes ou plus grises à la fois, sur le négatif, si bien qu’aucune ne dépasse ce que le tirage peut rendre."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Show Auto White Balance Strength"
@@ -1360,20 +1360,28 @@ msgid "Crop before using the automatic balance"
 msgstr "Recadrez avant d’utiliser la balance automatique"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "AUTO"
-msgstr "AUTO"
+msgid "Auto White Balance"
+msgstr "Balance des blancs auto"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "The frame's light all the way to grey with Temperature and Tint: Auto White Balance Strength at 100 %"
-msgstr "Amène la lumière de la vue jusqu’au gris avec Température et Teinte : intensité de la balance des blancs auto à 100 %"
+msgid "Auto Neutral"
+msgstr "Auto neutre"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "AUTO SOFT"
-msgstr "AUTO DOUCE"
+msgid "Auto Natural"
+msgstr "Auto naturel"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "The frame's light halfway to grey with Temperature and Tint, some of its cast kept: Auto White Balance Strength at 50 %"
-msgstr "Amène la lumière de la vue à mi-chemin du gris avec Température et Teinte, une part de sa dominante gardée : intensité de la balance des blancs auto à 50 %"
+msgid "Auto Warm"
+msgstr "Auto chaud"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Auto Cold"
+msgstr "Auto froid"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Turns the frame's light toward grey with Temperature and Tint, on the photos selected"
+msgstr "Ramène la lumière de la vue vers le gris avec Température et Teinte, sur les photos sélectionnées"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Auto White Balance Strength"

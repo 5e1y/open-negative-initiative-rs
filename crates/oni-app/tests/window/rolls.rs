@@ -85,10 +85,18 @@ pub(crate) fn the_roll_gestures_reach_what_swift_reaches() {
     let hidden = || common::placed(w, Role::Text, "Auto White Balance Strength").is_empty();
     assert!(hidden(), "Balance strength waits behind its settings key");
     let key = common::the(w, Role::Button, "Show Auto White Balance Strength");
-    let balance = common::the(w, Role::Button, "AUTO SOFT");
+    let balance = common::the(w, Role::Button, "Auto White Balance");
     let beside = |k: &common::Placed| k.x > balance.x + balance.width && k.y + k.height <= balance.y + balance.height;
     assert!(beside(&key), "the settings key beside the balance key, never under it: {key:?} {balance:?}");
     assert!(!beside(&common::Placed { y: balance.y + balance.height, ..key }), "twin: a key laid under it is refused");
+    common::click(rig, w, balance.middle());
+    rig.settle();
+    rig.shot("rolls-auto-balance-menu");
+    // Twin: the select drops its four choices, which close with a second press.
+    assert_eq!(common::placed(w, Role::Button, "Auto Natural").len(), 1, "the select's menu shows its choices");
+    common::click(rig, w, balance.middle());
+    rig.settle();
+    assert!(common::placed(w, Role::Button, "Auto Natural").is_empty(), "the menu closed");
     common::click(rig, w, key.middle());
     rig.settle();
     rig.shot("rolls-strength");
