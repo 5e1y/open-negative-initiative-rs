@@ -39,6 +39,7 @@ pub(crate) fn a_stock_under_the_pointer_shows_on_the_photo_unwritten() {
     // The writes the opening armed land first, so the sidecar stands still unless a pick writes it.
     rig.advance(Duration::from_secs(5));
     rig.settle();
+    crate::film_effects::balance_kept(rig, &ctl, &path);
     let (own, undo, written) = (stored(), menus.get_live().undo, sidecar(&path));
     assert_eq!(on(&own), Some(VirtualStock::of("kodak-portra-800")));
     // The two stocks listed just above the one in use, which the menu scrolls into view as it drops.
@@ -149,7 +150,8 @@ pub(crate) fn a_stock_picked_on_a_digital_photo_holds_the_interface_thread_under
         w.global::<oni_app::Stocks>().invoke_picked(crate::stock_hero::stock(VirtualStock::of(id).catalogue_id()));
         let held = t.elapsed();
         longest = longest.max(held);
-        assert!(held < FRAME, "{id}: the pick held the interface thread {held:?}");
+        // A software adapter's renders take the cores this thread runs on.
+        assert!(held < FRAME * common::stretch(), "{id}: the pick held the interface thread {held:?}");
         let shown = w.global::<oni_app::Canvas>().get_frame().size();
         assert!(shown.width > 0 && ctl.state.borrow().renders() == renders, "{id}: the photo keeps its picture until the new one lands");
         rig.key("\u{1b}");

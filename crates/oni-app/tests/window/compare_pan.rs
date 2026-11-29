@@ -34,15 +34,7 @@ pub(crate) fn a_pan_a_resize_and_a_pinch_move_the_before_with_the_after() {
     rig.until("the before", Duration::from_secs(60), || canvas.get_before().size().width > 0);
     canvas.invoke_double_clicked();
     rig.until("the full resolution", Duration::from_secs(120), || ctl.state.borrow().full_built());
-    let quiet = || loop {
-        let n = ctl.state.borrow().renders();
-        std::thread::sleep(Duration::from_millis(400));
-        rig.settle();
-        if ctl.state.borrow().renders() == n {
-            break;
-        }
-    };
-    quiet();
+    rig.quiet(&ctl);
     assert_eq!(ctl.state.borrow().viewport().scale, Some(1.0));
     assert!(ctl.state.borrow().placed().is_some_and(|p| !p.whole), "a part of the frame, which a pan moves");
     let (after, before) = (rect(w, "after"), rect(w, "before"));
@@ -76,7 +68,7 @@ pub(crate) fn a_pan_a_resize_and_a_pinch_move_the_before_with_the_after() {
     assert!(near(pinched, pinched_before), "after a pinch: {pinched:?} {pinched_before:?}");
 
     // Every render landed: the before still lies on the after, and Compare off lets it go.
-    quiet();
+    rig.quiet(&ctl);
     assert!(near(rect(w, "after"), rect(w, "before")), "after the renders landed");
     ctl.act(oni_app::Act::Compare);
     rig.pump();

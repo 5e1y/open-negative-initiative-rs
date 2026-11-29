@@ -82,6 +82,18 @@ impl Rig {
     }
 
     /// Waits for the writes or moves a gesture runs off the interface's thread to land.
+    /// No render landed for 400 ms, as on a GPU; ten times that on a software adapter, whose renders take seconds.
+    pub fn quiet(&self, ctl: &oni_app::app::Ctl) {
+        loop {
+            let n = ctl.state.borrow().renders();
+            std::thread::sleep(Duration::from_millis(400) * stretch());
+            self.settle();
+            if ctl.state.borrow().renders() == n {
+                break;
+            }
+        }
+    }
+
     pub fn landed(&self, ctl: &oni_app::app::Ctl) {
         self.until("the gesture's writes", Duration::from_secs(30), || !ctl.state.borrow().disk_busy());
     }

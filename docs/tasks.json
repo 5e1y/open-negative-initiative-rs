@@ -15357,5 +15357,12 @@
     "title": "Secret Sauce right of rest lays the print's light lower past the output clip as White lift does, a quarter at +50: its lights gather where a White lift of 25 % laid them over it, on every paper and on the pure inversion",
     "status": "done",
     "detail": "Owner's words: « baisser les courbes, pas dans leur intensité, juste le point sur lequel la lumière est rassemblée, je le trouve un peu trop proche des blancs dans l'histogramme » and « avec film lift à 25% l'effet de secret sauce est enfin complet », on P1073621 printed on ONI Default at +50 with White lift 0.25. White lift lays the clipped light between the print's ends, its white 1 − tint·w (`paper::ends`). A curve before the paper cannot stand for it: the share that lowers a paper's light by a quarter is that paper's own, 0.60 at the dome's top on ONI Default against 0.68 on the pure inversion. So Secret Sauce lays its share of a quarter, 0.25·g/50 right of rest and none left of it, in the white's own tint and past the output clip as White lift does (`Shoulder::lowering`, `SHOULDER_LOWERING`), the dome before the paper unchanged; with White lift of its own, each lays its share (white (1 − t·w)(1 − t·l)). P1073621 at +50 alone now prints as it did at +50 with White lift 0.25, every pixel (mean and 99th centile 0 of 255; 19.5 and 29.6 before), its lights' peak 0.81 of the display's code instead of 0.92; DSC_6449 and P1072815 at +50 move by a mean of 12.7 and 12.5. At rest no white moves, to the bit. Checks, each with its twin: at +50 and +25 the ends of White lift 0.25 and 0.125, none left of rest, both lifts stacking, on ONI Default, a data sheet's paper, the pure inversion, a digital photo and black and white (twin: a fifth's lift misses); a legacy print takes none."
+  },
+  {
+    "id": 4143,
+    "type": "fix",
+    "title": "Six more checks wait for what a software adapter lands late: a render in flight, the thumbnails' load bar, the open's balance read ahead",
+    "status": "done",
+    "detail": "Windows run 46285684896 failed compare_pan, picture_plots and hand_rest (a render still in flight when the check began; Rig::quiet waits 400 ms with none landing, ten times that on a software adapter), gallery (the status line under the thumbnails' load bar), stock_menu (the sidecar taken before the open's balance read ahead kept its finding, shared with paper_menu as film_effects::balance_kept; a pick's interface-thread bound stretched where WARP's renders take the cores). It confirmed #4135 on Windows: polls and legacy_print pass."
   }
 ]

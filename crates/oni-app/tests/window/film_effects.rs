@@ -11,6 +11,14 @@ use std::time::Duration;
 
 use crate::common;
 
+/// The open's balance read ahead kept in the sidecar for the photo as it stands, late on a software adapter: a check
+/// taking the sidecar as it rests waits for it.
+pub(crate) fn balance_kept(rig: &common::Rig, ctl: &oni_app::app::Ctl, path: &Path) {
+    let read = || oni_app::measuring::fingerprint(&path.to_string_lossy(), ctl.state.borrow().store().settings());
+    let kept = || oni_settings::sidecar::auto_balance(path, false).map(|k| k.fingerprint);
+    rig.until("the balance read ahead kept", Duration::from_secs(30), || read().is_some() && kept() == read());
+}
+
 /// The photo shown: the first photo of `ONI_RAW_DIR`, else a graded TIFF.
 pub(crate) fn photo(folder: &Path) -> String {
     std::fs::create_dir_all(folder).unwrap();

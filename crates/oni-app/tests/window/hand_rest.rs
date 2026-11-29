@@ -22,6 +22,7 @@ pub(crate) fn the_view_renders_sharp_once_the_hand_has_rested_on_the_timers_cloc
         rig.pump();
         assert_ne!(ctl.state.borrow().viewport(), before, "the wheel zoomed");
     };
+    rig.quiet(&ctl);
     assert!(!coarse(), "the opened frame is asked sharp");
     zoom(rig);
     assert!(coarse(), "twin: a moving hand's view is asked lighter");

@@ -53,9 +53,9 @@ pub(crate) fn the_curves_inputs_are_read_while_their_plot_is_open_alone() {
     rig.until("the render", Duration::from_secs(60), || renders() > rendered);
     rig.until("the curves traced again", Duration::from_secs(10), || plots.get_curves_revision() > traced);
 
-    // Folded, a step's render reads nothing for them.
+    // Folded, a step's render reads nothing for them, once the open plot's last read has landed.
     curves_open(false);
-    rig.settle();
+    rig.quiet(&ctl);
     let (traced, rendered) = (plots.get_curves_revision(), renders());
     w.global::<Store>().invoke_step(Field::Exposure.index(), 5);
     rig.until("the render", Duration::from_secs(60), || renders() > rendered);

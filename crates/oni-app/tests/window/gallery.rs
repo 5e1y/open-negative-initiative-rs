@@ -35,6 +35,8 @@ pub(crate) fn the_gallery_picks_opens_labels_and_organises_as_swift_and_the_arch
     assert_eq!(hand.status(), "4 photos");
     // The status line starts at the card's content inset, where the grid's first column does.
     let first = oni_app::app::tiles(w).iter().map(|t| t.x).fold(f32::MAX, f32::min);
+    // The status line names the photos once their thumbnails' load bar has gone, seconds on a software adapter.
+    rig.until("the photos on the status line", std::time::Duration::from_secs(30), || !common::placed(w, i_slint_backend_testing::AccessibleRole::Text, "4 photos").is_empty());
     let line = common::placed(w, i_slint_backend_testing::AccessibleRole::Text, "4 photos").into_iter().max_by(|a, b| a.y.total_cmp(&b.y)).expect("the status line");
     let on_column = |inset: f32| (inset - first).abs() < 1.0;
     assert!(on_column(line.x - lib.get_grid_x()), "the status line starts at {} in the card, the grid at {first}", line.x - lib.get_grid_x());
