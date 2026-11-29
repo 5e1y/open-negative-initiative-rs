@@ -45,6 +45,7 @@ impl Ctl {
     /// A slide roll: the white picked read once, its gains laid on every ticked slide, none when no
     /// white was picked; each slide read off this thread for the roll's screen and its blank frames.
     pub(super) fn prepare_slides(self: &Rc<Self>) {
+        let modes = self.automatic_modes();
         let job = {
             let mut s = self.state.borrow_mut();
             let open = s.open_path().map(str::to_string);
@@ -59,7 +60,6 @@ impl Ctl {
             r.progress = Some((0, picked.len()));
             let (window, mask, pick, stop, session) = (r.window, r.mask(), r.base.clone(), r.stop.clone(), r.session);
             let stock = r.stock_or_default();
-            let modes = s.preferences.auto_modes();
             let job: Job = Box::new(move || {
                 let paths: Vec<String> = picked.iter().map(|f| f.path.clone()).collect();
                 let common = CaptureExposure::common(&paths.iter().map(|p| CaptureExposure::read(Path::new(p))).collect::<Vec<_>>());

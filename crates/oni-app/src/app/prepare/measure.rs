@@ -14,6 +14,7 @@ impl Ctl {
             ConversionMode::Digital => return self.prepare_digital(),
             ConversionMode::Negative | ConversionMode::Monochrome => {}
         }
+        let modes = self.automatic_modes();
         let (job, session) = {
             let mut s = self.state.borrow_mut();
             let open = s.open_path().map(str::to_string);
@@ -28,7 +29,6 @@ impl Ctl {
             let (window, mask, pick, film, stop, session) = (r.window, r.mask(), r.base.clone(), r.film, r.stop.clone(), r.session);
             let stock = r.stock_or_default();
             let screen = s.screen;
-            let modes = s.preferences.auto_modes();
             let job: Job = Box::new(move || {
                 let paths: Vec<String> = picked.iter().map(|f| f.path.clone()).collect();
                 let common = CaptureExposure::common(&paths.iter().map(|p| CaptureExposure::read(Path::new(p))).collect::<Vec<_>>());

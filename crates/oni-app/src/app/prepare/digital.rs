@@ -7,11 +7,11 @@ impl Ctl {
     /// PREPARE ROLL on Digital: read for the automatic modes and laid once every read and draft write queued
     /// before it is done, as those may still rewrite a frame's sidecar; Stop until then leaves every frame as it was.
     pub(super) fn prepare_digital(self: &Rc<Self>) {
+        let modes = self.automatic_modes();
         let (session, paths, open, live, modes, stop) = {
             let mut s = self.state.borrow_mut();
             let open = s.open_path().map(str::to_string);
             let live = s.store.settings().clone();
-            let modes = s.preferences.auto_modes();
             let r = &mut s.prepare;
             if r.sources.is_empty() || r.progress.is_some() {
                 return;
@@ -33,7 +33,7 @@ impl Ctl {
                     (path.clone(), oni_core::store::roll::digital(&before))
                 })
                 .collect();
-            let found = autos::found_on(frames, modes, None, &stop, session);
+            let found = autos::read_roll(frames, modes, &stop, &|done, total| with_shell(move |c| c.autos_progressed(session, done, total)));
             with_shell(move |c| c.land_digital(session, &found));
         }));
         self.publish_prepare();
