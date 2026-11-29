@@ -61,6 +61,7 @@ impl Drop for Root {
 /// files and the GPU they ran on; a check's clones of `ctl`, made later, drop first.
 pub struct App {
     pub shell: oni_app::app::Shell,
+    engine: oni_app::render::Shared,
     pub rig: Rig,
     pub root: Root,
     gpu: oni_app::render::Device,
@@ -110,16 +111,43 @@ impl Launch {
         };
         let rig = rig();
         let store = oni_core::EditorStore::new(oni_core::Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
-        let shell = oni_app::app::Shell::new(store, oni_app::render::Engine::shared(&gpu), self.options).unwrap();
+        let engine = oni_app::render::Engine::shared(&gpu);
+        let shell = oni_app::app::Shell::new(store, engine.clone(), self.options).unwrap();
         rig.window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: self.scale });
         let (width, height) = self.size;
         rig.window.set_size(slint::PhysicalSize::new((width as f32 * self.scale) as u32, (height as f32 * self.scale) as u32));
         shell.window.show().unwrap();
-        Some(App { shell, rig, root: self.root, gpu })
+        Some(App { shell, engine, rig, root: self.root, gpu })
+    }
+}
+
+/// The renders held: the engine locked on a thread of its own until this drops, a GPU as slow as
+/// the check wishes.
+pub struct Held(std::sync::mpsc::Sender<()>, Option<std::thread::JoinHandle<()>>);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        let _ = self.0.send(());
+        if let Some(thread) = self.1.take() {
+            let _ = thread.join();
+        }
     }
 }
 
 impl App {
+    /// No render runs until the hold drops; one under way ends first, its landing queued.
+    pub fn hold_renders(&self) -> Held {
+        let engine = self.engine.clone();
+        let ((release, wait), (locked, held)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel());
+        let thread = std::thread::spawn(move || {
+            let _guard = engine.lock();
+            let _ = locked.send(());
+            let _ = wait.recv();
+        });
+        let _ = held.recv();
+        Held(release, Some(thread))
+    }
+
     /// The folder opened in the gallery and read.
     pub fn read(&self, folder: &Path) {
         let ctl = &self.shell.ctl;

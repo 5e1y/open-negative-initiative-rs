@@ -87,22 +87,26 @@ pub(crate) fn frames_opened_together_take_one_drag_as_one_step_and_one_left_out_
         (canvas.get_frame_width() / s.width, (canvas.get_frame_x() - s.x) / s.width)
     };
     let whole = share();
-    // The sheet moves when its render lands, which a software GPU takes seconds to do.
+    // A render lands seconds late on a software GPU: the zoomed view's draws the middle tile alone, the
+    // share of the sheet that tells it landed, before the view goes back and asks the fitted one.
     canvas.invoke_double_clicked();
-    rig.until("the sheet zoomed", Duration::from_secs(60), || (canvas.get_frame_width() - fitted).abs() > 1.0);
+    rig.until("the sheet zoomed, its render landed", Duration::from_secs(60), || (canvas.get_frame_width() - fitted).abs() > 1.0 && share().0 < whole.0 / 2.0);
     canvas.invoke_double_clicked();
     rig.until("twin: the sheet back to fitted, its render landed", Duration::from_secs(60), || {
         let now = share();
         (canvas.get_frame_width() - fitted).abs() < 1.0 && (now.0 - whole.0).abs() < 0.01 && (now.1 - whole.1).abs() < 0.01
     });
     rig.settle();
-    // The window resized: the sheet's ground and numbers follow its texture at once, before its render.
+    // The window resized on a GPU as slow as wished: each frame keeps its picture, stretched, and the
+    // sheet's ground and numbers follow it at once, until the render at the new size lands.
     let held = || {
         let s = canvas.get_sheet();
         let first = canvas.get_numbers().row_data(0).map_or(0.0, |n| n.y);
         (s.width, canvas.get_frame_width() / s.width, (canvas.get_frame_x() - s.x) / s.width, (first - s.y) / s.height)
     };
-    let before = held();
+    let renders = app.hold_renders();
+    rig.pump();
+    let (before, texture) = (held(), canvas.get_frame().size());
     rig.window.set_size(slint::PhysicalSize::new(1000, 700));
     rig.drawn();
     rig.pump();
@@ -110,6 +114,13 @@ pub(crate) fn frames_opened_together_take_one_drag_as_one_step_and_one_left_out_
     assert!(canvas.get_frame_width() < fitted - 1.0, "the texture follows the smaller window");
     assert!((after.0 - before.0).abs() > 1.0, "twin: the ground did move");
     assert!((after.1 - before.1).abs() < 0.01 && (after.2 - before.2).abs() < 0.01 && (after.3 - before.3).abs() < 0.01, "{before:?} {after:?}");
+    // The hand rests: the render at the new size is asked and waits on the GPU, the picture shown held.
+    rig.settle();
+    assert_eq!(canvas.get_frame().size(), texture, "the picture shown until its render lands");
+    drop(renders);
+    rig.until("twin: the GPU let go, the render at the new size lands", Duration::from_secs(60), || canvas.get_frame().size() != texture);
+    let landed = held();
+    assert!((landed.1 - after.1).abs() < 0.01 && (landed.2 - after.2).abs() < 0.01 && (landed.3 - after.3).abs() < 0.01, "{after:?} {landed:?}");
     rig.window.set_size(slint::PhysicalSize::new(1280, 800));
     rig.drawn();
     rig.settle();

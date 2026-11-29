@@ -15539,5 +15539,12 @@
     "title": "bench/wave.rs back: #5211's commit dropped it while bench.rs still declares it, so canvas no longer compiled",
     "status": "done",
     "detail": "630f3f5a (#5211) deleted crates/oni-app/src/bench/wave.rs, ONI_BENCH=wave's file, beside a one-line change to the task log; bench.rs still declares mod wave, so oni-app failed to compile (E0583) on canvas. The file is restored as it stood before that commit. Check: the app builds and the architecture test passes."
+  },
+  {
+    "id": 5102,
+    "type": "bug",
+    "title": "The Edit Together check waits for the renders it says landed and holds the GPU over its resize, as a slow machine does",
+    "status": "done",
+    "detail": "Windows run 46297936060 (WARP, renders 3 to 12 s late): the resize step read (600, 0.316, 0.342, 0.861) then (320, 0.968, 0.016, 0.861) for the sheet's width, the picture's share of it, its place on it and the numbers' place. The sheet, its ground and its numbers followed the window; the picture compared was another one each time. Cause, in the check: its zoom step waited on the view's geometry alone, which the stretched picture meets at once, so the zoomed render (the middle tile alone, 1112 and 1028 of 3252 at scale 1) landed after the view went back to fitted, and the fitted render (13 and 787 of 813 at scale 1/4) landed between the two reads of the resize. Fixed at the check: the zoom waits for the zoomed render's own share of the sheet, the way back for the fitted one's, and the resize runs with the engine held on a thread of its own (common::App::hold_renders): the picture shown stays the same texture while the window shrinks and the hand rests, the ground and numbers following it. Twin: the GPU let go, the render at the new size lands with the same shares. The app's resize was right; a zoomed render landing after the view left it showing only the tiles it drew is the app's way for a single photo too, left as it is."
   }
 ]
