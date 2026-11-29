@@ -13,7 +13,7 @@ export component FilmBaseBlock inherits Section {
     folded <=> PanelState.base-folded;
     summary: PanelState.base-summary;
     fold-toggled(f) => { PanelState.base-fold-toggled(f); }
-    // The keycap arms the pick, held down while the photo waits for the click; pressed again or Escape lets it go.
+    // The keycap arms the pick, which the card's ring and its tab show; pressed again or Escape lets it go.
     HorizontalLayout {
         key := Button {
             property <length> top: self.absolute-position.y;
@@ -24,7 +24,6 @@ export component FilmBaseBlock inherits Section {
             fills: true;
             kind: ButtonKind.accent-orange;
             text: @tr("PICK FILM BASE");
-            on: PanelState.base-armed;
             help: PanelState.base-armed ? @tr("Click on bare film in the photo; Escape lets it go") : @tr("Pick the bare film on the photo");
             clicked => { PanelState.base-arm-toggled(); }
         }
