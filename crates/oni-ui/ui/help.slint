@@ -57,6 +57,8 @@ export global Help {
     callback welcome-sized(length, length, length, float);
     callback welcome-open();
     callback welcome-go(int);
+    // The wheel's or the trackpad's step: one a gesture, so its stream of events moves one screen.
+    callback welcome-wheel(int);
     // The contest's hashtag and the hashtag of any picture made with ONI.
     in property <string> contest-tag;
     in property <string> made-with;

@@ -37,11 +37,26 @@ impl Ctl {
         });
         let p = me.clone();
         help.on_message_on(move || {
-            p.welcome_set(|play| play.told = play.told.or(Some(play.now())));
+            let still = p.window().is_some_and(|w| w.global::<crate::Motion>().get_reduced());
+            p.welcome_set(|play| {
+                let now = play.now();
+                play.tell(now, still);
+            });
             p.welcome_frame();
         });
         let p = me.clone();
         help.on_welcome_open(move || p.welcome_open());
+        let p = me.clone();
+        help.on_welcome_wheel(move |by| {
+            let still = p.window().is_some_and(|w| w.global::<crate::Motion>().get_reduced());
+            p.welcome_set(|play| {
+                let now = play.now();
+                if play.come(now, still) {
+                    play.go(by, now, still);
+                }
+            });
+            p.welcome_frame();
+        });
         let p = me.clone();
         help.on_welcome_go(move |by| {
             let still = p.window().is_some_and(|w| w.global::<crate::Motion>().get_reduced());
@@ -76,13 +91,13 @@ impl Ctl {
         self.welcome_frame();
     }
 
-    /// The Wrapped opened from the mystery gift closed: the welcome goes on to its message, the last thing before the
-    /// app.
+    /// The Wrapped opened from the mystery gift's key closed: the welcome goes on to its message, the last thing before
+    /// the app; one opened from the menu leaves the welcome where it stood.
     pub(in crate::app) fn welcome_after_wrapped(&self) {
         let still = self.window().is_some_and(|w| w.global::<crate::Motion>().get_reduced());
         self.welcome_set(|play| {
             let now = play.now();
-            if play.page == MESSAGE - 1 {
+            if std::mem::take(&mut play.wrapped) && play.page == MESSAGE - 1 {
                 play.go(1, now, still);
             }
         });
@@ -114,6 +129,9 @@ impl Ctl {
         let (sender, building) = channel();
         {
             let mut s = self.state.borrow_mut();
+            // Asked again while it shows, it starts over on the sheet already laid, which tells its size only as it
+            // is built.
+            let (size, foot, middle) = s.help.welcome.as_ref().map_or(((0.0, 0.0), 0.0, 0.5), |play| (play.size, play.foot, play.middle));
             let (device, queue) = (s.gpu.device.clone(), s.gpu.queue.clone());
             // Its shader compiles off this thread: the sheet is there at once, each gift a still until it lands;
             // a stage that fails on this GPU drops its end, and the stills stay.
@@ -142,10 +160,12 @@ impl Ctl {
                 moved: -10.0,
                 origin: slot(page),
                 opened,
-                size: (0.0, 0.0),
-                foot: 0.0,
-                middle: 0.5,
+                size,
+                foot,
+                middle,
                 told: None,
+                left_turn: 0.0,
+                wrapped: false,
                 overture: !w.global::<crate::Motion>().get_reduced(),
                 flying: Arc::new(AtomicBool::new(false)),
                 reels: reels::reels(),
@@ -183,6 +203,11 @@ impl Ctl {
     }
 
     /// A check's clock: the welcome at `seconds` since it opened, drawn; none gives the clock back to time.
+    /// The mystery gift's key, before it opens the Wrapped: the welcome goes on to its message once it closes.
+    pub(super) fn welcome_wrapped(&self) {
+        self.welcome_set(|play| play.wrapped = true);
+    }
+
     pub fn welcome_hold(&self, seconds: Option<f32>) {
         self.welcome_set(|play| play.held = seconds);
         self.welcome_frame();

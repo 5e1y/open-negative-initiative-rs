@@ -12,10 +12,14 @@ export component SheetFooter inherits VerticalLayout {
     in property <string> cancel;
     in property <string> back;
     in property <string> commit;
+    // Every word the commit shows in turn, so it keeps the widest's width and its neighbours stay under the hand.
+    in property <[string]> commit-words;
     in property <bool> commit-enabled: true;
     // The commit is its sheet's default key, holding the keyboard as it opens: never a panel's, under the
     // sheets, nor one at the foot of a sheet read from its top, which the keyboard would scroll away.
     in property <bool> default-commit: true;
+    // The screen a sheet of screens shows, the commit taking the keyboard again on each new one.
+    in property <int> screen;
     // A commit that writes nothing, as a failure's OK: a flat key.
     in property <bool> passes;
     // A key that removes, as a preset's Delete: alone at the left end, the added keys then beside the commit, so it
@@ -60,6 +64,13 @@ export component SheetFooter inherits VerticalLayout {
         if root.back != "": Button { text: root.back; keycap: root.capped; }
         if root.commit != "": Button { text: root.commit; keycap: root.capped; }
     }
+    words := VerticalLayout {
+        visible: false;
+        width: 0px;
+        height: 0px;
+        for word in root.commit-words: Button { text: word; keycap: root.capped; }
+    }
+    property <length> commit-width: root.commit-words.length > 0 ? words.preferred-width : 0px;
     property <bool> apart: root.keys.length > 0 && root.width < whole.preferred-width;
     property <bool> column: root.apart && root.width < added.preferred-width;
     property <bool> stacked: root.width < ends.preferred-width;
@@ -113,8 +124,10 @@ export component SheetFooter inherits VerticalLayout {
                 text: root.commit;
                 keycap: root.capped;
                 kind: root.passes ? ButtonKind.plain : ButtonKind.accent;
+                fixed-width: root.commit-width;
                 enabled: root.commit-enabled;
                 default: root.default-commit;
+                screen: root.screen;
                 clicked => { root.committed(); }
             }
         }
@@ -125,6 +138,7 @@ export component SheetFooter inherits VerticalLayout {
             fills: true;
             enabled: root.commit-enabled;
             default: root.default-commit;
+            screen: root.screen;
             clicked => { root.committed(); }
         }
     }

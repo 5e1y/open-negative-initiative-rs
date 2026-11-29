@@ -64,8 +64,12 @@ pub(in crate::app) struct Playing {
     pub(super) foot: f32,
     /// Where the film stands across the sheet, as a share of its width: the wrapped gift stands there.
     pub(super) middle: f32,
-    /// When the message was asked past its announcement, on the welcome's clock.
+    /// When the message was asked past its announcement, on the welcome's clock; how far it had turned when the
+    /// screens last left it, kept on it as it glides away.
     pub(super) told: Option<f32>,
+    pub(super) left_turn: f32,
+    /// Whether the Wrapped over the welcome was opened from the mystery gift's key.
+    pub(super) wrapped: bool,
     /// Whether the overture, 1.6 turning into 2.0, still plays over the first screen.
     pub(super) overture: bool,
     /// Whether the GPU is still drawing the last picture handed to it.
@@ -85,8 +89,11 @@ impl Playing {
         self.opened.iter().enumerate().fold(0, |bits, (i, o)| bits | (u8::from(o.is_some()) << i))
     }
 
-    /// Opens the screen's gift if it is still wrapped; whether it did.
+    /// Opens the screen's gift if it is still wrapped and has come; whether it did.
     pub(super) fn open(&mut self, now: f32, still: bool) -> bool {
+        if !self.come(now, still) {
+            return false;
+        }
         let Some(i) = gift_of(self.page).filter(|i| self.opened[*i].is_none()) else { return false };
         // With nothing moving it lies open at once.
         self.opened[i] = Some(if still { now - 1000.0 } else { now });
@@ -98,15 +105,33 @@ impl Playing {
         gift_of(self.page).is_some_and(|i| self.opened[i].is_some_and(|o| still || now - o >= unwrap::title(i)))
     }
 
-    /// Goes `by` screens: back at any time, on only past an opened gift. A press while the screens still glide sets
-    /// off at once from where they stand.
+    /// Whether the screen shown has come and stands still: a press on must act on what the person saw, never on the
+    /// screen still gliding in after a first press, nor on a message turning.
+    pub(super) fn come(&self, now: f32, still: bool) -> bool {
+        let turn = self.turned(now, still);
+        let turning = self.page == MESSAGE && turn > 0.0 && turn < 1.0;
+        self.travelled(now, still) >= 1.0 && !turning
+    }
+
+    /// Asks the message past its announcement once it has come; whether it did.
+    pub(super) fn tell(&mut self, now: f32, still: bool) -> bool {
+        if self.page != MESSAGE || !self.come(now, still) {
+            return false;
+        }
+        self.told = self.told.or(Some(now));
+        true
+    }
+
+    /// Goes `by` screens: back at any time, a press while the screens still glide setting off at once from where they
+    /// stand; on only past an opened gift on a screen that has come.
     pub(super) fn go(&mut self, by: i32, now: f32, still: bool) {
-        if by > 0 && !self.may_go_on(now, still) {
+        if by > 0 && !(self.may_go_on(now, still) && self.come(now, still)) {
             return;
         }
         let next = step(self.page, by.signum());
         if next != self.page {
             let origin = self.scroll(now, still);
+            self.left_turn = self.turned(now, still);
             (self.from, self.page, self.moved, self.origin, self.told) = (self.page, next, now, origin, None);
         }
     }
@@ -124,10 +149,10 @@ impl Playing {
     }
 
     /// How far the message has turned from its announcement to what it says: by itself once the announcement has
-    /// held, at once when asked; 0 on any other screen.
+    /// held, at once when asked; as it was on the message the screens leave; 0 on any other screen.
     pub(super) fn turned(&self, now: f32, still: bool) -> f32 {
         if self.page != MESSAGE {
-            return 0.0;
+            return if self.from == MESSAGE { self.left_turn } else { 0.0 };
         }
         if still {
             return 1.0;

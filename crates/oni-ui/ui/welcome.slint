@@ -77,8 +77,8 @@ export component WelcomeSheet inherits Sheet {
         // The wheel and the trackpad go from screen to screen, on only past an opened gift.
         TouchArea {
             scroll-event(event) => {
-                if (event.delta-y < -StageStyle.wheel) { Help.welcome-go(1); return accept; }
-                if (event.delta-y > StageStyle.wheel) { Help.welcome-go(-1); return accept; }
+                if (event.delta-y < -StageStyle.wheel) { Help.welcome-wheel(1); return accept; }
+                if (event.delta-y > StageStyle.wheel) { Help.welcome-wheel(-1); return accept; }
                 reject
             }
         }
@@ -226,6 +226,9 @@ export component WelcomeSheet inherits Sheet {
                 height: self.preferred-height;
                 back: root.slot(root.page) > 0 ? @tr("Back") : "";
                 commit: root.last && Help.message-turn < 1 ? @tr("Continue") : root.last ? @tr("Enter ONI") : !root.opened ? @tr("Open the Gift") : root.page == 4 ? @tr("Continue") : @tr("Next Gift");
+                // A new screen, or the Kit's key changing on the Collection's, may take the key holding the keyboard away.
+                screen: root.page * 3 + (Kit.link == KitLink.out ? 0 : Kit.link == KitLink.waiting ? 1 : 2);
+                commit-words: [@tr("Open the Gift"), @tr("Next Gift"), @tr("Continue"), @tr("Enter ONI")];
                 commit-enabled: root.last || !root.opened || Help.may-go-on;
                 backed => { Help.welcome-go(-1); }
                 committed => { root.onward(); }

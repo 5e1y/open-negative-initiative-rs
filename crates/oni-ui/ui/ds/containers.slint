@@ -289,12 +289,13 @@ export component Sheet inherits Rectangle {
                 if (root.exit-enabled) { root.dismissed(); }
                 return accept;
             }
+            // A key held down presses once, as a key's own Return does.
             if (event.text == Key.Return) {
-                root.returned();
+                if (!event.repeat) { root.returned(); }
                 return accept;
             }
             if (root.paging && event.text == " ") {
-                root.returned();
+                if (!event.repeat) { root.returned(); }
                 return accept;
             }
             if (root.paging && (event.text == Key.DownArrow || event.text == Key.RightArrow || event.text == Key.PageDown)) {

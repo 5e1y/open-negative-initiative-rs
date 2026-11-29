@@ -151,7 +151,10 @@ impl Ctl {
         Ctl::wire_welcome(me, &help);
         let p = me.clone();
         // The Wrapped comes over the welcome; closed, it leaves the welcome on its message.
-        help.on_wrapped(move || p.act(crate::Act::Wrapped));
+        help.on_wrapped(move || {
+            p.welcome_wrapped();
+            p.act(crate::Act::Wrapped);
+        });
         help.on_donate(|| system::open_url(DONATE));
         help.on_instagram(|| system::open_url(INSTAGRAM));
         help.on_contest(|| system::open_url(CONTEST));

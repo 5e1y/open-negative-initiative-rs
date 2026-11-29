@@ -212,6 +212,10 @@ export component Button inherits Rectangle {
     property <bool> holding: root.default && Keyboard.covered;
     changed holding => { root.take-keyboard(); }
     init => { root.take-keyboard(); }
+    // A sheet of screens' default key takes the keyboard again on each new one, as on its opening: the key that held
+    // it may have left with the screen before, and a keyboard held by nothing reaches no key.
+    in property <int> screen;
+    changed screen => { root.take-keyboard(); }
 
     word-measure := Label {
         visible: false;
