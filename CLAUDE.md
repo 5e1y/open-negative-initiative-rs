@@ -60,9 +60,11 @@ the code; a costly trap keeps its constraint and its number in two lines.
   frame reads there, every step on the witnesses the frame shows unfiltered (`oni_measure::ffcc`, `key::filters`). It is read once a photo,
   ahead (the open photo, its neighbours, the gallery's selection), kept in its sidecar under the fingerprint of what the walk renders
   (`key::balance_inputs`), read again only when that moves (a base picked, a roll redone), never for a Lighting move or a paper: it reads
-  the photo before Lighting and its paper, as Auto White Point does, and neither reads the other (owner's call, 2026-11-29). The select's choices derive from it unread: Neutral lays it whole, Soft half,
-  Warm and Cold Neutral with Temperature moved `balance::WARMTH` (0.5 EV) either way; a photo never balanced opens on Settings' choice, Auto
-  Warm by default, a slide, a monochrome photo and a hand's balance keeping theirs (`balance::opened`). The select shows the choice the
+  the photo before Lighting and its paper, as Auto White Point does, and neither reads the other (owner's call, 2026-11-29). The select's choices derive from it unread: Original lays none,
+  the filters at rest and the photo as its decode holds it (owner's call, 2026-11-29); Neutral lays it whole, Soft half, Warm and Cold
+  Neutral with Temperature moved `balance::WARMTH` (0.5 EV) either way. A photo never balanced opens on Settings' choice, Auto Warm by
+  default, its Reset back on it; a photo's own choice, Original included, a slide, a monochrome photo and a hand's balance keep theirs
+  (`balance::opened`). The select shows the choice the
   photo keeps (`balanceMode`), none once a hand moves Temperature, Tint or a filter.
 - **`wgpu` with WGSL** runs on Metal (macOS) and DirectX 12 (Windows). Kernels read with
   `textureLoad` or storage buffers and interpolate themselves: `rgba32float` filtering is optional.

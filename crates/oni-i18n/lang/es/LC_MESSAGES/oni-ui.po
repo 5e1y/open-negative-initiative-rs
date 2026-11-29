@@ -1363,6 +1363,10 @@ msgstr "La densidad de color que la copia de ONI aplica por sí sola cuando su c
 msgid "This photo was edited on the former Scanner face and keeps its print as that face laid it: the machine's look over ONI's print, or on a paper its keys alone, with the keypad's D, C, M, Y and TEMP read below. Off, the photo prints as the sliders above say, and the legacy print is kept to be laid again; a photo never edited there has none."
 msgstr "Esta foto se editó en la antigua cara Escáner y conserva su copia tal como esa cara la ponía: el aspecto de la máquina sobre la copia de ONI, o sobre un papel solo sus teclas, con los D, C, M, Y y TEMP del teclado que se leen abajo. Desactivada, la foto se imprime como dicen los controles de arriba, y la copia heredada se guarda para volver a ponerla; una foto nunca editada allí no tiene ninguna."
 
+#: crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/settings.slint
+msgid "Original"
+msgstr "Original"
+
 #: crates/oni-app/src/stocks.rs crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/settings.slint
 msgid "Neutral"
 msgstr "Neutra"
@@ -1398,6 +1402,10 @@ msgstr "Recorta antes de usar el balance automático"
 #: crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/settings.slint
 msgid "Auto White Balance"
 msgstr "Balance de blancos automático"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Leaves the frame's light as its decode holds it, with no balance, on the photos selected"
+msgstr "Deja la luz del fotograma tal como su decodificación la tiene, sin balance, en las fotos seleccionadas"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Turns the frame's light all the way to grey, on the photos selected"
@@ -1544,12 +1552,12 @@ msgid "Shadows"
 msgstr "Sombras"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Tone"
-msgstr "Tono"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Secret Sauce"
 msgstr "Salsa secreta"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Tone"
+msgstr "Tono"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "ONI Flat is the photo's pure inversion: each colour's density, read between the black and the white picked in Prepare the Roll, goes straight to the screen, that black on pure black and that white on pure white, with no curve laid over it. ONI Default lays a curve over it, a small toe and a wide shoulder, its middle tones a stop and a half brighter; ONI Shadows deepens the shadows under them, ONI Highlights brightens the lights over them.\n\nA paper is a tone as an enlarger prints it: in true density, the paper's own filtration keeping a grey neutral from black to white. Each paper brings its own curves, dyes and white.\n\nColour compression eases the most vivid colours toward a ceiling, their lightness and hue kept, so a green stays green; the colours of skins, skies and leaves stay as they are. Black lift raises the black, White lift lowers the white. Each paper rests on its own compression, black and white, marked on the track; ONI's tones rest all three at none."

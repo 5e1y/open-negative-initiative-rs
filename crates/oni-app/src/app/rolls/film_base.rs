@@ -213,10 +213,7 @@ impl Ctl {
     /// The pick laid on the roll, the open photo on the balance read for it, one step, and the block folded on it.
     fn base_laid(self: &Rc<Self>, reference: &RollReference, members: &[String], open: &str, outcome: Option<oni_core::balance::Outcome>) {
         let default = self.automatic_modes().balance;
-        let followed = |p: &str, s: PipelineSettings| match &outcome {
-            Some(o) if p == open => oni_core::balance::opened(&s, o, default).unwrap_or(s),
-            _ => s,
-        };
+        let followed = |p: &str, s: PipelineSettings| if p == open { oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s) } else { s };
         self.gesture_as(tr("Pick the Film Base"), members, |store| store.pick_base(reference, followed));
         if let Some(f) = self.state.borrow_mut().frame.as_mut() {
             f.base_fold = None;

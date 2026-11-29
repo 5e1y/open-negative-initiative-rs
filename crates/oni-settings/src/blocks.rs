@@ -36,11 +36,12 @@ pub mod filter_balance {
     /// How far Auto Warm and Auto Cold move Temperature from Auto Neutral, in EV either way.
     pub const WARMTH: f32 = 0.5;
 
-    /// The Auto White Balance choices: Neutral lays the whole correction, Soft half of it, Warm and Cold the whole of it
-    /// with Temperature moved `WARMTH` either way. A photo keeps the one that laid its balance.
+    /// The Auto White Balance choices: Original lays none, the photo as its decode holds it; Neutral the whole correction,
+    /// Soft half of it, Warm and Cold the whole of it with Temperature moved `WARMTH` either way. A photo keeps its own.
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
     #[serde(rename_all = "lowercase")]
     pub enum Auto {
+        Original,
         Neutral,
         #[serde(alias = "natural")]
         Soft,
@@ -50,11 +51,15 @@ pub mod filter_balance {
 
     impl Auto {
         /// In the segments' order.
-        pub const ALL: [Auto; 4] = [Auto::Neutral, Auto::Soft, Auto::Warm, Auto::Cold];
+        pub const ALL: [Auto; 5] = [Auto::Original, Auto::Neutral, Auto::Soft, Auto::Warm, Auto::Cold];
 
         /// The share of the correction it lays.
         pub fn dose(self) -> f32 {
-            if self == Auto::Soft { 0.5 } else { 1.0 }
+            match self {
+                Auto::Original => 0.0,
+                Auto::Soft => 0.5,
+                Auto::Neutral | Auto::Warm | Auto::Cold => 1.0,
+            }
         }
 
         /// The Temperature it adds to the correction.
@@ -62,12 +67,16 @@ pub mod filter_balance {
             match self {
                 Auto::Warm => WARMTH,
                 Auto::Cold => -WARMTH,
-                Auto::Neutral | Auto::Soft => 0.0,
+                Auto::Original | Auto::Neutral | Auto::Soft => 0.0,
             }
         }
 
         /// The filters it lays for the key's `full` correction: its warmth added, then its share.
         pub fn laid(self, full: [f32; 3]) -> [f32; 3] {
+            // Exactly the filters at rest: a share of none would write −0 on a negative correction.
+            if self == Auto::Original {
+                return [0.0; 3];
+            }
             let axis = crate::tone::Print::TEMPERATURE_AXIS;
             std::array::from_fn(|c| (full[c] + axis[c] * self.warmth()) * self.dose())
         }

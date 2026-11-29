@@ -337,9 +337,10 @@ impl PipelineSettings {
     }
 
     /// The Auto White Balance choice the photo shows: the one that laid its filters while they are still exactly what it
-    /// lays on the key's correction, none once anything else wrote them.
+    /// lays on the key's correction, none once anything else wrote them; Original reads no correction.
     pub fn auto_balance_mode(&self) -> Option<filter_balance::Auto> {
-        let (auto, full) = (self.balance_mode?, self.balance_filters?);
+        let auto = self.balance_mode?;
+        let full = if auto == filter_balance::Auto::Original { [0.0; 3] } else { self.balance_filters? };
         (self.print.filters() == auto.laid(full)).then_some(auto)
     }
 

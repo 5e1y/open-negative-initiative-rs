@@ -1,7 +1,7 @@
 //! Auto White Balance in the window, on roll #8: a photo never balanced opens on Auto Warm, its reading kept in its
-//! sidecar; every choice then lands within the press and shows in the next render, with no reading; the next photo,
-//! read ahead as a neighbour, opens on Warm at once; a pick of the bare film reads the open photo again. Twins: an
-//! input the reading reads, moved, reads again; a hand on Temperature shows no choice; each undo takes its step back.
+//! sidecar; every choice then lands within the press and shows in the next render, with no reading, Original on the
+//! filters at rest and kept as the photo opens again; the next photo, read ahead, opens on Warm at once; a pick of the
+//! bare film reads the open photo again. Twins: a moved input reads again; a hand on Temperature shows no choice.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::measuring::{self, READINGS};
@@ -82,7 +82,7 @@ pub(crate) fn a_photo_opens_on_auto_warm_and_each_choice_lands_in_the_next_rende
     // Nothing kept for it, the photo is read once off the interface thread and opens on Settings' default, shown.
     rig.until("the opening's reading", Duration::from_secs(300), || live().auto_balance_mode() == Some(Auto::Warm));
     rig.pump();
-    assert_eq!(panel.get_balance_mode(), 2, "the select shows Warm");
+    assert_eq!(panel.get_balance_mode(), 3, "the select shows Warm");
     let warm = live();
     let filters = warm.balance_filters.unwrap();
     let kept = oni_settings::sidecar::auto_balance(Path::new(&open), true).expect("the reading written in the sidecar");
@@ -92,7 +92,7 @@ pub(crate) fn a_photo_opens_on_auto_warm_and_each_choice_lands_in_the_next_rende
     assert!((wt - nt - WARMTH).abs() < 1e-5 && (wn - nn).abs() < 1e-5, "Warm is the correction, warmer: {:?} {filters:?}", warm.print.filters());
 
     // Each choice lands within the press, unread, and the canvas shows it in its next render.
-    for (i, auto) in [(0, Auto::Neutral), (1, Auto::Soft), (3, Auto::Cold), (2, Auto::Warm)] {
+    for (i, auto) in [(1, Auto::Neutral), (2, Auto::Soft), (4, Auto::Cold), (3, Auto::Warm)] {
         let (read, rendered, started) = (readings(), ctl.state.borrow().renders(), Instant::now());
         panel.invoke_auto_balance_picked(i);
         let s = live();
@@ -111,11 +111,11 @@ pub(crate) fn a_photo_opens_on_auto_warm_and_each_choice_lands_in_the_next_rende
     assert_eq!(panel.get_balance_mode(), -1, "a hand on Temperature lights no choice");
     ctl.act(oni_app::Act::Undo);
     rig.pump();
-    assert_eq!(panel.get_balance_mode(), 2, "undone, Warm is back");
+    assert_eq!(panel.get_balance_mode(), 3, "undone, Warm is back");
     w.global::<oni_app::Store>().invoke_step(oni_app::fields::Field::GainRed.index(), 1);
     rig.pump();
     let read = readings();
-    panel.invoke_auto_balance_picked(0);
+    panel.invoke_auto_balance_picked(1);
     rig.until("the moved photo read again", Duration::from_secs(300), || live().auto_balance_mode() == Some(Auto::Neutral));
     assert_eq!(readings(), read + 1, "a moved input is read again");
     assert_ne!(live().balance_filters, Some(filters));
@@ -124,6 +124,15 @@ pub(crate) fn a_photo_opens_on_auto_warm_and_each_choice_lands_in_the_next_rende
         rig.pump();
     }
     assert_eq!(live(), warm, "each undo takes its step back");
+
+    // Original lays the filters at rest to the bit within the press, reading nothing. Twin: Warm's are not at rest.
+    let bits = |s: &PipelineSettings| s.print.filters().map(f32::to_bits);
+    assert_ne!(bits(&warm), [0; 3], "twin: Warm moves the filters");
+    let read = readings();
+    panel.invoke_auto_balance_picked(0);
+    assert_eq!((live().auto_balance_mode(), bits(&live()), readings()), (Some(Auto::Original), [0; 3], read), "Original, at rest, unread");
+    rig.pump();
+    assert_eq!(panel.get_balance_mode(), 0, "the select shows Original");
 
     // The next photo, read ahead as a neighbour, opens on Warm within its opening.
     let next = folder.join("DSC_6433.NEF");
@@ -155,6 +164,13 @@ pub(crate) fn a_photo_opens_on_auto_warm_and_each_choice_lands_in_the_next_rende
     ctl.act(oni_app::Act::Undo);
     rig.pump();
     assert_eq!(live(), before, "one undo takes the pick and its balance back");
+
+    // The photo left on Original opens on it again, though Settings holds Warm.
+    w.global::<oni_app::Library>().invoke_tile_opened(0);
+    assert_eq!(ctl.state.borrow().open_path(), Some(open.as_str()));
+    rig.until("the first photo's render", Duration::from_secs(300), || ctl.state.borrow().renders() > rendered);
+    rig.settle();
+    assert_eq!((live().auto_balance_mode(), bits(&live())), (Some(Auto::Original), [0; 3]), "opened again on Original");
     drop(shell);
     let _ = std::fs::remove_dir_all(folder.parent().unwrap());
 }

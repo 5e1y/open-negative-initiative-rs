@@ -72,7 +72,7 @@ component PrintRows inherits VerticalLayout {
 
 export component ColorPane inherits Pane {
     // The Auto White Balance choices in `oni_core::balance::Auto::ALL`'s order.
-    property <[string]> balance-modes: [@tr("Neutral"), @tr("Soft"), @tr("Warm"), @tr("Cold")];
+    property <[string]> balance-modes: [@tr("Original"), @tr("Neutral"), @tr("Soft"), @tr("Warm"), @tr("Cold")];
     // The channel More Colour Settings shows, red first.
     property <int> channel-tab;
     // A measured negative's bare film, first: the roll's black, which every other colour setting reads.
@@ -103,9 +103,9 @@ export component ColorPane inherits Pane {
                 label: @tr("Auto White Balance");
                 Tabs {
                     tabs: root.balance-modes;
-                    helps: [@tr("Turns the frame's light all the way to grey, on the photos selected"), @tr("Turns the frame's light halfway to grey, on the photos selected"), @tr("Turns the frame's light to grey, then a little warmer, on the photos selected"), @tr("Turns the frame's light to grey, then a little cooler, on the photos selected")];
+                    helps: [@tr("Leaves the frame's light as its decode holds it, with no balance, on the photos selected"), @tr("Turns the frame's light all the way to grey, on the photos selected"), @tr("Turns the frame's light halfway to grey, on the photos selected"), @tr("Turns the frame's light to grey, then a little warmer, on the photos selected"), @tr("Turns the frame's light to grey, then a little cooler, on the photos selected")];
                     selected: PanelState.balance-mode;
-                    disabled: PanelState.balancing ? [true, true, true, true] : [];
+                    disabled: PanelState.balancing ? [true, true, true, true, true] : [];
                     picked(i) => { PanelState.auto-balance-picked(i); }
                 }
             }

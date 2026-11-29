@@ -76,13 +76,13 @@ pub(crate) fn the_roll_gestures_reach_what_swift_reaches() {
     rig.until("A open", Duration::from_secs(60), || ctl.state.borrow().open_path().is_some());
     rig.pump();
     assert_eq!((panel.get_roll_state(), panel.get_roll_measured(), panel.get_roll_unmeasured()), (RollState::Prepared, 2, 2));
-    // The Colour tab lays Auto White Balance's four choices side by side, A on Settings' own, Auto Warm, as it opened.
+    // The Colour tab lays Auto White Balance's five choices side by side, A on Settings' own, Auto Warm, as it opened.
     panel.set_tab(PanelTab::Color);
     panel.invoke_tab_picked(PanelTab::Color);
     rig.settle();
-    let segments: Vec<common::Placed> = ["Neutral", "Soft", "Warm", "Cold"].iter().map(|n| common::the(w, Role::Tab, n)).collect();
+    let segments: Vec<common::Placed> = ["Original", "Neutral", "Soft", "Warm", "Cold"].iter().map(|n| common::the(w, Role::Tab, n)).collect();
     assert!(segments.windows(2).all(|p| p[1].x > p[0].x && (p[1].y - p[0].y).abs() < 1.0), "side by side: {segments:?}");
-    rig.until("A on Warm", Duration::from_secs(60), || panel.get_balance_mode() == 2);
+    rig.until("A on Warm", Duration::from_secs(60), || panel.get_balance_mode() == 3);
     rig.shot("rolls-auto-balance-segments");
     // Twins: no Manual, no Strength and no settings key stand beside the choices.
     for gone in ["Manual", "Auto Natural", "Auto White Balance Strength", "Show Auto White Balance Strength"] {

@@ -202,6 +202,13 @@ impl Ctl {
     /// frames shown together take the average of their balances, as one look across them. `auto` is the choice picked.
     pub(super) fn auto_balance(self: &Rc<Self>, auto: oni_core::balance::Auto) {
         self.state.borrow_mut().balancing.auto = auto;
+        if auto == oni_core::balance::Auto::Original {
+            // Original reads nothing: laid at once on every target, one step, the outcome it is handed never read.
+            let targets = self.together_paths().unwrap_or_else(|| self.state.borrow().balance_targets());
+            let rest = oni_core::balance::Outcome { reference: None, filters: [0.0; 3] };
+            let outcomes = targets.iter().map(|p| (p.clone(), rest.clone())).collect();
+            return self.land_balance(&targets, Strategy::Each, auto, &outcomes);
+        }
         if self.together_shown() {
             return self.run_auto_balance(Strategy::Average, auto);
         }

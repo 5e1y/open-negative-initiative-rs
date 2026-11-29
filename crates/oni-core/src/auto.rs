@@ -70,7 +70,10 @@ impl Found {
     /// What the photo keeps of what the modes found on it, for the modes on: its key's correction under the balance's
     /// choice, its White point found when its roll was prepared.
     pub fn kept(s: &PipelineSettings, modes: Modes) -> Found {
-        let balance = modes.balance.filter(|_| balance::automatic(s)).zip(s.balance_filters).map(|(auto, filters)| (Outcome { reference: None, filters }, auto));
+        let balance = modes.balance.filter(|_| balance::automatic(s)).and_then(|auto| {
+            let filters = if auto == Auto::Original { [0.0; 3] } else { s.balance_filters? };
+            Some((Outcome { reference: None, filters }, auto))
+        });
         Found { balance, white: s.auto_white_point.filter(|_| modes.white) }
     }
 
@@ -146,6 +149,9 @@ mod tests {
         assert_eq!((off.print.white_point, off.print.filters(), off.print.exposure), (rest.print.white_point, rest.print.filters(), rest.print.exposure));
         assert_eq!((off.balance_filters, off.auto_white_point), (Some([0.3, 0.0, -0.3]), Some(0.07)));
         assert_eq!(rested(&off, both), prepared);
+        let unread = PipelineSettings { balance_filters: None, ..edited.clone() };
+        let original = rested(&unread, Modes { white: true, balance: Some(Auto::Original) });
+        assert_eq!((original.print.filters(), original.auto_balance_mode()), ([0.0; 3], Some(Auto::Original)), "Settings' Original, read or not");
         let slide = PipelineSettings { mode: ConversionMode::Positive, ..edited.clone() };
         assert_eq!(rested(&slide, both).auto_balance_mode(), None, "a slide's rest lays no automatic balance");
         // A photo whose roll found nothing rests on the bare rest whatever the modes.

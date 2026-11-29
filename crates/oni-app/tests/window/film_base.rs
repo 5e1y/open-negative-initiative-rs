@@ -144,13 +144,13 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     let choice = || ctl.state.borrow().store().settings().auto_balance_mode();
     assert_eq!(choice(), Some(oni_core::balance::Auto::Warm), "the open photo on Warm with its base");
     assert!(!balanced("B.tif") && !balanced("C.tif"), "the others' colour waits on their opening");
-    w.global::<oni_app::AppSettings>().invoke_auto_balance_picked(4);
+    w.global::<oni_app::AppSettings>().invoke_auto_balance_picked(5);
     canvas.invoke_base_picked(at.0, at.1);
     rig.until("the base picked again", Duration::from_secs(120), || panel.get_base_folded());
     rig.settle();
     assert_eq!(choice(), Some(oni_core::balance::Auto::Warm), "a choice laid stays the photo's, whatever Settings holds");
     assert!(!balanced("B.tif") && !balanced("C.tif"));
-    w.global::<oni_app::AppSettings>().invoke_auto_balance_picked(3);
+    w.global::<oni_app::AppSettings>().invoke_auto_balance_picked(4);
 
     // A roll prepared before: the block open, nothing locked.
     lib.invoke_tile_opened(index("D.tif"));

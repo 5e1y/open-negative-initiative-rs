@@ -174,7 +174,7 @@ component AutoPage inherits Page {
         before: SectionStyle.sheet-before;
         title: @tr("Auto White Balance");
         Tabs {
-            tabs: [@tr("Off"), @tr("Neutral"), @tr("Soft"), @tr("Warm"), @tr("Cold")];
+            tabs: [@tr("Off"), @tr("Original"), @tr("Neutral"), @tr("Soft"), @tr("Warm"), @tr("Cold")];
             selected: AppSettings.auto-balance;
             picked(i) => { AppSettings.auto-balance-picked(i); }
         }

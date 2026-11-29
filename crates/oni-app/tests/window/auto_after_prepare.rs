@@ -57,7 +57,7 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     rig.settle();
     ctl.act(Act::Settings);
     rig.pump();
-    assert!(settings_sheet.get_auto_white_point() && settings_sheet.get_auto_balance() == 3, "Settings shows Auto White Point on and Auto Warm");
+    assert!(settings_sheet.get_auto_white_point() && settings_sheet.get_auto_balance() == 4, "Settings shows Auto White Point on and Auto Warm");
     ctl.act(Act::CloseSettings);
     rig.pump();
     let warm = open().print.filters();
@@ -100,7 +100,7 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     assert_eq!((open().print.filters(), open().balance_mode), (rest.print.filters(), None), "the balance Off lays nothing");
     w.global::<Library>().invoke_tile_opened(tile("A.tif"));
     rig.until("A again", Duration::from_secs(30), || ctl.state.borrow().open_path().is_some_and(|o| o.ends_with("A.tif")));
-    settings_sheet.invoke_auto_balance_picked(3);
+    settings_sheet.invoke_auto_balance_picked(4);
     rig.pump();
     open_b("B again with Auto Warm");
     assert_eq!(open().auto_balance_mode(), Some(Auto::Warm), "B opens on Warm, kept, at once");
@@ -125,7 +125,7 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     rig.pump();
     let back = open();
     assert_eq!((lit(&back), back.print.exposure, back.print.filters()), (white, rest.print.exposure, warm), "Reset lands on A's own rest");
-    assert_eq!(panel.get_balance_mode(), 2, "Warm lit again");
+    assert_eq!(panel.get_balance_mode(), 3, "Warm lit again");
     let before = compare::reference(&back);
     assert_eq!((lit(&before), before.print.filters()), (white, warm), "Compare's before holds them");
     // Twins: Settings turns both modes off; Reset and the before forget them as any other value.

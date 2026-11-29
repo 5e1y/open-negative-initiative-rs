@@ -88,7 +88,7 @@ fn main() {
             .map(|l| l.split_whitespace().skip(1).map(|v| v.parse().unwrap()).collect::<Vec<f32>>().chunks_exact(4).map(|c| [c[0], c[1], c[2], c[3]]).collect())
             .unwrap_or_default();
         let grey = filter_balance::filters(false, |f| boxed(&e.render(&negative, &pure(f), Some(600)).ok()?, &rects)).unwrap_or([0.0; 3]);
-        let [neutral, natural, warm, cold] = balance::Auto::ALL.map(|a| balance::pressed(&outcome, &s, a).print.filters());
+        let [_, neutral, natural, warm, cold] = balance::Auto::ALL.map(|a| balance::pressed(&outcome, &s, a).print.filters());
         let variants = [("none", [0.0; 3]), ("neutral", neutral), ("natural", natural), ("warm", warm), ("cold", cold), ("own", s.print.filters()), ("grey", grey)];
         println!("{name}: the key in {took:?}");
         for (label, f) in &variants {

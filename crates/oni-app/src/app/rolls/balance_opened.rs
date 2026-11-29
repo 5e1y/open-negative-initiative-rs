@@ -6,15 +6,11 @@ use super::*;
 /// The photo as it opens on its kept reading (`balance::opened`), Settings' choice its default; whether it waits on a
 /// reading instead, none being kept for it as it reads now.
 pub(in crate::app) fn on_opening(path: &str, s: &mut PipelineSettings, default: Option<oni_core::balance::Auto>) -> bool {
-    match crate::measuring::kept(path, s) {
-        Some(outcome) => {
-            if let Some(next) = oni_core::balance::opened(s, &outcome, default) {
-                *s = next;
-            }
-            false
-        }
-        None => true,
+    let outcome = crate::measuring::kept(path, s);
+    if let Some(next) = oni_core::balance::opened(s, outcome.as_ref(), default) {
+        *s = next;
     }
+    outcome.is_none()
 }
 
 impl Ctl {
@@ -30,7 +26,7 @@ impl Ctl {
         };
         self.state.borrow_mut().balancing.follow = None;
         let Some(outcome) = crate::measuring::kept(path, &live) else { return };
-        let Some(next) = oni_core::balance::opened(&live, &outcome, self.automatic_modes().balance) else { return };
+        let Some(next) = oni_core::balance::opened(&live, Some(&outcome), self.automatic_modes().balance) else { return };
         let Some(auto) = next.balance_mode else { return };
         self.land_balance(&[path.to_string()], Strategy::Each, auto, &HashMap::from([(path.to_string(), outcome)]));
     }
