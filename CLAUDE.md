@@ -57,7 +57,7 @@ the code; a costly trap keeps its constraint and its number in two lines.
 - **Auto White Balance is learned** (owner's call, 2026-11-29): FFCC (Barron and Tsai 2017) reads the print's light on the frame's witnesses,
   pixels within five to one of grey or near a lamp's or a sky's light on the Planckian locus (a billiard's felt is neither), its 49 KB model
   fitted on Cube++ (CC BY 4.0, credited in About); the key walks Temperature and Tint to where it reads nearest grey, a step halved until the
-  frame reads there (`oni_measure::ffcc`, `key::filters`). The Auto White Balance select lays it: Auto Neutral at Strength 100 %, Auto
+  frame reads there, every step on the witnesses the frame shows unfiltered (`oni_measure::ffcc`, `key::filters`). The Auto White Balance select lays it: Auto Neutral at Strength 100 %, Auto
   Natural at 50 %, Auto Warm and Auto Cold Neutral with Temperature moved `balance::WARMTH` (0.5 EV) either way. It shows the choice the
   photo keeps (`balanceMode`, format 88), Manual once a hand moves Temperature, Tint or a filter, or its filters are no longer that choice's.
 - **`wgpu` with WGSL** runs on Metal (macOS) and DirectX 12 (Windows). Kernels read with

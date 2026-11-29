@@ -14,6 +14,8 @@ pub const RAW_DIR: (&str, &str) = ("ONI_RAW_DIR", "/mnt/user-data/uploads/Downlo
 pub const LUMIX_DIR: (&str, &str) = ("ONI_LUMIX_DIR", "/mnt/user-data/uploads/Negs");
 /// The roll of the billiard, P1073620.RW2 and its sidecar, the one frame whose balance its photographer set right by hand.
 pub const BILLIARD_DIR: (&str, &str) = ("ONI_BILLIARD_DIR", "/mnt/user-data/uploads/Scans/2026-10-27");
+/// The support folder of the app that edited that roll, holding the flat-field mask its frames name.
+pub const BILLIARD_SUPPORT: (&str, &str) = ("ONI_BILLIARD_SUPPORT", "/mnt/user-data/uploads/Support");
 /// raw.pixls.us' Nikon Z 8 samples: one lossless NEF, one in each High Efficiency mode.
 pub const NIKON_HE_DIR: (&str, &str) = ("ONI_NIKON_HE_DIR", "/mnt/user-data/uploads/Documents/oni-samples/Nikon Z 8");
 

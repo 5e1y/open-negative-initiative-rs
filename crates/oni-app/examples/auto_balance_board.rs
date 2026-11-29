@@ -1,11 +1,12 @@
-//! `auto_balance_board <out> <neutrals> <photo>...`: each photo balanced by the app's own key, rendered with no balance,
-//! each Auto White Balance choice and its own filters, and the filters that grey its real neutrals (`name x0 y0 x1 y1 ...`, fractions of
-//! the rendered frame, rows top first); each render written as `w h` then f32 RGB, linear Rec. 2020.
+//! `auto_balance_board <out> <neutrals> <photo>...`: each photo balanced by the app's own key, rendered as its sidecar
+//! holds it with no balance, each Auto White Balance choice, its own filters, and the filters that grey its real neutrals
+//! (`name x0 y0 x1 y1 ...`, fractions of the rendered frame, rows top first); each render written as `w h` then f32 RGB,
+//! linear Rec. 2020. `ONI_SUPPORT` names the support folder whose flat-field masks the app lays.
 
 use oni_app::render::{self, Device, Engine, Linear, Reading};
 use oni_core::balance::{self, Measure};
 use oni_measure::filter_balance::{self, filtered, filters_to_axes, printable};
-use oni_measure::key::{Decoded, Measurer, balance_inputs};
+use oni_measure::key::{Decoded, Measurer};
 use oni_settings::PipelineSettings;
 use std::io::Write;
 use std::path::Path;
@@ -43,16 +44,28 @@ fn main() {
     let out = Path::new(&args[0]);
     let neutrals = std::fs::read_to_string(&args[1]).unwrap_or_default();
     std::fs::create_dir_all(out).unwrap();
-    let m = Measurer::new(
-        render::graph().expect("a GPU"),
-        Box::new(|path: &Path, s: &PipelineSettings| {
-            let d = render::decode_for(path, Reading::of(s), render::PREVIEW_SIDE)?;
-            Ok(Decoded { width: d.linear.width as u32, height: d.linear.height as u32, pixels: d.linear.pixels, full_width: d.full_width })
-        }),
-        Box::new(|path: &Path, s: &PipelineSettings| format!("{path:?} {:?}", Reading::of(s))),
-    );
+    let support = std::env::var_os("ONI_SUPPORT").map(std::path::PathBuf::from);
+    let plain;
+    let m: &Measurer = match &support {
+        Some(at) => {
+            oni_app::measuring::set_folders(at, None);
+            oni_app::measuring::measurer().expect("a GPU")
+        }
+        None => {
+            plain = Measurer::new(
+                render::graph().expect("a GPU"),
+                Box::new(|path: &Path, s: &PipelineSettings| {
+                    let d = render::decode_for(path, Reading::of(s), render::PREVIEW_SIDE)?;
+                    Ok(Decoded { width: d.linear.width as u32, height: d.linear.height as u32, pixels: d.linear.pixels, full_width: d.full_width })
+                }),
+                Box::new(|path: &Path, s: &PipelineSettings| format!("{path:?} {:?}", Reading::of(s))),
+            );
+            &plain
+        }
+    };
     let device = Device::open().expect("a GPU");
     let engine = Engine::shared(&device);
+    engine.lock().unwrap().support = support.clone();
     let mut summary = Vec::new();
     for photo in &args[2..] {
         let path = Path::new(photo);
@@ -65,7 +78,7 @@ fn main() {
         let Ok(decoded) = render::decode(path, Reading::of(&s)) else { continue };
         let negative = e.prepare(decoded).unwrap();
         let pure = |f: [f32; 3]| {
-            let mut t = balance_inputs(&s);
+            let mut t = s.clone();
             filtered(&mut t, f);
             t
         };

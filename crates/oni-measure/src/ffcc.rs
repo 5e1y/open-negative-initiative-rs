@@ -158,12 +158,13 @@ impl Model {
         h.iter().map(|v| C(if total > 0.0 { v / total } else { 0.0 }, 0.0)).collect()
     }
 
-    /// The light of a raster in rows, linear Rec. 2020 with green 1, read on the opaque pixels `keep` takes; `None`
-    /// where none is left. Its pixels and their edges count each as one, however bright.
-    pub fn light(&self, w: usize, h: usize, raster: &[[f32; 4]], keep: fn([f32; 3]) -> bool) -> Option<[f32; 3]> {
+    /// The light of a raster in rows, linear Rec. 2020 with green 1, read on the opaque pixels `kept` names, one flag a
+    /// pixel; `None` where none is left. Its pixels and their edges count each as one, however bright.
+    pub fn light(&self, w: usize, h: usize, raster: &[[f32; 4]], kept: &[bool]) -> Option<[f32; 3]> {
         let taken: Vec<Option<[f32; 3]>> = raster
             .iter()
-            .map(|p| (p[3] > 0.5 && keep([p[0], p[1], p[2]])).then(|| mul(self.to_model, [p[0], p[1], p[2]])))
+            .zip(kept)
+            .map(|(p, k)| (p[3] > 0.5 && *k).then(|| mul(self.to_model, [p[0], p[1], p[2]])))
             .map(|m| m.filter(|m| m[0].min(m[1]).min(m[2]) > 0.0))
             .collect();
         let brightest = top(taken.iter().flatten().map(|p| p[0].max(p[1]).max(p[2])))?;
@@ -248,8 +249,8 @@ mod tests {
     #[test]
     fn the_light_moves_with_the_scenes_cast_and_the_built_in_model_reads() {
         let m = model();
-        let any = |_: [f32; 3]| true;
         let (w, h, grey) = scene([1.0, 1.0, 1.0]);
+        let any = &vec![true; w * h];
         let (_, _, warm) = scene([1.3, 1.0, 0.7]);
         let (neutral, cast) = (m.light(w, h, &grey, any).unwrap(), m.light(w, h, &warm, any).unwrap());
         // The cast moves the light its way, toward red and away from blue; the model's prior holds it short of the cast.
@@ -276,13 +277,14 @@ mod tests {
                 *p = [0.02, 0.07, 0.3, 1.0];
             }
         }
-        let felt = |p: [f32; 3]| p[2] < 4.0 * p[0];
-        let hidden: Vec<[f32; 4]> = frame.iter().map(|p| if felt([p[0], p[1], p[2]]) { *p } else { [p[0], p[1], p[2], 0.0] }).collect();
-        let without = m.light(w, h, &frame, felt).unwrap();
-        assert_eq!(Some(without), m.light(w, h, &hidden, |_| true), "a pixel left out weighs as a transparent one");
+        let felt: Vec<bool> = frame.iter().map(|p| p[2] < 4.0 * p[0]).collect();
+        let hidden: Vec<[f32; 4]> = frame.iter().zip(&felt).map(|(p, k)| if *k { *p } else { [p[0], p[1], p[2], 0.0] }).collect();
+        let (every, none) = (vec![true; w * h], vec![false; w * h]);
+        let without = m.light(w, h, &frame, &felt).unwrap();
+        assert_eq!(Some(without), m.light(w, h, &hidden, &every), "a pixel left out weighs as a transparent one");
         // Twin: read, the cloth pulls the light toward blue.
-        let read = m.light(w, h, &frame, |_| true).unwrap();
+        let read = m.light(w, h, &frame, &every).unwrap();
         assert!((read[2] / read[1]).ln() - (without[2] / without[1]).ln() > 0.02, "{read:?} {without:?}");
-        assert!(m.light(w, h, &frame, |_| false).is_none());
+        assert!(m.light(w, h, &frame, &none).is_none());
     }
 }

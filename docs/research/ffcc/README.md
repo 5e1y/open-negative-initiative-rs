@@ -77,3 +77,9 @@ The two keys became one select, Auto White Balance, as Rémi asked: Auto Neutral
 ## Manual (2026-11-29, #4956)
 
 The select shows the choice that laid the photo's balance, kept with the photo (`balanceMode`, sidecar format 88), and Manual once a hand moves Temperature, Tint or a C, M or Y filter, a paste lays another photo's filters, or the filters are no longer exactly what the choice laid at the photo's Balance strength (`PipelineSettings::auto_balance_mode`). Picking Manual moves no value. An older photo opens on Auto Neutral where its filters are exactly its key's at its strength, Auto Natural at half, else Manual.
+
+## The night turned magenta (2026-11-29, #4957)
+
+- On the app's own reader, with the roll's custom flat-field mask laid, P1073628 landed at T −4, N +4, the corner of the range, as Rémi's sidecar held it: the first Newton step warmed (T +1.34, N −0.52), the second reached the corner, where 3,174 of 146,400 pixels were still witnesses; FFCC read them 0.24 from grey, nearer than the 0.49 it read unfiltered on 79,682, so the walk kept the corner. Without the mask the same walk converged, which is why the trial's board never showed it.
+- The witnesses are now chosen once, on the frame unfiltered, and every step reads them: the walk can no longer win by filtering its witnesses away. The locus band and the nearest-grey walk of #4953 stay, the readings they compare being taken on the same pixels.
+- Distances on the app's chain, mask laid: P1073628 T −2.37, N +1.08 (before −4.00, +4.00; its real neutrals −2.81, +1.24); P1073625 −2.50, +0.99 (neutrals −2.27, +1.01); billiard +0.05, +0.39 (Auto Warm +0.55, +0.39, 0.15 from Rémi's); daylight P1072478 −0.10, +0.10 and P1072335 +0.30, −0.15, unchanged.

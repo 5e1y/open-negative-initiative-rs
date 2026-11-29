@@ -37,12 +37,21 @@ pub fn slide_read(r: &mut Reader, copy: Copy, start: &PipelineSettings) -> Optio
     read.cells.iter().any(crate::slide_gains::usable).then_some(read.histogram)
 }
 
-/// The frame's light under given filters, as FFCC reads it on the kept pixels, green 1.
-pub fn light(r: &mut Reader, copy: Copy, s: &PipelineSettings, filters: [f32; 3], keeping: fn([f32; 3]) -> bool) -> Option<[f32; 3]> {
+/// The frame under given filters as the balance reads it.
+fn filtered_raster(r: &mut Reader, copy: Copy, s: &PipelineSettings, filters: [f32; 3]) -> Option<(usize, usize, Vec<[f32; 4]>)> {
     let mut t = s.clone();
     filtered(&mut t, filters);
-    let (w, h, raster) = r.balance_raster(copy, &t)?;
-    crate::ffcc::model().light(w, h, &raster, keeping)
+    r.balance_raster(copy, &t)
+}
+
+fn taken(raster: &[[f32; 4]], keeping: fn([f32; 3]) -> bool) -> Vec<bool> {
+    raster.iter().map(|p| keeping([p[0], p[1], p[2]])).collect()
+}
+
+/// The frame's light under given filters, as FFCC reads it on the pixels `keeping` takes there, green 1.
+pub fn light(r: &mut Reader, copy: Copy, s: &PipelineSettings, filters: [f32; 3], keeping: fn([f32; 3]) -> bool) -> Option<[f32; 3]> {
+    let (w, h, raster) = filtered_raster(r, copy, s, filters)?;
+    crate::ffcc::model().light(w, h, &raster, &taken(&raster, keeping))
 }
 
 /// The balance's filters by Newton on the frame as it renders, Lighting at rest but for its filters, until FFCC reads
@@ -52,7 +61,13 @@ pub fn filters(r: &mut Reader, copy: Copy, s: &PipelineSettings, keeping: fn([f3
         return Some([0.0; 3]);
     }
     let base = unlit(s);
-    filter_balance::filters(false, |f| light(r, copy, &base, f, keeping))
+    // Each step reads the pixels `keeping` takes unfiltered: chosen again under each filter, a walk wins by filtering
+    // them away, a night under sodium lamps then read on 2 % of its frame.
+    let kept = taken(&filtered_raster(r, copy, &base, [0.0; 3])?.2, keeping);
+    filter_balance::filters(false, |f| {
+        let (w, h, raster) = filtered_raster(r, copy, &base, f)?;
+        crate::ffcc::model().light(w, h, &raster, &kept)
+    })
 }
 
 /// The balance's outcome: a negative on no roll is first measured as a roll of one; a slide is read as
