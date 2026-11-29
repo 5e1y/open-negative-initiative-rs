@@ -92,6 +92,7 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     common::click(rig, w, pick_key());
     rig.settle();
     assert!(panel.get_base_armed() && canvas.get_picking_base(), "the key lit, the photo picking");
+    assert!(panel.get_base_key_height() > 0.0 && panel.get_base_key_y() > 0.0, "the keycap published where the pick's tab meets it");
     rig.key("\u{1b}");
     rig.settle();
     assert!(!panel.get_base_armed() && !canvas.get_picking_base(), "Escape lets the pick go");

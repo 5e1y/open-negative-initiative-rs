@@ -23,6 +23,8 @@ export component ModeRings {
     property <int> crop-depth: root.sheet ? 1 : 0;
     property <int> dust-depth: root.crop-depth + (root.crop ? 1 : 0);
     property <int> compare-depth: root.dust-depth + (root.dust ? 1 : 0);
+    property <bool> base: root.keys && Bar.editing && PanelState.base-armed && PanelState.tab == PanelTab.color;
+    property <int> base-depth: root.compare-depth + (root.compare ? 1 : 0);
     sheet-held := Held { open: root.sheet; }
     if sheet-held.laid: ModeRing {
         shown: root.sheet;
@@ -91,6 +93,26 @@ export component ModeRings {
         depth: root.compare-depth;
         key-x: Bar.compare-x;
         key-width: Bar.compare-width;
+        card-x: root.card-x;
+        card-y: root.card-y;
+        card-width: root.card-width;
+        card-height: root.card-height;
+        square-top-right: root.square-top-right;
+        square-left: root.square-left;
+        square-right: root.square-right;
+    }
+    // Film Base's pick armed: its ring, its tab from the keycap in the panel.
+    base-held := Held { open: root.base; }
+    if base-held.laid: ModeRing {
+        shown: root.base;
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        ink: ToolStyle.base;
+        depth: root.base-depth;
+        side-key-y: PanelState.base-key-y;
+        side-key-height: PanelState.base-key-height;
         card-x: root.card-x;
         card-y: root.card-y;
         card-width: root.card-width;

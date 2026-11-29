@@ -15,7 +15,11 @@ export component FilmBaseBlock inherits Section {
     fold-toggled(f) => { PanelState.base-fold-toggled(f); }
     // The keycap arms the pick, held down while the photo waits for the click; pressed again or Escape lets it go.
     HorizontalLayout {
-        Button {
+        key := Button {
+            property <length> top: self.absolute-position.y;
+            init => { PanelState.base-key-y = self.top; PanelState.base-key-height = self.height; }
+            changed top => { PanelState.base-key-y = self.top; }
+            changed height => { PanelState.base-key-height = self.height; }
             keycap: true;
             fills: true;
             kind: ButtonKind.accent-orange;

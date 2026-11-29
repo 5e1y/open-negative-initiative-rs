@@ -41,6 +41,9 @@ export global PanelState {
     callback base-fold-toggled(bool);
     // Armed by its key, the photo picks at the next click; the key again or Escape lets it go.
     in property <bool> base-armed;
+    // Where the keycap stands in the window, as it publishes it, for the pick's tab beside the card to meet it.
+    in-out property <length> base-key-y;
+    in-out property <length> base-key-height;
     callback base-arm-toggled();
     // The header's height, plot band and tab bar down to its rule, laid by the panel.
     in-out property <length> header;

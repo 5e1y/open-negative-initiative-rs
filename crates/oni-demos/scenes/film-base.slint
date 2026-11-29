@@ -1,6 +1,7 @@
 // Film Base: a corner of the scan with its bare film along the edge, the Film Base block under it; its keycap held
 // down, the loupe follows the hand over the photo, and the click lays the roll's black and folds the block.
-import { Colour, Type, Space, Loupe, Button, ButtonKind, Section } from "../../oni-ui/ui/ds/ds.slint";
+import { Colour, Type, Space, Loupe, Button, ButtonKind, Section, CardStyle } from "../../oni-ui/ui/ds/ds.slint";
+import { ToolStyle } from "../../oni-ui/ui/ds/theme_views.slint";
 import { Scene } from "parts.slint";
 export { Raster, Depth } from "../../oni-ui/ui/ds/ds.slint";
 
@@ -42,6 +43,16 @@ export component PhotoPick inherits Window {
                 }
             }
         }
+    }
+    // The pick armed: the photo ringed as the canvas is, in the pick's colour.
+    if root.armed: Rectangle {
+        x: root.photo-x - ToolStyle.ring;
+        y: root.photo-y - ToolStyle.ring;
+        width: root.photo-width + 2 * ToolStyle.ring;
+        height: root.photo-height + 2 * ToolStyle.ring;
+        border-width: ToolStyle.ring;
+        border-color: ToolStyle.base;
+        border-radius: CardStyle.radius;
     }
     if root.loupe-shown: Loupe {
         x: root.loupe-x - self.width / 2;

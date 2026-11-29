@@ -17,6 +17,9 @@ export component ModeRing {
     in property <length> card-height;
     in property <length> key-x;
     in property <length> key-width;
+    // A key of the panel instead, beside the card: its tab runs from the ring across to the panel at its height.
+    in property <length> side-key-y;
+    in property <length> side-key-height;
     // The card's square corners, which the ring keeps square.
     in property <bool> square-top-right;
     in property <bool> square-left;
@@ -43,7 +46,16 @@ export component ModeRing {
         border-bottom-right-radius: root.square-right ? 0px : root.round;
         border-bottom-left-radius: root.square-left ? 0px : root.round;
     }
-    Rectangle {
+    if root.side-key-height > 0: Rectangle {
+        x: root.card-x + root.card-width - root.inset - ToolStyle.ring;
+        y: root.side-key-y;
+        width: root.inset + ToolStyle.ring + ToolStyle.marker;
+        height: root.side-key-height;
+        background: root.ink;
+        border-top-right-radius: ToolStyle.marker / 2;
+        border-bottom-right-radius: ToolStyle.marker / 2;
+    }
+    if root.key-width > 0: Rectangle {
         x: root.key-x;
         y: root.card-y - ToolStyle.marker;
         width: root.key-width;
