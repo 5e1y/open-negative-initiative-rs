@@ -15273,5 +15273,12 @@
     "title": "The Colour tab rules every block off the one above it: a digital photo's Film block from its Colour block, Film Base or Film from Lighting on black and white",
     "status": "done",
     "detail": "Owner's words: « je veux aussi que la section Film soit séparée de celle de Colour, par les mêmes séparateurs normaux qu'on a partout ailleurs dans l'app (en mode digital) ». Colour laid its rule only under Film Base, and Lighting none on black and white, though Film Base (a measured black and white roll) or Film (a black and white digital photo) stands above it there: each lays the section's rule wherever a block stands above it, the Film block, leading a digital photo's tab, none. panel_rules checks a rule between every pair of the tab's blocks on a digital photo and none above its first; with Colour's rule as it was, it fails."
+  },
+  {
+    "id": 4137,
+    "type": "feature",
+    "title": "The film stock card of Select Film Stock wherever a roll's or a photo's stock is chosen: the Roll tab, Prepare's Film step, the gallery's roll card and a digital photo's Film block",
+    "status": "done",
+    "detail": "Owner's words: « est-ce possible de reprendre le design de la carte des film stocks de la modale de recherche partout où la film stock est impliquée, sauf là où elle est en petit, comme les EXIF ? » StockHero is now the modal's PieceCard, its canister, name and note (the brand when the file gives none) and a Change key (fr Changer, es Cambiar). In the Roll tab and the Film block the key drops the typing list just below the card, no modal, its search words, arrows, Enter and Escape as before, the separate combobox gone; in Prepare and on the gallery's card it opens the modal. stock_hero, stock_field (twin: no field before Change, gone after Escape), virtual_film, roll_card and prepare check it; the screens bench shoots Prepare on its Film step too (prepare-film)."
   }
 ]

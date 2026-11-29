@@ -75,69 +75,71 @@ export component StockPickerSheet inherits Sheet {
     }
 }
 
-// `heroStock`: the canister large, the name and its line under it, what a place adds, then the key to the sheet,
-// or, `drops`, the field whose list of stocks drops under it as it is clicked into or typed in, which the canister
-// and the name open too.
+// A stock shown large: the sheet's own card, its canister, name and brand, its key Change at the right, which opens the
+// sheet, or, `drops`, lays the field under it, its list of stocks dropped, until a choice, Escape or a press outside.
 export component StockHero inherits VerticalLayout {
     in property <Canister> stock;
-    // The light a virtual film is balanced for, named on a holographic seal beside its name: 1 daylight, 2 tungsten.
+    // The light a virtual film is balanced for, named on a holographic seal under its card: 1 daylight, 2 tungsten.
     in property <int> balance;
     in property <bool> enabled: true;
     in property <bool> drops;
     callback select();
-    // Bumped by a press on the canister or the name, which drops the field's list.
+    // Bumped by the key, which drops the field's list; the field shows while its list is open.
     property <int> asked;
+    property <bool> typing;
     spacing: SectionStyle.gap;
-    face := Rectangle {
-        height: column.preferred-height;
-        column := VerticalLayout {
-            spacing: SectionStyle.gap;
-            HorizontalLayout {
-                alignment: center;
-                StockIcon { artwork: root.stock.artwork; has-artwork: root.stock.has-artwork; side: StockStyle.hero; }
+    PieceCard {
+        adding: true;
+        linked: false;
+        take: @tr("Change");
+        take-glyph: false;
+        enabled: root.enabled;
+        artwork: root.stock.artwork;
+        has-artwork: root.stock.has-artwork;
+        piece: { name: root.stock.name, detail: root.stock.note, mark: KitMark.free, photos: -1 };
+        taken => {
+            if (root.drops) {
+                root.typing = true;
+                root.asked += 1;
+            } else {
+                root.select();
             }
-            if root.stock.name != "" && root.balance == 0: Label { text: root.stock.name; centred: true; wrap: word-wrap; }
-            if root.stock.name != "" && root.balance > 0: HorizontalLayout {
-                alignment: center;
-                spacing: Space.s;
-                Label { text: root.stock.name; vertical-alignment: center; }
-                VerticalLayout {
-                    alignment: center;
-                    Badge {
-                        tone: BadgeTone.seal;
-                        metal: root.balance == 1 ? Metal.holo-blue : Metal.holo-green;
-                        text: root.balance == 1 ? @tr("Daylight") : @tr("Tungsten");
-                    }
-                }
-            }
-            if root.stock.note != "": Label { text: root.stock.note; role: TextRole.note; centred: true; }
         }
-        TouchArea {
-            enabled: root.drops && root.enabled;
-            mouse-cursor: self.enabled ? MouseCursor.pointer : MouseCursor.default;
-            clicked => { root.asked += 1; }
+    }
+    if root.balance > 0: HorizontalLayout {
+        alignment: start;
+        Badge {
+            tone: BadgeTone.seal;
+            metal: root.balance == 1 ? Metal.holo-blue : Metal.holo-green;
+            text: root.balance == 1 ? @tr("Daylight") : @tr("Tungsten");
         }
     }
     @children
-    if !root.drops: Button {
-        text: @tr("Select Film Stock");
-        enabled: root.enabled;
-        clicked => { root.select(); }
-    }
-    // The list's close, by a choice, Escape or a press outside: the photo shows its own stock again.
-    if root.drops: StockField {
-        asked: root.asked;
-        name: @tr("Select Film Stock");
-        placeholder: @tr("Select Film Stock");
-        enabled: root.enabled;
-        lines: Stocks.lines;
-        current: Stocks.in-use;
-        empty: @tr("No film stock matches these words.");
-        chevron-help: @tr("Every film stock, or type to find one");
-        changed open => { if (!self.open) { Stocks.lit(-1); } }
-        dropping => { Stocks.dropping(); }
-        searched(t) => { Stocks.searched(t); }
-        lit(i) => { Stocks.lit(i); }
-        chosen(i) => { Stocks.picked(i); }
+    // Laid while the hand chooses, at no height otherwise, so the field is there to drop its list when the key asks.
+    if root.drops: Rectangle {
+        height: root.typing ? field.preferred-height : 0px;
+        clip: !root.typing;
+        field := StockField {
+            y: 0;
+            width: parent.width;
+            asked: root.asked;
+            name: @tr("Select Film Stock");
+            placeholder: @tr("Select Film Stock");
+            enabled: root.enabled;
+            lines: Stocks.lines;
+            current: Stocks.in-use;
+            empty: @tr("No film stock matches these words.");
+            chevron-help: @tr("Every film stock, or type to find one");
+            changed open => {
+                if (!self.open) {
+                    Stocks.lit(-1);
+                    root.typing = false;
+                }
+            }
+            dropping => { Stocks.dropping(); }
+            searched(t) => { Stocks.searched(t); }
+            lit(i) => { Stocks.lit(i); }
+            chosen(i) => { Stocks.picked(i); }
+        }
     }
 }

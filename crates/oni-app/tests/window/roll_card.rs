@@ -4,6 +4,7 @@
 //! every frame of the roll as one step.
 
 use oni_app::InfoKind;
+use i_slint_backend_testing::ElementRoot;
 use i_slint_backend_testing::AccessibleRole;
 use oni_app::{Library, Menus, Stocks};
 use oni_settings::DyeSet;
@@ -139,7 +140,16 @@ pub(crate) fn a_folder_is_a_roll_its_first_field_marks_and_its_stock_writes_its_
     // the column's edge, where its fold keys stand.
     common::click(rig, w, named[0].middle());
     rig.settle();
-    let content = common::the(w, AccessibleRole::Button, "Select Film Stock");
+    // The stock's card spans the column's content.
+    let content = w
+        .root_element()
+        .query_descendants()
+        .match_inherits("PieceCard")
+        .find_all()
+        .into_iter()
+        .map(|e| common::Placed { x: e.absolute_position().x, y: e.absolute_position().y, width: e.size().width, height: e.size().height })
+        .find(|p| p.x >= edge - 1.0 && p.width > 0.0)
+        .expect("the stock's card");
     let field = common::placed_all(w, AccessibleRole::TextInput).into_iter().find(|t| t.x >= edge - 1.0 && (t.y - named[0].y).abs() < 24.0).expect("the title's field");
     let (left, right) = (field.x - ACROSS, field.x + field.width + ACROSS);
     // The words' room ends a caret's point short of the face's padding.

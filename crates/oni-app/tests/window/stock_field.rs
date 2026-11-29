@@ -24,8 +24,11 @@ pub(crate) fn the_stocks_field_filters_as_it_is_typed_and_return_picks() {
     panel.invoke_tab_picked(PanelTab::Roll);
     rig.settle();
 
+    // The stock is the sheet's own card, its key Change; the field shows only once Change drops its list.
+    assert!(common::placed(w, Role::TextInput, "Select Film Stock").is_empty(), "twin: no field before Change");
     // Dropped untyped, every stock; "portra 4" leaves Kodak's Portra 400s alone.
     drop_menu(rig, w);
+    assert!(!common::placed(w, Role::TextInput, "Select Film Stock").is_empty(), "the field under the card, its words typed there");
     let (every, _) = menu(&stocks);
     rig.key("portra 4");
     rig.pump();
@@ -41,8 +44,8 @@ pub(crate) fn the_stocks_field_filters_as_it_is_typed_and_return_picks() {
     rig.key("\u{1b}");
     rig.settle();
     assert!(!dropped(w) && marker().is_none(), "Escape changes nothing");
-    let field = common::the(w, Role::TextInput, "Select Film Stock");
-    assert!(common::placed(w, Role::Text, "portra 4").is_empty(), "the words gone with the list: {field:?}");
+    assert!(common::placed(w, Role::TextInput, "Select Film Stock").is_empty(), "the field goes with its list");
+    assert!(common::placed(w, Role::Text, "portra 4").is_empty(), "the words gone with the list");
 
     // Typed again, Return picks the first stock left, the roll's own as one step.
     drop_menu(rig, w);

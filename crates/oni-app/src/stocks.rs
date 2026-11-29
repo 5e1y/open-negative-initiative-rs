@@ -107,9 +107,14 @@ pub fn unspecified(kind: &FilmStockKind) -> &'static str {
     if kind.line { oni_i18n::tr("Stock not specified") } else { "" }
 }
 
-/// A stock as a hero shows it, `note` under its name; the generic negative's canister and no name for none.
+/// A stock as its card shows it, `note` under its name, else its brand as the sheet's cards say it; the generic
+/// negative's canister and no name for none.
 pub fn canister(kind: Option<FilmStockKind>, note: String) -> crate::Canister {
     let artwork = icon(kind.map_or(crate::library::GENERIC_NEGATIVE, |k| k.id));
+    let note = match kind {
+        Some(k) if note.is_empty() => shown_brand(&k).to_string(),
+        _ => note,
+    };
     crate::Canister {
         name: kind.map_or_else(Default::default, |k| shown_name(&k).into()),
         note: note.into(),

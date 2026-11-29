@@ -217,7 +217,7 @@ msgstr "Tout sélectionner ({}) pour modifier toute la pellicule"
 msgid "Stop"
 msgstr "Arrêter"
 
-#: crates/oni-app/src/app/masks.rs crates/oni-ui/ui/confirm.slint crates/oni-ui/ui/dng.slint crates/oni-ui/ui/ds/modes.slint crates/oni-ui/ui/export.slint crates/oni-ui/ui/export_presets.slint crates/oni-ui/ui/help.slint crates/oni-ui/ui/kit.slint crates/oni-ui/ui/prepare.slint crates/oni-ui/ui/presets.slint
+#: crates/oni-app/src/app/masks.rs crates/oni-ui/ui/confirm.slint crates/oni-ui/ui/dng.slint crates/oni-ui/ui/ds/modes.slint crates/oni-ui/ui/export.slint crates/oni-ui/ui/export_presets.slint crates/oni-ui/ui/help.slint crates/oni-ui/ui/kit.slint crates/oni-ui/ui/prepare.slint crates/oni-ui/ui/presets.slint crates/oni-ui/ui/welcome.slint
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -2594,6 +2594,10 @@ msgstr "Choisir"
 #: crates/oni-ui/ui/stocks.slint
 msgid "Current"
 msgstr "Actuelle"
+
+#: crates/oni-ui/ui/stocks.slint
+msgid "Change"
+msgstr "Changer"
 
 #: crates/oni-ui/ui/stocks.slint
 msgid "Daylight"

@@ -25,6 +25,7 @@ export component PieceCard inherits Surface {
     in property <bool> linked: true;
     in property <string> take: @tr("Add");
     in property <bool> take-glyph: true;
+    in property <bool> enabled: true;
     // The words a piece already held shows in place of its key.
     in property <string> kept: @tr("In your Kit");
     callback taken();
@@ -56,7 +57,7 @@ export component PieceCard inherits Surface {
                 alignment: end;
                 VerticalLayout {
                     alignment: center;
-                    if root.piece.mark == KitMark.free: Button { text: root.take; icon: Icons.zoom-in; has-icon: root.take-glyph; clicked => { root.taken(); } }
+                    if root.piece.mark == KitMark.free: Button { text: root.take; icon: Icons.zoom-in; has-icon: root.take-glyph; enabled: root.enabled; clicked => { root.taken(); } }
                     if root.piece.mark == KitMark.added: Button {
                         on: true;
                         text: @tr("Added");

@@ -20,12 +20,13 @@ enum Shot {
     Gallery,
     Stocks,
     Prepare,
+    Film,
     Window,
     Pick,
 }
 
-const SHOTS: [Shot; 11] =
-    [Shot::Colour, Shot::Pick, Shot::Roll, Shot::Details, Shot::Export, Shot::Settings, Shot::AutoModes, Shot::Gallery, Shot::Stocks, Shot::Prepare, Shot::Window];
+const SHOTS: [Shot; 12] =
+    [Shot::Colour, Shot::Pick, Shot::Roll, Shot::Details, Shot::Export, Shot::Settings, Shot::AutoModes, Shot::Gallery, Shot::Stocks, Shot::Prepare, Shot::Film, Shot::Window];
 
 /// Settings' Automatic Modes page, by the section number its page keeps.
 const AUTO_MODES: i32 = 6;
@@ -42,6 +43,7 @@ impl Shot {
             Shot::Gallery => "gallery",
             Shot::Stocks => "stocks",
             Shot::Prepare => "prepare",
+            Shot::Film => "prepare-film",
             Shot::Window => "prepare-window",
             Shot::Pick => "colour-pick",
         }
@@ -78,6 +80,10 @@ impl Shot {
             Shot::Prepare => {
                 w.global::<crate::Stocks>().invoke_chosen(-1);
                 ctl.act(crate::Act::PrepareRoll);
+            }
+            Shot::Film => {
+                let film = i32::try_from(crate::app::prepare::Step::Film.index()).unwrap_or_default();
+                w.global::<crate::Preparing>().invoke_step_picked(film);
             }
             Shot::Window => {
                 let window = i32::try_from(crate::app::prepare::Step::Window.index()).unwrap_or_default();

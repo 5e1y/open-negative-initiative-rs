@@ -43,9 +43,9 @@ pub(crate) fn menu(stocks: &Stocks) -> (Vec<String>, Vec<String>) {
     (names, lines.iter().filter(|l| l.brand).map(|l| l.name.to_string()).collect())
 }
 
-/// The field pressed, its list dropped under it.
+/// The card's Change pressed, its field's list dropped under it.
 pub(crate) fn drop_menu(rig: &common::Rig, w: &MainWindow) {
-    common::click(rig, w, common::the(w, Role::TextInput, "Select Film Stock").middle());
+    common::click(rig, w, common::the(w, Role::Button, "Change").middle());
     rig.pump();
     assert!(dropped(w), "the field drops the stocks' list");
 }
@@ -84,7 +84,7 @@ pub(crate) fn prepare_picks_the_stock_on_its_hero() {
     // The mode's default on the hero, its canister drawn large, its key live.
     assert_eq!(p.get_stock().name.as_str(), "Generic Colour Negative");
     assert!(p.get_stock().has_artwork);
-    let key = common::the(w, Role::Button, "Select Film Stock");
+    let key = common::the(w, Role::Button, "Change");
     common::click(rig, w, key.middle());
     rig.pump();
     assert!(stocks.get_shown(), "the key opens the sheet");
@@ -94,7 +94,7 @@ pub(crate) fn prepare_picks_the_stock_on_its_hero() {
     assert!(!stocks.get_shown());
     let hero = p.get_stock();
     assert_eq!(hero.name.as_str(), "Kodak Portra 400");
-    assert!(hero.has_artwork && hero.note.is_empty(), "a stock its own profile measures needs no word: {}", hero.note);
+    assert!(hero.has_artwork && hero.note.as_str() == "Kodak", "a stock its own profile measures shows its brand alone: {}", hero.note);
     println!("shot {}", rig.shot("stock-hero-prepare").display());
     // Twin: Done changes nothing.
     common::click(rig, w, key.middle());
