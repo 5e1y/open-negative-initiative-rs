@@ -190,6 +190,8 @@ pub(crate) fn an_undo_that_cannot_put_every_photo_back_says_how_many() {
     // The notice rests at the bottom right of the view the hand works in, above its status bar: its action's
     // foot a notice's padding and a margin over the status line, however high the window's menu bar.
     let w = &shell.window;
+    // The status line names the selection once the thumbnails are made, which a software adapter takes seconds over.
+    rig.until("the selection on the status line", Duration::from_secs(30), || !common::placed(w, Role::Text, "3 selected").is_empty());
     let (action, status) = (common::the(w, Role::Button, common::reveal()), common::the(w, Role::Text, "3 selected"));
     let over = |key: common::Placed| status.y - (key.y + key.height);
     println!("the notice's action {} pt over the status line", over(action));

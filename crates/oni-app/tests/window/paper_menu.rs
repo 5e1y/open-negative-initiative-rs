@@ -47,6 +47,10 @@ pub(crate) fn a_paper_under_the_pointer_shows_on_the_photo_unwritten() {
     let printed = |s: &PipelineSettings, p: Option<PaperStock>| PipelineSettings { print_paper: p, ..s.clone() };
     rig.advance(Duration::from_secs(5));
     rig.settle();
+    // The open's balance read ahead keeps its finding in the sidecar, late on a software adapter: it lands first.
+    let read = || oni_app::measuring::fingerprint(&path.to_string_lossy(), &stored());
+    let kept = || oni_settings::sidecar::auto_balance(&path, false).map(|k| k.fingerprint);
+    rig.until("the balance read ahead kept", Duration::from_secs(30), || read().is_some() && kept() == read());
     let (own, undo, written) = (stored(), menus.get_live().undo, sidecar(&path));
     let own_paper: Option<PaperStock> = own.paper();
     assert!(own_paper.is_none() && own.print_paper.is_none() && panel.get_paper_title() == "No paper", "a digital photo names no paper at rest");

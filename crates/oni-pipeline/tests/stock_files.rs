@@ -1,4 +1,4 @@
-//! The person's stock files as the pipeline reads them: one added bakes on its derived reference, an edit renders otherwise,
+//! The person's stock files as the pipeline reads them: one added bakes on its derived reference, an edit bakes anew,
 //! a broken edit is refused with the version before kept, a removed file is gone. Each verdict has a twin.
 
 use oni_fixtures::scratch;
@@ -35,6 +35,23 @@ fn mine(name: &str) -> Value {
 
 const MINE: VirtualStock = VirtualStock::of("kodak-gold-200-mine");
 
+/// A reference derived here against one baked on another system, and their prints: within a 16-bit code's step, the
+/// platforms' `powf` and `exp` parting at the last bit of an f32 (MSVC's against Apple's).
+const NEAR: f32 = 1.0 / 65535.0;
+
+fn near(a: &[f32], b: &[f32]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() <= NEAR)
+}
+
+fn reference_values(stock: VirtualStock) -> Vec<f32> {
+    let r = stock.reference();
+    [r.stops, r.black, r.white].concat()
+}
+
+fn printed_values(stock: VirtualStock) -> Vec<f32> {
+    printed(stock).into_iter().flatten().collect()
+}
+
 /// A ramp of scene greys through `stock`'s negative and print on the CPU.
 fn printed(stock: VirtualStock) -> Vec<[f32; 4]> {
     let s = PipelineSettings::rest(ConversionMode::Digital, true).per_pixel_only().on_stock(stock);
@@ -66,17 +83,23 @@ fn films() {
     stocks::install(added.catalogue);
     assert_eq!((oni_settings::film::stocks().len(), MINE.name(), MINE.is_known()), (107, "Kodak Gold 200 (Mine)", true));
     let gold = VirtualStock::of("kodak-gold-200");
-    assert_eq!(MINE.reference(), gold.reference(), "its reference is the one its profile derives, Gold 200's");
+    let (mine_reference, gold_reference) = (reference_values(MINE), reference_values(gold));
+    assert!(near(&mine_reference, &gold_reference), "its reference is the one its profile derives, Gold 200's: {mine_reference:?} {gold_reference:?}");
+    // Twin: a reference two codes off is no longer Gold 200's.
+    let off: Vec<f32> = gold_reference.iter().enumerate().map(|(i, v)| if i == 4 { v + 2.0 * NEAR } else { *v }).collect();
+    assert!(!near(&off, &gold_reference), "a reference two codes off passed for Gold 200's");
     assert!(printed(MINE).iter().all(|p| p.iter().all(|v| v.is_finite())));
-    assert_eq!(printed(MINE), printed(gold), "Gold 200's profile renders as Gold 200");
+    assert!(near(&printed_values(MINE), &printed_values(gold)), "Gold 200's profile renders as Gold 200");
 
-    // An edit of its profile bakes anew and renders otherwise.
+    // An edit of its profile bakes anew.
     let mut edited = mine("Kodak Gold 200 (Mine)");
     edited["film"]["balance"] = "tungsten".into();
     write(&dir, "mine.json", &edited);
     let moved = loader.reload().expect("an edit is read");
     stocks::install(moved.catalogue);
-    assert_ne!(printed(MINE), printed(gold), "a tungsten balance renders otherwise");
+    // A tungsten film's layers see their scene through its own light: its grey ramp stays grey, its bake moves.
+    let to_film = |stock: VirtualStock| film::stock(stock).kernel.to_film.concat();
+    assert!(!near(&to_film(MINE), &to_film(gold)), "a tungsten balance bakes its layers otherwise");
     assert_ne!(film::stock(MINE).revision, film::stock(gold).revision);
 
     // A broken edit is refused, told once, the version before staying in use.

@@ -81,11 +81,20 @@ pub(crate) fn frames_opened_together_take_one_drag_as_one_step_and_one_left_out_
 
     // Zoomed and panned as a contact sheet: a double click takes the sheet to its own pixels.
     let fitted = canvas.get_frame_width();
+    // The frame's share of its sheet and its place on it: a render landed for the view shown, not one asked before.
+    let share = || {
+        let s = canvas.get_sheet();
+        (canvas.get_frame_width() / s.width, (canvas.get_frame_x() - s.x) / s.width)
+    };
+    let whole = share();
     // The sheet moves when its render lands, which a software GPU takes seconds to do.
     canvas.invoke_double_clicked();
     rig.until("the sheet zoomed", Duration::from_secs(60), || (canvas.get_frame_width() - fitted).abs() > 1.0);
     canvas.invoke_double_clicked();
-    rig.until("twin: the sheet back to fitted", Duration::from_secs(60), || (canvas.get_frame_width() - fitted).abs() < 1.0);
+    rig.until("twin: the sheet back to fitted, its render landed", Duration::from_secs(60), || {
+        let now = share();
+        (canvas.get_frame_width() - fitted).abs() < 1.0 && (now.0 - whole.0).abs() < 0.01 && (now.1 - whole.1).abs() < 0.01
+    });
     rig.settle();
     // The window resized: the sheet's ground and numbers follow its texture at once, before its render.
     let held = || {

@@ -102,15 +102,22 @@ pub(crate) fn a_sheet_is_modal_and_escape_closes_it_from_its_own_field() {
     assert!(help.get_welcome_shown());
     click(&rig, 12.0, 400.0);
     assert!(help.get_welcome_shown(), "a click beside the welcome leaves it open");
-    rig.key("\n");
+    // The welcome's clock held and stepped past each screen's travel: Return acts on a screen that has come, however fast the runner.
+    let clock = std::cell::Cell::new(0.0);
+    let ret = || {
+        clock.set(clock.get() + 1.0);
+        ctl.welcome_hold(Some(clock.get()));
+        rig.key("\n");
+    };
+    ret();
     assert!(help.get_welcome_shown() && help.get_welcome_page() != 0, "Return on a page before the last turns it");
     let mut presses = 0;
     while help.get_welcome_page() != 5 && presses < 24 {
-        rig.key("\n");
+        ret();
         presses += 1;
     }
     assert!(help.get_welcome_shown(), "twin: the last page reached, still open");
-    rig.key("\n");
+    ret();
     assert!(!help.get_welcome_shown(), "Return on the last page closes it");
 
     // A post answered after its sheet closed and opened again does not thank the new report.

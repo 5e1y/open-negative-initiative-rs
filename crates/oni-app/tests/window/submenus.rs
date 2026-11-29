@@ -201,11 +201,18 @@ pub(crate) fn a_menu_lights_its_line_in_a_soft_grey() {
     let (rig, p) = probe();
     drop(&rig, &p, 40.0, 40.0);
     to(&rig, line(&p, 0));
-    let (w, px) = rig.drawn();
-    // Right of the words, on the line under the hand and on one at rest.
+    // Right of the words, on the line under the hand and on one at rest, once its light has faded in.
     let x = 40.0 + p.get_span() - 16.0;
-    let at = |i: usize| rgb(px[line(&p, i).1 as usize * w + x as usize]);
-    let (lit, rest) = (at(0), at(2));
+    let lines = || {
+        let (w, px) = rig.drawn();
+        let at = |i: usize| rgb(px[line(&p, i).1 as usize * w + x as usize]);
+        (at(0), at(2))
+    };
+    rig.until("the line under the hand lit", Duration::from_secs(2), || {
+        let (lit, rest) = lines();
+        lit.iter().sum::<u32>() > rest.iter().sum::<u32>() + 30
+    });
+    let (lit, rest) = lines();
     assert!(lit.iter().sum::<u32>() > rest.iter().sum::<u32>() + 30, "the line under the hand stands out: {lit:?} {rest:?}");
     assert!(neutral(lit), "a grey band, never the accent: {lit:?}");
     let accent = p.global::<oni_app::DS>().get_palette_accent();

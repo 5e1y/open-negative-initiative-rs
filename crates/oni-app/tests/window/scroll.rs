@@ -245,7 +245,8 @@ pub(crate) fn the_gallery_knob_scrolls_the_grid_the_wheel_s_way() {
     let scroll = lib.get_scroll();
     assert!((scroll - 300.0 * ratio).abs() < 1.0, "the knob scrolled the grid {scroll} for {}", 300.0 * ratio);
     assert!(travel > 300.0 && scroll > 10.0 * page, "the drag crossed many pages: {scroll}");
-    assert!(slowest < Duration::from_millis(16), "a knob move took {slowest:?}, past a frame");
+    // A software adapter's renders take the runner's cores the main thread lays the tiles on.
+    assert!(slowest < Duration::from_millis(16) * common::stretch(), "a knob move took {slowest:?}, past a frame");
     assert!(lib.get_tiles() == slots, "the scroll kept the tiles' slots, so it remade no tile");
 
     // The tiles laid are those in view, the heading pinned at the new top, as after a wheel.

@@ -12,6 +12,13 @@ pub struct Gpu {
     pub queue: wgpu::Queue,
 }
 
+impl Gpu {
+    /// A runner's software adapter (WARP, lavapipe), 20 to 50 times slower than a GPU: no GPU budget is timed on it.
+    pub fn software(&self) -> bool {
+        self.adapter.get_info().device_type == wgpu::DeviceType::Cpu
+    }
+}
+
 /// The one device every graph and window of a process records on, opened at the first call: devices
 /// opened side by side crashed Windows' software adapter (WARP) in 5 checks' runs of 30, one at a time in none.
 pub fn gpu() -> Result<Gpu, Error> {

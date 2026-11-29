@@ -66,6 +66,8 @@ pub(crate) fn the_help_menus_surfaces_behave_as_swifts() {
     let help = first.window.global::<Help>();
     assert!(help.get_welcome_shown());
     let mut pages = Vec::new();
+    // The welcome's clock held and stepped past each screen's travel: Return acts on a screen that has come, however fast the runner.
+    let mut clock = 0.0;
     for _ in 0..24 {
         if !help.get_welcome_shown() {
             break;
@@ -73,6 +75,8 @@ pub(crate) fn the_help_menus_surfaces_behave_as_swifts() {
         if pages.last() != Some(&help.get_welcome_page()) {
             pages.push(help.get_welcome_page());
         }
+        clock += 1.0;
+        first.ctl.welcome_hold(Some(clock));
         rig.key("\n");
     }
     assert!(!help.get_welcome_shown(), "Return on the last page closes it");

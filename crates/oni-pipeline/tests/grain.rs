@@ -189,6 +189,10 @@ fn the_grain_over_a_whole_screen_is_timed() {
         let k = Grain::on(scaled(1.0 / footprint), radius, footprint, [0.025, 0.03, 0.03], grain::gaze(VirtualStock::of("kodak-portra-800"))).on_negative(NEGATIVE);
         let ms = time(&mut g, &grain::grained(film.clone(), &k)) - bare;
         println!("the grain over a whole screen, {name}: {ms:.1} ms");
+        if oni_graph::gpu().is_ok_and(|gpu| gpu.software()) {
+            println!("UNJUDGED: a software adapter times no GPU budget");
+            continue;
+        }
         assert!(ms < 250.0, "{name}: {ms:.1} ms");
     }
 }
