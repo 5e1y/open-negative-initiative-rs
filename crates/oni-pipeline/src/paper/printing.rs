@@ -25,14 +25,38 @@ pub(super) fn luma(v: V3) -> f32 {
 /// What a plain RAW's render at rest prints a scene grey at: where a legacy print lays the frame's reference grey.
 pub static GREY_PRINT: LazyLock<f32> = LazyLock::new(crate::film::plain_grey);
 
-/// The share of every window Lighting's moves turn about: where the pure inversion shows a scene grey, its sRGB code; on
-/// a legacy print, where its own curve at rest shows a plain RAW's grey, as the Scanner face turned it.
+/// The share of every window Lighting's moves turn about: where the frame's paper prints a scene grey, read on its baked
+/// curves, or with no paper where the pure inversion shows it, its sRGB code; on a legacy print, where its own curve at
+/// rest shows a plain RAW's grey, as the Scanner face turned it.
 pub fn grey_share(s: &PipelineSettings) -> f32 {
     if s.legacy().is_none() {
-        return 1.055 * crate::film::GREY.powf(1.0 / 2.4) - 0.055;
+        return s.paper().and_then(printed_grey).unwrap_or(1.055 * crate::film::GREY.powf(1.0 / 2.4) - 0.055);
     }
     let rest = Print { exposure: crate::conversion::resting_print_stops(s.mode), ..Print::default() };
     bisected(0.0, 2.0, *GREY_PRINT, |t| rest.output(t, LevelsChannel::Linked))
+}
+
+/// The share a paper prints a scene grey at on its own ends, the window's black on its black and its white on its white:
+/// one constant a paper, never a measure on the photo; the same on the three channels, so a grey stays grey.
+pub fn printed_grey(paper: oni_settings::PaperStock) -> Option<f32> {
+    let sheet = sheet(paper)?;
+    let p = Paper {
+        curves: sheet.curves,
+        curve_low: sheet.curve_low,
+        curve_step: sheet.curve_step,
+        floor: sheet.floor,
+        crosstalk: sheet.crosstalk,
+        primaries: sheet.primaries,
+        latitude: sheet.latitude,
+        brightness: 0.0,
+        pick_share: 0.0,
+        reach: 0.0,
+        pick: [0.0; 3],
+        white: [1.0; 3],
+        luma: false,
+    };
+    let ended = super::lighting::laid(&p, [0.0; 3], p.printed([1.0; 3]));
+    Some(bisected(0.0, 1.0, crate::film::GREY, |u| luma(ended.shown([u; 3]))))
 }
 
 /// The frame's reference grey, the scan densities through its gains where every window reads the one share Lighting's

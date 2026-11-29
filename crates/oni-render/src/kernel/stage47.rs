@@ -131,11 +131,17 @@ fn apply_window(e: f32, lv: V3, c1: f32, c3: f32) -> f32 {
     curve + (t - u)
 }
 
+/// How far Shadows and Highlights reach at their rail's end: a quarter of a travel lifts its peak, a third of the way
+/// from black or from white, by 0.133 of the window, and the middle grey by 0.113.
+pub const ZONE_REACH: f32 = 3.6;
+
+/// One pass of Highlights or Shadows over the whole window, wide enough to move the middle tones: `t · 3.6 · p² (1 − p)`
+/// over the grey's side toward white, `t · 3.6 · p (1 − p)²` toward black; its ends held, its slope over 0.1 at a quarter.
 fn quarter_pass(p: f32, t: f32, high: bool) -> f32 {
     if high {
-        p + t * 4.0 * p * p * p * (1.0 - p)
+        p + t * ZONE_REACH * p * p * (1.0 - p)
     } else {
-        p + t * 4.0 * p * (1.0 - p) * (1.0 - p) * (1.0 - p)
+        p + t * ZONE_REACH * p * (1.0 - p) * (1.0 - p)
     }
 }
 

@@ -131,9 +131,11 @@ fn negative_developed(e: vec3<f32>) -> vec3<f32> {
     return vec3<f32>(negative_at(true, x.x, 0u).x, negative_at(true, x.y, 1u).x, negative_at(true, x.z, 2u).x);
 }
 
+// One pass of Highlights or Shadows over the whole window, as `cpu`'s `quarter_pass`: `t · 3.6 · p² (1 − p)` toward
+// white, `t · 3.6 · p (1 − p)²` toward black.
 fn negative_pass(p: f32, t: f32, high: bool) -> f32 {
-    if (high) { return p + t * 4.0 * p * p * p * (1.0 - p); }
-    return p + t * 4.0 * p * (1.0 - p) * (1.0 - p) * (1.0 - p);
+    if (high) { return p + t * 3.6 * p * p * (1.0 - p); }
+    return p + t * 3.6 * p * (1.0 - p) * (1.0 - p);
 }
 
 fn negative_quartered(p: f32, travel: f32, high: bool) -> f32 {

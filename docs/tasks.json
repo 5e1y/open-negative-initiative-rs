@@ -15420,5 +15420,12 @@
     "title": "The photos either side of the one open are kept in memory, so an arrow lands on a decode laid on the GPU",
     "status": "done",
     "detail": "Owner's decision 2 of the opening study: the neighbours' decodes ahead lay the photo after and the photo before on the GPU among the previews kept (IN_MEMORY, two), the farther two into the disk cache as before; an opening that superseded the ask lays nothing more. Check: the photos either side are kept in memory and the farther ones on disk (twin, a superseded ask lays nothing). Walk by the arrows on roll #8, interleaved on the internal disk under load 10 to 17: median 74 and 94 ms -> 14 and 11 ms; the gallery's first opening, a cold decode, is unchanged."
+  },
+  {
+    "id": 4423,
+    "type": "change",
+    "title": "Contrast to +200 %, turning about the share the paper prints a scene grey at; Highlights and Shadows reaching the middle tones",
+    "status": "done",
+    "detail": "Owner's calls (\"que le slider de contraste aille jusqu'à 200 %\", \"Highlights et Shadows trop concentrés dans les extrémités\", \"go pour b\"). Contrast's rail runs from -0.5 to 2.0, a slope of 4^contrast at its grey, the same two arcs, each channel's own contrast kept at +-0.5; a former migration's fit keeps the rail of its time. Lighting turns about the share the frame's paper prints a scene grey at, read once on its baked curves (paper::printed_grey: 0.300 on ONI Default), the pure inversion's sRGB code of 0.184 with no paper, to the bit: on these photos, whose middle tones lie 1.2 to 2.6 stops under the inversion's grey, Contrast no longer sinks them. Highlights and Shadows weigh t 3.6 p^2 (1 - p) and t 3.6 p (1 - p)^2 over the whole window, a quarter of travel moving the middle grey by 0.113 where it moved 0.0625, their ends held, the lift common to the three channels on the mean tone. Checks: paper_pivot (ONI Default's grey held under Contrast +100 %; twin, the inversion's grey moves), negative::tests (the zones reach the mids, monotone, ends held; twin, the former passes), tone tests (the rails)."
   }
 ]

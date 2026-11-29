@@ -50,7 +50,7 @@ fn a_channels_tone_past_its_track_lands_on_its_end() {
     };
     let far = print(0.9, 2.0);
     assert_eq!(far.channel_mid, [Print::ZONE_RANGE.1, 0.0, Print::ZONE_RANGE.0]);
-    assert_eq!(far.channel_contrast, [0.0, Print::CONTRAST_RANGE.1, Print::CONTRAST_RANGE.0]);
+    assert_eq!(far.channel_contrast, [0.0, Print::CHANNEL_CONTRAST_RANGE.1, Print::CHANNEL_CONTRAST_RANGE.0]);
     // Twin: a value inside its track is kept as it was written.
     assert_eq!(print(0.24, 0.49).channel_mid[0], 0.24);
     assert_ne!(print(0.24, 0.49).channel_mid[0], Print::ZONE_RANGE.1);

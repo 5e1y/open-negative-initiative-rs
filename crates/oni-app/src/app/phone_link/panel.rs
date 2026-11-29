@@ -212,9 +212,11 @@ mod tests {
             assert!(matches!(placed, Command::Step { knob, .. } if knob == f.knob()));
             assert!((position_on(f, landed(s, placed), &track_on(f, s)) - 0.8).abs() < 1e-4, "{param:?}");
         }
-        // Twin: a monochrome frame's contrast spans its own track, so the fixed range's place is another value.
+        // A monochrome frame's contrast spans the one track, so the fixed range's place is the same value.
         let value = landed(&mono, command(&mono, Param::Contrast, Move::To(0.8)).unwrap());
-        assert!((value - crate::slider_track::stored_at(Field::Contrast, 0.8)).abs() > 1e-3);
+        assert!((value - crate::slider_track::stored_at(Field::Contrast, 0.8)).abs() < 1e-4);
+        // Twin: another place is another value.
+        assert!((value - crate::slider_track::stored_at(Field::Contrast, 0.6)).abs() > 1e-3);
         let at = |p| landed(&mono, command(&mono, Param::Exposure, Move::To(p)).unwrap());
         assert_eq!(at(1.7), at(1.0), "past the end, the end");
     }

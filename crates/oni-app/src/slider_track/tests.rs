@@ -187,11 +187,11 @@ fn a_digital_photos_film_effects_walk_their_levels_one_notch_a_step() {
 }
 
 #[test]
-fn a_monochrome_frame_spans_its_own_contrast_and_a_value_round_trips() {
+fn a_monochrome_frame_spans_the_one_contrast_track_and_a_value_round_trips() {
     let mono = PipelineSettings::rest(ConversionMode::Monochrome, true);
     let colour = PipelineSettings::rest(ConversionMode::Negative, true);
-    // Twin: the colour track is another, wider one.
-    assert_ne!(track_on(Field::Contrast, &mono), track_on(Field::Contrast, &colour));
+    // One Contrast track, to two grades over, on a colour frame and a black and white one alike.
+    assert_eq!(track_on(Field::Contrast, &mono), track_on(Field::Contrast, &colour));
     assert_eq!(track_on(Field::Contrast, &colour), track_range(Field::Contrast));
     let range = track_on(Field::Contrast, &mono);
     let at = position_on(Field::Contrast, 0.4, &range);

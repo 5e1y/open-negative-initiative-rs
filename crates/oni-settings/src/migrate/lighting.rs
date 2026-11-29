@@ -293,8 +293,11 @@ pub fn display(v: f32) -> f32 {
     libm::powf(v.clamp(0.0, 1.0), 1.0 / Print::DISPLAY_GAMMA)
 }
 
+/// Contrast's rail when this step was written, which its fit keeps whatever the rail is now.
+const FORMER_CONTRAST: Bounds = (-0.5, 0.5);
+
 fn tone_bounds() -> Vec<Bounds> {
-    vec![Print::EXPOSURE_RANGE, Print::CONTRAST_RANGE, (0.0, 0.0), Print::ZONE_RANGE, Print::ZONE_RANGE, (0.0, 0.0)]
+    vec![Print::EXPOSURE_RANGE, FORMER_CONTRAST, (0.0, 0.0), Print::ZONE_RANGE, Print::ZONE_RANGE, (0.0, 0.0)]
 }
 
 fn tone(v: &[f32]) -> Tone {

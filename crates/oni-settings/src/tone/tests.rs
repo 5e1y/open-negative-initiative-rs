@@ -6,10 +6,10 @@ fn a_stored_contrast_past_the_widest_track_lands_on_its_stop() {
         let stored = Print { contrast: c, ..Print::default() };
         serde_json::from_value::<Print>(serde_json::to_value(stored).unwrap()).unwrap().contrast
     };
-    assert_eq!(reopened(1.2), Print::MONOCHROME_CONTRAST_RANGE.1);
-    assert_eq!(reopened(-0.9), Print::MONOCHROME_CONTRAST_RANGE.0);
-    // Twin: values inside the track survive to the bit.
-    assert_eq!(reopened(0.8), 0.8);
+    assert_eq!(reopened(2.4), Print::CONTRAST_RANGE.1);
+    assert_eq!(reopened(-0.9), Print::CONTRAST_RANGE.0);
+    // Twin: values inside the track survive to the bit, two grades over included.
+    assert_eq!(reopened(1.8), 1.8);
     assert_eq!(reopened(-0.3), -0.3);
 }
 

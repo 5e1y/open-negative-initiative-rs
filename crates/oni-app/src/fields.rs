@@ -248,9 +248,9 @@ impl Field {
             Field::RedMid => s("Red mid", Print::ZONE_RANGE, Readout::SignedPercent),
             Field::GreenMid => s("Green mid", Print::ZONE_RANGE, Readout::SignedPercent),
             Field::BlueMid => s("Blue mid", Print::ZONE_RANGE, Readout::SignedPercent),
-            Field::RedContrast => s("Red contrast", Print::CONTRAST_RANGE, Readout::SignedPercent),
-            Field::GreenContrast => s("Green contrast", Print::CONTRAST_RANGE, Readout::SignedPercent),
-            Field::BlueContrast => s("Blue contrast", Print::CONTRAST_RANGE, Readout::SignedPercent),
+            Field::RedContrast => s("Red contrast", Print::CHANNEL_CONTRAST_RANGE, Readout::SignedPercent),
+            Field::GreenContrast => s("Green contrast", Print::CHANNEL_CONTRAST_RANGE, Readout::SignedPercent),
+            Field::BlueContrast => s("Blue contrast", Print::CHANNEL_CONTRAST_RANGE, Readout::SignedPercent),
             Field::GrainAmount => s("Grain", Grain::AMOUNT_RANGE, Readout::Percent),
             // A grain's width on the film, which `readout_on` writes in the photo's own pixels.
             Field::GrainSize => s("Grain size", Grain::SIZE_RANGE, Readout::Microns),

@@ -149,7 +149,6 @@ impl Knob {
 
     /// The slider's range on these settings; the levels' handles keep their own order instead.
     pub fn range(self, s: &PipelineSettings) -> Option<(f32, f32)> {
-        let mono = s.is_monochrome();
         Some(match self {
             Knob::Gain(_) | Knob::GainTemperature | Knob::GainTint => Gains::RANGE,
             Knob::DensityCeiling => {
@@ -166,14 +165,13 @@ impl Knob {
             Knob::ColourCompression => Print::COMPRESSION_RANGE,
             Knob::BlackLift => Print::BLACK_LIFT_RANGE,
             Knob::WhiteLift => Print::WHITE_LIFT_RANGE,
-            Knob::Contrast if mono => Print::MONOCHROME_CONTRAST_RANGE,
             Knob::Contrast => Print::CONTRAST_RANGE,
             Knob::Shadows | Knob::Highlights => Print::QUARTER_RANGE,
             Knob::BlackPoint | Knob::WhitePoint => Print::POINT_RANGE,
             Knob::ChannelWhite(_) => Print::CHANNEL_WHITE_RANGE,
             Knob::ChannelBlack(_) => Print::CHANNEL_BLACK_RANGE,
             Knob::ChannelMid(_) => Print::ZONE_RANGE,
-            Knob::ChannelContrast(_) => Print::CONTRAST_RANGE,
+            Knob::ChannelContrast(_) => Print::CHANNEL_CONTRAST_RANGE,
             Knob::Temperature => Print::TEMPERATURE_RANGE,
             Knob::Tint => Print::TINT_RANGE,
             Knob::Filtration(_) => Print::FILTER_RANGE,

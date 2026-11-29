@@ -331,3 +331,25 @@ fn exposure_holds_the_photos_own_white_point_and_no_tone_passes_it() {
     let roll_first = |d: V3| (k.exposed(d)[1] / k.span[1]) / 0.5;
     assert!((0..50).any(|i| roll_first([i as f32 * 0.01; 3]) > 1.0));
 }
+
+#[test]
+fn shadows_and_highlights_reach_the_middle_tones_monotone_their_ends_held() {
+    use super::super::stage47::quartered;
+    // A quarter of a travel moves the middle grey by a ninth of the window, either side, monotone to the rail's end.
+    for travel in [-0.5f32, -0.25, 0.25, 0.5] {
+        for high in [false, true] {
+            assert!(quartered(0.0, travel, high).abs() < 1e-7 && (quartered(1.0, travel, high) - 1.0).abs() < 1e-6);
+            let slopes: Vec<f32> = (0..1000).map(|i| (quartered((i + 1) as f32 / 1000.0, travel, high) - quartered(i as f32 / 1000.0, travel, high)) * 1000.0).collect();
+            // Two passes at the rail's end steepen an end at most 1.9 times each, under the former passes' 4.
+            assert!(slopes.iter().all(|s| *s > 0.0 && *s < 3.7), "{travel} {high}: {:?}", slopes.iter().copied().fold(0.0f32, f32::max));
+        }
+    }
+    let (shadows, highlights) = (quartered(0.5, 0.25, false) - 0.5, quartered(0.5, 0.25, true) - 0.5);
+    assert!(shadows > 0.1 && highlights > 0.1, "{shadows} {highlights}");
+    // Each still leans its own way: Shadows lifts a dark tone more than a light one, Highlights the other way round.
+    assert!(quartered(0.25, 0.25, false) - 0.25 > quartered(0.75, 0.25, false) - 0.75);
+    assert!(quartered(0.75, 0.25, true) - 0.75 > quartered(0.25, 0.25, true) - 0.25);
+    // Twin: the former passes, 4 p (1 − p)³ and 4 p³ (1 − p), moved the grey by 0.0625 only.
+    let former = 0.25 * 4.0 * 0.5f32.powi(4);
+    assert!(former < 0.07 && shadows > 1.5 * former);
+}
