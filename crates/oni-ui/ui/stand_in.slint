@@ -1,4 +1,5 @@
-// What stands in for a photo while ONI decodes it, the camera's JPEG or ONI's thumbnail, dissolving as the render lands.
+// What stands in for a photo as it opens, its JPEG or ONI's thumbnail, whole from its first frame and dissolving once the
+// render lands, the dissolve run whole even when both come in one frame.
 import { Picture, Ground, Fit, Motion } from "ds/ds.slint";
 import { Canvas } from "canvas_state.slint";
 
@@ -6,8 +7,11 @@ export component StandIn inherits Picture {
     // The walk's step aside and the frame's fade, as the frame beneath takes them.
     in property <length> shift;
     in property <float> fade;
-    property <float> kept: Canvas.stand-in-shown ? 1 : 0;
-    animate kept { duration: Motion.dissolve-in; easing: ease-out; }
+    property <int> landed: Canvas.stand-in-landed;
+    property <duration> began;
+    changed landed => { root.began = animation-tick(); }
+    property <bool> dissolving: Canvas.stand-in-landed == Canvas.stand-in-serial;
+    property <float> kept: !root.dissolving ? 1 : Motion.dissolve-in <= 0ms ? 0 : max(0, 1 - (animation-tick() - root.began) / Motion.dissolve-in);
     x: Canvas.frame-x + root.shift;
     y: Canvas.frame-y;
     width: Canvas.frame-width;

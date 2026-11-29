@@ -7,13 +7,23 @@ use super::*;
 pub struct Previews {
     /// Each by its path and the reading it was decoded under, which an edit of the sidecar turns over.
     kept: VecDeque<(String, Reading, Arc<Negative>)>,
+    /// RAWs' own JPEGs framed as their photos are, each by its path, laid at an opening's first frame.
+    stand_ins: VecDeque<(String, Arc<StandIn>)>,
 }
 
 pub(crate) const KEPT_PREVIEWS: usize = 4;
+/// The JPEGs kept: the open photo's, two either side and the one picked; about 18 MB each at 2560 px.
+pub(crate) const KEPT_STAND_INS: usize = 6;
+
+/// A RAW's own JPEG framed under `geometry`, as RGBA on the screen's primaries.
+pub struct StandIn {
+    pub geometry: oni_settings::frame::Geometry,
+    pub pixels: slint::SharedPixelBuffer<slint::Rgba8Pixel>,
+}
 
 impl Default for Previews {
     fn default() -> Self {
-        Previews { kept: VecDeque::with_capacity(KEPT_PREVIEWS) }
+        Previews { kept: VecDeque::with_capacity(KEPT_PREVIEWS), stand_ins: VecDeque::with_capacity(KEPT_STAND_INS) }
     }
 }
 
@@ -44,6 +54,19 @@ impl Previews {
     /// Whether `path` read under `reading` is kept, its place among the kept left as it is.
     pub fn holds_read(&self, path: &str, reading: &Reading) -> bool {
         self.kept.iter().any(|(p, r, _)| p == path && r == reading)
+    }
+
+    /// `path`'s JPEG framed under `geometry`, when one is kept.
+    pub fn stand_in(&self, path: &str, geometry: &oni_settings::frame::Geometry) -> Option<Arc<StandIn>> {
+        self.stand_ins.iter().find(|(p, s)| p == path && s.geometry == *geometry).map(|(_, s)| s.clone())
+    }
+
+    pub fn keep_stand_in(&mut self, path: String, stand_in: StandIn) {
+        self.stand_ins.retain(|(p, _)| *p != path);
+        if self.stand_ins.len() >= KEPT_STAND_INS {
+            self.stand_ins.pop_front();
+        }
+        self.stand_ins.push_back((path, Arc::new(stand_in)));
     }
 
     pub fn insert(&mut self, path: String, reading: Reading, negative: Arc<Negative>) {

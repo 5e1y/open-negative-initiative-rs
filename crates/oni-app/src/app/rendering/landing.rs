@@ -262,7 +262,7 @@ impl Ctl {
         let c = w.global::<Canvas>();
         if let (Some(image), ..) = &image {
             c.set_frame(image.clone());
-            c.set_stand_in_shown(false);
+            self.stand_in_landed();
         }
         c.set_frame_clip_width(image.2.0 as i32);
         c.set_frame_clip_height(image.2.1 as i32);

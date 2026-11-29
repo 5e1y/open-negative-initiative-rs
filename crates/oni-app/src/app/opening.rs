@@ -124,8 +124,12 @@ impl Ctl {
         let mine = self.state.borrow().asks.near.next();
         let done = self.state.borrow().near_done.clone();
         let (engine, previews) = (self.engine.clone(), self.state.borrow().previews.clone());
+        let standing = self.stand_in_side().map(|side| (side, self.state.borrow().screen));
         std::thread::spawn(move || {
             crate::decode_gate::in_background();
+            if let Some((side, screen)) = standing {
+                stood_ahead(&previews, &near, side, screen, || mine.current());
+            }
             if decoded_ahead(&engine, &previews, near, || mine.current()) {
                 done.fetch_max(mine.number(), std::sync::atomic::Ordering::Relaxed);
             }
@@ -245,6 +249,26 @@ impl Ctl {
 
 /// The photos either side of the one open, kept in memory as the photos opened last are, so a step to one lands at once.
 const IN_MEMORY: usize = 2;
+
+/// `near`'s JPEGs framed as their sidecars frame them, kept among `previews` while `wanted` holds, before any decode: an
+/// opening lays one in its first frame.
+fn stood_ahead(previews: &Arc<Mutex<render::Previews>>, near: &[String], side: usize, screen: crate::display::Screen, wanted: impl Fn() -> bool) {
+    for p in near {
+        if !wanted() {
+            return;
+        }
+        let mosaic = oni_decode::decodes_via_mosaic(Path::new(p));
+        let geometry = oni_settings::sidecar::read(Path::new(p), mosaic).map(|l| l.settings.geometry).unwrap_or_default();
+        if previews.lock().is_ok_and(|k| k.stand_in(p, &geometry).is_some()) {
+            continue;
+        }
+        if let Some(made) = stand_in::framed_stand_in(p, side, screen, &geometry)
+            && let Ok(mut kept) = previews.lock()
+        {
+            kept.keep_stand_in(p.clone(), made);
+        }
+    }
+}
 
 /// `near` decoded in turn while `wanted` holds, the first `IN_MEMORY` laid among `previews`; whether all were.
 fn decoded_ahead(engine: &render::Shared, previews: &Arc<Mutex<render::Previews>>, near: Vec<String>, wanted: impl Fn() -> bool) -> bool {
