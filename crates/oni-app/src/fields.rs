@@ -278,9 +278,14 @@ impl Field {
     /// The value's one rest on this frame: where its track's tick stands, where a double click lands
     /// and what its block's reset writes, the frame's import state in its own mode and decode.
     pub fn base(self, settings: &oni_settings::PipelineSettings) -> f32 {
-        // The colour and the White point rest where Settings' automatic modes lay them on the photo.
+        self.base_under(settings, oni_core::auto::Modes::current())
+    }
+
+    /// `base` under the automatic modes `modes`: the filters rest where they lay them, White point, Temperature and Tint centred.
+    pub fn base_under(self, settings: &oni_settings::PipelineSettings, modes: oni_core::auto::Modes) -> f32 {
         let bare = oni_settings::PipelineSettings::rest(settings.mode, settings.decoded_from_mosaic);
-        let mut rest = oni_core::auto::Found::kept(settings, oni_core::auto::Modes::current()).laid(&bare);
+        let centred = matches!(self, Field::WhitePoint | Field::Temperature | Field::Tint);
+        let mut rest = if centred { bare } else { oni_core::auto::Found::kept(settings, modes).laid(&bare) };
         if self.block() == Some(Block::SourceBalance) {
             // `restingGains`: a measured roll rests on its window's stops, a slide on its own measure's, a
             // digital photo on its film's reference.

@@ -15476,5 +15476,12 @@
     "title": "Prepare's hatching runs to the floor's edge, and its floor lies on the editor's canvas ground",
     "status": "done",
     "detail": "Owner's words (\"les rayures ne vont pas jusqu'au bord du canevas. Aussi le fond noir dans prepare doit passer au gris très foncé comme le canevas d'édition\"). The window step's FrameOverlay lay inside the card's inner rectangle, CardStyle.padding in from the floor, so its hatch stopped short of the edge with a black band around it: it now spans the whole floor, its window offset by that padding. RollFloor, and the frame's pictures under it, take Colour.canvas-surround, the editor's canvas ground (#4133), on the roll's sheet as on the window step. Check: prepare_hatch (a point in from each of the floor's sides outside the window hatched, twin: the former picture area leaves them bare; the floor's ground under the sheet the canvas-surround token, twin: not the canvas black)."
+  },
+  {
+    "id": 4985,
+    "type": "fix",
+    "title": "A double click centres White point, Temperature and Tint, their rest ticks at the centre, whatever the automatic modes laid",
+    "status": "done",
+    "detail": "Owner's words: the rest of the White point, Temperature and Tint stays at the centre on a double click. Field::base, the track's tick and the double click's landing, laid what Settings' automatic modes found (#4977); these three now rest on the bare rest (base_under), the colour's filters still on the modes'. The photo's Reset and a block's reset lay the modes as before: rested_under lays the White point found on its block, the colour block its balance; the block's reset key compares with what its reset writes. Check: a double click centres the three after a Warm balance and an automatic White point (twins: the photo's Reset, the colour block's and the White point's block's resets lay Warm and the White point found)."
   }
 ]
