@@ -268,11 +268,11 @@ fn the_gpu_develops_the_negative_its_reference_does() {
     judge("virtual negative, channels swapped", &out, &reference, &mapped(&reference, |p| [p[2], p[1], p[0], p[3]]));
 }
 
-/// A digital photo at rest on Endura Premier's own black, its grain and neighbourhood stages off so a pixel prints alone.
+/// A digital photo at rest on Endura Premier's own black, its grain, halation and neighbourhood stages off so a pixel prints alone.
 fn filmed() -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("kodak-portra-800")).per_pixel_only();
     s.print_paper = Some(oni_settings::PaperStock::of("kodak-endura-premier"));
-    s.grain.amount = 0.0;
+    (s.grain.amount, s.halation.amount) = (0.0, 0.0);
     (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).unwrap().lifts();
     s
 }
@@ -333,7 +333,7 @@ fn a_tungsten_film_prints_a_daylight_grey_blue_and_the_filtration_takes_it_away(
     let Some(mut g) = graph("a_tungsten_film_prints_a_daylight_grey_blue_and_the_filtration_takes_it_away") else { return };
     let shot = |key: &'static str| {
         let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of(key)).per_pixel_only();
-        s.grain.amount = 0.0;
+        (s.grain.amount, s.halation.amount) = (0.0, 0.0);
         s
     };
     let mut at = |s: &PipelineSettings, scene: [f32; 3]| {

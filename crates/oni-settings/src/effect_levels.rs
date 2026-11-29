@@ -75,4 +75,18 @@ mod tests {
         assert_eq!(on_levels(&on), on);
         assert_ne!(on, off);
     }
+
+    #[test]
+    fn the_neutral_film_glows_on_the_middle_notch_and_the_digital_one_lays_no_effect() {
+        let neutral = VirtualStock::NEUTRAL.effects();
+        assert_eq!((neutral.halation.amount, neutral.halation.size), (HALATION_AMOUNT[2], HALATION_SIZE[1]));
+        assert_eq!(neutral.grain.amount, crate::blocks::Grain::DIGITAL_AMOUNT, "its grain as before");
+        let digital = VirtualStock::of("digital").effects();
+        assert!(digital.halation.amount == 0.0 && digital.bloom.size == 0.0 && digital.grain.amount == 0.0, "{digital:?}");
+        // A new photo opens on the neutral film's rests; the menu lists it first, Digital next.
+        assert_eq!(PipelineSettings::rest(ConversionMode::Digital, true).halation, neutral.halation);
+        assert_eq!(VirtualStock::all()[..2], [VirtualStock::NEUTRAL, VirtualStock::of("digital")]);
+        // Twin: by name alone Digital would come first.
+        assert!(VirtualStock::of("digital").name() < VirtualStock::NEUTRAL.name());
+    }
 }

@@ -124,3 +124,26 @@ fn a_contact_sheet_heals_strokes_whose_patch_was_never_made() {
     assert!(left.abs() < kept / 20.0, "the speck stays on the sheet: {left} (bare {kept})");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn a_retouched_jpeg_heals_again_on_its_new_reading_and_keeps_its_strokes() {
+    let root = std::env::temp_dir().join(format!("oni-jpeg-heals-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let Some(engine) = engine(&root) else {
+        eprintln!("no adapter: a retouched JPEG's heal is not exercised");
+        return;
+    };
+    let rest = PipelineSettings::rest(oni_settings::ConversionMode::Digital, false).picking(oni_settings::VirtualStock::of("digital"));
+    let s = PipelineSettings { corrections: stroked().corrections, ..rest };
+    // Its patch was cut on the decode read on the file's own primaries; the new reading names another.
+    let former = crate::render::Reading { primaries_converted: false, ..crate::render::Reading::of(&s) };
+    let key = oni_pipeline::corrections::PatchKey::of(&s, &s.corrections[0]);
+    assert!(key.reading == crate::render::Reading::of(&s).stamp() && key.reading != former.stamp(), "the former patch is read no more");
+    let out: Image = render_full_beside(&engine, decoded(), &s).unwrap();
+    let left = speck(&out.pixels, W, H);
+    // Twin: the same render from what is on disk alone keeps the speck.
+    let bare = speck(&render_full(&mut engine.lock().unwrap(), decoded(), &PipelineSettings { corrections: Vec::new(), ..s.clone() }).unwrap().pixels, W, H);
+    assert!(bare > 0.2 && left.abs() < bare / 20.0, "the speck stays: {left} (bare {bare})");
+    assert!(crate::patches::made(&root.join("caches"), &s, &s.corrections[0]) && s.corrections.len() == 1, "its stroke is kept and patched again");
+    let _ = std::fs::remove_dir_all(&root);
+}

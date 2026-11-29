@@ -107,7 +107,9 @@ mod tests {
     }
 
     fn photo(stock: VirtualStock) -> PipelineSettings {
-        on_former(&PipelineSettings::rest(ConversionMode::Digital, true), stock)
+        // A photo of that format rested on no halation.
+        let rest = PipelineSettings { halation: crate::blocks::Halation::default(), ..PipelineSettings::rest(ConversionMode::Digital, true) };
+        on_former(&rest, stock)
     }
 
     #[test]
@@ -133,8 +135,8 @@ mod tests {
         let on_mixed = |stock: VirtualStock| {
             let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock);
             (s.gains.stops, s.levels) = (mixed(stock).stops, mixed(stock).levels());
-            // The grain a new photo rested on before format 78, as such a file holds it.
-            s.grain.amount = 0.25;
+            // The grain a new photo rested on before format 78, and no halation, as such a file holds them.
+            (s.grain.amount, s.halation) = (0.25, crate::blocks::Halation::default());
             s
         };
         // Each lands as a photo the hand put on its film, format 75 laying the film's effects.

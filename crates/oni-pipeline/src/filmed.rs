@@ -19,7 +19,7 @@ impl Pipeline {
         if let Some(k) = film::neutral::kernel(f.stock) {
             let glow = self.glow(graph, s, effects, plate.0.clone(), plate.1)?;
             let scene = effects.and_then(|scan| layers::laid(image.clone(), s, scan, glow.as_ref())).unwrap_or(image);
-            return Ok(scene.then(stages::neutral_negative(&film::neutral::exposed(k, f.exposure))));
+            return Ok(scene.then(stages::neutral_negative(&film::neutral::exposed(k, film::exposure(s, f)))));
         }
         let stock = film::stock(f.stock);
         let key = (f.stock, stock.revision);
@@ -28,7 +28,7 @@ impl Pipeline {
             e.insert(graph.upload(w as u32, h as u32, &stock.table)?);
         }
         let table = self.films[&key].clone();
-        let (k, table) = (stock.kernel_at(f.exposure), [Image::new(&table)]);
+        let (k, table) = (stock.kernel_at(film::exposure(s, f)), [Image::new(&table)]);
         let glow = self.glow(graph, s, effects, plate.0.clone().then_reading(stages::virtual_exposure(&k), &table), plate.1)?;
         let on_layers = |exposed: Image| effects.and_then(|scan| layers::laid(exposed, s, scan, glow.as_ref()));
         // No effect on its layers: the exposure and the development are one pass.

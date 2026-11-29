@@ -71,7 +71,7 @@ fn a_films_blur_lies_on_its_layers_exposures_before_their_curve() {
     let filmed = pipeline.filmed(&mut g, Image::new(&source), &s, Some(scan)).unwrap();
     let out = whole(&mut g, &filmed);
     let stock = film::stock(s.film().unwrap().stock);
-    let k = stock.kernel_at(0.0);
+    let k = stock.kernel_at(film::exposure(&s, s.film().unwrap()));
     let sigma = layers::bloom(&s, scan) as f32;
     assert!((sigma - 2.0).abs() < 1e-6, "{sigma}");
     let blurred = |of: &[V4]| {

@@ -8,7 +8,8 @@ use serde::Serialize;
 /// How a frame's sidecar asks a file outside the RAW engine to be read.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Reading {
-    /// Its windows were measured on its channels converted to the working primaries.
+    /// Its channels converted to the working primaries: a scan whose windows were measured so, and every digital photo,
+    /// whose colours are its scene's.
     pub primaries_converted: bool,
     /// The encoding the hand chose for a file naming no profile.
     pub source_encoding: Option<SourceEncoding>,
@@ -24,7 +25,8 @@ pub struct Reading {
 impl Reading {
     pub fn of(s: &PipelineSettings) -> Reading {
         let slide = s.mode.is_slide();
-        Reading { primaries_converted: s.primaries_converted, source_encoding: s.source_encoding, passes: s.rgb_passes.clone(), slide, camera_channels: s.camera_channels }
+        let primaries_converted = s.primaries_converted || s.mode.is_digital();
+        Reading { primaries_converted, source_encoding: s.source_encoding, passes: s.rgb_passes.clone(), slide, camera_channels: s.camera_channels }
     }
 
     /// FNV-1a over the reading: another reading stamps another decode.

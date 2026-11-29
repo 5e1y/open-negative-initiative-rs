@@ -175,6 +175,8 @@ pub fn import_report(installed: usize, refused: usize) -> Option<(String, String
 }
 
 #[cfg(test)]
+mod digital_tests;
+#[cfg(test)]
 mod heal_tests;
 
 #[cfg(test)]

@@ -146,7 +146,7 @@ fn a_photo_on_any_stock_is_written_past_every_build_that_cannot_read_its_key() {
     // A photo of 46 on the default paper of then, grain off as every photo of then, names no paper, its format's
     // default left.
     let mut portra = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("kodak-portra-800"));
-    portra.grain.amount = 0.0;
+    (portra.grain.amount, portra.halation) = (0.0, Default::default());
     // Its film effects at rest take the film's own.
     let rests = VirtualStock::of("kodak-portra-800").effects();
     let kept = PipelineSettings { halation: rests.halation, bloom: rests.bloom, ..portra.clone() };

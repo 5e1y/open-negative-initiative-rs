@@ -28,7 +28,8 @@ fn a_sidecar_from_before_the_lens_reads_none_and_a_corrected_one_keeps_its_four_
     // An earlier photo stays on ONI's print, with no grain; its print rested then at no exposure, which today's rest stands on.
     let rest = PipelineSettings::rest(ConversionMode::Digital, true);
     let digital = PipelineSettings { print_paper: None, grain: oni_settings::blocks::Grain { amount: 0.0, ..rest.grain }, ..rest };
-    let then = PipelineSettings { print: oni_settings::tone::Print { exposure: 0.0, ..digital.print }, ..digital.clone() };
+    // It rested on no halation then, and takes the neutral film's.
+    let then = PipelineSettings { print: oni_settings::tone::Print { exposure: 0.0, ..digital.print }, halation: Default::default(), ..digital.clone() };
     let before = migrate::document(&stored(&then, chain::LENS_CORRECTION_VERSION - 2, true)).unwrap();
     assert_eq!(before.document.settings.lens_correction, LensCorrection::default());
     assert_eq!(before.document.settings, digital);

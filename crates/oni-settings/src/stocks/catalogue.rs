@@ -272,7 +272,9 @@ fn assemble(files: &[Loaded]) -> Result<Catalogue, (usize, String)> {
         }
         c.dyes.push(DyeEntry { set: DyeSet::of(key), name: None, source: DyeSource::Mean(sets), revision });
     }
-    c.films.sort_by(|a, b| (!a.generic).cmp(&!b.generic).then_with(|| natural(a.brand, b.brand)).then_with(|| natural(a.display_name, b.display_name)));
+    // The film a new digital photo opens on leads the generic ones, which lead the rest.
+    let first = |k: &FilmStockKind| k.film != Some(VirtualStock::NEUTRAL);
+    c.films.sort_by(|a, b| (!a.generic, first(a)).cmp(&(!b.generic, first(b))).then_with(|| natural(a.brand, b.brand)).then_with(|| natural(a.display_name, b.display_name)));
     let place = |key: &str| c.films.iter().position(|k| k.id == key);
     c.virtuals.sort_by_key(|v| place(v.catalogue));
     let mut dyes = std::mem::take(&mut c.dyes);

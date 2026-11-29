@@ -15168,5 +15168,19 @@
     "title": "Paper Correction is called ICC Profile Correction, its key AUTO ICC CORRECTION, its help card and the phone's block title with them",
     "status": "done",
     "detail": "Owner's words: « pour la section \"Paper Correction\", appelle-la plutôt ICC Profile Correction », then the key « AUTO ICC CORRECTION », the help card's Auto ICC Correction and the phone's title. French: Correction du profil ICC, CORRECTION ICC AUTO; Spanish: Corrección del perfil ICC, CORRECCIÓN ICC AUTOMÁTICA; each label shorter than the one it replaces in every language, so the key fits where it did. The Colour tab's title-order test reads the new name."
+  },
+  {
+    "id": 4416,
+    "type": "change",
+    "title": "Digital, a film of no curve listed after Neutral: the screen's code itself, no grain, halation or bloom, so a photo on it renders as its decode holds it; Neutral glows at the middle notch, a new photo taking all its rests",
+    "status": "done",
+    "detail": "Owner's call (\"Digital = pas de courbe, Neutral = courbe actuelle, on ajoute juste halation medium en plus\"). stocks/generic-digital.json is the neutral film's kernel on the screen's code of the light over the white, 64 nodes from five decades under the white to 0.3 over, its effects all nought; the menus list the film a new digital photo opens on first among the generic ones (catalogue order), Digital next. generic-neutral.json takes halation 0.31 on 200 um, the middle of effect_levels' notches, its grain unchanged; PipelineSettings::rest picks the neutral film whole, its halation with its grain, and a mode change carries a halation still at its rest. Checks: export::digital_tests (a lab's TIFF on Digital exports 0.28 of a level off at worst, its twin on Neutral 89.5), effect_levels (rests and order, twin by name). Test fixtures standing for photos of formats that rested on no halation hold none."
+  },
+  {
+    "id": 4417,
+    "type": "fix",
+    "title": "A digital photo is read on the working primaries and a file the RAW engine does not read lays its white on a RAW's: a JPEG or a TIFF no longer oversaturates nor sits 0.48 stop under every film's white",
+    "status": "done",
+    "detail": "Owner's call, at the source for every film: a plain file's sRGB numbers were taken for Rec. 2020 (primaries_converted rests false, meant for a scan's windows), a red 200/30/30 exporting as 215/0/6, and its white at 1 sat 0.48 stop under the saturation every film's white is laid on, a white exporting at 0.93. Reading::of converts a digital photo's primaries whatever its flag; film::exposure adds the saturation's stops to the film's exposure of a digital photo decoded from no mosaic, no pass of its own, so a film notch costs a JPEG what it costs a RAW. Checks: export::digital_tests (a red keeps its Oklab chroma, its twin on its own primaries 25 % over; a plain file's white lands on Neutral's as a RAW's, 254.74 of 255, its twin 237.37) and heal_tests (a retouched JPEG's stroke heals again on the new reading, kept). A digital JPEG or TIFF already edited renders anew, its dust patches made again."
   }
 ]

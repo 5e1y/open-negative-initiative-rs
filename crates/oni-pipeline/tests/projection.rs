@@ -52,7 +52,8 @@ fn a_slides_couplers_move_its_colours_and_leave_its_grey_on_the_sheet() {
 
 #[test]
 fn a_photo_on_a_slide_film_is_projected_on_the_screen_and_never_printed() {
-    let s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(SLIDE);
+    // The slide's glow off, so a pixel projects alone.
+    let s = PipelineSettings { halation: Default::default(), ..PipelineSettings::rest(ConversionMode::Digital, true).on_stock(SLIDE) };
     assert!(s.print_paper.is_none() && s.projector() == Some(SLIDE), "a slide is projected, not printed");
     // A negative taken after it names no paper either, and one taken on a paper keeps it.
     assert!(s.on_stock(VirtualStock::of("kodak-portra-400")).print_paper.is_none());

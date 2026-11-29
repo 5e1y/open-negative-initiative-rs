@@ -1955,7 +1955,7 @@ msgstr "Positif"
 msgid "B&W"
 msgstr "N&B"
 
-#: crates/oni-app/src/app/roll_tab.rs crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
+#: crates/oni-app/src/app/roll_tab.rs crates/oni-app/src/stocks.rs crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Digital"
 msgstr "Numérique"
 

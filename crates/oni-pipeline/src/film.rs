@@ -296,6 +296,12 @@ pub fn saturation() -> f32 {
     (oni_settings::white::DEFAULT_BASELINE_EV as f32).exp2()
 }
 
+/// The stops `s`'s film takes over its decode: its own exposure, and a file the RAW engine does not read, whose white
+/// lies at 1, raised to the saturation every film's white is laid on, as a RAW's.
+pub fn exposure(s: &PipelineSettings, film: oni_settings::VirtualFilm) -> f32 {
+    film.exposure + if s.decoded_from_mosaic { 0.0 } else { saturation().log2() }
+}
+
 /// The stock's own reference on its scan: gains that make its bare film grey, each channel's black on the bare film, no
 /// light, and its white on the sensor's saturation, nothing solved on greys (owner's call).
 pub fn derived(stock: &Stock) -> StockReference {

@@ -170,15 +170,13 @@ impl Default for PipelineSettings {
 }
 
 impl PipelineSettings {
-    /// The state a photograph is imported in, on no paper; a digital photo on the neutral film, with
-    /// its grain.
+    /// The state a photograph is imported in, on no paper; a digital photo on the neutral film, with its rests.
     pub fn rest(mode: ConversionMode, mosaic: bool) -> PipelineSettings {
         let mut block = PipelineSettings { mode, decoded_from_mosaic: mosaic, ..PipelineSettings::default() };
         block.density_ceiling = density_axis::rest(mosaic, mode);
         block.levels = LevelsSet::neutral(mode, block.density_ceiling);
         if mode.is_digital() {
-            block = block.on_stock(VirtualStock::NEUTRAL);
-            block.grain = VirtualStock::NEUTRAL.effects().grain;
+            block = block.picking(VirtualStock::NEUTRAL);
         }
         block
     }
@@ -282,6 +280,9 @@ impl PipelineSettings {
             }
             if self.grain.amount == from.grain.amount {
                 moved.grain.amount = to.grain.amount;
+            }
+            if self.halation == from.halation {
+                moved.halation = to.halation;
             }
         }
         moved

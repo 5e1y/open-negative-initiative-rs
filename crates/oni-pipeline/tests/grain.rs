@@ -21,7 +21,8 @@ fn scaled(scale: f32) -> [[f32; 3]; 2] {
 
 fn grainy(amount: f32) -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, false).per_pixel_only();
-    s.grain.amount = amount;
+    // The grain alone: the neutral film's halation would draw its own glow on every notch.
+    (s.grain.amount, s.halation.amount) = (amount, 0.0);
     s
 }
 

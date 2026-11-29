@@ -23,10 +23,11 @@ const WHITE_SPREAD: f32 = 0.1;
 const CHROMA: f32 = 25.0;
 const LIGHT_CHROMA: f32 = 9.0;
 
-/// A digital photo on `stock` at rest, its neighbourhood stages off, on Endura Premier's own black where its enlarger
+/// A digital photo on `stock` at rest, its halation and neighbourhood stages off, on Endura Premier's own black where its enlarger
 /// rests; a slide is projected, no paper named.
 fn on(stock: VirtualStock) -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock).per_pixel_only();
+    s.halation.amount = 0.0;
     s.print_paper = s.takes_paper().then_some(PaperStock::of("kodak-endura-premier"));
     (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).map_or((0.0, 0.0), |r| r.lifts());
     s

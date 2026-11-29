@@ -56,7 +56,7 @@ fn films() {
     let mut loader = Loader::new(dir.clone());
     let first = loader.reload().expect("the first read builds");
     assert!(first.refused.is_empty());
-    assert_eq!(first.catalogue.films().len(), 105);
+    assert_eq!(first.catalogue.films().len(), 106);
     stocks::install(first.catalogue);
     assert!(loader.reload().is_none(), "a folder as it was builds nothing");
 
@@ -64,7 +64,7 @@ fn films() {
     let added = loader.reload().expect("a file added is read");
     assert!(added.refused.is_empty(), "{:?}", added.refused);
     stocks::install(added.catalogue);
-    assert_eq!((oni_settings::film::stocks().len(), MINE.name(), MINE.is_known()), (106, "Kodak Gold 200 (Mine)", true));
+    assert_eq!((oni_settings::film::stocks().len(), MINE.name(), MINE.is_known()), (107, "Kodak Gold 200 (Mine)", true));
     let gold = VirtualStock::of("kodak-gold-200");
     assert_eq!(MINE.reference(), gold.reference(), "its reference is the one its profile derives, Gold 200's");
     assert!(printed(MINE).iter().all(|p| p.iter().all(|v| v.is_finite())));
@@ -98,7 +98,7 @@ fn films() {
     std::fs::remove_file(dir.join("mine.json")).unwrap();
     let removed = loader.reload().expect("a file removed is read");
     stocks::install(removed.catalogue);
-    assert!(!MINE.is_known() && oni_settings::film::stocks().len() == 105);
+    assert!(!MINE.is_known() && oni_settings::film::stocks().len() == 106);
     assert_eq!(MINE.reference(), VirtualStock::default().reference(), "a key no file defines renders on the default stock");
     let _ = std::fs::remove_dir_all(&dir);
 }
