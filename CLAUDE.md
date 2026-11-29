@@ -59,8 +59,8 @@ the code; a costly trap keeps its constraint and its number in two lines.
   fitted on Cube++ (CC BY 4.0, credited in About); the key walks Temperature and Tint to where it reads nearest grey, a step halved until the
   frame reads there, every step on the witnesses the frame shows unfiltered (`oni_measure::ffcc`, `key::filters`). It is read once a photo,
   ahead (the open photo, its neighbours, the gallery's selection), kept in its sidecar under the fingerprint of what the walk renders
-  (`key::balance_inputs`), read again only when that moves (a base picked, a roll redone), never for a Lighting move; Auto White Point reads
-  none of it, nor it the points (owner's call, 2026-11-29). The select's choices derive from it unread: Neutral lays it whole, Soft half,
+  (`key::balance_inputs`), read again only when that moves (a base picked, a roll redone), never for a Lighting move or a paper: it reads
+  the photo before Lighting and its paper, as Auto White Point does, and neither reads the other (owner's call, 2026-11-29). The select's choices derive from it unread: Neutral lays it whole, Soft half,
   Warm and Cold Neutral with Temperature moved `balance::WARMTH` (0.5 EV) either way; a photo never balanced opens on Settings' choice, Auto
   Warm by default, a slide, a monochrome photo and a hand's balance keeping theirs (`balance::opened`). The select shows the choice the
   photo keeps (`balanceMode`), none once a hand moves Temperature, Tint or a filter.

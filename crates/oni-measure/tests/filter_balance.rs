@@ -3,7 +3,7 @@
 
 use oni_core::balance::{Auto, Outcome, pressed};
 use oni_graph::{Graph, Source};
-use oni_measure::filter_balance::{filters_to_axes, finite, printable, unlit, witness};
+use oni_measure::filter_balance::{self, filters_to_axes, finite, printable, unlit, witness};
 use oni_measure::key;
 use oni_measure::reader::{Copy, Laying, Reader};
 use oni_measure::truncate::Stage;
@@ -182,27 +182,37 @@ fn a_digital_photo_s_key_balances_its_print_on_its_films_reference() {
     assert_eq!((laid.gains, laid.levels, laid.roll_reference.is_none()), (s.gains, s.levels, true), "the film's reference kept");
 }
 
-/// On a paper the key reads the paper's print, its Temperature and Tint the enlarger's filtration: the filters it finds land
-/// the paper's light on grey; twin: no filter leaves it parted.
+/// The key reads the photo before its paper, as Auto White Point does: a warm digital photo, its wall at 0.30, takes the same
+/// filters and the same fingerprint on ONI Flat and on Endura, whose lifted middle tones print that wall in their shoulder.
+/// Twin: walked on Endura's print, where that shoulder crushes the cast, the key lands elsewhere.
 #[test]
-fn on_a_paper_the_key_balances_the_papers_own_print() {
+fn the_key_reads_the_photo_before_its_paper() {
     let check = "filter_balance::paper";
     let Some(mut graph) = graph(check) else { return };
     let mut pipeline = Pipeline::new();
-    // The same warm scene lowered by the stops the paper's bake lifts its middle tones, so it prints where it prints unlifted.
-    let endura = PaperStock::of("kodak-endura-premier");
-    let look: serde_json::Value = serde_json::from_str(&endura.entry().expect("its file").look).unwrap();
-    let down = |c: [f32; 3]| c.map(|v| v * 2f32.powf(-(look["lift"].as_f64().expect("its lift") as f32)));
-    let columns = [(0, 96, down([0.30, 0.22, 0.14])), (32, 64, down([0.05, 0.035, 0.022])), (0, 32, down([0.55, 0.42, 0.27]))];
-    let source = scene(&mut graph, &columns, None);
+    let source = scene(&mut graph, &[(0, 96, [0.30, 0.22, 0.14]), (32, 64, [0.05, 0.035, 0.022]), (0, 32, [0.55, 0.42, 0.27])], None);
     let copy = Copy { source: &source, full_width: None };
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
-    let paper = PipelineSettings { print_paper: Some(endura), ..PipelineSettings::rest(ConversionMode::Digital, false) };
-    assert!(paper.paper().is_some(), "a digital photo on the paper it names");
-    let found = key::filters(&mut r, copy, &paper, witness).expect("the cast photo reads");
-    let balanced = parted(key::light(&mut r, copy, &unlit(&paper), found, witness).unwrap());
-    let unfiltered = parted(key::light(&mut r, copy, &unlit(&paper), [0.0; 3], witness).unwrap());
-    println!("on the paper {:?}; the paper's light parts by {balanced:.1e}, by {unfiltered:.1e} unfiltered", filters_to_axes(found));
-    assert!(balanced < 1e-3, "{found:?} parts by {balanced}");
-    assert!(unfiltered > 3e-3, "twin: unfiltered the paper's light parts by {unfiltered}");
+    let flat = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, false) };
+    let endura = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..flat.clone() };
+    assert!(endura.paper().is_some() && flat.paper().is_none(), "the photo on Endura, then on no paper");
+    let on_flat = key::filters(&mut r, copy, &flat, witness).expect("the cast photo reads");
+    assert_eq!(key::filters(&mut r, copy, &endura, witness), Some(on_flat), "the paper moves no filter");
+    assert_eq!(key::balance_fingerprint(&endura, "file 1@2"), key::balance_fingerprint(&flat, "file 1@2"), "nor the fingerprint");
+    // The walk as `key::filters` makes it, its witnesses chosen once, on the paper's print.
+    let printed = |r: &mut Reader, f: [f32; 3]| {
+        let mut t = endura.clone();
+        filter_balance::filtered(&mut t, f);
+        r.balance_raster(copy, &t)
+    };
+    let (_, _, unfiltered) = printed(&mut r, [0.0; 3]).expect("the print reads");
+    let kept: Vec<bool> = unfiltered.iter().map(|p| witness([p[0], p[1], p[2]])).collect();
+    let through = filter_balance::filters(false, |f| {
+        let (w, h, raster) = printed(&mut r, f)?;
+        oni_measure::ffcc::model().light(w, h, &raster, &kept)
+    })
+    .expect("the print reads");
+    let ((t, n), (pt, pn)) = (filters_to_axes(on_flat), filters_to_axes(through));
+    println!("before the paper Temperature {t:+.3}, Tint {n:+.3}; through Endura's print {pt:+.3}, {pn:+.3}");
+    assert!((t - pt).hypot(n - pn) > 0.1, "twin: read through the paper, the key moves");
 }

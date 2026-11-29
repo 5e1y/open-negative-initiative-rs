@@ -54,7 +54,7 @@ const MOVING: [&str; 12] =
     ["mode", "capture_stops", "crop", "measure_window", "angle", "gains", "density_ceiling", "flat_field", "corrections", "levels", "roll_reference", "density"];
 
 /// Every look the reading leaves at rest, each moved.
-const LOOKS: [Change; 33] = [
+const LOOKS: [Change; 34] = [
     ("print.exposure", |s| s.print.exposure = 0.8),
     ("print.contrast", |s| s.print.contrast = 0.5),
     ("print.shadows", |s| s.print.shadows = -0.4),
@@ -95,6 +95,7 @@ const LOOKS: [Change; 33] = [
     ("grain", |s| s.grain.amount = 0.6),
     ("halation", |s| s.halation.amount = 0.4),
     ("bloom", |s| s.bloom.size = 0.3),
+    ("print_paper", |s| s.print_paper = Some(oni_settings::PaperStock::of("kodak-endura-premier"))),
 ];
 
 fn reference() -> RollReference {

@@ -102,10 +102,12 @@ pub fn finite(p: [f32; 3]) -> bool {
     !p.iter().any(|v| v.is_nan()) && p[0].min(p[1]).min(p[2]).is_finite()
 }
 
-/// The settings a press reads: Lighting at rest but for its filters, so a press does not move with the light dialled.
+/// The settings a press reads: the photo before Lighting, its filters alone laid, and before its paper, which prints past
+/// Lighting, as Auto White Point reads it; a press moves neither with the light dialled nor with the paper.
 pub fn unlit(s: &PipelineSettings) -> PipelineSettings {
     let mut out = s.clone();
     out.print = Print { red: s.print.red, green: s.print.green, blue: s.print.blue, ..Print::default() };
+    out.print_paper = None;
     out
 }
 

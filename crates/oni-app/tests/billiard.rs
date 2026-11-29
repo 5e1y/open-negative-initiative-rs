@@ -44,8 +44,10 @@ fn read(check: &str, name: &str) -> Option<(&'static Measurer, String, PipelineS
 #[test]
 fn the_billiard_balances_where_it_was_measured_its_tint_magenta() {
     let Some((m, path, s)) = read("billiard", "P1073620.RW2") else { return };
-    let found = m.with(&path, &s, |r, copy| Some((key::filters(r, copy, &s, witness)?, key::filters(r, copy, &s, printable)?)));
-    let (kept, every) = found.expect("the billiard reads");
+    let on_paper = PipelineSettings { print_paper: Some(oni_settings::PaperStock::of("oni-default")), ..s.clone() };
+    let found = m.with(&path, &s, |r, copy| Some((key::filters(r, copy, &s, witness)?, key::filters(r, copy, &s, printable)?, key::filters(r, copy, &on_paper, witness)?)));
+    let (kept, every, printed) = found.expect("the billiard reads");
+    assert_eq!(printed, kept, "on ONI Default the key reads the photo before its paper");
     let ((t, n), (et, en)) = (filters_to_axes(kept), filters_to_axes(every));
     println!("the billiard: Temperature {t:+.3}, Tint {n:+.3}; on every printable pixel {et:+.3}, {en:+.3}");
     assert!((t - MEASURED.0).abs() < TOLERANCE && (n - MEASURED.1).abs() < TOLERANCE, "{t:+.3} {n:+.3}");

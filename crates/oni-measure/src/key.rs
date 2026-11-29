@@ -54,8 +54,8 @@ pub fn light(r: &mut Reader, copy: Copy, s: &PipelineSettings, filters: [f32; 3]
     crate::ffcc::model().light(w, h, &raster, &taken(&raster, keeping))
 }
 
-/// The balance's filters by Newton on the frame as it renders, Lighting at rest but for its filters, until FFCC reads
-/// its light grey: FFCC's prior holds each reading short of the cast, which the walk makes up step by step.
+/// The balance's filters by Newton on the frame before Lighting and its paper (`unlit`), until FFCC reads its light grey:
+/// FFCC's prior holds each reading short of the cast, which the walk makes up step by step.
 pub fn filters(r: &mut Reader, copy: Copy, s: &PipelineSettings, keeping: fn([f32; 3]) -> bool) -> Option<[f32; 3]> {
     if s.is_monochrome() {
         return Some([0.0; 3]);
