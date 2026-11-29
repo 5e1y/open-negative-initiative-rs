@@ -12,14 +12,15 @@ impl Engine {
     /// full one not yet made, marked provisional, so a gesture or a film lit in its menu renders at the preview's cost.
     pub(super) fn scanned(&mut self, negative: &Negative, settings: &PipelineSettings, full: Option<&Source>) -> Result<(Source, Option<Source>), String> {
         let request = Request { full_width: Some(negative.full_width), ..Request::default() };
-        let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
-        let image = self.pipeline.scan(&mut self.graph, &negative.preview, settings, &request, &inputs).map_err(|e| e.to_string())?;
+        let key = self.scan_key(negative, &negative.preview, settings)?;
         let preview = match &self.fitted.scan {
-            Some((key, kept)) if *key == image.key() => kept.clone(),
+            Some((kept_key, kept)) if *kept_key == key => kept.clone(),
             _ => {
-                let made = match self.fitted.ahead.iter().position(|(k, _)| *k == image.key()) {
+                let made = match self.fitted.ahead.iter().position(|(k, _)| *k == key) {
                     Some(i) => self.fitted.ahead.remove(i).1,
                     None => {
+                        let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
+                        let image = self.pipeline.scan(&mut self.graph, &negative.preview, settings, &request, &inputs).map_err(|e| e.to_string())?;
                         let at = std::time::Instant::now();
                         let made = self.graph.materialise_half_cached(&image, Some(&mut self.fitted.scan_stages)).map_err(|e| e.to_string())?;
                         self.fitted.made += 1;
@@ -28,7 +29,7 @@ impl Engine {
                     }
                 };
                 // The scan left stays ahead, so the hand going back finds it made.
-                if let Some(left) = self.fitted.scan.replace((image.key(), made.clone())) {
+                if let Some(left) = self.fitted.scan.replace((key, made.clone())) {
                     self.fitted.keep_ahead(left);
                 }
                 // A film's settings moved: the full scan kept or under way is no longer this film's.
@@ -38,33 +39,43 @@ impl Engine {
             }
         };
         let Some(full) = full else { return Ok((preview, None)) };
-        let image = self.pipeline.scan(&mut self.graph, full, settings, &request, &inputs).map_err(|e| e.to_string())?;
-        if let Some((key, kept)) = &self.fitted.full_scan
-            && *key == image.key()
+        let key = self.scan_key(negative, full, settings)?;
+        if let Some((kept_key, kept)) = &self.fitted.full_scan
+            && *kept_key == key
         {
             return Ok((preview, Some(kept.clone())));
         }
         // The full scan is made a band at a time while the render thread has nothing else to do (`scan_band`), the
         // preview's standing in meanwhile: a pan or a notch never waits behind a whole frame's scan on the GPU.
         self.fitted.provisional = true;
-        if !self.fitted.held && self.fitted.building.as_ref().is_none_or(|b| b.key() != image.key()) {
+        if !self.fitted.held && self.fitted.building.as_ref().is_none_or(|(k, _)| *k != key) {
             // The last full scan goes before the next is made: two would hold twice a full frame.
             self.fitted.full_scan = None;
-            self.fitted.building = Some(self.graph.half_build(&image, SCAN_BAND));
+            let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
+            let image = self.pipeline.scan(&mut self.graph, full, settings, &request, &inputs).map_err(|e| e.to_string())?;
+            self.fitted.building = Some((key, self.graph.half_build(&image, SCAN_BAND)));
         }
         Ok((preview, None))
     }
 
     /// The next band of the digital photo's full scan under way made; whether one is still to come.
     pub fn scan_band(&mut self) -> Result<bool, String> {
-        let Some(build) = self.fitted.building.as_mut() else { return Ok(false) };
+        let Some((key, build)) = self.fitted.building.as_mut() else { return Ok(false) };
+        let key = *key;
         let Some(made) = self.graph.half_step(build, None).map_err(|e| e.to_string())? else { return Ok(true) };
-        let key = build.key();
         self.fitted.building = None;
         self.fitted.made += 1;
         crate::timing::line(&format!("a digital photo's full scan made, {} px wide, a band at a time", made.extent().w));
         self.fitted.full_scan = Some((key, made));
         Ok(false)
+    }
+
+    /// The key a digital photo's scan of `source` is kept under: its recipe asked for its key alone, so a lookup draws
+    /// nothing on the GPU, its halation's glow left a recipe.
+    fn scan_key(&mut self, negative: &Negative, source: &Source, settings: &PipelineSettings) -> Result<u64, String> {
+        let request = Request { full_width: Some(negative.full_width), ..Request::default() };
+        let inputs = Inputs { keyed: true, ..inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview)) };
+        Ok(self.pipeline.scan(&mut self.graph, source, settings, &request, &inputs).map_err(|e| e.to_string())?.key())
     }
 
     /// Whether a digital photo's full scan is under way.
@@ -90,18 +101,18 @@ impl Engine {
         if settings.film().is_none() {
             return Ok(None);
         }
-        let request = Request { full_width: Some(negative.full_width), ..Request::default() };
-        let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
-        let image = self.pipeline.scan(&mut self.graph, &negative.preview, settings, &request, &inputs).map_err(|e| e.to_string())?;
-        let key = image.key();
+        let key = self.scan_key(negative, &negative.preview, settings)?;
         self.fitted.ahead_of(Image::new(&negative.preview).key());
         if self.fitted.scan.as_ref().is_some_and(|(k, _)| *k == key) || self.fitted.ahead.iter().any(|(k, _)| *k == key) {
             return Ok(None);
         }
-        if self.fitted.ahead_build.as_ref().is_none_or(|b| b.key() != key) {
-            self.fitted.ahead_build = Some(self.graph.half_build(&image, SCAN_BAND));
+        if self.fitted.ahead_build.as_ref().is_none_or(|(k, _)| *k != key) {
+            let request = Request { full_width: Some(negative.full_width), ..Request::default() };
+            let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
+            let image = self.pipeline.scan(&mut self.graph, &negative.preview, settings, &request, &inputs).map_err(|e| e.to_string())?;
+            self.fitted.ahead_build = Some((key, self.graph.half_build(&image, SCAN_BAND)));
         }
-        let build = self.fitted.ahead_build.as_mut().expect("a scan ahead under way");
+        let (_, build) = self.fitted.ahead_build.as_mut().expect("a scan ahead under way");
         let Some(made) = self.graph.half_step(build, None).map_err(|e| e.to_string())? else { return Ok(Some(true)) };
         self.fitted.ahead_build = None;
         self.fitted.keep_ahead((key, made));

@@ -74,6 +74,9 @@ pub struct Inputs<'a> {
     /// The photo's whole frame at the preview's side, the film's plate its halation's glow is drawn on; none draws it
     /// on the render's own source reduced to that side.
     pub plate: Option<&'a Source>,
+    /// The recipe asked for its key alone, to find a scan already made: nothing is drawn on the GPU, the halation's glow
+    /// left a recipe, so a lookup never evicts nor redraws the glow a scan being made reads.
+    pub keyed: bool,
 }
 
 /// The constant images the chain reads, uploaded once per graph, and the tables last baked.

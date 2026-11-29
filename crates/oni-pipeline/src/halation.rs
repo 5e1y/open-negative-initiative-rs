@@ -2,7 +2,7 @@
 //! tail and added to the layers before their development, the red layer alone.
 
 use crate::stages;
-use oni_graph::{Image, Rect, Source};
+use oni_graph::{Image, Rect};
 use oni_render::{HALATION_TAIL, Halation};
 use oni_settings::PipelineSettings;
 
@@ -43,11 +43,11 @@ fn spread(exposed: Image, s: &PipelineSettings, scan: Rect) -> Image {
     near.then_reading(stages::halation_tail(), &[mid, far])
 }
 
-/// What a render reads its glow off: the film's plate, drawn once a photo and its exposure, and where a render
-/// pixel's centre lies on it.
+/// What a render reads its glow off: the film's plate, drawn once a photo and its exposure (a recipe where only its key
+/// is asked), and where a render pixel's centre lies on it.
 #[derive(Clone)]
 pub struct Glow {
-    pub plate: Source,
+    pub plate: Image,
     pub map: [[f32; 3]; 2],
 }
 
@@ -68,5 +68,5 @@ pub fn halated_from(exposed: Image, s: &PipelineSettings, glow: &Glow) -> Image 
         return exposed;
     }
     let plate = glow.plate.extent();
-    exposed.then_reading(stages::halation_laid(&kernel(s), glow.map, plate), &[Image::new(&glow.plate)])
+    exposed.then_reading(stages::halation_laid(&kernel(s), glow.map, plate), std::slice::from_ref(&glow.plate))
 }

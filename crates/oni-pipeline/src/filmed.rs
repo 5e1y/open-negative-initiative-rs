@@ -8,16 +8,16 @@ impl Pipeline {
     /// scan of extent `effects` the film's layers take its blur and its halation between exposure and development.
     pub fn filmed(&mut self, graph: &mut Graph, image: Image, s: &PipelineSettings, effects: Option<Rect>) -> Result<Image> {
         let plate = (image.clone(), IDENTITY);
-        self.filmed_on(graph, image, s, effects, &plate)
+        self.filmed_on(graph, image, s, effects, &plate, false)
     }
 
     /// `filmed`, the halation's glow drawn on `plate`, the scene's whole frame lit as `image` is, where `plate.1` takes a
-    /// pixel's centre of `image`: drawn once a photo and its light, read at every scale and place.
-    pub fn filmed_on(&mut self, graph: &mut Graph, image: Image, s: &PipelineSettings, effects: Option<Rect>, plate: &(Image, [[f32; 3]; 2])) -> Result<Image> {
+    /// pixel's centre of `image`: drawn once a photo and its light, read at every scale and place; a recipe when `keyed`.
+    pub fn filmed_on(&mut self, graph: &mut Graph, image: Image, s: &PipelineSettings, effects: Option<Rect>, plate: &(Image, [[f32; 3]; 2]), keyed: bool) -> Result<Image> {
         let Some(f) = s.film() else { return Ok(image) };
         // The neutral film's layers are the scene's own channels, their exposure its light.
         if let Some(k) = film::neutral::kernel(f.stock) {
-            let glow = self.glow(graph, s, effects, plate.0.clone(), plate.1)?;
+            let glow = self.glow(graph, s, effects, plate.0.clone(), plate.1, keyed)?;
             let scene = effects.and_then(|scan| layers::laid(image.clone(), s, scan, glow.as_ref())).unwrap_or(image);
             return Ok(scene.then(stages::neutral_negative(&film::neutral::exposed(k, film::exposure(s, f)))));
         }
@@ -29,7 +29,7 @@ impl Pipeline {
         }
         let table = self.films[&key].clone();
         let (k, table) = (stock.kernel_at(film::exposure(s, f)), [Image::new(&table)]);
-        let glow = self.glow(graph, s, effects, plate.0.clone().then_reading(stages::virtual_exposure(&k), &table), plate.1)?;
+        let glow = self.glow(graph, s, effects, plate.0.clone().then_reading(stages::virtual_exposure(&k), &table), plate.1, keyed)?;
         let on_layers = |exposed: Image| effects.and_then(|scan| layers::laid(exposed, s, scan, glow.as_ref()));
         // No effect on its layers: the exposure and the development are one pass.
         Ok(match on_layers(image.clone().then_reading(stages::virtual_exposure(&k), &table)) {
@@ -39,12 +39,15 @@ impl Pipeline {
     }
 
     /// The glow `s`'s halation reads off the plate `exposed`, a film's layers' exposures, through `map`: drawn when its
-    /// recipe changes, kept while a zoom or a pan reads it again; none at rest or with no effect.
-    pub fn glow(&mut self, graph: &mut Graph, s: &PipelineSettings, effects: Option<Rect>, exposed: Image, map: [[f32; 3]; 2]) -> Result<Option<halation::Glow>> {
+    /// recipe changes, kept while a zoom or a pan reads it again, left a recipe when `keyed`; none at rest or with no effect.
+    pub fn glow(&mut self, graph: &mut Graph, s: &PipelineSettings, effects: Option<Rect>, exposed: Image, map: [[f32; 3]; 2], keyed: bool) -> Result<Option<halation::Glow>> {
         if effects.is_none() || !halation::lays(s) {
             return Ok(None);
         }
         let image = halation::glow(exposed, s);
+        if keyed {
+            return Ok(Some(halation::Glow { plate: image, map }));
+        }
         let key = image.key();
         let plate = match &self.glow {
             Some((k, plate)) if *k == key => plate.clone(),
@@ -54,6 +57,6 @@ impl Pipeline {
                 plate
             }
         };
-        Ok(Some(halation::Glow { plate, map }))
+        Ok(Some(halation::Glow { plate: Image::new(&plate), map }))
     }
 }

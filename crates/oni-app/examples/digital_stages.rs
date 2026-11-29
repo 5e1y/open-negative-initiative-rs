@@ -91,7 +91,7 @@ fn main() {
     let scale = f64::from(scan.w) / negative.full_width;
     b.stage("preview", size(&preview), &read(g, &preview), json!({"space": "linear", "scale": scale}));
 
-    let inputs = Inputs { patches: Default::default(), custom_flat_field: None, seed: negative.seed, plate: Some(&negative.preview) };
+    let inputs = Inputs { patches: Default::default(), custom_flat_field: None, seed: negative.seed, plate: Some(&negative.preview), keyed: false };
     let healed = p.healed(g, preview.clone(), &s, scale, &inputs).unwrap();
     let healed_px = read(g, &healed);
     b.stage("healed", size(&healed), &healed_px, json!({"space": "linear"}));
@@ -123,10 +123,10 @@ fn main() {
     let plate_lit = Image::new(&negative.preview);
     let plate_lit = p.healed(g, plate_lit, &s, scale, &inputs).unwrap().then(stages::color_matrix(&white));
     let plate = plate_lit.then_reading(stages::virtual_exposure(&k), &tables);
-    let glow = p.glow(g, &s, Some(scan), plate, [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]).unwrap();
+    let glow = p.glow(g, &s, Some(scan), plate, [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], false).unwrap();
     let halated = match &glow {
         Some(glow) => {
-            let plate = Image::new(&glow.plate);
+            let plate = glow.plate.clone();
             b.stage("glow", size(&plate), &read(g, &plate), json!({"space": "log-exposure", "layers": true, "amount": s.halation.amount}));
             halation::halated_from(bloomed.clone(), &s, glow)
         }

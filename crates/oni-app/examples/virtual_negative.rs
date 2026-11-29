@@ -28,7 +28,7 @@ fn main() {
     let full = e.full(render::decode_full(photo, Reading::of(&s)).expect("a decode")).unwrap();
     let (graph, pipeline) = e.parts();
     let request = Request { full_width: Some(negative.full_width), ..Request::default() };
-    let inputs = Inputs { patches: Default::default(), custom_flat_field: None, seed: negative.seed, plate: Some(&negative.preview) };
+    let inputs = Inputs { patches: Default::default(), custom_flat_field: None, seed: negative.seed, plate: Some(&negative.preview), keyed: false };
     let scan = pipeline.scan(graph, &full, &s, &request, &inputs).unwrap();
     let scan = graph.materialise_half(&scan).unwrap();
     // The bare film: the scan of no light, without the grain a margin's single pixel would not show.

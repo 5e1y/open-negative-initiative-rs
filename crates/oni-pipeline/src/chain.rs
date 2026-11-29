@@ -106,7 +106,7 @@ impl Pipeline {
             }
             None => (lit.clone(), [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]),
         };
-        Ok(grained(self.filmed_on(graph, lit, s, effects, &plate)?))
+        Ok(grained(self.filmed_on(graph, lit, s, effects, &plate, inputs.keyed)?))
     }
 
     /// A digital photo's scan framed and read: a slide projected, a negative read as any scanned negative is.

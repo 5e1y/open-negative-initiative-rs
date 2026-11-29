@@ -266,15 +266,15 @@ pub(crate) struct Fitting {
     /// the setting rendered and whether the last render stood the preview's scan in for a full one.
     pub(super) scan: Option<(u64, Source)>,
     pub(super) full_scan: Option<(u64, Source)>,
-    /// The full scan under way, a band at a time.
-    pub(super) building: Option<oni_graph::HalfBuild>,
+    /// The full scan under way, a band at a time, with the recipe it is kept under.
+    pub(super) building: Option<(u64, oni_graph::HalfBuild)>,
     /// The preview scan's stages a film notch leaves as they are, a band each, so the notch reruns only what follows.
     pub(super) scan_stages: Vec<oni_graph::Cache>,
     /// Preview scans made ahead for the notches beside the hand's, the photo's whose preview key is `ahead_for`.
     pub(super) ahead: Vec<(u64, Source)>,
     pub(super) ahead_for: Option<u64>,
-    /// The scan ahead under way, a band at a time.
-    pub(super) ahead_build: Option<oni_graph::HalfBuild>,
+    /// The scan ahead under way, a band at a time, with the recipe it is kept under.
+    pub(super) ahead_build: Option<(u64, oni_graph::HalfBuild)>,
     pub(super) held: bool,
     pub(super) provisional: bool,
     /// The scans made since the engine began, preview and full: a pan makes none.

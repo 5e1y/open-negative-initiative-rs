@@ -109,5 +109,5 @@ pub(crate) fn inputs_of<'a>(
     seed: [u32; 2],
     plate: Option<&'a Source>,
 ) -> Inputs<'a> {
-    Inputs { patches: patches_for(patches, settings), custom_flat_field: custom_for(custom, settings), seed, plate }
+    Inputs { patches: patches_for(patches, settings), custom_flat_field: custom_for(custom, settings), seed, plate, keyed: false }
 }

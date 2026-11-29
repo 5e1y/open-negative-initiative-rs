@@ -15553,5 +15553,12 @@
     "title": "One very dark grey for the canvas, the gallery and the histogram: DS.palette-canvas #0d0d0d, canvas-surround gone",
     "status": "done",
     "detail": "Owner's words: the black ground everywhere and the canvas's grey take the histogram's grey. The histogram showed ScannerStyle.glass, #0d0d0d (13 in the real window's capture), a literal outside the tokens; DS.palette-canvas is now #0d0d0d and the glass reads it, one token for the canvas, the gallery, canvas-cropping, the fields' ground and the histogram. palette-canvas-surround (#141414), Colour.canvas-surround and Ground.canvas-surround leave, nothing setting them apart; cropping no longer darkens the canvas, both one grey. The welcome's and Wrapped's staging grounds and the display kernel's GROUND, under a render's clear texels, are untouched. Real window before/after (screens bench): histogram 13 -> 13, editor canvas 21 -> 13, gallery 0 -> 13, panel 26; Depth's lit edges still read. Window checks: corners reads the new token; prepare_hatch finds Prepare's floor on the canvas's grey (twin, not the panel's)."
+  },
+  {
+    "id": 4428,
+    "type": "fix",
+    "title": "A pan on a digital photo with halation costs the GPU what it costs with none: finding a scan draws nothing, its glow included",
+    "status": "done",
+    "detail": "Owner's words (\"il y a toujours d'ÉNORMES stutters lors du pan avec de l'halation d'active. Ils disparaissent quand on l'enlève\"). The engine built a scan's recipe to find it among the scans made, and building it drew the halation's glow on the GPU (Pipeline::glow, one kept): between two views of a pan the notches ahead and the preview and full scans looked up drew one glow after another, each evicting the last, 243 glows in one zoom bench, so a view waited up to 150 ms on the GPU and the window's frames behind it. Inputs::keyed asks a recipe for its key alone, the glow left a recipe and nothing drawn; the engine keeps its scans, built and under way, under that key and draws the glow once, when a scan is made. Zoom bench at 100 % on a Lumix RW2 on Portra 800, halation at its rest (0.31): GPU wait after each view p50 11.4, p90 63.3, max 149 ms before, 4.0, 11.5, 20.6 ms after (none: 4.5, 13.2, 35 ms); the interface's worst frame 75 to 102 ms before, 44 ms after (none 35 ms). Check: scan_tests::a_pan_with_halation_draws_what_a_pan_with_none_does (four pan steps with their notches ahead draw 735,376 pixels with halation and with none; with the lookup drawing, 22,335,376; twin, a halation notch asked is drawn)."
   }
 ]
