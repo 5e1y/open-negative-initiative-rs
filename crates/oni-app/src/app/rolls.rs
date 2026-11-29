@@ -336,7 +336,11 @@ impl Ctl {
             failure
         };
         self.publish_batch();
-        self.landed(targets);
+        // The open photo's balance is an edit of it, written at the hand's rest as a slider's is: only the other photos'
+        // sidecars were written, so only their rows are read again and the gallery laid again for them.
+        let open = self.state.borrow().open_path().map(str::to_string);
+        let written: Vec<String> = targets.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
+        self.landed(&written);
         if let Some(f) = failure {
             self.say(&f);
         }

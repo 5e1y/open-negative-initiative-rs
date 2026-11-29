@@ -5,6 +5,9 @@ use super::*;
 mod adding;
 mod landing;
 
+/// The gallery laid again from its rows, which the checks count.
+pub static ARCHIVES_LAID: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 impl Ctl {
     // MARK: - The archive
 
@@ -77,6 +80,7 @@ impl Ctl {
     /// The archive cut again from the shown folder's rows, under the filter; what the hand folded
     /// stays so, except in a folder just opened, which is fresh from its first landing on.
     pub(super) fn lay_archive(self: &Rc<Self>) {
+        ARCHIVES_LAID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         if self.state.borrow().folder.is_none() {
             // The ONI Trash and the projects are the library's, laid with no folder open too.
             self.read_library();

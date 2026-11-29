@@ -137,6 +137,7 @@ pub fn kept(path: &str, s: &PipelineSettings) -> Option<Outcome> {
             let mosaic = oni_decode::decodes_via_mosaic(Path::new(path));
             let k = Kept::of(&oni_settings::sidecar::auto_balance(Path::new(path), mosaic)?);
             let found = k.outcome_for(&print)?;
+            written(path, &print);
             remember(path, k);
             found
         }
@@ -161,6 +162,11 @@ fn remember(path: &str, k: Kept) {
 /// session and in its sidecar, unless a newer reading of the frame was asked meanwhile.
 pub fn measured(path: &str, s: &PipelineSettings) -> Option<Outcome> {
     let print = fingerprint(path, s);
+    // A press during the read-ahead's reading of the same frame waits for it and takes what it kept.
+    let _flight = print.as_ref().map(|p| Flight::take(path, p));
+    if let Some(found) = print.as_ref().and_then(|_| kept(path, s)) {
+        return Some(found);
+    }
     if let (Some(p), Ok(mut asked)) = (&print, ASKED.lock()) {
         asked.retain(|(q, _)| q != path);
         if asked.len() >= REMEMBERED {
@@ -176,19 +182,70 @@ pub fn measured(path: &str, s: &PipelineSettings) -> Option<Outcome> {
     if current && fingerprint(path, s).as_ref() == Some(&print) {
         let k = Kept::new(print, &found);
         remember(path, k.clone());
-        let _ = oni_settings::sidecar::set_auto_balance(Path::new(path), oni_decode::decodes_via_mosaic(Path::new(path)), &k.stored());
+        if oni_settings::sidecar::set_auto_balance(Path::new(path), oni_decode::decodes_via_mosaic(Path::new(path)), &k.stored()).is_ok_and(|w| w) {
+            written(path, &k.fingerprint);
+        }
     }
     Some(found)
+}
+
+/// A frame's reading under way for a fingerprint: the next asker for the same waits until it is let go.
+struct Flight((String, String));
+
+static FLYING: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+static LANDED: std::sync::Condvar = std::sync::Condvar::new();
+
+impl Flight {
+    fn take(path: &str, print: &str) -> Flight {
+        let key = (path.to_string(), print.to_string());
+        let mut flying = FLYING.lock().unwrap_or_else(|e| e.into_inner());
+        while flying.contains(&key) {
+            flying = LANDED.wait(flying).unwrap_or_else(|e| e.into_inner());
+        }
+        flying.push(key.clone());
+        Flight(key)
+    }
+}
+
+impl Drop for Flight {
+    fn drop(&mut self) {
+        FLYING.lock().unwrap_or_else(|e| e.into_inner()).retain(|k| *k != self.0);
+        LANDED.notify_all();
+    }
+}
+
+/// The frames and fingerprints this session knows their sidecar keeps, so a rest never reads a sidecar again for them.
+static IN_SIDECAR: Mutex<VecDeque<(String, String)>> = Mutex::new(VecDeque::new());
+
+fn written(path: &str, print: &str) {
+    let mut known = IN_SIDECAR.lock().unwrap_or_else(|e| e.into_inner());
+    if !known.iter().any(|(p, f)| p == path && f == print) {
+        if known.len() >= REMEMBERED {
+            known.pop_front();
+        }
+        known.push_back((path.to_string(), print.to_string()));
+    }
+}
+
+fn in_sidecar(path: &str, print: &str) -> bool {
+    IN_SIDECAR.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|(p, f)| p == path && f == print)
 }
 
 /// Whether an outcome is kept for the frame as it reads now; the session's written into its sidecar once it has one, as
 /// a photo read before its first edit wrote it. A sidecar is never seeded.
 fn kept_written(path: &str, s: &PipelineSettings) -> bool {
     let Some(print) = fingerprint(path, s) else { return false };
+    if in_sidecar(path, &print) {
+        return true;
+    }
     let held = KEPT.lock().unwrap_or_else(|e| e.into_inner()).iter().rev().find(|(p, k)| p == path && k.fingerprint == print).map(|(_, k)| k.clone());
     match held {
         Some(k) => {
-            let _ = oni_settings::sidecar::set_auto_balance(Path::new(path), oni_decode::decodes_via_mosaic(Path::new(path)), &k.stored());
+            let (original, mosaic) = (Path::new(path), oni_decode::decodes_via_mosaic(Path::new(path)));
+            let _ = oni_settings::sidecar::set_auto_balance(original, mosaic, &k.stored());
+            if oni_settings::sidecar::auto_balance(original, mosaic).as_ref() == Some(&k.stored()) {
+                written(path, &print);
+            }
             true
         }
         None => kept(path, s).is_some(),
