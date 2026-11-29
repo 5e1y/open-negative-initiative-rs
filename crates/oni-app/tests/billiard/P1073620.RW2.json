@@ -1,0 +1,307 @@
+{
+  "format": "oni-frame",
+  "version": 89,
+  "original": {
+    "print": "69888000-2026:11:27 20:02:32-b27545f488319064",
+    "tail": "a2ba4b5219a80c46"
+  },
+  "settings": {
+    "mode": "negative",
+    "decodedFromMosaic": true,
+    "captureStops": 0.0,
+    "primariesConverted": false,
+    "geometry": {
+      "quarterTurns": 0,
+      "angle": 0.0,
+      "crop": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "portrait": false,
+      "mirrored": false,
+      "mirroredVertically": false,
+      "measureWindow": [
+        [
+          0.06357519670958513,
+          0.10515692060085838
+        ],
+        [
+          0.8693624821173105,
+          0.8307235783261803
+        ]
+      ]
+    },
+    "chroma": {
+      "radius": 4.0,
+      "force": 0.2
+    },
+    "gains": {
+      "stops": [
+        -0.8149321,
+        0.0,
+        0.96064717
+      ]
+    },
+    "densityCeiling": 3.5,
+    "dyeSet": "kodak-portra-800",
+    "flatField": {
+      "mask": "Custom",
+      "custom": "7c148bbf0aea598c",
+      "amount": 1.0,
+      "temperature": 0.0,
+      "tint": 0.0
+    },
+    "corrections": [],
+    "levels": {
+      "red": {
+        "black": 1.0613828,
+        "white": 2.3817148,
+        "mid": 0.5,
+        "shadows": 0.25,
+        "highlights": 0.75
+      },
+      "green": {
+        "black": 1.0611613,
+        "white": 2.4955983,
+        "mid": 0.5,
+        "shadows": 0.25,
+        "highlights": 0.75
+      },
+      "blue": {
+        "black": 1.083208,
+        "white": 2.5983539,
+        "mid": 0.5,
+        "shadows": 0.25,
+        "highlights": 0.75
+      }
+    },
+    "chromaDecompression": 0.5,
+    "chromaDecompressionByHand": false,
+    "rollReference": {
+      "id": "1D5CA0A7-52A7-4A4B-AA2D-12F8A66FAC9D",
+      "stops": [
+        -0.8149321,
+        0.0,
+        0.96064717
+      ],
+      "black": [
+        0.4213083,
+        0.4212422,
+        0.42782328
+      ],
+      "white": [
+        0.81543726,
+        0.84943235,
+        0.8801056
+      ],
+      "base": [
+        0.4213083,
+        0.4212422,
+        0.42782328
+      ],
+      "median": [
+        0.46367425,
+        0.45397523,
+        0.4353523
+      ]
+    },
+    "balanceStrength": 0.67,
+    "print": {
+      "exposure": 0.0,
+      "contrast": 0.0,
+      "shadows": 0.0,
+      "highlights": 0.0,
+      "red": {
+        "exposure": 0.0,
+        "contrast": 0.0,
+        "blacks": 0.0,
+        "shadows": 0.0,
+        "highlights": 0.0,
+        "whites": 0.0,
+        "mids": 0.0
+      },
+      "green": {
+        "exposure": 0.0,
+        "contrast": 0.0,
+        "blacks": 0.0,
+        "shadows": 0.0,
+        "highlights": 0.0,
+        "whites": 0.0,
+        "mids": 0.0
+      },
+      "blue": {
+        "exposure": 0.0,
+        "contrast": 0.0,
+        "blacks": 0.0,
+        "shadows": 0.0,
+        "highlights": 0.0,
+        "whites": 0.0,
+        "mids": 0.0
+      },
+      "blackPoint": 0.0,
+      "whitePoint": 0.31326926
+    },
+    "density": 0.0,
+    "manualCurves": {
+      "contrast": 0.0,
+      "luma": {
+        "points": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            1.0
+          ]
+        ]
+      },
+      "linked": {
+        "points": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            1.0
+          ]
+        ]
+      },
+      "red": {
+        "points": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            1.0
+          ]
+        ]
+      },
+      "green": {
+        "points": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            1.0
+          ]
+        ]
+      },
+      "blue": {
+        "points": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            1.0
+          ]
+        ]
+      }
+    },
+    "spectrogram": {
+      "hue": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "saturation": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "luma": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "saturation": {
+      "points": [
+        [
+          0.0,
+          0.5
+        ],
+        [
+          0.25,
+          0.5
+        ],
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.75,
+          0.5
+        ],
+        [
+          1.0,
+          0.5
+        ]
+      ]
+    },
+    "vignette": {
+      "stops": 0.0
+    },
+    "secretSauce": 0.0,
+    "paperCorrection": {
+      "stops": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "texture": {
+      "amount": 0.0
+    },
+    "sharpen": {
+      "radius": 2.092,
+      "amount": 1.0,
+      "halo": 0.5
+    },
+    "grain": {
+      "amount": 0.0,
+      "size": 30.0
+    },
+    "halation": {
+      "amount": 0.0,
+      "size": 200.0
+    },
+    "bloom": {
+      "size": 0.0
+    },
+    "lensCorrection": {
+      "distortion": 0.0,
+      "red": 0.0,
+      "blue": 0.0,
+      "vignetting": 0.0
+    }
+  }
+}

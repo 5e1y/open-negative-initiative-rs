@@ -12,7 +12,8 @@ use std::path::PathBuf;
 pub const RAW_DIR: (&str, &str) = ("ONI_RAW_DIR", "/mnt/user-data/uploads/Downloads/Roll #8");
 /// The Lumix S1R calibration RW2s.
 pub const LUMIX_DIR: (&str, &str) = ("ONI_LUMIX_DIR", "/mnt/user-data/uploads/Negs");
-/// The roll of the billiard, P1073620.RW2 and its sidecar, the one frame whose balance its photographer set right by hand.
+/// The roll of the billiard, its originals P1073620.RW2, the one frame whose balance its photographer set right by hand,
+/// and P1073628.RW2, a night under sodium lamps.
 pub const BILLIARD_DIR: (&str, &str) = ("ONI_BILLIARD_DIR", "/mnt/user-data/uploads/Scans/2026-10-27");
 /// The support folder of the app that edited that roll, holding the flat-field mask its frames name.
 pub const BILLIARD_SUPPORT: (&str, &str) = ("ONI_BILLIARD_SUPPORT", "/mnt/user-data/uploads/Support");

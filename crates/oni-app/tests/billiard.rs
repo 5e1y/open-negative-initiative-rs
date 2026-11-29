@@ -6,11 +6,16 @@ use oni_measure::key::{self, Measurer};
 use oni_settings::PipelineSettings;
 
 /// Where the key lands (Temperature, Tint), and how far a reading may drift from it.
-const MEASURED: (f32, f32) = (0.05, 0.39);
+const MEASURED: (f32, f32) = (0.05, 0.41);
 const TOLERANCE: f32 = 0.05;
 
-/// The frame's settings and the app's own reader, laying the roll's flat-field mask, on a copy, so no read ever writes
-/// beside the photographer's own files.
+/// Each frame's sidecar as the key was measured on, kept here, the night's as it turned magenta: the photographer's own
+/// goes on changing with the roll, and the night's bare film picked again no longer leads the walk astray.
+const SIDECARS: [(&str, &str); 2] =
+    [("P1073620.RW2", include_str!("billiard/P1073620.RW2.json")), ("P1073628.RW2", include_str!("billiard/P1073628.RW2.json"))];
+
+/// The frame's settings and the app's own reader, laying the roll's flat-field mask, on a copy of the original beside
+/// its kept sidecar, so no read ever writes beside the photographer's own files.
 fn read(check: &str, name: &str) -> Option<(&'static Measurer, String, PipelineSettings)> {
     let dir = oni_fixtures::present(oni_fixtures::BILLIARD_DIR, check)?;
     let support = oni_fixtures::present(oni_fixtures::BILLIARD_SUPPORT, check)?;
@@ -18,11 +23,16 @@ fn read(check: &str, name: &str) -> Option<(&'static Measurer, String, PipelineS
         return None;
     }
     let scratch = oni_fixtures::scratch(check);
-    for file in [name.to_string(), format!("{name}.json")] {
-        std::fs::copy(dir.join(&file), scratch.join(&file)).expect("the roll's files");
-    }
+    std::fs::copy(dir.join(name), scratch.join(name)).expect("the roll's original");
+    let kept = SIDECARS.iter().find(|(n, _)| *n == name).expect("a kept sidecar").1;
+    std::fs::write(scratch.join(format!("{name}.json")), kept).unwrap();
     let photo = scratch.join(name);
     let s = oni_settings::sidecar::read(&photo, true).expect("its sidecar").settings;
+    let mask = s.flat_field.custom.as_deref().unwrap_or_default();
+    if !oni_app::flat_fields::folder(&support).join(format!("{mask}.tiff")).is_file() {
+        println!("SKIPPED {check}: no flat-field mask {mask} in {}", support.display());
+        return None;
+    }
     oni_app::measuring::set_folders(&support, None);
     let m = oni_app::measuring::measurer().or_else(|| {
         println!("SKIPPED {check}: no GPU");

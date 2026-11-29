@@ -15238,5 +15238,12 @@
     "title": "Black lift and White lift lie past the output clip: a black the points crushed is lifted whole, a burnt white lowered whole, no detail coming back; their shape and rails as they were",
     "status": "done",
     "detail": "Owner's call (\"le print lift doit se faire après dans le pipeline ; si on a bouché les noirs avec le black point, il ne devrait pas être capable de les déboucher, seulement de les relever tels quels\"). The finish keeps the colour compression alone, before the clip; the output clip lays the clipped light between the print's ends (kernel::output_clip::Ends, paper::ends: the lifts in the paper's tints, pure on a legacy print's own curve), one pass as before. On DSC_6449 on DP II, Black point 0.06 and White point 0.10, the lifts at their rails' ends: the burnt sky's spread falls from 0.0078 to 0. Checks: output_clip's kernel test (two crushed blacks and two burnt whites each land on one value, its twin the ends before the clip telling them apart), finish::a_tone_the_windows_crush_stays_flat_under_the_lifts (the pipeline on a negative, the GPU), the GPU against the ends' reference. The shoulder and toe the owner refused stay on a local branch."
+  },
+  {
+    "id": 4958,
+    "type": "fix",
+    "title": "The billiard and night checks read the sidecars they are measured on, kept beside them: the photographer's own goes on changing with the roll",
+    "status": "done",
+    "detail": "The night check failed on canvas at T −2.485, N +1.081 against its −2.37, +1.08: the photographer picked the roll's bare film again at 15:45, after the check was measured, moving the roll's black from 0.4247, 0.4249, 0.4298 to 0.4213, 0.4212, 0.4278 and each channel's black level with it; the key had not moved. On that new black the walk choosing its witnesses again at each step no longer strays either (−2.55, +1.14), so the twin could not see the bug. The checks now write their own copy of each frame's sidecar (crates/oni-app/tests/billiard/, its Auto White Balance cache and label left out) beside the copied original, the night's as it was when it turned magenta, and skip where the support folder lacks the roll's flat-field mask. Measured on them: the billiard T +0.05, N +0.41; the night −2.37, +1.08, its twin in the corner, −4, +4."
   }
 ]
