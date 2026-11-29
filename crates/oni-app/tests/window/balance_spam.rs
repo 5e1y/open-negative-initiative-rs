@@ -1,7 +1,7 @@
 //! Ten Auto White Balance choices pressed in a row on roll #8, as a hand clicking fast: each press is an edit of the open
 //! photo, held under a frame, on the canvas within a render, reading nothing and laying no gallery again, the memory
 //! where it was. Twin: a press that writes another photo's sidecar lays the gallery again. A frame asked of twice at
-//! once is read once.
+//! once is read once; a render drawn while the interface waits is laid by the next frame's start.
 
 use oni_app::PanelState;
 use oni_app::app::{ARCHIVES_LAID, Options, Shell};
@@ -151,3 +151,47 @@ pub(crate) fn a_frame_asked_of_twice_at_once_is_read_once() {
     assert_eq!(readings, 2, "twin: two frames, two readings");
     let _ = std::fs::remove_dir_all(folder.parent().unwrap());
 }
+
+/// A render drawn while the interface thread is held, as by a frame waiting for its drawable, is laid by the next
+/// frame's start, its event not yet run, and laid once. Twin: with no frame begun, it waits.
+pub(crate) fn a_render_drawn_while_the_interface_waits_is_laid_by_the_next_frame() {
+    let check = "the render at the frame's start";
+    let Some(roll) = roll(check) else { return };
+    let gpu = match oni_app::render::Device::open() {
+        Ok(gpu) => gpu,
+        Err(e) => return println!("SKIPPED {check}: {e}"),
+    };
+    let folder = copied(&roll, "balance-frame");
+    let rig = common::rig();
+    let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
+    let shell = Shell::new(store, oni_app::render::Engine::shared(&gpu), Options::default()).unwrap();
+    rig.window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.0 });
+    rig.window.set_size(PhysicalSize::new(1600, 1000));
+    shell.window.show().unwrap();
+    shell.open_folder(&folder);
+    let ctl = shell.ctl.clone();
+    let (panel, lib) = (shell.window.global::<PanelState>(), shell.window.global::<oni_app::Library>());
+    let live = || ctl.state.borrow().store().settings().clone();
+    rig.until("the library read", Duration::from_secs(120), || ctl.state.borrow().read_done());
+    lib.invoke_tile_opened(0);
+    rig.until("the opening's balance", Duration::from_secs(300), || live().auto_balance_mode() == Some(Auto::Warm));
+    rig.settle();
+    let rendered = ctl.state.borrow().renders();
+    panel.invoke_auto_balance_picked(0);
+    // The interface thread runs nothing: the render thread draws and keeps the render for it.
+    let held = Instant::now();
+    while oni_app::app::renders_waiting() == 0 {
+        assert!(held.elapsed() < Duration::from_secs(30) * common::stretch(), "the render was never drawn");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    std::thread::sleep(Duration::from_millis(50));
+    assert_eq!(ctl.state.borrow().renders(), rendered, "twin: with no frame begun, the render waits");
+    oni_app::app::before_frame();
+    assert_eq!(ctl.state.borrow().renders(), rendered + 1, "the frame's start laid the render");
+    assert_eq!(ctl.state.borrow().rendered(), ctl.state.borrow().store().revision(), "the canvas shows the press");
+    rig.pump();
+    assert_eq!(ctl.state.borrow().renders(), rendered + 1, "its event, run after, lays nothing again");
+    drop(shell);
+    let _ = std::fs::remove_dir_all(folder.parent().unwrap());
+}
+

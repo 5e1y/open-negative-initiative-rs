@@ -39,6 +39,9 @@ fn drawn() {
 pub fn watch(window: &MainWindow) -> Option<Timer> {
     let drawing = window.as_weak();
     if window.window().set_rendering_notifier(move |state, _| {
+        if matches!(state, slint::RenderingState::BeforeRendering) {
+            crate::app::before_frame();
+        }
         if matches!(state, slint::RenderingState::AfterRendering) {
             drawn();
             if let Some(w) = drawing.upgrade() {

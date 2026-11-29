@@ -30,6 +30,7 @@
 //! `ONI_BENCH=motion` times the interface's frames over its journeys, laid at once and moving, at the screen's size.
 //! `ONI_BENCH=walk` walks the editor by its arrows, slowly, in a burst and held, each walk's line in the log.
 //! `ONI_BENCH=wrapped` shows the year on film, holds each scene until it is told and saves every card.
+//! `ONI_BENCH=balance` presses the open photo's Auto White Balance choices ten times, each timed to the screen.
 
 use crate::Store;
 use crate::app::Ctl;
@@ -39,6 +40,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+mod balance;
 mod zoom;
 mod crop;
 mod dedust;
@@ -72,7 +74,7 @@ pub(crate) fn frame_clock(ctl: &Rc<Ctl>) -> Rc<RefCell<Vec<(Instant, Duration)>>
     if let Some(w) = ctl.window() {
         let (log, began, drawing) = (drawn.clone(), Cell::new(None::<Instant>), w.as_weak());
         let _ = w.window().set_rendering_notifier(move |state, _| match state {
-            slint::RenderingState::BeforeRendering => began.set(Some(Instant::now())),
+            slint::RenderingState::BeforeRendering => { began.set(Some(Instant::now())); crate::app::before_frame() }
             slint::RenderingState::AfterRendering => {
                 if let Some(t) = began.take() {
                     log.borrow_mut().push((t, t.elapsed()));
@@ -167,6 +169,7 @@ pub enum Mode {
     Screens,
     FilmStep,
     Wrapped,
+    Balance,
 }
 
 impl Mode {
@@ -208,6 +211,7 @@ pub fn requested() -> Option<Mode> {
         "screens" => Some(Mode::Screens),
         "film-step" => Some(Mode::FilmStep),
         "wrapped" => Some(Mode::Wrapped),
+        "balance" => Some(Mode::Balance),
         _ => None,
     }
 }
@@ -287,6 +291,9 @@ pub fn start(ctl: &Rc<Ctl>, mode: Mode, done: impl FnOnce(String) + 'static) {
     }
     if mode == Mode::Wrapped {
         return wrapped(ctl, done);
+    }
+    if mode == Mode::Balance {
+        return balance::presses(ctl, done);
     }
     let timer = Rc::new(Timer::default());
     let drawn: RefCell<Rc<RefCell<Vec<(Instant, Duration)>>>> = RefCell::default();

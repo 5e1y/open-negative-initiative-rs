@@ -12,6 +12,8 @@ mod plots;
 mod placeholder;
 mod resizing;
 pub(in crate::app) use asking::Healing;
+pub use landing::{before_frame, renders_waiting};
+pub(in crate::app) use landing::landed;
 pub(in crate::app) use resizing::resizing;
 
 /// What the canvas asked of the open frame and was given: each frame opened has its own, and Edit

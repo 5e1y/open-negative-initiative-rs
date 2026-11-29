@@ -2,7 +2,38 @@
 
 use super::*;
 
+/// Renders the render thread drew, waiting for the interface thread: the event posted with each takes them, or the
+/// start of the next frame drawn, whichever comes first.
+static LANDED: std::sync::Mutex<Vec<Delivery>> = std::sync::Mutex::new(Vec::new());
+
+/// A render drawn, from the render thread: kept for the interface thread and an event posted for it.
+pub(in crate::app) fn landed(delivery: Delivery) {
+    LANDED.lock().unwrap_or_else(|e| e.into_inner()).push(delivery);
+    with_shell(|c| c.deliver_landed());
+}
+
+/// Renders drawn and not laid yet, which the checks read.
+pub fn renders_waiting() -> usize {
+    LANDED.lock().unwrap_or_else(|e| e.into_inner()).len()
+}
+
+/// The start of a frame the window draws, its drawable acquired: renders drawn while the interface thread waited for it
+/// are laid first, so this frame shows them rather than the next (a frame's acquire blocks up to one refresh on macOS).
+pub fn before_frame() {
+    if let Some(c) = SHELL.with(|s| s.borrow().upgrade()) {
+        c.deliver_landed();
+    }
+}
+
 impl Ctl {
+    /// Every render the render thread drew and the interface thread has not laid yet, in the order drawn.
+    pub fn deliver_landed(self: &Rc<Self>) {
+        let waiting = std::mem::take(&mut *LANDED.lock().unwrap_or_else(|e| e.into_inner()));
+        for delivery in waiting {
+            self.deliver(delivery);
+        }
+    }
+
     /// A render arrived: stale ones are dropped, the rest encoded into the canvas.
     pub(in crate::app) fn deliver(self: &Rc<Self>, delivery: Delivery) {
         let delivered = Instant::now();

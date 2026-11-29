@@ -68,7 +68,7 @@ mod tree_reveal;
 mod tree_clicks;
 mod state_read;
 use state_read::LoadBar;
-pub use {archive_view::ARCHIVES_LAID, workers::tiles};
+pub use {archive_view::ARCHIVES_LAID, rendering::{before_frame, renders_waiting}, workers::tiles};
 use workers::{grounded, paint, prepared, prepared_timed, read_disk, zebra};
 
 const FRAME_TICK: Duration = Duration::from_millis(16);

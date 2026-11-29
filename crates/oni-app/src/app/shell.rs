@@ -31,7 +31,10 @@ impl Shell {
         window.global::<crate::Motion>().set_reduced((options.reduce_motion)());
         let caches = engine.lock().ok().and_then(|e| e.caches.clone());
         crate::measuring::set_folders(&options.support, caches);
-        let worker = Worker::new(Box::new(engine.clone()), |done| with_shell(move |c| c.deliver(done)));
+        let worker = Worker::new(Box::new(engine.clone()), |done| match done {
+            render @ Delivery::Render(_) => super::rendering::landed(render),
+            other => with_shell(move |c| c.deliver(other)),
+        });
         laps.lap("the render worker");
         let (device, queue) = engine.lock().map_err(slint::PlatformError::Other)?.device();
         engine.adopt().map_err(slint::PlatformError::Other)?;
