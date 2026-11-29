@@ -33,7 +33,7 @@ impl Ctl {
                     (path.clone(), oni_core::store::roll::digital(&before))
                 })
                 .collect();
-            let found = autos::found_on(frames, modes, &stop, session);
+            let found = autos::found_on(frames, modes, None, &stop, session);
             with_shell(move |c| c.land_digital(session, &found));
         }));
         self.publish_prepare();

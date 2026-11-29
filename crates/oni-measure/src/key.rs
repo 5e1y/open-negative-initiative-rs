@@ -255,6 +255,15 @@ impl Measurer {
         self.kept(path, s);
     }
 
+    /// Reads with `read` on no copy of the reader's own: what a frame already read elsewhere needs.
+    pub fn bare<T>(&self, read: impl FnOnce(&mut Reader) -> Option<T>) -> Option<T> {
+        let mut guard = self.engine();
+        let Engine { graph, pipeline, .. } = &mut *guard;
+        let out = read(&mut Reader { graph, pipeline, laying: Laying::Nothing });
+        graph.purge();
+        out
+    }
+
     /// Reads one frame with `read`, on its measuring copy; `None` where the file reads nothing.
     pub fn with<T>(&self, path: &str, s: &PipelineSettings, read: impl FnOnce(&mut Reader, Copy) -> Option<T>) -> Option<T> {
         let (source, full_width) = self.kept(path, s)?;

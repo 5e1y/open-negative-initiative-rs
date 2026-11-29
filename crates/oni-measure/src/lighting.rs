@@ -30,12 +30,12 @@ pub fn reads() -> usize {
 }
 
 /// The sRGB code of a light, carried on past one as the inversion's curve is.
-fn code(l: f32) -> f32 {
+pub(crate) fn code(l: f32) -> f32 {
     if l <= 0.003_130_8 { l * 12.92 } else { 1.055 * l.max(0.0).powf(1.0 / 2.4) - 0.055 }
 }
 
 /// The frame as Lighting at rest shows it, its filters kept, on no paper, so each channel reads its window's share.
-fn at_rest(s: &PipelineSettings) -> PipelineSettings {
+pub(crate) fn at_rest(s: &PipelineSettings) -> PipelineSettings {
     let p = &s.print;
     PipelineSettings {
         print: Print { red: p.red, green: p.green, blue: p.blue, ..Print::default() },
@@ -47,7 +47,7 @@ fn at_rest(s: &PipelineSettings) -> PipelineSettings {
 
 /// The frame rendered as it reads in its measuring windows, each window's pixels as a grid, rows top first: the picture
 /// clear of its holder and its film's edges, so a perforation or a rebate's lettering never stands for its lights.
-fn windows(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<Vec<(usize, usize, Vec<[f32; 4]>)>> {
+pub(crate) fn windows(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<Vec<(usize, usize, Vec<[f32; 4]>)>> {
     READS.set(READS.get() + 1);
     let image = r.image(copy, s, Stage::ManualCurves)?;
     let e = image.extent();
@@ -62,19 +62,26 @@ fn windows(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<Vec<(usiz
     Some(seen.iter().map(|w| plane.bitmap(w)).collect())
 }
 
-/// Each pixel's brightest share through a 3 × 3 median, so a speck or a grain alone never stands for the frame's lights;
-/// rows in bands across the cores, as a key reads a frame some fifteen times and a Prepare every frame of its roll.
+/// Each pixel's brightest share through a 3 × 3 median, so a speck or a grain alone never stands for the frame's lights.
 pub fn brightest_shares(w: usize, h: usize, pixels: &[[f32; 4]]) -> Vec<f32> {
+    let top = in_bands(h, &|ys| pixels[ys.start * w..ys.end * w].iter().map(|p| (p[3] > 0.5).then(|| code(p[0].max(p[1]).max(p[2])))).collect());
+    medians(w, h, &top)
+}
+
+/// `each` on bands of the frame's `h` rows across the cores, its rows in order, as a key reads a frame some fifteen
+/// times and a Prepare every frame of its roll.
+pub(crate) fn in_bands<T: Send>(h: usize, each: &(dyn Fn(std::ops::Range<usize>) -> Vec<T> + Sync)) -> Vec<T> {
     let bands = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, h.max(1));
     let band = h.div_ceil(bands);
-    let in_bands = |each: &(dyn Fn(std::ops::Range<usize>) -> Vec<Option<f32>> + Sync)| -> Vec<Option<f32>> {
-        std::thread::scope(|scope| {
-            let parts: Vec<_> = (0..bands).map(|i| scope.spawn(move || each((i * band).min(h)..((i + 1) * band).min(h)))).collect();
-            parts.into_iter().flat_map(|p| p.join().expect("a band of shares")).collect()
-        })
-    };
-    let top = in_bands(&|ys| pixels[ys.start * w..ys.end * w].iter().map(|p| (p[3] > 0.5).then(|| code(p[0].max(p[1]).max(p[2])))).collect());
-    let medians = in_bands(&|ys| {
+    std::thread::scope(|scope| {
+        let parts: Vec<_> = (0..bands).map(|i| scope.spawn(move || each((i * band).min(h)..((i + 1) * band).min(h)))).collect();
+        parts.into_iter().flat_map(|p| p.join().expect("a band of shares")).collect()
+    })
+}
+
+/// Each present pixel's `top` through a 3 × 3 median of the present ones around it.
+pub(crate) fn medians(w: usize, h: usize, top: &[Option<f32>]) -> Vec<f32> {
+    let medians = in_bands(h, &|ys| {
         let mut out = Vec::with_capacity(ys.len() * w);
         for y in ys {
             for x in 0..w {
@@ -128,11 +135,15 @@ pub fn highlights(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<f3
 /// highlights onto `HIGHLIGHTS` under that white; the frame's two quantiles read on one render.
 pub fn auto(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<(f32, f32)> {
     let rest = at_rest(s);
-    let mut shares = shares(r, copy, &rest)?;
+    placed(shares(r, copy, &rest)?, per_stop(&rest))
+}
+
+/// The White point on the lights of the frame's brightest `shares` at rest, and the Exposure lifting its highlights.
+pub(crate) fn placed(mut shares: Vec<f32>, per_stop: f32) -> Option<(f32, f32)> {
     let lights = selected(&mut shares, WHITE_QUANTILE)?;
     let highlights = selected(&mut shares, HIGHLIGHTS_QUANTILE)?;
     let white = (1.0 - lights).clamp(Print::POINT_RANGE.0, Print::POINT_RANGE.1);
-    Some((white, lifted(highlights, white, per_stop(&rest))))
+    Some((white, lifted(highlights, white, per_stop)))
 }
 
 /// The share `q` of `values` lies under, `values` reordered around it.

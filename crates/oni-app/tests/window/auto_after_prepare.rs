@@ -139,4 +139,27 @@ pub(crate) fn a_negative_roll_ends_on_each_ticked_frame_s_own_lighting_and_a_fra
     // Twin: the frame left out keeps the hand's Lighting and no roll.
     let c = stored("C.tif");
     assert_eq!((lit(&c), c.roll_reference.is_none()), (lit(&hand), true), "C as the hand left it");
+
+    // The Prepare read its Lighting where the Auto key reads it: a press on the frame open moves nothing.
+    let open = || ctl.state.borrow().store().settings().clone();
+    let panel = w.global::<oni_app::PanelState>();
+    let press = || {
+        panel.invoke_auto_lighting();
+        rig.until("the key's landing", Duration::from_secs(60), || !panel.get_lighting());
+        rig.pump();
+    };
+    let prepared = lit(&open());
+    press();
+    let (now, by) = (lit(&open()), |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).abs().max((a.1 - b.1).abs()));
+    assert!(by(now, prepared) < 2e-3, "the key lands where the Prepare did: {now:?} {prepared:?}");
+    // Twin: Exposure moved by hand, the key takes it back to the same place.
+    let panel_tab = w.global::<oni_app::PanelState>();
+    panel_tab.set_tab(oni_app::PanelTab::Color);
+    panel_tab.invoke_tab_picked(oni_app::PanelTab::Color);
+    rig.settle();
+    w.global::<oni_app::Store>().invoke_step(oni_app::fields::Field::Exposure.index(), 4);
+    rig.settle();
+    assert!(by(lit(&open()), prepared) > 0.02, "{:?} {prepared:?}", lit(&open()));
+    press();
+    assert!(by(lit(&open()), prepared) < 2e-3);
 }

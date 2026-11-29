@@ -166,7 +166,7 @@ component AutoPage inherits Page {
             on: AppSettings.auto-lighting;
             toggled => { AppSettings.flip(Act.auto-lighting-after-prepare); }
         }
-        Label { role: TextRole.note; text: @tr("On, Prepare the Roll ends with Lighting's Auto on each photo: its White point on its own lights, its Exposure printed for its highlights, both shown on Lighting's sliders."); }
+        Label { role: TextRole.note; text: @tr("Sets each photo's White point and Exposure when you prepare a roll, as Lighting's Auto does. Both stay on Lighting's sliders."); }
     }
     Section {
         inset: SectionStyle.flush;
@@ -178,7 +178,7 @@ component AutoPage inherits Page {
             selected: AppSettings.auto-balance;
             picked(i) => { AppSettings.auto-balance-picked(i); }
         }
-        Label { role: TextRole.note; text: @tr("The Auto White Balance Prepare the Roll ends with on each photo, laid as the Colour block's choice of the same name lays it and shown on Temperature and Tint. Off, each photo keeps the roll's own balance."); }
+        Label { role: TextRole.note; text: @tr("Applies this balance to every photo when you prepare a roll. Off keeps the roll's own balance."); }
     }
 }
 

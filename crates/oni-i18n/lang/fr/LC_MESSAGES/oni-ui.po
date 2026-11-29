@@ -2444,16 +2444,16 @@ msgid "Auto Lighting after Prepare"
 msgstr "Lumière auto après la préparation"
 
 #: crates/oni-ui/ui/settings.slint
-msgid "On, Prepare the Roll ends with Lighting's Auto on each photo: its White point on its own lights, its Exposure printed for its highlights, both shown on Lighting's sliders."
-msgstr "Activée, la préparation de la pellicule finit par l’Auto de Lumière sur chaque photo : son point blanc sur ses propres lumières, son exposition tirée pour ses hautes lumières, tous deux affichés sur les curseurs de Lumière."
+msgid "Sets each photo's White point and Exposure when you prepare a roll, as Lighting's Auto does. Both stay on Lighting's sliders."
+msgstr "Règle le point blanc et l’exposition de chaque photo quand vous préparez une pellicule, comme le fait l’Auto de Lumière. Les deux restent sur les curseurs de Lumière."
 
 #: crates/oni-ui/ui/settings.slint
 msgid "Off"
 msgstr "Non"
 
 #: crates/oni-ui/ui/settings.slint
-msgid "The Auto White Balance Prepare the Roll ends with on each photo, laid as the Colour block's choice of the same name lays it and shown on Temperature and Tint. Off, each photo keeps the roll's own balance."
-msgstr "La balance des blancs auto par laquelle la préparation de la pellicule finit sur chaque photo, posée comme le choix du même nom du bloc Couleur la pose et affichée sur Température et Teinte. Sur Non, chaque photo garde la balance propre à la pellicule."
+msgid "Applies this balance to every photo when you prepare a roll. Off keeps the roll's own balance."
+msgstr "Applique cette balance à chaque photo quand vous préparez une pellicule. Non garde la balance propre à la pellicule."
 
 #: crates/oni-ui/ui/settings.slint crates/oni-ui/ui/toolbar.slint
 msgid "Phone Remote"

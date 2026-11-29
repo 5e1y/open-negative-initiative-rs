@@ -132,3 +132,29 @@ fn one_press_reads_the_frame_on_one_render() {
     lighting::highlights(&mut r, copy, &settings()).unwrap();
     assert_eq!(lighting::reads() - before, 2);
 }
+
+#[test]
+fn a_frame_kept_from_its_roll_s_reading_lands_where_a_reading_on_its_roll_does() {
+    let Some(mut graph) = graph("lighting::kept") else { return };
+    let mut pipeline = Pipeline::new();
+    let source = scene(&mut graph, &[(48, 30, 4)]);
+    let copy = Copy { source: &source, full_width: None };
+    let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
+    // Read before the roll, carried onto the roll's own gains and windows.
+    let before = settings();
+    let mut roll = settings();
+    roll.gains.stops = [0.3, 0.0, -0.4];
+    for (c, w) in [&mut roll.levels.red, &mut roll.levels.green, &mut roll.levels.blue].into_iter().enumerate() {
+        (w.black, w.white) = (0.15 + 0.05 * c as f32, 2.0 + 0.1 * c as f32);
+    }
+    let kept = oni_measure::lighting_kept::kept(&mut r, copy, &before).unwrap();
+    let reads = lighting::reads();
+    let carried = oni_measure::lighting_kept::auto(&mut r, &kept, &roll).unwrap();
+    assert_eq!(lighting::reads(), reads, "the frame kept is never rendered again");
+    let read = lighting::auto(&mut r, copy, &roll).unwrap();
+    println!("carried White point {:+.4} Exposure {:+.3}, read {:+.4} {:+.3}", carried.0, carried.1, read.0, read.1);
+    assert!((carried.0 - read.0).abs() < 1e-3 && (carried.1 - read.1).abs() < 0.01, "{carried:?} {read:?}");
+    // Twin: the shares kept read as they stood, not carried onto the roll, land elsewhere.
+    let unmoved = oni_measure::lighting_kept::auto(&mut r, &kept, &before).unwrap();
+    assert!((unmoved.0 - read.0).abs() > 0.01, "{unmoved:?} {read:?}");
+}

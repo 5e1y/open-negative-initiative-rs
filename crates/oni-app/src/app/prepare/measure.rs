@@ -44,6 +44,7 @@ impl Ctl {
                 let mut frames = Vec::new();
                 let side = oni_measure::tiles::roll_tile();
                 let mut blank = Vec::new();
+                let mut readings = autos::Readings::new();
                 // What a frame is measured from, the base frame's too: its sidecar, whether the measure
                 // may write it, and its start on the roll's film, window, mask and passes.
                 let measured_from = |path: &str| {
@@ -78,9 +79,16 @@ impl Ctl {
                     let start = uncropped(&job.start);
                     let mut drawn = None;
                     let voted = frames.len();
-                    if let Some((frame, tile)) = m.and_then(|m| {
-                        m.with(&f.path, &start, |r, copy| Some((key::roll_measured(r, copy, &f.path, &start), oni_measure::tiles::tile(r, copy, &start, side))))
+                    if let Some((frame, tile, kept)) = m.and_then(|m| {
+                        m.with(&f.path, &start, |r, copy| {
+                            // Auto Lighting's reading made now on the copy in hand, the frame's own framing, for the roll's end.
+                            let kept = modes.lighting.then(|| oni_measure::lighting_kept::kept(r, copy, &job.start)).flatten();
+                            Some((key::roll_measured(r, copy, &f.path, &start), oni_measure::tiles::tile(r, copy, &start, side), kept))
+                        })
                     }) {
+                        if let Some(kept) = kept {
+                            readings.insert(f.path.clone(), kept);
+                        }
                         // A frame holding nothing to place an end on, a blank one, rides on the roll without a vote.
                         match frame {
                             Some(frame) => frames.push(frame),
@@ -102,7 +110,7 @@ impl Ctl {
                 let mut written: Option<Written> =
                     reference.map(|reference| jobs.iter().map(|j| (j.path.clone(), j.before.clone(), oni_core::balance::written(&reference, &j.start))).collect());
                 if let Some(written) = written.as_mut() {
-                    autos::laid_on(written, modes, &stop, session);
+                    autos::laid_on(written, modes, &readings, &stop, session);
                 }
                 let stopped = stop.load(Ordering::Relaxed);
                 let written = written.filter(|_| !stopped);

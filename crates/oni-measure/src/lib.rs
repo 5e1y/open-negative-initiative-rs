@@ -13,6 +13,7 @@ pub mod filter_balance;
 pub mod histogram;
 pub mod key;
 pub mod lighting;
+pub mod lighting_kept;
 pub mod pipette;
 pub mod plane;
 pub mod reader;

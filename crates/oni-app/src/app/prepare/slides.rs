@@ -83,6 +83,7 @@ impl Ctl {
                 let mut written: Written = Vec::new();
                 let mut blank = Vec::new();
                 let mut roll = SlideRoll::default();
+                let mut readings = autos::Readings::new();
                 for f in &picked {
                     let path = &f.path;
                     if stop.load(Ordering::Relaxed) {
@@ -98,8 +99,16 @@ impl Ctl {
                     if let Some(before) = before {
                         let start = roll::slide(&before, window, mask.as_ref(), stops(path));
                         let seen = uncropped(&start);
-                        let read = m.and_then(|m| m.with(path, &seen, |r, copy| Some((key::slide_read(r, copy, &seen), oni_measure::tiles::tile(r, copy, &seen, side)))));
-                        if let Some((read, tile)) = read {
+                        let read = m.and_then(|m| {
+                            m.with(path, &seen, |r, copy| {
+                                let kept = modes.lighting.then(|| oni_measure::lighting_kept::kept(r, copy, &start)).flatten();
+                                Some((key::slide_read(r, copy, &seen), oni_measure::tiles::tile(r, copy, &seen, side), kept))
+                            })
+                        });
+                        if let Some((read, tile, kept)) = read {
+                            if let Some(kept) = kept {
+                                readings.insert(path.clone(), kept);
+                            }
                             drawn = tile.as_ref().and_then(|t| Drawn::of(t, screen).zip(negative::of(t)));
                             match read {
                                 Some(read) => {
@@ -125,7 +134,7 @@ impl Ctl {
                     crate::app::organising::roll_card::dyed(s, stock.as_deref());
                 }
                 if !stop.load(Ordering::Relaxed) {
-                    autos::laid_on(&mut written, modes, &stop, session);
+                    autos::laid_on(&mut written, modes, &readings, &stop, session);
                 }
                 let stopped = stop.load(Ordering::Relaxed);
                 let written = (!stopped).then_some(written);
