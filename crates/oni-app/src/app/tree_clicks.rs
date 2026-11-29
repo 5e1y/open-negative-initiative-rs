@@ -28,6 +28,13 @@ impl Ctl {
     /// the row joins the tree's pick, whose photos become the selection (`pickInColumn`).
     pub(super) fn row_clicked(self: &Rc<Self>, i: usize, command: bool, shift: bool) {
         self.exit_tree_editing();
+        let row = self.state.borrow().org.tree_ids.get(i).cloned();
+        if self.row_in_roll(match &row {
+            Some(NodeId::Photo(path)) => Some(path.as_str()),
+            _ => None,
+        }) {
+            return;
+        }
         let beside = self.beside_photo();
         let picked = {
             let mut guard = self.state.borrow_mut();
@@ -77,10 +84,10 @@ impl Ctl {
             }
         };
         let Some(path) = path.filter(|_| photo || self.beside_photo()) else { return self.publish_tree() };
-        self.take_off_roll(move |c| c.open_from_row(&path));
+        self.open_from_row(&path);
     }
 
-    /// The photo a row opens, the roll being prepared left first.
+    /// The photo a row opens.
     fn open_from_row(self: &Rc<Self>, path: &str) {
         let reopened = self.state.borrow().open_path() == Some(path);
         {
@@ -100,6 +107,9 @@ impl Ctl {
     /// `takeOff` on a photo row's double click; a folder's is its first click again, and never
     /// types over its name, which its menu renames.
     pub(super) fn row_double_clicked(self: &Rc<Self>, i: usize) {
+        if self.state.borrow().prepare.shown {
+            return;
+        }
         let id = self.state.borrow().archive.as_ref().and_then(|a| a.row(i).map(|r| r.id.clone()));
         if let Some(NodeId::Photo(path)) = id {
             self.open_in_editor(&path);
@@ -142,6 +152,13 @@ impl Ctl {
             return;
         }
         self.exit_tree_editing();
+        let row = self.state.borrow().org.project_nodes.get(i).cloned();
+        if self.row_in_roll(match &row {
+            Some(ProjectNode::Photo { path, .. }) => Some(path.as_str()),
+            _ => None,
+        }) {
+            return;
+        }
         let picked = {
             let mut guard = self.state.borrow_mut();
             let s = &mut *guard;
@@ -210,7 +227,7 @@ impl Ctl {
     /// `takeOff` on a photo row's double click, as in the grid; a project's or a roll's is its first
     /// click again, as a folder's: Return or Rename… types over a project's name.
     pub(super) fn project_row_double_clicked(self: &Rc<Self>, i: usize) {
-        if self.project_dragging() {
+        if self.project_dragging() || self.state.borrow().prepare.shown {
             return;
         }
         let id = self.state.borrow().org.project_nodes.get(i).cloned();

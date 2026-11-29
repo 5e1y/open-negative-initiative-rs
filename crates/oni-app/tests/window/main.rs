@@ -126,6 +126,7 @@ mod prepare_leftovers;
 mod prepare_masks;
 mod prepare_measure;
 mod prepare_loupe;
+mod prepare_column;
 mod prepare_frames;
 mod prepare_hatch;
 mod film_base;

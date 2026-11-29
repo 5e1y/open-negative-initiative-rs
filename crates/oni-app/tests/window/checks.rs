@@ -214,6 +214,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(prepare_masks::the_roll_loads_and_takes_its_mask_and_shows_and_measures_through_it_as_swift_does),
     check!(prepare_loupe::the_base_loupe_shows_the_full_resolution_first_never_the_scan),
     check!(prepare_loupe::an_unreadable_scan_says_why_on_the_base_step),
+    check!(prepare_column::a_photo_clicked_in_the_column_keeps_the_roll_and_shows_its_frame_in_the_step),
     check!(prepare_frames::the_frame_keys_name_their_frame_the_loupe_shows_its_film_and_a_scrub_lays_each_frame_at_once),
     check!(prepare_hatch::the_measuring_window_is_clear_and_all_around_it_hatched),
     check!(film_base::a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_lays_it_on_the_whole_roll),

@@ -107,6 +107,32 @@ impl Ctl {
         self.publish_prepare();
     }
 
+    /// A row of the library column clicked while the roll is prepared: the roll keeps the window, a photo of its own
+    /// shown in the step as its cell's click shows it; any other row answers nothing until the roll is left.
+    pub(in crate::app) fn row_in_roll(self: &Rc<Self>, photo: Option<&str>) -> bool {
+        let (step, cell, window) = {
+            let r = &self.state.borrow().prepare;
+            if !r.shown {
+                return false;
+            }
+            if r.progress.is_some() {
+                return true;
+            }
+            let Some(photo) = photo else { return true };
+            (r.step, r.frames.iter().position(|f| f.path == photo), measured(&r.frames).iter().position(|f| f.path == photo))
+        };
+        match (step, cell, window) {
+            (Step::Window, _, Some(at)) => {
+                self.state.borrow_mut().prepare.at = at;
+                self.publish_prepare();
+            }
+            (Step::Window, _, None) => {}
+            (_, Some(i), _) => self.cell_clicked(i),
+            _ => {}
+        }
+        true
+    }
+
     pub(in crate::app) fn roll_mask_chosen(self: &Rc<Self>, i: Option<usize>) {
         {
             let mut s = self.state.borrow_mut();

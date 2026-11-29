@@ -202,32 +202,20 @@ impl Ctl {
         self.publish_prepare();
     }
 
-    /// Cancel, Escape and the GALLERY key: the roll left, after asking while it holds a choice.
+    /// Cancel, Escape and the GALLERY key: the roll left, asked first while it holds a choice, never while it measures.
     pub(in crate::app) fn leave_roll(self: &Rc<Self>) {
-        self.take_off_roll(|_| {});
-    }
-
-    /// `takeOff`: the roll left, then `then`; asked first while it holds a choice, never while it measures.
-    pub(in crate::app) fn take_off_roll(self: &Rc<Self>, then: impl FnOnce(&Rc<Ctl>) + 'static) {
         let (shown, measuring, holds) = {
             let r = &self.state.borrow().prepare;
             (r.shown, r.progress.is_some(), r.holds_choices())
         };
-        if !shown {
-            return then(self);
-        }
-        if measuring {
+        if !shown || measuring {
             return;
         }
-        let leave = move |c: &Rc<Ctl>| {
-            c.drop_roll();
-            then(c);
-        };
         if !holds {
-            return leave(self);
+            return self.drop_roll();
         }
         let message = tr("The base picked and the measuring window drawn are dropped, and the roll opens again on its first step.");
-        self.ask(tr("Discard This Roll's Preparation?"), message, tr("Discard"), true, Pending::Run(Box::new(leave)));
+        self.ask(tr("Discard This Roll's Preparation?"), message, tr("Discard"), true, Pending::Run(Box::new(|c: &Rc<Ctl>| c.drop_roll())));
     }
 
     /// `leaveRollReference`: refused while measuring; nothing kept, back where the hand came from.
