@@ -15287,5 +15287,19 @@
     "title": "Two checks hold on every platform: legacy_print's CPU prints within a ΔE of 0.1 of the kept ones, never their bits; polls races until its drains, whatever the device's speed",
     "status": "done",
     "detail": "Windows CI on 783e1f05 (run 46268857247). legacy_print compared the CPU print's FNV fingerprint, bits recorded on the Mac, which another platform's libm rounds otherwise: the CPU test now keeps the prints themselves (legacy_print/cpu_prints.json, every fourth pixel of each band, written from this build with ONI_LEGACY_PRINTS_WRITE) and holds each within a ΔE76 of 0.1 through D65 Lab, the same on every platform; twins: half a percent of red, a Scanner photo read as Pro's or without its legacy print, each strays past it. The Metal fingerprint of the whole chain stays bit for bit on Apple silicon. polls judged a race by a fixed two seconds: the runner's software adapter drained 16 times in them (103,191 waits ran out), short of the 21 the judge asks; the race now runs its two seconds and its drains, within a minute, and the judge asks those drains."
+  },
+  {
+    "id": 4138,
+    "type": "fix",
+    "title": "More Colour Settings, the channels' block, spelt as the Colour tab is",
+    "status": "done",
+    "detail": "Owner's words, relayed: « More Color Settings » devient « More Colour Settings » (anglais britannique, comme l'onglet Colour). The title, its catalogue entries (fr, es) and the checks reading it (channel_points, panel_rules, one_face, fields) follow."
+  },
+  {
+    "id": 4139,
+    "type": "feature",
+    "title": "A digital photo's film effects lie in its Film block, under Shooting exposure: Grain, Grain size, Halation, Halation size and Bloom, no Film Effects block of their own",
+    "status": "done",
+    "detail": "Owner's words: « les film effects, on peut mettre tous les sliders à la suite de Shooting Exposure dans \"Film\", ça fait plus de sens ». Block::FilmEffects joins Block::Film (one Reset clears the exposure and the effects, each resting on its film's own), the Film block's help carries the effects' after its own, the notches, rests and ± keys unchanged. film_effects checks Grain under Shooting exposure and above the Colour block, and no Film Effects title (twin: a negative lays no Grain); panel_rules and one_face read the tab without it."
   }
 ]

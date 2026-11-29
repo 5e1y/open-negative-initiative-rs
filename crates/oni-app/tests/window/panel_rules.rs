@@ -8,7 +8,7 @@ use slint::ComponentHandle;
 use crate::common;
 use crate::panel_bindings::opened;
 
-const TITLES: [&str; 10] = ["Film", "Colour", "More Color Settings", "Paper", "Lighting", "Effects", "Film Effects", "Curves", "Colour Mixer", "Saturation Curve"];
+const TITLES: [&str; 9] = ["Film", "Colour", "More Colour Settings", "Paper", "Lighting", "Effects", "Curves", "Colour Mixer", "Saturation Curve"];
 
 /// Each block title shown in the panel, by its top, and each divider's.
 fn laid(w: &oni_app::MainWindow) -> (Vec<(f32, &'static str)>, Vec<f32>) {

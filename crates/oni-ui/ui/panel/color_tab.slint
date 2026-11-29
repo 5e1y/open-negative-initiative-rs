@@ -73,7 +73,7 @@ component PrintRows inherits VerticalLayout {
 export component ColorPane inherits Pane {
     // The Auto White Balance choices in `oni_core::balance::Auto::ALL`'s order.
     property <[string]> balance-modes: [@tr("Neutral"), @tr("Soft"), @tr("Warm"), @tr("Cold")];
-    // The channel More Color Settings shows, red first.
+    // The channel More Colour Settings shows, red first.
     property <int> channel-tab;
     // A measured negative's bare film, first: the roll's black, which every other colour setting reads.
     if PanelState.base-shown: FilmBaseBlock {}
@@ -144,7 +144,7 @@ export component ColorPane inherits Pane {
     // Each channel's own ends and tone, a block of their own folded until the hand opens it, one channel
     // a tab: its white and black points, then its mids and contrast, as Lighting lays them.
     if !PanelState.monochrome: points-block := Block {
-        title: @tr("More Color Settings");
+        title: @tr("More Colour Settings");
         folded-by-default: true;
         block: 10;
         modified: Store.channel-points-modified;
@@ -306,18 +306,6 @@ export component ColorPane inherits Pane {
         help: @tr("Vignette darkens the corners in stops, without shifting their colour; below zero it lightens them.\n\nChrome lays a saturation curve over everything, greying the ends and keeping colour in the middle.");
         StoreSlider { field: 9; label: @tr("Vignette"); fraction: Store.vignette-fraction; readout: Store.vignette-readout; value-text: Store.vignette-value; }
         if !PanelState.monochrome: StoreSlider { field: 10; label: @tr("Chrome"); fraction: Store.chrome-fraction; readout: Store.chrome-readout; value-text: Store.chrome-value; fill: SliderFill.metal; }
-    }
-    // A digital photo's alone (owner's call), as the render lays them on no film mode.
-    if PanelState.digital: Block {
-        title: @tr("Film Effects");
-        block: 11;
-        modified: Store.film-effects-modified;
-        help: @tr("Grain is made of grains on the developed film, each its own: every layer has its own grains, each grain reading the film where it lies, so detail finer than a grain goes and the edges follow the grains. Grain sets how far each grain strays from the film around it, the same at every tone, the inversion alone shaping it from the shadows to the highlights; Grain size is a grain's width on a 35 mm frame, shown in the photo's own full-resolution pixels, so the same grain lies alike on every resolution. The grains stay on the photo as it is cropped, turned or zoomed.\n\nHalation is the light the film's base sends back into its red layer: every light glows in proportion to its exposure over a long tail, so a bright frame takes a light pink veil and its lamps a wide glow. Halation sets the glow's dose, Halation size its width on a 35 mm frame.\n\nBloom is the film's own blur, the light its emulsion spreads before development, its width on a 35 mm frame: its data sheet's where it gives one.\n\nEach slider steps through named levels, ticked on its rail; a film lays its own when it is chosen, and the tick marks it.");
-        StoreSlider { field: 36; label: @tr("Grain"); fraction: Store.grain-amount-fraction; readout: Store.grain-amount-readout; value-text: Store.grain-amount-value; }
-        StoreSlider { field: 37; label: @tr("Grain size"); fraction: Store.grain-size-fraction; readout: Store.grain-size-readout; value-text: Store.grain-size-value; }
-        StoreSlider { field: 38; label: @tr("Halation"); fraction: Store.halation-amount-fraction; readout: Store.halation-amount-readout; value-text: Store.halation-amount-value; }
-        StoreSlider { field: 39; label: @tr("Halation size"); fraction: Store.halation-size-fraction; readout: Store.halation-size-readout; value-text: Store.halation-size-value; }
-        StoreSlider { field: 44; label: @tr("Bloom"); fraction: Store.bloom-fraction; readout: Store.bloom-readout; value-text: Store.bloom-value; }
     }
     EditorBlock {
         title: @tr("Curves");

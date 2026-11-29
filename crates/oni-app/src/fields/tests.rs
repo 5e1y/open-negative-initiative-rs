@@ -243,7 +243,7 @@ fn behind_the_settings_key(panel: &str, title: &str) -> Vec<i32> {
 /// Whether the Colour tab lays the colour with each channel's own points inside it, then the projector a slide shows on,
 /// the light, the paper it prints on with its finish, the proofing paper's correction and the effects.
 fn colour_first(titles: &[String]) -> bool {
-    titles.windows(7).any(|w| w == ["Colour", "More Color Settings", "Projector", "Lighting", "Paper", "ICC Profile Correction", "Effects"])
+    titles.windows(7).any(|w| w == ["Colour", "More Colour Settings", "Projector", "Lighting", "Paper", "ICC Profile Correction", "Effects"])
 }
 
 #[test]
@@ -257,9 +257,9 @@ fn the_colour_tab_lays_the_colour_first_contrast_with_the_light() {
     assert_eq!(wired_in(&panel, "Effects"), indices(Block::Effects));
     assert_eq!(Field::Contrast.block(), Some(Block::Lighting));
     // Twin: the light ahead of the colour, the paper ahead of the light, and Contrast among the effects, are each caught.
-    let swapped = ["Lighting", "Colour", "More Color Settings", "Paper", "Projector", "ICC Profile Correction", "Effects"].map(String::from);
+    let swapped = ["Lighting", "Colour", "More Colour Settings", "Paper", "Projector", "ICC Profile Correction", "Effects"].map(String::from);
     assert!(!colour_first(&swapped));
-    let paper_first = ["Colour", "More Color Settings", "Paper", "Projector", "Lighting", "ICC Profile Correction", "Effects"].map(String::from);
+    let paper_first = ["Colour", "More Colour Settings", "Paper", "Projector", "Lighting", "ICC Profile Correction", "Effects"].map(String::from);
     assert!(!colour_first(&paper_first));
     let old = ": Block {\n        title: @tr(\"Effects\");\n        StoreSlider { field: 8; }\n        StoreSlider { field: 9; }\n        StoreSlider { field: 10; }\n";
     assert_ne!(wired_in(old, "Effects"), indices(Block::Effects));
@@ -307,7 +307,6 @@ fn each_blocks_reset_key_clears_the_block_it_shows() {
         (Block::SourceBalance, "source-balance"),
         (Block::FlatField, "flat-field"),
         (Block::ChannelPoints, "channel-points"),
-        (Block::FilmEffects, "film-effects"),
         (Block::LensCorrections, "lens-corrections"),
         (Block::Film, "film"),
     ];

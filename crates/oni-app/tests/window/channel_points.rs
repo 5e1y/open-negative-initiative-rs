@@ -1,4 +1,4 @@
-//! More Color Settings through the window's pointer: folded under the Colour block until its title is
+//! More Colour Settings through the window's pointer: folded under the Colour block until its title is
 //! clicked, one channel a tab, each of a tab's four sliders moves its own channel's value and the render
 //! with it, the tab's mark follows, its Reset clears them, and black and white shows none of it.
 
@@ -14,7 +14,7 @@ use std::time::Duration;
 use crate::common;
 use crate::panel_bindings::opened;
 
-const TITLE: &str = "More Color Settings";
+const TITLE: &str = "More Colour Settings";
 /// Each tab's name and its sliders, in the order the owner named them.
 const TABS: [(&str, [(Field, &str); 4]); 3] = [
     ("R", [(Field::RedWhitePoint, "Red white point"), (Field::RedBlackPoint, "Red black point"), (Field::RedMid, "Red mid"), (Field::RedContrast, "Red contrast")]),
@@ -131,17 +131,17 @@ pub(crate) fn more_color_settings_move_each_its_own_channel() {
     // Twin: the histogram's red read as green misses the move.
     assert!(moved[1] < 0.0);
 
-    // Black and white shows no channel, so no More Color Settings; a positive does.
+    // Black and white shows no channel, so no More Colour Settings; a positive does.
     panel.invoke_film_type_picked(2);
     rig.settle();
-    assert!(panel.get_monochrome() && title().is_empty(), "black and white lays More Color Settings");
+    assert!(panel.get_monochrome() && title().is_empty(), "black and white lays More Colour Settings");
     assert!(common::placed(w, Role::Slider, "Red white point").is_empty());
     panel.invoke_film_type_picked(1);
     rig.settle();
     // Twin: the same panel on a positive lays it, and so does a digital photo's.
-    assert_eq!(title().len(), 1, "a positive lays More Color Settings");
+    assert_eq!(title().len(), 1, "a positive lays More Colour Settings");
     panel.invoke_film_type_picked(3);
     rig.settle();
     assert_eq!(ctl.state.borrow().store().settings().mode, oni_settings::ConversionMode::Digital);
-    assert_eq!(title().len(), 1, "a digital photo lays More Color Settings");
+    assert_eq!(title().len(), 1, "a digital photo lays More Colour Settings");
 }

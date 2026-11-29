@@ -1,6 +1,6 @@
-//! The Film Effects block of a digital photo through the window's pointer: a press on Grain's or
-//! Halation's rail lays it, the block's Reset shows and the frame renders again; a fainter dose glows less, never
-//! none; a film mode shows none.
+//! A digital photo's film effects, in its Film block under Shooting exposure, through the window's pointer: a press on
+//! Grain's or Halation's rail lays it, the block's Reset shows and the frame renders again; a fainter dose glows less,
+//! never none; a film mode shows none.
 
 use i_slint_backend_testing::AccessibleRole;
 use oni_app::{Canvas, Library, PanelState, Store};
@@ -81,7 +81,7 @@ pub(crate) fn a_press_on_grains_rail_lays_the_grain_and_renders_it() {
     let grain = || ctl.state.borrow().store().settings().grain;
     let g = w.global::<Store>();
     let rest = oni_settings::blocks::Grain::default();
-    assert!(grain().amount == oni_settings::blocks::Grain::DIGITAL_AMOUNT && !g.get_film_effects_modified(), "the photo opens with its grain at rest");
+    assert!(grain().amount == oni_settings::blocks::Grain::DIGITAL_AMOUNT && !g.get_film_modified(), "the photo opens with its grain at rest");
     // Grain size reads in the photo's own full-resolution pixels.
     let long = ctl.state.borrow().scan_long().expect("the decode landed");
     println!("a scan {long} px long: Grain size {}", g.get_grain_size_readout());
@@ -94,19 +94,22 @@ pub(crate) fn a_press_on_grains_rail_lays_the_grain_and_renders_it() {
     let laid = grain();
     // The rail's notch nearest the press: the fifth of six.
     assert_eq!(laid.amount, oni_settings::effect_levels::GRAIN_AMOUNT[4], "the press lays Grain on the notch under it: {laid:?}");
-    assert!(g.get_film_effects_modified(), "the block's Reset shows");
+    assert!(g.get_film_modified(), "the block's Reset shows");
     // Twin: the press reached Grain alone, its size at rest.
     assert_eq!(laid.size, rest.size, "Grain size moved: {laid:?}");
     println!("shot {}", rig.shot("film-effects-grain-fit").display());
     // At 100 %, where the grain's cells are a pixel or two.
     at_full_size(rig, &ctl);
     println!("shot {}", rig.shot("film-effects-grain-100").display());
-    // Twin: the same frame as a negative keeps its grain unshown, with no Film Effects block.
-    assert_eq!(common::placed(w, AccessibleRole::Text, "Film Effects").len(), 1, "a digital photo lays Film Effects");
+    // The effects follow Shooting exposure in the Film block, over the Colour block; twin: a negative keeps its grain unshown.
+    let at = |role, text| common::placed(w, role, text).into_iter().map(|p| p.y).fold(f32::NAN, f32::max);
+    let (exposure, grain_rail, colour) = (at(AccessibleRole::Slider, "Shooting exposure"), at(AccessibleRole::Slider, "Grain"), at(AccessibleRole::Text, "Colour"));
+    assert!(exposure < grain_rail && grain_rail < colour, "Grain under Shooting exposure, in the Film block: {exposure} {grain_rail} {colour}");
+    assert!(common::placed(w, AccessibleRole::Text, "Film Effects").is_empty(), "no Film Effects block of its own");
     w.global::<PanelState>().invoke_film_type_picked(0);
     rig.settle();
     assert_eq!(grain(), laid, "a film mode keeps the grain for a later Digital");
-    assert!(common::placed(w, AccessibleRole::Text, "Film Effects").is_empty(), "a negative lays no Film Effects");
+    assert!(common::placed(w, AccessibleRole::Slider, "Grain").is_empty(), "a negative lays no film effect");
 }
 
 pub(crate) fn a_press_on_halations_rail_makes_a_highlight_glow_red() {
@@ -126,7 +129,7 @@ pub(crate) fn a_press_on_halations_rail_makes_a_highlight_glow_red() {
     let halation = || ctl.state.borrow().store().settings().halation;
     let g = w.global::<Store>();
     let rest = oni_settings::VirtualStock::NEUTRAL.effects().halation;
-    assert!(halation() == rest && rest.amount > 0.0 && !g.get_film_effects_modified(), "the photo opens on the neutral film's halation");
+    assert!(halation() == rest && rest.amount > 0.0 && !g.get_film_modified(), "the photo opens on the neutral film's halation");
     // The red of a band beside the lit window's right edge, 6 to 30 pixels of the scan out, on the canvas.
     let canvas = w.global::<Canvas>();
     let ring = || -> f32 {
@@ -151,7 +154,7 @@ pub(crate) fn a_press_on_halations_rail_makes_a_highlight_glow_red() {
     });
     let laid = halation();
     assert_eq!((laid.amount, laid.size), (0.92, 400.0), "the presses lay Halation and its size on their top notches: {laid:?}");
-    assert!(g.get_film_effects_modified(), "the block's Reset shows");
+    assert!(g.get_film_modified(), "the block's Reset shows");
     // Twin: the presses reached Halation alone, the grain at rest.
     assert_eq!(ctl.state.borrow().store().settings().grain.amount, oni_settings::blocks::Grain::DIGITAL_AMOUNT);
     println!("shot {}", rig.shot("film-effects-halation-fit").display());

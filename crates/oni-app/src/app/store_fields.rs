@@ -97,7 +97,6 @@ pub(super) fn set_modified(g: &Store, b: Block, on: bool) {
         Block::SourceBalance => g.set_source_balance_modified(on),
         Block::FlatField => g.set_flat_field_modified(on),
         Block::ChannelPoints => g.set_channel_points_modified(on),
-        Block::FilmEffects => g.set_film_effects_modified(on),
         Block::LensCorrections => g.set_lens_corrections_modified(on),
         Block::Film => g.set_film_modified(on),
     }

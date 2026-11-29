@@ -293,7 +293,7 @@ impl Field {
             rest.print_paper = settings.print_paper;
         }
         // A digital photo's film effects rest where its own film lays them.
-        if let Some(film) = settings.film().filter(|_| self.block() == Some(Block::FilmEffects)) {
+        if let Some(film) = settings.film().filter(|_| self.block() == Some(Block::Film)) {
             rest = rest.picking(film.stock);
         }
         self.knob().get(&rest)

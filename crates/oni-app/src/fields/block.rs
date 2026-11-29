@@ -16,13 +16,12 @@ pub enum Block {
     SourceBalance,
     FlatField,
     ChannelPoints,
-    FilmEffects,
     LensCorrections,
     Film,
 }
 
 impl Block {
-    pub const ALL: [Block; 14] = [
+    pub const ALL: [Block; 13] = [
         Block::Color,
         Block::Lighting,
         Block::Effects,
@@ -34,7 +33,6 @@ impl Block {
         Block::SourceBalance,
         Block::FlatField,
         Block::ChannelPoints,
-        Block::FilmEffects,
         Block::LensCorrections,
         Block::Film,
     ];
@@ -70,9 +68,8 @@ impl Block {
                 GreenContrast,
                 BlueContrast,
             ],
-            Block::FilmEffects => &[GrainAmount, GrainSize, HalationAmount, HalationSize, Bloom],
             Block::LensCorrections => &[Distortion, FringeRed, FringeBlue, LensVignetting],
-            Block::Film => &[FilmExposure],
+            Block::Film => &[FilmExposure, GrainAmount, GrainSize, HalationAmount, HalationSize, Bloom],
         }
     }
 }

@@ -147,7 +147,7 @@ export component RollPane inherits Pane {
     if PanelState.digital: lens-block := Block {
         title: @tr("Lens Corrections");
         help: @tr("Corrects what the lens did to the photo. Distortion straightens the lines a barrel lens bows outward, to the right, or a pincushion lens bows inward, to the left. Red fringe and Blue fringe scale those colours against green, taking off the coloured edges lateral chromatic aberration lays toward the corners. Vignetting lightens the corners the lens darkened.\n\nThe photo always fills its frame: a correction that would leave its edges empty enlarges it just enough; a barrel lens's never needs to.");
-        block: 12;
+        block: 11;
         modified: Store.lens-corrections-modified;
         StoreSlider { field: 40; label: @tr("Distortion"); fraction: Store.distortion-fraction; readout: Store.distortion-readout; value-text: Store.distortion-value; }
         StoreSlider {

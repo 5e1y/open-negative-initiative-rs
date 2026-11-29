@@ -1436,7 +1436,7 @@ msgid "Y"
 msgstr "Y"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "More Color Settings"
+msgid "More Colour Settings"
 msgstr "Más ajustes de color"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
@@ -1594,34 +1594,6 @@ msgstr "Viñeta"
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
 msgid "Chrome"
 msgstr "Chrome"
-
-#: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
-msgid "Film Effects"
-msgstr "Efectos de película"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Grain is made of grains on the developed film, each its own: every layer has its own grains, each grain reading the film where it lies, so detail finer than a grain goes and the edges follow the grains. Grain sets how far each grain strays from the film around it, the same at every tone, the inversion alone shaping it from the shadows to the highlights; Grain size is a grain's width on a 35 mm frame, shown in the photo's own full-resolution pixels, so the same grain lies alike on every resolution. The grains stay on the photo as it is cropped, turned or zoomed.\n\nHalation is the light the film's base sends back into its red layer: every light glows in proportion to its exposure over a long tail, so a bright frame takes a light pink veil and its lamps a wide glow. Halation sets the glow's dose, Halation size its width on a 35 mm frame.\n\nBloom is the film's own blur, the light its emulsion spreads before development, its width on a 35 mm frame: its data sheet's where it gives one.\n\nEach slider steps through named levels, ticked on its rail; a film lays its own when it is chosen, and the tick marks it."
-msgstr "El grano está hecho de granos sobre la película revelada, cada uno el suyo: cada capa tiene sus propios granos, cada grano leyendo la película donde está, de modo que el detalle más fino que un grano desaparece y los bordes siguen los granos. Grano ajusta cuánto se aparta cada grano de la película que lo rodea, igual en todos los tonos, y la inversión sola lo modela de las sombras a las altas luces; Tamaño del grano es el ancho de un grano en un fotograma de 35 mm, mostrado en píxeles de la foto a resolución completa, de modo que el mismo grano se posa igual en cualquier resolución. Los granos se quedan en la foto al recortarla, girarla o ampliarla.\n\nHalación es la luz que el soporte de la película devuelve a su capa roja: cada luz brilla en proporción a su exposición, con una larga cola, de modo que una imagen clara toma un ligero velo rosado y sus lámparas un amplio resplandor. Halación ajusta la dosis del resplandor, Tamaño de la halación su ancho en un fotograma de 35 mm.\n\nDifusión es el desenfoque propio de la película, la luz que su emulsión difunde antes del revelado, su ancho en un fotograma de 35 mm: el de su ficha técnica cuando la da.\n\nCada control avanza por niveles con nombre, marcados en su riel; una película posa los suyos al elegirla, y la marca los señala."
-
-#: crates/oni-app/src/wrapped.rs crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
-msgid "Grain"
-msgstr "Grano"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Grain size"
-msgstr "Tamaño del grano"
-
-#: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
-msgid "Halation"
-msgstr "Halación"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Halation size"
-msgstr "Tamaño de la halación"
-
-#: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
-msgid "Bloom"
-msgstr "Difusión"
 
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
 msgid "Curves"
@@ -1876,12 +1848,32 @@ msgid "Film"
 msgstr "Película"
 
 #: crates/oni-ui/ui/panel/film_block.slint
-msgid "Shoots the photo on a film: its scene, in the light its decode balanced, exposes the film's three layers, balanced for the film's own light, so a tungsten film turns a daylight scene blue; they develop on their curves, and the negative is scanned on a light table, then read as any negative is, with the filtration, levels and dyes on the Source tab, whose Filtration takes a cast away.\n\nShooting exposure gives the film more light or less, as the camera's exposure would: more fills the shadows with detail and rounds off the highlights.\n\nSelect Film Stock lists the films: the one under the pointer shows on the photo, nothing written, and a click shoots the photo on it, a seal beside its name naming the light it is balanced for, daylight or tungsten, and its negative read on that film's reference, which the Source tab's Filtration and Per-Channel Levels rest on."
-msgstr "Toma la foto sobre una película: su escena, en la luz que su decodificación equilibró, expone las tres capas de la película, equilibradas para la luz propia de la película, de modo que una película de tungsteno vuelve azul una escena a la luz del día; se revelan sobre sus curvas, y el negativo se escanea sobre una mesa de luz, y luego se lee como cualquier negativo, con el filtrado, los niveles y los tintes de la pestaña Origen, cuyo Filtrado quita una dominante.\n\nLa exposición en la toma da a la película más o menos luz, como lo haría la exposición de la cámara: más llena las sombras de detalle y redondea las altas luces.\n\nSeleccionar emulsión enumera las películas: la que está bajo el puntero se muestra sobre la foto, sin escribir nada, y un clic toma la foto sobre ella, un sello junto a su nombre que nombra la luz para la que está equilibrada, luz de día o tungsteno, y su negativo leído sobre la referencia de esa película, sobre la que descansan el Filtrado y los Niveles por canal de la pestaña Origen."
+msgid "Shoots the photo on a film: its scene, in the light its decode balanced, exposes the film's three layers, balanced for the film's own light, so a tungsten film turns a daylight scene blue; they develop on their curves, and the negative is scanned on a light table, then read as any negative is, with the filtration, levels and dyes on the Source tab, whose Filtration takes a cast away.\n\nShooting exposure gives the film more light or less, as the camera's exposure would: more fills the shadows with detail and rounds off the highlights.\n\nSelect Film Stock lists the films: the one under the pointer shows on the photo, nothing written, and a click shoots the photo on it, a seal beside its name naming the light it is balanced for, daylight or tungsten, and its negative read on that film's reference, which the Source tab's Filtration and Per-Channel Levels rest on.\n\nGrain is made of grains on the developed film, each its own: every layer has its own grains, each grain reading the film where it lies, so detail finer than a grain goes and the edges follow the grains. Grain sets how far each grain strays from the film around it, the same at every tone, the inversion alone shaping it from the shadows to the highlights; Grain size is a grain's width on a 35 mm frame, shown in the photo's own full-resolution pixels, so the same grain lies alike on every resolution. The grains stay on the photo as it is cropped, turned or zoomed.\n\nHalation is the light the film's base sends back into its red layer: every light glows in proportion to its exposure over a long tail, so a bright frame takes a light pink veil and its lamps a wide glow. Halation sets the glow's dose, Halation size its width on a 35 mm frame.\n\nBloom is the film's own blur, the light its emulsion spreads before development, its width on a 35 mm frame: its data sheet's where it gives one.\n\nEach slider steps through named levels, ticked on its rail; a film lays its own when it is chosen, and the tick marks it."
+msgstr "Toma la foto sobre una película: su escena, en la luz que su decodificación equilibró, expone las tres capas de la película, equilibradas para la luz propia de la película, de modo que una película de tungsteno vuelve azul una escena a la luz del día; se revelan sobre sus curvas, y el negativo se escanea sobre una mesa de luz, y luego se lee como cualquier negativo, con el filtrado, los niveles y los tintes de la pestaña Origen, cuyo Filtrado quita una dominante.\n\nLa exposición en la toma da a la película más o menos luz, como lo haría la exposición de la cámara: más llena las sombras de detalle y redondea las altas luces.\n\nSeleccionar emulsión enumera las películas: la que está bajo el puntero se muestra sobre la foto, sin escribir nada, y un clic toma la foto sobre ella, un sello junto a su nombre que nombra la luz para la que está equilibrada, luz de día o tungsteno, y su negativo leído sobre la referencia de esa película, sobre la que descansan el Filtrado y los Niveles por canal de la pestaña Origen.\n\nEl grano está hecho de granos sobre la película revelada, cada uno el suyo: cada capa tiene sus propios granos, cada grano leyendo la película donde está, de modo que el detalle más fino que un grano desaparece y los bordes siguen los granos. Grano ajusta cuánto se aparta cada grano de la película que lo rodea, igual en todos los tonos, y la inversión sola lo modela de las sombras a las altas luces; Tamaño del grano es el ancho de un grano en un fotograma de 35 mm, mostrado en píxeles de la foto a resolución completa, de modo que el mismo grano se posa igual en cualquier resolución. Los granos se quedan en la foto al recortarla, girarla o ampliarla.\n\nHalación es la luz que el soporte de la película devuelve a su capa roja: cada luz brilla en proporción a su exposición, con una larga cola, de modo que una imagen clara toma un ligero velo rosado y sus lámparas un amplio resplandor. Halación ajusta la dosis del resplandor, Tamaño de la halación su ancho en un fotograma de 35 mm.\n\nDifusión es el desenfoque propio de la película, la luz que su emulsión difunde antes del revelado, su ancho en un fotograma de 35 mm: el de su ficha técnica cuando la da.\n\nCada control avanza por niveles con nombre, marcados en su riel; una película posa los suyos al elegirla, y la marca los señala."
 
 #: crates/oni-ui/ui/panel/film_block.slint
 msgid "Shooting exposure"
 msgstr "Exposición en la toma"
+
+#: crates/oni-app/src/wrapped.rs crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/film_block.slint
+msgid "Grain"
+msgstr "Grano"
+
+#: crates/oni-ui/ui/panel/film_block.slint
+msgid "Grain size"
+msgstr "Tamaño del grano"
+
+#: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/film_block.slint
+msgid "Halation"
+msgstr "Halación"
+
+#: crates/oni-ui/ui/panel/film_block.slint
+msgid "Halation size"
+msgstr "Tamaño de la halación"
+
+#: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/film_block.slint
+msgid "Bloom"
+msgstr "Difusión"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Prepared Roll"
@@ -5898,6 +5890,10 @@ msgstr "Descompresión de croma"
 #: crates/oni-core/src/preset_parameters.rs
 msgid "Paper Correction"
 msgstr "Corrección de papel"
+
+#: crates/oni-core/src/preset_parameters.rs
+msgid "Film Effects"
+msgstr "Efectos de película"
 
 #: crates/oni-core/src/preset_parameters.rs
 msgid "Not carried leaves every photo its own balance. Copied WB pastes this photo's gains and per-channel levels as numbers. Automatic WB re-measures each photo it lands on."

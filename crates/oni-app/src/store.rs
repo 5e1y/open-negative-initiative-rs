@@ -38,7 +38,7 @@ pub fn is_modified(settings: &PipelineSettings, block: Block) -> bool {
     shown.into_iter().any(|f| (f.knob().get(settings) - f.base(settings)).abs() > 1e-6)
 }
 
-/// Which of red, green and blue More Color Settings shows moved: any of its tab's values off its rest.
+/// Which of red, green and blue More Colour Settings shows moved: any of its tab's values off its rest.
 pub fn channel_marked(settings: &PipelineSettings) -> [bool; 3] {
     let tabs = [
         [Field::RedWhitePoint, Field::RedBlackPoint, Field::RedMid, Field::RedContrast],
