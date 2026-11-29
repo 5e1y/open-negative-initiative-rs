@@ -44,7 +44,7 @@ pub struct Found {
 impl Found {
     /// The photo read as the modes ask: its balance first, as Lighting reads the light the balance turns.
     pub fn read(path: &str, s: &PipelineSettings, modes: Modes, reads: &dyn Reads) -> Found {
-        let balance = modes.balance.and_then(|auto| reads.balance(path, s).map(|o| (o, auto)));
+        let balance = modes.balance.and_then(|auto| Some((reads.balance(path, s)?, auto)));
         let lighting = modes.lighting.then(|| reads.lighting(path, &Found { balance: balance.clone(), lighting: None }.laid(s))).flatten();
         Found { balance, lighting }
     }

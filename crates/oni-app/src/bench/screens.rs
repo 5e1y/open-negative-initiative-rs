@@ -1,5 +1,5 @@
 //! `ONI_BENCH=screens`: the main screens at the smallest window, each taken off the window into
-//! `ONI_SHOTS` as `<language>-<screen>.jpg`: the editor's three panes, the export, Settings, the gallery
+//! `ONI_SHOTS` as `<language>-<screen>.jpg`: the editor's three panes, the export, Settings and its Automatic Modes, the gallery
 //! Select Film Stock and Prepare the Roll with its measuring window, for the eye to judge a face or a language in the app's own build.
 
 use super::*;
@@ -16,13 +16,18 @@ enum Shot {
     Details,
     Export,
     Settings,
+    AutoModes,
     Gallery,
     Stocks,
     Prepare,
     Window,
 }
 
-const SHOTS: [Shot; 9] = [Shot::Colour, Shot::Roll, Shot::Details, Shot::Export, Shot::Settings, Shot::Gallery, Shot::Stocks, Shot::Prepare, Shot::Window];
+const SHOTS: [Shot; 10] =
+    [Shot::Colour, Shot::Roll, Shot::Details, Shot::Export, Shot::Settings, Shot::AutoModes, Shot::Gallery, Shot::Stocks, Shot::Prepare, Shot::Window];
+
+/// Settings' Automatic Modes page, by the section number its page keeps.
+const AUTO_MODES: i32 = 6;
 
 impl Shot {
     fn name(self) -> &'static str {
@@ -32,6 +37,7 @@ impl Shot {
             Shot::Details => "details",
             Shot::Export => "export",
             Shot::Settings => "settings",
+            Shot::AutoModes => "settings-automatic-modes",
             Shot::Gallery => "gallery",
             Shot::Stocks => "stocks",
             Shot::Prepare => "prepare",
@@ -55,6 +61,7 @@ impl Shot {
                 ctl.leave_export();
                 ctl.act(crate::Act::Settings);
             }
+            Shot::AutoModes => w.global::<crate::AppSettings>().set_section(AUTO_MODES),
             Shot::Gallery => {
                 w.global::<crate::AppSettings>().set_shown(false);
                 ctl.act(crate::Act::ToggleMode);
