@@ -34,6 +34,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(auto_balance::a_photo_opens_on_auto_warm_and_each_choice_lands_in_the_next_render_unread),
     check!(balance_spam::ten_choices_in_a_row_hold_the_interface_thread_no_longer_than_a_frame),
     check!(balance_spam::a_frame_asked_of_twice_at_once_is_read_once),
+    check!(concrete_modes::a_photo_keeps_the_modes_it_took_when_settings_change),
     check!(balance_spam::a_render_drawn_while_the_interface_waits_is_laid_by_the_next_frame),
     check!(auto_lighting::the_auto_key_beside_lighting_s_reset_writes_the_white_point_alone_in_one_undo_step),
     check!(auto_after_prepare::a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_settings_chose),

@@ -15609,5 +15609,12 @@
     "title": "A Reset lays the balance's choice on the reading kept for the photo as it rests, as a press lays it: one picture for a Reset and a press on the same choice",
     "status": "done",
     "detail": "Owner's words: « le rendu de la wba venant du reset est différent du rendu de la wba venant du clic (pourtant sur le même mode) », on P1073083, a digital photo. The press laid the choice on the reading kept for the photo as it reads now; the Reset (auto::rested, Found::kept) rebuilt an outcome from the correction the photo kept (balance_filters), with no roll: a correction read on an earlier state (another build's reading, the paper read through before #4961, the virtual film or gains the Reset itself puts back to rest) laid another picture, and on a negative with no roll the press wrote the roll its reading measured where the Reset did not (the hygiene session's finding). balance::rest_read lays a rest's choice, or Settings' where it laid none, through pressed on the reading kept for the rested photo; the bar's Reset (reset_frames_read) and the Colour block's reset take it, and where no reading is kept yet the photo follows its next one, as after its opening. Check: a Reset and a press on Warm lay the same settings to the bit, on a roll and on none (twin: laid on the kept correction, the picture differs)."
+  },
+  {
+    "id": 4966,
+    "type": "check",
+    "title": "A photo keeps the automatic modes it took as values of its own when Settings change: Auto Warm and its White point stay, written in its sidecar; a photo never opened takes Settings' new choice",
+    "status": "done",
+    "detail": "Owner's words: « lorsqu'une image a déjà pris un mode auto, la réouvrir après avoir changé de valeur pour le mode auto ne doit pas la changer, idem pour le white point ». Read against the code, it already holds: a photo takes its balance's choice as balanceMode (original, neutral, soft, warm or cold), and its opening follows that choice (balance::opened), Settings' choice laid only on a photo with none; the White point a Prepare or a Reset lays is the photo's print.white_point, and its opening never lays one (#4147). No sidecar names a choice that follows Settings, so nothing migrates. Check concrete_modes: A opens on Auto Warm and its Reset lays its White point; Settings turns to Auto Cold and Auto White Point off; A opened again keeps its filters, White point and choice to the bit, as its sidecar holds them (twins: B, never opened, takes Auto Cold and no White point)."
   }
 ]
