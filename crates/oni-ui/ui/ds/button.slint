@@ -161,7 +161,7 @@ export component Button inherits Rectangle {
     property <bool> lifted;
     property <bool> hovered: root.live && (touch.has-hover || root.look == Look.hover);
     property <bool> pressed: root.live && (root.look == Look.pressed || root.down);
-    property <float> target: root.pressed || (root.stacked && root.on) ? 1 : root.hovered ? Depth.hover-press : 0;
+    property <float> target: root.pressed || (root.keycap && root.on) ? 1 : root.hovered ? Depth.hover-press : 0;
     property <bool> sinking: root.down || (touch.has-hover && !root.lifted);
     property <float> depth: root.keycap ? root.target : 0;
     animate depth {
