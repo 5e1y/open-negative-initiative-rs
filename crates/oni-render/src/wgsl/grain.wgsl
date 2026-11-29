@@ -121,7 +121,10 @@ fn grain_field_px(p: vec2<i32>) -> vec4<f32> {
                 noised += g.z;
             }
         }
-        out[field - 1u] = select(0.0, noise / noised, noised > 0.05);
+        // Its layer's component chosen by a mask: FXC cannot write a vector through an index found in a loop, and
+        // unrolls the loop instead, past its limit (X3511).
+        let layer = vec3<u32>(1u, 2u, 3u) == vec3<u32>(field);
+        out = select(out, vec3<f32>(select(0.0, noise / noised, noised > 0.05)), layer);
     }
     return vec4<f32>(out, 1.0);
 }
