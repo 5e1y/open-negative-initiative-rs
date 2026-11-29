@@ -100,29 +100,53 @@ pub(crate) fn tab_walks_the_bar_the_sidebar_the_canvas_then_the_panel() {
     let (back, _) = walk(rig, w, true);
     assert_eq!(back[..4], ["panel", "canvas", "sidebar", "bar"]);
 
-    // Four frames together beside the library, in the evaluation's window: Lighting's sliders on screen
+    // Four frames together beside the library, in the evaluation's window: the panel's sliders on screen
     // stay in the tree, however many elements come before them.
     rig.window.set_size(slint::PhysicalSize::new(1728, 1017));
     w.invoke_refocus();
+    rig.settle();
+    let alone = panel_sliders(w);
+    assert!(!alone.is_empty(), "the panel shows sliders");
     rig.chord(Key::Control, "a");
     rig.until("four frames together", Duration::from_secs(60), || w.global::<Canvas>().get_together());
     rig.settle();
-    let exposure = common::placed(w, Role::Slider, "Exposure");
-    assert_eq!(exposure.len(), 1, "Lighting's Exposure is in the tree, the library shown");
-    println!("elements shown before Lighting's Exposure: {}", before_exposure(w));
+    assert_eq!(panel_sliders(w), alone, "the panel's sliders on screen are in the tree, the library shown");
+    println!("elements shown before the panel's first slider: {}", before_slider(w, &alone[0]));
     // Twin: Details shown, Colour's sliders leave the tree.
     let panel = w.global::<PanelState>();
     panel.set_tab(PanelTab::Details);
     panel.invoke_tab_picked(PanelTab::Details);
     rig.settle();
-    assert!(common::placed(w, Role::Slider, "Exposure").is_empty(), "twin: a hidden pane's slider is not read");
+    let details = panel_sliders(w);
+    assert!(alone.iter().all(|l| !details.contains(l)), "twin: a hidden pane's sliders are not read: {details:?}");
 }
 
-/// How many elements a walk of the whole tree meets before the panel's Exposure slider.
-fn before_exposure(w: &oni_app::MainWindow) -> usize {
+/// The sliders the tree holds whole in the panel, under its tab bar, by label, top first, each once.
+fn panel_sliders(w: &oni_app::MainWindow) -> Vec<String> {
+    use i_slint_backend_testing::ElementRoot;
+    let tabs = common::the(w, Role::Tab, "Details");
+    let floor = tabs.y + tabs.height;
+    let mut found: Vec<(f32, String)> = w
+        .root_element()
+        .query_descendants()
+        .match_descendants()
+        .find_all()
+        .into_iter()
+        .filter(|e| e.accessible_role() == Some(Role::Slider))
+        .filter(|e| e.absolute_position().x >= w.get_panel_x() && e.absolute_position().y >= floor)
+        .filter_map(|e| Some((e.absolute_position().y, e.accessible_label()?.to_string())))
+        .collect();
+    found.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut labels: Vec<String> = found.into_iter().map(|(_, label)| label).collect();
+    labels.dedup();
+    labels
+}
+
+/// How many elements a walk of the whole tree meets before the panel's slider `label`.
+fn before_slider(w: &oni_app::MainWindow, label: &str) -> usize {
     use i_slint_backend_testing::ElementRoot;
     let all = w.root_element().query_descendants().match_descendants().find_all();
-    all.iter().position(|e| e.accessible_role() == Some(Role::Slider) && e.accessible_label().is_some_and(|l| l == "Exposure")).unwrap_or(all.len())
+    all.iter().position(|e| e.accessible_role() == Some(Role::Slider) && e.accessible_label().is_some_and(|l| l == label)).unwrap_or(all.len())
 }
 
 pub(crate) fn the_canvas_holding_the_keyboard_places_the_window_the_crop_and_their_edges() {
