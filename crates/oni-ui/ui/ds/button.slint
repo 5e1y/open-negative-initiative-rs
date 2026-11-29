@@ -8,9 +8,9 @@ import { Lamp } from "surfaces.slint";
 import { BarFace } from "bar_face.slint";
 import { KeyScope, Keyboard } from "keyboard.slint";
 
-// `accent` the one primary of a view; `destructive` a plain key whose glyph says the danger; `ghost` a
-// glyph alone on no face, which shows the hover's veil under the hand as every key does.
-export enum ButtonKind { plain, accent, destructive, ghost }
+// `accent` the one primary of a view, `accent-orange` the step the rest of a view waits on; `destructive` a plain
+// key whose glyph says the danger; `ghost` a glyph alone on no face, which shows the hover's veil under the hand.
+export enum ButtonKind { plain, accent, accent-orange, destructive, ghost }
 // `regular` the standard key, `mini` the small key of a section's header, a row or the canvas's header.
 export enum ButtonSize { regular, mini }
 // What a check forces a control to look like; `live` follows the pointer.
@@ -150,8 +150,8 @@ export component Button inherits Rectangle {
     // Within reach: enabled, and no sheet over a key of the bar.
     property <bool> live: root.enabled && !(root.in-bar && Keyboard.covered);
     // The primary's face only while it can act: out of reach, it is a key like any other.
-    property <bool> primary: root.kind == ButtonKind.accent && root.live;
-    property <color> tint: root.swatch ? root.fill : root.primary ? ButtonStyle.primary : transparent;
+    property <bool> primary: (root.kind == ButtonKind.accent || root.kind == ButtonKind.accent-orange) && root.live;
+    property <color> tint: root.swatch ? root.fill : !root.primary ? transparent : root.kind == ButtonKind.accent-orange ? ButtonStyle.primary-orange : ButtonStyle.primary;
     // The tint, the lit face while on, else the plain one: the keycap's grey or a flat key's.
     property <bool> lit-face: root.on && !root.on-apart;
     property <color> face: root.tint.alpha > 0 ? root.tint : root.lit-face ? ButtonStyle.on : root.keycap ? (root.ground.alpha > 0 ? root.ground : ButtonStyle.cap) : ButtonStyle.face;

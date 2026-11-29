@@ -25,6 +25,8 @@ export global Colour {
     out property <color> warning-surface: #ff9f0ad9;
     out property <color> ink-on-warning: DS.palette-text-on-warning;
     out property <color> accent: DS.palette-accent;
+    // The second accent, a step the rest of a view waits on, as EXPORT's blue is its commit: never a warning.
+    out property <color> accent-orange: DS.palette-accent-orange;
     out property <color> on: DS.system-primary;
     out property <color> caution: #e0a814ff;
     out property <color> destructive: DS.tint-destructive;
@@ -204,6 +206,7 @@ export global ButtonStyle {
     out property <color> cap: DS.palette-keycap;
     // The one primary key's face: the accent whole, the system's vivid blue (owner's call).
     out property <color> primary: Colour.accent;
+    out property <color> primary-orange: Colour.accent-orange;
     // The legend at a step of the type scale: a keycap's in capitals, bold and 0.2 pt apart, the text face's
     // capitals already open; a flat key's as written, semibold and set solid.
     out property <length> legend: Type.caption;

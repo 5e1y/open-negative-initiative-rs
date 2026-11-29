@@ -1,7 +1,6 @@
 // Film Base: the roll's bare film picked on the photo, first in the Colour tab of a measured negative's roll; open
 // until it is picked, the rest of the colour waiting on it, then folded on what it holds.
-import { Section, Slider, Label, TextRole, Button } from "../ds/ds.slint";
-import { BaseStyle } from "../ds/theme_views.slint";
+import { Section, Slider, Label, TextRole, Button, ButtonKind } from "../ds/ds.slint";
 import { Preparing } from "../prepare_state.slint";
 import { PanelState } from "state.slint";
 
@@ -19,20 +18,14 @@ export component FilmBaseBlock inherits Section {
         Button {
             keycap: true;
             fills: true;
-            fill: BaseStyle.key;
+            kind: ButtonKind.accent-orange;
             text: @tr("PICK FILM BASE");
             on: PanelState.base-armed;
             help: PanelState.base-armed ? @tr("Click on bare film in the photo; Escape lets it go") : @tr("Pick the bare film on the photo");
             clicked => { PanelState.base-arm-toggled(); }
         }
     }
-    Label {
-        role: TextRole.note;
-        wrap: word-wrap;
-        text: PanelState.base-awaited
-            ? @tr("Press PICK FILM BASE, then click on bare film in the photo, the border or the gap between two frames: every frame of the roll takes its black from it. The other colour settings wait on it.")
-            : @tr("Press PICK FILM BASE, then click on bare film in the photo, the border or the gap between two frames: every frame of the roll takes its black from it.");
-    }
+    Label { role: TextRole.note; wrap: word-wrap; text: @tr("Pick the film base for more accurate blacks across your roll"); }
     // Prepare's own Picker Size, the same preference.
     Slider {
         field: 3;

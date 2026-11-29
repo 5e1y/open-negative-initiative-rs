@@ -1,7 +1,6 @@
 // Film Base: a corner of the scan with its bare film along the edge, the Film Base block under it; its keycap held
 // down, the loupe follows the hand over the photo, and the click lays the roll's black and folds the block.
-import { Colour, Type, Space, Loupe, Button, Section } from "../../oni-ui/ui/ds/ds.slint";
-import { BaseStyle } from "../../oni-ui/ui/ds/theme_views.slint";
+import { Colour, Type, Space, Loupe, Button, ButtonKind, Section } from "../../oni-ui/ui/ds/ds.slint";
 import { Scene } from "parts.slint";
 export { Raster, Depth } from "../../oni-ui/ui/ds/ds.slint";
 
@@ -39,7 +38,7 @@ export component PhotoPick inherits Window {
                 folded: root.picked;
                 summary: @tr("Picked for the whole roll");
                 HorizontalLayout {
-                    key := Button { keycap: true; fills: true; fill: BaseStyle.key; text: @tr("PICK FILM BASE"); on: root.armed; }
+                    key := Button { keycap: true; fills: true; kind: ButtonKind.accent-orange; text: @tr("PICK FILM BASE"); on: root.armed; }
                 }
             }
         }

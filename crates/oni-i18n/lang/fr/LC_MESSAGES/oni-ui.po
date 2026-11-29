@@ -1344,12 +1344,8 @@ msgid "Pick the bare film on the photo"
 msgstr "Prélever le film nu sur la photo"
 
 #: crates/oni-ui/ui/panel/base_block.slint
-msgid "Press PICK FILM BASE, then click on bare film in the photo, the border or the gap between two frames: every frame of the roll takes its black from it. The other colour settings wait on it."
-msgstr "Appuyez sur PRÉLEVER LA BASE DU FILM, puis cliquez sur du film nu dans la photo, le bord ou l'espace entre deux vues : chaque vue du rouleau en tire son noir. Les autres réglages de couleur l'attendent."
-
-#: crates/oni-ui/ui/panel/base_block.slint
-msgid "Press PICK FILM BASE, then click on bare film in the photo, the border or the gap between two frames: every frame of the roll takes its black from it."
-msgstr "Appuyez sur PRÉLEVER LA BASE DU FILM, puis cliquez sur du film nu dans la photo, le bord ou l'espace entre deux vues : chaque vue du rouleau en tire son noir."
+msgid "Pick the film base for more accurate blacks across your roll"
+msgstr "Prélevez la base du film pour des noirs plus justes sur tout votre rouleau"
 
 #: crates/oni-ui/ui/panel/base_block.slint crates/oni-ui/ui/prepare.slint
 msgid "Picker size"
