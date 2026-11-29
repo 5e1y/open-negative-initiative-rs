@@ -15070,5 +15070,12 @@
     "title": "Auto White Balance is one select: Auto Neutral, Auto Natural, Auto Warm, Auto Cold",
     "status": "done",
     "detail": "Owner's call (\"un select avec auto white balance et le choix entre Auto Neutral, Auto Natural, Auto Warm, Auto Cold ; warm et cold sont juste le auto neutral avec un decalage du slider de temp\"). The design system's Picker, named Auto White Balance, in the AUTO and AUTO SOFT keys' place; a choice lays it on the selection. oni_core::balance::Auto: Neutral at Strength 100 %, Natural at 50 %, Warm and Cold Neutral with Temperature moved balance::WARMTH (0.5 EV) either way, part of the correction Strength doses; Store::auto_balance takes the choice, None keeping each photo's own strength for a preset's press. Checks: Natural exactly half of Neutral, Warm and Cold WARMTH either way on Temperature and none on Tint, with twins (oni-core); the window picks Neutral, Natural and Warm on roll #8's first frame, each taken back by one undo; the select drops its four choices and closes (rolls check, shot rolls-auto-balance-menu)."
+  },
+  {
+    "id": 4955,
+    "type": "fix",
+    "title": "Auto White Balance's walk takes up to 16 steps, as halved steps need more",
+    "status": "done",
+    "detail": "On canvas past #4412, the press check's cast frame ended 8 steps short of grey (its light parted by 4.9e-3); at 16 it lands at 7.9e-5. The walk stops as soon as it reads grey, so only a frame it has not reached by 8 pays. Measured again on the rebased canvas: billiard T +0.09 N +0.32, P1073628 T -2.45 N +1.05 (its real neutrals grey at -2.58 +1.12), P1073625 T -2.38 N +0.88, the daylight frames unchanged."
   }
 ]

@@ -7,9 +7,9 @@ use oni_settings::PipelineSettings;
 /// The side the rendered frame is read at: the light is read on areas and their edges, not on grain.
 pub const READ_SIDE: f64 = 480.0;
 
-/// The Newton step's probe on each axis, and its most iterations.
+/// The Newton step's probe on each axis, and its most iterations: a halved step takes more of them.
 pub const STEP: f32 = 0.02;
-pub const ITERATIONS: usize = 8;
+pub const ITERATIONS: usize = 16;
 
 /// The three exposures the two axes write.
 pub fn axes_to_filters(temperature: f32, tint: f32) -> [f32; 3] {
