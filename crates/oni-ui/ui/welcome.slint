@@ -29,8 +29,9 @@ export component WelcomeSheet inherits Sheet {
     full: true;
     bleed: true;
     paging: true;
-    // No way out before the end, Escape included: every gift is opened (owner's call).
-    exit-enabled: false;
+    // No way out before the end, Escape included: every gift is opened (owner's call); Escape skips the overture as
+    // any press does.
+    exit-enabled: Help.overture-time >= 0;
     property <int> page: Help.welcome-page;
     property <bool> last: root.page == 5;
     property <bool> opened: Help.opened-time >= 0;
@@ -55,14 +56,14 @@ export component WelcomeSheet inherits Sheet {
     // On: the gift opened if it is still wrapped, else the next screen; the last screen's key enters the app.
     function onward() {
         if (Help.overture-time >= 0) { Help.overture-skip(); return; }
-        if (root.last && Help.message-turn < 1) { Help.message-on(); } else if (root.last) { Help.welcome-closed(); } else if (!root.opened) { Help.welcome-open(); } else { Help.welcome-go(1); }
+        if (root.last && Help.message-turn < 1) { Help.message-on(); } else if (root.last) { if (Help.may-go-on) { Help.welcome-closed(); } } else if (!root.opened) { Help.welcome-open(); } else { Help.welcome-go(1); }
     }
     function sized() { Help.welcome-sized(root.width, root.height, footer-room.height, (root.left + root.demo-width / 2) / root.width); }
     init => { root.sized(); }
     changed width => { root.sized(); }
     changed height => { root.sized(); }
     changed demo-width => { root.sized(); }
-    dismissed => { Help.welcome-closed(); }
+    dismissed => { Help.overture-skip(); }
     returned => { root.onward(); }
     paged(by) => { if (Help.overture-time >= 0) { Help.overture-skip(); } else { Help.welcome-go(by); } }
     StagePicture {
@@ -153,6 +154,9 @@ export component WelcomeSheet inherits Sheet {
                     shown: told;
                     if Kit.link == KitLink.out: HorizontalLayout { alignment: start; Button { keycap: true; text: @tr("Connect The Lens DB"); clicked => { Kit.connect(false); } } }
                     if Kit.link == KitLink.waiting: StageText { text: @tr("Finish in Your Browser"); }
+                    if Kit.link == KitLink.waiting: HorizontalLayout { alignment: start; Button { text: @tr("Cancel"); clicked => { Kit.cancel(); } } }
+                    // Why the sign-in stopped, as the Kit says it.
+                    if Kit.note != "": Label { role: TextRole.note; tone: Tone.caution; wrap: word-wrap; text: Kit.note; }
                     if Kit.link == KitLink.in: StageText { text: @tr("Connected as {}", Kit.account); }
                 }
                 if page == 3: Words {
@@ -227,9 +231,10 @@ export component WelcomeSheet inherits Sheet {
                 back: root.slot(root.page) > 0 ? @tr("Back") : "";
                 commit: root.last && Help.message-turn < 1 ? @tr("Continue") : root.last ? @tr("Enter ONI") : !root.opened ? @tr("Open the Gift") : root.page == 4 ? @tr("Continue") : @tr("Next Gift");
                 // A new screen, or the Kit's key changing on the Collection's, may take the key holding the keyboard away.
-                screen: root.page * 3 + (Kit.link == KitLink.out ? 0 : Kit.link == KitLink.waiting ? 1 : 2);
+                // Under the overture the keyboard stays with the sheet, which skips it, and the hidden keys never sound.
+                screen: Help.overture-time >= 0 ? -1 : root.page * 3 + (Kit.link == KitLink.out ? 0 : Kit.link == KitLink.waiting ? 1 : 2);
                 commit-words: [@tr("Open the Gift"), @tr("Next Gift"), @tr("Continue"), @tr("Enter ONI")];
-                commit-enabled: root.last || !root.opened || Help.may-go-on;
+                commit-enabled: Help.overture-time < 0 && (root.last || !root.opened || Help.may-go-on);
                 backed => { Help.welcome-go(-1); }
                 committed => { root.onward(); }
             }

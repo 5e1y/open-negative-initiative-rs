@@ -155,9 +155,18 @@ impl Ctl {
             p.welcome_wrapped();
             p.act(crate::Act::Wrapped);
         });
-        help.on_donate(|| system::open_url(DONATE));
-        help.on_instagram(|| system::open_url(INSTAGRAM));
-        help.on_contest(|| system::open_url(CONTEST));
+        // The message's keys act once it says what it has to say, never while it fades in.
+        let told = |p: &Rc<Ctl>, url: &'static str| {
+            let p = p.clone();
+            move || {
+                if p.welcome_told() {
+                    system::open_url(url);
+                }
+            }
+        };
+        help.on_donate(told(me, DONATE));
+        help.on_instagram(told(me, INSTAGRAM));
+        help.on_contest(told(me, CONTEST));
         let p = me.clone();
         help.on_report_edited(move |text| {
             // Typing stops at the site's bound.

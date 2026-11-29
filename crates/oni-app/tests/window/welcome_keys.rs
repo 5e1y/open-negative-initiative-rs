@@ -19,6 +19,11 @@ struct Walk {
 
 impl Walk {
     fn new(name: &str) -> Option<Walk> {
+        Walk::with(name, false, |_| {})
+    }
+
+    /// The welcome opened on a shell whose options `change` sets, its motion reduced or not.
+    fn with(name: &str, reduced: bool, change: impl FnOnce(&mut Options)) -> Option<Walk> {
         let gpu = match oni_app::render::Device::open() {
             Ok(gpu) => gpu,
             Err(e) => {
@@ -31,10 +36,12 @@ impl Walk {
         let rig = common::rig();
         oni_app::language::speak(Some(oni_i18n::Language::English));
         let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
-        let options = Options { support: root.join("Support"), caches: root.join("Caches"), picker: Box::new(|| None), ..Options::default() };
+        let mut options = Options { support: root.join("Support"), caches: root.join("Caches"), picker: Box::new(|| None), ..Options::default() };
+        change(&mut options);
         let shell = Shell::new(store, oni_app::render::Engine::shared(&gpu), options).unwrap();
         rig.window.set_size(slint::PhysicalSize::new(1440, 900));
         shell.window.show().unwrap();
+        shell.window.global::<oni_app::Motion>().set_reduced(reduced);
         let walk = Walk { rig, shell, clock: Cell::new(0.0), root };
         walk.open(oni_app::Act::Welcome);
         Some(walk)
@@ -157,8 +164,11 @@ pub(crate) fn a_second_press_in_a_hurry_waits_for_the_screen_it_meant() {
     walk.step(1.0);
     assert_eq!((walk.page(), walk.help().get_message_turn()), (5, 0.0), "the announcement alone");
     walk.press("Continue");
-    walk.step(1.0);
+    walk.step(0.2);
+    assert!(!walk.shell.ctl.welcome_told(), "the message's keys take no press while it fades in");
+    walk.step(0.8);
     assert_eq!(walk.help().get_message_turn(), 1.0, "twin: once it has come, Continue turns the message");
+    assert!(walk.shell.ctl.welcome_told(), "twin: its keys act once it says it all");
     walk.press("Enter ONI");
     assert!(!walk.help().get_welcome_shown(), "Enter ONI leaves");
 }
@@ -285,4 +295,96 @@ pub(crate) fn the_welcome_s_last_screens_go_only_where_they_are_asked() {
     walk.press("Continue");
     walk.step(1.0);
     assert_eq!((walk.page(), walk.help().get_message_turn()), (5, 0.0), "twin: come back, it is announced again");
+    // The Wrapped's cards, kept for the mystery gift, go with the welcome.
+    assert!(!wrapped.get_year().is_empty(), "twin: the cards kept while the welcome shows");
+    walk.press("Continue");
+    walk.step(1.0);
+    walk.press("Enter ONI");
+    assert!(!walk.help().get_welcome_shown() && wrapped.get_year().is_empty(), "the Wrapped's cards forgotten as the welcome closes");
+}
+
+/// Under Reduce Motion nothing glides, yet a second press in a hurry still waits for the screen it meant: Continue
+/// twice on the last gift lands on the message and stays; twin, a press once it has come enters the app.
+pub(crate) fn under_reduce_motion_a_second_press_waits_for_its_screen() {
+    let Some(walk) = Walk::with("still", true, |_| {}) else { return };
+    assert_eq!(walk.help().get_overture_time(), -1.0, "no overture with motion reduced");
+    for _ in 0..3 {
+        walk.unwrap();
+        walk.press("Next Gift");
+        walk.step(1.0);
+    }
+    walk.unwrap();
+    walk.press("Continue");
+    walk.press("Enter ONI");
+    assert!(walk.help().get_welcome_shown() && walk.page() == 5, "the message, still shown");
+    walk.step(1.0);
+    walk.press("Enter ONI");
+    assert!(!walk.help().get_welcome_shown(), "twin: once it has come, Enter ONI leaves");
+}
+
+/// Under the overture the keyboard stays with the sheet: Return and Escape skip it, no gift opened and no hidden key
+/// sounding; twin, past it Escape does nothing and Return presses the gift's key, which sounds.
+pub(crate) fn the_overture_takes_return_and_escape_and_no_hidden_key_sounds() {
+    let Some(walk) = Walk::new("overture") else { return };
+    let sounded = std::rc::Rc::new(Cell::new(0));
+    let s = sounded.clone();
+    walk.shell.window.global::<oni_app::Clicks>().on_press(move || s.set(s.get() + 1));
+    let escape: slint::SharedString = Key::Escape.into();
+    for (round, key) in ["\n", escape.as_str()].into_iter().enumerate() {
+        walk.open(oni_app::Act::Welcome);
+        walk.step(0.3);
+        assert!(walk.help().get_overture_time() >= 0.0, "round {round}: the overture plays");
+        walk.rig.key(key);
+        walk.step(0.05);
+        assert_eq!(walk.help().get_overture_time(), -1.0, "round {round}: the key skips the overture");
+        assert!(walk.help().get_welcome_shown() && walk.help().get_opened_time() < 0.0, "round {round}: the welcome stays, its gift wrapped");
+        assert_eq!(sounded.get(), 0, "round {round}: no hidden key sounded");
+    }
+    assert_eq!(common::focused_label(&walk.shell.window), "Open the Gift", "past the overture the gift's key holds the keyboard");
+    walk.rig.key(&escape);
+    walk.step(0.05);
+    assert!(walk.help().get_welcome_shown() && walk.help().get_opened_time() < 0.0, "twin: past the overture Escape does nothing");
+    walk.rig.key("\n");
+    walk.step(0.05);
+    assert!(walk.help().get_opened_time() >= 0.0 && sounded.get() == 1, "twin: Return presses the gift's key, which sounds");
+}
+
+/// The Collection's gift says why a sign-in stopped and lets one waiting be cancelled; twins, the wait shown before
+/// its Cancel, and no note before The Lens DB refuses.
+pub(crate) fn the_collection_s_gift_says_a_sign_in_stopped_and_cancels_one_waiting() {
+    let fake = oni_tldb::fake::start();
+    let opened = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+    let o = opened.clone();
+    let site = fake.site.clone();
+    let Some(walk) = Walk::with("kit", false, move |options| {
+        options.tldb = oni_app::app::TldbSite::Simulated(site);
+        options.browse = Box::new(move |url| o.borrow_mut().push(url.to_string()));
+    }) else {
+        return;
+    };
+    let kit = walk.shell.window.global::<oni_app::Kit>();
+    let wait = std::time::Duration::from_secs(20);
+    walk.step(3.0);
+    walk.unwrap();
+    walk.press("Next Gift");
+    walk.step(1.0);
+    walk.unwrap();
+    walk.press("Connect The Lens DB");
+    walk.rig.until("waiting", wait, || kit.get_link() == oni_app::KitLink::Waiting);
+    walk.step(0.1);
+    assert_eq!(common::placed(&walk.shell.window, Role::Text, "Finish in Your Browser").len(), 1, "twin: the wait shown");
+    walk.press("Cancel");
+    walk.rig.until("cancelled", wait, || kit.get_link() == oni_app::KitLink::Out);
+    walk.step(0.1);
+    assert!(kit.get_note().is_empty(), "twin: no note before a refusal");
+    walk.press("Connect The Lens DB");
+    walk.rig.until("waiting again", wait, || kit.get_link() == oni_app::KitLink::Waiting);
+    let authorize = opened.borrow().last().cloned().expect("the browser opened");
+    let back = fake.approve(&authorize, true);
+    std::thread::spawn(move || crate::kit::follow(&back));
+    walk.rig.until("refused", wait, || !kit.get_note().is_empty());
+    walk.step(0.1);
+    let note = kit.get_note();
+    assert_eq!(common::placed(&walk.shell.window, Role::Text, &note).len(), 1, "the gift says why: {note}");
+    assert_eq!(walk.page(), 2, "on the Collection's gift");
 }

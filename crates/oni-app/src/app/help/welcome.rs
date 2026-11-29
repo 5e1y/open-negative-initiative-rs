@@ -198,11 +198,18 @@ impl Ctl {
         if let Err(e) = written {
             self.say(&tr!("The welcome cannot be marked seen: {error}", error = e));
         }
+        self.wrapped_after_welcome();
         w.invoke_refocus();
         self.launch_sheet_after(Some(crate::app::shell::LaunchSheet::Welcome));
     }
 
     /// A check's clock: the welcome at `seconds` since it opened, drawn; none gives the clock back to time.
+    /// Whether the welcome's message says what it has to say, standing still.
+    pub fn welcome_told(&self) -> bool {
+        let still = self.window().is_some_and(|w| w.global::<crate::Motion>().get_reduced());
+        self.state.borrow().help.welcome.as_ref().is_some_and(|play| play.told_all(play.now(), still))
+    }
+
     /// The mystery gift's key, before it opens the Wrapped: the welcome goes on to its message once it closes.
     pub(super) fn welcome_wrapped(&self) {
         self.welcome_set(|play| play.wrapped = true);

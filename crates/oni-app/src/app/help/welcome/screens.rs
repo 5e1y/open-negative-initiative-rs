@@ -100,17 +100,26 @@ impl Playing {
         true
     }
 
-    /// Whether the person may go on past this screen: its gift opened and its words come.
+    /// Whether the person may go on past this screen: its gift opened and its words come; into the app, once the
+    /// message says it all.
     pub(super) fn may_go_on(&self, now: f32, still: bool) -> bool {
+        if self.page == MESSAGE {
+            return self.told_all(now, still);
+        }
         gift_of(self.page).is_some_and(|i| self.opened[i].is_some_and(|o| still || now - o >= unwrap::title(i)))
     }
 
     /// Whether the screen shown has come and stands still: a press on must act on what the person saw, never on the
-    /// screen still gliding in after a first press, nor on a message turning.
+    /// screen still coming after a first press, nor on a message turning. It takes its travel with nothing moving too.
     pub(super) fn come(&self, now: f32, still: bool) -> bool {
         let turn = self.turned(now, still);
         let turning = self.page == MESSAGE && turn > 0.0 && turn < 1.0;
-        self.travelled(now, still) >= 1.0 && !turning
+        now - self.moved >= TRAVEL && !turning
+    }
+
+    /// Whether the message says what it has to say, standing still: its keys act only then.
+    pub(super) fn told_all(&self, now: f32, still: bool) -> bool {
+        self.page == MESSAGE && self.come(now, still) && self.turned(now, still) >= 1.0
     }
 
     /// Asks the message past its announcement once it has come; whether it did.

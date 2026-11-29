@@ -321,6 +321,14 @@ impl Ctl {
         self.forget_wrapped();
     }
 
+    /// The welcome closed: a Wrapped stepped aside over it kept its cards for the mystery gift alone.
+    pub(in crate::app) fn wrapped_after_welcome(&self) {
+        let shown = self.window().is_some_and(|w| w.global::<Wrapped>().get_shown());
+        if self.state.borrow().year.story.is_some() && !shown {
+            self.forget_wrapped();
+        }
+    }
+
     /// The year told forgotten, its cards and the photos still coming for them.
     pub(in crate::app) fn forget_wrapped(&self) {
         {
