@@ -18,9 +18,9 @@ export global AppSettings {
     in property <bool> full-decode;
     in property <bool> screen-gamut;
     in property <bool> whole-roll-after-prepare;
-    // The automatic modes Prepare the Roll ends with: Auto Lighting, and the balance's choice, 0 none then
+    // The automatic modes Prepare the Roll ends with: Auto White Point, and the balance's choice, 0 none then
     // `oni_core::balance::Auto::ALL`'s order.
-    in property <bool> auto-lighting;
+    in property <bool> auto-white-point;
     in property <int> auto-balance;
     callback auto-balance-picked(int);
     // Colour's filters read as an enlarger's C, M and Y in place of Temperature and Tint.
@@ -160,13 +160,13 @@ component AutoPage inherits Page {
         foldable: false;
         before: SectionStyle.flush;
         separated: false;
-        title: @tr("Auto Lighting");
+        title: @tr("Auto White Point");
         Toggle {
-            label: @tr("Auto Lighting after Prepare");
-            on: AppSettings.auto-lighting;
-            toggled => { AppSettings.flip(Act.auto-lighting-after-prepare); }
+            label: @tr("Auto White Point after Prepare");
+            on: AppSettings.auto-white-point;
+            toggled => { AppSettings.flip(Act.auto-white-point-after-prepare); }
         }
-        Label { role: TextRole.note; text: @tr("Sets each photo's White point and Exposure when you prepare a roll, as Lighting's Auto does. Both stay on Lighting's sliders."); }
+        Label { role: TextRole.note; text: @tr("Sets each photo's White point on its own lights when you prepare a roll, as Lighting's Auto does. It stays on the White point slider."); }
     }
     Section {
         inset: SectionStyle.flush;

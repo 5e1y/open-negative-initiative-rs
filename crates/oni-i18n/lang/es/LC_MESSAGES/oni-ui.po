@@ -1492,8 +1492,8 @@ msgid "Auto"
 msgstr "Auto"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "White point on this photo's own lights, Exposure printed for its highlights"
-msgstr "Punto blanco en las luces propias de esta foto, exposición positivada para sus altas luces"
+msgid "White point on this photo's own lights"
+msgstr "Punto blanco en las propias luces de esta foto"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade. On a paper, Brightness is Exposure sparing that black and the first shadows."
@@ -2436,16 +2436,16 @@ msgid "Off, a RAW is read at half its size, 3 to 5 times faster, and every zoom 
 msgstr "Desactivado, un RAW se lee a la mitad de su tamaño, de 3 a 5 veces más rápido, y se ve así con cualquier zoom. Activado, se lee entero, para el grano más fino por encima del 50 %. Detalles, Eliminar polvo y todas las exportaciones leen siempre el RAW completo. Se aplica a la siguiente foto que se abra."
 
 #: crates/oni-ui/ui/settings.slint
-msgid "Auto Lighting"
-msgstr "Luz automática"
+msgid "Auto White Point"
+msgstr "Punto blanco automático"
 
 #: crates/oni-ui/ui/settings.slint
-msgid "Auto Lighting after Prepare"
-msgstr "Luz automática tras preparar"
+msgid "Auto White Point after Prepare"
+msgstr "Punto blanco automático tras preparar"
 
 #: crates/oni-ui/ui/settings.slint
-msgid "Sets each photo's White point and Exposure when you prepare a roll, as Lighting's Auto does. Both stay on Lighting's sliders."
-msgstr "Ajusta el punto blanco y la exposición de cada foto al preparar un rollo, como lo hace el Auto de Luz. Ambos quedan en los controles de Luz."
+msgid "Sets each photo's White point on its own lights when you prepare a roll, as Lighting's Auto does. It stays on the White point slider."
+msgstr "Coloca el punto blanco de cada foto en sus propias luces al preparar un rollo, como lo hace el Auto de Luz. Queda en el control Punto blanco."
 
 #: crates/oni-ui/ui/settings.slint
 msgid "Off"
@@ -5986,10 +5986,10 @@ msgstr[0] "Balance de {n} foto"
 msgstr[1] "Balance de {n} fotos"
 
 #: crates/oni-core/src/store/several.rs
-msgid "Auto Lighting on {n} photo"
-msgid_plural "Auto Lighting on {n} photos"
-msgstr[0] "Luz automática en {n} foto"
-msgstr[1] "Luz automática en {n} fotos"
+msgid "Auto White Point on {n} photo"
+msgid_plural "Auto White Point on {n} photos"
+msgstr[0] "Punto blanco automático en {n} foto"
+msgstr[1] "Punto blanco automático en {n} fotos"
 
 #: crates/oni-core/src/store/several.rs
 msgid "Flat-field on {n} photo"

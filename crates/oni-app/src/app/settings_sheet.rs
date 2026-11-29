@@ -93,7 +93,7 @@ impl Ctl {
         s.set_full_decode(crate::render::FULL_DECODE.load(Ordering::Relaxed));
         s.set_whole_roll_after_prepare(self.state.borrow().preferences.whole_roll_after_prepare());
         let modes = self.state.borrow().preferences.auto_modes();
-        s.set_auto_lighting(modes.lighting);
+        s.set_auto_white_point(modes.white);
         let chosen = modes.balance.and_then(|a| oni_core::balance::Auto::ALL.iter().position(|b| *b == a));
         s.set_auto_balance(chosen.map_or(0, |i| i as i32 + 1));
         s.set_filtration_cmy(self.state.borrow().preferences.filtration_cmy());

@@ -1,5 +1,6 @@
 //! Lighting's Auto key in the window: a small key beside the block's reset, never under the block; pressed on roll #8's
-//! first frame, it writes White point and Exposure alone, read off the interface thread, and one undo takes both back.
+//! first frame, it writes the White point alone, read off the interface thread, Exposure where the hand left it, and one
+//! undo takes it back.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::app::{Options, Shell};
@@ -31,7 +32,7 @@ fn mirror(roll: &Path) -> PathBuf {
     dir
 }
 
-pub(crate) fn the_auto_key_beside_lighting_s_reset_writes_white_point_and_exposure_in_one_undo_step() {
+pub(crate) fn the_auto_key_beside_lighting_s_reset_writes_the_white_point_alone_in_one_undo_step() {
     let roll = oni_fixtures::folder(oni_fixtures::RAW_DIR);
     if !roll.join("DSC_6432.NEF").exists() {
         return println!("SKIPPED the Auto key: roll #8 is absent");
@@ -81,18 +82,18 @@ pub(crate) fn the_auto_key_beside_lighting_s_reset_writes_white_point_and_exposu
     let before = ctl.state.borrow().store().settings().clone();
     common::click(&rig, w, key.middle());
     rig.until("the key's landing", Duration::from_secs(300), || {
-        let now = ctl.state.borrow().store().settings().print;
-        (now.white_point, now.exposure) != (before.print.white_point, before.print.exposure)
+        ctl.state.borrow().store().settings().print.white_point != before.print.white_point
     });
     let after = ctl.state.borrow().store().settings().clone();
     println!("DSC_6432: White point {:+.3}, Exposure {:+.2}", after.print.white_point, after.print.exposure);
-    let kept = Print { white_point: before.print.white_point, exposure: before.print.exposure, ..after.print };
+    assert!(before.print.exposure != 0.0 && after.print.exposure == before.print.exposure, "Exposure stays where the hand left it");
+    let kept = Print { white_point: before.print.white_point, ..after.print };
     assert_eq!(kept, before.print, "nothing else of Lighting moves");
     assert_eq!(oni_settings::PipelineSettings { print: before.print, ..after.clone() }, before, "nothing else of the photo moves");
     assert!(!panel.get_lighting(), "the key ready again once it landed");
 
     ctl.act(oni_app::Act::Undo);
     rig.pump();
-    assert_eq!(*ctl.state.borrow().store().settings(), before, "one undo takes both back");
+    assert_eq!(*ctl.state.borrow().store().settings(), before, "one undo takes it back");
     let _ = std::fs::remove_dir_all(folder.parent().unwrap());
 }

@@ -5,11 +5,11 @@ use super::*;
 use oni_core::auto::{Found, Modes, Reads};
 use oni_measure::key::Measurer;
 
-/// Each frame's reading at rest kept from the roll's measure, by path, which Auto Lighting reads instead of the frame.
+/// Each frame's reading kept from the roll's measure, by path, which Auto White Point reads instead of the frame.
 pub(super) type Readings = HashMap<String, oni_measure::lighting_kept::Kept>;
 
-/// Every frame `written` read for the modes and laid on what the Prepare wrote, until Stop is pressed; Auto Lighting on
-/// the `readings` the measure kept.
+/// Every frame `written` read for the modes and laid on what the Prepare wrote, until Stop is pressed; Auto White Point
+/// on the `readings` the measure kept.
 pub(super) fn laid_on(written: &mut Written, modes: Modes, readings: &Readings, stop: &AtomicBool, session: u64) {
     let frames = written.iter().map(|(path, _, now)| (path.clone(), now.clone())).collect();
     let found = found_on(frames, modes, Some(readings), stop, &|done, total| with_shell(move |c| c.autos_progressed(session, done, total)));
@@ -20,7 +20,7 @@ pub(super) fn laid_on(written: &mut Written, modes: Modes, readings: &Readings, 
     }
 }
 
-/// The modes' readings: the balance on the frame's own copy, Auto Lighting on the reading the roll's measure kept.
+/// The modes' readings: the balance on the frame's own copy, the white on the reading the roll's measure kept.
 struct Carried<'a> {
     m: &'a Measurer,
     readings: &'a Readings,
@@ -31,9 +31,9 @@ impl Reads for Carried<'_> {
         Reads::balance(self.m, path, s)
     }
 
-    fn lighting(&self, path: &str, s: &PipelineSettings) -> Option<(f32, f32)> {
+    fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32> {
         let kept = self.readings.get(path)?;
-        self.m.bare(|r| oni_measure::lighting_kept::auto(r, kept, s))
+        self.m.bare(|r| oni_measure::lighting_kept::white_point(r, kept, s))
     }
 }
 
@@ -43,8 +43,8 @@ pub(in crate::app) fn read_roll(frames: Vec<(String, PipelineSettings)>, modes: 
     found_on(frames, modes, None, stop, progress)
 }
 
-/// What the modes find on each of `frames`, read on the settings given; none with the modes off or no reader. Auto
-/// Lighting reads the `readings` kept where there are, the frame's copy elsewhere; a frame whose copy is read has the
+/// What the modes find on each of `frames`, read on the settings given; none with the modes off or no reader. The
+/// white reads the `readings` kept where there are, the frame's copy elsewhere; a frame whose copy is read has the
 /// next one's decoded meanwhile, as a decode costs about what a reading does. `progress` hears photos done of photos.
 pub(super) fn found_on(frames: Vec<(String, PipelineSettings)>, modes: Modes, readings: Option<&Readings>, stop: &AtomicBool, progress: &(dyn Fn(usize, usize) + Sync)) -> HashMap<String, Found> {
     let mut out = HashMap::new();

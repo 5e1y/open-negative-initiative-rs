@@ -1,9 +1,8 @@
-//! Auto Lighting on the graph: the White point laying a frame's lights on white, a speck alone never moving it, the
-//! Exposure lifting its highlights where a printer prints them and never lowering highlights that lie by its lights, all
-//! read on one render of the frame; each claim beside its twin.
+//! Auto White Point on the graph: the White point laying a frame's lights on white whatever its Exposure, a speck alone
+//! never moving it, read on one render of the frame or on the reading a roll's measure kept; each claim beside its twin.
 
 use oni_graph::{Graph, Source};
-use oni_measure::lighting::{self, HIGHLIGHTS};
+use oni_measure::lighting;
 use oni_measure::reader::{Copy, Laying, Reader};
 use oni_pipeline::Pipeline;
 use oni_settings::PipelineSettings;
@@ -75,45 +74,22 @@ fn the_white_lays_the_frame_s_lights_on_white_and_a_speck_alone_never_moves_it()
 }
 
 #[test]
-fn the_exposure_prints_the_frame_s_highlights_where_a_printer_prints_them() {
-    let Some(mut graph) = graph("lighting::exposure") else { return };
+fn the_white_lands_the_lights_on_white_under_the_photo_s_own_exposure_which_it_leaves() {
+    let Some(mut graph) = graph("lighting::exposed") else { return };
     let mut pipeline = Pipeline::new();
-    // A lamp, four pixels a side, past the frame's own highlights.
     let source = scene(&mut graph, &[(48, 30, 4)]);
     let copy = Copy { source: &source, full_width: None };
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
-    let rest = settings();
-    let (white, stops) = lighting::auto(&mut r, copy, &rest).unwrap();
-    let at = |stops: f32| PipelineSettings { print: oni_settings::tone::Print { white_point: white, exposure: stops, ..rest.print }, ..rest.clone() };
-    let printed = lighting::highlights(&mut r, copy, &at(stops)).unwrap();
-    println!("Exposure {stops:+.2}: the highlights at {printed:.4}");
-    assert!(stops > 0.0 && stops < 3.9 && (printed - HIGHLIGHTS).abs() < 0.01, "the solve lands where the render prints: {printed} at {stops}");
-    // Twin: the same frame unexposed prints them elsewhere, so the landing is the Exposure's.
-    let bare = lighting::highlights(&mut r, copy, &at(0.0)).unwrap();
-    assert!((bare - HIGHLIGHTS).abs() > 0.02, "{bare}");
-}
-
-#[test]
-fn highlights_lying_by_the_lights_keep_the_exposure_at_rest_where_lower_ones_are_lifted() {
-    let Some(mut graph) = graph("lighting::bright") else { return };
-    let mut pipeline = Pipeline::new();
-    // A sky: an eighth of the frame as dense as the lights, so its highlights and its lights are one tone.
-    let source = scene(&mut graph, &[(0, 0, 28)]);
-    let copy = Copy { source: &source, full_width: None };
-    let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
-    let rest = settings();
-    let (white, stops) = lighting::auto(&mut r, copy, &rest).unwrap();
-    let placed = PipelineSettings { print: oni_settings::tone::Print { white_point: white, ..rest.print }, ..rest.clone() };
-    let printed = lighting::highlights(&mut r, copy, &placed).unwrap();
-    println!("White point {white:+.3}: the highlights at {printed:.4}, Exposure {stops:+.2}");
-    assert!(printed > HIGHLIGHTS && stops == 0.0, "highlights by the lights keep Exposure at rest: {printed}, {stops}");
-    // Twins: lowering them onto `HIGHLIGHTS` through odds held at the white takes over half a stop off the whole frame,
-    // and highlights under `HIGHLIGHTS` are lifted.
-    let per_stop = lighting::per_stop(&placed);
-    let odds = |u: f32| (u / (1.0 - u)).ln();
-    let share = printed * (1.0 - white);
-    assert!((odds(HIGHLIGHTS * (1.0 - white)) - odds(share)) / per_stop < -0.5, "{share} at {per_stop} a stop");
-    assert!(lighting::lifted(0.6, white, per_stop) > 0.5);
+    let mut exposed = settings();
+    exposed.print.exposure = 0.8;
+    let white = lighting::white_point(&mut r, copy, &exposed).unwrap();
+    let placed = PipelineSettings { print: oni_settings::tone::Print { white_point: white, ..exposed.print }, ..exposed.clone() };
+    let lit = lighting::lights(&mut r, copy, &placed).unwrap();
+    assert!((lit - 1.0).abs() < 0.02, "the lights on white with the photo's Exposure: {lit}");
+    // Twin: the white read at rest, the photo's Exposure ignored, leaves its lights off white.
+    let rest = lighting::white_point(&mut r, copy, &settings()).unwrap();
+    let off = PipelineSettings { print: oni_settings::tone::Print { white_point: rest, ..exposed.print }, ..exposed.clone() };
+    assert!((lighting::lights(&mut r, copy, &off).unwrap() - 1.0).abs() > 0.02);
 }
 
 #[test]
@@ -124,12 +100,12 @@ fn one_press_reads_the_frame_on_one_render() {
     let copy = Copy { source: &source, full_width: None };
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
     let before = lighting::reads();
-    lighting::auto(&mut r, copy, &settings()).unwrap();
+    lighting::white_point(&mut r, copy, &settings()).unwrap();
     assert_eq!(lighting::reads() - before, 1, "Auto renders the frame once");
-    // Twin: the white then the highlights apart render it twice, so the count sees every render.
+    // Twin: the white then the lights apart render it twice, so the count sees every render.
     let before = lighting::reads();
     lighting::white_point(&mut r, copy, &settings()).unwrap();
-    lighting::highlights(&mut r, copy, &settings()).unwrap();
+    lighting::lights(&mut r, copy, &settings()).unwrap();
     assert_eq!(lighting::reads() - before, 2);
 }
 
@@ -149,12 +125,12 @@ fn a_frame_kept_from_its_roll_s_reading_lands_where_a_reading_on_its_roll_does()
     }
     let kept = oni_measure::lighting_kept::kept(&mut r, copy, &before).unwrap();
     let reads = lighting::reads();
-    let carried = oni_measure::lighting_kept::auto(&mut r, &kept, &roll).unwrap();
+    let carried = oni_measure::lighting_kept::white_point(&mut r, &kept, &roll).unwrap();
     assert_eq!(lighting::reads(), reads, "the frame kept is never rendered again");
-    let read = lighting::auto(&mut r, copy, &roll).unwrap();
-    println!("carried White point {:+.4} Exposure {:+.3}, read {:+.4} {:+.3}", carried.0, carried.1, read.0, read.1);
-    assert!((carried.0 - read.0).abs() < 1e-3 && (carried.1 - read.1).abs() < 0.01, "{carried:?} {read:?}");
+    let read = lighting::white_point(&mut r, copy, &roll).unwrap();
+    println!("carried White point {carried:+.4}, read {read:+.4}");
+    assert!((carried - read).abs() < 1e-3, "{carried} {read}");
     // Twin: the shares kept read as they stood, not carried onto the roll, land elsewhere.
-    let unmoved = oni_measure::lighting_kept::auto(&mut r, &kept, &before).unwrap();
-    assert!((unmoved.0 - read.0).abs() > 0.01, "{unmoved:?} {read:?}");
+    let unmoved = oni_measure::lighting_kept::white_point(&mut r, &kept, &before).unwrap();
+    assert!((unmoved - read).abs() > 0.01, "{unmoved} {read}");
 }

@@ -296,7 +296,7 @@ impl oni_core::auto::Reads for Measurer {
         balance::Measure::balance(self, path, s)
     }
 
-    fn lighting(&self, path: &str, s: &PipelineSettings) -> Option<(f32, f32)> {
-        self.with(path, s, |r, copy| crate::lighting::auto(r, copy, s))
+    fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32> {
+        self.with(path, s, |r, copy| crate::lighting::white_point(r, copy, s))
     }
 }

@@ -101,7 +101,7 @@ impl Ctl {
                         let seen = uncropped(&start);
                         let read = m.and_then(|m| {
                             m.with(path, &seen, |r, copy| {
-                                let kept = modes.lighting.then(|| oni_measure::lighting_kept::kept(r, copy, &start)).flatten();
+                                let kept = modes.white.then(|| oni_measure::lighting_kept::kept(r, copy, &start)).flatten();
                                 Some((key::slide_read(r, copy, &seen), oni_measure::tiles::tile(r, copy, &seen, side), kept))
                             })
                         });

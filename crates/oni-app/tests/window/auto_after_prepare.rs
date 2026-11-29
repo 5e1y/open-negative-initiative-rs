@@ -1,6 +1,6 @@
-//! The automatic modes at the end of Prepare the Roll: on by default, Auto Lighting gives each photo its own White point
-//! and Exposure in the Prepare's step, one undo taking both back; the balance Settings chooses lays its own filters; a
-//! frame left out of the roll keeps the hand's. Twins: Auto Lighting off rests Lighting, the balance Off the filters.
+//! The automatic modes at the end of Prepare the Roll: on by default, Auto White Point gives each photo its own White
+//! point in the Prepare's step, Exposure at rest, one undo taking it back; the balance Settings chooses lays its own
+//! filters; a frame left out of the roll keeps the hand's. Twins: the white off rests it, the balance Off the filters.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::{Act, App, AppSettings, Bar, Library, Preparing};
@@ -30,7 +30,7 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     let (ctl, w) = (shell.ctl.clone(), &shell.window);
     let (p, settings_sheet) = (w.global::<Preparing>(), w.global::<AppSettings>());
     let open = || ctl.state.borrow().store().settings().clone();
-    let lit = |s: &PipelineSettings| (s.print.white_point, s.print.exposure);
+    let lit = |s: &PipelineSettings| s.print.white_point;
     let prepare = |asked: &str| {
         w.global::<App>().invoke_menu(Act::PrepareRoll);
         rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown() && p.get_cells().row_count() == 2);
@@ -48,28 +48,29 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     rig.settle();
     ctl.act(Act::Settings);
     rig.pump();
-    assert!(settings_sheet.get_auto_lighting() && settings_sheet.get_auto_balance() == 0, "Settings shows Auto Lighting on, no balance");
+    assert!(settings_sheet.get_auto_white_point() && settings_sheet.get_auto_balance() == 0, "Settings shows Auto White Point on, no balance");
     ctl.act(Act::CloseSettings);
     rig.pump();
 
-    prepare("the roll prepared with Auto Lighting");
+    prepare("the roll prepared with Auto White Point");
     let (a_lit, b_lit) = (lit(&open()), lit(&stored(&b)));
-    println!("A: White point {:+.3}, Exposure {:+.2}; B: White point {:+.3}, Exposure {:+.2}", a_lit.0, a_lit.1, b_lit.0, b_lit.1);
-    assert_ne!(a_lit, lit(&rest), "the open photo takes its own Lighting");
+    println!("A: White point {a_lit:+.3}; B: White point {b_lit:+.3}");
+    assert_eq!((open().print.exposure, stored(&b).print.exposure), (rest.print.exposure, rest.print.exposure), "Exposure stays at rest");
+    assert_ne!(a_lit, lit(&rest), "the open photo takes its own White point");
     assert_ne!(b_lit, lit(&rest), "the other through its sidecar");
     assert_ne!(a_lit, b_lit, "each photo its own");
     assert_eq!(open().print.filters(), rest.print.filters(), "no balance until Settings chooses one");
     ctl.act(Act::Undo);
     rig.pump();
-    assert_eq!((lit(&open()), lit(&stored(&b))), (lit(&rest), lit(&rest)), "one undo takes the Prepare and its Lighting back");
+    assert_eq!((lit(&open()), lit(&stored(&b))), (lit(&rest), lit(&rest)), "one undo takes the Prepare and its White point back");
 
-    // Settings turns Auto Lighting off and picks Warm, the fourth tab after Off.
-    ctl.act(Act::AutoLightingAfterPrepare);
+    // Settings turns Auto White Point off and picks Warm, the fourth tab after Off.
+    ctl.act(Act::AutoWhitePointAfterPrepare);
     settings_sheet.invoke_auto_balance_picked(3);
     rig.pump();
-    assert!(!settings_sheet.get_auto_lighting() && settings_sheet.get_auto_balance() == 3);
+    assert!(!settings_sheet.get_auto_white_point() && settings_sheet.get_auto_balance() == 3);
     prepare("the roll prepared with Auto Warm");
-    assert_eq!((lit(&open()), lit(&stored(&b))), (lit(&rest), lit(&rest)), "twin: Auto Lighting off leaves Lighting at rest");
+    assert_eq!((lit(&open()), lit(&stored(&b))), (lit(&rest), lit(&rest)), "twin: Auto White Point off leaves the white at rest");
     for (photo, s) in [("A", open()), ("B", stored(&b))] {
         assert_ne!(s.print.filters(), rest.print.filters(), "{photo} takes the balance Settings chose");
         assert_eq!(s.balance_strength, 1.0, "{photo}: Auto Warm lays the whole correction");
@@ -129,18 +130,19 @@ pub(crate) fn a_negative_roll_ends_on_each_ticked_frame_s_own_lighting_and_a_fra
     rig.until("the roll prepared", Duration::from_secs(120), || !p.get_shown());
     rig.settle();
     let rest = PipelineSettings::rest(ConversionMode::Negative, false);
-    let lit = |s: &PipelineSettings| (s.print.white_point, s.print.exposure);
+    let lit = |s: &PipelineSettings| s.print.white_point;
     let (a, b) = (lit(&stored("A.tif")), lit(&stored("B.tif")));
-    println!("A: White point {:+.3}, Exposure {:+.2}; B: White point {:+.3}, Exposure {:+.2}", a.0, a.1, b.0, b.1);
+    println!("A: White point {a:+.3}; B: White point {b:+.3}");
     assert!(stored("A.tif").roll_reference.is_some(), "A measured with the roll");
-    assert_ne!(a, lit(&rest), "A takes its own Lighting");
+    assert_eq!((stored("A.tif").print.exposure, stored("B.tif").print.exposure), (0.0, 0.0), "Exposure stays at rest");
+    assert_ne!(a, lit(&rest), "A takes its own White point");
     assert_ne!(b, lit(&rest), "B its own");
     assert_ne!(a, b, "each frame its own");
     // Twin: the frame left out keeps the hand's Lighting and no roll.
     let c = stored("C.tif");
-    assert_eq!((lit(&c), c.roll_reference.is_none()), (lit(&hand), true), "C as the hand left it");
+    assert_eq!((lit(&c), c.print.exposure, c.roll_reference.is_none()), (lit(&hand), hand.print.exposure, true), "C as the hand left it");
 
-    // The Prepare read its Lighting where the Auto key reads it: a press on the frame open moves nothing.
+    // The Prepare read its white where the Auto key reads it: a press on the frame open moves nothing.
     let open = || ctl.state.borrow().store().settings().clone();
     let panel = w.global::<oni_app::PanelState>();
     let press = || {
@@ -150,14 +152,14 @@ pub(crate) fn a_negative_roll_ends_on_each_ticked_frame_s_own_lighting_and_a_fra
     };
     let prepared = lit(&open());
     press();
-    let (now, by) = (lit(&open()), |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).abs().max((a.1 - b.1).abs()));
+    let (now, by) = (lit(&open()), |a: f32, b: f32| (a - b).abs());
     assert!(by(now, prepared) < 2e-3, "the key lands where the Prepare did: {now:?} {prepared:?}");
-    // Twin: Exposure moved by hand, the key takes it back to the same place.
+    // Twin: the White point moved by hand, the key takes it back to the same place.
     let panel_tab = w.global::<oni_app::PanelState>();
     panel_tab.set_tab(oni_app::PanelTab::Color);
     panel_tab.invoke_tab_picked(oni_app::PanelTab::Color);
     rig.settle();
-    w.global::<oni_app::Store>().invoke_step(oni_app::fields::Field::Exposure.index(), 4);
+    w.global::<oni_app::Store>().invoke_step(oni_app::fields::Field::WhitePoint.index(), 4);
     rig.settle();
     assert!(by(lit(&open()), prepared) > 0.02, "{:?} {prepared:?}", lit(&open()));
     press();

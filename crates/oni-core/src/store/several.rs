@@ -81,12 +81,12 @@ impl EditorStore {
         message
     }
 
-    /// Auto Lighting's White point and Exposure, each frame's own as `found` holds it, laid as one step: nothing else moves,
-    /// and a frame `found` leaves out keeps its own.
-    pub fn auto_lighting(&mut self, found: &HashMap<String, (f32, f32)>) -> usize {
+    /// Auto White Point, each frame's own as `found` holds it, laid as one step: nothing else moves, and a frame `found`
+    /// leaves out keeps its own.
+    pub fn auto_white_point(&mut self, found: &HashMap<String, f32>) -> usize {
         let targets: Vec<String> = found.keys().cloned().collect();
-        let lit = |path: &str, s: &PipelineSettings| found.get(path).map_or_else(|| s.clone(), |&lit| crate::auto::lit(s, lit));
-        self.lay_on(&targets, lit, |n| trn("Auto Lighting on {n} photo", "Auto Lighting on {n} photos", n as u64))
+        let whitened = |path: &str, s: &PipelineSettings| found.get(path).map_or_else(|| s.clone(), |&white| crate::auto::whitened(s, white));
+        self.lay_on(&targets, whitened, |n| trn("Auto White Point on {n} photo", "Auto White Point on {n} photos", n as u64))
     }
 
     /// The roll's settings and reference on the frames of its folder never measured with it.

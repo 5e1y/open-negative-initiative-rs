@@ -1,5 +1,5 @@
-//! Auto Lighting: each photo's white placed on its own lights and its exposure lifting its highlights, read once
-//! through the frame as it renders at rest, so the key writes Lighting's White point and Exposure and nothing else.
+//! Auto White Point: each photo's White point on its own lights, read once through the frame as Lighting shows it
+//! before its points, so the key writes Lighting's White point and nothing else.
 
 use crate::plane::Plane;
 use crate::reader::{Copy, Reader};
@@ -11,13 +11,6 @@ use oni_settings::tone::Print;
 /// The share of the frame's pixels the white leaves under it, their brightest channel read once specks and grain are
 /// taken out; past it, dust and grain decide where the white lands.
 pub const WHITE_QUANTILE: f32 = 0.9999;
-
-/// The frame's highlights, the share of its brightest shares under them, read as its white is.
-pub const HIGHLIGHTS_QUANTILE: f32 = 0.995;
-
-/// Where the highlights print, a share of the window under its white: as a printer prints for them, never for the
-/// frame's middle, so a night lit by its lamps stays a night.
-pub const HIGHLIGHTS: f32 = 0.9;
 
 thread_local! {
     /// The frames this thread rendered for Lighting's readings, which a press of Auto makes once.
@@ -34,15 +27,11 @@ pub(crate) fn code(l: f32) -> f32 {
     if l <= 0.003_130_8 { l * 12.92 } else { 1.055 * l.max(0.0).powf(1.0 / 2.4) - 0.055 }
 }
 
-/// The frame as Lighting at rest shows it, its filters kept, on no paper, so each channel reads its window's share.
-pub(crate) fn at_rest(s: &PipelineSettings) -> PipelineSettings {
-    let p = &s.print;
-    PipelineSettings {
-        print: Print { red: p.red, green: p.green, blue: p.blue, ..Print::default() },
-        print_paper: None,
-        legacy_print: None,
-        ..s.clone()
-    }
+/// The frame as Lighting shows it before its points, on no paper: Exposure, Contrast and the filters laid, the points
+/// and zones at rest, so each channel reads the share the White point stretches.
+pub(crate) fn before_points(s: &PipelineSettings) -> PipelineSettings {
+    let print = Print { black_point: 0.0, white_point: 0.0, shadows: 0.0, highlights: 0.0, ..s.print };
+    PipelineSettings { print, print_paper: None, legacy_print: None, ..s.clone() }
 }
 
 /// The frame rendered as it reads in its measuring windows, each window's pixels as a grid, rows top first: the picture
@@ -115,9 +104,14 @@ pub fn lights(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<f32> {
     quantile(shares(r, copy, s)?, WHITE_QUANTILE)
 }
 
-/// The White point that lays the frame's lights, read with Lighting at rest, on white.
+/// The White point that lays the frame's lights on white, read on one render of the frame before its points.
 pub fn white_point(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<f32> {
-    let lights = lights(r, copy, &at_rest(s))?;
+    white_on(shares(r, copy, &before_points(s))?)
+}
+
+/// The White point that lays the lights of the frame's brightest `shares`, read before its points, on white.
+pub(crate) fn white_on(mut shares: Vec<f32>) -> Option<f32> {
+    let lights = selected(&mut shares, WHITE_QUANTILE)?;
     Some((1.0 - lights).clamp(Print::POINT_RANGE.0, Print::POINT_RANGE.1))
 }
 
@@ -126,50 +120,11 @@ fn shares(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<Vec<f32>> 
     Some(windows(r, copy, s)?.iter().flat_map(|(w, h, pixels)| brightest_shares(*w, *h, pixels)).collect())
 }
 
-/// The frame's highlights as `s` shows them: `HIGHLIGHTS_QUANTILE` of its brightest shares in its measuring windows.
-pub fn highlights(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<f32> {
-    quantile(shares(r, copy, s)?, HIGHLIGHTS_QUANTILE)
-}
-
-/// Auto Lighting in one reading of the frame at rest: its White point on its lights, then the Exposure that lifts its
-/// highlights onto `HIGHLIGHTS` under that white; the frame's two quantiles read on one render.
-pub fn auto(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<(f32, f32)> {
-    let rest = at_rest(s);
-    placed(shares(r, copy, &rest)?, per_stop(&rest))
-}
-
-/// The White point on the lights of the frame's brightest `shares` at rest, and the Exposure lifting its highlights.
-pub(crate) fn placed(mut shares: Vec<f32>, per_stop: f32) -> Option<(f32, f32)> {
-    let lights = selected(&mut shares, WHITE_QUANTILE)?;
-    let highlights = selected(&mut shares, HIGHLIGHTS_QUANTILE)?;
-    let white = (1.0 - lights).clamp(Print::POINT_RANGE.0, Print::POINT_RANGE.1);
-    Some((white, lifted(highlights, white, per_stop)))
-}
-
 /// The share `q` of `values` lies under, `values` reordered around it.
 fn selected(values: &mut [f32], q: f32) -> Option<f32> {
     let last = values.len().checked_sub(1)?;
     let at = ((last as f32 * q).round() as usize).min(last);
     Some(*values.select_nth_unstable_by(at, f32::total_cmp).1)
-}
-
-/// The gain one stop of Exposure lays on every tone share's odds on `s`, as the chain builds it: none on a projected
-/// slide, whose Exposure develops it again instead.
-pub fn per_stop(s: &PipelineSettings) -> f32 {
-    let one = PipelineSettings { print: Print { exposure: 1.0, ..s.print }, ..s.clone() };
-    oni_pipeline::conversion::stage47(&one).negative.map_or(0.0, |n| n.odds)
-}
-
-/// The Exposure lifting highlights at share `h`, read at rest, onto `HIGHLIGHTS` under the nearer of the White point
-/// `white` and the window's white, each stop gaining their odds by `per_stop`. Exposure holds the window's white, so its
-/// target stays inside the window, and it only lifts: highlights printing higher would need odds without bound.
-pub fn lifted(h: f32, white: f32, per_stop: f32) -> f32 {
-    let target = HIGHLIGHTS * (1.0 - white).min(1.0);
-    if per_stop <= 0.0 || !(h > 0.0 && h < target) {
-        return 0.0;
-    }
-    let odds = |u: f32| (u / (1.0 - u)).ln();
-    ((odds(target) - odds(h)) / per_stop).clamp(Print::EXPOSURE_RANGE.0, Print::EXPOSURE_RANGE.1)
 }
 
 #[cfg(test)]
@@ -215,27 +170,6 @@ mod tests {
             }
         }
         out
-    }
-
-    #[test]
-    fn exposure_lifts_highlights_inside_the_window_it_holds_and_never_lowers_them() {
-        let per_stop = 0.6;
-        // A white inside the window: highlights at half its share are lifted onto `HIGHLIGHTS` under it.
-        let stops = lifted(0.4, 0.2, per_stop);
-        let k = (stops * per_stop).exp();
-        assert!(((k * 0.4 / (1.0 + (k - 1.0) * 0.4)) / 0.8 - HIGHLIGHTS).abs() < 1e-5, "{stops}");
-        // A white past the window's: highlights at the window's 0.98 stay, where its own white's 0.9 is out of reach.
-        assert_eq!(lifted(0.98, -0.166, per_stop), 0.0);
-        assert!(lifted(0.5, -0.166, per_stop) > 0.0, "lower ones are lifted onto the window's own");
-        // Twins: highlights above the target keep Exposure at rest, and a target past the window runs to the range's end.
-        assert_eq!(lifted(0.95, 0.0, per_stop), 0.0);
-        let unbounded = |h: f32, white: f32| {
-            let odds = |u: f32| (u / (1.0 - u)).ln();
-            let target: f32 = HIGHLIGHTS * (1.0 - white);
-            if target < 1.0 { (odds(target) - odds(h)) / per_stop } else { f32::INFINITY }
-        };
-        assert!(unbounded(0.98, -0.166).clamp(Print::EXPOSURE_RANGE.0, Print::EXPOSURE_RANGE.1) == Print::EXPOSURE_RANGE.1);
-        assert!(unbounded(0.99, -0.03) < -3.0, "lowering highlights by the white takes stops off the frame");
     }
 
     #[test]

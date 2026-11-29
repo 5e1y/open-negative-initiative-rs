@@ -1,8 +1,8 @@
-//! Auto Lighting on a frame Prepare the Roll already read: its three shares at rest kept from the roll's measure, then
-//! carried onto the settings the roll writes through the chain's own map of each channel, read on a ramp of scan values,
-//! so the frame is neither decoded nor rendered again.
+//! Auto White Point on a frame Prepare the Roll already read: its three shares before Lighting's points kept from the
+//! roll's measure, then carried onto the settings the roll writes through the chain's own map of each channel, read on
+//! a ramp of scan values, so the frame is neither decoded nor rendered again.
 
-use crate::lighting::{at_rest, code, in_bands, medians, per_stop, placed, windows};
+use crate::lighting::{before_points, code, in_bands, medians, white_on, windows};
 use crate::reader::{Copy, Reader};
 use crate::truncate::Stage;
 use oni_settings::PipelineSettings;
@@ -21,7 +21,7 @@ const RAMP: usize = 4096;
 const DARKEST: f32 = 1e-5;
 const BRIGHTEST: f32 = 8.0;
 
-/// A frame read at rest on the settings it was measured on: each window's pixels, each channel's share.
+/// A frame read before its points on the settings it was measured on: each window's pixels, each channel's share.
 pub struct Kept {
     settings: PipelineSettings,
     windows: Vec<(usize, usize, Vec<[u16; 3]>)>,
@@ -35,9 +35,9 @@ fn share(step: u16) -> f32 {
     FLOOR + f32::from(step) * STEP
 }
 
-/// The frame on `copy` read at rest on `s`, its filters kept, each channel's share in its measuring windows.
+/// The frame on `copy` read before its points on `s`, each channel's share in its measuring windows.
 pub fn kept(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<Kept> {
-    let settings = at_rest(s);
+    let settings = before_points(s);
     let windows = windows(r, copy, &settings)?
         .into_iter()
         .map(|(w, h, pixels)| (w, h, pixels.iter().map(|p| if p[3] > 0.5 { [0, 1, 2].map(|c| stepped(code(p[c]))) } else { [HOLE; 3] }).collect()))
@@ -45,10 +45,10 @@ pub fn kept(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<Kept> {
     Some(Kept { settings, windows })
 }
 
-/// Auto Lighting's White point and Exposure on `s`, read on the frame `kept` holds, each channel carried onto `s` at rest.
-pub fn auto(r: &mut Reader, kept: &Kept, s: &PipelineSettings) -> Option<(f32, f32)> {
-    let rest = at_rest(s);
-    let maps = Maps::between(ramp(r, &kept.settings)?, ramp(r, &rest)?);
+/// The White point on `s`, read on the frame `kept` holds, each channel carried onto `s` before its points.
+pub fn white_point(r: &mut Reader, kept: &Kept, s: &PipelineSettings) -> Option<f32> {
+    let unpointed = before_points(s);
+    let maps = Maps::between(ramp(r, &kept.settings)?, ramp(r, &unpointed)?);
     let shares = kept
         .windows
         .iter()
@@ -59,10 +59,10 @@ pub fn auto(r: &mut Reader, kept: &Kept, s: &PipelineSettings) -> Option<(f32, f
             medians(*w, *h, &top)
         })
         .collect();
-    placed(shares, per_stop(&rest))
+    white_on(shares)
 }
 
-/// Each channel's share at rest on `s` along the ramp, the frame's place-bound steps left out: they lie the same under
+/// Each channel's share on `s` along the ramp, the frame's place-bound steps left out: they lie the same under
 /// every setting the map is read between, so what is left depends on the settings alone.
 fn ramp(r: &mut Reader, s: &PipelineSettings) -> Option<Vec<[f32; 3]>> {
     let pixels: Vec<[f32; 4]> = (0..RAMP)

@@ -1,5 +1,5 @@
-//! Auto Lighting's key: each frame shown measured off the interface thread for its own White point and Exposure, then
-//! both laid as one step, shown on their sliders like any hand's.
+//! Lighting's Auto key: each frame shown measured off the interface thread for its own White point, then laid as one
+//! step, shown on its slider like any hand's; Exposure stays where it is.
 
 use super::{Ctl, with_shell};
 use crate::PanelState;
@@ -44,8 +44,8 @@ impl Ctl {
         self.publish_lighting();
         std::thread::spawn(move || {
             crate::decode_gate::in_background();
-            let found: HashMap<String, (f32, f32)> =
-                frames.iter().filter_map(|(path, s)| crate::measuring::lighting(path, s).map(|lit| (path.clone(), lit))).collect();
+            let found: HashMap<String, f32> =
+                frames.iter().filter_map(|(path, s)| crate::measuring::white_point(path, s).map(|white| (path.clone(), white))).collect();
             with_shell(move |c| {
                 RUNNING.set(false);
                 c.land_lighting(&found);
@@ -54,7 +54,7 @@ impl Ctl {
     }
 
     /// The measures laid, one undo step; none while a gesture moving files runs.
-    fn land_lighting(self: &Rc<Self>, found: &HashMap<String, (f32, f32)>) {
+    fn land_lighting(self: &Rc<Self>, found: &HashMap<String, f32>) {
         self.publish_lighting();
         if found.is_empty() {
             return self.say(tr("Auto found nothing to read on this photo."));
@@ -65,7 +65,7 @@ impl Ctl {
         let touched: Vec<String> = found.keys().cloned().collect();
         {
             let mut s = self.state.borrow_mut();
-            s.store.auto_lighting(found);
+            s.store.auto_white_point(found);
             s.last_change = Some(std::time::Instant::now());
         }
         self.landed(&touched);

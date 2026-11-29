@@ -29,8 +29,8 @@ pub const COPY_CARRIES: &str = "copyCarries";
 pub const WHOLE_ROLL_AFTER_PREPARE: &str = "wholeRollAfterPrepare";
 /// Colour's filters read as an enlarger's C, M and Y, a choice this build adds; Temperature and Tint without it.
 pub const FILTRATION_CMY: &str = "filtrationCmy";
-/// Auto Lighting laid on every photo at the end of Prepare the Roll; on in a file written without the key.
-pub const AUTO_LIGHTING: &str = "autoLighting";
+/// Auto White Point laid on every photo at the end of Prepare the Roll; on in a file written without the key.
+pub const AUTO_WHITE_POINT: &str = "autoWhitePoint";
 /// The Auto White Balance choice laid on every photo at the end of Prepare the Roll, by `BALANCE_KEYS`; none without it or on `off`.
 pub const AUTO_BALANCE: &str = "autoBalance";
 /// Each Auto White Balance choice under the name the file keeps it by, in the choice's order.
@@ -102,10 +102,10 @@ impl Preferences {
         self.bool(WHOLE_ROLL_AFTER_PREPARE).unwrap_or(false)
     }
 
-    /// The automatic modes a Prepare the Roll ends with: Auto Lighting unless turned off, the balance only once chosen.
+    /// The automatic modes a Prepare the Roll ends with: Auto White Point unless turned off, the balance only once chosen.
     pub fn auto_modes(&self) -> Modes {
         let balance = self.string(AUTO_BALANCE).and_then(|k| BALANCE_KEYS.iter().find(|(name, _)| *name == k)).map(|(_, auto)| *auto);
-        Modes { lighting: self.bool(AUTO_LIGHTING).unwrap_or(true), balance }
+        Modes { white: self.bool(AUTO_WHITE_POINT).unwrap_or(true), balance }
     }
 
     pub fn export_invite(&self) -> bool {
@@ -230,14 +230,14 @@ mod tests {
     }
 
     #[test]
-    fn a_prepare_ends_on_auto_lighting_and_no_balance_until_settings_choose_otherwise() {
+    fn a_prepare_ends_on_auto_white_point_and_no_balance_until_settings_choose_otherwise() {
         let dir = std::env::temp_dir().join(format!("oni-app-preferences-auto-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        assert_eq!(Preferences::load(&dir).auto_modes(), Modes { lighting: true, balance: None }, "without its keys");
+        assert_eq!(Preferences::load(&dir).auto_modes(), Modes { white: true, balance: None }, "without its keys");
         let mut p = Preferences::load(&dir);
-        p.set(AUTO_LIGHTING, false.into()).unwrap();
+        p.set(AUTO_WHITE_POINT, false.into()).unwrap();
         p.set(AUTO_BALANCE, "warm".into()).unwrap();
-        assert_eq!(Preferences::load(&dir).auto_modes(), Modes { lighting: false, balance: Some(Auto::Warm) });
+        assert_eq!(Preferences::load(&dir).auto_modes(), Modes { white: false, balance: Some(Auto::Warm) });
         assert_eq!(BALANCE_KEYS.map(|(_, auto)| auto), Auto::ALL, "the file's names in the select's order, as Settings' tabs read both");
         // Twins: every choice reads back as itself, and a name no build wrote reads as no balance.
         for (name, auto) in BALANCE_KEYS {

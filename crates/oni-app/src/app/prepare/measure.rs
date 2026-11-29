@@ -81,8 +81,8 @@ impl Ctl {
                     let voted = frames.len();
                     if let Some((frame, tile, kept)) = m.and_then(|m| {
                         m.with(&f.path, &start, |r, copy| {
-                            // Auto Lighting's reading made now on the copy in hand, the frame's own framing, for the roll's end.
-                            let kept = modes.lighting.then(|| oni_measure::lighting_kept::kept(r, copy, &job.start)).flatten();
+                            // Auto White Point's reading made now on the copy in hand, the frame's own framing, for the roll's end.
+                            let kept = modes.white.then(|| oni_measure::lighting_kept::kept(r, copy, &job.start)).flatten();
                             Some((key::roll_measured(r, copy, &f.path, &start), oni_measure::tiles::tile(r, copy, &start, side), kept))
                         })
                     }) {
