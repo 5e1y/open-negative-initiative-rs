@@ -39,6 +39,8 @@ pub struct Document {
     pub exif_line: ExifLine,
     #[serde(rename = "autoBalance", skip_serializing_if = "Option::is_none")]
     pub auto_balance: Option<AutoBalance>,
+    #[serde(rename = "autoWhite", skip_serializing_if = "Option::is_none")]
+    pub auto_white: Option<AutoWhite>,
     pub settings: PipelineSettings,
 }
 
@@ -64,6 +66,7 @@ impl Document {
             trashed_at: None,
             exif_line: ExifLine::default(),
             auto_balance: None,
+            auto_white: None,
             settings,
         }
     }
@@ -76,6 +79,13 @@ pub struct Original {
     pub print: String,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub tail: Option<String>,
+}
+
+/// Auto White Point read with the frame as it opens, for the fingerprint of what it read: the White point a Reset lays.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AutoWhite {
+    pub fingerprint: String,
+    pub white: f32,
 }
 
 /// Auto White Balance kept with the frame, for the fingerprint of what it read.

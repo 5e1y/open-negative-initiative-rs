@@ -13,6 +13,7 @@ mod auto_balance;
 mod balance_spam;
 mod auto_lighting;
 mod auto_after_prepare;
+mod auto_white_open;
 mod auto_dust;
 mod balance_kept;
 mod button_group;

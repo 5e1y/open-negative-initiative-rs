@@ -3,7 +3,7 @@
 
 use super::draft::RollDraft;
 use crate::date::Date;
-use crate::document::{AutoBalance, Document, FORMAT, Failure, Original, VERSION};
+use crate::document::{AutoBalance, AutoWhite, Document, FORMAT, Failure, Original, VERSION};
 use crate::modes::Medal;
 use super::one_face::{Clicks, Scanner};
 use crate::settings::PipelineSettings;
@@ -48,6 +48,7 @@ pub(super) fn reshaped(completed: Value) -> Result<(Document, Option<RollDraft>,
     let original = text("originalPrint").map(|print| Original { print, tail: text("originalTail") });
     // A balance kept that does not read whole is read again rather than guessed.
     let auto_balance = map.get("autoBalance").and_then(|v| serde_json::from_value::<AutoBalance>(v.clone()).ok());
+    let auto_white = map.get("autoWhite").and_then(|v| serde_json::from_value::<AutoWhite>(v.clone()).ok());
     let stored: Stored = serde_json::from_value(Value::Object(map)).map_err(|e| Failure::Malformed(e.to_string()))?;
     let document = Document {
         format: FORMAT.into(),
@@ -58,6 +59,7 @@ pub(super) fn reshaped(completed: Value) -> Result<(Document, Option<RollDraft>,
         trashed_at: stored.trashed_at,
         exif_line: stored.exif.unwrap_or_default(),
         auto_balance,
+        auto_white,
         settings: stored.settings,
     };
     Ok((document, stored.roll_draft, scanner))

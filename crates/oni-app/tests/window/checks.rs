@@ -37,6 +37,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(auto_lighting::the_auto_key_beside_lighting_s_reset_writes_the_white_point_alone_in_one_undo_step),
     check!(auto_after_prepare::a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_settings_chose),
     check!(auto_after_prepare::a_negative_roll_ends_on_each_ticked_frame_s_own_lighting_and_a_frame_left_out_keeps_the_hand_s),
+    check!(auto_white_open::a_photo_never_prepared_keeps_the_white_point_read_as_it_opens_and_its_reset_lays_it),
     check!(balance_kept::a_kept_balance_lands_at_once_alone_and_six_together),
     check!(balance_kept::de_dust_is_read_once_its_tab_is_left_never_stroke_by_stroke),
     check!(canvas_layout::the_shell_lays_its_pieces_where_swift_does),

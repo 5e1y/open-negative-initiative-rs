@@ -11,6 +11,8 @@ use oni_pipeline::resident::Files;
 use crate::latest::{Latest, Taken};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
+
+pub mod white;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
@@ -280,8 +282,10 @@ pub fn ahead(frames: Vec<Ahead>, heard: fn(String)) {
                         }
                         kept_written(&path, &s) || measured(&path, &s).is_some()
                     }));
+                    let modes = oni_core::auto::Modes::current();
+                    let white = modes.white && std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| white::read(&path, &s).is_some())).unwrap_or(false);
                     if open {
-                        if read.unwrap_or(false) {
+                        if read.unwrap_or(false) || white {
                             heard(path.clone());
                         }
                         prepared = Some((path, s));

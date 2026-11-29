@@ -1,7 +1,7 @@
 //! The sidecar: one JSON per photo, next to the original, and the only source of truth. It reads
 //! and edits by hand, and survives a folder move because it travels with the original.
 
-use crate::document::{self, AutoBalance, Document, Failure, Original};
+use crate::document::{self, AutoBalance, AutoWhite, Document, Failure, Original};
 use crate::date::Date;
 use crate::migrate::{self, Refusal, Standing};
 use crate::modes::{ConversionMode, Medal};
@@ -45,6 +45,7 @@ pub struct Loaded {
     pub exif: ExifLine,
     pub trashed_at: Option<Date>,
     pub auto_balance: Option<AutoBalance>,
+    pub auto_white: Option<AutoWhite>,
     /// Why a sidecar of an earlier format could not be brought to this one; shown in memory meanwhile.
     pub held_back: Option<Refusal>,
     /// The sidecar beside it was written for another file of that name: read as none, and set aside
@@ -112,6 +113,7 @@ fn fresh(mosaic: bool, foreign: bool) -> Loaded {
         exif: ExifLine::default(),
         trashed_at: None,
         auto_balance: None,
+        auto_white: None,
         held_back: None,
         foreign,
     }
@@ -186,6 +188,7 @@ impl Loaded {
             exif: document.exif_line,
             trashed_at: document.trashed_at,
             auto_balance: document.auto_balance,
+            auto_white: document.auto_white,
             held_back,
             foreign: false,
         }
@@ -211,6 +214,7 @@ pub struct WriteOptions {
     pub trashed_at: Option<Option<Date>>,
     /// `Some(None)` drops a balance kept.
     pub auto_balance: Option<Option<AutoBalance>>,
+    pub auto_white: Option<AutoWhite>,
     /// Keeps the modification date, so the thumbnail key holds.
     pub preserving_revision: bool,
 }
@@ -284,6 +288,7 @@ fn written(settings: &PipelineSettings, original: &Path, options: WriteOptions) 
         trashed_at: options.trashed_at.unwrap_or_else(|| existing.and_then(|e| e.trashed_at)),
         exif_line: options.exif.or_else(|| existing.map(|e| e.exif.clone())).unwrap_or_default(),
         auto_balance: options.auto_balance.unwrap_or_else(|| existing.and_then(|e| e.auto_balance.clone())),
+        auto_white: options.auto_white.or_else(|| existing.and_then(|e| e.auto_white.clone())),
         ..Document::of(settings.clone())
     };
     write_atomically(&path, &document::encode(&document)?)?;
@@ -306,6 +311,25 @@ pub fn set_auto_balance(original: &Path, mosaic: bool, balance: &AutoBalance) ->
         return Ok(false);
     }
     let options = WriteOptions { auto_balance: Some(Some(balance.clone())), preserving_revision: true, ..WriteOptions::default() };
+    written(&existing.settings, original, options)?;
+    Ok(true)
+}
+
+/// The White point kept with the frame; `None` when absent, unreadable or written for another file.
+pub fn auto_white(original: &Path, mosaic: bool) -> Option<AutoWhite> {
+    read(original, mosaic).ok().filter(|l| !l.foreign)?.auto_white
+}
+
+/// Keeps `white` with the frame as `set_auto_balance` keeps a balance: only in a sidecar written for this file, never
+/// seeding one. Whether it wrote.
+pub fn set_auto_white(original: &Path, mosaic: bool, white: &AutoWhite) -> Result<bool, Error> {
+    let _held = held::hold(original);
+    original_present(original)?;
+    let existing = read(original, mosaic)?;
+    if !existing.writable || existing.foreign || existing.is_new || existing.auto_white.as_ref() == Some(white) {
+        return Ok(false);
+    }
+    let options = WriteOptions { auto_white: Some(white.clone()), preserving_revision: true, ..WriteOptions::default() };
     written(&existing.settings, original, options)?;
     Ok(true)
 }

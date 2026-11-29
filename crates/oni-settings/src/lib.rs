@@ -34,7 +34,7 @@ pub mod tone;
 pub mod virtual_film;
 pub mod white;
 
-pub use document::{AutoBalance, Document, Failure};
+pub use document::{AutoBalance, AutoWhite, Document, Failure};
 pub use dyes::DyeSet;
 pub use date::Date;
 pub use film::{Film, roll_folder};
