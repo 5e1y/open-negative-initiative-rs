@@ -1,5 +1,6 @@
 //! A lab's TIFF opened on the Digital film and exported untouched comes back as its file holds it, its colours read on
-//! the working primaries and its white on a RAW's; on the neutral film, whose curve is a colour negative's, it does not.
+//! the working primaries and its white on a RAW's; the neutral film, its effects at none, the same to the bit, both of no
+//! curve; on Portra 800, whose curve is a colour negative's, it does not.
 
 use super::*;
 use crate::render::{Decoded, Engine, Linear, Reading};
@@ -92,12 +93,21 @@ fn a_lab_tiff_on_the_digital_film_exports_as_its_file_holds_it() {
         gap(&exported(&mut engine, full_decode(&file, Reading::of(&settings)).unwrap(), &settings))
     };
     let digital = on(VirtualStock::of("digital"));
-    // Twin: the neutral film reads the scene through a colour negative's curve.
-    let neutral = on(VirtualStock::NEUTRAL);
-    println!("the file against its export: {digital:.3} levels on Digital, {neutral:.1} on Neutral");
-    let _ = std::fs::remove_dir_all(&dir);
+    // Twin: Portra 800 reads the scene through a colour negative's curve.
+    let portra = on(VirtualStock::of("kodak-portra-800"));
+    println!("the file against its export: {digital:.3} levels on Digital, {portra:.1} on Portra 800");
     assert!(digital < 0.5, "the Digital film moves the file by {digital:.3} levels");
-    assert!(neutral > 8.0, "the twin passes at {neutral:.1} levels");
+    assert!(portra > 8.0, "the twin passes at {portra:.1} levels");
+    // The neutral film, its grain, halation and bloom at none, is Digital to the bit: no curve of its own, a paper's alone
+    // laid over it; twin, its halation at its rest is seen.
+    let mut written = |s: &PipelineSettings| exported(&mut engine, full_decode(&file, Reading::of(s)).unwrap(), s);
+    let mut bare = opened(&file, VirtualStock::NEUTRAL);
+    (bare.grain.amount, bare.halation.amount, bare.bloom.size) = (0.0, 0.0, 0.0);
+    let neutral = opened(&file, VirtualStock::NEUTRAL);
+    let (on_neutral, on_digital, glowing) = (written(&bare), written(&opened(&file, VirtualStock::of("digital"))), written(&neutral));
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(on_neutral == on_digital, "the neutral film's export is Digital's");
+    assert!(neutral.halation.amount > 0.0 && glowing != on_digital, "twin: its halation at rest moves it");
 }
 
 #[test]
