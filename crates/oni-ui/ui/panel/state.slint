@@ -133,8 +133,6 @@ export global PanelState {
     in property <bool> filtration-cmy;
     // The open photo's film: its roll's stock, a digital photo's virtual film; its key drops the stocks' menu.
     in property <Canister> stock;
-    // The light the open photo's virtual film is balanced for: 0 none of its own, 1 daylight, 2 tungsten.
-    in property <int> film-balance;
     callback auto-balance();
     // The Auto White Balance segment pressed, in `oni_core::balance::Auto::ALL`'s order; and the one the open photo shows,
     // none once a hand moved its filters.

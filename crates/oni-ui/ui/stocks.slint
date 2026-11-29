@@ -2,7 +2,7 @@
 // card of the Kit's whose Select picks it and closes, the one in use keyless and named Current; `StockHero`, a stock
 // shown large with its key to the sheet, or to the menu that shows each stock on the open photo.
 import { Space, StockStyle, SectionStyle, Label, TextRole, Button, StockIcon, StockLine, StockField } from "ds/ds.slint";
-import { Badge, BadgeTone, Metal, KitStyle, ShellStyle, SheetStyle, Sheet, SheetHeader } from "ds/ds.slint";
+import { KitStyle, ShellStyle, SheetStyle, Sheet, SheetHeader } from "ds/ds.slint";
 import { KitMark } from "gear_state.slint";
 import { PieceCard } from "kit.slint";
 import { SearchPane } from "search_pane.slint";
@@ -79,8 +79,6 @@ export component StockPickerSheet inherits Sheet {
 // sheet, or, `drops`, lays the field under it, its list of stocks dropped, until a choice, Escape or a press outside.
 export component StockHero inherits VerticalLayout {
     in property <Canister> stock;
-    // The light a virtual film is balanced for, named on a holographic seal under its card: 1 daylight, 2 tungsten.
-    in property <int> balance;
     in property <bool> enabled: true;
     in property <bool> drops;
     callback select();
@@ -104,14 +102,6 @@ export component StockHero inherits VerticalLayout {
             } else {
                 root.select();
             }
-        }
-    }
-    if root.balance > 0: HorizontalLayout {
-        alignment: start;
-        Badge {
-            tone: BadgeTone.seal;
-            metal: root.balance == 1 ? Metal.holo-blue : Metal.holo-green;
-            text: root.balance == 1 ? @tr("Daylight") : @tr("Tungsten");
         }
     }
     @children

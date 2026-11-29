@@ -243,8 +243,7 @@ pub(crate) fn a_digital_photos_film_is_picked_among_the_virtual_films() {
     rig.key("\u{1b}");
     rig.pump();
 
-    // Each film picked shoots the photo on it, its own light in sight, as one step an Undo takes back.
-    let mut sealed = vec![];
+    // Each film picked shoots the photo on it, as one step an Undo takes back.
     for &next in VirtualStock::all().iter().rev() {
         let (before, renders, undo) = (film().stock, ctl.state.borrow().renders(), menus.get_live().undo);
         drop_menu(rig, w);
@@ -253,19 +252,9 @@ pub(crate) fn a_digital_photos_film_is_picked_among_the_virtual_films() {
         // Each step reads the store and the panel, which land with the posts: no spring of the eighty to wait out.
         rig.pump();
         assert_eq!((film().stock, panel.get_stock().name.as_str()), (next, next.name()));
-        // Its light on a seal beside its name, daylight's blue or tungsten's green; the neutral film's none.
-        let (balance, seal) = match next.balance() {
-            oni_settings::virtual_film::Balance::Daylight => (1, Some("Daylight")),
-            oni_settings::virtual_film::Balance::Tungsten => (2, Some("Tungsten")),
-            oni_settings::virtual_film::Balance::Scene => (0, None),
-        };
-        assert_eq!(panel.get_film_balance(), balance, "{} names its light", next.name());
-        assert!(seal.is_none_or(|s| !common::placed(w, i_slint_backend_testing::AccessibleRole::Text, s).is_empty()), "{}'s seal shown", next.name());
-        if let Some(word) = seal.filter(|_| !sealed.contains(&balance)) {
-            sealed.push(balance);
-            rig.settle();
-            println!("shot {}", rig.shot(&format!("film-seal-{}", word.to_lowercase())).display());
-        }
+        // No seal names the light a film is balanced for, a tungsten film's no more than a daylight one's.
+        let sealed = ["Daylight", "Tungsten"].iter().any(|s| !common::placed(w, i_slint_backend_testing::AccessibleRole::Text, s).is_empty());
+        assert!(!sealed, "{} shows no seal of its light", next.name());
         if next == before {
             assert_eq!(menus.get_live().undo, undo, "the film it stands on writes no step");
             continue;

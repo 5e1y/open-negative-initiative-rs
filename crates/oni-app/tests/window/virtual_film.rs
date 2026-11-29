@@ -34,8 +34,7 @@ pub(crate) fn a_digital_photo_opens_on_the_neutral_film_and_shows_its_reference(
     assert_eq!((film.stock, film.exposure), (oni_settings::VirtualStock::NEUTRAL, 0.0));
     assert_eq!(panel.get_stock().name.as_str(), "Neutral");
     assert!(shown(Role::Text, "Film") && shown(Role::Button, "Change") && !shown(Role::Tab, "None"), "its stock and its key, no film None");
-    // The neutral film keeps the scene's own light: no seal beside its name.
-    assert!(panel.get_film_balance() == 0 && !shown(Role::Text, "Daylight") && !shown(Role::Text, "Tungsten"), "a seal on the neutral film");
+    assert!(!shown(Role::Text, "Daylight") && !shown(Role::Text, "Tungsten"), "a seal on the neutral film");
     assert!(shown(Role::Slider, "Shooting exposure") && !w.global::<Store>().get_film_modified(), "its exposure at rest");
     let on = frame();
     println!("shot {}", rig.shot("virtual-film-on").display());

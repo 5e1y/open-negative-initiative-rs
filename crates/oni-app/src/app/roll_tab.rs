@@ -112,16 +112,6 @@ pub fn picked_film(s: &PipelineSettings, stock: VirtualStock) -> PipelineSetting
     }
 }
 
-/// The light the photo's virtual film is balanced for, as the Film block's seal names it: 0 none of its own, 1 daylight,
-/// 2 tungsten.
-pub fn film_balance(s: &PipelineSettings) -> i32 {
-    match s.film().map(|f| f.stock.balance()) {
-        Some(oni_settings::virtual_film::Balance::Daylight) => 1,
-        Some(oni_settings::virtual_film::Balance::Tungsten) => 2,
-        _ => 0,
-    }
-}
-
 impl Ctl {
     pub(super) fn wire_roll_tab(me: &Rc<Ctl>, window: &crate::MainWindow) {
         let panel = window.global::<PanelState>();
@@ -254,7 +244,6 @@ impl Ctl {
         panel.set_gains_inverted(settings.mode.inverts_gain_sense());
         panel.set_monochrome(settings.is_monochrome());
         panel.set_stock(self.open_canister());
-        panel.set_film_balance(film_balance(&settings));
         panel.set_sheet(settings.sheet.is_some());
         let flat = &settings.flat_field;
         panel.set_flat_field_on(flat.mask != FlatFieldMask::None);
