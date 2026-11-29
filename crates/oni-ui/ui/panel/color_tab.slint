@@ -83,7 +83,8 @@ export component ColorPane inherits Pane {
     // `ColorPane`: a black and white film has no colour for this block to move.
     if !PanelState.monochrome: colour-block := Block {
         title: @tr("Colour");
-        separated: PanelState.base-shown;
+        // A rule under the block above it: Film Base, or a digital photo's Film.
+        separated: PanelState.base-shown || PanelState.digital;
         block: 0;
         modified: Store.color-modified;
         demo: "white-balance";
@@ -226,8 +227,8 @@ export component ColorPane inherits Pane {
     }
     Block {
         title: @tr("Lighting");
-        // Without the colour block above, the light leads the tab.
-        separated: !PanelState.monochrome;
+        // The light leads the tab where no block stands above it.
+        separated: !PanelState.monochrome || PanelState.base-shown || PanelState.digital;
         demo: "lighting";
         block: 1;
         news: News.lighting;

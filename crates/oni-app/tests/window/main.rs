@@ -128,6 +128,7 @@ mod prepare_loupe;
 mod prepare_frames;
 mod prepare_hatch;
 mod film_base;
+mod panel_rules;
 mod prepare_first;
 mod prepare_ending;
 mod prepare_walk;

@@ -7,6 +7,8 @@ import { StoreSlider, Block } from "parts.slint";
 
 export component FilmBlock inherits Block {
     title: @tr("Film");
+    // A digital photo's tab opens on it, no rule above.
+    separated: false;
     block: 13;
     modified: Store.film-modified;
     help: @tr("Shoots the photo on a film: its scene, in the light its decode balanced, exposes the film's three layers, balanced for the film's own light, so a tungsten film turns a daylight scene blue; they develop on their curves, and the negative is scanned on a light table, then read as any negative is, with the filtration, levels and dyes on the Source tab, whose Filtration takes a cast away.\n\nShooting exposure gives the film more light or less, as the camera's exposure would: more fills the shadows with detail and rounds off the highlights.\n\nSelect Film Stock lists the films: the one under the pointer shows on the photo, nothing written, and a click shoots the photo on it, a seal beside its name naming the light it is balanced for, daylight or tungsten, and its negative read on that film's reference, which the Source tab's Filtration and Per-Channel Levels rest on.");

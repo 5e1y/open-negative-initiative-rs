@@ -15266,5 +15266,12 @@
     "title": "The grain kernel compiles under DirectX 12's FXC: its layer is chosen by a mask, never written through an index found in its loop",
     "status": "done",
     "detail": "Windows CI on 783e1f05 (run 46268857247): Device::create_compute_pipeline 'grain-field' failed with FXC X3511, unable to unroll a loop of 83 iterations, so every render holding grain failed on a DX12 machine without DXC. Cause: out[field - 1u] wrote a vector component through an index found in the loop over the fields, which FXC cannot do in a register and answers by unrolling the loop past its limit. The layer's component is now chosen by a mask (select with field == 1, 2, 3): the same value lands where it did, CPU and GPU still matching on the Mac (the_grain_matches_its_reference_on_every_branch, grain, grain_seed, virtual_stocks, neutral_negative and the other pipeline targets of the run). legacy_print (CPU fingerprints recorded on the Mac, Windows' arithmetic rounding otherwise) and oni-graph polls (a GPU wait) failed on that run for causes of their own."
+  },
+  {
+    "id": 4136,
+    "type": "fix",
+    "title": "The Colour tab rules every block off the one above it: a digital photo's Film block from its Colour block, Film Base or Film from Lighting on black and white",
+    "status": "done",
+    "detail": "Owner's words: « je veux aussi que la section Film soit séparée de celle de Colour, par les mêmes séparateurs normaux qu'on a partout ailleurs dans l'app (en mode digital) ». Colour laid its rule only under Film Base, and Lighting none on black and white, though Film Base (a measured black and white roll) or Film (a black and white digital photo) stands above it there: each lays the section's rule wherever a block stands above it, the Film block, leading a digital photo's tab, none. panel_rules checks a rule between every pair of the tab's blocks on a digital photo and none above its first; with Colour's rule as it was, it fails."
   }
 ]
