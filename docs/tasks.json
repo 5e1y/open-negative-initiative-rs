@@ -15196,5 +15196,12 @@
     "title": "The window checks build on Windows again: a favourite's other spelling, made by a symbolic link, is checked on the Mac alone; prepare_masks takes its root inside the unix block that alone reads it",
     "status": "done",
     "detail": "Windows CI failed compiling the checks (runs on 574bb4e6 and 0bffb90b): disk_turns called std::os::unix::fs::symlink, absent there, the test returning early off macOS only at run time. A symbolic link needs a privileged account on Windows, so the case is the Mac's: its body compiles on macOS alone, its imports with it so none goes unused elsewhere. The windows-msvc target could not be checked on the Mac (ring and LibRaw need the Windows SDK's headers); the other unix calls of the checks were already gated. prepare_masks' root, read only by its FIFO's unix block, is taken there."
+  },
+  {
+    "id": 4132,
+    "type": "fix",
+    "title": "The freeze check's six failures fixed at their cause: the worded demos in one order, the sidebars' balance note as the select says it, the adversarial branches no field reads any longer gone, roll #8's tests on what ONI wrote",
+    "status": "done",
+    "detail": "Freeze check on canvas 7323c81f with ONI_RAW_DIR on roll #8's clone. WORDED follows the demos' own order (film-base first). sidebars' twin read the Auto White Balance note the key had before it became a select (#4954). adversarial: dye-fuji, dye-generic, dye-ecn2, dye-e6 set separationFamily and separation, and scanner-finish face and scannerFinish, fields no sidecar of this format holds (the dye separation left the prints; the Scanner face lives on only through the one-face migration of format 45 and under, which its own tests check): dead, not broken, so removed. roll_prepare checked a measure against what Swift wrote, and roll #8 has since been prepared again by ONI, so its measure now changes nothing: it moves a third of the roll off its measure itself and checks the measure lands them back as one step, a frame standing on its measure reading back unchanged (its twin the moved ones differing). roll8 and library::tests compared the roll with Swift's id and stock: they read the roll's marker on disk instead."
   }
 ]

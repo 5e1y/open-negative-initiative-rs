@@ -20,42 +20,6 @@
     }
   },
   {
-    "name": "dye-fuji",
-    "branch": "Dye families",
-    "settings": {
-      "separationFamily": "fujiC41",
-      "separation": 0.9,
-      "separationByHand": true
-    }
-  },
-  {
-    "name": "dye-generic",
-    "branch": "Dye families",
-    "settings": {
-      "separationFamily": "genericC41",
-      "separation": 0.9,
-      "separationByHand": true
-    }
-  },
-  {
-    "name": "dye-ecn2",
-    "branch": "Dye families",
-    "settings": {
-      "separationFamily": "ecn2",
-      "separation": 0.9,
-      "separationByHand": true
-    }
-  },
-  {
-    "name": "dye-e6",
-    "branch": "Dye families",
-    "settings": {
-      "separationFamily": "e6",
-      "separation": 0.9,
-      "separationByHand": true
-    }
-  },
-  {
     "name": "positive",
     "branch": "Positive (slide) mode",
     "settings": {
@@ -353,20 +317,6 @@
           "blacks": 0.1,
           "mids": 0.2
         }
-      }
-    }
-  },
-  {
-    "name": "scanner-finish",
-    "branch": "Scanner Finish vignette and chrome",
-    "settings": {
-      "face": "scanner",
-      "scannerFinish": {
-        "secretSauce": 1,
-        "vignette": {
-          "stops": 1.5
-        },
-        "contrast": 0.3
       }
     }
   },

@@ -27,7 +27,7 @@ pub fn file(topic: &str, language: Language) -> String {
 }
 
 /// The topics whose demo shows words, the tabs' names, filmed once per language.
-pub const WORDED: &[&str] = &["film-type", "source-encoding", "film-base"];
+pub const WORDED: &[&str] = &["film-base", "film-type", "source-encoding"];
 
 fn worded(topic: &str, language: Language) -> Option<&'static [u8]> {
     match (topic, language) {

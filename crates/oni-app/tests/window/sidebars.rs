@@ -161,7 +161,7 @@ pub(crate) fn the_sidebars_lay_their_keys_in_groups_as_swift() {
     rig.settle();
 
     // `ColorPane`: a colour photo offers Auto White Balance; a black and white one has no Color block.
-    let balance = "The frame's light toward grey with Temperature and Tint, scaled by Auto White Balance Strength";
+    let balance = "Turns the frame's light toward grey with Temperature and Tint, on the photos selected";
     panel.set_tab(PanelTab::Color);
     panel.invoke_tab_picked(PanelTab::Color);
     rig.settle();

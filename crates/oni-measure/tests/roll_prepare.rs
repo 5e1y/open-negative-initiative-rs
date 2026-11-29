@@ -64,7 +64,7 @@ fn moved(a: &BTreeMap<String, Vec<u8>>, b: &BTreeMap<String, Vec<u8>>) -> Vec<St
     a.keys().filter(|k| a[*k] != b[*k]).cloned().collect()
 }
 
-/// What a measure writes on a frame, read as Swift wrote it: the reference, the balance and the window.
+/// What a measure writes on a frame: the reference, the balance and the window.
 fn measured_fields(s: &PipelineSettings) -> String {
     format!(
         "{:?} {:?} {:?} {:?} {:?} {:?} {}",
@@ -72,15 +72,15 @@ fn measured_fields(s: &PipelineSettings) -> String {
     )
 }
 
-/// Every frame of the roll measured again on the reference Swift stored: `RollReference.written`
-/// onto the frame brought to rest on the roll's film and window.
+/// Every frame of the roll measured again on the reference it stands on: `balance::written` onto the frame brought to
+/// rest on the roll's film and window.
 fn rewritten(roll: &Roll, open: &str, live: &PipelineSettings) -> Vec<WrittenFrame> {
     roll.frames
         .iter()
         .map(|f| {
             let before = if f == open { live.clone() } else { roll.settings(f) };
             let reference = before.roll_reference.clone().expect("every frame of roll #8 stands on its roll");
-            let window = before.geometry.measure_window.expect("the window Swift measured through");
+            let window = before.geometry.measure_window.expect("the window the roll was measured through");
             let start = oni_measure::roll::start(&before, ConversionMode::Negative, window, None, before.capture_stops);
             let after = oni_core::balance::written(&reference, &start);
             (f.clone(), before, after)
@@ -89,10 +89,18 @@ fn rewritten(roll: &Roll, open: &str, live: &PipelineSettings) -> Vec<WrittenFra
 }
 
 #[test]
-fn a_measure_lands_what_swift_wrote_on_every_frame_as_one_gallery_step_and_undoes_byte_for_byte() {
+fn a_measure_lands_its_roll_on_every_frame_as_one_gallery_step_and_undoes_byte_for_byte() {
     let Some(roll) = Roll::copy("measure") else { return };
-    let kept = roll.frames.last().unwrap().clone();
-    let open = roll.frames[3].clone();
+    // A third of the roll moved off its measure, as a hand's edits leave it: its gains at rest, its red black raised.
+    let moved_off: Vec<String> = roll.frames.iter().step_by(3).cloned().collect();
+    for f in &moved_off {
+        let mut s = roll.settings(f);
+        s.gains.stops = [0.0; 3];
+        s.levels.red.black += 0.05;
+        sidecar::write(&s, Path::new(f), sidecar::WriteOptions::default()).unwrap();
+    }
+    let kept = moved_off[1].clone();
+    let open = moved_off[2].clone();
     let mut store = roll.store();
     store.open(&open).unwrap();
     // The bytes after the opening's own write, the face it adopts among them.
@@ -100,10 +108,11 @@ fn a_measure_lands_what_swift_wrote_on_every_frame_as_one_gallery_step_and_undoe
     let original = roll.bytes();
     let written = rewritten(&roll, &open, &store.settings().clone());
     for (f, before, after) in &written {
-        assert_eq!(measured_fields(after), measured_fields(before), "{f}: the measure writes what Swift wrote");
+        // A frame standing as its roll's measure laid it reads back as that measure writes it; one moved off does not.
+        assert_eq!(measured_fields(after) == measured_fields(before), !moved_off.contains(f), "{f}: the measure writes what its roll holds");
     }
-    // Twin: the same reference written onto the wrong film lands other levels than Swift's.
-    let (_, before, _) = &written[0];
+    // Twin: the same reference written onto the wrong film lands other levels.
+    let (_, before, _) = &written[1];
     let wrong = oni_measure::roll::start(before, ConversionMode::Positive, before.geometry.measure_window.unwrap(), None, before.capture_stops);
     assert_ne!(measured_fields(&oni_core::balance::written(before.roll_reference.as_ref().unwrap(), &wrong)), measured_fields(before));
 
@@ -117,10 +126,10 @@ fn a_measure_lands_what_swift_wrote_on_every_frame_as_one_gallery_step_and_undoe
     for (f, _, after) in &measured {
         assert_eq!(&roll.settings(f), after, "{f}");
     }
-    // A frame left untouched since Swift's measure lands its own bytes again; the one left out stays.
+    // Every frame moved off and measured lands its measure again; the one left out keeps the hand's move.
     let mut expected: Vec<String> = measured.iter().filter(|(_, before, after)| before != after).map(|(f, _, _)| f.clone()).collect();
     expected.sort();
-    assert!(expected.len() < frames, "some frames of roll #8 were left as Swift measured them");
+    assert!(moved_off.iter().filter(|f| **f != kept).all(|f| expected.contains(f)), "{expected:?}");
     assert_eq!(moved(&original, &landed), expected);
     assert_eq!(roll.settings(&kept), written.iter().find(|(f, _, _)| *f == kept).unwrap().1);
 

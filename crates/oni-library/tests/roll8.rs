@@ -8,7 +8,6 @@ use oni_settings::{Date, sidecar};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-const ROLL_ID: &str = "BC402E4A-035E-4A3A-B279-FB7E35D1DDEA";
 const FRAMES: usize = 38;
 
 /// The reference roll, or `None` after a line naming the check skipped.
@@ -133,10 +132,10 @@ fn an_index_rebuilt_from_the_sidecars_finds_every_frame() {
     let rolls = folders::rolls(&members);
     let roll_folder = copy.roll.to_string_lossy().into_owned();
     let film = rolls.get(&roll_folder).expect("the folder carries its roll");
-    assert_eq!(
-        (film.id, film.name.as_str(), film.stock.as_deref()),
-        (Id::parse(ROLL_ID).unwrap(), "Roll #8", Some("fujifilm-fujicolor"))
-    );
+    // The roll as its marker holds it, read here as plain text: whatever the app last wrote there.
+    let marker: serde_json::Value = serde_json::from_slice(&std::fs::read(copy.roll.join(".oni-roll.json")).unwrap()).unwrap();
+    let id = Id::parse(marker["id"].as_str().expect("the marker names its roll")).unwrap();
+    assert_eq!((film.id, film.name.as_str(), film.stock.as_deref()), (id, marker["name"].as_str().unwrap(), marker["stock"].as_str()));
     let groups = folders::groups(&copy.root_text(), &index.shown(), &rolls, &Default::default());
     assert_eq!(groups.len(), 1);
     assert_eq!((groups[0].display_title(), groups[0].entries.len()), ("Roll #8".to_owned(), FRAMES));
