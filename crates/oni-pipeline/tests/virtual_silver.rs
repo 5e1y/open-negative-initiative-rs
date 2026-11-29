@@ -190,8 +190,8 @@ fn a_photo_on_a_black_and_white_film_is_its_negative_read_as_a_monochrome_roll()
     assert!(chroma > 0.05, "twin: the colour film prints colour, {chroma}");
 }
 
-/// Lighting on a photo shot on a black and white film reads its scan as a scanned black and white roll's, on the
-/// sheets' mean curve: Exposure moves the grey, Contrast holds it, a filter tints nothing. Twin: Exposure's grey is no
+/// Lighting on a photo shot on a black and white film reads its scan as a scanned black and white roll's, on its
+/// window's share: Exposure moves the grey, Contrast holds it, a filter tints nothing. Twin: Exposure's grey is no
 /// longer the rest's.
 #[test]
 fn lighting_reads_a_black_and_white_films_scan_as_a_scanned_rolls() {
@@ -199,9 +199,9 @@ fn lighting_reads_a_black_and_white_films_scan_as_a_scanned_rolls() {
     use oni_settings::tone::Print;
     let stock = VirtualStock::of("ilford-hp5-plus");
     let s = shot(stock);
-    assert_eq!(negative::Film::of(&s), Film::Silver);
+    assert_eq!(negative::Film::of(&s), Film::Share);
     let roll = PipelineSettings::rest(ConversionMode::Monochrome, true);
-    assert_eq!(negative::Film::of(&roll), Film::Silver);
+    assert_eq!(negative::Film::of(&roll), Film::Share);
     // The grey Lighting turns about, the window's own, as the scan holds it.
     let k = conversion::stage47(&s);
     let d = oni_pipeline::paper::reference_grey(&s);

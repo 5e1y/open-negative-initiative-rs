@@ -210,7 +210,8 @@ fn exposure_holds_prepares_black_and_white_and_moves_the_grey_as_the_films_stop(
             assert!(!on_curve || free_near > 2.0 * near + 0.5, "{label}, {stops}: unanchored {free_near}, anchored {near}");
         }
     }
-    assert!(freed >= 8, "{freed}");
+    // Every negative on its share holds its ends: the white moves on the legacy print alone, at each of its four stops.
+    assert!(freed >= 4, "{freed}");
 }
 
 fn luma(v: [f32; 3]) -> f32 {

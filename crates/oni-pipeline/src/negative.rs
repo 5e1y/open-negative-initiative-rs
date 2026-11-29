@@ -1,7 +1,8 @@
 //! Lighting on the negative, the one operation every pipe takes: a frame's density read back to the log exposure its
 //! development lays, Contrast, the colour tools and the filters laid there, developed again, then Exposure on its tone
 //! share, and its points, zones and mids; the print, ONI's or a paper, at its rest, so it bounds every colour the tools
-//! lay. A colour negative, scanned or a digital photo's, develops as its window's share's odds: no film, its ends held.
+//! lay. A negative, colour or black and white, scanned or a digital photo's, develops as its window's share's odds: no
+//! film, its ends held.
 
 use crate::finishing;
 use crate::film::bake;
@@ -33,12 +34,13 @@ const LIGHT_SPAN: f64 = 8.0;
 /// The film a frame's Lighting develops again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Film {
-    /// A colour negative, scanned or a digital photo's: its window's share as its odds, no film's curve, so a stock chosen
-    /// moves no pixel and Prepare's black and white hold under every move.
+    /// A negative, colour or black and white, scanned or a digital photo's: its window's share as its odds, no film's
+    /// curve, so a stock chosen moves no pixel and Prepare's black and white hold under every move.
     Share,
     /// A colour negative on a legacy print, as the version that edited it read it: its stock's mean layer, by its name.
     Dyes(DyeSet),
-    /// A scanned black and white negative: the C-41 profiles' mean curve on its one layer, no couplers.
+    /// A black and white negative on a legacy print, as the version that edited it read it: the C-41 profiles' mean sheet
+    /// curve on its one layer, no couplers.
     Silver,
     /// A positive: its own light, each layer's density its log exposure turned over.
     Light,
@@ -49,11 +51,11 @@ pub enum Film {
 
 impl Film {
     /// What `s`'s Lighting develops again on stage 4-7; a projected slide's is its stock's (`slide`). A digital
-    /// photo's scan is read as a scanned negative is: a colour film's on its share, a silver film's on the one curve.
+    /// photo's scan is read as a scanned negative is, on its share; a legacy print as the version that edited it.
     pub fn of(s: &PipelineSettings) -> Film {
         if s.mode.reads_positive() {
             Film::Light
-        } else if s.film().map_or(s.mode.is_monochrome(), |f| f.stock.is_silver()) {
+        } else if s.legacy().is_some() && s.is_monochrome() {
             Film::Silver
         } else if s.legacy().is_some() {
             Film::Dyes(s.film().map_or(s.dye_set, |f| f.stock.dye_set()))
@@ -211,17 +213,22 @@ pub fn lightness(n: &Negative, k: &Stage47) -> [f32; LIGHTNESS_NODES] {
 /// The frame's negative under its Lighting on `k`, stage 4-7's arguments with Lighting at rest; none while it rests.
 /// The moves turn about the reference grey's exposure, so Contrast holds the grey and the print's rest is the bare film's.
 pub fn negative(s: &PipelineSettings, k: &Stage47) -> Option<Negative> {
+    negative_on(s, k, Film::of(s))
+}
+
+/// `negative` developed again on `film`, which the migration of the black and white photos read on the legacy curve
+/// fits against.
+pub fn negative_on(s: &PipelineSettings, k: &Stage47, film: Film) -> Option<Negative> {
     if rests(s) {
         return None;
     }
     let positive = s.mode.reads_positive();
     let sense = if positive { -1.0 } else { 1.0 };
     // Each channel's density above its bare film, as the window reads it: a scan's, or a digital photo's layers.
-    let film = Film::of(s);
     let anchors = paper::anchors(s);
     let development = development(film);
-    // A colour negative's layers are its window's shares, so a grey, which every window reads alike, stays neutral under
-    // every common move; a positive's and silver's layers are one already, a black and white film's density its own curve's.
+    // A negative's layers are its window's shares, so a grey, which every window reads alike, stays neutral under every
+    // common move; a positive's and a legacy black and white print's layers are one already.
     let grey = anchors[2].map(|v| sense * v);
     let span = anchors[1].map(spanned);
     let speed = development.normal[development.at_speed()];
