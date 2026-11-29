@@ -63,3 +63,9 @@ Rémi adopted FFCC on the corrected key's pixels: AUTO lays its correction at Au
 - Its long steps reached filters where no witness was left, and the whole press read nothing (two of the six Roll #8 frames of the window check). Each step is now halved until the frame reads there and lies nearer grey.
 - On canvas 6c263474, distance to the reference: billiard 0.49 (T +0.11, N +0.32, Rémi +0.59, +0.25); daylight 0.12, 0.14, 0.24, 0.13; night P1073625 0.09. P1073628 stays as shot (2.84 off): FFCC reads its light near neutral at no filter and no step reads nearer grey.
 - Cost: 49 KB in the binary, 6 to 8.5 ms an estimate on one M2 Max core; a press about 0.5 s on the measuring copy in a debug build.
+
+## The night left as shot, then cooled (2026-11-29, #4953)
+
+- P1073628 stayed as shot: at no filter almost every sodium-lit pixel lies past five to one, so the witnesses were the few white-lit ones, which FFCC reads near grey (19,000 of 153,000 pixels). Cooling first turned those blue before the lamp-lit ones joined, so a walk keeping only steps nearer grey stayed at zero. Mapped over Temperature and Tint, FFCC reads it grey at T −2.5, N +1.0 (140,000 witnesses), where its real neutrals are grey (T −2.61, N +1.12).
+- A witness is now a pixel within five to one of grey or within 0.8 in log chroma of a light on the Planckian locus, 1667 K to 25000 K: a grey under a sodium lamp shows the light, the felt, past any sky, does not. Five to one stays: a frame with a strong green or magenta cast has no pixel near the locus. The walk keeps the point it read nearest grey, a step halved only where the frame reads nothing.
+- On canvas 6c263474, distance to the reference: billiard 0.51 (T +0.09, N +0.32); nights P1073628 0.13 (T −2.50, N +1.06), P1073625 0.32 (T −2.50, N +0.88); daylight 0.12, 0.14, 0.24, 0.13.
