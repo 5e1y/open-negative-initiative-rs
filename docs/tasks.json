@@ -15532,5 +15532,12 @@
     "title": "A block's reset lays the automatic modes as the bar's Reset does: Lighting's on the photo's own White point, Colour's on Warm; off, Lighting's rests the White point",
     "status": "done",
     "detail": "Owner's report: Reset no longer gave the automatic White point. Not reproduced at 7f01fcbc on a roll prepared with both modes: the bar's Reset, Lighting's reset and Colour's reset land on the White point the Prepare read and on Warm; the White point at rest is the one the photo keeps (autoWhitePoint), read by a step writing a roll, never at the Reset. auto_after_prepare now proves the two block resets and the twin, the modes off."
+  },
+  {
+    "id": 4988,
+    "type": "fix",
+    "title": "bench/wave.rs back: #5211's commit dropped it while bench.rs still declares it, so canvas no longer compiled",
+    "status": "done",
+    "detail": "630f3f5a (#5211) deleted crates/oni-app/src/bench/wave.rs, ONI_BENCH=wave's file, beside a one-line change to the task log; bench.rs still declares mod wave, so oni-app failed to compile (E0583) on canvas. The file is restored as it stood before that commit. Check: the app builds and the architecture test passes."
   }
 ]
