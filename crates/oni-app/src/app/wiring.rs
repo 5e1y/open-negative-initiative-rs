@@ -146,13 +146,11 @@ impl Ctl {
             p.act(crate::Act::AutoBalance);
         });
         let p = me.clone();
-        window.global::<PanelState>().on_auto_balance_picked(move |i| match oni_core::balance::Auto::ALL.get(i as usize) {
-            Some(&auto) => {
+        window.global::<PanelState>().on_auto_balance_picked(move |i| {
+            if let Some(&auto) = usize::try_from(i).ok().and_then(|i| oni_core::balance::Auto::ALL.get(i)) {
                 p.journal_balanced();
                 p.auto_balance(auto);
             }
-            // Manual: the photo's values stay, the choice that laid them is let go.
-            None => p.write(oni_core::Command::Each(oni_core::Each::new(|s| oni_settings::PipelineSettings { balance_mode: None, ..s.clone() }))),
         });
         let p = me.clone();
         window.global::<PanelState>().on_auto_lighting(move || p.auto_lighting());

@@ -17,7 +17,6 @@ impl Field {
             Field::Contrast => "contrast",
             Field::Vignette => "vignette",
             Field::Chrome => "chrome",
-            Field::BalanceStrength => "balance-strength",
             Field::DensityCeiling => "density-ceiling",
             Field::Angle => "angle",
             Field::SharpenAmount => "sharpen-amount",

@@ -9,7 +9,6 @@ fn every_readout_writes_its_number_one_way() {
     assert_eq!((Field::Highlights.readout(0.25), Field::Shadows.readout(-0.5)), ("+25%".to_string(), "\u{2212}50%".to_string()));
     assert_eq!(Field::Contrast.readout(0.15), "+15%");
     assert_eq!(Field::Chrome.spec().readout.format(0.5), "50%");
-    assert_eq!(Field::BalanceStrength.spec().readout.format(0.67), "67%");
     assert_eq!(Field::SharpenRadius.spec().readout.format(2.092), "2.1 px");
     assert_eq!(Field::Angle.spec().readout.format(-1.0), "\u{2212}1.00°");
     // Every slider names what its number counts, the ceiling's bare density, the compression's bare strength and a lens
@@ -267,24 +266,15 @@ fn the_colour_tab_lays_the_colour_first_contrast_with_the_light() {
 }
 
 #[test]
-fn balance_strength_stands_behind_its_keys_settings_alone_in_the_panel() {
+fn the_colour_block_lays_every_slider_at_its_surface_and_the_flat_field_s_stand_behind_their_key() {
     let panel = panel_source();
-    // Behind the Colour block's settings key, as the flat-field's settings stand behind theirs.
-    let strength = Field::BalanceStrength.index();
-    assert_eq!(behind_the_settings_key(&panel, "Colour"), [strength], "only the dose behind the key's settings");
+    assert_eq!(behind_the_settings_key(&panel, "Colour"), [] as [i32; 0], "no settings key in the Colour block");
     let flat = [Field::FlatAmount, Field::FlatTemperature, Field::FlatTint].map(|f| f.index());
     assert_eq!(behind_the_settings_key(&panel, "Flat-Field"), flat);
-    // Closed until the hand opens it.
-    assert!(panel.contains("    property <bool> balance-settings;\n"), "the key's settings open closed");
-    let wired = |text: &str| text.matches(&format!("field: {strength}; ")).count();
-    assert_eq!(wired(&panel), 1, "one Balance strength in the whole panel");
-    // Its reset is the slider's own: the Colour block's reset leaves the key's dose alone.
-    assert_eq!(Field::BalanceStrength.block(), None);
-    assert_eq!(Field::Temperature.block(), Some(Block::Color));
-    // Twin: the dose at the surface, right under the key, is caught, and so is a second one.
-    let surface = panel.replace("if root.balance-settings: StoreSlider { field: 11;", "StoreSlider { field: 11;");
-    assert_eq!(behind_the_settings_key(&surface, "Colour"), [] as [i32; 0]);
-    assert_eq!(wired(&format!("{panel}StoreSlider {{ field: 11; label: @tr(\"Strength\"); }}")), 2);
+    // Twin: a slider behind a key in the Colour block is caught.
+    let key = "\n        SettingsRow { open <=> root.colour-settings; }\n        if root.colour-settings: StoreSlider { field: 2; }";
+    let hidden = panel.replace("title: @tr(\"Colour\");", &format!("title: @tr(\"Colour\");{key}"));
+    assert_eq!(behind_the_settings_key(&hidden, "Colour"), [2]);
 }
 
 /// Each Store block's `block:` index and the `Store.<name>-modified` flag it shows, as laid.

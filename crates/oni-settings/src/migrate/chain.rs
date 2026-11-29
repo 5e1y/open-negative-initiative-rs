@@ -166,11 +166,14 @@ pub const PAPERS_REDONE_VERSION: i64 = 84;
 /// the ±1.5 its reading held them to.
 pub const WIDE_FILTERS_VERSION: i64 = 87;
 /// The version a photo came to keep the Auto White Balance choice that laid its filters: an older one's are Auto
-/// Neutral's where they are exactly its key's at its strength, Auto Natural's at half, else laid by hand.
+/// Neutral's where they are exactly its key's at its strength, Auto Soft's at half, else laid by hand.
 pub const AUTO_MODE_VERSION: i64 = 88;
 /// The version the print came to be finished past its paper or its inversion: its colour compression a strength on one
 /// rail, Black lift and White lift its ends, Print lift laid on its paper's own.
 pub const FINISH_VERSION: i64 = 89;
+/// The version Auto White Balance Strength left: each choice lays its own share, Soft named for Natural, and the key's
+/// correction kept without a choice's warmth.
+pub const AUTO_CHOICES_VERSION: i64 = 90;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

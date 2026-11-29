@@ -1,7 +1,7 @@
 //! `FilterBalance.selfCheck` on the graph: a cast frame with Lighting and the colour density moved, balanced through
 //! the kernel on Temperature and Tint alone until FFCC reads its light grey; each claim beside its twin.
 
-use oni_core::balance::{Outcome, applied_outcome};
+use oni_core::balance::{Auto, Outcome, pressed};
 use oni_graph::{Graph, Source};
 use oni_measure::filter_balance::{filters_to_axes, finite, printable, unlit, witness};
 use oni_measure::key;
@@ -96,15 +96,12 @@ fn the_press_lands_the_light_on_grey_through_the_kernel_and_the_dose_writes_its_
     let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
     let mut referenced = s.clone();
     referenced.roll_reference = Some(reference.clone());
-    referenced.balance_strength = 0.5;
-    let pressed = applied_outcome(&Outcome { reference: Some(reference), filters: found }, &referenced);
-    let moved = pressed.dosed(0.8);
-    assert!((pressed.print.red.exposure - found[0] / 2.0).abs() < 1e-6 && (pressed.print.blue.exposure - found[2] / 2.0).abs() < 1e-6);
-    assert_eq!(pressed.balance_filters, Some(found));
-    assert!((moved.print.red.exposure - found[0] * 0.8).abs() < 1e-6 && (moved.print.blue.exposure - found[2] * 0.8).abs() < 1e-6);
-    let mut unpressed = s.clone();
-    unpressed.print.red.exposure = 0.31;
-    assert_eq!(unpressed.dosed(0.2).print.red.exposure, 0.31, "a frame no key balanced keeps its filters");
+    let soft = pressed(&Outcome { reference: Some(reference.clone()), filters: found }, &referenced, Auto::Soft);
+    let neutral = pressed(&Outcome { reference: Some(reference), filters: found }, &referenced, Auto::Neutral);
+    assert!((soft.print.red.exposure - found[0] / 2.0).abs() < 1e-6 && (soft.print.blue.exposure - found[2] / 2.0).abs() < 1e-6);
+    assert_eq!(soft.balance_filters, Some(found));
+    // Twin: Neutral lays the whole correction.
+    assert!((neutral.print.red.exposure - found[0]).abs() < 1e-6 && (neutral.print.blue.exposure - found[2]).abs() < 1e-6);
 
     let mut mono = s.clone();
     mono.mode = ConversionMode::Monochrome;
@@ -180,8 +177,8 @@ fn a_digital_photo_s_key_balances_its_print_on_its_films_reference() {
     let light = |r: &mut Reader, f: [f32; 3]| key::light(r, copy, &unlit(&s), f, witness).unwrap();
     assert!(parted(light(&mut r, found.filters)) < 1e-2, "{found:?} parts by {}", parted(light(&mut r, found.filters)));
     assert!(parted(light(&mut r, [0.0; 3])) > 0.05, "twin: unfiltered the cast stays");
-    let pressed = applied_outcome(&found, &s);
-    assert_eq!((pressed.gains, pressed.levels, pressed.roll_reference.is_none()), (s.gains, s.levels, true), "the film's reference kept");
+    let laid = pressed(&found, &s, Auto::Neutral);
+    assert_eq!((laid.gains, laid.levels, laid.roll_reference.is_none()), (s.gains, s.levels, true), "the film's reference kept");
 }
 
 /// On a paper the key reads the paper's print, its Temperature and Tint the enlarger's filtration: the filters it finds land

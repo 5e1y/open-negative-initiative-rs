@@ -1,7 +1,8 @@
-//! The Auto White Balance select in the window: Auto Neutral picked on roll #8's first frame, read off the interface thread,
-//! laid whole; Auto Natural then lays exactly half of it, Auto Warm moves its Temperature; each taken back by one undo.
+//! The Auto White Balance segments in the window: Neutral pressed on roll #8's first frame, read off the interface thread,
+//! laid whole; Soft then lays exactly half of it, Warm moves its Temperature; each taken back by one undo.
 
 use oni_app::PanelState;
+use oni_core::balance::Auto;
 use oni_app::app::{Options, Shell};
 use oni_core::{Archive, EditorStore};
 use slint::platform::WindowEvent;
@@ -68,36 +69,36 @@ pub(crate) fn the_key_balances_the_open_frame_off_the_interface_thread_and_one_u
     rig.until("the press", Duration::from_secs(300), || ctl.state.borrow().store().settings().balance_filters.is_some());
     let after = ctl.state.borrow().store().settings().clone();
     let filters = after.balance_filters.unwrap();
-    println!("DSC_6432 balanced to {filters:?}, Balance Strength {}", after.balance_strength);
+    println!("DSC_6432 balanced to {filters:?}");
     assert!((filters[0] + filters[1] + filters[2]).abs() < 1e-5, "the filters carry no common part");
     let laid = after.print.filters();
-    assert_eq!((after.balance_strength, laid), (1.0, filters), "Auto Neutral lays the whole correction");
+    assert_eq!((after.auto_balance_mode(), laid), (Some(Auto::Neutral), filters), "Neutral lays the whole correction");
     assert_eq!(after.roll_reference, before.roll_reference, "a frame on its roll keeps its reference");
 
     panel.invoke_auto_balance_picked(1);
-    rig.until("Auto Natural", Duration::from_secs(300), || ctl.state.borrow().store().settings().balance_strength == 0.5);
-    let natural = ctl.state.borrow().store().settings().clone();
-    assert_eq!(natural.balance_filters, Some(filters), "one correction, two doses");
-    assert_eq!(natural.print.filters(), filters.map(|f| f * 0.5), "Auto Natural lays exactly half of Auto Neutral");
-    // Twin: Auto Neutral's own landing is not the half.
-    assert_ne!(natural.print.filters(), laid);
+    rig.until("Soft", Duration::from_secs(300), || ctl.state.borrow().store().settings().auto_balance_mode() == Some(Auto::Soft));
+    let soft = ctl.state.borrow().store().settings().clone();
+    assert_eq!(soft.balance_filters, Some(filters), "one correction, two shares");
+    assert_eq!(soft.print.filters(), filters.map(|f| f * 0.5), "Soft lays exactly half of Neutral");
+    // Twin: Neutral's own landing is not the half.
+    assert_ne!(soft.print.filters(), laid);
 
     panel.invoke_auto_balance_picked(2);
-    rig.until("Auto Warm", Duration::from_secs(300), || ctl.state.borrow().store().settings().balance_strength == 1.0);
+    rig.until("Warm", Duration::from_secs(300), || ctl.state.borrow().store().settings().auto_balance_mode() == Some(Auto::Warm));
     let warm = ctl.state.borrow().store().settings().print.filters();
     let axes = |f: [f32; 3]| (f[0] - f[2], (f[0] + f[2]) / 2.0 - f[1]);
     let ((wt, wn), (nt, nn)) = (axes(warm), axes(laid));
-    assert!((wt - nt - oni_core::balance::WARMTH).abs() < 1e-5 && (wn - nn).abs() < 1e-5, "Auto Warm is Auto Neutral, warmer: {warm:?} {laid:?}");
+    assert!((wt - nt - oni_core::balance::WARMTH).abs() < 1e-5 && (wn - nn).abs() < 1e-5, "Warm is Neutral, warmer: {warm:?} {laid:?}");
     rig.pump();
-    assert_eq!(panel.get_balance_mode(), 2, "the select shows Auto Warm");
+    assert_eq!(panel.get_balance_mode(), 2, "the segments light Warm");
     shell.window.global::<oni_app::Store>().invoke_step(oni_app::fields::Field::Temperature.index(), 1);
     rig.pump();
-    assert_eq!(panel.get_balance_mode(), 4, "a hand on Temperature shows Manual");
+    assert_eq!(panel.get_balance_mode(), -1, "a hand on Temperature lights no segment");
     ctl.act(oni_app::Act::Undo);
     rig.pump();
-    assert_eq!(panel.get_balance_mode(), 2, "twin: undone, Auto Warm is back");
+    assert_eq!(panel.get_balance_mode(), 2, "twin: undone, Warm is back");
 
-    for step in ["Auto Warm", "Auto Natural"] {
+    for step in ["Warm", "Soft"] {
         ctl.act(oni_app::Act::Undo);
         rig.pump();
         println!("undid {step}");

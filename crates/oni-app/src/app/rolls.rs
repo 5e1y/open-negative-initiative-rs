@@ -200,14 +200,14 @@ impl Ctl {
     pub(super) fn auto_balance(self: &Rc<Self>, auto: oni_core::balance::Auto) {
         self.state.borrow_mut().balancing.auto = auto;
         if self.together_shown() {
-            return self.run_auto_balance(Strategy::Average, Some(auto));
+            return self.run_auto_balance(Strategy::Average, auto);
         }
         let count = self.state.borrow().balance_targets().len();
         if count == 0 || self.state.borrow().balancing.run.is_some() {
             return;
         }
         if !choice::asks_choice(count) {
-            return self.run_auto_balance(Strategy::Each, Some(auto));
+            return self.run_auto_balance(Strategy::Each, auto);
         }
         let Some(w) = self.window() else { return };
         let (title, detail) = balance_words::asked(count);
@@ -229,7 +229,7 @@ impl Ctl {
         match i.and_then(|i| choice::STRATEGIES.get(i)) {
             Some(&strategy) => {
                 let auto = self.state.borrow().balancing.auto;
-                self.run_auto_balance(strategy, Some(auto))
+                self.run_auto_balance(strategy, auto)
             }
             None => self.publish_bar(),
         }
@@ -237,8 +237,8 @@ impl Ctl {
 
     /// `runAutoBalance`: the open frame on its live settings and the others on their own sidecars; a
     /// frame whose balance is kept for them lands at once, the others read off this thread, the key
-    /// showing how far the run is; one undo step. `auto` is the choice picked, `None` each photo's own strength.
-    pub(super) fn run_auto_balance(self: &Rc<Self>, strategy: Strategy, auto: Option<oni_core::balance::Auto>) {
+    /// showing how far the run is; one undo step. `auto` is the segment pressed, Neutral for a preset naming the key.
+    pub(super) fn run_auto_balance(self: &Rc<Self>, strategy: Strategy, auto: oni_core::balance::Auto) {
         if self.state.borrow().balancing.run.is_some() || self.busy_said(tr("Balance")) {
             return;
         }
@@ -314,7 +314,7 @@ impl Ctl {
 
     /// The outcomes laid on the targets, one undo step; none while a gesture moving files runs, its
     /// step never cutting the one whose walk still runs.
-    fn land_balance(self: &Rc<Self>, targets: &[String], strategy: Strategy, auto: Option<oni_core::balance::Auto>, outcomes: &HashMap<String, oni_core::balance::Outcome>) {
+    fn land_balance(self: &Rc<Self>, targets: &[String], strategy: Strategy, auto: oni_core::balance::Auto, outcomes: &HashMap<String, oni_core::balance::Outcome>) {
         if self.busy_said(tr("Balance")) {
             return self.publish_batch();
         }

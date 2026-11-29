@@ -155,27 +155,18 @@ impl Kept {
     }
 }
 
-/// The outcome laid on a frame, dosed by its Balance strength.
-pub fn applied_outcome(outcome: &Outcome, settings: &PipelineSettings) -> PipelineSettings {
+pub use oni_settings::blocks::filter_balance::{Auto, WARMTH};
+
+/// The outcome a choice lays: the key's correction kept, the filters the choice lays on it, a frame of no roll written
+/// onto the one the outcome read; the photo keeps the choice until a hand moves its filters.
+pub fn pressed(outcome: &Outcome, settings: &PipelineSettings, auto: Auto) -> PipelineSettings {
     let mut out = match (&settings.roll_reference, &outcome.reference) {
         (None, Some(reference)) => written(reference, settings),
         _ => settings.clone(),
     };
     out.balance_method = None;
     out.balance_filters = Some(outcome.filters);
-    out.balance_mode = Some(Auto::Neutral);
-    let strength = out.balance_strength;
-    out.dosed(strength)
-}
-
-pub use oni_settings::blocks::filter_balance::{Auto, WARMTH};
-
-/// The outcome a choice lays, its warmth part of the correction and its dose written as the photo's Balance strength,
-/// both the photo's to move after; the photo keeps the choice until a hand moves its filters.
-pub fn pressed(outcome: &Outcome, settings: &PipelineSettings, auto: Auto) -> PipelineSettings {
-    let axis = oni_settings::tone::Print::TEMPERATURE_AXIS;
-    let filters = std::array::from_fn(|c| outcome.filters[c] + axis[c] * auto.warmth());
-    let mut out = applied_outcome(&Outcome { reference: outcome.reference.clone(), filters }, settings).dosed(auto.dose());
+    out.print.set_filters(auto.laid(outcome.filters));
     out.balance_mode = Some(auto);
     out
 }
@@ -276,34 +267,23 @@ mod tests {
     }
 
     #[test]
-    fn natural_lays_half_of_neutral_and_warm_and_cold_move_its_temperature() {
+    fn soft_lays_half_of_neutral_and_warm_and_cold_move_its_temperature() {
         let outcome = Outcome { reference: Some(reference()), filters: [0.37, -0.11, -0.26] };
-        let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
-        s.balance_strength = 0.8;
-        let [neutral, natural, warm, cold] = Auto::ALL.map(|a| pressed(&outcome, &s, a));
-        assert_eq!((neutral.balance_strength, natural.balance_strength, warm.balance_strength), (1.0, 0.5, 1.0));
+        let s = PipelineSettings::rest(ConversionMode::Negative, true);
+        let [neutral, soft, warm, cold] = Auto::ALL.map(|a| pressed(&outcome, &s, a));
         assert_eq!(neutral.print.filters(), outcome.filters);
-        assert_eq!(natural.print.filters(), neutral.print.filters().map(|f| f * 0.5), "Natural is exactly half of Neutral");
+        assert_eq!(soft.print.filters(), neutral.print.filters().map(|f| f * 0.5), "Soft is exactly half of Neutral");
         let temperature = |p: &PipelineSettings| p.print.filters()[0] - p.print.filters()[2];
         let tint = |p: &PipelineSettings| (p.print.filters()[0] + p.print.filters()[2]) / 2.0 - p.print.filters()[1];
         assert!((temperature(&warm) - temperature(&neutral) - WARMTH).abs() < 1e-6 && (tint(&warm) - tint(&neutral)).abs() < 1e-6);
         assert!((temperature(&cold) - temperature(&neutral) + WARMTH).abs() < 1e-6 && (tint(&cold) - tint(&neutral)).abs() < 1e-6);
-        // Twins: the photo's own share, which a preset's press keeps, is not the half; Warm is not Neutral.
-        assert_ne!(applied_outcome(&outcome, &s).print.filters(), natural.print.filters());
+        for (p, a) in [(&neutral, Auto::Neutral), (&soft, Auto::Soft), (&warm, Auto::Warm), (&cold, Auto::Cold)] {
+            assert_eq!((p.balance_filters, p.auto_balance_mode()), (Some(outcome.filters), Some(a)), "{a:?} keeps the bare correction and shows itself");
+        }
+        // Twins: Warm is not Neutral, and a filter the hand moves shows no choice.
         assert_ne!(warm.print.filters(), neutral.print.filters());
-    }
-
-    #[test]
-    fn the_outcome_is_dosed_by_balance_strength() {
-        let outcome = Outcome { reference: Some(reference()), filters: [0.4, 0.0, -0.4] };
-        let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
-        s.balance_strength = 0.5;
-        let out = applied_outcome(&outcome, &s);
-        assert_eq!(out.balance_filters, Some([0.4, 0.0, -0.4]));
-        assert_eq!(out.print.red.exposure, 0.2);
-        // Twin: at full strength the same outcome writes the whole correction.
-        s.balance_strength = 1.0;
-        assert_eq!(applied_outcome(&outcome, &s).print.red.exposure, 0.4);
+        let moved = crate::knob::Knob::Temperature.set(&warm, 0.1);
+        assert_eq!(moved.auto_balance_mode(), None);
     }
 
     #[test]

@@ -29,34 +29,32 @@ pub mod chroma_decompression {
     pub const FORMER_REST: f32 = 1.0;
 }
 
-/// The automatic balance's resting share of the full correction.
+/// The Auto White Balance choices, each with the share of the correction it lays.
 pub mod filter_balance {
     use serde::{Deserialize, Serialize};
-
-    pub const RESTING_STRENGTH: f32 = 0.67;
-    pub const STRENGTH_RANGE: (f32, f32) = (0.0, 1.0);
 
     /// How far Auto Warm and Auto Cold move Temperature from Auto Neutral, in EV either way.
     pub const WARMTH: f32 = 0.5;
 
-    /// The Auto White Balance select's choices: Neutral lays the whole correction, Natural half of it, Warm and Cold the
-    /// whole of it with Temperature moved `WARMTH` either way. A photo keeps the one that laid its balance.
+    /// The Auto White Balance choices: Neutral lays the whole correction, Soft half of it, Warm and Cold the whole of it
+    /// with Temperature moved `WARMTH` either way. A photo keeps the one that laid its balance.
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
     #[serde(rename_all = "lowercase")]
     pub enum Auto {
         Neutral,
-        Natural,
+        #[serde(alias = "natural")]
+        Soft,
         Warm,
         Cold,
     }
 
     impl Auto {
-        /// In the select's order.
-        pub const ALL: [Auto; 4] = [Auto::Neutral, Auto::Natural, Auto::Warm, Auto::Cold];
+        /// In the segments' order.
+        pub const ALL: [Auto; 4] = [Auto::Neutral, Auto::Soft, Auto::Warm, Auto::Cold];
 
-        /// The share of the correction it writes as the photo's Balance strength.
+        /// The share of the correction it lays.
         pub fn dose(self) -> f32 {
-            if self == Auto::Natural { 0.5 } else { 1.0 }
+            if self == Auto::Soft { 0.5 } else { 1.0 }
         }
 
         /// The Temperature it adds to the correction.
@@ -64,8 +62,14 @@ pub mod filter_balance {
             match self {
                 Auto::Warm => WARMTH,
                 Auto::Cold => -WARMTH,
-                Auto::Neutral | Auto::Natural => 0.0,
+                Auto::Neutral | Auto::Soft => 0.0,
             }
+        }
+
+        /// The filters it lays for the key's `full` correction: its warmth added, then its share.
+        pub fn laid(self, full: [f32; 3]) -> [f32; 3] {
+            let axis = crate::tone::Print::TEMPERATURE_AXIS;
+            std::array::from_fn(|c| (full[c] + axis[c] * self.warmth()) * self.dose())
         }
     }
 }

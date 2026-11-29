@@ -88,7 +88,7 @@ impl Ctl {
             Act::AutoWhitePointAfterPrepare => {
                 let on = !self.state.borrow().preferences.auto_modes().white;
                 self.remember(preferences::AUTO_WHITE_POINT, on.into());
-                self.publish_settings();
+                self.rest_on_auto_modes();
             }
             Act::WholeRollAfterPrepare => {
                 let whole = !self.state.borrow().preferences.whole_roll_after_prepare();

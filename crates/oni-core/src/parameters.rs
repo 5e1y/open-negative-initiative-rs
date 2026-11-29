@@ -107,20 +107,17 @@ pub fn all() -> &'static [Row] {
                     (to.print.red, to.print.green, to.print.blue) = filters;
                 },
             },
-            // Temperature, Tint, the balance correction and its share, under the id stored presets name.
+            // Temperature and Tint, under the id stored presets name; the photo keeps its own key's correction.
             Row {
                 id: "curves",
-                covers: &["balanceFilters", "balanceStrength", "balanceMode"],
+                covers: &["balanceMode"],
                 sliders: vec![
                     slider("print.red", carry!(print.red)),
                     slider("print.green", carry!(print.green)),
                     slider("print.blue", carry!(print.blue)),
-                    slider("balanceFilters", carry!(balance_filters)),
-                    slider("balanceStrength", carry!(balance_strength)),
                 ],
                 carry: |from, to| {
                     (to.print.red, to.print.green, to.print.blue) = (from.print.red, from.print.green, from.print.blue);
-                    (to.balance_filters, to.balance_strength) = (from.balance_filters, from.balance_strength);
                     // Another photo's filters are no Auto choice of this one's.
                     to.balance_mode = None;
                 },
@@ -329,9 +326,9 @@ pub fn unconverted(settings: &PipelineSettings) -> PipelineSettings {
 }
 
 /// The bar's reset: the look back to rest, the framing and the conversion kept, its mode and a roll's
-/// reference or a slide's measured gains (owner's call).
+/// reference or a slide's measured gains (owner's call), with what Settings' automatic modes found on it.
 pub fn reset_blank(settings: &PipelineSettings) -> PipelineSettings {
-    imported(settings)
+    crate::auto::rested(settings, crate::auto::Modes::current())
 }
 
 #[cfg(test)]

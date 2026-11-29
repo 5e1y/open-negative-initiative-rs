@@ -49,6 +49,7 @@ fn a_document_writes_every_field_the_table_names() {
         s.balance_method = Some("classic".into());
         (s.balance_filters, s.inverted_source, s.measured_gains) = (Some([0.0; 3]), true, Some([0.0; 3]));
         s.balance_mode = Some(oni_settings::blocks::filter_balance::Auto::Warm);
+        s.auto_white_point = Some(0.02);
         s.camera_channels = true;
         s.virtual_film = Some(oni_settings::VirtualFilm { stock: oni_settings::VirtualStock::of("kodak-portra-800"), exposure: 0.5 });
         s.print_paper = Some(oni_settings::PaperStock::of("kodak-endura-premier"));

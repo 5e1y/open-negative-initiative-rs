@@ -214,9 +214,8 @@ impl Ctl {
     /// the paper it prints on or none, its name and the filtration it prints through; a slide's projector and its Projected
     /// blacks.
     pub(super) fn publish_paper(&self, panel: &PanelState, settings: &PipelineSettings) {
-        let auto = settings.auto_balance_mode();
-        let shown = auto.and_then(|a| oni_core::balance::Auto::ALL.iter().position(|b| *b == a)).unwrap_or(oni_core::balance::Auto::ALL.len());
-        panel.set_balance_mode(shown as i32);
+        let shown = settings.auto_balance_mode().and_then(|a| oni_core::balance::Auto::ALL.iter().position(|b| *b == a));
+        panel.set_balance_mode(shown.map_or(-1, |i| i as i32));
         panel.set_colour_compensation(settings.print.colour_compensation);
         let projector = settings.projector();
         panel.set_projected(projector.is_some());

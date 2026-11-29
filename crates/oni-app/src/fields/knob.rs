@@ -19,7 +19,6 @@ impl Field {
             Field::Contrast => Knob::Contrast,
             Field::Vignette => Knob::Vignette,
             Field::Chrome => Knob::Chrome,
-            Field::BalanceStrength => Knob::BalanceStrength,
             Field::DensityCeiling => Knob::DensityCeiling,
             Field::Angle => Knob::Angle,
             Field::SharpenAmount => Knob::SharpenAmount,

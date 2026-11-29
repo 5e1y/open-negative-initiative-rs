@@ -51,8 +51,6 @@ pub enum Knob {
     GainTemperature,
     GainTint,
     DensityCeiling,
-    /// Balance strength re-doses the filters a key wrote, in one write.
-    BalanceStrength,
     Level(Channel, Handle),
     Exposure,
     /// A paper's print lit as Exposure lights it, its blacks and first shadows held.
@@ -111,7 +109,6 @@ impl Knob {
         match self {
             Knob::Gain(_) | Knob::GainTemperature | Knob::GainTint => Field::Gains,
             Knob::DensityCeiling => Field::DensityCeiling,
-            Knob::BalanceStrength => Field::BalanceStrength,
             Knob::Level(..) => Field::Levels,
             Knob::Exposure
             | Knob::Brightness
@@ -156,7 +153,6 @@ impl Knob {
                 let r = density_axis::range_for(s.decoded_from_mosaic, s.mode);
                 (*r.start(), *r.end())
             }
-            Knob::BalanceStrength => oni_settings::blocks::filter_balance::STRENGTH_RANGE,
             Knob::Level(_, Handle::Mid) => Levels::MID_RANGE,
             Knob::Level(_, Handle::Shadows) => Levels::SHADOW_RANGE,
             Knob::Level(_, Handle::Highlights) => Levels::HIGHLIGHT_RANGE,
@@ -207,7 +203,6 @@ impl Knob {
             Knob::GainTemperature => gain_temperature(s.gains.stops),
             Knob::GainTint => gain_tint(s.gains.stops),
             Knob::DensityCeiling => s.density_ceiling,
-            Knob::BalanceStrength => s.balance_strength,
             Knob::Level(c, h) => handle(levels(s, c), h),
             Knob::Exposure => p.exposure,
             Knob::Brightness => p.brightness,
@@ -259,16 +254,12 @@ impl Knob {
             return s.clone();
         }
         let v = self.range(s).map_or(value, |(lo, hi)| value.clamp(lo, hi));
-        if self == Knob::BalanceStrength {
-            return s.dosed(v);
-        }
         let mut out = s.clone();
         match self {
             Knob::Gain(c) => out.gains.stops[c.index()] = v,
             Knob::GainTemperature => shift_gains(&mut out.gains, GAIN_TEMPERATURE_AXIS, v - Knob::GainTemperature.get(s)),
             Knob::GainTint => shift_gains(&mut out.gains, GAIN_TINT_AXIS, v - Knob::GainTint.get(s)),
             Knob::DensityCeiling => out.density_ceiling = v,
-            Knob::BalanceStrength => {}
             Knob::Level(c, h) => set_handle(levels_mut(&mut out, c), h, v),
             Knob::Exposure => out.print.exposure = v,
             Knob::Brightness => out.print.brightness = v,

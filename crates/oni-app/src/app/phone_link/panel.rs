@@ -29,7 +29,7 @@ pub fn field(param: Param) -> Option<Field> {
         Param::Contrast => Field::Contrast,
         Param::Vignette => Field::Vignette,
         Param::Chrome => Field::Chrome,
-        Param::BalanceStrength => Field::BalanceStrength,
+        Param::BalanceStrength => return None,
         Param::DensityCeiling => Field::DensityCeiling,
         Param::DyeSeparation => return None,
         Param::SharpenAmount => Field::SharpenAmount,
@@ -65,7 +65,7 @@ pub fn rows(s: &PipelineSettings, on_paper: bool) -> Vec<Row> {
         (Tab::Roll, "Flat-Field", masked && scanned, if mono { &[FlatAmount] } else { &[FlatAmount, FlatTemperature, FlatTint] }),
         (Tab::Roll, "Filtration", true, &[GainRed, GainGreen, GainBlue]),
         (Tab::Roll, "Highlight Detail", true, &[DensityCeiling]),
-        (Tab::Color, "Color", !mono, &[BalanceStrength, Temperature, Tint, ColorDensity]),
+        (Tab::Color, "Color", !mono, &[Temperature, Tint, ColorDensity]),
         (Tab::Color, "Lighting", true, &[Exposure, Contrast, Highlights, Shadows, WhitePoint, BlackPoint]),
         (Tab::Color, "ICC Profile Correction", on_paper, &[PaperRed, PaperGreen, PaperBlue]),
         (Tab::Color, "Effects", true, if mono { &[Vignette] } else { &[Vignette, Chrome] }),
@@ -153,7 +153,7 @@ mod tests {
         let pro = rows(&s, false);
         use Param::*;
         assert_eq!(params(&pro, Tab::Roll), [GainRed, GainGreen, GainBlue, DensityCeiling]);
-        assert_eq!(params(&pro, Tab::Color), [BalanceStrength, Temperature, Tint, ColorDensity, Exposure, Contrast, Highlights, Shadows, WhitePoint, BlackPoint, Vignette, Chrome]);
+        assert_eq!(params(&pro, Tab::Color), [Temperature, Tint, ColorDensity, Exposure, Contrast, Highlights, Shadows, WhitePoint, BlackPoint, Vignette, Chrome]);
         assert_eq!(params(&pro, Tab::Details), [SharpenAmount, SharpenRadius, SharpenHalo, ChromaAmount, ChromaRadius, Texture]);
         let exposure = pro.iter().find(|r| r.param == Exposure).unwrap();
         assert_eq!((exposure.block.as_str(), exposure.label.as_str()), ("Lighting", "Exposure"));
@@ -161,7 +161,7 @@ mod tests {
         assert_eq!(pro[0].label, "Red ↔ Cyan", "a negative's gains read inverted");
         // Twin: proofed on a paper, its correction joins Colour between Lighting and Effects.
         let papered = rows(&s, true);
-        assert_eq!(params(&papered, Tab::Color)[10..13], [PaperRed, PaperGreen, PaperBlue]);
+        assert_eq!(params(&papered, Tab::Color)[9..12], [PaperRed, PaperGreen, PaperBlue]);
         assert_eq!(params(&papered, Tab::Roll), params(&pro, Tab::Roll));
     }
 
@@ -251,8 +251,8 @@ mod tests {
     #[test]
     fn every_slider_of_the_link_is_a_panel_field_of_its_own() {
         let fields: std::collections::HashSet<Field> = Param::ALL.iter().filter_map(|p| field(*p)).collect();
-        assert_eq!(fields.len(), Param::ALL.len() - 1, "every slider but the retired Dye Separation's");
-        assert_eq!(field(Param::DyeSeparation), None);
+        assert_eq!(fields.len(), Param::ALL.len() - 2, "every slider but the retired Dye Separation's and Balance strength's");
+        assert_eq!((field(Param::DyeSeparation), field(Param::BalanceStrength)), (None, None));
         // Twin: the phone has no slider for the crop's angle, a slide's gains temperature and tint,
         // a channel's own points, the film effects, the lens corrections, a channel's own tone, a virtual film's
         // exposure, a paper's Brightness nor the print's finish.
@@ -269,7 +269,8 @@ mod tests {
         let digital = PipelineSettings::rest(ConversionMode::Digital, true);
         let roll: Vec<_> = rows(&digital, false).into_iter().filter(|r| r.tab == Tab::Roll).map(|r| r.block).collect();
         assert!(roll.contains(&"Filtration".to_string()) && roll.contains(&"Highlight Detail".to_string()), "{roll:?}");
-        assert!(rows(&digital, false).iter().any(|r| r.param == Param::BalanceStrength));
+        assert!(rows(&digital, false).iter().any(|r| r.param == Param::Temperature));
+        assert!(!rows(&digital, false).iter().any(|r| r.param == Param::BalanceStrength), "no slider the panel lost");
         // Twin: a masked flat-field shows on a negative and never on a digital photo.
         let mut masked = PipelineSettings::rest(ConversionMode::Negative, true);
         masked.flat_field.mask = FlatFieldMask::ValoiEasy35V1;

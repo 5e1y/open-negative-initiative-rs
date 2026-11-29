@@ -90,17 +90,17 @@ export component RollPane inherits Pane {
             clicked => { PanelState.take-mask(); }
         }
         if root.flat-settings: StoreSlider {
-            field: 26; label: @tr("Amount"); fraction: Store.flat-amount-fraction; readout: Store.flat-amount-readout; value-text: Store.flat-amount-value;
+            field: 25; label: @tr("Amount"); fraction: Store.flat-amount-fraction; readout: Store.flat-amount-readout; value-text: Store.flat-amount-value;
             enabled: PanelState.masked;
         }
         if root.flat-settings && !PanelState.monochrome: StoreSlider {
             near: flat-block.hovered;
-            field: 27; label: @tr("Temperature"); fraction: Store.flat-temperature-fraction; readout: Store.flat-temperature-readout; value-text: Store.flat-temperature-value;
+            field: 26; label: @tr("Temperature"); fraction: Store.flat-temperature-fraction; readout: Store.flat-temperature-readout; value-text: Store.flat-temperature-value;
             enabled: PanelState.masked; fill: SliderFill.bipolar; low: Colour.channel-blue; high: Colour.channel-yellow;
         }
         if root.flat-settings && !PanelState.monochrome: StoreSlider {
             near: flat-block.hovered;
-            field: 28; label: @tr("Tint"); fraction: Store.flat-tint-fraction; readout: Store.flat-tint-readout; value-text: Store.flat-tint-value;
+            field: 27; label: @tr("Tint"); fraction: Store.flat-tint-fraction; readout: Store.flat-tint-readout; value-text: Store.flat-tint-value;
             enabled: PanelState.masked; fill: SliderFill.bipolar; low: Colour.channel-green; high: Colour.channel-magenta;
         }
         if root.flat-settings: ButtonGroup {
@@ -149,18 +149,18 @@ export component RollPane inherits Pane {
         help: @tr("Corrects what the lens did to the photo. Distortion straightens the lines a barrel lens bows outward, to the right, or a pincushion lens bows inward, to the left. Red fringe and Blue fringe scale those colours against green, taking off the coloured edges lateral chromatic aberration lays toward the corners. Vignetting lightens the corners the lens darkened.\n\nThe photo always fills its frame: a correction that would leave its edges empty enlarges it just enough; a barrel lens's never needs to.");
         block: 12;
         modified: Store.lens-corrections-modified;
-        StoreSlider { field: 41; label: @tr("Distortion"); fraction: Store.distortion-fraction; readout: Store.distortion-readout; value-text: Store.distortion-value; }
+        StoreSlider { field: 40; label: @tr("Distortion"); fraction: Store.distortion-fraction; readout: Store.distortion-readout; value-text: Store.distortion-value; }
         StoreSlider {
             near: lens-block.hovered;
-            field: 42; label: @tr("Red fringe"); fraction: Store.fringe-red-fraction; readout: Store.fringe-red-readout; value-text: Store.fringe-red-value;
+            field: 41; label: @tr("Red fringe"); fraction: Store.fringe-red-fraction; readout: Store.fringe-red-readout; value-text: Store.fringe-red-value;
             fill: SliderFill.bipolar; low: Colour.channel-cyan; high: Colour.channel-red;
         }
         StoreSlider {
             near: lens-block.hovered;
-            field: 43; label: @tr("Blue fringe"); fraction: Store.fringe-blue-fraction; readout: Store.fringe-blue-readout; value-text: Store.fringe-blue-value;
+            field: 42; label: @tr("Blue fringe"); fraction: Store.fringe-blue-fraction; readout: Store.fringe-blue-readout; value-text: Store.fringe-blue-value;
             fill: SliderFill.bipolar; low: Colour.channel-yellow; high: Colour.channel-blue;
         }
-        StoreSlider { field: 44; label: @tr("Vignetting"); fraction: Store.lens-vignetting-fraction; readout: Store.lens-vignetting-readout; value-text: Store.lens-vignetting-value; }
+        StoreSlider { field: 43; label: @tr("Vignetting"); fraction: Store.lens-vignetting-fraction; readout: Store.lens-vignetting-readout; value-text: Store.lens-vignetting-value; }
     }
     filtration-block := Block {
         title: @tr("Filtration");
@@ -172,27 +172,27 @@ export component RollPane inherits Pane {
         // stay underneath, unshown (owner's call).
         if PanelState.slide: StoreSlider {
             near: filtration-block.hovered;
-            field: 29; label: PanelState.gains-inverted ? @tr("Amber ↔ Blue") : @tr("Blue ↔ Amber"); fraction: Store.gain-temperature-fraction; readout: Store.gain-temperature-readout; value-text: Store.gain-temperature-value;
+            field: 28; label: PanelState.gains-inverted ? @tr("Amber ↔ Blue") : @tr("Blue ↔ Amber"); fraction: Store.gain-temperature-fraction; readout: Store.gain-temperature-readout; value-text: Store.gain-temperature-value;
             fill: SliderFill.bipolar; low: PanelState.gains-inverted ? Colour.channel-yellow : Colour.channel-blue; high: PanelState.gains-inverted ? Colour.channel-blue : Colour.channel-yellow;
         }
         if PanelState.slide: StoreSlider {
             near: filtration-block.hovered;
-            field: 30; label: PanelState.gains-inverted ? @tr("Green ↔ Magenta") : @tr("Magenta ↔ Green"); fraction: Store.gain-tint-fraction; readout: Store.gain-tint-readout; value-text: Store.gain-tint-value;
+            field: 29; label: PanelState.gains-inverted ? @tr("Green ↔ Magenta") : @tr("Magenta ↔ Green"); fraction: Store.gain-tint-fraction; readout: Store.gain-tint-readout; value-text: Store.gain-tint-value;
             fill: SliderFill.bipolar; low: PanelState.gains-inverted ? Colour.channel-green : Colour.channel-magenta; high: PanelState.gains-inverted ? Colour.channel-magenta : Colour.channel-green;
         }
         if !PanelState.slide: StoreSlider {
             near: filtration-block.hovered;
-            field: 23; label: PanelState.gains-inverted ? @tr("Red ↔ Cyan") : @tr("Cyan ↔ Red"); fraction: Store.gain-red-fraction; readout: Store.gain-red-readout; value-text: Store.gain-red-value;
+            field: 22; label: PanelState.gains-inverted ? @tr("Red ↔ Cyan") : @tr("Cyan ↔ Red"); fraction: Store.gain-red-fraction; readout: Store.gain-red-readout; value-text: Store.gain-red-value;
             fill: SliderFill.bipolar; low: PanelState.gains-inverted ? Colour.channel-red : Colour.channel-cyan; high: PanelState.gains-inverted ? Colour.channel-cyan : Colour.channel-red;
         }
         if !PanelState.slide: StoreSlider {
             near: filtration-block.hovered;
-            field: 24; label: PanelState.gains-inverted ? @tr("Green ↔ Magenta") : @tr("Magenta ↔ Green"); fraction: Store.gain-green-fraction; readout: Store.gain-green-readout; value-text: Store.gain-green-value;
+            field: 23; label: PanelState.gains-inverted ? @tr("Green ↔ Magenta") : @tr("Magenta ↔ Green"); fraction: Store.gain-green-fraction; readout: Store.gain-green-readout; value-text: Store.gain-green-value;
             fill: SliderFill.bipolar; low: PanelState.gains-inverted ? Colour.channel-green : Colour.channel-magenta; high: PanelState.gains-inverted ? Colour.channel-magenta : Colour.channel-green;
         }
         if !PanelState.slide: StoreSlider {
             near: filtration-block.hovered;
-            field: 25; label: PanelState.gains-inverted ? @tr("Blue ↔ Yellow") : @tr("Yellow ↔ Blue"); fraction: Store.gain-blue-fraction; readout: Store.gain-blue-readout; value-text: Store.gain-blue-value;
+            field: 24; label: PanelState.gains-inverted ? @tr("Blue ↔ Yellow") : @tr("Yellow ↔ Blue"); fraction: Store.gain-blue-fraction; readout: Store.gain-blue-readout; value-text: Store.gain-blue-value;
             fill: SliderFill.bipolar; low: PanelState.gains-inverted ? Colour.channel-blue : Colour.channel-yellow; high: PanelState.gains-inverted ? Colour.channel-yellow : Colour.channel-blue;
         }
     }
@@ -204,7 +204,7 @@ export component RollPane inherits Pane {
         block: 3;
         modified: Store.density-ceiling-modified;
         folded-by-default: true;
-        StoreSlider { field: 12; label: @tr("Ceiling"); fraction: Store.density-ceiling-fraction; readout: Store.density-ceiling-readout; value-text: Store.density-ceiling-value; }
+        StoreSlider { field: 11; label: @tr("Ceiling"); fraction: Store.density-ceiling-fraction; readout: Store.density-ceiling-readout; value-text: Store.density-ceiling-value; }
     }
     // A projected slide reads its dyes, never a window.
     if !PanelState.projected: EditorBlock {

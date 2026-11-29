@@ -89,7 +89,7 @@ impl Ctl {
         }
         // A preset naming the key measures each target through the balance key's batch, Each, never asking.
         if oni_core::parameters::auto_balances(&preset.parameters) {
-            self.run_auto_balance(oni_core::balance::Strategy::Each, None);
+            self.run_auto_balance(oni_core::balance::Strategy::Each, oni_core::balance::Auto::Neutral);
         }
         self.publish_presets();
         self.request_render();

@@ -46,6 +46,7 @@ impl Shell {
         crate::viewport::KEEP_ZOOM.store(keep, Ordering::Relaxed);
         let whole = Preferences::load(&options.support).bool(preferences::FULL_DECODE).unwrap_or(false);
         crate::render::FULL_DECODE.store(whole, Ordering::Relaxed);
+        Preferences::load(&options.support).auto_modes().make_current();
         crate::language::speak(crate::language::chosen(&Preferences::load(&options.support)));
         laps.lap("the preferences and the language");
         let index = LibraryIndex::open(&index_path);

@@ -69,7 +69,12 @@ pub fn rested(settings: &PipelineSettings, block: Block) -> PipelineSettings {
     for f in block.fields().iter().filter(|f| f.shown_in(settings)) {
         next = f.knob().set(&next, f.base(settings));
     }
-    next
+    // The colour's rest is its automatic balance's, its filters laid whole so its choice shows again.
+    let found = oni_core::auto::Found::kept(settings, oni_core::auto::Modes::current());
+    match found.balance.filter(|_| block == Block::Color) {
+        Some((outcome, auto)) => oni_core::balance::pressed(&outcome, &next, auto),
+        None => next,
+    }
 }
 
 #[cfg(test)]

@@ -72,9 +72,9 @@ fields! {
     RollReference => "rollReference", roll_reference, Frame;
     MeasuredGains => "measuredGains", measured_gains, Frame;
     BalanceMethod => "balanceMethod", balance_method, Frame;
-    BalanceFilters => "balanceFilters", balance_filters, Look;
-    BalanceStrength => "balanceStrength", balance_strength, Look;
+    BalanceFilters => "balanceFilters", balance_filters, Frame;
     BalanceMode => "balanceMode", balance_mode, Look;
+    AutoWhitePoint => "autoWhitePoint", auto_white_point, Frame;
     Print => "print", print, Look;
     PrintPaper => "printPaper", print_paper, Look;
     LegacyPrint => "legacyPrint", legacy_print, Look;

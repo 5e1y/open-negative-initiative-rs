@@ -88,12 +88,14 @@ fn a_document_that_carries_them_is_newer_than_any_build_that_cannot_read_them() 
 fn a_photo_of_format_87_takes_the_balance_choice_then_its_print_lift_in_that_order() {
     let mut s = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..PipelineSettings::rest(ConversionMode::Negative, true) };
     s.balance_filters = Some([0.3, -0.1, -0.2]);
-    let keyed = s.dosed(0.67);
+    s.print.set_filters([0.3, -0.1, -0.2]);
+    let keyed = s;
     let own = PaperStock::of("kodak-endura-premier").rests().unwrap().lifts();
     let at = |version: i64| {
         let mut older = stored(&PipelineSettings { balance_mode: None, ..keyed.clone() });
         older["version"] = json!(version);
         older["settings"]["print"]["printLift"] = json!(true);
+        older["settings"]["balanceStrength"] = json!(1.0);
         read(&older)
     };
     // Format 87 crosses both: its filters Auto Neutral's, then Print lift laid on the paper's own black and white.

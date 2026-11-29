@@ -31,10 +31,9 @@ pub const WHOLE_ROLL_AFTER_PREPARE: &str = "wholeRollAfterPrepare";
 pub const FILTRATION_CMY: &str = "filtrationCmy";
 /// Auto White Point laid on every photo at the end of Prepare the Roll; on in a file written without the key.
 pub const AUTO_WHITE_POINT: &str = "autoWhitePoint";
-/// The Auto White Balance choice laid on every photo at the end of Prepare the Roll, by `BALANCE_KEYS`; none without it or on `off`.
+/// The Auto White Balance choice laid on every photo at the end of Prepare the Roll, under the name a sidecar keeps it by;
+/// none without it or on `off`.
 pub const AUTO_BALANCE: &str = "autoBalance";
-/// Each Auto White Balance choice under the name the file keeps it by, in the choice's order.
-pub const BALANCE_KEYS: [(&str, Auto); 4] = [("neutral", Auto::Neutral), ("natural", Auto::Natural), ("warm", Auto::Warm), ("cold", Auto::Cold)];
 /// The export's notice keeps its invitation to share off for good, until Settings brings it back.
 pub const EXPORT_INVITE_HIDDEN: &str = "exportInviteHidden";
 
@@ -104,7 +103,7 @@ impl Preferences {
 
     /// The automatic modes a Prepare the Roll ends with: Auto White Point unless turned off, the balance only once chosen.
     pub fn auto_modes(&self) -> Modes {
-        let balance = self.string(AUTO_BALANCE).and_then(|k| BALANCE_KEYS.iter().find(|(name, _)| *name == k)).map(|(_, auto)| *auto);
+        let balance = self.value(AUTO_BALANCE).and_then(|k| serde_json::from_value::<Auto>(k.clone()).ok());
         Modes { white: self.bool(AUTO_WHITE_POINT).unwrap_or(true), balance }
     }
 
@@ -238,12 +237,14 @@ mod tests {
         p.set(AUTO_WHITE_POINT, false.into()).unwrap();
         p.set(AUTO_BALANCE, "warm".into()).unwrap();
         assert_eq!(Preferences::load(&dir).auto_modes(), Modes { white: false, balance: Some(Auto::Warm) });
-        assert_eq!(BALANCE_KEYS.map(|(_, auto)| auto), Auto::ALL, "the file's names in the select's order, as Settings' tabs read both");
-        // Twins: every choice reads back as itself, and a name no build wrote reads as no balance.
-        for (name, auto) in BALANCE_KEYS {
-            p.set(AUTO_BALANCE, name.into()).unwrap();
+        // Twins: every choice reads back as itself under the name Settings writes, Natural's as Soft, and a name no build
+        // wrote reads as no balance.
+        for auto in Auto::ALL {
+            p.set(AUTO_BALANCE, serde_json::to_value(auto).unwrap()).unwrap();
             assert_eq!(Preferences::load(&dir).auto_modes().balance, Some(auto));
         }
+        p.set(AUTO_BALANCE, "natural".into()).unwrap();
+        assert_eq!(Preferences::load(&dir).auto_modes().balance, Some(Auto::Soft));
         p.set(AUTO_BALANCE, "sepia".into()).unwrap();
         assert_eq!(Preferences::load(&dir).auto_modes().balance, None);
         let _ = std::fs::remove_dir_all(&dir);

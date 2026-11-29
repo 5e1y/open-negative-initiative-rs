@@ -44,18 +44,15 @@ impl EditorStore {
         if parameters::auto_balances(&preset.parameters)
             && let Some(measure) = measure
         {
-            self.auto_balance(targets, Strategy::Each, None, measure);
+            self.auto_balance(targets, Strategy::Each, balance::Auto::Neutral, measure);
         }
         count
     }
 
     /// The balance key on every target, read from each frame's own sidecar, never the screen; one
-    /// step, so one undo takes the press back. `auto` is the select's choice, `None` each photo's own Balance strength.
-    pub fn auto_balance(&mut self, targets: &[String], strategy: Strategy, auto: Option<balance::Auto>, measure: &dyn Measure) -> Option<String> {
-        let lay = |o: &balance::Outcome, s: &PipelineSettings| match auto {
-            Some(auto) => balance::pressed(o, s, auto),
-            None => balance::applied_outcome(o, s),
-        };
+    /// step, so one undo takes the press back. `auto` is the segment pressed, Neutral for a preset naming the key.
+    pub fn auto_balance(&mut self, targets: &[String], strategy: Strategy, auto: balance::Auto, measure: &dyn Measure) -> Option<String> {
+        let lay = |o: &balance::Outcome, s: &PipelineSettings| balance::pressed(o, s, auto);
         self.release();
         let open = self.path().map(str::to_string);
         let frames: Vec<(String, PipelineSettings)> = targets

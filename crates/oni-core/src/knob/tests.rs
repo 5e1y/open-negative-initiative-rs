@@ -94,17 +94,6 @@ fn the_gains_temperature_and_tint_move_apart_and_hold_the_gains_mean() {
 }
 
 #[test]
-fn a_strength_redoses_as_the_panes_do() {
-    let mut s = PipelineSettings::default();
-    s.balance_filters = Some([0.4, 0.0, -0.4]);
-    let half = Knob::BalanceStrength.set(&s, 0.5);
-    assert_eq!(half.print.red.exposure, 0.2);
-    // Twin: a frame no key balanced keeps its filters under the same strength.
-    let unbalanced = Knob::BalanceStrength.set(&PipelineSettings::default(), 0.5);
-    assert_eq!(unbalanced.print.red.exposure, 0.0);
-}
-
-#[test]
 fn the_film_exposure_moves_a_digital_photos_film_alone() {
     let s = PipelineSettings::rest(oni_settings::ConversionMode::Digital, true);
     let over = Knob::FilmExposure.set(&s, 9.0);

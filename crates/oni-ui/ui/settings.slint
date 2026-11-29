@@ -166,7 +166,7 @@ component AutoPage inherits Page {
             on: AppSettings.auto-white-point;
             toggled => { AppSettings.flip(Act.auto-white-point-after-prepare); }
         }
-        Label { role: TextRole.note; text: @tr("Sets each photo's White point on its own lights when you prepare a roll, as Lighting's Auto does. It stays on the White point slider."); }
+        Label { role: TextRole.note; text: @tr("Sets each photo's White point on its own lights when you prepare a roll, as Lighting's Auto does. It stays on the White point slider, and a photo's Reset and Compare's before return to it."); }
     }
     Section {
         inset: SectionStyle.flush;
@@ -174,11 +174,11 @@ component AutoPage inherits Page {
         before: SectionStyle.sheet-before;
         title: @tr("Auto White Balance");
         Tabs {
-            tabs: [@tr("Off"), @tr("Auto Neutral"), @tr("Auto Natural"), @tr("Auto Warm"), @tr("Auto Cold")];
+            tabs: [@tr("Off"), @tr("Neutral"), @tr("Soft"), @tr("Warm"), @tr("Cold")];
             selected: AppSettings.auto-balance;
             picked(i) => { AppSettings.auto-balance-picked(i); }
         }
-        Label { role: TextRole.note; text: @tr("Applies this balance to every photo when you prepare a roll. Off keeps the roll's own balance."); }
+        Label { role: TextRole.note; text: @tr("Applies this balance to every photo when you prepare a roll, and a photo's Reset and Compare's before return to it. Off keeps the roll's own balance."); }
     }
 }
 

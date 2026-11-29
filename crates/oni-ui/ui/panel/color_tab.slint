@@ -71,9 +71,8 @@ component PrintRows inherits VerticalLayout {
 }
 
 export component ColorPane inherits Pane {
-    property <bool> balance-settings;
-    // The Auto White Balance select's choices in `oni_core::balance::Auto::ALL`'s order, Manual last.
-    property <[string]> balance-modes: [@tr("Auto Neutral"), @tr("Auto Natural"), @tr("Auto Warm"), @tr("Auto Cold"), @tr("Manual")];
+    // The Auto White Balance choices in `oni_core::balance::Auto::ALL`'s order.
+    property <[string]> balance-modes: [@tr("Neutral"), @tr("Soft"), @tr("Warm"), @tr("Cold")];
     // The channel More Color Settings shows, red first.
     property <int> channel-tab;
     // A measured negative's bare film, first: the roll's black, which every other colour setting reads.
@@ -88,37 +87,29 @@ export component ColorPane inherits Pane {
         block: 0;
         modified: Store.color-modified;
         demo: "white-balance";
-        help: PanelState.filtration-cmy ? @tr("Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with the filters: Auto Neutral all the way, Auto Natural halfway, Auto Warm and Auto Cold all the way then a little warmer or cooler. Auto White Balance Strength is the share of that correction they take, which each choice sets and the hand moves after: each photo keeps its own correction and its own share.\n\nC, M and Y each move one band of light on the negative, in stops, either way: C between cyan and red, M between magenta and green, Y between yellow and blue. Moved together they move the photograph's light: all three a stop down darken it a stop. Temperature and Tint, which Settings shows instead, read the differences between them; what the three share is told under Tint.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.") : @tr("Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with Temperature and Tint: Auto Neutral all the way, Auto Natural halfway, Auto Warm and Auto Cold all the way then a little warmer or cooler. Auto White Balance Strength is the share of that correction they take, which each choice sets and the hand moves after: each photo keeps its own correction and its own share.\n\nTemperature moves the colour between blue and yellow, Tint between green and magenta; neither changes how light the photograph is.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.");
-        SettingsRow {
-            open <=> root.balance-settings;
-            show-help: @tr("Show Auto White Balance Strength");
-            hide-help: @tr("Hide Auto White Balance Strength");
-            // The crop's warning over the key's plate. A run keeps the key in place, idle, and counts in the
-            // status bar, so the panel never jumps.
-            VerticalLayout {
-                spacing: Space.xs;
-                // Over the plate, which holds its keycap alone: a wrapped line inside it would outgrow the socket.
-                if PanelState.crop-first: Label {
-                    text: @tr("Crop before using the automatic balance");
-                    role: TextRole.note;
-                    tone: Tone.caution;
-                    wrap: word-wrap;
-                }
-                Picker {
-                    label: @tr("Auto White Balance");
-                    value: root.balance-modes[PanelState.balance-mode];
-                    current: PanelState.balance-mode;
-                    entries: root.balance-modes;
-                    help: @tr("Turns the frame's light toward grey with Temperature and Tint, on the photos selected");
-                    enabled: !PanelState.balancing;
-                    chosen(i) => { PanelState.auto-balance-picked(i); }
+        help: PanelState.filtration-cmy ? @tr("Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with the filters: Neutral all the way, Soft halfway, Warm and Cold all the way then a little warmer or cooler. Each photo keeps its own correction; a hand on the filters lets its choice go.\n\nC, M and Y each move one band of light on the negative, in stops, either way: C between cyan and red, M between magenta and green, Y between yellow and blue. Moved together they move the photograph's light: all three a stop down darken it a stop. Temperature and Tint, which Settings shows instead, read the differences between them; what the three share is told under Tint.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.") : @tr("Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with Temperature and Tint: Neutral all the way, Soft halfway, Warm and Cold all the way then a little warmer or cooler. Each photo keeps its own correction; a hand on Temperature or Tint lets its choice go.\n\nTemperature moves the colour between blue and yellow, Tint between green and magenta; neither changes how light the photograph is.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.");
+        // The crop's warning over the segments. A run keeps them in place, idle, and counts in the status bar, so the
+        // panel never jumps.
+        VerticalLayout {
+            spacing: Space.xs;
+            if PanelState.crop-first: Label {
+                text: @tr("Crop before using the automatic balance");
+                role: TextRole.note;
+                tone: Tone.caution;
+                wrap: word-wrap;
+            }
+            Field {
+                label: @tr("Auto White Balance");
+                Tabs {
+                    tabs: root.balance-modes;
+                    helps: [@tr("Turns the frame's light all the way to grey, on the photos selected"), @tr("Turns the frame's light halfway to grey, on the photos selected"), @tr("Turns the frame's light to grey, then a little warmer, on the photos selected"), @tr("Turns the frame's light to grey, then a little cooler, on the photos selected")];
+                    selected: PanelState.balance-mode;
+                    disabled: PanelState.balancing ? [true, true, true, true] : [];
+                    picked(i) => { PanelState.auto-balance-picked(i); }
                 }
             }
         }
         if PanelState.balance-note != "": Label { role: TextRole.note; text: PanelState.balance-note; }
-        // The key's dose, the photo's own, behind its settings key; its reset is its own double click, the
-        // block's returning the colour and leaving the key's setting.
-        if root.balance-settings: StoreSlider { field: 11; label: @tr("Auto White Balance Strength"); fraction: Store.balance-strength-fraction; readout: Store.balance-strength-readout; value-text: Store.balance-strength-value; }
         if !PanelState.filtration-cmy: StoreSlider {
             near: colour-block.hovered;
             field: 0; label: @tr("Temperature"); fraction: Store.temperature-fraction; readout: Store.temperature-readout; value-text: Store.temperature-value;
@@ -134,17 +125,17 @@ export component ColorPane inherits Pane {
         // The same filters, each band's alone, in stops either way.
         if PanelState.filtration-cmy: StoreSlider {
             near: colour-block.hovered;
-            field: 54; label: @tr("C"); fraction: Store.cyan-fraction; readout: Store.cyan-readout; value-text: Store.cyan-value;
+            field: 53; label: @tr("C"); fraction: Store.cyan-fraction; readout: Store.cyan-readout; value-text: Store.cyan-value;
             fill: SliderFill.bipolar; low: Colour.channel-cyan; high: Colour.channel-red;
         }
         if PanelState.filtration-cmy: StoreSlider {
             near: colour-block.hovered;
-            field: 55; label: @tr("M"); fraction: Store.magenta-fraction; readout: Store.magenta-readout; value-text: Store.magenta-value;
+            field: 54; label: @tr("M"); fraction: Store.magenta-fraction; readout: Store.magenta-readout; value-text: Store.magenta-value;
             fill: SliderFill.bipolar; low: Colour.channel-magenta; high: Colour.channel-green;
         }
         if PanelState.filtration-cmy: StoreSlider {
             near: colour-block.hovered;
-            field: 56; label: @tr("Y"); fraction: Store.yellow-fraction; readout: Store.yellow-readout; value-text: Store.yellow-value;
+            field: 55; label: @tr("Y"); fraction: Store.yellow-fraction; readout: Store.yellow-readout; value-text: Store.yellow-value;
             fill: SliderFill.bipolar; low: Colour.channel-yellow; high: Colour.channel-blue;
         }
         StoreSlider { field: 2; label: @tr("Saturation"); fraction: Store.color-density-fraction; readout: Store.color-density-readout; value-text: Store.color-density-value; }
@@ -165,52 +156,52 @@ export component ColorPane inherits Pane {
         }
         if root.channel-tab == 0: StoreSlider {
             near: points-block.hovered;
-            field: 31; label: @tr("Red white point"); fraction: Store.red-white-point-fraction; readout: Store.red-white-point-readout; value-text: Store.red-white-point-value;
+            field: 30; label: @tr("Red white point"); fraction: Store.red-white-point-fraction; readout: Store.red-white-point-readout; value-text: Store.red-white-point-value;
             fill: SliderFill.ramp; tint: Colour.channel-red;
         }
         if root.channel-tab == 0: StoreSlider {
             near: points-block.hovered;
-            field: 34; label: @tr("Red black point"); fraction: Store.red-black-point-fraction; readout: Store.red-black-point-readout; value-text: Store.red-black-point-value;
+            field: 33; label: @tr("Red black point"); fraction: Store.red-black-point-fraction; readout: Store.red-black-point-readout; value-text: Store.red-black-point-value;
             fill: SliderFill.ramp; tint: Colour.channel-red;
         }
         if root.channel-tab == 0: StoreSlider {
             near: points-block.hovered;
-            field: 46; label: @tr("Red mid"); fraction: Store.red-mid-fraction; readout: Store.red-mid-readout; value-text: Store.red-mid-value;
+            field: 45; label: @tr("Red mid"); fraction: Store.red-mid-fraction; readout: Store.red-mid-readout; value-text: Store.red-mid-value;
             fill: SliderFill.bipolar; low: Colour.channel-cyan; high: Colour.channel-red;
         }
-        if root.channel-tab == 0: StoreSlider { field: 49; label: @tr("Red contrast"); fraction: Store.red-contrast-fraction; readout: Store.red-contrast-readout; value-text: Store.red-contrast-value; }
+        if root.channel-tab == 0: StoreSlider { field: 48; label: @tr("Red contrast"); fraction: Store.red-contrast-fraction; readout: Store.red-contrast-readout; value-text: Store.red-contrast-value; }
         if root.channel-tab == 1: StoreSlider {
             near: points-block.hovered;
-            field: 32; label: @tr("Green white point"); fraction: Store.green-white-point-fraction; readout: Store.green-white-point-readout; value-text: Store.green-white-point-value;
+            field: 31; label: @tr("Green white point"); fraction: Store.green-white-point-fraction; readout: Store.green-white-point-readout; value-text: Store.green-white-point-value;
             fill: SliderFill.ramp; tint: Colour.channel-green;
         }
         if root.channel-tab == 1: StoreSlider {
             near: points-block.hovered;
-            field: 35; label: @tr("Green black point"); fraction: Store.green-black-point-fraction; readout: Store.green-black-point-readout; value-text: Store.green-black-point-value;
+            field: 34; label: @tr("Green black point"); fraction: Store.green-black-point-fraction; readout: Store.green-black-point-readout; value-text: Store.green-black-point-value;
             fill: SliderFill.ramp; tint: Colour.channel-green;
         }
         if root.channel-tab == 1: StoreSlider {
             near: points-block.hovered;
-            field: 47; label: @tr("Green mid"); fraction: Store.green-mid-fraction; readout: Store.green-mid-readout; value-text: Store.green-mid-value;
+            field: 46; label: @tr("Green mid"); fraction: Store.green-mid-fraction; readout: Store.green-mid-readout; value-text: Store.green-mid-value;
             fill: SliderFill.bipolar; low: Colour.channel-magenta; high: Colour.channel-green;
         }
-        if root.channel-tab == 1: StoreSlider { field: 50; label: @tr("Green contrast"); fraction: Store.green-contrast-fraction; readout: Store.green-contrast-readout; value-text: Store.green-contrast-value; }
+        if root.channel-tab == 1: StoreSlider { field: 49; label: @tr("Green contrast"); fraction: Store.green-contrast-fraction; readout: Store.green-contrast-readout; value-text: Store.green-contrast-value; }
         if root.channel-tab == 2: StoreSlider {
             near: points-block.hovered;
-            field: 33; label: @tr("Blue white point"); fraction: Store.blue-white-point-fraction; readout: Store.blue-white-point-readout; value-text: Store.blue-white-point-value;
+            field: 32; label: @tr("Blue white point"); fraction: Store.blue-white-point-fraction; readout: Store.blue-white-point-readout; value-text: Store.blue-white-point-value;
             fill: SliderFill.ramp; tint: Colour.channel-blue;
         }
         if root.channel-tab == 2: StoreSlider {
             near: points-block.hovered;
-            field: 36; label: @tr("Blue black point"); fraction: Store.blue-black-point-fraction; readout: Store.blue-black-point-readout; value-text: Store.blue-black-point-value;
+            field: 35; label: @tr("Blue black point"); fraction: Store.blue-black-point-fraction; readout: Store.blue-black-point-readout; value-text: Store.blue-black-point-value;
             fill: SliderFill.ramp; tint: Colour.channel-blue;
         }
         if root.channel-tab == 2: StoreSlider {
             near: points-block.hovered;
-            field: 48; label: @tr("Blue mid"); fraction: Store.blue-mid-fraction; readout: Store.blue-mid-readout; value-text: Store.blue-mid-value;
+            field: 47; label: @tr("Blue mid"); fraction: Store.blue-mid-fraction; readout: Store.blue-mid-readout; value-text: Store.blue-mid-value;
             fill: SliderFill.bipolar; low: Colour.channel-yellow; high: Colour.channel-blue;
         }
-        if root.channel-tab == 2: StoreSlider { field: 51; label: @tr("Blue contrast"); fraction: Store.blue-contrast-fraction; readout: Store.blue-contrast-readout; value-text: Store.blue-contrast-value; }
+        if root.channel-tab == 2: StoreSlider { field: 50; label: @tr("Blue contrast"); fraction: Store.blue-contrast-fraction; readout: Store.blue-contrast-readout; value-text: Store.blue-contrast-value; }
     }
     // A slide on the projector's screen, never on a paper: the film and lamp it is shown by, then its screen's ends.
     if PanelState.projected: Block {
@@ -250,7 +241,7 @@ export component ColorPane inherits Pane {
         help: @tr("The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade. On a paper, Brightness is Exposure sparing that black and the first shadows.");
         StoreSlider { field: 3; label: @tr("Exposure"); fraction: Store.exposure-fraction; readout: Store.exposure-readout; value-text: Store.exposure-value; }
         // A paper's print brightened between its black and white: no paper, no Brightness.
-        if PanelState.paper-shown: StoreSlider { field: 53; label: @tr("Brightness"); fraction: Store.brightness-fraction; readout: Store.brightness-readout; value-text: Store.brightness-value; }
+        if PanelState.paper-shown: StoreSlider { field: 52; label: @tr("Brightness"); fraction: Store.brightness-fraction; readout: Store.brightness-readout; value-text: Store.brightness-value; }
         StoreSlider { field: 8; label: @tr("Contrast"); fraction: Store.contrast-fraction; readout: Store.contrast-readout; value-text: Store.contrast-value; }
         StoreSlider { field: 4; label: @tr("Highlights"); fraction: Store.highlights-fraction; readout: Store.highlights-readout; value-text: Store.highlights-value; }
         StoreSlider { field: 5; label: @tr("Shadows"); fraction: Store.shadows-fraction; readout: Store.shadows-readout; value-text: Store.shadows-value; }
@@ -270,9 +261,9 @@ export component ColorPane inherits Pane {
         title: @tr("Paper");
         help: @tr("With no paper, a photo is its pure inversion: each colour's density, read between the black and the white picked in Prepare the Roll, goes straight to the screen, that black on pure black and that white on pure white, with no curve laid over it.\n\nA paper is a choice laid over that inversion, as an enlarger prints it: in true density, the paper's own filtration keeping a grey neutral from black to white. Each paper brings its own curves, dyes and white.\n\nColour compression eases the most vivid colours toward a ceiling, their lightness and hue kept, so a green stays green; the colours of skins, skies and leaves stay as they are. Black lift raises the black, White lift lowers the white. Each paper rests on its own compression, black and white, marked on the track; with no paper all three rest at none.");
         PaperPicker { }
-        StoreSlider { field: 57; label: @tr("Colour compression"); fraction: Store.colour-compression-fraction; readout: Store.colour-compression-readout; value-text: Store.colour-compression-value; }
-        StoreSlider { field: 58; label: @tr("Black lift"); fraction: Store.black-lift-fraction; readout: Store.black-lift-readout; value-text: Store.black-lift-value; }
-        StoreSlider { field: 59; label: @tr("White lift"); fraction: Store.white-lift-fraction; readout: Store.white-lift-readout; value-text: Store.white-lift-value; }
+        StoreSlider { field: 56; label: @tr("Colour compression"); fraction: Store.colour-compression-fraction; readout: Store.colour-compression-readout; value-text: Store.colour-compression-value; }
+        StoreSlider { field: 57; label: @tr("Black lift"); fraction: Store.black-lift-fraction; readout: Store.black-lift-readout; value-text: Store.black-lift-value; }
+        StoreSlider { field: 58; label: @tr("White lift"); fraction: Store.white-lift-fraction; readout: Store.white-lift-readout; value-text: Store.white-lift-value; }
         if PanelState.paper-shown: Label { role: TextRole.note; text: PanelState.paper-filtration; }
     }
     // Only on a paper: in any other working space the gains do nothing.
@@ -292,17 +283,17 @@ export component ColorPane inherits Pane {
         }
         StoreSlider {
             near: paper-block.hovered;
-            field: 20; label: @tr("Red"); fraction: Store.paper-red-fraction; readout: Store.paper-red-readout; value-text: Store.paper-red-value;
+            field: 19; label: @tr("Red"); fraction: Store.paper-red-fraction; readout: Store.paper-red-readout; value-text: Store.paper-red-value;
             fill: SliderFill.bipolar; low: Colour.channel-cyan; high: Colour.channel-red;
         }
         StoreSlider {
             near: paper-block.hovered;
-            field: 21; label: @tr("Green"); fraction: Store.paper-green-fraction; readout: Store.paper-green-readout; value-text: Store.paper-green-value;
+            field: 20; label: @tr("Green"); fraction: Store.paper-green-fraction; readout: Store.paper-green-readout; value-text: Store.paper-green-value;
             fill: SliderFill.bipolar; low: Colour.channel-magenta; high: Colour.channel-green;
         }
         StoreSlider {
             near: paper-block.hovered;
-            field: 22; label: @tr("Blue"); fraction: Store.paper-blue-fraction; readout: Store.paper-blue-readout; value-text: Store.paper-blue-value;
+            field: 21; label: @tr("Blue"); fraction: Store.paper-blue-fraction; readout: Store.paper-blue-readout; value-text: Store.paper-blue-value;
             fill: SliderFill.bipolar; low: Colour.channel-yellow; high: Colour.channel-blue;
         }
     }
@@ -321,11 +312,11 @@ export component ColorPane inherits Pane {
         block: 11;
         modified: Store.film-effects-modified;
         help: @tr("Grain is made of grains on the developed film, each its own: every layer has its own grains, each grain reading the film where it lies, so detail finer than a grain goes and the edges follow the grains. Grain sets how far each grain strays from the film around it, the same at every tone, the inversion alone shaping it from the shadows to the highlights; Grain size is a grain's width on a 35 mm frame, shown in the photo's own full-resolution pixels, so the same grain lies alike on every resolution. The grains stay on the photo as it is cropped, turned or zoomed.\n\nHalation is the light the film's base sends back into its red layer: every light glows in proportion to its exposure over a long tail, so a bright frame takes a light pink veil and its lamps a wide glow. Halation sets the glow's dose, Halation size its width on a 35 mm frame.\n\nBloom is the film's own blur, the light its emulsion spreads before development, its width on a 35 mm frame: its data sheet's where it gives one.\n\nEach slider steps through named levels, ticked on its rail; a film lays its own when it is chosen, and the tick marks it.");
-        StoreSlider { field: 37; label: @tr("Grain"); fraction: Store.grain-amount-fraction; readout: Store.grain-amount-readout; value-text: Store.grain-amount-value; }
-        StoreSlider { field: 38; label: @tr("Grain size"); fraction: Store.grain-size-fraction; readout: Store.grain-size-readout; value-text: Store.grain-size-value; }
-        StoreSlider { field: 39; label: @tr("Halation"); fraction: Store.halation-amount-fraction; readout: Store.halation-amount-readout; value-text: Store.halation-amount-value; }
-        StoreSlider { field: 40; label: @tr("Halation size"); fraction: Store.halation-size-fraction; readout: Store.halation-size-readout; value-text: Store.halation-size-value; }
-        StoreSlider { field: 45; label: @tr("Bloom"); fraction: Store.bloom-fraction; readout: Store.bloom-readout; value-text: Store.bloom-value; }
+        StoreSlider { field: 36; label: @tr("Grain"); fraction: Store.grain-amount-fraction; readout: Store.grain-amount-readout; value-text: Store.grain-amount-value; }
+        StoreSlider { field: 37; label: @tr("Grain size"); fraction: Store.grain-size-fraction; readout: Store.grain-size-readout; value-text: Store.grain-size-value; }
+        StoreSlider { field: 38; label: @tr("Halation"); fraction: Store.halation-amount-fraction; readout: Store.halation-amount-readout; value-text: Store.halation-amount-value; }
+        StoreSlider { field: 39; label: @tr("Halation size"); fraction: Store.halation-size-fraction; readout: Store.halation-size-readout; value-text: Store.halation-size-value; }
+        StoreSlider { field: 44; label: @tr("Bloom"); fraction: Store.bloom-fraction; readout: Store.bloom-readout; value-text: Store.bloom-value; }
     }
     EditorBlock {
         title: @tr("Curves");

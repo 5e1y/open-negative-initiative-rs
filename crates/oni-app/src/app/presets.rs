@@ -184,7 +184,7 @@ impl super::State {
         let laid = presets::previewed(Some(preset), &settings);
         match &self.shelf.hover_balance {
             Some((on, through, outcome)) if self.open_path() == Some(on.as_str()) && *through == settings && oni_core::parameters::auto_balances(&preset.parameters) => {
-                balance::applied_outcome(outcome, &laid)
+                balance::pressed(outcome, &laid, balance::Auto::Neutral)
             }
             _ => laid,
         }

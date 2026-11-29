@@ -1363,45 +1363,33 @@ msgstr "La densidad de color que la copia de ONI aplica por sí sola cuando su c
 msgid "This photo was edited on the former Scanner face and keeps its print as that face laid it: the machine's look over ONI's print, or on a paper its keys alone, with the keypad's D, C, M, Y and TEMP read below. Off, the photo prints as the sliders above say, and the legacy print is kept to be laid again; a photo never edited there has none."
 msgstr "Esta foto se editó en la antigua cara Escáner y conserva su copia tal como esa cara la ponía: el aspecto de la máquina sobre la copia de ONI, o sobre un papel solo sus teclas, con los D, C, M, Y y TEMP del teclado que se leen abajo. Desactivada, la foto se imprime como dicen los controles de arriba, y la copia heredada se guarda para volver a ponerla; una foto nunca editada allí no tiene ninguna."
 
-#: crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/settings.slint
-msgid "Auto Neutral"
-msgstr "Auto neutro"
+#: crates/oni-app/src/stocks.rs crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/settings.slint
+msgid "Neutral"
+msgstr "Neutra"
 
 #: crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/settings.slint
-msgid "Auto Natural"
-msgstr "Auto natural"
+msgid "Soft"
+msgstr "Suave"
+
+#: crates/oni-app/src/fields/readout.rs crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/settings.slint
+msgid "Warm"
+msgstr "Cálido"
 
 #: crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/settings.slint
-msgid "Auto Warm"
-msgstr "Auto cálido"
-
-#: crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/settings.slint
-msgid "Auto Cold"
-msgstr "Auto frío"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Manual"
-msgstr "Manual"
+msgid "Cold"
+msgstr "Frío"
 
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel.slint crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/presets.slint
 msgid "Colour"
 msgstr "Color"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with the filters: Auto Neutral all the way, Auto Natural halfway, Auto Warm and Auto Cold all the way then a little warmer or cooler. Auto White Balance Strength is the share of that correction they take, which each choice sets and the hand moves after: each photo keeps its own correction and its own share.\n\nC, M and Y each move one band of light on the negative, in stops, either way: C between cyan and red, M between magenta and green, Y between yellow and blue. Moved together they move the photograph's light: all three a stop down darken it a stop. Temperature and Tint, which Settings shows instead, read the differences between them; what the three share is told under Tint.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold."
-msgstr "El balance de blancos automático lee la luz del fotograma tal como se imprime a partir de los colores de sus zonas poco saturadas y de sus bordes, como la lee un modelo aprendido con fotografías de luz conocida, y la lleva hacia el gris con los filtros: Auto neutro hasta el final, Auto natural a medio camino, Auto cálido y Auto frío hasta el final y luego algo más cálido o más frío. La intensidad del balance de blancos automático es la parte de esa corrección que asumen, que cada opción fija y que la mano mueve después: cada foto conserva su propia corrección y su propia proporción.\n\nC, M e Y mueven cada uno una banda de luz en el negativo, en pasos, en ambos sentidos: C entre cian y rojo, M entre magenta y verde, Y entre amarillo y azul. Movidos juntos mueven la luz de la foto: los tres un paso abajo la oscurecen un paso. Temperatura y Matiz, que los Ajustes muestran en su lugar, leen sus diferencias; lo que los tres comparten se indica bajo Matiz.\n\nLa saturación hace todos los colores más intensos o más grises a la vez, sobre el negativo, de modo que ninguno supera lo que la copia puede reproducir."
+msgid "Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with the filters: Neutral all the way, Soft halfway, Warm and Cold all the way then a little warmer or cooler. Each photo keeps its own correction; a hand on the filters lets its choice go.\n\nC, M and Y each move one band of light on the negative, in stops, either way: C between cyan and red, M between magenta and green, Y between yellow and blue. Moved together they move the photograph's light: all three a stop down darken it a stop. Temperature and Tint, which Settings shows instead, read the differences between them; what the three share is told under Tint.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold."
+msgstr "El balance de blancos automático lee la luz del fotograma tal como se imprime a partir de los colores de sus zonas poco saturadas y de sus bordes, como la lee un modelo aprendido con fotografías de luz conocida, y la lleva hacia el gris con los filtros: Neutra hasta el final, Suave a medio camino, Cálido y Frío hasta el final y luego algo más cálido o más frío. Cada foto conserva su propia corrección; una mano en los filtros suelta su opción.\n\nC, M e Y mueven cada uno una banda de luz en el negativo, en pasos, en ambos sentidos: C entre cian y rojo, M entre magenta y verde, Y entre amarillo y azul. Movidos juntos mueven la luz de la foto: los tres un paso abajo la oscurecen un paso. Temperatura y Matiz, que los Ajustes muestran en su lugar, leen sus diferencias; lo que los tres comparten se indica bajo Matiz.\n\nLa saturación hace todos los colores más intensos o más grises a la vez, sobre el negativo, de modo que ninguno supera lo que la copia puede reproducir."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with Temperature and Tint: Auto Neutral all the way, Auto Natural halfway, Auto Warm and Auto Cold all the way then a little warmer or cooler. Auto White Balance Strength is the share of that correction they take, which each choice sets and the hand moves after: each photo keeps its own correction and its own share.\n\nTemperature moves the colour between blue and yellow, Tint between green and magenta; neither changes how light the photograph is.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold."
-msgstr "El balance de blancos automático lee la luz del fotograma tal como se imprime a partir de los colores de sus zonas poco saturadas y de sus bordes, como la lee un modelo aprendido con fotografías de luz conocida, y la lleva hacia el gris con Temperatura y Matiz: Auto neutro hasta el final, Auto natural a medio camino, Auto cálido y Auto frío hasta el final y luego algo más cálido o más frío. La intensidad del balance de blancos automático es la parte de esa corrección que asumen, que cada opción fija y que la mano mueve después: cada foto conserva su propia corrección y su propia proporción.\n\nTemperatura mueve el color entre el azul y el amarillo, Matiz entre el verde y el magenta; ninguno cambia la luminosidad de la fotografía.\n\nLa saturación hace todos los colores más intensos o más grises a la vez, sobre el negativo, de modo que ninguno supera lo que la copia puede reproducir."
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Show Auto White Balance Strength"
-msgstr "Mostrar la intensidad del balance de blancos automático"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Hide Auto White Balance Strength"
-msgstr "Ocultar la intensidad del balance de blancos automático"
+msgid "Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with Temperature and Tint: Neutral all the way, Soft halfway, Warm and Cold all the way then a little warmer or cooler. Each photo keeps its own correction; a hand on Temperature or Tint lets its choice go.\n\nTemperature moves the colour between blue and yellow, Tint between green and magenta; neither changes how light the photograph is.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold."
+msgstr "El balance de blancos automático lee la luz del fotograma tal como se imprime a partir de los colores de sus zonas poco saturadas y de sus bordes, como la lee un modelo aprendido con fotografías de luz conocida, y la lleva hacia el gris con Temperatura y Matiz: Neutra hasta el final, Suave a medio camino, Cálido y Frío hasta el final y luego algo más cálido o más frío. Cada foto conserva su propia corrección; una mano en Temperatura o Matiz suelta su opción.\n\nTemperatura mueve el color entre el azul y el amarillo, Matiz entre el verde y el magenta; ninguno cambia la luminosidad de la fotografía.\n\nLa saturación hace todos los colores más intensos o más grises a la vez, sobre el negativo, de modo que ninguno supera lo que la copia puede reproducir."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Crop before using the automatic balance"
@@ -1412,12 +1400,20 @@ msgid "Auto White Balance"
 msgstr "Balance de blancos automático"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Turns the frame's light toward grey with Temperature and Tint, on the photos selected"
-msgstr "Lleva la luz del fotograma hacia el gris con Temperatura y Matiz, en las fotos seleccionadas"
+msgid "Turns the frame's light all the way to grey, on the photos selected"
+msgstr "Lleva la luz del fotograma hasta el gris, en las fotos seleccionadas"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Auto White Balance Strength"
-msgstr "Intensidad del balance de blancos automático"
+msgid "Turns the frame's light halfway to grey, on the photos selected"
+msgstr "Lleva la luz del fotograma a medio camino del gris, en las fotos seleccionadas"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Turns the frame's light to grey, then a little warmer, on the photos selected"
+msgstr "Lleva la luz del fotograma al gris y luego algo más cálida, en las fotos seleccionadas"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Turns the frame's light to grey, then a little cooler, on the photos selected"
+msgstr "Lleva la luz del fotograma al gris y luego algo más fría, en las fotos seleccionadas"
 
 #: crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Temperature"
@@ -2468,16 +2464,16 @@ msgid "Auto White Point after Prepare"
 msgstr "Punto blanco automático tras preparar"
 
 #: crates/oni-ui/ui/settings.slint
-msgid "Sets each photo's White point on its own lights when you prepare a roll, as Lighting's Auto does. It stays on the White point slider."
-msgstr "Coloca el punto blanco de cada foto en sus propias luces al preparar un rollo, como lo hace el Auto de Luz. Queda en el control Punto blanco."
+msgid "Sets each photo's White point on its own lights when you prepare a roll, as Lighting's Auto does. It stays on the White point slider, and a photo's Reset and Compare's before return to it."
+msgstr "Coloca el punto blanco de cada foto en sus propias luces al preparar un rollo, como lo hace el Auto de Luz. Queda en el control Punto blanco, y el restablecimiento de una foto y el antes de la comparación vuelven a él."
 
 #: crates/oni-ui/ui/settings.slint
 msgid "Off"
 msgstr "No"
 
 #: crates/oni-ui/ui/settings.slint
-msgid "Applies this balance to every photo when you prepare a roll. Off keeps the roll's own balance."
-msgstr "Aplica este balance a cada foto al preparar un rollo. No conserva el balance propio del rollo."
+msgid "Applies this balance to every photo when you prepare a roll, and a photo's Reset and Compare's before return to it. Off keeps the roll's own balance."
+msgstr "Aplica este balance a cada foto al preparar un rollo, y el restablecimiento de una foto y el antes de la comparación vuelven a él. No conserva el balance propio del rollo."
 
 #: crates/oni-ui/ui/settings.slint crates/oni-ui/ui/toolbar.slint
 msgid "Phone Remote"
@@ -4949,10 +4945,6 @@ msgstr[1] "{n} perfiles instalados"
 msgid "Cool"
 msgstr "Frío"
 
-#: crates/oni-app/src/fields/readout.rs
-msgid "Warm"
-msgstr "Cálido"
-
 #: crates/oni-app/src/fields.rs
 msgid "No grain"
 msgstr "Sin grano"
@@ -5288,10 +5280,6 @@ msgstr "Positivo color genérico"
 #: crates/oni-app/src/stocks.rs
 msgid "Generic Redscale"
 msgstr "Redscale genérica"
-
-#: crates/oni-app/src/stocks.rs
-msgid "Neutral"
-msgstr "Neutra"
 
 #: crates/oni-app/src/updates.rs
 msgid "UPDATE"

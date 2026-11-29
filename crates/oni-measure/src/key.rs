@@ -106,7 +106,7 @@ pub fn balance_inputs(s: &PipelineSettings) -> PipelineSettings {
         // A legacy print lays its look past every stage a balance reads.
         legacy_print: None,
         balance_filters: None,
-        balance_strength: rest.balance_strength,
+        auto_white_point: None,
         balance_method: None,
         // Read past the render or never: the paper's correction, the gallery's order and the roll's name.
         paper_correction: rest.paper_correction,

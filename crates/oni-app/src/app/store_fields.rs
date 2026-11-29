@@ -34,7 +34,6 @@ fields! {
     Contrast => set_contrast_fraction, get_contrast_fraction, set_contrast_readout, set_contrast_value;
     Vignette => set_vignette_fraction, get_vignette_fraction, set_vignette_readout, set_vignette_value;
     Chrome => set_chrome_fraction, get_chrome_fraction, set_chrome_readout, set_chrome_value;
-    BalanceStrength => set_balance_strength_fraction, get_balance_strength_fraction, set_balance_strength_readout, set_balance_strength_value;
     DensityCeiling => set_density_ceiling_fraction, get_density_ceiling_fraction, set_density_ceiling_readout, set_density_ceiling_value;
     Angle => set_angle_fraction, get_angle_fraction, set_angle_readout, set_angle_value;
     SharpenAmount => set_sharpen_amount_fraction, get_sharpen_amount_fraction, set_sharpen_amount_readout, set_sharpen_amount_value;

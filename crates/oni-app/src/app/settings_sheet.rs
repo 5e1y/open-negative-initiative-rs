@@ -9,6 +9,13 @@ use std::sync::atomic::Ordering;
 const CREDITS: [&str; 3] = ["https://github.com/andreavolpato/spektrafilm", "https://github.com/hanatos/vkdt", "https://github.com/Visillect/CubePlusPlus"];
 
 impl Ctl {
+    /// Settings' automatic modes made the ones every rest lays, the panel's rests and resets shown on them.
+    pub(super) fn rest_on_auto_modes(self: &Rc<Self>) {
+        self.state.borrow().preferences.auto_modes().make_current();
+        self.publish_settings();
+        self.publish(false);
+    }
+
     pub(super) fn wire_settings(me: &Rc<Self>, window: &MainWindow) {
         let p = me.clone();
         window.global::<AppSettings>().on_flip(move |action| p.act(action));
@@ -16,9 +23,10 @@ impl Ctl {
         window.global::<AppSettings>().on_language_picked(move |i| p.pick_language(i));
         let p = me.clone();
         window.global::<AppSettings>().on_auto_balance_picked(move |i| {
-            let name = usize::try_from(i - 1).ok().and_then(|i| crate::preferences::BALANCE_KEYS.get(i)).map_or("off", |(name, _)| *name);
-            p.remember(crate::preferences::AUTO_BALANCE, name.into());
-            p.publish_settings();
+            let auto = usize::try_from(i - 1).ok().and_then(|i| oni_core::balance::Auto::ALL.get(i));
+            let name = auto.and_then(|a| serde_json::to_value(a).ok()).unwrap_or_else(|| "off".into());
+            p.remember(crate::preferences::AUTO_BALANCE, name);
+            p.rest_on_auto_modes();
         });
         let p = me.clone();
         window.global::<AppSettings>().on_close(move || p.act(crate::Act::CloseSettings));

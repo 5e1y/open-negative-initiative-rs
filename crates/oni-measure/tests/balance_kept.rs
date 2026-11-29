@@ -84,7 +84,7 @@ const LOOKS: [Change; 29] = [
     }),
     ("legacy_print", |s| s.legacy_print = Some(LegacyPrint { d: 3, w: -2, ..LegacyPrint::default() })),
     ("balance_filters", |s| s.balance_filters = Some([0.2, 0.0, -0.2])),
-    ("balance_strength", |s| s.balance_strength = 0.3),
+    ("auto_white_point", |s| s.auto_white_point = Some(0.04)),
     ("balance_method", |s| s.balance_method = Some("auto".into())),
     ("paper_correction", |s| s.paper_correction.stops = [0.1, 0.0, -0.1]),
     ("manual_order", |s| s.manual_order = Some(3.0)),

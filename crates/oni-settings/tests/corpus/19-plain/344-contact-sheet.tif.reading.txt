@@ -369,8 +369,8 @@ settings: PipelineSettings {
     measured_gains: None,
     balance_method: None,
     balance_filters: None,
-    balance_strength: 0.67,
     balance_mode: None,
+    auto_white_point: None,
     print: Print {
         exposure: 0.0,
         contrast: 0.0,

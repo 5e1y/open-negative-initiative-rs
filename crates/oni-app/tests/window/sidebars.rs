@@ -161,17 +161,19 @@ pub(crate) fn the_sidebars_lay_their_keys_in_groups_as_swift() {
     rig.settle();
 
     // `ColorPane`: a colour photo offers Auto White Balance; a black and white one has no Color block.
-    let balance = "Turns the frame's light toward grey with Temperature and Tint, on the photos selected";
+    let balance = "Turns the frame's light all the way to grey, on the photos selected";
     panel.set_tab(PanelTab::Color);
     panel.invoke_tab_picked(PanelTab::Color);
     rig.settle();
     rig.shot("sidebars-color");
-    assert!(row_of(rig, &tip, left + 170.0, balance).is_some(), "twin: a colour photo shows the Color block");
+    let neutral = common::the(w, i_slint_backend_testing::AccessibleRole::Tab, "Neutral");
+    let x = neutral.x + neutral.width / 2.0;
+    assert!(row_of(rig, &tip, x, balance).is_some(), "twin: a colour photo shows the Color block");
     panel.invoke_film_type_picked(2);
     rig.settle();
     rig.shot("sidebars-color-bw");
     assert!(panel.get_monochrome());
-    assert_eq!(row_of(rig, &tip, left + 170.0, balance), None, "a black and white photo has no Color block");
+    assert_eq!(row_of(rig, &tip, x, balance), None, "a black and white photo has no Color block");
     panel.invoke_film_type_picked(0);
     panel.set_tab(PanelTab::Roll);
     panel.invoke_tab_picked(PanelTab::Roll);

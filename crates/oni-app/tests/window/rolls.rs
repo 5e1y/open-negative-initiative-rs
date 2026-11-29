@@ -76,43 +76,18 @@ pub(crate) fn the_roll_gestures_reach_what_swift_reaches() {
     rig.until("A open", Duration::from_secs(60), || ctl.state.borrow().open_path().is_some());
     rig.pump();
     assert_eq!((panel.get_roll_state(), panel.get_roll_measured(), panel.get_roll_unmeasured()), (RollState::Prepared, 2, 2));
-    // Balance strength, behind the balance key's settings, is the photo's own: moved on A, it stays A's, and B, on the
-    // same roll, keeps its own as C, left out of the roll, does.
+    // The Colour tab lays Auto White Balance's four choices side by side, none lit while no choice laid A's filters.
     panel.set_tab(PanelTab::Color);
     panel.invoke_tab_picked(PanelTab::Color);
     rig.settle();
-    // Closed at first, out of a beginner's way; its settings key, beside the balance key, opens it.
-    let hidden = || common::placed(w, Role::Text, "Auto White Balance Strength").is_empty();
-    assert!(hidden(), "Balance strength waits behind its settings key");
-    let key = common::the(w, Role::Button, "Show Auto White Balance Strength");
-    // The select shows the photo's choice: Manual, as no Auto choice laid its filters.
-    let balance = common::the(w, Role::Button, "Manual");
-    let beside = |k: &common::Placed| k.x > balance.x + balance.width && k.y + k.height <= balance.y + balance.height;
-    assert!(beside(&key), "the settings key beside the balance key, never under it: {key:?} {balance:?}");
-    assert!(!beside(&common::Placed { y: balance.y + balance.height, ..key }), "twin: a key laid under it is refused");
-    common::click(rig, w, balance.middle());
-    rig.settle();
-    rig.shot("rolls-auto-balance-menu");
-    // Twin: the select drops its four choices, which close with a second press.
-    assert_eq!(common::placed(w, Role::Button, "Auto Natural").len(), 1, "the select's menu shows its choices");
-    common::click(rig, w, balance.middle());
-    rig.settle();
-    assert!(common::placed(w, Role::Button, "Auto Natural").is_empty(), "the menu closed");
-    common::click(rig, w, key.middle());
-    rig.settle();
-    rig.shot("rolls-strength");
-    // Twin: open, the dose shows, no note claims the roll, and the key now hides it.
-    assert!(!hidden());
-    assert!(common::placed(w, Role::Text, "Shared by the 2 photos of this roll.").is_empty(), "the dose is no roll's");
-    assert_eq!(common::placed(w, Role::Button, "Hide Auto White Balance Strength").len(), 1);
-    let strength = |name: &str| settings_of(&canonical(name)).balance_strength;
-    let resting = oni_settings::blocks::filter_balance::RESTING_STRENGTH;
-    w.global::<oni_app::Store>().invoke_step(oni_app::fields::Field::BalanceStrength.index(), -10);
-    rig.pump();
-    rig.until("A keeps its own strength", Duration::from_secs(10), || (strength("A.tif") - resting).abs() > 0.05);
-    assert!((strength("A.tif") - ctl.state.borrow().store().settings().balance_strength).abs() < 1e-6);
-    assert_eq!(strength("B.tif"), resting, "a photo of the same roll keeps its own strength");
-    assert_eq!(strength("C.tif"), resting, "a photo outside the roll keeps its own strength");
+    let segments: Vec<common::Placed> = ["Neutral", "Soft", "Warm", "Cold"].iter().map(|n| common::the(w, Role::Tab, n)).collect();
+    assert!(segments.windows(2).all(|p| p[1].x > p[0].x && (p[1].y - p[0].y).abs() < 1.0), "side by side: {segments:?}");
+    assert_eq!(panel.get_balance_mode(), -1, "no choice lit on filters no choice laid");
+    rig.shot("rolls-auto-balance-segments");
+    // Twins: no Manual, no Strength and no settings key stand beside the choices.
+    for gone in ["Manual", "Auto Natural", "Auto White Balance Strength", "Show Auto White Balance Strength"] {
+        assert!(common::placed(w, Role::Button, gone).is_empty() && common::placed(w, Role::Text, gone).is_empty(), "{gone} is gone");
+    }
     panel.set_tab(PanelTab::Roll);
     panel.invoke_tab_picked(PanelTab::Roll);
     rig.settle();

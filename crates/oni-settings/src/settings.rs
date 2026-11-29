@@ -82,13 +82,16 @@ pub struct PipelineSettings {
     pub measured_gains: Option<[f32; 3]>,
     #[serde(rename = "balanceMethod", skip_serializing_if = "Option::is_none", default)]
     pub balance_method: Option<String>,
+    /// The Auto White Balance key's whole correction read on the photo, no choice's warmth or share in it.
     #[serde(rename = "balanceFilters", skip_serializing_if = "Option::is_none", default)]
     pub balance_filters: Option<[f32; 3]>,
-    #[serde(rename = "balanceStrength")]
-    pub balance_strength: f32,
     /// The Auto White Balance choice that laid the photo's filters; none once a hand moved them, or never laid.
     #[serde(rename = "balanceMode", skip_serializing_if = "Option::is_none", default)]
     pub balance_mode: Option<filter_balance::Auto>,
+    /// The White point Auto White Point found on the photo when its roll was prepared, which its rest lays while
+    /// Settings keeps that mode on.
+    #[serde(rename = "autoWhitePoint", skip_serializing_if = "Option::is_none", default)]
+    pub auto_white_point: Option<f32>,
     pub print: Print,
     /// The paper the enlarger prints the negative on; none shows the pure inversion, or on a legacy print the print it
     /// was edited on.
@@ -147,8 +150,8 @@ impl Default for PipelineSettings {
             measured_gains: None,
             balance_method: None,
             balance_filters: None,
-            balance_strength: filter_balance::RESTING_STRENGTH,
             balance_mode: None,
+            auto_white_point: None,
             print: Print::default(),
             print_paper: None,
             legacy_print: None,
@@ -329,22 +332,10 @@ impl PipelineSettings {
     }
 
     /// The Auto White Balance choice the photo shows: the one that laid its filters while they are still exactly what it
-    /// laid at the photo's Balance strength, none (Manual) once anything else wrote them.
+    /// lays on the key's correction, none once anything else wrote them.
     pub fn auto_balance_mode(&self) -> Option<filter_balance::Auto> {
-        let full = self.balance_filters?;
-        (self.print.filters() == full.map(|f| f * self.balance_strength)).then_some(self.balance_mode).flatten()
-    }
-
-    /// The photo's own Balance strength at `strength`, its filters the share of its key's full correction; a photo no key
-    /// balanced keeps its filters.
-    pub fn dosed(&self, strength: f32) -> PipelineSettings {
-        let mut out = self.clone();
-        out.balance_strength = strength.clamp(filter_balance::STRENGTH_RANGE.0, filter_balance::STRENGTH_RANGE.1);
-        if let Some(full) = self.balance_filters {
-            let s = out.balance_strength;
-            out.print.set_filters(full.map(|f| f * s));
-        }
-        out
+        let (auto, full) = (self.balance_mode?, self.balance_filters?);
+        (self.print.filters() == auto.laid(full)).then_some(auto)
     }
 
     /// Every neighbourhood stage off, for thumbnails and per-pixel checks.

@@ -32,7 +32,6 @@ pub enum Field {
     Contrast,
     Vignette,
     Chrome,
-    BalanceStrength,
     DensityCeiling,
     Angle,
     SharpenAmount,
@@ -99,7 +98,7 @@ pub struct Spec {
 }
 
 impl Field {
-    pub const ALL: [Field; 60] = [
+    pub const ALL: [Field; 59] = [
         Field::Temperature,
         Field::Tint,
         Field::ColorDensity,
@@ -111,7 +110,6 @@ impl Field {
         Field::Contrast,
         Field::Vignette,
         Field::Chrome,
-        Field::BalanceStrength,
         Field::DensityCeiling,
         Field::Angle,
         Field::SharpenAmount,
@@ -207,7 +205,6 @@ impl Field {
             Field::Contrast => s("Contrast", Print::CONTRAST_RANGE, Readout::SignedPercent),
             Field::Vignette => s("Vignette", Vignette::RANGE, Readout::Stops),
             Field::Chrome => s("Chrome", SAUCE_RANGE, Readout::Percent),
-            Field::BalanceStrength => s("Auto White Balance Strength", oni_settings::blocks::filter_balance::STRENGTH_RANGE, Readout::Percent),
             Field::DensityCeiling => {
                 let range = oni_settings::axis::density_axis::mosaic_range();
                 s("Ceiling", (*range.start(), *range.end()), Readout::Ceiling)
@@ -280,7 +277,9 @@ impl Field {
     /// The value's one rest on this frame: where its track's tick stands, where a double click lands
     /// and what its block's reset writes, the frame's import state in its own mode and decode.
     pub fn base(self, settings: &oni_settings::PipelineSettings) -> f32 {
-        let mut rest = oni_settings::PipelineSettings::rest(settings.mode, settings.decoded_from_mosaic);
+        // The colour and the White point rest where Settings' automatic modes lay them on the photo.
+        let bare = oni_settings::PipelineSettings::rest(settings.mode, settings.decoded_from_mosaic);
+        let mut rest = oni_core::auto::Found::kept(settings, oni_core::auto::Modes::current()).laid(&bare);
         if self.block() == Some(Block::SourceBalance) {
             // `restingGains`: a measured roll rests on its window's stops, a slide on its own measure's, a
             // digital photo on its film's reference.

@@ -75,7 +75,7 @@ impl Demo for WhiteBalance {
         let path = photo::source().to_string_lossy().into_owned();
         let outcome = oni_app::measuring::balance_outcomes(&[(path.clone(), self.cast.clone())]);
         let outcome = outcome.get(&path).ok_or("Auto White Balance read nothing on the frame")?;
-        self.balanced = oni_core::balance::applied_outcome(outcome, &self.cast);
+        self.balanced = oni_core::balance::pressed(outcome, &self.cast, oni_core::balance::Auto::Neutral);
         let (w, h) = Picture::of(stage).pixels();
         self.pictures = Some((photo.cover(&self.cast, w, h)?, photo.cover(&self.balanced, w, h)?));
         let key = (stage.number("key-x"), stage.number("key-y"));
