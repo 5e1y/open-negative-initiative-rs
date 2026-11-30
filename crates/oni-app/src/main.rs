@@ -87,7 +87,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let graphics = began.elapsed();
     let info = gpu.adapter.get_info();
     timing::line(&format!("GPU: {} ({:?}, {:?}, driver {} {})", info.name, info.backend, info.device_type, info.driver, info.driver_info));
+    // Backend and renderer both named, so a person's `SLINT_BACKEND`, set for another project, chooses neither.
     let selector = slint::BackendSelector::new()
+        .backend_name("winit".into())
         .renderer_name("femtovg-wgpu".into())
         .require_wgpu_30(slint::wgpu_30::WGPUConfiguration::Manual {
             instance: gpu.instance.clone(),

@@ -15742,5 +15742,12 @@
     "title": "paper_menu and stock_menu hover only once the opening's balance and White point readings are both kept in the sidecar for the state the photo shows",
     "status": "done",
     "detail": "Windows run 46402910607 at 4052748b: the sidecars compared differed by the autoWhite record alone, on the same fingerprint as the autoBalance on both sides: the open photo's own White point reading, on its shown state, landing late on WARP during the hover, no write of the hover's. film_effects::readings_kept (formerly balance_kept) waits for both readings on the photo's fingerprint, the White point's while Settings keeps the mode on; the final assertion, no write, no sidecar, no step, unchanged."
+  },
+  {
+    "id": 4152,
+    "type": "bug",
+    "title": "A person's WGPU_BACKEND or SLINT_BACKEND, set for another project, chooses neither engine: the app runs on Metal on the Mac and DirectX 12 on Windows, on winit and femtovg over wgpu; ONI_WGPU_BACKEND alone names another backend for a try",
+    "status": "done",
+    "detail": "A person saw the interface broken at launch, parts of it upside down: a WGPU_BACKEND or SLINT_BACKEND set for another project put the app on Vulkan or GL, whose offscreen textures come out flipped. backends() no longer reads wgpu's WGPU_BACKEND: the system's own backend (OWN: Metal on macOS, where wgpu's default held Vulkan and GL, DX12 on Windows, wgpu's elsewhere for a cloud container's software Vulkan), ONI_WGPU_BACKEND alone naming another. Slint's BackendSelector named the renderer only, so SLINT_BACKEND still chose the backend; it now names winit too, SLINT_BACKEND read only where one is missing. Check: instance::a_persons_engine_variables_choose_neither_engine (WGPU_BACKEND=gl and SLINT_BACKEND=qt: the log shows the system's backend and femtovg-wgpu; twin, ONI_WGPU_BACKEND naming a backend the system lacks ends the start), which fails on either former read (the app on GL ends, the Slint backend qt panics); a_start_that_fails... now names its missing backend by ONI_WGPU_BACKEND; device::tests::the_system_s_own_backend_unless_oni_names_another."
   }
 ]

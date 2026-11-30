@@ -26,15 +26,30 @@ pub fn gpu() -> Result<Gpu, Error> {
     GPU.get_or_init(|| pollster::block_on(open_gpu())).clone()
 }
 
-/// DirectX 12 on Windows, the path its checks run, where wgpu would try Vulkan and GL first; Metal on
-/// the Mac. `WGPU_BACKEND` names others for a try.
-fn backends(named: Option<wgpu::Backends>, windows: bool) -> wgpu::Backends {
-    named.unwrap_or(if windows { wgpu::Backends::DX12 } else { wgpu::Backends::default() })
+/// The system's own backend: Metal on the Mac, DirectX 12 on Windows, where wgpu would try Vulkan and GL first;
+/// elsewhere wgpu's, as a cloud container's software Vulkan.
+const OWN: wgpu::Backends = if cfg!(target_os = "macos") {
+    wgpu::Backends::METAL
+} else if cfg!(windows) {
+    wgpu::Backends::DX12
+} else {
+    wgpu::Backends::all()
+};
+
+/// The backend the app runs on; `ONI_WGPU_BACKEND` alone names another, for a try. A person's `WGPU_BACKEND`, set
+/// for another project, put the app on Vulkan or GL, whose offscreen textures came out upside down.
+fn backends(named: Option<wgpu::Backends>, own: wgpu::Backends) -> wgpu::Backends {
+    named.unwrap_or(own)
+}
+
+/// What `ONI_WGPU_BACKEND` names, in `WGPU_BACKEND`'s comma list.
+fn named() -> Option<wgpu::Backends> {
+    std::env::var("ONI_WGPU_BACKEND").ok().map(|list| wgpu::Backends::from_comma_list(&list))
 }
 
 async fn open_gpu() -> Result<Gpu, Error> {
     let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
-    descriptor.backends = backends(wgpu::Backends::from_env(), cfg!(windows));
+    descriptor.backends = backends(named(), OWN);
     let instance = wgpu::Instance::new(descriptor);
     let options = wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() };
     let adapter = instance.request_adapter(&options).await.map_err(|e| Error::NoAdapter(e.to_string()))?;
@@ -155,11 +170,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn windows_runs_on_directx_12_unless_a_backend_is_named() {
-        assert_eq!(backends(None, true), wgpu::Backends::DX12);
-        assert_eq!(backends(Some(wgpu::Backends::VULKAN), true), wgpu::Backends::VULKAN);
-        // Twin: wgpu's own default would let Vulkan or GL win on a Windows PC; the Mac keeps it.
+    fn the_system_s_own_backend_unless_oni_names_another() {
+        assert_eq!(backends(None, wgpu::Backends::DX12), wgpu::Backends::DX12);
+        assert_eq!(backends(Some(wgpu::Backends::VULKAN), wgpu::Backends::DX12), wgpu::Backends::VULKAN);
+        #[cfg(target_os = "macos")]
+        assert_eq!(OWN, wgpu::Backends::METAL, "the Mac on Metal alone");
+        #[cfg(windows)]
+        assert_eq!(OWN, wgpu::Backends::DX12, "Windows on DirectX 12 alone");
+        // Twin: wgpu's own default would let Vulkan or GL win.
         assert!(wgpu::Backends::default().contains(wgpu::Backends::VULKAN | wgpu::Backends::GL));
-        assert_eq!(backends(None, false), wgpu::Backends::default());
     }
 }

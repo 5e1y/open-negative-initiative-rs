@@ -20,6 +20,7 @@ fn launch(root: &Path) -> Child {
 fn command(root: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_oni"));
     command
+        .env_remove("ONI_WGPU_BACKEND")
         .env("ONI_SUPPORT", root.join("support"))
         .env("ONI_CACHES", root.join("caches"))
         .env("ONI_INDEX", root.join("caches/index.sqlite"))
@@ -108,19 +109,43 @@ fn a_start_that_fails_writes_its_cause_to_the_log_and_ends() {
     let root = scratch("fatal");
     let log = root.join("support/Logs/oni.log");
     // A backend this system lacks: no adapter answers, as on a PC whose driver refuses the device.
-    let mut failing = command(&root).env("WGPU_BACKEND", if cfg!(windows) { "metal" } else { "dx12" }).spawn().unwrap();
+    let mut failing = command(&root).env("ONI_WGPU_BACKEND", if cfg!(windows) { "metal" } else { "dx12" }).spawn().unwrap();
     let status = waited(&mut failing, || false, Duration::from_secs(60)).unwrap();
     let written = std::fs::read_to_string(&log).unwrap_or_default();
     assert_eq!(status.code(), Some(1), "{written}");
     assert!(written.contains("fatal: no GPU adapter"), "{written}");
     // Twin: on the system's own backend the same launch passes the device and goes on.
     let _ = std::fs::remove_file(&log);
-    let mut alone = command(&root).env_remove("WGPU_BACKEND").spawn().unwrap();
+    let mut alone = command(&root).spawn().unwrap();
     let opened = || std::fs::read_to_string(&log).is_ok_and(|l| l.contains("GPU: "));
     let ended = waited(&mut alone, opened, Duration::from_secs(60));
     let _ = alone.kill();
     let _ = alone.wait();
     let written = std::fs::read_to_string(&log).unwrap_or_default();
     assert!(ended.is_none() && !written.contains("fatal:"), "{ended:?}: {written}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A person's `WGPU_BACKEND` and `SLINT_BACKEND`, set for another project, move neither engine: the app starts on its
+/// system's own backend and on femtovg over wgpu; twin, `ONI_WGPU_BACKEND` alone moves the backend.
+#[test]
+fn a_persons_engine_variables_choose_neither_engine() {
+    let root = scratch("engines");
+    let log = root.join("support/Logs/oni.log");
+    let own = if cfg!(windows) { "Dx12" } else { "Metal" };
+    let mut started = command(&root).env("WGPU_BACKEND", "gl").env("SLINT_BACKEND", "qt").spawn().unwrap();
+    let drawn = || std::fs::read_to_string(&log).is_ok_and(|l| l.contains("Slint backend:"));
+    let ended = waited(&mut started, drawn, Duration::from_secs(60));
+    let _ = started.kill();
+    let _ = started.wait();
+    let written = std::fs::read_to_string(&log).unwrap_or_default();
+    assert!(ended.is_none(), "{ended:?}: {written}");
+    assert!(written.lines().any(|l| l.contains("GPU: ") && l.contains(&format!("({own},"))), "the system's own backend: {written}");
+    assert!(written.contains("Slint backend: femtovg-wgpu"), "femtovg over wgpu: {written}");
+    // Twin: ONI's own variable names another backend, one this system lacks, and no adapter answers.
+    let _ = std::fs::remove_file(&log);
+    let mut named = command(&root).env("ONI_WGPU_BACKEND", if cfg!(windows) { "metal" } else { "dx12" }).spawn().unwrap();
+    let status = waited(&mut named, || false, Duration::from_secs(60)).unwrap();
+    assert_eq!(status.code(), Some(1), "{}", std::fs::read_to_string(&log).unwrap_or_default());
     let _ = std::fs::remove_dir_all(&root);
 }
