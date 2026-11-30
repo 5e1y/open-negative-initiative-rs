@@ -283,7 +283,7 @@ pub fn ahead(frames: Vec<Ahead>, heard: fn(String)) {
                         kept_written(&path, &s) || measured(&path, &s).is_some()
                     }));
                     if oni_core::auto::Modes::current().white {
-                        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| white::read(&path, &s)));
+                        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| white::read(&path, &s, open)));
                     }
                     if open {
                         if read.unwrap_or(false) {

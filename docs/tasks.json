@@ -15700,5 +15700,12 @@
     "title": "Checks whose real-time windows a software adapter outlasts wait as long as its renders take: the render worker's, the scans ahead's and the uploads' tests, the studio's waits, the histogram after a point, Prepare shown, the status line under way",
     "status": "done",
     "detail": "Windows run 46327446198 at 4aefe1cb: runner-bound, no app defect. render::tests::stretch (10 on a software adapter, as the window checks' common::stretch) widens the burst's 500 ms gap, the scans ahead's 1.5 s and the uploads' 5 s; common/studio's until stretches its limit as the rig's does (welcome_films, preset_deck); channel_points waits for the histogram counted after the render of red's point, which counts at its own pace; typeface waits for Prepare the Roll shown; filmstrip's status line is read as the bar draws it, absent while work is under way, never doubled. Twins unchanged. hand_rest named, not changed: a view render longer than quiet's window may still be in flight as the zoom asks."
+  },
+  {
+    "id": 4149,
+    "type": "bug",
+    "title": "Only the open photo's Auto White Point reading reaches its sidecar: a photo read ahead on its sidecar's settings keeps its reading in this session, so no reading of a state the opening changes overwrites the open photo's",
+    "status": "done",
+    "detail": "Windows run 46343235737 at 2e907a04: paper_menu and stock_menu found the sidecar's autoWhite rewritten under the pointer. The read-ahead reads frames not open on their sidecar's settings (the gallery's selection, the neighbours); a digital photo's sidecar there held no film, which its opening lays, and that reading, landing after the open photo's on a software adapter, overwrote the record the open photo had written. white::read writes the sidecar for the open photo alone; another's reading stays in this session, written once the photo opens on the state it was read for. Check: measuring::white::tests (a photo not open: no autoWhite in its sidecar; twin, opened as read, written), which fails on the former write."
   }
 ]
