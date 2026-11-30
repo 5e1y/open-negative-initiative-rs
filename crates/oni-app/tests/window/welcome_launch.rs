@@ -32,9 +32,14 @@ fn walked(rig: &common::Rig, shell: &Shell, how: &str, pace: [u64; 2], wrapped: 
         "return" => rig.key(&slint::SharedString::from(Key::Return)),
         _ => rig.key(" "),
     };
-    let mut presses = 0;
+    let (mut presses, mut seen) = (0, !wrapped);
     while help.get_welcome_shown() && presses < 40 {
-        if wrapped && help.get_welcome_page() == 4 && help.get_opened_time() >= 0.0 && !common::placed(w, Role::Button, "Open My Wrapped").is_empty() {
+        if !seen && help.get_welcome_page() == 4 && help.get_opened_time() >= 0.0 {
+            seen = true;
+            rig.until("the mystery gift's key", Duration::from_secs(30), || {
+                rig.pump();
+                !common::placed(w, Role::Button, "Open My Wrapped").is_empty()
+            });
             common::click(rig, w, common::the(w, Role::Button, "Open My Wrapped").middle());
             let cards = w.global::<Wrapped>();
             rig.until("the Wrapped shown", Duration::from_secs(30), || cards.get_shown());
@@ -64,8 +69,12 @@ pub(crate) fn the_welcome_at_launch_leaves_from_its_last_screen_on_the_real_cloc
     let rig = common::rig();
     oni_app::language::speak(Some(oni_i18n::Language::English));
     let mut shell = None;
-    for (round, (how, pace, wrapped)) in [("mouse", [150, 900], false), ("return", [60, 400], true), ("space", [700, 120], false), ("mouse", [30, 30], true)].into_iter().enumerate() {
+    // The last round reads the year slower than the Wrapped stays, as a library of ten thousand photos on a slow disk.
+    let rounds = [("mouse", [150, 900], false, 0), ("return", [60, 400], true, 0), ("space", [700, 120], false, 0), ("mouse", [30, 30], true, 0), ("return", [200, 300], true, 8000)];
+    for (round, (how, pace, wrapped, slow)) in rounds.into_iter().enumerate() {
         drop(shell.take());
+        // SAFETY: read on the interface thread as a year is asked, every worker of the last round gone.
+        unsafe { std::env::set_var("ONI_WRAPPED_SLOW", slow.to_string()) };
         std::fs::create_dir_all(&support).unwrap();
         std::fs::write(support.join("preferences.json"), "{\"welcomeSeen\": \"1.6\"}").unwrap();
         let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
@@ -79,7 +88,15 @@ pub(crate) fn the_welcome_at_launch_leaves_from_its_last_screen_on_the_real_cloc
         assert!(help.get_welcome_shown(), "round {round}: twin, the welcome shown at launch, which only its last screen leaves");
         let presses = walked(&rig, &s, how, pace, wrapped);
         assert!(!help.get_welcome_shown(), "round {round}: {how} at {pace:?} ms left the welcome on screen {} after {presses} presses", help.get_welcome_page());
-        assert!(!s.window.global::<Upgraded>().get_shown() && !s.window.global::<Wrapped>().get_shown(), "round {round}: nothing left over the app");
+        let cards = s.window.global::<Wrapped>();
+        assert!(!s.window.global::<Upgraded>().get_shown() && !cards.get_shown(), "round {round}: nothing left over the app");
+        assert!(cards.get_year().is_empty(), "round {round}: the Wrapped's cards forgotten as the welcome closes");
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_millis(slow + 500) {
+            rig.pump();
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(!cards.get_shown() && cards.get_year().is_empty(), "round {round}: twin, a year read after the welcome closed tells nothing");
         shell = Some(s);
     }
     drop(shell);

@@ -321,10 +321,10 @@ impl Ctl {
         self.forget_wrapped();
     }
 
-    /// The welcome closed: a Wrapped stepped aside over it kept its cards for the mystery gift alone.
+    /// The welcome closed: what a Wrapped stepped aside over it held for the mystery gift, cards or a year being read, goes.
     pub(in crate::app) fn wrapped_after_welcome(&self) {
         let shown = self.window().is_some_and(|w| w.global::<Wrapped>().get_shown());
-        if self.state.borrow().year.story.is_some() && !shown {
+        if !shown {
             self.forget_wrapped();
         }
     }
