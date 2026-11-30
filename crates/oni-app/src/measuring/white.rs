@@ -8,6 +8,24 @@ use std::sync::Mutex;
 /// Whites kept this session, newest last, so a photo with no sidecar yet keeps its reading; whether its sidecar holds it.
 static KEPT: Mutex<Vec<(String, AutoWhite, bool)>> = Mutex::new(Vec::new());
 const REMEMBERED: usize = 512;
+/// The state each photo open was last asked for, as the hand left it: a reading of an earlier one never reaches its sidecar.
+static ASKED: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+/// The open photo asked for as it shows now, so a reading under way of an earlier state stays out of its sidecar.
+pub fn asked(path: &str, s: &PipelineSettings) {
+    let Some(print) = super::fingerprint(path, s) else { return };
+    let mut asked = ASKED.lock().unwrap_or_else(|e| e.into_inner());
+    asked.retain(|(p, _)| p != path);
+    if asked.len() >= REMEMBERED {
+        asked.remove(0);
+    }
+    asked.push((path.to_string(), print));
+}
+
+/// Whether `print` is the state the photo was last asked for, or none was asked.
+fn current(path: &str, print: &str) -> bool {
+    ASKED.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(p, _)| p == path).is_none_or(|(_, q)| q == print)
+}
 
 fn remember(path: &str, white: AutoWhite, written: bool) {
     let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
@@ -37,7 +55,7 @@ fn held(path: &str, s: &PipelineSettings, writing: bool) -> Option<f32> {
     let held = KEPT.lock().unwrap_or_else(|e| e.into_inner()).iter().rev().find(|(p, w, _)| p == path && w.fingerprint == print).cloned();
     if let Some((_, white, written)) = held {
         // A photo read before its first edit wrote its sidecar keeps the reading there once it has one.
-        if writing && !written && write(path, &white) {
+        if writing && !written && current(path, &print) && write(path, &white) {
             remember(path, white.clone(), true);
         }
         return Some(white.white);
@@ -59,7 +77,7 @@ pub fn read(path: &str, s: &PipelineSettings, open: bool) -> Option<f32> {
     // A file the reading read moved under it: nothing is kept.
     if super::fingerprint(path, s).as_ref() == Some(&print) {
         let kept = AutoWhite { fingerprint: print, white };
-        let written = open && write(path, &kept);
+        let written = open && current(path, &kept.fingerprint) && write(path, &kept);
         remember(path, kept, written);
     }
     Some(white)
@@ -89,6 +107,30 @@ mod tests {
         assert_eq!(sidecar::auto_white(&file, false), None, "a photo not open keeps its reading in this session alone");
         assert_eq!(read(&path, &rest, true), Some(white), "twin: opened as it was read, it reaches its sidecar");
         assert_eq!(sidecar::auto_white(&file, false).map(|w| w.white), Some(white));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The open photo's reading of a state it has since left stays out of its sidecar; twin, the state asked is written.
+    #[test]
+    fn a_reading_of_a_state_left_never_reaches_the_sidecar() {
+        let dir = std::env::temp_dir().join(format!("oni-app-white-left-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("A.tif");
+        oni_fixtures::tiff::graded_tiff(&file, 240, 160, 0.45);
+        let rest = PipelineSettings::rest(ConversionMode::Digital, false);
+        let (bare, filmed) = (rest.picking(oni_settings::VirtualStock::SLIDE), rest.picking(oni_settings::VirtualStock::NEUTRAL));
+        sidecar::write(&rest, &file, WriteOptions::default()).unwrap();
+        let path = file.to_string_lossy().into_owned();
+        if super::super::measurer().is_none() {
+            return eprintln!("no adapter: the White point's reading is not exercised");
+        }
+        assert_ne!(super::super::fingerprint(&path, &bare), super::super::fingerprint(&path, &filmed));
+        asked(&path, &filmed);
+        read(&path, &bare, true).expect("the earlier state reads a White point");
+        assert_eq!(sidecar::auto_white(&file, false), None, "the state left is never written");
+        let white = read(&path, &filmed, true).expect("the state asked reads a White point");
+        assert_eq!(sidecar::auto_white(&file, false).map(|w| w.white), Some(white), "twin: the state asked is");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

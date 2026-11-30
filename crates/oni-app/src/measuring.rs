@@ -264,6 +264,11 @@ static WARMER: std::sync::Once = std::sync::Once::new();
 /// Reads the frames' balances ahead of a press, one at a time off the interface thread and behind any decode the hand
 /// waits on; a newer list replaces this one, from its next frame. `heard` hears the open frame's path once it is kept.
 pub fn ahead(frames: Vec<Ahead>, heard: fn(String)) {
+    for (path, s, open) in &frames {
+        if let (true, Some(s)) = (*open, s) {
+            white::asked(path, s);
+        }
+    }
     WARMER.call_once(|| {
         let _ = std::thread::Builder::new().name("balance ahead".into()).spawn(|| {
             crate::decode_gate::in_background();
