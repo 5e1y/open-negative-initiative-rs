@@ -46,7 +46,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(column_edges::the_column_lines_up_and_its_keyboard_shows_where_it_is),
     check!(column_edges::an_empty_list_speaks_at_its_top_on_the_rows_inset),
     check!(compare_pan::a_pan_a_resize_and_a_pinch_move_the_before_with_the_after),
-    check!(canvas_switch::a_photo_switched_to_shows_nothing_of_the_last_and_numbers_its_corrections_from_one),
+    check!(canvas_switch::a_photo_switched_to_holds_the_last_until_its_own_and_numbers_its_corrections_from_one),
     check!(opening_reading::a_decode_under_a_reading_left_never_lands_on_the_canvas),
     check!(frame_owner::a_trashed_frame_leaves_its_size_to_the_canvas_and_no_place),
     check!(frame_owner::the_frame_after_a_trashed_one_is_laid_at_the_kept_zoom),

@@ -15665,5 +15665,12 @@
     "title": "A full scan stops once its photo is left",
     "status": "done",
     "detail": "The worker remembers whose full scan it is banding and lets it go (leave_scan) when that photo is no longer open; the engine drops a photo's full scans and the one under way as another photo renders (photo_of). A photo left no longer spends the GPU on bands nobody will see. Checks: render::full_scan_tests::another_photo_opened_stops_the_full_scan_of_the_one_left (twin, the photo staying open has its 40 bands made) and another_photo_rendered_lets_the_full_scan_under_way_go (twin, the photo rendered again keeps its scan)."
+  },
+  {
+    "id": 4996,
+    "type": "test",
+    "title": "canvas_switch holds the photo left until the next has a picture, never its before",
+    "status": "done",
+    "detail": "The check still expected an empty canvas between two photos, which #4990 and #4991 replaced by the photo left held until the next one's JPEG or render. It now asserts that A's picture stays whole as B, a TIFF with no thumbnail, opens, that nothing of A's Compare before stands under B's name (A's before shown just before), and that B's render then takes A's place (twin)."
   }
 ]

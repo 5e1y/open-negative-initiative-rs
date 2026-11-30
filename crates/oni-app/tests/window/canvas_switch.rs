@@ -1,6 +1,5 @@
-//! A photo switched to on the GPU canvas: nothing of the last photo's picture nor of its before,
-//! its own render shown on the emptied canvas, its corrections numbered from one; the De-dust key
-//! and brush; a heal that failed is not started again on every notch.
+//! A photo switched to on the GPU canvas: the last photo's picture held until its own comes, never its before; its
+//! corrections numbered from one; the De-dust key and brush; a heal that failed is not started again on every notch.
 
 use oni_app::PanelTab;
 use oni_app::fields::Field;
@@ -39,7 +38,7 @@ fn healed(w: &oni_app::MainWindow) -> bool {
     rows(w).iter().all(|(_, pending)| !pending)
 }
 
-pub(crate) fn a_photo_switched_to_shows_nothing_of_the_last_and_numbers_its_corrections_from_one() {
+pub(crate) fn a_photo_switched_to_holds_the_last_until_its_own_and_numbers_its_corrections_from_one() {
     let root = common::Root::new("canvas-switch");
     let (folder, caches) = (root.scans(), root.caches());
     common::plain_tiff(&folder.join("A.tif"), 96, 64, 0.5);
@@ -67,15 +66,17 @@ pub(crate) fn a_photo_switched_to_shows_nothing_of_the_last_and_numbers_its_corr
     ctl.act(oni_app::Act::Compare);
     rig.until("A's before", Duration::from_secs(60), || c.get_before().size().width > 0);
 
-    // B has no thumbnail yet: the canvas empties, A's before with it, until B's render lands.
+    // B, a TIFF with no thumbnail yet, has no picture of its own: A's stays whole until B's render lands, never A's
+    // before under B's name.
     ctl.state.borrow_mut().forget_tiles();
-    let renders = ctl.state.borrow().renders();
+    let (renders, a_picture) = (ctl.state.borrow().renders(), c.get_frame());
     let b = lib.get_rows().iter().position(|r| r.kind == 2 && r.title == "B").expect("B's row");
     lib.invoke_row_clicked(b as i32, false, false);
     assert!(ctl.state.borrow().open_path().unwrap().ends_with("B.tif"));
-    assert_eq!(c.get_frame().size().width, 0, "nothing of A's picture stands under B's name");
-    assert_eq!(c.get_before().size().width, 0, "nor A's before");
-    rig.until("B's own render on the emptied canvas", Duration::from_secs(30), || ctl.state.borrow().renders() > renders && c.get_frame().size().width > 0);
+    assert_eq!(c.get_frame(), a_picture, "A's picture held until B has one");
+    assert_eq!(c.get_before().size().width, 0, "nothing of A's before stands under B's name");
+    rig.until("B's own render", Duration::from_secs(30), || ctl.state.borrow().renders() > renders && c.get_frame().size().width > 0);
+    assert_ne!(c.get_frame(), a_picture, "twin: B's render takes A's place");
     assert_eq!(labels(w), ["Correction 1"], "twin: another tab's notch or photo writes no row of De-dust's");
 
     // The De-dust key is on while the tab it opens shows, and goes dark when the header's DONE leaves it.
