@@ -15686,5 +15686,12 @@
     "title": "A reading adds no undo step: the Reset follows no reading after it, and the balance the opening's reading lays enters the photo's state rather than its history",
     "status": "done",
     "detail": "The checks' session: after Reset to Imported State on two photos, the menu read « Undo Balance 1 photo » instead of « Undo Reset 2 photos ». #4965 had the Reset follow the open photo's next reading, which balance_heard laid by land_balance, one step more. The Reset now lays the kept reading or the rest's own and follows nothing; the opening's late reading is laid by EditorStore::lay_read_balance, into the settings and the state the next step starts from, as the opening's own balance is, so no reading ever adds a step. Checks: gestures (the Reset's own step), auto_balance (the opening's reading adds no step; a press adds one), concrete_modes waits on the White point read and kept rather than on a field the opening no longer writes (#4147)."
+  },
+  {
+    "id": 4431,
+    "type": "fix",
+    "title": "paper_rest_bits compares every paper's frozen print within 1e-5, not by its bits: Windows' libm differs in the last bit",
+    "status": "done",
+    "detail": "The check froze each print as an FNV hash of its bits, which Windows' libm moves in its last bit (as stock_files' did). It now keeps each print's 99 values (33 scans, three channels) and holds today's within 1e-5 of light; the values were written from this build, whose hashes matched the frozen ones to the bit, so the prints stay those of the build before Brightness left. Twin: Exposure +0.01 moves every one of the 44 prints past the tolerance."
   }
 ]
