@@ -8,14 +8,14 @@ use oni_settings::ConversionMode;
 use oni_settings::film::FilmStockKind;
 
 impl Ctl {
-    /// The sidebar of what the gallery stands on; a roll never prepared shows Prepare's film step there alone, loaded on
-    /// the selection, so it is told what it was shot on and digitised with before PREPARE THE ROLL.
+    /// The sidebar of what the gallery stands on; a roll the selection brings, none of its frames prepared, shows Prepare's
+    /// film step there alone, so it is told what it was shot on and digitised with before PREPARE THE ROLL.
     pub(in crate::app) fn publish_info(&self) {
-        let staged = self.info_shown();
-        crate::app::with_shell(move |c| if staged { c.stage_roll() } else { c.unstage_roll() });
+        let roll = self.info_shown();
+        crate::app::with_shell(move |c| if roll { c.stage_roll() } else { c.unstage_roll() });
     }
 
-    /// The sidebar laid; whether it shows a roll never prepared.
+    /// The sidebar laid; whether it shows a roll in the gallery.
     fn info_shown(&self) -> bool {
         let Some(w) = self.window() else { return false };
         let lib = w.global::<Library>();
@@ -102,9 +102,8 @@ impl Ctl {
         let frames_key = format!("{} {}", roll.key(), roll.paths.join("\n"));
         drop(s);
         let read = self.roll_frames(&frames_key, &roll.paths);
-        let unmeasured = read.as_ref().is_some_and(|r| !r.measured);
-        lib.set_roll_unmeasured(unmeasured);
-        unmeasured && w.global::<crate::App>().get_gallery()
+        lib.set_roll_unmeasured(read.as_ref().is_some_and(|r| !r.measured));
+        w.global::<crate::App>().get_gallery()
     }
 
     /// `updateRoll`, one gallery step whatever the field: a folder's marker, made by its first field

@@ -28,6 +28,7 @@ mod passes;
 mod model;
 mod wiring;
 mod entering;
+mod gathering;
 mod steps;
 mod sliders;
 mod card;

@@ -21,6 +21,8 @@ pub(crate) fn the_gallery_picks_opens_labels_and_organises_as_swift_and_the_arch
     for (name, tone) in [("A.tif", 1.0), ("B.tif", 0.8), ("C.tif", 0.6), ("D.tif", 0.4)] {
         common::linear_tiff(&folder.join(name), 96, 64, tone);
     }
+    // A roll prepared: the column names it, a roll never prepared showing its film step there.
+    common::prepared(&["A.tif", "B.tif", "C.tif", "D.tif"].map(|n| folder.join(n)));
     let canonical = |n: &str| oni_library::paths::canonical(&folder.join(n));
     oni_library::folders::set_roll(Some(&Film::new("Roll 7")), &oni_library::paths::canonical(&folder)).unwrap();
     let Some(app) = common::launch(root).show() else { return };

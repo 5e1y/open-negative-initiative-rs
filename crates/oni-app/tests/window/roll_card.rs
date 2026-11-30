@@ -124,14 +124,33 @@ pub(crate) fn a_folder_is_a_roll_its_first_field_marks_and_its_stock_writes_its_
     assert_eq!(marker(), None, "one undo takes the marker away");
     assert_eq!((lib.get_info_kind(), lib.get_info_title().as_str()), (InfoKind::Roll, "Scans"), "the folder stays the roll shown");
 
-    // The roll's name heads the column, the warning under it, and Film Stock is its first block.
+    // Never prepared, the roll's column holds its film step alone, no date in it; a frame prepared brings the card back
+    // once a write reads the roll's frames again, the film step gone with the roll's note.
+    let preparing = w.global::<oni_app::Preparing>();
+    rig.until("the film step in the column", Duration::from_secs(10), || {
+        rig.pump();
+        preparing.get_staged()
+    });
+    rig.settle();
+    let none = |words: &str| common::placed(w, AccessibleRole::Text, words).is_empty();
+    assert!(!none("Film type") && none("Shot Date"), "the film step alone");
+    common::prepared(&frames[1..2]);
+    lib.invoke_tile_medal_picked(at("C.tif"), 1);
+    rig.landed(&ctl);
+    rig.until("the prepared roll's card", Duration::from_secs(10), || {
+        rig.pump();
+        !lib.get_roll_unmeasured() && !preparing.get_staged()
+    });
+    rig.settle();
+    assert!(none("Film type") && !none("Shot Date"), "twin: the card in its place");
+
+    // The roll's name heads the column and Film Stock is its first block.
     let first = common::the(w, AccessibleRole::Text, "Film Stock");
     // The column's edge is the blocks' fold keys, a block's title standing past its chevron.
     let edge = common::the(w, AccessibleRole::Button, "Hide Film Stock").x;
     let in_column = |words: &str| common::placed(w, AccessibleRole::Text, words).into_iter().filter(|p| p.x >= edge - 1.0).collect::<Vec<_>>();
-    let (named, warned) = (in_column("Scans"), in_column("Not prepared yet"));
-    assert!(named.len() == 1 && warned.len() == 1, "{named:?} {warned:?}");
-    assert!(named[0].y < warned[0].y && warned[0].y < first.y, "{named:?} over {warned:?} over {first:?}");
+    let named = in_column("Scans");
+    assert!(named.len() == 1 && named[0].y < first.y, "{named:?} over {first:?}");
     assert!(in_column("Roll").is_empty(), "no block stands for the name alone");
     assert_eq!(in_column("Film Stock").len(), 1, "twin: the same search finds a block's title");
 
@@ -188,19 +207,6 @@ pub(crate) fn a_folder_is_a_roll_its_first_field_marks_and_its_stock_writes_its_
     stocks.invoke_chosen(stock("ilford-hp5"));
     rig.landed(&ctl);
     assert_eq!(families(), vec![DyeSet::of("kodak-portra-400"); 3], "black and white writes no dyes");
-
-    // A measured frame takes the banner away once the roll's frames are read again.
-    let measured = frames[1].clone();
-    let mut b = sidecar::read(&measured, false).unwrap().settings;
-    b.roll_reference = Some(oni_settings::frame::RollReference { id: oni_settings::Id::new(), stops: [0.0; 3], black: [0.1; 3], white: [0.6; 3], base: None, median: None, awaiting_base: false });
-    sidecar::write(&b, &measured, WriteOptions::default()).unwrap();
-    lib.invoke_select_roll_type();
-    stocks.invoke_chosen(stock("kodak-gold200"));
-    rig.landed(&ctl);
-    rig.until("the measured roll's banner gone", Duration::from_secs(10), || {
-        rig.pump();
-        !lib.get_roll_unmeasured()
-    });
 
     // A photo of another folder picked: that folder is the roll shown, its card and no guide.
     pick(&["D.tif"]);

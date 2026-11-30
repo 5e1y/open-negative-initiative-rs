@@ -14,26 +14,33 @@ impl Ctl {
         self.roll_of(targets, move |c, paths, left| c.go_on_roll(&paths, left, back));
     }
 
-    /// The gallery's sidebar on a roll never prepared: its film step loaded on the selection, no step on screen; a single
-    /// photo picked of a camera's roll is the one Use This Frame as Flat-Field takes.
+    /// The gallery's sidebar on a roll: its film step loaded on the selection when none of the frames it gathers is
+    /// prepared, no step on screen; a single photo picked of a camera's roll is the one Use This Frame as Flat-Field takes.
     pub(in crate::app) fn stage_roll(self: &Rc<Self>) {
         let (targets, single) = {
             let s = self.state.borrow();
-            if s.prepare.shown || s.prepare.progress.is_some() {
-                return;
-            }
-            let targets = s.roll_targets(true);
             let single = (s.picks.selection.len() == 1).then(|| s.picks.selection.iter().next().cloned()).flatten();
-            (targets, single)
+            (s.roll_targets(true), single)
         };
-        self.roll_of(targets, move |c, paths, left| {
-            c.load_roll(&paths, left);
-            {
-                let r = &mut c.state.borrow_mut().prepare;
-                r.flat_pick = single.filter(|p| r.frames.iter().any(|f| &f.path == p));
-            }
-            c.publish_prepare();
+        let gather = self.gathering(targets);
+        std::thread::spawn(move || {
+            let (paths, left) = gather();
+            let prepared = paths.iter().any(|p| crate::app::organising::roll_card::prepared(p));
+            with_shell(move |c| if prepared { c.unstage_roll() } else { c.staged_on(&paths, left, single) });
         });
+    }
+
+    /// The roll on `paths` loaded for the gallery's sidebar, unless a window step or a measure stands meanwhile.
+    fn staged_on(self: &Rc<Self>, paths: &[String], left: usize, single: Option<String>) {
+        if self.state.borrow().prepare.shown || self.state.borrow().prepare.progress.is_some() {
+            return;
+        }
+        self.load_roll(paths, left);
+        {
+            let r = &mut self.state.borrow_mut().prepare;
+            r.flat_pick = single.filter(|p| r.frames.iter().any(|f| &f.path == p));
+        }
+        self.publish_prepare();
     }
 
     /// The gallery's sidebar off a roll never prepared: the roll loaded for it let go, unless it is going on to its window.
@@ -129,33 +136,6 @@ impl Ctl {
         self.publish_menus();
         self.publish_bar();
         self.request_render();
-    }
-
-    /// `roll(of:)`: the frame's gallery group read off this thread, kept to its own roll; a project's
-    /// band, which lays every roll in one run, gives the photos of the frame's folder alone.
-    pub(in crate::app) fn roll_of(self: &Rc<Self>, targets: Vec<String>, then: impl FnOnce(&Rc<Ctl>, Vec<String>, usize) + Send + 'static) {
-        let folder: Option<Vec<String>> = {
-            let s = self.state.borrow();
-            match targets.as_slice() {
-                [picked] => s.org.bands.iter().find(|b| b.entries.iter().any(|e| &e.path == picked)).map(|b| {
-                    let roll = oni_library::paths::parent(picked);
-                    let kept = |e: &&oni_library::Entry| !s.org.projects_surface || oni_library::paths::parent(&e.path) == roll;
-                    b.entries.iter().filter(kept).map(|e| e.path.clone()).collect()
-                }),
-                _ => None,
-            }
-        };
-        std::thread::spawn(move || {
-            let (paths, left) = match folder {
-                Some(folder) => {
-                    let own = own_roll(&targets[0], &folder, roll_membership::reference);
-                    let left = folder.len() - own.len();
-                    (own, left)
-                }
-                None => (targets, 0),
-            };
-            with_shell(move |c| then(c, paths, left));
-        });
     }
 
     /// `enterRollReference`: every frame ticked, the film step, then each sidecar read off this thread; whether the

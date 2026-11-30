@@ -166,3 +166,14 @@ impl App {
         self.rig.until("A rendered", Duration::from_secs(120), || ctl.state.borrow().renders() >= 1);
     }
 }
+
+/// The `frames` as Prepare the Roll leaves a roll of negatives, one reference written on each: the gallery's column
+/// shows their roll's card rather than its film step.
+pub fn prepared(frames: &[impl AsRef<Path>]) {
+    use oni_settings::{ConversionMode, Id, PipelineSettings, frame::RollReference, sidecar};
+    let mut s = PipelineSettings::rest(ConversionMode::Negative, false);
+    s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
+    for path in frames {
+        sidecar::write(&s, path.as_ref(), sidecar::WriteOptions::default()).unwrap();
+    }
+}

@@ -1,6 +1,6 @@
 // `InfoSidebar` beside the gallery: the roll the gallery stands on, a folder of photos being one,
 // the project, or the ONI Trash.
-import { Section, SectionStyle, Label, Tone, TextRole, Space, ShellStyle, Surface, Scroller, EditableTitle, StockIcon, StockStyle, Button, ButtonKind, DateFields, Icons, TextField, CardStack, WarningBand, KnownField } from "ds/ds.slint";
+import { Section, SectionStyle, Label, Tone, TextRole, Space, ShellStyle, Surface, Scroller, EditableTitle, StockIcon, StockStyle, Button, ButtonKind, DateFields, Icons, TextField, CardStack, KnownField } from "ds/ds.slint";
 import { Library, InfoKind } from "library.slint";
 import { StockHero } from "stocks.slint";
 import { Preparing } from "prepare_state.slint";
@@ -66,7 +66,6 @@ export component Info inherits Surface {
                         committed(t) => { Library.title-committed(t); }
                     }
                     if Library.info-kind == InfoKind.trash: Label { role: TextRole.title; text: Library.info-title; wrap: word-wrap; }
-                    if Library.roll-unmeasured: WarningBand { text: @tr("Not prepared yet"); }
                     // Under the trash's name, a plain key, as Restore keeps: no key here deletes a file.
                     if Library.info-kind == InfoKind.trash: Label { text: Library.trash-count; }
                     if Library.info-kind == InfoKind.trash: Label { role: TextRole.note; text: @tr("A photo deleted in ONI waits here, its file untouched, until it is restored."); }

@@ -105,11 +105,12 @@ pub(crate) fn a_digital_folders_sidebar_names_no_film_stock() {
     assert!(shown("Shot Date") && shown("Camera Body"), "its date and camera body stay");
     println!("shot {}", rig.shot("digital-info").display());
 
-    // Twin: a folder of negatives names its stock, its mode's default, and asks to be prepared.
+    // Twin: a folder of negatives asks to be prepared, its column holding its film step alone, its stock in it.
     roll(&root.join("Negs"), 1);
-    assert!(lib.get_roll_film() && shown("Film Stock") && shown("Camera Body"), "a negative's roll shows its stock");
     rig.until("the negatives told unmeasured", std::time::Duration::from_secs(10), || {
         rig.pump();
-        lib.get_roll_unmeasured()
+        lib.get_roll_unmeasured() && w.global::<oni_app::Preparing>().get_staged()
     });
+    rig.settle();
+    assert!(lib.get_roll_film() && shown("Film Stock") && shown("Film type") && !shown("Camera Body"), "a negative's roll shows its film step and its stock");
 }

@@ -132,6 +132,12 @@ pub(crate) fn measured_or_slide(s: &oni_settings::PipelineSettings) -> bool {
     s.roll_reference.is_some() || !s.mode.is_measured()
 }
 
+/// Whether the frame at `path` needs no Prepare as the roll card counts it, read from its sidecar; an unread one does.
+pub(in crate::app) fn prepared(path: &str) -> bool {
+    let path = std::path::Path::new(path);
+    oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path)).is_ok_and(|l| measured_or_slide(&l.settings))
+}
+
 /// Whether a folder's roll asks for Prepare Roll as its card would say: a photo lies in it, out of
 /// the ONI Trash, and none is measured or a slide. Reads the disk; a measured frame ends the look.
 pub(in crate::app) fn unprepared(folder: &std::path::Path) -> bool {

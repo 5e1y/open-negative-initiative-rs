@@ -12,6 +12,8 @@ pub(crate) fn undo_in_a_field_steps_its_typing_and_leaves_the_photos_history() {
     let folder = root.join("Scans");
     common::plain_tiff(&folder.join("A.tif"), 96, 64, 0.5);
     common::plain_tiff(&folder.join("B.tif"), 96, 64, 0.6);
+    // A roll prepared: its column holds the card's fields, a roll never prepared its film step alone.
+    common::prepared(&["A.tif", "B.tif"].map(|n| folder.join(n)));
     let Some(app) = common::launch(root).show() else { return };
     let common::App { rig, shell, .. } = &app;
     let w = &shell.window;

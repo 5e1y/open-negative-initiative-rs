@@ -27,7 +27,7 @@ pub struct Stage {
     pub opened: Rc<RefCell<Vec<String>>>,
 }
 
-/// Two scans of one roll read, the window shown; `before` lays files in the support and caches folders
+/// Two scans of one prepared roll read, the window shown; `before` lays files in the support and caches folders
 /// first, as a token or an index. None without a GPU, said as a check skipped.
 pub fn stage(name: &str, tldb: TldbSite, before: impl FnOnce(&std::path::Path, &std::path::Path)) -> Option<Stage> {
     stage_with(name, tldb, None, before)
@@ -48,6 +48,7 @@ pub fn stage_with(name: &str, tldb: TldbSite, vault: Option<std::sync::Arc<dyn V
     for file in ["A.tif", "B.tif"] {
         common::linear_tiff(&scans.join(file), 48, 32, 0.5);
     }
+    common::prepared(&["A.tif", "B.tif"].map(|n| scans.join(n)));
     oni_settings::film::roll_folder::set_roll(Some(&Film::new("Scans")), &scans).unwrap();
     std::fs::create_dir_all(&support).unwrap();
     before(&support, &caches);
