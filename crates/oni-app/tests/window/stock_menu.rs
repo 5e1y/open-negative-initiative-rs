@@ -39,7 +39,7 @@ pub(crate) fn a_stock_under_the_pointer_shows_on_the_photo_unwritten() {
     // The writes the opening armed land first, so the sidecar stands still unless a pick writes it.
     rig.advance(Duration::from_secs(5));
     rig.settle();
-    crate::film_effects::balance_kept(rig, &ctl, &path);
+    crate::film_effects::readings_kept(rig, &ctl, &path);
     let (own, undo, written) = (stored(), menus.get_live().undo, sidecar(&path));
     assert_eq!(on(&own), Some(VirtualStock::of("kodak-portra-800")));
     // The two stocks listed just above the one in use, which the menu scrolls into view as it drops.

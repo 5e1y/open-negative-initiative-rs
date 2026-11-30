@@ -47,7 +47,7 @@ pub(crate) fn a_paper_under_the_pointer_shows_on_the_photo_unwritten() {
     let printed = |s: &PipelineSettings, p: Option<PaperStock>| PipelineSettings { print_paper: p, ..s.clone() };
     rig.advance(Duration::from_secs(5));
     rig.settle();
-    crate::film_effects::balance_kept(rig, &ctl, &path);
+    crate::film_effects::readings_kept(rig, &ctl, &path);
     let (own, undo, written) = (stored(), menus.get_live().undo, sidecar(&path));
     let own_paper: Option<PaperStock> = own.paper();
     assert!(own_paper == Some(PaperStock::ONI_DEFAULT) && panel.get_paper_title() == "ONI Default", "a digital photo prints on ONI Default at rest");

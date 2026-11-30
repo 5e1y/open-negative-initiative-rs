@@ -15735,5 +15735,12 @@
     "title": "bw_film waits for the black and white film's render, channel_points for red's own move in the histogram, as a software adapter lands them late",
     "status": "done",
     "detail": "Windows run 46366550505: bw_film read the picture's chroma before the pick's render landed; channel_points' wait ended on any histogram move, a partial one, before red's own. Each waits for what it asserts, its twin unchanged."
+  },
+  {
+    "id": 4151,
+    "type": "test",
+    "title": "paper_menu and stock_menu hover only once the opening's balance and White point readings are both kept in the sidecar for the state the photo shows",
+    "status": "done",
+    "detail": "Windows run 46402910607 at 4052748b: the sidecars compared differed by the autoWhite record alone, on the same fingerprint as the autoBalance on both sides: the open photo's own White point reading, on its shown state, landing late on WARP during the hover, no write of the hover's. film_effects::readings_kept (formerly balance_kept) waits for both readings on the photo's fingerprint, the White point's while Settings keeps the mode on; the final assertion, no write, no sidecar, no step, unchanged."
   }
 ]

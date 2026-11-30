@@ -11,12 +11,14 @@ use std::time::Duration;
 
 use crate::common;
 
-/// The open's balance read ahead kept in the sidecar for the photo as it stands, late on a software adapter: a check
-/// taking the sidecar as it rests waits for it.
-pub(crate) fn balance_kept(rig: &common::Rig, ctl: &oni_app::app::Ctl, path: &Path) {
+/// The open's balance and, the mode on, its White point read ahead kept in the sidecar for the photo as it stands, late
+/// on a software adapter: a check taking the sidecar as it rests waits for both.
+pub(crate) fn readings_kept(rig: &common::Rig, ctl: &oni_app::app::Ctl, path: &Path) {
     let read = || oni_app::measuring::fingerprint(&path.to_string_lossy(), ctl.state.borrow().store().settings());
-    let kept = || oni_settings::sidecar::auto_balance(path, false).map(|k| k.fingerprint);
-    rig.until("the balance read ahead kept", Duration::from_secs(30), || read().is_some() && kept() == read());
+    let balance = || oni_settings::sidecar::auto_balance(path, false).map(|k| k.fingerprint);
+    let white = || oni_settings::sidecar::auto_white(path, false).map(|k| k.fingerprint);
+    let whites = oni_core::auto::Modes::current().white;
+    rig.until("the readings ahead kept", Duration::from_secs(30), || read().is_some() && balance() == read() && (!whites || white() == read()));
 }
 
 /// The photo shown: the first photo of `ONI_RAW_DIR`, else a graded TIFF.
