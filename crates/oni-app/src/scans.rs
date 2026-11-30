@@ -40,7 +40,8 @@ pub fn stand_in(path: &Path, side: usize, screen: Screen, geometry: &oni_setting
     };
     let (rgb, w, h) = oni_decode::embedded::turned(&rgb, (w, h), e.flip);
     let rgba: Vec<u8> = rgb.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect();
-    let (rgba, w, h) = framed(&rgba, (w, h), geometry, full_width, side);
+    // A photo framed as its file holds it reads the JPEG as decoded, the canvas scaling it.
+    let (rgba, w, h) = if geometry.is_neutral() { (rgba, w, h) } else { framed(&rgba, (w, h), geometry, full_width, side) };
     Some((crate::thumbnails::to_screen(rgba, screen), w, h))
 }
 

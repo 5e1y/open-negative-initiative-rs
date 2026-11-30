@@ -76,6 +76,9 @@ fn bitmap(width: c_int, height: c_int, bytes: &[u8]) -> Option<Preview> {
 /// RGB rows `w` by `h` turned by LibRaw's `flip`, as a decode is: bit 4 swaps rows and columns,
 /// then bit 2 mirrors the rows and bit 1 the columns.
 pub fn turned(pixels: &[u8], (w, h): (usize, usize), flip: i32) -> (Vec<u8>, usize, usize) {
+    if flip & 7 == 0 {
+        return (pixels[..w * h * 3].to_vec(), w, h);
+    }
     let (ow, oh) = crate::linear::upright(flip, (w, h));
     let mut out = vec![0u8; ow * oh * 3];
     for row in 0..oh {

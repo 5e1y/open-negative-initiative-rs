@@ -137,10 +137,37 @@ pub fn to_screen(mut rgba: Vec<u8>, screen: Screen) -> Vec<u8> {
     for p in rgba.chunks_exact_mut(4) {
         let l = [table[usize::from(p[0])], table[usize::from(p[1])], table[usize::from(p[2])]];
         for (c, row) in M.iter().enumerate() {
-            p[c] = encoded(row[0] * l[0] + row[1] * l[1] + row[2] * l[2]);
+            p[c] = coded(row[0] * l[0] + row[1] * l[1] + row[2] * l[2]);
         }
     }
     rgba
+}
+
+/// Steps across 0 to 1 at which `coded` reads its table: under a code's width each, near black included.
+const STEPS: usize = 65_536;
+
+/// `encoded` read off a table of `STEPS` and the light each code turns at, no power taken: exact, as a step holds one
+/// turn at most, and a camera's JPEG is carried to the screen in a fraction of the time.
+fn coded(v: f32) -> u8 {
+    static TABLES: std::sync::OnceLock<(Vec<u8>, Vec<f32>)> = std::sync::OnceLock::new();
+    let (codes, turns) = TABLES.get_or_init(|| {
+        let turns: Vec<f32> = (0..255u8).map(turn).collect();
+        let codes = (0..STEPS).map(|i| turns.partition_point(|t| *t <= i as f32 / (STEPS - 1) as f32) as u8).collect();
+        (codes, turns)
+    });
+    let v = v.clamp(0.0, 1.0);
+    let c = codes[(v * (STEPS - 1) as f32) as usize];
+    if usize::from(c) < turns.len() && v >= turns[usize::from(c)] { c + 1 } else { c }
+}
+
+/// The least light `encoded` codes above `k`.
+fn turn(k: u8) -> f32 {
+    let (mut low, mut high) = (0.0f32, 1.0f32);
+    while f32::from_bits(low.to_bits() + 1) < high {
+        let mid = 0.5 * (low + high);
+        if encoded(mid) > k { high = mid } else { low = mid }
+    }
+    high
 }
 
 /// The screen's bytes back on sRGB's primaries, a colour sRGB does not hold clipped: what a picture
@@ -348,3 +375,18 @@ mod tests {
         assert_eq!(n.len(), 1);
     }
 }
+
+#[cfg(test)]
+mod coded_tests {
+    #[test]
+    fn the_codes_read_off_their_turns_are_encoded_s_to_the_bit() {
+        let sweep = (-200_000..=1_200_000).map(|i| i as f32 / 1_000_000.0);
+        let apart = sweep.clone().filter(|v| super::coded(*v) != super::encoded(*v)).count();
+        assert_eq!(apart, 0, "codes apart from encoded's");
+        // Twin: a table of 4096 steps, the shortcut it replaces, codes some lights apart.
+        let table: Vec<u8> = (0..4096).map(|i| super::encoded(i as f32 / 4095.0)).collect();
+        let stepped = |v: f32| table[(v.clamp(0.0, 1.0) * 4095.0).round() as usize];
+        assert!(sweep.filter(|v| stepped(*v) != super::encoded(*v)).count() > 0);
+    }
+}
+

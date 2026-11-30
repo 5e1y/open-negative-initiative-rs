@@ -117,10 +117,10 @@ impl Ctl {
         f.set_tile_place(place);
     }
 
-    /// The photo left as the editor walks to `to`, beside a photo alone: the picture the canvas shows steps
-    /// aside, the way the walk goes in the gallery's order, whatever its thumbnail's state.
-    pub(super) fn walk_from(&self, to: &str) {
-        let Some(w) = self.window() else { return };
+    /// The way the editor walks to `to` from the photo open, in the gallery's order: 1 forward, -1 back; none, said in
+    /// the log, where no walk plays.
+    pub(super) fn walk_way(&self, to: &str) -> Option<i32> {
+        let w = self.window()?;
         let refused = if w.global::<App>().get_gallery() {
             Some("from the gallery")
         } else if w.global::<crate::Exporting>().get_shown() {
@@ -131,18 +131,23 @@ impl Ctl {
             None
         };
         if let Some(why) = refused {
-            return travels::refused(&format!("walk to {}", crate::anonymity::token(to)), why);
+            travels::refused(&format!("walk to {}", crate::anonymity::token(to)), why);
+            return None;
         }
+        let s = self.state.borrow();
+        let left = s.open_path().filter(|p| *p != to)?;
+        let at = |p: &str| s.order.iter().position(|o| o == p);
+        Some(match (at(left), at(to)) {
+            (Some(a), Some(b)) if b < a => -1,
+            _ => 1,
+        })
+    }
+
+    /// The photo left steps aside the `way` the walk to `to` goes: the picture the canvas shows, played once what comes
+    /// is ready, so the walk never lands on an empty canvas.
+    pub(super) fn walk_aside(&self, way: i32, to: &str) {
+        let Some(w) = self.window() else { return };
         let Some(from) = self.canvas_in_window() else { return travels::refused(&format!("walk to {}", crate::anonymity::token(to)), "no picture on the canvas") };
-        let way = {
-            let s = self.state.borrow();
-            let Some(left) = s.open_path().filter(|p| *p != to) else { return };
-            let at = |p: &str| s.order.iter().position(|o| o == p);
-            match (at(left), at(to)) {
-                (Some(a), Some(b)) if b < a => -1,
-                _ => 1,
-            }
-        };
         let (canvas, walk) = (w.global::<Canvas>(), w.global::<Walk>());
         walk.set_picture(canvas.get_frame());
         walk.set_clip_width(canvas.get_frame_clip_width());

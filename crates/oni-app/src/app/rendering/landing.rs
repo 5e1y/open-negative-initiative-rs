@@ -292,6 +292,10 @@ impl Ctl {
         self.watch_histogram();
         let c = w.global::<Canvas>();
         if let (Some(image), ..) = &image {
+            let open = self.state.borrow().open_path().map(str::to_string);
+            if let Some(path) = open {
+                self.walk_now(&path);
+            }
             c.set_frame(image.clone());
             self.stand_in_landed();
         }

@@ -67,13 +67,21 @@ pub(crate) fn the_photo_flies_between_its_tile_and_the_canvas_and_reduce_motion_
         shoot(name);
     }
 
-    // The arrows walk to the neighbour: the photo left steps aside, the next comes in from the other side.
+    // The arrows walk to the neighbour once its picture has come: the photo left steps aside, the next comes in from the
+    // other side; the clock held, the loop's jobs run until the walk starts.
     let walk = w.global::<Walk>();
     for (key, way, name) in [(Key::RightArrow, 1, "walk-forward"), (Key::LeftArrow, -1, "walk-back")] {
         rig.settle();
         w.invoke_refocus();
         rig.freeze();
+        let before = walk.get_serial();
         rig.key(&SharedString::from(key));
+        let start = std::time::Instant::now();
+        while walk.get_serial() == before && start.elapsed() < Duration::from_secs(30) {
+            rig.advance(Duration::from_millis(1));
+            rig.pump();
+            std::thread::sleep(Duration::from_millis(4));
+        }
         assert!(walk.get_walking() && walk.get_way() == way, "{name}: the photo left steps aside");
         shoot(name);
         assert!(!walk.get_walking(), "{name}: gone once its pace has run");

@@ -33,6 +33,8 @@ pub(in crate::app) struct Frame {
     /// When its preview's decode landed, and whether that decode failed: the load bar reads both.
     pub decoded_at: Option<Instant>,
     pub failed: bool,
+    /// The way its walk goes, played once its first picture comes, its JPEG or its render.
+    pub walk: Option<i32>,
 }
 
 impl Frame {
@@ -57,6 +59,7 @@ impl Frame {
             base_armed: false,
             decoded_at: None,
             failed: false,
+            walk: None,
         }
     }
 

@@ -9,7 +9,7 @@ impl Ctl {
     /// Opens a photo in the store, with no mode; the canvas renders once its negative is decoded.
     pub(super) fn open_photo(self: &Rc<Self>, path: &str) {
         self.worker.opening(path);
-        self.walk_from(path);
+        let way = self.walk_way(path);
         // A hand still down lands on the frame it was on; a frame held belongs to the photo left.
         self.let_go_all();
         self.end_frame_gesture();
@@ -44,7 +44,7 @@ impl Ctl {
             // A frame of its own: nothing the canvas asked of the last one, its distributions included, stands under it.
             let reading = render::Reading::of(s.store.settings());
             let previous = s.frame.take();
-            s.frame = Some(frame::Frame { away, ..frame::Frame::opened(path, reading, previous) });
+            s.frame = Some(frame::Frame { away, walk: way, ..frame::Frame::opened(path, reading, previous) });
             s.org.editing_project = if s.org.projects_surface { s.project_of(path) } else { None };
             s.opened_at = Instant::now();
             s.opens += 1;
@@ -74,7 +74,8 @@ impl Ctl {
             Some(message) if !absent => self.say(&message),
             _ => {}
         }
-        if !self.stand_in_for(path) {
+        if absent || !self.stand_in_for(path) {
+            self.walk_now(path);
             self.show_thumbnail(path);
         }
         self.publish_status();

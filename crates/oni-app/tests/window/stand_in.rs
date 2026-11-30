@@ -1,16 +1,15 @@
-//! A photo opening stands, from the frame after the key, on what is kept of it, its JPEG or its thumbnail, while the
-//! walk carries the photo left aside; ONI's render dissolves over the stand-in as it lands, then lets it go.
+//! An arrow never lands on an empty canvas: while the next photo's JPEG and decode are held back, the photo left stays
+//! whole and nothing walks; the walk plays once a picture comes, here the render of a TIFF, which carries no JPEG.
 
-use oni_app::{Canvas, Walk};
+use oni_app::{Canvas, Library, Walk};
 use slint::ComponentHandle;
 use slint::platform::Key;
 use std::time::{Duration, Instant};
 
 use crate::common;
 
-pub(crate) fn an_arrow_walks_onto_the_next_photo_standing_at_once_and_its_render_dissolves_over_it() {
+pub(crate) fn an_arrow_held_behind_its_decode_keeps_the_photo_left_and_walks_once_a_picture_comes() {
     let root = common::Root::new("stand-in");
-    // Past the preview's side, so the opening decodes: a TIFF carries no JPEG of its own, its thumbnail stands in.
     for (name, grey) in [("A.tif", 0.6), ("B.tif", 0.4), ("C.tif", 0.3)] {
         common::graded_tiff(&root.scans().join(name), 3000, 2000, grey);
     }
@@ -19,31 +18,37 @@ pub(crate) fn an_arrow_walks_onto_the_next_photo_standing_at_once_and_its_render
     let (ctl, w) = (shell.ctl.clone(), &shell.window);
     let (canvas, walk) = (w.global::<Canvas>(), w.global::<Walk>());
     app.edit_first();
-    rig.until("the thumbnails made", Duration::from_secs(120), || ctl.state.borrow().load_bar().is_none());
     rig.settle();
+    let picture = canvas.get_frame();
+    assert!(picture.size().width > 0, "A shown");
+    // Every decode place held: B's decode waits as on a machine whose disk and LibRaw are slow.
+    let held = [oni_app::decode_gate::slot(), oni_app::decode_gate::slot()];
+    let (walks, rendered) = (walk.get_serial(), ctl.state.borrow().renders());
     let right: slint::SharedString = Key::RightArrow.into();
-    let (serial, walks) = (canvas.get_stand_in_serial(), walk.get_serial());
     w.invoke_refocus();
     rig.key(&right);
     assert!(ctl.state.borrow().open_path().is_some_and(|p| p.ends_with("B.tif")), "B open");
-    assert!(walk.get_serial() == walks + 1 && walk.get_walking() && walk.get_picture().size().width > 0, "the photo left steps aside");
-    let stood = canvas.get_stand_in_serial();
-    assert!(stood == serial + 1 && canvas.get_stand_in().size().width > 0, "B stands from the frame after the key");
-    assert_ne!(canvas.get_stand_in_landed(), stood, "and stands whole until its render lands");
-    let rendered = ctl.state.borrow().renders();
-    rig.until("B rendered", Duration::from_secs(120), || ctl.state.borrow().renders() > rendered);
-    rig.pump();
-    assert_eq!(canvas.get_stand_in_landed(), stood, "B's render landed: the stand-in dissolves over it");
     let start = Instant::now();
-    while start.elapsed() < Duration::from_millis(600) {
+    while start.elapsed() < Duration::from_millis(400) {
         rig.pump();
-        std::thread::sleep(Duration::from_millis(20));
+        assert!(canvas.get_frame().size().width > 0, "an empty canvas while B decodes");
+        assert_eq!(walk.get_serial(), walks, "a walk toward nothing yet");
+        std::thread::sleep(Duration::from_millis(16));
     }
-    assert_eq!(canvas.get_stand_in().size().width, 0, "its dissolve run, the stand-in is let go");
-    // Twin: a photo with no thumbnail in memory and no JPEG has nothing to stand on.
+    assert_eq!(canvas.get_frame(), picture, "A held whole meanwhile");
+    drop(held);
+    rig.until("B rendered", Duration::from_secs(120), || ctl.state.borrow().renders() > rendered);
+    assert!(walk.get_serial() == walks + 1 && walk.get_walking(), "B's render plays the walk from A");
+    assert!(canvas.get_frame().size().width > 0 && canvas.get_frame() != picture, "onto B's render");
+    // Twin: opened from the gallery with no thumbnail in memory and its decode held, C shows the empty canvas the
+    // check above would catch, under the flight.
+    ctl.act(oni_app::Act::ToggleMode);
+    rig.settle();
     ctl.state.borrow_mut().forget_tiles();
-    w.invoke_refocus();
-    rig.key(&right);
-    assert!(ctl.state.borrow().open_path().is_some_and(|p| p.ends_with("C.tif")), "C open");
-    assert_eq!(canvas.get_stand_in().size().width, 0, "twin: C has nothing kept to stand on");
+    let held = [oni_app::decode_gate::slot(), oni_app::decode_gate::slot()];
+    let c = ctl.state.borrow().order().iter().position(|p| p.ends_with("C.tif")).expect("C's tile") as i32;
+    w.global::<Library>().invoke_tile_opened(c);
+    rig.pump();
+    assert_eq!(canvas.get_frame().size().width, 0, "twin: nothing laid, the check sees it");
+    drop(held);
 }
