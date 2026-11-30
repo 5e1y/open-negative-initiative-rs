@@ -132,68 +132,6 @@ fn a_frame_s_dust_patches_searched_again() {
     }
 }
 
-/// Strokes laid at random on a frame's clean ground, where the scan itself is the answer: each patch's mean under its
-/// stroke against the scan's, in density, as `generate` makes it and as its wide-ring twin did. `_FILES` lists the frames.
-#[test]
-fn random_strokes_healed_on_clean_ground() {
-    let Some(folder) = std::env::var_os("ONI_DEDUST_INQUIRY") else { return };
-    let Ok(files) = std::env::var("ONI_DEDUST_INQUIRY_FILES") else { return };
-    let device = Device::open().expect("a GPU");
-    let mut engine = Engine::on(&device);
-    let (mut ours, mut theirs) = (Vec::new(), Vec::new());
-    for name in files.split(',') {
-        let raw = PathBuf::from(&folder).join(name);
-        let settings = oni_settings::sidecar::read(&raw, true).map(|l| l.settings).unwrap_or_else(|_| PipelineSettings::rest(oni_settings::ConversionMode::Negative, true));
-        let full = engine.full(decode_full(&raw, Reading::of(&settings)).expect("the full decode")).expect("the full frame");
-        let (w, h) = (f64::from(full.extent().w), f64::from(full.extent().h));
-        let mut state = 0x9e37_79b9_7f4a_7c15u64 ^ name.len() as u64;
-        let mut next = move || {
-            state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
-            (state >> 11) as f64 / (1u64 << 53) as f64
-        };
-        for k in 0..36 {
-            let radius = [8.0, 20.0, 40.0][k % 3];
-            let (x, y) = (0.1 + 0.8 * next(), 0.1 + 0.8 * next());
-            use oni_settings::{cg::Point, frame::Correction};
-            let c = Correction { radius, ..Correction::new(vec![Point::new(x, y), Point::new(x + radius / w, y + radius / h)]) };
-            let one = PipelineSettings { corrections: vec![c.clone()], ..settings.clone() };
-            let (region, size) = engine.search_region(&full, &one, &c).expect("the region");
-            let under = |p: &crate::heal::Patch| -> [f64; 3] {
-                let (mut patched, mut scan, mut n) = ([0.0f64; 3], [0.0f64; 3], 0.0);
-                for row in 0..p.height {
-                    for col in 0..p.width {
-                        let (px, py) = (p.rect[0] + col as f64 + 0.5, p.rect[1] + row as f64 + 0.5);
-                        let (ax, ay, bx, by) = (x * size.0, y * size.1, (x + radius / w) * size.0, (y + radius / h) * size.1);
-                        let t = (((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax).powi(2) + (by - ay).powi(2))).clamp(0.0, 1.0);
-                        if (px - ax - t * (bx - ax)).hypot(py - ay - t * (by - ay)) > radius {
-                            continue;
-                        }
-                        let i = (py as i64 - region.y) as usize * region.width + (px as i64 - region.x) as usize;
-                        for ch in 0..3 {
-                            patched[ch] += f64::from(p.pixels[row * p.width + col][ch]);
-                            scan[ch] += f64::from(region.pixels[i][ch]);
-                        }
-                        n += 1.0;
-                    }
-                }
-                std::array::from_fn(|ch| 1000.0 * (patched[ch] / n).max(1e-6).log10() - 1000.0 * (scan[ch] / n).max(1e-6).log10())
-            };
-            ours.push(under(&crate::heal::generate(&region, &c, size.0, size.1)));
-            theirs.push(under(&crate::heal::inquiry::on_ring(&region, &c, size.0, size.1)));
-            engine.purge();
-        }
-    }
-    let said = |title: &str, v: &[[f64; 3]]| {
-        let mut worst: Vec<f64> = v.iter().map(|e| e.iter().fold(0.0f64, |a, b| a.max(b.abs()))).collect();
-        worst.sort_by(f64::total_cmp);
-        let q = |f: f64| worst[((worst.len() - 1) as f64 * f) as usize];
-        let mean: [f64; 3] = std::array::from_fn(|ch| v.iter().map(|e| e[ch]).sum::<f64>() / v.len() as f64);
-        println!("{title:<10} {} strokes: worst channel |ΔD| median {:.1} mD, p90 {:.1}, max {:.1}; mean signed ΔD {:?}", v.len(), q(0.5), q(0.9), q(1.0), mean.map(|m| (m * 10.0).round() / 10.0));
-    };
-    said("band", &ours);
-    said("wide ring", &theirs);
-}
-
 /// Strokes on clean ground of each kind of photo, stored and moved (flat-field, gains, crop, black and white), printed at
 /// 1, 1/4 and 1/16: the print under each against the bare frame's, in sRGB code. `_TOUR` lists the frames.
 #[test]
@@ -306,4 +244,92 @@ fn the_tour_of_de_dust() {
         }
         let _ = std::fs::remove_dir_all(&caches);
     }
+}
+
+/// Long fast strokes across a frame, split as the brush splits them and healed in the editor's order, read on the scan
+/// and printed, with and without an angle, for a measure of each patch's sharpness outside. `_STROKES` names the frame.
+#[test]
+fn long_fast_strokes_dumped() {
+    use oni_settings::{cg::Point, frame::Correction};
+    let Some(folder) = std::env::var_os("ONI_DEDUST_INQUIRY") else { return };
+    let Ok(name) = std::env::var("ONI_DEDUST_INQUIRY_STROKES") else { return };
+    let out = PathBuf::from(std::env::var("ONI_DEDUST_INQUIRY_OUT").expect("a dump folder"));
+    std::fs::create_dir_all(&out).unwrap();
+    let mut dump = Dump { index: std::fs::File::create(out.join("index.jsonl")).unwrap(), out: out.clone() };
+    let raw = PathBuf::from(folder).join(&name);
+    let stored = oni_settings::sidecar::read(&raw, true).expect("the sidecar").settings;
+    let device = Device::open().expect("a GPU");
+    let mut engine = Engine::on(&device);
+    let full = engine.full(decode_full(&raw, Reading::of(&stored)).expect("the full decode")).expect("the full frame");
+    let (w, h) = (f64::from(full.extent().w), f64::from(full.extent().h));
+    // Four fast strokes, a few far-apart points each, diagonal both ways, of two brushes.
+    let strokes = [((0.30, 0.30), (0.42, 0.45), 20.0), ((0.60, 0.35), (0.48, 0.55), 20.0), ((0.35, 0.65), (0.55, 0.70), 12.0), ((0.65, 0.60), (0.70, 0.78), 30.0)];
+    let mut list = Vec::new();
+    for ((x0, y0), (x1, y1), radius) in strokes {
+        let points = (0..4).map(|k| Point::new(x0 + (x1 - x0) * f64::from(k) / 3.0, y0 + (y1 - y0) * f64::from(k) / 3.0)).collect();
+        list.extend(Correction { radius, ..Correction::new(points) }.split((w, h)));
+    }
+    println!("{} parts", list.len());
+    let caches = std::env::temp_dir().join(format!("oni-dedust-strokes-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&caches);
+    engine.caches = Some(caches.clone());
+    let settings = PipelineSettings { corrections: list.clone(), ..stored.clone() };
+    let mut pending: Vec<usize> = (0..list.len()).collect();
+    while let Some(k) = crate::heal::next(&list, &pending, w, h) {
+        pending.retain(|&j| j != k);
+        let done: Vec<Correction> = list.iter().enumerate().filter(|(j, _)| !pending.contains(j) && *j != k).map(|(_, c)| c.clone()).collect();
+        let upstream = PipelineSettings { corrections: done.iter().cloned().chain(pending.iter().map(|&j| list[j].clone())).chain([list[k].clone()]).collect(), ..stored.clone() };
+        let (region, size) = engine.search_region(&full, &upstream, &list[k]).expect("the region");
+        let patch = crate::heal::generate(&region, &list[k], size.0, size.1);
+        let (dx, dy) = (patch.offset.0 * size.0, -patch.offset.1 * size.1);
+        let mut outside = 0;
+        for row in 0..patch.height {
+            for col in 0..patch.width {
+                let x = patch.rect[0] + col as f64 + 0.5;
+                let y_up = size.1 - (patch.rect[1] + row as f64 + 0.5);
+                let (sc, su) = ((x + dx - 0.5).floor() as i64, (y_up + dy - 0.5).floor() as i64);
+                let sd = size.1 as i64 - 1 - su;
+                if sc < region.x || sc >= region.x + region.width as i64 || sd < region.y || sd >= region.y + region.height as i64 {
+                    outside += 1;
+                }
+            }
+        }
+        let (f, n) = (patch.fallback, patch.width * patch.height);
+        println!("part {k}: rect {:?} offset ({dx:.0}, {dy:.0}) fallback {f}, {outside} of {n} reads outside its region", patch.rect);
+        crate::patches::write(&caches, PatchKey::of(&settings, &list[k]), patch.width as u32, patch.height as u32, &patch.pixels).expect("written");
+        engine.forget_patch(PatchKey::of(&settings, &list[k]));
+        engine.purge();
+    }
+    let bare = PipelineSettings { corrections: Vec::new(), ..stored.clone() };
+    for (s, (a, b, radius)) in strokes.iter().enumerate() {
+        let (cx, cy) = ((a.0 + b.0) / 2.0 * w, (a.1 + b.1) / 2.0 * h);
+        let half = ((b.0 - a.0).abs() * w).max((b.1 - a.1).abs() * h) / 2.0 + 120.0;
+        let around = Rect::new((cx - half) as i32, (cy - half) as i32, (2.0 * half) as u32, (2.0 * half) as u32);
+        let pts: Vec<(f64, f64)> = (0..4).map(|k| (a.0 + (b.0 - a.0) * f64::from(k) / 3.0, a.1 + (b.1 - a.1) * f64::from(k) / 3.0)).collect();
+        let on_scan: Vec<(f64, f64)> = pts.iter().map(|p| (p.0 * w, p.1 * h)).collect();
+        for (which, set) in [("with", &settings), ("bare", &bare)] {
+            engine.read_custom(set);
+            let inputs = inputs_of(&engine.patches, &engine.custom, set, [0, 0], None);
+            let patched = engine.pipeline.patched(&mut engine.graph, Image::new(&full), set, 1.0, &inputs).unwrap();
+            let px = engine.graph.render(&patched, around, None).unwrap();
+            dump.put(&format!("s{s}-{which}-scan"), around, &px, 1.0, &on_scan, *radius);
+            for (tag, angle) in [("flat", 0.0f32), ("turned", 4.0)] {
+                let mut t = set.clone();
+                t.geometry.angle = angle;
+                t.geometry.crop = oni_settings::cg::Rect::UNIT;
+                let inputs = inputs_of(&engine.patches, &engine.custom, &t, [0, 0], None);
+                let image = engine.pipeline.image(&mut engine.graph, &full, &t, &Request::default(), &inputs).unwrap();
+                let e = image.extent();
+                let placing = t.placing((w, h));
+                let at_frame = |p: Point| (f64::from(e.x) + p.x * f64::from(e.w), f64::from(e.y) + p.y * f64::from(e.h));
+                let mapped: Vec<(f64, f64)> = pts.iter().map(|p| at_frame(placing.on_frame(Point::new(p.0, p.1)))).collect();
+                let (mx, my) = (mapped.iter().map(|p| p.0).sum::<f64>() / 4.0, mapped.iter().map(|p| p.1).sum::<f64>() / 4.0);
+                let at = Rect::from_corners(((mx - half) as i32).max(e.x), ((my - half) as i32).max(e.y), ((mx + half) as i32).min(e.right()), ((my + half) as i32).min(e.bottom()));
+                let px = engine.graph.render(&image, at, None).unwrap();
+                dump.put(&format!("s{s}-{which}-{tag}"), at, &px, 1.0, &mapped, *radius);
+            }
+            engine.graph.purge();
+        }
+    }
+    let _ = std::fs::remove_dir_all(&caches);
 }

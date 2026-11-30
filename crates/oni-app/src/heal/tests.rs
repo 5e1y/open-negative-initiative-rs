@@ -73,53 +73,8 @@ fn the_search_finds_the_place_the_surroundings_were_copied_from() {
     assert!((src.pixels[dot_y * w + dot_x][0] - want).abs() > 0.2);
 }
 
-#[test]
-fn a_bias_lifts_the_copy_to_its_surroundings_tone() {
-    // The right half a step brighter: a copy taken from the left half is lifted by the base.
-    let (w, h) = (400usize, 300usize);
-    let pixels: Vec<[f32; 4]> = (0..w * h).map(|i| { let v = if i % w >= 200 { 0.5 } else { 0.4 }; [v, v, v, 1.0] }).collect();
-    let src = Region { x: 0, y: 0, width: w, height: h, pixels, frame_width: w as f64, frame_height: h as f64, awaited: Vec::new() };
-    let destination = Rect { x: 250.0, y: 100.0, w: 60.0, h: 60.0 };
-    let source = Rect { x: 50.0, ..destination };
-    let field = tone_field(&src, destination, source, Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 });
-    assert!((field.base[0] - 0.1).abs() < 1e-4, "{:?}", field.base);
-    // Twin: the same rings on one tone need no bias.
-    let flat = tone_field(&src, destination, Rect { x: 320.0, ..destination }, Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 });
-    assert!(flat.base[0].abs() < 1e-5);
-}
-
-/// A speck on a light band between darker grounds, a bar beside it that the copy's place lacks: the copy taken along
-/// the band takes the band's tone, its bias read where its feather shows, the hole's counterpart left out on both sides.
-#[test]
-fn a_speck_on_a_light_band_takes_the_band_s_tone() {
-    let (w, h) = (1200usize, 900usize);
-    let grain = textured(w, h, 2);
-    let pixels: Vec<[f32; 4]> = (0..w * h)
-        .map(|i| {
-            let (x, y) = (i % w, i / w);
-            let ground = if (400..510).contains(&y) { 0.015 } else if (660..680).contains(&x) { 0.06 } else { 0.035 };
-            let dust = (440..470).contains(&y) && (590..610).contains(&x);
-            let v = if dust { 0.005 } else { ground * (0.75 + 0.25 * grain[i][0] / 0.4) };
-            [v, v, v, 1.0]
-        })
-        .collect();
-    let src = Region { x: 0, y: 0, width: w, height: h, pixels, frame_width: w as f64, frame_height: h as f64, awaited: Vec::new() };
-    let c = Correction { radius: 20.0, ..Correction::new(vec![Point::new(600.0 / w as f64, 445.0 / h as f64), Point::new(600.0 / w as f64, 465.0 / h as f64)]) };
-    let f = frame(&c, w as f64, h as f64).expect("a stroke");
-    let shifted = |r: Rect| Rect { x: r.x - 300.0, ..r };
-    let band = Rect::up(corrections::patch_rect(&c, [0.0, 0.0, w as f64, h as f64]), h as f64);
-    let field = tone_field(&src, band, shifted(band), f.hole);
-    assert!(field.base[0].abs() < 0.015 * 0.02, "the copy along the band biased by {:?}", field.base);
-    // Twins: the wide ring reads the bar and the grounds, and the hole left out on one side alone reads its gap.
-    let ring = context_ring(f.centre, f.hole, f.extent);
-    let wide = tone_field(&src, ring, shifted(ring), f.hole);
-    assert!(wide.base[0].abs() > 0.015 * 0.05, "the wide ring's bias went unseen: {:?}", wide.base);
-    let one_sided = masked_mean(&src, ring, f.hole).unwrap()[0] - src.mean(shifted(ring)).unwrap()[0];
-    assert!(one_sided.abs() > 0.015 * 0.05, "the one-sided hole went unseen: {one_sided}");
-}
-
 /// White noise box-smoothed over `2r + 1` pixels by a summed table, at a photograph's contrast.
-fn textured(w: usize, h: usize, r: usize) -> Vec<[f32; 4]> {
+pub(super) fn textured(w: usize, h: usize, r: usize) -> Vec<[f32; 4]> {
     let hash = |x: usize, y: usize| {
         let mut v = (x as u32).wrapping_mul(73_856_093) ^ (y as u32).wrapping_mul(19_349_663);
         v ^= v >> 13;

@@ -1,5 +1,5 @@
 //! A dust correction's patch, copied from the place on the frame whose
-//! surroundings match the stroke's best, its tone matched by a bias varying across it. The search
+//! surroundings match the stroke's best, its tone matched by a gain on each channel. The search
 //! runs in Core Image's frame, y up, as Swift's kernels do; rectangles come in and go out y down.
 
 use oni_pipeline::corrections::{self, Area};
@@ -234,48 +234,18 @@ fn masked_mean(src: &Region, r: Rect, hole: Rect) -> Option<[f32; 3]> {
     (count > 0.0).then(|| sum.map(|s| (s / count) as f32))
 }
 
-/// `ToneField`: the bias the copy takes, its value at the stroke's centre and its slope each way, y up.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct ToneField {
-    pub base: [f32; 3],
-    pub grad_x: [f32; 3],
-    pub grad_y: [f32; 3],
-}
-
-fn tone_field(src: &Region, destination: Rect, source: Rect, hole: Rect) -> ToneField {
-    // The source's counterpart of the hole is left out as the hole is: else a speck on a light ground among
-    // darker surroundings compares the ground's mean without it to one with it, and the copy takes the gap.
-    let twin = Rect { x: hole.x + source.x - destination.x, y: hole.y + source.y - destination.y, ..hole };
-    let (Some(dm), Some(sm)) = (masked_mean(src, destination, hole), masked_mean(src, source, twin)) else { return ToneField::default() };
-    let base: [f32; 3] = std::array::from_fn(|k| dm[k] - sm[k]);
-    let left = |r: Rect| Rect { w: r.w / 2.0, ..r };
-    let right = |r: Rect| Rect { x: r.x + r.w / 2.0, w: r.w / 2.0, ..r };
-    let bottom = |r: Rect| Rect { h: r.h / 2.0, ..r };
-    let top = |r: Rect| Rect { y: r.y + r.h / 2.0, h: r.h / 2.0, ..r };
-    let means = (
-        masked_mean(src, left(destination), hole),
-        masked_mean(src, right(destination), hole),
-        masked_mean(src, bottom(destination), hole),
-        masked_mean(src, top(destination), hole),
-        masked_mean(src, left(source), twin),
-        masked_mean(src, right(source), twin),
-        masked_mean(src, bottom(source), twin),
-        masked_mean(src, top(source), twin),
-    );
-    let (Some(dl), Some(dr), Some(db), Some(dt), Some(sl), Some(sr), Some(sb), Some(st)) = means else {
-        return ToneField { base, ..ToneField::default() };
-    };
-    let span_x = (destination.w.max(1.0) / 2.0) as f32;
-    let span_y = (destination.h.max(1.0) / 2.0) as f32;
-    ToneField {
-        base,
-        grad_x: std::array::from_fn(|k| ((dr[k] - sr[k]) - (dl[k] - sl[k])) / span_x.max(1e-3)),
-        grad_y: std::array::from_fn(|k| ((dt[k] - st[k]) - (db[k] - sb[k])) / span_y.max(1e-3)),
+/// The gain each channel of the copy takes to meet its ground: the band's mean over the source band's, the hole and its
+/// counterpart left out of each. Light on a scan is a product: a gain keeps the copy's grain and edges as sharp as its source.
+fn gain(src: &Region, band: Rect, source: Rect, hole: Rect) -> [f32; 3] {
+    let twin = Rect { x: hole.x + source.x - band.x, y: hole.y + source.y - band.y, ..hole };
+    match (masked_mean(src, band, hole), masked_mean(src, source, twin)) {
+        (Some(d), Some(s)) => std::array::from_fn(|k| if s[k] > 0.0 { d[k] / s[k] } else { 1.0 }),
+        _ => [1.0; 3],
     }
 }
 
 /// The patch: its rectangle on the frame, y down as the pipeline places it, and its pixels row by
-/// row from the top, copied from `offset` away and biased by the tone field.
+/// row from the top, copied from `offset` away and gained to its ground's tone.
 pub struct Patch {
     pub rect: Area,
     pub width: usize,
@@ -290,20 +260,11 @@ pub struct Patch {
 /// `CorrectionRenderer.generate` on a frame `width` × `height` whose region `src` holds the search
 /// window and the patch's source, the framed frame with this correction left out.
 pub fn generate(src: &Region, c: &Correction, width: f64, height: f64) -> Patch {
-    // The tone is matched on the band the patch's feather shows about the hole, where its seam meets the ground.
-    copied(src, c, width, height, |band, source, hole| tone_field(src, band, source, hole))
-}
-
-/// The patch copied from where the search found it, biased by the field `matched` reads on its band and the source's.
-fn copied(src: &Region, c: &Correction, width: f64, height: f64, matched: impl Fn(Rect, Rect, Rect) -> ToneField) -> Patch {
     let ((dx, dy), fell_back) = search(src, c, width, height);
-    let extent = [0.0, 0.0, width, height];
-    let rect = corrections::patch_rect(c, extent);
-    let field = frame(c, width, height).map_or(ToneField::default(), |f| {
-        let band = Rect::up(rect, height);
-        matched(band, Rect { x: band.x + dx, y: band.y + dy, ..band }, f.hole)
-    });
-    let centre = frame(c, width, height).map_or((0.0, 0.0), |f| f.centre);
+    let rect = corrections::patch_rect(c, [0.0, 0.0, width, height]);
+    // The tone is matched on the band the patch's feather shows about the hole, where its seam meets the ground.
+    let band = Rect::up(rect, height);
+    let gain = frame(c, width, height).map_or([1.0; 3], |f| gain(src, band, Rect { x: band.x + dx, y: band.y + dy, ..band }, f.hole));
     let (w, h) = (rect[2] as usize, rect[3] as usize);
     let mut pixels = Vec::with_capacity(w * h);
     for row in 0..h {
@@ -312,8 +273,7 @@ fn copied(src: &Region, c: &Correction, width: f64, height: f64, matched: impl F
             let x = rect[0] + col as f64 + 0.5;
             let y_up = height - (rect[1] + row as f64 + 0.5);
             let s = src.texel((x + dx - 0.5).floor() as i64, (y_up + dy - 0.5).floor() as i64);
-            let bias: [f32; 3] = std::array::from_fn(|k| field.base[k] + field.grad_x[k] * (x - centre.0) as f32 + field.grad_y[k] * (y_up - centre.1) as f32);
-            pixels.push([s[0] + bias[0], s[1] + bias[1], s[2] + bias[2], s[3]]);
+            pixels.push([s[0] * gain[0], s[1] * gain[1], s[2] * gain[2], s[3]]);
         }
     }
     Patch { rect, width: w, height: h, pixels, offset: (dx / width, -dy / height), fallback: fell_back }
@@ -362,4 +322,4 @@ pub fn next(corrections: &[Correction], pending: &[usize], width: f64, height: f
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-pub(crate) mod inquiry;
+mod tone_tests;
