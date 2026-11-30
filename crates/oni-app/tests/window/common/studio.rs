@@ -113,7 +113,7 @@ impl Studio {
     }
 
     pub fn until(&self, what: &str, limit: Duration, done: impl Fn() -> bool) {
-        let start = Instant::now();
+        let (start, limit) = (Instant::now(), limit * super::stretch());
         while !done() {
             assert!(start.elapsed() < limit, "timed out waiting for {what}");
             self.pump();

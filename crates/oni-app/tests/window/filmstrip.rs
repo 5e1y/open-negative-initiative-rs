@@ -9,11 +9,12 @@ use std::time::Duration;
 
 use crate::common;
 
-/// The status bar's words as drawn: the one text shown that starts with the open frame's name.
-fn bar(w: &MainWindow, name: &str) -> String {
+/// Whether the status bar draws its one line for the open frame, ending as `end`; the bar gives its room to work under
+/// way, so the line may be absent meanwhile, never doubled.
+fn said(w: &MainWindow, name: &str, end: &str) -> bool {
     let lines = lines(w, name);
-    assert_eq!(lines.len(), 1, "one status line for {name}: {lines:?}");
-    lines[0].clone()
+    assert!(lines.len() <= 1, "one status line for {name}: {lines:?}");
+    lines.first().is_some_and(|l| l.ends_with(end))
 }
 
 /// Every text shown that starts with the frame's name, as the status bar draws its line.
@@ -73,17 +74,17 @@ pub(crate) fn the_filmstrip_numbers_its_frames_and_the_status_bar_says_the_place
     let sidecar = oni_settings::sidecar::url_for(&folder.join("P01.tif"));
     rig.until("the opening written", Duration::from_secs(10), || canvas.get_saved());
     assert!(sidecar.exists(), "said saved, the sidecar is on the disk");
-    rig.until("the line drawn again", Duration::from_secs(30), || bar(w, "P01").ends_with(" · Settings saved"));
+    rig.until("the line drawn again", Duration::from_secs(30), || said(w, "P01", " · Settings saved"));
 
     // An edit hides it until its own write lands.
     w.global::<Store>().invoke_step(Field::Exposure.index(), 1);
     rig.pump();
-    assert!(!canvas.get_saved() && !bar(w, "P01").contains("Settings saved"), "an edit not written yet is not said saved");
+    assert!(!canvas.get_saved() && lines(w, "P01").iter().all(|l| !l.contains("Settings saved")), "an edit not written yet is not said saved");
     let edited = oni_settings::sidecar::read(&folder.join("P01.tif"), false).unwrap().settings;
     rig.until("the edit written", Duration::from_secs(10), || canvas.get_saved());
     let written = oni_settings::sidecar::read(&folder.join("P01.tif"), false).unwrap().settings;
     assert_ne!(written, edited, "said saved, the disk holds the edit");
-    rig.until("the line drawn again", Duration::from_secs(30), || bar(w, "P01").ends_with(" · Settings saved"));
+    rig.until("the line drawn again", Duration::from_secs(30), || said(w, "P01", " · Settings saved"));
     println!("shot {}", rig.shot("filmstrip-saved").display());
 
     // A read-only frame says its own place and never that its settings are saved.

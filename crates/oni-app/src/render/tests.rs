@@ -67,6 +67,12 @@ impl Renderer for Slow {
     }
 }
 
+/// How much longer a real-time window lasts on a software adapter, whose renders take seconds.
+pub(super) fn stretch() -> u32 {
+    static STRETCH: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *STRETCH.get_or_init(|| if oni_graph::gpu().is_ok_and(|gpu| gpu.software()) { 10 } else { 1 })
+}
+
 /// A small frame laid on the GPU, or none where no adapter is.
 fn tiny() -> Option<(Shared, Arc<Negative>)> {
     let engine = Engine::shared(&Device::open().ok()?);
@@ -94,7 +100,7 @@ fn a_burst_of_notches_renders_the_first_and_the_last_only() {
     }
     let mut revisions = Vec::new();
     // The first render compiles the pipeline's kernels; the slot is judged on what follows.
-    while let Ok(r) = rx.recv_timeout(Duration::from_millis(if revisions.is_empty() { 30_000 } else { 500 })) {
+    while let Ok(r) = rx.recv_timeout(Duration::from_millis(if revisions.is_empty() { 30_000 } else { 500 }) * stretch()) {
         revisions.push(r.unwrap());
     }
     assert_eq!(revisions.last(), Some(&20), "the latest settings are always rendered");

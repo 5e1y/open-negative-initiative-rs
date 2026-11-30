@@ -29,20 +29,20 @@ fn an_upload_lands_beside_a_held_engine_and_waits_on_the_gate() {
     let laid = started(Box::new(move || {
         other.full(Decoded { linear: Linear { width: 4, height: 4, pixels: vec![[0.5; 4]; 16] }, full_width: 4.0, undeclared: None, seed: [0, 0] }).unwrap();
     }));
-    assert!(laid.recv_timeout(Duration::from_secs(5)).is_ok(), "the upload lands while a render holds the engine");
+    assert!(laid.recv_timeout(Duration::from_secs(5) * super::tests::stretch()).is_ok(), "the upload lands while a render holds the engine");
     // Twin: what needs the engine itself waits for it.
     let other = shared.clone();
     let locked = started(Box::new(move || drop(other.lock().unwrap())));
     assert!(locked.recv_timeout(Duration::from_millis(300)).is_err(), "a lock waits on the held engine");
     drop(held);
-    assert!(locked.recv_timeout(Duration::from_secs(5)).is_ok());
+    assert!(locked.recv_timeout(Duration::from_secs(5) * super::tests::stretch()).is_ok());
 
     shared.hold();
     let other = shared.clone();
     let gated = started(Box::new(move || drop(other.full(Decoded { linear: Linear { width: 4, height: 4, pixels: vec![[0.5; 4]; 16] }, full_width: 4.0, undeclared: None, seed: [0, 0] }).unwrap())));
     assert!(gated.recv_timeout(Duration::from_millis(300)).is_err(), "no upload while the surface is reconfigured");
     shared.release();
-    assert!(gated.recv_timeout(Duration::from_secs(5)).is_ok(), "the upload lands once the gate opens");
+    assert!(gated.recv_timeout(Duration::from_secs(5) * super::tests::stretch()).is_ok(), "the upload lands once the gate opens");
 
     let apart = shared.prepare(decoded()).unwrap();
     let mut engine = shared.lock().unwrap();

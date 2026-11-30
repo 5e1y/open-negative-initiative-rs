@@ -45,7 +45,7 @@ fn made_ahead(another: bool) -> Option<usize> {
     if another {
         worker.opening("b.RW2");
     }
-    std::thread::sleep(Duration::from_millis(1500));
+    std::thread::sleep(Duration::from_millis(1500) * super::tests::stretch());
     Some(made.load(Ordering::SeqCst))
 }
 

@@ -15693,5 +15693,12 @@
     "title": "paper_rest_bits compares every paper's frozen print within 1e-5, not by its bits: Windows' libm differs in the last bit",
     "status": "done",
     "detail": "The check froze each print as an FNV hash of its bits, which Windows' libm moves in its last bit (as stock_files' did). It now keeps each print's 99 values (33 scans, three channels) and holds today's within 1e-5 of light; the values were written from this build, whose hashes matched the frozen ones to the bit, so the prints stay those of the build before Brightness left. Twin: Exposure +0.01 moves every one of the 44 prints past the tolerance."
+  },
+  {
+    "id": 4148,
+    "type": "test",
+    "title": "Checks whose real-time windows a software adapter outlasts wait as long as its renders take: the render worker's, the scans ahead's and the uploads' tests, the studio's waits, the histogram after a point, Prepare shown, the status line under way",
+    "status": "done",
+    "detail": "Windows run 46327446198 at 4aefe1cb: runner-bound, no app defect. render::tests::stretch (10 on a software adapter, as the window checks' common::stretch) widens the burst's 500 ms gap, the scans ahead's 1.5 s and the uploads' 5 s; common/studio's until stretches its limit as the rig's does (welcome_films, preset_deck); channel_points waits for the histogram counted after the render of red's point, which counts at its own pace; typeface waits for Prepare the Roll shown; filmstrip's status line is read as the bar draws it, absent while work is under way, never doubled. Twins unchanged. hand_rest named, not changed: a view render longer than quiet's window may still be in flight as the zoom asks."
   }
 ]

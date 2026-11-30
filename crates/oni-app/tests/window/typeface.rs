@@ -42,8 +42,8 @@ fn screens(language: &str) {
     ctl.act(Act::ToggleMode);
     rig.settle();
     ctl.act(Act::PrepareRoll);
+    rig.until("Prepare the Roll shown", Duration::from_secs(30), || w.global::<Preparing>().get_shown());
     shot("prepare");
-    assert!(w.global::<Preparing>().get_shown(), "Prepare the Roll shows");
 }
 
 pub(crate) fn the_faces_on_the_main_screens_in_english() {
