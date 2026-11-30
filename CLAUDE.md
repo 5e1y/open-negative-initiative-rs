@@ -54,48 +54,58 @@ the code; a costly trap keeps its constraint and its number in two lines.
 - **The balance is 5000 K / tint 0** (Planckian), derived from the camera's own matrix
   and adapted to D65 by Bradford; never the as-shot one or `pre_mul`. LibRaw's highlight mode 1 keeps
   every channel under the 16-bit ceiling. The exposure is 2^BaselineExposure, 0.48 stop when absent.
-- **Auto White Balance is learned** (owner's call, 2026-11-29): FFCC (Barron and Tsai 2017) reads the print's light on the frame's witnesses,
-  pixels within five to one of grey or near a lamp's or a sky's light on the Planckian locus (a billiard's felt is neither), its 49 KB model
-  fitted on Cube++ (CC BY 4.0, credited in About); the key walks Temperature and Tint to where it reads nearest grey, a step halved until the
-  frame reads there, every step on the witnesses the frame shows unfiltered (`oni_measure::ffcc`, `key::filters`). It is read once a photo,
-  ahead (the open photo, its neighbours, the gallery's selection), kept in its sidecar under the fingerprint of what the walk renders
-  (`key::balance_inputs`), read again only when that moves (a base picked, a roll redone), never for a Lighting move or a paper: it reads
-  the photo before Lighting and its paper, as Auto White Point does, and neither reads the other (owner's call, 2026-11-29). The select's choices derive from it unread: Original lays none,
-  the filters at rest and the photo as its decode holds it (owner's call, 2026-11-29); Neutral lays it whole, Soft half, Warm and Cold
-  Neutral with Temperature moved `balance::WARMTH` (0.5 EV) either way. A photo never balanced opens on Settings' choice, Auto Warm by
-  default, its Reset back on it; a photo's own choice, Original included, a slide, a monochrome photo and a hand's balance keep theirs
-  (`balance::opened`). The select shows the choice the
-  photo keeps (`balanceMode`), none once a hand moves Temperature, Tint or a filter.
+- **Auto White Balance is learned** (owner's call, 2026-11-29): FFCC (Barron and Tsai 2017) reads the print's light on the frame's
+  witnesses, pixels within five to one of grey or near a lamp's or a sky's light on the Planckian locus (a billiard's felt is neither), its
+  49 KB model fitted on Cube++ (CC BY 4.0, credited in About); the key walks Temperature and Tint to where it reads nearest grey, a step
+  halved until the frame reads there, every step on the witnesses the frame shows unfiltered (`oni_measure::ffcc`, `key::filters`). It is
+  read once a photo, ahead (the open photo, its neighbours, the gallery's selection), kept in its sidecar under the fingerprint of what the
+  walk renders (`key::balance_inputs`), read again only when that moves (a base picked, a roll redone), never for a Lighting move or a
+  paper: it reads the photo before Lighting and its paper, as Auto White Point does, and neither reads the other (owner's call, 2026-11-29).
+  The segments' choices derive from it unread: Original lays none, the filters at rest and the photo as its decode holds it (owner's call,
+  2026-11-29); Neutral lays it whole, Soft half, Warm and Cold Neutral with Temperature moved `balance::WARMTH` (0.5 EV) either way. A photo
+  never balanced opens on Settings' choice, Auto Warm by default, its Reset back on it; a photo's own choice, Original included, a slide, a
+  monochrome photo and a hand's balance keep theirs (`balance::opened`). The segments show the choice the photo keeps (`balanceMode`), none
+  once a hand moves Temperature, Tint or a filter; a press and a Reset lay a choice alike, on the reading kept for the photo as it rests
+  (`balance::rest_read`). Auto White Point is read the same way as a photo opens (`autoWhite`) and laid only by a rest, a Reset, a block's
+  reset or a Prepare, while Settings keeps it on, as it does at first; a photo keeps both as its own values when Settings change. A double
+  click centres White point, Temperature and Tint whatever the modes laid (`Field::base_under`).
 - **`wgpu` with WGSL** runs on Metal (macOS) and DirectX 12 (Windows). Kernels read with
   `textureLoad` or storage buffers and interpolate themselves: `rgba32float` filtering is optional.
-- **A digital photo is shot on a virtual film** (owner's call, 2026-11-21): no Digital pipeline of its own. Its scene, in the light its decode balanced
-  (5000 K on a RAW), reaches layers balanced for the stock's own light (Portra 800: D55, Vision3 500T: tungsten), so a tungsten film turns a daylight scene
-  blue as a real one does and the Source tab's Filtration takes the cast away (owner's call, 2026-11-26); the Film block names both lights. It is exposed
-  through Otsu 2018's spectra of real objects (`irradiance_xy_otsu2018.npy`; slides and black and white films keep spektrafilm's table) and developed on
-  its `curves`, its layers inhibiting one another through `couplers` (a negative term strengthens a layer), both fitted on a reference the owner chose for
-  16 films (kept out of the repository, the files holding the result) and the family's mean for the 30 others (`scripts/stocks-from-family.py`), the sheet
-  staying the source of the sensitivities and the D-min (owner's call, 2026-11-27), over its bare film's Status M D-min (`film::status`): its negative is
-  those densities, each channel its own layer, written less the veil its reading adds, no dye spectrum, lamp, sensor or matrix between (model S, owner's
-  call, 2026-11-26). That negative is read by the negative pipeline unchanged, its reference derived on it: each channel's black on the bare film, no
-  light, and its white on the sensor's saturation, the decode's 5000 K neutral at the white level, `2^0.48`; a neutral exposes the film's three layers at
-  the same log exposure and the scene's chromaticity is read as it is, no layer offset and no gamut compressed (owner's call, 2026-11-26): each channel's
-  two points are its black on the bare film and its white where a neutral at the sensor's saturation reads, nothing measured on the photos. A paper is a
-  print laid over it, never its reader. The film of no character is the neutral one. spektrafilm's full chain, on its own profiles, stays a benchmark
-  outside the app (`examples/film_compare.rs`, `docs/research/colour-diagnosis`).
+- **A digital photo is shot on a virtual film** (owner's call, 2026-11-21): no Digital pipeline of its own. Its scene, in the light its
+  decode balanced (5000 K on a RAW), reaches layers balanced for the stock's own light (Portra 800: D55, Vision3 500T: tungsten), so a
+  tungsten film turns a daylight scene blue as a real one does and the Source tab's Filtration takes the cast away (owner's call,
+  2026-11-26). It is exposed through Otsu 2018's spectra of real objects (`irradiance_xy_otsu2018.npy`; slides and black and white films
+  keep spektrafilm's table) and developed on its `curves`, its layers inhibiting one another through `couplers` (a negative term strengthens
+  a layer), both fitted on a reference the owner chose for 16 films (kept out of the repository, the files holding the result) and the
+  family's mean for the 30 others (`scripts/stocks-from-family.py`), the sheet staying the source of the sensitivities and the D-min
+  (owner's call, 2026-11-27), over its bare film's Status M D-min (`film::status`): its negative is those densities, each channel its own
+  layer, written less the veil its reading adds, no dye spectrum, lamp, sensor or matrix between (model S, owner's call, 2026-11-26). That
+  negative is read by the negative pipeline unchanged, its reference derived on it: each channel's black on the bare film, no light, and its
+  white on the sensor's saturation, the decode's 5000 K neutral at the white level, `2^0.48`; a neutral exposes the film's three layers at
+  the same log exposure and the scene's chromaticity is read as it is, no layer offset and no gamut compressed (owner's call, 2026-11-26):
+  each channel's two points are its black on the bare film and its white where a neutral at the sensor's saturation reads, nothing measured
+  on the photos. A paper is a print laid over it, never its reader. The film of no character is the neutral one. spektrafilm's full chain,
+  on its own profiles, stays a benchmark outside the app (`examples/film_compare.rs`, `docs/research/colour-diagnosis`).
 - **A digital photo's virtual negative is a scan made once** (owner's call, 2026-11-26): its scene shot on its film (shooting
   exposure, halation, bloom, curves, grain) is rendered on the scan's grid before any crop or turn (`Pipeline::scan`) and kept in
   `rgba16float` as a decode is, at the editor's resolution, at full definition only once the view reads past it (100 %, export),
   made in 4 MP bands (`Graph::materialise_half`); the frame is read off it as a scanned negative's (`Pipeline::on_scan`),
   Lighting included. A film's setting under a hand renders on the preview's scan, sharp once the hand rests. The halation is red
   alone (`HALATION_COLOUR`): the red layer, the deepest, takes the light the base sends back.
-- **A new digital photo is shot on the neutral film** (owner's calls, 2026-11-24): a film of no character, first in the list
-  (`stocks/generic-neutral.json`, `VirtualStock::NEUTRAL`), so a photo opens as its decode holds it, its white on the sensor's
-  saturation. Each layer's density above its clear bare film is its `range` times the sRGB code of its own working-space channel's
-  light over the saturation (`neutral_negative`): no spectrum, no coupler, pure dyes, the scene's own light (`balance: scene`), no
-  light exactly on the bare film; its scan is written less the pedestal its reading adds (0.2 % of light at mid-tone otherwise), so
-  the window's share is that code and the pure inversion gives the light back. Its range, 1.0, is a real colour negative's window
-  (Portra 800's green spans 0.99), so the gains and filters, laid in density, move it as they move a scan. Portra 800 stays what a
-  photo storing no film, or a key no file defines, reads.
+- **A new digital photo is shot on the neutral film** (owner's calls, 2026-11-24 and 30): a film of no character, first in the list
+  (`stocks/generic-neutral.json`, `VirtualStock::NEUTRAL`), its scan the decode as it is, its white on the sensor's saturation, so a paper's
+  curve alone lies over it. Each layer's density above its clear bare film is its `range` times the sRGB code of its own working-space
+  channel's light over the saturation (`neutral_negative`): no spectrum, no coupler, pure dyes, the scene's own light (`balance: scene`), no
+  light exactly on the bare film; its scan is written less the pedestal its reading adds (0.2 % of light at mid-tone otherwise), so the
+  window's share is that code and the pure inversion gives the light back. Its range, 1.0, is a real colour negative's window (Portra 800's
+  green spans 0.99), so the gains and filters, laid in density, move it as they move a scan. It rests on halation 0.31 on 200 µm, the middle
+  notch, a new photo taking all its rests. Digital (`stocks/generic-digital.json`), listed right after it, is the same film with no effect
+  at rest: a lab's TIFF or JPEG on it, on no paper, exports as its file holds it (0.28 of a level at worst). Portra 800 stays what a photo
+  storing no film, or a key no file defines, reads.
+- **A digital photo is read on the working primaries, and a file the RAW engine does not read lays its white on a RAW's** (owner's call,
+  2026-11-29): `Reading::of` converts a digital photo's primaries whatever `primaries_converted` holds, which stays a scan's;
+  `film::exposure` adds the saturation's 0.48 stop to the film's exposure of a digital photo decoded from no mosaic, so a JPEG's white lands
+  on every film's white as a RAW's.
 - **The grain lies on the developed film** (owner's call, 2026-11-24): a digital photo's alone, uniform in the film's density after its
   curve (`grain`), so the inversion weakens it toward the white and strengthens it in the shadows as on film; each layer has its own
   grains, a colour negative's channel its own layer's, carrying 0.739 of its film's grain Amount (the Amount is the grain a scan shows,
@@ -131,48 +141,84 @@ the code; a costly trap keeps its constraint and its number in two lines.
   past log H -1.50 and -2.16, take red's points there.
 - **A black and white virtual film is the colour negative's kernel on one layer**: its sensitivity on the three channels, no
   coupler, its silver neutral in one scanned band; its photo is then read as a monochrome roll's (`PipelineSettings::is_monochrome`).
-- **The Frontier is a paper** (owner's calls, 2026-11-22 and 28): the Fujifilm Frontier SP-3000 prints in the paper list, its look baked
-  from its measured table (`frontier.cube`): its greys the table's neutral line from its black to its white, exactly, and a crosstalk
-  fitted on the 1,440 nodes its measurements constrain, nothing extrapolated past them (`docs/research/frontier/frontier-paper.md`); a
-  photo once edited on the removed Scanner face keeps its render on a legacy print (its keys and D+0.5 M+2 Y-2 rest).
-- **A paper is its curves** (owner's calls, 2026-11-23 and 24): a paper is a look at the chain's end (owner's call, 2026-11-28), three
-  curves from the window's share to each layer's dye amount, the dyes' crosstalk, the light, then its ends, every number baked in its
-  file by `scripts/paper-looks.py` and nothing solved in the app. Each layer develops its dye on its own curve (contrast, shape, the
-  layers' drift, D-min and Dmax), each channel reads the dyes through a broad-band crosstalk (owner's call, 2026-11-28): the 3 × 3 that
-  best stands for the print through its sheet's dye spectra under a D50 viewing light, read by the 1931 observer, its curves unmixed
-  through it so a grey keeps the sheet's Status A densities; each density absorbs its own Rec. 2020 channel alone. One constant of the
-  bake, `BROAD_BAND` (1 the broad band as fitted, 0 pure dyes), sets its strength (`scripts/paper-looks.py`, which reads the dye
-  spectra in the emulsion dataset; no spectrum ships).
-- **The render is the pure inversion, a paper a choice laid over it** (owner's call, 2026-11-24): a negative already holds the log
-  of the light, so each channel's density, read between Prepare's black on the bare film and its white on the roll's lights, is
-  shown as it is, as a black and white negative's: the window's share the sRGB code of its light in the working space, no curve,
-  and no bound but the output clip's, a share past either end carried on along that code (`kernel::inversion`). `print_paper` absent is no paper, the rest of every new photo and every Prepare, a digital
-  photo's included; Brightness and Print lift are a paper's alone. A photo of an earlier format keeps a paper only where
-  it chose one, from format 73, and that paper still ships (`migrate::papers_redone`, format 84).
-- **A paper named lays Prepare's window on its useful range** (owner's calls, 2026-11-22 to 24): no ONI print, no enlarger switch
-  and no colour compensation but on a legacy print; the bare film exposes the paper's black end (0.9 Dmax on its
-  neutral) and the window's white its white end (D-min + 0.04, ISO 6846),
-  whatever the frame: no grey placed, no time solved. Each layer's offset, the paper's own filtration, is baked
-  once by least squares so equal shares print neutral along the whole range (`scripts/paper-looks.py`). The picked black never lifts and lies on pure black,
-  the window's white on pure white (Print lift keeps the paper's own); Lighting but Exposure moves the whites freely. A legacy print
-  laid keeps its own curve and takes no paper; laying it takes the paper away. Brightness moves every share by its stops over the paper's
-  `latitude`, the log exposure the window spans, as the enlarger's light did.
-- **Lighting acts on the negative in every pipe** (owner's call, 2026-11-22): each slider moves the layers' log exposure, read back
-  through the stock's curves, and the film is developed again (`negative`); the inversion shows it, or the enlarger prints it at its rest. A
-  digital photo's scan is read through the model's own curves (three coupled layers, a black and white film's one uncoupled); a scan is read on
-  its stock's mean layer scaled to its own grey, so its neutral stays neutral. A legacy print reads its machine's entry itself. Its
-  moves turn about the share the pure inversion shows as a scene grey, the sRGB code of 0.184; a legacy print about its own curve's grey.
-- **Exposure holds Prepare's black and white** (owner's call, 2026-11-24): on the negative, in the chain before any print, it gains every
-  tone share's odds `u / (1 − u)` by what the film's own stop lays on the grey's, the same on the three channels: the bare film and
-  the window's densest stay, each end's tones scale about it as by a gain, any travel monotone. A projected slide keeps its own.
-- **A slide is projected, never printed** (owner's call, 2026-11-23): its scan over the backlight (its gains put a sprocket hole on 1)
-  and the bare base is solved, pixel by pixel, for its film's three dyes under a 5500 K scanner lamp (`dye_amounts`), then shown as a
-  projector shows it on a white screen; its film is its roll's reversal stock where the sheet is profiled, else Ektachrome E100.
-  Lighting re-exposes the slide through its stock's curve: each layer read as the neutral density holding it, back to log
-  exposure along the green layer's curve, so a grey stays grey; the screen then lays the lit slide back onto its rest over the
-  deep shadows (`held_black`), so no slider lifts the film's black. Projected blacks keeps the screen's own black and white, off at
-  rest, pure black and white as on a display. A measure upstream of the print reads the scan through the windows; a legacy print
-  keeps its render.
+- **The Frontier is a paper** (owner's calls, 2026-11-22 to 29): the Fujifilm Frontier SP-3000 prints in the paper list, its look baked from
+  its measured table (`frontier.cube`): its greys on Crystal Archive DP II's tone curve, a tenth softer at the grey, between its own black
+  and white, its hues turned back by the constant −7° its table measures, a 3 × 3 folded into its primaries that keeps every grey, and a
+  crosstalk fitted on the 1,440 nodes its measurements constrain, nothing extrapolated past them
+  (`docs/research/frontier/frontier-paper.md`); its middle tones lifted as every paper's. A photo once edited on the removed Scanner face
+  keeps its render on a legacy print (its keys and D+0.5 M+2 Y-2 rest).
+- **A paper is its curves** (owner's calls, 2026-11-23 to 29): a paper is a look at the chain's end, three curves from the window's share to
+  each layer's dye amount, the dyes' crosstalk, the light, then its ends, every number baked in its file by `scripts/paper-looks.py` and
+  nothing solved in the app. Each layer develops its dye on its own curve (contrast, shape, the layers' drift, D-min and Dmax), each channel
+  reads the dyes through a broad-band crosstalk: the 3 × 3 that best stands for the print through its sheet's dye spectra under a D50
+  viewing light, read by the 1931 observer, its curves unmixed through it so a grey keeps the sheet's Status A densities; each density
+  absorbs its own Rec. 2020 channel alone. The broad band prints as fitted, its strength fixed (`scripts/paper-looks.py` reads the dye
+  spectra in the emulsion dataset; no spectrum ships). Every data sheet and the Frontier lift their middle tones as ONI Default does
+  (owner's call, 2026-11-29): the bake reads their curves at a share whose odds a gain raises, black and white held, the gain solved so a
+  scene grey prints where Exposure at +1.5 stops lays it on the pure inversion (0.432 of light), 0.88 to 1.33 stops, kept as the look's
+  `lift`; their colour, crosstalk and ends stay their own.
+- **ONI's tones are papers** (owner's call, 2026-11-29): ONI Default, the owner's curve, its middle tones where Exposure at +1.5 stops lays
+  them; ONI Shadows deeper under the grey, ONI Highlights brighter over it; written by `scripts/oni-papers.py`, no dye and no crosstalk,
+  each density the one whose light is the sRGB code of the curve. ONI Flat, first in the menu, is no paper: the pure inversion. The block
+  that lays them is named Tone.
+- **The render is the pure inversion, a paper a choice laid over it** (owner's call, 2026-11-24): a negative already holds the log of the
+  light, so each channel's density, read between Prepare's black on the bare film and its white on the roll's lights, is shown as it is, as
+  a black and white negative's: the window's share the sRGB code of its light in the working space, no curve, and no bound but the output
+  clip's, a share past either end carried on along that code (`kernel::inversion`). `print_paper` absent is ONI Flat, the pure inversion;
+  every new photo, every Prepare and a Reset take ONI Default (`PaperStock::ONI_DEFAULT`), a slide none, and a photo stored on no paper
+  stays on ONI Flat to the bit. A photo of an earlier format keeps a paper only where it chose one, from format 73, and that paper still
+  ships (`migrate::papers_redone`, format 84).
+- **A data sheet's paper lays Prepare's window on its useful range** (owner's calls, 2026-11-22 to 24): no ONI print, no enlarger switch and
+  no colour compensation but on a legacy print; the bare film exposes the paper's black end (0.9 Dmax on its neutral) and the window's white
+  its white end (D-min + 0.04, ISO 6846), whatever the frame: no grey placed, no time solved. Each layer's offset, the paper's own
+  filtration, is baked once by least squares so equal shares print neutral along the whole range (`scripts/paper-looks.py`). The picked
+  black never lifts and lies on pure black, the window's white on pure white (its lifts on its marks lay the paper's own); Lighting but
+  Exposure moves the whites freely. A legacy print laid keeps its own curve and takes no paper; laying it takes the paper away.
+- **The print is finished past its paper or its inversion** (owner's calls, 2026-11-29): its Oklab chroma past 0.10 eased toward a ceiling,
+  lightness and hue kept (`kernel::finish`, Colour compression, 0 to 2.5), then the output clip, and past it Black lift and White lift
+  (`output_clip::Ends`, `paper::ends`, in the paper's tints): a black the points crushed is lifted whole and a burnt white lowered whole, no
+  detail coming back. A paper's file bakes its compression's rest (where its print keeps as much of a ring of vivid hues' chroma as its
+  spectral print or its table does) and its own black and white, which the lifts' tracks mark; at rest the lifts lie at none on every paper
+  and the three sliders act with or without one. Print lift is gone into the lifts (format 89).
+- **Secret Sauce bends the shares into a dome and lays the print lower** (owner's calls, 2026-11-29): Lighting's slider from −50 to +50
+  (`print.shoulder`), each window share moved |g|/50 of the way to a bend x + x³((1 − x) S(x) + W − 1), between the windows and the paper or
+  the pure inversion (`kernel::shoulder`): right of rest the lights rise in a dome to a white laid down to 0.77, flat there, and the print's
+  light is laid a quarter lower at +50 past the output clip as White lift lays it (`Shoulder::lowering`), so at +50 it prints as the owner's
+  reference did with White lift at 25 %, on any paper; left of it the mids darken and the top steepens onto the white held. A legacy print,
+  a projected slide and a measure take none.
+- **Lighting acts on the negative in every pipe** (owner's calls, 2026-11-22 to 30): each slider moves the layers' log exposure and the film
+  is developed again (`negative`); the inversion shows it, or the paper prints it. A negative, colour or black and white, scanned or a
+  digital photo's scan, is read on its window's share as its odds (`Film::Share`): no film's curve, so a stock chosen moves no pixel;
+  Exposure gains the odds, Contrast turns them about the grey, the filters and colour tools move them, a stop the odds the pure inversion's
+  code of twice and half a scene grey lays (`share_odds`); each channel takes a move's odds on its own odds, the moves reading a pixel
+  within 5 % of the window's ends (`SHARE_FOOT`), where the odds would stretch a scan's grain without bound. A legacy print reads its
+  stock's mean layer, a black and white one the C-41 sheets' mean curve, as the version that edited it. The moves turn about the share the
+  frame's paper prints a scene grey at, read once on its baked curves (`paper::printed_grey`: 0.300 on ONI Default, 0.32 to 0.33 on every
+  sheet), the same on the three channels; on ONI Flat about the sRGB code of 0.184; a legacy print about its own curve's grey. Contrast runs
+  from −200 % to +200 %, its slope at that grey 4^contrast on two arcs of odds, each channel's own contrast kept at ±50 %
+  (`tone::CONTRAST_RANGE`); Highlights and Shadows turn about no grey, each pass weighing t 3.6 p² (1 − p) and t 3.6 p (1 − p)² over the
+  window from black to white, monotone, their ends held (`stage47::ZONE_REACH`).
+- **Lighting holds the photo's own black and white** (owner's calls, 2026-11-24 and 29): a photo's Black point and White point lay its
+  window first (`Negative::pointed`), each channel's tone share read between them before any move; Exposure, Contrast, Highlights and
+  Shadows then hold those ends, so no tone passes the photo's white. Exposure gains every tone share's odds `u / (1 − u)` by what the film's
+  own stop lays on the grey's, the same on the three channels, any travel monotone; the automatic White point reads the frame's lights
+  before every Lighting move. A projected slide keeps its own.
+- **A slide is projected, never printed** (owner's call, 2026-11-23): its scan over the backlight, its gains at rest on the decode's white
+  (no white is picked: owner's call, 2026-11-29), and the bare base is solved, pixel by pixel, for its film's three dyes under a 5500 K
+  scanner lamp (`dye_amounts`), then shown as a projector shows it on a white screen; its film is its roll's reversal stock where the sheet
+  is profiled, else Ektachrome E100. Lighting re-exposes the slide through its stock's curve: each layer read as the neutral density holding
+  it, back to log exposure along the green layer's curve, so a grey stays grey; the screen then lays the lit slide back onto its rest over
+  the deep shadows (`held_black`), so no slider lifts the film's black. Projected blacks keeps the screen's own black and white, off at
+  rest, pure black and white as on a display. A measure upstream of the print reads the scan through the windows; a legacy print keeps its
+  render.
+- **Prepare the Roll is one step on screen, the window** (owner's call, 2026-11-29): no base step for any film, a slide's white included;
+  the film step (film type, stock, digitised with, flat-field) lives in the gallery's column on the roll the selection brings, a roll never
+  prepared alone, the column holding nothing else, its PREPARE THE ROLL key at the foot, the bar's PREPARE ROLL grey. Either goes on to the
+  window, or prepares a digital roll at once; Back returns to the gallery, its choices kept; while a roll is prepared, the library column
+  answers the roll.
+- **A roll's film base is picked in the editor or skipped** (owner's call, 2026-11-29): a negative roll prepared waits on its bare film,
+  PICK FILM BASE armed by its keycap, the line above the loupe saying what to do; Skip beside it lets the roll go on with the blacks its
+  frames read, written on every frame so no photo asks again, the pick still offered in its block.
 - **The sidecar format is ONI's to change** (`oni-frame`, plain `serde_json` of `oni_settings::document`): every
   older file migrates on its own (`oni_settings::migrate`, the launch's sweep or its first read), never lost; an older build opens it read-only.
 - **A dust stroke is kept on the scan, not on the frame** (sidecar format 21): the corrections are laid before the crop,
@@ -181,9 +227,16 @@ the code; a costly trap keeps its constraint and its number in two lines.
   file's reading alone (`Reading::stamp`): a gain slider never drops or re-heals a patch, which takes the gain of where it lies.
 - **The editor reads a RAW at LibRaw's half size** (owner's call, 2026-10-22): 3 to 5 times faster to open, no
   difference on screen; the whole decode is a Settings choice, and Details, De-dust and every export read it.
-- **A photo is decoded on its selection**: a plain press leaving one photo selected decodes it into the disk cache behind the hand's
-  work, as an open photo's neighbours are, two either side (the next first); an opening whose decode another thread runs waits for it
-  and reads it back (`cache::Flight`), never LibRaw twice.
+- **A photo is decoded on its selection**: a plain press leaving one photo selected decodes it into the disk cache behind the hand's work;
+  an open photo's neighbours are decoded ahead, two either side (the next first), the photo after and the photo before kept on the GPU
+  (`IN_MEMORY`), the farther two in the disk cache; an opening whose decode another thread runs waits for it and reads it back
+  (`cache::Flight`), never LibRaw twice. The full resolution is built only once it serves (owner's call, 2026-11-29): De-dust, Details'
+  loupe, the whole decode Settings asks, a view showing more pixels than the preview holds, and at fit past the preview only after the
+  neighbours.
+- **No empty frame between two photos** (owner's calls, 2026-11-29 and 30): an opening stands on its RAW's own embedded JPEG, framed as the
+  photo is (`geometry::scan_from`), read ahead for the neighbours, then ONI's render dissolves over it (`Motion.dissolve-in`, 240 ms, none
+  under Reduce Motion); until its first picture comes the canvas keeps the photo left, never a thumbnail between, and a file carrying no
+  JPEG goes from the photo left to its render. From the gallery or zoomed, an opening lays its thumbnail as the flight lands.
 - **femtovg is vendored** (`vendor/femtovg`, 0.27.0, `[patch.crates-io]`) to keep its wgpu pipelines across
   flushes: upstream drops them and an interface frame cost 8.7 ms instead of 1.9 ms; a frame is submitted every 16 passes, as
   Metal holds about 2.6 MB of driver memory per pass until its command buffer completes (590 MB on a first frame). Slint's femtovg renderer is
@@ -252,9 +305,9 @@ The conversion is **ONI's own**: its result moves only on purpose, the change na
 the checks and judged by the owner's eye on the reference roll. Nothing is kept or refused because the Swift
 app did it so; its hidden rules stay only where they earn their place.
 
-**Flows, UX and UI** are judged on the benches and may be rethought whole, a sidebar or a flow included, as
-long as the result stays as good. A step that secures a good
-conversion, such as the dark pick in Prepare the Roll, is never cut to save time.
+**Flows, UX and UI** are judged on the benches and may be rethought whole, a sidebar or a flow included, as long as the result stays as
+good. A step that secures a good conversion, such as the film base pick offered first in the editor's Colour tab, is never removed; Skip
+passes it only on the hand's word.
 
 **Done** means every feature present and working, each proven by a check.
 
@@ -293,8 +346,9 @@ conversion, such as the dark pick in Prepare the Roll, is never cut to save time
   figures and the eight signs it lacks drawn from Inter (`scripts/oni-fonts.py`, renamed as the OFL requires of a modified face), sets
   every word read (`Type.family`); Expanded Black sets titles and headings (`Type.display`). A borrowed sign carries its vertical
   metrics, or a sanitiser refuses the whole weight.
-- **The canvas is pure black** (owner's call, 2026-11-27): panel #1a1a1a, keycap #252525, tile #0c0c0c; on a near-black ground cast
-  shadows vanish, so lit edges carry the relief (`Depth`: ambient 0.18, raise-light 0.06, raise-edge 0.08, well-lip 0.16).
+- **The canvas is one very dark grey** (owner's call, 2026-11-30): canvas, gallery and the histogram's glass #0d0d0d (`DS.palette-canvas`,
+  the one token), panel #1a1a1a, keycap #252525, tile #0c0c0c; on so dark a ground cast shadows vanish, so lit edges carry the relief
+  (`Depth`: ambient 0.18, raise-light 0.06, raise-edge 0.08, well-lip 0.16).
 - **WRAPPED 26 is a season's key** (owner's calls, 2026-11-27 and 28): through December and the January after it, the gallery's bar
   holds, just right of Edit, a keycap in the bar's own ink that opens the year on film, never in the editor; it counts in the bar's
   widths and folds like any key, so the bar never passes the window's edge.
