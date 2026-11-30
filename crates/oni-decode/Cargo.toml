@@ -8,8 +8,10 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+heifer = { version = "=0.10.0", default-features = false }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff", "gif", "bmp", "ico", "webp"] }
 oni-hack = { version = "0.1", path = "../oni-hack" }
+moxcms = "0.9.1"
 oni-libraw = { path = "../oni-libraw" }
 oni-settings.workspace = true
 

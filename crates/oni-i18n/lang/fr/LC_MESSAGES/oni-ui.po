@@ -935,7 +935,7 @@ msgstr "Rien n’est encore enregistré."
 msgid "Keep this open, reproduce the fault, then Copy. If the app has to be forced to quit, the file above still holds everything."
 msgstr "Laissez cette fenêtre ouverte, reproduisez le problème, puis cliquez sur Copier. S’il faut forcer l’app à quitter, le fichier ci-dessus conserve tout."
 
-#: crates/oni-app/src/app/prepare/steps.rs crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/info_sidebar.slint crates/oni-ui/ui/panel/roll_tab.slint
+#: crates/oni-app/src/app/gestures/told.rs crates/oni-app/src/app/prepare/steps.rs crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/info_sidebar.slint crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Film Stock"
 msgstr "Émulsion"
 
@@ -1939,7 +1939,7 @@ msgstr "Déplace les photos préparées avec cette pellicule dans un dossier de 
 msgid "Finding the photos prepared with this roll…"
 msgstr "Recherche des photos préparées avec cette pellicule…"
 
-#: crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/roll_step_keys.slint
+#: crates/oni-app/src/app/gestures/told.rs crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/roll_step_keys.slint
 msgid "Film Type"
 msgstr "Type de film"
 
@@ -2528,6 +2528,10 @@ msgid "Auto White Balance reads the light with Fast Fourier Color Constancy, aft
 msgstr "La balance des blancs auto lit la lumière avec la Fast Fourier Color Constancy, d’après Jonathan T. Barron et Yun-Ta Tsai, son modèle appris sur le jeu de données Cube++ d’Egor Ershov et ses coauteurs, sous la licence Creative Commons Attribution 4.0."
 
 #: crates/oni-ui/ui/settings.slint
+msgid "HEIC and HEIF photos are read by Heifer, by the Heifer contributors, under the MIT licence."
+msgstr "Les photos HEIC et HEIF sont lues par Heifer, des contributeurs de Heifer, sous la licence MIT."
+
+#: crates/oni-ui/ui/settings.slint
 msgid "spektrafilm"
 msgstr "spektrafilm"
 
@@ -2538,6 +2542,10 @@ msgstr "vkdt"
 #: crates/oni-ui/ui/settings.slint
 msgid "Cube++"
 msgstr "Cube++"
+
+#: crates/oni-ui/ui/settings.slint
+msgid "Heifer"
+msgstr "Heifer"
 
 #: crates/oni-ui/ui/settings.slint
 msgid "Welcome"

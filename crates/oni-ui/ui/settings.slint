@@ -257,7 +257,7 @@ component AboutPage inherits Page {
             acts: [Act.check-updates, Act.whats-new];
         }
     }
-    // The data and the models the virtual films are shot on and the balance reads with, credited as their licences ask.
+    // The data, the models and the readers the films, the balance and the HEIC photos rest on, credited as their licences ask.
     Section {
         inset: SectionStyle.flush;
         foldable: false;
@@ -273,8 +273,13 @@ component AboutPage inherits Page {
             wrap: word-wrap;
             text: @tr("Auto White Balance reads the light with Fast Fourier Color Constancy, after Jonathan T. Barron and Yun-Ta Tsai, its model learned on the Cube++ dataset by Egor Ershov and his co-authors, under the Creative Commons Attribution 4.0 licence.");
         }
+        Label {
+            role: TextRole.note;
+            wrap: word-wrap;
+            text: @tr("HEIC and HEIF photos are read by Heifer, by the Heifer contributors, under the MIT licence.");
+        }
         ButtonRows {
-            keys: [@tr("spektrafilm"), @tr("vkdt"), @tr("Cube++")];
+            keys: [@tr("spektrafilm"), @tr("vkdt"), @tr("Cube++"), @tr("Heifer")];
             pressed(i) => { AppSettings.open-credit(i); }
         }
     }

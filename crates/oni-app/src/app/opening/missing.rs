@@ -259,7 +259,7 @@ mod tests {
             Cause::Absent(Absence::Gone),
             Cause::Absent(Absence::Denied),
             Cause::Absent(Absence::Empty),
-            Cause::Unsupported("HEIC".into()),
+            Cause::Unsupported("AVIF".into()),
             Cause::Pass { channel: 0, name: "DSC_0102.NEF".into(), absence: Absence::Gone },
         ];
         let words: Vec<String> = causes.iter().map(|c| { let (t, d) = said(c, "DSC_0101.NEF"); format!("{t} {d}") }).collect();
@@ -267,7 +267,7 @@ mod tests {
         assert!(words[1].contains("moved or deleted"));
         assert!(words[2].contains("no access"));
         assert!(words[3].contains("0 bytes"));
-        assert!(words[4].starts_with("Format not supported (HEIC)"));
+        assert!(words[4].starts_with("Format not supported (AVIF)"));
         assert!(words[5].contains("Its red pass “DSC_0102.NEF” is missing beside it."));
         let mut distinct = words.clone();
         distinct.sort();

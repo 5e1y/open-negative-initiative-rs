@@ -107,8 +107,8 @@ pub(crate) fn a_tile_shows_its_own_pick_medal_and_picture_and_keeps_nothing_of_a
     rig.shot("gallery-cell");
 }
 
-/// A RAW+JPEG pair lays one tile, the RAW's, marked `+JPG`; a HEIC is listed with its format's seal.
-pub(crate) fn a_raw_jpeg_pair_is_one_tile_and_a_heic_is_sealed() {
+/// A RAW+JPEG pair lays one tile, the RAW's, marked `+JPG`; an AVIF is listed with its format's seal.
+pub(crate) fn a_raw_jpeg_pair_is_one_tile_and_an_avif_is_sealed() {
     let gpu = match oni_app::render::Device::open() {
         Ok(gpu) => gpu,
         Err(e) => return println!("SKIPPED pair tile: {e}"),
@@ -116,7 +116,7 @@ pub(crate) fn a_raw_jpeg_pair_is_one_tile_and_a_heic_is_sealed() {
     let d = disk();
     let folder = d.root.join("Home/Pair");
     common::pixels_tiff(&folder.join("R.tif"), 48, 32, |_, _| [0.5, 0.5, 0.5]);
-    for (name, bytes) in [("P.NEF", &b"a raw"[..]), ("P.JPG", b"its jpeg"), ("Q.HEIC", b"\0\0\0\x18ftypheic")] {
+    for (name, bytes) in [("P.NEF", &b"a raw"[..]), ("P.JPG", b"its jpeg"), ("Q.AVIF", b"\0\0\0\x1cftypavif\0\0\0\0avifmif1miaf")] {
         std::fs::write(folder.join(name), bytes).unwrap();
     }
     let rig = common::rig();
@@ -124,12 +124,12 @@ pub(crate) fn a_raw_jpeg_pair_is_one_tile_and_a_heic_is_sealed() {
     let shell = launch(&d, &gpu);
     let ctl = shell.ctl.clone();
     shell.open_folder(&folder);
-    let sealed = |s: &Shell| app::tiles(&s.window).iter().any(|t| t.caption == "Q" && t.gone_pass == "HEIC");
-    rig.until("the folder read and its HEIC looked at", Duration::from_secs(60), || ctl.state.borrow().read_done() && sealed(&shell));
+    let sealed = |s: &Shell| app::tiles(&s.window).iter().any(|t| t.caption == "Q" && t.gone_pass == "AVIF");
+    rig.until("the folder read and its AVIF looked at", Duration::from_secs(60), || ctl.state.borrow().read_done() && sealed(&shell));
     let captions: Vec<String> = app::tiles(&shell.window).iter().filter(|t| t.width > 0.0).map(|t| t.caption.to_string()).collect();
     assert_eq!(captions.iter().filter(|c| *c == "P").count(), 1, "one tile for the pair: {captions:?}");
     assert_eq!(tile(&shell, "P").companion, "+JPG");
-    assert_eq!(tile(&shell, "Q").note, "Format not supported (HEIC)");
+    assert_eq!(tile(&shell, "Q").note, "Format not supported (AVIF)");
     // Twin: a plain TIFF beside them has neither mark.
     let plain = tile(&shell, "R");
     assert!(plain.companion.is_empty() && plain.gone_pass.is_empty(), "{plain:?}");

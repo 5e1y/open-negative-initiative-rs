@@ -120,16 +120,17 @@ fn a_singular_matrix_is_refused() {
 
 #[test]
 fn every_plain_extension_has_its_reader_compiled_in() {
-    for ext in PLAIN_EXTENSIONS {
+    // `heic` and `heif` are Heifer's (`heif`), the others the image reader's.
+    for ext in PLAIN_EXTENSIONS.iter().filter(|e| !matches!(**e, "heic" | "heif")) {
         // `jpe` and `jfif` name a JPEG the reader finds by its bytes.
         let named = if matches!(*ext, "jpe" | "jfif") { "jpg" } else { ext };
         let format = image::ImageFormat::from_extension(named).unwrap_or_else(|| panic!("{ext}"));
         assert!(format.reading_enabled(), "{ext}: its `image` feature is off");
     }
-    assert!(named_decodable(Path::new("a.NEF")) && named_decodable(Path::new("a.JPG")));
+    assert!(named_decodable(Path::new("a.NEF")) && named_decodable(Path::new("a.JPG")) && named_decodable(Path::new("a.HEIC")));
     // Twin: a format the reader knows but ONI does not build, and one it never knew, are not.
     assert!(!image::ImageFormat::from_extension("avif").unwrap().reading_enabled());
-    assert!(!named_decodable(Path::new("a.avif")) && !named_decodable(Path::new("a.HEIC")) && !named_decodable(Path::new("a.psd")));
+    assert!(!named_decodable(Path::new("a.avif")) && !named_decodable(Path::new("a.psd")));
 }
 
 /// True when `w` has the chromaticity of a 5500 K Planckian radiator, (0.3324, 0.3408).

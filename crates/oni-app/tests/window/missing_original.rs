@@ -172,18 +172,36 @@ pub(crate) fn a_photo_whose_original_is_gone_says_so_on_the_canvas() {
     let _ = std::fs::remove_dir_all(&b.root);
 }
 
-pub(crate) fn a_heic_says_format_not_supported() {
-    let Some(b) = bench("heic", |roll| std::fs::write(roll.join("IMG_0001.HEIC"), b"\0\0\0\x18ftypheic\0\0\0\0mif1heic").unwrap()) else { return };
-    let canvas = b.shell.window.global::<Canvas>();
+/// A HEIC coded by macOS is drawn in the gallery and opens into the editor; one cut short shows the usual
+/// failure card. Twin: an AVIF, which no reader of ONI takes, says its format is not supported.
+pub(crate) fn a_heic_opens_a_cut_one_fails_and_an_avif_is_not_supported() {
+    let chart = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../oni-decode/fixtures/heif/chart.heic")).unwrap();
+    let Some(b) = bench("heic", |roll| {
+        std::fs::write(roll.join("IMG_0001.HEIC"), &chart).unwrap();
+        std::fs::write(roll.join("IMG_0002.HEIC"), &chart[..chart.len() * 3 / 5]).unwrap();
+        std::fs::write(roll.join("IMG_0003.AVIF"), b"\0\0\0\x1cftypavif\0\0\0\0avifmif1miaf").unwrap();
+    }) else {
+        return;
+    };
+    let (ctl, canvas) = (b.shell.ctl.clone(), b.shell.window.global::<Canvas>());
+    let heic = || app::tiles(&b.shell.window).into_iter().find(|t| t.caption == "IMG_0001").expect("the HEIC is listed");
+    b.rig.until("the HEIC's tile drawn", Duration::from_secs(120), || heic().picture.size().width > 0);
+    assert!(heic().gone_pass.is_empty() && heic().note.is_empty(), "never sealed: {:?}", heic());
     b.open("IMG_0001");
+    b.rig.until("the HEIC rendered", Duration::from_secs(120), || ctl.state.borrow().renders() >= 1);
+    assert!(ctl.state.borrow().open_path().is_some_and(|p| p.ends_with("IMG_0001.HEIC")));
+    assert_eq!((b.said().0, canvas.get_failure().to_string()), (String::new(), String::new()), "drawn, no card");
+    b.rig.shot("heic-editor");
+    // A HEIC cut short: the decode's own failure card, never a format refused.
+    b.open("IMG_0002");
+    b.rig.until("the cut HEIC refused", Duration::from_secs(60), || !canvas.get_failure().is_empty());
+    assert_eq!(b.said().0, "", "its format is read");
+    // Twin: an AVIF says so before any decode.
+    b.open("IMG_0003");
     b.rig.settle();
     let (title, detail) = b.said();
-    assert_eq!(title, "Format not supported (HEIC)");
-    assert!(detail.contains("“IMG_0001.HEIC”"), "{detail}");
+    assert_eq!(title, "Format not supported (AVIF)");
+    assert!(detail.contains("“IMG_0003.AVIF”"), "{detail}");
     assert_eq!(canvas.get_failure(), "", "never “could not be decoded”");
-    // Twin: a TIFF of the same roll opens and renders.
-    b.open("A00");
-    b.rig.until("A00 rendered", Duration::from_secs(120), || b.shell.ctl.state.borrow().renders() >= 1);
-    assert_eq!(b.said().0, "");
     let _ = std::fs::remove_dir_all(&b.root);
 }

@@ -1,7 +1,8 @@
 //! A file neither LibRaw nor the linear container reads, as ImageIO hands it to Core Image: its
 //! encoded values on [0, 1], upright, its embedded profile, and whether it holds one grey channel.
 
-use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, codecs::tiff::TiffDecoder, imageops::FilterType};
+use crate::heif;
+use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, Rgba32FImage, codecs::tiff::TiffDecoder, imageops::FilterType};
 use std::path::Path;
 
 pub struct Encoded {
@@ -14,12 +15,17 @@ pub struct Encoded {
     /// The ICC profile the file embeds; `None` names nothing, read as the chosen encoding or sRGB.
     pub icc: Option<Vec<u8>>,
     pub grey: bool,
+    /// A HDR gain map the file carries, left aside: its SDR picture alone is read.
+    pub gain_map: bool,
 }
 
 /// `plainLinearReduced`'s thumbnail when `longest_side` is given: never past the file's own size,
 /// sampled on its code values as ImageIO reduces before Core Image linearises; Catmull-Rom is the
 /// filter nearest ImageIO's, 0.002 to 0.005 off on three scans, where a triangle is 0.002 to 0.006.
 pub fn read(path: &Path, longest_side: Option<f64>) -> Option<Encoded> {
+    if heif::claims(path) {
+        return heif::read(path, longest_side);
+    }
     read_within(path, longest_side, ALLOWED)
 }
 
@@ -45,8 +51,13 @@ fn read_within(path: &Path, longest_side: Option<f64>, allowed: u64) -> Option<E
         image.apply_orientation(o);
     }
     // In floats before any resampling: an 8-bit reduction would quantise what Core Image reads in floats.
-    let full = (image.width() as usize, image.height() as usize);
-    let mut image = DynamicImage::ImageRgba32F(image.to_rgba32f());
+    Some(encoded(image.to_rgba32f(), longest_side, icc, grey))
+}
+
+/// The upright picture reduced to `longest_side` when given, never past its own size.
+pub(crate) fn encoded(rgba: Rgba32FImage, longest_side: Option<f64>, icc: Option<Vec<u8>>, grey: bool) -> Encoded {
+    let full = (rgba.width() as usize, rgba.height() as usize);
+    let mut image = DynamicImage::ImageRgba32F(rgba);
     if let Some(side) = longest_side {
         let (w, h) = (image.width() as f64, image.height() as f64);
         let scale = side / w.max(h);
@@ -58,21 +69,27 @@ fn read_within(path: &Path, longest_side: Option<f64>, allowed: u64) -> Option<E
     let rgba = image.into_rgba32f();
     let (width, height) = (rgba.width() as usize, rgba.height() as usize);
     let pixels = rgba.pixels().map(|p| [p[0], p[1], p[2], p[3]]).collect();
-    Some(Encoded { width, height, full, pixels, icc, grey })
+    Encoded { width, height, full, pixels, icc, grey, gain_map: false }
 }
 
 /// The upright file's own size from its header, no sample read.
 pub fn size(path: &Path) -> Option<(usize, usize)> {
     use image::metadata::Orientation;
+    if heif::claims(path) {
+        return heif::size(path);
+    }
     let mut decoder = ImageReader::open(path).ok()?.with_guessed_format().ok()?.into_decoder().ok()?;
     let (w, h) = decoder.dimensions();
     let turned = matches!(decoder.orientation().ok(), Some(Orientation::Rotate90 | Orientation::Rotate270 | Orientation::Rotate90FlipH | Orientation::Rotate270FlipH));
     Some(if turned { (h as usize, w as usize) } else { (w as usize, h as usize) })
 }
 
-/// A file no reader of ONI takes, named by its extension in capitals (`HEIC`); `None` when one takes
+/// A file no reader of ONI takes, named by its extension in capitals (`AVIF`); `None` when one takes
 /// it, or when the file cannot be opened, which its absence tells instead.
 pub fn unsupported(path: &Path) -> Option<String> {
+    if heif::claims(path) {
+        return None;
+    }
     let reader = ImageReader::open(path).ok()?.with_guessed_format().ok()?;
     if reader.format().is_some_and(|f| f.reading_enabled()) {
         return None;
@@ -144,12 +161,16 @@ mod tests {
     }
 
     #[test]
-    fn a_heic_is_named_unsupported_and_a_broken_tiff_is_left_to_its_decode() {
+    fn an_avif_is_named_unsupported_and_a_broken_tiff_is_left_to_its_decode() {
         let dir = std::env::temp_dir().join(format!("oni-plain-formats-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
+        let avif = dir.join("IMG_0001.AVIF");
+        std::fs::write(&avif, b"\0\0\0\x1cftypavif\0\0\0\0avifmif1miaf").unwrap();
+        assert_eq!(unsupported(&avif).as_deref(), Some("AVIF"));
+        // Twin: a HEIC's brands are Heifer's, so ONI reads it.
         let heic = dir.join("IMG_0001.HEIC");
         std::fs::write(&heic, b"\0\0\0\x18ftypheic\0\0\0\0mif1heic").unwrap();
-        assert_eq!(unsupported(&heic).as_deref(), Some("HEIC"));
+        assert_eq!(unsupported(&heic), None);
         // Twin: a TIFF whose bytes are broken is a format ONI reads, so its failure is the decode's.
         let bad = dir.join("Bad.tif");
         std::fs::write(&bad, b"II*\0not a picture").unwrap();

@@ -8,6 +8,7 @@ pub mod plain;
 pub mod cache;
 mod abandon;
 pub use abandon::{Abandon, watched_by};
+mod heif;
 mod linear;
 mod source;
 mod neutral;

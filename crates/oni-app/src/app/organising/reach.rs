@@ -16,7 +16,7 @@ const GREYS: usize = 256;
 pub struct Seen {
     /// Each lead whose triplet lost a pass: the first gone, by channel (0 red) and name.
     pub gone_passes: HashMap<String, (usize, String)>,
-    /// Each photo no reader of ONI takes, by its format's name in capitals (`HEIC`).
+    /// Each photo no reader of ONI takes, by its format's name in capitals (`AVIF`).
     pub unsupported: HashMap<String, String>,
     greys: Greys,
 }

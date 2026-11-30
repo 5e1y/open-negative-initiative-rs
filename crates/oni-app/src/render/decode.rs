@@ -248,6 +248,9 @@ pub(crate) fn linear_scan(path: &Path, side: Option<f64>, reading: Reading, full
 pub(crate) fn plain(path: &Path, side: Option<f64>, reading: Reading) -> Result<Decoded, String> {
     let _slot = place()?;
     let mut e = oni_decode::plain::read(path, side).ok_or(tr("no image reader takes it"))?;
+    if e.gain_map {
+        crate::timing::line(&format!("{}: its HDR gain map left aside, its SDR picture read", crate::anonymity::token(&path.to_string_lossy())));
+    }
     oni_colour::source::Source::of(e.icc.as_deref(), reading.source_encoding, e.grey).linearise(&mut e.pixels, !reading.primaries_converted);
     let undeclared = e.icc.is_none().then_some(e.grey);
     Ok(Decoded { linear: Linear { width: e.width, height: e.height, pixels: e.pixels }, full_width: e.full.0 as f64, undeclared, seed: seed(path) })

@@ -50,6 +50,7 @@ indexmap = { version = "2", features = ["serde"] }
 litemap = { version = "0.8", default-features = false, features = ["alloc"] }
 log = { version = "0.4", default-features = false, features = ["std"] }
 memchr = { version = "2" }
+moxcms = { version = "0.9", features = ["extended_range", "options"] }
 naga-types = { version = "30", default-features = false, features = ["std"] }
 notify = { path = "../../vendor/notify", default-features = false, features = ["macos_fsevent", "macos_kqueue"] }
 num-traits = { version = "0.2", features = ["libm"] }
