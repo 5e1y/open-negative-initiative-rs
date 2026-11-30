@@ -15714,5 +15714,12 @@
     "title": "The full-scan checks weigh little on the GPU every check of the process shares",
     "status": "done",
     "detail": "Under WARP, render::ahead_tests::another_photo_opened_stops_the_scans_ahead_of_the_one_left made no scan ahead in 15 s from 2e907a04: one GPU serves every check of a process, and the worker's wait on it (ran) waited behind #4994's full-scan checks, which built 3000 x 2000 full scans with the neutral film's halation at rest, a minute's work on a software adapter. Not the app's: one photo's scans hold its own GPU. The full-scan checks now run on a 1200 x 800 photo, a 300 x 200 preview and no halation; each twin still fails on the defect it guards (one full-scan slot, a photo left still banded); the three take 3.2 s on the M2 Max, the two worker waits of 1.5 s included."
+  },
+  {
+    "id": 4998,
+    "type": "test",
+    "title": "A slow render still has its scans ahead made: a check of a render costing a second of CPU and a second of GPU",
+    "status": "done",
+    "detail": "Asked after WARP made no scan ahead in 15 s (#4997). Measured on the Mac: a render of 800 ms of CPU and a GPU wait of 300 ms, then 1 s each, still has every notch beside it made ahead once it lands; the worker waits on no rest that never comes. Between a render's delivery and the first scan ahead the worker touches the GPU only in ran, a wait on the engine's last submission, which the GPU queue, in order and shared by every check of a process, holds behind the work submitted before it: #4994's full-scan checks, added between the green run and the red one, queued minutes of 3000 x 2000 scans with halation on a software adapter, lightened in #4997. Check: render::ahead_tests::a_slow_render_still_has_its_scans_ahead_made (twin, another photo opened has none made); the photo staying open now waits for its notches, a minute at most, rather than a fixed 1.5 s."
   }
 ]
