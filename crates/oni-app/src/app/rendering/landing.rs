@@ -49,8 +49,9 @@ impl Ctl {
         let done = match done {
             Ok(d) => d,
             Err((path, e)) => {
-                if self.state.borrow_mut().frame_for(&path.to_string_lossy()).is_none() {
-                    return;
+                match self.state.borrow_mut().frame_for(&path.to_string_lossy()) {
+                    Some(f) => f.failed = true,
+                    None => return,
                 }
                 let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                 return self.canvas_failed(tr!("{name}: could not be rendered", name = name), false, &e);

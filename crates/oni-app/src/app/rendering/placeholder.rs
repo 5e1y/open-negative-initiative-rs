@@ -11,11 +11,12 @@ pub(super) fn guessed_full(size: (f64, f64), last: Option<(f64, f64)>) -> (f64, 
 }
 
 impl Ctl {
-    /// The thumbnail of `path` on the canvas, else an empty canvas: never the last photo's picture,
-    /// nor Compare's before of it.
+    /// The thumbnail of `path` on the canvas, else an empty canvas: never the last photo's picture, its JPEG
+    /// included, nor Compare's before of it.
     pub(in crate::app) fn show_thumbnail(&self, path: &str) {
         let Some(w) = self.window() else { return };
         self.drop_before();
+        w.global::<Canvas>().set_stand_in(Image::default());
         let thumbnail = {
             let s = self.state.borrow();
             s.fingerprints.get(path).and_then(|f| s.thumbs.get(f))
@@ -29,14 +30,15 @@ impl Ctl {
         self.lay(None, (size.width as usize, size.height as usize));
     }
 
-    /// The canvas emptied, Compare's before with it; its texture is let go too, or the next render of
-    /// the same size would only rewrite texels the canvas no longer shows.
+    /// The canvas emptied, Compare's before and the JPEG standing in with it; its texture is let go too, or
+    /// the next render of the same size would only rewrite texels the canvas no longer shows.
     pub(in crate::app) fn blank_canvas(&self) {
         self.drop_before();
         self.state.borrow_mut().gpu.target = None;
         if let Some(w) = self.window() {
             unclipped(&w);
             w.global::<Canvas>().set_frame(Image::default());
+            w.global::<Canvas>().set_stand_in(Image::default());
         }
     }
 }

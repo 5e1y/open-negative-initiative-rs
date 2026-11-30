@@ -9,6 +9,8 @@ export component StandIn inherits Picture {
     in property <float> fade;
     property <int> landed: Canvas.stand-in-landed;
     property <duration> began;
+    // Laid with its render's landing in one turn, the stand-in starts its dissolve as it is made.
+    init => { root.began = animation-tick(); }
     changed landed => { root.began = animation-tick(); }
     property <bool> dissolving: Canvas.stand-in-landed == Canvas.stand-in-serial;
     property <float> kept: !root.dissolving ? 1 : Motion.dissolve-in <= 0ms ? 0 : max(0, 1 - (animation-tick() - root.began) / Motion.dissolve-in);

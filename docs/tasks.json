@@ -15637,5 +15637,33 @@
     "title": "The neutral film's checks state its new truth: its share is the screen's code of the light, its grey and contrast the screen's; the reduced grain's twin discriminates again",
     "status": "done",
     "detail": "The full check at the 2.0 freeze failed on #4429's change. neutral_negative: the share's check now holds the film's tone within 1e-3 of the screen's code and of Digital's (twin: the light itself read as the share lies far from the code at a grey), and the grey and contrast check holds the screen's grey within 0.02 stop and its contrast within 0.01 (twin: Portra 800 lays the grey 1.32 stop over it at contrast 0.816). grain::a_reduced_render_reads_the_full_grain_averaged: its twin, a grain read at each reduced pixel's centre, had stood apart only through the former curve, which compressed the grain in the window's share (render 0.0269 against twin 0.0432 at 1/2); on the screen's code a grain of size 60 averaged two by two loses 7 % alone. The check now draws a grain of size 20, its tolerance unchanged: at 1/2 the render spreads 0.0208 against the full grain's means 0.0197, the twin 0.0307; at 1/4, 0.0109 against 0.0103, the twin 0.0308."
+  },
+  {
+    "id": 4992,
+    "type": "fix",
+    "title": "No JPEG stands over a failure card or for a photo whose file is gone",
+    "status": "done",
+    "detail": "The canvas emptied (blank_canvas) and a thumbnail laid (show_thumbnail) let the JPEG standing in go with the picture, so a decode failing after its JPEG was laid, or an arrow onto a photo gone from the disk, no longer shows the photo left's or its own JPEG over the card; a render that fails marks its frame failed as a failed decode does, so a JPEG read later never stands over it. Check: stand_in::a_failure_or_a_photo_gone_keeps_no_jpeg_standing_in (twin, the JPEG stands before the decode fails)."
+  },
+  {
+    "id": 4993,
+    "type": "fix",
+    "title": "A JPEG laid in the same turn as its render still dissolves whole",
+    "status": "done",
+    "detail": "The stand-in took its dissolve's start only when its landing changed; made with its landing already set, it read a start of zero and vanished on its first frame. It now starts its dissolve as it is made (init). Check: stand_in::a_jpeg_and_its_render_in_one_turn_still_dissolve, on a held clock (first frame shows the JPEG; twin, gone past its 240 ms)."
+  },
+  {
+    "id": 4994,
+    "type": "fix",
+    "title": "Compare's before and after each keep their full scan",
+    "status": "done",
+    "detail": "A digital photo's full scans are kept by recipe, two at most (FULL_SCANS), and a new one starts only for the after (primary): Compare's before and after no longer threw each other's full scan away at every rest, which left both provisional for good at 100 %. Check: render::full_scan_tests::compare_s_before_and_the_after_each_get_their_full_scan_at_rest (twin, the first rest is provisional; with one slot the check fails)."
+  },
+  {
+    "id": 4995,
+    "type": "fix",
+    "title": "A full scan stops once its photo is left",
+    "status": "done",
+    "detail": "The worker remembers whose full scan it is banding and lets it go (leave_scan) when that photo is no longer open; the engine drops a photo's full scans and the one under way as another photo renders (photo_of). A photo left no longer spends the GPU on bands nobody will see. Checks: render::full_scan_tests::another_photo_opened_stops_the_full_scan_of_the_one_left (twin, the photo staying open has its 40 bands made) and another_photo_rendered_lets_the_full_scan_under_way_go (twin, the photo rendered again keeps its scan)."
   }
 ]

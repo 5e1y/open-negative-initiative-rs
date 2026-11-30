@@ -30,7 +30,7 @@ pub(in crate::app) struct Frame {
     pub base_fold: Option<bool>,
     /// The Film Base key pressed: the photo's next click picks the bare film.
     pub base_armed: bool,
-    /// When its preview's decode landed, and whether that decode failed: the load bar reads both.
+    /// When its preview's decode landed, and whether its decode or its render failed: the load bar reads both.
     pub decoded_at: Option<Instant>,
     pub failed: bool,
     /// The way its walk goes, played once its first picture comes, its JPEG or its render.
