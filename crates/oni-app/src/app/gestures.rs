@@ -138,7 +138,6 @@ impl Ctl {
     pub(super) fn reset_all(self: &Rc<Self>) {
         let targets = self.targets();
         self.gesture(&targets, |store| store.reset_frames_read(&targets, crate::measuring::kept, crate::measuring::white::kept));
-        self.follow_balance();
     }
 
     /// The one way out of the editor, whatever leads there: its modes left, then its full resolution

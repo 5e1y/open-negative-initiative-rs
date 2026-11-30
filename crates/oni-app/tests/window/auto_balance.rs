@@ -82,6 +82,7 @@ pub(crate) fn a_photo_opens_on_auto_warm_and_each_choice_lands_in_the_next_rende
     // Nothing kept for it, the photo is read once off the interface thread and opens on Settings' default, shown.
     rig.until("the opening's reading", Duration::from_secs(300), || live().auto_balance_mode() == Some(Auto::Warm));
     rig.pump();
+    assert!(!ctl.state.borrow().store().can_undo(), "the opening's reading adds no step");
     assert_eq!(panel.get_balance_mode(), 3, "the select shows Warm");
     let warm = live();
     let filters = warm.balance_filters.unwrap();

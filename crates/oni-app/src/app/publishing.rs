@@ -237,9 +237,6 @@ impl Ctl {
                     let rested = if b == Block::Color { oni_core::balance::rest_read(rested, read.as_ref()) } else { rested };
                     if lit { oni_core::auto::rest_white(rested, white) } else { rested }
                 })));
-                if b == Block::Color {
-                    self.follow_balance();
-                }
             }
             None => self.write(store::reset(b)),
         }

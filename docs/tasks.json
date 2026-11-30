@@ -15672,5 +15672,12 @@
     "title": "canvas_switch holds the photo left until the next has a picture, never its before",
     "status": "done",
     "detail": "The check still expected an empty canvas between two photos, which #4990 and #4991 replaced by the photo left held until the next one's JPEG or render. It now asserts that A's picture stays whole as B, a TIFF with no thumbnail, opens, that nothing of A's Compare before stands under B's name (A's before shown just before), and that B's render then takes A's place (twin)."
+  },
+  {
+    "id": 4967,
+    "type": "bug",
+    "title": "A reading adds no undo step: the Reset follows no reading after it, and the balance the opening's reading lays enters the photo's state rather than its history",
+    "status": "done",
+    "detail": "The checks' session: after Reset to Imported State on two photos, the menu read « Undo Balance 1 photo » instead of « Undo Reset 2 photos ». #4965 had the Reset follow the open photo's next reading, which balance_heard laid by land_balance, one step more. The Reset now lays the kept reading or the rest's own and follows nothing; the opening's late reading is laid by EditorStore::lay_read_balance, into the settings and the state the next step starts from, as the opening's own balance is, so no reading ever adds a step. Checks: gestures (the Reset's own step), auto_balance (the opening's reading adds no step; a press adds one), concrete_modes waits on the White point read and kept rather than on a field the opening no longer writes (#4147)."
   }
 ]

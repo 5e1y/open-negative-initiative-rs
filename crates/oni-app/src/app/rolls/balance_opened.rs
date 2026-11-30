@@ -14,8 +14,8 @@ pub(in crate::app) fn on_opening(path: &str, s: &mut PipelineSettings, default: 
 }
 
 impl Ctl {
-    /// The open photo's reading kept: a photo opened waiting on it takes its choice, or Settings' when it has none, as one
-    /// step; a reading of a state the hand has since moved lays nothing, the photo laid again at its next opening.
+    /// The open photo's reading kept: a photo opened waiting on it takes its choice, or Settings' when it has none, as its
+    /// opening would, adding no step; a reading of a state the hand has since moved lays nothing.
     pub(in crate::app) fn balance_heard(self: &Rc<Self>, path: &str) {
         let live = {
             let s = self.state.borrow();
@@ -27,8 +27,8 @@ impl Ctl {
         self.state.borrow_mut().balancing.follow = None;
         let Some(outcome) = crate::measuring::kept(path, &live) else { return };
         let Some(next) = oni_core::balance::opened(&live, Some(&outcome), self.automatic_modes().balance) else { return };
-        let Some(auto) = next.balance_mode else { return };
-        self.land_balance(&[path.to_string()], Strategy::Each, auto, &HashMap::from([(path.to_string(), outcome)]));
+        self.state.borrow_mut().store.lay_read_balance(path, &next);
+        self.publish(false);
     }
 }
 
@@ -74,16 +74,6 @@ impl Ctl {
     /// A tab left: one read again only once left asks the balance again, once.
     pub(in crate::app) fn balance_on_leaving(&self, left: crate::PanelTab, now: crate::PanelTab) {
         if left != now && READ_ON_LEAVING.contains(&left) {
-            self.balance_ahead();
-        }
-    }
-
-    /// The open photo's balance followed from its next reading, as after its opening: what a rest lays on a reading not
-    /// kept yet is laid again on it once read, as a press would.
-    pub(in crate::app) fn follow_balance(&self) {
-        let open = self.state.borrow().open_path().map(str::to_string);
-        if let Some(path) = open {
-            self.state.borrow_mut().balancing.follow = Some(path);
             self.balance_ahead();
         }
     }

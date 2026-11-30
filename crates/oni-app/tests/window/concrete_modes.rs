@@ -36,7 +36,10 @@ pub(crate) fn a_photo_keeps_the_modes_it_took_when_settings_change() {
 
     // A takes Settings' defaults: Auto Warm as it opens, its White point at its Reset.
     opening(a, "A.tif");
-    rig.until("A on Warm, its White point read", Duration::from_secs(60), || open().auto_balance_mode() == Some(Auto::Warm) && open().auto_white_point.is_some());
+    let a_path = common::spelt(&path("A.tif"));
+    rig.until("A on Warm, its White point read", Duration::from_secs(60), || {
+        open().auto_balance_mode() == Some(Auto::Warm) && oni_app::measuring::white::kept(&a_path, &open()).is_some()
+    });
     ctl.act(Act::Reset);
     rig.until("A's Reset laid", Duration::from_secs(30), || open().print.white_point != rest.print.white_point);
     rig.settle();

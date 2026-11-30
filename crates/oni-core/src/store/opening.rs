@@ -187,6 +187,22 @@ impl EditorStore {
         failure
     }
 
+    /// The balance a reading lays on the open photo as it opens, in its settings and the state its next step starts from:
+    /// a reading adds no step of its own.
+    pub fn lay_read_balance(&mut self, path: &str, laid: &PipelineSettings) {
+        if self.path() != Some(path) {
+            return;
+        }
+        let balanced = |s: &mut PipelineSettings| {
+            (s.balance_filters, s.balance_mode, s.balance_method) = (laid.balance_filters, laid.balance_mode, laid.balance_method.clone());
+            s.print.set_filters(laid.print.filters());
+        };
+        let mut next = self.settings.clone();
+        balanced(&mut next);
+        balanced(&mut self.recorded);
+        self.replace(next);
+    }
+
     pub(super) fn replace(&mut self, next: PipelineSettings) -> FieldSet {
         let changed = FieldSet::between(&self.settings, &next);
         if !changed.is_empty() {
