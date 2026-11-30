@@ -65,7 +65,7 @@ pub(super) fn prepare(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
             Prep::Picked => {
                 let Some(t) = tile(&w, 0).filter(|_| lib.get_grid_x() > 0.0) else { return };
                 click_at(&w, slint::LogicalPosition::new(lib.get_grid_x() + t.x + t.width / 2.0, lib.get_grid_y() + t.y - lib.get_scroll() + t.height / 2.0));
-                w.global::<crate::Bar>().invoke_act(crate::Act::PrepareRoll);
+                w.global::<crate::App>().invoke_menu(crate::Act::PrepareRoll);
                 phase.set(Prep::Entering);
             }
             Prep::Entering => {

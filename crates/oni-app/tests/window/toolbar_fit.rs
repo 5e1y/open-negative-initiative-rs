@@ -114,7 +114,7 @@ pub(crate) fn the_bars_last_key_stays_inside_the_narrowest_window_in_every_langu
         let end = right_end(rig, w, NARROWEST, height);
         println!("shot {}", rig.shot(&format!("bar-narrowest-gallery-{}", language.key())).display());
         assert!(end <= NARROWEST - END + 0.5, "{language:?}, the gallery: the last key ends at {end} pt");
-        let worded = || !common::placed(w, Role::Button, oni_i18n::tr("PREPARE ROLL")).is_empty();
+        let worded = || !common::placed(w, Role::Button, oni_i18n::tr("ADD FOLDER…")).is_empty();
         let least = bar.get_least().ceil();
         println!("{language:?}: the gallery's keycaps keep their words from {least} pt");
         let end = right_end(rig, w, least, height);
@@ -165,8 +165,8 @@ pub(crate) fn the_bar_with_the_years_key_stays_inside_the_window_in_every_langua
             let gallery = right_end(rig, w, width, height);
             assert!(keyed(), "{language:?}, {width} pt: the year's key stands in the gallery's bar");
             let worded = |text: &str| !common::placed(w, Role::Text, text).is_empty();
-            let (year, prepare_word) = (worded("WRAPPED 26"), worded(oni_i18n::tr("PREPARE ROLL")));
-            assert_eq!(year, prepare_word, "{language:?}, {width} pt: the year's word folds with the keycaps'");
+            let (year, add_word) = (worded("WRAPPED 26"), worded(oni_i18n::tr("ADD FOLDER…")));
+            assert_eq!(year, add_word, "{language:?}, {width} pt: the year's word folds with the keycaps'");
             println!("shot {}", rig.shot(&format!("bar-year-gallery-{}-{width}", language.key())).display());
             ctl.act(oni_app::Act::PrepareRoll);
             rig.until("the roll's surface", std::time::Duration::from_secs(5), || preparing.get_shown());
@@ -188,7 +188,7 @@ pub(crate) fn the_bar_with_the_years_key_stays_inside_the_window_in_every_langua
 }
 
 
-/// Undo and Redo head the bar's centre, left of the Sheet past the same rule as the one before Reset, in the
+/// Undo and Redo head the bar's centre, left of its first key past the same rule as the one before Reset, in the
 /// editor as in the gallery, the rules gone where the bar folds to glyphs; the mode key stands apart from them.
 pub(crate) fn undo_and_redo_head_the_centre_past_a_rule_in_the_editor_and_the_gallery() {
     let Some(app) = crate::panel_bindings::opened("bar-history") else { return };
@@ -199,10 +199,10 @@ pub(crate) fn undo_and_redo_head_the_centre_past_a_rule_in_the_editor_and_the_ga
     rig.settle();
     let at = |label: &str| common::the(w, Role::Button, label);
     let gap = |a: common::Placed, b: common::Placed| b.x - (a.x + a.width);
-    for (screen, mode, last) in [("the editor", "BACK", "Paste All"), ("the gallery", "EDIT", "ADD FOLDER…")] {
-        let (undo, redo, sheet, reset) = (at("Undo"), at("Redo"), at("Sheet"), at("Reset"));
-        assert!(gap(undo, redo).abs() < 0.5 && gap(redo, sheet) > 0.0, "{screen}: Undo, Redo, then the Sheet: {undo:?} {redo:?} {sheet:?}");
-        let (history, reset_rule) = (gap(redo, sheet), gap(at(last), reset));
+    for (screen, mode, first, last) in [("the editor", "BACK", "Sheet", "Paste All"), ("the gallery", "EDIT", "ADD FOLDER…", "ADD FOLDER…")] {
+        let (undo, redo, first, reset) = (at("Undo"), at("Redo"), at(first), at("Reset"));
+        assert!(gap(undo, redo).abs() < 0.5 && gap(redo, first) > 0.0, "{screen}: Undo, Redo, then the centre's first key: {undo:?} {redo:?} {first:?}");
+        let (history, reset_rule) = (gap(redo, first), gap(at(last), reset));
         assert!((history - reset_rule).abs() < 0.5, "{screen}: the rule after Redo, {history} pt, the one before Reset, {reset_rule} pt");
         // Twin: the mode key no longer has the history beside it, a bar's gap away.
         assert!(gap(at(mode), undo) > history, "{screen}: Undo beside the mode key, {} pt off", gap(at(mode), undo));

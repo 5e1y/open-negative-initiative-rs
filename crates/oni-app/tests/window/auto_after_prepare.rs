@@ -5,7 +5,7 @@
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::fields::{Block, Field};
-use oni_app::{Act, App, AppSettings, Bar, Library, PanelState, Preparing, Store};
+use oni_app::{Act, App, AppSettings, Library, PanelState, Preparing, Store};
 use oni_core::balance::Auto;
 use oni_core::compare;
 use oni_settings::prepare::{Draft, Mark};
@@ -194,7 +194,7 @@ pub(crate) fn a_negative_roll_ends_on_each_ticked_frame_s_own_lighting_and_a_fra
     let first = oni_app::app::tiles(w).into_iter().min_by_key(|t| t.index).unwrap().index;
     w.global::<Library>().invoke_tile_clicked(first, false, false);
     rig.pump();
-    w.global::<Bar>().invoke_act(Act::PrepareRoll);
+    w.global::<oni_app::App>().invoke_menu(Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown() && p.get_cells().row_count() == 3);
     rig.until("the draft resumed on the window", Duration::from_secs(60), || p.get_step() == 1 && p.get_action_enabled());
     rig.settle();

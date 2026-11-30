@@ -34,7 +34,7 @@ pub(crate) fn the_frame_keys_name_their_frame_and_a_scrub_lays_each_frame_at_onc
     let first = oni_app::app::tiles(w).into_iter().min_by_key(|t| t.index).unwrap().index;
     w.global::<Library>().invoke_tile_clicked(first, false, false);
     rig.pump();
-    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
 
     // The window step: the arrows either side of the frame's name are the frame's keys, the footer's Back and

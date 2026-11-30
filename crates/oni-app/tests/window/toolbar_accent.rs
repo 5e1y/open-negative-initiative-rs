@@ -1,5 +1,5 @@
-//! The accent on each screen's one primary: ADD FOLDER… on an empty archive, PREPARE THE ROLL at the foot of the
-//! gallery's column beside a roll never measured, the bar's PREPARE ROLL grey, EXPORT at the bar's right end once it can act, in the gallery as in the editor, a tool's
+//! The accent on each screen's one primary: ADD FOLDER… on an empty archive, PREPARE THE ROLL after the film step in
+//! the gallery's column beside a roll never measured, EXPORT at the bar's right end once it can act, in the gallery as in the editor, a tool's
 //! DONE while the crop or De-dust stands open, none on the projects or in the ONI Trash. Each is a keycap
 //! filled with the accent, as a DONE is.
 
@@ -74,17 +74,21 @@ pub(crate) fn the_accent_lands_on_each_screens_own_commit() {
     assert!(filled(add) && export.0 == 0, "ADD FOLDER… alone filled with the accent: {add:?} {export:?}");
     assert_eq!(at_end(), (true, 0), "EXPORT at the gallery's right end");
     assert!(key("ADD FOLDER…").x < key("Reset").x, "ADD FOLDER… in the centre, before Reset");
-    // A roll never measured: the column's PREPARE THE ROLL takes it, the bar's PREPARE ROLL grey.
+    // A roll never measured: the column's PREPARE THE ROLL takes it, the bar holding no key of Prepare.
     app.read(&folder);
     rig.until("the roll found unmeasured", Duration::from_secs(10), || lib.get_roll_unmeasured());
     rig.until("the film step in the column", Duration::from_secs(10), || w.global::<oni_app::Preparing>().get_staged());
     rig.settle();
     let column = blue(rig, common::the(w, Role::Button, "PREPARE THE ROLL"));
-    let (prepare, add, export) = (face("PREPARE ROLL"), face("ADD FOLDER…"), face("EXPORT"));
+    // The key follows the film step's last block in the column's flow, far above the window's foot; twin: past
+    // that block's title, never over it.
+    let (placed, last) = (common::the(w, Role::Button, "PREPARE THE ROLL"), common::the(w, Role::Text, "Digitised with"));
+    assert!(placed.y > last.y && placed.y + placed.height < 700.0, "the key after the last block, off the foot: {placed:?} {last:?}");
+    let (add, export) = (face("ADD FOLDER…"), face("EXPORT"));
     println!("shot {}", rig.shot("toolbar-accent-unmeasured").display());
-    assert!(filled(column) && prepare.0 == 0 && add.0 == 0 && export.0 == 0, "the column's key alone filled: {column:?} {prepare:?} {add:?} {export:?}");
+    assert!(filled(column) && add.0 == 0 && export.0 == 0, "the column's key alone filled: {column:?} {add:?} {export:?}");
     let keys = |label: &str| common::placed(w, Role::Button, label).len();
-    assert_eq!((keys("PREPARE ROLL"), keys("PREPARE THE ROLL")), (1, 1), "one key in the bar, one at the column's foot");
+    assert_eq!((keys("PREPARE ROLL"), keys("PREPARE THE ROLL")), (0, 1), "the column's key alone, none in the bar");
     // The editor's commit is EXPORT until a tool opens: the tool's DONE takes the accent while it stands.
     let tile = |name: &str| oni_app::app::tiles(w).into_iter().find(|t| t.caption == name).unwrap_or_else(|| panic!("{name}")).index;
     lib.invoke_tile_opened(tile("A"));
@@ -116,16 +120,16 @@ pub(crate) fn the_accent_lands_on_each_screens_own_commit() {
         rig.pump();
         !lib.get_roll_unmeasured()
     });
-    let (export, add, prepare) = (face("EXPORT"), face("ADD FOLDER…"), face("PREPARE ROLL"));
+    let (export, add) = (face("EXPORT"), face("ADD FOLDER…"));
     println!("shot {}", rig.shot("toolbar-accent-gallery").display());
-    assert!(filled(export) && add.0 == 0 && prepare.0 == 0, "the gallery's EXPORT alone filled: {export:?} {add:?} {prepare:?}");
+    assert!(filled(export) && add.0 == 0, "the gallery's EXPORT alone filled: {export:?} {add:?}");
     // The projects and the ONI Trash, where nothing is the screen's to commit: no accent.
     lib.invoke_surface_picked(1);
-    let (prepare, add, export) = (face("PREPARE ROLL"), face("ADD FOLDER…"), face("EXPORT"));
-    assert!(prepare.0 == 0 && add.0 == 0 && export.0 == 0, "no accent on the projects: {prepare:?} {add:?} {export:?}");
+    let (add, export) = (face("ADD FOLDER…"), face("EXPORT"));
+    assert!(add.0 == 0 && export.0 == 0, "no accent on the projects: {add:?} {export:?}");
     lib.invoke_surface_picked(0);
     lib.invoke_trash_row_clicked(0);
-    let (prepare, add, export) = (face("PREPARE ROLL"), face("ADD FOLDER…"), face("EXPORT"));
+    let (add, export) = (face("ADD FOLDER…"), face("EXPORT"));
     println!("shot {}", rig.shot("toolbar-accent-trash").display());
-    assert!(prepare.0 == 0 && add.0 == 0 && export.0 == 0, "no accent in the ONI Trash: {prepare:?} {add:?} {export:?}");
+    assert!(add.0 == 0 && export.0 == 0, "no accent in the ONI Trash: {add:?} {export:?}");
 }

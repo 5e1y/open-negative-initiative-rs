@@ -7,7 +7,7 @@ use oni_app::app::{Options, Shell, export_card};
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::{Act, App, Bar, Library, Preparing};
 use oni_core::{Archive, EditorStore};
-use slint::platform::{PointerEventButton, WindowEvent};
+use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, Model};
 use std::time::Duration;
 
@@ -99,12 +99,12 @@ pub(crate) fn every_mode_lays_the_bar_alike_and_the_picture_opens_its_menu() {
     lib.invoke_tile_clicked(tile("A"), false, false);
     rig.pump();
     let gallery = keys();
-    bar.invoke_act(Act::SelectAll);
+    rig.chord(Key::Control, "a");
     rig.pump();
     assert_eq!(bar.get_targets(), 3, "the whole roll picked");
     assert_eq!(keys(), gallery, "picking the whole roll adds no key and moves none");
     lib.invoke_tile_clicked(tile("A"), false, false);
-    bar.invoke_act(Act::PrepareRoll);
+    w.global::<App>().invoke_menu(Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(10), || prep.get_shown());
     let preparing = keys();
     println!("shot {}", rig.shot("toolbar-prepare").display());
@@ -194,31 +194,32 @@ pub(crate) fn the_bar_reads_by_groups_reset_names_its_scope_and_trash_stands_las
     let gap = |a: common::Placed, b: common::Placed| b.x - right(a);
     let near = |g: f32, want: f32| (g - want).abs() <= 1.0;
 
-    // The gallery: EDIT, Select All, PREPARE ROLL and ADD FOLDER…, then past a rule Reset naming the face
-    // it resets and Trash last, one group; the rating filter is the library's, off the bar.
-    let (edit, select) = (bar_key(w, "EDIT"), bar_key(w, "Sheet"));
-    let (prepare, add, reset, trash) = (bar_key(w, "PREPARE ROLL"), bar_key(w, "ADD FOLDER\u{2026}"), bar_key(w, "Reset"), bar_key(w, "Trash"));
+    // The gallery: EDIT, the history, past a rule ADD FOLDER…, then past a rule Reset naming the face it resets and
+    // Trash last, one group; no Sheet nor PREPARE ROLL, the column and the Rolls menu holding Prepare.
+    let (edit, redo) = (bar_key(w, "EDIT"), bar_key(w, "Redo"));
+    let (add, reset, trash) = (bar_key(w, "ADD FOLDER\u{2026}"), bar_key(w, "Reset"), bar_key(w, "Trash"));
     println!("shot {}", rig.shot("toolbar-groups-gallery").display());
     let on_bar = |label: &str| common::placed(w, Role::Button, label).into_iter().filter(|k| k.y < bar.get_height()).count();
     assert_eq!((on_bar("All Photos"), on_bar("EDITOR"), on_bar("BACK")), (0, 0, 0), "no filter on the bar; EDIT names the action");
-    assert!(edit.x < select.x, "twin: the measure finds the bar's keys");
-    assert!(near(gap(select, prepare), BAR_GAP) && near(gap(prepare, add), BAR_GAP), "{select:?} {prepare:?} {add:?}");
-    assert!(near(gap(add, reset), RULED) && near(gap(reset, trash), 0.0), "a rule, then one group, touching: {add:?} {reset:?} {trash:?}");
+    assert_eq!((on_bar("Sheet"), on_bar("PREPARE ROLL")), (0, 0), "no Sheet nor PREPARE ROLL on the gallery's bar");
+    assert!(edit.x < add.x, "twin: the measure finds the bar's keys");
+    let ruled = near(gap(redo, add), RULED) && near(gap(add, reset), RULED);
+    assert!(ruled && near(gap(reset, trash), 0.0), "a rule either side of ADD FOLDER…, then one group: {redo:?} {add:?} {reset:?} {trash:?}");
     assert!(inked(rig, reset, reset.x - BAR_GAP - 0.5), "the rule drawn between ADD FOLDER… and Reset");
-    // Twin: the room between two groups with no rule is bare ground.
-    assert!(!inked(rig, prepare, prepare.x - BAR_GAP / 2.0), "the measure sees bare room");
-    // Under the hand Reset lights as any key, PREPARE ROLL's neutral ink; twin: Trash shows its danger's red.
-    let (plain_lit, reset_lit, trash_lit) = (reached_chroma(rig, prepare), reached_chroma(rig, reset), reached_chroma(rig, trash));
-    assert!(reset_lit <= plain_lit + 6 && trash_lit > 80, "Reset as PREPARE ROLL under the hand, Trash red: {plain_lit} {reset_lit} {trash_lit}");
     // The app's keys one group, touching, EXPORT a bar's gap after them at the bar's end.
     let (report, settings, export) = (bar_key(w, "Feedback"), bar_key(w, "Settings"), bar_key(w, "EXPORT"));
     assert!(near(gap(report, settings), 0.0) && near(gap(settings, export), BAR_GAP), "{report:?} {settings:?} {export:?}");
+    // Twin: the room before the app's keys, no rule in it, is bare ground.
+    assert!(!inked(rig, report, report.x - BAR_GAP / 2.0), "the measure sees bare room");
+    // Under the hand Reset lights as any key, ADD FOLDER…'s neutral ink here; twin: Trash shows its danger's red.
+    let (plain_lit, reset_lit, trash_lit) = (reached_chroma(rig, add), reached_chroma(rig, reset), reached_chroma(rig, trash));
+    assert!(reset_lit <= plain_lit + 6 && trash_lit > 80, "Reset as ADD FOLDER… under the hand, Trash red: {plain_lit} {reset_lit} {trash_lit}");
 
-    // The Sheet holds lit; Reset keeps its word, whatever the count, the bar holding still.
+    // ⌘A picks every photo; Reset keeps its word, whatever the count, the bar holding still.
     assert!(!bar.get_whole());
-    bar.invoke_act(Act::SelectAll);
+    rig.chord(Key::Control, "a");
     rig.settle();
-    assert!(bar.get_whole() && bar.get_targets() == 2, "every photo picked, the key lit");
+    assert!(bar.get_whole() && bar.get_targets() == 2, "every photo picked");
     let (both, sent) = (bar_key(w, "Reset"), bar_key(w, "EXPORT"));
     let menu_on = |name: &str| {
         let t = oni_app::app::tiles(w).into_iter().find(|t| t.caption == name).unwrap();
@@ -234,11 +235,11 @@ pub(crate) fn the_bar_reads_by_groups_reset_names_its_scope_and_trash_stands_las
     let line_width = |text: &str| common::placed(w, Role::Button, text).first().unwrap_or_else(|| panic!("{text}")).width;
     let two = line_width("Move into a New Roll\u{2026} (2 photos)");
     rig.key("\u{1b}");
-    assert_eq!((bar_key(w, "Sheet").x, both.x, both.width), (select.x, reset.x, reset.width), "the key lights in place, Reset keeps its room");
+    assert_eq!((both.x, both.width), (reset.x, reset.width), "Reset keeps its room");
     assert_eq!((sent.x, sent.width), (export.x, export.width), "EXPORT keeps its room as the count changes");
-    bar.invoke_act(Act::SelectAll);
+    lib.invoke_tile_clicked(tile("A"), false, false);
     rig.settle();
-    assert!(!bar.get_whole() && bar.get_targets() == 1, "twin: one photo again, the key bare");
+    assert!(!bar.get_whole() && bar.get_targets() == 1, "twin: one photo again");
 
     // The photo's menu: Reset in a section of its own, the ONI Trash last and alone, each with the menu bar's chord.
     menu_on("A");
@@ -265,10 +266,10 @@ pub(crate) fn the_bar_reads_by_groups_reset_names_its_scope_and_trash_stands_las
         names
     };
     assert_eq!(exported(bar_key(w, "EXPORT")), ["A.tif"], "twin: EXPORT sends the one photo picked");
-    bar.invoke_act(Act::SelectAll);
+    rig.chord(Key::Control, "a");
     rig.settle();
     assert_eq!(exported(bar_key(w, "EXPORT")), ["A.tif", "B.tif"]);
-    bar.invoke_act(Act::SelectAll);
+    lib.invoke_tile_clicked(tile("A"), false, false);
     rig.settle();
 
     // The editor by job: Select All opening the canvas's views and tools, the faces, the settings carried

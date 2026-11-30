@@ -291,7 +291,7 @@ pub(crate) fn the_roll_loads_and_takes_its_mask_and_shows_and_measures_through_i
                 ctl.act(oni_app::Act::ToggleMode);
             }
             pick(roll, "A.tif");
-            w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+            w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
             rig.until("the roll on its window", Duration::from_secs(10), || p.get_shown() && p.get_cells().row_count() == 3);
         };
         shown("R1");

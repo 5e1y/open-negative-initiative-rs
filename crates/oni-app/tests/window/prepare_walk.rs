@@ -51,7 +51,7 @@ pub(crate) fn prepare_roll_goes_on_from_the_gallerys_film_step_and_back_returns_
     assert!(drafted().is_none());
 
     // PREPARE ROLL goes on to the window, on screen, the bar showing the two steps a slide walks.
-    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
     rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_step() == 1);
     rig.settle();
     assert!(shown(Role::Tab, "Film Type") && shown(Role::Tab, "Window") && !shown(Role::Tab, "Base"), "no white to pick between them");
@@ -66,7 +66,7 @@ pub(crate) fn prepare_roll_goes_on_from_the_gallerys_film_step_and_back_returns_
     press(Role::Button, "Back");
     rig.until("the gallery again", Duration::from_secs(10), || !p.get_shown() && p.get_staged());
     assert!(w.global::<App>().get_gallery() && p.get_film() == 1 && p.get_capture() == 1, "the slide on a DSLR kept");
-    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
     rig.until("the window step again", Duration::from_secs(10), || p.get_shown());
     press(Role::Tab, "Film Type");
     rig.until("twin: the bar's Film Type", Duration::from_secs(10), || !p.get_shown() && p.get_staged());

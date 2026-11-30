@@ -88,7 +88,7 @@ pub(crate) fn the_measuring_window_is_clear_and_all_around_it_hatched() {
     rig.until("the film step in the sidebar", Duration::from_secs(30), || p.get_staged() && p.get_capture() == 0);
     rig.settle();
     assert!(hatched(w).is_empty(), "no hatching before the window's step");
-    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
     rig.until("the window on the card", Duration::from_secs(60), || p.get_window_shown() && ctl.state.borrow().roll_card().is_some());
     rig.settle();
     // The floor's ground under the card, by its foot, is the canvas's one grey; twin: not the panel's.

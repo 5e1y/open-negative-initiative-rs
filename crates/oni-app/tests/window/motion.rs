@@ -3,7 +3,7 @@
 //! closes; each step's shot lands in the shots folder, and Reduce Motion lays every screen at once.
 
 use i_slint_backend_testing::AccessibleRole as Role;
-use oni_app::{Act, AppSettings, Bar, Preparing, Flight, FlightRoute, Library, Motion, PanelState, PanelTab, Walk};
+use oni_app::{Act, AppSettings, Preparing, Flight, FlightRoute, Library, Motion, PanelState, PanelTab, Walk};
 use slint::platform::Key;
 use slint::{ComponentHandle, Model, SharedString};
 use std::time::Duration;
@@ -122,7 +122,7 @@ pub(crate) fn the_photo_flies_between_its_tile_and_the_canvas_and_reduce_motion_
 
     // Prepare the Roll: a step's body comes in from the side the walk goes, and rests in place.
     rig.settle();
-    w.global::<Bar>().invoke_act(Act::PrepareRoll);
+    w.global::<oni_app::App>().invoke_menu(Act::PrepareRoll);
     rig.settle();
     let prepare = w.global::<Preparing>();
     for (step, name) in [(2, "prepare-forward"), (0, "prepare-back")] {

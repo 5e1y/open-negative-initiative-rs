@@ -174,7 +174,6 @@ impl Ctl {
         bar.set_can_paste(live.paste_settings);
         bar.set_can_select_all(select_all);
         bar.set_whole(whole);
-        bar.set_can_prepare(live.measure_roll);
         bar.set_can_toggle_mode(live.toggle_mode);
         panel.set_can_prepare(true);
         self.publish_presets();

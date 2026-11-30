@@ -51,7 +51,7 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     // Prepare walks a negative's roll from its film to its window: its base is no step of its own.
     lib.invoke_tile_clicked(index("A.tif"), false, false);
     rig.pump();
-    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown() && p.get_cells().row_count() == 3);
     rig.until("every frame read", Duration::from_secs(30), || p.get_capture() == 0);
     rig.settle();
@@ -210,7 +210,7 @@ pub(crate) fn a_roll_skips_its_base_once_for_every_frame_its_pick_still_offered(
     let index = |name: &str| ctl.state.borrow().order().iter().position(|p| p.ends_with(name)).unwrap_or_else(|| panic!("{name}")) as i32;
     lib.invoke_tile_clicked(index("A.tif"), false, false);
     rig.until("the film step in the sidebar", Duration::from_secs(30), || p.get_staged() && p.get_capture() == 0);
-    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
     rig.until("the window step", Duration::from_secs(30), || p.get_shown() && p.get_step() == 1);
     p.invoke_advance();
     rig.until("the measure landed", Duration::from_secs(120), || !p.get_shown());

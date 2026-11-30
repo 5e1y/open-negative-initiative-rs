@@ -16,7 +16,8 @@ export component ModeRings {
     in property <bool> square-left;
     in property <bool> square-right;
     property <bool> keys: !Preparing.shown;
-    property <bool> sheet: root.keys && Bar.whole;
+    // The Sheet's key is the editor's alone: the gallery's ⌘A picks every photo with no ring.
+    property <bool> sheet: root.keys && Bar.editing && Bar.whole;
     property <bool> crop: root.keys && Bar.editing && PanelState.tab == PanelTab.crop;
     property <bool> dust: root.keys && Bar.editing && PanelState.tab == PanelTab.dedust;
     property <bool> compare: root.keys && Bar.editing && Canvas.split >= 0;

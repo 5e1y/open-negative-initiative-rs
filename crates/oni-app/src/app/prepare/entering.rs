@@ -6,7 +6,7 @@ use crate::app::Pending;
 impl Ctl {
     // MARK: - Entering and leaving
 
-    /// PREPARE ROLL, from the bar, the menu, the gallery's column or the editor's Roll tab: the selection's roll, one
+    /// Prepare the Roll, from the Rolls menu, the gallery's column or the editor's Roll tab: the selection's roll, one
     /// frame bringing its folder's own, loaded as the gallery's sidebar holds it, then gone on from its film step.
     pub(in crate::app) fn prepare_roll(self: &Rc<Self>) {
         let targets = self.roll_targets();

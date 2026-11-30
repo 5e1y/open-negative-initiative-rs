@@ -36,7 +36,7 @@ pub(crate) fn prepare_ends_on_the_first_frame_alone_and_on_the_whole_roll_once_s
     let measured = |name: &str| {
         lib.invoke_tile_clicked(index(name), false, false);
         rig.pump();
-        w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+        w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
         rig.until("the roll's surface", Duration::from_secs(10), || p.get_shown() && p.get_cells().row_count() == 3);
         rig.until("every frame read", Duration::from_secs(10), || p.get_capture() == 0);
         p.invoke_step_picked(1);

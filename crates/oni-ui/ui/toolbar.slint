@@ -31,11 +31,10 @@ export global Bar {
     in property <bool> can-select-all;
     // Every photo ⌘A picks is picked: the select-all key lit.
     in property <bool> whole;
-    in property <bool> can-prepare;
     in property <bool> can-toggle-mode;
     // The gallery on the archive's folders, where scans come in: neither the projects nor the ONI Trash.
     in property <bool> archive;
-    // The roll the gallery stands on waits for its measurement: Prepare Roll is the screen's one primary.
+    // The roll the gallery stands on waits for its measurement: its column's PREPARE THE ROLL is the screen's one primary.
     out property <bool> prepare-first: !Bar.editing && Library.roll-unmeasured;
     // EXPORT can act: in the editor on the photo or the frames picked, in the gallery as the menu's Export.
     out property <bool> exportable: Bar.editing ? Bar.has-photo || Bar.targets > 0 : Menus.live.export;
@@ -109,17 +108,15 @@ component Cap inherits Button {
     clicked => { Bar.act(root.action); }
 }
 
-// ⌘A from the bar, the Sheet as film shows a roll whole, the first key of the centre in both modes, its
-// ring on the card while it holds: every photo the gallery shows picked, or beside a photo the whole roll
-// together; pressed again, one.
+// ⌘A from the editor's bar, the Sheet as film shows a roll whole, the first key of its centre, its ring on the
+// card while it holds: the whole roll together beside the photo; pressed again, one.
 component SelectAll inherits Key {
     action: Act.select-all;
     word: @tr("Sheet");
     icon: Icons.contact-sheet;
     on: Bar.whole;
     tool: CanvasTool.sheet;
-    help: self.on ? @tr("Back to One Photo")
-        : Bar.editing ? @tr("Show the Whole Roll Together ({})", KeyWords.command + "A") : @tr("Select All ({})", KeyWords.command + "A");
+    help: self.on ? @tr("Back to One Photo") : @tr("Show the Whole Roll Together ({})", KeyWords.command + "A");
     enabled: Bar.can-select-all;
 }
 
@@ -236,17 +233,8 @@ component EditorKeys inherits Centre {
 component GalleryKeys inherits Centre {
     // Its keycaps' glyphs alone, where even the glyphs of the flat keys leave too little room for their words.
     in property <bool> bare;
-    // The photos picked, opening on the key the editor's first opens on; the rating filter is the library's.
-    SelectAll { compact: root.compact; publishes: !root.measuring; }
-    Cap {
-        action: Act.prepare-roll;
-        text: root.bare ? "" : @tr("PREPARE ROLL");
-        icon: Icons.prepare;
-        // Grey whatever the roll: a roll to prepare has its key at the foot of the gallery's column.
-        kind: ButtonKind.plain;
-        help: @tr("Prepare the Roll");
-        enabled: Bar.can-prepare;
-    }
+    // A roll to prepare has its key in the gallery's column, a roll prepared its item in the Rolls menu; ⌘A
+    // picks every photo shown. The rating filter is the library's.
     Cap {
         action: Act.add-folder;
         text: root.bare ? "" : @tr("ADD FOLDER…");

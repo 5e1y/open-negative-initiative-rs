@@ -5,7 +5,7 @@
 
 use oni_app::PanelTab;
 use i_slint_backend_testing::{AccessibleRole as Role, ElementHandle};
-use oni_app::{Bar, Canvas, Framing, Library, PanelState, Preparing};
+use oni_app::{Canvas, Framing, Library, PanelState, Preparing};
 use slint::platform::Key;
 use slint::{ComponentHandle, SharedString};
 use std::time::Duration;
@@ -205,7 +205,7 @@ pub(crate) fn prepares_floor_places_the_window_by_the_keyboard() {
     let w = &shell.window;
     let p = w.global::<Preparing>();
     let right = arrow(Key::RightArrow);
-    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
 
     // On the window step its arrows move the window, ⌥ its right edge; the photos' arrow walks the frames.

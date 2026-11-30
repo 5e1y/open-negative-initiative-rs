@@ -944,6 +944,14 @@ msgid "What this roll was shot on — never guessed, only ever what a hand picks
 msgstr "En qué se fotografió este rollo: nunca se adivina, solo lo que elige una mano."
 
 #: crates/oni-ui/ui/info_sidebar.slint
+msgid "PREPARE THE ROLL"
+msgstr "PREPARAR EL ROLLO"
+
+#: crates/oni-app/src/app/prepare/measure.rs crates/oni-ui/ui/info_sidebar.slint
+msgid "Prepare the Roll"
+msgstr "Preparar el rollo"
+
+#: crates/oni-ui/ui/info_sidebar.slint
 msgid "Project name"
 msgstr "Nombre del proyecto"
 
@@ -998,14 +1006,6 @@ msgstr "Aún no hay emulsión definida"
 #: crates/oni-ui/ui/info_sidebar.slint crates/oni-ui/ui/presets.slint
 msgid "Description"
 msgstr "Descripción"
-
-#: crates/oni-ui/ui/info_sidebar.slint
-msgid "PREPARE THE ROLL"
-msgstr "PREPARAR EL ROLLO"
-
-#: crates/oni-app/src/app/prepare/measure.rs crates/oni-ui/ui/info_sidebar.slint crates/oni-ui/ui/toolbar.slint
-msgid "Prepare the Roll"
-msgstr "Preparar el rollo"
 
 #: crates/oni-ui/ui/kit.slint
 msgid "Add"
@@ -2612,10 +2612,6 @@ msgid "Show the Whole Roll Together ({})"
 msgstr "Mostrar todo el rollo junto ({})"
 
 #: crates/oni-ui/ui/toolbar.slint
-msgid "Select All ({})"
-msgstr "Seleccionar todo ({})"
-
-#: crates/oni-ui/ui/toolbar.slint
 msgid "Feedback"
 msgstr "Comentarios"
 
@@ -2674,10 +2670,6 @@ msgstr "Pegar ajustes ({})"
 #: crates/oni-ui/ui/toolbar.slint
 msgid "Paste All"
 msgstr "Pegar todo"
-
-#: crates/oni-app/src/app/prepare/model/step.rs crates/oni-ui/ui/toolbar.slint
-msgid "PREPARE ROLL"
-msgstr "PREPARAR ROLLO"
 
 #: crates/oni-ui/ui/toolbar.slint
 msgid "ADD FOLDER…"
@@ -4296,6 +4288,10 @@ msgstr "Elija el tipo de película, la emulsión y con qué se digitalizó el ro
 #: crates/oni-app/src/app/prepare/model/step.rs
 msgid "Draw the window inside the picture, clear of the holder and the film's edges, and use the slider to check it on every scan. An edge caught inside skews the whole roll."
 msgstr "Dibuja la ventana dentro de la imagen, lejos del soporte y de los bordes de la película, y usa el control deslizante para comprobarla en cada escaneo. Un borde que quede dentro desvía todo el rollo."
+
+#: crates/oni-app/src/app/prepare/model/step.rs
+msgid "PREPARE ROLL"
+msgstr "PREPARAR ROLLO"
 
 #: crates/oni-app/src/app/prepare/model.rs
 msgid "{apart} of {count} frames were digitised with other settings than the roll's {capture}. Their exposure is evened out to it: nothing to do."

@@ -2,7 +2,7 @@
 //! reaches what it hides, Escape leaves it, and once it is gone the same keys act again.
 
 use oni_app::app::export_card;
-use oni_app::{Act, App, Bar, Framing, Library, Menus, Preparing};
+use oni_app::{Act, App, Framing, Library, Menus, Preparing};
 use slint::ComponentHandle;
 use slint::platform::Key;
 use std::collections::HashSet;
@@ -42,7 +42,7 @@ pub(crate) fn the_export_surface_lets_nothing_reach_what_it_covers() {
     let behind = [live.undo, live.redo, live.reset, live.apply_preset, live.paste_settings, live.mirror, live.measure_roll, live.toggle_mode];
     let more = [live.medal, live.copy_settings, live.save_preset, live.framing, live.correction, live.compare, live.larger];
     assert!(behind.iter().chain(more.iter()).all(|on| !on), "nothing reaches the editor the surface covers: {live:?}");
-    assert!(live.export && live.screen_gamut && !w.global::<Bar>().get_can_prepare());
+    assert!(live.export && live.screen_gamut && !live.measure_roll);
     let (kept, path, chosen) = (settings(), open_path(), picked());
     rig.key(RIGHT);
     rig.key("\r");

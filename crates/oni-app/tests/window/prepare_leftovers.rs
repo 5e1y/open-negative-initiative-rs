@@ -48,7 +48,7 @@ pub(crate) fn the_roll_takes_the_flat_field_sliders_kept_and_leaves_the_frames_i
         rig.until("every frame read", Duration::from_secs(10), || p.get_capture() == 0);
     };
     let window = || {
-        w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+        w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
         rig.until("the window step", Duration::from_secs(10), || p.get_shown());
     };
 

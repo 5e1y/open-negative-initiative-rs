@@ -26,7 +26,7 @@ pub(crate) fn the_roll_prepared_decodes_while_the_gallery_stands_still() {
     let first = oni_app::app::tiles(w).into_iter().min_by_key(|t| t.index).unwrap().index;
     w.global::<Library>().invoke_tile_clicked(first, false, false);
     rig.pump();
-    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
     rig.until("the roll's surface", Duration::from_secs(30), || p.get_shown());
     let (taken, landed) = (oni_app::decode_gate::background_taken(), ctl.state.borrow().thumbnails_landed());
     drop(places);

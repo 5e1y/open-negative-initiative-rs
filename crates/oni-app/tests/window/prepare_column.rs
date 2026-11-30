@@ -32,7 +32,7 @@ pub(crate) fn a_photo_clicked_in_the_column_keeps_the_roll_and_shows_its_frame_u
     rig.until("every frame read", Duration::from_secs(30), || p.get_capture() == 0);
 
     // The window step on screen: C's row shows C under the window and the roll stays; a double click opens nothing.
-    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
     rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_step() == 1);
     assert!(p.get_frame_name().starts_with('A'), "{}", p.get_frame_name());
     lib.invoke_row_clicked(photo_row(&lib, "C"), false, false);

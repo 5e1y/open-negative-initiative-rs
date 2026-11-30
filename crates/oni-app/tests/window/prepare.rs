@@ -2,7 +2,7 @@
 //! quit's draft, measured as one gallery step, asked for by a bare frame opened again, from the Roll tab.
 
 use i_slint_backend_testing::AccessibleRole as Role;
-use oni_app::{App, Bar, Canvas, Clicks, Confirm, Library, Menus, Preparing};
+use oni_app::{App, Canvas, Clicks, Confirm, Library, Menus, Preparing};
 use oni_settings::frame::RollReference;
 use oni_settings::prepare::{self, Draft};
 use oni_settings::sidecar::{self, WriteOptions};
@@ -48,7 +48,7 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
 
     // Nothing picked, the roll shown is the one to prepare; one frame picked prepares its own roll, its film step laid
     // in the gallery's sidebar, no step on screen.
-    assert!(menus.get_live().measure_roll && w.global::<Bar>().get_can_prepare());
+    assert!(menus.get_live().measure_roll);
     lib.invoke_tile_clicked(tile("A"), false, false);
     rig.until("the film step in the sidebar", Duration::from_secs(10), || p.get_staged() && names() == 3);
     rig.until("every frame read", Duration::from_secs(10), || p.get_capture() == 0);
@@ -57,7 +57,7 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert_eq!(p.get_left_out().as_str(), "1 frame of this folder, prepared with another roll, is left out.");
     rig.until("the sidebar asks what the roll was digitised with", Duration::from_secs(10), || !common::placed(w, Role::Tab, "Scanner").is_empty());
     assert!(common::placed(w, Role::Text, "Flat-field").is_empty(), "a scanner's roll shows no flat-field: its light is even");
-    assert!(menus.get_live().measure_roll && w.global::<Bar>().get_can_prepare());
+    assert!(menus.get_live().measure_roll);
     assert!(menus.get_live().export && menus.get_live().medal, "twin: in the gallery the selection's items stay live beside the film step");
     assert!(drafted().is_none(), "the film step writes no draft");
     println!("shot {}", rig.shot("prepare-film").display());
@@ -65,7 +65,7 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     // A slide's film step: PREPARE ROLL goes on to its window, on screen; the step reached rides in the folder's draft.
     p.invoke_film_picked(1);
     rig.settle();
-    w.global::<Bar>().invoke_act(oni_app::Act::PrepareRoll);
+    w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
     rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_step() == 1);
     assert_eq!(p.get_heading().as_str(), "Place the Measuring Window");
     assert!(!menus.get_live().toggle_mode && !menus.get_live().measure_roll, "the mode's item stays dark meanwhile");
