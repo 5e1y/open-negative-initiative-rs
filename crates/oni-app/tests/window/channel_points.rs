@@ -116,15 +116,15 @@ pub(crate) fn more_color_settings_move_each_its_own_channel() {
     // The render follows: red's white point lifts red's histogram most; ONI's print's chroma decompression reads the
     // moved negative as the film's own colour and takes some of green's and blue's.
     rig.until("a histogram", Duration::from_secs(60), || ctl.state.borrow().histogram().is_some());
+    // Measured at rest, the full resolution laid: a picture still landing would move the means by itself.
+    rig.quiet(&ctl);
     let before = means(&ctl);
     let renders = ctl.state.borrow().renders();
     let red = common::rail(w, "Red white point");
     std::thread::sleep(oni_app::system::double_click() + Duration::from_millis(50));
     click(rig, (red.x + red.width * 0.95, red.y + red.height - 13.0));
     rig.until("the render of red's point", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
-    // The histogram counts at its own pace after the render, seconds later on a software adapter.
-    rig.until("the histogram of red's point", Duration::from_secs(30), || means(&ctl)[0] - before[0] > 1.0);
-    rig.settle();
+    rig.quiet(&ctl);
     let after = means(&ctl);
     let moved = [0, 1, 2].map(|c| after[c] - before[c]);
     println!("red's white point moves the histogram's means by {moved:?} bins");

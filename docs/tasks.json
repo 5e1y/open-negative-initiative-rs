@@ -15763,5 +15763,12 @@
     "title": "The welcome's Continue acts at once on every press: presses in a row run out of the welcome",
     "status": "done",
     "detail": "Owner's call: no press is thrown away; whoever wants to spam their way out of the welcome may, before any screen has come. Continue (the commit, Return, Space) is one action decided in Rust on the welcome's own state (Playing::on): the overture skipped, the gift opened, the next screen, the message's announcement turned, the welcome left, each at once whatever still moves. The guard of #4975 that dropped a press while a screen came or the message turned is gone, as is the wait for a gift's words before going on; the commit is never disabled past the overture, and the Slint side no longer decides from may-go-on and message-turn copied at each frame (both gone from its decisions, may-go-on removed). A key held down still presses once; the wheel's one flick one screen and the message's own keys (Instagram, Ko-fi, the contest) keep waiting for what they act on. Checks: welcome_keys::presses_in_a_row_run_out_of_the_welcome_without_waiting (mouse, Return and Space, a press every 50 ms: every press changes the screen's state, 2 a gift plus 2 on the message, then out; twin, the clock alone leaves the welcome on its message) and under_reduce_motion_presses_in_a_row_act_at_once (twin, the first press alone leaves the message shown); welcome_card, welcome_reel and sheet_layout read the single welcome-on callback."
+  },
+  {
+    "id": 4153,
+    "type": "test",
+    "title": "A rest waits past a GPU's longest render, the pick's renders are bounded rather than counted, and the histogram is read at rest",
+    "status": "done",
+    "detail": "Windows run 46441521747 at b5603225: compare_pan counted a render landing during its pan, one a software adapter still drew past quiet's 4 s (as hand_rest's zoom before it); stock_menu's light gave way to the pick's own render, one fewer than counted; channel_points compared histograms read while the full resolution landed. quiet waits for no render landing over 1.2 s, 12 s on a software adapter; stock_menu asserts the pick renders at most what its light showed, a pick drawn again counting two; channel_points reads its means at rest before and after red's point, its twins unchanged."
   }
 ]

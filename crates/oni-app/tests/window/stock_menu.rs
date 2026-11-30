@@ -110,7 +110,8 @@ pub(crate) fn a_stock_under_the_pointer_shows_on_the_photo_unwritten() {
     let renders = ctl.state.borrow().renders();
     common::click(rig, w, common::in_popup(w, Role::Button, next.name()).middle());
     rig.quiet(&ctl);
-    assert_eq!(ctl.state.borrow().renders(), renders + 1, "the pick renders nothing past what its light showed");
+    // The light's render may give way to the pick's own on a slow GPU; a pick drawn again would count two.
+    assert!(ctl.state.borrow().renders() <= renders + 1, "the pick renders nothing past what its light showed");
     assert!(!dropped(w), "a click closes the menu");
     assert_eq!(on(&stored()), Some(next), "the click writes the stock under the pointer");
     assert_eq!(stored(), own.picking(next), "as the light showed it");
