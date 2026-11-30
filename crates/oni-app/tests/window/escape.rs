@@ -53,7 +53,9 @@ pub(crate) fn one_escape_leaves_compare_its_key_turned_on_after_a_slider_held_th
 }
 
 pub(crate) fn escape_steps_out_one_thing_at_a_time_and_each_tool_ends_by_its_done() {
-    let Some(app) = crate::panel_bindings::opened("escape") else { return };
+    // Its roll prepared: the gallery's column shows the roll's card and its fields, not the film step.
+    let prepared = |support: &std::path::Path| common::prepared(&[support.with_file_name("Scans").join("A.tif")]);
+    let Some(app) = crate::panel_bindings::opened_with("escape", prepared) else { return };
     let common::App { rig, shell, .. } = &app;
     let ctl = shell.ctl.clone();
     let w = &shell.window;

@@ -80,6 +80,28 @@ fn paste_to_roll_on_a_slide_reaches_its_folder_s_slides() {
 }
 
 #[test]
+fn paste_to_roll_right_after_an_edit_is_a_step_of_its_own() {
+    let (mut store, dir, paths) = slides("paste-step");
+    store.open(&paths[0]).unwrap();
+    let exposure = |store: &EditorStore| Knob::Exposure.get(store.settings());
+    let copied = exposure(&store);
+    store.board.settings = Some(oni_settings::document::encode_settings(store.settings()).unwrap());
+    store.apply(Command::Step { knob: Knob::Exposure, by: 0.3 });
+    let moved = exposure(&store);
+    store.paste_to_roll();
+    assert_eq!(exposure(&store), copied);
+    // One undo takes the paste back alone, the edit before it a step of its own.
+    store.undo();
+    assert_eq!(exposure(&store), moved, "the paste joined the edit on top");
+    // Twin: an edit right after the paste is a step of its own too, its undo leaving the paste.
+    store.redo();
+    store.apply(Command::Step { knob: Knob::Exposure, by: 0.3 });
+    store.undo();
+    assert_eq!(exposure(&store), copied, "the edit joined the paste under it");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_slide_together_takes_a_gain_move_once_on_its_own_measure() {
     let (mut store, dir, paths) = slides("together");
     store.open(&paths[0]).unwrap();

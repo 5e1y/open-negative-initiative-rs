@@ -142,12 +142,8 @@ impl Ctl {
 /// The photos a paste on the roll rewrote: those of the step it laid on the history, none when it
 /// laid none or failed, whose notice then stands alone.
 pub(super) fn rewritten(store: &mut oni_core::EditorStore, paste: impl FnOnce(&mut oni_core::EditorStore)) -> usize {
-    let top = |store: &oni_core::EditorStore| {
-        let h = store.history();
-        (h.can_undo(), h.can_redo(), h.undo_label().map(str::to_owned), h.undo_paths())
-    };
-    let before = top(store);
+    let before = store.history().undo_mark();
     paste(store);
-    let after = top(store);
-    if store.failure.is_some() || after == before { 0 } else { after.3.len() }
+    let laid = store.failure.is_none() && store.history().undo_mark() != before;
+    if laid { store.history().undo_paths().len() } else { 0 }
 }

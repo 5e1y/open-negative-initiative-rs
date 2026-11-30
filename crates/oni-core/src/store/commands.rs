@@ -136,6 +136,7 @@ impl EditorStore {
         self.deferred = None;
         let touched = std::mem::take(&mut self.roll_touched);
         let look = self.roll_look.take();
+        let pasted = look.is_some();
         let took = self.step_taken();
         let Some(path) = self.path().map(str::to_string) else { return };
         let (before, after) = (self.recorded.clone(), self.settings.clone());
@@ -149,7 +150,8 @@ impl EditorStore {
         }
         gather(&mut step, self.lay_step(&before, &after, &took, touched, &[]));
         self.recorded = after;
-        self.history.record_edit(&path, step.0, step.1, now);
+        // A look pasted on the roll is a gesture of its own: it never joins the edit on top, nor an edit after it.
+        if pasted { self.history.record(&step.0, &step.1, "", None) } else { self.history.record_edit(&path, step.0, step.1, now) }
     }
 
     /// The open frame laid as part of a gesture's own step, after the gesture's `release`; the frames
