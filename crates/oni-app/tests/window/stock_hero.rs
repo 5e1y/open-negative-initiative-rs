@@ -89,7 +89,9 @@ pub(crate) fn prepare_picks_the_stock_on_its_hero() {
     common::click(rig, w, key.middle());
     rig.pump();
     assert!(stocks.get_shown(), "the key opens the sheet");
-    assert_eq!(listed(&stocks).len(), oni_settings::film::offered_stocks().len(), "every stock offered");
+    let every: usize = oni_app::stocks::every_by_brand(None).iter().map(|(_, k)| k.len()).sum();
+    assert_eq!(listed(&stocks).len(), every, "every film offered, its type still to press");
+    assert!(every > oni_settings::film::offered_stocks().len(), "twin: more than a roll's stocks alone");
     stocks.invoke_chosen(stock("kodak-portra400"));
     rig.settle();
     assert!(!stocks.get_shown());

@@ -5,6 +5,46 @@ use super::*;
 impl Ctl {
     // MARK: - The steps
 
+    /// A key of the gallery's Prepare as: the roll set to `film`, its stock kept where that film takes it, else the
+    /// film's generic one written on the roll in its place, its card showing it; then the roll prepared.
+    pub(in crate::app) fn prepare_as(self: &Rc<Self>, film: ConversionMode) {
+        let stock = {
+            let r = &mut self.state.borrow_mut().prepare;
+            r.set_film(film);
+            r.fell_back = None;
+            r.stock.clone()
+        };
+        if let Some(stock) = stock.filter(|s| prepared_on(s, film) != s) {
+            let generic = prepared_on(&stock, film).to_string();
+            {
+                let r = &mut self.state.borrow_mut().prepare;
+                r.stock = Some(generic.clone());
+                r.fell_back = Some((stock, generic.clone(), film));
+            }
+            self.set_roll_stock(&generic);
+        }
+        self.prepare_roll();
+    }
+
+    /// Once the roll lands in the editor, a stock its type did not take told with the one laid instead, the notice's key
+    /// opening the Roll tab on the blocks naming the roll's type and stock.
+    pub(super) fn tell_fell_back(&self) {
+        let Some((from, to, film)) = self.state.borrow_mut().prepare.fell_back.take() else { return };
+        let name = |id: &str| oni_i18n::named(oni_settings::film::film_stock(Some(id)).map_or(id, |k| crate::stocks::shown_name(&k)));
+        let (from, to) = (name(&from), name(&to));
+        let said = match film {
+            ConversionMode::Negative => oni_i18n::tr!("{from} isn't a colour negative: the roll uses {to}.", from = from, to = to),
+            ConversionMode::Positive => oni_i18n::tr!("{from} isn't a slide film: the roll uses {to}.", from = from, to = to),
+            ConversionMode::Monochrome => oni_i18n::tr!("{from} isn't a black and white film: the roll uses {to}.", from = from, to = to),
+            ConversionMode::Digital => oni_i18n::tr!("{from} has no film for digital photos: the roll uses {to}.", from = from, to = to),
+        };
+        self.told(tr("Film Stock"), &said);
+        self.state.borrow_mut().org.told_roll = true;
+        if let Some(w) = self.window() {
+            w.global::<crate::Told>().set_action(tr("Open Roll Settings").into());
+        }
+    }
+
     /// A step of the bar or Back: the film step is the gallery's sidebar, the window the step on screen.
     pub(in crate::app) fn step_to(self: &Rc<Self>, step: Step) {
         let (shown, staged) = {

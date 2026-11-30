@@ -1,7 +1,7 @@
 //! The library column while a roll's window is on screen: a click on one of its photos never leaves the roll, the
 //! frame shown under the window; once the roll is left, the same click opens the photo again.
 
-use oni_app::{Bar, Library, Preparing, TreeRow};
+use oni_app::{Library, Preparing, TreeRow};
 use slint::{ComponentHandle, Model};
 use std::time::Duration;
 

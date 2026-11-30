@@ -1,8 +1,8 @@
-//! Prepare's walk by the hand: the film step in the gallery's sidebar, PREPARE ROLL going on to the window, a slide's
-//! as a negative's, its white never picked; Back and the bar's Film Type return to the gallery, its choices kept.
+//! Prepare's walk by the hand: the film step in the gallery's sidebar, a key of Prepare as laying its type and going on
+//! to the window, a slide's as a negative's, its white never picked; Back and the bar's Film Type return to the gallery.
 
 use i_slint_backend_testing::AccessibleRole as Role;
-use oni_app::{App, Bar, Library, Preparing};
+use oni_app::{App, Library, Preparing};
 use oni_settings::ConversionMode;
 use slint::{ComponentHandle, Model};
 use std::time::Duration;
@@ -35,23 +35,18 @@ pub(crate) fn prepare_roll_goes_on_from_the_gallerys_film_step_and_back_returns_
     let shown = |role: Role, name: &str| !common::placed(w, role, name).is_empty();
     let drafted = || oni_settings::prepare::read(std::path::Path::new(&oni_library::paths::canonical(&folder))).pop();
 
-    // Digital has nothing to say of what the roll was digitised with; twin, a negative asks it.
-    p.invoke_film_picked(3);
-    rig.settle();
-    assert!(p.get_digital() && !shown(Role::Tab, "DSLR Scan"), "a digital roll's film step asks no capture");
-    p.invoke_film_picked(0);
-    rig.settle();
-    assert!(!p.get_digital() && shown(Role::Tab, "DSLR Scan"));
+    // The film step asks what the roll was digitised with, its film type left to the keys that close it.
+    assert!(shown(Role::Tab, "DSLR Scan") && !shown(Role::Text, "Film type"), "no film type before its keys");
+    assert!(["NEGATIVE", "POSITIVE", "B&W", "DIGITAL"].iter().all(|k| shown(Role::Button, k)), "twin: the four keys of Prepare as");
 
-    // A slide roll on a DSLR, told in the sidebar: no step on screen, nothing written yet.
-    p.invoke_film_picked(1);
+    // A roll on a DSLR, told in the sidebar: no step on screen, nothing written yet.
     press(Role::Tab, "DSLR Scan");
     assert!(!p.get_shown() && w.global::<App>().get_gallery(), "the film step is the gallery's");
     assert!(!p.get_flat_on(), "an empty flat-field may go on");
     assert!(drafted().is_none());
 
-    // PREPARE ROLL goes on to the window, on screen, the bar showing the two steps a slide walks.
-    w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
+    // POSITIVE lays slides and goes on to the window, on screen, the bar showing the two steps a slide walks.
+    press(Role::Button, "POSITIVE");
     rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_step() == 1);
     rig.settle();
     assert!(shown(Role::Tab, "Film Type") && shown(Role::Tab, "Window") && !shown(Role::Tab, "Base"), "no white to pick between them");
@@ -62,13 +57,23 @@ pub(crate) fn prepare_roll_goes_on_from_the_gallerys_film_step_and_back_returns_
     assert_eq!((p.get_action_title().as_str(), p.get_action_enabled()), ("PREPARE ROLL", true), "the roll's three frames to measure");
     assert_eq!(p.get_readouts().row_data(4).unwrap().as_str(), "1 / 3");
 
-    // Back returns to the gallery's film step, its choices kept; the bar's Film Type does the same.
+    // Back returns to the gallery's film step, its choices kept; the Rolls menu goes on with them, the bar's Film Type
+    // coming back as Back does.
     press(Role::Button, "Back");
     rig.until("the gallery again", Duration::from_secs(10), || !p.get_shown() && p.get_staged());
     assert!(w.global::<App>().get_gallery() && p.get_film() == 1 && p.get_capture() == 1, "the slide on a DSLR kept");
     w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
-    rig.until("the window step again", Duration::from_secs(10), || p.get_shown());
+    rig.until("the window step again", Duration::from_secs(10), || p.get_shown() && p.get_film() == 1);
     press(Role::Tab, "Film Type");
     rig.until("twin: the bar's Film Type", Duration::from_secs(10), || !p.get_shown() && p.get_staged());
     assert!(w.global::<App>().get_gallery());
+    // Each other key lays its type and goes on the same way; twin, the slide's no longer.
+    for (key, film) in [("NEGATIVE", ConversionMode::Negative), ("B&W", ConversionMode::Monochrome)] {
+        press(Role::Button, key);
+        rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_step() == 1);
+        rig.until("the type in the draft", Duration::from_secs(10), || drafted().is_some_and(|d| d.film == film));
+        assert_ne!(p.get_film(), 1, "{key}: no longer a slide");
+        press(Role::Button, "Back");
+        rig.until("the gallery again", Duration::from_secs(10), || !p.get_shown() && p.get_staged());
+    }
 }

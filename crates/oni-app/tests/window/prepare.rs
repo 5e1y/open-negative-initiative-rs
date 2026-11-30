@@ -62,10 +62,9 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert!(drafted().is_none(), "the film step writes no draft");
     println!("shot {}", rig.shot("prepare-film").display());
 
-    // A slide's film step: PREPARE ROLL goes on to its window, on screen; the step reached rides in the folder's draft.
-    p.invoke_film_picked(1);
+    // NEGATIVE lays negatives and goes on to their window, on screen; the step reached rides in the folder's draft.
     rig.settle();
-    w.global::<oni_app::App>().invoke_menu(oni_app::Act::PrepareRoll);
+    common::click(rig, w, common::the(w, Role::Button, "NEGATIVE").middle());
     rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_step() == 1);
     assert_eq!(p.get_heading().as_str(), "Place the Measuring Window");
     assert!(!menus.get_live().toggle_mode && !menus.get_live().measure_roll, "the mode's item stays dark meanwhile");
@@ -150,10 +149,6 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     rig.pump();
     assert!(radius().is_some_and(|r| Some(r) != dragged), "the rest writes the size: {:?}", radius());
 
-    // Back on negatives the roll stands on its window still.
-    p.invoke_film_picked(0);
-    rig.settle();
-    assert_eq!((p.get_step(), done()), (1, vec![true, false]), "a negative walks the same steps");
     let (pressed, released) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
     let (pc, rc) = (pressed.clone(), released.clone());
     w.global::<Clicks>().on_press(move || pc.set(pc.get() + 1));

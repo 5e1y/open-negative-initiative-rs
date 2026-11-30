@@ -25,11 +25,12 @@ impl Ctl {
         let Some(w) = self.window() else { return };
         let g = w.global::<Stocks>();
         let columns = g.get_columns().max(1) as usize;
-        let (current, found) = {
+        let (current, found, staged) = {
             let s = self.state.borrow();
-            (s.stock_current.clone(), s.stock_find.clone())
+            (s.stock_current.clone(), s.stock_find.clone(), s.prepare.staged)
         };
-        let listed = crate::stocks::by_brand(current.as_deref());
+        // The gallery's film step lists every film, its type pressed after it; a roll prepared, its own type's.
+        let listed = if staged { crate::stocks::every_by_brand(current.as_deref()) } else { crate::stocks::by_brand(current.as_deref()) };
         let all = stocks();
         let total: usize = listed.iter().map(|(_, kinds)| kinds.len()).sum();
         let mut brands: Vec<SharedString> = vec![oni_i18n::tr!("Every Brand · {n}", n = total).into()];

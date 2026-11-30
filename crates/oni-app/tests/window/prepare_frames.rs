@@ -2,7 +2,7 @@
 //! a scrub laying each frame at once, a key dissolving it in.
 
 use i_slint_backend_testing::AccessibleRole as Role;
-use oni_app::{Bar, Library, Motion, Preparing};
+use oni_app::{Library, Motion, Preparing};
 use slint::ComponentHandle;
 use std::time::Duration;
 

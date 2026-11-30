@@ -224,6 +224,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(prepare_first::the_roll_prepared_decodes_while_the_gallery_stands_still),
     check!(prepare_ending::prepare_ends_on_the_first_frame_alone_and_on_the_whole_roll_once_settings_asks),
     check!(prepare_walk::prepare_roll_goes_on_from_the_gallerys_film_step_and_back_returns_to_it),
+    check!(prepare_as::each_key_lays_its_type_a_stock_it_does_not_take_falls_back_and_a_digital_roll_takes_its_stock),
     check!(dng::high_efficiency_nefs_are_offered_converted_and_their_dngs_taken_up),
     check!(slides::a_slide_roll_lays_one_window_and_its_gains_at_rest_on_every_slide),
     check!(preset_deck::the_deck_opens_on_its_tab_and_answers_the_pointer),

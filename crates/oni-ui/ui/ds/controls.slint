@@ -20,11 +20,15 @@ export enum GroupAlign { start, end, center, fill }
 // keycaps alone, set flush on one face rounded as a key; flat keys never share one.
 export component ButtonGroup inherits HorizontalLayout {
     in property <bool> plate;
+    // A plate's keycaps set in a black socket, its rim round them and a joint between each, as a block of keys.
+    in property <bool> socketed;
+    property <length> rim: root.plate && root.socketed ? ButtonStyle.socket-rim : 0px;
     // The bar's flat keys touching, no face between them at rest: a group reads by the room around it.
     in property <bool> joined;
     in property <GroupAlign> align: GroupAlign.start;
-    out property <length> radius: root.plate ? ButtonStyle.radius : 0px;
-    out property <length> gap: root.plate || root.joined ? 0px : ButtonStyle.group-gap;
+    out property <length> radius: root.plate ? ButtonStyle.radius + root.rim : 0px;
+    // A socket's keycaps a joint apart, the thinnest room the scale has.
+    out property <length> gap: root.rim > 0 ? Space.xxs : root.plate || root.joined ? 0px : ButtonStyle.group-gap;
     property <bool> fills: root.align == GroupAlign.fill;
     alignment: root.align == GroupAlign.end ? end : root.align == GroupAlign.center ? center : root.fills ? stretch : start;
     // Keys of unlike heights share their middle line.
@@ -35,9 +39,10 @@ export component ButtonGroup inherits HorizontalLayout {
         preferred-width: row.preferred-width;
         min-height: row.min-height;
         max-height: row.max-height;
-        background: root.plate ? ButtonStyle.face : transparent;
+        background: root.rim > 0 ? Colour.black : root.plate ? ButtonStyle.face : transparent;
         border-radius: root.radius;
         row := HorizontalLayout {
+            padding: root.rim;
             spacing: root.gap;
             alignment: root.fills ? stretch : start;
             cross-axis-alignment: center;

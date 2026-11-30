@@ -136,6 +136,7 @@ mod panel_rules;
 mod prepare_first;
 mod prepare_ending;
 mod prepare_walk;
+mod prepare_as;
 mod prepare_parts;
 mod slides;
 mod project_steps;

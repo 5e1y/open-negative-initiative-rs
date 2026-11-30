@@ -50,6 +50,7 @@ impl Ctl {
             let staged = r.staged && r.progress.is_none() && !r.going_on;
             if staged {
                 r.staged = false;
+                r.fell_back = None;
                 r.session += 1;
                 r.going_on = false;
             }
@@ -320,6 +321,7 @@ impl Ctl {
             let r = &mut s.prepare;
             r.set_shown(false);
             r.staged = false;
+            r.fell_back = None;
             r.session += 1;
             rgb_passes::release();
             r.tiles.clear();

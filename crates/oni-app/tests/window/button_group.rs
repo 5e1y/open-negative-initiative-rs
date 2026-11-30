@@ -29,7 +29,7 @@ pub(crate) fn a_plate_s_keycaps_touch_and_a_group_s_flat_keys_stand_apart_on_the
     let probe = GroupProbe::new().unwrap();
     oni_app::keycaps::serve(&probe);
     rig.window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.0 });
-    rig.window.set_size(PhysicalSize::new(400, 260));
+    rig.window.set_size(PhysicalSize::new(400, 340));
     probe.show().unwrap();
     rig.settle();
     let near = |a: f32, b: f32| (a - b).abs() < 0.01;
@@ -46,6 +46,11 @@ pub(crate) fn a_plate_s_keycaps_touch_and_a_group_s_flat_keys_stand_apart_on_the
     assert!(near(probe.get_row_radius(), 0.0), "a group draws no socket");
     // Twin: a flat key's height is no keycap's, so the height read tells which the plate holds.
     assert!(!near(probe.get_plate_key_height(), FLAT), "the plate's keys are no flat keys");
+    // A socketed plate sets its keycaps in a socket a plate's height tall, its rim round them, a joint apart.
+    let ds = probe.global::<oni_app::DS>();
+    assert!(near(probe.get_socket_height(), ds.get_control_keycap_plate_height()), "the socket a plate's height: {}", probe.get_socket_height());
+    assert!(near(probe.get_socket_gap(), ds.get_space_xxs()), "a joint between its keycaps: {}", probe.get_socket_gap());
+    assert!(!near(probe.get_plate_gap(), probe.get_socket_gap()), "twin: a bare plate's keycaps touch");
 
     // At rest, with no hand near: each flat key's face from its first column, no edge drawn around it, apart
     // from the ground, and the ground showing between the group's two keys.

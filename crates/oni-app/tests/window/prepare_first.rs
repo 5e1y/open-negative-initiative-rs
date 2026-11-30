@@ -1,7 +1,7 @@
 //! The roll being prepared decodes first: while Prepare the Roll is shown, the gallery's thumbnails
 //! and every other background decode stand still, and resume once the roll is left.
 
-use oni_app::{Bar, Library, Preparing};
+use oni_app::{Library, Preparing};
 use slint::ComponentHandle;
 use std::time::Duration;
 

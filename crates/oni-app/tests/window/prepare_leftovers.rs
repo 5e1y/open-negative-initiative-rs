@@ -1,7 +1,7 @@
 //! Prepare the Roll's last gaps on the headless window: the flat-field sliders a hand last left open
 //! a fresh roll and are kept as they move; a frame that cannot be read is left as it was, named.
 
-use oni_app::{Bar, Library, Preparing};
+use oni_app::{Library, Preparing};
 use oni_settings::frame::FlatField;
 use oni_settings::sidecar::{self, WriteOptions};
 use oni_settings::{ConversionMode, PipelineSettings};

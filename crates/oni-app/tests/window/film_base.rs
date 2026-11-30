@@ -3,7 +3,7 @@
 //! every frame of the roll, folds the block and frees the rest. A roll prepared before keeps the block open and free.
 
 use i_slint_backend_testing::AccessibleRole as Role;
-use oni_app::{App, Bar, Canvas, Library, PanelState, Preparing};
+use oni_app::{App, Canvas, Library, PanelState, Preparing};
 use oni_settings::frame::RollReference;
 use oni_settings::sidecar::{self, WriteOptions};
 use oni_settings::{ConversionMode, Id, PipelineSettings};

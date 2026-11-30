@@ -83,6 +83,8 @@ pub(crate) struct Roll {
     film: ConversionMode,
     /// The roll's film stock by its catalogue key, its marker's until a hand picks another: its dyes.
     pub(in crate::app) stock: Option<String>,
+    /// The stock a key of Prepare as did not take and the generic one laid instead, by key, told once the roll lands.
+    fell_back: Option<(String, String, ConversionMode)>,
     capture: Capture,
     pass_order: PassOrder,
     step: Step,
@@ -150,6 +152,7 @@ impl Default for Roll {
             flat: FlatField::default(),
             film: ConversionMode::Negative,
             stock: None,
+            fell_back: None,
             capture: Capture::Camera,
             pass_order: PassOrder::Bgr,
             step: Step::Film,

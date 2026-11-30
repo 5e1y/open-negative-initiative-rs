@@ -46,6 +46,7 @@ impl Ctl {
             let mut s = self.state.borrow_mut();
             s.org.told_folder = folder;
             s.org.told_step = None;
+            s.org.told_roll = false;
             s.nav.unstarred = None;
         }
         let t = w.global::<Told>();
@@ -83,11 +84,14 @@ impl Ctl {
     }
 
     fn told_acted(self: &Rc<Self>) {
-        let (folder, unstarred, step) = {
+        let (folder, unstarred, step, roll) = {
             let mut s = self.state.borrow_mut();
-            (s.org.told_folder.take(), s.nav.unstarred.take(), s.org.told_step.take())
+            (s.org.told_folder.take(), s.nav.unstarred.take(), s.org.told_step.take(), std::mem::take(&mut s.org.told_roll))
         };
         self.told_closed();
+        if roll {
+            self.open_roll_settings();
+        }
         if let Some(folder) = folder {
             self.reveal_folder(&folder);
         }
@@ -108,11 +112,28 @@ impl Ctl {
             let mut s = self.state.borrow_mut();
             s.org.told_folder = None;
             s.org.told_step = None;
+            s.org.told_roll = false;
             s.nav.unstarred = None;
         }
         if let Some(w) = self.window() {
             w.global::<Told>().set_shown(false);
         }
+    }
+
+    /// The editor's Roll tab, the blocks naming the roll's type and stock unfolded, the others as the hand left them: a
+    /// block laid as the tab opens reads its fold, one laid before hears the count.
+    fn open_roll_settings(self: &Rc<Self>) {
+        let Some(w) = self.window() else { return };
+        if w.global::<crate::App>().get_gallery() {
+            return;
+        }
+        for title in [tr("Film Type"), tr("Film Stock")] {
+            self.remember(&format!("{}{title}", crate::app::folds::PREFIX), "open".into());
+        }
+        let panel = w.global::<crate::PanelState>();
+        panel.set_tab(crate::PanelTab::Roll);
+        self.tab_opened(crate::PanelTab::Roll);
+        panel.set_roll_unfolded(panel.get_roll_unfolded().wrapping_add(1));
     }
 
     /// Show in Finder on a folder, looked at off this thread: one gone shows the nearest folder still

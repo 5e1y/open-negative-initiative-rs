@@ -5,6 +5,8 @@ use oni_library::paths;
 
 mod step;
 pub use step::*;
+mod stock;
+pub use stock::*;
 
 /// `RollCapture`: what the roll was digitised with.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

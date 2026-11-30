@@ -26,6 +26,15 @@ export component Block inherits Section {
     locked: PanelState.base-awaited && PanelState.tab == PanelTab.color;
     reset(b) => { Store.reset(b); }
     fold-toggled(f) => { PanelState.fold-changed(self.title, f); }
+    // A block naming the roll's type or stock unfolds at each Open Roll Settings, its fold remembered.
+    in property <bool> names-roll;
+    property <int> unfolded: root.names-roll ? PanelState.roll-unfolded : 0;
+    changed unfolded => {
+        if root.folded {
+            root.folded = false;
+            root.fold-toggled(false);
+        }
+    }
 }
 
 // A block's row with its settings key at the far right, which shows or hides the advanced settings

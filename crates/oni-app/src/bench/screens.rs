@@ -147,7 +147,7 @@ pub(super) fn screens(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
 const LAPTOP: (f32, f32) = (1440.0, 900.0);
 
 /// `ONI_BENCH=film-step`: the gallery on the roll named, its first photo picked, Prepare's film step laid in the sidebar
-/// on a negative's DSLR scan, taken off the window into `ONI_SHOTS` as `<language>-gallery-film-step.jpg`.
+/// on a DSLR scan, taken off the window into `ONI_SHOTS` as `<language>-gallery-film-step.jpg`.
 pub(super) fn film_step(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
     let folder = std::env::var_os("ONI_SHOTS").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let language = oni_i18n::current().key();
@@ -186,9 +186,8 @@ pub(super) fn film_step(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
                     phase.set(2);
                 }
             }
-            // A negative's roll scanned with a camera: the step's every section shows.
+            // A roll scanned with a camera: the step's every section shows.
             2 if p.get_staged() && ctl.state.borrow().prepare.read_whole() => {
-                p.invoke_film_picked(0);
                 p.invoke_capture_picked(1);
                 since.set(Instant::now());
                 phase.set(3);

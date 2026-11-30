@@ -188,6 +188,8 @@ pub struct Organising {
     pub(in crate::app) told_folder: Option<String>,
     /// The mark of the gallery step the notice's Undo key walks back, while it is the last.
     pub(in crate::app) told_step: Option<u64>,
+    /// The notice's Open Roll Settings key, after a stock fell back on its type's generic one.
+    pub(in crate::app) told_roll: bool,
     /// The ONI Trash folder whose Restore, once landed, says what came back, with Undo; with its photos.
     pub(in crate::app) restore_told: Option<(String, Vec<String>)>,
     /// The gesture whose writes or moves run off this thread, named; the others wait for it.

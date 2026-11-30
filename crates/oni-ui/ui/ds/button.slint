@@ -90,6 +90,9 @@ export component Button inherits Rectangle {
     in property <bool> has-icon;
     in property <ButtonKind> kind: ButtonKind.plain;
     in property <ButtonSize> size: ButtonSize.regular;
+    // A keycap beside others on one plate (`ButtonGroup { plate: true }`): its legend closer to its edges, so a row
+    // of them holds in a column.
+    in property <bool> plated;
     in property <bool> keycap;
     in property <bool> on;
     in property <bool> enabled: true;
@@ -169,7 +172,8 @@ export component Button inherits Rectangle {
         easing: root.sinking ? cubic-bezier(0, 0, 0, 1) : cubic-bezier(0.79, 0.03, 0.43, 1);
     }
     property <length> radius: root.mini ? ButtonStyle.small-radius : ButtonStyle.radius;
-    property <length> pad: root.mini ? ButtonStyle.small-padding : root.stacked ? (root.keycap ? ButtonStyle.bar-cap-padding : ButtonStyle.bar-key-padding) : ButtonStyle.padding;
+    property <length> pad: root.mini ? ButtonStyle.small-padding : root.stacked ? (root.keycap ? ButtonStyle.bar-cap-padding : ButtonStyle.bar-key-padding)
+        : root.plated && root.keycap ? ButtonStyle.bar-cap-padding : ButtonStyle.padding;
     property <length> glyph: root.glyph-size > 0 ? root.glyph-size : root.mini ? ButtonStyle.mini-glyph : ButtonStyle.icon;
     property <length> legend: root.legend-size > 0 ? root.legend-size : root.keycap ? (root.mini ? ButtonStyle.mini-legend : ButtonStyle.legend)
         : root.mini ? ButtonStyle.legend : ButtonStyle.word-legend;

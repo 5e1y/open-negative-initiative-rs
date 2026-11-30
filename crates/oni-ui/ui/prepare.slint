@@ -1,6 +1,6 @@
 // Prepare the Roll: the panel with its steps, beside the floor that shows the roll's sheet or a frame. Rust holds
 // every value and rule.
-import { Colour, Space, Depth, ShellStyle, ButtonStyle, Surface, Label, TextRole, Tone, Button, Pager, Icons, Engraved, Tabs, Toggle, Slider, SliderFill, Field, Scroller, Picture, PassReorder, Picker, SheetFooter, WarningBand, Section, SectionStyle } from "ds/ds.slint";
+import { Colour, Space, Depth, ShellStyle, ButtonStyle, Surface, Label, TextRole, Tone, Button, Pager, Icons, Engraved, Tabs, Toggle, Slider, SliderFill, Field, Scroller, Picture, PassReorder, Picker, SheetFooter, WarningBand, Section, SectionStyle, ButtonKind, ButtonGroup, GroupAlign } from "ds/ds.slint";
 import { RollCell, Preparing } from "prepare_state.slint";
 export { RollCell, Preparing } from "prepare_state.slint";
 export { RollFloor } from "prepare_floor.slint";
@@ -57,16 +57,29 @@ component FlatFieldBlock inherits TouchArea {
     }
 }
 
-// The film step, laid in the gallery's sidebar on the roll the selection brings: its film type, what it was
-// digitised with and its flat-field; Rust holds every value.
-export component FilmTypeSection inherits Section {
-    title: @tr("Film type");
+// A film type's key on the plate of Prepare as: it lays the type on the roll the gallery's sidebar prepares and goes on.
+component PrepareAs inherits Button {
+    in property <int> film;
+    keycap: true;
+    plated: true;
+    kind: ButtonKind.accent;
+    horizontal-stretch: 1;
+    enabled: !Preparing.measuring;
+    clicked => { Preparing.prepare-as(root.film); }
+}
+
+// The film step's commit, after what the roll was shot on and digitised with: a key a film type, the four on one plate.
+export component PrepareAsSection inherits Section {
+    title: @tr("Prepare as");
     foldable: false;
-    Tabs {
-        tabs: [@tr("Negative"), @tr("Positive"), @tr("B&W"), @tr("Digital")];
-        marked: [false, false, false, false];
-        selected: Preparing.film;
-        picked(i) => { Preparing.film = i; Preparing.film-picked(i); }
+    ButtonGroup {
+        plate: true;
+        socketed: true;
+        align: GroupAlign.fill;
+        PrepareAs { film: 0; text: @tr("NEGATIVE"); help: @tr("Prepare the roll as colour negatives"); }
+        PrepareAs { film: 1; text: @tr("POSITIVE"); help: @tr("Prepare the roll as slides"); }
+        PrepareAs { film: 2; text: @tr("B&W"); help: @tr("Prepare the roll as black and white negatives"); }
+        PrepareAs { film: 3; text: @tr("DIGITAL"); help: @tr("Prepare the roll as digital photos, on the film stock chosen"); }
     }
 }
 

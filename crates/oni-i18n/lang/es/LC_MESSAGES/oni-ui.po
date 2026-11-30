@@ -935,21 +935,13 @@ msgstr "Aún no hay nada registrado."
 msgid "Keep this open, reproduce the fault, then Copy. If the app has to be forced to quit, the file above still holds everything."
 msgstr "Deja esto abierto, reproduce el fallo y pulsa Copiar. Si hay que forzar la salida de la app, el archivo de arriba lo conserva todo."
 
-#: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/info_sidebar.slint crates/oni-ui/ui/panel/roll_tab.slint
+#: crates/oni-app/src/app/prepare/steps.rs crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/info_sidebar.slint crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Film Stock"
 msgstr "Emulsión"
 
 #: crates/oni-ui/ui/info_sidebar.slint
 msgid "What this roll was shot on — never guessed, only ever what a hand picks."
 msgstr "En qué se fotografió este rollo: nunca se adivina, solo lo que elige una mano."
-
-#: crates/oni-ui/ui/info_sidebar.slint
-msgid "PREPARE THE ROLL"
-msgstr "PREPARAR EL ROLLO"
-
-#: crates/oni-app/src/app/prepare/measure.rs crates/oni-ui/ui/info_sidebar.slint
-msgid "Prepare the Roll"
-msgstr "Preparar el rollo"
 
 #: crates/oni-ui/ui/info_sidebar.slint
 msgid "Project name"
@@ -1955,11 +1947,11 @@ msgstr "Tipo de película"
 msgid "What the photo is: a colour negative, a slide, black and white, or a digital photo. A slide is read as a plain RAW, its dyes never separated; Prepare the Roll keeps a slide roll at the camera's 5500 K. A digital photo is shot on a virtual film, the Film block on the Colour tab: its negative is read as any negative is, its filtration, levels and dyes resting on the film's own reference, and Prepare the Roll only sets its photos as digital."
 msgstr "Qué es la foto: un negativo en color, una diapositiva, blanco y negro o una foto digital. Una diapositiva se lee como un RAW normal, sin separar nunca sus colorantes; Preparar el rollo mantiene un rollo de diapositivas en los 5500 K de la cámara. Una foto digital se toma sobre una película virtual, el bloque Película de la pestaña Color: su negativo se lee como cualquier negativo, su filtrado, sus niveles y sus tintes descansan sobre la referencia propia de la película, y Preparar el rollo solo marca sus fotos como digitales."
 
-#: crates/oni-app/src/app/roll_tab.rs crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
+#: crates/oni-app/src/app/roll_tab.rs crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Negative"
 msgstr "Negativo"
 
-#: crates/oni-app/src/app/roll_tab.rs crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
+#: crates/oni-app/src/app/roll_tab.rs crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Positive"
 msgstr "Positivo"
 
@@ -1967,7 +1959,7 @@ msgstr "Positivo"
 msgid "B&W"
 msgstr "B/N"
 
-#: crates/oni-app/src/app/roll_tab.rs crates/oni-app/src/stocks.rs crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
+#: crates/oni-app/src/app/roll_tab.rs crates/oni-app/src/stocks.rs crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Digital"
 msgstr "Digital"
 
@@ -2200,8 +2192,36 @@ msgid "Use This Frame as Flat-Field"
 msgstr "Usar este fotograma como flat-field"
 
 #: crates/oni-ui/ui/prepare.slint
-msgid "Film type"
-msgstr "Tipo de película"
+msgid "Prepare as"
+msgstr "Preparar como"
+
+#: crates/oni-ui/ui/prepare.slint
+msgid "NEGATIVE"
+msgstr "NEGATIVO"
+
+#: crates/oni-ui/ui/prepare.slint
+msgid "Prepare the roll as colour negatives"
+msgstr "Preparar el rollo como negativos en color"
+
+#: crates/oni-ui/ui/prepare.slint
+msgid "POSITIVE"
+msgstr "POSITIVO"
+
+#: crates/oni-ui/ui/prepare.slint
+msgid "Prepare the roll as slides"
+msgstr "Preparar el rollo como diapositivas"
+
+#: crates/oni-ui/ui/prepare.slint
+msgid "Prepare the roll as black and white negatives"
+msgstr "Preparar el rollo como negativos en blanco y negro"
+
+#: crates/oni-ui/ui/prepare.slint
+msgid "DIGITAL"
+msgstr "DIGITAL"
+
+#: crates/oni-ui/ui/prepare.slint
+msgid "Prepare the roll as digital photos, on the film stock chosen"
+msgstr "Preparar el rollo como fotos digitales, con la película elegida"
 
 #: crates/oni-ui/ui/prepare.slint
 msgid "Digitised with"
@@ -4248,6 +4268,10 @@ msgid "No frame of this roll could be measured: the files could not be read, or 
 msgstr "No se pudo medir ningún fotograma de este rollo: no se pudieron leer los archivos, o la ventana de medición no contiene nada que equilibrar."
 
 #: crates/oni-app/src/app/prepare/measure.rs
+msgid "Prepare the Roll"
+msgstr "Preparar el rollo"
+
+#: crates/oni-app/src/app/prepare/measure.rs
 msgid "One frame's preparation could not be saved: {cause}"
 msgid_plural "{n} frames' preparation could not be saved: {cause}"
 msgstr[0] "No se pudo guardar la preparación de un fotograma: {cause}"
@@ -4350,6 +4374,26 @@ msgstr "Midiendo {done} de {total}…"
 #: crates/oni-app/src/app/prepare/publishing.rs
 msgid "{count} frames, grouped when the roll was last prepared."
 msgstr "{count} fotogramas, agrupados en la última preparación del rollo."
+
+#: crates/oni-app/src/app/prepare/steps.rs
+msgid "Open Roll Settings"
+msgstr "Abrir los ajustes del rollo"
+
+#: crates/oni-app/src/app/prepare/steps.rs
+msgid "{from} isn't a colour negative: the roll uses {to}."
+msgstr "{from} no es un negativo en color: el rollo usa {to}."
+
+#: crates/oni-app/src/app/prepare/steps.rs
+msgid "{from} isn't a slide film: the roll uses {to}."
+msgstr "{from} no es una película de diapositivas: el rollo usa {to}."
+
+#: crates/oni-app/src/app/prepare/steps.rs
+msgid "{from} isn't a black and white film: the roll uses {to}."
+msgstr "{from} no es una película en blanco y negro: el rollo usa {to}."
+
+#: crates/oni-app/src/app/prepare/steps.rs
+msgid "{from} has no film for digital photos: the roll uses {to}."
+msgstr "{from} no tiene película para fotos digitales: el rollo usa {to}."
 
 #: crates/oni-app/src/app/prepare/trace.rs
 msgid "Reading the first frame…"

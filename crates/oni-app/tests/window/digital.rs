@@ -112,5 +112,5 @@ pub(crate) fn a_digital_folders_sidebar_names_no_film_stock() {
         lib.get_roll_unmeasured() && w.global::<oni_app::Preparing>().get_staged()
     });
     rig.settle();
-    assert!(lib.get_roll_film() && shown("Film Stock") && shown("Film type") && !shown("Camera Body"), "a negative's roll shows its film step and its stock");
+    assert!(lib.get_roll_film() && shown("Film Stock") && shown("Prepare as") && !shown("Camera Body"), "a negative's roll shows its film step and its stock");
 }

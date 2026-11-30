@@ -54,6 +54,8 @@ export global PanelState {
     // Set once Rust answers `fold-of`, so a block laid before reads its fold again.
     in property <bool> folds-read;
     callback fold-changed(string, bool);
+    // Counted up by a notice's Open Roll Settings: the Roll tab's blocks naming the roll's type and stock unfold.
+    in property <int> roll-unfolded;
     // A contact sheet's frames are reduced copies, so the grain blocks say they are off.
     in property <bool> sheet;
     // `DetailsPane.offOnSheet`.

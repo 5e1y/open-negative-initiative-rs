@@ -140,6 +140,11 @@ pub fn by_brand(current: Option<&str>) -> Vec<(&'static str, Vec<usize>)> {
     among(|k| k.offered || (k.line && current == Some(k.id)))
 }
 
+/// Every stock a roll never prepared may name, its film type still to press: a roll's and a digital photo's films.
+pub fn every_by_brand(current: Option<&str>) -> Vec<(&'static str, Vec<usize>)> {
+    among(|k| k.offered || (k.line && current == Some(k.id)) || k.film.is_some_and(|v| v.entry().offered()))
+}
+
 /// The stocks a digital photo is offered, by brand as `by_brand` lists them.
 pub fn virtual_by_brand() -> Vec<(&'static str, Vec<usize>)> {
     among(|k| k.film.is_some_and(|v| v.entry().offered()))

@@ -258,6 +258,7 @@ impl Ctl {
         if let Some(m) = message {
             self.advise(tr("Prepare the Roll"), &m);
         }
+        self.tell_fell_back();
         self.publish_prepare();
         self.publish_bar();
     }

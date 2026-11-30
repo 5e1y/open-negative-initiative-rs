@@ -3,7 +3,7 @@
 //! is not; Prepare's floor lies on the editor's canvas ground.
 
 use i_slint_backend_testing::ElementRoot;
-use oni_app::{Bar, DS, Library, Preparing};
+use oni_app::{DS, Library, Preparing};
 use slint::ComponentHandle;
 use std::time::Duration;
 

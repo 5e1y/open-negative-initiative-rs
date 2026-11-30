@@ -130,7 +130,7 @@ pub(crate) fn the_photo_flies_between_its_tile_and_the_canvas_and_reduce_motion_
         prepare.invoke_step_picked(step);
         shoot(name);
     }
-    assert_eq!(common::placed(w, Role::Text, "Film type").len(), 1, "back on the first step, its body shows");
+    assert_eq!(common::placed(w, Role::Text, "Prepare as").len(), 1, "back on the first step, its body shows");
     prepare.invoke_cancel();
     rig.settle();
 

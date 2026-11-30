@@ -47,8 +47,12 @@ pub(crate) fn a_rolls_stock_is_picked_by_brand_and_shown_with_its_artwork() {
     assert_eq!(&names[..4], ["Every Brand", "Generic", "AgfaPhoto", "CineStill"]);
     assert_eq!(stocks.get_brand(), 0, "on every brand");
     let cells = every_cell(&stocks);
-    // Every stock offered: no Foma 401, no line its stocks replace.
-    assert_eq!(cells.len(), oni_settings::film::offered_stocks().len());
+    // Every stock offered, a roll's and the films digital photos alone are shot on, its type still to press: no Foma
+    // 401, no line its stocks replace.
+    let every: usize = oni_app::stocks::every_by_brand(None).iter().map(|(_, k)| k.len()).sum();
+    assert_eq!(cells.len(), every);
+    let neutral = oni_app::stocks::shown_name(&oni_settings::film::film_stock(Some("generic-neutral")).unwrap());
+    assert!(cells.iter().any(|c| c.name == neutral) && every > oni_settings::film::offered_stocks().len(), "the neutral film among them");
     assert!(!cells.iter().any(|c| c.name == "Foma Fomapan 401"), "Foma 401 is not offered");
     assert!(cells.iter().any(|c| c.name == "Foma Fomapan 400"), "twin: Foma 400 still is");
     for name in ["Kodak Portra 160", "Kodak Portra 400", "Kodak Portra 800", "Kodak Gold 200", "Kodak Vision3 500T", "Fujifilm C200", "Fujifilm Superia X-TRA 400"] {
@@ -79,7 +83,7 @@ pub(crate) fn a_rolls_stock_is_picked_by_brand_and_shown_with_its_artwork() {
     lib.invoke_select_roll_type();
     rig.pump();
     let cells = every_cell(&stocks);
-    assert_eq!(cells.len(), oni_settings::film::offered_stocks().len() + 1, "the roll's line shown beside the offered stocks");
+    assert_eq!(cells.len(), every + 1, "the roll's line shown beside the films offered");
     // The filter counts what the grid shows, the roll's line with it: every brand's, and Kodak's.
     let brands: Vec<String> = stocks.get_brands().iter().map(|b| b.to_string()).collect();
     let kodak = cells.iter().filter(|c| c.detail == "Kodak" || c.name.starts_with("Kodak ")).count();

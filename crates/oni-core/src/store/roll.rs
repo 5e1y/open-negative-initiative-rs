@@ -35,11 +35,17 @@ fn defaulted(settings: &PipelineSettings, framing: Option<Geometry>) -> Pipeline
     PipelineSettings { geometry: Geometry::default(), ..split(settings, framing) }
 }
 
-/// A frame of a roll prepared as digital: no film to measure, no roll reference, as a new preparation
-/// replaces the one before, its negative placed on its film's own reference, on the paper it names or none.
-pub fn digital(settings: &PipelineSettings) -> PipelineSettings {
+/// A frame of a roll prepared as digital: no film to measure, no roll reference, as a new preparation replaces the one
+/// before, its negative placed on its film's own reference, on the paper it names or none; on the roll's `base` film
+/// where it rests on a digital photo's, a film a hand chose kept.
+pub fn digital(settings: &PipelineSettings, base: oni_settings::VirtualStock) -> PipelineSettings {
     let digital = PipelineSettings { roll_reference: None, ..settings.carried(oni_settings::ConversionMode::Digital) };
-    digital.on_stock(digital.film().map_or_else(Default::default, |f| f.stock))
+    let rest = PipelineSettings::rest(oni_settings::ConversionMode::Digital, settings.decoded_from_mosaic).virtual_film;
+    let stock = match digital.virtual_film {
+        Some(film) if Some(film) == rest => base,
+        _ => digital.film().map_or_else(Default::default, |f| f.stock),
+    };
+    digital.on_stock(stock)
 }
 
 /// The undo label of a measure, counting frames, never the passes riding with them.
@@ -119,10 +125,11 @@ impl EditorStore {
         frames
     }
 
-    /// A roll prepared as digital, one step: the open frame in memory, the others through their
-    /// sidecars, each on its film's reference with what the automatic modes `found` on it; every roll found again on the next ask.
-    pub fn make_digital(&mut self, paths: &[String], found: &HashMap<String, crate::auto::Found>) -> usize {
-        let frames = self.lay_on(paths, |p, s| found.get(p).map_or_else(|| digital(s), |f| f.laid(&digital(s))), measure_label);
+    /// A roll prepared as digital, one step: the open frame in memory, the others through their sidecars, each on its
+    /// film's reference, the roll's `base` where it chose none, with what the automatic modes `found` on it; every roll
+    /// found again on the next ask.
+    pub fn make_digital(&mut self, paths: &[String], found: &HashMap<String, crate::auto::Found>, base: oni_settings::VirtualStock) -> usize {
+        let frames = self.lay_on(paths, |p, s| found.get(p).map_or_else(|| digital(s, base), |f| f.laid(&digital(s, base))), measure_label);
         self.measured.clear();
         frames
     }

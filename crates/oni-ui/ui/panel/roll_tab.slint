@@ -46,6 +46,7 @@ export component RollPane inherits Pane {
     Block {
         title: @tr("Film Type");
         separated: !PanelState.digital;
+        names-roll: true;
         demo: "film-type";
         help: @tr("What the photo is: a colour negative, a slide, black and white, or a digital photo. A slide is read as a plain RAW, its dyes never separated; Prepare the Roll keeps a slide roll at the camera's 5500 K. A digital photo is shot on a virtual film, the Film block on the Colour tab: its negative is read as any negative is, its filtration, levels and dyes resting on the film's own reference, and Prepare the Roll only sets its photos as digital.");
         Tabs {
@@ -58,6 +59,7 @@ export component RollPane inherits Pane {
     // The roll's stock, whichever of its photos is open: a pick reaches every photo of the roll, as Prepare the Roll's.
     if !PanelState.digital: Block {
         title: @tr("Film Stock");
+        names-roll: true;
         help: @tr("What this roll was shot on. Lighting reads every photo of the roll back through this stock's curve: picked here, it changes for the whole roll, as in Prepare the Roll and in the gallery, and Undo takes it back.");
         StockHero { stock: PanelState.stock; drops: true; }
     }

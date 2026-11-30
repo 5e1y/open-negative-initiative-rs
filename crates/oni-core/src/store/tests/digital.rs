@@ -54,7 +54,7 @@ fn a_roll_prepared_as_digital_lands_on_its_film_and_leaves_its_reference_in_one_
     let reference = oni_settings::frame::RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [3.0; 3], base: None, median: None, awaiting_base: false };
     let (mut store, dir, [a, b, c]) = frames("prepared", |s| s.roll_reference = Some(reference.clone()));
     let all = [a.clone(), b.clone(), c.clone()];
-    assert_eq!(store.make_digital(&all, &Default::default()), 3);
+    assert_eq!(store.make_digital(&all, &Default::default(), VirtualStock::NEUTRAL), 3);
     assert_eq!(store.history().undo_label(), Some("Prepare the roll of 3 photos"));
     store.flush();
     for p in &all {
@@ -69,6 +69,29 @@ fn a_roll_prepared_as_digital_lands_on_its_film_and_leaves_its_reference_in_one_
     }
     // Twin: a frame left on its roll keeps the roll's windows, never the film's.
     assert!(!on_film(&read(&b)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_roll_prepared_as_digital_on_a_stock_shoots_its_photos_on_its_film_a_film_chosen_kept() {
+    let portra = VirtualStock::of("kodak-portra-400");
+    let (mut store, dir, [a, b, c]) = frames("base", |_| {});
+    // C already shot on a film a hand chose.
+    let gold = PipelineSettings::rest(ConversionMode::Digital, false).on_stock(VirtualStock::of("kodak-gold-200"));
+    sidecar::write(&gold, Path::new(&c), WriteOptions::default()).unwrap();
+    store.make_digital(&[a.clone(), b.clone(), c.clone()], &Default::default(), portra);
+    store.flush();
+    for p in [&a, &b] {
+        let s = read(p);
+        assert!(s.film().is_some_and(|f| f.stock == portra) && on_own_reference(&s), "{p}: the roll's film, on its reference");
+    }
+    assert_eq!(read(&c).film().map(|f| f.stock), Some(VirtualStock::of("kodak-gold-200")), "the film chosen kept");
+    // Twin: on the neutral base the same frames land on the neutral film.
+    store.undo();
+    store.flush();
+    store.make_digital(&[a.clone(), b.clone()], &Default::default(), VirtualStock::NEUTRAL);
+    store.flush();
+    assert!(on_film(&read(&b)));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

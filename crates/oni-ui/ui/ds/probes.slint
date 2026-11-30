@@ -141,7 +141,7 @@ export component KeyProbe inherits AppWindow {
     }
 }
 
-// Two keycaps on a plate and two flat keys in a group, where a check reads their walls and edges;
+// Two keycaps on a plate, two in a black socket and two flat keys in a group, where a check reads their walls and edges;
 // a keycap and a block's title, where it reads which words are drawn in capitals.
 export component GroupProbe inherits AppWindow {
     title: "ONI Group Probe";
@@ -149,12 +149,13 @@ export component GroupProbe inherits AppWindow {
     out property <length> plate-height: plate.height;
     out property <length> plate-key-height: plate-a.height;
     out property <length> plate-radius: plate.radius;
+    out property <length> socket-gap: socket-b.absolute-position.x - socket-a.absolute-position.x - socket-a.width;
+    out property <length> socket-height: socket.height;
     out property <length> row-gap: row-b.absolute-position.x - row-a.absolute-position.x - row-a.width;
     out property <length> row-radius: row.radius;
-    min-width: 0;
-    min-height: 0;
+    min-width: 0; min-height: 0;
     preferred-width: 400px;
-    preferred-height: 260px;
+    preferred-height: 340px;
     VerticalLayout {
         padding: Space.l;
         spacing: Space.l;
@@ -163,6 +164,7 @@ export component GroupProbe inherits AppWindow {
             plate-a := Button { keycap: true; text: "Detect"; }
             plate-b := Button { keycap: true; text: "Remove"; }
         }
+        socket := ButtonGroup { plate: true; socketed: true; socket-a := Button { keycap: true; plated: true; text: "Negative"; } socket-b := Button { keycap: true; plated: true; text: "Digital"; } }
         row := ButtonGroup {
             row-a := Button { text: "Website"; }
             row-b := Button { text: "Feedback"; }
