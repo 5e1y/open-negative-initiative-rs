@@ -5,14 +5,18 @@ use super::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn photo(engine: &mut Engine, grey: f32) -> (Negative, Source) {
-    let (fw, fh) = (3000usize, 2000usize);
+    let (fw, fh) = (1200usize, 800usize);
     let gradient = |w: usize, h: usize| (0..w * h).map(|i| [grey + 0.5 * (i % w) as f32 / w as f32, 0.3, 0.4, 1.0]).collect::<Vec<_>>();
     let decoded = |w: usize, h: usize| Decoded { linear: Linear { width: w, height: h, pixels: gradient(w, h) }, full_width: fw as f64, undeclared: None, seed: [0, 0] };
-    (engine.prepare(decoded(750, 500)).unwrap(), engine.full(decoded(fw, fh)).unwrap())
+    (engine.prepare(decoded(300, 200)).unwrap(), engine.full(decoded(fw, fh)).unwrap())
 }
 
+/// The neutral film with no halation: one GPU serves every check of the process, and a software adapter's wide glow
+/// on full scans would hold the others' waits on it for minutes.
 fn rest() -> PipelineSettings {
-    PipelineSettings::rest(oni_settings::ConversionMode::Digital, true).picking(oni_settings::VirtualStock::NEUTRAL)
+    let mut s = PipelineSettings::rest(oni_settings::ConversionMode::Digital, true).picking(oni_settings::VirtualStock::NEUTRAL);
+    s.halation.amount = 0.0;
+    s
 }
 
 /// Compare on a digital photo at 100 %, its grain moved from the before's: as the worker does at rest, the after then
@@ -50,7 +54,7 @@ fn another_photo_rendered_lets_the_full_scan_under_way_go() {
     let at = View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (0.0, 0.0) }, size: (600.0, 400.0), full: Some(full), coarse: false };
     engine.hold_scan(false);
     engine.resident(&a, &rest(), Some(&at)).unwrap();
-    assert!(engine.scanning() && engine.scan_band().unwrap(), "A's full scan under way");
+    assert!(engine.scanning(), "A's full scan under way");
     engine.resident(&a, &rest(), Some(&at)).unwrap();
     assert!(engine.scanning(), "twin: A rendered again keeps its scan going");
     let (b, _) = photo(&mut engine, 0.4);

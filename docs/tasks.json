@@ -15707,5 +15707,12 @@
     "title": "Only the open photo's Auto White Point reading reaches its sidecar: a photo read ahead on its sidecar's settings keeps its reading in this session, so no reading of a state the opening changes overwrites the open photo's",
     "status": "done",
     "detail": "Windows run 46343235737 at 2e907a04: paper_menu and stock_menu found the sidecar's autoWhite rewritten under the pointer. The read-ahead reads frames not open on their sidecar's settings (the gallery's selection, the neighbours); a digital photo's sidecar there held no film, which its opening lays, and that reading, landing after the open photo's on a software adapter, overwrote the record the open photo had written. white::read writes the sidecar for the open photo alone; another's reading stays in this session, written once the photo opens on the state it was read for. Check: measuring::white::tests (a photo not open: no autoWhite in its sidecar; twin, opened as read, written), which fails on the former write."
+  },
+  {
+    "id": 4997,
+    "type": "test",
+    "title": "The full-scan checks weigh little on the GPU every check of the process shares",
+    "status": "done",
+    "detail": "Under WARP, render::ahead_tests::another_photo_opened_stops_the_scans_ahead_of_the_one_left made no scan ahead in 15 s from 2e907a04: one GPU serves every check of a process, and the worker's wait on it (ran) waited behind #4994's full-scan checks, which built 3000 x 2000 full scans with the neutral film's halation at rest, a minute's work on a software adapter. Not the app's: one photo's scans hold its own GPU. The full-scan checks now run on a 1200 x 800 photo, a 300 x 200 preview and no halation; each twin still fails on the defect it guards (one full-scan slot, a photo left still banded); the three take 3.2 s on the M2 Max, the two worker waits of 1.5 s included."
   }
 ]
