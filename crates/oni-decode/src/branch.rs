@@ -39,7 +39,7 @@ pub fn route(path: &Path) -> Branch {
 
 /// The extensions the image reader takes, its features in `Cargo.toml`: a file named otherwise
 /// that no RAW engine reads is looked at for `unsupported_format`.
-pub const PLAIN_EXTENSIONS: &[&str] = &["jpg", "jpeg", "jpe", "jfif", "png", "tif", "tiff", "gif", "bmp", "ico", "webp", "heic", "heif"];
+pub const PLAIN_EXTENSIONS: &[&str] = &["jpg", "jpeg", "jpe", "jfif", "png", "tif", "tiff", "gif", "bmp", "ico", "webp", "heic", "heif", "hif"];
 
 /// Whether `path`'s name alone says a reader of ONI takes it; its bytes still decide (`route`).
 pub fn named_decodable(path: &Path) -> bool {

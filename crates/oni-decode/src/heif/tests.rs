@@ -171,3 +171,19 @@ fn a_heif_is_claimed_by_its_brands() {
     assert!(!named("a.jpg", b"\xff\xd8\xff\xe0\0\x10JFIF\0"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_cameras_hif_reads_as_its_heic_does() {
+    let dir = std::env::temp_dir().join(format!("oni-hif-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let hif = dir.join("IMG_0001.HIF");
+    std::fs::copy(fixture("chart.heic"), &hif).unwrap();
+    let (named, read) = (plain::read(&hif, None).expect("a .HIF reads"), plain::read(&fixture("chart.heic"), None).unwrap());
+    assert!(crate::named_decodable(&hif) && claims(&hif));
+    assert_eq!((named.width, named.height, named.pixels == read.pixels), (read.width, read.height, true));
+    // Twin: a PNG named .HIF is not Heifer's.
+    let png = dir.join("chart.HIF");
+    std::fs::copy(fixture("chart-macos.png"), &png).unwrap();
+    assert!(!claims(&png));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
