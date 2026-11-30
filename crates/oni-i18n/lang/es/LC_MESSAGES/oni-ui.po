@@ -399,7 +399,7 @@ msgstr "Fotograma anterior"
 msgid "Next Frame"
 msgstr "Fotograma siguiente"
 
-#: crates/oni-ui/ui/ds/row.slint crates/oni-ui/ui/info_sidebar.slint
+#: crates/oni-ui/ui/ds/row.slint
 msgid "Not prepared yet"
 msgstr "Aún sin preparar"
 
@@ -1040,8 +1040,8 @@ msgid "Set as Default"
 msgstr "Predeterminar"
 
 #: crates/oni-ui/ui/kit.slint
-msgid "ONI partners with The Lens DB, the largest camera bodies and lenses database in the world."
-msgstr "ONI se asocia con The Lens DB, la mayor base de datos de cuerpos y objetivos del mundo."
+msgid "ONI partners with The Lens DB, an open, community-edited database of more than 12,000 cameras and lenses."
+msgstr "ONI se asocia con The Lens DB, una base de datos abierta y editada por su comunidad, con más de 12.000 cámaras y objetivos."
 
 #: crates/oni-ui/ui/kit.slint
 msgid "Import your Kit from The Lens DB"
@@ -1080,8 +1080,8 @@ msgid "Finish in Your Browser"
 msgstr "Termina en tu navegador"
 
 #: crates/oni-ui/ui/kit.slint
-msgid "Sign in to The Lens DB, then authorize ONI. A new account confirms its e-mail first: ONI waits 15 minutes."
-msgstr "Inicia sesión en The Lens DB y luego autoriza a ONI. Una cuenta nueva confirma primero su correo: ONI espera 15 minutos."
+msgid "Sign in to The Lens DB, then authorize ONI. A new account confirms its e-mail first: open the link on this computer, not on a phone. ONI waits 15 minutes."
+msgstr "Inicia sesión en The Lens DB y luego autoriza a ONI. Una cuenta nueva confirma primero su correo: abre el enlace en este ordenador, no en un teléfono. ONI espera 15 minutos."
 
 #: crates/oni-ui/ui/kit.slint
 msgid "My Kit"

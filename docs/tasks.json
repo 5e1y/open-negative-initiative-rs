@@ -15784,5 +15784,12 @@
     "title": "The welcome closed forgets the mystery gift's Wrapped even while its year is still being read",
     "status": "done",
     "detail": "Windows' intermittent welcome_keys failure (the Wrapped's cards forgotten as the welcome closes): a Wrapped opened from the mystery gift and stepped aside before its year was read laid the year's name and no story; the welcome's close forgot only a story told, so the year stayed in memory past the welcome, on any machine whose read outlasts the gift (a large library on a slow disk). It never held the welcome open. The welcome's close now forgets whatever the Wrapped stepped aside holds unless it shows (wrapped_after_welcome); a read landing later tells nothing, its showing no longer wanted. Check: welcome_launch's fifth round reads the year 8 s slower than the welcome lasts (ONI_WRAPPED_SLOW), the Wrapped opened from the gift and closed while it reads: the year forgotten as the welcome closes, and twin, nothing shown or kept once the read lands; it failed before the change."
+  },
+  {
+    "id": 5216,
+    "type": "change",
+    "title": "The Kit's offer names The Lens DB in its own words, and its wait says the confirmation link opens on this computer",
+    "status": "done",
+    "detail": "The Lens DB asked for its own wording, \"an open, community-edited database of more than 12,000 cameras and lenses\", in place of a superlative, and said a new account's confirmation link brings the sign-in back to ONI only when opened in a browser on ONI's computer. The offer's line and the wait's note say so, in French and Spanish too; no other text of the app, its help or its demos says non-profit or uses a superlative. ONI_BENCH=tldb, run with ONI_TLDB=fake, takes every place its mark or name shows off the real window (the welcome's Kit gift wrapped and opened, the offer, the wait, the Kit signed in, its search, Settings' Apps page), the sign-in answered by the bench in the browser's place, nothing opened on the screen."
   }
 ]

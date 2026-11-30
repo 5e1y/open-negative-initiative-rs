@@ -162,8 +162,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 let phone = !alone && (oni_app::phone::offered() || benched == Some(bench::Mode::Folded));
                 // A bench copies to a board of its own: the person's clipboard is theirs.
                 let pasteboard: Box<dyn oni_app::pasteboard::Board> = if benched.is_some() { Box::new(oni_app::pasteboard::Memory::default()) } else { oni_app::pasteboard::general() };
-                // A bench never asks The Lens DB, so its timings never wait on the network.
-                let tldb = if alone || benched.is_some() { oni_app::app::TldbSite::None } else { oni_app::app::TldbSite::launch(&support) };
+                // A bench never asks The Lens DB, so its timings never wait on the network; the shots of its places ask
+                // the simulated one, their browser answered by the bench.
+                let tldb = match benched {
+                    Some(bench::Mode::Tldb) => oni_app::app::TldbSite::simulated(&support),
+                    _ if alone || benched.is_some() => oni_app::app::TldbSite::None,
+                    _ => oni_app::app::TldbSite::launch(&support),
+                };
+                let browse: Box<dyn Fn(&str)> = if benched == Some(bench::Mode::Tldb) { Box::new(bench::tldb::browsed) } else { Box::new(oni_app::system::open_url) };
                 let options = Options {
                     support,
                     tldb,
@@ -172,12 +178,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     canvas,
                     require_roll: true,
                     pasteboard,
-                    computer: oni_library::navigator::Computer::system(),
+                    // The shots of The Lens DB's places, shown to its makers, name no folder of this computer.
+                    computer: if benched == Some(bench::Mode::Tldb) { oni_library::navigator::Computer::none() } else { oni_library::navigator::Computer::system() },
                     reduce_motion: oni_app::system::reduce_motion,
                     updates: (!alone && benched.is_none()).then(oni_app::app::Updater::system),
                     reporter: Options::online_reporter(),
                     phone,
                     brought,
+                    browse,
                     ..Options::default()
                 };
                 match Shell::standing(built, store, engine, options) {

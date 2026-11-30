@@ -58,7 +58,6 @@ impl TldbSite {
     /// The app's own: `ONI_TLDB=fake` starts the simulated service for the run, keeping its accounts in the
     /// support folder and taking its `tldb-catalogue.json` when present; a loopback address names one running.
     pub fn launch(support: &std::path::Path) -> TldbSite {
-        static FAKE: std::sync::OnceLock<Option<oni_tldb::fake::Fake>> = std::sync::OnceLock::new();
         match std::env::var("ONI_TLDB") {
             Ok(v) if v == "fake" => {
                 let fake = FAKE.get_or_init(|| {
@@ -75,7 +74,23 @@ impl TldbSite {
             _ => TldbSite::Real,
         }
     }
+
+    /// `launch`'s simulated service alone, nothing asked of thelensdb.com whatever `ONI_TLDB` says: a bench's.
+    pub fn simulated(support: &std::path::Path) -> TldbSite {
+        match TldbSite::launch(support) {
+            TldbSite::Real => TldbSite::None,
+            site => site,
+        }
+    }
+
+    /// The simulated service `launch` started, which a bench signs in on in the browser's place.
+    pub fn simulated_service() -> Option<&'static oni_tldb::fake::Fake> {
+        FAKE.get().and_then(Option::as_ref)
+    }
 }
+
+/// The simulated service of `ONI_TLDB=fake`, one a run.
+static FAKE: std::sync::OnceLock<Option<oni_tldb::fake::Fake>> = std::sync::OnceLock::new();
 
 /// `EditorScene.open`'s panel message.
 pub const PICKER_MESSAGE: &str = oni_i18n::marked("Choose a folder: every photo under it shows in the archive. Nothing is copied or moved.");

@@ -141,7 +141,7 @@ component Offer inherits Section {
         padding-bottom: Space.s;
         TldbPair { clicked => { Kit.open-site(); } }
     }
-    Label { role: TextRole.section; wrap: word-wrap; centred: true; text: @tr("ONI partners with The Lens DB, the largest camera bodies and lenses database in the world."); }
+    Label { role: TextRole.section; wrap: word-wrap; centred: true; text: @tr("ONI partners with The Lens DB, an open, community-edited database of more than 12,000 cameras and lenses."); }
     VerticalLayout {
         spacing: Space.xs;
         padding-bottom: Space.s;
@@ -162,7 +162,7 @@ component Waiting inherits Section {
     TldbMark { clicked => { Kit.open-site(); } }
     Label { role: TextRole.title; text: @tr("Finish in Your Browser"); }
     if Kit.note != "": KitNote { }
-    Label { role: TextRole.note; wrap: word-wrap; text: @tr("Sign in to The Lens DB, then authorize ONI. A new account confirms its e-mail first: ONI waits 15 minutes."); }
+    Label { role: TextRole.note; wrap: word-wrap; text: @tr("Sign in to The Lens DB, then authorize ONI. A new account confirms its e-mail first: open the link on this computer, not on a phone. ONI waits 15 minutes."); }
     HorizontalLayout { alignment: start; Button { text: @tr("Cancel"); clicked => { Kit.cancel(); } } }
 }
 

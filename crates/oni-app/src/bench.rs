@@ -31,6 +31,7 @@
 //! `ONI_BENCH=walk` walks the editor by its arrows, slowly, in a burst and held, each walk's line in the log.
 //! `ONI_BENCH=wrapped` shows the year on film, holds each scene until it is told and saves every card.
 //! `ONI_BENCH=balance` presses the open photo's Auto White Balance choices ten times, each timed to the screen.
+//! `ONI_BENCH=tldb` takes every place The Lens DB's mark or name shows, on its simulated service, into `ONI_SHOTS`.
 
 use crate::Store;
 use crate::app::Ctl;
@@ -60,6 +61,7 @@ mod walk;
 mod maximise;
 mod answers;
 mod screens;
+pub mod tldb;
 mod wrapped;
 mod traverse;
 pub mod chain;
@@ -170,6 +172,7 @@ pub enum Mode {
     FilmStep,
     Wrapped,
     Balance,
+    Tldb,
 }
 
 impl Mode {
@@ -212,6 +215,7 @@ pub fn requested() -> Option<Mode> {
         "film-step" => Some(Mode::FilmStep),
         "wrapped" => Some(Mode::Wrapped),
         "balance" => Some(Mode::Balance),
+        "tldb" => Some(Mode::Tldb),
         _ => None,
     }
 }
@@ -283,17 +287,13 @@ pub fn start(ctl: &Rc<Ctl>, mode: Mode, done: impl FnOnce(String) + 'static) {
     if mode == Mode::Motion {
         return motion(ctl, done);
     }
-    if mode == Mode::Screens {
-        return screens::screens(ctl, done);
-    }
-    if mode == Mode::FilmStep {
-        return screens::film_step(ctl, done);
-    }
-    if mode == Mode::Wrapped {
-        return wrapped(ctl, done);
-    }
-    if mode == Mode::Balance {
-        return balance::presses(ctl, done);
+    match mode {
+        Mode::Screens => return screens::screens(ctl, done),
+        Mode::FilmStep => return screens::film_step(ctl, done),
+        Mode::Wrapped => return wrapped(ctl, done),
+        Mode::Balance => return balance::presses(ctl, done),
+        Mode::Tldb => return tldb::shots(ctl, done),
+        _ => {}
     }
     let timer = Rc::new(Timer::default());
     let drawn: RefCell<Rc<RefCell<Vec<(Instant, Duration)>>>> = RefCell::default();
