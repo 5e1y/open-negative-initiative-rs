@@ -97,11 +97,11 @@ impl Worker {
                 let mut moved: Option<(crate::fields::Field, bool)> = None;
                 let mut ahead: Option<(PathBuf, Arc<Negative>, Vec<PipelineSettings>)> = None;
                 let mut busy = super::busy::Busy::default();
-                // A digital photo's full scan under way, made a band at a time while no job waits.
-                let mut scanning = false;
+                // The photo whose full scan is under way, made a band at a time while no job waits and the photo is open.
+                let mut scanning: Option<PathBuf> = None;
                 loop {
                     let (job, sharpening) = loop {
-                        let idle = match scanning {
+                        let idle = match scanning.is_some() {
                             true => Some(Duration::ZERO),
                             false => (resting.is_some() || sharpen.is_some()).then_some(REST).or(ahead.as_ref().map(|_| Duration::ZERO)),
                         };
@@ -110,10 +110,16 @@ impl Worker {
                             Taken::Closed => return,
                             // One band, then the GPU let finish it, so a job taken next waits behind one band alone; the
                             // last laid, the render it sharpens follows at once.
-                            Taken::TimedOut if scanning => {
-                                scanning = busy.run("a full scan's band", || renderer.scan_band());
+                            // A photo left lets its full scan go, and the render it would have sharpened.
+                            Taken::TimedOut if scanning.as_ref().is_some_and(|path| !is_open(path)) => {
+                                renderer.leave_scan();
+                                (scanning, sharpen) = (None, None);
+                            }
+                            Taken::TimedOut if scanning.is_some() => {
+                                let more = busy.run("a full scan's band", || renderer.scan_band());
                                 busy.run("the GPU finishing a band", || renderer.ran());
-                                if !scanning && let Some(job) = sharpen.take() {
+                                scanning = scanning.take().filter(|_| more);
+                                if scanning.is_none() && let Some(job) = sharpen.take() {
                                     break (Job { held: false, asked: Instant::now(), ..job }, true);
                                 }
                             }
@@ -206,10 +212,10 @@ impl Worker {
                         if !job.held && job.settings.film().is_some() && is_open(&job.path) {
                             ahead = Some((job.path.clone(), job.negative.clone(), super::ahead::neighbours(&job.settings, moved)));
                         }
+                        scanning = renderer.scanning().then(|| job.path.clone());
                         if renderer.provisional() {
                             sharpen = Some(job);
                         }
-                        scanning = renderer.scanning();
                     }
                     // The next job waits for the GPU to run this one: taken sooner, it queues behind it there,
                     // and the window's frames behind both, 50 to 100 ms late under a pinch.

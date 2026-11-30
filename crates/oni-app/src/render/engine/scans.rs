@@ -10,7 +10,9 @@ impl Engine {
     /// A digital photo's scan from its preview, and from its full frame when one is given; each made once while the
     /// film's settings hold, in half floats as a decode is. While the scan is held back the preview's stands in for a
     /// full one not yet made, marked provisional, so a gesture or a film lit in its menu renders at the preview's cost.
-    pub(super) fn scanned(&mut self, negative: &Negative, settings: &PipelineSettings, full: Option<&Source>) -> Result<(Source, Option<Source>), String> {
+    /// A full scan is kept by its recipe, Compare's before's beside the after's; the after's, `primary`, takes the build
+    /// under way over another's, the before's waiting for its turn.
+    pub(super) fn scanned(&mut self, negative: &Negative, settings: &PipelineSettings, full: Option<&Source>, primary: bool) -> Result<(Source, Option<Source>), String> {
         let request = Request { full_width: Some(negative.full_width), ..Request::default() };
         let key = self.scan_key(negative, &negative.preview, settings)?;
         let preview = match &self.fitted.scan {
@@ -32,25 +34,22 @@ impl Engine {
                 if let Some(left) = self.fitted.scan.replace((key, made.clone())) {
                     self.fitted.keep_ahead(left);
                 }
-                // A film's settings moved: the full scan kept or under way is no longer this film's.
-                self.fitted.full_scan = None;
-                self.fitted.building = None;
                 made
             }
         };
         let Some(full) = full else { return Ok((preview, None)) };
         let key = self.scan_key(negative, full, settings)?;
-        if let Some((kept_key, kept)) = &self.fitted.full_scan
-            && *kept_key == key
-        {
+        if let Some((_, kept)) = self.fitted.full_scans.iter().find(|(k, _)| *k == key) {
             return Ok((preview, Some(kept.clone())));
         }
         // The full scan is made a band at a time while the render thread has nothing else to do (`scan_band`), the
         // preview's standing in meanwhile: a pan or a notch never waits behind a whole frame's scan on the GPU.
         self.fitted.provisional = true;
-        if !self.fitted.held && self.fitted.building.as_ref().is_none_or(|(k, _)| *k != key) {
-            // The last full scan goes before the next is made: two would hold twice a full frame.
-            self.fitted.full_scan = None;
+        let started = match &self.fitted.building {
+            None => true,
+            Some((k, _)) => *k != key && primary,
+        };
+        if !self.fitted.held && started {
             let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
             let image = self.pipeline.scan(&mut self.graph, full, settings, &request, &inputs).map_err(|e| e.to_string())?;
             self.fitted.building = Some((key, self.graph.half_build(&image, SCAN_BAND)));
@@ -66,7 +65,12 @@ impl Engine {
         self.fitted.building = None;
         self.fitted.made += 1;
         crate::timing::line(&format!("a digital photo's full scan made, {} px wide, a band at a time", made.extent().w));
-        self.fitted.full_scan = Some((key, made));
+        let kept = &mut self.fitted.full_scans;
+        kept.retain(|(k, _)| *k != key);
+        if kept.len() == FULL_SCANS {
+            kept.remove(0);
+        }
+        kept.push((key, made));
         Ok(false)
     }
 
@@ -81,6 +85,11 @@ impl Engine {
     /// Whether a digital photo's full scan is under way.
     pub fn scanning(&self) -> bool {
         self.fitted.building.is_some()
+    }
+
+    /// The full scan under way let go, its photo left.
+    pub fn leave_scan(&mut self) {
+        self.fitted.building = None;
     }
 
     /// A digital photo's preview scan on `settings` made ahead of the hand, as a render would make it; false where
@@ -102,7 +111,7 @@ impl Engine {
             return Ok(None);
         }
         let key = self.scan_key(negative, &negative.preview, settings)?;
-        self.fitted.ahead_of(Image::new(&negative.preview).key());
+        self.fitted.photo_of(Image::new(&negative.preview).key());
         if self.fitted.scan.as_ref().is_some_and(|(k, _)| *k == key) || self.fitted.ahead.iter().any(|(k, _)| *k == key) {
             return Ok(None);
         }

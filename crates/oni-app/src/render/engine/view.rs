@@ -9,9 +9,9 @@ impl Engine {
     /// the scale shown, so a notch computes no hidden pixel.
     pub fn resident(&mut self, negative: &Negative, settings: &PipelineSettings, view: Option<&View>) -> Result<(Source, Option<Placed>), String> {
         self.fitted.provisional = false;
-        // Another photo's scans made ahead go as it opens.
-        self.fitted.ahead_of(Image::new(&negative.preview).key());
-        let (image, region, placed) = self.composed(negative, settings, view)?;
+        // Another photo's scans go as it opens.
+        self.fitted.photo_of(Image::new(&negative.preview).key());
+        let (image, region, placed) = self.composed(negative, settings, view, true)?;
         // A pan keeps the recipe: the last render's pixels the new region still covers are copied, the rest rendered.
         let key = image.key();
         let before = self.fitted.shown.iter().find(|(k, _)| *k == key).map(|(_, s)| s.clone());
@@ -35,7 +35,7 @@ impl Engine {
             self.fitted.before = None;
             return Ok(None);
         };
-        let (image, region, _) = self.composed(negative, reference, view)?;
+        let (image, region, _) = self.composed(negative, reference, view, false)?;
         let key = (image.key(), region);
         if let Some((k, source)) = &self.fitted.before
             && *k == key
@@ -48,13 +48,13 @@ impl Engine {
     }
 
     /// The recipe `resident` materialises, the region it keeps and where it lands.
-    fn composed(&mut self, negative: &Negative, settings: &PipelineSettings, view: Option<&View>) -> Result<(Image, Option<Rect>, Option<Placed>), String> {
+    fn composed(&mut self, negative: &Negative, settings: &PipelineSettings, view: Option<&View>, primary: bool) -> Result<(Image, Option<Rect>, Option<Placed>), String> {
         let request = Request { full_width: Some(negative.full_width), ..Request::default() };
         self.read_custom(settings);
         let digital = settings.mode.is_digital();
         let Some(view) = view else {
             let preview = match digital {
-                true => self.scanned(negative, settings, None)?.0,
+                true => self.scanned(negative, settings, None, primary)?.0,
                 false => negative.preview.clone(),
             };
             let image = match digital {
@@ -79,7 +79,7 @@ impl Engine {
         // A digital photo is read off its scan, made once while its film's settings hold, as a scanned negative is;
         // its full scan only once the view asks past the preview's resolution, as at 100 %.
         let (preview, scan_full) = match digital {
-            true => self.scanned(negative, settings, view.full.as_ref().filter(|_| scale * lighter > ratio))?,
+            true => self.scanned(negative, settings, view.full.as_ref().filter(|_| scale * lighter > ratio), primary)?,
             false => (negative.preview.clone(), view.full.clone()),
         };
         let (base, base_ratio) = match &scan_full {
@@ -189,7 +189,7 @@ impl Engine {
         // A digital photo's read off the scan the canvas keeps.
         let image = match settings.mode.is_digital() {
             true => {
-                let (preview, _) = self.scanned(negative, settings, None)?;
+                let (preview, _) = self.scanned(negative, settings, None, false)?;
                 self.pipeline.on_scan(&mut self.graph, &preview, settings, &request)
             }
             false => {
@@ -265,7 +265,8 @@ pub(crate) struct Fitting {
     /// A digital photo's scans, from the preview and from the full frame, each with its recipe; whether a hand holds
     /// the setting rendered and whether the last render stood the preview's scan in for a full one.
     pub(super) scan: Option<(u64, Source)>,
-    pub(super) full_scan: Option<(u64, Source)>,
+    /// The full scans kept, each by its recipe: the after's and Compare's before's.
+    pub(super) full_scans: Vec<(u64, Source)>,
     /// The full scan under way, a band at a time, with the recipe it is kept under.
     pub(super) building: Option<(u64, oni_graph::HalfBuild)>,
     /// The preview scan's stages a film notch leaves as they are, a band each, so the notch reruns only what follows.
@@ -283,13 +284,17 @@ pub(crate) struct Fitting {
 
 /// The preview scans kept ahead, a notch either side of each scanned field: twelve hold about 255 MB on a 47 Mpx photo.
 pub(crate) const AHEAD: usize = 12;
+/// The full scans kept, the after's and Compare's before's: about 376 MB each on a 47 Mpx photo.
+pub(crate) const FULL_SCANS: usize = 2;
 
 impl Fitting {
-    /// The scans ahead dropped when they are another photo's.
-    pub(super) fn ahead_of(&mut self, photo: u64) {
+    /// Another photo's scans dropped as `photo` renders: those made ahead, the full ones kept and the one under way.
+    pub(super) fn photo_of(&mut self, photo: u64) {
         if self.ahead_for != Some(photo) {
             self.ahead.clear();
             self.ahead_build = None;
+            self.full_scans.clear();
+            self.building = None;
             self.ahead_for = Some(photo);
         }
     }

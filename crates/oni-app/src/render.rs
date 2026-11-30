@@ -37,6 +37,8 @@ mod scan_tests;
 #[cfg(test)]
 mod ahead_tests;
 #[cfg(test)]
+mod full_scan_tests;
+#[cfg(test)]
 mod upload_tests;
 #[cfg(test)]
 mod door_tests;

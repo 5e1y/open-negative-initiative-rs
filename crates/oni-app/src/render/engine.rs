@@ -22,7 +22,7 @@ mod view;
 mod scans;
 mod edge;
 pub(crate) use edge::rebuilt_edge;
-pub(crate) use view::AHEAD;
+pub(crate) use view::{AHEAD, FULL_SCANS};
 
 /// A frame's preview, resident on the GPU, and the full frame it was reduced from.
 pub struct Negative {

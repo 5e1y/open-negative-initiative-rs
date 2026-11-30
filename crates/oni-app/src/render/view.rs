@@ -71,6 +71,9 @@ pub trait Renderer: Send {
         false
     }
 
+    /// The full scan under way let go, its photo left.
+    fn leave_scan(&mut self) {}
+
     /// The next band of the full scan under way made; whether one is still to come.
     fn scan_band(&mut self) -> bool {
         false
@@ -98,6 +101,12 @@ impl Renderer for Shared {
 
     fn scanning(&mut self) -> bool {
         self.lock().is_ok_and(|e| e.scanning())
+    }
+
+    fn leave_scan(&mut self) {
+        if let Ok(mut e) = self.lock() {
+            e.leave_scan();
+        }
     }
 
     fn scan_band(&mut self) -> bool {
