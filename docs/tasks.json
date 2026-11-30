@@ -15770,5 +15770,12 @@
     "title": "A rest waits past a GPU's longest render, the pick's renders are bounded rather than counted, and the histogram is read at rest",
     "status": "done",
     "detail": "Windows run 46441521747 at b5603225: compare_pan counted a render landing during its pan, one a software adapter still drew past quiet's 4 s (as hand_rest's zoom before it); stock_menu's light gave way to the pick's own render, one fewer than counted; channel_points compared histograms read while the full resolution landed. quiet waits for no render landing over 1.2 s, 12 s on a software adapter; stock_menu asserts the pick renders at most what its light showed, a pick drawn again counting two; channel_points reads its means at rest before and after red's point, its twins unchanged."
+  },
+  {
+    "id": 5000,
+    "type": "fix",
+    "title": "The welcome's last screen always leaves: the interface no longer decides on a turn the interpreter halts just short of 1",
+    "status": "done",
+    "detail": "Owner's report: on the welcome's last screen Continue did nothing, however often pressed. Reproduced on the real clock at launch (welcome_launch): the message's turn, copied to the interface at each frame, stood at 0.9999995 for good while the welcome's own state held 1, because Slint's interpreter (dev and live builds, the owner's app) drops a number set within 1e-6 of the one it holds (slint-interpreter 1.18.1 api.rs, Value's approx_eq); the commit read message-turn < 1, kept its word Continue and asked message-on, which no longer acted, so Enter ONI never came. Held-clock checks never saw it, each step drawing a frame on an exact clock. The decision is the welcome's own since #4999 (Playing::on); the key's word now reads a flag the welcome sets, message-said (Playing::said), and the turn serves the look alone. Check: welcome_launch::the_welcome_at_launch_leaves_from_its_last_screen_on_the_real_clock, from the release before, ONI_TODAY=2026-12, the mouse, Return and Space at four paces, twice through the mystery gift's Wrapped: every round leaves the welcome, nothing left over the app, and the key reads Enter ONI once the message is said; on the code before #4999 it stayed on screen 5 after 40 presses, and with the word on the copied turn the check fails (twins)."
   }
 ]

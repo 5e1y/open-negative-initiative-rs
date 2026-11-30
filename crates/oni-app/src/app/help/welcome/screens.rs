@@ -119,11 +119,16 @@ impl Playing {
             self.go(1, now, still);
             return On::Moved;
         }
-        if self.told.is_none() && self.turned(now, still) < 1.0 {
+        if !self.said(now, still) {
             self.told = Some(now);
             return On::Moved;
         }
         On::Left
+    }
+
+    /// Whether the message is asked past its announcement or has turned by itself: Continue then leaves the welcome.
+    pub(super) fn said(&self, now: f32, still: bool) -> bool {
+        self.page == MESSAGE && (self.told.is_some() || self.turned(now, still) >= 1.0)
     }
 
     /// Whether the screen shown has come and stands still: a flick of the wheel moves one screen, and the message's

@@ -227,7 +227,7 @@ export component WelcomeSheet inherits Sheet {
                 width: parent.width - 2 * Space.l;
                 height: self.preferred-height;
                 back: root.slot(root.page) > 0 ? @tr("Back") : "";
-                commit: root.last && Help.message-turn < 1 ? @tr("Continue") : root.last ? @tr("Enter ONI") : !root.opened ? @tr("Open the Gift") : root.page == 4 ? @tr("Continue") : @tr("Next Gift");
+                commit: root.last && !Help.message-said ? @tr("Continue") : root.last ? @tr("Enter ONI") : !root.opened ? @tr("Open the Gift") : root.page == 4 ? @tr("Continue") : @tr("Next Gift");
                 // A new screen, or the Kit's key changing on the Collection's, may take the key holding the keyboard away.
                 // Under the overture the keyboard stays with the sheet, which skips it, and the hidden keys never sound.
                 screen: Help.overture-time >= 0 ? -1 : root.page * 3 + (Kit.link == KitLink.out ? 0 : Kit.link == KitLink.waiting ? 1 : 2);

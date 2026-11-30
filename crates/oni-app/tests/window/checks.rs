@@ -300,6 +300,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(welcome_keys::under_reduce_motion_presses_in_a_row_act_at_once),
     check!(welcome_keys::the_overture_takes_return_and_escape_and_no_hidden_key_sounds),
     check!(welcome_keys::the_collection_s_gift_says_a_sign_in_stopped_and_cancels_one_waiting),
+    check!(welcome_launch::the_welcome_at_launch_leaves_from_its_last_screen_on_the_real_clock),
     check!(welcome_films::the_welcome_films_are_shot_in_the_real_app),
     check!(mode_header::every_tool_title_is_whole_at_the_smallest_window),
     check!(mode_header::a_title_longer_than_the_panel_is_caught_cut),

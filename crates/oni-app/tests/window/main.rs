@@ -168,6 +168,7 @@ mod welcome_card;
 mod welcome_reel;
 mod stand_in;
 mod welcome_keys;
+mod welcome_launch;
 mod mode_header;
 mod sheets;
 mod sheet_escape;

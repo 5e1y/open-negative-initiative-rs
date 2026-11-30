@@ -54,6 +54,7 @@ fn shown(rig: &common::Rig, help: &Help, page: usize) {
     help.set_scroll((page - 1) as f32);
     help.set_welcome_from(page as i32);
     help.set_message_turn(if page == 5 { 1.0 } else { 0.0 });
+    help.set_message_said(page == 5);
     help.set_opened_time(30.0);
     help.set_words_at(0.0);
     rig.settle();
@@ -109,11 +110,13 @@ pub(crate) fn the_welcome_fills_the_window_in_every_language() {
     sized(&rig, (900, 440));
     shown(&rig, &help, 5);
     help.set_message_turn(0.0);
+    help.set_message_said(false);
     rig.settle();
     let before = pressed.get();
     tap(&rig, common::the(&window, Role::Button, tr("Continue")).middle());
     assert_eq!(pressed.get(), before + 1, "the announcement's key answers");
     help.set_message_turn(1.0);
+    help.set_message_said(true);
     rig.settle();
     println!("shot {}", rig.shot("welcome-en-900x440-5").display());
     let hook = title(&window, 5);
@@ -243,6 +246,7 @@ pub(crate) fn the_welcome_stands_on_the_windows_middle_line_at_every_size() {
         for (turn, name) in [(0.0, "announced"), (1.0, "told")] {
             shown(&rig, &help, 5);
             help.set_message_turn(turn);
+            help.set_message_said(turn == 1.0);
             rig.settle();
             keep(&format!("{language}-{w}x{h}-5-{name}"));
             let top = h as f32 - size.get().1;

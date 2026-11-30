@@ -25,8 +25,11 @@ export global Help {
     in property <bool> from-opened;
     // Where the stage's picture stands, in screens from its place: it glides with the screen whose gift it draws.
     in property <float> stage-offset;
-    // How far the message has turned from its announcement to what it says, 0 to 1.
+    // How far the message has turned from its announcement to what it says, 0 to 1, for its look alone: the interpreter
+    // drops a number set within 1e-6 of the last, so a turn copied at each frame may halt just short of 1.
     in property <float> message-turn;
+    // Whether the message is asked past its announcement or has turned: Continue then leaves the welcome.
+    in property <bool> message-said;
     // Seconds into the welcome's overture, 1.6 turning into 2.0; below 0 once it has played or been skipped.
     in property <float> overture-time: -1;
     callback overture-skip();
