@@ -282,10 +282,11 @@ pub fn ahead(frames: Vec<Ahead>, heard: fn(String)) {
                         }
                         kept_written(&path, &s) || measured(&path, &s).is_some()
                     }));
-                    let modes = oni_core::auto::Modes::current();
-                    let white = modes.white && std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| white::read(&path, &s).is_some())).unwrap_or(false);
+                    if oni_core::auto::Modes::current().white {
+                        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| white::read(&path, &s)));
+                    }
                     if open {
-                        if read.unwrap_or(false) || white {
+                        if read.unwrap_or(false) {
                             heard(path.clone());
                         }
                         prepared = Some((path, s));

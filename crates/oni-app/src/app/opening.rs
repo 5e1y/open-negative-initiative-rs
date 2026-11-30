@@ -17,7 +17,7 @@ impl Ctl {
         self.leave_landed();
         self.leave_modes();
         let remembered = self.remembered_flat_field();
-        let (default, white) = (self.automatic_modes().balance, self.automatic_modes().white);
+        let default = self.automatic_modes().balance;
         let (failure, stranded) = {
             let mut s = self.state.borrow_mut();
             // The frame left is stranded when its edits join the unsaved ones with this opening.
@@ -32,10 +32,6 @@ impl Ctl {
                 o.flat_field = crate::flat_fields::with_remembered(&o.flat_field, remembered);
                 armed.set(oni_core::balance::opening_window(o));
                 following.set(super::rolls::balance_opened::on_opening(path, o, default));
-                // The White point a rest lays, read as the photo opened before, where its Prepare kept none; nothing shown moves.
-                if white && o.auto_white_point.is_none() {
-                    o.auto_white_point = crate::measuring::white::kept(path, o);
-                }
             });
             s.balancing.follow = following.get().then(|| path.to_string());
             let away = matches!(opened, Err(oni_settings::sidecar::Error::Held(oni_settings::migrate::Refusal::Away)));

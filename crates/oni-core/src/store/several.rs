@@ -10,12 +10,20 @@ impl EditorStore {
         self.reset_each(targets, parameters::reset_blank)
     }
 
-    /// `reset_frames`, each frame's balance laid on what `read` keeps for it as it rests, as a press lays it (`rest_read`).
-    pub fn reset_frames_read(&mut self, targets: &[String], read: impl Fn(&str, &PipelineSettings) -> Option<balance::Outcome>) -> usize {
+    /// `reset_frames`, each frame's balance laid on what `read` keeps for it as it rests, as a press lays it (`rest_read`),
+    /// and its White point on what `white` keeps (`rest_white`).
+    pub fn reset_frames_read(
+        &mut self,
+        targets: &[String],
+        read: impl Fn(&str, &PipelineSettings) -> Option<balance::Outcome>,
+        white: impl Fn(&str, &PipelineSettings) -> Option<f32>,
+    ) -> usize {
         let rested = |path: &str, s: &PipelineSettings| {
             let rest = parameters::reset_blank(s);
             let found = read(path, &rest);
-            balance::rest_read(rest, found.as_ref())
+            let laid = balance::rest_read(rest, found.as_ref());
+            let white = white(path, &laid);
+            crate::auto::rest_white(laid, white)
         };
         self.lay_on(targets, rested, |n| trn("Reset {n} photo", "Reset {n} photos", n as u64))
     }

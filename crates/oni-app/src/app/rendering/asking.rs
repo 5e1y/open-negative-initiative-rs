@@ -101,7 +101,12 @@ impl Ctl {
             });
             // On the Settings' choice the full resolution is built as the photo opens; every render reads it once built.
             let wants_full = full.is_none() && (unhealed || render::FULL_DECODE.load(std::sync::atomic::Ordering::Relaxed));
-            let reference = comparing.then(|| oni_core::compare::reference(&live));
+            // The before rests as a Reset lays it: its White point the reading kept for the photo as it rests.
+            let reference = comparing.then(|| {
+                let before = oni_core::compare::reference(&live);
+                let white = crate::measuring::white::kept(&path, &before);
+                oni_core::auto::rest_white(before, white)
+            });
             // A notch is the hand at work: the input histograms read the small copy until it stops.
             let held = kind == Kind::Notch;
             (Job { revision, path: PathBuf::from(path), negative, settings: live, kind, asked, view, reference, held, counted, inputs }, wants_full, heal)

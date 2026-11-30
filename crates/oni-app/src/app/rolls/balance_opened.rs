@@ -32,25 +32,6 @@ impl Ctl {
     }
 }
 
-impl Ctl {
-    /// The open photo's Auto White Point read: kept as the White point its rests lay where its Prepare kept none, no step
-    /// and nothing shown moved.
-    pub(in crate::app) fn white_heard(self: &Rc<Self>, path: &str) {
-        if !self.automatic_modes().white {
-            return;
-        }
-        {
-            let mut s = self.state.borrow_mut();
-            if s.open_path() != Some(path) || s.store.settings().auto_white_point.is_some() {
-                return;
-            }
-            let Some(white) = crate::measuring::white::kept(path, s.store.settings()) else { return };
-            s.store.keep_auto_white(path, white);
-        }
-        self.publish(false);
-    }
-}
-
 /// The tabs whose strokes and fields the balance is read again for only once they are left: the
 /// Roll's, the crop's and De-dust's.
 const READ_ON_LEAVING: [crate::PanelTab; 3] = [crate::PanelTab::Roll, crate::PanelTab::Crop, crate::PanelTab::Dedust];
@@ -78,12 +59,7 @@ impl Ctl {
             frames
         };
         if !frames.is_empty() {
-            crate::measuring::ahead(frames, |path| {
-                with_shell(move |c| {
-                    c.white_heard(&path);
-                    c.balance_heard(&path);
-                })
-            });
+            crate::measuring::ahead(frames, |path| with_shell(move |c| c.balance_heard(&path)));
         }
     }
 

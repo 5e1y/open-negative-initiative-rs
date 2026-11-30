@@ -92,6 +92,15 @@ impl Found {
     }
 }
 
+/// A rest's White point laid on `read`, the reading kept for the photo as it rests, while Settings keeps Auto White Point
+/// on: the photo's own rest then, as a Prepare's finding is; with none, the rest as it was.
+pub fn rest_white(rested: PipelineSettings, read: Option<f32>) -> PipelineSettings {
+    match read.filter(|_| Modes::current().white) {
+        Some(white) => PipelineSettings { auto_white_point: Some(white), ..whitened(&rested, white) },
+        None => rested,
+    }
+}
+
 /// What every reset and Compare's before land on: the photo's imported state with what the modes on found on it laid,
 /// its findings kept for the next rest.
 pub fn rested(s: &PipelineSettings, modes: Modes) -> PipelineSettings {

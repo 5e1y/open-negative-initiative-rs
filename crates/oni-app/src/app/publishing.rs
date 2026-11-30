@@ -224,12 +224,22 @@ impl Ctl {
     /// A block's reset key: the open frame back to its rest, each frame shown with it to its own.
     pub(super) fn reset_block(self: &Rc<Self>, b: Block) {
         let open = self.state.borrow().open_path().map(str::to_string);
-        // The colour's rest laid on the reading kept for the open photo, as a press lays it; frames shown with it keep theirs.
-        match open.filter(|_| b == Block::Color && !self.together_shown()) {
+        let lit = b.fields().contains(&Field::WhitePoint);
+        // The colour's and the White point's rests laid on the readings kept for the open photo, as a press lays the
+        // balance; frames shown with it keep theirs.
+        match open.filter(|_| (b == Block::Color || lit) && !self.together_shown()) {
             Some(path) => {
-                let read = crate::measuring::kept(&path, self.state.borrow().store.settings());
-                self.write(Command::Each(oni_core::command::Each::new(move |s| oni_core::balance::rest_read(store::rested(s, b), read.as_ref()))));
-                self.follow_balance();
+                let live = self.state.borrow().store.settings().clone();
+                let read = (b == Block::Color).then(|| crate::measuring::kept(&path, &live)).flatten();
+                let white = lit.then(|| crate::measuring::white::kept(&path, &live)).flatten();
+                self.write(Command::Each(oni_core::command::Each::new(move |s| {
+                    let rested = store::rested(s, b);
+                    let rested = if b == Block::Color { oni_core::balance::rest_read(rested, read.as_ref()) } else { rested };
+                    if lit { oni_core::auto::rest_white(rested, white) } else { rested }
+                })));
+                if b == Block::Color {
+                    self.follow_balance();
+                }
             }
             None => self.write(store::reset(b)),
         }

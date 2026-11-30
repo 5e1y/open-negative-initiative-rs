@@ -37,14 +37,6 @@ impl EditorStore {
         self.open_adjusted(path, |_| {})
     }
 
-    /// The open frame's Auto White Point read as it opened, the White point its rests lay: no step, nothing rendered moves.
-    pub fn keep_auto_white(&mut self, path: &str, white: f32) {
-        if self.path() == Some(path) {
-            self.settings.auto_white_point = Some(white);
-            self.recorded.auto_white_point = Some(white);
-        }
-    }
-
     /// `open`, the settings read handed to `adjust` before its steps start on them, as the remembered
     /// flat-field sliders are laid.
     pub fn open_adjusted(&mut self, path: &str, adjust: impl FnOnce(&mut PipelineSettings)) -> Result<(), sidecar::Error> {
