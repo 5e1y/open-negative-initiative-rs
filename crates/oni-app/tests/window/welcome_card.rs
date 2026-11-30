@@ -56,7 +56,6 @@ fn shown(rig: &common::Rig, help: &Help, page: usize) {
     help.set_message_turn(if page == 5 { 1.0 } else { 0.0 });
     help.set_opened_time(30.0);
     help.set_words_at(0.0);
-    help.set_may_go_on(true);
     rig.settle();
 }
 
@@ -70,9 +69,9 @@ pub(crate) fn the_welcome_fills_the_window_in_every_language() {
     help.set_contest_tag("#ONIsplash".into());
     help.set_made_with("#madewithoni".into());
     help.set_welcome_shown(true);
-    let closed = std::rc::Rc::new(std::cell::Cell::new(false));
-    let ear = closed.clone();
-    help.on_welcome_closed(move || ear.set(true));
+    let pressed = std::rc::Rc::new(std::cell::Cell::new(0));
+    let ear = pressed.clone();
+    help.on_welcome_on(move || ear.set(ear.get() + 1));
     window.show().unwrap();
 
     // The smallest window, in each language the interface speaks here: every screen's title and key in it.
@@ -111,11 +110,9 @@ pub(crate) fn the_welcome_fills_the_window_in_every_language() {
     shown(&rig, &help, 5);
     help.set_message_turn(0.0);
     rig.settle();
-    let asked = std::rc::Rc::new(std::cell::Cell::new(false));
-    let ear = asked.clone();
-    help.on_message_on(move || ear.set(true));
+    let before = pressed.get();
     tap(&rig, common::the(&window, Role::Button, tr("Continue")).middle());
-    assert!(asked.get() && !closed.get(), "the announcement's key turns the message, never leaves");
+    assert_eq!(pressed.get(), before + 1, "the announcement's key answers");
     help.set_message_turn(1.0);
     rig.settle();
     println!("shot {}", rig.shot("welcome-en-900x440-5").display());
@@ -124,7 +121,7 @@ pub(crate) fn the_welcome_fills_the_window_in_every_language() {
     let key = commit(&window, 5);
     assert!(key.y + key.height <= 440.0 - MARGIN + 0.5, "900×440: the key in the window, {key:?}");
     tap(&rig, key.middle());
-    assert!(closed.get(), "the last screen's key leaves the welcome");
+    assert_eq!(pressed.get(), before + 2, "the last screen's key answers");
 
     // Without the Collection's gift the rail counts three gifts; twin: with it, four.
     sized(&rig, (w as u32, h as u32));

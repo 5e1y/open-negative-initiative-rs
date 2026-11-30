@@ -11,7 +11,7 @@ use crate::app::{Ctl, SHELL};
 use crate::stage::Stage;
 use oni_i18n::tr;
 use picture::BUDGET;
-use screens::{MESSAGE, gift_of, slot};
+use screens::{MESSAGE, On, gift_of, slot};
 use slint::{ComponentHandle, Image, Timer, TimerMode};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -36,14 +36,7 @@ impl Ctl {
             p.welcome_frame();
         });
         let p = me.clone();
-        help.on_message_on(move || {
-            let still = p.window().is_some_and(|w| w.global::<crate::Motion>().get_reduced());
-            p.welcome_set(|play| {
-                let now = play.now();
-                play.tell(now, still);
-            });
-            p.welcome_frame();
-        });
+        help.on_welcome_on(move || p.welcome_on());
         let p = me.clone();
         help.on_welcome_open(move || p.welcome_open());
         let p = me.clone();
@@ -77,18 +70,41 @@ impl Ctl {
     /// The screen's gift opened, and kept opened for a launch after this one.
     fn welcome_open(&self) {
         let still = self.window().is_some_and(|w| w.global::<crate::Motion>().get_reduced());
+        let opened = self.state.borrow_mut().help.welcome.as_mut().is_some_and(|play| {
+            let now = play.now();
+            play.open(now, still)
+        });
+        if opened {
+            self.keep_opened();
+        }
+        self.welcome_frame();
+    }
+
+    /// Continue, acting at once on the screen shown: the welcome left from its message.
+    fn welcome_on(&self) {
+        let still = self.window().is_some_and(|w| w.global::<crate::Motion>().get_reduced());
+        let on = self.state.borrow_mut().help.welcome.as_mut().map(|play| {
+            let now = play.now();
+            play.on(now, still)
+        });
+        match on {
+            Some(On::Left) => return self.welcome_closed(),
+            Some(On::Opened) => self.keep_opened(),
+            _ => {}
+        }
+        self.welcome_frame();
+    }
+
+    /// The gifts opened kept for a launch after this one.
+    fn keep_opened(&self) {
         let kept = {
             let mut s = self.state.borrow_mut();
-            let opened = s.help.welcome.as_mut().and_then(|play| {
-                let now = play.now();
-                play.open(now, still).then(|| play.bits())
-            });
-            opened.map(|bits| s.preferences.set(PROGRESS_KEY, format!("{EDITION}:{bits}").into()))
+            let bits = s.help.welcome.as_ref().map(Playing::bits);
+            bits.map(|bits| s.preferences.set(PROGRESS_KEY, format!("{EDITION}:{bits}").into()))
         };
         if let Some(Err(e)) = kept {
             crate::timing::line(&format!("welcome: the opened gifts cannot be kept: {e}"));
         }
-        self.welcome_frame();
     }
 
     /// The Wrapped opened from the mystery gift's key closed: the welcome goes on to its message, the last thing before

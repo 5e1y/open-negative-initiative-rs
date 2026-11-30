@@ -115,7 +115,7 @@ pub(crate) fn every_modal_sheet_is_centred_in_the_window_s_height() {
     let help = window.global::<Help>();
     help.set_release("1.2".into());
     let ear = heard.clone();
-    help.on_welcome_closed(move || ear.set(true));
+    help.on_welcome_on(move || ear.set(true));
     let ear = heard.clone();
     help.on_report_closed(move || ear.set(true));
     let settings = window.global::<AppSettings>();

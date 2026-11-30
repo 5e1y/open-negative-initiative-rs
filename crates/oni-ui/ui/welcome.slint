@@ -53,11 +53,9 @@ export component WelcomeSheet inherits Sheet {
     property <length> right: root.left + root.demo-width + StageStyle.gap;
     // The words' block is centred in the window less the keys' band above and below it, never in that band.
     property <length> words-room: root.height - 2 * footer-room.height;
-    // On: the gift opened if it is still wrapped, else the next screen; the last screen's key enters the app.
-    function onward() {
-        if (Help.overture-time >= 0) { Help.overture-skip(); return; }
-        if (root.last && Help.message-turn < 1) { Help.message-on(); } else if (root.last) { if (Help.may-go-on) { Help.welcome-closed(); } } else if (!root.opened) { Help.welcome-open(); } else { Help.welcome-go(1); }
-    }
+    // On, at once whatever still moves: the gift opened if it is still wrapped, else the next screen; the last screen's
+    // key enters the app.
+    function onward() { Help.welcome-on(); }
     function sized() { Help.welcome-sized(root.width, root.height, footer-room.height, (root.left + root.demo-width / 2) / root.width); }
     init => { root.sized(); }
     changed width => { root.sized(); }
@@ -234,7 +232,7 @@ export component WelcomeSheet inherits Sheet {
                 // Under the overture the keyboard stays with the sheet, which skips it, and the hidden keys never sound.
                 screen: Help.overture-time >= 0 ? -1 : root.page * 3 + (Kit.link == KitLink.out ? 0 : Kit.link == KitLink.waiting ? 1 : 2);
                 commit-words: [@tr("Open the Gift"), @tr("Next Gift"), @tr("Continue"), @tr("Enter ONI")];
-                commit-enabled: Help.overture-time < 0 && (root.last || !root.opened || Help.may-go-on);
+                commit-enabled: Help.overture-time < 0;
                 backed => { Help.welcome-go(-1); }
                 committed => { root.onward(); }
             }

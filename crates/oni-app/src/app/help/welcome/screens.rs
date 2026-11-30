@@ -4,7 +4,7 @@
 use super::super::reels::Reel;
 use super::super::{EDITION, KIT_GIFT};
 use crate::stage::direction::{self, Cue};
-use crate::stage::{Stage, glide, unwrap};
+use crate::stage::{Stage, glide};
 use slint::Timer;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -18,6 +18,15 @@ const ANNOUNCED: f32 = 2.2;
 const TURN: f32 = 0.8;
 /// The message's screen, after the four gifts'.
 pub(super) const MESSAGE: i32 = 5;
+
+/// What Continue did.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(in crate::app) enum On {
+    Skipped,
+    Opened,
+    Moved,
+    Left,
+}
 
 /// The gift a screen shows, none on the message's.
 pub(super) fn gift_of(page: i32) -> Option<usize> {
@@ -89,28 +98,36 @@ impl Playing {
         self.opened.iter().enumerate().fold(0, |bits, (i, o)| bits | (u8::from(o.is_some()) << i))
     }
 
-    /// Opens the screen's gift if it is still wrapped and has come; whether it did.
+    /// Opens the screen's gift if it is still wrapped, at once, as it comes too; whether it did.
     pub(super) fn open(&mut self, now: f32, still: bool) -> bool {
-        if !self.come(now, still) {
-            return false;
-        }
         let Some(i) = gift_of(self.page).filter(|i| self.opened[*i].is_none()) else { return false };
         // With nothing moving it lies open at once.
         self.opened[i] = Some(if still { now - 1000.0 } else { now });
         true
     }
 
-    /// Whether the person may go on past this screen: its gift opened and its words come; into the app, once the
-    /// message says it all.
-    pub(super) fn may_go_on(&self, now: f32, still: bool) -> bool {
-        if self.page == MESSAGE {
-            return self.told_all(now, still);
+    /// Continue on the screen shown, at once whatever still moves, so presses in a row run out of the welcome: the
+    /// gift opened, else the next screen; on the message, its announcement turned, else the welcome left.
+    pub(super) fn on(&mut self, now: f32, still: bool) -> On {
+        if std::mem::take(&mut self.overture) {
+            return On::Skipped;
         }
-        gift_of(self.page).is_some_and(|i| self.opened[i].is_some_and(|o| still || now - o >= unwrap::title(i)))
+        if self.open(now, still) {
+            return On::Opened;
+        }
+        if self.page != MESSAGE {
+            self.go(1, now, still);
+            return On::Moved;
+        }
+        if self.told.is_none() && self.turned(now, still) < 1.0 {
+            self.told = Some(now);
+            return On::Moved;
+        }
+        On::Left
     }
 
-    /// Whether the screen shown has come and stands still: a press on must act on what the person saw, never on the
-    /// screen still coming after a first press, nor on a message turning. It takes its travel with nothing moving too.
+    /// Whether the screen shown has come and stands still: a flick of the wheel moves one screen, and the message's
+    /// keys act only on what it says once it stands. It takes its travel with nothing moving too.
     pub(super) fn come(&self, now: f32, still: bool) -> bool {
         let turn = self.turned(now, still);
         let turning = self.page == MESSAGE && turn > 0.0 && turn < 1.0;
@@ -122,19 +139,9 @@ impl Playing {
         self.page == MESSAGE && self.come(now, still) && self.turned(now, still) >= 1.0
     }
 
-    /// Asks the message past its announcement once it has come; whether it did.
-    pub(super) fn tell(&mut self, now: f32, still: bool) -> bool {
-        if self.page != MESSAGE || !self.come(now, still) {
-            return false;
-        }
-        self.told = self.told.or(Some(now));
-        true
-    }
-
-    /// Goes `by` screens: back at any time, a press while the screens still glide setting off at once from where they
-    /// stand; on only past an opened gift on a screen that has come.
+    /// Goes `by` screens, at once, the screens setting off from where they stand: on only past an opened gift.
     pub(super) fn go(&mut self, by: i32, now: f32, still: bool) {
-        if by > 0 && !(self.may_go_on(now, still) && self.come(now, still)) {
+        if by > 0 && !gift_of(self.page).is_some_and(|i| self.opened[i].is_some()) {
             return;
         }
         let next = step(self.page, by.signum());

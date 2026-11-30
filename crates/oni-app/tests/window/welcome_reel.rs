@@ -212,7 +212,6 @@ pub(crate) fn the_welcome_is_unwrapped_screen_by_screen() {
         reel.keep();
         assert!(light(&reel, reel.gift()) > 3.0, "gift {gift} drawn where it stands");
         reel.play(((words + 1.2 - unwrap::pop(gift)) / 0.2).round() * 0.2, 0.2);
-        assert!(help.get_may_go_on(), "gift {gift}: its words come, the way on opens");
         reel.play(2.4, 0.2);
         // Its film plays in the demo's place, a frame of it decoded.
         assert_eq!(help.get_reel_gift(), gift as i32, "gift {gift}: its own film");
@@ -304,7 +303,11 @@ pub(crate) fn a_welcome_seen_plays_again_from_its_first_gift() {
         // Opened, then left at its end: seen, and nothing of its gifts kept for the next showing.
         help.invoke_welcome_open();
         assert_ne!(help.get_welcome_unwrapped(), 0, "round {round}: twin, the gift opened shows opened");
-        help.invoke_welcome_closed();
+        for _ in 0..20 {
+            if help.get_welcome_shown() {
+                help.invoke_welcome_on();
+            }
+        }
         rig.settle();
         assert!(!help.get_welcome_shown() && !shell.ctl.welcome_due(), "round {round}: closed and seen");
     }

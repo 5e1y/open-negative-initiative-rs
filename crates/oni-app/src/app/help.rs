@@ -146,8 +146,6 @@ impl Ctl {
         let p = me.clone();
         news.on_read(move |id| p.news_read(&id));
         let help = window.global::<Help>();
-        let p = me.clone();
-        help.on_welcome_closed(move || p.welcome_closed());
         Ctl::wire_welcome(me, &help);
         let p = me.clone();
         // The Wrapped comes over the welcome; closed, it leaves the welcome on its message.

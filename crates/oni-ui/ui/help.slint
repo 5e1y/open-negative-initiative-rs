@@ -25,12 +25,14 @@ export global Help {
     in property <bool> from-opened;
     // Where the stage's picture stands, in screens from its place: it glides with the screen whose gift it draws.
     in property <float> stage-offset;
-    // How far the message has turned from its announcement to what it says, 0 to 1; asking for it turns it at once.
+    // How far the message has turned from its announcement to what it says, 0 to 1.
     in property <float> message-turn;
     // Seconds into the welcome's overture, 1.6 turning into 2.0; below 0 once it has played or been skipped.
     in property <float> overture-time: -1;
     callback overture-skip();
-    callback message-on();
+    // Continue, acting at once on the screen shown: the overture skipped, the gift opened, the next screen, the
+    // message turned, the welcome left.
+    callback welcome-on();
     // The stage the GPU draws, its revision bumped at each picture drawn into the same texture; while it is not
     // drawn (not yet, or not on this GPU), each gift's still in its place.
     in property <image> stage;
@@ -41,11 +43,9 @@ export global Help {
     in property <float> stage-shown: 1;
     // Where the gift stands in the window, which takes the click that opens it.
     in property <StageSpot> gift-spot;
-    // Seconds since the screen's gift was opened, below 0 while wrapped; when its words come; and whether the
-    // person may go on.
+    // Seconds since the screen's gift was opened, below 0 while wrapped; and when its words come.
     in property <float> opened-time: -1;
     in property <float> words-at;
-    in property <bool> may-go-on;
     // How many films the editor's Film panel holds.
     in property <int> film-count;
     // The film the screen's demo plays, shot in the real app, and the gift it belongs to (-1 none).
@@ -64,7 +64,6 @@ export global Help {
     in property <string> made-with;
     // Whether the welcome holds the Collection's gift, a screen with it.
     in property <bool> kit-gift: true;
-    callback welcome-closed();
     callback wrapped();
     callback donate();
     callback instagram();

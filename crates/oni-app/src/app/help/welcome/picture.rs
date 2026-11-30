@@ -99,7 +99,6 @@ impl Ctl {
         let since = gift_of(play.page).and_then(|i| play.opened[i]).map_or(-1.0, |o| (now - o).max(0.0));
         help.set_opened_time(since);
         help.set_words_at(gift_of(play.page).map_or(0.0, |i| if still { 0.0 } else { unwrap::title(i) }));
-        help.set_may_go_on(play.may_go_on(now, still));
         // The screen's film, from the moment its words come.
         // Only the screen's film keeps frames decoded; the others hold none.
         let current = gift_of(play.page);

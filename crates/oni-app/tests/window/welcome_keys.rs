@@ -1,4 +1,4 @@
-//! The welcome's keys on a held clock, pressed as a person does: twice in a hurry, again while it shows, held down.
+//! The welcome's keys on a held clock, pressed as a person does: in a row, again while it shows, held down.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::Help;
@@ -71,12 +71,6 @@ impl Walk {
         keys[0]
     }
 
-    /// A press `x` points into the key from its left edge.
-    fn press_at(&self, label: &str, x: f32) {
-        let k = self.key(label);
-        common::click(&self.rig, &self.shell.window, (k.x + x, k.y + k.height / 2.0));
-    }
-
     fn press(&self, label: &str) {
         let k = self.key(label);
         common::click(&self.rig, &self.shell.window, k.middle());
@@ -86,7 +80,7 @@ impl Walk {
     fn unwrap(&self) {
         self.press("Open the Gift");
         self.step(6.0);
-        assert!(self.help().get_may_go_on(), "the gift opened, its words come");
+        assert!(self.help().get_opened_time() >= 0.0, "the gift opened");
     }
 
     fn page(&self) -> i32 {
@@ -132,49 +126,44 @@ pub(crate) fn the_welcome_asked_again_while_it_shows_starts_over_and_plays() {
     }
 }
 
-/// A second press in a hurry acts on the screen the person saw, never on the one still coming, and lands on the
-/// key it aimed at; twin, the same press once the screen has come acts.
-pub(crate) fn a_second_press_in_a_hurry_waits_for_the_screen_it_meant() {
+/// Presses in a row run out of the welcome without waiting for any screen to come: each opens the gift, goes on or
+/// turns the message, at once, the last one leaving, by the mouse, Return and Space alike; twin, the clock alone
+/// leaves the welcome on its message.
+pub(crate) fn presses_in_a_row_run_out_of_the_welcome_without_waiting() {
     let Some(walk) = Walk::new("hurry") else { return };
+    let gifts = if walk.help().get_kit_gift() { 4 } else { 3 };
+    let ret: slint::SharedString = Key::Return.into();
+    for how in ["mouse", "return", "space"] {
+        walk.open(oni_app::Act::Welcome);
+        walk.step(3.0);
+        let mut presses = 0;
+        while walk.help().get_welcome_shown() && presses < 20 {
+            let before = (walk.page(), walk.help().get_opened_time() >= 0.0, walk.help().get_message_turn());
+            match how {
+                "mouse" => {
+                    let labels = ["Open the Gift", "Next Gift", "Continue", "Enter ONI"];
+                    let k = labels.iter().find_map(|l| common::placed(&walk.shell.window, Role::Button, l).first().copied());
+                    common::click(&walk.rig, &walk.shell.window, k.expect("the commit").middle());
+                }
+                "return" => walk.rig.key(&ret),
+                _ => walk.rig.key(" "),
+            }
+            presses += 1;
+            walk.step(0.05);
+            let after = (walk.page(), walk.help().get_opened_time() >= 0.0, walk.help().get_message_turn());
+            assert!(!walk.help().get_welcome_shown() || after != before, "{how}: press {presses} lost on {before:?}");
+        }
+        assert_eq!(presses, 2 * gifts + 2, "{how}: every gift opened and passed, the message turned and left, a press each");
+        assert!(!walk.help().get_welcome_shown(), "{how}: out of the welcome");
+    }
+    walk.open(oni_app::Act::Welcome);
     walk.step(3.0);
-    // Open the Gift pressed twice near its left end: the gift opens, and the second press finds the same key, not
-    // Back slid under the hand.
-    walk.unwrap();
-    walk.press("Next Gift");
-    walk.step(1.0);
-    let wrapped = walk.key("Open the Gift");
-    walk.press_at("Open the Gift", 6.0);
-    let opened = walk.key("Next Gift");
-    assert_eq!((opened.x, opened.width), (wrapped.x, wrapped.width), "the commit keeps its place and width as its word changes");
-    common::click(&walk.rig, &walk.shell.window, (wrapped.x + 6.0, wrapped.y + wrapped.height / 2.0));
-    walk.step(0.1);
-    assert_eq!(walk.page(), 2, "the second press stays on the gift just opened");
-    walk.step(6.0);
-    // Next Gift twice: on to the next screen, its gift left wrapped.
-    walk.press("Next Gift");
-    walk.press("Open the Gift");
-    walk.step(1.0);
-    assert_eq!((walk.page(), walk.help().get_opened_time()), (3, -1.0), "the next gift still wrapped");
-    walk.press("Open the Gift");
-    walk.step(0.05);
-    assert!(walk.help().get_opened_time() >= 0.0, "twin: once it has come, the press opens it");
-    walk.step(6.0);
-    walk.press("Next Gift");
-    walk.step(1.0);
-    walk.unwrap();
-    // Continue twice on the last gift: the message comes, its announcement left alone.
-    walk.press("Continue");
-    walk.press("Continue");
-    walk.step(1.0);
-    assert_eq!((walk.page(), walk.help().get_message_turn()), (5, 0.0), "the announcement alone");
-    walk.press("Continue");
-    walk.step(0.2);
-    assert!(!walk.shell.ctl.welcome_told(), "the message's keys take no press while it fades in");
-    walk.step(0.8);
-    assert_eq!(walk.help().get_message_turn(), 1.0, "twin: once it has come, Continue turns the message");
-    assert!(walk.shell.ctl.welcome_told(), "twin: its keys act once it says it all");
-    walk.press("Enter ONI");
-    assert!(!walk.help().get_welcome_shown(), "Enter ONI leaves");
+    for _ in 0..gifts {
+        walk.unwrap();
+        walk.press(if walk.page() == 4 { "Continue" } else { "Next Gift" });
+    }
+    walk.step(30.0);
+    assert!(walk.help().get_welcome_shown() && walk.page() == 5, "twin: time alone leaves the welcome on its message");
 }
 
 /// Return held down acts once, the welcome's keys and its sheet alike; twin, a second Return pressed acts again.
@@ -307,9 +296,9 @@ pub(crate) fn the_welcome_s_last_screens_go_only_where_they_are_asked() {
     assert!(!walk.help().get_welcome_shown() && wrapped.get_year().is_empty(), "the Wrapped's cards forgotten as the welcome closes");
 }
 
-/// Under Reduce Motion nothing glides, yet a second press in a hurry still waits for the screen it meant: Continue
-/// twice on the last gift lands on the message and stays; twin, a press once it has come enters the app.
-pub(crate) fn under_reduce_motion_a_second_press_waits_for_its_screen() {
+/// Under Reduce Motion presses in a row act at once too: Continue on the last gift brings the message, which says it
+/// all, and Enter ONI right after leaves; twin, the first press alone leaves the message shown.
+pub(crate) fn under_reduce_motion_presses_in_a_row_act_at_once() {
     let Some(walk) = Walk::with("still", true, |_| {}) else { return };
     assert_eq!(walk.help().get_overture_time(), -1.0, "no overture with motion reduced");
     for _ in 0..3 {
@@ -319,11 +308,9 @@ pub(crate) fn under_reduce_motion_a_second_press_waits_for_its_screen() {
     }
     walk.unwrap();
     walk.press("Continue");
+    assert!(walk.help().get_welcome_shown() && walk.page() == 5, "twin: the message, shown");
     walk.press("Enter ONI");
-    assert!(walk.help().get_welcome_shown() && walk.page() == 5, "the message, still shown");
-    walk.step(1.0);
-    walk.press("Enter ONI");
-    assert!(!walk.help().get_welcome_shown(), "twin: once it has come, Enter ONI leaves");
+    assert!(!walk.help().get_welcome_shown(), "Enter ONI at once leaves");
 }
 
 /// Under the overture the keyboard stays with the sheet: Return and Escape skip it, no gift opened and no hidden key
