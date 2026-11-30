@@ -123,7 +123,7 @@ pub(crate) fn more_color_settings_move_each_its_own_channel() {
     click(rig, (red.x + red.width * 0.95, red.y + red.height - 13.0));
     rig.until("the render of red's point", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
     // The histogram counts at its own pace after the render, seconds later on a software adapter.
-    rig.until("the histogram of red's point", Duration::from_secs(30), || means(&ctl) != before);
+    rig.until("the histogram of red's point", Duration::from_secs(30), || means(&ctl)[0] - before[0] > 1.0);
     rig.settle();
     let after = means(&ctl);
     let moved = [0, 1, 2].map(|c| after[c] - before[c]);

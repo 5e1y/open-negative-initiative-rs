@@ -15721,5 +15721,12 @@
     "title": "A slow render still has its scans ahead made: a check of a render costing a second of CPU and a second of GPU",
     "status": "done",
     "detail": "Asked after WARP made no scan ahead in 15 s (#4997). Measured on the Mac: a render of 800 ms of CPU and a GPU wait of 300 ms, then 1 s each, still has every notch beside it made ahead once it lands; the worker waits on no rest that never comes. Between a render's delivery and the first scan ahead the worker touches the GPU only in ran, a wait on the engine's last submission, which the GPU queue, in order and shared by every check of a process, holds behind the work submitted before it: #4994's full-scan checks, added between the green run and the red one, queued minutes of 3000 x 2000 scans with halation on a software adapter, lightened in #4997. Check: render::ahead_tests::a_slow_render_still_has_its_scans_ahead_made (twin, another photo opened has none made); the photo staying open now waits for its notches, a minute at most, rather than a fixed 1.5 s."
+  },
+  {
+    "id": 4150,
+    "type": "test",
+    "title": "bw_film waits for the black and white film's render, channel_points for red's own move in the histogram, as a software adapter lands them late",
+    "status": "done",
+    "detail": "Windows run 46366550505: bw_film read the picture's chroma before the pick's render landed; channel_points' wait ended on any histogram move, a partial one, before red's own. Each waits for what it asserts, its twin unchanged."
   }
 ]

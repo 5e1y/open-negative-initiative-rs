@@ -94,7 +94,9 @@ pub(crate) fn a_black_and_white_film_lit_and_picked_shows_the_photo_in_black_and
     rig.settle();
     assert_eq!(stored(), own.picking(VirtualStock::of("ilford-hp5-plus")), "the pick writes the film lit");
     assert_eq!((panel.get_stock().name.as_str(), panel.get_stock().has_artwork), (VirtualStock::of("ilford-hp5-plus").name(), true));
-    assert!(chroma(&frame(w)) <= 2 && menus.get_live().undo);
+    // The pick's render lands seconds later on a software adapter.
+    rig.until("the black and white film rendered", Duration::from_secs(60), || chroma(&frame(w)) <= 2);
+    assert!(menus.get_live().undo);
     println!("shot {}", rig.shot("bw-film-picked").display());
     let renders = ctl.state.borrow().renders();
     ctl.act(oni_app::Act::Undo);
