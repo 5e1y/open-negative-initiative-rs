@@ -1,6 +1,6 @@
-//! The neutral film against its definition: its kernel on the GPU against its reference, its window's share a colour
-//! negative's mean tone curve of the light, end to end through the pure inversion, its grey and contrast against Portra
-//! 800's, and its grain uniform on the negative; each with a twin.
+//! The neutral film against its definition: its kernel on the GPU against its reference, its window's share the screen's
+//! code of the light as Digital's, end to end through the pure inversion, the screen's grey and contrast, and its grain
+//! uniform on the negative; each with a twin.
 
 mod common;
 
@@ -95,7 +95,7 @@ fn the_neutral_negative_s_kernel_follows_its_reference() {
 }
 
 #[test]
-fn the_window_s_share_is_a_colour_negative_s_mean_tone_curve_of_the_light() {
+fn the_window_s_share_is_the_screen_s_code_of_the_light() {
     let reading = reading();
     let k = neutral::kernel(NEUTRAL).expect("the neutral film");
     let (mut worst, mut twin, mut wider) = (0.0f32, 0.0f32, 0.0f32);
@@ -123,12 +123,15 @@ fn the_window_s_share_is_a_colour_negative_s_mean_tone_curve_of_the_light() {
     let ends = |scene: f32| cpu::windowed(film::shot(NEUTRAL, [scene, scene, scene, 1.0], 0.0), &reading);
     assert!(ends(0.0).iter().all(|v| v.abs() < 1e-6), "no light lies on the bare film: {:?}", ends(0.0));
     assert!(ends(saturation()).iter().all(|v| (v - 1.0).abs() < 1e-5), "the saturation lies on the window's white: {:?}", ends(saturation()));
-    // The curve is its sheets': at a grey it lies where their mean density over its value at the white does.
+    // No curve of its own: its tone is the screen's code of the light, Digital's, so a paper's curve alone lies over it.
+    let digital = neutral::kernel(VirtualStock::of("digital")).expect("the Digital film");
+    let lights = (0..=64).map(|i| 2f32.powf(-12.0 + 12.5 * i as f32 / 64.0));
+    let off = lights.clone().map(|l| (k.tone(l) - cpu::screen_code(l)).abs().max((k.tone(l) - digital.tone(l)).abs())).fold(0.0f32, f32::max);
     let grey = k.tone(0.184 / saturation());
-    println!("a grey's share of the window: {grey:.3}");
-    assert!((0.5..0.65).contains(&grey), "{grey}");
-    // Twin: the screen's code the film once read lays the grey far lower.
-    assert!(grey - cpu::screen_code(0.184 / saturation()) > 0.1);
+    println!("a grey's share of the window: {grey:.3}, the film's tone {off:.2e} off the screen's code at worst");
+    assert!(off < 1e-3, "the neutral film's tone is {off:.2e} off the screen's code");
+    // Twin: the light itself, read as the share, lies far from the code at a grey.
+    assert!((grey - 0.184 / saturation()).abs() > 0.1, "{grey}");
 }
 
 /// The neutral film's profile with its range set to `range`.
@@ -177,20 +180,20 @@ fn grey_and_contrast(stock: VirtualStock) -> (f32, f32) {
 }
 
 #[test]
-fn the_neutral_film_shows_a_grey_and_a_contrast_a_colour_negative_s() {
+fn the_neutral_film_shows_the_screen_s_grey_and_contrast() {
     let (neutral, portra) = (grey_and_contrast(NEUTRAL), grey_and_contrast(VirtualStock::of("kodak-portra-800")));
     let screen = (0.184 / saturation(), 1.0);
     println!(
         "a grey shown at {:.4} on the neutral film, {:.4} on Portra 800 ({:+.2} stop), the screen's mirror {:.4} ({:+.2} stop); contrast {:.3} against {:.3}, the mirror {:.3}",
         neutral.0, portra.0, (neutral.0 / portra.0).log2(), screen.0, (screen.0 / portra.0).log2(), neutral.1, portra.1, screen.1
     );
-    assert!((neutral.0 / portra.0).log2().abs() < 0.5, "a grey {:+.2} stop off Portra 800's", (neutral.0 / portra.0).log2());
-    assert!((neutral.1 / portra.1 - 1.0).abs() < 0.2, "a contrast {} against {}", neutral.1, portra.1);
-    // Twin: the screen's mirror the film once was lays the grey more than a stop under Portra 800's.
-    assert!((screen.0 / portra.0).log2() < -0.8);
+    assert!((neutral.0 / screen.0).log2().abs() < 0.02, "a grey {:+.3} stop off the screen's", (neutral.0 / screen.0).log2());
+    assert!((neutral.1 - screen.1).abs() < 0.01, "a contrast {} against the screen's {}", neutral.1, screen.1);
+    // Twin: Portra 800, a colour negative's curve, lays the grey more than a stop over the screen's, at another contrast.
+    assert!((portra.0 / screen.0).log2() > 0.8 && (portra.1 - screen.1).abs() > 0.1, "{portra:?}");
 }
 
-/// End to end: a new digital photo, on the neutral film and no paper, renders its scene toned by the film's curve, through
+/// End to end: a new digital photo, on the neutral film and no paper, renders its scene as its light, through
 /// the chain's CPU references and whole on the GPU. Twins: on a paper, or on Portra 800, it does not.
 #[test]
 fn a_photo_on_the_neutral_film_renders_its_scene_through_the_pure_inversion() {

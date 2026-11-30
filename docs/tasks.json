@@ -15630,5 +15630,12 @@
     "title": "CLAUDE.md at the 2.0 freeze: Lighting holding the photo's own ends about the paper's grey, ONI papers and Tone, papers lifted, the finish and lifts, Secret Sauce, Neutral with no curve, balance and white point read once, Prepare in the gallery, openings on the RAW's JPEG, one canvas grey",
     "status": "done",
     "detail": "Eighteen paragraphs brought to the code at 4aefe1cb, each checked there: Auto White Balance's segments and its press and Reset alike, Auto White Point read as a photo opens; the Film block naming no light; Neutral with no tone curve of its own, Digital after it; a file the RAW engine does not read laid on a RAW's white; a paper's curves lifted as ONI Default, ONI's papers and Tone; the pure inversion as ONI Flat; a data sheet's useful range without Brightness; the finish and the lifts past the clip; Secret Sauce's dome and lowering; the Frontier on DP II's tone; Lighting on the window's share for every negative, about the paper's grey, Contrast to ±200 %; the photo's own points laid first; slides without a white pick; Prepare as one step with the film step in the gallery, the base pick or Skip; decodes ahead with neighbours in memory and full resolution only when it serves; no empty frame between two photos; one very dark canvas grey."
+  },
+  {
+    "id": 4430,
+    "type": "fix",
+    "title": "The neutral film's checks state its new truth: its share is the screen's code of the light, its grey and contrast the screen's; the reduced grain's twin discriminates again",
+    "status": "done",
+    "detail": "The full check at the 2.0 freeze failed on #4429's change. neutral_negative: the share's check now holds the film's tone within 1e-3 of the screen's code and of Digital's (twin: the light itself read as the share lies far from the code at a grey), and the grey and contrast check holds the screen's grey within 0.02 stop and its contrast within 0.01 (twin: Portra 800 lays the grey 1.32 stop over it at contrast 0.816). grain::a_reduced_render_reads_the_full_grain_averaged: its twin, a grain read at each reduced pixel's centre, had stood apart only through the former curve, which compressed the grain in the window's share (render 0.0269 against twin 0.0432 at 1/2); on the screen's code a grain of size 60 averaged two by two loses 7 % alone. The check now draws a grain of size 20, its tolerance unchanged: at 1/2 the render spreads 0.0208 against the full grain's means 0.0197, the twin 0.0307; at 1/4, 0.0109 against 0.0103, the twin 0.0308."
   }
 ]

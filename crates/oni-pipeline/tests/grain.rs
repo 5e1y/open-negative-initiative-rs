@@ -94,7 +94,7 @@ fn a_reduced_render_reads_the_full_grain_averaged() {
     let (w, h) = (2048u32, 1536u32);
     let source = g.upload(w, h, &vec![[0.18, 0.18, 0.18, 1.0]; (w * h) as usize]).unwrap();
     let mut pipeline = Pipeline::new();
-    let s = PipelineSettings { grain: oni_settings::blocks::Grain { amount: 0.6, size: 60.0 }, ..grainy(0.6) };
+    let s = PipelineSettings { grain: oni_settings::blocks::Grain { amount: 0.6, size: 20.0 }, ..grainy(0.6) };
     // The pure inversion shows each share as its screen code: the grain read in the window's shares.
     let mut render = |g: &mut Graph, scale: f64| -> (Vec<f32>, usize) {
         let request = Request { scale, full_width: Some(f64::from(w)), ..Request::default() };
