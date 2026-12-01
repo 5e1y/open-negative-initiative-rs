@@ -1,12 +1,16 @@
-//! `ONI_BENCH=scroll`: the gallery scrolled by the wheel for four seconds, an event every 8 ms, down then up; each
-//! frame's interval and the interface thread's longest silence, which a stutter shows.
+//! `ONI_BENCH=scroll`: the gallery scrolled by the wheel for four seconds (`ONI_SCROLL_SECONDS`), an event of 24 points
+//! (`ONI_SCROLL_STEP`) every 8 ms, down then up; each frame's interval and the interface thread's longest silence.
 
 use super::*;
 
-const LENGTH: Duration = Duration::from_secs(4);
 const TICK: Duration = Duration::from_millis(8);
 
+fn knob(name: &str, rest: f32) -> f32 {
+    std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(rest)
+}
+
 pub(super) fn scroll(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
+    let (length, step) = (Duration::from_secs_f32(knob("ONI_SCROLL_SECONDS", 4.0)), knob("ONI_SCROLL_STEP", 24.0));
     let Some(w) = ctl.window() else { return };
     let drawn: Rc<RefCell<Vec<Instant>>> = Rc::default();
     let counted = drawn.clone();
@@ -46,10 +50,10 @@ pub(super) fn scroll(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
         };
         silences.borrow_mut().push(now - last.replace(now));
         let at = now - start;
-        if at < LENGTH {
+        if at < length {
             let size = w.window().size().to_logical(w.window().scale_factor());
             let position = slint::LogicalPosition::new(size.width / 2.0, size.height / 2.0);
-            let delta_y = if at < LENGTH / 2 { -24.0 } else { 24.0 };
+            let delta_y = if at < length / 2 { -step } else { step };
             w.window().dispatch_event(slint::platform::WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y });
             return;
         }
@@ -63,7 +67,7 @@ pub(super) fn scroll(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
         let report = format!(
             "scroll: {} frames in {:.1} s, interval median {:.1} ms, 95th {:.1}, 99th {:.1}, longest {:.1}; {} over 25 ms, {} over 50 ms; the interface's longest silence {silence:.0} ms",
             frames.len(),
-            LENGTH.as_secs_f64(),
+            length.as_secs_f64(),
             at(0.5),
             at(0.95),
             at(0.99),

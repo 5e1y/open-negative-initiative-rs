@@ -15875,5 +15875,12 @@
     "title": "The gallery scrolls three times as fast: a tile with no medal draws none",
     "status": "done",
     "detail": "Owner's words: « le scroll dans la galerie est très stuttery, régression ? ». Since #4024 a gallery tile set its medal's visible to !keys-shown, which replaced the medal's own visible (struck > 0): every tile with no medal drew its medal at opacity 0, which femtovg lays in a layer of its own with the coin's two blurred shadows, each an offscreen pass, at every frame of a scroll. The medal takes its holder's word as shown and alone decides whether it is struck. Measured on the owner's library cloned (9,693 photos, ONI_TODAY=2026-12, isolated support and caches), the dev build at full screen (1728 x 1017 points), the wheel scrolling 4 s (ONI_BENCH=scroll, new): 35 to 36 frames, an interval of 102 to 117 ms at the median and the interface silent 104 to 154 ms (load 20 to 26), against 77 to 84 frames, 45 to 50 ms and 33 to 34 ms after (load 36); with no medal at all, 105 frames and 35 ms (load 8). The commit before #4979 scrolled as slowly, the change predating it. Check: gallery_medals::a_gallery_s_tiles_with_no_medal_draw_none, a gallery of 60 frames with no medal draws no medal; twin, medals laid on the tiles shown are drawn; it fails with the tile's visible put back."
+  },
+  {
+    "id": 5004,
+    "type": "bench",
+    "title": "The scroll bench takes its length and its step: a long fast scroll shows a stutter's worst frames",
+    "status": "done",
+    "detail": "ONI_SCROLL_SECONDS (4 at rest) and ONI_SCROLL_STEP (24 points at rest) set ONI_BENCH=scroll's run. On the owner's library cloned, 16 s at 120 points every 8 ms, load 6.5, full screen in the dev build: 159 frames, the 95th interval 216 ms, the longest 258 ms and the interface silent 172 ms with a tile's empty medal drawn (#5003 undone in the interface alone), against 412 frames, 17 ms at the median, 63 ms at the 95th, 93 ms the longest and 42 ms of silence with it fixed. No interface block of 0.4 s or more came in either run."
   }
 ]
