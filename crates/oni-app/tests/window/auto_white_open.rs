@@ -1,7 +1,6 @@
-//! Auto White Point read as a photo opens, apart from any Prepare: kept in its sidecar, laid by the opening on a digital
-//! photo never white-pointed alone; each
-//! rest lays the reading kept for the photo as it rests, a recrop read again; twins, the earlier frame's reading is not
-//! the one laid, and the mode off, Reset rests the White point.
+//! Auto White Point read as a photo opens, apart from any Prepare, kept in its sidecar; laid by the opening on a digital
+//! photo never white-pointed alone, by each rest on the reading kept as it rests, a recrop read again. Twins: the earlier
+//! frame's reading is not the one laid; off, Reset rests it and an opening lays none; a White point laid never moves.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::{Act, Framing, Library};
@@ -20,6 +19,12 @@ pub(crate) fn a_photo_never_prepared_keeps_the_white_point_read_as_it_opens_and_
     common::graded_tiff(&folder.join("A.tif"), 240, 160, 0.45);
     let path = PathBuf::from(oni_library::paths::canonical(&folder.join("A.tif")));
     sidecar::write(&rest, &path, WriteOptions::default()).unwrap();
+    // B never white-pointed, C laid by an earlier reading.
+    let laid = PipelineSettings { auto_white_point: Some(0.05), ..oni_core::auto::whitened(&rest, 0.05) };
+    for (name, s) in [("B.tif", &rest), ("C.tif", &laid)] {
+        common::graded_tiff(&folder.join(name), 240, 160, 0.45);
+        sidecar::write(s, &PathBuf::from(oni_library::paths::canonical(&folder.join(name))), WriteOptions::default()).unwrap();
+    }
     let Some(app) = common::launch(root).show() else { return };
     let common::App { rig, shell, .. } = &app;
     let (ctl, w) = (shell.ctl.clone(), &shell.window);
@@ -58,4 +63,20 @@ pub(crate) fn a_photo_never_prepared_keeps_the_white_point_read_as_it_opens_and_
     ctl.act(Act::Reset);
     rig.pump();
     assert_eq!(open().print.white_point, rest.print.white_point, "off, Reset rests the White point");
+
+    // Twins at the opening: the mode off, B, never white-pointed, lays nothing; on again, C keeps the White point laid.
+    let open_named = |name: &str| {
+        let i = oni_app::app::tiles(w).into_iter().find(|t| t.caption == name).unwrap_or_else(|| panic!("{name}")).index;
+        w.global::<Library>().invoke_tile_opened(i);
+        rig.until(name, Duration::from_secs(30), || ctl.state.borrow().open_path().is_some_and(|o| o.ends_with(&format!("{name}.tif"))));
+        for _ in 0..3 {
+            rig.settle();
+        }
+    };
+    open_named("B");
+    assert_eq!((open().print.white_point, open().auto_white_point), (rest.print.white_point, None), "the mode off, B lays nothing");
+    ctl.act(Act::AutoWhitePointAfterPrepare);
+    rig.pump();
+    open_named("C");
+    assert_eq!((open().print.white_point, open().auto_white_point), (0.05, Some(0.05)), "C's White point, laid, does not move");
 }
