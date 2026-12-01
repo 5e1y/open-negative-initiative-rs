@@ -16112,6 +16112,6 @@
     "type": "test",
     "title": "The paper menu's click waits for its light's render before counting that nothing else rendered",
     "status": "done",
-    "detail": "`paper_menu` clicked a paper and counted the renders after one settle of 900 ms, owed exactly one, its light's: on Windows' software adapter that render had not landed yet (4 where 5 were owed). The check now waits for it, as its other waits do (`rig.until`, stretched on a software adapter), then settles and finds no other: a pick rendering twice still fails. Passes on the Mac."
+    "detail": "`paper_menu` clicked a paper and counted the renders after one settle of 900 ms, owed exactly one, its light's: on Windows' software adapter that render had not landed yet (4 where 5 were owed). The check now waits for it, as its other waits do (`rig.until`, stretched on a software adapter), then settles and finds no other: a pick rendering twice still fails. The count starts once the renders have quieted (`rig.quiet`): on the next run the Undo before it still had a render in flight, which landed at the click (6 where 5 were owed). Passes on the Mac."
   }
 ]

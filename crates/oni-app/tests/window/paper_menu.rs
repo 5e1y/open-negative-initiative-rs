@@ -136,8 +136,9 @@ pub(crate) fn a_paper_under_the_pointer_shows_on_the_photo_unwritten() {
     rig.settle();
     assert_eq!(stored(), own, "one Undo takes it back");
 
-    // A click writes the paper under the pointer, its light's render the only one; Undo takes it back.
-    rig.settle();
+    // A click writes the paper under the pointer, its light's render the only one; Undo takes it back. The count
+    // starts once the Undo's render has landed, which a software adapter takes seconds over.
+    rig.quiet(&ctl);
     drop_menu(rig, w);
     let renders = ctl.state.borrow().renders();
     common::click(rig, w, common::in_popup(w, Role::Button, &label(next)).middle());
