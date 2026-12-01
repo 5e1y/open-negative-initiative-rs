@@ -33,7 +33,7 @@ impl Ctl {
         let pages = (landing(true), landing(false));
         std::thread::spawn(move || {
             let outcome = pending.finish(&service, oauth::WAIT, &cancel, &|signed| if signed { pages.0.clone() } else { pages.1.clone() });
-            with_shell(move |c| c.kit_signed(outcome));
+            with_shell(move |c| c.kit_signed(&cancel, outcome));
         });
     }
 
@@ -44,7 +44,11 @@ impl Ctl {
         self.publish_kit();
     }
 
-    pub(super) fn kit_signed(self: &Rc<Self>, outcome: oauth::Outcome) {
+    /// A sign-in's outcome, `signing` its own flag: one cancelled, or replaced by a later Connect, lays nothing.
+    pub(super) fn kit_signed(self: &Rc<Self>, signing: &Arc<AtomicBool>, outcome: oauth::Outcome) {
+        if !self.state.borrow().org.kit.signing.as_ref().is_some_and(|current| Arc::ptr_eq(current, signing)) {
+            return;
+        }
         let note = match outcome {
             oauth::Outcome::Token(token) => {
                 self.kit_keep_token(token);

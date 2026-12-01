@@ -5,7 +5,7 @@ use oni_app::Help;
 use oni_app::app::{Options, Shell};
 use oni_core::{Archive, EditorStore};
 use slint::ComponentHandle;
-use slint::platform::{Key, WindowEvent};
+use slint::platform::{Key, PointerEventButton, WindowEvent};
 use std::cell::Cell;
 
 use crate::common;
@@ -364,12 +364,20 @@ pub(crate) fn the_collection_s_gift_says_a_sign_in_stopped_and_cancels_one_waiti
     walk.rig.until("waiting", wait, || kit.get_link() == oni_app::KitLink::Waiting);
     walk.step(0.1);
     assert_eq!(common::placed(&walk.shell.window, Role::Text, "Finish in Your Browser").len(), 1, "twin: the wait shown");
-    walk.press("Cancel");
-    walk.rig.until("cancelled", wait, || kit.get_link() == oni_app::KitLink::Out);
-    walk.step(0.1);
+    // Cancel pressed with the loop's jobs left to run, so the cancelled sign-in's outcome lands after the next Connect,
+    // as on a slow machine: the new sign-in keeps its wait over it.
+    let cancel = walk.key("Cancel").middle();
+    let position = slint::LogicalPosition::new(cancel.0, cancel.1);
+    walk.rig.window.dispatch_event(WindowEvent::PointerMoved { position });
+    walk.rig.window.dispatch_event(WindowEvent::PointerPressed { position, button: PointerEventButton::Left });
+    walk.rig.window.dispatch_event(WindowEvent::PointerReleased { position, button: PointerEventButton::Left });
+    assert_eq!(kit.get_link(), oni_app::KitLink::Out, "cancelled at once");
     assert!(kit.get_note().is_empty(), "twin: no note before a refusal");
+    std::thread::sleep(std::time::Duration::from_millis(500));
     walk.press("Connect The Lens DB");
     walk.rig.until("waiting again", wait, || kit.get_link() == oni_app::KitLink::Waiting);
+    walk.step(0.1);
+    assert_eq!(kit.get_link(), oni_app::KitLink::Waiting, "the cancelled sign-in's outcome lays nothing over the new one");
     let authorize = opened.borrow().last().cloned().expect("the browser opened");
     let back = fake.approve(&authorize, true);
     std::thread::spawn(move || crate::kit::follow(&back));

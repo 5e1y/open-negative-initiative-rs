@@ -15966,5 +15966,12 @@
     "title": "The bar's modes check runs out of the year's season: from December 1 the gallery's WRAPPED 26 key folds its words at 1100 points",
     "status": "done",
     "detail": "`toolbar::every_mode_lays_the_bar_alike_and_the_picture_opens_its_menu` failed on 2026-12-01 at line 120: in its season the gallery's bar counts the year's key in its widths (`Toolbar.year-room`), so at 1100 points its flat keys (Feedback, Settings) fold to glyphs while the editor's, which holds no year key, keep their words. That is the owner's rule, held by `toolbar_fit`'s season checks; the modes check now pins the date out of season (`wrapped_season((2026, 11))`) and reads the one layout it was written for. No change to the app."
+  },
+  {
+    "id": 4155,
+    "type": "bug",
+    "title": "A sign-in to The Lens DB cancelled, or replaced by a Connect pressed again, lays nothing once its outcome comes: the new sign-in keeps its wait",
+    "status": "done",
+    "detail": "Windows run 46693855441: welcome_keys:372 never saw the second Connect wait. kit_cancel took the sign-in's flag, but its thread came back later with Cancelled, and kit_signed set signing to None whichever sign-in it belonged to: a Connect pressed again before that outcome landed showed Connect again while its browser was open, its token still kept if authorised. Any machine, seen where the outcome lands late. kit_signed takes its sign-in's flag and lays its outcome only while that flag is the current one (Arc::ptr_eq). Check: welcome_keys' Collection gift presses Cancel with the loop's jobs left to run, then Connect, so the cancelled outcome lands after the new sign-in on every machine; without the fix it times out on Mac as on Windows."
   }
 ]
