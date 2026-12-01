@@ -246,7 +246,10 @@ impl State {
     /// `loadBar`: what the bar under the card shows loading, in every mode but export.
     pub fn load_bar(&self) -> Option<LoadBar> {
         if let Some(gesture) = &self.org.disk_busy {
-            return Some(LoadBar::busy(gesture));
+            return Some(match &self.org.disk_progress {
+                Some((done, total)) => LoadBar::counted(gesture, done.load(std::sync::atomic::Ordering::Relaxed).min(*total), *total),
+                None => LoadBar::busy(gesture),
+            });
         }
         if let Some(bar) = balance_bar(self.balancing.run, std::time::Instant::now()) {
             return Some(bar);

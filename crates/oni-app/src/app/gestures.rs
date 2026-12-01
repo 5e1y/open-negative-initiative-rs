@@ -254,22 +254,40 @@ impl Ctl {
         }
     }
 
+    /// The paste laid on the open photo at once, and on the roll's other frames off this thread, the load bar
+    /// counting them: a roll of eight hundred on a slow disk never stalls the window.
     pub(super) fn lay_paste_to_roll(self: &Rc<Self>) {
         if self.busy_said(tr("Paste to Roll")) {
             return;
         }
-        let (touched, rewritten) = {
+        let (begun, key, open, alone) = {
             let mut s = self.state.borrow_mut();
             let open = s.open_path().map(str::to_string);
             let store = &mut s.store;
             let key = store.roll_key();
-            let rewritten = told::rewritten(store, oni_core::EditorStore::paste_to_roll);
-            let mut touched: Vec<String> = key.and_then(|k| store.measured_group(k)).map(|g| g.iter().cloned().collect()).unwrap_or_default();
-            // `rollReach + 1`: the open frame counted once, whether or not its roll lists it.
-            touched.retain(|p| Some(p) != open.as_ref());
-            touched.extend(open);
-            (touched, rewritten)
+            let mark = store.history().undo_mark();
+            let begun = store.paste_to_roll_begun();
+            let laid = store.failure.is_none() && store.history().undo_mark() != mark;
+            (begun, key, open, if laid { store.history().undo_paths().len() } else { 0 })
         };
+        let Some(deferred) = begun else { return self.pasted_to_roll(key, open, alone) };
+        self.state.borrow_mut().org.disk_progress = Some(deferred.progress());
+        self.on_disk(tr("Pasting settings on the roll"), move || deferred.run(), move |c, landing| {
+            let laid = {
+                let mut s = c.state.borrow_mut();
+                let n = s.store.landed(landing);
+                if s.store.failure.is_none() { n } else { 0 }
+            };
+            c.pasted_to_roll(key, open, laid);
+        });
+    }
+
+    /// Paste to Roll landed: the frames of the roll and the open one read again, `rewritten` said.
+    fn pasted_to_roll(self: &Rc<Self>, key: Option<oni_library::roll_membership::RollKey>, open: Option<String>, rewritten: usize) {
+        let mut touched: Vec<String> = key.and_then(|k| self.state.borrow().store.measured_group(k).map(|g| g.iter().cloned().collect())).unwrap_or_default();
+        // `rollReach + 1`: the open frame counted once, whether or not its roll lists it.
+        touched.retain(|p| Some(p) != open.as_ref());
+        touched.extend(open);
         self.journal_count(oni_library::journal::Kind::Pasted, touched.len());
         self.gesture(&touched, |_| 0);
         if rewritten > 0 {

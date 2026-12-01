@@ -1,6 +1,8 @@
 //! The sidecars a gesture writes beside the open frame: each read, laid and written side by side.
 
 use super::*;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// What a gesture wrote: each frame's settings before it, and after.
 pub(super) type Written = (Settings, Settings);
@@ -31,53 +33,29 @@ impl EditorStore {
         preserving: bool,
         transform: impl Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
     ) -> Written {
-        // One thread per file: a path twice would have two threads write one sidecar.
+        let (paths, mosaics) = self.planned(paths);
+        let done = rewrite(&paths, &mosaics, preserving, &transform, &AtomicUsize::new(0));
+        self.rewritten(done)
+    }
+
+    /// Each frame once, with whether its original is a mosaic: one thread per file, as a path twice would have
+    /// two threads write one sidecar.
+    fn planned(&self, paths: &[String]) -> (Vec<String>, Vec<bool>) {
         let mut seen = std::collections::HashSet::new();
         let paths: Vec<String> = paths.iter().filter(|p| seen.insert(p.as_str())).cloned().collect();
-        let paths = &paths[..];
-        let mosaics: Vec<bool> = paths.iter().map(|p| self.mosaic(p)).collect();
-        // A missing original reads as no photo, never as a fresh one its absent sidecar would suggest.
-        let loaded = in_parallel(paths, |i, path| {
-            sidecar::original_present(Path::new(path)).and_then(|()| sidecar::read(Path::new(path), mosaics[i]))
-        });
-        let mut gone = 0;
-        let mut writes = Vec::new();
-        for (path, loaded) in paths.iter().zip(loaded) {
-            let loaded = match loaded {
-                Ok(loaded) if loaded.writable => loaded,
-                Ok(_) => continue,
-                Err(sidecar::Error::Unreachable) => {
-                    gone += 1;
-                    continue;
-                }
-                Err(e) => {
-                    self.failure = Some(refusal::said(&e));
-                    continue;
-                }
-            };
-            let Some(next) = transform(path, &loaded.settings) else { continue };
-            if next != loaded.settings {
-                writes.push((path.clone(), loaded.settings, next));
-            }
+        let mosaics = paths.iter().map(|p| self.mosaic(p)).collect();
+        (paths, mosaics)
+    }
+
+    /// A rewrite's outcome laid on the store: its refusal said, the rolls a frame left or joined found again.
+    fn rewritten(&mut self, done: Rewritten) -> Written {
+        if let Some(failure) = done.failure {
+            self.failure = Some(failure);
         }
-        let options = WriteOptions { preserving_revision: preserving, ..WriteOptions::default() };
-        let written = in_parallel(&writes, |_, (path, _, next)| sidecar::write(next, Path::new(path), options.clone()));
-        let mut before = Settings::new();
-        let mut after = Settings::new();
-        for ((path, was, next), result) in writes.into_iter().zip(written) {
-            match result {
-                Ok(()) => {
-                    before.insert(path.clone(), was);
-                    after.insert(path, next);
-                }
-                Err(sidecar::Error::Unreachable) => gone += 1,
-                Err(e) => self.failure = Some(refusal::said(&e)),
-            }
+        if done.gone > 0 {
+            self.failure = Some(refusal::left_out(done.gone));
         }
-        if gone > 0 {
-            self.failure = Some(refusal::left_out(gone));
-        }
-        // A frame that left or joined a roll has both rolls found again on the next ask.
+        let (before, after) = done.written;
         let moved: Vec<RollKey> = before
             .iter()
             .filter_map(|(p, was)| Some((RollKey::of(p, was), RollKey::of(p, after.get(p)?))))
@@ -90,12 +68,138 @@ impl EditorStore {
         (before, after)
     }
 
+    /// A gesture's frames on disk laid off the host's thread: the open frame's part already laid in memory, the
+    /// others rewritten by `Deferred::run`, and the whole one step once `landed`. No hand moves the open frame
+    /// meanwhile, or its step would land before the gesture's.
+    pub(super) fn deferred(
+        &mut self,
+        open: Written,
+        others: &[String],
+        label: String,
+        transform: impl Fn(&str, &PipelineSettings) -> Option<PipelineSettings> + Send + Sync + 'static,
+    ) -> Deferred {
+        let (paths, mosaics) = self.planned(others);
+        self.deferring = true;
+        Deferred { paths, mosaics, transform: Box::new(transform), open, label, done: Arc::default() }
+    }
+
+    /// A deferred gesture back from its run: its one step recorded; the frames it changed.
+    pub fn landed(&mut self, landing: Landing) -> usize {
+        self.deferring = false;
+        let mut step = landing.open;
+        gather(&mut step, self.rewritten(landing.done));
+        self.history.record(&step.0, &step.1, &landing.label, None);
+        step.0.len()
+    }
+
+    /// A deferred gesture that never landed: hands free again, the open frame keeping what it was laid.
+    pub fn abandoned(&mut self) {
+        self.deferring = false;
+    }
+
+    /// Whether a gesture's frames are being rewritten off the host's thread.
+    pub fn deferring(&self) -> bool {
+        self.deferring
+    }
+
     /// Sidecars just written, kept for the frames together: one that moved changes what the editor shows.
     pub(super) fn shown_together(&mut self, written: &Settings) {
         if self.together.landed(written) {
             self.revision += 1;
         }
     }
+}
+
+/// A gesture's rewrite of frames on disk, planned on the store and run on any thread.
+pub struct Deferred {
+    paths: Vec<String>,
+    mosaics: Vec<bool>,
+    transform: Box<dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings> + Send + Sync>,
+    open: Written,
+    label: String,
+    done: Arc<AtomicUsize>,
+}
+
+/// What a deferred gesture did, for `EditorStore::landed`.
+pub struct Landing {
+    open: Written,
+    label: String,
+    done: Rewritten,
+}
+
+impl Deferred {
+    /// The frames it rewrites, and how many are done, read as it runs.
+    pub fn progress(&self) -> (Arc<AtomicUsize>, usize) {
+        (self.done.clone(), self.paths.len())
+    }
+
+    /// Each frame's sidecar read, the gesture laid and what moved written, a few threads at once.
+    pub fn run(self) -> Landing {
+        let done = rewrite(&self.paths, &self.mosaics, false, &*self.transform, &self.done);
+        Landing { open: self.open, label: self.label, done }
+    }
+}
+
+/// What a rewrite did: each frame's settings before and after, the frames whose original was gone, its refusal.
+struct Rewritten {
+    written: Written,
+    gone: usize,
+    failure: Option<String>,
+}
+
+/// Each of `paths`' sidecars read, `transform` laid and what moved written, `done` counting each frame finished; a
+/// sidecar from a newer version is left alone, a missing original reads as no photo, never as a fresh one.
+fn rewrite(
+    paths: &[String],
+    mosaics: &[bool],
+    preserving: bool,
+    transform: &dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
+    done: &AtomicUsize,
+) -> Rewritten {
+    let loaded = in_parallel(paths, |i, path| sidecar::original_present(Path::new(path)).and_then(|()| sidecar::read(Path::new(path), mosaics[i])));
+    let (mut gone, mut failure) = (0, None);
+    let mut writes = Vec::new();
+    for (path, loaded) in paths.iter().zip(loaded) {
+        let loaded = match loaded {
+            Ok(loaded) if loaded.writable => loaded,
+            Ok(_) => {
+                done.fetch_add(1, Ordering::Relaxed);
+                continue;
+            }
+            Err(sidecar::Error::Unreachable) => {
+                gone += 1;
+                done.fetch_add(1, Ordering::Relaxed);
+                continue;
+            }
+            Err(e) => {
+                failure = Some(refusal::said(&e));
+                done.fetch_add(1, Ordering::Relaxed);
+                continue;
+            }
+        };
+        match transform(path, &loaded.settings).filter(|next| *next != loaded.settings) {
+            Some(next) => writes.push((path.clone(), loaded.settings, next)),
+            None => _ = done.fetch_add(1, Ordering::Relaxed),
+        }
+    }
+    let options = WriteOptions { preserving_revision: preserving, ..WriteOptions::default() };
+    let written = in_parallel(&writes, |_, (path, _, next)| {
+        let written = sidecar::write(next, Path::new(path), options.clone());
+        done.fetch_add(1, Ordering::Relaxed);
+        written
+    });
+    let (mut before, mut after) = (Settings::new(), Settings::new());
+    for ((path, was, next), result) in writes.into_iter().zip(written) {
+        match result {
+            Ok(()) => {
+                before.insert(path.clone(), was);
+                after.insert(path, next);
+            }
+            Err(sidecar::Error::Unreachable) => gone += 1,
+            Err(e) => failure = Some(refusal::said(&e)),
+        }
+    }
+    Rewritten { written: (before, after), gone, failure }
 }
 
 /// `work` on each item, a few threads at once, the results in the items' order: a roll's sidecars

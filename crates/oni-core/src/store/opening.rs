@@ -73,7 +73,6 @@ impl EditorStore {
         self.replace(settings);
         self.pending = FieldSet::all();
         self.roll_touched = false;
-        self.roll_look = None;
         result
     }
 

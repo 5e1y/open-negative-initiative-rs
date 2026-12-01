@@ -194,6 +194,8 @@ pub struct Organising {
     pub(in crate::app) restore_told: Option<(String, Vec<String>)>,
     /// The gesture whose writes or moves run off this thread, named; the others wait for it.
     pub(in crate::app) disk_busy: Option<String>,
+    /// Its frames done as it runs, and their number, where it counts them.
+    pub(in crate::app) disk_progress: Option<(std::sync::Arc<std::sync::atomic::AtomicUsize>, usize)>,
     /// The roll shown, by key, and the open photo's bearing it was read on, with what its frames
     /// say, `None` while a first read runs; `frames_due` once a write may have changed them.
     pub(in crate::app) frames: Option<((String, String), Option<roll_card::Frames>)>,

@@ -66,15 +66,21 @@ impl Ctl {
             };
             with_shell(move |c| {
                 c.state.borrow_mut().org.disk_busy = None;
+                c.state.borrow_mut().org.disk_progress = None;
                 match outcome {
                     Ok(done) => land(c, done),
-                    Err(_) => c.told(&said, tr("It stopped halfway: read the folder again to see where each file is.")),
+                    Err(_) => {
+                        c.state.borrow_mut().store.abandoned();
+                        c.told(&said, tr("It stopped halfway: read the folder again to see where each file is."));
+                    }
                 }
                 c.reads_freed();
             });
         });
         if spawned.is_err() {
             self.state.borrow_mut().org.disk_busy = None;
+            self.state.borrow_mut().org.disk_progress = None;
+            self.state.borrow_mut().store.abandoned();
             self.told(busy, tr("It could not start: nothing was changed."));
             self.reads_freed();
         }

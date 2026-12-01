@@ -79,6 +79,11 @@ impl EditorStore {
 
     /// Applies a command as at `now`, seconds on the store's own clock.
     pub fn apply_at(&mut self, command: Command, now: f64) -> Applied {
+        // While a gesture's frames are rewritten off the host's thread, no step is taken or walked back: it would
+        // land out of its order; a walk to another photo still goes.
+        if self.deferring && !matches!(command, Command::Walk { .. }) {
+            return Applied::default();
+        }
         match command {
             Command::Undo => return Applied { changed: self.undo(), walk: None },
             Command::Redo => return Applied { changed: self.redo(), walk: None },
@@ -130,13 +135,11 @@ impl EditorStore {
         }
     }
 
-    /// Records the open frame's step, then lays a look pasted on the roll on every other frame of it,
-    /// and the step on the frames together and a Roll Settings gesture on the roll, as that one step.
+    /// Records the open frame's step, with the step on the frames together and a Roll Settings gesture on
+    /// the roll, as that one step.
     pub(super) fn settle(&mut self, now: f64) {
         self.deferred = None;
         let touched = std::mem::take(&mut self.roll_touched);
-        let look = self.roll_look.take();
-        let pasted = look.is_some();
         let took = self.step_taken();
         let Some(path) = self.path().map(str::to_string) else { return };
         let (before, after) = (self.recorded.clone(), self.settings.clone());
@@ -145,13 +148,9 @@ impl EditorStore {
             step.0.insert(path.clone(), before.clone());
             step.1.insert(path.clone(), after.clone());
         }
-        if let Some((copied, key)) = look {
-            gather(&mut step, self.paste_on_roll(&copied, key));
-        }
         gather(&mut step, self.lay_step(&before, &after, &took, touched, &[]));
         self.recorded = after;
-        // A look pasted on the roll is a gesture of its own: it never joins the edit on top, nor an edit after it.
-        if pasted { self.history.record(&step.0, &step.1, "", None) } else { self.history.record_edit(&path, step.0, step.1, now) }
+        self.history.record_edit(&path, step.0, step.1, now);
     }
 
     /// The open frame laid as part of a gesture's own step, after the gesture's `release`; the frames
@@ -168,11 +167,6 @@ impl EditorStore {
         gather(&mut step, self.lay_step(&before, &next, &took, false, handled));
         self.recorded = next;
         step
-    }
-
-    pub(super) fn paste_on_roll(&mut self, copied: &paste::Copied, key: RollKey) -> Written {
-        let others = self.others_on_roll(&key);
-        self.modify(&others, |p, loaded| (RollKey::of(p, loaded).as_ref() == Some(&key)).then(|| copied.laid(loaded)))
     }
 
     /// The roll the open frame stands on, as its settings in memory say.

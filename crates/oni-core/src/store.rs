@@ -22,6 +22,7 @@ use std::time::Instant;
 mod opening;
 mod commands;
 mod writes;
+pub use writes::{Deferred, Landing};
 mod undo;
 mod paste;
 mod several;
@@ -105,7 +106,8 @@ pub struct EditorStore {
     /// A hand edit of a Roll Settings field waiting for its step, to write the roll with it.
     roll_touched: bool,
     /// A look laid on the open frame waiting for its step, to lay it on the rest of the roll.
-    roll_look: Option<(paste::Copied, RollKey)>,
+    /// A gesture's frames being rewritten off the host's thread: no hand moves the open frame meanwhile.
+    deferring: bool,
     /// Frames edited together with the open one, every step laid on them too.
     together: together::Together,
     measured: HashMap<RollKey, BTreeSet<String>>,
@@ -137,7 +139,7 @@ impl EditorStore {
             held: false,
             deferred: None,
             roll_touched: false,
-            roll_look: None,
+            deferring: false,
             together: together::Together::default(),
             measured: HashMap::new(),
             pending: FieldSet::EMPTY,
@@ -177,10 +179,10 @@ impl EditorStore {
         self.open.as_ref().is_some_and(|o| o.absent)
     }
 
-    /// Whether a gesture may change the open frame: its original in sight and its sidecar one this
-    /// version writes, or the change would show and never be saved.
+    /// Whether a gesture may change the open frame: its original in sight, its sidecar one this version writes and
+    /// no gesture's frames being rewritten, or the change would show and never be saved, or land before that gesture.
     pub fn takes_hands(&self) -> bool {
-        self.writable() && !self.inert()
+        self.writable() && !self.inert() && !self.deferring
     }
 
     /// Bumped by every change, from whatever hand.

@@ -93,26 +93,29 @@ impl EditorStore {
     /// The open frame in memory, then every other frame of its roll as part of that one step; a
     /// frame on no roll takes the paste alone.
     pub fn paste_to_roll(&mut self) {
+        if let Some(deferred) = self.paste_to_roll_begun() {
+            let landing = deferred.run();
+            self.landed(landing);
+        }
+    }
+
+    /// `paste_to_roll` begun: the open frame laid in memory, the roll's other frames to rewrite by `Deferred::run`,
+    /// off the host's thread, and to land as the one step; a frame on no roll takes the paste at once, alone.
+    pub fn paste_to_roll_begun(&mut self) -> Option<Deferred> {
         self.release();
         if !self.takes_hands() {
-            return;
+            return None;
         }
-        let Some(copied) = self.paste_source() else { return };
+        let copied = self.paste_source()?;
         let Some(key) = self.roll_key() else {
             let open: Vec<String> = self.path().map(str::to_string).into_iter().collect();
             self.paste_settings(&open);
-            return;
+            return None;
         };
-        let pasted = copied.laid(&self.settings);
-        if pasted == self.settings {
-            let (was, now) = self.paste_on_roll(&copied, key);
-            self.history.record(&was, &now, "", None);
-            return;
-        }
-        self.roll_look = Some((copied, key));
-        let now = self.now();
-        self.replace(pasted);
-        self.settle(now);
+        let open = self.lay_open(copied.laid(&self.settings), &[]);
+        let others = self.others_on_roll(&key);
+        // A look pasted on the roll is a gesture of its own: it never joins the edit on top, nor an edit after it.
+        Some(self.deferred(open, &others, String::new(), move |p, loaded| (RollKey::of(p, loaded).as_ref() == Some(&key)).then(|| copied.laid(loaded))))
     }
 
     pub fn copy_framing(&mut self) {

@@ -79,6 +79,7 @@ mod disk_turns;
 mod full_release;
 mod gallery;
 mod gallery_medals;
+mod paste_roll_large;
 mod gallery_cell;
 mod gallery_keys;
 mod unprepared;

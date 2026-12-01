@@ -15987,5 +15987,12 @@
     "title": "CLAUDE.md after 2.0: slides on the negative's chain, no reversal film for digital photos, the 1.6 papers, the Prepare's tabs and PREPARE ROLL, the White point at a digital photo's first opening",
     "status": "done",
     "detail": "The owner's calls of 2026-12-01 brought to the notes: a slide read on a negative's chain, never projected, on ONI Flat (#5227); the reversal films' virtual films out of the build (#5235); a 1.6 photo on its face's 1.6 paper and no legacy print anywhere (#5225, #5228, #5232); the film step's tabs and one PREPARE ROLL key, a digital roll written at once, a roll never prepared opening nothing (#5226, #5233, #5234, #5236); Auto White Point laid at a digital photo's first opening; `Film::Share` named `negative::development`."
+  },
+  {
+    "id": 5005,
+    "type": "fix",
+    "title": "Paste to Roll writes the roll's frames off the window, the load bar counting them",
+    "status": "done",
+    "detail": "Owner's words: « quand je copie colle des paramètres à 800+ photos d'un coup, un freeze de l'app en mode “ne répond pas” … différer et afficher la progression de l'action dans la barre de chargement ». The interface thread read and wrote every sidecar of the roll in EditorStore::modify_with, waiting on its threads' join. The store's rewrite is now planned, run and landed apart (store::writes: Deferred, Landing, rewrite): Paste to Roll lays the open photo in memory at once, hands the roll's other frames to a disk gesture's thread (on_disk), the load bar counting them (org.disk_progress), and lands them as the one step it was; meanwhile no command or undo moves the store (a walk to another photo still goes), as a step taken then would land out of its order. The roll look no longer waits for the open photo's settle (roll_look gone). Check: paste_roll_large on a roll of 400: Paste to Roll hands back at once, the store deferring and the load bar counting 399, a hand on the open photo moving nothing; twin, landed, the last frame holds the copy, the notice says 399 photos and Undo takes it back."
   }
 ]
