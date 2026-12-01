@@ -6,12 +6,11 @@ use oni_graph::{Graph, Source};
 use oni_measure::filter_balance::{self, filters_to_axes, finite, printable, unlit, witness};
 use oni_measure::key;
 use oni_measure::reader::{Copy, Laying, Reader};
-use oni_measure::truncate::Stage;
 use oni_pipeline::Pipeline;
 use oni_settings::frame::RollReference;
 use oni_settings::levels::{Levels, LevelsSet};
 use oni_settings::tone::Print;
-use oni_settings::{ConversionMode, Id, LegacyPrint, PaperStock, PipelineSettings};
+use oni_settings::{ConversionMode, Id, PaperStock, PipelineSettings};
 
 const W: u32 = 96;
 const H: u32 = 64;
@@ -138,26 +137,6 @@ fn a_dust_speck_past_white_is_left_out_and_read_it_pulls_the_filters_away() {
         // Twin: read, the dust pulls the filters away from the frame without it.
         assert!(apart(blinded, unspecked) > 0.02, "{label}: {:?}", filters_to_axes(blinded));
     }
-}
-
-#[test]
-fn the_balance_reads_onis_print_under_a_legacy_print_which_renders_its_own() {
-    let check = "filter_balance::face";
-    let Some(mut graph) = graph(check) else { return };
-    let mut pipeline = Pipeline::new();
-    let source = scene(&mut graph, &[(0, 96, [0.088, 0.11, 0.147]), (0, 32, [0.027, 0.034, 0.046])], None);
-    let copy = Copy { source: &source, full_width: None };
-    let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
-    let pro = settings(2.3);
-    let scanner = PipelineSettings { legacy_print: Some(LegacyPrint { d: 2, ..LegacyPrint::default() }), ..pro.clone() };
-    let found = key::filters(&mut r, copy, &pro, witness).expect("the cast frame reads");
-    assert_eq!(key::filters(&mut r, copy, &scanner, witness), Some(found), "the filters are ONI's print's under either");
-    assert_eq!(key::roll_measured(&mut r, copy, "", &scanner), key::roll_measured(&mut r, copy, "", &pro), "the roll's measure reads ONI's windows");
-    // Twin: in front of the curves the legacy print renders its own picture, which a balance would misread.
-    let mut read = |s: &PipelineSettings| r.plane(copy, s, Stage::ManualCurves).expect("the frame renders").pixels;
-    let (own, pro_s) = (read(&scanner), read(&pro));
-    let apart = own.iter().zip(&pro_s).map(|(a, b)| (a[1] - b[1]).abs()).fold(0.0, f32::max);
-    assert!(apart > 1e-2, "the legacy print's look parts from ONI's print by {apart}");
 }
 
 /// A digital photo's key balances its print as a negative's, on its film's own reference: filters that print

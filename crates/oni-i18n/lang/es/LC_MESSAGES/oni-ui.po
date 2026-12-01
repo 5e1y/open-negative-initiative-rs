@@ -1359,18 +1359,6 @@ msgstr "Elige la base de la película para unos negros más precisos en todo tu 
 msgid "Picker size"
 msgstr "Tamaño del selector"
 
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Colour compensation"
-msgstr "Compensación del color"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "The colour density ONI's print lays by itself as its curve, resting a stop and a half up, brightens the picture. Lighting acts on the negative, whose colour is its own.\n\nOff, ONI's print lays none: its colour is the windows' alone."
-msgstr "La densidad de color que la copia de ONI aplica por sí sola cuando su curva, en reposo un paso y medio más arriba, aclara la imagen. Luz actúa sobre el negativo, cuyo color es el suyo.\n\nDesactivada, la copia de ONI no aplica ninguna: su color es solo el de las ventanas."
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "This photo was edited on the former Scanner face and keeps its print as that face laid it: the machine's look over ONI's print, or on a paper its keys alone, with the keypad's D, C, M, Y and TEMP read below. Off, the photo prints as the sliders above say, and the legacy print is kept to be laid again; a photo never edited there has none."
-msgstr "Esta foto se editó en la antigua cara Escáner y conserva su copia tal como esa cara la ponía: el aspecto de la máquina sobre la copia de ONI, o sobre un papel solo sus teclas, con los D, C, M, Y y TEMP del teclado que se leen abajo. Desactivada, la foto se imprime como dicen los controles de arriba, y la copia heredada se guarda para volver a ponerla; una foto nunca editada allí no tiene ninguna."
-
 #: crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/settings.slint
 msgid "Original"
 msgstr "Original"
@@ -4542,24 +4530,12 @@ msgid "Not rendered: {e}"
 msgstr "No se pudo mostrar: {e}"
 
 #: crates/oni-app/src/app/roll_tab.rs
-msgid "Scanner ONI look (legacy)"
-msgstr "Aspecto ONI del Escáner (heredado)"
-
-#: crates/oni-app/src/app/roll_tab.rs
-msgid "Scanner Frontier look (legacy)"
-msgstr "Aspecto Frontier del Escáner (heredado)"
-
-#: crates/oni-app/src/app/roll_tab.rs
 msgid "Missing mask"
 msgstr "Falta la máscara"
 
 #: crates/oni-app/src/app/roll_tab.rs
 msgid "Enlarger filtration: C {c}, M {m}, Y {y}"
 msgstr "Filtrado de la ampliadora: C {c}, M {m}, Y {y}"
-
-#: crates/oni-app/src/app/roll_tab.rs
-msgid "D {d} · C {c} · M {m} · Y {y} · TEMP {w}"
-msgstr "D {d} · C {c} · M {m} · Y {y} · TEMP {w}"
 
 #: crates/oni-app/src/app/rolls/balance_words.rs
 msgid "Balance Each of the {count}"

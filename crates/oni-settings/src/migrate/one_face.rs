@@ -1,17 +1,15 @@
 //! The Scanner face a document before format 46 kept beside Pro: a photo it rendered keeps that edit alone, in Lighting's
-//! fields and a legacy print; a photo Pro rendered keeps Pro's, the Scanner's fields going as they never rendered.
+//! fields, its keys in the gains, its machine's 1.6 paper laid by `sixteen`; a photo Pro rendered keeps Pro's.
 
 use super::chain::{DIGITAL_SCANNER_VERSION, ONE_FACE_VERSION};
-use super::departure::{FORMER_REST, former_rest};
-use super::exposure::GEAR;
+use super::departure::former_rest;
 use crate::blocks::Vignette;
 use crate::curves::{CurveSet, SaturationCurve};
 use crate::document::Failure;
-use crate::legacy_print::{LegacyMachine, LegacyPrint};
 use crate::spectrogram::Spectrogram;
 use crate::tolerant;
 use crate::tone::Print;
-use crate::{ConversionMode, PipelineSettings};
+use crate::PipelineSettings;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
@@ -36,7 +34,7 @@ pub struct Clicks {
 
 impl Clicks {
     /// Steps in one unit of the keypad's screen.
-    pub const PER_UNIT: i64 = LegacyPrint::PER_POINT;
+    pub const PER_UNIT: i64 = 2;
     pub const DENSITY_RANGE: (i64, i64) = (-24 * Self::PER_UNIT, 24 * Self::PER_UNIT);
     pub const WARMTH_RANGE: (i64, i64) = (-10 * Self::PER_UNIT, 10 * Self::PER_UNIT);
 
@@ -107,24 +105,23 @@ impl Scanner {
     }
 }
 
-/// The Lighting exposure, in format 46's units, the Scanner face's machine printed at: its looks lend about a stop for a
-/// negative's 1.5 of rest left out of the curve, so a slide, resting at 0, entered its curve as far under its own rest.
-pub fn look_entry_exposure(mode: ConversionMode) -> f32 {
-    former_rest(mode) - FORMER_REST / GEAR
-}
-
 /// `settings` of `version` on the one face: the edit of the face that rendered it, every step before this one done.
 pub fn caught_up(version: i64, settings: PipelineSettings, scanner: &Scanner) -> PipelineSettings {
-    // A digital photo kept on the Scanner face before format 30 rendered as Pro.
-    let face = if version < DIGITAL_SCANNER_VERSION && settings.mode.is_digital() { Face::Pro } else { scanner.face };
-    if version >= ONE_FACE_VERSION || face == Face::Pro {
+    if rendered(version, &settings, scanner) == Face::Pro {
         return settings;
     }
     printed_on_the_machine(settings, scanner)
 }
 
+/// The face that rendered a photo of `version`: none but Pro from format 46, and a digital photo kept on the Scanner face
+/// before format 30 rendered as Pro.
+pub fn rendered(version: i64, settings: &PipelineSettings, scanner: &Scanner) -> Face {
+    let early_digital = version < DIGITAL_SCANNER_VERSION && settings.mode.is_digital();
+    if version >= ONE_FACE_VERSION || early_digital { Face::Pro } else { scanner.face }
+}
+
 /// What the Scanner face rendered, in the one face's fields: its finishing, Lighting, Colour Density and Auto White Balance
-/// at the machine's rest; the keys and the look a legacy print, none on a paper whose keys rest, where it lays nothing.
+/// at the machine's rest, its keys in the gains; its machine's look is its 1.6 paper (`sixteen`).
 fn printed_on_the_machine(settings: PipelineSettings, scanner: &Scanner) -> PipelineSettings {
     let (f, k) = (&scanner.finish, scanner.clicks);
     let mut out = settings;
@@ -133,23 +130,19 @@ fn printed_on_the_machine(settings: PipelineSettings, scanner: &Scanner) -> Pipe
     out.saturation = f.saturation.clone();
     out.vignette = f.vignette;
     out.secret_sauce = f.secret_sauce;
-    let exposure = if super::chain::papered(&out) { former_rest(out.mode) } else { look_entry_exposure(out.mode) };
+    // At the mode's rest: the machine's look is its paper's, which takes the photo at Lighting's rest.
     let held = out.print;
-    out.print = Print { contrast: f.contrast, exposure, colour_compensation: held.colour_compensation, black_lift: held.black_lift, white_lift: held.white_lift, ..Print::default() };
+    out.print = Print { contrast: f.contrast, exposure: former_rest(out.mode), black_lift: held.black_lift, white_lift: held.white_lift, ..Print::default() };
     out.density = 0.0;
     out.balance_filters = None;
-    let machine = match scanner.machine {
-        Machine::Oni => LegacyMachine::Oni,
-        Machine::Frontier => LegacyMachine::Frontier,
-    };
-    let laid = LegacyPrint { machine, d: k.d, c: k.c, m: k.m, y: k.y, w: k.w, laid: true };
-    out.legacy_print = (!super::chain::papered(&out) || !k.is_neutral()).then_some(laid);
-    out
+    super::sixteen::keyed(out, [k.d, k.c, k.m, k.y])
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::departure::FORMER_REST;
     use super::*;
+    use crate::ConversionMode;
     use crate::PaperStock;
     use serde_json::json;
 
@@ -179,7 +172,6 @@ mod tests {
         s.print.exposure = 2.0;
         s.print.shadows = 0.1;
         s.print.red.exposure = 0.3;
-        s.print.colour_compensation = false;
         s.density = 0.25;
         s.balance_filters = Some([0.1, 0.0, -0.1]);
         s.secret_sauce = 0.9;
@@ -187,20 +179,21 @@ mod tests {
     }
 
     #[test]
-    fn a_scanner_photo_keeps_its_machines_print_its_finishing_and_its_keys() {
+    fn a_scanner_photo_keeps_its_machines_print_its_finishing_its_keys_and_its_machines_paper() {
         let older = ONE_FACE_VERSION - 1;
         let s = caught_up(older, pro_edit(), &scanner("scanner", "frontier"));
-        let print = Print { contrast: 0.2, exposure: look_entry_exposure(ConversionMode::Negative), colour_compensation: false, ..Print::default() };
+        let print = Print { contrast: 0.2, exposure: former_rest(ConversionMode::Negative), ..Print::default() };
         assert_eq!(s.print, print);
         assert_eq!((s.density, s.balance_filters, s.secret_sauce, s.vignette.stops), (0.0, None, 0.4, -0.5));
-        assert_eq!(s.legacy_print, Some(LegacyPrint { machine: LegacyMachine::Frontier, d: 3, c: -1, m: 0, y: 2, w: 1, laid: true }));
-        // On a paper its print rests at the paper's rest, and keys at rest lay no legacy print.
+        assert_eq!(s.gains, super::super::sixteen::keyed(pro_edit(), [3, -1, 0, 2]).gains);
+        // On a paper its print rests at the paper's rest, and the paper it chose stays.
         let papered = PipelineSettings { print_paper: Some(PaperStock::of("kodak-endura-premier")), ..pro_edit() };
         let mut bare = scanner("scanner", "oni");
         bare.clicks = Clicks::default();
         let on_paper = caught_up(older, papered.clone(), &bare);
-        assert_eq!((on_paper.print.exposure, on_paper.legacy_print), (FORMER_REST, None));
-        assert!(caught_up(older, papered, &scanner("scanner", "oni")).legacy_print.is_some(), "twin: its keys moved, it lays them");
+        assert_eq!((on_paper.print.exposure, on_paper.print_paper, on_paper.gains), (FORMER_REST, papered.print_paper, papered.gains));
+        // Twin: its keys moved, they move its gains.
+        assert_ne!(caught_up(older, papered.clone(), &scanner("scanner", "oni")).gains, papered.gains);
     }
 
     #[test]

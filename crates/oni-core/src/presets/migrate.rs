@@ -50,7 +50,7 @@ pub(super) fn earlier(data: &[u8], object: &Value) -> Option<Preset> {
     Some(Preset { id, name, parameters, tint, note, settings })
 }
 
-/// The rows a Scanner face's keypad stood for, as the one face lays its edit: Lighting with the legacy print, the
+/// The rows a Scanner face's keypad stood for, as the one face lays its edit: Lighting with its machine's 1.6 paper, the
 /// filters at rest, Colour Density and the face's own finishing.
 const KEYPAD_ROWS: [&str; 12] = [
     "levelsGlobal",

@@ -46,8 +46,6 @@ pub const HALATION: &str = include_str!("wgsl/halation.wgsl");
 pub const HALATION_LAID: &str = include_str!("wgsl/halation_laid.wgsl");
 /// `color_matrix_px(s)`.
 pub const COLOR_MATRIX: &str = include_str!("wgsl/color_matrix.wgsl");
-/// `color_cube_px(s)`, reading `cube_node(r, g, b, n)`.
-pub const COLOR_CUBE: &str = include_str!("wgsl/color_cube.wgsl");
 /// `blend_with_mask_px(picture, background, mask)`.
 pub const BLEND_WITH_MASK: &str = include_str!("wgsl/blend_with_mask.wgsl");
 /// `texture_moments_of` and `texture_coeff_of`, pure, for a blur's taps.
@@ -58,10 +56,6 @@ pub const TEXTURE: &str = include_str!("wgsl/texture.wgsl");
 pub const DETAIL_ROWS: &str = include_str!("wgsl/detail_rows.wgsl");
 /// `detail_columns_px(s, x, y)`, reading `detail_row(x, y)`; needs `DETAIL_TAPS`.
 pub const DETAIL_COLUMNS: &str = include_str!("wgsl/detail_columns.wgsl");
-/// `scanner_output_px(code, warmth)`.
-pub const SCANNER_OUTPUT: &str = include_str!("wgsl/scanner_output.wgsl");
-/// `scanner_encode_px(s)`.
-pub const SCANNER_ENCODE: &str = include_str!("wgsl/scanner_encode.wgsl");
 /// `neutral_negative_px(s)`.
 pub const NEUTRAL_NEGATIVE: &str = include_str!("wgsl/neutral_negative.wgsl");
 /// `virtual_negative_px(s)`, its `virtual_exposure_px(s)` and `virtual_development_px(e)`, reading `negative_table(i, j)`.

@@ -47,8 +47,6 @@ kernel!(FLAT_FIELD, [wgsl::FLAT_FIELD], "fn pixel(p: vec2<i32>) -> vec4<f32> { r
 kernel!(SATURATION, wgsl::SATURATION_CURVE, call "saturation_curve_px(v)");
 kernel!(MATRIX, wgsl::COLOR_MATRIX, call "color_matrix_px(v)");
 kernel!(TEXTURE, [wgsl::TEXTURE], "fn pixel(p: vec2<i32>) -> vec4<f32> { return texture_px(load(p), load1(p), load2(p)); }");
-kernel!(SCANNER_ENCODE, wgsl::SCANNER_ENCODE, call "scanner_encode_px(v)");
-kernel!(SCANNER_OUTPUT, [wgsl::SCANNER_OUTPUT], "fn pixel(p: vec2<i32>) -> vec4<f32> { return scanner_output_px(load(p), load1(p)); }");
 kernel!(VIGNETTE, wgsl::VIGNETTE, call "vignette_px(v, vec2<f32>(p) + 0.5)");
 kernel!(HALATION_TAIL, [wgsl::HALATION_TAIL], "fn pixel(p: vec2<i32>) -> vec4<f32> { return halation_tail_px(load(p), load1(p), load2(p)); }");
 kernel!(HALATION, [wgsl::HALATION], "fn pixel(p: vec2<i32>) -> vec4<f32> { return halation_px(load(p), load1(p)); }");
@@ -86,13 +84,13 @@ pub fn finish(k: &Finish) -> PerPixel {
 }
 
 /// Stages 4 to 7 on `image` as `cpu::stage47` runs them, in one pass: Lighting on the negative, the windows, Secret
-/// Sauce, then the pure inversion, the paper, or a legacy print's curve in the windows' own kernel.
+/// Sauce, then the pure inversion or the paper; a measure's shares in the windows' own kernel.
 pub fn converted(image: Image, k: &Stage47) -> Image {
     let lit = k.negative.as_ref().map(negative);
     let shown = match &k.shown {
         Shown::Inversion => Some(inversion()),
         Shown::Paper(p) => Some(paper(p)),
-        Shown::Curve => None,
+        Shown::Shares => None,
     };
     // At rest Secret Sauce takes no pass, so every bit stays.
     let shouldered = (k.shoulder != Shoulder::NONE && shown.is_some()).then(|| shoulder(&k.shoulder));
@@ -147,15 +145,6 @@ pub fn luma_only() -> PerPixel {
 /// The band: the narrow luma first, the blurred coefficients second, as auxiliary images.
 pub fn texture(gain: f32) -> PerPixel {
     PerPixel { name: "texture", kernel: &TEXTURE, params: uniform(HEAD, &[[gain, 0.0, 0.0, 0.0]]) }
-}
-
-pub fn scanner_encode(root: f32) -> PerPixel {
-    PerPixel { name: "scanner-encode", kernel: &SCANNER_ENCODE, params: uniform(HEAD, &[[root, 0.0, 0.0, 0.0]]) }
-}
-
-/// The warmth look's code as the auxiliary image, at `share`, its `lift` taken off.
-pub fn scanner_output(share: f32, lift: f32) -> PerPixel {
-    PerPixel { name: "scanner-output", kernel: &SCANNER_OUTPUT, params: uniform(HEAD, &[[share, lift, 0.0, 0.0]]) }
 }
 
 /// The vignette on `extent`, centred on it; coordinates are the graph's, which only the radius reads.

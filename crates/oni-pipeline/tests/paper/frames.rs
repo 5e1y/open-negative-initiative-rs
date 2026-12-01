@@ -26,7 +26,7 @@ pub fn own_ends(mut s: PipelineSettings) -> PipelineSettings {
     s
 }
 
-/// `s` naming no paper: its pure inversion, or a legacy print's own curve.
+/// `s` naming no paper: its pure inversion.
 pub fn unpapered(s: PipelineSettings) -> PipelineSettings {
     PipelineSettings { print_paper: None, ..s }
 }

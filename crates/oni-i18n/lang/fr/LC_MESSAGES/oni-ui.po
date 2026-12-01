@@ -1359,18 +1359,6 @@ msgstr "Prélevez la base du film pour des noirs plus justes sur tout votre roul
 msgid "Picker size"
 msgstr "Taille de la pipette"
 
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Colour compensation"
-msgstr "Compensation des couleurs"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "The colour density ONI's print lays by itself as its curve, resting a stop and a half up, brightens the picture. Lighting acts on the negative, whose colour is its own.\n\nOff, ONI's print lays none: its colour is the windows' alone."
-msgstr "La densité de couleur que le tirage d’ONI pose de lui-même quand sa courbe, au repos un diaphragme et demi plus haut, éclaircit l’image. Lumière agit sur le négatif, dont la couleur est la sienne.\n\nDésactivée, le tirage d’ONI n’en pose aucune : sa couleur est celle des seules fenêtres."
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "This photo was edited on the former Scanner face and keeps its print as that face laid it: the machine's look over ONI's print, or on a paper its keys alone, with the keypad's D, C, M, Y and TEMP read below. Off, the photo prints as the sliders above say, and the legacy print is kept to be laid again; a photo never edited there has none."
-msgstr "Cette photo a été retouchée sur l’ancienne face Scanner et garde son tirage tel que cette face le posait : le rendu de la machine sur le tirage d’ONI, ou sur un papier ses touches seules, avec les D, C, M, Y et TEMP du clavier lus ci-dessous. Désactivé, la photo s’imprime comme le disent les curseurs ci-dessus, et le tirage hérité est gardé pour être reposé ; une photo jamais retouchée là n’en a pas."
-
 #: crates/oni-ui/ui/panel/color_tab.slint crates/oni-ui/ui/settings.slint
 msgid "Original"
 msgstr "Original"
@@ -4542,24 +4530,12 @@ msgid "Not rendered: {e}"
 msgstr "Rendu impossible : {e}"
 
 #: crates/oni-app/src/app/roll_tab.rs
-msgid "Scanner ONI look (legacy)"
-msgstr "Rendu ONI du Scanner (hérité)"
-
-#: crates/oni-app/src/app/roll_tab.rs
-msgid "Scanner Frontier look (legacy)"
-msgstr "Rendu Frontier du Scanner (hérité)"
-
-#: crates/oni-app/src/app/roll_tab.rs
 msgid "Missing mask"
 msgstr "Masque manquant"
 
 #: crates/oni-app/src/app/roll_tab.rs
 msgid "Enlarger filtration: C {c}, M {m}, Y {y}"
 msgstr "Filtrage de l’agrandisseur : C {c}, M {m}, J {y}"
-
-#: crates/oni-app/src/app/roll_tab.rs
-msgid "D {d} · C {c} · M {m} · Y {y} · TEMP {w}"
-msgstr "D {d} · C {c} · M {m} · Y {y} · TEMP {w}"
 
 #: crates/oni-app/src/app/rolls/balance_words.rs
 msgid "Balance Each of the {count}"

@@ -230,13 +230,6 @@ pub(crate) fn with_settings(mut document: Object, edit: impl FnOnce(&mut Object)
     document
 }
 
-/// Whether `settings` printed on a paper as the formats before 70 read it: any frame naming one, a slide included, but a
-/// positive read as its own negative.
-pub(crate) fn papered(settings: &PipelineSettings) -> bool {
-    settings.print_paper.is_some() && !settings.inverted_source
-}
-
-
 pub(crate) fn number(value: f32) -> Value {
     Value::from(f64::from(value))
 }

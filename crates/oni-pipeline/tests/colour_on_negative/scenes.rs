@@ -3,9 +3,8 @@
 
 #![allow(dead_code)]
 
-use crate::common::{V4, noise};
+use crate::common::{V4, noise, oklab};
 use crate::frames::*;
-use oni_pipeline::look_lab::measure;
 use oni_pipeline::{conversion, film};
 use oni_render::{LUMA, Negative, PAPER_CURVE_NODES, Paper, Stage47, cpu};
 use oni_settings::cg::Point;
@@ -96,7 +95,7 @@ pub fn printed(s: &PipelineSettings, scene: &[V4]) -> Vec<[f32; 3]> {
 pub fn lab(v: [f32; 3]) -> [f64; 3] {
     let m = [[1.660_49, -0.587_641, -0.072_850], [-0.124_550, 1.132_9, -0.008_349], [-0.018_150, -0.100_579, 1.118_73]];
     let v = v.map(|x| f64::from(x.clamp(0.0, 1.0)));
-    measure::oklab(std::array::from_fn(|r| (0..3).map(|c| m[r][c] * v[c]).sum::<f64>().max(0.0)))
+    oklab(std::array::from_fn(|r| (0..3).map(|c| m[r][c] * v[c]).sum::<f64>().max(0.0)))
 }
 
 pub fn chroma(v: [f32; 3]) -> f64 {

@@ -5,7 +5,7 @@ use super::chain::SILVER_SHARE_VERSION;
 use crate::PipelineSettings;
 use crate::tone::Print;
 
-/// The first format ONI 2.0 wrote; an older photo stands on a legacy print, which reads the sheets' curve still.
+/// The first format ONI 2.0 wrote; an older photo is one of 1.6, which `sixteen` lays on its own paper.
 const FIRST_OF_2_0: i64 = 44;
 
 /// Contrast on the share nearest the former Contrast's print at each tenth from -0.5 to 2, a scanned roll at rest and a
@@ -29,9 +29,9 @@ pub fn nearest(table: &[f32; 26], contrast: f32) -> f32 {
     (table[i] + (table[i + 1] - table[i]) * t).clamp(Print::CONTRAST_RANGE.0, Print::CONTRAST_RANGE.1)
 }
 
-/// `settings` of `version`, a black and white photo of ONI 2.0 off a legacy print its Contrast carried onto the share.
+/// `settings` of `version`, a black and white photo of ONI 2.0 its Contrast carried onto the share.
 pub fn caught_up(version: i64, mut settings: PipelineSettings) -> PipelineSettings {
-    let carried = (FIRST_OF_2_0..SILVER_SHARE_VERSION).contains(&version) && settings.is_monochrome() && settings.legacy().is_none();
+    let carried = (FIRST_OF_2_0..SILVER_SHARE_VERSION).contains(&version) && settings.is_monochrome();
     if carried && settings.print.contrast != 0.0 {
         let table = if settings.film().is_some() { &DIGITAL } else { &SCANNED };
         settings.print.contrast = nearest(table, settings.print.contrast);
@@ -42,7 +42,7 @@ pub fn caught_up(version: i64, mut settings: PipelineSettings) -> PipelineSettin
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{ConversionMode, LegacyMachine, LegacyPrint};
+    use crate::ConversionMode;
 
     fn contrasted(mode: ConversionMode, contrast: f32) -> PipelineSettings {
         let mut s = PipelineSettings::rest(mode, true);
@@ -57,11 +57,8 @@ mod tests {
         assert!((mono.print.contrast - 0.8086).abs() < 1e-4, "{}", mono.print.contrast);
         assert!((caught_up(before, contrasted(ConversionMode::Monochrome, 0.55)).print.contrast - 0.8869).abs() < 1e-3, "between two tenths");
         assert_eq!(caught_up(before, contrasted(ConversionMode::Monochrome, 1.9)).print.contrast, 2.0, "held on the track");
-        // Twins: a colour photo, a legacy print, a photo of this format and one older than 2.0 keep their Contrast.
+        // Twins: a colour photo, a photo of this format and one older than 2.0 keep their Contrast.
         assert_eq!(caught_up(before, contrasted(ConversionMode::Negative, 0.5)).print.contrast, 0.5);
-        let mut legacy = contrasted(ConversionMode::Monochrome, 0.5);
-        legacy.legacy_print = Some(LegacyPrint { machine: LegacyMachine::Frontier, d: 0, c: 0, m: 0, y: 0, w: 0, laid: true });
-        assert_eq!(caught_up(before, legacy).print.contrast, 0.5);
         assert_eq!(caught_up(SILVER_SHARE_VERSION, contrasted(ConversionMode::Monochrome, 0.5)).print.contrast, 0.5);
         assert_eq!(caught_up(FIRST_OF_2_0 - 1, contrasted(ConversionMode::Monochrome, 0.5)).print.contrast, 0.5);
         assert_eq!(nearest(&SCANNED, 0.0), 0.0, "a Contrast at rest stays at rest");

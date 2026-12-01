@@ -30,10 +30,8 @@ fn main() {
     }
     println!("{:<48} {total:>8.1} ms ({} films, the slowest {} {:.1} ms, {:.1} MB)", "every film baked", films.len(), worst.1, worst.0, bytes as f64 / 1e6);
     timed("Portra 800 again (kept)", || film::stock(VirtualStock::default()).table.len());
-    timed("a colour scan's development, its share", || negative::development(negative::Film::Share).share);
-    timed("a black and white scan's development", || negative::development(negative::Film::Silver).foot[0]);
+    timed("a colour scan's development, its share", || negative::development().share);
     let papers = PaperStock::all();
     let (_, p) = timed("every paper's sheet", || papers.iter().map(|q| paper::sheet(*q).map_or(0.0, |s| s.curve_low)).sum::<f32>());
     println!("{:<48} {:>8.1} ms each on average ({} papers)", "", p / papers.len() as f64, papers.len());
-    timed("the Frontier's cube", || oni_pipeline::frontier_look::CUBE.cube_dimension);
 }

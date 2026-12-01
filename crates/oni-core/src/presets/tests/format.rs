@@ -24,7 +24,6 @@ fn an_earlier_code_reads_through_the_chain_and_a_new_one_is_of_this_format() {
     let read = from_share_code(&coded(EARLIER_PREFIX, KEYPAD)).unwrap();
     let paper = read.settings.print_paper.map(|p| p.key());
     assert_eq!((read.name.as_str(), read.settings.sharpen.amount, paper), ("Keys", 1.5, Some("oni-16-scanner")));
-    assert_eq!(read.settings.legacy_print, None);
     // The keypad's row carries the one face's rows its print lives in, Lighting's with its machine's paper; the face's goes.
     assert!(read.parameters.contains("levelsGlobal") && read.parameters.contains("sharpen"));
     assert!(!read.parameters.contains("scanner") && !read.parameters.contains("face"));

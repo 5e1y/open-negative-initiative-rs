@@ -7,15 +7,17 @@
 mod common;
 #[path = "paper/frames.rs"]
 mod frames;
+#[path = "paper/table.rs"]
+mod table;
 
-use common::{V4, error, graph, judge, lift_of, mapped, noise, unlifted, whole};
+use common::{V4, error, graph, judge, lift_of, mapped, noise, oklab, unlifted, whole};
 use frames::*;
 use oni_graph::Image;
-use oni_pipeline::look_lab::measure::{self, centile, constrained, median};
-use oni_pipeline::{conversion, film, scanner, stages};
+use oni_pipeline::{conversion, film, stages};
 use oni_render::{PAPER_CURVE_NODES, Paper, cpu};
 use oni_settings::tone::Print;
-use oni_settings::{LegacyMachine, LegacyPrint, PaperStock, PipelineSettings, VirtualStock};
+use oni_settings::{PaperStock, PipelineSettings, VirtualStock};
+use table::{centile, constrained, median};
 
 const FRONTIER: PaperStock = PaperStock::of("fujifilm-frontier-sp-3000");
 
@@ -88,7 +90,7 @@ fn against(p: &Paper) -> (f64, f64) {
             let srgb = code.map(|v| decoded(v.clamp(0.0, 1.0)) as f32);
             // The table's light through the paper's own primaries, its constant turn taken back as the paper's is.
             let table = p.ended(std::array::from_fn(|r| (0..3).map(|c| p.primaries[r][c] * srgb[c]).sum::<f32>()));
-            let (got, want) = (measure::oklab(to709(p.shown(shares_of(&n, *x)))), measure::oklab(to709(table)));
+            let (got, want) = (oklab(to709(p.shown(shares_of(&n, *x)))), oklab(to709(table)));
             let turn = (got[2].atan2(got[1]) - want[2].atan2(want[1])).to_degrees().rem_euclid(360.0);
             if got[1].hypot(got[2]).min(want[1].hypot(want[2])) > 0.03 { turn.min(360.0 - turn) } else { f64::NAN }
         })
@@ -103,7 +105,7 @@ const SRGB_TO_2020: [[f32; 3]; 3] = [[0.627_404, 0.329_283, 0.043_313], [0.069_0
 /// The mean signed turn, in degrees, of `p`'s Oklab hues from the pure inversion's on a ring of twelve vivid shares.
 fn turn_from_inversion(p: &Paper, gain: f32) -> f64 {
     let hue = |v: [f32; 3]| {
-        let lab = measure::oklab(v.map(|x| f64::from(x.clamp(0.0, 1.0))));
+        let lab = oklab(v.map(|x| f64::from(x.clamp(0.0, 1.0))));
         (lab[2].atan2(lab[1]), lab[1].hypot(lab[2]))
     };
     let turns: Vec<f64> = (0..12)
@@ -187,13 +189,6 @@ fn the_rest_prints_a_grey_neutral_along_the_window_with_no_offset_of_the_machine
             assert!(strays(&pure(&redder)) > 0.03, "{label}: {}", strays(&pure(&redder)));
         }
     }
-    // A Frontier legacy print laid takes no paper, the Frontier named included: the cube's rest rides in the gains.
-    let mut s = on_frontier(prepared_negative());
-    s.legacy_print = Some(LegacyPrint { machine: LegacyMachine::Frontier, ..LegacyPrint::default() });
-    let laid = scanner::on_legacy_print(&s).unwrap();
-    assert!(s.paper().is_none() && (0..3).any(|c| (laid.gains.stops[c] - s.gains.stops[c]).abs() > 1e-3), "{:?}", laid.gains.stops);
-    // Twin: naming no paper, the same gains.
-    assert_eq!(scanner::on_legacy_print(&PipelineSettings { print_paper: None, ..s.clone() }).unwrap().gains, laid.gains);
 }
 
 #[test]

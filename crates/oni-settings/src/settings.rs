@@ -13,7 +13,6 @@ use crate::frame::{ContactSheetGrid, Correction, FlatField, Geometry, RgbPasses,
 use crate::geometry::placing::Placing;
 use crate::lens::{LensCorrection, Radial};
 use crate::levels::{Levels, LevelsSet};
-use crate::legacy_print::LegacyPrint;
 use crate::modes::{ConversionMode, SourceEncoding};
 use crate::paper::PaperStock;
 use crate::spectrogram::Spectrogram;
@@ -93,13 +92,9 @@ pub struct PipelineSettings {
     #[serde(rename = "autoWhitePoint", skip_serializing_if = "Option::is_none", default)]
     pub auto_white_point: Option<f32>,
     pub print: Print,
-    /// The paper the enlarger prints the negative on; none shows the pure inversion, or on a legacy print the print it
-    /// was edited on.
+    /// The paper the enlarger prints the negative on; none shows the pure inversion.
     #[serde(rename = "printPaper", skip_serializing_if = "Option::is_none", default)]
     pub print_paper: Option<PaperStock>,
-    /// The former Scanner face's print a photo edited there keeps; none on every other photo.
-    #[serde(rename = "legacyPrint", skip_serializing_if = "Option::is_none", default)]
-    pub legacy_print: Option<LegacyPrint>,
     pub density: f32,
     #[serde(rename = "manualCurves")]
     pub manual_curves: CurveSet,
@@ -154,7 +149,6 @@ impl Default for PipelineSettings {
             auto_white_point: None,
             print: Print::default(),
             print_paper: None,
-            legacy_print: None,
             density: 0.0,
             manual_curves: CurveSet::default(),
             spectrogram: Spectrogram::default(),
@@ -186,11 +180,6 @@ impl PipelineSettings {
         block
     }
 
-    /// Whether a paper may print this frame: every one but a legacy print laid, which keeps its own curve.
-    pub fn takes_paper(&self) -> bool {
-        self.legacy().is_none()
-    }
-
     /// Whether the frame is read as a positive, its light shown as it is: a scanned slide, or a digital photo shot on a
     /// reversal film, whose scan is that slide's.
     pub fn reads_positive(&self) -> bool {
@@ -202,10 +191,10 @@ impl PipelineSettings {
         if self.reads_positive() { 0.0 } else { 1.0 }
     }
 
-    /// The paper the render prints on: the one the frame names, where it takes one and a file defines it (owner's call:
-    /// a paper is a choice laid over the inversion, never a default).
+    /// The paper the render prints on: the one the frame names, where a file defines it (owner's call: a paper is a
+    /// choice laid over the inversion, never a default).
     pub fn paper(&self) -> Option<PaperStock> {
-        self.print_paper.filter(|p| self.takes_paper() && p.is_known())
+        self.print_paper.filter(|p| p.is_known())
     }
 
     /// The colour compression the print takes: the stored one, or its paper's rest, none without a paper.
@@ -229,16 +218,11 @@ impl PipelineSettings {
         out
     }
 
-    /// Whether the frame shows its pure inversion, the window's shares as they are: one a paper may print that prints on
-    /// none.
+    /// Whether the frame shows its pure inversion, the window's shares as they are: one that prints on no paper.
     pub fn shows_inversion(&self) -> bool {
-        self.takes_paper() && self.paper().is_none()
+        self.paper().is_none()
     }
 
-    /// The former Scanner face's print the render lays, while it is laid.
-    pub fn legacy(&self) -> Option<LegacyPrint> {
-        self.legacy_print.filter(|l| l.laid)
-    }
 
     /// These settings shot on `stock`, its exposure kept: its negative's gains, windows and dyes placed from
     /// the stock's reference, as Prepare the Roll places a roll's.

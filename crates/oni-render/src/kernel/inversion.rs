@@ -31,7 +31,7 @@ mod tests {
         assert!(ramp.windows(2).all(|w| w[1] > w[0]), "the code's curve rises all along");
         // Twins: a display gamma's power, or the share taken as light, read another grey; a share held at the
         // window's white would show a brighter one no differently.
-        assert!((shown[1] - 0.5f32.powf(DISPLAY_GAMMA)).abs() > 3e-3 && (shown[1] - 0.5).abs() > 0.2);
+        assert!((shown[1] - 0.5f32.powf(2.2)).abs() > 3e-3 && (shown[1] - 0.5).abs() > 0.2);
         assert!(past[1] - inversion([1.0; 4])[0] > 0.4);
     }
 }

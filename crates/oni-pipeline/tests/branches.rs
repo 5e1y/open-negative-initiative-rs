@@ -6,9 +6,8 @@ mod common;
 use common::{V4, error, graph, judge, mapped, noise, whole};
 use oni_graph::{Graph, Image, Source};
 use oni_pipeline::stages::{self, DetailColumns, DetailRows};
-use oni_pipeline::scanner;
 use oni_render::cpu;
-use oni_render::{Curves, Detail, FlatField, LUT_SIZE, SaturationCurve, ScannerOutput, Stage47, Texture};
+use oni_render::{Curves, Detail, FlatField, LUT_SIZE, SaturationCurve, Stage47, Texture};
 
 /// Every mix of the values a kernel bends at: below zero, zero, a denormal's neighbour, one, past one.
 fn edges() -> (u32, u32, Vec<V4>) {
@@ -49,27 +48,13 @@ fn stage47_cases() -> Vec<(&'static str, Stage47)> {
     let windows = Stage47 { low_points: [0.3, 0.22, 0.27], high_points: [0.7, 0.8, 0.74], ..gains };
     let decompressed =
         Stage47 { decompression: 0.7, film_share: 0.1, balance_low: [0.2, 0.25, 0.3], balance_span: [1.4, 1.45, 1.6], ..windows };
-    let printed = Stage47 {
-        print_on: 1.0,
-        print_stops: 1.5,
-        hunt: 0.4,
-        ..decompressed
-    };
-    let dense = Stage47 { hunt: 1.0, ..printed };
-    let positive = Stage47 { invert: 0.0, window: 3.0, ..dense };
-    let resting = oni_pipeline::conversion::NEGATIVE_PRINT_STOPS;
-    let over = Stage47 { print_stops: resting + 4.0, ..printed };
-    let under = Stage47 { print_stops: resting - 4.0, ..printed };
+    let positive = Stage47 { invert: 0.0, window: 3.0, ..decompressed };
     vec![
         ("rest", rest),
         ("gains and levels", gains),
         ("window handles", windows),
         ("chroma decompression", decompressed),
-        ("print, Hunt", printed),
-        ("colour density", dense),
         ("positive mode", positive),
-        ("Exposure +2", over),
-        ("Exposure -2", under),
     ]
 }
 
@@ -170,17 +155,6 @@ fn saturation_texture_and_scanner_reach_their_other_branches() {
     let out = whole(&mut g, &Image::new(&input).then_reading(stages::texture(gain), &[Image::new(&b), Image::new(&c)]));
     let three = |k: Texture| (0..pixels.len()).map(|i| cpu::texture(pixels[i], narrow[i], coeff[i], &k)).collect::<Vec<_>>();
     judge("texture, negative gain", &out, &three(Texture { gain }), &three(Texture { gain: gain + 0.05 }));
-
-    let warmth = noise(w, h, 25, 0.0, 1.0);
-    let warm = g.upload(w, h, &warmth).unwrap();
-    for (name, k) in [
-        ("no warmth", ScannerOutput { warmth_share: 0.0, lift: scanner::LIFT }),
-        ("warmth at a share", ScannerOutput { warmth_share: 0.1, lift: scanner::LIFT }),
-    ] {
-        let wrong = ScannerOutput { warmth_share: k.warmth_share + 0.02, ..k };
-        let stage = stages::scanner_output(k.warmth_share, k.lift);
-        two(&mut g, &format!("scanner output, {name}"), (&input, &pixels), (&warm, &warmth), stage, |c, m| cpu::scanner_output(c, m, &k), |c, m| cpu::scanner_output(c, m, &wrong));
-    }
 }
 
 /// Detail through its two stages, as the pipeline lays them.

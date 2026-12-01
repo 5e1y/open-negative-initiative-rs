@@ -1,8 +1,8 @@
 //! A digital photo's virtual negative read by the negative's own pipeline: its stage 4-7 and its Lighting a colour negative's,
-//! its stock's measured dyes unmixed, its scene lit at its stock's white, its Scanner face a negative's.
+//! its stock's measured dyes unmixed, its scene lit at its stock's white.
 
-use oni_pipeline::{conversion, scanner};
-use oni_settings::{ConversionMode, LegacyPrint, PipelineSettings, VirtualStock};
+use oni_pipeline::conversion;
+use oni_settings::{ConversionMode, PipelineSettings, VirtualStock};
 
 fn digital() -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("kodak-portra-800"));
@@ -53,18 +53,4 @@ fn a_digital_photos_scene_is_lit_at_its_stocks_white_and_a_films_never() {
     assert_ne!(conversion::scene_white(&plain), Some(m));
     // Twin: a negative's scene is no camera's.
     assert!(conversion::scene_white(&PipelineSettings { mode: ConversionMode::Negative, ..s }).is_none());
-}
-
-#[test]
-fn a_digital_photos_legacy_keys_move_its_negatives_gains_as_a_negatives_do() {
-    let mut s = digital();
-    s.legacy_print = Some(LegacyPrint { c: 2, ..LegacyPrint::default() });
-    let laid = scanner::on_legacy_print(&s).expect("the legacy print lays its keys");
-    let keys = scanner::gain_stops(&s);
-    let negative = scanner::on_legacy_print(&PipelineSettings { mode: ConversionMode::Negative, ..s.clone() }).unwrap();
-    assert_eq!(laid.gains.stops, std::array::from_fn(|c| s.gains.stops[c] + keys[c]));
-    assert_eq!(laid.gains.stops, negative.gains.stops);
-    assert!(keys[0] != 0.0);
-    // Twin: a photo with no legacy print lays none.
-    assert!(scanner::on_legacy_print(&PipelineSettings { legacy_print: None, ..s }).is_none());
 }

@@ -1,6 +1,6 @@
 //! Before format 72 a film's reference laid its windows' white where a scene grey printed a plain RAW's grey on ONI's
 //! print; it lies on the density of the sensor's saturation now, no grey placed (owner's call). A digital photo moves onto
-//! its stock's new reference, every hand's move kept; a legacy print keeps the reference it was edited on.
+//! its stock's new reference, every hand's move kept.
 
 use super::chain::EVERY_PAPER_VERSION;
 use super::datasheet::onto;
@@ -97,10 +97,10 @@ pub fn grey_placed(stock: VirtualStock) -> StockReference {
     GREY_PLACED.iter().find(|(s, _)| *s == stock).map_or_else(|| super::scanner::formerly_read(stock), |(_, r)| *r)
 }
 
-/// `settings` of `version` on its stock's reference of the sensor's saturation, but on a legacy print.
+/// `settings` of `version` on its stock's reference of the sensor's saturation.
 pub fn caught_up(version: i64, settings: PipelineSettings) -> PipelineSettings {
     match settings.film() {
-        Some(film) if version < EVERY_PAPER_VERSION && settings.legacy_print.is_none() => onto(settings, grey_placed(film.stock), super::paper_gaze::camera_scanned(film.stock)),
+        Some(film) if version < EVERY_PAPER_VERSION => onto(settings, grey_placed(film.stock), super::paper_gaze::camera_scanned(film.stock)),
         _ => settings,
     }
 }
@@ -108,10 +108,10 @@ pub fn caught_up(version: i64, settings: PipelineSettings) -> PipelineSettings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{ConversionMode, LegacyPrint};
+    use crate::ConversionMode;
 
     #[test]
-    fn a_digital_photo_lands_on_its_sensors_reference_its_hand_kept_and_a_legacy_print_keeps_its_own() {
+    fn a_digital_photo_lands_on_its_sensors_reference_its_hand_kept() {
         let stock = VirtualStock::of("kodak-portra-800");
         let mut photo = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock);
         let was = grey_placed(stock);
@@ -123,10 +123,8 @@ mod tests {
         assert!(now.white != was.white, "the sensor's saturation moves Portra 800's white");
         assert!((0..3).all(|c| (landed.gains.stops[c] - (now.stops[c] + 0.25)).abs() < 1e-6), "{:?}", landed.gains.stops);
         assert!((landed.levels.green.white - (now.levels().green.white + 0.03)).abs() < 1e-5, "{:?}", landed.levels.green);
-        // Twins: a photo of this format and a legacy print stay where they stand, and a scan moves nothing.
+        // Twins: a photo of this format stays where it stands, and a scan moves nothing.
         assert_eq!(caught_up(EVERY_PAPER_VERSION, photo.clone()), photo);
-        let legacy = PipelineSettings { legacy_print: Some(LegacyPrint::default()), ..photo };
-        assert_eq!(caught_up(EVERY_PAPER_VERSION - 1, legacy.clone()), legacy);
         let scan = PipelineSettings::rest(ConversionMode::Negative, true);
         assert_eq!(caught_up(EVERY_PAPER_VERSION - 1, scan.clone()), scan);
     }

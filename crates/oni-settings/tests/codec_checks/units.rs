@@ -227,13 +227,11 @@ fn a_scanner_edit_from_before_reads_its_counts_doubled() {
     let read = |version: i64, steps: [i64; 4]| {
         let keyed = decode_from(&stamped(version, json!({"d": 3, "c": -5, "m": 7, "y": -12, "w": 4})), None);
         let bare = decode_from(&stamped(version, json!({})), None);
-        let offset = sixteen::keys_density(steps);
-        let moved = (0..3).all(|c| (keyed.gains.stops[c] - (bare.gains.stops[c] - offset[c] / std::f32::consts::LOG10_2)).abs() < 1e-5);
-        (moved, keyed.print_paper)
+        (keyed.gains == sixteen::keyed(bare, steps).gains, keyed.print_paper)
     };
     assert_eq!(read(chain::SCANNER_HALF_STEP_VERSION - 1, [12, -20, 28, -48]), (true, Some(sixteen::SCANNER_FRONTIER)));
     // Twin: written since, the counts read as stored, and the ONI machine named since it came.
     assert_eq!(read(chain::SCANNER_HALF_STEP_VERSION, [6, -10, 14, -24]), (true, Some(sixteen::SCANNER_FRONTIER)));
     assert_eq!(read(chain::ONI_MACHINE_VERSION, [6, -10, 14, -24]), (true, Some(sixteen::SCANNER_ONI)));
-    assert_eq!(read(chain::ONI_MACHINE_VERSION, [12, -20, 28, -48]).0, false, "twin: the counts doubled are not this format's");
+    assert!(!read(chain::ONI_MACHINE_VERSION, [12, -20, 28, -48]).0, "twin: the counts doubled are not this format's");
 }

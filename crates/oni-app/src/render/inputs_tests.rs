@@ -1,5 +1,5 @@
 //! The plots' readings: the input histograms read the frame the canvas shows, its custom mask and dust
-//! patches laid, the curves' through its legacy print; the picture is counted for a plot on screen alone.
+//! patches laid, the curves' what enters them; the picture is counted for a plot on screen alone.
 use super::*;
 use oni_pipeline::corrections::PatchKey;
 
@@ -85,12 +85,11 @@ fn a_digital_photos_levels_reading_holds_while_lighting_moves() {
     assert_ne!(after.curves, before.curves);
 }
 
-/// On a legacy print the curves' plot reads what enters its curves, the look and the keys laid;
-/// the levels' stays ONI's windows, as the balance reads them, and no reading moves a render.
+/// The curves' plot reads what enters the curves, a gain moved in front of them included; no reading moves a render.
 #[test]
-fn a_legacy_prints_curves_read_its_look_while_the_levels_stay_onis_and_no_render_moves() {
+fn the_curves_read_what_enters_them_and_no_render_moves() {
     let Ok(device) = Device::open() else {
-        eprintln!("no adapter: a legacy print's input histograms are not exercised");
+        eprintln!("no adapter: the curves' input histograms are not exercised");
         return;
     };
     let mut engine = Engine::on(&device);
@@ -98,24 +97,20 @@ fn a_legacy_prints_curves_read_its_look_while_the_levels_stay_onis_and_no_render
     let pixels = (0..w * h).map(|i| { let v = 0.02 + 0.6 * (i % w) as f32 / w as f32; [v, v * 0.7, v * 0.5, 1.0] }).collect();
     let negative = engine.prepare(Decoded { linear: Linear { width: w, height: h, pixels }, full_width: w as f64, undeclared: None, seed: [0, 0] }).unwrap();
     let pro = PipelineSettings::rest(oni_settings::ConversionMode::Negative, true);
-    let scanner = PipelineSettings { legacy_print: Some(oni_settings::LegacyPrint::default()), ..pro.clone() };
     let shown = |s: &PipelineSettings, e: &mut Engine| e.render(&negative, s, None).unwrap().pixels;
-    let (pro_shown, scanner_shown) = (shown(&pro, &mut engine), shown(&scanner, &mut engine));
-    let (on_pro, on_scanner) = (engine.inputs(&negative, &pro, false, [true; 2]).expect("readings"), engine.inputs(&negative, &scanner, false, [true; 2]).expect("readings"));
-    assert_ne!(on_scanner.curves, on_pro.curves, "the legacy print's look moves what enters its curves");
-    // Twin: the levels read ONI's windows under either.
-    assert_eq!(on_scanner.levels, on_pro.levels);
-    // The keys lie in front of the curves; the curves follow what they read.
-    let mut keyed = scanner.clone();
-    keyed.legacy_print = Some(oni_settings::LegacyPrint { d: 4, ..oni_settings::LegacyPrint::default() });
-    assert_ne!(engine.inputs(&negative, &keyed, false, [true; 2]).expect("readings").curves, on_scanner.curves, "a density step reaches the curves' input");
-    let mut curved = scanner.clone();
+    let pro_shown = shown(&pro, &mut engine);
+    let on_pro = engine.inputs(&negative, &pro, false, [true; 2]).expect("readings");
+    // A gain lies in front of the curves; the curves follow what they read.
+    let mut keyed = pro.clone();
+    keyed.gains.stops[0] += 0.4;
+    assert_ne!(engine.inputs(&negative, &keyed, false, [true; 2]).expect("readings").curves, on_pro.curves, "a density step reaches the curves' input");
+    let mut curved = pro.clone();
     curved.manual_curves.linked.points = vec![oni_settings::cg::Point::new(0.0, 0.0), oni_settings::cg::Point::new(0.3, 0.8), oni_settings::cg::Point::new(1.0, 1.0)];
-    assert_eq!(engine.inputs(&negative, &curved, false, [true; 2]).expect("readings").curves, on_scanner.curves, "the curves' input is read in front of them");
-    // The readings, under either, leave both renders as they were.
-    assert_eq!((shown(&pro, &mut engine), shown(&scanner, &mut engine)), (pro_shown, scanner_shown.clone()));
+    assert_eq!(engine.inputs(&negative, &curved, false, [true; 2]).expect("readings").curves, on_pro.curves, "the curves' input is read in front of them");
+    // The readings leave the render as it was.
+    assert_eq!(shown(&pro, &mut engine), pro_shown);
     // Twin: the same comparison sees a render that moved.
-    assert_ne!(shown(&curved, &mut engine), scanner_shown);
+    assert_ne!(shown(&curved, &mut engine), pro_shown);
 }
 
 /// A render counts its whole picture only for a plot on screen; one counted for nothing is counted

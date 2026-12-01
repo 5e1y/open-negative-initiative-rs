@@ -183,7 +183,7 @@ impl Field {
             Field::HalationAmount | Field::HalationSize | Field::Bloom => mode.is_digital(),
             Field::Distortion | Field::FringeRed | Field::FringeBlue | Field::LensVignetting => mode.is_digital(),
             Field::FilmExposure => mode.is_digital(),
-            Field::Shoulder => settings.takes_paper(),
+            Field::Shoulder => true,
             _ => true,
         }
     }

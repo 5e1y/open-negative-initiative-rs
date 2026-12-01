@@ -6,16 +6,13 @@ mod common;
 use common::{V4, error, graph, judge, mapped, noise, whole};
 use oni_graph::{Graph, Image, Rect, Source, Stage};
 use oni_pipeline::stages::{self, Blur, DetailColumns, DetailRows, Oriented, Patched, Resample, Stroke};
-use oni_pipeline::{Pipeline, Request, conversion, finishing, geometry, oni_look, scanner};
+use oni_pipeline::{Pipeline, Request, conversion, finishing, geometry};
 use oni_render::cpu::{self, Grid};
-use oni_render::{
-    ColorCube, Detail, ExposureAdjust, FlatField, Gaussian, Orient, ScannerEncode, ScannerOutput, Texture,
-    Vignette,
-};
+use oni_render::{Detail, ExposureAdjust, FlatField, Gaussian, Orient, Texture, Vignette};
 use oni_settings::cg::Point;
 use oni_settings::curves::{Curve, CurveSet};
 use oni_settings::frame::{FlatFieldMask, Geometry};
-use oni_settings::{ConversionMode, LegacyMachine, LegacyPrint, PipelineSettings};
+use oni_settings::{ConversionMode, PipelineSettings};
 
 /// A per-pixel stage on `input` against `f`, refusing `twin`.
 fn per_pixel(g: &mut Graph, name: &str, input: &Source, pixels: &[V4], stage: impl Stage + 'static, f: impl Fn(V4) -> V4, twin: impl Fn(V4) -> V4) {
@@ -27,13 +24,13 @@ fn swapped(p: V4) -> V4 {
     [p[2], p[1], p[0], p[3]]
 }
 
-/// `mode` at rest on a legacy print's curve, which lays no paper: stage 4-7's kernel alone.
-fn on_curve(mode: ConversionMode) -> PipelineSettings {
-    PipelineSettings { legacy_print: Some(oni_settings::LegacyPrint::default()), ..PipelineSettings::rest(mode, true) }
+/// `mode` at rest on the pure inversion, which lays no paper.
+fn unpapered(mode: ConversionMode) -> PipelineSettings {
+    PipelineSettings { print_paper: None, ..PipelineSettings::rest(mode, true) }
 }
 
 fn negative() -> PipelineSettings {
-    let mut s = on_curve(ConversionMode::Negative);
+    let mut s = unpapered(ConversionMode::Negative);
     (s.print.exposure, s.print.contrast, s.density) = (0.3, 0.2, 0.3);
     s
 }
@@ -55,13 +52,20 @@ fn per_pixel_kernels_match_their_references() {
     assert!(n.odds != 0.0, "Exposure lays its gain on the tone share");
     let brighter = oni_render::Negative { odds: n.odds + 0.01, ..n };
     per_pixel(&mut g, "negative, Exposure on the tone share", &film, &transmitted, stages::negative(&n), |p| cpu::negative(p, &n), |p| cpu::negative(p, &brighter));
-    // Stage 4-7's kernel alone, past Lighting's pass.
-    let k = oni_render::Stage47 { negative: None, ..lit };
+    // Stage 4-7's kernel alone, past Lighting's pass: the windows' shares as a measure reads them.
+    let alone = |k: oni_render::Stage47| oni_render::Stage47 {
+        negative: None,
+        shown: oni_render::Shown::Shares,
+        shoulder: oni_render::Shoulder::NONE,
+        finish: oni_render::Finish::NONE,
+        ..k
+    };
+    let k = alone(lit);
     let shifted = oni_render::Stage47 { gain: [k.gain[0], k.gain[1] * 1.01, k.gain[2]], ..k };
     per_pixel(&mut g, "stage47", &film, &transmitted, stages::stage47(&k), |p| cpu::stage47(p, &k), |p| cpu::stage47(p, &shifted));
     per_pixel(&mut g, "stage47, channels swapped", &film, &transmitted, stages::stage47(&k), |p| cpu::stage47(p, &k), |p| swapped(cpu::stage47(p, &k)));
-    let mono = conversion::stage47(&on_curve(ConversionMode::Monochrome));
-    let positive = conversion::stage47(&PipelineSettings::rest(ConversionMode::Positive, true));
+    let mono = alone(conversion::stage47(&unpapered(ConversionMode::Monochrome)));
+    let positive = alone(conversion::stage47(&PipelineSettings::rest(ConversionMode::Positive, true)));
     per_pixel(&mut g, "stage47, monochrome", &film, &transmitted, stages::stage47(&mono), |p| cpu::stage47(p, &mono), |p| cpu::stage47(p, &positive));
 
     let ev = |ev| ExposureAdjust { ev };
@@ -80,9 +84,6 @@ fn per_pixel_kernels_match_their_references() {
         [y, y, y, p[3]]
     };
     per_pixel(&mut g, "luma only", &input, &pixels, stages::luma_only(), luma, |p| luma(swapped(p)));
-
-    let root = |root| ScannerEncode { root };
-    per_pixel(&mut g, "scanner encode", &input, &pixels, stages::scanner_encode(oni_look::ROOT), |p| cpu::scanner_encode(p, &root(oni_look::ROOT)), |p| cpu::scanner_encode(p, &root(2.1)));
 }
 
 #[test]
@@ -103,10 +104,6 @@ fn two_input_kernels_read_their_auxiliary_images_at_the_same_pixel() {
     let out = whole(&mut g, &Image::new(&a).then_reading(stages::texture(gain), &[Image::new(&b), Image::new(&c)]));
     let t = Texture { gain };
     judge("texture", &out, &each(&|i| cpu::texture(pa[i], pb[i], pc[i], &t)), &each(&|i| cpu::texture(pa[i], pc[i], pb[i], &t)));
-
-    let k = ScannerOutput { warmth_share: 0.6, lift: scanner::LIFT };
-    let out = whole(&mut g, &Image::new(&c).then_reading(stages::scanner_output(k.warmth_share, k.lift), &[Image::new(&b)]));
-    judge("scanner output", &out, &each(&|i| cpu::scanner_output(pc[i], pb[i], &k)), &each(&|i| cpu::scanner_output(pc[i], beside(&pb, i), &k)));
 
     // A patch on part of the frame, through its mask; the frame stays itself outside it.
     let tile = Rect::new(7, 4, 13, 9);
@@ -151,18 +148,6 @@ fn tables_are_read_whole_whatever_region_is_asked() {
     let image = Image::new(&input).then_reading(stages::curves(&k), &[Image::new(&rgb), Image::new(&luma)]);
     let out = g.render(&image, region, None).unwrap();
     judge("curves, a region away from the table", &out, &cut(&mapped(&pixels, |p| cpu::curves(p, &k))), &cut(&mapped(&pixels, |p| cpu::curves(p, &less))));
-
-    let cubes: [(&str, &ColorCube); 3] =
-        [("Frontier", &scanner::MACHINE.render), ("warmth", &scanner::MACHINE.warmth_plus), ("ONI look", &oni_look::CUBE)];
-    for (name, cube) in cubes {
-        let n = cube.cube_dimension as u32;
-        let table = g.upload(n * n, n, &cube.cube_data).unwrap();
-        let image = Image::new(&input).then_reading(stages::color_cube(n as usize), &[Image::new(&table)]);
-        let out = g.render(&image, region, None).unwrap();
-        let reference = cut(&mapped(&pixels, |p| cpu::color_cube(p, cube)));
-        let twin = cut(&mapped(&pixels, |p| cpu::color_cube(swapped(p), cube)));
-        judge(&format!("{name} cube, {n} nodes"), &out, &reference, &twin);
-    }
 }
 
 #[test]
@@ -289,7 +274,7 @@ fn a_view_in_a_straightened_frame_s_clear_corner_renders_clear() {
 
 /// Every settings family the pipeline branches on, each stage on.
 fn families() -> Vec<(&'static str, PipelineSettings)> {
-    let mut pro = PipelineSettings { legacy_print: None, ..negative() };
+    let mut pro = negative();
     pro.capture_stops = 0.4;
     pro.flat_field.mask = FlatFieldMask::ValoiEasy35V1;
     pro.flat_field.amount = 1.0;
@@ -308,12 +293,7 @@ fn families() -> Vec<(&'static str, PipelineSettings)> {
     mono.mode = ConversionMode::Monochrome;
     let mut positive = pro.clone();
     positive.mode = ConversionMode::Positive;
-    let mut frontier = pro.clone();
-    frontier.legacy_print = Some(LegacyPrint { machine: LegacyMachine::Frontier, d: 1, c: 2, m: -1, y: 0, w: 3, laid: true });
-    let mut oni = frontier.clone();
-    oni.legacy_print = Some(LegacyPrint { machine: LegacyMachine::Oni, d: 0, c: 1, m: 0, y: -2, w: -2, laid: true });
-    let families = [("Pro", pro), ("Pro, texture resting", joint), ("Pro on a paper", papered), ("monochrome", mono), ("positive", positive)];
-    families.into_iter().chain([("Frontier legacy print", frontier), ("ONI legacy print", oni)]).collect()
+    vec![("Pro", pro), ("Pro, texture resting", joint), ("Pro on a paper", papered), ("monochrome", mono), ("positive", positive)]
 }
 
 #[test]

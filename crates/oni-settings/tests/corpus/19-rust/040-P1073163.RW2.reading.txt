@@ -161,7 +161,6 @@ settings: PipelineSettings {
             0.0,
             0.0,
         ],
-        colour_compensation: true,
         shoulder: 0.0,
         colour_compression: None,
         black_lift: 0.0,
@@ -169,7 +168,6 @@ settings: PipelineSettings {
         bypassed: false,
     },
     print_paper: None,
-    legacy_print: None,
     density: 0.20408785,
     manual_curves: CurveSet {
         contrast: 0.0,

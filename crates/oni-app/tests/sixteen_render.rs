@@ -81,7 +81,7 @@ fn a_photo_of_1_6_prints_on_its_faces_paper_near_its_frozen_1_6_render() {
     ];
     for (corpus, name, paper, reference, x) in cases {
         let (original, s) = migrated(&roll, corpus, name, &scratch);
-        assert_eq!((s.print_paper, s.legacy_print), (Some(PaperStock::of(paper)), None), "{name}");
+        assert_eq!(s.print_paper, Some(PaperStock::of(paper)), "{name}");
         let negative = e.prepare(render::decode(&original, Reading::of(&s)).unwrap()).unwrap();
         let on_paper = apart(&grid(&e.render(&negative, &s, Some(1200)).unwrap()), reference);
         // Twin: the same photo on ONI Flat, the pure inversion, lies past the bound.

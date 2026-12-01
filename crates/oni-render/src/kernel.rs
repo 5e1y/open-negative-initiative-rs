@@ -8,7 +8,6 @@ use grid::{Grid, mix4};
 use bytemuck::{Pod, Zeroable};
 
 pub(crate) mod affine;
-pub(crate) mod color_cube;
 pub(crate) mod color_matrix;
 pub(crate) mod compositing;
 pub(crate) mod curves;
@@ -29,7 +28,6 @@ pub(crate) mod paper;
 pub(crate) mod output_clip;
 pub(crate) mod saturation_curve;
 pub(crate) mod shoulder;
-pub(crate) mod scanner;
 pub(crate) mod spectrogram;
 pub(crate) mod stage47;
 pub(crate) mod stroke_mask;

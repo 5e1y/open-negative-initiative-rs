@@ -13,7 +13,7 @@ use oni_pipeline::film::{self, bake};
 use oni_pipeline::paper;
 use oni_pipeline::{conversion, stages};
 use oni_render::{Negative, PAPER_CURVE_NODES, Paper, Shown, Stage47, cpu};
-use oni_settings::{LegacyPrint, PaperStock, PipelineSettings, VirtualStock};
+use oni_settings::{PaperStock, PipelineSettings, VirtualStock};
 use serde::Deserialize;
 
 /// A paper's profile as its file holds it, read apart from the bake.
@@ -142,7 +142,6 @@ fn the_print_is_the_papers_own_its_colour_density_included() {
     for (label, s) in rests().into_iter().chain([("lit negative", lit)]) {
         let k = conversion::stage47(&s);
         let p = k.paper().expect(label);
-        assert!(k.print_on == 0.0 && k.hunt == 0.0, "{label}: no print curve, no Hunt on the paper");
         let paper_alone = |q: V4| {
             let read = k.negative.as_ref().map_or(q, |n| cpu::negative(q, n));
             let shares = cpu::windowed(read, &k.after_negative());
@@ -173,7 +172,7 @@ fn the_print_is_the_papers_own_its_colour_density_included() {
 }
 
 #[test]
-fn a_frame_prints_on_the_paper_it_names_but_a_measure_and_a_legacy_print_naming_none_on_its_own() {
+fn a_frame_prints_on_the_paper_it_names_but_a_measure_or_one_naming_none_on_its_own() {
     let mut measured = prepared_negative();
     measured.print.bypassed = true;
     assert!(conversion::stage47(&measured).paper().is_none(), "a measure upstream of the print");
@@ -182,14 +181,13 @@ fn a_frame_prints_on_the_paper_it_names_but_a_measure_and_a_legacy_print_naming_
     let inverted = PipelineSettings { inverted_source: true, ..named.clone() };
     for (label, s) in [("a paper named", named.clone()), ("a positive read as its own negative", inverted)] {
         let k = conversion::stage47(&s);
-        assert!(s.paper() == Some(SHEET_PAPER) && k.paper().is_some() && k.print_on == 0.0, "{label}");
+        assert!(s.paper() == Some(SHEET_PAPER) && k.paper().is_some(), "{label}");
     }
-    // Twins: naming none, a frame shows its pure inversion and a legacy print keeps its own print curve.
-    let unnamed = unpapered(named);
+    // Twins: naming none, a frame shows its pure inversion, and a measure upstream the shares as they are.
+    let mut unnamed = unpapered(named);
     assert!(unnamed.paper().is_none() && conversion::stage47(&unnamed).shown == Shown::Inversion);
-    let legacy = PipelineSettings { legacy_print: Some(LegacyPrint::default()), ..unnamed };
-    let k = conversion::stage47(&legacy);
-    assert!(k.paper().is_none() && k.shown == Shown::Curve && k.print_on == 1.0, "a legacy print's own curve");
+    unnamed.print.bypassed = true;
+    assert_eq!(conversion::stage47(&unnamed).shown, Shown::Shares, "a measure's shares");
 }
 
 #[test]

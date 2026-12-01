@@ -4,8 +4,8 @@
 //! on no paper (`oni`), then on the paper on the Pro face, where Lighting reads its
 //! Exposure, a stop under, as it is and a stop over (`paper-under`, `paper-pro`, `paper-over`), and Temperature half its
 //! track either way (`paper-cool`, `paper-warm`), and Lighting's Black point and White point at +0.05 on the paper and on ONI's
-//! print on the Pro face (`paper-points`; `oni-pro`, `oni-points`), at rest, at Exposure +1 and at Contrast +0.3 on both with
-//! Lighting's colour compensation on and off (`paper-rest`, `oni-contrast-off`, ...). Each as `w h` then f32 RGB, linear Rec. 2020.
+//! print on the Pro face (`paper-points`; `oni-pro`, `oni-points`), at rest, at Exposure +1 and at Contrast +0.3 on both
+//! (`paper-rest`, `oni-contrast`, ...). Each as `w h` then f32 RGB, linear Rec. 2020.
 
 use oni_app::render::{self, Device, Engine, Linear, Reading};
 use oni_graph::Image;
@@ -70,8 +70,7 @@ fn main() {
             write(out, &format!("{name}-{tag}"), &Linear { width: region.w as usize, height: region.h as usize, pixels });
         }
     }
-    let pro = PipelineSettings { legacy_print: None, ..papered };
-    let oni_pro = PipelineSettings { legacy_print: None, ..onis };
+    let (pro, oni_pro) = (papered, onis);
     for (tag, s, points) in [("paper-points", &pro, 0.05), ("oni-pro", &oni_pro, 0.0), ("oni-points", &oni_pro, 0.05)] {
         let mut lit = s.clone();
         (lit.print.black_point, lit.print.white_point) = (lit.print.black_point + points, lit.print.white_point + points);
@@ -86,12 +85,9 @@ fn main() {
         let moves: [(&str, fn(&mut Print)); 3] = [("rest", |_| {}), ("exposure", |p| p.exposure += 1.0), ("contrast", |p| p.contrast += 0.3)];
         moves.map(|m| (p, m))
     }) {
-        for (tag, on) in [("", true), ("-off", false)] {
-            let mut moved = s.clone();
-            lit(&mut moved.print);
-            moved.print.colour_compensation = on;
-            write(out, &format!("B-{print}-{slider}{tag}"), &e.render(&negative, &moved, Some(side)).unwrap());
-        }
+        let mut moved = s.clone();
+        lit(&mut moved.print);
+        write(out, &format!("B-{print}-{slider}"), &e.render(&negative, &moved, Some(side)).unwrap());
     }
     for (tag, travel) in [("paper-cool", -1.0), ("paper-warm", 1.0)] {
         let mut lit = pro.clone();

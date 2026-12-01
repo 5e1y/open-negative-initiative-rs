@@ -133,16 +133,15 @@ fn a_settings_document_of_format_22_reads_its_settings_as_they_stand() {
     let read = migrate::document(&stored_at(&d, chain::NAMED_VERSION)).unwrap();
     assert_eq!(read.document.settings, migrate::sixteen::on_pro(migrate::departure::read_back(chain::NAMED_VERSION, d.settings.clone())));
     // Twin: a keypad of format 22 reads its steps, the same keypad read as format 21 takes them for whole units.
-    let read = |bytes: &[u8], keys: serde_json::Value| {
+    let gains = |bytes: &[u8], keys: serde_json::Value| {
         let mut v: serde_json::Value = serde_json::from_slice(bytes).unwrap();
         v["settings"]["face"] = serde_json::json!("scanner");
         v["settings"]["scanner"] = keys;
         migrate::document(&serde_json::to_vec(&v).unwrap()).unwrap().document.settings
     };
     let keyed = |bytes: Vec<u8>, steps: [i64; 4]| {
-        let (bare, keyed) = (read(&bytes, serde_json::json!({})), read(&bytes, serde_json::json!({"d": 3, "c": -1, "m": 0, "y": 0, "w": 0})));
-        let offset = migrate::sixteen::keys_density(steps);
-        (0..3).all(|c| (keyed.gains.stops[c] - (bare.gains.stops[c] - offset[c] / std::f32::consts::LOG10_2)).abs() < 1e-5)
+        let bare = gains(&bytes, serde_json::json!({}));
+        gains(&bytes, serde_json::json!({"d": 3, "c": -1, "m": 0, "y": 0, "w": 0})).gains == migrate::sixteen::keyed(bare, steps).gains
     };
     assert!(keyed(stored_at(&d, chain::NAMED_VERSION), [3, -1, 0, 0]));
     let unnamed = serde_json::to_vec(&reshape::as_stored(&Document { version: chain::NAMED_VERSION, ..d.clone() }, chain::STROKES_ON_SCAN_VERSION)).unwrap();

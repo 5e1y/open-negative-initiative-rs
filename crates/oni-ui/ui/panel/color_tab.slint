@@ -33,43 +33,6 @@ component PaperPicker inherits Picker {
     }
 }
 
-// A legacy print's colour compensation, on its own print curve alone as a paper lays none, then the legacy print itself.
-component PrintRows inherits VerticalLayout {
-    spacing: Space.s;
-    if PanelState.legacy-laid && !PanelState.monochrome && !PanelState.paper-shown: HorizontalLayout {
-        spacing: Space.xs;
-        Toggle {
-            label: @tr("Colour compensation");
-            on: PanelState.colour-compensation;
-            toggled(on) => { PanelState.colour-compensation-toggled(on); }
-        }
-        VerticalLayout {
-            alignment: center;
-            HelpMark {
-                subject: @tr("Colour compensation");
-                note: @tr("The colour density ONI's print lays by itself as its curve, resting a stop and a half up, brightens the picture. Lighting acts on the negative, whose colour is its own.\n\nOff, ONI's print lays none: its colour is the windows' alone.");
-            }
-        }
-    }
-    // A photo edited on the former Scanner face keeps the print it was edited on, switchable and kept off.
-    if PanelState.legacy-title != "": HorizontalLayout {
-        spacing: Space.xs;
-        Toggle {
-            label: PanelState.legacy-title;
-            on: PanelState.legacy-laid;
-            toggled(on) => { PanelState.legacy-toggled(on); }
-        }
-        VerticalLayout {
-            alignment: center;
-            HelpMark {
-                subject: PanelState.legacy-title;
-                note: @tr("This photo was edited on the former Scanner face and keeps its print as that face laid it: the machine's look over ONI's print, or on a paper its keys alone, with the keypad's D, C, M, Y and TEMP read below. Off, the photo prints as the sliders above say, and the legacy print is kept to be laid again; a photo never edited there has none.");
-            }
-        }
-    }
-    if PanelState.legacy-title != "": Label { role: TextRole.note; text: PanelState.legacy-keys; }
-}
-
 export component ColorPane inherits Pane {
     // The Auto White Balance choices in `oni_core::balance::Auto::ALL`'s order.
     property <[string]> balance-modes: [@tr("Original"), @tr("Neutral"), @tr("Soft"), @tr("Warm"), @tr("Cold")];
@@ -233,7 +196,6 @@ export component ColorPane inherits Pane {
         }
         // On the window's shares before a paper prints them: where neither does, no Secret Sauce.
         if PanelState.paper-offered: StoreSlider { field: 58; label: @tr("Secret Sauce"); fraction: Store.shoulder-fraction; readout: Store.shoulder-readout; value-text: Store.shoulder-value; }
-        PrintRows {}
     }
     // The tone the photo prints on, ONI Default by default, then the print's finish: its saturated colours compressed, its
     // black risen and its white lowered.

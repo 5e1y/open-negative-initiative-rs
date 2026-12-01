@@ -1,4 +1,4 @@
-//! Kernels that read whole tables beside their input: the curves and the colour cube.
+//! Kernels that read whole tables beside their input: the curves and a film's tables.
 
 use super::*;
 
@@ -9,14 +9,6 @@ kernel!(
 fn curves_rgb_lut(k: u32) -> vec4<f32> { return load1(vec2<i32>(i32(k), 0)); }
 fn curves_luma_lut(k: u32) -> vec4<f32> { return load2(vec2<i32>(i32(k), 0)); }
 fn pixel(p: vec2<i32>) -> vec4<f32> { return curves_px(load(p)); }
-"#
-);
-kernel!(
-    CUBE,
-    [wgsl::COLOR_CUBE],
-    r#"
-fn cube_node(r: u32, g: u32, b: u32, n: u32) -> vec3<f32> { return load1(vec2<i32>(i32(g * n + r), i32(b))).rgb; }
-fn pixel(p: vec2<i32>) -> vec4<f32> { return color_cube_px(load(p)); }
 "#
 );
 
@@ -76,15 +68,6 @@ pub fn curves(k: &Curves) -> Tabled {
     Tabled {
         inner: PerPixel { name: "curves", kernel: &CURVES, params: uniform(head, &[bent]) },
         tables: Rect::new(0, 0, LUT_SIZE as u32, 1),
-    }
-}
-
-/// `CIColorCube` of `n` nodes a side, the cube the auxiliary image, node (r, g, b) at (r + n·g, b).
-pub fn color_cube(n: usize) -> Tabled {
-    let head = [0, 0, 0, n as u32];
-    Tabled {
-        inner: PerPixel { name: "color-cube", kernel: &CUBE, params: uniform(head, &[]) },
-        tables: Rect::new(0, 0, (n * n) as u32, n as u32),
     }
 }
 

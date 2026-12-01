@@ -96,8 +96,6 @@ pub fn balance_inputs(s: &PipelineSettings) -> PipelineSettings {
     PipelineSettings {
         // At no dose the sharpening's radius and halo show nothing.
         sharpen: rest.sharpen,
-        // A legacy print lays its look past every stage a balance reads.
-        legacy_print: None,
         // What the press and Lighting's Auto write, and what is read past the render or never.
         balance_filters: None,
         balance_mode: None,

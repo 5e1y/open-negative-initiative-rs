@@ -77,7 +77,6 @@ fields! {
     AutoWhitePoint => "autoWhitePoint", auto_white_point, Frame;
     Print => "print", print, Look;
     PrintPaper => "printPaper", print_paper, Look;
-    LegacyPrint => "legacyPrint", legacy_print, Look;
     Density => "density", density, Look;
     ManualCurves => "manualCurves", manual_curves, Look;
     Spectrogram => "spectrogram", spectrogram, Look;

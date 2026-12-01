@@ -1,5 +1,4 @@
-//! The frame's recipe from the scan to the output clip, on its legacy print where it lays one. A
-//! digital photo's scene is shot on its virtual film and scanned first, on the scan's own grid; that scan, kept once
+//! The frame's recipe from the scan to the output clip. A digital photo's scene is shot on its virtual film and scanned first, on the scan's own grid; that scan, kept once
 //! made, is read on as a scanned negative's is.
 
 use super::*;
@@ -27,9 +26,7 @@ fn input(source: &Source, request: &Request) -> Input {
 
 impl Pipeline {
     /// `apply` as a recipe on `source`: evaluate any region of it, materialise it, or read it whole.
-    pub fn image(&mut self, graph: &mut Graph, source: &Source, settings: &PipelineSettings, request: &Request, inputs: &Inputs) -> Result<Image> {
-        let laid = scanner::on_legacy_print(settings);
-        let s = laid.as_ref().unwrap_or(settings);
+    pub fn image(&mut self, graph: &mut Graph, source: &Source, s: &PipelineSettings, request: &Request, inputs: &Inputs) -> Result<Image> {
         let input = input(source, request);
         if s.mode.is_digital() {
             let scanned = self.shot(graph, &input, source, s, inputs)?;
@@ -42,18 +39,14 @@ impl Pipeline {
 
     /// A digital photo's scan on its virtual film: `source`, its scene, shot and scanned on the scan's own grid, before
     /// any crop or turn, so the canvas keeps it while its film's settings hold and reads it as a scanned negative.
-    pub fn scan(&mut self, graph: &mut Graph, source: &Source, settings: &PipelineSettings, request: &Request, inputs: &Inputs) -> Result<Image> {
-        let laid = scanner::on_legacy_print(settings);
-        let s = laid.as_ref().unwrap_or(settings);
+    pub fn scan(&mut self, graph: &mut Graph, source: &Source, s: &PipelineSettings, request: &Request, inputs: &Inputs) -> Result<Image> {
         let input = input(source, request);
         self.shot(graph, &input, source, s, inputs)
     }
 
     /// A digital photo's frame read off its scan, `scanned`, a source on the scan's grid at the full frame's width
     /// `request.full_width`, as a scanned negative's frame is: framed, then read and printed.
-    pub fn on_scan(&mut self, graph: &mut Graph, scanned: &Source, settings: &PipelineSettings, request: &Request) -> Result<Image> {
-        let laid = scanner::on_legacy_print(settings);
-        let s = laid.as_ref().unwrap_or(settings);
+    pub fn on_scan(&mut self, graph: &mut Graph, scanned: &Source, s: &PipelineSettings, request: &Request) -> Result<Image> {
         let input = input(scanned, request);
         let image = input.image.clone();
         self.read_scan(graph, image, s, &input)
@@ -113,12 +106,8 @@ impl Pipeline {
         self.printed(graph, printed, s, input)
     }
 
-    /// A frame printed, its legacy print's look laid, then finished.
+    /// A frame printed, then finished.
     fn printed(&mut self, graph: &mut Graph, printed: Image, s: &PipelineSettings, input: &Input) -> Result<Image> {
-        let looked = match s.legacy() {
-            Some(l) => self.oni_finish(graph, printed, &l)?,
-            None => printed,
-        };
-        self.finishing(graph, looked, s, input.scale, input.reference, input.measuring)
+        self.finishing(graph, printed, s, input.scale, input.reference, input.measuring)
     }
 }

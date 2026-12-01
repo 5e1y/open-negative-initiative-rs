@@ -179,7 +179,7 @@ fn main() {
     let inverted: Vec<[f32; 4]> = frozen_px.iter().map(|q| cpu::stage47(*q, &k47)).collect();
     let by_hand: Vec<[f32; 4]> = shares.iter().map(|q| cpu::inversion(*q)).collect();
     println!("inversion laid by hand against the fused stage: {:.2e}", apart(&inverted, &by_hand));
-    let shown = match k47.shown { oni_render::Shown::Inversion => "inversion", oni_render::Shown::Paper(_) => "paper", oni_render::Shown::Curve => "curve" };
+    let shown = match k47.shown { oni_render::Shown::Inversion => "inversion", oni_render::Shown::Paper(_) => "paper", oni_render::Shown::Shares => "shares" };
     b.stage("inverted", size(&frozen_img), &inverted, json!({"space": "linear", "shown": shown, "paper": s.print_paper.map(|p| p.key())}));
 
     // The finishing's chroma denoise alone, the sharpening it shares one pass with held at zero, then the whole chain.

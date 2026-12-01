@@ -44,8 +44,7 @@ impl Lit {
     }
 }
 
-/// Whether the papers' menu is offered on `settings`: a frame a paper may print, but a legacy print laid on its own curve,
-/// which keeps the print it was edited on.
+/// Whether the papers' menu is offered on `settings`: a frame a paper may print.
 pub(crate) fn offers_paper(settings: &PipelineSettings) -> bool {
     settings.paper().is_some() || settings.shows_inversion()
 }
@@ -302,10 +301,6 @@ mod tests {
         assert_eq!(Lit::Paper(Some(own)).picked(&digital, None), digital, "its own paper writes nothing");
         assert_eq!(Lit::Paper(None).picked(&unnamed, None), unnamed, "no paper on a photo naming none writes nothing");
         assert_eq!(Lit::Paper(None).picked(&digital, None), unnamed, "no paper takes the paper away");
-        // A legacy print laid on its own curve keeps it, its menu never offered.
-        let legacy = PipelineSettings { legacy_print: Some(Default::default()), ..unnamed.clone() };
-        assert!(!offers_paper(&legacy));
-        assert_eq!(Lit::Paper(Some(other)).picked(&legacy, None), legacy, "a legacy print stays on its own curve");
         // The menu's first line is no paper, the catalogue's papers past it.
         let last = papers.len() as i32;
         assert_eq!((Lit::paper(0), Lit::paper(2), Lit::paper(-1), Lit::paper(last + 1)), (Some(Lit::Paper(None)), Some(Lit::Paper(Some(other))), None, None));

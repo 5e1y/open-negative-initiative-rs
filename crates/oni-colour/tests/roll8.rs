@@ -24,8 +24,8 @@ fn raws(dir: &Path) -> Vec<PathBuf> {
     raws
 }
 
-/// The sidecar's stage 4 to 7 as the fused kernel takes them: gains, density axis, levels and
-/// the print's exposure. Decompression and Hunt rest, so this is a fixture's positive.
+/// The sidecar's stage 4 to 7 as the fused kernel takes them: gains, density axis and levels on
+/// the pure inversion, so this is a fixture's positive.
 fn conversion(sidecar: &Value) -> Stage47 {
     let s = &sidecar["settings"];
     let f = |v: &Value| v.as_f64().expect("a number in the sidecar") as f32;
@@ -37,7 +37,6 @@ fn conversion(sidecar: &Value) -> Stage47 {
         ([f(&l["black"]), f(&l["white"]), gamma], f(&l["shadows"]), f(&l["highlights"]))
     };
     let (r, g, b) = (level("red"), level("green"), level("blue"));
-    let exposure = f(&s["print"]["exposure"]);
     assert_eq!(s["mode"], "negative");
     Stage47 {
         gain: std::array::from_fn(|c| stops[c].exp2()),
@@ -48,8 +47,7 @@ fn conversion(sidecar: &Value) -> Stage47 {
         log_guard: pedestal / 8.0,
         low_points: [r.1, g.1, b.1],
         high_points: [r.2, g.2, b.2],
-        print_on: 1.0,
-        print_stops: exposure,
+        shown: oni_render::Shown::Inversion,
         ..Stage47::rest()
     }
 }

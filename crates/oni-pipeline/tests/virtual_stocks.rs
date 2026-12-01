@@ -32,7 +32,7 @@ const SLIDE_LIGHT_CHROMA: f32 = 12.0;
 fn on(stock: VirtualStock) -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock).per_pixel_only();
     s.halation.amount = 0.0;
-    s.print_paper = s.takes_paper().then_some(PaperStock::of("kodak-endura-premier"));
+    s.print_paper = Some(PaperStock::of("kodak-endura-premier"));
     (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).map_or((0.0, 0.0), |r| r.lifts());
     s
 }

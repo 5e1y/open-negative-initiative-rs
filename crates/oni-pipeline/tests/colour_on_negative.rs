@@ -19,19 +19,13 @@ use oni_settings::cg::Point;
 use oni_settings::curves::SaturationCurve;
 use oni_settings::spectrogram::Band;
 use oni_settings::tone::Print;
-use oni_settings::{LegacyMachine, LegacyPrint, PaperStock, PipelineSettings};
+use oni_settings::{PaperStock, PipelineSettings};
 
 /// Every pipe, each at the colour tools' rest, some with Lighting's other tools moved.
 fn pipes() -> Vec<(&'static str, PipelineSettings)> {
-    let mut uncompensated = endura(prepared_negative());
-    uncompensated.print.colour_compensation = false;
-    let mut legacy = unpapered(prepared_negative());
-    legacy.legacy_print = Some(LegacyPrint { machine: LegacyMachine::Frontier, d: 1, c: 2, m: -1, y: 0, w: 3, laid: true });
     let frontier = PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-frontier-sp-3000")), ..digital() };
     vec![
         ("Endura Premier, negative", endura(prepared_negative())),
-        ("Endura Premier, uncompensated", uncompensated),
-        ("legacy print, Frontier", legacy),
         ("Endura Premier, digital", endura(digital())),
         ("Endura Premier, black and white", endura(mono())),
         ("slide", slide()),

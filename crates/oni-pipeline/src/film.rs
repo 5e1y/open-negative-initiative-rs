@@ -239,15 +239,6 @@ pub fn density(scan: f32, stops: f32) -> f32 {
     -((scan + density_axis::pedestal(CEILING)) * stops.exp2()).max(density_axis::log_guard(CEILING)).log10()
 }
 
-/// What a scene grey prints at on a plain RAW, a slide's on the axis' base, through ONI's print curve at rest before any
-/// paper: where a legacy print lays its reference grey.
-pub fn plain_grey() -> f32 {
-    let base = density_axis::base();
-    let levels = oni_settings::levels::LevelsSet::neutral(ConversionMode::Positive, base);
-    let k = crate::conversion::lit(&PipelineSettings { density_ceiling: base, levels, ..PipelineSettings::rest(ConversionMode::Positive, true) });
-    cpu::stage47([GREY, GREY, GREY, 1.0], &k)[1]
-}
-
 /// The negative at rest read on `reference`, as a digital photo on that stock opens; a black and white film's read as a
 /// monochrome roll's is.
 pub fn on_reference(stock: VirtualStock, reference: &StockReference) -> PipelineSettings {

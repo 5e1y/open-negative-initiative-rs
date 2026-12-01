@@ -6,7 +6,7 @@ use crate::{MenuLine, PanelState};
 use oni_i18n::tr;
 use oni_core::Command;
 use oni_settings::frame::{FlatField, FlatFieldMask};
-use oni_settings::{ConversionMode, LegacyMachine, LegacyPrint, PipelineSettings, SourceEncoding, VirtualStock};
+use oni_settings::{ConversionMode, PipelineSettings, SourceEncoding, VirtualStock};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::rc::Rc;
 
@@ -14,21 +14,6 @@ use std::rc::Rc;
 pub(super) fn filtration_line(cc: [f32; 3]) -> String {
     let [c, m, y] = cc.map(|v| format!("{:.0}", v.max(0.0)));
     oni_i18n::tr!("Enlarger filtration: C {c}, M {m}, Y {y}", c = c, m = m, y = y)
-}
-
-/// A legacy print's name as its switch reads it: the machine's look over ONI's print, or on a paper the keys alone.
-pub(super) fn legacy_title(legacy: &LegacyPrint) -> &'static str {
-    match legacy.machine {
-        LegacyMachine::Oni => tr("Scanner ONI look (legacy)"),
-        LegacyMachine::Frontier => tr("Scanner Frontier look (legacy)"),
-    }
-}
-
-/// The keypad's steps as its screen read them, in points: a step is half a point.
-pub(super) fn legacy_keys(legacy: &LegacyPrint) -> String {
-    let point = |steps: i64| crate::fields::number(steps as f64 / LegacyPrint::PER_POINT as f64, 1, true, crate::fields::Unit::Bare);
-    let (d, c, m, y, w) = (point(legacy.d), point(legacy.c), point(legacy.m), point(legacy.y), point(legacy.w));
-    oni_i18n::tr!("D {d} · C {c} · M {m} · Y {y} · TEMP {w}", d = d, c = c, m = m, y = y, w = w)
 }
 
 /// The name the Film Type tabs give a mode, wherever a sentence names it.
@@ -128,20 +113,6 @@ impl Ctl {
         let p = me.clone();
         panel.on_flat_field_toggled(move |on| p.write_settings(|s| s.flat_field = toggled(&s.flat_field, on)));
         let p = me.clone();
-        panel.on_colour_compensation_toggled(move |on| p.write_settings(|s| s.print.colour_compensation = on));
-        let p = me.clone();
-        // A legacy print laid keeps its own curve, so laying it takes the paper away.
-        panel.on_legacy_toggled(move |on| {
-            p.write_settings(|s| {
-                if let Some(l) = s.legacy_print.as_mut() {
-                    l.laid = on;
-                }
-                if on && s.legacy_print.is_some() {
-                    s.print_paper = None;
-                }
-            })
-        });
-        let p = me.clone();
         panel.on_mask_chosen(move |i| p.mask_chosen(usize::try_from(i).ok()));
         let p = me.clone();
         panel.on_flat_apply_selection(move || {
@@ -198,12 +169,11 @@ impl Ctl {
         self.publish_paper(&panel, &settings);
     }
 
-    /// The Colour tab's print switches: the Auto White Balance choice the photo shows, a legacy print's colour compensation,
-    /// the paper it prints on or none, its name and the filtration it prints through.
+    /// The Colour tab's print switches: the Auto White Balance choice the photo shows, the paper it prints on or none, its
+    /// name and the filtration it prints through.
     pub(super) fn publish_paper(&self, panel: &PanelState, settings: &PipelineSettings) {
         let shown = settings.auto_balance_mode().and_then(|a| oni_core::balance::Auto::ALL.iter().position(|b| *b == a));
         panel.set_balance_mode(shown.map_or(-1, |i| i as i32));
-        panel.set_colour_compensation(settings.print.colour_compensation);
         panel.set_paper_offered(super::stock_picker::offers_paper(settings));
         panel.set_paper_shown(settings.paper().is_some());
         let title = match settings.print_paper {
@@ -214,10 +184,6 @@ impl Ctl {
         panel.set_paper_title(title.into());
         let line = oni_pipeline::conversion::printing(settings).and_then(|p| p.filtration).map_or_else(String::new, filtration_line);
         panel.set_paper_filtration(line.into());
-        let legacy = settings.legacy_print;
-        panel.set_legacy_title(legacy.map_or("", |l| legacy_title(&l)).into());
-        panel.set_legacy_laid(legacy.is_some_and(|l| l.laid));
-        panel.set_legacy_keys(legacy.as_ref().map_or_else(String::new, legacy_keys).into());
     }
 
     /// The Roll tab's settings blocks, from the open frame's settings and decode.

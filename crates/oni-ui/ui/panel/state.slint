@@ -118,15 +118,6 @@ export global PanelState {
     callback paper-dropping();
     callback paper-lit(int);
     callback paper-chosen(int);
-    // ONI's print's colour compensation: Hunt's colour density as its curve brightens the picture.
-    in property <bool> colour-compensation: true;
-    callback colour-compensation-toggled(bool);
-    // A photo edited on the former Scanner face: its legacy print's name, empty on every other photo, whether it is
-    // laid and its keys as the keypad's screen read them.
-    in property <string> legacy-title;
-    in property <bool> legacy-laid;
-    in property <string> legacy-keys;
-    callback legacy-toggled(bool);
     // Colour's filters read as an enlarger's C, M and Y in place of Temperature and Tint, a choice of Settings.
     in property <bool> filtration-cmy;
     // The open photo's film: its roll's stock, a digital photo's virtual film; its key drops the stocks' menu.

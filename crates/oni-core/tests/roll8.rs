@@ -291,14 +291,10 @@ fn the_bars_reset_keeps_framing_flat_field_and_roll() {
     store.open(&roll.frames[4]).unwrap();
     store.apply_at(Command::Set { knob: Knob::Angle, value: 2.0 }, 0.0);
     store.apply_at(Command::Set { knob: Knob::SharpenAmount, value: 2.5 }, 1.0);
-    let legacy = Some(oni_settings::LegacyPrint { d: 3, ..oni_settings::LegacyPrint::default() });
-    store.apply_at(Command::Write(Box::new(oni_settings::PipelineSettings { legacy_print: legacy, ..store.settings().clone() })), 2.0);
     let edited = store.settings().clone();
     store.apply_at(Command::Reset, 3.0);
     let blank = store.settings().clone();
     assert_eq!((blank.geometry, blank.flat_field.clone()), (edited.geometry, edited.flat_field.clone()));
     assert_eq!(blank.roll_reference, edited.roll_reference);
     assert_ne!(blank.sharpen, edited.sharpen);
-    // A reset lands on the rest: a legacy print is a look, and goes with it.
-    assert_eq!((edited.legacy_print, blank.legacy_print), (legacy, None));
 }

@@ -1,13 +1,13 @@
 //! The fused conversion kernel: Lighting on the negative, then each channel's density read through its window, then what
-//! shows the window's shares: nothing but the pure inversion, a paper they expose, or a legacy print's own curve.
+//! shows the window's shares: nothing but the pure inversion, a paper they expose, or a measure the shares themselves.
 
 use super::*;
 
 /// What shows the window's shares, laid in the same GPU pass.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Shown {
-    /// A legacy print's own curve, or the shares as they are where `print_on` is off, for a measure upstream.
-    Curve,
+    /// The shares as they are, through the chroma decompression, for a measure upstream of the print.
+    Shares,
     /// A paper printing the shares in place of the curve.
     Paper(super::paper::Paper),
     /// No paper: the pure inversion, each share the display's code, bounded nowhere before the output clip.
@@ -27,9 +27,6 @@ pub struct Stage47 {
     pub window: f32,
     pub low_points: [f32; 3],
     pub high_points: [f32; 3],
-    pub print_on: f32,
-    pub print_stops: f32,
-    pub hunt: f32,
     pub decompression: f32,
     pub balance_low: [f32; 3],
     pub balance_span: [f32; 3],
@@ -37,14 +34,14 @@ pub struct Stage47 {
     /// Lighting on the negative, in the pass the print reads; none while Lighting rests.
     pub negative: Option<super::negative::Negative>,
     pub shown: Shown,
-    /// Secret Sauce on the window's shares, before the paper or the pure inversion shows them; none on a legacy print.
+    /// Secret Sauce on the window's shares, before the paper or the pure inversion shows them; none for a measure.
     pub shoulder: super::shoulder::Shoulder,
     /// The print's finish past what shows the shares: its colours compressed, its black and white.
     pub finish: super::finish::Finish,
 }
 
 impl Stage47 {
-    /// A negative at rest: no print, no decompression.
+    /// A negative at rest: no decompression, its shares shown as they are.
     pub fn rest() -> Self {
         Self {
             gain: [1.0; 3],
@@ -57,15 +54,12 @@ impl Stage47 {
             window: 3.0,
             low_points: [0.25; 3],
             high_points: [0.75; 3],
-            print_on: 0.0,
-            print_stops: 0.0,
-            hunt: 0.0,
             decompression: 1.0,
             balance_low: [0.0; 3],
             balance_span: [1.0; 3],
             film_share: 0.0,
             negative: None,
-            shown: Shown::Curve,
+            shown: Shown::Shares,
             shoulder: super::shoulder::Shoulder::NONE,
             finish: super::finish::Finish::NONE,
         }
@@ -75,7 +69,7 @@ impl Stage47 {
     pub fn paper(&self) -> Option<super::paper::Paper> {
         match self.shown {
             Shown::Paper(p) => Some(p),
-            Shown::Curve | Shown::Inversion => None,
+            Shown::Shares | Shown::Inversion => None,
         }
     }
 
@@ -96,8 +90,8 @@ impl Stage47 {
                 v3(self.green, self.pedestal),
                 v3(self.blue, self.log_guard),
                 v3(self.low_points, self.window),
-                v3(self.high_points, self.print_on),
-                [self.print_stops, self.hunt, if self.shown == Shown::Curve { 0.0 } else { 1.0 }, self.film_share],
+                v3(self.high_points, 0.0),
+                [if self.shown == Shown::Shares { 0.0 } else { 1.0 }, self.film_share, 0.0, 0.0],
                 v3(self.balance_low, 0.0),
                 v3(self.balance_span, self.decompression),
             ],
@@ -153,24 +147,6 @@ pub(super) fn quartered(p: f32, travel: f32, high: bool) -> f32 {
     quarter_pass(quarter_pass(p, first, high), travel - first, high)
 }
 
-/// A share carried past 0 to 1 straight on: a share past 2 rounds to a neighbour, which every pinned render keeps.
-fn carried(p: f32) -> f32 {
-    let held = clamp(p, 0.0, 1.0);
-    held + (p - held)
-}
-
-/// ONI's print curve, its stops on the display value under 1, straight on past it.
-fn shaped(p_in: f32, stops: f32) -> f32 {
-    let mut p = carried(p_in);
-    if stops != 0.0 && p > 0.0 {
-        let top = p.min(1.0);
-        let g = stops.exp2();
-        let v = top.powf(DISPLAY_GAMMA);
-        p = (v * g / (1.0 + v * (g - 1.0))).powf(1.0 / DISPLAY_GAMMA) + (p - top);
-    }
-    p
-}
-
 /// Lighting's mids bend on the display value, held inside 0 to 1.
 pub(super) fn midded(p: f32, mids: f32) -> f32 {
     if mids == 0.0 || !(0.0..=1.0).contains(&p) {
@@ -179,13 +155,8 @@ pub(super) fn midded(p: f32, mids: f32) -> f32 {
     p + mids * 16.0 * p * p * (1.0 - p) * (1.0 - p)
 }
 
-/// One channel printed: the print curve, then the display's power.
-fn printed(n: f32, stops: f32) -> f32 {
-    carried(shaped(n, stops)).max(0.0).powf(DISPLAY_GAMMA)
-}
-
-/// Stages 4 to 7 on one pixel: Lighting on the negative, each channel's window, Secret Sauce, then the pure inversion,
-/// the paper, or a legacy print's curve, its chroma decompression first, and the print's finish.
+/// Stages 4 to 7 on one pixel: Lighting on the negative, each channel's window, Secret Sauce, then the pure inversion or
+/// the paper, and the print's finish; a measure reads the shares through the chroma decompression.
 pub fn stage47(s: [f32; 4], k: &Stage47) -> [f32; 4] {
     let s = match &k.negative {
         Some(n) => super::negative::negative(s, n),
@@ -197,7 +168,7 @@ pub fn stage47(s: [f32; 4], k: &Stage47) -> [f32; 4] {
     let shown = match &k.shown {
         Shown::Inversion => super::inversion::inversion(super::shoulder::shoulder(with_alpha(shares, s[3]), &k.shoulder)),
         Shown::Paper(p) => super::paper::paper(super::shoulder::shoulder(with_alpha(shares, s[3]), &k.shoulder), p),
-        Shown::Curve => with_alpha(printed3(decompressed(film, shares, &k), &k), s[3]),
+        Shown::Shares => with_alpha(decompressed(film, shares, &k), s[3]),
     };
     if k.finish == super::finish::Finish::NONE { shown } else { super::finish::finish(shown, &k.finish) }
 }
@@ -219,8 +190,8 @@ pub fn windowed(s: [f32; 4], k: &Stage47) -> V3 {
     window(density(s, k), k)
 }
 
-/// ONI's print's chroma decompression on the window's shares `e` of the density `film`: the windows' colour and the
-/// film's own, the luma held.
+/// The chroma decompression a measure reads the window's shares `e` of the density `film` through: the windows' colour
+/// and the film's own, the luma held.
 fn decompressed(film: V3, e: V3, k: &Stage47) -> V3 {
     if k.decompression == 1.0 && k.film_share == 0.0 {
         return e;
@@ -232,34 +203,4 @@ fn decompressed(film: V3, e: V3, k: &Stage47) -> V3 {
     let held = map(toned, |c, x| x + k.decompression * (e[c] - x) + k.film_share * (film[c] - neutral[c]));
     let shift = dot(e, LUMA) - dot(held, LUMA);
     map(held, |_, x| x + shift)
-}
-
-/// Stages 6 and 7 on a windowed pixel: the print and Hunt's colour, each channel's light to a power and the luma's
-/// own power undone.
-fn printed3(windowed_in: V3, k: &Stage47) -> V3 {
-    let mut density = 1.0f32;
-    let mut e = windowed_in;
-    if k.print_on > 0.5 {
-        let windowed = e;
-        e = map(e, |_, x| printed(x, k.print_stops));
-        if k.hunt > 0.0 {
-            let g = (windowed[0] + windowed[1] + windowed[2]) / 3.0;
-            density *= (-k.hunt * (shaped(g, k.print_stops) - g)).exp();
-        }
-    }
-    coloured(e, density)
-}
-
-/// Each channel's light to the power `density`, the luma's own power undone.
-fn coloured(e: V3, density: f32) -> V3 {
-    if density == 1.0 {
-        return e;
-    }
-    let pw = map(e, |_, x| x.max(0.0).powf(density));
-    let p = dot(pw, LUMA);
-    if p > 1e-12 {
-        let f = p.powf(1.0 / density - 1.0);
-        return map(pw, |_, x| x * f);
-    }
-    e
 }

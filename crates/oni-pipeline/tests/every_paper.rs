@@ -6,7 +6,7 @@
 use oni_pipeline::conversion;
 use oni_pipeline::paper;
 use oni_render::{PAPER_CURVE_NODES, Paper, cpu};
-use oni_settings::{ConversionMode, LegacyPrint, PaperStock, PipelineSettings};
+use oni_settings::{ConversionMode, PaperStock, PipelineSettings};
 use serde::Deserialize;
 
 const ROYAL: PaperStock = PaperStock::of("kodak-royal-digital");
@@ -33,14 +33,16 @@ fn every_paper_lays_the_bare_film_on_black_and_the_windows_white_on_white_whatev
         assert_eq!(q, other, "{p:?}: the frame moves nothing on the paper");
         let (black, white) = (q.shown([0.0; 3]), q.shown([1.0; 3]));
         assert!(black.iter().all(|v| v.abs() < 1e-6) && white.iter().all(|v| (v - 1.0).abs() < 1e-5), "{p:?}: {black:?} {white:?}");
-        // Twins: its finish on its marks lays the paper's own ends, and a legacy print laid takes no paper.
+        // Twins: its finish on its marks lays the paper's own ends, and a measure upstream prints on no paper.
         let mut own = on(p);
         (own.print.black_lift, own.print.white_lift) = p.rests().expect("its rests").lifts();
         let ends = paper::ends(&own);
         // ONI's tones rest on pure ends; every other paper on its own.
         let none = own.lifts().0.abs() < 1e-6 && own.lifts().1.abs() < 1e-6;
         assert!(none || (ends.black != [0.0; 3] && ends.white != [1.0; 3]), "{p:?}: its own ends");
-        assert!(conversion::stage47(&PipelineSettings { legacy_print: Some(LegacyPrint::default()), ..on(p) }).paper().is_none(), "{p:?}");
+        let mut measured = on(p);
+        measured.print.bypassed = true;
+        assert!(conversion::stage47(&measured).paper().is_none(), "{p:?}");
     }
 }
 

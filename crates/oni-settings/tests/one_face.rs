@@ -1,9 +1,9 @@
-//! Sidecar format 46: the Scanner face gone, a photo it rendered keeps that edit in the one face's fields and a legacy
-//! print, a photo Pro rendered keeps Pro's whole, and a digital photo kept there before format 30 opens on Pro.
+//! Sidecar format 46: the Scanner face gone, a photo it rendered keeps that edit in the one face's fields, its keys in the
+//! gains and its machine's 1.6 paper, a photo Pro rendered keeps Pro's whole, a digital one kept there before 30 opens on Pro.
 
 use oni_settings::document::{self, VERSION};
-use oni_settings::migrate::{self, Facts, Refusal, chain};
-use oni_settings::{ConversionMode, Document, LegacyMachine, LegacyPrint, PaperStock, PipelineSettings};
+use oni_settings::migrate::{self, Facts, Refusal, chain, sixteen};
+use oni_settings::{ConversionMode, Document, PaperStock, PipelineSettings};
 use serde_json::{Value, json};
 
 /// `settings` written at `version`, the Scanner face's fields laid in as that build stored them.
@@ -38,21 +38,23 @@ fn edited(mode: ConversionMode) -> PipelineSettings {
 }
 
 #[test]
-fn a_scanner_photo_reads_its_machines_print_and_its_keys_in_a_legacy_print() {
+fn a_scanner_photo_reads_its_machines_print_its_keys_in_its_gains_and_its_machines_paper() {
     let before = chain::FRONTIER_PRINT_VERSION;
     let s = read(&stored(&edited(ConversionMode::Negative), before, "scanner", "frontier"));
     let print = s.print;
-    // The machine's entry is the legacy print's own: Lighting's Exposure rests.
-    assert_eq!((print.exposure, print.contrast, print.highlights, print.filters()), (0.0, 0.15, 0.0, [0.0; 3]));
-    assert_eq!((s.density, s.secret_sauce), (0.0, 0.3));
-    assert_eq!(s.legacy_print, Some(LegacyPrint { machine: LegacyMachine::Frontier, d: 3, c: 0, m: -2, y: 1, w: 4, laid: true }));
-    // On a paper with every key at rest it prints the paper's print alone, no legacy print, and the paper, a default
-    // before format 73, leaves: its pure inversion.
+    assert_eq!((print.contrast, print.highlights, print.filters()), (0.15, 0.0, [0.0; 3]));
+    assert_eq!((s.density, s.secret_sauce, s.print_paper), (0.0, 0.3, Some(sixteen::SCANNER_FRONTIER)));
+    let mut bare = serde_json::from_slice::<Value>(&stored(&edited(ConversionMode::Negative), before, "scanner", "frontier")).unwrap();
+    bare["settings"]["scanner"] = json!({});
+    let unkeyed = read(&serde_json::to_vec(&bare).unwrap());
+    assert_eq!(s.gains, sixteen::keyed(unkeyed.clone(), [3, 0, -2, 1]).gains);
+    // Twin: its keys at rest leave the gains where they stand, and the paper, a default before format 73, leaves for the
+    // ONI machine's.
+    assert_ne!(s.gains, unkeyed.gains);
     let edge = PipelineSettings { print_paper: Some(PaperStock::of("kodak-ektacolor-edge")), ..edited(ConversionMode::Negative) };
     let mut papered = serde_json::from_slice::<Value>(&stored(&edge, before, "scanner", "oni")).unwrap();
     papered["settings"]["scanner"] = json!({});
-    let on_paper = read(&serde_json::to_vec(&papered).unwrap());
-    assert_eq!((on_paper.legacy_print, on_paper.print.exposure, on_paper.print_paper), (None, 0.0, None));
+    assert_eq!(read(&serde_json::to_vec(&papered).unwrap()).print_paper, Some(sixteen::SCANNER_ONI));
 }
 
 #[test]
@@ -62,7 +64,6 @@ fn a_pro_photo_keeps_pros_edit_whole_and_its_scanner_fields_go() {
     let mut bare = serde_json::to_value(Document::of(edited(ConversionMode::Negative))).unwrap();
     bare["version"] = json!(before);
     assert_eq!(pro, read(&serde_json::to_vec(&bare).unwrap()), "as if it never named the Scanner");
-    assert_eq!(pro.legacy_print, None);
     // Twin: the same photo stored on the Scanner face takes the Scanner's edit, not Pro's.
     assert_ne!(read(&stored(&edited(ConversionMode::Negative), before, "scanner", "frontier")), pro);
 }
@@ -77,18 +78,17 @@ fn a_digital_photo_stored_on_the_scanner_before_the_machine_opens_on_pro() {
     // Its other values are its rest, and an earlier photo stays on ONI's print with no grain.
     assert_eq!(s, PipelineSettings { print_paper: None, grain: oni_settings::blocks::Grain { amount: 0.0, ..rest.grain }, ..rest });
     // Twin: a negative of that format and a digital photo stored at 30 printed on the machine.
-    assert!(read(&stored(&PipelineSettings::rest(ConversionMode::Negative, true), before, "scanner", "oni")).legacy_print.is_some());
-    assert!(read(&stored(&then, chain::DIGITAL_SCANNER_VERSION, "scanner", "oni")).legacy_print.is_some());
+    let machine = Some(sixteen::SCANNER_ONI);
+    assert_eq!(read(&stored(&PipelineSettings::rest(ConversionMode::Negative, true), before, "scanner", "oni")).print_paper, machine);
+    assert_eq!(read(&stored(&then, chain::DIGITAL_SCANNER_VERSION, "scanner", "oni")).print_paper, machine);
 }
 
 #[test]
 fn format_46_is_written_and_read_back_and_a_build_of_45_refuses_it_as_newer() {
     assert!(VERSION >= chain::ONE_FACE_VERSION && chain::ONE_FACE_VERSION == chain::FRONTIER_PRINT_VERSION + 1);
-    let mut s = edited(ConversionMode::Negative);
-    s.legacy_print = Some(LegacyPrint { machine: LegacyMachine::Oni, d: -1, c: 2, m: 0, y: 0, w: 0, laid: false });
+    let s = edited(ConversionMode::Negative);
     let text = document::encode(&Document::of(s.clone())).unwrap();
     let written: Value = serde_json::from_slice(&text).unwrap();
-    assert_eq!(written["settings"]["legacyPrint"], json!({"machine": "oni", "d": -1, "c": 2, "m": 0, "y": 0, "w": 0, "laid": false}));
     assert!(written["settings"].get("face").is_none() && written["settings"].get("scanner").is_none(), "the Scanner's keys are written no more");
     assert_eq!(document::decode(&text).unwrap().settings, s);
     assert_eq!(read(&text), s, "a document of this format moves nothing");
@@ -100,13 +100,13 @@ fn format_46_is_written_and_read_back_and_a_build_of_45_refuses_it_as_newer() {
     assert!(migrate::document(&text).is_ok());
 }
 
-/// A folder of sidecars, read in memory and never written: how many photos the Scanner face rendered and took a legacy
-/// print, by machine, and that every Pro photo kept Pro's edit; `ONI_ONE_FACE_DIR` names it, the corpus without it.
+/// A folder of sidecars, read in memory and never written: how many photos the Scanner face rendered and took its machine's
+/// paper, by machine; `ONI_ONE_FACE_DIR` names it, the corpus without it.
 #[test]
-fn a_folder_of_sidecars_reads_on_the_one_face_and_counts_its_legacy_prints() {
+fn a_folder_of_sidecars_reads_on_the_one_face_and_counts_its_machines_papers() {
     let dir = std::env::var_os("ONI_ONE_FACE_DIR").map(std::path::PathBuf::from).unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/corpus"));
     let mut stack = vec![dir.clone()];
-    let (mut read_back, mut scanner, mut legacy, mut machine, mut frontier, mut refused, mut bare) = (0, 0, 0, 0, 0, 0, 0);
+    let (mut read_back, mut scanner, mut machine, mut frontier, mut refused, mut bare) = (0, 0, 0, 0, 0, 0);
     while let Some(d) = stack.pop() {
         for p in std::fs::read_dir(&d).unwrap().flatten().map(|e| e.path()) {
             let name = p.file_name().unwrap().to_string_lossy().into_owned();
@@ -127,18 +127,14 @@ fn a_folder_of_sidecars_reads_on_the_one_face_and_counts_its_legacy_prints() {
             let s = converted.document.settings;
             if stored["settings"]["face"] == "scanner" {
                 scanner += 1;
-                let papers = [migrate::sixteen::SCANNER_ONI, migrate::sixteen::SCANNER_FRONTIER].map(Some);
-                legacy += usize::from(s.legacy_print.is_some());
-                machine += usize::from(papers.contains(&s.print_paper));
-                frontier += usize::from(s.legacy_print.is_some_and(|l| l.machine == LegacyMachine::Frontier) || s.print_paper == papers[1]);
-                bare += usize::from(s.takes_paper() && s.print_paper.is_none() && s.legacy_print.is_none());
-            } else {
-                assert_eq!(s.legacy_print, None, "{name}: a Pro photo takes no legacy print");
+                machine += usize::from([sixteen::SCANNER_ONI, sixteen::SCANNER_FRONTIER].map(Some).contains(&s.print_paper));
+                frontier += usize::from(s.print_paper == Some(sixteen::SCANNER_FRONTIER));
+                bare += usize::from(!s.reads_positive() && s.print_paper.is_none());
             }
         }
     }
-    println!("{}: {read_back} read, {refused} refused, {scanner} rendered by the Scanner face, {machine} on its machine's 1.6 paper, {legacy} on a legacy print ({frontier} Frontier)", dir.display());
-    assert_eq!(bare, 0, "every photo the Scanner face rendered prints on its machine's paper or its legacy print");
+    println!("{}: {read_back} read, {refused} refused, {scanner} rendered by the Scanner face, {machine} on its machine's paper ({frontier} Frontier)", dir.display());
+    assert_eq!(bare, 0, "every photo the Scanner face rendered that takes a paper prints on one");
     // Twin: the folder holds such photos, so the count above saw some.
     assert!(scanner > 0 && machine > 0, "{scanner} {machine}");
 }

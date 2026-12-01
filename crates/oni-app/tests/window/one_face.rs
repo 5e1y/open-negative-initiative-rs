@@ -1,11 +1,10 @@
-//! One face: no Scanner block on the Colour tab; a Scanner photo opens on its legacy print, switched off and on; Settings
-//! reads the filters as C, M and Y, the same values as Temperature and Tint. Each state shot at 1512 x 982.
+//! One face: no Scanner block on the Colour tab; a Scanner photo opens on its machine's 1.6 paper; Settings reads the
+//! filters as C, M and Y, the same values as Temperature and Tint. Each state shot at 1512 x 982.
 
 use i_slint_backend_testing::{AccessibleRole as Role, ElementHandle};
 use oni_app::{Library, MainWindow, PanelState, PanelTab};
-use oni_settings::{Document, LegacyMachine, PipelineSettings};
+use oni_settings::{Document, PipelineSettings};
 use slint::ComponentHandle;
-use slint::platform::WindowEvent;
 use std::path::Path;
 use std::time::Duration;
 
@@ -67,46 +66,27 @@ pub(crate) fn the_colour_tab_lays_one_face_and_nothing_of_the_scanner() {
     let remnants: Vec<&str> = SCANNER.into_iter().filter(|t| shown(w, Role::Text, t)).collect();
     assert!(remnants.is_empty(), "the Scanner face's blocks: {remnants:?}");
     assert!(!shown(w, Role::Tab, "Scanner") && !shown(w, Role::Tab, "Frontier") && !shown(w, Role::Tab, "Pro"), "no face, no machine");
-    // Twin: the same probe sees a title the tab does lay that only a photo with a legacy print would lack.
-    assert!(shown(w, Role::Text, "Lighting") && !shown(w, Role::Text, "Scanner ONI look (legacy)"));
+    // Twin: the same probe sees a title the tab does lay.
+    assert!(shown(w, Role::Text, "Lighting"));
 }
 
-pub(crate) fn a_photo_edited_on_the_scanner_opens_on_its_legacy_print_and_switches_it() {
+pub(crate) fn a_photo_edited_on_the_scanner_opens_on_its_machines_1_6_paper() {
     let Some(app) = launch("legacy", scanner_sidecar) else { return };
     let common::App { rig, shell, .. } = &app;
     let (w, ctl) = (&shell.window, shell.ctl.clone());
     let settings = || ctl.state.borrow().store().settings().clone();
-    let legacy = settings().legacy_print.expect("the migrated photo keeps its legacy print");
-    assert_eq!((legacy.machine, legacy.d, legacy.c, legacy.y, legacy.w, legacy.laid), (LegacyMachine::Frontier, 3, -2, 4, 1, true));
-    rig.window.set_size(slint::PhysicalSize::new(2 * 1512, 2 * 3200));
-    rig.settle();
-    let title = "Scanner Frontier look (legacy)";
-    assert!(shown(w, Role::Text, "D +1.5 · C −1.0 · M 0.0 · Y +2.0 · TEMP +0.5"), "its keys as the keypad read them");
-    let toggle = common::the(w, Role::Checkbox, title);
-    // Off, the photo prints as its sliders say and keeps the legacy print to lay again.
-    let renders = ctl.state.borrow().renders();
-    common::click(rig, w, toggle.middle());
-    rig.until("the render without it", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
-    assert!(settings().legacy_print.is_some_and(|l| !l.laid), "kept, not laid");
-    assert!(shown(w, Role::Checkbox, title), "its switch stays to lay it again");
-    common::click(rig, w, common::the(w, Role::Checkbox, title).middle());
-    rig.settle();
-    assert!(settings().legacy_print.is_some_and(|l| l.laid));
+    let frontier = oni_settings::migrate::sixteen::SCANNER_FRONTIER;
+    assert_eq!(settings().print_paper, Some(frontier), "the Frontier's photo prints on its 1.6 paper");
     rig.window.set_size(slint::PhysicalSize::new(2 * 1512, 2 * 982));
     rig.settle();
-    // The pane scrolled to Lighting's end, where the print's rows stand.
-    let over = slint::LogicalPosition::new(1360.0, 700.0);
-    rig.window.dispatch_event(WindowEvent::PointerMoved { position: over });
-    rig.window.dispatch_event(WindowEvent::PointerScrolled { position: over, delta_x: 0.0, delta_y: -560.0 });
-    rig.settle();
-    println!("shot {}", rig.shot("after-colour-legacy-print").display());
-    // Twin: B, never edited on the Scanner face, shows no legacy print.
+    assert!(shown(w, Role::Text, frontier.name()), "the Tone block names its paper");
+    println!("shot {}", rig.shot("after-colour-1-6-paper").display());
+    // Twin: B, never edited on the Scanner face, prints on no 1.6 paper.
     let renders = ctl.state.borrow().renders();
     w.global::<Library>().invoke_tile_opened(1);
     rig.until("B rendered", Duration::from_secs(120), || ctl.state.borrow().renders() > renders);
-    rig.window.set_size(slint::PhysicalSize::new(2 * 1512, 2 * 3200));
     rig.settle();
-    assert!(settings().legacy_print.is_none() && !shown(w, Role::Checkbox, title) && shown(w, Role::Text, "Lighting"));
+    assert!(settings().print_paper != Some(frontier) && !shown(w, Role::Text, frontier.name()) && shown(w, Role::Text, "Lighting"));
 }
 
 pub(crate) fn settings_read_the_filters_as_c_m_and_y_each_band_either_way() {

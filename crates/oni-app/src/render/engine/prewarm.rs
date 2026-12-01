@@ -2,7 +2,7 @@
 //! half a second for Texture's, which a first notch would otherwise wait on.
 
 use super::*;
-use oni_settings::{ConversionMode, LegacyMachine, LegacyPrint};
+use oni_settings::ConversionMode;
 
 /// An edit with every finishing kernel on, the set a busy notch takes.
 pub(crate) fn busy() -> PipelineSettings {
@@ -15,12 +15,6 @@ pub(crate) fn digital_busy() -> PipelineSettings {
     busy.grain.amount = 0.5;
     busy.halation.amount = 0.5;
     busy
-}
-
-/// A digital photo's busy edit on a legacy print: its keys and TEMP's warmth over its machine's look.
-pub(crate) fn digital_legacy_busy() -> PipelineSettings {
-    let legacy_print = Some(LegacyPrint { d: 2, w: 1, ..LegacyPrint::default() });
-    PipelineSettings { legacy_print, ..digital_busy() }
 }
 
 fn busied(mut busy: PipelineSettings) -> PipelineSettings {
@@ -46,10 +40,6 @@ fn variants() -> Vec<PipelineSettings> {
     let mut variants = vec![busy.clone()];
     variants.push(PipelineSettings { texture: Default::default(), ..busy.clone() });
     variants.push(PipelineSettings { mode: ConversionMode::Monochrome, ..busy.clone() });
-    // A legacy print's looks over ONI's print, its TEMP's warmth on one.
-    let legacy = |machine, w| Some(LegacyPrint { machine, d: 2, w, ..LegacyPrint::default() });
-    variants.push(PipelineSettings { legacy_print: legacy(LegacyMachine::Oni, 0), ..busy.clone() });
-    variants.push(PipelineSettings { legacy_print: legacy(LegacyMachine::Frontier, 2), ..busy.clone() });
     // The finishing's fused passes are one shader per set of kernels on: the usual sets too.
     let mut plain = busy.clone();
     plain.vignette.stops = 0.0;
@@ -66,10 +56,9 @@ fn variants() -> Vec<PipelineSettings> {
     // A paper's print in place of the inversion: with the colour tools on the negative, with Lighting alone, at rest.
     let on_paper = |s: &PipelineSettings| PipelineSettings { print_paper: Some(oni_settings::PaperStock::of("kodak-endura-premier")), ..s.clone() };
     variants.extend([on_paper(&busy), on_paper(&lit), on_paper(&PipelineSettings::rest(ConversionMode::Negative, true))]);
-    // A digital photo's scene on its film, then its negative as a negative's, and with a legacy TEMP.
+    // A digital photo's scene on its film, then its negative as a negative's.
     variants.push(digital_busy());
     variants.push(PipelineSettings::rest(ConversionMode::Digital, true));
-    variants.push(digital_legacy_busy());
     // The neutral film reads no spectrum: a colour negative's exposure and couplers are others.
     let digital = PipelineSettings::rest(ConversionMode::Digital, true);
     variants.push(digital_busy().picking(oni_settings::VirtualStock::default()));

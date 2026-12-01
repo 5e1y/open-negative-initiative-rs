@@ -95,10 +95,10 @@ impl Reader<'_> {
         blocks::reading(&read, &windows, blocks::BINS)
     }
 
-    /// The balance's pixels as their grid, rows top first: ONI's render with no legacy print's look, whose print the
-    /// filters weighed are written in, through its windows at `READ_SIDE`; a transparent one is a sheet's gutter.
+    /// The balance's pixels as their grid, rows top first: ONI's render, whose print the filters weighed are written in,
+    /// through its windows at `READ_SIDE`; a transparent one is a sheet's gutter.
     pub fn balance_raster(&mut self, copy: Copy, s: &PipelineSettings) -> Option<(usize, usize, Vec<[f32; 4]>)> {
-        let image = self.image(copy, &PipelineSettings { legacy_print: None, ..s.clone() }, Stage::ManualCurves)?;
+        let image = self.image(copy, s, Stage::ManualCurves)?;
         let e = image.extent();
         let extent = cg::Rect::new(0.0, 0.0, f64::from(e.w), f64::from(e.h));
         let windows = measurement_windows(&extent, s);

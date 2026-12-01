@@ -26,7 +26,6 @@ mod dedust_grid;
 mod flat_drag;
 mod dedust_turn;
 mod collection;
-mod colour_compensation;
 mod kit;
 mod welcome_films;
 mod kit_failures;

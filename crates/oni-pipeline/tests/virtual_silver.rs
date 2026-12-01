@@ -195,13 +195,9 @@ fn a_photo_on_a_black_and_white_film_is_its_negative_read_as_a_monochrome_roll()
 /// longer the rest's.
 #[test]
 fn lighting_reads_a_black_and_white_films_scan_as_a_scanned_rolls() {
-    use oni_pipeline::negative::{self, Film};
     use oni_settings::tone::Print;
     let stock = VirtualStock::of("ilford-hp5-plus");
     let s = shot(stock);
-    assert_eq!(negative::Film::of(&s), Film::Share);
-    let roll = PipelineSettings::rest(ConversionMode::Monochrome, true);
-    assert_eq!(negative::Film::of(&roll), Film::Share);
     // The grey Lighting turns about, the window's own, as the scan holds it.
     let k = conversion::stage47(&s);
     let d = oni_pipeline::paper::reference_grey(&s);

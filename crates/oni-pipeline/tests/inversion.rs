@@ -9,7 +9,7 @@ use oni_graph::Image;
 use oni_pipeline::{conversion, stages};
 use oni_render::{Shown, cpu};
 use oni_settings::levels::Levels;
-use oni_settings::{ConversionMode, LegacyPrint, PaperStock, PipelineSettings, VirtualStock};
+use oni_settings::{ConversionMode, PaperStock, PipelineSettings, VirtualStock};
 
 const PAPER: PaperStock = PaperStock::of("kodak-endura-premier");
 
@@ -101,9 +101,8 @@ fn a_frame_naming_no_paper_shows_each_windows_share_as_the_srgb_code_of_its_ligh
     assert!(gamma > 2.0 * off && linear > 0.2, "{gamma} {linear}");
     let other = |s: &PipelineSettings| worst(&shown, &mapped(&scans, |p| cpu::output_clip(cpu::stage47(p, &conversion::stage47(s)))));
     let on_paper = other(&PipelineSettings { print_paper: Some(PAPER), ..s.clone() });
-    let on_curve = other(&PipelineSettings { legacy_print: Some(LegacyPrint::default()), ..s.clone() });
-    println!("twins: gamma 2.2 {gamma:.2e}, linear {linear:.2}, Endura Premier {on_paper:.2}, a legacy print's curve {on_curve:.2}");
-    assert!(on_paper > 0.05 && on_curve > 0.05, "{on_paper} {on_curve}");
+    println!("twins: gamma 2.2 {gamma:.2e}, linear {linear:.2}, Endura Premier {on_paper:.2}");
+    assert!(on_paper > 0.05, "{on_paper}");
 }
 
 #[test]
@@ -141,26 +140,19 @@ fn every_frame_a_paper_may_print_rests_on_oni_default_and_shows_its_inversion_on
         assert!(rest.print_paper == Some(PaperStock::ONI_DEFAULT) && matches!(shown(&rest), Shown::Paper(_)), "{mode:?}");
         let flat = PipelineSettings { print_paper: None, ..rest.clone() };
         assert!(shown(&flat) == Shown::Inversion, "{mode:?}");
-        // A paper named prints, and a legacy print keeps its own curve.
+        // A paper named prints.
         let on_paper = PipelineSettings { print_paper: Some(PAPER), ..rest.clone() };
         assert!(matches!(shown(&on_paper), Shown::Paper(_)) && conversion::printing(&on_paper).is_some(), "{mode:?}");
-        let legacy = PipelineSettings { legacy_print: Some(LegacyPrint::default()), ..rest.clone() };
-        assert!(shown(&legacy) == Shown::Curve && conversion::stage47(&legacy).print_on == 1.0, "{mode:?}");
-        // A legacy print laid takes no paper, one named included; twin: unlaid, the paper prints.
-        let both = PipelineSettings { print_paper: Some(PAPER), ..legacy.clone() };
-        assert!(both.paper().is_none() && !both.takes_paper() && shown(&both) == Shown::Curve, "{mode:?}");
-        let unlaid = PipelineSettings { legacy_print: Some(LegacyPrint { laid: false, ..LegacyPrint::default() }), ..both };
-        assert!(matches!(shown(&unlaid), Shown::Paper(_)), "{mode:?}");
         // A measure upstream of the print reads the windows' shares as they are.
         let mut measured = rest.clone();
         measured.print.bypassed = true;
-        assert!(shown(&measured) == Shown::Curve && conversion::stage47(&measured).print_on == 0.0, "{mode:?}");
+        assert!(shown(&measured) == Shown::Shares, "{mode:?}");
     }
     // A slide rests on ONI Flat, its light shown as it is, and one shot on a reversal film too; a paper named prints over it.
     let slide = PipelineSettings::rest(ConversionMode::Positive, true);
     let reversal = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("fujifilm-velvia-100"));
     for s in [slide, reversal] {
-        assert!(s.print_paper.is_none() && s.takes_paper() && s.shows_inversion() && shown(&s) == Shown::Inversion);
+        assert!(s.print_paper.is_none() && s.shows_inversion() && shown(&s) == Shown::Inversion);
         assert!(matches!(shown(&PipelineSettings { print_paper: Some(PAPER), ..s }), Shown::Paper(_)));
     }
     // A paper no file defines prints on no paper until its file is back, its key kept.

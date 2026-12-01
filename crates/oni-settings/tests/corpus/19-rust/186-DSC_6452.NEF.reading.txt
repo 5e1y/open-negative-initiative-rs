@@ -195,7 +195,6 @@ settings: PipelineSettings {
             0.0,
             0.0,
         ],
-        colour_compensation: true,
         shoulder: 0.0,
         colour_compression: None,
         black_lift: 0.0,
@@ -205,7 +204,6 @@ settings: PipelineSettings {
     print_paper: Some(
         frontier-16,
     ),
-    legacy_print: None,
     density: 0.0,
     manual_curves: CurveSet {
         contrast: 0.0,

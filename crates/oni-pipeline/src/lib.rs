@@ -14,24 +14,19 @@ pub mod grain;
 pub mod halation;
 pub mod layers;
 mod healing;
-pub mod look_lab;
 pub mod negative;
-pub mod oni_look;
 pub mod paper;
-pub mod frontier_look;
 pub mod resident;
-pub mod scanner;
 pub mod stages;
 pub mod stocks;
 
 use oni_graph::{Cache, Graph, Image, Rect, Source};
-use oni_render::ColorCube;
 use oni_settings::axis::pipeline::BLUR_FLOOR;
 use oni_settings::curves::{CurveSet, SaturationCurve};
 use oni_settings::frame::FlatFieldMask;
 use oni_settings::id::Id;
 use oni_settings::tone::Print;
-use oni_settings::{LegacyMachine, LegacyPrint, PipelineSettings};
+use oni_settings::PipelineSettings;
 use stages::{Before, DetailColumns, DetailRows, OnGround};
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
@@ -82,7 +77,6 @@ pub struct Inputs<'a> {
 #[derive(Default)]
 pub struct Pipeline {
     valoi: Option<(Source, [f32; 3])>,
-    cubes: HashMap<&'static str, (Source, usize)>,
     luts: Vec<(CurveSet, Source, Source)>,
     /// Each virtual film's table and a colour negative's scan, uploaded once per graph and file content.
     films: HashMap<(oni_settings::VirtualStock, u64), Source>,
@@ -99,12 +93,6 @@ const IDENTITY: [[f32; 3]; 2] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
 const KEPT_LUTS: usize = 4;
 
 type Result<T> = std::result::Result<T, oni_graph::Error>;
-
-/// A cube's nodes as an image `n²` wide and `n` high: node (r, g, b) at (r + n·g, b).
-fn upload_cube(graph: &mut Graph, cube: &ColorCube) -> Result<Source> {
-    let n = cube.cube_dimension as u32;
-    graph.upload(n * n, n, &cube.cube_data)
-}
 
 impl Pipeline {
     pub fn new() -> Self {
@@ -194,36 +182,6 @@ impl Pipeline {
         let patched = |c: &&oni_settings::frame::Correction| !c.stroke.is_empty();
         let named: Vec<_> = s.corrections.iter().filter(patched).filter_map(|c| Some((c, *inputs.patches.get(&c.id)?))).collect();
         self.healing.laid(graph, image, &named, scale)
-    }
-
-    fn cube(&mut self, graph: &mut Graph, name: &'static str, cube: &ColorCube) -> Result<(Image, usize)> {
-        if !self.cubes.contains_key(name) {
-            let source = upload_cube(graph, cube)?;
-            self.cubes.insert(name, (source, cube.cube_dimension));
-        }
-        let (source, n) = &self.cubes[name];
-        Ok((Image::new(source), *n))
-    }
-
-    /// The warmth look's move on a rendered code and its share, the code itself at a count of zero.
-    fn warmed(&mut self, graph: &mut Graph, code: &Image, count: i64) -> Result<(Image, f32)> {
-        let machine = &*scanner::MACHINE;
-        let Some((cube, share)) = machine.warmth(count) else { return Ok((code.clone(), 0.0)) };
-        let name = if count > 0 { "warmth-plus" } else { "warmth-minus" };
-        let (table, n) = self.cube(graph, name, cube)?;
-        Ok((code.clone().then_reading(stages::color_cube(n), &[table]), share))
-    }
-
-    /// The legacy print's machine's look on ONI's render in display code, then TEMP's warmth.
-    fn oni_finish(&mut self, graph: &mut Graph, image: Image, legacy: &LegacyPrint) -> Result<Image> {
-        let frontier = legacy.machine == LegacyMachine::Frontier;
-        // The Frontier's look stands where ONI's does, on the same render in plain display code.
-        let encode = stages::scanner_encode(if frontier { 1.0 } else { oni_look::ROOT });
-        let code = stages::laid(image, vec![encode]);
-        let (table, n) = if frontier { self.cube(graph, "frontier-look", &frontier_look::CUBE)? } else { self.cube(graph, "oni-look", &oni_look::CUBE)? };
-        let looked = code.then_reading(stages::color_cube(n), &[table]);
-        let (warmth, share) = self.warmed(graph, &looked, legacy.w)?;
-        Ok(looked.then_reading(stages::scanner_output(share, scanner::LIFT), &[warmth]))
     }
 
     fn curves(&mut self, graph: &mut Graph, image: Image, set: &CurveSet) -> Result<Image> {

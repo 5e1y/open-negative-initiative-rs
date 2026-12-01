@@ -6,9 +6,6 @@ use super::*;
 use oni_render::{Ends, Finish, Paper, Shown, Stage47, cpu};
 use oni_settings::PipelineSettings;
 use oni_settings::axis::pipeline::DMAX;
-use oni_settings::levels::LevelsChannel;
-use oni_settings::tone::Print;
-use std::sync::LazyLock;
 
 /// A frame's paper and the enlarger's filtration its look was baked through, in CC, none on a machine's print: what the
 /// paper's block shows.
@@ -22,18 +19,10 @@ pub(super) fn luma(v: V3) -> f32 {
     oni_render::LUMA.iter().zip(v).map(|(w, x)| w * x).sum()
 }
 
-/// What a plain RAW's render at rest prints a scene grey at: where a legacy print lays the frame's reference grey.
-pub static GREY_PRINT: LazyLock<f32> = LazyLock::new(crate::film::plain_grey);
-
 /// The share of every window Lighting's moves turn about: where the frame's paper prints a scene grey, read on its baked
-/// curves, or with no paper where the pure inversion shows it, its sRGB code; on a legacy print, where its own curve at
-/// rest shows a plain RAW's grey, as the Scanner face turned it.
+/// curves, or with no paper where the pure inversion shows it, its sRGB code.
 pub fn grey_share(s: &PipelineSettings) -> f32 {
-    if s.legacy().is_none() {
-        return s.paper().and_then(printed_grey).unwrap_or(1.055 * crate::film::GREY.powf(1.0 / 2.4) - 0.055);
-    }
-    let rest = Print { exposure: crate::conversion::resting_print_stops(s.mode), ..Print::default() };
-    bisected(0.0, 2.0, *GREY_PRINT, |t| rest.output(t, LevelsChannel::Linked))
+    s.paper().and_then(printed_grey).unwrap_or(1.055 * crate::film::GREY.powf(1.0 / 2.4) - 0.055)
 }
 
 /// The share a paper prints a scene grey at on its own ends, the window's black on its black and its white on its white:
@@ -125,7 +114,7 @@ pub fn printed_ends(s: &PipelineSettings) -> (V3, V3) {
 /// in `k`.
 pub fn shares_of(s: &PipelineSettings, k: &Stage47, above: V3) -> V3 {
     let black = printed_ends(s).0;
-    let read = Stage47 { gain: [1.0; 3], pedestal: 0.0, negative: None, shown: Shown::Curve, ..*k };
+    let read = Stage47 { gain: [1.0; 3], pedestal: 0.0, negative: None, shown: Shown::Shares, ..*k };
     let light: V3 = std::array::from_fn(|c| 10f32.powf(-(black[c] + above[c])));
     cpu::windowed([light[0], light[1], light[2], 1.0], &read)
 }
@@ -162,9 +151,9 @@ pub fn finish(s: &PipelineSettings) -> Finish {
 }
 
 /// The print's ends past the output clip, Black lift, White lift and Secret Sauce's lowering in its paper's own tints (a
-/// black and white print's neutral, pure ones without a paper); pure on a legacy print's own curve, which takes no finish.
+/// black and white print's neutral, pure ones without a paper); pure for a measure, which takes no finish.
 pub fn ends(s: &PipelineSettings) -> Ends {
-    if matches!(crate::conversion::stage47(s).shown, Shown::Curve) {
+    if matches!(crate::conversion::stage47(s).shown, Shown::Shares) {
         return Ends::PURE;
     }
     let rests = s.paper().and_then(|p| p.rests()).filter(|_| !s.is_monochrome());

@@ -40,7 +40,7 @@ fn decoded(path: &Path) -> Image {
     Image { width: linear.width, height: linear.height, pixels: linear.pixels.into_iter().flatten().collect() }
 }
 
-/// The frame's own stage-4 gains and stage-6 levels from its sidecar, on a resting print: an
+/// The frame's own stage-4 gains and stage-6 levels from its sidecar, on the pure inversion: an
 /// approximation of the photograph as set on the roll, per pixel, not the whole pipeline.
 fn as_set(path: &Path, mut image: Image) -> Image {
     let sidecar = PathBuf::from(format!("{}.json", path.display()));
@@ -55,7 +55,7 @@ fn as_set(path: &Path, mut image: Image) -> Image {
         red: levels("red"),
         green: levels("green"),
         blue: levels("blue"),
-        print_on: 1.0,
+        shown: oni_render::Shown::Inversion,
         ..Stage47::rest()
     };
     for p in image.pixels.chunks_exact_mut(4) {

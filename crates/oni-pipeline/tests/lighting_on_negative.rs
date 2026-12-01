@@ -7,14 +7,13 @@ mod common;
 #[path = "paper/frames.rs"]
 mod frames;
 
-use common::{V4, graph, judge, lift_of, mapped, noise, whole};
+use common::{V4, graph, judge, lift_of, mapped, noise, oklab, whole};
 use frames::*;
 use oni_graph::Image;
-use oni_pipeline::look_lab::measure;
 use oni_pipeline::{conversion, film, stages};
-use oni_render::{Negative, Shown, Stage47, cpu};
+use oni_render::{Negative, Stage47, cpu};
 use oni_settings::tone::Print;
-use oni_settings::{ConversionMode, LegacyMachine, LegacyPrint, PaperStock, PipelineSettings, VirtualStock};
+use oni_settings::{ConversionMode, PaperStock, PipelineSettings, VirtualStock};
 
 fn slide() -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Positive, true);
@@ -29,17 +28,9 @@ fn pipes() -> Vec<(&'static str, PipelineSettings)> {
 }
 
 fn stored_pipes() -> Vec<(&'static str, PipelineSettings)> {
-    let mut uncompensated = endura(prepared_negative());
-    uncompensated.print.colour_compensation = false;
-    let mut legacy = unpapered(prepared_negative());
-    legacy.legacy_print = Some(LegacyPrint { machine: LegacyMachine::Frontier, d: 1, c: 2, m: -1, y: 0, w: 3, laid: true });
-    // At its machine's entry, as format 58 stored it.
-    legacy.print.exposure = oni_settings::migrate::one_face::look_entry_exposure(legacy.mode) - oni_settings::migrate::departure::former_rest(legacy.mode);
     let frontier = PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-frontier-sp-3000")), ..digital() };
     vec![
         ("Endura Premier, negative", endura(prepared_negative())),
-        ("Endura Premier, uncompensated", uncompensated),
-        ("legacy print, Frontier at its entry", legacy),
         ("Endura Premier, digital", endura(digital())),
         ("Endura Premier, black and white", endura(mono())),
         ("slide", slide()),
@@ -88,14 +79,13 @@ fn every_pipe_at_lightings_rest_lays_nothing_and_format_58_prints_as_64() {
         assert!(conversion::stage47(&s).negative.is_none(), "{label}: Lighting at rest lays nothing on the negative");
     }
     // At Lighting's rest, format 58 prints every scanned pipe to the bit as format 64 holding Exposure as its departure
-    // does, every later format read alike. A digital photo moves onto its data sheet at format 60, and a legacy print off
-    // that rest keeps its released render, pinned by `legacy_print`.
+    // does, every later format read alike. A digital photo moves onto its data sheet at format 60.
     let mut compared = 0;
-    for ((label, then), (_, s)) in pipes().into_iter().zip(stored_pipes()).filter(|(_, (_, s))| s.legacy().is_none() && s.film().is_none()) {
+    for ((label, then), (_, s)) in pipes().into_iter().zip(stored_pipes()).filter(|(_, (_, s))| s.film().is_none()) {
         assert!(bits(&then) == bits(&stored_as(&s, 64)), "{label}: format 58 prints otherwise");
         compared += 1;
     }
-    assert!(compared >= 8, "{compared} pipes compared");
+    assert!(compared >= 7, "{compared} pipes compared");
     // Twin: a negative stored at 58 read as 64's, its Exposure the former rest taken whole, moves.
     let (label, negative) = stored_pipes().remove(0);
     let mut value = serde_json::to_value(oni_settings::migrate::departure::stored_at(&oni_settings::document::Document::of(negative.clone()), 58)).unwrap();
@@ -141,7 +131,7 @@ fn rgb(v: V4) -> [f32; 3] {
 fn lab(v: [f32; 3]) -> [f64; 3] {
     let m = [[1.660_49, -0.587_641, -0.072_850], [-0.124_550, 1.132_9, -0.008_349], [-0.018_150, -0.100_579, 1.118_73]];
     let v = v.map(|x| f64::from(x.clamp(0.0, 1.0)));
-    measure::oklab(std::array::from_fn(|r| (0..3).map(|c| m[r][c] * v[c]).sum::<f64>().max(0.0)))
+    oklab(std::array::from_fn(|r| (0..3).map(|c| m[r][c] * v[c]).sum::<f64>().max(0.0)))
 }
 
 /// The scan pixel holding densities `d` through the frame's own gains, a slide's as its own reading takes them.
@@ -169,7 +159,6 @@ fn unanchored(k: Stage47, stops: f32) -> Stage47 {
 
 #[test]
 fn exposure_holds_prepares_black_and_white_and_moves_the_grey_as_the_films_stop() {
-    let mut freed = 0;
     for (label, s) in pipes() {
         let rest = conversion::stage47(&s);
         let shown = |k: &Stage47, t: f32| luma(rgb(cpu::stage47(at_share(&s, t), k)));
@@ -196,23 +185,17 @@ fn exposure_holds_prepares_black_and_white_and_moves_the_grey_as_the_films_stop(
             assert!(black.abs() < 1e-5 && white.abs() < 1e-3, "{label}, {stops}: black {black}, white {white}");
             // The grey within 0.07 stop of the film's stop a stop away, 0.28 two away; the mids within 0.47 a stop away.
             assert!(grey.abs() < 0.07 * stops * stops && (stops.abs() > 1.0 || mids < 0.47), "{label}, {stops}: grey {grey}, mids {mids}");
-            // By the black the anchored print lies between the rest and the film's own stop, on a legacy print's curve as by a gain.
-            // A paper's toe holds its first tones within a ten-thousandth of a stop of its black.
+            // By the black the anchored print lies between the rest and the film's own stop; a paper's toe holds its first
+            // tones within a ten-thousandth of a stop of its black.
             for t in [0.01f32, 0.02, 0.03, 0.05, 0.1].into_iter().filter(|t| shown(&rest, *t) > 1e-4) {
                 let (from, to) = ((shown(&k, t) / shown(&rest, t)).log2(), (shown(&free, t) / shown(&rest, t)).max(1e-9).log2());
                 assert!(from * stops >= -1e-4 && from.abs() <= to.abs() + 1e-3, "{label}, {stops}, {t}: {from} stops, the film's {to}");
             }
-            let on_curve = rest.shown == Shown::Curve;
-            assert!(!on_curve || near < 0.25 * stops.abs() + 0.25, "{label}, {stops}: near black {near}");
-            // Twins: the film's own stop moves the white where a white can move, and jumps by the black.
-            if free_white.abs() > 1e-2 {
-                freed += 1;
-            }
-            assert!(!on_curve || free_near > 2.0 * near + 0.5, "{label}, {stops}: unanchored {free_near}, anchored {near}");
+            // Twin: the rest lies off the film's own stop by its stops, so the grey check sees a move.
+            let unmoved = (luma(rgb(cpu::stage47(grey_scan, &rest))) / luma(rgb(cpu::stage47(grey_scan, &free)))).log2();
+            assert!(unmoved.abs() > 0.5 * stops.abs(), "{label}, {stops}: the rest's grey {unmoved} off the film's stop");
         }
     }
-    // Every negative on its share holds its ends: the white moves on the legacy print alone, at each of its four stops.
-    assert!(freed >= 4, "{freed}");
 }
 
 fn luma(v: [f32; 3]) -> f32 {
@@ -380,12 +363,8 @@ fn a_scans_stock_moves_no_pixel_under_any_lighting() {
         };
         for f in moves {
             assert_eq!(on("kodak-portra-800", f), on("kodak-gold-200", f), "{paper:?}");
+            // Twin: the move itself moves the print, so the comparison sees a pixel move.
+            assert_ne!(on("kodak-portra-800", f), on("kodak-portra-800", |_| {}), "{paper:?}");
         }
     }
-    // Twin: a legacy print, as the version that edited it, reads its scan through its stock's curve.
-    let legacy = |set: &'static str| {
-        let s = PipelineSettings { dye_set: oni_settings::DyeSet::of(set), legacy_print: Some(LegacyPrint::default()), ..prepared_negative() };
-        printed(&scan, &conversion::stage47(&lit(&s, |p| p.contrast = 0.4)))
-    };
-    assert_ne!(legacy("kodak-portra-800"), legacy("kodak-gold-200"));
 }

@@ -12,7 +12,7 @@ use frames::*;
 use oni_graph::Graph;
 use oni_pipeline::{Inputs, Pipeline, Request, conversion, film};
 use oni_render::cpu;
-use oni_settings::{ConversionMode, LegacyMachine, LegacyPrint, PaperStock, PipelineSettings, VirtualStock};
+use oni_settings::{ConversionMode, PaperStock, PipelineSettings, VirtualStock};
 use serde_json::Value;
 
 /// Format 61's Exposure at rest: a negative's 1.5, a slide's 0.
@@ -28,14 +28,11 @@ fn slide() -> PipelineSettings {
 
 /// Every pipe Exposure reaches, as this build lays it before any Exposure.
 fn pipes() -> Vec<(&'static str, PipelineSettings)> {
-    let mut legacy = unpapered(prepared_negative());
-    legacy.legacy_print = Some(LegacyPrint { machine: LegacyMachine::Frontier, d: 1, c: 2, m: -1, y: 0, w: 3, laid: true });
     let mut contrasted = endura(prepared_negative());
     contrasted.print.contrast = 0.2;
     vec![
         ("Endura Premier, negative", endura(prepared_negative())),
         ("Endura Premier, negative, Contrast", contrasted),
-        ("legacy print, Frontier", legacy),
         ("Endura Premier, digital", endura(digital())),
         ("Endura Premier, black and white", endura(mono())),
         ("slide", slide()),
@@ -113,7 +110,9 @@ fn every_stored_exposure_reads_as_its_departure() {
         assert_eq!(read(&value).print.exposure, kept - former_rest(mode), "{label}");
     }
     // The old negative's rest reads 0, a slide's 0 stays.
-    let (negative, slide) = (&stored()[0].1, &stored()[15].1);
+    let stored = stored();
+    let negative = &stored[0].1;
+    let slide = &stored.iter().find(|(_, v, _)| v["settings"]["mode"] == "positive").expect("a slide among the pipes").1;
     assert_eq!((negative["settings"]["print"]["exposure"].as_f64(), read(negative).print.exposure), (Some(1.5), 0.0));
     assert_eq!((slide["settings"]["mode"].as_str(), read(slide).print.exposure), (Some("positive"), 0.0));
     // Twin: a document of this format keeps the value it holds.
@@ -162,7 +161,7 @@ fn grey(s: &PipelineSettings) -> f32 {
 fn at_any_exposure_a_paper_lays_prepares_black_and_white_on_its_own_ends() {
     let mut seen = 0;
     // Contrast, as every other Lighting slider, moves the whites freely.
-    for (label, s) in pipes().into_iter().filter(|(_, s)| s.paper().is_some() && s.legacy().is_none() && s.print.contrast == 0.0) {
+    for (label, s) in pipes().into_iter().filter(|(_, s)| s.paper().is_some() && s.print.contrast == 0.0) {
         assert_eq!(s.print.exposure, 0.0, "{label}: Exposure rests at 0");
         for exposure in [0.0f32, -1.5, 1.0] {
             let t = PipelineSettings { print: oni_settings::tone::Print { exposure, ..s.print }, ..s.clone() };

@@ -7,7 +7,6 @@ pub mod wgsl;
 
 pub use kernel::affine::Affine;
 pub use kernel::warp::Warp;
-pub use kernel::color_cube::ColorCube;
 pub use kernel::color_matrix::ColorMatrix;
 pub use kernel::curves::{LUT_SIZE, Curves};
 pub use kernel::detail::{Detail, BLUR_FLOOR, detail_reach};
@@ -25,7 +24,6 @@ pub use kernel::orient::Orient;
 pub use kernel::paper::{PAPER_CURVE_NODES, Paper, viewed};
 pub use kernel::saturation_curve::SaturationCurve;
 pub use kernel::shoulder::{Bend, SHOULDER_END, SHOULDER_LEFT, SHOULDER_LOWERING, SHOULDER_RIGHT, Shoulder, shouldered};
-pub use kernel::scanner::{ScannerDensity, ScannerOutput, ScannerEncode};
 pub use kernel::spectrogram::Spectrogram;
 pub use kernel::stage47::{Packed, Shown, Stage47};
 pub use kernel::stroke_mask::StrokeMask;

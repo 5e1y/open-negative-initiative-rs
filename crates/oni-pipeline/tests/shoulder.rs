@@ -1,6 +1,6 @@
 //! Secret Sauce lies on the window's shares, between Lighting and what shows them, the pure inversion or a paper, and right
-//! of rest lays the print lower past the output clip as White lift does; a legacy print's curve and a measure upstream
-//! take none; at rest it lays no pass; the GPU its reference. Each verdict has a twin.
+//! of rest lays the print lower past the output clip as White lift does; a measure upstream takes none; at rest it lays no
+//! pass; the GPU its reference. Each verdict has a twin.
 
 mod common;
 #[path = "paper/frames.rs"]
@@ -11,7 +11,7 @@ use frames::*;
 use oni_graph::Image;
 use oni_pipeline::{conversion, paper, stages};
 use oni_render::{Shoulder, Shown, cpu};
-use oni_settings::{LegacyPrint, PaperStock, PipelineSettings};
+use oni_settings::{PaperStock, PipelineSettings};
 
 /// `s` with Secret Sauce at `g`.
 fn shouldered(s: PipelineSettings, g: f32) -> PipelineSettings {
@@ -39,14 +39,14 @@ fn secret_sauce_bends_the_shares_the_inversion_and_a_paper_show_and_no_legacy_cu
         let after = cpu::finish(cpu::shoulder(shown([shares[0], shares[1], shares[2], pixel[3]]), &k.shoulder), &k.finish);
         assert!((0..3).any(|c| (after[c] - want[c]).abs() > 1e-3), "{after:?} {want:?}");
     }
-    // A legacy print keeps its own curve, a measure upstream reads the shares as they are: neither takes any.
-    let legacy = PipelineSettings { legacy_print: Some(LegacyPrint::default()), ..shouldered(unpapered(prepared_negative()), 25.0) };
+    // A measure upstream reads the shares as they are, and takes none.
     let mut measured = shouldered(unpapered(digital()), 25.0);
     measured.print.bypassed = true;
-    for s in [legacy, measured] {
-        let k = conversion::stage47(&s);
-        assert!(k.shown == Shown::Curve && k.shoulder == Shoulder::NONE, "{:?}", k.shown);
-    }
+    let k = conversion::stage47(&measured);
+    assert!(k.shown == Shown::Shares && k.shoulder == Shoulder::NONE, "{:?}", k.shown);
+    // Twin: the same photo shown takes it.
+    measured.print.bypassed = false;
+    assert_ne!(conversion::stage47(&measured).shoulder, Shoulder::NONE);
 }
 
 #[test]
@@ -109,7 +109,8 @@ fn right_of_rest_secret_sauce_lays_the_print_lower_past_the_clip_as_a_white_lift
         // Twin: a fifth's lift misses the track's end.
         assert!(paper::ends(&shouldered(s.clone(), 50.0)) != paper::ends(&lifted(&s, 0.2)));
     }
-    // A legacy print takes none.
-    let legacy = PipelineSettings { legacy_print: Some(LegacyPrint::default()), ..shouldered(unpapered(prepared_negative()), 50.0) };
-    assert_eq!(paper::ends(&legacy), oni_render::Ends::PURE);
+    // A measure upstream takes none.
+    let mut measured = shouldered(unpapered(prepared_negative()), 50.0);
+    measured.print.bypassed = true;
+    assert_eq!(paper::ends(&measured), oni_render::Ends::PURE);
 }

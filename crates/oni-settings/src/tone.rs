@@ -144,10 +144,6 @@ pub struct Print {
     /// Each channel's own contrast, turned about Lighting's pivot after its curve.
     #[serde(rename = "channelContrast", skip_serializing_if = "at_rest")]
     pub channel_contrast: V3,
-    /// The colour the print lays in answer to Lighting's tones: Hunt's density, the points' and Contrast's saturation
-    /// curves and the points' colour hold; off, the sliders bend each channel's tone alone.
-    #[serde(rename = "colourCompensation", skip_serializing_if = "is_on")]
-    pub colour_compensation: bool,
     /// Secret Sauce: the window's shares bent by two tone curves before a paper prints them, the slider's own value, 0
     /// none; right of it the white lies down into a shoulder.
     #[serde(skip_serializing_if = "at_zero")]
@@ -183,7 +179,6 @@ impl Default for Print {
             channel_black: [0.0; 3],
             channel_mid: [0.0; 3],
             channel_contrast: [0.0; 3],
-            colour_compensation: true,
             shoulder: 0.0,
             colour_compression: None,
             black_lift: 0.0,
@@ -195,10 +190,6 @@ impl Default for Print {
 
 fn at_rest(points: &V3) -> bool {
     *points == [0.0; 3]
-}
-
-fn is_on(on: &bool) -> bool {
-    *on
 }
 
 fn at_zero(v: &f32) -> bool {
@@ -358,8 +349,7 @@ impl Print {
             }
         }
         let g = (n[0] + n[1] + n[2]) / 3.0;
-        let hunt = if self.colour_compensation { self.hunt_factor(g) } else { 1.0 };
-        let power = color_density::factor(travel) * hunt;
+        let power = color_density::factor(travel) * self.hunt_factor(g);
         color_density::rendered(after, libm::log2f(power) / libm::log2f(color_density::FULL_POWER))
     }
 }

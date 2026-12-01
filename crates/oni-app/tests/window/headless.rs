@@ -30,12 +30,12 @@ fn mirror(roll: &Path) -> PathBuf {
             std::fs::hard_link(&from, &to).unwrap();
         }
     }
-    // The state the check reads, whatever the roll was left in: no medal, one frame on a legacy print.
+    // The state the check reads, whatever the roll was left in: no medal, one frame on the Frontier's 1.6 paper.
     for frame in frames(&dir) {
         oni_settings::sidecar::set_label(oni_settings::Medal::None, &frame, true).unwrap();
     }
-    let legacy = Some(oni_settings::LegacyPrint { machine: oni_settings::LegacyMachine::Frontier, ..oni_settings::LegacyPrint::default() });
-    let scanner = |s: &oni_settings::PipelineSettings| oni_settings::PipelineSettings { legacy_print: legacy, ..s.clone() };
+    let paper = Some(oni_settings::migrate::sixteen::SCANNER_FRONTIER);
+    let scanner = |s: &oni_settings::PipelineSettings| oni_settings::PipelineSettings { print_paper: paper, ..s.clone() };
     oni_settings::sidecar::update(&dir.join("DSC_6435.NEF"), true, scanner).unwrap();
     dir
 }
@@ -220,18 +220,18 @@ pub(crate) fn the_window_opens_roll_8_and_a_slider_drives_the_canvas() {
     if lib.get_content_height() > viewport + 2.0 * pitch {
         assert!(at_top < n, "{at_top} cells laid at the top of {n}");
     }
-    // Every tile drawn through the pipeline, a legacy print's among them.
+    // Every tile drawn through the pipeline, a 1.6 paper's among them.
     let mut scanner_drawn = 0;
     for t in &tiles {
         let path = std::fs::read_dir(&folder).unwrap().filter_map(|e| e.ok()).map(|e| e.path())
             .find(|p| p.file_stem().is_some_and(|s| *s == *t.caption.as_str()) && p.extension().is_some_and(|x| x != "json"))
             .unwrap_or_else(|| panic!("no file for {}", t.caption));
-        let legacy = oni_settings::sidecar::read(&path, true).unwrap().settings.legacy_print;
-        assert!(t.picture.size().width > 0, "{}: {legacy:?} left empty", t.caption);
-        scanner_drawn += usize::from(legacy.is_some());
+        let paper = oni_settings::sidecar::read(&path, true).unwrap().settings.print_paper;
+        assert!(t.picture.size().width > 0, "{}: {paper:?} left empty", t.caption);
+        scanner_drawn += usize::from(paper == Some(oni_settings::migrate::sixteen::SCANNER_FRONTIER));
     }
-    println!("{n} of {n} thumbnails drawn, {scanner_drawn} on a legacy print");
-    // Twin: the roll holds a legacy print, so a renderer refusing it fails above.
+    println!("{n} of {n} thumbnails drawn, {scanner_drawn} on the Frontier's 1.6 paper");
+    // Twin: the roll holds a photo on a 1.6 paper, so a renderer refusing it fails above.
     assert!(scanner_drawn > 0);
     w.global::<Library>().invoke_tile_clicked(3, false, false);
     rig.pump();
@@ -286,21 +286,21 @@ pub(crate) fn the_window_opens_roll_8_and_a_slider_drives_the_canvas() {
     let selected: Vec<i32> = app::tiles(w).iter().filter(|t| t.selected).map(|t| t.index).collect();
     assert_eq!(selected, vec![5]);
 
-    // A frame on a legacy print renders on the canvas, through the Frontier's look.
+    // A frame on the Frontier's 1.6 paper renders on the canvas.
     let scanner = tiles
         .iter()
-        .find(|t| oni_settings::sidecar::read(&folder.join(format!("{}.NEF", t.caption)), true).unwrap().settings.legacy_print.is_some())
+        .find(|t| oni_settings::sidecar::read(&folder.join(format!("{}.NEF", t.caption)), true).unwrap().settings.print_paper == Some(oni_settings::migrate::sixteen::SCANNER_FRONTIER))
         .map(|t| (t.index, t.caption.to_string()))
-        .expect("the roll holds a frame on a legacy print");
+        .expect("the roll holds a frame on the Frontier's 1.6 paper");
     let renders = ctl.state.borrow().renders();
     w.global::<Library>().invoke_tile_opened(scanner.0);
-    rig.until("the legacy print's render", Duration::from_secs(300), || ctl.state.borrow().renders() > renders);
+    rig.until("the 1.6 paper's render", Duration::from_secs(300), || ctl.state.borrow().renders() > renders);
     let status = canvas.get_status();
     assert!(status.starts_with(&scanner.1) && !status.contains("Not rendered"), "{status}");
-    assert!(canvas.get_frame().size().width > 0, "the canvas shows the legacy print's frame");
+    assert!(canvas.get_frame().size().width > 0, "the canvas shows the 1.6 paper's frame");
     rig.settle();
-    println!("shot {}", rig.shot("editor-legacy-print").display());
-    assert!(ctl.state.borrow().store().settings().legacy_print.is_some());
+    println!("shot {}", rig.shot("editor-1-6-paper").display());
+    assert_eq!(ctl.state.borrow().store().settings().print_paper, Some(oni_settings::migrate::sixteen::SCANNER_FRONTIER));
 
     // The bench: sixty notches scripted on Exposure, their centiles, and the drag undone.
     let before = oni_app::store::get(ctl.state.borrow().store(), Field::Exposure);

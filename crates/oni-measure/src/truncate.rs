@@ -35,8 +35,7 @@ pub fn truncated(s: &PipelineSettings, before: Stage) -> PipelineSettings {
     out.sharpen.amount = 0.0;
     match before {
         Stage::Levels | Stage::GlobalLevels => {
-            // In front of the print a reading is of the film through ONI's windows, whatever legacy print lays its look.
-            out.legacy_print = None;
+            // In front of the print a reading is of the film through ONI's windows.
             out.print.bypassed = true;
             out.density = 0.0;
             out.manual_curves = CurveSet::default();
@@ -58,21 +57,19 @@ pub fn truncated(s: &PipelineSettings, before: Stage) -> PipelineSettings {
 mod tests {
     use super::*;
     use oni_settings::cg::Point;
-    use oni_settings::{ConversionMode, LegacyPrint};
+    use oni_settings::ConversionMode;
 
     #[test]
     fn before_the_levels_the_windows_carry_the_graduation_and_the_print_is_bypassed() {
         let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
         s.density = 0.3;
-        s.legacy_print = Some(LegacyPrint { d: 2, ..LegacyPrint::default() });
         let t = truncated(&s, Stage::Levels);
         assert_eq!(t.levels.red, graduation::levels(ConversionMode::Negative));
-        assert!(t.print.bypassed && t.chroma_decompression == 1.0 && t.legacy_print.is_none());
-        assert_eq!(truncated(&s, Stage::GlobalLevels).legacy_print, None, "ONI's windows in front of the print");
-        // Twin: before the curves, the windows and the legacy print are the frame's own.
+        assert!(t.print.bypassed && t.chroma_decompression == 1.0);
+        assert!(truncated(&s, Stage::GlobalLevels).print.bypassed, "ONI's windows in front of the print");
+        // Twin: before the curves, the windows and the print are the frame's own.
         let late = truncated(&s, Stage::Curves);
         assert_eq!((late.levels, late.print.bypassed), (s.levels, false));
-        assert_eq!(late.legacy_print, s.legacy_print);
     }
 
     #[test]
