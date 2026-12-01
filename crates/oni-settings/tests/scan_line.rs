@@ -131,18 +131,22 @@ fn a_line_written_at_this_format_keeps_what_equals_the_scan() {
 fn a_settings_document_of_format_22_reads_its_settings_as_they_stand() {
     let d = edited();
     let read = migrate::document(&stored_at(&d, chain::NAMED_VERSION)).unwrap();
-    assert_eq!(read.document.settings, migrate::departure::read_back(chain::NAMED_VERSION, d.settings.clone()));
+    assert_eq!(read.document.settings, migrate::sixteen::on_pro(migrate::departure::read_back(chain::NAMED_VERSION, d.settings.clone())));
     // Twin: a keypad of format 22 reads its steps, the same keypad read as format 21 takes them for whole units.
-    let keyed = |bytes: Vec<u8>| {
-        let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let read = |bytes: &[u8], keys: serde_json::Value| {
+        let mut v: serde_json::Value = serde_json::from_slice(bytes).unwrap();
         v["settings"]["face"] = serde_json::json!("scanner");
-        v["settings"]["scanner"] = serde_json::json!({"d": 3, "c": -1, "m": 0, "y": 0, "w": 0});
-        let legacy = migrate::document(&serde_json::to_vec(&v).unwrap()).unwrap().document.settings.legacy_print.unwrap();
-        (legacy.d, legacy.c)
+        v["settings"]["scanner"] = keys;
+        migrate::document(&serde_json::to_vec(&v).unwrap()).unwrap().document.settings
     };
-    assert_eq!(keyed(stored_at(&d, chain::NAMED_VERSION)), (3, -1));
+    let keyed = |bytes: Vec<u8>, steps: [i64; 4]| {
+        let (bare, keyed) = (read(&bytes, serde_json::json!({})), read(&bytes, serde_json::json!({"d": 3, "c": -1, "m": 0, "y": 0, "w": 0})));
+        let offset = migrate::sixteen::keys_density(steps);
+        (0..3).all(|c| (keyed.gains.stops[c] - (bare.gains.stops[c] - offset[c] / std::f32::consts::LOG10_2)).abs() < 1e-5)
+    };
+    assert!(keyed(stored_at(&d, chain::NAMED_VERSION), [3, -1, 0, 0]));
     let unnamed = serde_json::to_vec(&reshape::as_stored(&Document { version: chain::NAMED_VERSION, ..d.clone() }, chain::STROKES_ON_SCAN_VERSION)).unwrap();
-    assert_eq!(keyed(unnamed), (6, -2));
+    assert!(keyed(unnamed.clone(), [6, -2, 0, 0]) && !keyed(unnamed, [3, -1, 0, 0]));
 }
 
 /// What caches a sidecar reads its line as an export does, released in memory whether the file is

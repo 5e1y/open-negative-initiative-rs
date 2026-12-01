@@ -216,15 +216,24 @@ fn a_scan_from_before_keeps_its_converted_primaries() {
 
 #[test]
 fn a_scanner_edit_from_before_reads_its_counts_doubled() {
-    let stamped = |version: i64| {
+    use oni_settings::migrate::sixteen;
+    let stamped = |version: i64, keys: serde_json::Value| {
         aged(&PipelineSettings::default(), version, |inner| {
             inner.insert("face".into(), json!("scanner"));
-            inner.insert("scanner".into(), json!({"d": 3, "c": -5, "m": 7, "y": -12, "w": 4}));
+            inner.insert("scanner".into(), keys.clone());
         })
     };
-    let keys = |version: i64| decode_from(&stamped(version), None).legacy_print.map(|l| ((l.d, l.c, l.m, l.y, l.w), l.machine));
-    assert_eq!(keys(chain::SCANNER_HALF_STEP_VERSION - 1), Some(((12, -20, 28, -48, 8), LegacyMachine::Frontier)));
+    // Each photo's gains, its keys laid in steps, and the paper of its machine.
+    let read = |version: i64, steps: [i64; 4]| {
+        let keyed = decode_from(&stamped(version, json!({"d": 3, "c": -5, "m": 7, "y": -12, "w": 4})), None);
+        let bare = decode_from(&stamped(version, json!({})), None);
+        let offset = sixteen::keys_density(steps);
+        let moved = (0..3).all(|c| (keyed.gains.stops[c] - (bare.gains.stops[c] - offset[c] / std::f32::consts::LOG10_2)).abs() < 1e-5);
+        (moved, keyed.print_paper)
+    };
+    assert_eq!(read(chain::SCANNER_HALF_STEP_VERSION - 1, [12, -20, 28, -48]), (true, Some(sixteen::SCANNER_FRONTIER)));
     // Twin: written since, the counts read as stored, and the ONI machine named since it came.
-    assert_eq!(keys(chain::SCANNER_HALF_STEP_VERSION), Some(((6, -10, 14, -24, 8), LegacyMachine::Frontier)));
-    assert_eq!(keys(chain::ONI_MACHINE_VERSION), Some(((6, -10, 14, -24, 8), LegacyMachine::Oni)));
+    assert_eq!(read(chain::SCANNER_HALF_STEP_VERSION, [6, -10, 14, -24]), (true, Some(sixteen::SCANNER_FRONTIER)));
+    assert_eq!(read(chain::ONI_MACHINE_VERSION, [6, -10, 14, -24]), (true, Some(sixteen::SCANNER_ONI)));
+    assert_eq!(read(chain::ONI_MACHINE_VERSION, [12, -20, 28, -48]).0, false, "twin: the counts doubled are not this format's");
 }

@@ -14,7 +14,7 @@ use oni_settings::levels::{Levels, LevelsChannel, LevelsSet};
 use oni_settings::sidecar::ExifLine;
 use oni_settings::migrate::{departure::FORMER_REST, exposure::GEAR};
 use oni_settings::tone::Print;
-use oni_settings::{ConversionMode, Date, Document, Film, Id, LegacyMachine, Medal, PipelineSettings};
+use oni_settings::{ConversionMode, Date, Document, Film, Id, Medal, PipelineSettings};
 use serde_json::{Map, Value, json};
 
 #[path = "codec_checks/units.rs"]

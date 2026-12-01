@@ -5240,7 +5240,7 @@ settings: PipelineSettings {
     balance_mode: None,
     auto_white_point: None,
     print: Print {
-        exposure: 1.9070692,
+        exposure: 0.2035346,
         contrast: 0.0,
         shadows: 0.0,
         highlights: 0.0,

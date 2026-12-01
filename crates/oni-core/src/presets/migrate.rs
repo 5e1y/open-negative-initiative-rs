@@ -52,9 +52,8 @@ pub(super) fn earlier(data: &[u8], object: &Value) -> Option<Preset> {
 
 /// The rows a Scanner face's keypad stood for, as the one face lays its edit: Lighting with the legacy print, the
 /// filters at rest, Colour Density and the face's own finishing.
-const KEYPAD_ROWS: [&str; 13] = [
+const KEYPAD_ROWS: [&str; 12] = [
     "levelsGlobal",
-    "printPaper",
     "print.red",
     "print.green",
     "print.blue",

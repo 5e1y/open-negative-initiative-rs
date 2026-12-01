@@ -107,6 +107,8 @@ def main():
     use_mix = np.median(mixed) < np.median(alone)
     curves, mix = (curves, mix) if use_mix else (plain, identity)
     latitude = round(2.4 / (np.log(10) * GREY_SHARE), 6)
+    # Its own ends, the light it lays on the window's black and white, which the lifts' tracks mark.
+    own = lambda s: [round(float(v), 6) for v in 10.0 ** -(mix @ np.array([np.interp(s, SHARES, curves[:, c]) for c in range(3)]))]
     paper = {
         "oni": "paper", "format": 1, "key": key, "name": name, "brand": "ONI",
         "look": {
@@ -116,7 +118,7 @@ def main():
             "floor": [0.0, 0.0, 0.0],
             "primaries": identity.tolist(),
             "latitude": latitude,
-            "rests": {"compression": 0.0, "black": [0.0, 0.0, 0.0], "white": [1.0, 1.0, 1.0]},
+            "rests": {"compression": 0.0, "black": own(0.0), "white": own(1.0)},
             "provenance": {"baked": "scripts/oni-16-papers.py", "pairs": len(ids), "crosstalk": bool(use_mix)},
         },
     }

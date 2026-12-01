@@ -1,10 +1,9 @@
-//! A negative or black and white photo of ONI 1.6 (format 22 and under) on the 2.0 chain (owner's call, 2026-12-01): its
-//! window, levels and every other value kept, no legacy print, printed on the paper fitted on 1.6.0's renders of its face.
+//! A negative or black and white photo of ONI 1.6 (format 22 and under) on the 2.0 chain (owner's call, 2026-12-01): every
+//! value as the chain reads it, no legacy print, printed on the paper fitted on 1.6.0's renders of its face.
 
 use super::chain::NAMED_VERSION;
 use super::one_face::{Face, Machine, Scanner};
 use crate::blocks::filter_balance::Auto;
-use crate::tone::Print;
 use crate::{ConversionMode, PaperStock, PipelineSettings};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -38,34 +37,37 @@ pub fn keys_density(keys: [i64; 4]) -> [f32; 3] {
     sum
 }
 
-/// `settings` of `version` as the 2.0 chain renders a 1.6 photo, `raw` the settings its file stored.
+/// `settings` of `version` as the 2.0 chain renders a 1.6 photo, `raw` the settings its file stored: every value as the
+/// chain read it, printed on its face's paper, its filters kept as 1.6 laid them.
 pub fn caught_up(version: i64, settings: PipelineSettings, scanner: &Scanner, raw: Option<&Value>) -> PipelineSettings {
-    if version > NAMED_VERSION || !matches!(settings.mode, ConversionMode::Negative | ConversionMode::Monochrome) {
+    let released = version <= NAMED_VERSION && raw.is_some() && matches!(settings.mode, ConversionMode::Negative | ConversionMode::Monochrome);
+    if !released {
         return settings;
     }
     let mut s = settings;
-    let stored = raw.and_then(|r| r.get("print")).and_then(|p| serde_json::from_value::<Print>(p.clone()).ok());
-    let mut print = stored.unwrap_or(s.print);
-    print.colour_compensation = s.print.colour_compensation;
     let paper = if scanner.face == Face::Scanner {
-        // The Scanner face printed its own contrast on the machine's look; its keys move the gains, more density less light.
+        // The machine's look is its paper; its keys move the gains, more density less light.
         let k = scanner.clicks;
         let offset = keys_density([k.d, k.c, k.m, k.y]);
         s.gains.stops = std::array::from_fn(|c| s.gains.stops[c] - offset[c] / std::f32::consts::LOG10_2);
-        print = Print { exposure: print.exposure, contrast: scanner.finish.contrast, colour_compensation: print.colour_compensation, ..Print::default() };
-        s.density = 0.0;
         if scanner.machine == Machine::Frontier { SCANNER_FRONTIER } else { SCANNER_ONI }
     } else {
-        s.density = raw.and_then(|r| r.get("density")).and_then(Value::as_f64).map_or(s.density, |d| d as f32);
-        print.set_filters(s.print.filters());
         PRO
     };
-    s.print = print;
     s.legacy_print = None;
-    // Its filters stay as 1.6 laid them: none a choice the opening would read again, Original where none is laid.
-    s.balance_mode = (s.print.filters() == [0.0; 3]).then_some(Auto::Original);
-    s.print_paper = s.takes_paper().then_some(paper);
-    s
+    printed_on(s, paper)
+}
+
+/// A Pro photo of 1.6 as this step lays it: on ONI 1.6, its filters as 1.6 laid them.
+pub fn on_pro(settings: PipelineSettings) -> PipelineSettings {
+    printed_on(settings, PRO)
+}
+
+/// `settings` on `paper` where it takes one, its filters no choice the opening would read again, Original where none is laid.
+fn printed_on(settings: PipelineSettings, paper: PaperStock) -> PipelineSettings {
+    let balance_mode = (settings.print.filters() == [0.0; 3]).then_some(Auto::Original);
+    let print_paper = settings.takes_paper().then_some(paper);
+    PipelineSettings { balance_mode, print_paper, ..settings }
 }
 
 #[cfg(test)]
@@ -83,30 +85,27 @@ mod tests {
         let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
         s.print.set_filters([0.2, 0.0, -0.1]);
         s.legacy_print = Some(LegacyPrint { machine: LegacyMachine::Frontier, d: 4, c: 0, m: 0, y: 0, w: 0, laid: true });
-        let raw = json!({"density": 0.3, "print": {"exposure": 1.5, "contrast": 0.25, "red": {"exposure": 0.2}, "blue": {"exposure": -0.1}}});
-        (s, raw)
+        (s, json!({"print": {"exposure": 1.5}}))
     }
 
     #[test]
-    fn a_pro_photo_of_1_6_prints_its_own_values_on_oni_1_6_and_keeps_its_filters_as_laid() {
+    fn a_pro_photo_of_1_6_prints_on_oni_1_6_its_values_as_the_chain_read_them_and_keeps_its_filters_as_laid() {
         let (s, raw) = released();
-        let out = caught_up(NAMED_VERSION, s, &scanner("pro", "oni", 0), Some(&raw));
-        assert_eq!((out.print_paper, out.legacy_print, out.density), (Some(PRO), None, 0.3));
-        assert_eq!((out.print.exposure, out.print.contrast, out.print.filters()), (1.5, 0.25, [0.2, 0.0, -0.1]));
-        assert_eq!(out.balance_mode, None, "its filters are its own: no choice the opening reads again");
-        let (mut bare, _) = released();
+        let out = caught_up(NAMED_VERSION, s.clone(), &scanner("pro", "oni", 0), Some(&raw));
+        assert_eq!(out, PipelineSettings { print_paper: Some(PRO), balance_mode: None, legacy_print: None, ..s.clone() });
+        let mut bare = s.clone();
         bare.print.set_filters([0.0; 3]);
-        let bare = caught_up(NAMED_VERSION, bare, &scanner("pro", "oni", 0), Some(&json!({})));
-        assert_eq!(bare.balance_mode, Some(Auto::Original), "none laid opens on none");
+        assert_eq!(caught_up(NAMED_VERSION, bare, &scanner("pro", "oni", 0), Some(&raw)).balance_mode, Some(Auto::Original), "none laid opens on none");
+        // Twin: a document of no stored settings is no photo of 1.6.
+        assert_eq!(caught_up(NAMED_VERSION, s.clone(), &scanner("pro", "oni", 0), None), s);
     }
 
     #[test]
-    fn a_scanner_photo_moves_its_gains_by_its_keys_alone_and_prints_on_its_machines_paper() {
+    fn a_scanner_photo_prints_on_its_machines_paper_and_its_keys_move_its_gains_alone() {
         let (s, raw) = released();
         let gains = s.gains.stops;
         let frontier = caught_up(NAMED_VERSION, s.clone(), &scanner("scanner", "frontier", 4), Some(&raw));
-        assert_eq!((frontier.print_paper, frontier.legacy_print, frontier.density), (Some(SCANNER_FRONTIER), None, 0.0));
-        assert_eq!((frontier.print.contrast, frontier.print.exposure, frontier.print.filters()), (0.2, 1.5, [0.0; 3]));
+        assert_eq!((frontier.print_paper, frontier.legacy_print, frontier.print), (Some(SCANNER_FRONTIER), None, s.print));
         // One click of D, four steps: its measured density, more density less light.
         let click = CLICKS["D"][&1];
         for c in 0..3 {

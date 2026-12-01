@@ -161,7 +161,7 @@ settings: PipelineSettings {
         oni-16,
     ),
     legacy_print: None,
-    density: 0.0,
+    density: 0.087747365,
     manual_curves: CurveSet {
         contrast: 0.0,
         luma: Curve {

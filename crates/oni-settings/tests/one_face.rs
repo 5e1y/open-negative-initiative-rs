@@ -106,7 +106,7 @@ fn format_46_is_written_and_read_back_and_a_build_of_45_refuses_it_as_newer() {
 fn a_folder_of_sidecars_reads_on_the_one_face_and_counts_its_legacy_prints() {
     let dir = std::env::var_os("ONI_ONE_FACE_DIR").map(std::path::PathBuf::from).unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/corpus"));
     let mut stack = vec![dir.clone()];
-    let (mut read_back, mut scanner, mut legacy, mut on_paper, mut frontier, mut refused, mut bare) = (0, 0, 0, 0, 0, 0, 0);
+    let (mut read_back, mut scanner, mut legacy, mut machine, mut frontier, mut refused, mut bare) = (0, 0, 0, 0, 0, 0, 0);
     while let Some(d) = stack.pop() {
         for p in std::fs::read_dir(&d).unwrap().flatten().map(|e| e.path()) {
             let name = p.file_name().unwrap().to_string_lossy().into_owned();
@@ -127,17 +127,18 @@ fn a_folder_of_sidecars_reads_on_the_one_face_and_counts_its_legacy_prints() {
             let s = converted.document.settings;
             if stored["settings"]["face"] == "scanner" {
                 scanner += 1;
+                let papers = [migrate::sixteen::SCANNER_ONI, migrate::sixteen::SCANNER_FRONTIER].map(Some);
                 legacy += usize::from(s.legacy_print.is_some());
-                on_paper += usize::from(s.paper().is_some());
-                frontier += usize::from(s.legacy_print.is_some_and(|l| l.machine == LegacyMachine::Frontier));
-                bare += usize::from(s.paper().is_none() && s.legacy_print.is_none());
+                machine += usize::from(papers.contains(&s.print_paper));
+                frontier += usize::from(s.legacy_print.is_some_and(|l| l.machine == LegacyMachine::Frontier) || s.print_paper == papers[1]);
+                bare += usize::from(s.takes_paper() && s.print_paper.is_none() && s.legacy_print.is_none());
             } else {
                 assert_eq!(s.legacy_print, None, "{name}: a Pro photo takes no legacy print");
             }
         }
     }
-    println!("{}: {read_back} read, {refused} refused, {scanner} rendered by the Scanner face, {legacy} on a legacy print ({frontier} Frontier), {on_paper} on a paper", dir.display());
-    assert_eq!(bare, 0, "every photo the Scanner face rendered off a paper takes a legacy print");
+    println!("{}: {read_back} read, {refused} refused, {scanner} rendered by the Scanner face, {machine} on its machine's 1.6 paper, {legacy} on a legacy print ({frontier} Frontier)", dir.display());
+    assert_eq!(bare, 0, "every photo the Scanner face rendered prints on its machine's paper or its legacy print");
     // Twin: the folder holds such photos, so the count above saw some.
-    assert!(scanner > 0 && legacy > 0, "{scanner} {legacy}");
+    assert!(scanner > 0 && machine > 0, "{scanner} {machine}");
 }
