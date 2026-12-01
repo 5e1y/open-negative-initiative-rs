@@ -1,5 +1,5 @@
 //! The library column while a roll's window is on screen: a click on one of its photos never leaves the roll, the
-//! frame shown under the window; once the roll is left, the same click opens the photo again.
+//! frame shown under the window; once the roll is left, the same click picks the photo, its roll never prepared.
 
 use oni_app::{Library, Preparing, TreeRow};
 use slint::{ComponentHandle, Model};
@@ -43,10 +43,12 @@ pub(crate) fn a_photo_clicked_in_the_column_keeps_the_roll_and_shows_its_frame_u
     rig.pump();
     assert!(p.get_shown() && ctl.state.borrow().open_path().is_none_or(|o| !o.ends_with("C.tif")), "a double click opens nothing under the roll");
 
-    // Twin: the roll left, the same row opens its photo, as it always did.
+    // Twin: the roll left, the same row picks its photo as any row does, the gallery keeping it, its roll never prepared.
     p.invoke_cancel();
     rig.until("the roll left", Duration::from_secs(10), || !p.get_shown());
     lib.invoke_row_clicked(photo_row(&lib, "C"), false, false);
     rig.pump();
-    assert!(ctl.state.borrow().open_path().is_some_and(|o| o.ends_with("C.tif")), "the row opens C once the roll is left");
+    let picked: Vec<String> = ctl.state.borrow().picked().iter().cloned().collect();
+    assert!(picked.len() == 1 && picked[0].ends_with("C.tif"), "the row picks C once the roll is left: {picked:?}");
+    assert!(w.global::<oni_app::App>().get_gallery() && ctl.state.borrow().open_path().is_none_or(|o| !o.ends_with("C.tif")), "C never opens");
 }
