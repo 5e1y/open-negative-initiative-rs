@@ -32,6 +32,12 @@ pub fn run(checks: &[(&str, fn())]) {
     let shown = args.iter().any(|a| a == "--nocapture");
     let filters: Vec<&String> = args.iter().filter(|a| !a.starts_with('-')).collect();
     let mut chosen: Vec<&str> = checks.iter().map(|(n, _)| *n).filter(|n| filters.is_empty() || filters.iter().any(|f| if exact { *n == f.as_str() } else { n.contains(f.as_str()) })).collect();
+    // One check named exactly already has a process of its own, as nextest gives each: it runs here, its output
+    // reaching the runner as it goes, so a check stopped for its time still shows how far it went.
+    if let ([name], true) = (chosen.as_slice(), exact) {
+        let (_, check) = checks.iter().find(|(n, _)| n == name).expect("a chosen check");
+        return check();
+    }
     // A long check started last holds the whole run: each starts by its last time, one never timed first.
     let mut timings = timings();
     chosen.sort_by(|a, b| timings.get(*b).unwrap_or(&f64::INFINITY).total_cmp(timings.get(*a).unwrap_or(&f64::INFINITY)));

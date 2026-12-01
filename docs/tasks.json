@@ -16050,5 +16050,12 @@
     "title": "The export's twin on Windows refuses adding a file or a folder, and only that, to the locked folder",
     "status": "done",
     "detail": "`export_flow` locked its folder with `icacls /deny (W)`, which also denies SYNCHRONIZE: the folder could not even be opened to read, the export's plan saw a clash instead of a refused write, and no 'Export Failed' came. It now denies `(WD,AD)`, adding a file or a folder, the folder still readable, as the Mac's read-only folder is. The two assertions now print the notice, the confirmation and the job they found. On the Mac a folder under a plain file showed the same clash path, which is how the cause was found. Passes on the Mac; Windows judged on the next run."
+  },
+  {
+    "id": 5246,
+    "type": "test",
+    "title": "A window check named alone runs in the process nextest gave it, its output shown as it goes",
+    "status": "done",
+    "detail": "Under nextest each window check already has a process of its own, yet the runner ran it in a child and printed its output only at its end: a check stopped for its time (welcome_card at 5 minutes on Windows) showed nothing. A single check named with --exact now runs in the runner's process, as ONI_ONE does; the whole binary still runs each check in a child. Checked on the Mac with export_flow and welcome_card."
   }
 ]
