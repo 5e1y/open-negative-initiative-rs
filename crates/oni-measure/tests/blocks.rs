@@ -75,17 +75,28 @@ fn the_tail_is_a_share_of_the_cell_so_a_hair_falls_and_a_thread_stays() {
     // Twin: a 3 px thread does.
     let thread = patch(flat(0.2, 1400, 933), 0.9, Rect::new(0.0, 400.0, 1400.0, 3.0));
     assert!((white_end(&reading(&thread, &[copy], BINS)) - 0.9).abs() < 0.02);
-    // A click pays the reading three times and may take 100 ms in all; the best of three keeps a
-    // machine busy with other checks out of the measure.
-    let cost = (0..3)
+    // A click pays the reading three times, 100 ms in all on the reference Mac, where it costs about two passes
+    // counting every pixel: the bound is counted in such passes, timed on the machine that runs the check.
+    let cost = best_of_three(|| drop(std::hint::black_box(reading(&thread, &[copy], BINS))));
+    let pass = best_of_three(|| drop(std::hint::black_box(pixel_histogram(&thread))));
+    println!("a 1400 × 933 reading of {} cells costs {cost:.1} ms, {:.1} passes counting every pixel", Grid::new(copy).count(), cost / pass);
+    assert!(cost < PASSES * pass, "{cost:.1} ms, past {PASSES} passes of {pass:.2} ms");
+    // Twin: a reading ten times as slow is caught.
+    assert!(10.0 * cost >= PASSES * pass, "a reading ten times as slow, {:.1} ms, would pass", 10.0 * cost);
+}
+
+/// The passes counting every pixel a reading may cost: two on the reference Mac, which keeps three under 100 ms.
+const PASSES: f64 = 4.0;
+
+/// The best of three, so a machine busy with other checks stays out of the measure, in milliseconds.
+fn best_of_three(run: impl Fn()) -> f64 {
+    (0..3)
         .map(|_| {
             let clocked = std::time::Instant::now();
-            let _ = reading(&thread, &[copy], BINS);
+            run();
             clocked.elapsed().as_secs_f64() * 1000.0
         })
-        .fold(f64::MAX, f64::min);
-    println!("a 1400 × 933 reading of {} cells costs {cost:.1} ms", Grid::new(copy).count());
-    assert!(cost < 30.0, "{cost:.1} ms, past 30");
+        .fold(f64::MAX, f64::min)
 }
 
 #[test]

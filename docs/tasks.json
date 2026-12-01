@@ -16029,5 +16029,12 @@
     "title": "The render worker's checks stretch their real-time waits on a software adapter, as the window checks do",
     "status": "done",
     "detail": "On Windows' software adapter (WARP) the CPU side of a render alone takes tens of milliseconds and a render seconds: `ran_tests` saw no render overlap the simulated 30 ms GPU with no wait, and `full_scan_tests` no band made within 1.5 s. The simulated GPU time, the notches' spacing, the drain and the bands' wait now take `render::tests::stretch()` (tenfold on a software adapter, as `rig.until` does), so the checks judge the slot and the scan in the regime they describe. Mac unchanged (factor 1): both pass."
+  },
+  {
+    "id": 5243,
+    "type": "test",
+    "title": "The block reading's time is counted in passes counting every pixel, timed on the machine that runs the check",
+    "status": "done",
+    "detail": "`oni-measure::blocks` bounded a 1400 × 933 reading at 30 ms, the reference Mac's budget for a click's three readings: a Windows runner measured 31 ms with the runner to itself (126 ms under load). The bound is now four passes of `pixel_histogram` over the same frame, timed beside it: the reading costs 1.5 to 2.6 such passes on the Mac whatever its load (a plain float sum ranged 2.5 to 3.9, a copy 23 to 30), so the measure follows the machine and a reading four times slower than today still fails; twin: one ten times as slow is caught. The CI keeps running it alone (`threads-required`)."
   }
 ]
