@@ -15840,5 +15840,12 @@
     "title": "No loading indicator in the middle of the canvas while a photo opens: the load bar alone tells it",
     "status": "done",
     "detail": "Owner's words: « retire le petit truc de chargement au centre de l'écran quand une image charge ». The canvas's centred progress, shown while a photo decoded with no picture under it, is gone with all that served it alone: Canvas.busy and its setters (an opening, a landing, a failure, frames together) and DS.control-decode-progress-width. The opening still tells itself on the load bar (Loading the photo, its hoped progress), the photo left or its JPEG holds the canvas meanwhile, and a decode that fails or a photo gone says so on the canvas's failure card and the status line, as before. Check: stand_in::an_arrow_held_behind_its_decode_keeps_the_photo_left_and_walks_once_a_picture_comes, a photo opened from the gallery with its decode held on an empty canvas: every progress shown lies in the load bar, and twin, the load bar shows Loading the photo with its progress; with a centred indicator put back the check fails."
+  },
+  {
+    "id": 5223,
+    "type": "fix",
+    "title": "A slide edited in 1.6 keeps its Exposure: the format-42 gear, the print's, no longer halves the Lighting its projector re-exposes the film with",
+    "status": "done",
+    "detail": "Measured on nine slides whose sidecars stayed as 1.6 left them (format 19), each rendered by 1.6.0's code and by the canvas at 2048 px: the slides came out 1 to 9 L* darker (ΔE00 4.6 to 10.5) because the format-42 migration halved Exposure's distance from its rest for every mode, right for the print a slide then went to, and the projector (format 70) kept that halved value as stored, though its Lighting re-exposes the film through its stock's curve and reads no gear. Swept, the render nearest 1.6's lies at the stored value (ΔE00 4.67 against 5.31 at 0.8 and 4.71 at 1.2); the per-channel exposures, never geared, stay as they are (doubled, Δb* +8.8). A slide now skips the gear (`migrate::exposure`): the eight slides land within 1.2 L* of 1.6, ΔE00 3.4 to 6.4. The corpus goldens of the four 1.6 slides change in their Exposure alone; a check keeps a slide's Lighting whole, its twin halving the same edit on a negative."
   }
 ]
