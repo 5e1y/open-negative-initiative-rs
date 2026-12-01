@@ -15931,5 +15931,12 @@
     "title": "The 1.6 render pipe leaves whole: no legacy print, no Scanner machine, no ONI print curve, no colour compensation",
     "status": "done",
     "detail": "The owner's call of 2026-12-01, once every photo of ONI 1.6 migrates onto the 2.0 chain and its face's 1.6 paper (#5225, #5228). Gone: `LegacyPrint`, `legacy_print` and `legacy()`; the Scanner machines and their keys (`oni-pipeline` scanner, oni_look, frontier_look and look_lab, the warmth cubes, lab.json), the ONI print curve with Hunt in stage 4-7 on the CPU and in WGSL (`printed`, `shaped`, `print_on`, `print_stops`, `hunt`), the colour cube and scanner kernels, the legacy films a negative's Lighting read (`Dyes`, `Silver`; one development is left, the share's), `takes_paper`, `plain_grey` and the legacy grey, Print's `colour_compensation`, the Colour tab's legacy switch, keys and Colour compensation rows and their texts, the migration step that moved a legacy print's Exposure (`lighting_on_negative`). A stored `colourCompensation` or `legacyPrint` is read and dropped; a legacy print a build of formats 46 to 92 kept lays its keys in the gains and its machine's 1.6 paper (`migrate::sixteen`), and `one_face` lays a Scanner photo's keys in its gains and its exposure at rest, its machine's look its paper. The measured SP-3000 table stays for `scripts/paper-looks.py` and the Frontier paper's check, read by the check itself; the phone link keeps its `Machine` command, which the Android app still sends. Stage 4-7's kernel shows the window's shares to a measure (`Shown::Shares`) as before. The corpus goldens lose their two fields; the papers' frozen prints at rest are written again on the films #5230 baked."
+  },
+  {
+    "id": 5234,
+    "type": "check",
+    "title": "The check that every mode lays the bar alike runs out of the year's season, whatever the month",
+    "status": "done",
+    "detail": "toolbar::every_mode_lays_the_bar_alike_and_the_picture_opens_its_menu read the machine's month: in December and January the gallery's bar alone holds the year's key, so at 1100 pt Settings and Feedback give way to glyphs there and keep their words in the other modes, and the check failed. Its calendar now says November, as toolbar_fit's says December; toolbar_fit keeps the season's bar inside the window in every language. No assertion changed."
   }
 ]
