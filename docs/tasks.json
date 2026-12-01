@@ -16057,5 +16057,12 @@
     "title": "A window check named alone runs in the process nextest gave it, its output shown as it goes",
     "status": "done",
     "detail": "Under nextest each window check already has a process of its own, yet the runner ran it in a child and printed its output only at its end: a check stopped for its time (welcome_card at 5 minutes on Windows) showed nothing. A single check named with --exact now runs in the runner's process, as ONI_ONE does; the whole binary still runs each check in a child. Checked on the Mac with export_flow and welcome_card."
+  },
+  {
+    "id": 5247,
+    "type": "test",
+    "title": "An instance check that waits past its limit prints the launch's log and stderr",
+    "status": "done",
+    "detail": "`a_persons_engine_variables_choose_neither_engine` fails on Windows with 'the launch neither ended nor went on within 60s', the launch's log never read. `waited` now kills the launch and prints its log and its stderr with the panic, so the next Windows run says where the launch stood; the cause and its fix follow from it."
   }
 ]

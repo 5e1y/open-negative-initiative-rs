@@ -59,7 +59,8 @@ fn snapshot(dir: &Path) -> Vec<(PathBuf, Vec<u8>, SystemTime)> {
     out
 }
 
-fn waited(child: &mut Child, until: impl Fn() -> bool, limit: Duration) -> Option<std::process::ExitStatus> {
+/// The launch's end, or none once `until` holds; past `limit`, its log and its stderr say where it stood.
+fn waited(child: &mut Child, root: &Path, until: impl Fn() -> bool, limit: Duration) -> Option<std::process::ExitStatus> {
     let start = Instant::now();
     while start.elapsed() < limit {
         if let Some(status) = child.try_wait().unwrap() {
@@ -71,7 +72,11 @@ fn waited(child: &mut Child, until: impl Fn() -> bool, limit: Duration) -> Optio
         std::thread::sleep(Duration::from_millis(20));
     }
     let _ = child.kill();
-    panic!("the launch neither ended nor went on within {limit:?}");
+    let _ = child.wait();
+    let mut said = String::new();
+    let _ = child.stderr.take().map(|mut e| std::io::Read::read_to_string(&mut e, &mut said));
+    let log = std::fs::read_to_string(root.join("support/Logs/oni.log")).unwrap_or_default();
+    panic!("the launch neither ended nor went on within {limit:?}\n--- log\n{log}--- stderr\n{said}");
 }
 
 #[test]
@@ -85,7 +90,7 @@ fn a_second_instance_does_not_write() {
     first.try_lock().unwrap();
     let (support_before, caches_before) = (snapshot(&support), snapshot(&root.join("caches")));
     let mut second = launch(&root);
-    let status = waited(&mut second, || false, Duration::from_secs(60)).unwrap();
+    let status = waited(&mut second, &root, || false, Duration::from_secs(60)).unwrap();
     let mut said = String::new();
     std::io::Read::read_to_string(&mut second.stderr.take().unwrap(), &mut said).unwrap();
     assert_eq!(status.code(), Some(2), "{said}");
@@ -97,7 +102,7 @@ fn a_second_instance_does_not_write() {
     drop(first);
     let log = support.join("Logs/oni.log");
     let mut alone = launch(&root);
-    let ended = waited(&mut alone, || log.exists(), Duration::from_secs(60));
+    let ended = waited(&mut alone, &root, || log.exists(), Duration::from_secs(60));
     let _ = alone.kill();
     let _ = alone.wait();
     assert!(ended.is_none() && log.exists(), "the launch alone went on: {ended:?}");
@@ -110,7 +115,7 @@ fn a_start_that_fails_writes_its_cause_to_the_log_and_ends() {
     let log = root.join("support/Logs/oni.log");
     // A backend this system lacks: no adapter answers, as on a PC whose driver refuses the device.
     let mut failing = command(&root).env("ONI_WGPU_BACKEND", if cfg!(windows) { "metal" } else { "dx12" }).spawn().unwrap();
-    let status = waited(&mut failing, || false, Duration::from_secs(60)).unwrap();
+    let status = waited(&mut failing, &root, || false, Duration::from_secs(60)).unwrap();
     let written = std::fs::read_to_string(&log).unwrap_or_default();
     assert_eq!(status.code(), Some(1), "{written}");
     assert!(written.contains("fatal: no GPU adapter"), "{written}");
@@ -118,7 +123,7 @@ fn a_start_that_fails_writes_its_cause_to_the_log_and_ends() {
     let _ = std::fs::remove_file(&log);
     let mut alone = command(&root).spawn().unwrap();
     let opened = || std::fs::read_to_string(&log).is_ok_and(|l| l.contains("GPU: "));
-    let ended = waited(&mut alone, opened, Duration::from_secs(60));
+    let ended = waited(&mut alone, &root, opened, Duration::from_secs(60));
     let _ = alone.kill();
     let _ = alone.wait();
     let written = std::fs::read_to_string(&log).unwrap_or_default();
@@ -135,7 +140,7 @@ fn a_persons_engine_variables_choose_neither_engine() {
     let own = if cfg!(windows) { "Dx12" } else { "Metal" };
     let mut started = command(&root).env("WGPU_BACKEND", "gl").env("SLINT_BACKEND", "qt").spawn().unwrap();
     let drawn = || std::fs::read_to_string(&log).is_ok_and(|l| l.contains("Slint backend:"));
-    let ended = waited(&mut started, drawn, Duration::from_secs(60));
+    let ended = waited(&mut started, &root, drawn, Duration::from_secs(60));
     let _ = started.kill();
     let _ = started.wait();
     let written = std::fs::read_to_string(&log).unwrap_or_default();
@@ -145,7 +150,7 @@ fn a_persons_engine_variables_choose_neither_engine() {
     // Twin: ONI's own variable names another backend, one this system lacks, and no adapter answers.
     let _ = std::fs::remove_file(&log);
     let mut named = command(&root).env("ONI_WGPU_BACKEND", if cfg!(windows) { "metal" } else { "dx12" }).spawn().unwrap();
-    let status = waited(&mut named, || false, Duration::from_secs(60)).unwrap();
+    let status = waited(&mut named, &root, || false, Duration::from_secs(60)).unwrap();
     assert_eq!(status.code(), Some(1), "{}", std::fs::read_to_string(&log).unwrap_or_default());
     let _ = std::fs::remove_dir_all(&root);
 }
