@@ -259,7 +259,6 @@ pub fn placed_all(window: &impl slint::ComponentHandle, role: i_slint_backend_te
     window
         .root_element()
         .query_descendants()
-        .match_descendants()
         .match_accessible_role(role)
         .find_all()
         .into_iter()

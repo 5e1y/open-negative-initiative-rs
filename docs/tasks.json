@@ -16064,5 +16064,12 @@
     "title": "An instance check that waits past its limit prints the launch's log and stderr",
     "status": "done",
     "detail": "`a_persons_engine_variables_choose_neither_engine` fails on Windows with 'the launch neither ended nor went on within 60s', the launch's log never read. `waited` now kills the launch and prints its log and its stderr with the panic, so the next Windows run says where the launch stood; the cause and its fix follow from it."
+  },
+  {
+    "id": 5248,
+    "type": "test",
+    "title": "A window check's search of every element of a role passes each element once",
+    "status": "done",
+    "detail": "welcome_card's check of the middle line at every size was stopped at its 5 minutes on Windows. Its cause: `common::placed_all` asked the descendants of every descendant (`query_descendants` already matches the descendants, a second `match_descendants` nested them), each element passed once per ancestor; `block()`, two such searches, cost 4 to 6 s on the Mac, thirty times in the check, which took 186 to 265 s there and past 300 on the runner's slower processor. One pass now: the check takes 88 s alone on the Mac, its Slint warnings from 321 790 to 54 108; the 23 checks that search so (toolbars, help cards, welcome, wrapped, roll card, presets, columns) pass."
   }
 ]
