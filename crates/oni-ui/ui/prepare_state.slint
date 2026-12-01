@@ -92,6 +92,7 @@ export global Preparing {
     callback trace-resized(length, length);
     callback roll-trace-resized(length, length);
     callback step-picked(int);
+    callback film-picked(int);
     callback capture-picked(int);
     callback pass-moved(int, int);
     callback shift-grouping();
@@ -106,8 +107,8 @@ export global Preparing {
     callback cancel();
     callback back();
     callback advance();
-    // A key of the gallery's Prepare as: the film type by its place among the modes, laid, then the roll prepared.
-    callback prepare-as(int);
+    // The gallery's PREPARE ROLL: the roll prepared as the film type its tabs hold.
+    callback prepare-roll();
     callback tutorial-toggled();
     callback card-resized();
     callback window-grabbed(int);

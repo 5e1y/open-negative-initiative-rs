@@ -1,6 +1,6 @@
-//! The gallery's Prepare as: each key lays its film type on the roll and goes on with it; a stock its type does not take
-//! falls back on the type's generic one, written on the roll so its card shows it, told once the roll lands with a key to
-//! the Roll tab; a digital roll is shot on its stock.
+//! The gallery's film step: the film type picked on its tabs and PREPARE ROLL lay it on the roll and go on with it; a
+//! stock its type does not take falls back on the type's generic one, written on the roll so its card shows it, told once
+//! the roll lands with a key to the Roll tab; a digital roll is shot on its stock.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::{Act, Library, PanelState, PanelTab, Preparing, Stocks, Told};
@@ -15,7 +15,7 @@ fn stock(id: &str) -> i32 {
     oni_settings::film::stocks().iter().position(|k| k.id == id).unwrap() as i32
 }
 
-pub(crate) fn each_key_lays_its_type_a_stock_it_does_not_take_falls_back_and_a_digital_roll_takes_its_stock() {
+pub(crate) fn each_type_prepared_lays_it_a_stock_it_does_not_take_falls_back_and_a_digital_roll_takes_its_stock() {
     let root = common::Root::new("prepare-as");
     let folder = root.join("Scans");
     let other = root.join("Other");
@@ -53,29 +53,34 @@ pub(crate) fn each_key_lays_its_type_a_stock_it_does_not_take_falls_back_and_a_d
         rig.settle();
     };
     let press = |key: &str| common::click(rig, w, common::the(w, Role::Button, key).middle());
+    // The film type picked on its tab, then the column's PREPARE ROLL.
+    let prepare = |tab: &str| {
+        common::click(rig, w, common::the(w, Role::Tab, tab).middle());
+        rig.pump();
+        press("PREPARE ROLL");
+    };
 
-    // The four keys side by side in one black socket, a joint apart, inside the column; twin, two keys apart are not.
+    // The film step opens on its film type, PREPARE ROLL after its last block, as wide as the column's content; twin, no
+    // key a film type.
     staged();
-    let [n, pos, bw, d] = ["NEGATIVE", "POSITIVE", "B&W", "DIGITAL"].map(|k| common::the(w, Role::Button, k));
-    let joint = w.global::<oni_app::DS>().get_space_xxs();
-    let jointed = |a: common::Placed, b: common::Placed| b.level_with(&a) && (b.x - (a.x + a.width) - joint).abs() < 0.5;
-    assert!(jointed(n, pos) && jointed(pos, bw) && jointed(bw, d), "one row in one socket: {n:?} {pos:?} {bw:?} {d:?}");
-    assert!(!jointed(n, bw), "twin: the measure tells keys apart");
+    let (types, stock, key) = (common::the(w, Role::Text, "Film type"), common::the(w, Role::Text, "Film Stock"), common::the(w, Role::Button, "PREPARE ROLL"));
+    assert!(types.y < stock.y && stock.y < key.y, "the film type first, the key last: {types:?} {stock:?} {key:?}");
     let column = i_slint_backend_testing::ElementRoot::root_element(w).query_descendants().match_inherits("Info").find_first().expect("the column");
-    let right = column.absolute_position().x + column.size().width;
-    assert!(d.x + d.width < right && n.x > column.absolute_position().x, "inside the column: {d:?} {right}");
+    let (left, right) = (column.absolute_position().x, column.absolute_position().x + column.size().width);
+    assert!(((key.x - left) - (right - key.x - key.width)).abs() < 1.0 && key.width > column.size().width / 2.0, "full width: {key:?} {left} {right}");
+    assert!(common::placed(w, Role::Button, "NEGATIVE").is_empty(), "twin: no key a film type");
 
-    // Portra 400 is a colour negative: NEGATIVE keeps it and goes on to the window.
+    // Portra 400 is a colour negative: prepared as one it is kept, the roll going on to the window.
     pick("kodak-portra400");
-    press("NEGATIVE");
+    prepare("Negative");
     rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_film() == 0);
     assert_eq!(marked().as_deref(), Some("kodak-portra400"), "the stock its type takes kept");
     ctl.act(Act::LeaveRoll);
-    // Twin: POSITIVE and B&W do not take it, and lay their generic stock in its place, the card naming it.
-    for (key, film, generic) in [("POSITIVE", 1, "generic-color-positive"), ("B&W", 2, "generic-black-and-white")] {
+    // Twin: Positive and B&W do not take it, and lay their generic stock in its place, the card naming it.
+    for (key, film, generic) in [("Positive", 1, "generic-color-positive"), ("B&W", 2, "generic-black-and-white")] {
         staged();
         pick("kodak-portra400");
-        press(key);
+        prepare(key);
         rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_film() == film);
         assert_eq!(marked().as_deref(), Some(generic), "{key}: its generic stock in place of Portra 400");
         ctl.act(Act::LeaveRoll);
@@ -84,10 +89,10 @@ pub(crate) fn each_key_lays_its_type_a_stock_it_does_not_take_falls_back_and_a_d
         assert_eq!(lib.get_stock().name.as_str(), named, "{key}: the card names it");
     }
 
-    // DIGITAL prepares at once, every photo shot on Portra 400's film, no step on screen.
+    // Digital prepares at once, every photo shot on Portra 400's film, no step on screen.
     staged();
     pick("kodak-portra400");
-    press("DIGITAL");
+    prepare("Digital");
     let film = |n: &str| oni_settings::sidecar::read(&canonical(n), false).ok().and_then(|l| l.settings.film()).map(|f| f.stock);
     rig.until("the roll digital", Duration::from_secs(30), || {
         rig.pump();
@@ -107,7 +112,7 @@ pub(crate) fn each_key_lays_its_type_a_stock_it_does_not_take_falls_back_and_a_d
     });
     staged();
     pick("generic-color-negative");
-    press("DIGITAL");
+    prepare("Digital");
     rig.until("the roll digital again", Duration::from_secs(30), || {
         rig.pump();
         ["A.tif", "B.tif"].iter().all(|n| film(n).is_some())
@@ -120,13 +125,13 @@ pub(crate) fn each_key_lays_its_type_a_stock_it_does_not_take_falls_back_and_a_d
     assert_eq!(told.get_message().as_str(), "Generic Colour Negative has no film for digital photos: the roll uses Neutral.");
     told.invoke_closed();
 
-    // A slide film pressed NEGATIVE on another roll: measured, the roll lands in the editor and says so once, its key
-    // opening the Roll tab with Film Stock unfolded, a block folded by default left so.
+    // A slide film prepared as a negative on another roll: measured, the roll lands in the editor and says so once, its
+    // key opening the Roll tab with Film Stock unfolded, a block folded by default left so.
     shell.open_folder(&other);
     rig.until("the other roll read", Duration::from_secs(30), || ctl.state.borrow().read_done() && ctl.state.borrow().order().len() == 2);
     staged();
     pick("kodak-ektachrome");
-    press("NEGATIVE");
+    prepare("Negative");
     rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_action_title().as_str() == "PREPARE ROLL");
     rig.settle();
     press("PREPARE ROLL");

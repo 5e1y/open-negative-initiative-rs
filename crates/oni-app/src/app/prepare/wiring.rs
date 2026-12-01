@@ -27,11 +27,16 @@ impl Ctl {
         let c = me.clone();
         p.on_roll_trace_resized(move |w, h| c.roll_trace_resized(w, h));
         let c = me.clone();
-        p.on_prepare_as(move |i| {
+        p.on_film_picked(move |i| {
             if let Some(m) = usize::try_from(i).ok().and_then(|i| ConversionMode::ALL.get(i).copied()) {
-                c.prepare_as(m);
+                c.state.borrow_mut().prepare.set_film(m);
+                // The film is a choice a quit resumes, as a step reached is.
+                c.save_draft();
+                c.publish_prepare();
             }
         });
+        let c = me.clone();
+        p.on_prepare_roll(move || c.prepare_staged());
         let c = me.clone();
         p.on_capture_picked(move |i| {
             if let Some(capture) = usize::try_from(i).ok().and_then(|i| Capture::ALL.get(i).copied()) {

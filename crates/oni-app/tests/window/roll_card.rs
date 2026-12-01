@@ -133,7 +133,7 @@ pub(crate) fn a_folder_is_a_roll_its_first_field_marks_and_its_stock_writes_its_
     });
     rig.settle();
     let none = |words: &str| common::placed(w, AccessibleRole::Text, words).is_empty();
-    assert!(!none("Prepare as") && none("Shot Date"), "the film step alone");
+    assert!(!none("Film type") && none("Shot Date"), "the film step alone");
     common::prepared(&frames[1..2]);
     lib.invoke_tile_medal_picked(at("C.tif"), 1);
     rig.landed(&ctl);
@@ -142,7 +142,7 @@ pub(crate) fn a_folder_is_a_roll_its_first_field_marks_and_its_stock_writes_its_
         !lib.get_roll_unmeasured() && !preparing.get_staged()
     });
     rig.settle();
-    assert!(none("Prepare as") && !none("Shot Date"), "twin: the card in its place");
+    assert!(none("Film type") && !none("Shot Date"), "twin: the card in its place");
 
     // The roll's name heads the column and Film Stock is its first block.
     let first = common::the(w, AccessibleRole::Text, "Film Stock");

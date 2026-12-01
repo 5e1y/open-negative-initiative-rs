@@ -15632,6 +15632,13 @@
     "detail": "Owner's call: in the editor, every way to another photo (the arrows, the tree, the column's tiles, the phone's walk, the next one after a Trash, a selection leading the frames together) opens it through Ctl::open_photo, which now opens nothing for a photo whose roll was never prepared (roll_card::editable, the exceptions of the gallery's refusal kept): the editor is left as any leaving leaves it, its photo's edits kept, and the gallery takes the photo, selected, its column laying its roll's Prepare as; no notice, the gallery's opening alone telling why (open_in_editor). Callers that went on with the editor after an opening stop when it opened nothing. Check: open_unprepared (from A in the editor, the arrow to C never prepared returns to the gallery, C selected, Prepare shut, no notice, the column on Prepare as, C never opened; twin, the arrow to B of the prepared roll opens it beside A); prepare_column's twin, a row clicked once the roll is left, picks its photo never prepared without opening it."
   },
   {
+    "id": 5234,
+    "type": "feature",
+    "title": "The gallery's film step opens on its film type's tabs again and closes on one PREPARE ROLL, full width",
+    "status": "done",
+    "detail": "Owner's call: the film type is chosen first again, its tabs heading the film step in the gallery's column (FilmTypeSection, Preparing.film-picked), then Film Stock, Digitised with and Flat-field as before (a digital roll asking no capture); the four keys of Prepare as on their socket give way to one accent keycap PREPARE ROLL as wide as the column's content, after the last block in the column's flow, which prepares the roll as the tabs hold it (Ctl::prepare_staged, then prepare_as). The stock's fallback, its notice and Open Roll Settings stay. The socket stays the design system's, Film Base's Skip on it. Texts: 'Film type' again in fr and es, Prepare as's gone. Checks: prepare_as (the film type first, the key last and full width, twin no key a type; each type picked and prepared lays it, the fallback and the digital roll as before), prepare_walk (the tabs first, Digital asking no capture; each type picked goes on), prepare, toolbar_accent (the one key filled, none in the bar, no key a type), digital, gallery_keys, motion, roll_card."
+  },
+  {
     "id": 4147,
     "type": "feature",
     "title": "Auto White Point read as a photo opens, as the balance is: once a photo, before Lighting, kept in its sidecar (autoWhite) under its fingerprint, read ahead for its neighbours; the opening lays nothing, a Reset lays it while Settings keeps the mode on",

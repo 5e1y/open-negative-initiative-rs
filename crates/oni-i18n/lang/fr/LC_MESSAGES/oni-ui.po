@@ -943,6 +943,14 @@ msgstr "Émulsion"
 msgid "What this roll was shot on — never guessed, only ever what a hand picks."
 msgstr "L’émulsion sur laquelle cette pellicule a été prise : jamais devinée, seulement choisie à la main."
 
+#: crates/oni-app/src/app/prepare/model/step.rs crates/oni-ui/ui/info_sidebar.slint
+msgid "PREPARE ROLL"
+msgstr "PRÉPARER"
+
+#: crates/oni-app/src/app/gallery_view.rs crates/oni-app/src/app/prepare/measure.rs crates/oni-ui/ui/info_sidebar.slint
+msgid "Prepare the Roll"
+msgstr "Préparer la pellicule"
+
 #: crates/oni-ui/ui/info_sidebar.slint
 msgid "Project name"
 msgstr "Nom du projet"
@@ -1919,11 +1927,11 @@ msgstr "Type de film"
 msgid "What the photo is: a colour negative, a slide, black and white, or a digital photo. A slide is read as a plain RAW, its dyes never separated; Prepare the Roll keeps a slide roll at the camera's 5500 K. A digital photo is shot on a virtual film, the Film block on the Colour tab: its negative is read as any negative is, its filtration, levels and dyes resting on the film's own reference, and Prepare the Roll only sets its photos as digital."
 msgstr "Ce qu’est la photo : un négatif couleur, une diapositive, du noir et blanc ou une photo numérique. Une diapositive est lue comme un RAW ordinaire, ses colorants jamais séparés ; Préparer la pellicule garde une pellicule de diapositives aux 5500 K de l’appareil. Une photo numérique est prise sur une pellicule virtuelle, le bloc Pellicule de l’onglet Couleur : son négatif est lu comme tout négatif, sa filtration, ses niveaux et ses colorants reposant sur la référence propre à la pellicule, et Préparer la pellicule ne fait que régler ses photos en numérique."
 
-#: crates/oni-app/src/app/roll_tab.rs crates/oni-ui/ui/panel/roll_tab.slint
+#: crates/oni-app/src/app/roll_tab.rs crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Negative"
 msgstr "Négatif"
 
-#: crates/oni-app/src/app/roll_tab.rs crates/oni-ui/ui/panel/roll_tab.slint
+#: crates/oni-app/src/app/roll_tab.rs crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Positive"
 msgstr "Positif"
 
@@ -1931,7 +1939,7 @@ msgstr "Positif"
 msgid "B&W"
 msgstr "N&B"
 
-#: crates/oni-app/src/app/roll_tab.rs crates/oni-app/src/stocks.rs crates/oni-ui/ui/panel/roll_tab.slint
+#: crates/oni-app/src/app/roll_tab.rs crates/oni-app/src/stocks.rs crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Digital"
 msgstr "Numérique"
 
@@ -2164,36 +2172,8 @@ msgid "Use This Frame as Flat-Field"
 msgstr "Utiliser cette vue comme flat-field"
 
 #: crates/oni-ui/ui/prepare.slint
-msgid "Prepare as"
-msgstr "Préparer en"
-
-#: crates/oni-ui/ui/prepare.slint
-msgid "NEGATIVE"
-msgstr "NÉGATIF"
-
-#: crates/oni-ui/ui/prepare.slint
-msgid "Prepare the roll as colour negatives"
-msgstr "Préparer la pellicule en négatifs couleur"
-
-#: crates/oni-ui/ui/prepare.slint
-msgid "POSITIVE"
-msgstr "POSITIF"
-
-#: crates/oni-ui/ui/prepare.slint
-msgid "Prepare the roll as slides"
-msgstr "Préparer la pellicule en diapositives"
-
-#: crates/oni-ui/ui/prepare.slint
-msgid "Prepare the roll as black and white negatives"
-msgstr "Préparer la pellicule en négatifs noir et blanc"
-
-#: crates/oni-ui/ui/prepare.slint
-msgid "DIGITAL"
-msgstr "NUMÉRIQUE"
-
-#: crates/oni-ui/ui/prepare.slint
-msgid "Prepare the roll as digital photos, on the film stock chosen"
-msgstr "Préparer la pellicule en photos numériques, sur la pellicule choisie"
+msgid "Film type"
+msgstr "Type de film"
 
 #: crates/oni-ui/ui/prepare.slint
 msgid "Digitised with"
@@ -3269,10 +3249,6 @@ msgstr "Choisissez des profils ICC, ou l’archive zip dans laquelle un fabrican
 msgid "Where should the {count} files be written?"
 msgstr "Où enregistrer les {count} fichiers ?"
 
-#: crates/oni-app/src/app/gallery_view.rs crates/oni-app/src/app/prepare/measure.rs
-msgid "Prepare the Roll"
-msgstr "Préparer la pellicule"
-
 #: crates/oni-app/src/app/gallery_view.rs
 msgid "To edit this photograph, prepare the roll first"
 msgstr "Pour modifier cette photo, préparez d'abord la pellicule"
@@ -4296,10 +4272,6 @@ msgstr "Choisissez le type de film, l’émulsion et ce qui a numérisé le roul
 #: crates/oni-app/src/app/prepare/model/step.rs
 msgid "Draw the window inside the picture, clear of the holder and the film's edges, and use the slider to check it on every scan. An edge caught inside skews the whole roll."
 msgstr "Tracez la fenêtre à l’intérieur de l’image, à l’écart du passe-vue et des bords du film, et vérifiez-la sur chaque scan avec le curseur. Un bord pris dedans fausse toute la pellicule."
-
-#: crates/oni-app/src/app/prepare/model/step.rs
-msgid "PREPARE ROLL"
-msgstr "PRÉPARER"
 
 #: crates/oni-app/src/app/prepare/model.rs
 msgid "{apart} of {count} frames were digitised with other settings than the roll's {capture}. Their exposure is evened out to it: nothing to do."

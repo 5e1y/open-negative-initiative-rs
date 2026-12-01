@@ -1,10 +1,10 @@
 // `InfoSidebar` beside the gallery: the roll the gallery stands on, a folder of photos being one,
 // the project, or the ONI Trash.
-import { Section, Label, Tone, TextRole, Space, ShellStyle, Surface, Scroller, EditableTitle, StockIcon, StockStyle, Button, DateFields, Icons, TextField, CardStack, KnownField } from "ds/ds.slint";
+import { Section, SectionStyle, Label, Tone, TextRole, Space, ShellStyle, Surface, Scroller, EditableTitle, StockIcon, StockStyle, Button, ButtonKind, DateFields, Icons, TextField, CardStack, KnownField } from "ds/ds.slint";
 import { Library, InfoKind } from "library.slint";
 import { StockHero } from "stocks.slint";
 import { Preparing } from "prepare_state.slint";
-import { PrepareAsSection, DigitisedSection, FlatFieldSection } from "prepare.slint";
+import { FilmTypeSection, DigitisedSection, FlatFieldSection } from "prepare.slint";
 import { Gear } from "gear_state.slint";
 import { KitView } from "kit.slint";
 import { Kit } from "gear_state.slint";
@@ -20,7 +20,7 @@ component RollStock inherits Section {
 }
 
 export component Info inherits Surface {
-    // A roll never prepared lays Prepare's film step alone, its film type's keys after its last block.
+    // A roll never prepared lays Prepare's film step alone, its film type first and PREPARE ROLL after its last block.
     property <bool> preparing: Library.info-kind == InfoKind.roll && Preparing.staged;
     width: ShellStyle.panel-width;
     // Turned to the Kit, the column counts its photos again.
@@ -52,11 +52,23 @@ export component Info inherits Surface {
                         foldable: false;
                         Label { role: TextRole.note; wrap: word-wrap; text: Preparing.left-out; }
                     }
-                    // The film type is the commit's: its keys close the step, in the column's flow.
-                    RollStock { separated: Preparing.left-out != ""; }
-                    DigitisedSection { }
-                    if Preparing.capture != 0: FlatFieldSection { }
-                    PrepareAsSection { }
+                    FilmTypeSection { separated: Preparing.left-out != ""; }
+                    RollStock { }
+                    if !Preparing.digital: DigitisedSection { }
+                    if !Preparing.digital && Preparing.capture != 0: FlatFieldSection { }
+                    // The film step's one commit, full width in the column's flow, scrolled with it.
+                    VerticalLayout {
+                        padding: SectionStyle.inset;
+                        Button {
+                            keycap: true;
+                            fills: true;
+                            kind: ButtonKind.accent;
+                            text: @tr("PREPARE ROLL");
+                            help: @tr("Prepare the Roll");
+                            enabled: !Preparing.measuring;
+                            clicked => { Preparing.prepare-roll(); }
+                        }
+                    }
                 }
                 if !root.preparing && Library.info-kind != InfoKind.none && Library.info-kind != InfoKind.collection: Section {
                     separated: false;

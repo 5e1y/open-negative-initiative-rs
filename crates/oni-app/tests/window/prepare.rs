@@ -62,9 +62,10 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert!(drafted().is_none(), "the film step writes no draft");
     println!("shot {}", rig.shot("prepare-film").display());
 
-    // NEGATIVE lays negatives and goes on to their window, on screen; the step reached rides in the folder's draft.
+    // Negative picked, PREPARE ROLL goes on to the window, on screen; the step reached rides in the folder's draft.
     rig.settle();
-    common::click(rig, w, common::the(w, Role::Button, "NEGATIVE").middle());
+    common::click(rig, w, common::the(w, Role::Tab, "Negative").middle());
+    common::click(rig, w, common::the(w, Role::Button, "PREPARE ROLL").middle());
     rig.until("the window step", Duration::from_secs(10), || p.get_shown() && p.get_step() == 1);
     assert_eq!(p.get_heading().as_str(), "Place the Measuring Window");
     assert!(!menus.get_live().toggle_mode && !menus.get_live().measure_roll, "the mode's item stays dark meanwhile");

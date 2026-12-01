@@ -5,8 +5,14 @@ use super::*;
 impl Ctl {
     // MARK: - The steps
 
-    /// A key of the gallery's Prepare as: the roll set to `film`, its stock kept where that film takes it, else the
-    /// film's generic one written on the roll in its place, its card showing it; then the roll prepared.
+    /// The gallery's PREPARE ROLL: the roll prepared as the film type its tabs hold.
+    pub(in crate::app) fn prepare_staged(self: &Rc<Self>) {
+        let film = self.state.borrow().prepare.film;
+        self.prepare_as(film);
+    }
+
+    /// The roll set to `film`, its stock kept where that film takes it, else the film's generic one written on the roll in
+    /// its place, its card showing it; then the roll prepared.
     pub(in crate::app) fn prepare_as(self: &Rc<Self>, film: ConversionMode) {
         let stock = {
             let r = &mut self.state.borrow_mut().prepare;
