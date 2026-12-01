@@ -34,7 +34,7 @@ and every screen picks it up.
 To see the result, run `scripts/ds-lab`: the 2.5D lab (`crates/oni-ui/lab`) shows every family in its
 states, reloads on each save and tunes `Depth` live; `scripts/ds-lab --shot FILE PAGE WxH` renders a page.
 The app holds no showcase of its own, so its interface compiles without one. `probes.slint` holds the
-pieces the window checks click at fixed places (fields, a scrolled page, a keycap), `probe_states.slint`
+pieces the window checks click at fixed places (fields, a scrolled page), `key_probe.slint` a keycap alone, `probe_states.slint`
 the states they read off the drawn window (out of reach, a destructive key, a latch, a tile's hover).
 
 ## Words
