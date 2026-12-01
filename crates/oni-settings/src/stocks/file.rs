@@ -87,10 +87,14 @@ pub struct FilmBlock {
     /// one where left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub couplers: Option<[[f64; 3]; 3]>,
-    /// Each layer's density above its least on its profile's `log_exposure`, fitted with `couplers` on a reference; its
-    /// sheet's printed curves where left out.
+    /// Each layer's density above its least on its profile's `log_exposure`, the grey's: its tone's variation on its
+    /// family's mean laid on the screen's code (`scripts/tone-variations.py`); its sheet's printed curves where left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub curves: Option<Vec<[f64; 3]>>,
+    /// The curves as fitted with `couplers` on a reference, or its sheet's, its tone whole: the bake's source, read by
+    /// no render.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tone: Option<Vec<[f64; 3]>>,
     /// Where `couplers` and `curves` come from, the sheet staying its sensitivities' and its D-min's source.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fit: Option<String>,

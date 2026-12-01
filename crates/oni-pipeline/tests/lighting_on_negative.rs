@@ -253,7 +253,7 @@ fn brightening_on_the_negative_keeps_each_colours_hue_and_most_of_its_chroma() {
             let floor = 0.9 - 0.2 * f64::from(stops);
             assert!(turn < 6.0 * (1.0 + f64::from(stops)) && kept > floor, "{label}, {stops}: {kept} {turn}");
             // Twin: the same print greyed by Saturation shows the fall the check refuses.
-            let greyed = printed(&scan, &conversion::stage47(&PipelineSettings { density: -0.5, ..brighter.clone() }));
+            let greyed = printed(&scan, &conversion::stage47(&PipelineSettings { density: -0.7, ..brighter.clone() }));
             assert!(chroma(&greyed, 0.0).0 / before < floor, "{label}, {stops}: {}", chroma(&greyed, 0.0).0 / before);
         }
     }

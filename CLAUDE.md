@@ -76,10 +76,12 @@ the code; a costly trap keeps its constraint and its number in two lines.
   tungsten film turns a daylight scene blue as a real one does and the Source tab's Filtration takes the cast away (owner's call,
   2026-11-26). It is exposed through Otsu 2018's spectra of real objects (`irradiance_xy_otsu2018.npy`; slides and black and white films
   keep spektrafilm's table) and developed on its `curves`, its layers inhibiting one another through `couplers` (a negative term strengthens
-  a layer), both fitted on a reference the owner chose for 16 films (kept out of the repository, the files holding the result) and the
-  family's mean for the 30 others (`scripts/stocks-from-family.py`), the sheet staying the source of the sensitivities and the D-min
-  (owner's call, 2026-11-27), over its bare film's Status M D-min (`film::status`): its negative is those densities, each channel its own
-  layer, written less the veil its reading adds, no dye spectrum, lamp, sensor or matrix between (model S, owner's call, 2026-11-26). That
+  a layer), both fitted on a reference the owner chose for 16 films and the family's mean for the 30 others
+  (`scripts/stocks-from-family.py`), the sheet staying the source of the sensitivities and the D-min (owner's call, 2026-11-27), over its
+  bare film's Status M D-min (`film::status`): its negative is those densities, each channel its own layer, written less the veil its
+  reading adds, no dye spectrum, lamp, sensor or matrix between (model S, owner's call, 2026-11-26). Its `curves` keep only its tone's
+  variation on its family's mean, laid on the screen's code, the curve as fitted kept as `tone`: the Tone block's paper is the one tone
+  curve, and a film equal to the mean develops the neutral film's (`scripts/tone-variations.py`, owner's call, 2026-12-01). That
   negative is read by the negative pipeline unchanged, its reference derived on it: each channel's black on the bare film, no light, and its
   white on the sensor's saturation, the decode's 5000 K neutral at the white level, `2^0.48`; a neutral exposes the film's three layers at
   the same log exposure and the scene's chromaticity is read as it is, no layer offset and no gamut compressed (owner's call, 2026-11-26):

@@ -15903,5 +15903,19 @@
     "title": "The projector's format constant leaves with the projector: no step reads format 70 any more",
     "status": "done",
     "detail": "`migrate::chain::SLIDE_PROJECTOR_VERSION` (70) named the format whose step `migrate::slide_projector` the slide on the chain removed (#5227); nothing read it since. A sidecar of format 70 to 92 still migrates through `slide_on_chain`, keyed on format 93."
+  },
+  {
+    "id": 5230,
+    "type": "change",
+    "title": "Each virtual negative keeps only its tone's variation on its family's mean: the Tone block's paper is the digital chain's one tone curve",
+    "status": "done",
+    "detail": "The owner's call of 2026-12-01, on the before and after renders of P1072815 and P1073070 on Portra 800 and Ektar 100. A film's curves stacked a whole characteristic curve under the paper's. `scripts/tone-variations.py` lays each colour and black and white negative's grey curve, each layer read as the share of its window, on the screen's code plus its departure from its family's mean (six Kodak sheets for a colour negative, the black and white sheets for a silver one), held monotone; its least and white densities stay, so its window does, and its layers' departures from one another and its couplers stay, so its colour does. The curve as fitted is kept as `tone`, the bake's source, read by no render; a black and white film's file now gives its curve as a colour one's does; every reference is derived again. The neutral film and slides keep theirs. The check `tone_variations` reads every negative's file against the means the bake wrote; its twin, Portra 800's and Ektar 100's whole tone, is refused. The common coupler matrix folds those curves, as a file holding them with no matrix of its own is refused; the couplers check compares the matrices on the sheet's curves, its twin the fold refused. The checks bound what the new curves measure: the kernel within 0.0025 of the reference (0.0023 on Gold 200, the curves climbing the screen's code past the white), Portra 800's grey 0.05 stop off the screen's, an orthochromatic red 0.28 to 0.40 thinner than its grey, 500T's crossover after its filtration 0.113 (0.041 before), its grey lit at its own white 0.12 off neutral, the Saturation twin at −0.7, a slide's white against Ektachrome E100's on ONI Flat, a negative's (0.87 to 0.93 of light) against Portra 800's on its paper; the corpus's two digital goldens take Portra 800's reference again. Only digital photos move, and the legacy print of a digital photo off paper."
+  },
+  {
+    "id": 5231,
+    "type": "docs",
+    "title": "CLAUDE.md no longer says where the references the owner chose for 16 films are kept",
+    "status": "done",
+    "detail": "The owner's call of 2026-12-01: the virtual films' paragraph names the 16 films fitted on the owner's references without saying where those references live."
   }
 ]

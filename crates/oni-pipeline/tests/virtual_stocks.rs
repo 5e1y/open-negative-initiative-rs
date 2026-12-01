@@ -84,12 +84,12 @@ impl Ramp {
     }
 }
 
-/// The table: every stock's neutral ramp and white, each checked; its twin, the red gain a fifth of a stop off the
-/// stock's reference, moves the ramp's colour. A black and white film's ramp prints without a hue, its twin
-/// Lighting's exposure off, which moves its grey.
+/// Every stock's neutral ramp and white, a negative's against Portra 800's, a slide's against Ektachrome E100's; twins, a red
+/// gain off the reference moves the colour, and a silver ramp prints hueless, Lighting's exposure moving its grey.
 #[test]
-fn every_stock_prints_its_white_as_portra_800s_and_its_crossovers_under_a_ceiling() {
-    let portra = ramp(VirtualStock::of("kodak-portra-800"), &on(VirtualStock::of("kodak-portra-800"))).white;
+fn every_stock_prints_its_white_as_its_kinds_default_and_its_crossovers_under_a_ceiling() {
+    let white_of = |key: &'static str| ramp(VirtualStock::of(key), &on(VirtualStock::of(key))).white;
+    let (portra, slide) = (white_of("kodak-portra-800"), white_of("kodak-ektachrome-e100"));
     println!("stock: L* and C*ab from -3 to +2.3 stops · grey · white luma (Portra 800 {portra:.4}) · twin's widest C*ab");
     for stock in VirtualStock::sheets() {
         let s = on(stock);
@@ -105,7 +105,8 @@ fn every_stock_prints_its_white_as_portra_800s_and_its_crossovers_under_a_ceilin
             assert!((darker.grey - held.grey).abs() > 1e-2, "{stock:?}: twin, Lighting moved, its grey at {}", darker.grey);
             continue;
         }
-        assert!((held.white / portra).log2().abs() < WHITE_SPREAD, "{stock:?}: its white {}, Portra 800's {portra}", held.white);
+        let (kind, name) = if stock.entry().reversal { (slide, "Ektachrome E100's") } else { (portra, "Portra 800's") };
+        assert!((held.white / kind).log2().abs() < WHITE_SPREAD, "{stock:?}: its white {}, {name} {kind}", held.white);
         let (chroma, light) = if stock.entry().reversal { (SLIDE_CHROMA, SLIDE_LIGHT_CHROMA) } else { (CHROMA, LIGHT_CHROMA) };
         assert!(held.chroma() < chroma && held.light_chroma() < light, "{stock:?}: a neutral prints at C*ab {}", held.chroma());
         // The red gain moves the ramp's colour, toward the film's own cast or away from it.

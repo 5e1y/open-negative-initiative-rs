@@ -94,10 +94,14 @@ fn colour(profile: Profile, couplers: M3, reversal: bool, curves: Option<&[[f64;
     Ok(Layers { sensitivity, log_exposure, before, after, couplers, spectra: NEGATIVE_SPECTRA, veil })
 }
 
-/// A black and white negative: its one layer on the three channels, no coupler.
-fn silver(profile: Silver) -> Layers {
-    let curve: Vec<[f64; 3]> = profile.density_curve.iter().map(|d| [*d; 3]).collect();
-    Layers {
+/// A black and white negative: its one layer on the three channels, no coupler; its file's curve where it gives one.
+fn silver(profile: Silver, curves: Option<&[[f64; 3]]>) -> Result<Layers, String> {
+    let curve: Vec<[f64; 3]> = match curves {
+        Some(c) if c.len() != profile.log_exposure.len() => return Err("its curves are not one density on each of its profile's log exposures".into()),
+        Some(c) => c.iter().map(|d| [d[0]; 3]).collect(),
+        None => profile.density_curve.iter().map(|d| [*d; 3]).collect(),
+    };
+    Ok(Layers {
         sensitivity: profile.log_sensitivity.iter().map(|v| [10f64.powf(*v); 3]).collect(),
         log_exposure: profile.log_exposure,
         before: curve.clone(),
@@ -105,13 +109,13 @@ fn silver(profile: Silver) -> Layers {
         couplers: [[0.0; 3]; 3],
         spectra: SHEET_SPECTRA,
         veil: 0.0,
-    }
+    })
 }
 
 /// A film's layers as its profile holds them, a colour one's developed through `couplers`, or why the profile does not read.
 fn layers(profile: &str, is_silver: bool, reversal: bool, couplers: M3, curves: Option<&[[f64; 3]]>) -> Result<Layers, String> {
     if is_silver {
-        return Ok(silver(Silver::read(profile.as_bytes())?));
+        return silver(Silver::read(profile.as_bytes())?, curves);
     }
     colour(Profile::read(profile.as_bytes())?, couplers, reversal, curves)
 }

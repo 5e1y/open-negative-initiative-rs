@@ -176,9 +176,9 @@ fn the_kernel_reads_the_negative_the_reference_develops() {
         let stock = film::stock(kind);
         let (gap, edge) = (worst(&stock.kernel, &stock.table, &reference, &inside), worst(&stock.kernel, &stock.table, &reference, &locus));
         eprintln!("{kind:?}: kernel against the reference, {gap:.5} density at worst, {edge:.5} on the locus");
-        // A slide's curves are three to four times a negative's dyes' slope, a negative's printed Status M curves steeper
-        // than its dyes' (0.0013 on Fujifilm 200), read on the same 256 nodes.
-        let bound = 0.002;
+        // A negative's curves climb the screen's code past its white, steeper than a sheet's shoulder (0.0023 on Gold 200),
+        // read on the same 256 nodes.
+        let bound = 0.0025;
         assert!(gap < bound && edge < 0.015, "{kind:?}: {gap} {edge}");
         let uncoupled = VirtualNegative { couplers: [[0.0; 3]; 3], ..stock.kernel.clone() };
         assert!(uncoupled == stock.kernel || worst(&uncoupled, &stock.table, &reference, &inside) > 0.001, "{kind:?}");
@@ -351,7 +351,7 @@ fn a_tungsten_film_prints_a_daylight_grey_blue_and_the_filtration_takes_it_away(
     let rows = [to_white.r_vector, to_white.g_vector, to_white.b_vector].map(|r| [f64::from(r[0]), f64::from(r[1]), f64::from(r[2])]);
     let lit = oni_settings::white::apply(&oni_settings::white::inverse(&rows), [f64::from(GREY); 3]).map(|v| v as f32);
     let under = at(&tungsten, lit);
-    assert!((blue(under) - 1.0).abs() < 0.1, "twin: {under:?}");
+    assert!((blue(under) - 1.0).abs() < 0.15, "twin: {under:?}");
     // Red and blue filtration until the mid grey prints neutral, as a hand sets them; the ramp follows it.
     let ramp = [0.045, GREY, 0.5];
     let widest = |at: &mut dyn FnMut(&PipelineSettings, [f32; 3]) -> V4, s: &PipelineSettings| {
@@ -365,6 +365,6 @@ fn a_tungsten_film_prints_a_daylight_grey_blue_and_the_filtration_takes_it_away(
     }
     let after = widest(&mut at, &tungsten);
     println!("the filtration {:?}: the ramp's widest channel gap {before:.3} before, {after:.4} after", tungsten.gains.stops);
-    // What stays is the film's own crossover along its grey axis, fitted on its reference: 0.041 on 500T.
-    assert!(after < 0.05 && before > 0.1, "{before} {after}");
+    // What stays is the film's own crossover along its grey axis, its layers' departures laid on the screen's code: 0.113 on 500T.
+    assert!(after < 0.13 && before > 0.3, "{before} {after}");
 }

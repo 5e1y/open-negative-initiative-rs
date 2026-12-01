@@ -17,8 +17,11 @@ fn a_films_own_couplers_move_its_colours_and_leave_its_grey() {
     let f32s = own.map(|r| r.map(|x| x as f32));
     assert_eq!(film::stock(v).kernel.couplers, f32s);
 
-    // A grey exposes the three layers alike: the couplers then leave it on the sheet's curve.
-    let entry = v.entry();
+    // A grey exposes the three layers alike: the couplers then leave it on the sheet's curve, which the common matrix
+    // develops unfolded; on the film's own curves it folds, and a file holding them with no matrix of its own is refused.
+    let entry = oni_settings::stocks::VirtualEntry { curves: None, ..v.entry() };
+    let folded = film::derive(&entry.profile, entry.balance, false, false, COUPLERS, v.entry().curves.as_deref());
+    assert!(folded.is_err_and(|e| e.contains("folding")), "the common matrix develops Vision3 250D's own curves");
     let (mine, common) = (film::bake_through(&entry, own).unwrap(), film::bake_through(&entry, COUPLERS).unwrap());
     let read = |s: &film::Stock, p: [f32; 4]| cpu::virtual_negative(p, &s.kernel_at(0.0), &s.table);
     let (grey, red) = ([GREY, GREY, GREY, 1.0], [0.4, 0.08, 0.05, 1.0]);
