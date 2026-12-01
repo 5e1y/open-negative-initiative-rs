@@ -114,6 +114,10 @@ fn every_corpus_file_migrates_and_reads_back_as_its_golden() {
     for path in &files {
         let source = std::fs::read(path).unwrap();
         let (original, outcome, got) = migrated(&dir, path, &source, &facts(path));
+        // `ONI_BLESS=1` writes each reading as its golden, a change of migration meant.
+        if std::env::var_os("ONI_BLESS").is_some() {
+            std::fs::write(format!("{}.reading.txt", stem(path)), &got).unwrap();
+        }
         if got != golden(path) {
             wrong.push(format!("{}: {}", path.display(), first_apart(&got, &golden(path))));
         }

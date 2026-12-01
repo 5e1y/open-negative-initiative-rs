@@ -22,18 +22,19 @@ const KEYPAD: &str = concat!(
 #[test]
 fn an_earlier_code_reads_through_the_chain_and_a_new_one_is_of_this_format() {
     let read = from_share_code(&coded(EARLIER_PREFIX, KEYPAD)).unwrap();
-    let keys = read.settings.legacy_print.map(|l| l.d);
-    assert_eq!((read.name.as_str(), read.settings.sharpen.amount, keys), ("Keys", 1.5, Some(7)));
-    // The keypad's row carries the one face's rows its print lives in; the face's row goes.
-    assert!(read.parameters.contains("levelsGlobal") && read.parameters.contains("sharpen"));
+    let paper = read.settings.print_paper.map(|p| p.key());
+    assert_eq!((read.name.as_str(), read.settings.sharpen.amount, paper), ("Keys", 1.5, Some("oni-16-scanner")));
+    assert_eq!(read.settings.legacy_print, None);
+    // The keypad's row carries the one face's rows its print lives in, its machine's paper among them; the face's goes.
+    assert!(read.parameters.contains("levelsGlobal") && read.parameters.contains("printPaper") && read.parameters.contains("sharpen"));
     assert!(!read.parameters.contains("scanner") && !read.parameters.contains("face"));
-    // Twin: the same body read as this format's, without the chain, keeps no legacy print.
+    // Twin: the same body read as this format's, without the chain, takes no 1.6 paper.
     let typed = KEYPAD.replace(r#""version":19"#, &format!(r#""format":"{FORMAT}","version":{VERSION}"#));
     let as_current = from_share_code(&coded(SHARE_CODE_PREFIX, &typed)).unwrap();
-    assert_eq!(as_current.settings.legacy_print, None);
+    assert_ne!(as_current.settings.print_paper.map(|p| p.key()), Some("oni-16-scanner"));
     // A new code says its format, and reads back as the same look, its keypad in steps.
     let mut keyed = read.clone();
-    keyed.parameters = BTreeSet::from(["sharpen".to_string(), "levelsGlobal".to_string()]);
+    keyed.parameters = BTreeSet::from(["sharpen".to_string(), "levelsGlobal".to_string(), "printPaper".to_string()]);
     let code = share_code(&keyed).unwrap();
     assert!(code.starts_with("ONI2:"), "{code}");
     assert!(from_share_code(&code).unwrap().same_look(&keyed));

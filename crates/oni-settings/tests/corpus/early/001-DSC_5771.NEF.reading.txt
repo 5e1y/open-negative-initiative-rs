@@ -92,7 +92,9 @@ settings: PipelineSettings {
     measured_gains: None,
     balance_method: None,
     balance_filters: None,
-    balance_mode: None,
+    balance_mode: Some(
+        Original,
+    ),
     auto_white_point: None,
     print: Print {
         exposure: -0.5190341,
@@ -156,9 +158,11 @@ settings: PipelineSettings {
         projected_blacks: false,
         bypassed: false,
     },
-    print_paper: None,
+    print_paper: Some(
+        oni-16,
+    ),
     legacy_print: None,
-    density: 0.087747365,
+    density: 0.0,
     manual_curves: CurveSet {
         contrast: 0.0,
         luma: Curve {

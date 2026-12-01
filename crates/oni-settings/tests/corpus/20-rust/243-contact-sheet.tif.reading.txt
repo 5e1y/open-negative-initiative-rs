@@ -363,10 +363,12 @@ settings: PipelineSettings {
     measured_gains: None,
     balance_method: None,
     balance_filters: None,
-    balance_mode: None,
+    balance_mode: Some(
+        Original,
+    ),
     auto_white_point: None,
     print: Print {
-        exposure: 0.0,
+        exposure: 1.5,
         contrast: 0.0,
         shadows: 0.0,
         highlights: 0.0,
@@ -427,7 +429,9 @@ settings: PipelineSettings {
         projected_blacks: false,
         bypassed: false,
     },
-    print_paper: None,
+    print_paper: Some(
+        oni-16,
+    ),
     legacy_print: None,
     density: 0.0,
     manual_curves: CurveSet {

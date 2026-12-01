@@ -374,7 +374,7 @@ settings: PipelineSettings {
     balance_mode: None,
     auto_white_point: None,
     print: Print {
-        exposure: 0.86520696,
+        exposure: 3.230414,
         contrast: 0.0,
         shadows: 0.20238227,
         highlights: 0.0,
@@ -435,7 +435,9 @@ settings: PipelineSettings {
         projected_blacks: false,
         bypassed: false,
     },
-    print_paper: None,
+    print_paper: Some(
+        oni-16,
+    ),
     legacy_print: None,
     density: 0.40069318,
     manual_curves: CurveSet {

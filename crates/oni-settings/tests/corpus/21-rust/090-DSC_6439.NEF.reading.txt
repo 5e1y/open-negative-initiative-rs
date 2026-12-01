@@ -55,9 +55,9 @@ settings: PipelineSettings {
     },
     gains: Gains {
         stops: [
-            -1.1355103,
-            -0.044356238,
-            1.1829172,
+            -0.9631521,
+            0.11419937,
+            1.3594362,
         ],
     },
     density_ceiling: 3.5,
@@ -127,10 +127,12 @@ settings: PipelineSettings {
     measured_gains: None,
     balance_method: None,
     balance_filters: None,
-    balance_mode: None,
+    balance_mode: Some(
+        Original,
+    ),
     auto_white_point: None,
     print: Print {
-        exposure: 0.0,
+        exposure: 1.5,
         contrast: 0.0,
         shadows: 0.0,
         highlights: 0.0,
@@ -191,18 +193,10 @@ settings: PipelineSettings {
         projected_blacks: false,
         bypassed: false,
     },
-    print_paper: None,
-    legacy_print: Some(
-        LegacyPrint {
-            machine: Frontier,
-            d: -3,
-            c: 0,
-            m: 0,
-            y: 0,
-            w: 0,
-            laid: true,
-        },
+    print_paper: Some(
+        frontier-16,
     ),
+    legacy_print: None,
     density: 0.0,
     manual_curves: CurveSet {
         contrast: 0.0,

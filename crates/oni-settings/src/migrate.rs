@@ -52,6 +52,7 @@ pub mod cube_films;
 pub mod strokes;
 pub mod unmixed;
 pub mod silver_share;
+pub mod sixteen;
 
 #[cfg(test)]
 mod checks;
@@ -328,7 +329,8 @@ fn typed_steps(
     let s = departure::caught_up(version, lighting_on_negative::caught_up(version, s));
     let s = cube_films::caught_up(version, papers_redone::caught_up(version, effect_levels::caught_up(version, s)));
     let s = finish::caught_up(version, auto_mode::caught_up(version, wide_filters::caught_up(version, s), raw), raw);
-    silver_share::caught_up(version, auto_choices::caught_up(version, s, raw))
+    let s = silver_share::caught_up(version, auto_choices::caught_up(version, s, raw));
+    sixteen::caught_up(version, s, scanner, raw)
 }
 
 fn stored(bytes: &[u8]) -> Result<Object, Refusal> {
