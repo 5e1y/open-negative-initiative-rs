@@ -80,17 +80,17 @@ impl Ctl {
         self.landed(touched);
         let Some(deferred) = parked else { return then(self, count) };
         let (title, touched) = (title.to_string(), touched.to_vec());
-        self.rewrite_off(tr("Writing…"), deferred, move |c, count, _| {
+        self.rewrite_off(tr("Writing…"), deferred, move |c, landed, _| {
             if let Some(message) = c.state.borrow_mut().store.failure.take() {
                 c.told(&title, &message);
             }
             c.landed(&touched);
-            then(c, count);
+            then(c, count + landed);
         });
     }
 
     /// A gesture's rewrite of many photos run off this thread, the load bar counting them, then `land` back here with
-    /// the frames it changed among its targets and every frame it wrote.
+    /// the frames it changed among its targets and every frame it reached; what waited for it runs then.
     pub(in crate::app) fn rewrite_off(
         self: &Rc<Self>,
         busy: &str,
@@ -99,8 +99,10 @@ impl Ctl {
     ) {
         self.state.borrow_mut().org.disk_progress = Some(deferred.progress());
         self.on_disk(busy, move || deferred.run(), move |c, done| {
-            let (count, written) = c.state.borrow_mut().store.landed(done);
-            land(c, count, written);
+            let (count, reached) = c.state.borrow_mut().store.land_rewrite(done);
+            land(c, count, reached);
+            let waiting = std::mem::take(&mut c.state.borrow_mut().org.after_rewrite);
+            waiting.into_iter().for_each(|then| then(c));
         });
     }
 
@@ -129,6 +131,8 @@ impl Ctl {
                     Ok(done) => land(c, done),
                     Err(_) => {
                         c.state.borrow_mut().store.abandoned();
+                        let waiting = std::mem::take(&mut c.state.borrow_mut().org.after_rewrite);
+                        waiting.into_iter().for_each(|then| then(c));
                         c.told(&said, tr("It stopped halfway: read the folder again to see where each file is."));
                     }
                 }

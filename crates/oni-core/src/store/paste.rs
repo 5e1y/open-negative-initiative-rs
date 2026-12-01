@@ -95,7 +95,7 @@ impl EditorStore {
     pub fn paste_to_roll(&mut self) {
         if let Some(deferred) = self.paste_to_roll_begun() {
             let done = deferred.run();
-            self.landed(done);
+            self.land_rewrite(done);
         }
     }
 
@@ -116,7 +116,8 @@ impl EditorStore {
         // Every photo of the open one's folder, read on the rewrite's thread for its roll: none scanned here.
         let others = self.beside_open();
         // A look pasted on the roll is a gesture of its own: it never joins the edit on top, nor an edit after it.
-        Some(self.deferred(open, &others, Some(Box::new(|_| String::new())), Vec::new(), move |p, loaded| (RollKey::of(p, loaded).as_ref() == Some(&key)).then(|| copied.laid(loaded))))
+        let roll = move |p: &str, loaded: &PipelineSettings| (RollKey::of(p, loaded).as_ref() == Some(&key)).then(|| copied.laid(loaded));
+        Some(self.deferred(open, &others, Some(Box::new(|_| String::new())), Vec::new(), roll).candidates())
     }
 
     pub fn copy_framing(&mut self) {

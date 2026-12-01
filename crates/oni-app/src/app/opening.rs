@@ -9,6 +9,11 @@ impl Ctl {
     /// Opens a photo in the store, with no mode; the canvas renders once its negative is decoded. A photo of a roll never
     /// prepared opens nothing: the gallery takes it, selected, its column on the roll's Prepare as; whether it opened.
     pub(super) fn open_photo(self: &Rc<Self>, path: &str) -> bool {
+        // A photo opened before a gesture's rewrite reached it would show and keep it unrewritten.
+        if self.state.borrow().store.deferring() {
+            self.busy_said_alone();
+            return false;
+        }
         if self.state.borrow().prepare.require && !crate::app::organising::roll_card::editable(path) {
             self.gallery_on(path);
             return false;

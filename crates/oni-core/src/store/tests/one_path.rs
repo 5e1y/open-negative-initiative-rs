@@ -56,7 +56,7 @@ fn a_roll_block_reset_with_part_of_the_roll_together_reaches_the_whole_roll_and_
     store.undo();
     assert_eq!([at(&p[1]), at(&p[2]), at(&p[3])], [2.5, 2.5, 2.2], "one undo takes every frame back");
     // Twin: the gesture laid on the selection alone splits the roll, the frame left out on the old value.
-    store.reset_each(&[p[0].clone(), p[1].clone(), p[3].clone()], |s| rest.on(s));
+    store.reset_each(&[p[0].clone(), p[1].clone(), p[3].clone()], move |s| rest.on(s));
     assert_eq!((at(&p[2]), at(&p[3])), (2.5, 2.3));
     let _ = std::fs::remove_dir_all(&dir);
 }

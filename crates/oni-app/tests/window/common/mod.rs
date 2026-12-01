@@ -71,9 +71,10 @@ impl Rig {
             let jobs: Vec<Queued> = std::mem::take(&mut *self.queue.lock().unwrap());
             jobs.into_iter().for_each(|job| job());
             slint::platform::update_timers_and_animations();
-            if !self.writing.borrow().as_ref().is_some_and(|w| w()) || start.elapsed() > Duration::from_secs(60) * stretch() {
+            if !self.writing.borrow().as_ref().is_some_and(|w| w()) {
                 return;
             }
+            assert!(start.elapsed() < Duration::from_secs(60) * stretch(), "a gesture's rewrite never landed");
             std::thread::sleep(Duration::from_millis(2));
         }
     }

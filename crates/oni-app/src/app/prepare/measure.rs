@@ -155,6 +155,11 @@ impl Ctl {
     /// `landRoll`: nothing measured keeps the roll open and says why; else every frame written as one
     /// gallery step, the editor on the roll's first frame alone, what was left out named.
     pub(in crate::app) fn land_measure(self: &Rc<Self>, session: u64, written: Option<Written>, stopped: bool, asked: &[String], blank: &[String]) {
+        if self.state.borrow().store.deferring() {
+            let (asked, blank) = (asked.to_vec(), blank.to_vec());
+            let then = move |c: &Rc<Ctl>| c.land_measure(session, written, stopped, &asked, &blank);
+            return self.state.borrow_mut().org.after_rewrite.push(Box::new(then));
+        }
         let picked = self.state.borrow().prepare.stock.clone();
         let Some(prepared) = self.prepare_ended(session) else { return };
         let Some(written) = written.filter(|w| !w.is_empty()) else {

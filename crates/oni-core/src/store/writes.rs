@@ -34,7 +34,7 @@ impl EditorStore {
         transform: impl Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
     ) -> Written {
         let (paths, mosaics) = self.planned(paths);
-        let done = rewrite(&paths, &mosaics, preserving, &transform, &AtomicUsize::new(0));
+        let done = rewrite(&paths, &mosaics, preserving, false, &transform, &AtomicUsize::new(0));
         self.rewritten(done)
     }
 
@@ -68,9 +68,9 @@ impl EditorStore {
         (before, after)
     }
 
-    /// A gesture's frames on disk laid off the host's thread: the open frame's part already laid in memory and kept
-    /// here, the others rewritten by `Deferred::run`, and the whole one step once `landed`. No hand moves the store
-    /// meanwhile, or its step would land before the gesture's.
+    /// A gesture's frames on disk laid off the host's thread: the open frame's part laid in memory and kept here,
+    /// the others rewritten by `Deferred::run`, the whole one step once `land_rewrite` lays it. No hand moves the
+    /// store meanwhile, or its step would land before the gesture's.
     pub(super) fn deferred(
         &mut self,
         open: Written,
@@ -81,7 +81,7 @@ impl EditorStore {
     ) -> Deferred {
         let (paths, mosaics) = self.planned(others);
         self.deferring = Some(Landing { open, label, targets });
-        Deferred { paths, mosaics, transform: Box::new(transform), done: Arc::default() }
+        Deferred { paths, mosaics, candidates: false, transform: Box::new(transform), done: Arc::default() }
     }
 
     /// `deferred` run here when the host runs no rewrite off its thread or there is nothing to rewrite, else parked
@@ -92,7 +92,7 @@ impl EditorStore {
             return 0;
         }
         let done = deferred.run();
-        self.landed(done).0
+        self.land_rewrite(done).0
     }
 
     /// Whether the host runs the next gestures' rewrites of frames on disk off its thread, each parked for `parked`:
@@ -107,16 +107,18 @@ impl EditorStore {
     }
 
     /// A deferred gesture's rewrite back from its run: its one step recorded, an undo's or a redo's moving none; the
-    /// frames it changed among its targets where it names them, and every frame it wrote.
-    pub fn landed(&mut self, done: Rewritten) -> (usize, Vec<String>) {
+    /// frames it changed among its targets where it names them, and every frame it reached, changed or not.
+    pub fn land_rewrite(&mut self, done: Rewritten) -> (usize, Vec<String>) {
         let Some(landing) = self.deferring.take() else { return (0, Vec::new()) };
+        let mut reached: BTreeSet<String> = landing.open.0.keys().cloned().collect();
+        reached.extend(done.reached.iter().cloned());
         let mut step = landing.open;
         gather(&mut step, self.rewritten(done));
         let count = if landing.targets.is_empty() { step.0.len() } else { step.0.keys().filter(|p| landing.targets.contains(p)).count() };
         if let Some(label) = landing.label {
             self.history.record(&step.0, &step.1, &label(count), None);
         }
-        (count, step.0.into_keys().collect())
+        (count, reached.into_iter().collect())
     }
 
     /// A deferred gesture whose rewrite never ran or never ended: hands free again, what it laid already, the open
@@ -149,6 +151,8 @@ pub(super) type Label = Box<dyn Fn(usize) -> String + Send>;
 pub struct Deferred {
     paths: Vec<String>,
     mosaics: Vec<bool>,
+    /// Frames the gesture may not reach, its transform choosing: one unreadable is passed over unsaid.
+    candidates: bool,
     transform: Box<dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings> + Send + Sync>,
     done: Arc<AtomicUsize>,
 }
@@ -169,13 +173,20 @@ impl Deferred {
 
     /// Each frame's sidecar read, the gesture laid and what moved written, a few threads at once.
     pub fn run(self) -> Rewritten {
-        rewrite(&self.paths, &self.mosaics, false, &*self.transform, &self.done)
+        rewrite(&self.paths, &self.mosaics, false, self.candidates, &*self.transform, &self.done)
+    }
+
+    /// The frames offered as candidates, each taken or left by the transform: one unreadable is passed over unsaid.
+    pub(super) fn candidates(mut self) -> Deferred {
+        self.candidates = true;
+        self
     }
 }
 
 /// What a rewrite did: each frame's settings before and after, the frames whose original was gone, its refusal.
 pub struct Rewritten {
     written: Written,
+    reached: Vec<String>,
     gone: usize,
     failure: Option<String>,
 }
@@ -186,12 +197,13 @@ fn rewrite(
     paths: &[String],
     mosaics: &[bool],
     preserving: bool,
+    candidates: bool,
     transform: &dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
     done: &AtomicUsize,
 ) -> Rewritten {
     let loaded = in_parallel(paths, |i, path| sidecar::original_present(Path::new(path)).and_then(|()| sidecar::read(Path::new(path), mosaics[i])));
     let (mut gone, mut failure) = (0, None);
-    let mut writes = Vec::new();
+    let (mut writes, mut reached) = (Vec::new(), Vec::new());
     for (path, loaded) in paths.iter().zip(loaded) {
         let loaded = match loaded {
             Ok(loaded) if loaded.writable => loaded,
@@ -199,18 +211,21 @@ fn rewrite(
                 done.fetch_add(1, Ordering::Relaxed);
                 continue;
             }
-            Err(sidecar::Error::Unreachable) => {
-                gone += 1;
-                done.fetch_add(1, Ordering::Relaxed);
-                continue;
-            }
             Err(e) => {
-                failure = Some(refusal::said(&e));
+                match e {
+                    _ if candidates => {}
+                    sidecar::Error::Unreachable => gone += 1,
+                    e => failure = Some(refusal::said(&e)),
+                }
                 done.fetch_add(1, Ordering::Relaxed);
                 continue;
             }
         };
-        match transform(path, &loaded.settings).filter(|next| *next != loaded.settings) {
+        let next = transform(path, &loaded.settings);
+        if next.is_some() {
+            reached.push(path.clone());
+        }
+        match next.filter(|next| *next != loaded.settings) {
             Some(next) => writes.push((path.clone(), loaded.settings, next)),
             None => _ = done.fetch_add(1, Ordering::Relaxed),
         }
@@ -232,7 +247,7 @@ fn rewrite(
             Err(e) => failure = Some(refusal::said(&e)),
         }
     }
-    Rewritten { written: (before, after), gone, failure }
+    Rewritten { written: (before, after), reached, gone, failure }
 }
 
 /// `work` on each item, a few threads at once, the results in the items' order: a roll's sidecars

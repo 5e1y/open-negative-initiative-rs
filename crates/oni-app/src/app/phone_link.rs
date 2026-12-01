@@ -216,10 +216,6 @@ impl Ctl {
 
     /// `walk(by:)`: the neighbour in the walk group, opened and selected; the ends stop it.
     pub(super) fn walk(self: &Rc<Self>, by: i8) {
-        // A photo opened before a gesture's rewrite reached it would show and keep it unrewritten.
-        if self.busy_said_alone() {
-            return;
-        }
         let target = {
             let s = self.state.borrow();
             let Some((at, count)) = s.place() else { return };

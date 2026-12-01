@@ -196,6 +196,8 @@ pub struct Organising {
     pub(in crate::app) disk_busy: Option<String>,
     /// Its frames done as it runs, and their number, where it counts them.
     pub(in crate::app) disk_progress: Option<(std::sync::Arc<std::sync::atomic::AtomicUsize>, usize)>,
+    /// What waits for a gesture's rewrite to land, as it would read or write the frames it rewrites.
+    pub(in crate::app) after_rewrite: Vec<Box<dyn FnOnce(&std::rc::Rc<crate::app::Ctl>)>>,
     /// The roll shown, by key, and the open photo's bearing it was read on, with what its frames
     /// say, `None` while a first read runs; `frames_due` once a write may have changed them.
     pub(in crate::app) frames: Option<((String, String), Option<roll_card::Frames>)>,
