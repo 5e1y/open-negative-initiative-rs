@@ -5,6 +5,14 @@ use super::*;
 impl Ctl {
     // MARK: - Publishing
 
+    /// The roll's sidecars written so far on the Prepare's status line, at the load counter's pace.
+    pub(in crate::app) fn publish_writing(&self) {
+        let Some(status) = writing_status(&self.state.borrow()) else { return };
+        if let Some(w) = self.window() {
+            w.global::<Preparing>().set_status(status.into());
+        }
+    }
+
     /// Every value the roll's panel, card and step keys show, read before any is set.
     pub(in crate::app) fn publish_prepare(&self) {
         let Some(w) = self.window() else { return };
@@ -49,6 +57,7 @@ impl Ctl {
         let last = m.len().saturating_sub(1);
         let step = r.step;
         let status = match (r.laying, measuring) {
+            _ if r.writing => writing_status(&s).unwrap_or_default(),
             (Some((done, total)), _) => tr!("Automatic modes · {done} of {total}", done = done, total = total),
             (None, Some((done, total))) => tr!("Measuring the roll · {done} of {total}", done = done, total = total),
             (None, None) if settled < frames.len() => tr!("Loading the roll's thumbnails · {settled} of {total}", settled = settled, total = frames.len()),
@@ -181,4 +190,11 @@ fn lay_cells(p: &Preparing, cells: Vec<RollCell>, sources: &[(String, u8)], laid
             kept.set_row_data(at, cell);
         }
     }
+}
+
+/// `Writing the roll · 3 of 38` while the roll's sidecars are written off the interface's thread.
+fn writing_status(s: &State) -> Option<String> {
+    let (done, total) = s.org.disk_progress.as_ref().filter(|_| s.prepare.writing)?;
+    let done = done.load(Ordering::Relaxed).min(*total);
+    Some(tr!("Writing the roll · {done} of {total}", done = done, total = *total))
 }

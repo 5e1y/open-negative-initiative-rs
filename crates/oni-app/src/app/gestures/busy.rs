@@ -97,10 +97,26 @@ impl Ctl {
         deferred: oni_core::store::Deferred,
         land: impl FnOnce(&Rc<Ctl>, usize, Vec<String>) + Send + 'static,
     ) {
+        self.rewrite_reread(busy, deferred, Vec::new(), move |c, count, reached, _| land(c, count, reached));
+    }
+
+    /// `rewrite_off`, the library's rows of `touched` read again off this thread too once the rewrite is done.
+    pub(in crate::app) fn rewrite_reread(
+        self: &Rc<Self>,
+        busy: &str,
+        deferred: oni_core::store::Deferred,
+        touched: Vec<String>,
+        land: impl FnOnce(&Rc<Ctl>, usize, Vec<String>, Option<library::Reread>) + Send + 'static,
+    ) {
         self.state.borrow_mut().org.disk_progress = Some(deferred.progress());
-        self.on_disk(busy, move || deferred.run(), move |c, done| {
+        let apart = (!touched.is_empty()).then(|| self.reread_apart());
+        let run = move || {
+            let done = deferred.run();
+            (done, apart.map(|apart| apart(&touched)))
+        };
+        self.on_disk(busy, run, move |c, (done, reread)| {
             let (count, reached) = c.state.borrow_mut().store.land_rewrite(done);
-            land(c, count, reached);
+            land(c, count, reached, reread);
             let waiting = std::mem::take(&mut c.state.borrow_mut().org.after_rewrite);
             waiting.into_iter().for_each(|then| then(c));
         });

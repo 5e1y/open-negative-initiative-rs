@@ -7,6 +7,9 @@ impl Ctl {
     /// A roll prepared as Digital: every photo written digital on the roll's base film at once, none decoded nor read, each
     /// one's automatic modes read as it opens; laid once every draft write queued before it is done.
     pub(super) fn prepare_digital(self: &Rc<Self>) {
+        if self.busy_said(tr("Prepare the Roll")) {
+            return;
+        }
         let (session, base) = {
             let mut s = self.state.borrow_mut();
             let r = &mut s.prepare;
@@ -23,22 +26,22 @@ impl Ctl {
     }
 
     /// Every file of the roll as it came made digital on the roll's `base` film where it chose none, the passes a grouping
-    /// only proposed each on its own; then the roll landed as a measure lands.
+    /// only proposed each on its own, its sidecars written off this thread; then the roll landed as a measure lands.
     fn land_digital(self: &Rc<Self>, session: u64, base: oni_settings::VirtualStock, mut laps: crate::timing::Laps) {
         if self.state.borrow().store.deferring() {
             return self.state.borrow_mut().org.after_rewrite.push(Box::new(move |c: &Rc<Ctl>| c.land_digital(session, base, laps)));
         }
         laps.lap("the drafts queued before it written");
-        let paths: Vec<String> = self.state.borrow().prepare.sources.iter().map(|f| f.path.clone()).collect();
-        if self.prepare_ended(session).is_none() {
+        if self.state.borrow().prepare.session != session {
             return;
         }
-        let failure = {
-            let mut s = self.state.borrow_mut();
-            s.store.make_digital(&paths, base);
-            s.store.failure.take()
-        };
-        laps.lap("the sidecars written");
-        self.land_prepared(&paths, &paths, paths.clone(), failure, |_| {}, laps);
+        let paths: Vec<String> = self.state.borrow().prepare.sources.iter().map(|f| f.path.clone()).collect();
+        let lay = paths.clone();
+        self.land_off(session, paths.clone(), laps, move |store| store.make_digital(&lay, base), move |c, _, failure, reread, laps| {
+            if c.prepare_ended(session).is_none() {
+                return c.landed_with(&paths, reread);
+            }
+            c.land_prepared(&paths, (&paths, reread), paths.clone(), failure, |_| {}, laps);
+        });
     }
 }

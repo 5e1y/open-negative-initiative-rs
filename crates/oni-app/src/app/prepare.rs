@@ -42,6 +42,7 @@ mod trace;
 mod negative;
 mod slides;
 mod digital;
+mod landing;
 pub(in crate::app) mod autos;
 pub use model::*;
 
@@ -93,6 +94,8 @@ pub(crate) struct Roll {
     /// A picture chosen by Load… being decoded as a mask.
     loading_mask: bool,
     progress: Option<(usize, usize)>,
+    /// The roll's sidecars being written off this thread once its frames are read, the disk's progress counting them.
+    writing: bool,
     /// The automatic modes laid once the roll is measured, photos done of photos asked.
     laying: Option<(usize, usize)>,
     stop: Arc<AtomicBool>,
@@ -159,6 +162,7 @@ impl Default for Roll {
             flat_pick: None,
             loading_mask: false,
             progress: None,
+            writing: false,
             laying: None,
             stop: Arc::default(),
             draft_id: None,

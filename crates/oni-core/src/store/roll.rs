@@ -1,20 +1,24 @@
 //! The two gestures that make and unmake a roll: a measure landing on every frame Prepare the Roll
 //! read, and Reset the Roll, its inverse, reaching whole rolls.
 
-use super::{EditorStore, Settings, Written, gather};
+use super::{EditorStore, Written, gather};
 use oni_library::history::Marker;
 use crate::parameters;
 use oni_i18n::trn;
 use oni_library::roll_membership::ResetReach;
 use oni_library::rgb_passes;
 use oni_settings::frame::Geometry;
-use oni_settings::sidecar::{self, WriteOptions};
 use oni_settings::PipelineSettings;
 use std::collections::{BTreeSet, HashMap};
-use std::path::Path;
 
 /// One frame a measure wrote: its path, its settings before, its settings on the roll.
 pub type WrittenFrame = (String, PipelineSettings, PipelineSettings);
+
+/// What a measure's landing writes on a file: a frame's measured settings, or a pass under its lead's name and framing.
+enum Landed {
+    Frame(PipelineSettings),
+    Pass(String, Geometry),
+}
 
 /// A pass under its lead takes the lead's framing with its name.
 pub fn joined(pass: &PipelineSettings, lead: &str, framing: Geometry) -> PipelineSettings {
@@ -58,10 +62,13 @@ pub fn reset_label(frames: usize) -> String {
 }
 
 impl EditorStore {
-    /// `landRoll`: the open frame in memory, the others written, a triplet's passes joined to their
-    /// lead; one step.
+    /// `landRoll`: the open frame in memory, the others written as measured, a triplet's passes joined to their lead;
+    /// one step, its sidecars rewritten off the host's thread where it runs them so.
     pub fn land_roll(&mut self, written: &[WrittenFrame], marker: Option<Marker>) -> usize {
         self.release();
+        if self.deferring.is_some() {
+            return 0;
+        }
         self.measured.clear();
         // The folder marked its roll in the same step; a marker the disk refuses leaves the frames to land.
         let mut marker = marker.filter(|m| m.before != m.after);
@@ -75,60 +82,39 @@ impl EditorStore {
             }
         }
         let open = self.path().map(str::to_string);
-        let mut before = Settings::new();
-        let mut after = Settings::new();
         let handled: Vec<String> = written.iter().map(|(p, _, _)| p.clone()).collect();
         let mut beside = Written::default();
-        // The frames landed, never counting the passes riding with them.
-        let mut frames = 0;
-        for (path, was, now) in written {
-            if Some(path) == open.as_ref() {
-                if self.takes_hands() {
-                    beside = self.lay_open(now.clone(), &handled);
-                    frames += usize::from(now.pass_of.is_none());
-                }
-                continue;
-            }
-            match sidecar::write(now, Path::new(path), WriteOptions::default()) {
-                Ok(()) => {
-                    before.insert(path.clone(), was.clone());
-                    after.insert(path.clone(), now.clone());
-                    frames += usize::from(now.pass_of.is_none());
-                }
-                Err(e) => self.failure = Some(oni_library::refusal::said(&e)),
-            }
+        if let Some((_, _, now)) = written.iter().find(|(p, _, _)| Some(p) == open.as_ref())
+            && self.takes_hands()
+        {
+            beside = self.lay_open(now.clone(), &handled);
         }
-        // A frame of passes: its two other files name their lead, in the same step so one undo takes it back.
+        // Each frame takes its measured settings; its passes, the files beside it, name their lead on its framing.
+        let mut landed: HashMap<String, Landed> = HashMap::new();
         for (lead, _, now) in written {
             let Some(passes) = &now.rgb_passes else { continue };
             let name = oni_library::paths::name(lead);
-            for pass in rgb_passes::paths_beside(passes, lead) {
-                if pass == *lead {
-                    continue;
-                }
-                let Ok(loaded) = sidecar::read(Path::new(&pass), self.mosaic(&pass)) else { continue };
-                if !loaded.writable {
-                    continue;
-                }
-                let next = joined(&loaded.settings, &name, now.geometry);
-                if next == loaded.settings || sidecar::write(&next, Path::new(&pass), WriteOptions::default()).is_err() {
-                    continue;
-                }
-                before.insert(pass.clone(), loaded.settings);
-                after.insert(pass, next);
+            for pass in rgb_passes::paths_beside(passes, lead).into_iter().filter(|p| p != lead) {
+                landed.insert(pass, Landed::Pass(name.clone(), now.geometry));
             }
         }
-        let mut step = (before, after);
-        gather(&mut step, beside);
-        self.shown_together(&step.1);
-        self.history.record_marked(&step.0, &step.1, &measure_label(frames), marker);
-        frames
+        landed.extend(written.iter().filter(|(p, _, _)| Some(p) != open.as_ref()).map(|(p, _, now)| (p.clone(), Landed::Frame(now.clone()))));
+        let others: Vec<String> = landed.keys().cloned().collect();
+        // The frames landed, never counting the passes riding with them.
+        let frames: Vec<String> = written.iter().filter(|(_, _, now)| now.pass_of.is_none()).map(|(p, _, _)| p.clone()).collect();
+        let label: super::writes::Label = Box::new(measure_label);
+        let deferred = self.deferred(beside, &others, Some(label), frames, move |path, s| match landed.get(path)? {
+            Landed::Frame(now) => Some(now.clone()),
+            Landed::Pass(lead, framing) => Some(joined(s, lead, *framing)),
+        });
+        self.deferring_marked(marker);
+        self.launched(deferred)
     }
 
     /// A roll prepared as digital, one step, no photo read: the open frame in memory, the others through their sidecars,
     /// each on its film's reference, the roll's `base` where it chose none; every roll found again on the next ask.
     pub fn make_digital(&mut self, paths: &[String], base: oni_settings::VirtualStock) -> usize {
-        let frames = self.lay_on(paths, move |_, s| digital(s, base.clone()), measure_label);
+        let frames = self.lay_on(paths, move |_, s| digital(s, base), measure_label);
         self.measured.clear();
         frames
     }

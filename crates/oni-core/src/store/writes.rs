@@ -33,18 +33,9 @@ impl EditorStore {
         preserving: bool,
         transform: impl Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
     ) -> Written {
-        let (paths, mosaics) = self.planned(paths);
-        let done = rewrite(&paths, &mosaics, preserving, false, &transform, &AtomicUsize::new(0));
+        let paths = once_each(paths);
+        let done = rewrite(&paths, &*self.mosaic_rule(), preserving, false, &transform, &AtomicUsize::new(0));
         self.rewritten(done)
-    }
-
-    /// Each frame once, with whether its original is a mosaic: one thread per file, as a path twice would have
-    /// two threads write one sidecar.
-    fn planned(&self, paths: &[String]) -> (Vec<String>, Vec<bool>) {
-        let mut seen = std::collections::HashSet::new();
-        let paths: Vec<String> = paths.iter().filter(|p| seen.insert(p.as_str())).cloned().collect();
-        let mosaics = paths.iter().map(|p| self.mosaic(p)).collect();
-        (paths, mosaics)
     }
 
     /// A rewrite's outcome laid on the store: its refusal said, the rolls a frame left or joined found again.
@@ -79,9 +70,9 @@ impl EditorStore {
         targets: Vec<String>,
         transform: impl Fn(&str, &PipelineSettings) -> Option<PipelineSettings> + Send + Sync + 'static,
     ) -> Deferred {
-        let (paths, mosaics) = self.planned(others);
-        self.deferring = Some(Landing { open, label, targets });
-        Deferred { paths, mosaics, candidates: false, transform: Box::new(transform), done: Arc::default() }
+        let paths = once_each(others);
+        self.deferring = Some(Landing { open, label, targets, marker: None });
+        Deferred { paths, mosaic: self.mosaic_rule(), candidates: false, transform: Box::new(transform), done: Arc::default() }
     }
 
     /// `deferred` run here when the host runs no rewrite off its thread or there is nothing to rewrite, else parked
@@ -116,7 +107,7 @@ impl EditorStore {
         gather(&mut step, self.rewritten(done));
         let count = if landing.targets.is_empty() { step.0.len() } else { step.0.keys().filter(|p| landing.targets.contains(p)).count() };
         if let Some(label) = landing.label {
-            self.history.record(&step.0, &step.1, &label(count), None);
+            self.history.record_marked(&step.0, &step.1, &label(count), landing.marker);
         }
         (count, reached.into_iter().collect())
     }
@@ -125,9 +116,16 @@ impl EditorStore {
     /// frame and the frames together, recorded as its step so Undo still reaches it.
     pub fn abandoned(&mut self) {
         let Some(landing) = self.deferring.take() else { return };
-        if let Some(label) = landing.label.filter(|_| !landing.open.0.is_empty()) {
+        if let Some(label) = landing.label.filter(|_| !landing.open.0.is_empty() || landing.marker.is_some()) {
             let count = landing.open.0.len();
-            self.history.record(&landing.open.0, &landing.open.1, &label(count), None);
+            self.history.record_marked(&landing.open.0, &landing.open.1, &label(count), landing.marker);
+        }
+    }
+
+    /// The roll's marker the deferred gesture wrote in its folder, recorded in its one step.
+    pub(super) fn deferring_marked(&mut self, marker: Option<Marker>) {
+        if let Some(landing) = self.deferring.as_mut() {
+            landing.marker = marker;
         }
     }
 
@@ -150,7 +148,8 @@ pub(super) type Label = Box<dyn Fn(usize) -> String + Send>;
 /// A gesture's rewrite of frames on disk, planned on the store and run on any thread.
 pub struct Deferred {
     paths: Vec<String>,
-    mosaics: Vec<bool>,
+    /// Whether a frame's original is a mosaic, read off its bytes where the rewrite runs, never on the host's thread.
+    mosaic: Arc<dyn Fn(&Path) -> bool + Send + Sync>,
     /// Frames the gesture may not reach, its transform choosing: one unreadable is passed over unsaid.
     candidates: bool,
     transform: Box<dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings> + Send + Sync>,
@@ -163,6 +162,7 @@ pub(super) struct Landing {
     open: Written,
     label: Option<Label>,
     targets: Vec<String>,
+    marker: Option<Marker>,
 }
 
 impl Deferred {
@@ -173,7 +173,7 @@ impl Deferred {
 
     /// Each frame's sidecar read, the gesture laid and what moved written, a few threads at once.
     pub fn run(self) -> Rewritten {
-        rewrite(&self.paths, &self.mosaics, false, self.candidates, &*self.transform, &self.done)
+        rewrite(&self.paths, &*self.mosaic, false, self.candidates, &*self.transform, &self.done)
     }
 
     /// The frames offered as candidates, each taken or left by the transform: one unreadable is passed over unsaid.
@@ -195,13 +195,16 @@ pub struct Rewritten {
 /// sidecar from a newer version is left alone, a missing original reads as no photo, never as a fresh one.
 fn rewrite(
     paths: &[String],
-    mosaics: &[bool],
+    mosaic: &(dyn Fn(&Path) -> bool + Sync),
     preserving: bool,
     candidates: bool,
     transform: &dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
     done: &AtomicUsize,
 ) -> Rewritten {
-    let loaded = in_parallel(paths, |i, path| sidecar::original_present(Path::new(path)).and_then(|()| sidecar::read(Path::new(path), mosaics[i])));
+    let loaded = in_parallel(paths, |_, path| {
+        let path = Path::new(path);
+        sidecar::original_present(path).and_then(|()| sidecar::read(path, mosaic(path)))
+    });
     let (mut gone, mut failure) = (0, None);
     let (mut writes, mut reached) = (Vec::new(), Vec::new());
     for (path, loaded) in paths.iter().zip(loaded) {
@@ -267,4 +270,10 @@ fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(usize, &T) -> R + Sy
             .collect();
         handles.into_iter().flat_map(|h| h.join().expect("a sidecar thread")).collect()
     })
+}
+
+/// Each frame once: one thread per file, as a path twice would have two threads write one sidecar.
+fn once_each(paths: &[String]) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    paths.iter().filter(|p| seen.insert(p.as_str())).cloned().collect()
 }
