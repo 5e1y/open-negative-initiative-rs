@@ -147,7 +147,7 @@ pub(crate) fn the_roll_gestures_reach_what_swift_reaches() {
     ctl.act(oni_app::Act::AutoBalance);
     rig.pump();
     choice.invoke_chosen(0);
-    rig.until("the run", Duration::from_secs(120), || !panel.get_balancing());
+    rig.until("the run", Duration::from_secs(120), || !panel.get_balancing() && !panel.get_balance_progress().is_empty());
     // Both frames read, the key back: a synthetic ramp has no grey to measure, so the run says so.
     assert_eq!(panel.get_balance_progress().as_str(), "Reading 2 of 2\u{2026}");
     assert!(w.global::<oni_app::Canvas>().get_status().contains("nothing to balance"), "{}", w.global::<oni_app::Canvas>().get_status());

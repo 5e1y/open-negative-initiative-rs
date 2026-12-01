@@ -71,6 +71,17 @@ impl State {
         Some(oni_library::history::Marker { folder, before, after: Some(film) })
     }
 
+    /// A roll its frames alone name, `stock` picked on it: its film with the stock, its frames, and the stock whose dyes
+    /// they take where it names another; `None` for a roll its folder marks.
+    pub(in crate::app) fn roll_named_stock(&self, path: &str, stock: &str) -> Option<(Film, Vec<String>, Option<String>)> {
+        let roll = self.roll_at(path).filter(|r| r.marker.is_none())?;
+        let changed = roll.film.stock.as_deref() != Some(stock);
+        let mut film = roll.film;
+        film.stock = Some(stock.to_string());
+        let named = Some(stock.to_string()).filter(|k| changed && oni_settings::dyes::dye_set(k).is_some());
+        Some((film, roll.paths, named))
+    }
+
     fn roll_of(group: library::Group) -> Option<Roll> {
         let paths: Vec<String> = group.entries.iter().map(|e| e.path.clone()).collect();
         let first = group.entries.first().cloned();

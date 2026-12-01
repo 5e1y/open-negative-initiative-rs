@@ -110,7 +110,8 @@ impl Rigged {
         self.settings(path).balance_filters.is_some()
     }
 
-    /// The press with every balance kept: landed within the call, nothing read, no count on the key.
+    /// The press with every balance kept: landed within a frame, its frames read off the window, nothing measured, no
+    /// count on the key.
     fn pressed_at_once(&self, paths: &[PathBuf], what: &str) -> Duration {
         let (ctl, panel) = (&self.shell.ctl, self.shell.window.global::<PanelState>());
         self.rig.until(&format!("{what}: every balance read ahead"), Duration::from_secs(120), || self.kept(paths));
@@ -125,12 +126,15 @@ impl Rigged {
             }
         }
         let readings = READINGS.load(Ordering::SeqCst);
+        panel.set_balance_progress("".into());
         let started = Instant::now();
         ctl.act(oni_app::Act::AutoBalance);
+        while !paths.iter().all(|p| self.balanced(p)) {
+            assert!(started.elapsed() < Duration::from_secs(10), "{what}: the press never landed");
+            self.rig.pump();
+        }
         let took = started.elapsed();
-        self.rig.pump();
-        assert!(paths.iter().all(|p| self.balanced(p)), "{what}: the press landed, its frames written off the window");
-        assert!(!panel.get_balancing(), "{what}: no count on the key");
+        assert!(panel.get_balance_progress().is_empty() && !panel.get_balancing(), "{what}: no count on the key");
         assert_eq!(READINGS.load(Ordering::SeqCst), readings, "{what}: a kept balance was read again");
         println!("{what}: the press with every balance kept took {took:?}");
         assert!(took < AT_ONCE * common::stretch(), "{what}: {took:?}");
@@ -157,11 +161,12 @@ impl Rigged {
             rested(&self.rig);
         }
         let readings = READINGS.load(Ordering::SeqCst);
+        panel.set_balance_progress("".into());
         let started = Instant::now();
         ctl.act(oni_app::Act::AutoBalance);
-        assert!(panel.get_balancing(), "{what}: a moved input is read again, the key counting");
         self.rig.until(&format!("{what}: the press read again"), Duration::from_secs(120), || paths.iter().all(|p| self.balanced(p)));
         let took = started.elapsed();
+        assert!(!panel.get_balance_progress().is_empty(), "{what}: a moved input read again, the key counting");
         let read = READINGS.load(Ordering::SeqCst) - readings;
         println!("{what}: the press reading {read} frame(s) again took {took:?}");
         assert_eq!(read, paths.len(), "{what}: each frame read again");

@@ -167,6 +167,7 @@ fn refused(why: Refusal) -> Error {
 
 /// The sidecar's bytes, `None` when absent; a name too long for the file system names none.
 fn stored(original: &Path) -> Result<Option<Vec<u8>>, Error> {
+    crate::atomic::drive_held();
     match std::fs::read(url_for(original)) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(e) if matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::InvalidFilename) => Ok(None),

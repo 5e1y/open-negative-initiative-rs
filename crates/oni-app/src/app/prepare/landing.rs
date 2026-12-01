@@ -9,8 +9,8 @@ use crate::timing::Laps;
 struct Measured {
     written: Written,
     passes: Vec<String>,
-    picked: Option<String>,
-    marked: bool,
+    /// Every file the landing wrote: the frames, their passes, the roll's frames the measure left.
+    touched: Vec<String>,
     asked: Vec<String>,
     blank: Vec<String>,
 }
@@ -46,36 +46,46 @@ impl Ctl {
             .filter_map(|(lead, _, now)| now.rgb_passes.as_ref().map(|p| (lead, p)))
             .flat_map(|(lead, p)| rgb_passes::paths_beside(p, lead).into_iter().filter(move |f| f != lead))
             .collect();
-        let touched: Vec<String> = written.iter().map(|(p, _, _)| p.clone()).chain(passes.iter().cloned()).collect();
-        let lay = written.clone();
+        // A roll its frames alone name takes the stock picked on each of them, in the measure's own step.
+        let mut lay = written.clone();
+        let named = (!marked).then(|| picked.as_deref().zip(written.first())).flatten();
+        let beside = named.and_then(|(stock, (first, _, _))| self.state.borrow().roll_named_stock(first, stock)).map(|(film, frames, dyes)| {
+            let named = move |s: &mut PipelineSettings| {
+                s.film = Some(film.clone());
+                crate::app::organising::roll_card::dyed(s, dyes.as_deref());
+            };
+            lay.iter_mut().for_each(|(_, _, now)| named(now));
+            let lay: oni_core::store::roll::Beside = (frames, Arc::new(move |s: &PipelineSettings| {
+                let mut s = s.clone();
+                named(&mut s);
+                s
+            }));
+            lay
+        });
+        let rest: Vec<String> = beside.iter().flat_map(|(frames, _)| frames.iter()).filter(|p| !written.iter().any(|(w, _, _)| w == *p)).cloned().collect();
+        let touched: Vec<String> = written.iter().map(|(p, _, _)| p.clone()).chain(passes.iter().cloned()).chain(rest).collect();
         // The passes are marked under their leads in the library where the rows are read again, off this thread.
         let leads: Written = written.iter().filter(|(_, _, now)| now.rgb_passes.is_some()).cloned().collect();
         let index = move |i: &oni_library::LibraryIndex| super::passes::passes_indexed(i, &leads);
-        let measured = Measured { written, passes, picked, marked, asked: asked.to_vec(), blank: blank.to_vec() };
-        self.land_off(session, touched, laps, index, move |store| store.land_roll(&lay, marker), move |c, landed, failure, reread, laps| {
+        let measured = Measured { written, passes, touched: touched.clone(), asked: asked.to_vec(), blank: blank.to_vec() };
+        self.land_off(session, touched, laps, index, move |store| store.land_roll(&lay, marker, beside), move |c, landed, failure, reread, laps| {
             c.land_measured(session, measured, (landed, failure, reread), laps);
         });
     }
 
-    /// The measure's sidecars written: the journal noted, the roll's stock laid, then the roll landed.
+    /// The measure's sidecars written: the journal noted, then the roll landed.
     fn land_measured(self: &Rc<Self>, session: u64, measured: Measured, (landed, failure, reread): (usize, Option<String>, Option<library::Reread>), mut laps: Laps) {
-        let Measured { written, passes, picked, marked, asked, blank } = measured;
+        let Measured { written, passes, touched, asked, blank } = measured;
         let frames: Vec<String> = written.iter().map(|(p, _, _)| p.clone()).collect();
-        let touched: Vec<String> = frames.iter().chain(&passes).cloned().collect();
         let Some(prepared) = self.prepare_ended(session) else { return self.landed_with(&touched, reread) };
         let support = self.state.borrow().support.clone();
         crate::app::year::journal_in(&support).note(oni_library::journal::Kind::Measured, None, 0, landed as u32, None, oni_settings::Date::now());
         let message = failure.or_else(|| left_out(&asked, &written, &blank));
-        // A roll its frames alone name takes the stock picked, its dyes already on every frame the measure wrote.
-        if let (false, Some(first), Some(stock)) = (marked, frames.first(), picked.as_deref()) {
-            self.set_stock_of_roll_at(first, stock);
-        }
-        laps.lap("the journal and the roll's stock written");
+        laps.lap("the journal noted");
         // Indexed with the rows where the roll was written; else here, the roll having been written here.
         let indexed = reread.is_some();
         let index = move |c: &Rc<Ctl>| if indexed { rgb_passes::release() } else { c.index_passes(&written, &passes) };
-        // The first photo opens once the roll's stock, written off this thread too, has landed.
-        self.after_disk(move |c| c.land_prepared(&frames, (&touched, reread), prepared, message, index, laps));
+        self.land_prepared(&frames, (&touched, reread), prepared, message, index, laps);
     }
 
     /// A roll's step laid on the store by `lay`, its sidecars rewritten off this thread where it has any, the progress

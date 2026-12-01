@@ -15,6 +15,10 @@ use std::collections::{BTreeSet, HashMap};
 /// One frame a measure wrote: its path, its settings before, its settings on the roll.
 pub type WrittenFrame = (String, PipelineSettings, PipelineSettings);
 
+/// The roll's frames a measure did not write, and what its landing lays on each: the stock picked on a roll its frames
+/// alone name.
+pub type Beside = (Vec<String>, std::sync::Arc<dyn Fn(&PipelineSettings) -> PipelineSettings + Send + Sync>);
+
 /// A pass under its lead takes the lead's framing with its name.
 pub fn joined(pass: &PipelineSettings, lead: &str, framing: Geometry) -> PipelineSettings {
     PipelineSettings { pass_of: Some(lead.to_string()), geometry: framing, ..pass.clone() }
@@ -58,8 +62,8 @@ pub fn reset_label(frames: usize) -> String {
 
 impl EditorStore {
     /// `landRoll`: the open frame in memory, the others written, a triplet's passes joined to their
-    /// lead; one step.
-    pub fn land_roll(&mut self, written: &[WrittenFrame], marker: Option<Marker>) -> usize {
+    /// lead, the roll's frames `beside` the measure laid as it says; one step.
+    pub fn land_roll(&mut self, written: &[WrittenFrame], marker: Option<Marker>, beside: Option<Beside>) -> usize {
         self.release();
         if self.deferring() {
             return 0;
@@ -77,15 +81,21 @@ impl EditorStore {
             }
         }
         let open = self.path().map(str::to_string);
-        let handled: Vec<String> = written.iter().map(|(p, _, _)| p.clone()).collect();
-        let mut beside = Written::default();
+        let (rest, lay_rest) = beside.unzip();
+        let rest: BTreeSet<String> = rest.unwrap_or_default().into_iter().filter(|p| !written.iter().any(|(w, _, _)| w == p)).collect();
+        let handled: Vec<String> = written.iter().map(|(p, _, _)| p.clone()).chain(rest.iter().cloned()).collect();
+        let mut open_step = Written::default();
         let mut laid: HashMap<String, PipelineSettings> = HashMap::new();
         for (path, _, now) in written {
             if Some(path) != open.as_ref() {
                 laid.insert(path.clone(), now.clone());
             } else if self.takes_hands() {
-                beside = self.lay_open(now.clone(), &handled);
+                open_step = self.lay_open(now.clone(), &handled);
             }
+        }
+        if let Some(lay) = lay_rest.as_ref().filter(|_| open.as_ref().is_some_and(|p| rest.contains(p)) && self.takes_hands()) {
+            let next = lay(&self.settings);
+            open_step = self.lay_open(next, &handled);
         }
         // A frame of passes: its two other files name their lead, in the same step so one undo takes it back.
         let mut passes: HashMap<String, (String, Geometry)> = HashMap::new();
@@ -97,12 +107,13 @@ impl EditorStore {
         }
         // The frames landed, never counting the passes riding with them.
         let counted: Vec<String> = written.iter().filter(|(_, _, now)| now.pass_of.is_none()).map(|(p, _, _)| p.clone()).collect();
-        let others: Vec<String> = laid.keys().chain(passes.keys()).cloned().collect();
-        let deferred = self.deferred(beside, &others, Finish::named(measure_label, counted).marked(marker), move |p, loaded| {
+        let rest: BTreeSet<String> = rest.into_iter().filter(|p| Some(p) != open.as_ref()).collect();
+        let others: Vec<String> = laid.keys().chain(passes.keys()).chain(rest.iter()).cloned().collect();
+        let deferred = self.deferred(open_step, &others, Finish::named(measure_label, counted).marked(marker), move |p, loaded| {
             let lead = passes.get(p);
             match laid.get(p) {
                 Some(now) => Some(lead.map_or_else(|| now.clone(), |(name, framing)| joined(now, name, *framing))),
-                None => lead.map(|(name, framing)| joined(loaded, name, *framing)),
+                None => lead.map(|(name, framing)| joined(loaded, name, *framing)).or_else(|| lay_rest.as_ref().filter(|_| rest.contains(p)).map(|lay| lay(loaded))),
             }
         });
         self.launched(deferred)

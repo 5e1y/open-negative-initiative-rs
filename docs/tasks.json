@@ -16141,5 +16141,19 @@
     "title": "folder_owner reads the medal asked during another folder's read as the write it is, off the window",
     "status": "done",
     "detail": "Since #5008 a medal is written off the window like any gesture on the disk: the load bar counts that write, the gesture the hand just asked, over the folder's read, as it does for every disk gesture, then lets it go. The check asserts the bar on the medal's write, A's rows kept, the medal landed on A2's sidecar, and the bar free of it once landed (twin)."
+  },
+  {
+    "id": 5257,
+    "type": "fix",
+    "title": "A roll its frames alone name takes the stock picked in the measure's own step: one rewrite, one reread, one undo",
+    "status": "done",
+    "detail": "The counter-review of the deferred writes on 02c0ef9f, point 1: a roll no folder marks, its frames naming it, prepared with a stock picked (its draft's, or the film step's) landed its measure, then laid the stock as a second disk gesture (`set_stock_of_roll_at`), then laid the gallery's rows read before that second write: the gallery, the info column and the navigator showed the roll without its stock while every sidecar held it, an info edit then writing the old film back on every frame, and two undo steps. The stock now rides in the measure's own rewrite: `land_roll` takes the roll's frames the measure did not write and what it lays on them (`roll::Beside`), the frames it wrote carry the roll's film with the stock (`State::roll_named_stock`, the dyes laid where the stock changes), so one rewrite, one reading of the rows after it and one step, Prepare the roll of N photos. The film is laid even where the rows already name the stock, so a measure that read its frames before a pick never writes the stock away. Check: `prepare_named_roll`, three frames naming one film with no folder marker, a draft picking Portra 400: every frame names it, the last step is the Prepare's, the gallery's card names it; twin: before the Prepare neither frames nor card name it. The landing as it was fails it (its last step Set Film Stock)."
+  },
+  {
+    "id": 5258,
+    "type": "fix",
+    "title": "The balance key reads its photos off the window, and its landing waits for a disk gesture instead of refusing",
+    "status": "done",
+    "detail": "The counter-review of the deferred writes on 02c0ef9f: the balance key read every target's sidecar and its kept balance on the interface's thread (`run_auto_balance`, `measuring::kept`), seconds for a roll on a camera's card; and a balance whose measures came in while another disk gesture ran was refused with try again once it is done (`land_balance`). The press now reads its targets on the balance's own thread, the key counting only once a frame is to be measured, and its landing waits behind the disk's gate (`after_disk`) then lands. `atomic::SLOW_DRIVE_MS`, the checks' card, now slows each sidecar's read as well as each flush. `balance_kept` measures its press with every balance kept from the press to its landing, a frame's budget (1 ms alone, 8 ms for six), no longer within the call. `rolls` and `balance_kept` read the key's count off the progress line it leaves, the count coming a turn after the press. Checks: `balance_off_window`: 24 photos on a card standing at 60 ms a read and a flush, balanced in 4.9 s with no turn of the window's loop past 600 ms (1 ms measured), twin: the same sidecars read on the interface's thread hold it 1.5 s; and a balance measured while a move to the ONI Trash holds the disk waits for it, no press refused, then lands with the move; the refusal as it was fails it."
   }
 ]

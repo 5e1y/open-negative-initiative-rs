@@ -209,7 +209,7 @@ impl Ctl {
             let targets = self.together_paths().unwrap_or_else(|| self.state.borrow().balance_targets());
             let rest = oni_core::balance::Outcome { reference: None, filters: [0.0; 3] };
             let outcomes = targets.iter().map(|p| (p.clone(), rest.clone())).collect();
-            return self.land_balance(&targets, Strategy::Each, auto, &outcomes);
+            return self.land_balance(targets, Strategy::Each, auto, outcomes);
         }
         if self.together_shown() {
             return self.run_auto_balance(Strategy::Average, auto);
@@ -247,48 +247,53 @@ impl Ctl {
         }
     }
 
-    /// `runAutoBalance`: the open frame on its live settings and the others on their own sidecars; a
-    /// frame whose balance is kept for them lands at once, the others read off this thread, the key
-    /// showing how far the run is; one undo step. `auto` is the segment pressed, Neutral for a preset naming the key.
+    /// `runAutoBalance`: every target read and measured off this thread, the key showing how far the run is, one undo
+    /// step; `auto` is the segment pressed, Neutral for a preset naming the key.
     pub(super) fn run_auto_balance(self: &Rc<Self>, strategy: Strategy, auto: oni_core::balance::Auto) {
         if self.state.borrow().balancing.run.is_some() || self.busy_said(tr("Balance")) {
             return;
         }
-        let frames: Vec<(String, PipelineSettings)> = {
+        let (targets, open) = {
             let s = self.state.borrow();
-            let open = s.open_path().map(str::to_string);
-            self.together_paths()
-                .unwrap_or_else(|| s.balance_targets())
-                .into_iter()
-                .map(|path| {
-                    let settings = if Some(&path) == open.as_ref() {
-                        s.store.settings().clone()
-                    } else {
-                        let mosaic = oni_decode::decodes_via_mosaic(Path::new(&path));
-                        oni_settings::sidecar::read(Path::new(&path), mosaic).map(|l| l.settings).unwrap_or_default()
-                    };
-                    (path, settings)
-                })
-                .collect()
+            let open = s.open_path().map(|path| (path.to_string(), s.store.settings().clone()));
+            (self.together_paths().unwrap_or_else(|| s.balance_targets()), open)
         };
-        if frames.is_empty() {
+        if targets.is_empty() {
             return;
         }
         self.disarm_window();
-        let (mut kept, mut lacking) = (HashMap::new(), Vec::new());
-        for (path, s) in &frames {
-            match crate::measuring::kept(path, s) {
-                Some(outcome) => drop(kept.insert(path.clone(), outcome)),
-                None => lacking.push((path.clone(), s.clone())),
-            }
-        }
-        let targets: Vec<String> = frames.into_iter().map(|(p, _)| p).collect();
-        if lacking.is_empty() {
-            return self.land_balance(&targets, strategy, auto, &kept);
-        }
-        self.state.borrow_mut().balancing.run = Some(Batch { done: 0, total: lacking.len(), started: std::time::Instant::now() });
-        self.publish_batch();
+        // Held from the press, so no second one starts; the key counts once a frame is to be measured.
+        self.state.borrow_mut().balancing.run = Some(Batch { done: 0, total: targets.len(), started: std::time::Instant::now() });
         std::thread::spawn(move || {
+            // The open frame on its live settings, the others on their own sidecars, read here as a roll on a card
+            // reads slowly; a frame whose balance is kept for them lands with the others, unmeasured.
+            let (mut kept, mut lacking) = (HashMap::new(), Vec::new());
+            for path in &targets {
+                let s = match &open {
+                    Some((o, s)) if o == path => s.clone(),
+                    _ => {
+                        let mosaic = oni_decode::decodes_via_mosaic(Path::new(path));
+                        oni_settings::sidecar::read(Path::new(path), mosaic).map(|l| l.settings).unwrap_or_default()
+                    }
+                };
+                match crate::measuring::kept(path, &s) {
+                    Some(outcome) => drop(kept.insert(path.clone(), outcome)),
+                    None => lacking.push((path.clone(), s)),
+                }
+            }
+            if lacking.is_empty() {
+                return with_shell(move |c| {
+                    c.state.borrow_mut().balancing.run = None;
+                    c.land_balance(targets, strategy, auto, kept);
+                });
+            }
+            let total = lacking.len();
+            with_shell(move |c| {
+                if let Some(b) = c.state.borrow_mut().balancing.run.as_mut() {
+                    b.total = total;
+                }
+                c.publish_batch();
+            });
             // Each frame's measuring copy is a decode, 0.35 s of the 0.4 s a frame takes, made off the
             // GPU's lock: a few at once, as Edit Together opens its frames.
             let frames = Arc::new(lacking);
@@ -319,17 +324,19 @@ impl Ctl {
             let outcomes = std::mem::take(&mut *outcomes.lock().expect("outcomes"));
             with_shell(move |c| {
                 c.state.borrow_mut().balancing.run = None;
-                c.land_balance(&targets, strategy, auto, &outcomes);
+                c.land_balance(targets, strategy, auto, outcomes);
             });
         });
     }
 
-    /// The outcomes laid on the targets, one undo step; none while a gesture moving files runs, its
-    /// step never cutting the one whose walk still runs.
-    fn land_balance(self: &Rc<Self>, targets: &[String], strategy: Strategy, auto: oni_core::balance::Auto, outcomes: &HashMap<String, oni_core::balance::Outcome>) {
-        if self.busy_said(tr("Balance")) {
-            return self.publish_batch();
+    /// The outcomes laid on the targets, one undo step, once no gesture on the disk runs: its step never cuts the one
+    /// whose writes still run.
+    fn land_balance(self: &Rc<Self>, targets: Vec<String>, strategy: Strategy, auto: oni_core::balance::Auto, outcomes: HashMap<String, oni_core::balance::Outcome>) {
+        self.publish_batch();
+        if self.disk_held() {
+            return self.after_disk(move |c| c.land_balance(targets, strategy, auto, outcomes));
         }
+        let (targets, outcomes) = (&targets[..], &outcomes);
         let (failure, parked) = {
             let mut s = self.state.borrow_mut();
             s.last_change = Some(std::time::Instant::now());
@@ -368,6 +375,11 @@ impl Ctl {
 }
 
 impl super::State {
+    /// Whether the balance key's run, from its press to its landing, is under way.
+    pub fn balancing_run(&self) -> bool {
+        self.balancing.run.is_some()
+    }
+
     /// The balance key's targets, in the gallery's order: the selection, else the open frame.
     pub(super) fn balance_targets(&self) -> Vec<String> {
         crate::export::targets(&self.order, &self.selection(), self.open_path())

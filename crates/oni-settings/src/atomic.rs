@@ -8,9 +8,18 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
-/// Milliseconds each file's flush is held more, standing for a camera's card in the checks; none in the app.
+/// Milliseconds each file's flush and each sidecar's read are held more, standing for a camera's card in the checks;
+/// none in the app.
 #[doc(hidden)]
 pub static SLOW_DRIVE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// The card the checks stand for, held once.
+pub(crate) fn drive_held() {
+    let held = SLOW_DRIVE_MS.load(std::sync::atomic::Ordering::Relaxed);
+    if held > 0 {
+        std::thread::sleep(Duration::from_millis(held));
+    }
+}
 
 /// The bytes handed to the drive before the rename. A plain `fsync`: `sync_all`'s F_FULLFSYNC on macOS
 /// costs nine times as much, 117 ms against 13 for a 38-frame roll's sidecars.
@@ -181,10 +190,7 @@ fn staged_with(path: &Path, private: bool, flush: bool, write: impl FnOnce(&mut 
     let result = options.open(&temporary).and_then(locked).and_then(|mut file| {
         write(&mut file)?;
         if flush {
-            let held = SLOW_DRIVE_MS.load(std::sync::atomic::Ordering::Relaxed);
-            if held > 0 {
-                std::thread::sleep(Duration::from_millis(held));
-            }
+            drive_held();
             flushed(&file)
         } else {
             Ok(())
