@@ -16183,5 +16183,12 @@
     "title": "Windows live marks the year's Wrapped seen: December's opens over 1.6.0's keys and hid its UPDATE",
     "status": "done",
     "detail": "The 1.6.0 to 2.0.0 run found the UPDATE key offered but disabled under Wrapped, which 1.6.0 and 2.0 open once each December (wrappedShownYear). The check's support folder now marks the runner's year shown, as it marks the welcome seen."
+  },
+  {
+    "id": 5263,
+    "type": "ci",
+    "title": "The Windows CI keeps no PDB in its build cache: a half-written one failed every later link",
+    "status": "done",
+    "detail": "From run 46766221780 on, every shard of the other checks failed linking oni-lab's test binary: 'LNK1285: corrupt PDB file …oni_lab-….pdb; delete and rebuild'. The cache is saved even when a build stops (so a build with no cache goes on from what it kept, #5241): a link a newer push cancelled or the build's limit cut left that PDB half written, the cache kept it, and link.exe reopens an existing PDB where cargo, which never trusts a unit it did not finish, links again; each failed run then saved the same PDB anew. No runner reads a PDB, so the cache's paths now leave them out (`!target/**/*.pdb`, on restore and save alike): link.exe writes each afresh, and the paths' change leaves the caches that held the broken one behind, the next runs building their cache again. The 'install-action: installation failed due to bash startup failure' lines are the action's script printed as it starts, not an error: nextest installs every time."
   }
 ]

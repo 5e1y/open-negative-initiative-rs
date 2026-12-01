@@ -95,7 +95,7 @@ jobs:
           filter: blob:none
       - uses: dtolnay/rust-toolchain@stable
       # The last build of this lockfile for this kind of shard, the workspace's crates included, so a run compiles
-      # what changed since.
+      # what changed since; no PDB: link.exe reopens one, and one a stopped link left half written fails it (LNK1285).
       - uses: actions/cache/restore@v4
         id: cache
         with:
@@ -104,6 +104,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
+            !target/**/*.pdb
           key: windows-dev-${{ matrix.kind }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
             windows-dev-${{ matrix.kind }}-${{ hashFiles('Cargo.lock') }}-
@@ -148,6 +149,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
+            !target/**/*.pdb
           key: windows-dev-${{ matrix.kind }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
       # The five longest window checks hold a runner's software GPU 5 to 126 minutes each: they run on the Mac.
       - name: Checks
