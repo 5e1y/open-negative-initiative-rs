@@ -79,12 +79,13 @@ $exe = Unpacked $From (Join-Path $work 'app')
 $expected = (Get-FileHash (Unpacked $latest (Join-Path $work 'latest'))).Hash
 $before = (Get-FileHash $exe).Hash
 
-# A support folder of the check's own: the version marked launched, so only the update's own ping is
-# sent, and the release's welcome marked seen. Without a BOM, which the app's JSON reader refuses.
+# The check's own support folder: only the update pings, the welcome and the year's Wrapped (December's
+# covers every key) marked seen; written without a BOM, which the app's JSON reader refuses.
 $support = Join-Path $work 'support'
 New-Item -ItemType Directory -Force $support | Out-Null
 $edition = ($latest -split '\.')[0..1] -join '.'
-[System.IO.File]::WriteAllText((Join-Path $support 'preferences.json'), (@{ lastLaunchedVersion = $From; welcomeSeen = $edition } | ConvertTo-Json))
+$seen = @{ lastLaunchedVersion = $From; welcomeSeen = $edition; wrappedShownYear = (Get-Date).Year }
+[System.IO.File]::WriteAllText((Join-Path $support 'preferences.json'), ($seen | ConvertTo-Json))
 $env:ONI_SUPPORT = $support
 
 $app = Start-Process $exe -PassThru

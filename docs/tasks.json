@@ -16176,5 +16176,12 @@
     "title": "ONI_BENCH=digital-roll walks the editor after the roll lands, then picks every photo; the open photo's balance laid is logged",
     "status": "done",
     "detail": "The bench's wait for every tile's picture never came true (the grid's empty slots hold none), so it stopped there until its half hour. It now walks the editor eight photos at a second each and eight at 150 ms once the roll is written, then times Select All and ends; the log notes when the open photo's balance is laid as read. Measured on the openings a person waits on after a digital Prepare: no opening waited for a decode's place or for another thread's decode in any run, its wait being its own decode: 194 RW2 copies (47 Mpx), the first 624 ms then a median of 24 ms on the neighbours decoded ahead; 800 JPEGs of 1600 px, median 88 ms; 800 JPEGs of 24 Mpx, 420 ms each, as the whole picture is decoded in floats. An order putting the editor's reads ahead before the gallery's pass changed none of these figures and was left out. At the screen's size, after a digital Prepare of 800 RW2 copies on exFAT, thirty photos walked at a second each and eight at 150 ms: no opening waited for a place, no BLOCKED; tiles 1,107 and 1,143 renders before #5260, 800 after; the openings' median 17 to 18 ms where the neighbours decoded ahead had landed, 630 ms in a run where they lost the race to the walk."
+  },
+  {
+    "id": 5262,
+    "type": "fix",
+    "title": "Windows live marks the year's Wrapped seen: December's opens over 1.6.0's keys and hid its UPDATE",
+    "status": "done",
+    "detail": "The 1.6.0 to 2.0.0 run found the UPDATE key offered but disabled under Wrapped, which 1.6.0 and 2.0 open once each December (wrappedShownYear). The check's support folder now marks the runner's year shown, as it marks the welcome seen."
   }
 ]
