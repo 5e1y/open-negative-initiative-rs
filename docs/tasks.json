@@ -15959,5 +15959,12 @@
     "title": "Four window checks follow changes the owner made: Prepare as's keys in the gallery's column, the 1.6 paper named by the Tone block's title, About's credits that push Diagnostic Log past the smallest window's scroll, a paper catalogue that runs past a short window",
     "status": "done",
     "detail": "Full check at 5d4bc8ed (scripts/check, ONI_RAW_DIR on roll #8's clone): 174 of 175 binaries green, window 351 of 358. film_type_fit looked for the film type tabs in the gallery's film step, which #5217 closed on Prepare as's four keys: the keys found in each language, in order, none over another, inside the window, Digital's laid. one_face (#5232) read the 1.6 paper's name as a text the Tone block's picker gives as its value: it reads the panel's paper title, its twin on B. settings_rows pressed Diagnostic Log past the About page's scroll at the smallest window once #5219's Heifer credit lengthened it: the presses run in a window tall enough. paper_menu lit the catalogue's last line, past a short window's edge once #5225's 1.6 papers lengthened it (the menu scrolls): it lights two lines shown at once. film_type_fit's change is withdrawn: #5234 brought the film type's tabs back to the gallery's film step, which the check reads as before."
+  },
+  {
+    "id": 5237,
+    "type": "fix",
+    "title": "The bar's modes check runs out of the year's season: from December 1 the gallery's WRAPPED 26 key folds its words at 1100 points",
+    "status": "done",
+    "detail": "`toolbar::every_mode_lays_the_bar_alike_and_the_picture_opens_its_menu` failed on 2026-12-01 at line 120: in its season the gallery's bar counts the year's key in its widths (`Toolbar.year-room`), so at 1100 points its flat keys (Feedback, Settings) fold to glyphs while the editor's, which holds no year key, keep their words. That is the owner's rule, held by `toolbar_fit`'s season checks; the modes check now pins the date out of season (`wrapped_season((2026, 11))`) and reads the one layout it was written for. No change to the app."
   }
 ]

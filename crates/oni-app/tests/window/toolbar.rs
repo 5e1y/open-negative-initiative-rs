@@ -89,6 +89,8 @@ pub(crate) fn every_mode_lays_the_bar_alike_and_the_picture_opens_its_menu() {
     let Some(app) = common::launch(root).size(1100, 800).show() else { return };
     let common::App { rig, shell, .. } = &app;
     let ctl = shell.ctl.clone();
+    // Out of the year's season: its key, the gallery's alone, folds the gallery's words at 1100 (`toolbar_fit` holds that bar).
+    ctl.wrapped_season((2026, 11));
     let w = &shell.window;
     let (lib, bar, prep) = (w.global::<Library>(), w.global::<Bar>(), w.global::<Preparing>());
     app.read(&folder);
