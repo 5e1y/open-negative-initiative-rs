@@ -81,6 +81,8 @@ pub(crate) fn the_bars_keys_keep_their_widths_as_the_window_widens() {
 }
 
 pub(crate) fn every_mode_lays_the_bar_alike_and_the_picture_opens_its_menu() {
+    // Out of the year's season: its key widens the gallery's bar alone, which would fold its words before the other modes' do.
+    unsafe { std::env::set_var(oni_library::wrapped::TODAY, "2026-11") };
     let root = common::Root::new("toolbar-modes");
     let folder = root.scans();
     for (name, tone) in [("A.tif", 0.8), ("B.tif", 0.5), ("C.tif", 0.3)] {
