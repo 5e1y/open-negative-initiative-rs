@@ -46,9 +46,11 @@ pub(crate) fn a_plate_s_keycaps_touch_and_a_group_s_flat_keys_stand_apart_on_the
     assert!(near(probe.get_row_radius(), 0.0), "a group draws no socket");
     // Twin: a flat key's height is no keycap's, so the height read tells which the plate holds.
     assert!(!near(probe.get_plate_key_height(), FLAT), "the plate's keys are no flat keys");
-    // A socketed plate sets its keycaps in a socket a plate's height tall, its rim round them, a joint apart.
+    // A socketed plate sets its keycaps in a socket a line wider all round, a joint apart; twin, never a plate's rim.
     let ds = probe.global::<oni_app::DS>();
-    assert!(near(probe.get_socket_height(), ds.get_control_keycap_plate_height()), "the socket a plate's height: {}", probe.get_socket_height());
+    let rim = (probe.get_socket_height() - probe.get_plate_key_height()) / 2.0;
+    assert!(near(rim, ds.get_stroke_line()), "the socket one line round its keycaps: {rim}");
+    assert!(!near(rim, (ds.get_control_keycap_plate_height() - ds.get_control_keycap_height()) / 2.0), "twin: the measure tells a plate's rim");
     assert!(near(probe.get_socket_gap(), ds.get_space_xxs()), "a joint between its keycaps: {}", probe.get_socket_gap());
     assert!(!near(probe.get_plate_gap(), probe.get_socket_gap()), "twin: a bare plate's keycaps touch");
 

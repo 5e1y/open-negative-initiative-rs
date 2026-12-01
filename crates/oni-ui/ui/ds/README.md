@@ -106,8 +106,8 @@ oni-lab) draws a still key once and a pressed one once a frame.
 - **Plates**: `ButtonGroup { plate: true }` is a socket of keycaps alone, the one place keys share a face:
   its caps flush on one face rounded as a key, as the panel's AUTO WHITE BALANCE with the crop's warning
   over it. Keycaps side by side on one plate are `plated`, their legends a bar keycap's padding from their
-  edges, so a row holds in a column; a `socketed` plate sets them in one black socket, its rim a plate's height
-  round a keycap's and a joint between keys (`Space.xxs`), as a block of keys before 1.6 and the gallery's Prepare as. Flat keys
+  edges, so a row holds in a column; a `socketed` plate sets them in one black socket, its rim a line
+  round them (`Stroke.line`) and a joint between keys (`Space.xxs`), as a block of keys before 1.6 and the gallery's Prepare as. Flat keys
   never stand on a plate.
 - **Footers**: every sheet and the prepare and export panels end on one `SheetFooter`: the key that
   leaves (Cancel) at the left with the keys the sheet adds beside it (`keys`, measured with the rest), then apart at the right a step back and

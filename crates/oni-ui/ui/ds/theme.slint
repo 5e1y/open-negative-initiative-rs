@@ -197,8 +197,8 @@ export global ButtonStyle {
     out property <length> lamp: 6px;
     // A flat key's face, the keycap's grey laid flat, and the plate keycaps share as one socket.
     out property <color> face: Colour.raised;
-    // A block of keycaps set in one black socket: its rim, a plate's height round a keycap's.
-    out property <length> socket-rim: (DS.control-keycap-plate-height - DS.control-keycap-height) / 2;
+    // A block of keycaps set in one black socket: its rim, a line round them (owner's call).
+    out property <length> socket-rim: Stroke.line;
     // The lit face of a key that is on, a flat key's or a cap's, lit as a selected row is, never tinted:
     // the accent stays the view's one primary; on the bar, a step over the hand's veil, never read as it.
     out property <color> on: Colour.raised.mix(Colour.white, 1 - Colour.row-selected.alpha / 255);
