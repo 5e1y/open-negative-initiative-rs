@@ -1,0 +1,13 @@
+# The Windows CI's profile: a job holds 15 minutes, so a check still running after five is stopped and
+# fails alone, and the other checks of its shard still report.
+[profile.ci]
+fail-fast = false
+slow-timeout = { period = "60s", terminate-after = 5 }
+status-level = "fail"
+final-status-level = "slow"
+failure-output = "final"
+
+# A check timing a pass on the processor needs the runner to itself, as `cargo test` gave it one binary at a time.
+[[profile.ci.overrides]]
+filter = "binary_id(oni-measure::blocks)"
+threads-required = "num-test-threads"

@@ -379,6 +379,11 @@ passes it only on the hand's word.
   working: a bench does it by itself, any other launch sets `ONI_BACKGROUND=1`, the owner's app included.
 - **Local first.** Build and test on a Mac; GitHub Actions only for Windows, started at the milestones
   that need it, and never something to wait on between steps.
+- **The Windows CI holds 15 minutes a job** (owner's call, 2026-12-01): the dev profile, never `--release`; a run tests
+  the packages its diff touches since the branch's last run that went to its end, those built on them and those reading
+  their files (`scripts/ci-select.py`), a push of docs, tools, scripts or Markdown alone running nothing; nextest shards,
+  ten of window checks and four of the rest, each restoring the last build and compiling only what changed. The five
+  longest window checks run on the Mac alone; a manual run tests everything in the same 15 minutes.
 - **Fast by default**: tests on two frames of the reference roll, the whole roll on demand. An
   adversarial review only for code that touches the user's files (settings, sidecars, library).
 - **A cloud container's GPU is software** (lavapipe, 20 to 50 times slower): GPU-heavy checks and every

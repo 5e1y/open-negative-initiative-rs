@@ -1,44 +1,186 @@
 name: CI
-# Windows only, on every push and pull request: macOS checks run on the owner's Mac.
+# Windows only: the macOS checks run on the owner's Mac. A run tests the packages its diff touches and those built
+# on them or reading their files (scripts/ci-select.py), spread over shards of 15 minutes at most.
 on:
   push:
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!tools/**"
+      - "!scripts/**"
+      - "scripts/ci-select.py"
+      - "!**.md"
   pull_request:
   workflow_dispatch:
-# A newer push to the same branch supersedes the run in flight.
+    inputs:
+      all:
+        description: Every package, whatever changed
+        type: boolean
+        default: true
+# A newer push to the same branch supersedes the run in flight; the next run's diff starts where the last
+# completed one stood, so nothing a cancelled run held goes untested.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+env:
+  CARGO_TERM_COLOR: never
+  # No RAW and no Swift dump is staged on a runner, nor any frame-sized GPU work: those checks print SKIPPED.
+  ONI_SKIP_HEAVY: "1"
+  # No debugger reads a runner's build: without line tables it compiles and links faster.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_INCREMENTAL: "0"
 jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      others: ${{ steps.select.outputs.others }}
+      app: ${{ steps.select.outputs.app }}
+      link: ${{ steps.select.outputs.link }}
+      shards: ${{ steps.select.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Base
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALL: ${{ github.event_name == 'workflow_dispatch' && inputs.all }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base=all
+          if [ "$ALL" != "true" ]; then
+            if [ -n "$PR_BASE" ]; then
+              base=$(git merge-base "$PR_BASE" HEAD || echo all)
+            else
+              # The head of the last run on this branch that went to its end, so a cancelled run's diff is kept.
+              last=$(gh run list -R "$GITHUB_REPOSITORY" -w ci.yml -b "$GITHUB_REF_NAME" -L 30 --json headSha,status,conclusion \
+                --jq '[.[] | select(.status == "completed" and .conclusion != "cancelled" and .conclusion != "skipped")][0].headSha // ""')
+              for c in "$last" "$BEFORE" "$(git merge-base origin/canvas HEAD 2>/dev/null)"; do
+                if [ -n "$c" ] && git merge-base --is-ancestor "$c" HEAD 2>/dev/null && [ "$c" != "$(git rev-parse HEAD)" ]; then base=$c; break; fi
+              done
+            fi
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "Base: $base" >> "$GITHUB_STEP_SUMMARY"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Select
+        id: select
+        run: python3 scripts/ci-select.py "${{ steps.base.outputs.base }}" 2>&1 >> "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
   test:
+    name: ${{ matrix.kind }} ${{ matrix.shard }}/${{ matrix.of }}
+    needs: select
+    if: ${{ needs.select.outputs.shards != '[]' }}
+    runs-on: windows-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest]
-    runs-on: ${{ matrix.os }}
-    # The compiled interface keeps its element names, which the window checks find their elements by;
-    # without them every search finds none.
-    env:
-      SLINT_EMIT_DEBUG_INFO: "1"
+        include: ${{ fromJSON(needs.select.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Build
-        run: cargo build --release --workspace
-      # No RAW and no Swift dump is staged on a runner: those checks print SKIPPED and return, and so do
-      # the GPU checks where no adapter is found. oni-decode's own check needs a RAW and runs elsewhere.
-      - name: Core checks
+      # The last build of this lockfile for this kind of shard, the workspace's crates included, so a run compiles
+      # what changed since.
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: windows-dev-${{ matrix.kind }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            windows-dev-${{ matrix.kind }}-${{ hashFiles('Cargo.lock') }}-
+            windows-dev-${{ hashFiles('Cargo.lock') }}-
+            windows-dev-
+      # Cargo judges a crate by the dates of its files and of the folders a build script watches: those the cached
+      # build already read are dated before it, those changed since dated now, so only what changed compiles again.
+      - name: Dates
+        shell: bash
         env:
-          ONI_SKIP_HEAVY: "1"
-        run: >-
-          cargo test --release --workspace --no-fail-fast
-          --exclude oni-link --exclude oni-localsend --exclude oni-link-ffi --exclude oni-link-demo
+          MATCHED: ${{ steps.cache.outputs.cache-matched-key }}
+        run: |
+          cached=${MATCHED##*-}
+          if [ -n "$cached" ] && git cat-file -e "$cached^{commit}" 2>/dev/null; then
+            git config core.quotePath false
+            folders() { awk -F/ '{p = ""; for (i = 1; i < NF; i++) { p = p (i > 1 ? "/" : "") $i; print p } }' | sort -u; }
+            { git ls-files; git ls-files | folders; } | tr '\n' '\0' | xargs -0 touch -d '2000-01-01 00:00'
+            git diff --name-only --diff-filter=d -z "$cached" HEAD | xargs -0 -r touch
+            git diff --name-only "$cached" HEAD | folders | while read -r d; do if [ -d "$d" ]; then touch "$d"; fi; done
+            echo "Built on $cached: $(git diff --name-only "$cached" HEAD | wc -l) files changed since" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: taiki-e/install-action@nextest
+      # A build with no cache to start from outlasts a job: it stops here, and the next run goes on from what it kept.
+      - name: Build
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          if [ "${{ matrix.kind }}" = window ]; then
+            cargo test --no-run -p oni-app --test window
+          else
+            if [ -n "$OTHERS" ]; then cargo test --no-run --lib --bins --tests $OTHERS; fi
+            if [ -n "$APP" ]; then cargo test --no-run $APP; fi
+          fi
+        env:
+          OTHERS: ${{ needs.select.outputs.others }}
+          APP: ${{ needs.select.outputs.app }}
+      - uses: actions/cache/save@v4
+        if: ${{ always() && matrix.shard == 1 }}
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: windows-dev-${{ matrix.kind }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+      # The five longest window checks hold a runner's software GPU 5 to 126 minutes each: they run on the Mac.
+      - name: Checks
+        shell: bash
+        env:
+          OTHERS: ${{ needs.select.outputs.others }}
+          APP: ${{ needs.select.outputs.app }}
+          SHARD: count:${{ matrix.shard }}/${{ matrix.of }}
+        run: |
+          if [ "${{ matrix.kind }}" = window ]; then
+            cargo nextest run --profile ci -p oni-app --test window --partition "$SHARD" \
+              -E 'not test(/^(welcome_films|stock_hero|welcome_reel|slider_keys|sheet_layout)::/)'
+          else
+            failed=0
+            if [ -n "$OTHERS" ]; then cargo nextest run --profile ci --lib --bins --tests $OTHERS --partition "$SHARD" || failed=1; fi
+            if [ -n "$APP" ]; then cargo nextest run --profile ci $APP --partition "$SHARD" || failed=1; fi
+            exit $failed
+          fi
       # The window checks' pictures, so a failure on Windows can be seen and not only read.
       - uses: actions/upload-artifact@v4
         if: ${{ failure() }}
         with:
-          name: window-shots
+          name: window-shots-${{ matrix.kind }}-${{ matrix.shard }}
           path: target/tmp/shots
           retention-days: 7
+          if-no-files-found: ignore
+  link:
+    needs: select
+    if: ${{ needs.select.outputs.link == 'true' }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-link
+          cache-on-failure: true
+      - uses: taiki-e/install-action@nextest
       - name: Phone link checks
-        run: cargo test --release -p oni-link -p oni-localsend -p oni-link-ffi
+        run: cargo nextest run --profile ci -p oni-link -p oni-localsend -p oni-link-ffi
