@@ -337,8 +337,13 @@ impl Shell {
 impl Ctl {
     /// The roll's draft, then the open frame's settings, as closing the window writes them.
     pub fn last_writes(self: &Rc<Self>) -> Option<String> {
-        // A frame's move under way ends whole before the process does, then a roll's writes still waiting.
-        gestures::wait_for_disk();
+        // A frame's move under way ends whole before the process does, its landing laid, then a roll's writes still waiting.
+        loop {
+            gestures::wait_for_disk();
+            if !gestures::lay_due(self) {
+                break;
+            }
+        }
         // The edit under way is recorded first, so the roll's writes it leaves run here too.
         self.state.borrow_mut().store.release();
         self.state.borrow_mut().store.rolls_here();

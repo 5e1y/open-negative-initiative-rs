@@ -26,6 +26,18 @@ pub(in crate::app) fn wait_for_disk() {
     }
 }
 
+/// A gesture's landing, handed back by its thread before that thread counts itself done, so a quit's wait finds it.
+type Due = Box<dyn FnOnce(&Rc<Ctl>) + Send>;
+static DUE: Mutex<Vec<Due>> = Mutex::new(Vec::new());
+
+/// Every gesture's landing handed back and not laid yet, laid here in the order they came; whether there was one.
+pub(in crate::app) fn lay_due(c: &Rc<Ctl>) -> bool {
+    let due = std::mem::take(&mut *DUE.lock().unwrap_or_else(PoisonError::into_inner));
+    let any = !due.is_empty();
+    due.into_iter().for_each(|landing| landing(c));
+    any
+}
+
 /// One gesture counted in flight until dropped, its thread's run done or its spawn failed.
 struct Flight;
 
@@ -204,11 +216,9 @@ impl Ctl {
         let spawned = std::thread::Builder::new().name("disk gesture".into()).spawn(move || {
             let outcome = {
                 let _turn = RUNNING.lock().unwrap_or_else(PoisonError::into_inner);
-                let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run));
-                drop(flight);
-                outcome
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(run))
             };
-            with_shell(move |c| {
+            let landing = move |c: &Rc<Ctl>| {
                 c.state.borrow_mut().org.disk_busy = None;
                 c.state.borrow_mut().org.disk_progress = None;
                 match outcome {
@@ -220,6 +230,12 @@ impl Ctl {
                 }
                 c.reads_freed();
                 c.disk_freed();
+            };
+            // Handed back before the flight ends: a quit waiting on the disk lays it, the loop being gone.
+            DUE.lock().unwrap_or_else(PoisonError::into_inner).push(Box::new(landing));
+            drop(flight);
+            with_shell(|c| {
+                lay_due(c);
             });
         });
         if spawned.is_err() {

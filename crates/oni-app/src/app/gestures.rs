@@ -8,7 +8,7 @@ mod disk;
 mod reread;
 mod told;
 
-pub(in crate::app) use busy::wait_for_disk;
+pub(in crate::app) use busy::{lay_due, wait_for_disk};
 
 impl Ctl {
     /// `propagationTargets`: the selection, else beside it the open photo; in the gallery the

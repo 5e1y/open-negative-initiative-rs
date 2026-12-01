@@ -81,6 +81,48 @@ pub(crate) fn a_long_roll_on_a_slow_card_is_written_with_the_window_answering_an
     assert!(held >= LONGEST, "written on the interface's thread, the loop is held {:.0} ms", ms(held));
 }
 
+/// A quit while the roll is written: the process waits for the writes and lays the roll's landing before it ends, its
+/// one step recorded and the roll counted prepared.
+pub(crate) fn a_quit_while_the_roll_is_written_lays_its_landing_before_the_process_ends() {
+    let root = common::Root::new("prepare-landing-quit");
+    let folder = root.join("Scans");
+    for i in 0..PHOTOS {
+        common::graded_tiff(&folder.join(format!("Q{i:03}.tif")), 48, 32, 0.2 + 0.6 * i as f32 / PHOTOS as f32);
+    }
+    let Some(app) = common::launch(root).show() else { return };
+    let common::App { rig, shell, .. } = &app;
+    let (ctl, w) = (shell.ctl.clone(), &shell.window);
+    let (lib, p) = (w.global::<Library>(), w.global::<Preparing>());
+    app.read(&folder);
+    lib.invoke_tile_clicked(0, false, false);
+    rig.until("the film step", Duration::from_secs(30), || {
+        rig.pump();
+        p.get_staged() && p.get_capture() == 0
+    });
+    rig.settle();
+    common::click(rig, w, common::the(w, Role::Tab, "Digital").middle());
+    rig.settle();
+    let before = ctl.state.borrow().rolls_prepared();
+
+    SLOW_DRIVE_MS.store(CARD_MS, Ordering::Relaxed);
+    let waits = rig.writing.borrow_mut().take();
+    common::click(rig, w, common::the(w, Role::Button, "PREPARE ROLL").middle());
+    let began = Instant::now();
+    while !ctl.state.borrow().disk_busy() {
+        assert!(began.elapsed() < Duration::from_secs(30) * common::stretch(), "the roll's writes never began");
+        rig.pump();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // Twin: the quit comes while the roll is being written, its landing still to come.
+    assert_eq!(ctl.state.borrow().rolls_prepared(), before, "the roll not landed yet when the window closes");
+    let _ = shell.last_writes();
+    SLOW_DRIVE_MS.store(0, Ordering::Relaxed);
+    *rig.writing.borrow_mut() = waits;
+    assert_eq!(ctl.state.borrow().rolls_prepared(), before + 1, "the roll landed before the process ends");
+    let label = ctl.state.borrow().store().history().undo_label().map(str::to_owned);
+    assert_eq!(label.as_deref(), Some(format!("Prepare the roll of {PHOTOS} photos").as_str()), "its one step recorded");
+}
+
 fn ms(d: Duration) -> f64 {
     d.as_secs_f64() * 1000.0
 }

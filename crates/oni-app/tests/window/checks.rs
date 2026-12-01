@@ -230,6 +230,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(open_unprepared::a_photo_of_a_roll_never_prepared_opens_nothing_and_says_so_a_prepared_one_opens),
     check!(digital_instant::a_roll_prepared_as_digital_decodes_nothing_and_each_photo_takes_its_white_as_it_opens),
     check!(prepare_landing::a_long_roll_on_a_slow_card_is_written_with_the_window_answering_and_its_progress_counted),
+    check!(prepare_landing::a_quit_while_the_roll_is_written_lays_its_landing_before_the_process_ends),
     check!(disk_gate::a_measure_landing_during_a_move_to_the_oni_trash_waits_for_it_and_both_land),
     check!(open_unprepared::a_photo_of_a_roll_never_prepared_reached_from_the_editor_returns_to_the_gallery),
     check!(prepare_as::each_type_prepared_lays_it_a_stock_it_does_not_take_falls_back_and_a_digital_roll_takes_its_stock),
