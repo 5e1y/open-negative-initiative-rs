@@ -121,8 +121,10 @@ pub(super) fn paint(painter: Painter, engine: Shared, previews: Arc<Mutex<Previe
                     continue;
                 }
                 seed = seed.wrapping_add(1);
-                let drawn = drawn(&engine, &previews, &path, screen, seed).and_then(|(jpeg, srgb)| {
-                    thumbnails::persist(&support, &fingerprint, &jpeg).map_err(|e| e.to_string())?;
+                let drawn = drawn(&engine, &previews, &path, screen, seed, (support.as_path(), fingerprint.as_str())).and_then(|(jpeg, srgb)| {
+                    if let Some(jpeg) = jpeg {
+                        thumbnails::persist(&support, &fingerprint, &jpeg).map_err(|e| e.to_string())?;
+                    }
                     Ok(srgb)
                 });
                 let name = stem(&path);
@@ -157,27 +159,38 @@ fn developed(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, setti
     Ok((linear, started.elapsed()))
 }
 
-/// The photo's own sidecar through the per-pixel pipeline at `SIDE`, as an sRGB
-/// JPEG, and the tile decoded back from it so a tile drawn and a tile read are the same pixels.
-pub(super) fn drawn(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, screen: Screen, seed: u32) -> Result<(Vec<u8>, (Vec<u8>, usize, usize)), String> {
+/// A tile's JPEG to keep, none when its file is kept as it stands, and its RGBA pixels.
+type Drawn = (Option<Vec<u8>>, (Vec<u8>, usize, usize));
+
+/// The photo's own sidecar through the per-pixel pipeline at `SIDE`, as an sRGB JPEG saying what it depicts, and its tile
+/// read back from it; nothing drawn when the file `key` names already depicts the photo as it reads, that file's tile read.
+pub(super) fn drawn(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, screen: Screen, seed: u32, (support, key): (&Path, &str)) -> Result<Drawn, String> {
     let asked = Instant::now();
     let mosaic = oni_decode::decodes_via_mosaic(Path::new(path));
     let settings = oni_settings::sidecar::read(Path::new(path), mosaic).map_err(|e| e.to_string())?.settings;
+    if thumbnails::depicted(support, key).is_some_and(|held| thumbnails::current(&held, &settings))
+        && let Some(tile) = thumbnails::load(support, key, screen)
+    {
+        return Ok((None, tile));
+    }
+    let made = |jpeg: Vec<u8>, depicts: String, pipeline: Duration| -> Result<Drawn, String> {
+        let jpeg = thumbnails::stamped(&jpeg, &depicts);
+        let tile = thumbnails::decoded(&jpeg, screen).ok_or(tr("the thumbnail cannot be read back"))?;
+        thumbnails::DRAWN.fetch_add(1, Ordering::Relaxed);
+        timing::render(Kind::Thumbnail, &crate::anonymity::token(path), pipeline, asked.elapsed());
+        Ok((Some(jpeg), tile))
+    };
     // The scan as the file holds it until the frame is converted.
     if !crate::scans::is_converted(&settings)
         && let Some(jpeg) = crate::scans::scan(Path::new(path))
     {
-        let tile = thumbnails::decoded(&jpeg, screen).ok_or(tr("the scan cannot be read back"))?;
-        timing::render(Kind::Thumbnail, &crate::anonymity::token(path), Duration::ZERO, asked.elapsed());
-        return Ok((jpeg, tile));
+        return made(jpeg, thumbnails::of_scan(), Duration::ZERO);
     }
     let (linear, pipeline) = developed(engine, previews, path, &settings, thumbnails::SIDE)?;
     let (w, h) = (linear.width, linear.height);
     let srgb = render::encoded(&linear, &Params::new(Screen::Srgb, w as u32, h as u32, seed), 1);
     let jpeg = thumbnails::jpeg(&srgb, w, h).ok_or(tr("the thumbnail cannot be encoded"))?;
-    let tile = thumbnails::decoded(&jpeg, screen).ok_or(tr("the thumbnail cannot be read back"))?;
-    timing::render(Kind::Thumbnail, &crate::anonymity::token(path), pipeline, asked.elapsed());
-    Ok((jpeg, tile))
+    made(jpeg, thumbnails::of_look(&settings), pipeline)
 }
 
 /// A print for the year's summary: a converted photo as its sidecar develops it, `side` on its long

@@ -147,7 +147,8 @@ pub(super) fn digital_roll(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
                 lib.invoke_tile_clicked(0, false, false);
                 phase.set(1);
             }
-            1 if p.get_staged() => {
+            // The pick waits for the roll's frames read, as the first one's lays the film it names.
+            1 if p.get_staged() && ctl.state.borrow().prepare.read_whole() => {
                 p.invoke_film_picked(3);
                 before.set(ctl.state.borrow().rolls_prepared());
                 let photos = ctl.state.borrow().order().len();

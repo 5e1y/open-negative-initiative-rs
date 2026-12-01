@@ -212,6 +212,7 @@ mod slider_keys;
 mod tree_hand;
 mod tree_held;
 mod tree_cost;
+mod thumbnail_once;
 mod tree_leftovers;
 mod updates;
 mod visible;

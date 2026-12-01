@@ -365,6 +365,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(tree_hand::the_trees_pick_open_their_menus_and_rename_as_swift),
     check!(tree_held::a_held_drag_follows_the_hand_through_an_undo_that_changes_the_rows),
     check!(tree_cost::opening_a_photo_or_a_thumbnail_landing_cuts_no_tree),
+    check!(thumbnail_once::a_digital_roll_prepared_draws_no_thumbnail_twice),
     check!(tree_cost::the_tree_s_cost_on_a_big_folder),
     check!(tree_leftovers::the_trees_pin_their_open_row_lay_thumbnails_and_take_a_drop_as_swift),
     check!(updates::updates_are_looked_for_on_their_own_shown_on_the_key_and_only_ever_downloaded),

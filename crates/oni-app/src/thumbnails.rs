@@ -250,6 +250,8 @@ impl<T: Clone> Memory<T> {
 
 mod sweep;
 pub use sweep::{FRESH, SWEPT, sweep};
+mod depiction;
+pub use depiction::{DRAWN, current, depicted, of_look, of_scan, stamped};
 
 #[cfg(test)]
 mod criterion;
