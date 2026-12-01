@@ -16134,5 +16134,12 @@
     "title": "A quit while a disk gesture writes lays its landing before the process ends: a prepared roll's included",
     "status": "done",
     "detail": "The independent review of the deferred writes (#5005 to #5009, #5240), point 5: a quit during Writing the roll waited for the writes (`wait_for_disk`) but the landing the gesture's thread posted to the interface's loop never ran, the loop ending first: a Prepare's drafts stayed, its journal line and its stock on rolls its frames alone name were never laid, its step never recorded, and a measure waiting behind the disk (`after_disk`) was lost with its roll; every other disk gesture's landing the same. `on_disk`'s thread now hands its landing back (`gestures::lay_due`) before it counts itself done, the loop laying it as before; `Ctl::last_writes` waits for the disk and lays what was handed back, again while a landing starts more writes (a roll's writes, a measure that waited), then the roll writes an edit left. Check: `prepare_landing::a_quit_while_the_roll_is_written_lays_its_landing_before_the_process_ends`, 96 photos on a card standing at 100 ms a flush, the window closed (`last_writes`) while the roll is written: the roll counts prepared and its one step is recorded once it returns; twin: when the window closes the roll is not landed yet; without the laying in `last_writes` the check fails."
+  },
+  {
+    "id": 5256,
+    "type": "fix",
+    "title": "folder_owner reads the medal asked during another folder's read as the write it is, off the window",
+    "status": "done",
+    "detail": "Since #5008 a medal is written off the window like any gesture on the disk: the load bar counts that write, the gesture the hand just asked, over the folder's read, as it does for every disk gesture, then lets it go. The check asserts the bar on the medal's write, A's rows kept, the medal landed on A2's sidecar, and the bar free of it once landed (twin)."
   }
 ]
