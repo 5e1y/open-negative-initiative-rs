@@ -108,7 +108,8 @@ fn banded(another: bool) -> Option<(usize, usize)> {
     if another {
         worker.opening("b.RW2");
     }
-    std::thread::sleep(Duration::from_millis(1500));
+    // Forty bands of 20 ms behind a render the worker waits on: a software adapter's render takes seconds.
+    std::thread::sleep(Duration::from_millis(1500) * super::tests::stretch());
     Some((bands.load(Ordering::SeqCst), left.load(Ordering::SeqCst)))
 }
 
