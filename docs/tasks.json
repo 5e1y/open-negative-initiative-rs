@@ -16099,5 +16099,12 @@
     "title": "The keycaps' cost counts its frames on the interface's clock, 16 ms each, held between them",
     "status": "done",
     "detail": "`keycap_cost` drew its frames 8 ms apart on the real clock while the press's sink is a Slint animation on Slint's clock: on the runner a frame took longer than the whole sink, 2 renders where more than 2 are owed. `frames` now holds the clock and moves it 16 ms a frame (`Rig::freeze`, `advance`), the count the animation's whatever the machine: 7 renders over 40 frames on the Mac, one a frame at most."
+  },
+  {
+    "id": 5253,
+    "type": "test",
+    "title": "The hand's rest is judged on the timer's clock held still, as the check says",
+    "status": "done",
+    "detail": "`hand_rest` claims the view turns sharp on the timer's clock whatever the real one reads, yet left the clock on the real one: on the runner more than `SETTLE` (150 ms) of real time passed between the zoom and its read, the view already sharp ('twin: a moving hand's view is asked lighter'). The clock is now held after the opening, `advance` alone moving it. Passes on the Mac."
   }
 ]

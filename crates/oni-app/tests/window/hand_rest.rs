@@ -24,6 +24,8 @@ pub(crate) fn the_view_renders_sharp_once_the_hand_has_rested_on_the_timers_cloc
     };
     rig.quiet(&ctl);
     assert!(!coarse(), "the opened frame is asked sharp");
+    // The timer's clock held, `advance` alone moving it: a slow machine's real time between two reads never rests.
+    rig.freeze();
     zoom(rig);
     assert!(coarse(), "twin: a moving hand's view is asked lighter");
     // A second move before the rest: the rest counts from it, never from the first.
