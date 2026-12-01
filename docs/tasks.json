@@ -15847,5 +15847,12 @@
     "title": "A slide edited in 1.6 keeps its Exposure: the format-42 gear, the print's, no longer halves the Lighting its projector re-exposes the film with",
     "status": "done",
     "detail": "Measured on nine slides whose sidecars stayed as 1.6 left them (format 19), each rendered by 1.6.0's code and by the canvas at 2048 px: the slides came out 1 to 9 L* darker (ΔE00 4.6 to 10.5) because the format-42 migration halved Exposure's distance from its rest for every mode, right for the print a slide then went to, and the projector (format 70) kept that halved value as stored, though its Lighting re-exposes the film through its stock's curve and reads no gear. Swept, the render nearest 1.6's lies at the stored value (ΔE00 4.67 against 5.31 at 0.8 and 4.71 at 1.2); the per-channel exposures, never geared, stay as they are (doubled, Δb* +8.8). A slide now skips the gear (`migrate::exposure`): the eight slides land within 1.2 L* of 1.6, ΔE00 3.4 to 6.4. The corpus goldens of the four 1.6 slides change in their Exposure alone; a check keeps a slide's Lighting whole, its twin halving the same edit on a negative."
+  },
+  {
+    "id": 5224,
+    "type": "fix",
+    "title": "Contrast turns the balanced share: the filters and colour tools move each channel first, so a grey they make neutral stays neutral at every Contrast",
+    "status": "done",
+    "detail": "On P1073621 (filters r -0.65, g -0.57, b +1.22, White point 0.43, ONI Default) Contrast at +200 % turned its greys yellow (b* +60, C* 62.6) and at -200 % blue (b* -44): `share_moved` turned the three shares about the common grey before the filters balanced them, so it spread a cast the filters then took away by the amount they would have at rest. The filters and colour tools now move the odds first and Contrast turns the balanced share (CPU reference and WGSL): its greys hold C* 0.7 at -200 % and 5.9 at +200 %, its mid-tones' hue turns 14 degrees over the range against 216, chroma still following Contrast as on a print. At Contrast 0 the render is bit for bit the same, and a photo with no filter is unchanged at every Contrast. A check turns a grey the filters balance at -200 and +200 % and keeps it grey; its twin, turned before the filters, parts its channels."
   }
 ]

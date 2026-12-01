@@ -27,15 +27,15 @@ fn on_odds(v: f32, read: f32, moved: f32) -> f32 {
 }
 
 impl Negative {
-    /// Each channel's share under Lighting and the colour tools: Contrast turns it about the grey on two arcs, then the
-    /// filters and colour tools move its odds as they move those of its share read inside the foot and the shoulder.
+    /// Each channel's share under Lighting and the colour tools: the filters and colour tools move its odds as they move
+    /// those of its share read inside the foot and the shoulder, then Contrast turns the balanced share about the grey.
     pub(super) fn share_moved(&self, own: V3) -> V3 {
         let d = self.development;
         let grey = self.pivot.map(|p| 1.0 / (1.0 + (-d.share * p).exp()));
-        let turned = map(own, |c, v| turned(v, grey[c], self.slope[c] * self.own_slope[c]));
-        let read = map(turned, |c, v| v.max(d.foot[c]).min(d.top[c]));
+        let read = map(own, |c, v| v.max(d.foot[c]).min(d.top[c]));
         let shifted = map(d.exposures(read), |c, e| e + self.shift[c] + self.own_shift[c]);
         let developed = d.developed_on(self.coloured_on(shifted));
-        map(turned, |c, v| on_odds(v, read[c], developed[c]))
+        let balanced = map(own, |c, v| on_odds(v, read[c], developed[c]));
+        map(balanced, |c, v| turned(v, grey[c], self.slope[c] * self.own_slope[c]))
     }
 }

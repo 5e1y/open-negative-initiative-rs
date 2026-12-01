@@ -353,3 +353,29 @@ fn shadows_and_highlights_reach_the_middle_tones_monotone_their_ends_held() {
     let former = 0.25 * 4.0 * 0.5f32.powi(4);
     assert!(former < 0.07 && shadows > 1.5 * former);
 }
+
+#[test]
+fn contrast_turns_the_filtered_share_so_a_grey_the_filters_balance_stays_grey() {
+    let grey = 0.4664f32;
+    let pivot = [((grey / (1.0 - grey)).ln() / SHARE.share); 3];
+    let filtered = Negative { development: &SHARE, pivot, own_shift: [0.25, 0.0, -0.3], ..at_rest() };
+    // Each channel's share the filters lay on 0.6, the neutral the photo's cast hides.
+    let balanced = |c: usize| {
+        let (mut lo, mut hi) = (0.0f32, 1.0f32);
+        for _ in 0..60 {
+            let mid = 0.5 * (lo + hi);
+            if filtered.redeveloped([mid; 3])[c] < 0.6 { lo = mid } else { hi = mid }
+        }
+        0.5 * (lo + hi)
+    };
+    let cast: V3 = std::array::from_fn(balanced);
+    let spread = |v: V3| v.iter().fold(0.0f32, |m, x| m.max(*x)) - v.iter().fold(1.0f32, |m, x| m.min(*x));
+    for c in [-2.0f32, 2.0] {
+        let k = Negative { slope: [4f32.powf(c); 3], ..filtered };
+        let lit = k.redeveloped(cast);
+        assert!(spread(lit) < 1e-4, "Contrast {c}: {lit:?}");
+        // Twin: turned before the filters, the cast's shares part about the grey and the neutral takes a colour.
+        let early = filtered.redeveloped(std::array::from_fn(|i| share::turned(cast[i], grey, 4f32.powf(c))));
+        assert!(spread(early) > 0.02, "Contrast {c} turned first: {early:?}");
+    }
+}

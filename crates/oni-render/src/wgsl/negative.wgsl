@@ -206,18 +206,18 @@ fn negative_turned(v: f32, grey: f32, s: f32) -> f32 {
     return grey + (1.0 - grey) * negative_arc((v - grey) / (1.0 - grey), s);
 }
 
-// On the share's own development: Contrast turns each share about the grey on two arcs, then the filters and colour tools
-// move its odds as they move those of its share read inside the foot and the shoulder; a share at or past an end stays.
+// On the share's own development: the filters and colour tools move each share's odds as they move those of its share
+// read inside the foot and the shoulder, a share at or past an end staying, then Contrast turns it about the grey.
 fn negative_share_moved(own: vec3<f32>, pivot: vec3<f32>, slope: vec3<f32>, shift: vec3<f32>) -> vec3<f32> {
     let grey = vec3<f32>(1.0) / (vec3<f32>(1.0) + exp(-P.foot.w * pivot));
     let s = slope * P.own_slope.xyz;
-    let turned = vec3<f32>(negative_turned(own.x, grey.x, s.x), negative_turned(own.y, grey.y, s.y), negative_turned(own.z, grey.z, s.z));
-    let read = min(max(turned, P.foot.xyz), P.top.xyz);
+    let read = min(max(own, P.foot.xyz), P.top.xyz);
     let x = negative_scene(negative_exposures(read) + shift + P.own_shift.xyz);
     let moved = vec3<f32>(negative_at(true, x.x, 0u).x, negative_at(true, x.y, 1u).x, negative_at(true, x.z, 2u).x);
-    let up = turned * moved * (vec3<f32>(1.0) - read);
-    let down = (vec3<f32>(1.0) - turned) * (vec3<f32>(1.0) - moved) * read;
-    return select(turned, up / (up + down), turned > vec3<f32>(0.0) & turned < vec3<f32>(1.0));
+    let up = own * moved * (vec3<f32>(1.0) - read);
+    let down = (vec3<f32>(1.0) - own) * (vec3<f32>(1.0) - moved) * read;
+    let b = select(own, up / (up + down), own > vec3<f32>(0.0) & own < vec3<f32>(1.0));
+    return vec3<f32>(negative_turned(b.x, grey.x, s.x), negative_turned(b.y, grey.y, s.y), negative_turned(b.z, grey.z, s.z));
 }
 
 fn negative_px(s: vec4<f32>) -> vec4<f32> {
