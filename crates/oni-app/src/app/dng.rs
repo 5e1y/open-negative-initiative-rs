@@ -343,7 +343,9 @@ impl Ctl {
                 WAIT.with(|w| w.stop());
                 match &origin {
                     Origin::Folder => {}
-                    Origin::Editor(path) => me.open_photo(path),
+                    Origin::Editor(path) => {
+                        me.open_photo(path);
+                    }
                     Origin::Roll(paths) => me.go_on_roll(paths, 0, true),
                 }
             });

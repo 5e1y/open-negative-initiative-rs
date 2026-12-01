@@ -142,7 +142,8 @@ impl Ctl {
             return;
         }
         if !w.global::<crate::Absent>().get_title().is_empty() {
-            return self.open_photo(&path);
+            self.open_photo(&path);
+            return;
         }
         if !self.state.borrow().store.unwritten() {
             return;

@@ -308,7 +308,9 @@ impl Ctl {
         self.move_paths_to_trash(&targets);
         if let Some(next) = next.filter(|_| self.state.borrow().frame.is_none()) {
             self.state.borrow_mut().designate(&next);
-            self.open_photo(&next);
+            if !self.open_photo(&next) {
+                return;
+            }
             if let Some(w) = self.window() {
                 w.global::<App>().set_gallery(false);
             }

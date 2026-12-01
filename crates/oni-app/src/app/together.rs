@@ -196,8 +196,8 @@ impl Ctl {
             return;
         }
         let lead = open.filter(|o| selected.contains(o)).unwrap_or_else(|| selected[0].clone());
-        if self.state.borrow().open_path() != Some(lead.as_str()) {
-            self.open_photo(&lead);
+        if self.state.borrow().open_path() != Some(lead.as_str()) && !self.open_photo(&lead) {
+            return;
         }
         self.edit_together(selected);
     }

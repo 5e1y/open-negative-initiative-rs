@@ -177,7 +177,9 @@ impl Ctl {
         if self.busy_said(tr("Edit")) {
             return false;
         }
-        if self.state.borrow().prepare.require && !crate::app::organising::roll_card::editable(path) {
+        // From the gallery a notice says why; from the editor the opening itself returns to the gallery.
+        let gallery = self.window().is_some_and(|w| w.global::<App>().get_gallery());
+        if gallery && self.state.borrow().prepare.require && !crate::app::organising::roll_card::editable(path) {
             self.told(tr("Prepare the Roll"), tr("To edit this photograph, prepare the roll first"));
             return false;
         }
@@ -191,8 +193,8 @@ impl Ctl {
         self.state.borrow_mut().designate(path);
         if reopened {
             self.leave_modes();
-        } else {
-            self.open_photo(path);
+        } else if !self.open_photo(path) {
+            return false;
         }
         self.edit_together(together);
         if let Some(w) = self.window() {

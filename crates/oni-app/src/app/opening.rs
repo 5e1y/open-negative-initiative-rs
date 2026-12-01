@@ -6,8 +6,13 @@ mod missing;
 mod stand_in;
 
 impl Ctl {
-    /// Opens a photo in the store, with no mode; the canvas renders once its negative is decoded.
-    pub(super) fn open_photo(self: &Rc<Self>, path: &str) {
+    /// Opens a photo in the store, with no mode; the canvas renders once its negative is decoded. A photo of a roll never
+    /// prepared opens nothing: the gallery takes it, selected, its column on the roll's Prepare as; whether it opened.
+    pub(super) fn open_photo(self: &Rc<Self>, path: &str) -> bool {
+        if self.state.borrow().prepare.require && !crate::app::organising::roll_card::editable(path) {
+            self.gallery_on(path);
+            return false;
+        }
         self.worker.opening(path);
         let way = self.walk_way(path);
         // A hand still down lands on the frame it was on; a frame held belongs to the photo left.
@@ -89,6 +94,17 @@ impl Ctl {
         }
         self.prefetch_neighbours(path);
         self.journal_opened(path);
+        true
+    }
+
+    /// The gallery on `path`, selected, the editor left as any leaving leaves it, its edits kept.
+    fn gallery_on(self: &Rc<Self>, path: &str) {
+        self.leave_editor();
+        self.state.borrow_mut().designate(path);
+        self.publish_tiles();
+        self.publish_organising();
+        self.publish_tree();
+        self.publish_bar();
     }
 
     /// The two frames either side of the one opened, the next first, decoded into the disk cache behind the hand's own,
