@@ -51,6 +51,7 @@ mod prepare;
 mod console;
 mod loupe;
 mod folded;
+mod scroll;
 mod grid;
 mod midzoom;
 mod sweep;
@@ -161,6 +162,7 @@ pub enum Mode {
     Console,
     Loupe,
     Folded,
+    Scroll,
     Grid,
     Midzoom,
     Sweep,
@@ -216,6 +218,7 @@ pub fn requested() -> Option<Mode> {
         "wrapped" => Some(Mode::Wrapped),
         "balance" => Some(Mode::Balance),
         "tldb" => Some(Mode::Tldb),
+        "scroll" => Some(Mode::Scroll),
         _ => None,
     }
 }
@@ -266,12 +269,6 @@ pub fn start(ctl: &Rc<Ctl>, mode: Mode, done: impl FnOnce(String) + 'static) {
     if mode == Mode::Presets {
         return deck(ctl, done);
     }
-    if mode == Mode::Console {
-        return console(ctl, done);
-    }
-    if mode == Mode::Loupe {
-        return loupe(ctl, done);
-    }
     if mode == Mode::Prepare {
         return prepare(ctl, done);
     }
@@ -293,6 +290,9 @@ pub fn start(ctl: &Rc<Ctl>, mode: Mode, done: impl FnOnce(String) + 'static) {
         Mode::Wrapped => return wrapped(ctl, done),
         Mode::Balance => return balance::presses(ctl, done),
         Mode::Tldb => return tldb::shots(ctl, done),
+        Mode::Scroll => return scroll::scroll(ctl, done),
+        Mode::Console => return console(ctl, done),
+        Mode::Loupe => return loupe(ctl, done),
         _ => {}
     }
     let timer = Rc::new(Timer::default());

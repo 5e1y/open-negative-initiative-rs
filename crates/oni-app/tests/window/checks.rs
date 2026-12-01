@@ -112,6 +112,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(filmstrip::the_filmstrip_numbers_its_frames_and_the_status_bar_says_the_place_and_the_save),
     check!(first_frame::a_first_drawable_owes_nothing_to_the_occlusion_state),
     check!(gallery::the_gallery_picks_opens_labels_and_organises_as_swift_and_the_archive_moves_nothing_by_hand),
+    check!(gallery_medals::a_gallery_s_tiles_with_no_medal_draw_none),
     check!(gallery_leftovers::the_gallery_lands_on_the_open_photo_renames_its_headings_and_takes_a_drop),
     check!(gallery_keys::a_photo_clicked_hands_the_grid_its_keys_and_a_ring_follows_the_keys_alone),
     check!(gestures::the_menus_name_what_they_do_and_the_gestures_reach_every_target),
