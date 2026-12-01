@@ -46,6 +46,64 @@ impl Ctl {
         true
     }
 
+    /// `busy_said` under the running gesture's own name, for a hand that has none of its own.
+    pub(in crate::app) fn busy_said_alone(&self) -> bool {
+        let running = self.state.borrow().org.disk_busy.clone();
+        running.is_some_and(|running| self.busy_said(&running))
+    }
+
+    /// `gesture_as`, `then` told the photos it changed once its rewrite of the others, run off this thread, lands.
+    pub(in crate::app) fn gesture_then(
+        self: &Rc<Self>,
+        title: &str,
+        touched: &[String],
+        run: impl FnOnce(&mut oni_core::EditorStore) -> usize,
+        then: impl FnOnce(&Rc<Ctl>, usize) + Send + 'static,
+    ) {
+        if self.busy_said(title) {
+            return;
+        }
+        let (count, failure, marked, parked) = {
+            let mut s = self.state.borrow_mut();
+            let store = &mut s.store;
+            store.defer_rewrites(true);
+            let count = run(store);
+            store.defer_rewrites(false);
+            (count, store.failure.take(), store.marked.take(), store.parked())
+        };
+        if let Some(message) = failure {
+            self.told(title, &message);
+        }
+        if let Some((folder, film)) = marked {
+            self.marker_landed(&folder, film);
+        }
+        self.landed(touched);
+        let Some(deferred) = parked else { return then(self, count) };
+        let (title, touched) = (title.to_string(), touched.to_vec());
+        self.rewrite_off(tr("Writing…"), deferred, move |c, count, _| {
+            if let Some(message) = c.state.borrow_mut().store.failure.take() {
+                c.told(&title, &message);
+            }
+            c.landed(&touched);
+            then(c, count);
+        });
+    }
+
+    /// A gesture's rewrite of many photos run off this thread, the load bar counting them, then `land` back here with
+    /// the frames it changed among its targets and every frame it wrote.
+    pub(in crate::app) fn rewrite_off(
+        self: &Rc<Self>,
+        busy: &str,
+        deferred: oni_core::store::Deferred,
+        land: impl FnOnce(&Rc<Ctl>, usize, Vec<String>) + Send + 'static,
+    ) {
+        self.state.borrow_mut().org.disk_progress = Some(deferred.progress());
+        self.on_disk(busy, move || deferred.run(), move |c, done| {
+            let (count, written) = c.state.borrow_mut().store.landed(done);
+            land(c, count, written);
+        });
+    }
+
     /// `run` off this thread, `busy` on the status bar meanwhile, then `land` back here with what it did.
     pub(in crate::app) fn on_disk<T: Send + 'static>(
         self: &Rc<Self>,

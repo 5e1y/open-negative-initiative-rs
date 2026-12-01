@@ -84,7 +84,7 @@ impl EditorStore {
         let Some(copied) = self.paste_source() else { return 0 };
         // `before.count`: Swift counts the open frame among the targets whether or not the paste moved it.
         let open_unmoved = self.path().is_some_and(|p| targets.iter().any(|t| t == p)) && copied.laid(&self.settings) == self.settings;
-        let laid = self.lay_on(targets, |_, s| copied.laid(s), |n| {
+        let laid = self.lay_on(targets, move |_, s| copied.laid(s), |n| {
             trn("Paste settings", "Paste settings to {n} photos", n as u64)
         });
         laid + usize::from(open_unmoved)
@@ -94,8 +94,8 @@ impl EditorStore {
     /// frame on no roll takes the paste alone.
     pub fn paste_to_roll(&mut self) {
         if let Some(deferred) = self.paste_to_roll_begun() {
-            let landing = deferred.run();
-            self.landed(landing);
+            let done = deferred.run();
+            self.landed(done);
         }
     }
 
@@ -113,9 +113,10 @@ impl EditorStore {
             return None;
         };
         let open = self.lay_open(copied.laid(&self.settings), &[]);
-        let others = self.others_on_roll(&key);
+        // Every photo of the open one's folder, read on the rewrite's thread for its roll: none scanned here.
+        let others = self.beside_open();
         // A look pasted on the roll is a gesture of its own: it never joins the edit on top, nor an edit after it.
-        Some(self.deferred(open, &others, String::new(), move |p, loaded| (RollKey::of(p, loaded).as_ref() == Some(&key)).then(|| copied.laid(loaded))))
+        Some(self.deferred(open, &others, Some(Box::new(|_| String::new())), Vec::new(), move |p, loaded| (RollKey::of(p, loaded).as_ref() == Some(&key)).then(|| copied.laid(loaded))))
     }
 
     pub fn copy_framing(&mut self) {
@@ -130,7 +131,7 @@ impl EditorStore {
         let open = self.path().map(str::to_string);
         self.lay_on(
             targets,
-            |path, s| {
+            move |path, s| {
                 let mut geometry = framing;
                 if let (Some(size), true) = (open_size, open.as_deref() == Some(path)) {
                     geometry.fit_crop_inside_image(size);
@@ -146,10 +147,13 @@ impl EditorStore {
     pub(super) fn lay_on(
         &mut self,
         targets: &[String],
-        transform: impl Fn(&str, &PipelineSettings) -> PipelineSettings,
-        label: impl Fn(usize) -> String,
+        transform: impl Fn(&str, &PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
+        label: impl Fn(usize) -> String + Send + 'static,
     ) -> usize {
         self.release();
+        if self.deferring.is_some() {
+            return 0;
+        }
         let mut step = Written::default();
         let open = self.path().map(str::to_string);
         if let Some(open) = open.as_ref().filter(|p| targets.contains(p) && self.takes_hands()) {
@@ -157,9 +161,7 @@ impl EditorStore {
             step = self.lay_open(next, targets);
         }
         let others: Vec<String> = targets.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        gather(&mut step, self.modify(&others, |p, s| Some(transform(p, s))));
-        let count = step.0.keys().filter(|p| targets.contains(p)).count();
-        self.history.record(&step.0, &step.1, &label(count), None);
-        count
+        let deferred = self.deferred(step, &others, Some(Box::new(label)), targets.to_vec(), move |p, s| Some(transform(p, s)));
+        self.launched(deferred)
     }
 }

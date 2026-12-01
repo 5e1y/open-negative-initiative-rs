@@ -128,7 +128,7 @@ impl EditorStore {
     /// A roll prepared as digital, one step, no photo read: the open frame in memory, the others through their sidecars,
     /// each on its film's reference, the roll's `base` where it chose none; every roll found again on the next ask.
     pub fn make_digital(&mut self, paths: &[String], base: oni_settings::VirtualStock) -> usize {
-        let frames = self.lay_on(paths, |_, s| digital(s, base), measure_label);
+        let frames = self.lay_on(paths, move |_, s| digital(s, base.clone()), measure_label);
         self.measured.clear();
         frames
     }

@@ -68,38 +68,70 @@ impl EditorStore {
         (before, after)
     }
 
-    /// A gesture's frames on disk laid off the host's thread: the open frame's part already laid in memory, the
-    /// others rewritten by `Deferred::run`, and the whole one step once `landed`. No hand moves the open frame
+    /// A gesture's frames on disk laid off the host's thread: the open frame's part already laid in memory and kept
+    /// here, the others rewritten by `Deferred::run`, and the whole one step once `landed`. No hand moves the store
     /// meanwhile, or its step would land before the gesture's.
     pub(super) fn deferred(
         &mut self,
         open: Written,
         others: &[String],
-        label: String,
+        label: Option<Label>,
+        targets: Vec<String>,
         transform: impl Fn(&str, &PipelineSettings) -> Option<PipelineSettings> + Send + Sync + 'static,
     ) -> Deferred {
         let (paths, mosaics) = self.planned(others);
-        self.deferring = true;
-        Deferred { paths, mosaics, transform: Box::new(transform), open, label, done: Arc::default() }
+        self.deferring = Some(Landing { open, label, targets });
+        Deferred { paths, mosaics, transform: Box::new(transform), done: Arc::default() }
     }
 
-    /// A deferred gesture back from its run: its one step recorded; the frames it changed.
-    pub fn landed(&mut self, landing: Landing) -> usize {
-        self.deferring = false;
+    /// `deferred` run here when the host runs no rewrite off its thread or there is nothing to rewrite, else parked
+    /// for the host to run; the frames it changed so far.
+    pub(super) fn launched(&mut self, deferred: Deferred) -> usize {
+        if self.defers && !deferred.paths.is_empty() {
+            self.parked = Some(deferred);
+            return 0;
+        }
+        let done = deferred.run();
+        self.landed(done).0
+    }
+
+    /// Whether the host runs the next gestures' rewrites of frames on disk off its thread, each parked for `parked`:
+    /// only around a gesture whose caller lands it, as every other caller reads the frames written on return.
+    pub fn defer_rewrites(&mut self, on: bool) {
+        self.defers = on;
+    }
+
+    /// The rewrite the last gesture parked, for the host to run and land.
+    pub fn parked(&mut self) -> Option<Deferred> {
+        self.parked.take()
+    }
+
+    /// A deferred gesture's rewrite back from its run: its one step recorded, an undo's or a redo's moving none; the
+    /// frames it changed among its targets where it names them, and every frame it wrote.
+    pub fn landed(&mut self, done: Rewritten) -> (usize, Vec<String>) {
+        let Some(landing) = self.deferring.take() else { return (0, Vec::new()) };
         let mut step = landing.open;
-        gather(&mut step, self.rewritten(landing.done));
-        self.history.record(&step.0, &step.1, &landing.label, None);
-        step.0.len()
+        gather(&mut step, self.rewritten(done));
+        let count = if landing.targets.is_empty() { step.0.len() } else { step.0.keys().filter(|p| landing.targets.contains(p)).count() };
+        if let Some(label) = landing.label {
+            self.history.record(&step.0, &step.1, &label(count), None);
+        }
+        (count, step.0.into_keys().collect())
     }
 
-    /// A deferred gesture that never landed: hands free again, the open frame keeping what it was laid.
+    /// A deferred gesture whose rewrite never ran or never ended: hands free again, what it laid already, the open
+    /// frame and the frames together, recorded as its step so Undo still reaches it.
     pub fn abandoned(&mut self) {
-        self.deferring = false;
+        let Some(landing) = self.deferring.take() else { return };
+        if let Some(label) = landing.label.filter(|_| !landing.open.0.is_empty()) {
+            let count = landing.open.0.len();
+            self.history.record(&landing.open.0, &landing.open.1, &label(count), None);
+        }
     }
 
     /// Whether a gesture's frames are being rewritten off the host's thread.
     pub fn deferring(&self) -> bool {
-        self.deferring
+        self.deferring.is_some()
     }
 
     /// Sidecars just written, kept for the frames together: one that moved changes what the editor shows.
@@ -110,21 +142,23 @@ impl EditorStore {
     }
 }
 
+/// A step's name from the number of frames it changed.
+pub(super) type Label = Box<dyn Fn(usize) -> String + Send>;
+
 /// A gesture's rewrite of frames on disk, planned on the store and run on any thread.
 pub struct Deferred {
     paths: Vec<String>,
     mosaics: Vec<bool>,
     transform: Box<dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings> + Send + Sync>,
-    open: Written,
-    label: String,
     done: Arc<AtomicUsize>,
 }
 
-/// What a deferred gesture did, for `EditorStore::landed`.
-pub struct Landing {
+/// What a deferred gesture keeps on the store until its rewrite lands: the open frame's part, its step's name, the
+/// frames it counts.
+pub(super) struct Landing {
     open: Written,
-    label: String,
-    done: Rewritten,
+    label: Option<Label>,
+    targets: Vec<String>,
 }
 
 impl Deferred {
@@ -134,14 +168,13 @@ impl Deferred {
     }
 
     /// Each frame's sidecar read, the gesture laid and what moved written, a few threads at once.
-    pub fn run(self) -> Landing {
-        let done = rewrite(&self.paths, &self.mosaics, false, &*self.transform, &self.done);
-        Landing { open: self.open, label: self.label, done }
+    pub fn run(self) -> Rewritten {
+        rewrite(&self.paths, &self.mosaics, false, &*self.transform, &self.done)
     }
 }
 
 /// What a rewrite did: each frame's settings before and after, the frames whose original was gone, its refusal.
-struct Rewritten {
+pub struct Rewritten {
     written: Written,
     gone: usize,
     failure: Option<String>,

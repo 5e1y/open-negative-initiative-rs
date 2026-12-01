@@ -236,7 +236,8 @@ impl Ctl {
     /// folded on it.
     fn base_laid(self: &Rc<Self>, reference: &RollReference, members: &[String], open: &str, outcome: Option<oni_core::balance::Outcome>, label: &str) {
         let default = self.automatic_modes().balance;
-        let followed = |p: &str, s: PipelineSettings| if p == open { oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s) } else { s };
+        let (opened, outcome) = (open.to_string(), outcome.clone());
+        let followed = move |p: &str, s: PipelineSettings| if p == opened { oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s) } else { s };
         self.gesture_as(label, members, |store| store.lay_base(reference, label, followed));
         if let Some(f) = self.state.borrow_mut().frame.as_mut() {
             f.base_fold = reference.base.is_none().then_some(true);

@@ -6,7 +6,7 @@
 use slint::platform::software_renderer::{MinimalSoftwareWindow, Rgb565Pixel};
 use slint::platform::{EventLoopProxy, Platform, WindowAdapter, WindowEvent};
 use std::path::PathBuf;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -58,16 +58,24 @@ pub struct Rig {
     pub ahead: Rc<Cell<Duration>>,
     pub frozen: Rc<Cell<Option<Duration>>>,
     pub start: Instant,
+    /// Whether the shell launched on it still rewrites a gesture's photos off its thread.
+    pub writing: RefCell<Option<Box<dyn Fn() -> bool>>>,
 }
 
 impl Rig {
-    /// Runs what background threads posted, then the timers and animations.
+    /// Runs what background threads posted, then the timers and animations, until a gesture's rewrite of many
+    /// photos, landing as the app's next queued job, is done.
     pub fn pump(&self) {
-        let jobs: Vec<Queued> = std::mem::take(&mut *self.queue.lock().unwrap());
-        for job in jobs {
-            job();
+        let start = Instant::now();
+        loop {
+            let jobs: Vec<Queued> = std::mem::take(&mut *self.queue.lock().unwrap());
+            jobs.into_iter().for_each(|job| job());
+            slint::platform::update_timers_and_animations();
+            if !self.writing.borrow().as_ref().is_some_and(|w| w()) || start.elapsed() > Duration::from_secs(60) * stretch() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(2));
         }
-        slint::platform::update_timers_and_animations();
     }
 
     pub fn until(&self, what: &str, limit: Duration, done: impl Fn() -> bool) {
@@ -201,7 +209,7 @@ pub fn rig() -> Rig {
     let frozen: Rc<Cell<Option<Duration>>> = Rc::default();
     let start = Instant::now();
     slint::platform::set_platform(Box::new(Headless { window: window.clone(), queue: queue.clone(), start, ahead: ahead.clone(), frozen: frozen.clone() })).unwrap();
-    Rig { window, queue, shots, ahead, frozen, start }
+    Rig { window, queue, shots, ahead, frozen, start, writing: RefCell::default() }
 }
 
 mod clock;

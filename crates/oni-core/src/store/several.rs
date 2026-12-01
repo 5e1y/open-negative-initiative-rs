@@ -15,10 +15,10 @@ impl EditorStore {
     pub fn reset_frames_read(
         &mut self,
         targets: &[String],
-        read: impl Fn(&str, &PipelineSettings) -> Option<balance::Outcome>,
-        white: impl Fn(&str, &PipelineSettings) -> Option<f32>,
+        read: impl Fn(&str, &PipelineSettings) -> Option<balance::Outcome> + Send + Sync + 'static,
+        white: impl Fn(&str, &PipelineSettings) -> Option<f32> + Send + Sync + 'static,
     ) -> usize {
-        let rested = |path: &str, s: &PipelineSettings| {
+        let rested = move |path: &str, s: &PipelineSettings| {
             let rest = parameters::reset_blank(s);
             let found = read(path, &rest);
             let laid = balance::rest_read(rest, found.as_ref());
@@ -30,17 +30,25 @@ impl EditorStore {
 
     /// Each target back to its own rest, `rested` read off its own settings, one step: a rest depends
     /// on the frame's mode, decode and measure, so no frame takes another's.
-    pub fn reset_each(&mut self, targets: &[String], rested: impl Fn(&PipelineSettings) -> PipelineSettings) -> usize {
-        self.lay_on(targets, |_, s| rested(s), |n| trn("Reset {n} photo", "Reset {n} photos", n as u64))
+    pub fn reset_each(&mut self, targets: &[String], rested: impl Fn(&PipelineSettings) -> PipelineSettings + Send + Sync + 'static) -> usize {
+        self.lay_on(targets, move |_, s| rested(s), |n| trn("Reset {n} photo", "Reset {n} photos", n as u64))
     }
 
     /// The bare film picked or passed on a roll: every frame measured with it laid on its `reference`, then `then` on
     /// each, what the roll's automatic modes read on it, one step named `label`.
-    pub fn lay_base(&mut self, reference: &oni_settings::frame::RollReference, label: &str, then: impl Fn(&str, PipelineSettings) -> PipelineSettings) -> usize {
+    pub fn lay_base(
+        &mut self,
+        reference: &oni_settings::frame::RollReference,
+        label: &str,
+        then: impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
+    ) -> usize {
         let members: Vec<String> = self.measured_with(reference.id).into_iter().collect();
-        let on_roll = |s: &PipelineSettings| s.roll_reference.as_ref().is_some_and(|r| r.id == reference.id);
-        let based = |p: &str, s: &PipelineSettings| if on_roll(s) { then(p, balance::rebased(reference, s)) } else { s.clone() };
-        self.lay_on(&members, based, |_| label.to_string())
+        let (reference, label) = (reference.clone(), label.to_string());
+        let based = move |p: &str, s: &PipelineSettings| {
+            let on_roll = s.roll_reference.as_ref().is_some_and(|r| r.id == reference.id);
+            if on_roll { then(p, balance::rebased(&reference, s)) } else { s.clone() }
+        };
+        self.lay_on(&members, based, move |_| label.clone())
     }
 
     /// The conversion mode on every target; the open frame alone takes it as its own edit.
@@ -48,15 +56,15 @@ impl EditorStore {
         if targets.len() == 1 && self.path() == Some(targets[0].as_str()) {
             return usize::from(!self.apply(Command::Mode(mode)).changed.is_empty());
         }
-        self.lay_on(targets, |_, s| s.carried(mode), |n| {
+        self.lay_on(targets, move |_, s| s.carried(mode), |n| {
             trn("Mode on {n} photo", "Mode on {n} photos", n as u64)
         })
     }
 
     /// The preset's rows on every target, one step; a preset naming the balance key measures each.
     pub fn apply_preset(&mut self, preset: &Preset, targets: &[String], measure: Option<&dyn Measure>) -> usize {
-        let name = preset.name.clone();
-        let count = self.lay_on(targets, |_, s| preset.apply(s), |n| {
+        let (name, laid) = (preset.name.clone(), preset.clone());
+        let count = self.lay_on(targets, move |_, s| laid.apply(s), move |n| {
             trn("Apply \u{201c}{name}\u{201d}", "Apply \u{201c}{name}\u{201d} to {n} photos", n as u64).replace("{name}", &name)
         });
         if parameters::auto_balances(&preset.parameters)
@@ -109,7 +117,8 @@ impl EditorStore {
     /// leaves out keeps its own.
     pub fn auto_white_point(&mut self, found: &HashMap<String, f32>) -> usize {
         let targets: Vec<String> = found.keys().cloned().collect();
-        let whitened = |path: &str, s: &PipelineSettings| found.get(path).map_or_else(|| s.clone(), |&white| crate::auto::whitened(s, white));
+        let found = found.clone();
+        let whitened = move |path: &str, s: &PipelineSettings| found.get(path).map_or_else(|| s.clone(), |&white| crate::auto::whitened(s, white));
         self.lay_on(&targets, whitened, |n| trn("Auto White Point on {n} photo", "Auto White Point on {n} photos", n as u64))
     }
 

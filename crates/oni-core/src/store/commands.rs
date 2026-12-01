@@ -79,9 +79,9 @@ impl EditorStore {
 
     /// Applies a command as at `now`, seconds on the store's own clock.
     pub fn apply_at(&mut self, command: Command, now: f64) -> Applied {
-        // While a gesture's frames are rewritten off the host's thread, no step is taken or walked back: it would
-        // land out of its order; a walk to another photo still goes.
-        if self.deferring && !matches!(command, Command::Walk { .. }) {
+        // While a gesture's frames are rewritten off the host's thread, no step is taken or walked back and no other
+        // photo opens: a step would land out of its order, and a frame opened before its rewrite would miss it.
+        if self.deferring.is_some() {
             return Applied::default();
         }
         match command {
@@ -206,6 +206,13 @@ impl EditorStore {
             }
         }
         found
+    }
+
+    /// The archive's photos in the open photo's folder but itself, read from no file.
+    pub(super) fn beside_open(&self) -> Vec<String> {
+        let Some(open) = self.path() else { return Vec::new() };
+        let folder = oni_library::paths::parent(open);
+        self.archive.paths.iter().filter(|p| p.as_str() != open && oni_library::paths::parent(p) == folder).cloned().collect()
     }
 
     pub(super) fn others_on_roll(&mut self, key: &RollKey) -> Vec<String> {

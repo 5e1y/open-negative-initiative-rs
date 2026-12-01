@@ -45,22 +45,7 @@ impl Ctl {
 
     /// `gesture`, a failure told under the gesture's own name, as Swift's `reportFailure(_:as:)`.
     pub(super) fn gesture_as(self: &Rc<Self>, title: &str, touched: &[String], run: impl FnOnce(&mut oni_core::EditorStore) -> usize) {
-        if self.busy_said(title) {
-            return;
-        }
-        let (failure, marked) = {
-            let mut s = self.state.borrow_mut();
-            let store = &mut s.store;
-            run(store);
-            (store.failure.take(), store.marked.take())
-        };
-        if let Some(message) = failure {
-            self.told(title, &message);
-        }
-        if let Some((folder, film)) = marked {
-            self.marker_landed(&folder, film);
-        }
-        self.landed(touched);
+        self.gesture_then(title, touched, run, |_, _| {});
     }
 
     pub(super) fn landed(self: &Rc<Self>, touched: &[String]) {
@@ -100,11 +85,20 @@ impl Ctl {
         if self.busy_said(title) {
             return;
         }
-        {
+        let parked = {
             let store = &mut self.state.borrow_mut().store;
+            store.defer_rewrites(true);
             if undo { store.undo() } else { store.redo() };
+            store.defer_rewrites(false);
+            store.parked()
+        };
+        match parked {
+            Some(deferred) => {
+                self.publish(false);
+                self.rewrite_off(title, deferred, move |c, _, _| c.stepped(undo));
+            }
+            None => self.stepped(undo),
         }
-        self.stepped(undo);
     }
 
     /// An undo or a redo the store has taken, from the keys or the phone: its walk run off this
@@ -227,12 +221,10 @@ impl Ctl {
 
     /// The journal counts the photos the paste changed, as Swift's `before.count`.
     pub(super) fn lay_paste(self: &Rc<Self>, targets: Vec<String>) {
-        let changed = std::cell::Cell::new(0);
-        self.gesture(&targets, |store| {
-            changed.set(store.paste_settings(&targets));
-            changed.get()
+        let laid = targets.clone();
+        self.gesture_then(tr("Something Went Wrong"), &targets, |store| store.paste_settings(&laid), |c, changed| {
+            c.journal_count(oni_library::journal::Kind::Pasted, changed);
         });
-        self.journal_count(oni_library::journal::Kind::Pasted, changed.get());
     }
 
     /// `pasteToRoll()`: a frame on no roll takes the paste alone; another roll's look asks first.
@@ -270,21 +262,18 @@ impl Ctl {
             let laid = store.failure.is_none() && store.history().undo_mark() != mark;
             (begun, key, open, if laid { store.history().undo_paths().len() } else { 0 })
         };
-        let Some(deferred) = begun else { return self.pasted_to_roll(key, open, alone) };
-        self.state.borrow_mut().org.disk_progress = Some(deferred.progress());
-        self.on_disk(tr("Pasting settings on the roll"), move || deferred.run(), move |c, landing| {
-            let laid = {
-                let mut s = c.state.borrow_mut();
-                let n = s.store.landed(landing);
-                if s.store.failure.is_none() { n } else { 0 }
-            };
-            c.pasted_to_roll(key, open, laid);
+        let Some(deferred) = begun else {
+            let touched = key.and_then(|k| self.state.borrow().store.measured_group(k).map(|g| g.iter().cloned().collect())).unwrap_or_default();
+            return self.pasted_to_roll(touched, open, alone);
+        };
+        self.rewrite_off(tr("Paste to Roll"), deferred, move |c, count, written| {
+            let laid = if c.state.borrow().store.failure.is_none() { count } else { 0 };
+            c.pasted_to_roll(written, open, laid);
         });
     }
 
-    /// Paste to Roll landed: the frames of the roll and the open one read again, `rewritten` said.
-    fn pasted_to_roll(self: &Rc<Self>, key: Option<oni_library::roll_membership::RollKey>, open: Option<String>, rewritten: usize) {
-        let mut touched: Vec<String> = key.and_then(|k| self.state.borrow().store.measured_group(k).map(|g| g.iter().cloned().collect())).unwrap_or_default();
+    /// Paste to Roll landed: the frames it wrote and the open one read again, `rewritten` said.
+    fn pasted_to_roll(self: &Rc<Self>, mut touched: Vec<String>, open: Option<String>, rewritten: usize) {
         // `rollReach + 1`: the open frame counted once, whether or not its roll lists it.
         touched.retain(|p| Some(p) != open.as_ref());
         touched.extend(open);
@@ -305,16 +294,12 @@ impl Ctl {
             std::iter::once(open.clone()).chain(members.into_iter().filter(|m| *m != open)).collect()
         };
         let size = self.image_size();
-        let rewritten = std::cell::Cell::new(0);
-        self.gesture(&targets, |store| {
-            rewritten.set(told::rewritten(store, |store| {
-                store.paste_framing(&targets, size);
-            }));
-            rewritten.get()
+        let laid = targets.clone();
+        self.gesture_then(tr("Something Went Wrong"), &targets, |store| store.paste_framing(&laid, size), |c, rewritten| {
+            if rewritten > 0 {
+                c.told_step(tr("Paste to Roll"), &trn("Crop pasted on one photo.", "Crop pasted on {n} photos of the roll.", rewritten as u64));
+            }
         });
-        if rewritten.get() > 0 {
-            self.told_step(tr("Paste to Roll"), &trn("Crop pasted on one photo.", "Crop pasted on {n} photos of the roll.", rewritten.get() as u64));
-        }
     }
 
     /// `moveToOniTrash()`: each target's sidecar marked, its files untouched, one gallery step. The

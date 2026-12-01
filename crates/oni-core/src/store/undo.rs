@@ -6,7 +6,11 @@ use oni_library::roll_folder::Walk;
 
 impl EditorStore {
     pub fn undo(&mut self) -> FieldSet {
-        // A step still waiting is recorded first, so the undo takes it back and not the one before.
+        // A step still waiting is recorded first, so the undo takes it back and not the one before; none while a
+        // gesture's frames are rewritten, whose step has yet to land.
+        if self.deferring.is_some() {
+            return FieldSet::EMPTY;
+        }
         self.release();
         match self.history.undo_step() {
             Some(step) => self.take_back(step, true),
@@ -15,6 +19,9 @@ impl EditorStore {
     }
 
     pub fn redo(&mut self) -> FieldSet {
+        if self.deferring.is_some() {
+            return FieldSet::EMPTY;
+        }
         self.release();
         match self.history.redo_step() {
             Some(step) => self.take_back(step, false),
@@ -77,7 +84,9 @@ impl EditorStore {
             self.recorded = wanted.clone();
         }
         let others: Vec<String> = restored.keys().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        self.modify(&others, |path, _| restored.get(path).cloned());
+        let restored = restored.clone();
+        let deferred = self.deferred(Written::default(), &others, None, Vec::new(), move |path, _| restored.get(path).cloned());
+        self.launched(deferred);
         changed
     }
 }

@@ -117,6 +117,7 @@ impl Launch {
         let (width, height) = self.size;
         rig.window.set_size(slint::PhysicalSize::new((width as f32 * self.scale) as u32, (height as f32 * self.scale) as u32));
         shell.window.show().unwrap();
+        rig.watch(&shell);
         Some(App { shell, engine, rig, root: self.root, gpu })
     }
 }
@@ -175,5 +176,13 @@ pub fn prepared(frames: &[impl AsRef<Path>]) {
     s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
     for path in frames {
         sidecar::write(&s, path.as_ref(), sidecar::WriteOptions::default()).unwrap();
+    }
+}
+
+impl super::Rig {
+    /// A pump waits out the rewrites `shell` runs off its thread.
+    pub fn watch(&self, shell: &oni_app::app::Shell) {
+        let ctl = shell.ctl.clone();
+        *self.writing.borrow_mut() = Some(Box::new(move || ctl.state.borrow().store().deferring()));
     }
 }
