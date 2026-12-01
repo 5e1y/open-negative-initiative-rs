@@ -164,12 +164,8 @@ impl Ctl {
             // The store first: the open frame's next write and the edits kept unsaved go to the new path.
             s.store.follow(moves);
             if let Some(index) = &s.index {
-                for row in index.all() {
-                    if let Some(to) = moved(&row.path) {
-                        let _ = index.remove(&row.path);
-                        let _ = index.upsert(&oni_library::Entry { path: to, ..row });
-                    }
-                }
+                let pairs: Vec<(String, String)> = moves.iter().map(|m| (m.from.clone(), m.to.clone())).collect();
+                let _ = index.moved(&pairs);
             }
             let shown = s.folder.as_mut().map(|f| f.rows.iter_mut()).into_iter().flatten();
             for row in shown.chain(s.org.standing.iter_mut()).chain(s.org.trashed.iter_mut()) {

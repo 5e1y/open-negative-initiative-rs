@@ -282,6 +282,7 @@ mod columns;
 mod forget;
 mod frames;
 mod gear;
+mod moved;
 pub use columns::{MarkerGear, marker_gear};
 pub use gear::{GearCounts, key as gear_key};
 pub mod listed;

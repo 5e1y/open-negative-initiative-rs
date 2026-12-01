@@ -113,12 +113,18 @@ pub fn wire(ctl: &Rc<Ctl>, window: &MainWindow) {
             3 => Reset::Saturation,
             _ => return,
         };
+        if p.refuses_hand() {
+            return;
+        }
         let then = run(&p, |g, store| g.reset(store, block));
         after(&p, then);
     });
 
     let p = ctl.clone();
     g.on_slider_press(move |field, _fine| {
+        if p.refuses_hand() {
+            return false;
+        }
         let mut double = false;
         let then = run(&p, |g, store| {
             let (d, then) = g.band_press(store, field.max(0) as usize, Instant::now());
@@ -143,6 +149,9 @@ pub fn wire(ctl: &Rc<Ctl>, window: &MainWindow) {
 
     let p = ctl.clone();
     g.on_slider_scroll(move |field, dx, dy, span, fine| {
+        if p.refuses_hand() {
+            return true;
+        }
         let mut claimed = false;
         let then = run(&p, |g, store| {
             claimed = g.band_scroll(store, field.max(0) as usize, dx, dy, span, fine);
@@ -154,6 +163,9 @@ pub fn wire(ctl: &Rc<Ctl>, window: &MainWindow) {
 
     let p = ctl.clone();
     g.on_slider_step(move |field, direction| {
+        if p.refuses_hand() {
+            return;
+        }
         let then = run(&p, |g, store| g.band_step(store, field.max(0) as usize, direction));
         after(&p, then);
     });

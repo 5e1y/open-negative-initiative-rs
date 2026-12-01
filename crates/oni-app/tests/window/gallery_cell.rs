@@ -78,7 +78,6 @@ pub(crate) fn a_tile_shows_its_own_pick_medal_and_picture_and_keeps_nothing_of_a
     let rig = common::rig();
     rig.window.set_size(slint::PhysicalSize::new(1280, 800));
     let shell = launch(&d, &gpu);
-    rig.watch(&shell);
     let (one, two) = (d.root.join("Home/One"), d.root.join("Home/Two"));
     open(&rig, &shell, &one);
     let (a, b) = (tile(&shell, "A"), tile(&shell, "B"));

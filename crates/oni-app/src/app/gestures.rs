@@ -3,7 +3,7 @@
 use super::*;
 
 mod busy;
-pub use busy::disk_turn;
+pub use busy::{disk_held_here, disk_turn};
 mod disk;
 mod reread;
 mod told;
@@ -279,8 +279,8 @@ impl Ctl {
         };
         let rows: Vec<String> = open.iter().cloned().collect();
         self.rewrite_off(tr("Paste to Roll"), deferred, rows, move |c, count, reached, reread| {
-            let laid = if c.state.borrow().store.failure.is_none() { count } else { 0 };
-            c.pasted_to_roll(reached, open, laid, Some(reread));
+            // The photos the paste reached and wrote are said, beside a refusal or a photo left out.
+            c.pasted_to_roll(reached, open, count, Some(reread));
         });
     }
 

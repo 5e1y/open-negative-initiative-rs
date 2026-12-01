@@ -93,3 +93,25 @@ fn paste_to_roll_says_a_frame_whose_card_left_meanwhile() {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+#[test]
+fn paste_to_roll_passes_over_a_photo_beside_it_whose_sidecar_reads_wrong() {
+    let (store, dir, [a, b, c]) = roll_of_three("rolls-paste-unread");
+    drop(store);
+    let d = dir.join("d.tif").to_string_lossy().into_owned();
+    std::fs::write(&d, b"").unwrap();
+    std::fs::write(sidecar::url_for(Path::new(&d)), b"{ not a sidecar").unwrap();
+    let mut store = EditorStore::new(Archive::new(vec![a.clone(), b.clone(), c.clone(), d.clone()], |_: &Path| false));
+    store.defer_roll_writes();
+    store.open(&a).unwrap();
+    let mut look = store.settings().clone();
+    look.vignette.stops = 0.4;
+    store.board.settings = Some(oni_settings::document::encode_settings(&look).unwrap());
+    let deferred = store.paste_to_roll_begun().expect("a roll to paste on");
+    let (count, _) = store.land_rewrite(deferred.run());
+    assert_eq!(store.failure.take(), None, "a photo no roll can be read from is no frame left out");
+    // Twin: the roll's own frames took the paste.
+    assert_eq!(count, 3, "a, b and c pasted");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+

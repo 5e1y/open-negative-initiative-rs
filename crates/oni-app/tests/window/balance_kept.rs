@@ -76,7 +76,6 @@ fn rigged(check: &str) -> Option<Rigged> {
     preferences.set(oni_app::preferences::AUTO_BALANCE, oni_app::preferences::BALANCE_OFF.into()).unwrap();
     let options = Options { support: root.join("Support"), caches: root.join("Caches"), picker: Box::new(|| None), ..Options::default() };
     let shell = Shell::new(store, oni_app::render::Engine::shared(&gpu), options).unwrap();
-    rig.watch(&shell);
     rig.window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.0 });
     rig.window.set_size(slint::PhysicalSize::new(1280, 800));
     shell.window.show().unwrap();

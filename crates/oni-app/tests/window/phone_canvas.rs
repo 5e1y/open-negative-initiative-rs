@@ -1,4 +1,4 @@
-//! A phone's step reaches the canvas whether the panel shows or is folded away.
+//! A phone's step reaches the canvas whether the panel shows or is folded away; its undo waits for a disk gesture.
 
 use oni_app::app::{Options, Shell};
 use oni_app::render::Engine;
@@ -63,6 +63,27 @@ pub(crate) fn a_phone_step_reaches_the_canvas_with_the_panel_folded() {
             s.renders() > renders && s.rendered() >= revision
         });
     }
+    // The phone's undo takes the keys' way: while a disk gesture runs it is refused and said, the gesture's own name kept.
+    let read = |p: &Path| oni_settings::sidecar::read(p, false).map(|l| l.label).unwrap_or_default();
+    let a = ctl.state.borrow().open_path().map(std::path::PathBuf::from).expect("A open");
+    let exposure = || ctl.state.borrow().store().settings().print.exposure;
+    let (stepped, waits) = (exposure(), rig.writing.borrow_mut().take());
+    let turn = oni_app::app::disk_turn();
+    ctl.act(oni_app::Act::MedalGold);
+    let applied = session.current().state.applied;
+    session.press(Command::Undo);
+    rig.until("the undo taken", WAIT, || session.current().state.applied > applied);
+    let told = shell.window.global::<oni_app::Told>();
+    assert!(told.get_shown() && told.get_message().contains("still under way"), "refused and said: {}", told.get_message());
+    assert!(ctl.state.borrow().disk_busy() && exposure() == stepped, "the medal's write still runs, the step kept");
+    told.invoke_closed();
+    drop(turn);
+    *rig.writing.borrow_mut() = waits;
+    rig.until("the medal written", WAIT, || read(&a) == oni_settings::Medal::Gold);
+    // Twin: the disk free, the phone's undo takes the medal back.
+    let applied = session.current().state.applied;
+    session.press(Command::Undo);
+    rig.until("the medal taken back", WAIT, || session.current().state.applied > applied && read(&a) == oni_settings::Medal::None);
     session.hang_up();
     drop(pairing);
     drop(ctl);

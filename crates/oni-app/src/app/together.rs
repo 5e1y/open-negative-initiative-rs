@@ -145,13 +145,28 @@ impl Ctl {
         if paths.len() < 2 {
             return self.leave_together();
         }
-        self.leave_landed();
         let open = self.state.borrow().open_path().map(str::to_string);
-        let others = paths.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        // A roll's writes waiting would write the frames joined too: they join once those land.
-        if !self.state.borrow_mut().store.set_together(others) {
-            return self.after_disk(move |c| c.edit_together(paths));
+        let others: Vec<String> = paths.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
+        // The frames' settings read off this thread; the group laid once they land.
+        let (ticket, mosaic) = self.state.borrow_mut().store.together_asked();
+        let read = others.clone();
+        std::thread::spawn(move || {
+            let held = oni_core::store::read_together(&read, &*mosaic);
+            with_shell(move |c| c.together_read(ticket, paths, others, held));
+        });
+    }
+
+    /// The frames to edit together read: laid, or read again where the store moved meanwhile, or once a roll's writes,
+    /// which would write the frames joined too, have landed; a read a later one superseded is let go.
+    fn together_read(self: &Rc<Self>, ticket: u64, paths: Vec<String>, others: Vec<String>, held: Vec<oni_settings::PipelineSettings>) {
+        use oni_core::store::Joined;
+        match self.state.borrow_mut().store.set_together_read(ticket, others, held) {
+            Joined::Joined => {}
+            Joined::Moved => return self.edit_together(paths),
+            Joined::Waits => return self.after_disk(move |c| c.edit_together(paths)),
+            Joined::Stale => return,
         }
+        self.leave_landed();
         self.state.borrow_mut().picks.selection = paths.iter().cloned().collect();
         let id = self.state.borrow().asks.groups.next();
         let (negatives, fresh) = {

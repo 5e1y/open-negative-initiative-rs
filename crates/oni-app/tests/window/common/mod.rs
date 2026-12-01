@@ -58,7 +58,8 @@ pub struct Rig {
     pub ahead: Rc<Cell<Duration>>,
     pub frozen: Rc<Cell<Option<Duration>>>,
     pub start: Instant,
-    /// Whether the shell launched on it still rewrites a gesture's photos off its thread.
+    /// Whether the window's app still runs or waits on a disk gesture, which a pump waits out; a check takes it to
+    /// measure the window meanwhile.
     pub writing: RefCell<Option<Box<dyn Fn() -> bool>>>,
 }
 
@@ -210,7 +211,7 @@ pub fn rig() -> Rig {
     let frozen: Rc<Cell<Option<Duration>>> = Rc::default();
     let start = Instant::now();
     slint::platform::set_platform(Box::new(Headless { window: window.clone(), queue: queue.clone(), start, ahead: ahead.clone(), frozen: frozen.clone() })).unwrap();
-    Rig { window, queue, shots, ahead, frozen, start, writing: RefCell::default() }
+    Rig { window, queue, shots, ahead, frozen, start, writing: RefCell::new(Some(Box::new(oni_app::app::disk_held_here))) }
 }
 
 mod clock;

@@ -23,8 +23,8 @@ export component CardStatus inherits HorizontalLayout {
     // The export under way once its surface closed: its count, its progress and its Stop.
     property <bool> exporting: Exporting.job-shown && !root.loading && !Preparing.shown;
     // `statusMedalTarget`: beside a photo with nothing selected, the open frame takes the medal. The group
-    // leads the line, by the photo's name, so the line's words changing never move it under the hand.
-    if !root.loading && !Preparing.shown && (root.gallery ? Library.medal-shown : Library.editor-medal-shown): MedalPicker {
+    // leads the line, by the photo's name, so neither the line's words nor a write it counts move it under the hand.
+    if !Preparing.shown && (root.gallery ? Library.medal-shown : Library.editor-medal-shown): MedalPicker {
         padding-left: StatusStyle.inset;
         horizontal-stretch: 0;
         current: root.gallery ? Library.medal-current : Library.editor-medal-current;

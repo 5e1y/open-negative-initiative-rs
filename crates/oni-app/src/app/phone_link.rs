@@ -151,6 +151,16 @@ impl Ctl {
             HostEvent::Command { command: Key::Redo, .. } => Some(false),
             _ => None,
         };
+        // The phone's undo and redo take the keys' own way, the disk's gate and a rewrite off this thread included.
+        if let Some(undo) = stepped {
+            {
+                let s = &mut *self.state.borrow_mut();
+                let Some(p) = s.phone.as_mut() else { return receipt.applied() };
+                p.link.handed_over(&mut s.store, receipt);
+            }
+            self.history_step(undo);
+            return self.refresh_phone();
+        }
         let sliders = self.phone_sliders();
         let covered = self.export.borrow().shown;
         let was = self.state.borrow().store.settings().flat_field.clone();
@@ -176,9 +186,6 @@ impl Ctl {
         } else {
             // A drag's release records its step without a change: the bar's undo follows it.
             self.publish_bar();
-        }
-        if let Some(undo) = stepped {
-            self.stepped(undo);
         }
         match out {
             Some(Outward::Paired { phone, name }) => {

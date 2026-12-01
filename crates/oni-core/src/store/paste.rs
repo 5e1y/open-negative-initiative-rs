@@ -117,7 +117,7 @@ impl EditorStore {
         let others = self.beside_open();
         // A look pasted on the roll is a gesture of its own: it never joins the edit on top, nor an edit after it.
         let roll = move |p: &str, loaded: &PipelineSettings| (RollKey::of(p, loaded).as_ref() == Some(&key)).then(|| copied.laid(loaded));
-        Some(self.deferred(open, &others, Finish::named(|_| String::new(), Vec::new()), roll))
+        Some(self.deferred(open, &others, Finish::named(|_| String::new(), Vec::new()), roll).candidates())
     }
 
     pub fn copy_framing(&mut self) {

@@ -124,6 +124,15 @@ impl Link {
         out
     }
 
+    /// A key the host app runs itself, the phone's undo and redo through the disk's gate: a drag a lost release left
+    /// open ended first, so it never joins the step, and the press taken.
+    pub fn handed_over(&mut self, store: &mut EditorStore, receipt: Receipt) {
+        self.let_go(store);
+        receipt.applied();
+        self.published = None;
+        self.refresh(store);
+    }
+
     /// The phone's hand off its slider, which records the drag as one step.
     pub fn let_go(&mut self, store: &mut EditorStore) {
         if self.held.take().is_some() {

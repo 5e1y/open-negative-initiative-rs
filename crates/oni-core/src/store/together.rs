@@ -31,6 +31,25 @@ pub(super) struct Together {
     held: Vec<PipelineSettings>,
     took: Vec<Took>,
     generation: u64,
+    /// The last read asked of frames to edit together, its ticket and the store's revision it was asked at.
+    asked: (u64, u64),
+}
+
+/// A read of frames to edit together, landed.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Joined {
+    Joined,
+    /// A roll's writes wait or run, which would write the frames joined too: asked again once they land.
+    Waits,
+    /// The store moved since the read, which may have read a frame before a write: read again.
+    Moved,
+    /// A later read was asked: this one is let go.
+    Stale,
+}
+
+/// Each of `paths`' settings as its sidecar holds them, on whichever thread asks.
+pub fn read_together(paths: &[String], mosaic: &(dyn Fn(&Path) -> bool + Sync)) -> Vec<PipelineSettings> {
+    paths.iter().map(|p| sidecar::read(Path::new(p), mosaic(Path::new(p))).map(|l| l.settings).unwrap_or_default()).collect()
 }
 
 impl Together {
@@ -142,21 +161,38 @@ impl Step<'_> {
 }
 
 impl EditorStore {
-    /// The frames edited with the open one, in their order; none for the open frame alone. A step
-    /// still waiting is recorded first, on the frames it was taken with; a hand still down holds on.
-    /// `paths` edited with the open frame; refused, false, while a roll's writes wait or run and more frames would
-    /// join, as a frame joined would be written here and by them.
+    /// The frames edited with the open one, in their order; none for the open frame alone, their settings read here.
+    /// False while a roll's writes wait or run and more frames would join.
     pub fn set_together(&mut self, paths: Vec<String>) -> bool {
+        let (ticket, mosaic) = self.together_asked();
+        let held = read_together(&paths, &*mosaic);
+        self.set_together_read(ticket, paths, held) == Joined::Joined
+    }
+
+    /// A read of frames to edit together asked, off the host's thread: the step under way recorded first, on the frames
+    /// it was taken with, so the frames read hold what it wrote, a hand still down holding on; its ticket and the rule.
+    pub fn together_asked(&mut self) -> (u64, Mosaic) {
         self.settle_under_way();
-        if (self.rolling || !self.rolls.is_empty()) && paths.iter().any(|p| !self.together.paths.contains(p)) {
-            return false;
+        let ticket = self.together.asked.0 + 1;
+        self.together.asked = (ticket, self.revision);
+        (ticket, self.mosaic_rule())
+    }
+
+    /// `paths` edited with the open frame, `held` read under `ticket`: laid unless a later read was asked, the store
+    /// moved meanwhile, or a roll's writes wait and more frames would join, as a frame joined would be written twice.
+    pub fn set_together_read(&mut self, ticket: u64, paths: Vec<String>, held: Vec<PipelineSettings>) -> Joined {
+        if ticket != self.together.asked.0 {
+            return Joined::Stale;
         }
-        let held = paths
-            .iter()
-            .map(|p| sidecar::read(Path::new(p), self.mosaic(p)).map(|l| l.settings).unwrap_or_default())
-            .collect();
-        self.together = Together { paths, held, took: Vec::new(), generation: self.together.generation + 1 };
-        true
+        if self.revision != self.together.asked.1 {
+            return Joined::Moved;
+        }
+        if (self.rolling || !self.rolls.is_empty()) && paths.iter().any(|p| !self.together.paths.contains(p)) {
+            return Joined::Waits;
+        }
+        let asked = self.together.asked;
+        self.together = Together { paths, held, took: Vec::new(), generation: self.together.generation + 1, asked };
+        Joined::Joined
     }
 
     pub fn together(&self) -> &[String] {

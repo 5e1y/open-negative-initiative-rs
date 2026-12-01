@@ -36,7 +36,7 @@ impl EditorStore {
         transform: impl Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
     ) -> Written {
         let paths = once_each(paths);
-        let done = rewrite(&paths, &*self.mosaic_rule(), preserving, &transform, &AtomicUsize::new(0));
+        let done = rewrite(&paths, &*self.mosaic_rule(), (preserving, false), &transform, &AtomicUsize::new(0));
         self.rewritten(done)
     }
 

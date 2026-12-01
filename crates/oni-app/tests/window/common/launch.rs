@@ -117,7 +117,6 @@ impl Launch {
         let (width, height) = self.size;
         rig.window.set_size(slint::PhysicalSize::new((width as f32 * self.scale) as u32, (height as f32 * self.scale) as u32));
         shell.window.show().unwrap();
-        rig.watch(&shell);
         Some(App { shell, engine, rig, root: self.root, gpu })
     }
 }
@@ -179,13 +178,3 @@ pub fn prepared(frames: &[impl AsRef<Path>]) {
     }
 }
 
-impl super::Rig {
-    /// A pump waits out the writes and moves `shell` runs off its thread.
-    pub fn watch(&self, shell: &oni_app::app::Shell) {
-        let ctl = shell.ctl.clone();
-        *self.writing.borrow_mut() = Some(Box::new(move || {
-            let s = ctl.state.borrow();
-            s.disk_busy() || s.store().deferring()
-        }));
-    }
-}

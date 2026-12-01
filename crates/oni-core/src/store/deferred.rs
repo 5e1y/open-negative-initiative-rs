@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// What a gesture lays on each frame it reaches, `None` where it leaves the frame.
 /// The archive's rule for a mosaic, read on whichever thread runs the rewrite.
-pub(super) type Mosaic = Arc<dyn Fn(&Path) -> bool + Send + Sync>;
+pub type Mosaic = Arc<dyn Fn(&Path) -> bool + Send + Sync>;
 
 pub(super) type Transform = Box<dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings> + Send + Sync>;
 
@@ -26,6 +26,9 @@ pub struct Deferred {
     pub(super) marks: Option<(Vec<String>, Option<oni_settings::Date>)>,
     /// Each sidecar keeps its modification date, so the thumbnail key holds.
     pub(super) preserving: bool,
+    /// Photos offered to the transform, which takes those it reaches: one whose sidecar reads wrong may lie on no roll it
+    /// reaches, so it is passed over; one whose original left is still said left out.
+    pub(super) candidates: bool,
     pub(super) transform: Transform,
     pub(super) done: Arc<AtomicUsize>,
 }
@@ -91,7 +94,7 @@ impl Rewritten {
 impl Deferred {
     /// The rewrite of `paths` by `transform`, nothing else laid.
     pub(super) fn of(paths: Vec<String>, mosaic: Mosaic, transform: Transform) -> Deferred {
-        Deferred { paths, mosaic, labels: Vec::new(), marks: None, preserving: false, transform, done: Arc::default() }
+        Deferred { paths, mosaic, labels: Vec::new(), marks: None, preserving: false, candidates: false, transform, done: Arc::default() }
     }
 
     /// The frames it rewrites, and how many are done, read as it runs.
@@ -117,7 +120,7 @@ impl Deferred {
             self.done.fetch_add(1, Ordering::Relaxed);
             (worn, laid)
         });
-        let mut done = rewrite(&self.paths, mosaic, self.preserving, &*self.transform, &self.done);
+        let mut done = rewrite(&self.paths, mosaic, (self.preserving, self.candidates), &*self.transform, &self.done);
         for ((path, _), (worn, laid)) in self.labels.into_iter().zip(labelled) {
             match laid {
                 Ok(()) => {
@@ -141,6 +144,12 @@ impl Deferred {
     /// The ONI Trash's marks laid too, dated, or lifted.
     pub(super) fn marking(mut self, files: Vec<String>, date: Option<oni_settings::Date>) -> Deferred {
         self.marks = Some((files, date));
+        self
+    }
+
+    /// The photos offered as candidates, each taken or left by the transform.
+    pub(super) fn candidates(mut self) -> Deferred {
+        self.candidates = true;
         self
     }
 
@@ -168,7 +177,7 @@ pub struct Rewritten {
 pub(super) fn rewrite(
     paths: &[String],
     mosaic: &(dyn Fn(&Path) -> bool + Sync),
-    preserving: bool,
+    (preserving, candidates): (bool, bool),
     transform: &dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
     done: &AtomicUsize,
 ) -> Rewritten {
@@ -188,6 +197,7 @@ pub(super) fn rewrite(
             Err(e) => {
                 match e {
                     sidecar::Error::Unreachable => gone += 1,
+                    _ if candidates => {}
                     e => failure = Some(refusal::said(&e)),
                 }
                 done.fetch_add(1, Ordering::Relaxed);
