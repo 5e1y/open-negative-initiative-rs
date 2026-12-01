@@ -220,6 +220,13 @@ pub(crate) fn a_roll_skips_its_base_once_for_every_frame_its_pick_still_offered(
     rig.settle();
     let shown = |name: &str| !common::placed(w, Role::Button, name).is_empty();
     assert!(panel.get_base_awaited() && shown("Skip") && shown("PICK FILM BASE"), "the roll waits, Skip beside the key");
+    // Skip a keycap on the pick's black socket, a joint to its right, the pick keeping the room; twin, no flat key's height.
+    let (pick, skip) = (common::the(w, Role::Button, "PICK FILM BASE"), common::the(w, Role::Button, "Skip"));
+    let joint = w.global::<oni_app::DS>().get_space_xxs();
+    assert!(skip.level_with(&pick) && (skip.x - (pick.x + pick.width) - joint).abs() < 0.5 && pick.width > skip.width, "{pick:?} {skip:?}");
+    let ds = w.global::<oni_app::DS>();
+    assert!((skip.height - ds.get_control_keycap_height()).abs() < 0.5, "Skip as tall as a keycap: {skip:?}");
+    assert!((skip.height - ds.get_control_field_height()).abs() > 0.5, "twin: the height read tells a flat key's");
 
     // Skip: the block folds, the colour is free, and every frame of the roll keeps the choice, its base still unpicked.
     common::click(rig, w, common::the(w, Role::Button, "Skip").middle());

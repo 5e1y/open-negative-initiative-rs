@@ -1,6 +1,6 @@
 // Film Base: the roll's bare film picked on the photo, first in the Colour tab of a measured negative's roll; open
 // until it is picked, the rest of the colour waiting on it, then folded on what it holds.
-import { Section, Slider, Label, TextRole, Button, ButtonKind, Space } from "../ds/ds.slint";
+import { Section, Slider, Label, TextRole, Button, ButtonKind, ButtonGroup, GroupAlign } from "../ds/ds.slint";
 import { Preparing } from "../prepare_state.slint";
 import { PanelState } from "state.slint";
 
@@ -14,22 +14,27 @@ export component FilmBaseBlock inherits Section {
     summary: PanelState.base-summary;
     fold-toggled(f) => { PanelState.base-fold-toggled(f); }
     // The keycap arms the pick, which the card's ring and its tab show; pressed again or Escape lets it go. Skip, while
-    // the roll waits, lets it go on without its bare film.
-    HorizontalLayout {
-        spacing: Space.s;
+    // the roll waits, lets it go on without its bare film: a keycap on the same black socket, the pick keeping the room.
+    ButtonGroup {
+        plate: true;
+        socketed: true;
+        align: GroupAlign.fill;
         key := Button {
             property <length> top: self.absolute-position.y;
             init => { PanelState.base-key-y = self.top; PanelState.base-key-height = self.height; }
             changed top => { PanelState.base-key-y = self.top; }
             changed height => { PanelState.base-key-height = self.height; }
             keycap: true;
-            fills: true;
+            plated: true;
+            horizontal-stretch: 1;
             kind: ButtonKind.accent-orange;
             text: @tr("PICK FILM BASE");
             help: PanelState.base-armed ? @tr("Click on bare film in the photo; Escape lets it go") : @tr("Pick the bare film on the photo");
             clicked => { PanelState.base-arm-toggled(); }
         }
         if PanelState.base-awaited: Button {
+            keycap: true;
+            plated: true;
             text: @tr("Skip");
             help: @tr("Go on without the film base: the roll keeps the blacks read off its frames");
             clicked => { PanelState.base-skipped(); }

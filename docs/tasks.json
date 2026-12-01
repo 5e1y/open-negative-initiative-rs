@@ -15611,6 +15611,13 @@
     "detail": "Owner's call: the socket under the four keys of Prepare as stands one line past its keycaps all round, no longer a plate's height round a keycap's: ButtonStyle.socket-rim is Stroke.line, the joint between keys kept (Space.xxs). The lab's row and the README's Plates say so. Check: button_group (the socket one line round its keycaps; twin, the measure tells a plate's former rim)."
   },
   {
+    "id": 5222,
+    "type": "feature",
+    "title": "Skip is a keycap beside PICK FILM BASE on one black socket",
+    "status": "done",
+    "detail": "Owner's call: the Film Base block's Skip, a flat key until now, is a neutral keycap set beside the orange PICK FILM BASE on the socket of Prepare as (ButtonGroup plate socketed, a line round them, a joint apart), the pick keeping the room; its behaviour is unchanged. Check: film_base (Skip level with the pick, a joint to its right, narrower, a keycap's height; twin, the height read tells a flat key's)."
+  },
+  {
     "id": 4147,
     "type": "feature",
     "title": "Auto White Point read as a photo opens, as the balance is: once a photo, before Lighting, kept in its sidecar (autoWhite) under its fingerprint, read ahead for its neighbours; the opening lays nothing, a Reset lays it while Settings keeps the mode on",
