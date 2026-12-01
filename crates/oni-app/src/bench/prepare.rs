@@ -111,7 +111,7 @@ pub(super) fn prepare(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
 /// `ONI_BENCH=digital-roll`: the folder's roll prepared as Digital from the gallery's column, each stage timed from the
 /// press, the editor walked by its arrow as the gallery draws, then every photo picked; BLOCKED lies beside them.
 pub(super) fn digital_roll(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
-    const WALKS: u32 = 8;
+    const WALKS: u32 = 30;
     const BURST: u32 = 8;
     let timer = Rc::new(Timer::default());
     let (phase, before) = (Cell::new(0), Cell::new(0));
@@ -142,6 +142,8 @@ pub(super) fn digital_roll(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
         match phase.get() {
             0 if ctl.state.borrow().read_done() => {
                 crate::timing::line(&format!("digital-roll · the folder read, {} photos", ctl.state.borrow().order().len()));
+                // At the screen's size, as a small window never reads past the preview.
+                maximise(&w);
                 if !w.global::<crate::App>().get_gallery() {
                     ctl.act(crate::Act::ToggleMode);
                 }
