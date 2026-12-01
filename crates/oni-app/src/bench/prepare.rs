@@ -109,9 +109,10 @@ pub(super) fn prepare(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
 }
 
 /// `ONI_BENCH=digital-roll`: the folder's roll prepared as Digital from the gallery's column, each stage timed from the
-/// press: the hand given back, the roll written, every tile's picture, then every photo picked; the watchdog's BLOCKED
-/// lines lie in the log beside them.
+/// press, the editor walked by its arrow as the gallery draws, then every photo picked; BLOCKED lies beside them.
 pub(super) fn digital_roll(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
+    const WALKS: u32 = 8;
+    const BURST: u32 = 8;
     let timer = Rc::new(Timer::default());
     let (phase, before) = (Cell::new(0), Cell::new(0));
     let (pressed, since) = (Cell::new(Instant::now()), Cell::new(Instant::now()));
@@ -161,21 +162,25 @@ pub(super) fn digital_roll(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
             2 if ctl.state.borrow().rolls_prepared() > before.get() => {
                 note("the roll written");
                 phase.set(3);
-            }
-            3 if slint::Model::iter(&lib.get_tiles()).all(|t| t.picture.size().width > 0) => {
-                note("every tile's picture");
-                if !w.global::<crate::App>().get_gallery() {
-                    ctl.act(crate::Act::ToggleMode);
-                }
-                let at = Instant::now();
-                ctl.act(crate::Act::SelectAll);
-                let line = format!("every photo picked: {:.0} ms", at.elapsed().as_secs_f64() * 1000.0);
-                crate::timing::line(&format!("digital-roll · {line}"));
-                lines.borrow_mut().push(line);
-                phase.set(4);
                 since.set(Instant::now());
             }
-            4 if since.get().elapsed() > Duration::from_secs(10) => finish(format!("digital-roll: {} picked, ten seconds held", ctl.state.borrow().picked().len())),
+            // A hand looking at each photo a second, then a quick run of presses.
+            3.. if since.get().elapsed() > Duration::from_millis(if phase.get() < 3 + WALKS { 1200 } else { 150 }) => {
+                if phase.get() == 3 + WALKS + BURST {
+                    ctl.act(crate::Act::ToggleMode);
+                    let at = Instant::now();
+                    ctl.act(crate::Act::SelectAll);
+                    let line = format!("every photo picked: {:.0} ms", at.elapsed().as_secs_f64() * 1000.0);
+                    crate::timing::line(&format!("digital-roll · {line}"));
+                    lines.borrow_mut().push(line);
+                    return finish(format!("digital-roll: walked {} photos, {} picked", WALKS + BURST, ctl.state.borrow().picked().len()));
+                }
+                let text: slint::SharedString = slint::platform::Key::RightArrow.into();
+                w.window().dispatch_event(slint::platform::WindowEvent::KeyPressed { text: text.clone() });
+                w.window().dispatch_event(slint::platform::WindowEvent::KeyReleased { text });
+                phase.set(phase.get() + 1);
+                since.set(Instant::now());
+            }
             _ => {}
         }
     });

@@ -58,6 +58,7 @@ impl Ctl {
         self.state.borrow_mut().balancing.follow = None;
         let Some(outcome) = crate::measuring::kept(path, &live) else { return };
         let Some(next) = oni_core::balance::opened(&live, Some(&outcome), self.automatic_modes().balance) else { return };
+        crate::timing::line(&format!("the open photo's balance {} laid as read", crate::anonymity::token(path)));
         self.state.borrow_mut().store.lay_read_balance(path, &next);
         self.publish(false);
     }
