@@ -15,17 +15,21 @@ fn renders() -> u64 {
     oni_app::keycaps::stats().renders
 }
 
-/// `frames` frames drawn 8 ms apart, the timers run between them; the renders each one asked.
+/// `frames` frames 16 ms apart on the interface's clock, held still between them, so the count follows the animation
+/// and not how long a machine takes to draw a frame; the renders each one asked.
 fn frames(rig: &common::Rig, frames: usize) -> Vec<u64> {
-    (0..frames)
+    rig.freeze();
+    let asked = (0..frames)
         .map(|_| {
             let before = renders();
+            rig.advance(Duration::from_millis(16));
             rig.pump();
             rig.drawn();
-            std::thread::sleep(Duration::from_millis(8));
             renders() - before
         })
-        .collect()
+        .collect();
+    rig.thaw();
+    asked
 }
 
 pub(crate) fn a_screen_s_keys_are_drawn_once_and_never_again_while_still() {

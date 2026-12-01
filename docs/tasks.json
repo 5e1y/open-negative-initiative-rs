@@ -16092,5 +16092,12 @@
     "title": "The notice's place over the status line is read with the line in one pass",
     "status": "done",
     "detail": "`told::an_undo_that_cannot_put_every_photo_back_says_how_many` waited until the status line read '3 selected', then searched for it again with the notice's action: on Windows the second search found no such line, the line rewritten between the two reads while thumbnails land. The action and the line are now read together in the wait, the positions compared those of one instant. Passes on the Mac."
+  },
+  {
+    "id": 5252,
+    "type": "test",
+    "title": "The keycaps' cost counts its frames on the interface's clock, 16 ms each, held between them",
+    "status": "done",
+    "detail": "`keycap_cost` drew its frames 8 ms apart on the real clock while the press's sink is a Slint animation on Slint's clock: on the runner a frame took longer than the whole sink, 2 renders where more than 2 are owed. `frames` now holds the clock and moves it 16 ms a frame (`Rig::freeze`, `advance`), the count the animation's whatever the machine: 7 renders over 40 frames on the Mac, one a frame at most."
   }
 ]
