@@ -34,7 +34,8 @@ async fn until_found(peers: &Peers, fingerprint: &str) -> Peer {
 /// B starts after A's announcements are over, so B can only learn of A through A's answer to B.
 #[tokio::test]
 async fn two_nodes_find_each_other_by_announcement_and_answer() {
-    let port = 40000 + rand::random::<u16>() % 20000;
+    // A port the system hands out, never in the ranges Windows reserves, where a bind is refused (error 10013).
+    let port = std::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap().local_addr().unwrap().port();
     let (da, db) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let (a, _da, peers_a) = node(da.path(), "A", port).await;
     tokio::time::sleep(Duration::from_millis(2600)).await;
