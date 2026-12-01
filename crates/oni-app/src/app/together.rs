@@ -148,11 +148,11 @@ impl Ctl {
         self.leave_landed();
         let open = self.state.borrow().open_path().map(str::to_string);
         let others = paths.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        {
-            let mut s = self.state.borrow_mut();
-            s.store.set_together(others);
-            s.picks.selection = paths.iter().cloned().collect();
+        // A roll's writes waiting would write the frames joined too: they join once those land.
+        if !self.state.borrow_mut().store.set_together(others) {
+            return self.after_disk(move |c| c.edit_together(paths));
         }
+        self.state.borrow_mut().picks.selection = paths.iter().cloned().collect();
         let id = self.state.borrow().asks.groups.next();
         let (negatives, fresh) = {
             let s = self.state.borrow();

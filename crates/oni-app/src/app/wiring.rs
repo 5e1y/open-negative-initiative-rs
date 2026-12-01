@@ -14,7 +14,7 @@ impl Ctl {
         let p = me.clone();
         g.on_press(move |field, _fine| {
             // A frame out of sight takes no hand: the press is answered as handled, so no drag starts.
-            let Some(f) = Field::from_index(field).filter(|_| !p.inert()) else { return true };
+            let Some(f) = Field::from_index(field).filter(|_| !p.refuses_hand()) else { return true };
             let i = f.index() as usize;
             let now = Instant::now();
             let double = {
@@ -35,7 +35,7 @@ impl Ctl {
             double
         });
         let p = me.clone();
-        g.on_rest(move |field| Field::from_index(field).filter(|_| !p.inert()).into_iter().for_each(|f| p.rest(f)));
+        g.on_rest(move |field| Field::from_index(field).filter(|_| !p.refuses_hand()).into_iter().for_each(|f| p.rest(f)));
 
         let p = me.clone();
         g.on_drag(move |field, translation, span, fine| {
@@ -90,7 +90,7 @@ impl Ctl {
         // A scroll along the track writes the store at each event; one across it scrolls the panel.
         let p = me.clone();
         g.on_scroll(move |field, dx, dy, span, fine| {
-            let Some(f) = Field::from_index(field).filter(|_| !p.inert()) else { return false };
+            let Some(f) = Field::from_index(field).filter(|_| !p.refuses_hand()) else { return false };
             if dx == 0.0 || dx.abs() <= dy.abs() {
                 return false;
             }
@@ -106,14 +106,14 @@ impl Ctl {
 
         let p = me.clone();
         g.on_step(move |field, by| {
-            let Some(f) = Field::from_index(field).filter(|_| !p.inert()) else { return };
+            let Some(f) = Field::from_index(field).filter(|_| !p.refuses_hand()) else { return };
             let v = { let s = p.state.borrow(); crate::slider_track::stepped_on(f, crate::store::get(&s.store, f), by, &track_on(f, s.store.settings()), s.scan_long()) };
             p.set(f, v);
         });
 
         let p = me.clone();
         g.on_typed(move |field, by| {
-            let Some(f) = Field::from_index(field).filter(|_| !p.inert()) else { return };
+            let Some(f) = Field::from_index(field).filter(|_| !p.refuses_hand()) else { return };
             let v = { let s = p.state.borrow(); crate::slider_track::typed_on(f, crate::store::get(&s.store, f), by, &track_on(f, s.store.settings()), s.scan_long()) };
             p.set(f, v);
         });

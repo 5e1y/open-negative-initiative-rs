@@ -13,6 +13,11 @@ static RUNNING: Mutex<()> = Mutex::new(());
 static IN_FLIGHT: Mutex<usize> = Mutex::new(0);
 static LANDED: Condvar = Condvar::new();
 
+/// The disk's turn, held: a gesture asked meanwhile runs once it is let go, what a check holds to see what waits behind.
+pub fn disk_turn() -> std::sync::MutexGuard<'static, ()> {
+    RUNNING.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Returns once no gesture's writes or moves run nor wait to, so a quit never cuts a frame's move halfway.
 pub(in crate::app) fn wait_for_disk() {
     let mut flying = IN_FLIGHT.lock().unwrap_or_else(PoisonError::into_inner);
@@ -41,15 +46,46 @@ impl Drop for Flight {
 impl Ctl {
     /// A gesture refused, and said so, while another's writes or moves run.
     pub(in crate::app) fn busy_said(&self, title: &str) -> bool {
-        let Some(running) = self.state.borrow().org.disk_busy.clone() else { return false };
+        // The edit under way is recorded first: the roll's writes it leaves hold this gesture back too.
+        self.state.borrow_mut().store.release();
+        let Some(running) = self.disk_gesture() else { return false };
         self.told(title, &tr!("“{gesture}” is still under way: try again once it is done.", gesture = running));
         true
     }
 
     /// `busy_said` under the running gesture's own name, for a hand that has none of its own.
     pub(in crate::app) fn busy_said_alone(&self) -> bool {
-        let running = self.state.borrow().org.disk_busy.clone();
+        let running = self.disk_gesture();
         running.is_some_and(|running| self.busy_said(&running))
+    }
+
+    /// The disk gesture running, or the roll's writes an edit left waiting for their turn: the one gate every gesture
+    /// on the disk and every Prepare landing reads.
+    pub(in crate::app) fn disk_held(&self) -> bool {
+        self.disk_gesture().is_some()
+    }
+
+    fn disk_gesture(&self) -> Option<String> {
+        let s = self.state.borrow();
+        s.org.disk_busy.clone().or_else(|| s.store.deferring().then(|| tr("Writing…").to_string()))
+    }
+
+    /// `then` once no disk gesture runs nor waits, at once when none does.
+    pub(in crate::app) fn after_disk(self: &Rc<Self>, then: impl FnOnce(&Rc<Ctl>) + 'static) {
+        if !self.disk_held() {
+            return then(self);
+        }
+        self.state.borrow_mut().org.after_disk.push(Box::new(then));
+    }
+
+    /// A disk gesture landed: the roll's writes left go on, else what waited for the disk runs, each gating itself again.
+    fn disk_freed(self: &Rc<Self>) {
+        self.rolls_off();
+        if self.disk_held() {
+            return;
+        }
+        let waiting = std::mem::take(&mut self.state.borrow_mut().org.after_disk);
+        waiting.into_iter().for_each(|then| self.after_disk(then));
     }
 
     /// `gesture_as`, `then` told the photos it changed once its rewrite of the others, run off this thread, lands.
@@ -77,48 +113,80 @@ impl Ctl {
         if let Some((folder, film)) = marked {
             self.marker_landed(&folder, film);
         }
-        self.landed(touched);
-        let Some(deferred) = parked else { return then(self, count) };
+        let Some(deferred) = parked else {
+            self.landed(touched);
+            return then(self, count);
+        };
+        // The open photo's part shows at once; the others' rows are read on the rewrite's thread.
+        self.publish(false);
         let (title, touched) = (title.to_string(), touched.to_vec());
-        self.rewrite_off(tr("Writing…"), deferred, move |c, landed, _| {
+        self.rewrite_off(tr("Writing…"), deferred, touched.clone(), move |c, landed, _, reread| {
             if let Some(message) = c.state.borrow_mut().store.failure.take() {
                 c.told(&title, &message);
             }
-            c.landed(&touched);
+            c.landed_with(&touched, Some(reread));
             then(c, count + landed);
         });
     }
 
-    /// A gesture's rewrite of many photos run off this thread, the load bar counting them, then `land` back here with
-    /// the frames it changed among its targets and every frame it reached; what waited for it runs then.
+    /// A gesture's rewrite of many photos run off this thread, the load bar counting them, the rows of `touched` and of
+    /// the frames it reached read again there; then `land` back here with the frames it changed among its targets,
+    /// every frame it reached and those rows. What waited for it runs then.
     pub(in crate::app) fn rewrite_off(
         self: &Rc<Self>,
         busy: &str,
         deferred: oni_core::store::Deferred,
-        land: impl FnOnce(&Rc<Ctl>, usize, Vec<String>) + Send + 'static,
+        touched: Vec<String>,
+        land: impl FnOnce(&Rc<Ctl>, usize, Vec<String>, library::Reread) + Send + 'static,
     ) {
-        self.rewrite_reread(busy, deferred, Vec::new(), move |c, count, reached, _| land(c, count, reached));
+        self.rewrite_indexed(busy, deferred, touched, |_| {}, land);
     }
 
-    /// `rewrite_off`, the library's rows of `touched` read again off this thread too once the rewrite is done.
-    pub(in crate::app) fn rewrite_reread(
+    /// `rewrite_off`, `index` laid on the library's index there before its rows are read again.
+    pub(in crate::app) fn rewrite_indexed(
         self: &Rc<Self>,
         busy: &str,
         deferred: oni_core::store::Deferred,
         touched: Vec<String>,
-        land: impl FnOnce(&Rc<Ctl>, usize, Vec<String>, Option<library::Reread>) + Send + 'static,
+        index: impl FnOnce(&LibraryIndex) + Send + 'static,
+        land: impl FnOnce(&Rc<Ctl>, usize, Vec<String>, library::Reread) + Send + 'static,
     ) {
         self.state.borrow_mut().org.disk_progress = Some(deferred.progress());
-        let apart = (!touched.is_empty()).then(|| self.reread_apart());
+        let apart = self.reread_apart_after(index);
         let run = move || {
             let done = deferred.run();
-            (done, apart.map(|apart| apart(&touched)))
+            let mut rows: Vec<String> = touched.into_iter().chain(done.reached().iter().cloned()).collect();
+            rows.sort();
+            rows.dedup();
+            let reread = apart(&rows);
+            (done, reread)
         };
         self.on_disk(busy, run, move |c, (done, reread)| {
             let (count, reached) = c.state.borrow_mut().store.land_rewrite(done);
             land(c, count, reached, reread);
-            let waiting = std::mem::take(&mut c.state.borrow_mut().org.after_rewrite);
-            waiting.into_iter().for_each(|then| then(c));
+        });
+    }
+
+    /// The next roll's writes an edit left, run off this thread, the load bar counting them, its rows read again
+    /// there; landed into the edit's step, then the next.
+    pub(in crate::app) fn rolls_off(self: &Rc<Self>) {
+        if self.state.borrow().org.disk_busy.is_some() {
+            return;
+        }
+        let Some((mark, deferred)) = self.state.borrow_mut().store.next_roll() else { return };
+        self.state.borrow_mut().org.disk_progress = Some(deferred.progress());
+        let apart = self.reread_apart();
+        let run = move || {
+            let done = deferred.run();
+            let reread = apart(done.reached());
+            (done, reread)
+        };
+        self.on_disk(tr("Writing…"), run, move |c, (done, reread)| {
+            let reached = c.state.borrow_mut().store.roll_landed(mark, done);
+            if let Some(message) = c.state.borrow_mut().store.failure.take() {
+                c.say(&message);
+            }
+            c.landed_with(&reached, Some(reread));
         });
     }
 
@@ -147,12 +215,11 @@ impl Ctl {
                     Ok(done) => land(c, done),
                     Err(_) => {
                         c.state.borrow_mut().store.abandoned();
-                        let waiting = std::mem::take(&mut c.state.borrow_mut().org.after_rewrite);
-                        waiting.into_iter().for_each(|then| then(c));
                         c.told(&said, tr("It stopped halfway: read the folder again to see where each file is."));
                     }
                 }
                 c.reads_freed();
+                c.disk_freed();
             });
         });
         if spawned.is_err() {
@@ -161,6 +228,7 @@ impl Ctl {
             self.state.borrow_mut().store.abandoned();
             self.told(busy, tr("It could not start: nothing was changed."));
             self.reads_freed();
+            self.disk_freed();
         }
     }
 
@@ -187,11 +255,23 @@ impl Ctl {
 
     /// `library::reread` for a gesture's thread, on a connection of its own, of the folder shown now.
     fn reread_apart(&self) -> impl FnOnce(&[String]) -> library::Reread + Send + 'static {
+        self.reread_apart_after(|_| {})
+    }
+
+    /// `reread_apart`, `index` laid first on the same connection.
+    fn reread_apart_after(&self, index: impl FnOnce(&LibraryIndex) + Send + 'static) -> impl FnOnce(&[String]) -> library::Reread + Send + 'static {
         let (index_path, shown) = {
             let s = self.state.borrow();
             (s.index_path.clone(), s.shown().map(str::to_owned))
         };
-        move |paths| LibraryIndex::open(&index_path).map(|index| library::reread(&index, paths, shown.as_deref())).unwrap_or_default()
+        move |paths| {
+            let opened = LibraryIndex::open(&index_path);
+            opened.map(|i| {
+                index(&i);
+                library::reread(&i, paths, shown.as_deref())
+            })
+            .unwrap_or_default()
+        }
     }
 
     fn marks_landed(self: &Rc<Self>, title: &str, targets: &[String], outcome: &oni_library::trash::Outcome, date: Option<oni_settings::Date>, reread: library::Reread) {

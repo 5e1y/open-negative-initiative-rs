@@ -7,11 +7,11 @@ use oni_library::roll_folder::Walk;
 impl EditorStore {
     pub fn undo(&mut self) -> FieldSet {
         // A step still waiting is recorded first, so the undo takes it back and not the one before; none while a
-        // gesture's frames are rewritten, whose step has yet to land.
-        if self.deferring.is_some() {
+        // gesture's frames or a roll's, that step's own included, are rewritten, their step yet to land.
+        self.release();
+        if self.deferring() {
             return FieldSet::EMPTY;
         }
-        self.release();
         match self.history.undo_step() {
             Some(step) => self.take_back(step, true),
             None => FieldSet::EMPTY,
@@ -19,10 +19,10 @@ impl EditorStore {
     }
 
     pub fn redo(&mut self) -> FieldSet {
-        if self.deferring.is_some() {
+        self.release();
+        if self.deferring() {
             return FieldSet::EMPTY;
         }
-        self.release();
         match self.history.redo_step() {
             Some(step) => self.take_back(step, false),
             None => FieldSet::EMPTY,
@@ -46,12 +46,9 @@ impl EditorStore {
             self.walking = Some(Walk { disk, undoing });
             return FieldSet::EMPTY;
         }
-        if let Some(marks) = &step.trash {
-            self.lay_trash(marks, undoing);
-        }
-        if let Some(medals) = &step.medals {
-            self.lay_medals(medals, undoing);
-        }
+        // The ONI Trash's marks and the medals land with the settings, off the host's thread where it runs them.
+        let marks = step.trash.as_ref().map(|marks| self.trash_back(marks, undoing));
+        let labels = step.medals.as_ref().map(|medals| self.medals_back(medals, undoing)).unwrap_or_default();
         if let Some(members) = step.members.as_ref() {
             let (from, to) = if undoing { (&members.after, &members.before) } else { (&members.before, &members.after) };
             self.regrouped = Some((from.clone(), to.clone()));
@@ -63,7 +60,13 @@ impl EditorStore {
                 Err(e) => self.failure = Some(oni_i18n::tr!("The roll could not be written in its folder: {error}", error = refusal::cause(&e))),
             }
         }
-        self.write_back(if undoing { &step.before } else { &step.after })
+        let (changed, deferred) = self.written_back(if undoing { &step.before } else { &step.after });
+        let deferred = match marks {
+            Some((files, date)) => deferred.marking(files, date),
+            None => deferred,
+        };
+        self.launched(deferred.labelling(labels));
+        changed
     }
 
     /// A walk that moved nothing gives its step back, so the same key offers it again.
@@ -72,8 +75,8 @@ impl EditorStore {
     }
 
     /// Lays restored settings back: the open frame in memory, so the panel never lags, its next step
-    /// starting there; the others through their sidecars.
-    pub(super) fn write_back(&mut self, restored: &Settings) -> FieldSet {
+    /// starting there; the others through their sidecars, by the rewrite it returns.
+    pub(super) fn written_back(&mut self, restored: &Settings) -> (FieldSet, Deferred) {
         for id in restored.values().filter_map(|s| s.roll_reference.as_ref().map(|r| r.id)) {
             self.measured.remove(&RollKey::Measured(id));
         }
@@ -85,8 +88,7 @@ impl EditorStore {
         }
         let others: Vec<String> = restored.keys().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
         let restored = restored.clone();
-        let deferred = self.deferred(Written::default(), &others, None, Vec::new(), move |path, _| restored.get(path).cloned());
-        self.launched(deferred);
-        changed
+        let deferred = self.deferred(Written::default(), &others, Finish::silent(), move |path, _| restored.get(path).cloned());
+        (changed, deferred)
     }
 }

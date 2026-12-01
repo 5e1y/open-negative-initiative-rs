@@ -195,7 +195,9 @@ impl History {
 
     /// Records an edit of the open frame `path`, with the other frames it wrote; it joins the step on
     /// top while the same gesture goes on there, never one an undo left, so the past is never rewritten.
-    pub fn record_edit(&mut self, path: &str, before: Settings, after: Settings, now: f64) {
+    /// An edit of the open frame, joining the edit on top where it continues it; the mark of the step it laid or
+    /// joined, for `amend`, `None` where it moved nothing.
+    pub fn record_edit(&mut self, path: &str, before: Settings, after: Settings, now: f64) -> Option<u64> {
         let class = match (before.get(path), after.get(path)) {
             (Some(was), Some(is)) => Class::between(was, is),
             _ => Class::Several,
@@ -212,9 +214,23 @@ impl History {
             let at = self.sizes.len() - 1;
             self.sizes[at] = weight(&self.steps[at]);
         } else if !self.record_with(&before, &after, "", None, None) {
-            return;
+            return None;
         }
         self.last = Some((path.to_owned(), class, now));
+        self.marks.last().copied()
+    }
+
+    /// What a step's gesture wrote after the step was laid, gathered into it while it stands under the cursor: its
+    /// first before kept, its last after taken; false where it no longer stands.
+    pub fn amend(&mut self, mark: u64, before: Settings, after: Settings) -> bool {
+        let Some(at) = self.marks[..self.cursor].iter().position(|m| *m == mark) else { return false };
+        let step = &mut self.steps[at];
+        for (path, was) in before {
+            step.before.entry(path).or_insert(was);
+        }
+        step.after.extend(after);
+        self.sizes[at] = weight(&self.steps[at]);
+        true
     }
 
     /// Whether a step was laid.

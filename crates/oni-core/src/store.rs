@@ -21,8 +21,10 @@ use std::time::Instant;
 
 mod opening;
 mod commands;
+mod deferred;
 mod writes;
-pub use writes::{Deferred, Rewritten};
+pub use deferred::{Deferred, Rewritten};
+use deferred::Finish;
 mod undo;
 mod paste;
 mod several;
@@ -107,10 +109,15 @@ pub struct EditorStore {
     roll_touched: bool,
     /// A look laid on the open frame waiting for its step, to lay it on the rest of the roll.
     /// A gesture's frames being rewritten off the host's thread, what it lands with: no hand moves the store meanwhile.
-    deferring: Option<writes::Landing>,
+    deferring: Option<deferred::Landing>,
     /// Whether the host runs the gesture under way's rewrite off its thread, and the one it parked for it.
     defers: bool,
     parked: Option<Deferred>,
+    /// The roll's writes each edit of the open photo leaves, run one at a time off the host's thread where it
+    /// runs them, with the mark of the step each joins; whether one runs.
+    defers_rolls: bool,
+    rolls: std::collections::VecDeque<(Option<u64>, Deferred)>,
+    rolling: bool,
     /// Frames edited together with the open one, every step laid on them too.
     together: together::Together,
     measured: HashMap<RollKey, BTreeSet<String>>,
@@ -145,6 +152,9 @@ impl EditorStore {
             deferring: None,
             defers: false,
             parked: None,
+            defers_rolls: false,
+            rolls: std::collections::VecDeque::new(),
+            rolling: false,
             together: together::Together::default(),
             measured: HashMap::new(),
             pending: FieldSet::EMPTY,
@@ -187,7 +197,12 @@ impl EditorStore {
     /// Whether a gesture may change the open frame: its original in sight, its sidecar one this version writes and
     /// no gesture's frames being rewritten, or the change would show and never be saved, or land before that gesture.
     pub fn takes_hands(&self) -> bool {
-        self.writable() && !self.inert() && self.deferring.is_none()
+        self.writable() && !self.inert() && !self.rewriting()
+    }
+
+    /// A gesture's frames are rewritten off the host's thread: no hand changes the open frame until they land.
+    pub fn rewriting(&self) -> bool {
+        self.deferring.is_some()
     }
 
     /// Bumped by every change, from whatever hand.

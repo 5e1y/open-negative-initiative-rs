@@ -128,7 +128,8 @@ impl Rigged {
         let started = Instant::now();
         ctl.act(oni_app::Act::AutoBalance);
         let took = started.elapsed();
-        assert!(paths.iter().all(|p| self.balanced(p)), "{what}: the press landed within the call");
+        self.rig.pump();
+        assert!(paths.iter().all(|p| self.balanced(p)), "{what}: the press landed, its frames written off the window");
         assert!(!panel.get_balancing(), "{what}: no count on the key");
         assert_eq!(READINGS.load(Ordering::SeqCst), readings, "{what}: a kept balance was read again");
         println!("{what}: the press with every balance kept took {took:?}");

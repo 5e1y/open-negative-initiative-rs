@@ -224,25 +224,26 @@ impl Ctl {
         if self.busy_said(tr("Something Went Wrong")) {
             return;
         }
-        let laid = self.state.borrow_mut().store.lay_medal(targets, label);
-        let mut written = Vec::new();
-        let (mut gone, mut said) = (0, Vec::new());
-        for (path, done) in laid {
-            match done {
-                Ok(()) => written.push(path),
-                Err(oni_settings::sidecar::Error::Unreachable) => gone += 1,
-                Err(e) => said.push(oni_library::refusal::said(&e)),
+        // A medal on many photos labels them off this thread, the load bar counting them.
+        let (written, parked) = {
+            let store = &mut self.state.borrow_mut().store;
+            store.defer_rewrites(true);
+            let written = store.lay_medal(targets, label);
+            store.defer_rewrites(false);
+            (written, store.parked())
+        };
+        let labelled = move |c: &Rc<Ctl>, written: Vec<String>, reread: Option<library::Reread>| {
+            if let Some(message) = c.state.borrow_mut().store.failure.take() {
+                c.told(tr("Something Went Wrong"), &message);
             }
+            c.journal_medal(&written, label);
+            let reread = reread.unwrap_or_else(|| c.state.borrow().reread_here(&written));
+            c.reread_landed(&written, reread);
+        };
+        match parked {
+            Some(deferred) => self.rewrite_off(tr("Writing…"), deferred, Vec::new(), move |c, _, written, reread| labelled(c, written, Some(reread))),
+            None => labelled(self, written, None),
         }
-        if gone > 0 {
-            said.push(oni_library::refusal::left_out(gone));
-        }
-        said.dedup();
-        if !said.is_empty() {
-            self.told(tr("Something Went Wrong"), &said.join("\n"));
-        }
-        self.journal_medal(&written, label);
-        self.reread(&written);
     }
 }
 

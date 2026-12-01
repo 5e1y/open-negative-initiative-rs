@@ -1,7 +1,8 @@
 //! The two gestures that make and unmake a roll: a measure landing on every frame Prepare the Roll
 //! read, and Reset the Roll, its inverse, reaching whole rolls.
 
-use super::{EditorStore, Written, gather};
+use super::deferred::Finish;
+use super::{EditorStore, Written};
 use oni_library::history::Marker;
 use crate::parameters;
 use oni_i18n::trn;
@@ -13,12 +14,6 @@ use std::collections::{BTreeSet, HashMap};
 
 /// One frame a measure wrote: its path, its settings before, its settings on the roll.
 pub type WrittenFrame = (String, PipelineSettings, PipelineSettings);
-
-/// What a measure's landing writes on a file: a frame's measured settings, or a pass under its lead's name and framing.
-enum Landed {
-    Frame(PipelineSettings),
-    Pass(String, Geometry),
-}
 
 /// A pass under its lead takes the lead's framing with its name.
 pub fn joined(pass: &PipelineSettings, lead: &str, framing: Geometry) -> PipelineSettings {
@@ -62,11 +57,11 @@ pub fn reset_label(frames: usize) -> String {
 }
 
 impl EditorStore {
-    /// `landRoll`: the open frame in memory, the others written as measured, a triplet's passes joined to their lead;
-    /// one step, its sidecars rewritten off the host's thread where it runs them so.
+    /// `landRoll`: the open frame in memory, the others written, a triplet's passes joined to their
+    /// lead; one step.
     pub fn land_roll(&mut self, written: &[WrittenFrame], marker: Option<Marker>) -> usize {
         self.release();
-        if self.deferring.is_some() {
+        if self.deferring() {
             return 0;
         }
         self.measured.clear();
@@ -84,30 +79,32 @@ impl EditorStore {
         let open = self.path().map(str::to_string);
         let handled: Vec<String> = written.iter().map(|(p, _, _)| p.clone()).collect();
         let mut beside = Written::default();
-        if let Some((_, _, now)) = written.iter().find(|(p, _, _)| Some(p) == open.as_ref())
-            && self.takes_hands()
-        {
-            beside = self.lay_open(now.clone(), &handled);
-        }
-        // Each frame takes its measured settings; its passes, the files beside it, name their lead on its framing.
-        let mut landed: HashMap<String, Landed> = HashMap::new();
-        for (lead, _, now) in written {
-            let Some(passes) = &now.rgb_passes else { continue };
-            let name = oni_library::paths::name(lead);
-            for pass in rgb_passes::paths_beside(passes, lead).into_iter().filter(|p| p != lead) {
-                landed.insert(pass, Landed::Pass(name.clone(), now.geometry));
+        let mut laid: HashMap<String, PipelineSettings> = HashMap::new();
+        for (path, _, now) in written {
+            if Some(path) != open.as_ref() {
+                laid.insert(path.clone(), now.clone());
+            } else if self.takes_hands() {
+                beside = self.lay_open(now.clone(), &handled);
             }
         }
-        landed.extend(written.iter().filter(|(p, _, _)| Some(p) != open.as_ref()).map(|(p, _, now)| (p.clone(), Landed::Frame(now.clone()))));
-        let others: Vec<String> = landed.keys().cloned().collect();
+        // A frame of passes: its two other files name their lead, in the same step so one undo takes it back.
+        let mut passes: HashMap<String, (String, Geometry)> = HashMap::new();
+        for (lead, _, now) in written {
+            let Some(beside) = &now.rgb_passes else { continue };
+            for pass in rgb_passes::paths_beside(beside, lead).into_iter().filter(|p| p != lead) {
+                passes.insert(pass, (oni_library::paths::name(lead), now.geometry));
+            }
+        }
         // The frames landed, never counting the passes riding with them.
-        let frames: Vec<String> = written.iter().filter(|(_, _, now)| now.pass_of.is_none()).map(|(p, _, _)| p.clone()).collect();
-        let label: super::writes::Label = Box::new(measure_label);
-        let deferred = self.deferred(beside, &others, Some(label), frames, move |path, s| match landed.get(path)? {
-            Landed::Frame(now) => Some(now.clone()),
-            Landed::Pass(lead, framing) => Some(joined(s, lead, *framing)),
+        let counted: Vec<String> = written.iter().filter(|(_, _, now)| now.pass_of.is_none()).map(|(p, _, _)| p.clone()).collect();
+        let others: Vec<String> = laid.keys().chain(passes.keys()).cloned().collect();
+        let deferred = self.deferred(beside, &others, Finish::named(measure_label, counted).marked(marker), move |p, loaded| {
+            let lead = passes.get(p);
+            match laid.get(p) {
+                Some(now) => Some(lead.map_or_else(|| now.clone(), |(name, framing)| joined(now, name, *framing))),
+                None => lead.map(|(name, framing)| joined(loaded, name, *framing)),
+            }
         });
-        self.deferring_marked(marker);
         self.launched(deferred)
     }
 
@@ -123,6 +120,9 @@ impl EditorStore {
     /// shots on the crop drawn, all as one step.
     pub fn reset_to_default(&mut self, reach: &ResetReach) -> usize {
         self.release();
+        if self.deferring() {
+            return 0;
+        }
         let open = self.path().map(str::to_string);
         let frames: Vec<String> = reach.frames.iter().cloned().collect();
         let files: BTreeSet<String> = rgb_passes::expanded(&frames).into_iter().collect();
@@ -146,11 +146,14 @@ impl EditorStore {
         for (pass, framing) in rgb_passes::framings(&others, &|p| self.mosaic(&p.to_string_lossy())) {
             framings.entry(pass).or_insert(framing);
         }
-        gather(&mut step, self.modify(&others, |path, loaded| Some(defaulted(loaded, framings.get(path).copied()))));
         for id in &reach.references {
             self.measured.remove(&oni_library::roll_membership::RollKey::Measured(*id));
         }
-        self.history.record(&step.0, &step.1, &reset_label(reach.frames.len()), None);
+        let label = reset_label(reach.frames.len());
+        let deferred = self.deferred(step, &others, Finish::named(move |_| label.clone(), Vec::new()), move |path, loaded| {
+            Some(defaulted(loaded, framings.get(path).copied()))
+        });
+        self.launched(deferred);
         reach.frames.len()
     }
 }

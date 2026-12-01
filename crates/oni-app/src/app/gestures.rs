@@ -3,6 +3,7 @@
 use super::*;
 
 mod busy;
+pub use busy::disk_turn;
 mod disk;
 mod reread;
 mod told;
@@ -95,7 +96,12 @@ impl Ctl {
         match parked {
             Some(deferred) => {
                 self.publish(false);
-                self.rewrite_off(title, deferred, move |c, _, _| c.stepped(undo));
+                let touched: Vec<String> = {
+                    let s = self.state.borrow();
+                    let history = s.store.history();
+                    if undo { history.redo_paths() } else { history.undo_paths() }.into_iter().collect()
+                };
+                self.rewrite_off(title, deferred, touched, move |c, _, _, reread| c.stepped_with(undo, Some(reread)));
             }
             None => self.stepped(undo),
         }
@@ -104,6 +110,11 @@ impl Ctl {
     /// An undo or a redo the store has taken, from the keys or the phone: its walk run off this
     /// thread, its failure said, and the photos its step touched read again.
     pub(super) fn stepped(self: &Rc<Self>, undo: bool) {
+        self.stepped_with(undo, None);
+    }
+
+    /// `stepped`, the rows its rewrite read again off this thread when `reread` holds them.
+    fn stepped_with(self: &Rc<Self>, undo: bool, reread: Option<library::Reread>) {
         let title = if undo { tr("Undo") } else { tr("Redo") };
         let (touched, failure, walk, marked, regrouped) = {
             let mut s = self.state.borrow_mut();
@@ -125,7 +136,7 @@ impl Ctl {
         if let Some((folder, film)) = marked {
             self.marker_landed(&folder, film);
         }
-        self.landed(&touched);
+        self.landed_with(&touched, reread);
     }
 
     /// `resetAll()`: every target back to its imported state, one gallery step.
@@ -264,21 +275,25 @@ impl Ctl {
         };
         let Some(deferred) = begun else {
             let touched = key.and_then(|k| self.state.borrow().store.measured_group(k).map(|g| g.iter().cloned().collect())).unwrap_or_default();
-            return self.pasted_to_roll(touched, open, alone);
+            return self.pasted_to_roll(touched, open, alone, None);
         };
-        self.rewrite_off(tr("Paste to Roll"), deferred, move |c, count, written| {
+        let rows: Vec<String> = open.iter().cloned().collect();
+        self.rewrite_off(tr("Paste to Roll"), deferred, rows, move |c, count, reached, reread| {
             let laid = if c.state.borrow().store.failure.is_none() { count } else { 0 };
-            c.pasted_to_roll(written, open, laid);
+            c.pasted_to_roll(reached, open, laid, Some(reread));
         });
     }
 
-    /// Paste to Roll landed: the frames it wrote and the open one read again, `rewritten` said.
-    fn pasted_to_roll(self: &Rc<Self>, mut touched: Vec<String>, open: Option<String>, rewritten: usize) {
+    /// Paste to Roll landed: the frames it reached and the open one read again, `rewritten` said.
+    fn pasted_to_roll(self: &Rc<Self>, mut touched: Vec<String>, open: Option<String>, rewritten: usize, reread: Option<library::Reread>) {
         // `rollReach + 1`: the open frame counted once, whether or not its roll lists it.
         touched.retain(|p| Some(p) != open.as_ref());
         touched.extend(open);
         self.journal_count(oni_library::journal::Kind::Pasted, touched.len());
-        self.gesture(&touched, |_| 0);
+        if let Some(message) = self.state.borrow_mut().store.failure.take() {
+            self.told(tr("Something Went Wrong"), &message);
+        }
+        self.landed_with(&touched, reread);
         if rewritten > 0 {
             self.told_step(tr("Paste to Roll"), &trn("Settings pasted on one photo.", "Settings pasted on {n} photos of the roll.", rewritten as u64));
         }

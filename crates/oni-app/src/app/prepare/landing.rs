@@ -19,10 +19,9 @@ impl Ctl {
     /// `landRoll`: nothing measured keeps the roll open and says why; else every frame written as one gallery step,
     /// off this thread, the editor on the roll's first frame alone, what was left out named.
     pub(in crate::app) fn land_measure(self: &Rc<Self>, session: u64, written: Option<Written>, stopped: bool, asked: &[String], blank: &[String]) {
-        if self.state.borrow().store.deferring() {
+        if self.disk_held() {
             let (asked, blank) = (asked.to_vec(), blank.to_vec());
-            let then = move |c: &Rc<Ctl>| c.land_measure(session, written, stopped, &asked, &blank);
-            return self.state.borrow_mut().org.after_rewrite.push(Box::new(then));
+            return self.after_disk(move |c| c.land_measure(session, written, stopped, &asked, &blank));
         }
         if self.state.borrow().prepare.session != session {
             return;
@@ -49,8 +48,11 @@ impl Ctl {
             .collect();
         let touched: Vec<String> = written.iter().map(|(p, _, _)| p.clone()).chain(passes.iter().cloned()).collect();
         let lay = written.clone();
+        // The passes are marked under their leads in the library where the rows are read again, off this thread.
+        let leads: Written = written.iter().filter(|(_, _, now)| now.rgb_passes.is_some()).cloned().collect();
+        let index = move |i: &oni_library::LibraryIndex| super::passes::passes_indexed(i, &leads);
         let measured = Measured { written, passes, picked, marked, asked: asked.to_vec(), blank: blank.to_vec() };
-        self.land_off(session, touched, laps, move |store| store.land_roll(&lay, marker), move |c, landed, failure, reread, laps| {
+        self.land_off(session, touched, laps, index, move |store| store.land_roll(&lay, marker), move |c, landed, failure, reread, laps| {
             c.land_measured(session, measured, (landed, failure, reread), laps);
         });
     }
@@ -69,7 +71,11 @@ impl Ctl {
             self.set_stock_of_roll_at(first, stock);
         }
         laps.lap("the journal and the roll's stock written");
-        self.land_prepared(&frames, (&touched, reread), prepared, message, move |c| c.index_passes(&written, &passes), laps);
+        // Indexed with the rows where the roll was written; else here, the roll having been written here.
+        let indexed = reread.is_some();
+        let index = move |c: &Rc<Ctl>| if indexed { rgb_passes::release() } else { c.index_passes(&written, &passes) };
+        // The first photo opens once the roll's stock, written off this thread too, has landed.
+        self.after_disk(move |c| c.land_prepared(&frames, (&touched, reread), prepared, message, index, laps));
     }
 
     /// A roll's step laid on the store by `lay`, its sidecars rewritten off this thread where it has any, the progress
@@ -80,6 +86,7 @@ impl Ctl {
         session: u64,
         touched: Vec<String>,
         mut laps: Laps,
+        index: impl FnOnce(&oni_library::LibraryIndex) + Send + 'static,
         lay: impl FnOnce(&mut oni_core::EditorStore) -> usize,
         landed: impl FnOnce(&Rc<Self>, usize, Option<String>, Option<library::Reread>, Laps) + Send + 'static,
     ) {
@@ -93,16 +100,13 @@ impl Ctl {
         };
         laps.lap("the step laid");
         let Some(deferred) = parked else { return landed(self, count, failure, None, laps) };
-        self.rewrite_reread(tr("Writing the roll"), deferred, touched, move |c, written, _, reread| {
+        self.rewrite_indexed(tr("Writing the roll"), deferred, touched, index, move |c, written, _, reread| {
             laps.lap("the sidecars written");
             let failure = c.state.borrow_mut().store.failure.take().or(failure);
-            landed(c, count + written, failure, reread, laps);
+            landed(c, count + written, failure, Some(reread), laps);
         });
-        {
-            let mut s = self.state.borrow_mut();
-            s.prepare.writing = true;
-            s.org.after_rewrite.push(Box::new(move |c: &Rc<Ctl>| c.landing_abandoned(session)));
-        }
+        self.state.borrow_mut().prepare.writing = true;
+        self.after_disk(move |c| c.landing_abandoned(session));
         self.publish_prepare();
     }
 

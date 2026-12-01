@@ -204,6 +204,9 @@ impl Ctl {
 
     /// One notch: one store write, then what moved is published and the canvas asked again.
     pub(super) fn write(self: &Rc<Self>, command: Command) {
+        if self.refuses_hand() {
+            return self.publish(true);
+        }
         let (remembers, was) = (masks::remembers(&command), self.state.borrow().store.settings().flat_field.clone());
         self.state.borrow_mut().store.apply(command);
         if remembers {

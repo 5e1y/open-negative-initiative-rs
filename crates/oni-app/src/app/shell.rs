@@ -24,7 +24,9 @@ impl Shell {
 
     /// The shell's state and controller on a window already built, each part's time in the log;
     /// `rising` then wires and lays out the window, a step each the starter names.
-    pub fn standing(window: MainWindow, store: EditorStore, engine: Shared, options: Options) -> Result<Shell, slint::PlatformError> {
+    pub fn standing(window: MainWindow, mut store: EditorStore, engine: Shared, options: Options) -> Result<Shell, slint::PlatformError> {
+        // An edit's writes on the rest of its roll run off the window, one at a time (`Ctl::rolls_off`).
+        store.defer_roll_writes();
         let mut laps = crate::timing::Laps::new("boot: Building the app");
         crate::keycaps::serve(&window);
         crate::slider_track::serve(&window);
@@ -335,8 +337,11 @@ impl Shell {
 impl Ctl {
     /// The roll's draft, then the open frame's settings, as closing the window writes them.
     pub fn last_writes(self: &Rc<Self>) -> Option<String> {
-        // A frame's move under way ends whole before the process does.
+        // A frame's move under way ends whole before the process does, then a roll's writes still waiting.
         gestures::wait_for_disk();
+        // The edit under way is recorded first, so the roll's writes it leaves run here too.
+        self.state.borrow_mut().store.release();
+        self.state.borrow_mut().store.rolls_here();
         // An export's frame under way lands whole, ledger included; the sweep stops within one file.
         self.export.borrow_mut().writer.ended_whole();
         migrating::stop_migration();

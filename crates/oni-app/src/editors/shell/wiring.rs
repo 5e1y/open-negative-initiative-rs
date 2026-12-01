@@ -29,6 +29,9 @@ pub fn wire(ctl: &Rc<Ctl>, window: &MainWindow) {
     let p = ctl.clone();
     g.on_pointer(move |plot, kind, x, y, alt| {
         let Some(plot) = Plot::from_index(plot) else { return };
+        if kind == 0 && p.refuses_hand() {
+            return;
+        }
         let at = (f64::from(x), f64::from(y));
         let now = Instant::now();
         let then = run(&p, |g, store| match kind {
@@ -45,6 +48,9 @@ pub fn wire(ctl: &Rc<Ctl>, window: &MainWindow) {
     let p = ctl.clone();
     g.on_scrolled(move |plot, x, dx, dy, alt| {
         let Some(plot) = Plot::from_index(plot) else { return false };
+        if p.refuses_hand() {
+            return true;
+        }
         let mut claimed = false;
         let then = run(&p, |g, store| match g.scroll(store, plot, f64::from(x), f64::from(dx), f64::from(dy), alt) {
             Some(then) => {
@@ -61,6 +67,9 @@ pub fn wire(ctl: &Rc<Ctl>, window: &MainWindow) {
     g.on_key(move |plot, text, alt, _shift| {
         if Plot::from_index(plot) != Some(Plot::Wheel) {
             return false;
+        }
+        if p.refuses_hand() {
+            return true;
         }
         let mut claimed = false;
         let then = run(&p, |g, store| match g.key(store, &text, alt) {

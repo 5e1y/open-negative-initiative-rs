@@ -6,6 +6,8 @@ impl Ctl {
     /// The load counter on its own pace, and the histogram should a count have waited for it.
     pub(in crate::app) fn pulse(self: &Rc<Self>) {
         let Some(w) = self.window() else { return };
+        // An edit's writes on the rest of its roll, left by its rest, run off this thread one at a time.
+        self.rolls_off();
         // A tab opened or a full frame landed reaches the loupe and De-dust at this pace when no render asks.
         self.request_loupe();
         self.ready_full();

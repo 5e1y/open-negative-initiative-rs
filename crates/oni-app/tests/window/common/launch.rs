@@ -180,9 +180,12 @@ pub fn prepared(frames: &[impl AsRef<Path>]) {
 }
 
 impl super::Rig {
-    /// A pump waits out the rewrites `shell` runs off its thread.
+    /// A pump waits out the writes and moves `shell` runs off its thread.
     pub fn watch(&self, shell: &oni_app::app::Shell) {
         let ctl = shell.ctl.clone();
-        *self.writing.borrow_mut() = Some(Box::new(move || ctl.state.borrow().store().deferring()));
+        *self.writing.borrow_mut() = Some(Box::new(move || {
+            let s = ctl.state.borrow();
+            s.disk_busy() || s.store().deferring()
+        }));
     }
 }

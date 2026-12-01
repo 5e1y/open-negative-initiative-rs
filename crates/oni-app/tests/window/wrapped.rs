@@ -70,11 +70,15 @@ pub(crate) fn every_gesture_is_noted_and_the_year_reads_back_as_its_story() {
     assert_eq!(names[records[1].subject as usize], a);
 
     // A medal, a paste, the balance key, a preset: one record each, as Swift notes them.
+    // Each landed before the next is asked, as a gesture under way refuses another.
     ctl.act(oni_app::Act::MedalGold);
+    rig.pump();
     ctl.act(oni_app::Act::Copy);
     w.global::<oni_app::Presets>().invoke_save_confirmed();
     ctl.act(oni_app::Act::Paste);
+    rig.pump();
     w.global::<PanelState>().invoke_auto_balance();
+    rig.pump();
     w.global::<Menus>().invoke_apply_preset(0);
     rig.until("the gestures noted", Duration::from_secs(20), || kinds().len() >= 6);
     rig.settle();

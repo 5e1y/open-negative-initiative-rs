@@ -165,6 +165,18 @@ impl Ctl {
         self.state.borrow().store.inert()
     }
 
+    /// A hand on the open photo refused: its original out of sight, or a gesture's frames rewritten, which is said.
+    pub(crate) fn refuses_hand(&self) -> bool {
+        if self.inert() {
+            return true;
+        }
+        let rewriting = self.state.borrow().store.rewriting();
+        if rewriting && !self.busy_said_alone() {
+            self.say(tr("Writing…"));
+        }
+        rewriting
+    }
+
     /// Lays on the canvas why `path` cannot be shown, else clears the note; true when it says so,
     /// and the decode is then never asked.
     pub(in crate::app) fn say_absent(&self, path: &str) -> bool {

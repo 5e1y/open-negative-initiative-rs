@@ -131,11 +131,11 @@ impl Ctl {
                 Some(folder) => {
                     let members = if named.is_some() { self.state.borrow().folder_frames(&folder) } else { Vec::new() };
                     let marker = Marker { before: oni_library::folders::roll(&folder), folder, after: Some(film) };
-                    self.gesture_as(label, &members, |store| store.lay_roll(&members, Some(marker), |s| roll_card::dyed(s, named.as_deref()), label));
+                    self.gesture_as(label, &members, |store| store.lay_roll(&members, Some(marker), move |s| roll_card::dyed(s, named.as_deref()), label));
                 }
                 None => {
                     let frames = roll.paths;
-                    let lay = |s: &mut oni_settings::PipelineSettings| {
+                    let lay = move |s: &mut oni_settings::PipelineSettings| {
                         s.film = Some(film.clone());
                         roll_card::dyed(s, named.as_deref());
                     };

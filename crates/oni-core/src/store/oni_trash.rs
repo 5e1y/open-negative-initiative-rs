@@ -31,15 +31,14 @@ impl EditorStore {
         frames
     }
 
-    pub(super) fn lay_trash(&mut self, marks: &Trash, undoing: bool) {
+    /// A step's ONI Trash marks to lay back, the open frame saved first where they mark it: the files and the date.
+    pub(super) fn trash_back(&mut self, marks: &Trash, undoing: bool) -> (Vec<String>, Option<Date>) {
         let date = (marks.marked != undoing).then(Date::now);
         let files: Vec<String> = marks.paths.iter().cloned().collect();
         if date.is_some() && self.path().is_some_and(|p| marks.paths.contains(p)) {
             self.flush();
         }
-        let mosaic = &self.archive.mosaic;
-        let outcome = trash::mark(&files, date, &|p: &Path| mosaic(p));
-        self.took(&outcome, date.is_some());
+        (files, date)
     }
 
     pub(super) fn took(&mut self, outcome: &trash::Outcome, marked: bool) {

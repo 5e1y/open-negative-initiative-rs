@@ -63,12 +63,8 @@ impl Ctl {
             return;
         }
         let touched: Vec<String> = found.keys().cloned().collect();
-        {
-            let mut s = self.state.borrow_mut();
-            s.store.auto_white_point(found);
-            s.last_change = Some(std::time::Instant::now());
-        }
-        self.landed(&touched);
+        self.state.borrow_mut().last_change = Some(std::time::Instant::now());
+        self.gesture_as(tr("Auto"), &touched, |store| store.auto_white_point(found));
     }
 
     fn publish_lighting(&self) {

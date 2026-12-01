@@ -81,7 +81,7 @@ impl EditorStore {
     pub fn apply_at(&mut self, command: Command, now: f64) -> Applied {
         // While a gesture's frames are rewritten off the host's thread, no step is taken or walked back and no other
         // photo opens: a step would land out of its order, and a frame opened before its rewrite would miss it.
-        if self.deferring.is_some() {
+        if self.rewriting() {
             return Applied::default();
         }
         match command {
@@ -148,9 +148,28 @@ impl EditorStore {
             step.0.insert(path.clone(), before.clone());
             step.1.insert(path.clone(), after.clone());
         }
-        gather(&mut step, self.lay_step(&before, &after, &took, touched, &[]));
+        let planned = self.step_planned(&before, &after, &took, touched, &[]);
+        let roll = match planned {
+            // The frames together written now, as they show; the roll's other frames off the host's thread after.
+            Some((reached, transform)) if self.defers_rolls => {
+                let (here, later): (Vec<String>, Vec<String>) = reached.into_iter().partition(|p| self.together.paths.contains(p));
+                let transform = std::sync::Arc::new(transform);
+                let laid = transform.clone();
+                gather(&mut step, self.modify(&here, |p, s| laid(p, s)));
+                Some((later, transform))
+            }
+            Some((reached, transform)) => {
+                gather(&mut step, self.modify(&reached, |p, s| transform(p, s)));
+                None
+            }
+            None => None,
+        };
         self.recorded = after;
-        self.history.record_edit(&path, step.0, step.1, now);
+        let mark = self.history.record_edit(&path, step.0, step.1, now);
+        if let Some((later, transform)) = roll.filter(|(later, _)| !later.is_empty()) {
+            let roll = self.planned(&later, Box::new(move |p, s| transform(p, s)));
+            self.rolls.push_back((mark, roll));
+        }
     }
 
     /// The open frame laid as part of a gesture's own step, after the gesture's `release`; the frames

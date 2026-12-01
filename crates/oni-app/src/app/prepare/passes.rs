@@ -217,18 +217,8 @@ impl Ctl {
     /// `landRoll`'s flags: each lead marked as leading its passes and each pass as under it, so the
     /// gallery hides them at once, the open lead's own sidecar still on its way.
     pub(super) fn index_passes(self: &Rc<Self>, written: &super::Written, passes: &[String]) {
-        {
-            let s = self.state.borrow();
-            if let Some(index) = &s.index {
-                for (lead, _, now) in written {
-                    let Some(p) = &now.rgb_passes else { continue };
-                    let _ = index.set_passes(None, true, lead);
-                    let name = oni_library::paths::name(lead);
-                    for pass in rgb_passes::paths_beside(p, lead).iter().filter(|f| *f != lead) {
-                        let _ = index.set_passes(Some(&name), false, pass);
-                    }
-                }
-            }
+        if let Some(index) = &self.state.borrow().index {
+            passes_indexed(index, written);
         }
         rgb_passes::release();
         self.reread(passes);
@@ -239,6 +229,18 @@ impl Ctl {
         p.on_pass_moved(move |from, to| c.pass_moved(usize::try_from(from).unwrap_or(usize::MAX), usize::try_from(to).unwrap_or(usize::MAX)));
         let c = me.clone();
         p.on_shift_grouping(move || c.shift_grouping());
+    }
+}
+
+/// Each lead of `written` marked in `index` as leading its passes, and each pass as under it.
+pub(super) fn passes_indexed(index: &oni_library::LibraryIndex, written: &super::Written) {
+    for (lead, _, now) in written {
+        let Some(p) = &now.rgb_passes else { continue };
+        let _ = index.set_passes(None, true, lead);
+        let name = oni_library::paths::name(lead);
+        for pass in rgb_passes::paths_beside(p, lead).iter().filter(|f| *f != lead) {
+            let _ = index.set_passes(Some(&name), false, pass);
+        }
     }
 }
 

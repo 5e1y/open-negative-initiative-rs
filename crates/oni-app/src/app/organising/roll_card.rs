@@ -59,7 +59,8 @@ impl Ctl {
 
     /// The scanned stock `stock` names written on `members` as one gallery step.
     fn lay_dyes(self: &Rc<Self>, members: &[String], stock: &str, label: &str) {
-        self.gesture_as(label, members, |store| store.lay_roll(members, None, |s| dyed(s, Some(stock)), label));
+        let stock = stock.to_string();
+        self.gesture_as(label, members, |store| store.lay_roll(members, None, move |s| dyed(s, Some(&stock)), label));
     }
 
     /// A roll marker a gesture, an undo or a redo wrote: the folder's roll in the gallery and the navigator.

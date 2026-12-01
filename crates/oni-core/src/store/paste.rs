@@ -103,7 +103,7 @@ impl EditorStore {
     /// off the host's thread, and to land as the one step; a frame on no roll takes the paste at once, alone.
     pub fn paste_to_roll_begun(&mut self) -> Option<Deferred> {
         self.release();
-        if !self.takes_hands() {
+        if !self.takes_hands() || self.deferring() {
             return None;
         }
         let copied = self.paste_source()?;
@@ -117,7 +117,7 @@ impl EditorStore {
         let others = self.beside_open();
         // A look pasted on the roll is a gesture of its own: it never joins the edit on top, nor an edit after it.
         let roll = move |p: &str, loaded: &PipelineSettings| (RollKey::of(p, loaded).as_ref() == Some(&key)).then(|| copied.laid(loaded));
-        Some(self.deferred(open, &others, Some(Box::new(|_| String::new())), Vec::new(), roll).candidates())
+        Some(self.deferred(open, &others, Finish::named(|_| String::new(), Vec::new()), roll))
     }
 
     pub fn copy_framing(&mut self) {
@@ -152,7 +152,7 @@ impl EditorStore {
         label: impl Fn(usize) -> String + Send + 'static,
     ) -> usize {
         self.release();
-        if self.deferring.is_some() {
+        if self.deferring() {
             return 0;
         }
         let mut step = Written::default();
@@ -162,7 +162,7 @@ impl EditorStore {
             step = self.lay_open(next, targets);
         }
         let others: Vec<String> = targets.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        let deferred = self.deferred(step, &others, Some(Box::new(label)), targets.to_vec(), move |p, s| Some(transform(p, s)));
+        let deferred = self.deferred(step, &others, Finish::named(label, targets.to_vec()), move |p, s| Some(transform(p, s)));
         self.launched(deferred)
     }
 }

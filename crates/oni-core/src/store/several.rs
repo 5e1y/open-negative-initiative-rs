@@ -113,6 +113,37 @@ impl EditorStore {
         message
     }
 
+    /// The balance key on every target from the readings `found` holds, measured off the host's thread: laid as
+    /// `auto_balance` lays them, no sidecar read, the others' rewritten off the host's thread where it runs them.
+    pub fn lay_balance(&mut self, targets: &[String], strategy: Strategy, auto: balance::Auto, found: &HashMap<String, balance::Outcome>) -> Option<String> {
+        self.release();
+        if self.deferring() {
+            return None;
+        }
+        let read = |path: &str, _: &PipelineSettings| found.get(path).cloned();
+        let frames: Vec<(String, PipelineSettings)> = targets.iter().map(|p| (p.clone(), PipelineSettings::default())).collect();
+        let (landed, failure) = balance::run(&frames, strategy, &read);
+        let outcomes: HashMap<String, balance::Outcome> = landed.into_iter().collect();
+        let open = self.path().map(str::to_string);
+        let mut step = Written::default();
+        if let Some(outcome) = open.as_ref().and_then(|p| outcomes.get(p))
+            && self.writable()
+        {
+            let next = balance::pressed(outcome, &self.settings, auto);
+            step = self.lay_open(next, targets);
+        }
+        let others: Vec<String> = outcomes.keys().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
+        let label = |n: usize| trn("Balance {n} photo", "Balance {n} photos", n as u64);
+        let finish = Finish::named(label, outcomes.keys().cloned().collect());
+        let deferred = self.deferred(step, &others, finish, move |p, s| outcomes.get(p).map(|o| balance::pressed(o, s, auto)));
+        self.launched(deferred);
+        let message = failure.map(|f| f.to_string());
+        if message.is_some() {
+            self.failure = message.clone();
+        }
+        message
+    }
+
     /// Auto White Point, each frame's own as `found` holds it, laid as one step: nothing else moves, and a frame `found`
     /// leaves out keeps its own.
     pub fn auto_white_point(&mut self, found: &HashMap<String, f32>) -> usize {
@@ -126,102 +157,99 @@ impl EditorStore {
     /// `applyFlatField(to:)`: the open frame's flat-field written on others, one step.
     pub fn apply_flat_field(&mut self, paths: &[String]) -> usize {
         self.release();
+        if self.deferring() {
+            return 0;
+        }
         let wanted = self.settings.flat_field.clone();
         let open = self.path().map(str::to_string);
         let others: Vec<String> = paths.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        let (was, now) = self.modify(&others, |_, loaded| {
-            let mut next = loaded.clone();
-            next.flat_field = wanted.clone();
-            Some(next)
+        let label = |n: usize| trn("Flat-field on {n} photo", "Flat-field on {n} photos", n as u64);
+        let deferred = self.deferred(Written::default(), &others, Finish::named(label, Vec::new()).when_changed(), move |_, loaded| {
+            Some(PipelineSettings { flat_field: wanted.clone(), ..loaded.clone() })
         });
-        let n = was.len();
-        if n > 0 {
-            let label = trn("Flat-field on {n} photo", "Flat-field on {n} photos", n as u64);
-            self.history.record(&was, &now, &label, None);
-        }
-        n
+        self.launched(deferred)
     }
 
     pub fn join_roll(&mut self, paths: &[String]) -> usize {
         self.release();
+        if self.deferring() {
+            return 0;
+        }
         let Some(reference) = self.settings.roll_reference.clone() else { return 0 };
         let donor = self.settings.clone();
         let all: BTreeSet<roll_settings::Field> = roll_settings::Field::ALL.into_iter().collect();
-        let (was, now) = self.modify(paths, |_, loaded| {
+        let label = |n: usize| trn("Join the roll", "Join the roll with {n} photos", n as u64);
+        let finish = Finish::named(label, Vec::new()).when_changed().joining(RollKey::Measured(reference.id));
+        let deferred = self.deferred(Written::default(), paths, finish, move |_, loaded| {
             let mut joined = roll_settings::copied(&all, &donor, loaded);
             joined.roll_reference = Some(reference.clone());
             // The windows were placed on the decode the roll read; a joining RAW keeps no primaries.
             joined.primaries_converted = donor.primaries_converted && !loaded.decoded_from_mosaic;
             Some(joined)
         });
-        let n = was.len();
-        if n > 0 {
-            // A roll never scanned is found whole on the next ask, never as the frames joined alone.
-            if let Some(group) = self.measured.get_mut(&RollKey::Measured(reference.id)) {
-                group.extend(now.keys().cloned());
-            }
-            let label = trn("Join the roll", "Join the roll with {n} photos", n as u64);
-            self.history.record(&was, &now, &label, None);
-        }
-        n
+        self.launched(deferred)
     }
 
     /// `updateRoll`: the roll on every target, the open frame's in memory and written at rest, the
     /// others' sidecars at once as one step, the open frame in it too.
     pub fn set_film(&mut self, paths: &[String], film: Option<oni_settings::Film>, label: &str) -> usize {
-        self.film_on(paths, film, |_| label.to_string())
+        let label = label.to_string();
+        self.film_on(paths, film, move |_| label.clone())
     }
 
     /// `applyFilm`: `set_film`, its step counting the photos; `None` ungroups.
     pub fn apply_film(&mut self, paths: &[String], film: Option<oni_settings::Film>, label: &str) -> usize {
-        self.film_on(paths, film, |n| trn("{label} · {n} photo", "{label} · {n} photos", n as u64).replace("{label}", label))
+        let label = label.to_string();
+        self.film_on(paths, film, move |n| trn("{label} · {n} photo", "{label} · {n} photos", n as u64).replace("{label}", &label))
     }
 
-    fn film_on(&mut self, paths: &[String], film: Option<oni_settings::Film>, label: impl Fn(usize) -> String) -> usize {
-        self.roll_on(paths, None, |s| s.film = film.clone(), label)
+    fn film_on(&mut self, paths: &[String], film: Option<oni_settings::Film>, label: impl Fn(usize) -> String + Send + 'static) -> usize {
+        self.roll_on(paths, None, move |s| s.film = film.clone(), label)
     }
 
-    /// The medal on each target's sidecar, its settings untouched, one step; answers each
-    /// target's write, a refusal for the host to say.
-    pub fn lay_medal(&mut self, targets: &[String], medal: Medal) -> Vec<(String, Result<(), sidecar::Error>)> {
+    /// The medal on each target's sidecar, its settings untouched, one step; the photos it labelled, a refusal for
+    /// the host to say.
+    pub fn lay_medal(&mut self, targets: &[String], medal: Medal) -> Vec<String> {
         self.release();
-        let mut worn = BTreeMap::new();
-        let written: Vec<(String, Result<(), sidecar::Error>)> = targets
-            .iter()
-            .map(|path| {
-                let (original, mosaic) = (Path::new(path), self.mosaic(path));
-                let before = sidecar::read(original, mosaic).map_or(Medal::None, |l| l.label);
-                let done = sidecar::set_label(medal, original, mosaic);
-                if done.is_ok() {
-                    worn.insert(path.clone(), before);
-                }
-                (path.clone(), done)
-            })
-            .collect();
-        let changed = worn.values().filter(|m| **m != medal).count();
-        let label = trn("Medal on {n} photo", "Medal on {n} photos", changed as u64);
-        self.history.record_medals(Medals { before: worn, after: medal }, &label);
-        written
+        if self.deferring() {
+            return Vec::new();
+        }
+        let labels = targets.iter().map(|p| (p.clone(), medal)).collect();
+        let label = |n: usize| trn("Medal on {n} photo", "Medal on {n} photos", n as u64);
+        let deferred = self.deferred(Written::default(), &[], Finish::named(label, Vec::new()).medalled(medal), |_, _| None);
+        self.launched_reaching(deferred.labelling(labels)).1
     }
 
-    /// A medal step laid back: each photo's own medal on undo, the one they took on redo.
-    pub(super) fn lay_medals(&mut self, medals: &Medals, undoing: bool) {
-        for (path, worn) in &medals.before {
-            let medal = if undoing { *worn } else { medals.after };
-            if let Err(e) = sidecar::set_label(medal, Path::new(path), self.mosaic(path)) {
-                self.failure = Some(refusal::said(&e));
-            }
-        }
+    /// A medal step's labels laid back: each photo's own medal on undo, the one they took on redo.
+    pub(super) fn medals_back(&self, medals: &Medals, undoing: bool) -> Vec<(String, Medal)> {
+        let back = |path: &String, worn: &Medal| (path.clone(), if undoing { *worn } else { medals.after });
+        medals.before.iter().map(|(path, worn)| back(path, worn)).collect()
     }
 
     /// A roll's marker and what it writes on its frames, one step: the marker first, so a
     /// marker the disk refuses leaves every frame as it was.
-    pub fn lay_roll(&mut self, paths: &[String], marker: Option<Marker>, edit: impl Fn(&mut PipelineSettings), label: &str) -> usize {
-        self.roll_on(paths, marker, edit, |_| label.to_string())
+    pub fn lay_roll(
+        &mut self,
+        paths: &[String],
+        marker: Option<Marker>,
+        edit: impl Fn(&mut PipelineSettings) + Send + Sync + 'static,
+        label: &str,
+    ) -> usize {
+        let label = label.to_string();
+        self.roll_on(paths, marker, edit, move |_| label.clone())
     }
 
-    fn roll_on(&mut self, paths: &[String], marker: Option<Marker>, edit: impl Fn(&mut PipelineSettings), label: impl Fn(usize) -> String) -> usize {
+    fn roll_on(
+        &mut self,
+        paths: &[String],
+        marker: Option<Marker>,
+        edit: impl Fn(&mut PipelineSettings) + Send + Sync + 'static,
+        label: impl Fn(usize) -> String + Send + 'static,
+    ) -> usize {
         self.release();
+        if self.deferring() {
+            return 0;
+        }
         if let Some(m) = marker.as_ref().filter(|m| m.before != m.after) {
             if let Err(e) = oni_library::folders::set_roll(m.after.as_ref(), &m.folder) {
                 self.failure = Some(oni_i18n::tr!("The roll could not be written in its folder: {error}", error = refusal::cause(&e)));
@@ -238,13 +266,13 @@ impl EditorStore {
             step = self.lay_open(next, paths);
         }
         let others: Vec<String> = paths.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        gather(&mut step, self.modify_with(&others, true, |_, s| {
+        let finish = Finish::named(label, paths.to_vec()).marked(marker);
+        let deferred = self.deferred(step, &others, finish, move |_, s| {
             let mut next = s.clone();
             edit(&mut next);
             Some(next)
-        }));
-        let count = step.0.keys().filter(|p| paths.contains(p)).count();
-        self.history.record_marked(&step.0, &step.1, &label(count), marker);
-        count
+        });
+        let deferred = deferred.preserving();
+        self.launched(deferred)
     }
 }

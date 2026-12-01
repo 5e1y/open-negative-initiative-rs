@@ -5,6 +5,7 @@ use super::*;
 use crate::command::Each;
 use crate::fields::{Field, FieldSet};
 use crate::knob::Knob;
+use super::deferred::Transform;
 use oni_settings::settings::roll_settings::Field as Shared;
 
 /// What the open frame took during a step, as each frame together takes it.
@@ -26,7 +27,7 @@ pub(super) enum Took {
 /// the step under way, laid on them until it is recorded; `generation` counts what they held.
 #[derive(Default)]
 pub(super) struct Together {
-    paths: Vec<String>,
+    pub(super) paths: Vec<String>,
     held: Vec<PipelineSettings>,
     took: Vec<Took>,
     generation: u64,
@@ -143,13 +144,19 @@ impl Step<'_> {
 impl EditorStore {
     /// The frames edited with the open one, in their order; none for the open frame alone. A step
     /// still waiting is recorded first, on the frames it was taken with; a hand still down holds on.
-    pub fn set_together(&mut self, paths: Vec<String>) {
+    /// `paths` edited with the open frame; refused, false, while a roll's writes wait or run and more frames would
+    /// join, as a frame joined would be written here and by them.
+    pub fn set_together(&mut self, paths: Vec<String>) -> bool {
         self.settle_under_way();
+        if (self.rolling || !self.rolls.is_empty()) && paths.iter().any(|p| !self.together.paths.contains(p)) {
+            return false;
+        }
         let held = paths
             .iter()
             .map(|p| sidecar::read(Path::new(p), self.mosaic(p)).map(|l| l.settings).unwrap_or_default())
             .collect();
         self.together = Together { paths, held, took: Vec::new(), generation: self.together.generation + 1 };
+        true
     }
 
     pub fn together(&self) -> &[String] {
@@ -199,7 +206,22 @@ impl EditorStore {
     /// The open frame's step from `before` to `after`, `took` on the frames together but `handled`, with
     /// `roll` what the roll shares on every other frame of it, each sidecar written once; what it wrote.
     pub(super) fn lay_step(&mut self, before: &PipelineSettings, after: &PipelineSettings, took: &[Took], roll: bool, handled: &[String]) -> Written {
-        let Some(path) = self.path().map(str::to_string) else { return Written::default() };
+        match self.step_planned(before, after, took, roll, handled) {
+            Some((reached, transform)) => self.modify(&reached, |p, s| transform(p, s)),
+            None => Written::default(),
+        }
+    }
+
+    /// `lay_step` planned, none read nor written: the frames it reaches and what it lays on each, owning all it reads.
+    pub(super) fn step_planned(
+        &mut self,
+        before: &PipelineSettings,
+        after: &PipelineSettings,
+        took: &[Took],
+        roll: bool,
+        handled: &[String],
+    ) -> Option<(Vec<String>, Transform)> {
+        let path = self.path().map(str::to_string)?;
         let key = RollKey::of(&path, after).or_else(|| RollKey::of(&path, before));
         let fields = key.as_ref().filter(|_| roll).map(|k| shared(k, before, after)).unwrap_or_default();
         let together: Vec<String> = self.together.paths.iter().filter(|p| !handled.contains(p)).cloned().collect();
@@ -208,18 +230,20 @@ impl EditorStore {
             reached.extend(self.others_on_roll(key).into_iter().filter(|p| !handled.contains(p)));
         }
         if reached.is_empty() {
-            return Written::default();
+            return None;
         }
-        let step = Step { took, after, key: key.as_ref(), fields: &fields };
-        self.modify(&reached, |p, loaded| {
+        let (took, after) = (took.to_vec(), after.clone());
+        let transform = move |p: &str, loaded: &PipelineSettings| {
+            let step = Step { took: &took, after: &after, key: key.as_ref(), fields: &fields };
             let out = if together.iter().any(|t| t == p) {
                 step.laid(p, loaded)
             } else if step.on_roll(p, loaded) {
-                rolled(&fields, key.as_ref().expect("on the roll"), after, loaded)
+                rolled(&fields, key.as_ref().expect("on the roll"), &after, loaded)
             } else {
                 return None;
             };
             (out != *loaded).then_some(out)
-        })
+        };
+        Some((reached, Box::new(transform)))
     }
 }

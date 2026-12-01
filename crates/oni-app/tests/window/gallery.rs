@@ -139,6 +139,7 @@ pub(crate) fn the_gallery_picks_opens_labels_and_organises_as_swift_and_the_arch
     rig.pump();
     assert_eq!(row(&canonical("A.tif")).label, Medal::None, "the lit medal tapped on one photo clears it");
     hand.click("B", &[Key::Control]);
+    rig.settle();
     // The line's words change under the medals, which stand still.
     assert_eq!(lowest_of(Button, "Gold").x, medals[0].x, "the medals keep their place");
     // Twin: the line did change.

@@ -159,6 +159,7 @@ pub(crate) fn a_sheet_is_modal_and_escape_closes_it_from_its_own_field() {
     assert!(!w.global::<Confirm>().get_shown());
     rig.pump();
     rig.key("1");
+    rig.settle();
     assert!(tiles().iter().any(|t| t.medal == 1), "twin: with the sheet gone, the key lays the medal");
     rig.chord(Key::Control, &backspace);
     rig.until("the photo trashed", Duration::from_secs(10), || tiles().len() == 1);

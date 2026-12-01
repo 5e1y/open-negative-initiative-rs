@@ -330,21 +330,28 @@ impl Ctl {
         if self.busy_said(tr("Balance")) {
             return self.publish_batch();
         }
-        let measure = |path: &str, _: &PipelineSettings| outcomes.get(path).cloned();
-        let failure = {
+        let (failure, parked) = {
             let mut s = self.state.borrow_mut();
-            let failure = s.store.auto_balance(targets, strategy, auto, &measure);
             s.last_change = Some(std::time::Instant::now());
-            failure
+            s.store.defer_rewrites(true);
+            let failure = s.store.lay_balance(targets, strategy, auto, outcomes);
+            s.store.defer_rewrites(false);
+            (failure, s.store.parked())
         };
         self.publish_batch();
         // The open photo's balance is an edit of it, written at the hand's rest as a slider's is: only the other photos'
         // sidecars were written, so only their rows are read again and the gallery laid again for them.
         let open = self.state.borrow().open_path().map(str::to_string);
         let written: Vec<String> = targets.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        self.landed(&written);
-        if let Some(f) = failure {
-            self.say(&f);
+        let balanced = move |c: &Rc<Ctl>, reread: Option<crate::library::Reread>| {
+            c.landed_with(&written, reread);
+            if let Some(f) = failure {
+                c.say(&f);
+            }
+        };
+        match parked {
+            Some(deferred) => self.rewrite_off(tr("Balance"), deferred, Vec::new(), move |c, _, _, reread| balanced(c, Some(reread))),
+            None => balanced(self, None),
         }
     }
 
