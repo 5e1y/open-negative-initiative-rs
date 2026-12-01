@@ -16085,5 +16085,12 @@
     "title": "The export's twin makes its folder under a plain file on Windows, where an access list does not refuse the runner",
     "status": "done",
     "detail": "With `icacls /deny (WD,AD)` (#5245) the Windows runner's account still made the folder and the export began (its job at 0 of 3): an access list does not refuse that account. The folder that cannot be made is now, on Windows, one under a plain file: the system refuses it and the export's plan reads that path as absent, so 'Export Failed' comes as on the Mac, whose twin keeps its read-only folder (there the plan reads a path under a file as a clash). The folder that cannot be written keeps its access list; its assertion prints what it found."
+  },
+  {
+    "id": 5251,
+    "type": "test",
+    "title": "The notice's place over the status line is read with the line in one pass",
+    "status": "done",
+    "detail": "`told::an_undo_that_cannot_put_every_photo_back_says_how_many` waited until the status line read '3 selected', then searched for it again with the notice's action: on Windows the second search found no such line, the line rewritten between the two reads while thumbnails land. The action and the line are now read together in the wait, the positions compared those of one instant. Passes on the Mac."
   }
 ]
