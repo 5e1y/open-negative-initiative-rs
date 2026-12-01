@@ -18,8 +18,6 @@ const MARGIN: f32 = 8.0;
 const INSET: f32 = 4.0;
 const GAP: f32 = 1.0;
 const TABS: [&str; 4] = ["Negative", "Positive", "B&W", "Digital"];
-/// Prepare as's keys, a film type each.
-const KEYS: [&str; 4] = ["NEGATIVE", "POSITIVE", "B&W", "DIGITAL"];
 
 /// The width `text` takes at the tabs' size in Inter, the interface's face, at its resting weight.
 fn set_width(text: &str) -> f32 {
@@ -69,7 +67,7 @@ pub(crate) fn film_types_tabs_fit_the_narrowest_window_in_every_language() {
         assert!(need <= track, "{language:?}: Film Type's words need {need:.1} pt, the track holds {track:.1}");
         needs.push(need);
     }
-    // The gallery's sidebar closes Prepare's film step on Prepare as, a key a film type on one plate, in its own column.
+    // The gallery's sidebar holds Prepare's film step, the same four tabs in its own column.
     let p = w.global::<oni_app::Preparing>();
     shell.ctl.act(oni_app::Act::ToggleMode);
     rig.pump();
@@ -79,18 +77,20 @@ pub(crate) fn film_types_tabs_fit_the_narrowest_window_in_every_language() {
     for language in [Language::French, Language::Spanish, Language::English] {
         oni_app::language::speak(Some(language));
         rig.settle();
-        let key = |name: &'static str| {
+        let tab = |name: &'static str| {
             let shown = oni_i18n::tr(name);
-            let found = common::placed(w, Role::Button, shown).into_iter().chain(common::placed(w, Role::Button, name)).next();
-            found.unwrap_or_else(|| panic!("{language:?}: no {shown} key on Prepare as"))
+            let found = common::placed(w, Role::Tab, shown).into_iter().chain(common::placed(w, Role::Tab, name)).next();
+            found.unwrap_or_else(|| panic!("{language:?}: no {shown} tab on Prepare's film step among {:?}", tab_names(w)))
         };
-        let keys: Vec<common::Placed> = KEYS.iter().map(|k| key(k)).collect();
-        let (left, right) = (keys[0].x, keys[3].x + keys[3].width);
-        println!("{language:?}: Prepare as from {left:.1} to {right:.1}; shot {}", rig.shot(&format!("prepare-as-{language:?}")).display());
-        assert!(keys.windows(2).all(|p| p[1].x >= p[0].x + p[0].width - 0.5), "{language:?}: Prepare as's keys in order, none over another: {keys:?}");
-        assert!(left > 0.0 && right < NARROWEST as f32, "{language:?}: Prepare as inside the window: {left} to {right}");
-        // Twin: four keys apart, Digital's counted.
-        assert!(keys[3].x > keys[2].x + 0.5, "{language:?}: Digital's key laid: {keys:?}");
+        let tabs: Vec<common::Placed> = TABS.iter().map(|t| tab(t)).collect();
+        let (left, right) = (tabs[0].x, tabs[3].x + tabs[3].width);
+        assert!(tabs.windows(2).all(|p| p[1].x >= p[0].x + p[0].width - 0.5), "{language:?}: Prepare's tabs in order, none over another: {tabs:?}");
+        assert!(left > 0.0 && right < NARROWEST as f32, "{language:?}: Prepare's tabs inside the window: {left} to {right}");
+        let (track, need) = (right - left + 2.0 * INSET, needed(&TABS));
+        println!("{language:?}: Prepare's film tabs need {need:.1} pt of the track's {track:.1}; shot {}", rig.shot(&format!("prepare-film-type-{language:?}")).display());
+        assert!(need <= track, "{language:?}: Prepare's film tabs need {need:.1} pt, the track holds {track:.1}");
+        // Twin: the three film tabs alone measure less than the four the step lays.
+        assert!(needed(&TABS[..3]) < need, "{language:?}: Digital's words counted");
     }
     oni_app::language::speak(Some(Language::English));
     rig.settle();
