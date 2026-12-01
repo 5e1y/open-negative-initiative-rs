@@ -25,7 +25,7 @@ impl Shell {
     /// The shell's state and controller on a window already built, each part's time in the log;
     /// `rising` then wires and lays out the window, a step each the starter names.
     pub fn standing(window: MainWindow, store: EditorStore, engine: Shared, options: Options) -> Result<Shell, slint::PlatformError> {
-        let mut laps = crate::starter::Laps::new("Building the app");
+        let mut laps = crate::timing::Laps::new("boot: Building the app");
         crate::keycaps::serve(&window);
         crate::slider_track::serve(&window);
         window.global::<crate::Motion>().set_reduced((options.reduce_motion)());

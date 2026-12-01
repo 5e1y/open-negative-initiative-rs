@@ -169,11 +169,13 @@ impl Ctl {
         // The folder prepared is marked a roll in the measure's own step, on the stock picked if any.
         let marker = written.first().and_then(|(first, _, _)| self.state.borrow().roll_marker_at(first, picked.as_deref()));
         let marked = marker.is_some();
+        let mut laps = crate::timing::Laps::new(format!("prepare landing, measured, {} photos", written.len()));
         let (failure, landed) = {
             let mut s = self.state.borrow_mut();
             let landed = s.store.land_roll(&written, marker);
             (s.store.failure.take(), landed)
         };
+        laps.lap("the sidecars written");
         let support = self.state.borrow().support.clone();
         crate::app::year::journal_in(&support).note(oni_library::journal::Kind::Measured, None, 0, landed as u32, None, oni_settings::Date::now());
         let message = failure.or_else(|| left_out(asked, &written, blank));
@@ -188,7 +190,8 @@ impl Ctl {
         if let (false, Some(first), Some(stock)) = (marked, frames.first(), picked.as_deref()) {
             self.set_stock_of_roll_at(first, stock);
         }
-        self.land_prepared(&frames, &touched, prepared, message, move |c| c.index_passes(&written, &passes));
+        laps.lap("the journal and the roll's stock written");
+        self.land_prepared(&frames, &touched, prepared, message, move |c| c.index_passes(&written, &passes), laps);
     }
 
     /// The measure's progress and previews ended for `session`, the roll's frames by path; `None` for a
@@ -216,8 +219,16 @@ impl Ctl {
 
     /// The roll prepared on `written`, its first frame leading: the surface left with its drafts, the
     /// `touched` files read again, then `indexed` run; the editor on the first frame alone, or on the
-    /// `prepared` roll as Settings asks, and `message` told.
-    pub(super) fn land_prepared(self: &Rc<Self>, written: &[String], touched: &[String], prepared: Vec<String>, message: Option<String>, indexed: impl FnOnce(&Rc<Self>)) {
+    /// `prepared` roll as Settings asks, and `message` told; each part's time in the log after the `laps` before it.
+    pub(super) fn land_prepared(
+        self: &Rc<Self>,
+        written: &[String],
+        touched: &[String],
+        prepared: Vec<String>,
+        message: Option<String>,
+        indexed: impl FnOnce(&Rc<Self>),
+        mut laps: crate::timing::Laps,
+    ) {
         {
             let mut s = self.state.borrow_mut();
             s.last_change = Some(Instant::now());
@@ -226,6 +237,7 @@ impl Ctl {
             s.prepare.set_shown(false);
         }
         self.drop_drafts();
+        laps.lap("the drafts dropped");
         let open = self.state.borrow().open_path().map(str::to_string);
         if let Some(w) = self.window() {
             w.global::<App>().set_gallery(false);
@@ -234,7 +246,9 @@ impl Ctl {
             self.disarm_window();
         }
         self.landed(touched);
+        laps.lap("the frames read again");
         indexed(self);
+        laps.lap("the index written");
         // The roll's first frame alone, so a first edit never reaches the roll unseen; Settings may ask
         // for every frame together instead, led by the open frame when it was prepared (owner's call).
         let whole = self.state.borrow().preferences.whole_roll_after_prepare();
@@ -246,10 +260,12 @@ impl Ctl {
                 self.open_photo(first);
             }
         }
+        laps.lap("the first photo opened");
         if whole {
             self.state.borrow_mut().picks.selection = prepared.into_iter().collect();
         }
         self.follow_selection();
+        laps.lap("the selection followed");
         self.state.borrow_mut().prepare.landed_alone = !whole;
         self.publish_landed();
         self.publish_tiles();
@@ -261,6 +277,8 @@ impl Ctl {
         self.tell_fell_back();
         self.publish_prepare();
         self.publish_bar();
+        laps.lap("the screens published");
+        laps.whole();
     }
 
     /// The editor leaves the frame the measure landed on alone: the status bar's word on the whole roll goes.

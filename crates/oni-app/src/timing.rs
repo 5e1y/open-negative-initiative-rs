@@ -164,6 +164,29 @@ fn ms(d: Duration) -> f64 {
     d.as_secs_f64() * 1000.0
 }
 
+/// The parts of one long step, each written to the log as it ends, then the whole: where its time goes.
+pub struct Laps {
+    head: String,
+    began: Instant,
+    at: Instant,
+}
+
+impl Laps {
+    pub fn new(head: impl Into<String>) -> Laps {
+        let now = Instant::now();
+        Laps { head: head.into(), began: now, at: now }
+    }
+
+    pub fn lap(&mut self, part: &str) {
+        line(&format!("{} · {part} in {:.0} ms", self.head, ms(self.at.elapsed())));
+        self.at = Instant::now();
+    }
+
+    pub fn whole(&self) {
+        line(&format!("{} in {:.0} ms", self.head, ms(self.began.elapsed())));
+    }
+}
+
 /// The samples kept of each kind, the oldest half dropped past it, so a day of sliding holds a few
 /// hundred kilobytes; counts and indices still run over the whole session.
 pub const KEPT: usize = 10_000;

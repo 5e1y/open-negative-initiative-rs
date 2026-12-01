@@ -15973,5 +15973,12 @@
     "title": "A sign-in to The Lens DB cancelled, or replaced by a Connect pressed again, lays nothing once its outcome comes: the new sign-in keeps its wait",
     "status": "done",
     "detail": "Windows run 46693855441: welcome_keys:372 never saw the second Connect wait. kit_cancel took the sign-in's flag, but its thread came back later with Cancelled, and kit_signed set signing to None whichever sign-in it belonged to: a Connect pressed again before that outcome landed showed Connect again while its browser was open, its token still kept if authorised. Any machine, seen where the outcome lands late. kit_signed takes its sign-in's flag and lays its outcome only while that flag is the current one (Arc::ptr_eq). Check: welcome_keys' Collection gift presses Cancel with the loop's jobs left to run, then Connect, so the cancelled outcome lands after the new sign-in on every machine; without the fix it times out on Mac as on Windows."
+  },
+  {
+    "id": 5238,
+    "type": "feature",
+    "title": "A roll's landing after Prepare times each of its parts in the log: where a long one spends its time is named",
+    "status": "done",
+    "detail": "A Prepare of 800 photos froze the interface 20 s on the owner's Mac (2026-12-01, binary of 91b8e94a) and the log named nothing: the landing wrote no line. Each landing, Digital or measured, now writes one line a part as it ends, then the whole, counts alone (`prepare landing, digital, 800 photos · the sidecars written in N ms`): the drafts queued before it (Digital), the sidecars written, the journal and the roll's stock (measured), the drafts dropped, the frames read again, the index written, the first photo opened, the selection followed, the screens published. `timing::Laps`, the boot's own stopwatch moved out of the starter, keeps it; the boot's lines read as before. No change to what the landing does: moving it off the interface thread, its progress in the loading bar, follows once the log names the part."
   }
 ]

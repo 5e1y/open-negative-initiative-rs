@@ -77,23 +77,6 @@ pub fn more(steps: Vec<Step>) {
     }
 }
 
-/// The parts of one step, each written to the log as it ends: the band cannot redraw inside a step.
-pub struct Laps {
-    step: &'static str,
-    at: Instant,
-}
-
-impl Laps {
-    pub fn new(step: &'static str) -> Laps {
-        Laps { step, at: Instant::now() }
-    }
-
-    pub fn lap(&mut self, part: &str) {
-        crate::timing::line(&format!("boot: {} · {part} in {:.0} ms", self.step, ms(self.at.elapsed())));
-        self.at = Instant::now();
-    }
-}
-
 /// The share of the launch done: each step one part, the kernels one more, filled as they compile, and never ahead of
 /// the share of `held` the picture has been shown, so the bar ends full as the starter gives way.
 pub fn fraction(steps_done: usize, steps: usize, kernels_done: usize, kernels: usize, shown_for: Duration, held: Duration) -> f32 {
