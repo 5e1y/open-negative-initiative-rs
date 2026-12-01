@@ -17,8 +17,8 @@ on:
         description: Every package, whatever changed
         type: boolean
         default: true
-# A newer push to the same branch supersedes the run in flight; the next run's diff starts where the last
-# completed one stood, so nothing a cancelled run held goes untested.
+# A newer push to the same branch supersedes the run in flight; the next run's diff starts where the last run
+# whose builds all ended stood, so nothing a cancelled run held goes untested.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -51,7 +51,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ALL: ${{ github.event_name == 'workflow_dispatch' && inputs.all }}
-          BEFORE: ${{ github.event.before }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           base=all
@@ -59,10 +58,16 @@ jobs:
             if [ -n "$PR_BASE" ]; then
               base=$(git merge-base "$PR_BASE" HEAD || echo all)
             else
-              # The head of the last run on this branch that went to its end, so a cancelled run's diff is kept.
-              last=$(gh run list -R "$GITHUB_REPOSITORY" -w ci.yml -b "$GITHUB_REF_NAME" -L 30 --json headSha,status,conclusion \
-                --jq '[.[] | select(.status == "completed" and .conclusion != "cancelled" and .conclusion != "skipped")][0].headSha // ""')
-              for c in "$last" "$BEFORE" "$(git merge-base origin/canvas HEAD 2>/dev/null)"; do
+              # The head of the last run of this branch not cancelled whose builds all ended, else its fork from canvas,
+              # else everything: what a cancelled run or a build that ran out held is tested again.
+              last=""
+              for run in $(gh run list -R "$GITHUB_REPOSITORY" -w ci.yml -b "$GITHUB_REF_NAME" -L 30 \
+                --json databaseId,status,conclusion --jq '.[] | select(.status == "completed" and .conclusion != "cancelled") | .databaseId'); do
+                built=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
+                  --jq '[.jobs[].steps[] | select(.name == "Build") | .conclusion] | all(. == "success")')
+                if [ "$built" = true ]; then last=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .head_sha); break; fi
+              done
+              for c in "$last" "$(git merge-base origin/canvas HEAD 2>/dev/null)"; do
                 if [ -n "$c" ] && git merge-base --is-ancestor "$c" HEAD 2>/dev/null && [ "$c" != "$(git rev-parse HEAD)" ]; then base=$c; break; fi
               done
             fi
