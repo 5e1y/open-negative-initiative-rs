@@ -101,6 +101,19 @@ pub fn rest_white(rested: PipelineSettings, read: Option<f32>) -> PipelineSettin
     }
 }
 
+/// A digital photo whose White point was never laid, while `modes` keep Auto White Point on: its White point at its rest,
+/// no reading laid.
+pub fn white_unlaid(s: &PipelineSettings, modes: Modes) -> bool {
+    let rest = PipelineSettings::rest(s.mode, s.decoded_from_mosaic).print.white_point;
+    s.mode.is_digital() && s.auto_white_point.is_none() && s.print.white_point == rest && modes.white
+}
+
+/// `white_unlaid`'s photo opened on `read`, as a Prepare once laid it; none for any other, or reading nothing.
+pub fn opened_white(s: &PipelineSettings, read: Option<f32>, modes: Modes) -> Option<PipelineSettings> {
+    let white = read.filter(|_| white_unlaid(s, modes))?;
+    Some(PipelineSettings { auto_white_point: Some(white), ..whitened(s, white) })
+}
+
 /// What every reset and Compare's before land on: the photo's imported state with what the modes on found on it laid,
 /// its findings kept for the next rest.
 pub fn rested(s: &PipelineSettings, modes: Modes) -> PipelineSettings {
@@ -112,6 +125,21 @@ pub fn rested(s: &PipelineSettings, modes: Modes) -> PipelineSettings {
 mod tests {
     use super::*;
     use oni_settings::ConversionMode;
+
+    #[test]
+    fn a_digital_photo_never_white_pointed_opens_on_its_reading_while_the_mode_is_on() {
+        let on = Modes { white: true, balance: None };
+        let rest = PipelineSettings::rest(ConversionMode::Digital, true);
+        let opened = opened_white(&rest, Some(0.2), on).expect("laid");
+        assert_eq!((opened.auto_white_point, opened.print.white_point), (Some(0.2), 0.2));
+        // Twin: the mode off at the opening lays nothing, nor on a White point the hand moved, one laid, or a negative.
+        assert!(opened_white(&rest, Some(0.2), Modes::OFF).is_none());
+        let mut moved = rest.clone();
+        moved.print.white_point = 0.1;
+        assert!(opened_white(&moved, Some(0.2), on).is_none());
+        assert!(opened_white(&opened, Some(0.3), on).is_none());
+        assert!(opened_white(&PipelineSettings::rest(ConversionMode::Negative, true), Some(0.2), on).is_none());
+    }
 
     /// Each photo reads its own lights; none reads a balance, read as it opens instead.
     struct Photos;

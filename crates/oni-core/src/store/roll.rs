@@ -125,11 +125,10 @@ impl EditorStore {
         frames
     }
 
-    /// A roll prepared as digital, one step: the open frame in memory, the others through their sidecars, each on its
-    /// film's reference, the roll's `base` where it chose none, with what the automatic modes `found` on it; every roll
-    /// found again on the next ask.
-    pub fn make_digital(&mut self, paths: &[String], found: &HashMap<String, crate::auto::Found>, base: oni_settings::VirtualStock) -> usize {
-        let frames = self.lay_on(paths, |p, s| found.get(p).map_or_else(|| digital(s, base), |f| f.laid(&digital(s, base))), measure_label);
+    /// A roll prepared as digital, one step, no photo read: the open frame in memory, the others through their sidecars,
+    /// each on its film's reference, the roll's `base` where it chose none; every roll found again on the next ask.
+    pub fn make_digital(&mut self, paths: &[String], base: oni_settings::VirtualStock) -> usize {
+        let frames = self.lay_on(paths, |_, s| digital(s, base), measure_label);
         self.measured.clear();
         frames
     }

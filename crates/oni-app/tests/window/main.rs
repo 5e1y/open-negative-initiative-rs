@@ -138,6 +138,7 @@ mod prepare_ending;
 mod prepare_walk;
 mod prepare_as;
 mod open_unprepared;
+mod digital_instant;
 mod prepare_parts;
 mod slides;
 mod project_steps;

@@ -48,11 +48,13 @@ pub(super) struct Balancing {
     pub auto: oni_core::balance::Auto,
     /// The open photo whose balance is laid as its reading lands, none being kept for it when it opened.
     pub follow: Option<String>,
+    /// The open photo whose White point is laid as its reading lands, as `follow` is for its balance.
+    pub white: Option<String>,
 }
 
 impl Default for Balancing {
     fn default() -> Balancing {
-        Balancing { run: None, auto: oni_core::balance::Auto::Neutral, follow: None }
+        Balancing { run: None, auto: oni_core::balance::Auto::Neutral, follow: None, white: None }
     }
 }
 

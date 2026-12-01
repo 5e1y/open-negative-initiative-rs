@@ -107,3 +107,74 @@ pub(super) fn prepare(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
         }
     });
 }
+
+/// `ONI_BENCH=digital-roll`: the folder's roll prepared as Digital from the gallery's column, each stage timed from the
+/// press: the hand given back, the roll written, every tile's picture, then every photo picked; the watchdog's BLOCKED
+/// lines lie in the log beside them.
+pub(super) fn digital_roll(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
+    let timer = Rc::new(Timer::default());
+    let (phase, before) = (Cell::new(0), Cell::new(0));
+    let (pressed, since) = (Cell::new(Instant::now()), Cell::new(Instant::now()));
+    let lines = RefCell::new(Vec::<String>::new());
+    let done = RefCell::new(Some(done));
+    let me = Rc::downgrade(ctl);
+    let held = timer.clone();
+    timer.start(TimerMode::Repeated, Duration::from_millis(20), move || {
+        let timer = &held;
+        let Some(ctl) = me.upgrade() else { return timer.stop() };
+        let Some(w) = ctl.window() else { return };
+        let (p, lib) = (w.global::<crate::Preparing>(), w.global::<crate::Library>());
+        let note = |what: &str| {
+            let line = format!("{what}: {:.0} ms", pressed.get().elapsed().as_secs_f64() * 1000.0);
+            crate::timing::line(&format!("digital-roll · {line}"));
+            lines.borrow_mut().push(line);
+        };
+        let finish = |text: String| {
+            timer.stop();
+            if let Some(done) = done.borrow_mut().take() {
+                done(format!("bench, digital-roll:\n{}\n{text}", lines.borrow().join("\n")));
+            }
+        };
+        if since.get().elapsed() > Duration::from_secs(1800) {
+            return finish(format!("digital-roll: stuck at {}", phase.get()));
+        }
+        match phase.get() {
+            0 if ctl.state.borrow().read_done() => {
+                crate::timing::line(&format!("digital-roll · the folder read, {} photos", ctl.state.borrow().order().len()));
+                if !w.global::<crate::App>().get_gallery() {
+                    ctl.act(crate::Act::ToggleMode);
+                }
+                lib.invoke_tile_clicked(0, false, false);
+                phase.set(1);
+            }
+            1 if p.get_staged() => {
+                p.invoke_film_picked(3);
+                before.set(ctl.state.borrow().rolls_prepared());
+                let photos = ctl.state.borrow().order().len();
+                pressed.set(Instant::now());
+                p.invoke_prepare_roll();
+                note(&format!("{photos} photos, the hand given back"));
+                (phase.set(2), since.set(Instant::now()));
+            }
+            2 if ctl.state.borrow().rolls_prepared() > before.get() => {
+                note("the roll written");
+                phase.set(3);
+            }
+            3 if slint::Model::iter(&lib.get_tiles()).all(|t| t.picture.size().width > 0) => {
+                note("every tile's picture");
+                if !w.global::<crate::App>().get_gallery() {
+                    ctl.act(crate::Act::ToggleMode);
+                }
+                let at = Instant::now();
+                ctl.act(crate::Act::SelectAll);
+                let line = format!("every photo picked: {:.0} ms", at.elapsed().as_secs_f64() * 1000.0);
+                crate::timing::line(&format!("digital-roll · {line}"));
+                lines.borrow_mut().push(line);
+                (phase.set(4), since.set(Instant::now()));
+            }
+            4 if since.get().elapsed() > Duration::from_secs(10) => finish(format!("digital-roll: {} picked, ten seconds held", ctl.state.borrow().picked().len())),
+            _ => {}
+        }
+    });
+}
+

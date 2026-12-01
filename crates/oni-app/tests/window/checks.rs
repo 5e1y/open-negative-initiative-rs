@@ -226,6 +226,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(prepare_ending::prepare_ends_on_the_first_frame_alone_and_on_the_whole_roll_once_settings_asks),
     check!(prepare_walk::prepare_roll_goes_on_from_the_gallerys_film_step_and_back_returns_to_it),
     check!(open_unprepared::a_photo_of_a_roll_never_prepared_opens_nothing_and_says_so_a_prepared_one_opens),
+    check!(digital_instant::a_roll_prepared_as_digital_decodes_nothing_and_each_photo_takes_its_white_as_it_opens),
     check!(open_unprepared::a_photo_of_a_roll_never_prepared_reached_from_the_editor_returns_to_the_gallery),
     check!(prepare_as::each_type_prepared_lays_it_a_stock_it_does_not_take_falls_back_and_a_digital_roll_takes_its_stock),
     check!(dng::high_efficiency_nefs_are_offered_converted_and_their_dngs_taken_up),

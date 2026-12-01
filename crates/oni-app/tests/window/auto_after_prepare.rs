@@ -1,5 +1,5 @@
-//! The automatic modes: on by default, Auto White Point gives each photo its own White point in Prepare the Roll's step,
-//! Exposure at rest, one undo taking it back; a photo never balanced opens on the balance Settings chooses, Auto Warm by
+//! The automatic modes: on by default, Auto White Point gives a digital photo never white-pointed its own White point as
+//! it opens, Prepare the Roll reading none, Exposure at rest; a photo never balanced opens on the balance Settings chooses, Auto Warm by
 //! default; a frame left out of the roll keeps the hand's. A photo's Reset and Compare's before land on what the modes
 //! Settings holds found on it. Twins: the white off rests it, the balance Off the filters, at Prepare, opening and Reset.
 
@@ -66,21 +66,20 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     let (a_lit, b_lit) = (lit(&open()), lit(&stored(&b)));
     println!("A: White point {a_lit:+.3}; B: White point {b_lit:+.3}");
     assert_eq!((open().print.exposure, stored(&b).print.exposure), (rest.print.exposure, rest.print.exposure), "Exposure stays at rest");
-    assert_ne!(a_lit, lit(&rest), "the open photo takes its own White point");
-    assert_ne!(b_lit, lit(&rest), "the other through its sidecar");
-    assert_ne!(a_lit, b_lit, "each photo its own");
+    assert_ne!(a_lit, lit(&rest), "the open photo took its own White point as it opened, never white-pointed");
+    assert_eq!((b_lit, stored(&b).auto_white_point), (lit(&rest), None), "B's waits on its own opening: the Prepare reads nothing");
     assert_eq!(open().print.filters(), warm, "the Prepare leaves the balance A opened on");
     assert_eq!(stored(&b).balance_mode, None, "B's balance waits on its opening");
     ctl.act(Act::Undo);
     rig.pump();
-    assert_eq!((lit(&open()), lit(&stored(&b))), (lit(&rest), lit(&rest)), "one undo takes the Prepare and its White point back");
+    assert_eq!((lit(&open()), lit(&stored(&b))), (a_lit, lit(&rest)), "one undo takes the Prepare back, A keeping its opening's");
 
     // Twin: Auto White Point off leaves the white at rest.
     ctl.act(Act::AutoWhitePointAfterPrepare);
     rig.pump();
     assert!(!settings_sheet.get_auto_white_point());
     prepare("the roll prepared with no White point");
-    assert_eq!((lit(&open()), lit(&stored(&b))), (lit(&rest), lit(&rest)), "twin: Auto White Point off leaves the white at rest");
+    assert_eq!((lit(&open()), lit(&stored(&b))), (a_lit, lit(&rest)), "twin: Auto White Point off lays none, A keeping its own");
     ctl.act(Act::Undo);
     rig.pump();
 

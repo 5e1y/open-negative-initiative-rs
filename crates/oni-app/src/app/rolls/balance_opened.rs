@@ -13,10 +13,41 @@ pub(in crate::app) fn on_opening(path: &str, s: &mut PipelineSettings, default: 
     outcome.is_none()
 }
 
+/// A digital photo whose White point was never laid opens on its reading kept, as its Prepare once laid it; whether it
+/// waits on that reading.
+pub(in crate::app) fn white_on_opening(path: &str, s: &mut PipelineSettings) -> bool {
+    let modes = oni_core::auto::Modes::current();
+    if !oni_core::auto::white_unlaid(s, modes) {
+        return false;
+    }
+    match oni_core::auto::opened_white(s, crate::measuring::white::kept(path, s), modes) {
+        Some(next) => *s = next,
+        None => return true,
+    }
+    false
+}
+
 impl Ctl {
+    /// The open photo's White point read: a digital photo opened waiting on it takes it, adding no step.
+    fn white_heard(self: &Rc<Self>, path: &str) {
+        let live = {
+            let s = self.state.borrow();
+            if s.balancing.white.as_deref() != Some(path) || s.open_path() != Some(path) {
+                return;
+            }
+            s.store.settings().clone()
+        };
+        self.state.borrow_mut().balancing.white = None;
+        let read = crate::measuring::white::kept(path, &live);
+        let Some(next) = oni_core::auto::opened_white(&live, read, oni_core::auto::Modes::current()) else { return };
+        self.state.borrow_mut().store.lay_read_white(path, &next);
+        self.publish(false);
+    }
+
     /// The open photo's reading kept: a photo opened waiting on it takes its choice, or Settings' when it has none, as its
     /// opening would, adding no step; a reading of a state the hand has since moved lays nothing.
     pub(in crate::app) fn balance_heard(self: &Rc<Self>, path: &str) {
+        self.white_heard(path);
         let live = {
             let s = self.state.borrow();
             if s.balancing.follow.as_deref() != Some(path) || s.open_path() != Some(path) || s.balancing.run.is_some() {

@@ -33,12 +33,6 @@ impl Reads for Carried<'_> {
     }
 }
 
-/// The roll's automatic modes as Settings sets them, read on each of `frames` as it will stand once written, on its own
-/// copy, off the interface thread: what each lays (`Found::laid`), for the step that writes the roll to lay with it.
-pub(in crate::app) fn read_roll(frames: Vec<(String, PipelineSettings)>, modes: Modes, stop: &AtomicBool, progress: &(dyn Fn(usize, usize) + Sync)) -> HashMap<String, Found> {
-    found_on(frames, modes, None, stop, progress)
-}
-
 /// What the modes find on each of `frames`, read on the settings given; none with the modes off or no reader. The
 /// white reads the `readings` kept where there are, the frame's copy elsewhere; a frame whose copy is read has the
 /// next one's decoded meanwhile, as a decode costs about what a reading does. `progress` hears photos done of photos.

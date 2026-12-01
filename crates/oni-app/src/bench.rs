@@ -27,6 +27,7 @@
 //! `ONI_BENCH=papers` the same with the Colour tab's papers.
 //! `ONI_BENCH=screens` takes the main screens at the smallest window into `ONI_SHOTS`, in the language spoken.
 //! `ONI_BENCH=film-step` takes the gallery on a roll never prepared, its film step in the sidebar, into `ONI_SHOTS`.
+//! `ONI_BENCH=digital-roll` prepares the folder's roll as Digital from the gallery and times it, its pictures, every pick.
 //! `ONI_BENCH=motion` times the interface's frames over its journeys, laid at once and moving, at the screen's size.
 //! `ONI_BENCH=walk` walks the editor by its arrows, slowly, in a burst and held, each walk's line in the log.
 //! `ONI_BENCH=wrapped` shows the year on film, holds each scene until it is told and saves every card.
@@ -37,9 +38,7 @@ use crate::Store;
 use crate::app::Ctl;
 use crate::fields::Field;
 use slint::{ComponentHandle, Model, Timer, TimerMode};
-use std::cell::{Cell, RefCell};
-use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::{cell::{Cell, RefCell}, rc::Rc, time::{Duration, Instant}};
 
 mod balance;
 mod zoom;
@@ -172,6 +171,7 @@ pub enum Mode {
     Walk,
     Screens,
     FilmStep,
+    DigitalRoll,
     Wrapped,
     Balance,
     Tldb,
@@ -215,6 +215,7 @@ pub fn requested() -> Option<Mode> {
         "walk" => Some(Mode::Walk),
         "screens" => Some(Mode::Screens),
         "film-step" => Some(Mode::FilmStep),
+        "digital-roll" => Some(Mode::DigitalRoll),
         "wrapped" => Some(Mode::Wrapped),
         "balance" => Some(Mode::Balance),
         "tldb" => Some(Mode::Tldb),
@@ -287,6 +288,7 @@ pub fn start(ctl: &Rc<Ctl>, mode: Mode, done: impl FnOnce(String) + 'static) {
     match mode {
         Mode::Screens => return screens::screens(ctl, done),
         Mode::FilmStep => return screens::film_step(ctl, done),
+        Mode::DigitalRoll => return digital_roll(ctl, done),
         Mode::Wrapped => return wrapped(ctl, done),
         Mode::Balance => return balance::presses(ctl, done),
         Mode::Tldb => return tldb::shots(ctl, done),

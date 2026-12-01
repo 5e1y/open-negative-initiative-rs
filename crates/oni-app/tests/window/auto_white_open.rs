@@ -1,4 +1,5 @@
-//! Auto White Point read as a photo opens, apart from any Prepare: kept in its sidecar, never laid by the opening; each
+//! Auto White Point read as a photo opens, apart from any Prepare: kept in its sidecar, laid by the opening on a digital
+//! photo never white-pointed alone; each
 //! rest lays the reading kept for the photo as it rests, a recrop read again; twins, the earlier frame's reading is not
 //! the one laid, and the mode off, Reset rests the White point.
 
@@ -33,7 +34,7 @@ pub(crate) fn a_photo_never_prepared_keeps_the_white_point_read_as_it_opens_and_
     rig.settle();
     let first = kept().unwrap();
     assert_ne!(first.white, rest.print.white_point, "the dim photo reads a White point of its own");
-    assert_eq!((open().print.white_point, open().auto_white_point), (rest.print.white_point, None), "the opening keeps it and lays nothing");
+    assert_eq!((open().print.white_point, open().auto_white_point), (first.white, Some(first.white)), "a digital photo never white-pointed opens on it");
     ctl.act(Act::Reset);
     rig.pump();
     assert_eq!(open().print.white_point, first.white, "Reset lays the White point read as the photo opened");

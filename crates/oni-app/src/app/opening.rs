@@ -32,13 +32,15 @@ impl Ctl {
             let was_kept = kept(&s);
             // The flat-field sliders last dialled reach a frame that never had its own; a frame never
             // balanced opens with its measuring window proposed and armed, and on its kept Auto White Balance.
-            let (armed, following) = (std::cell::Cell::new(false), std::cell::Cell::new(false));
+            let (armed, following, whitening) = (std::cell::Cell::new(false), std::cell::Cell::new(false), std::cell::Cell::new(false));
             let opened = s.store.open_adjusted(path, |o| {
                 o.flat_field = crate::flat_fields::with_remembered(&o.flat_field, remembered);
                 armed.set(oni_core::balance::opening_window(o));
                 following.set(super::rolls::balance_opened::on_opening(path, o, default));
+                whitening.set(super::rolls::balance_opened::white_on_opening(path, o));
             });
             s.balancing.follow = following.get().then(|| path.to_string());
+            s.balancing.white = whitening.get().then(|| path.to_string());
             let away = matches!(opened, Err(oni_settings::sidecar::Error::Held(oni_settings::migrate::Refusal::Away)));
             let opened = opened.err().map(|e| oni_library::refusal::said(&e));
             s.route.armed = armed.get();
