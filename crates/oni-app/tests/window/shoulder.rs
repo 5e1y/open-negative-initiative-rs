@@ -1,5 +1,5 @@
 //! Secret Sauce under Lighting's points, where the pure inversion or a paper shows the window's shares: a number typed
-//! taken whole as it shows and rendered anew, one past the track on its end, Lighting's reset laying none; a slide shows none.
+//! taken whole as it shows and rendered anew, one past the track on its end, Lighting's reset laying none; a slide shows it alike.
 
 use crate::common;
 use i_slint_backend_testing::{AccessibleRole as Role, ElementHandle};
@@ -49,8 +49,8 @@ pub(crate) fn secret_sauce_lies_under_lighting_where_the_shares_show_and_a_numbe
     rig.pump();
     assert_eq!((settings().print.shoulder, slider_value(w)), (0.0, "0".to_string()));
 
-    // Twin: a slide, projected, never on the shares, shows none.
+    // A slide's shares show as a negative's: the slider at none there too.
     panel.invoke_film_type_picked(1);
     rig.settle();
-    assert_eq!(count(), 0, "a slide shows no Secret Sauce");
+    assert_eq!((count(), settings().print.shoulder), (1, 0.0), "a slide shows Secret Sauce");
 }

@@ -194,7 +194,6 @@ settings: PipelineSettings {
         colour_compression: None,
         black_lift: 0.0,
         white_lift: 0.0,
-        projected_blacks: false,
         bypassed: false,
     },
     print_paper: Some(

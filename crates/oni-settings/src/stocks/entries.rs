@@ -25,7 +25,7 @@ pub struct VirtualEntry {
     pub reference: StockReference,
     pub profile: Arc<str>,
     pub silver: bool,
-    /// A colour reversal film: its curves fall, and its slide is projected.
+    /// A colour reversal film: its curves fall, and its slide reads as a positive.
     pub reversal: bool,
     /// A film of no colour of its own, its profile its density range and its tone curve.
     pub neutral: bool,

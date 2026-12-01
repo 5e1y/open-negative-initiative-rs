@@ -4,7 +4,7 @@ use super::{Print, Tone};
 
 impl Print {
     /// This print with every slider Lighting lays on the negative at rest: Exposure, Contrast, the zones, the filters,
-    /// the points and each channel's own; Secret Sauce, the finish, Projected blacks and the colour
+    /// the points and each channel's own; Secret Sauce, the finish and the colour
     /// compensation kept.
     pub fn unlit(&self) -> Print {
         let unfiltered = |t: Tone| Tone { exposure: 0.0, ..t };

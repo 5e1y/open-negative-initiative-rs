@@ -7,7 +7,6 @@ pub mod cie;
 pub mod dyes;
 pub mod neutral;
 pub mod profile;
-pub mod projection;
 pub mod status;
 
 use bake::M3;
@@ -36,28 +35,6 @@ pub struct Stock {
 
 /// Each channel its own layer.
 pub const OWN_LAYERS: [[f32; 3]; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-
-/// How each channel of the reading `projection` and `table` make sees each dye about `amounts`: the rise of its density
-/// for a small rise of each dye, each row laid to sum to one so a grey's grain stays grey.
-pub fn gaze(projection: &oni_render::Projection, table: &[[f32; 4]], amounts: [f64; 3]) -> [[f32; 3]; 3] {
-    const STEP: f64 = 0.05;
-    let density = |a: [f64; 3]| {
-        let out = cpu::projection([0, 1, 2].map(|k| 10f32.powf(-(a[k] as f32))).into_iter().chain([1.0]).collect::<Vec<_>>().try_into().expect("four values"), projection, table);
-        [0, 1, 2].map(|c| -f64::from(out[c]).log10())
-    };
-    let at = density(amounts);
-    let seen: [[f64; 3]; 3] = [0, 1, 2].map(|k| {
-        let mut a = amounts;
-        a[k] += STEP;
-        let d = density(a);
-        [0, 1, 2].map(|c| (d[c] - at[c]) / STEP)
-    });
-    std::array::from_fn(|c| {
-        let row: [f64; 3] = std::array::from_fn(|k| seen[k][c]);
-        let sum: f64 = row.iter().sum();
-        row.map(|v| (v / sum) as f32)
-    })
-}
 
 fn f32s(m: &M3) -> [[f32; 3]; 3] {
     m.map(|r| r.map(|v| v as f32))
@@ -153,10 +130,8 @@ pub fn bake_through(entry: &VirtualEntry, couplers: M3) -> Result<Stock, String>
 /// The stock `layers` bake at `entry`'s balance, its reference derived on its scan.
 fn stock_of(layers: Layers, entry: &VirtualEntry) -> Stock {
     let (kernel, table) = baked(&layers, entry.balance);
-    let mut stock = Stock { kernel, table, reference: unread(), revision: entry.revision };
-    if !entry.reversal {
-        stock.reference = derived(&stock);
-    }
+    let mut stock = Stock { kernel, table, reference: StockReference { stops: [0.0; 3], black: [0.0; 3], white: [0.0; 3] }, revision: entry.revision };
+    stock.reference = if entry.reversal { derived_positive(&stock) } else { derived(&stock) };
     stock
 }
 
@@ -219,8 +194,8 @@ pub fn derive(profile: &str, balance: Balance, is_silver: bool, reversal: bool, 
         return Err("its couplers inhibit a layer faster than its exposure rises, folding its curve back".into());
     }
     let (kernel, table) = baked(&layers, balance);
-    let stock = Stock { kernel, table, reference: unread(), revision: 0 };
-    let r = if reversal { unread() } else { derived(&stock) };
+    let stock = Stock { kernel, table, reference: StockReference { stops: [0.0; 3], black: [0.0; 3], white: [0.0; 3] }, revision: 0 };
+    let r = if reversal { derived_positive(&stock) } else { derived(&stock) };
     if !r.stops.iter().chain(&r.black).chain(&r.white).all(|v| v.is_finite()) {
         return Err("its profile bakes a reference that is not finite".into());
     }
@@ -260,9 +235,12 @@ pub fn density(scan: f32, stops: f32) -> f32 {
     -((scan + density_axis::pedestal(CEILING)) * stops.exp2()).max(density_axis::log_guard(CEILING)).log10()
 }
 
-/// What a scene grey prints at on a plain RAW's render at rest, a slide's: where a legacy print lays its reference grey.
+/// What a scene grey prints at on a plain RAW, a slide's on the axis' base, through ONI's print curve at rest before any
+/// paper: where a legacy print lays its reference grey.
 pub fn plain_grey() -> f32 {
-    let k = crate::conversion::stage47(&PipelineSettings::rest(ConversionMode::Positive, true));
+    let base = density_axis::base();
+    let levels = oni_settings::levels::LevelsSet::neutral(ConversionMode::Positive, base);
+    let k = crate::conversion::lit(&PipelineSettings { density_ceiling: base, levels, ..PipelineSettings::rest(ConversionMode::Positive, true) });
     cpu::stage47([GREY, GREY, GREY, 1.0], &k)[1]
 }
 
@@ -282,12 +260,16 @@ fn read_on(is_silver: bool, dyes: DyeSet, reference: &StockReference) -> Pipelin
     s
 }
 
-/// A reversal film's reference: its slide is projected, not read as a negative, so its windows stand at a negative's
-/// rest and no gain lies on it.
-fn unread() -> StockReference {
-    let w = oni_settings::levels::LevelsSet::neutral(ConversionMode::Negative, CEILING).windows();
-    let fraction = |d: f32| graduation::fraction(d, ConversionMode::Negative);
-    StockReference { stops: [0.0; 3], black: w.map(|l| fraction(l.black)), white: w.map(|l| fraction(l.white)) }
+/// A reversal film's reference, its slide read as a positive: each channel's black on its densest, no light, and its
+/// white where a neutral at the sensor's saturation clears it, at rest gains, on the positive's axis.
+pub fn derived_positive(stock: &Stock) -> StockReference {
+    let (dense, clear) = (stock.shot([0.0, 0.0, 0.0, 1.0], 0.0), stock.shot([saturation(), saturation(), saturation(), 1.0], 0.0));
+    let turned = |light: f32| {
+        let pedestal = density_axis::pedestal(CEILING);
+        oni_settings::axis::pipeline::DMAX + (light + pedestal).max(density_axis::log_guard(CEILING)).log10()
+    };
+    let fraction = |light: f32| graduation::fraction(turned(light), ConversionMode::Positive);
+    StockReference { stops: [0.0; 3], black: std::array::from_fn(|c| fraction(dense[c])), white: std::array::from_fn(|c| fraction(clear[c])) }
 }
 
 /// The light a digital photo's decode lays its sensor's saturation on: a 5000 K neutral at the white level, `2^stops` of
@@ -335,9 +317,17 @@ mod tests {
         for kind in VirtualStock::all() {
             println!("{kind:?}: {:?}", derived(kind));
         }
-        // A reversal film is projected, never read as a negative: its reference is the windows' rest.
+        // A reversal film's slide reads as a positive: no light on its black, the sensor's saturation on its white.
         for kind in VirtualStock::all().into_iter().filter(|k| k.entry().reversal) {
-            assert!(stock(kind).reference == unread() && kind.reference() == unread(), "{kind:?}");
+            let (derived, held) = (stock(kind).reference, kind.reference());
+            assert!(close(derived.stops, held.stops) && close(derived.black, held.black) && close(derived.white, held.white), "{kind:?}: {derived:?} {held:?}");
+            let s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(kind);
+            let printed = |s: &PipelineSettings, scene: f32| cpu::stage47(shot(kind, [scene, scene, scene, 1.0], 0.0), &crate::conversion::stage47(s));
+            let (black, grey, white) = (printed(&s, 0.0), printed(&s, GREY), printed(&s, saturation()));
+            assert!((0..3).all(|c| black[c].abs() < 2e-3 && (white[c] - 1.0).abs() < 2e-3 && grey[c] > black[c] && grey[c] < white[c]), "{kind:?}: {black:?} {grey:?} {white:?}");
+            // Twin: read as a negative's scan, the same slide prints turned over, its light darker than its shadow.
+            let turned = PipelineSettings { virtual_film: None, ..s.clone() };
+            assert!(printed(&turned, saturation())[1] < printed(&turned, 0.0)[1], "{kind:?}");
         }
         assert!(VirtualStock::NEUTRAL.entry().neutral, "the neutral film is among them");
         for kind in VirtualStock::all().into_iter().filter(|k| !k.entry().reversal) {

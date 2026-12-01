@@ -4,7 +4,6 @@
   "cases/frontier-at-rest": ["bda2ed685ac09040", "274db8943513fded"],
   "cases/oni-temp": ["3daef99a91997109", "94deed48743b031d"],
   "cases/frontier-temp-monochrome": ["619a64f904e7ae6d", "c82e786cc08d704d"],
-  "cases/oni-slide": ["60f11bfcbea970a4", "8051dfdcbc2f77fd"],
   "cases/frontier-digital-off-paper": ["17dadadf730fa1a1", "a6411ccfafb589b5"],
   "cases/oni-no-compensation": ["4d6e46abd6b27bf0", "8a1b199c04002a75"],
   "cases/pro-with-scanner-fields": null,

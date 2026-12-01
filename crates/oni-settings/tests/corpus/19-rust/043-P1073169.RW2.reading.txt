@@ -60,7 +60,7 @@ settings: PipelineSettings {
             -0.28319663,
         ],
     },
-    density_ceiling: 2.09691,
+    density_ceiling: 3.5,
     dye_set: generic-c41,
     flat_field: FlatField {
         mask: None,
@@ -72,21 +72,21 @@ settings: PipelineSettings {
     corrections: [],
     levels: LevelsSet {
         red: Levels {
-            black: 0.90309,
+            black: 0.0,
             white: 3.0,
             mid: 0.5,
             shadows: 0.25,
             highlights: 0.75,
         },
         green: Levels {
-            black: 0.90309,
+            black: 0.0,
             white: 3.0,
             mid: 0.5,
             shadows: 0.25,
             highlights: 0.75,
         },
         blue: Levels {
-            black: 0.90309,
+            black: 0.0,
             white: 3.0,
             mid: 0.5,
             shadows: 0.25,
@@ -172,7 +172,6 @@ settings: PipelineSettings {
         colour_compression: None,
         black_lift: 0.0,
         white_lift: 0.0,
-        projected_blacks: false,
         bypassed: false,
     },
     print_paper: None,

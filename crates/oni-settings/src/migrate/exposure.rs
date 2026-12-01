@@ -1,5 +1,5 @@
 //! A photo a sidecar before format 42 kept read Exposure once on the print's curve: its distance from its rest
-//! halved, so its render stays where it was. A slide keeps its own: projected, its film re-exposed, it reads no gear.
+//! halved, so its render stays where it was. A slide keeps its own as stored, as it keeps every edit (`slide_on_chain`).
 
 use super::chain::EXPOSURE_GEAR_VERSION;
 use super::departure::former_rest;
@@ -46,7 +46,7 @@ mod tests {
     }
 
     #[test]
-    fn a_slide_of_an_earlier_format_keeps_its_exposure_as_its_projector_reads_it() {
+    fn a_slide_of_an_earlier_format_keeps_its_exposure_as_stored() {
         let older = EXPOSURE_GEAR_VERSION - 1;
         let mut slide = PipelineSettings::rest(ConversionMode::Positive, true);
         (slide.print.exposure, slide.print.highlights) = (0.98, 0.04);

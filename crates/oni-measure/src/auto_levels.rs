@@ -139,9 +139,8 @@ pub fn recentred(h: &Histogram, stops: [f32; 3], mode: ConversionMode, threshold
     Some(out)
 }
 
-/// Each channel's window at rest on `mode`'s axis, as a balance lays it.
-pub fn resting(mode: ConversionMode) -> [Suggestion; 3] {
-    let ceiling = oni_settings::axis::density_axis::base();
+/// Each channel's window at rest on `mode`'s axis under `ceiling`, as a balance lays it.
+pub fn resting(mode: ConversionMode, ceiling: f32) -> [Suggestion; 3] {
     LevelsChannel::PER_CHANNEL.map(|c| {
         let w = oni_settings::levels::LevelsSet::resting(c, mode, ceiling);
         Suggestion { black: graduation::fraction(w.black, mode), white: graduation::fraction(w.white, mode), mid: w.mid, shadows: w.shadows, highlights: w.highlights }

@@ -91,12 +91,12 @@ fn density_axis_sense_is_measured_in_every_mode() {
         let step = slope(DECADE_PAIR, mode);
         let up = density_axis::brightens(mode);
         println!("[{}] worst signed step {step:+.6}", mode.raw_value());
-        // A slide and a digital photo render on the axis' base whatever the ceiling (owner's call).
-        assert!(if mode.reads_positive() { step == 0.0 } else if up { step > 0.0 } else { step < 0.0 }, "[{}] against its sense: {step:+.6}", mode.raw_value());
+        // A slide reads its ceiling as a negative does: a higher one darkens its densest, a negative's lightens them.
+        assert!(if up { step > 0.0 } else { step < 0.0 }, "[{}] against its sense: {step:+.6}", mode.raw_value());
         measured.push((mode, step));
     }
-    let of = |m| measured.iter().find(|(x, _)| *x == m).map(|(_, s)| *s).unwrap(); // Twin: a negative and a B&W frame move.
-    assert!(of(ConversionMode::Negative) != 0.0 && of(ConversionMode::Monochrome) != 0.0 && of(ConversionMode::Positive) == 0.0);
+    let of = |m| measured.iter().find(|(x, _)| *x == m).map(|(_, s)| *s).unwrap(); // Twin: each moves, in its own sense.
+    assert!(of(ConversionMode::Negative) > 0.0 && of(ConversionMode::Monochrome) > 0.0 && of(ConversionMode::Positive) < 0.0);
 
     let opening = |rgb: V3| {
         let range = density_axis::range();

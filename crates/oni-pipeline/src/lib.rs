@@ -19,7 +19,6 @@ pub mod negative;
 pub mod oni_look;
 pub mod paper;
 pub mod frontier_look;
-pub mod projector;
 pub mod resident;
 pub mod scanner;
 pub mod stages;
@@ -87,17 +86,11 @@ pub struct Pipeline {
     luts: Vec<(CurveSet, Source, Source)>,
     /// Each virtual film's table and a colour negative's scan, uploaded once per graph and file content.
     films: HashMap<(oni_settings::VirtualStock, u64), Source>,
-    /// Each look's nodes, uploaded once per graph and file content.
-    /// Each reversal film's projection table, uploaded once per graph and file content.
-    projections: HashMap<(oni_settings::VirtualStock, u64), Source>,
-    /// Each reversal film's table reading its scans back to its dyes, uploaded once per graph and file content.
-    scanners: HashMap<(oni_settings::VirtualStock, u64), Source>,
     /// The frames' corrections as last laid.
     healing: healing::Healing,
     /// The halation's glow on the film's plate, with its recipe.
     glow: Option<(u64, Source)>,
 }
-
 
 /// A render's pixel centre onto itself.
 const IDENTITY: [[f32; 3]; 2] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
@@ -168,42 +161,6 @@ impl Pipeline {
             out = out.then(stages::exposure(-s.capture_stops));
         }
         self.flat_field(graph, out, s, inputs)
-    }
-
-    /// A scanned slide on the projector's screen: its scan read back to its stock's dyes, then shown as any slide is.
-    pub fn slide(&mut self, graph: &mut Graph, framed: Image, s: &PipelineSettings, stock: oni_settings::VirtualStock) -> Result<Image> {
-        let scanned = film::projection::scanned(stock);
-        let key = (stock, scanned.revision);
-        if let Entry::Vacant(e) = self.scanners.entry(key) {
-            e.insert(graph.upload(scanned.kernel.bands as u32, 2, &scanned.table)?);
-        }
-        let table = Image::new(&self.scanners[&key]);
-        let amounts = framed.then_reading(stages::dye_amounts(&projector::scanned(s, stock)), &[table]);
-        self.on_screen(graph, amounts, s, stock)
-    }
-
-    /// A slide's dyes, coded as `10^-amount`, under Lighting, filtering the projector's lamp on the screen, its ends laid,
-    /// then laid back onto the slide at rest over its deep shadows, so no slider lifts the film's black.
-    pub(crate) fn on_screen(&mut self, graph: &mut Graph, amounts: Image, s: &PipelineSettings, stock: oni_settings::VirtualStock) -> Result<Image> {
-        let p = film::projection::projected(stock);
-        let key = (stock, p.revision);
-        if let Entry::Vacant(e) = self.projections.entry(key) {
-            e.insert(graph.upload(p.projection.bands as u32, 2, &p.table)?);
-        }
-        let table = Image::new(&self.projections[&key]);
-        let ends = projector::ends(s, stock);
-        let on_screen = |a: Image| {
-            let shown = a.then_reading(stages::projection(&p.projection), std::slice::from_ref(&table));
-            match &ends {
-                Some(m) => shown.then(stages::color_matrix(m)),
-                None => shown,
-            }
-        };
-        let rest = on_screen(amounts.clone());
-        Ok(match projector::lighting(s, stock) {
-            Some(n) => on_screen(amounts.then(stages::negative(&n))).then_reading(stages::held_black(&projector::held(s, stock)), &[rest]),
-            None => rest,
-        })
     }
 
     fn flat_field(&mut self, graph: &mut Graph, image: Image, s: &PipelineSettings, inputs: &Inputs) -> Result<Image> {
@@ -321,11 +278,6 @@ impl Pipeline {
 pub fn bake_ahead(s: &PipelineSettings) {
     if let Some(f) = s.film().filter(|f| !f.stock.entry().neutral) {
         film::stock(f.stock);
-    }
-    if let Some(stock) = s.projector() {
-        film::projection::projected(stock);
-        film::projection::scanned(stock);
-        negative::development(negative::Film::Slide(stock));
     }
     if let Some(paper) = s.paper().filter(|_| !s.print.bypassed) {
         let _ = paper::sheet(paper);

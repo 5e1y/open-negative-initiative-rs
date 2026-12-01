@@ -176,7 +176,7 @@ impl PipelineSettings {
     /// The state a photograph is imported in, on ONI Default; a digital photo on the neutral film, with its rests.
     pub fn rest(mode: ConversionMode, mosaic: bool) -> PipelineSettings {
         let mut block = PipelineSettings { mode, decoded_from_mosaic: mosaic, print_paper: None, ..PipelineSettings::default() };
-        // A slide is projected, never printed.
+        // A slide rests on ONI Flat, its light shown as it is (owner's call).
         block.print_paper = (!mode.is_slide()).then_some(PaperStock::ONI_DEFAULT);
         block.density_ceiling = density_axis::rest(mosaic, mode);
         block.levels = LevelsSet::neutral(mode, block.density_ceiling);
@@ -186,10 +186,20 @@ impl PipelineSettings {
         block
     }
 
-    /// Whether a paper may print this frame: every one but a slide, scanned or shot on a reversal film, which is
-    /// projected, and a legacy print laid, which keeps its own curve.
+    /// Whether a paper may print this frame: every one but a legacy print laid, which keeps its own curve.
     pub fn takes_paper(&self) -> bool {
-        !self.mode.is_slide() && self.projector().is_none() && self.legacy().is_none()
+        self.legacy().is_none()
+    }
+
+    /// Whether the frame is read as a positive, its light shown as it is: a scanned slide, or a digital photo shot on a
+    /// reversal film, whose scan is that slide's.
+    pub fn reads_positive(&self) -> bool {
+        self.mode.reads_positive() || self.film().is_some_and(|f| f.stock.entry().reversal)
+    }
+
+    /// The kernel's `invertFlag`: 0 where the frame reads as a positive, its density turned over on the axis' top.
+    pub fn invert_flag(&self) -> f32 {
+        if self.reads_positive() { 0.0 } else { 1.0 }
     }
 
     /// The paper the render prints on: the one the frame names, where it takes one and a file defines it (owner's call:
@@ -237,9 +247,9 @@ impl PipelineSettings {
         let reference = stock.reference();
         out.virtual_film = Some(VirtualFilm { stock, exposure: self.virtual_film.map_or(0.0, |f| f.exposure) });
         out.gains.stops = reference.stops;
-        out.levels = reference.levels();
+        out.levels = stock.levels();
         out.dye_set = stock.dye_set();
-        // A slide is projected, never printed.
+        // Shot on a reversal film, it is a slide, which rests on ONI Flat.
         if stock.entry().reversal {
             out.print_paper = None;
         }
@@ -368,6 +378,5 @@ pub mod look_settings {
     }
 }
 
-mod projector;
 /// What a roll shares: the Roll Settings pane's fields, one value on every frame of the roll.
 pub mod roll_settings;

@@ -68,12 +68,13 @@ pub fn scanned(stock: VirtualStock) -> StockReference {
     SCANNED.iter().find(|(s, _)| *s == stock).map_or_else(|| stock.reference(), |(_, r)| *r)
 }
 
-/// `settings` of `version` on its stock's reference read off its sheet; one older than format 80 is moved there by the
-/// earlier steps, which land on the stock's reference of today.
+/// `settings` of `version` on its stock's reference read off its sheet, where the scanner read that stock; one older than
+/// format 80 is moved there by the earlier steps, which land on the stock's reference of today.
 pub fn caught_up(version: i64, settings: PipelineSettings) -> PipelineSettings {
-    match settings.film() {
-        Some(film) if (TWO_POINTS_VERSION..MODEL_S_VERSION).contains(&version) => onto(settings, scanned(film.stock), film.stock.reference()),
-        _ => settings,
+    let read = settings.film().filter(|_| (TWO_POINTS_VERSION..MODEL_S_VERSION).contains(&version));
+    match read.and_then(|f| SCANNED.iter().find(|(s, _)| *s == f.stock)) {
+        Some((stock, was)) => onto(settings, *was, stock.reference()),
+        None => settings,
     }
 }
 

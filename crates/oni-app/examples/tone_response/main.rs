@@ -39,7 +39,7 @@ fn scan_ramp(s: &PipelineSettings, curve: &Curve) -> Vec<V4> {
     let grey = paper::reference_grey(s);
     let m0 = curve.at(0.0);
     let gain = s.gains.stops.map(f32::exp2);
-    let pedestal = density_axis::pedestal(conversion::rendered_ceiling(s));
+    let pedestal = density_axis::pedestal(s.density_ceiling);
     stops()
         .iter()
         .map(|st| {

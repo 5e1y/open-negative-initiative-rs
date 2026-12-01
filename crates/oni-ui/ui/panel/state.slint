@@ -118,12 +118,6 @@ export global PanelState {
     callback paper-dropping();
     callback paper-lit(int);
     callback paper-chosen(int);
-    // A slide projected on a white screen in place of any print: the film and lamp it is shown by, and its screen's own
-    // black and white kept; off, on pure black and pure white.
-    in property <bool> projected;
-    in property <string> projector-note;
-    in property <bool> projected-blacks;
-    callback projected-blacks-toggled(bool);
     // ONI's print's colour compensation: Hunt's colour density as its curve brightens the picture.
     in property <bool> colour-compensation: true;
     callback colour-compensation-toggled(bool);

@@ -65,7 +65,7 @@ pub fn scanned(s: &PipelineSettings, scene: &[V4]) -> Vec<V4> {
 
 /// The scan pixel holding densities `d` through the frame's own gains, a slide's as its own reading takes them.
 pub fn scan_of(s: &PipelineSettings, d: [f32; 3]) -> V4 {
-    let pedestal = oni_settings::axis::density_axis::pedestal(conversion::rendered_ceiling(s));
+    let pedestal = oni_settings::axis::density_axis::pedestal(s.density_ceiling);
     let light: [f32; 3] = std::array::from_fn(|c| 10f32.powf(-d[c]) / s.gains.stops[c].exp2() - pedestal);
     [light[0], light[1], light[2], 1.0]
 }
@@ -76,7 +76,7 @@ pub fn colour_pipes() -> Vec<(&'static str, PipelineSettings)> {
     vec![
         ("Endura Premier, digital", own_ends(endura(digital()))),
         ("Endura Premier, negative", own_ends(endura(negative.clone()))),
-        ("projector, slide", slide()),
+        ("slide", slide()),
         ("paper, digital", own_ends(digital())),
         ("paper, Frontier", own_ends(PipelineSettings { print_paper: Some(PaperStock::of("fujifilm-frontier-sp-3000")), ..digital() })),
         ("paper, negative", own_ends(PipelineSettings { print_paper: Some(PaperStock::of("kodak-royal-digital")), ..negative })),

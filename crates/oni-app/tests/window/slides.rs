@@ -1,5 +1,5 @@
 //! A slide roll: Prepare the Roll places one window on every slide, its gains at rest on the decode's white, each
-//! projected on no paper; never a roll reference nor a contact sheet.
+//! on ONI Flat from the roll's black to the backlight; never a roll reference nor a contact sheet.
 
 use oni_app::{Framing, Library, PanelState, Preparing};
 use oni_settings::frame::RollReference;
@@ -98,7 +98,7 @@ pub(crate) fn a_slide_roll_lays_one_window_and_its_gains_at_rest_on_every_slide(
         assert_eq!((s.mode, s.roll_reference.is_none(), s.inverted_source), (ConversionMode::Positive, true, false), "F{i}");
         assert!(alike(s) && s.gains.stops == [0.0; 3] && s.measured_gains.is_none(), "F{i}: its gains at rest, nothing measured: {:?} {:?}", s.levels, s.gains);
         assert!(window.is_some() && s.geometry.measure_window == window, "F{i}: one window for the roll");
-        assert!(s.paper().is_none() && s.print_paper.is_none() && s.projector().is_some(), "F{i}: projected, on no paper");
+        assert!(s.print_paper.is_none() && s.shows_inversion() && s.reads_positive(), "F{i}: on ONI Flat, its light as it is");
     }
     assert!(panel.get_slide(), "the Roll tab drops the measure's warning, the dyes and the ceiling");
     assert!(!w.global::<oni_app::Store>().get_source_balance_modified(), "the gains at rest: no reset offered");

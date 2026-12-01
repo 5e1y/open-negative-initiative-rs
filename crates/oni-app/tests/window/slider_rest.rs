@@ -107,7 +107,7 @@ pub(crate) fn a_drag_holds_at_rest_and_a_double_click_on_the_name_brings_it_back
     for (mode, index) in [(oni_settings::ConversionMode::Negative, 0), (oni_settings::ConversionMode::Positive, 1)] {
         panel.invoke_film_type_picked(index);
         rig.settle();
-        // A slide's Projector stands where a negative's Paper does, taller: the rail is found again.
+        // The rail is found again on each film.
         let rail = common::rail(w, "Exposure");
         let on_rail = LogicalPosition::new(rail.x + rail.width * 0.95, rail.y + rail.height - 13.0);
         assert_eq!(ctl.state.borrow().store().settings().mode, mode);

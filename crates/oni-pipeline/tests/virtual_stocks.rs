@@ -22,9 +22,13 @@ const WHITE_SPREAD: f32 = 0.1;
 /// owner judging them in each film's preset (owner's call), these ceilings a guard against a broken bake.
 const CHROMA: f32 = 25.0;
 const LIGHT_CHROMA: f32 = 9.0;
+/// A reversal film's, read from its densest to its clear film: its sheet's layers cross wider, up to 25.3 in Velvia 50's
+/// mids and 11.5 at L* 80.
+const SLIDE_CHROMA: f32 = 27.0;
+const SLIDE_LIGHT_CHROMA: f32 = 12.0;
 
 /// A digital photo on `stock` at rest, its halation and neighbourhood stages off, on Endura Premier's own black where its enlarger
-/// rests; a slide is projected, no paper named.
+/// rests.
 fn on(stock: VirtualStock) -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock).per_pixel_only();
     s.halation.amount = 0.0;
@@ -58,7 +62,6 @@ fn lab(p: [f32; 3]) -> (f32, f32) {
     ((116.0 * fy - 16.0) as f32, (500.0 * (fx - fy)).hypot(200.0 * (fy - fz)) as f32)
 }
 
-
 /// The ramp's prints: each step's CIELAB lightness and chroma, the grey's green and the white's luma.
 struct Ramp {
     steps: Vec<(f32, f32)>,
@@ -88,8 +91,7 @@ impl Ramp {
 fn every_stock_prints_its_white_as_portra_800s_and_its_crossovers_under_a_ceiling() {
     let portra = ramp(VirtualStock::of("kodak-portra-800"), &on(VirtualStock::of("kodak-portra-800"))).white;
     println!("stock: L* and C*ab from -3 to +2.3 stops · grey · white luma (Portra 800 {portra:.4}) · twin's widest C*ab");
-    // A reversal film is projected, not printed: the GPU chain's neutral ramp holds its grey.
-    for stock in VirtualStock::sheets().into_iter().filter(|s| !s.entry().reversal) {
+    for stock in VirtualStock::sheets() {
         let s = on(stock);
         let mut off = s.clone();
         off.gains.stops[0] += 0.2;
@@ -104,7 +106,8 @@ fn every_stock_prints_its_white_as_portra_800s_and_its_crossovers_under_a_ceilin
             continue;
         }
         assert!((held.white / portra).log2().abs() < WHITE_SPREAD, "{stock:?}: its white {}, Portra 800's {portra}", held.white);
-        assert!(held.chroma() < CHROMA && held.light_chroma() < LIGHT_CHROMA, "{stock:?}: a neutral prints at C*ab {}", held.chroma());
+        let (chroma, light) = if stock.entry().reversal { (SLIDE_CHROMA, SLIDE_LIGHT_CHROMA) } else { (CHROMA, LIGHT_CHROMA) };
+        assert!(held.chroma() < chroma && held.light_chroma() < light, "{stock:?}: a neutral prints at C*ab {}", held.chroma());
         // The red gain moves the ramp's colour, toward the film's own cast or away from it.
         let moved = held.steps.iter().zip(&twin.steps).map(|(a, b)| (a.1 - b.1).abs()).fold(0.0f32, f32::max);
         assert!(moved > 1.0, "{stock:?}: twin, the red gain off its reference, moves the ramp's C*ab by {moved} only");

@@ -25,11 +25,6 @@ fn vector(w: &Levels) -> [f32; 3] {
     [w.black, w.white, w.gamma()]
 }
 
-/// The ceiling the render reads: a positive's rests on the axis' base, a plain RAW's (owner's call).
-pub fn rendered_ceiling(s: &PipelineSettings) -> f32 {
-    if s.mode.reads_positive() { density_axis::base() } else { s.density_ceiling }
-}
-
 /// A digital photo's scene, in the light its decode balanced, as a film balanced for its own white sees it: a grey under
 /// that white reaches the layers neutral, so a tungsten film turns a daylight scene blue; none on a film keeping the scene's own.
 pub fn scene_white(s: &PipelineSettings) -> Option<ColorMatrix> {
@@ -76,7 +71,7 @@ fn printed(s: &PipelineSettings) -> (Stage47, Option<crate::paper::Printing>) {
 }
 
 /// Stage 4-7's arguments before any paper, Lighting and the colour tools on the negative.
-fn lit(s: &PipelineSettings) -> Stage47 {
+pub(crate) fn lit(s: &PipelineSettings) -> Stage47 {
     let k = unprinted(&PipelineSettings { print: s.print.unlit(), ..s.clone() });
     Stage47 { negative: crate::negative::negative(s, &k), ..k }
 }
@@ -101,7 +96,7 @@ fn unprinted(s: &PipelineSettings) -> Stage47 {
     let print = &s.print;
     let mono = s.is_monochrome();
     let (decompression, film_share) = decompression_weights(s);
-    let ceiling = rendered_ceiling(s);
+    let ceiling = s.density_ceiling;
     let pedestal = density_axis::pedestal(ceiling);
     let windows = s.levels.windows();
     Stage47 {
@@ -109,7 +104,7 @@ fn unprinted(s: &PipelineSettings) -> Stage47 {
         red: vector(&s.levels.red),
         green: vector(&s.levels.green),
         blue: vector(&s.levels.blue),
-        invert: s.mode.invert_flag(),
+        invert: s.invert_flag(),
         pedestal,
         log_guard: density_axis::log_guard(ceiling),
         window: pipeline::DMAX,
@@ -144,12 +139,14 @@ mod tests {
     }
 
     #[test]
-    fn a_positive_rests_on_the_base_ceiling_and_a_negative_on_its_own() {
+    fn a_slide_reads_its_own_ceiling_as_a_negative_does() {
         let mut s = PipelineSettings::rest(ConversionMode::Positive, true);
+        assert_eq!(s.density_ceiling, density_axis::MOSAIC_REST, "a mosaic slide rests on a mosaic negative's ceiling");
         s.density_ceiling = 2.4;
-        assert_eq!(stage47(&s).pedestal, density_axis::pedestal(density_axis::base()));
-        // Twin: a negative keeps its own ceiling.
+        assert_eq!(stage47(&s).pedestal, density_axis::pedestal(2.4));
+        // Twin: a negative reads its own alike, and another ceiling another pedestal.
         s.mode = ConversionMode::Negative;
         assert_eq!(stage47(&s).pedestal, density_axis::pedestal(2.4));
+        assert_ne!(stage47(&s).pedestal, density_axis::pedestal(density_axis::base()));
     }
 }

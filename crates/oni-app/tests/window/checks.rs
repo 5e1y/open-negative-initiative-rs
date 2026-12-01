@@ -234,7 +234,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(quit::closing_writes_the_last_settings_and_a_failed_write_asks_first),
     check!(rgb_passes::a_roll_of_passes_is_grouped_by_threes_ordered_by_its_light_and_registered_as_measured),
     check!(roll_tab::the_roll_tabs_blocks_write_what_swifts_write),
-    check!(paper::a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide_is_projected),
+    check!(paper::a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide_alike),
     check!(paper::a_digital_photo_names_no_paper_at_rest),
     check!(paper_menu::a_paper_under_the_pointer_shows_on_the_photo_unwritten),
     check!(paper_finish::the_finish_lies_under_lighting_with_or_without_a_paper_on_each_papers_compression),

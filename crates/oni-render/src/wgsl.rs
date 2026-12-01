@@ -62,12 +62,6 @@ pub const DETAIL_COLUMNS: &str = include_str!("wgsl/detail_columns.wgsl");
 pub const SCANNER_OUTPUT: &str = include_str!("wgsl/scanner_output.wgsl");
 /// `scanner_encode_px(s)`.
 pub const SCANNER_ENCODE: &str = include_str!("wgsl/scanner_encode.wgsl");
-/// `dye_amounts_px(s)`, reading `dye_table(i, row)`.
-pub const DYE_AMOUNTS: &str = include_str!("wgsl/dye_amounts.wgsl");
-/// `held_black_px(lit, rest)`.
-pub const HELD_BLACK: &str = include_str!("wgsl/held_black.wgsl");
-/// `projection_px(s)`, reading `projection_table(i, row)`.
-pub const PROJECTION: &str = include_str!("wgsl/projection.wgsl");
 /// `neutral_negative_px(s)`.
 pub const NEUTRAL_NEGATIVE: &str = include_str!("wgsl/neutral_negative.wgsl");
 /// `virtual_negative_px(s)`, its `virtual_exposure_px(s)` and `virtual_development_px(e)`, reading `negative_table(i, j)`.

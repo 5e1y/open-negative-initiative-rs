@@ -42,11 +42,10 @@ pub fn oklab(code: V3) -> V3 {
     let s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b).cbrt();
     [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s]
 }
-/// A digital photo's render on `stock` baked through `couplers`, at rest on no paper, as a CPU chain;
-/// a slide projected.
+/// A digital photo's render on `stock` baked through `couplers`, at rest on no paper, as a CPU chain; a slide read as
+/// itself.
 pub struct Render {
     stock: film::Stock,
-    projected: Option<&'static film::projection::Projected>,
     white: ColorMatrix,
     k47: Stage47,
     to_2020: M3,
@@ -61,19 +60,15 @@ impl Render {
         let v = VirtualStock::of(key);
         let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.on_stock(v);
         s.gains.stops = stock.reference.stops;
-        s.levels = stock.reference.levels();
+        s.levels = stock.reference.levels_on(if v.entry().reversal { ConversionMode::Positive } else { ConversionMode::Negative });
         let to_2020 = matmul(&inv(&M2020), &SRGB_TO_XYZ);
-        let projected = v.entry().reversal.then(|| film::projection::projected(v));
-        Render { white: conversion::scene_white(&s).unwrap(), k47: conversion::stage47(&s), to_2020, from_2020: inv(&to_2020), stock, projected }
+        Render { white: conversion::scene_white(&s).unwrap(), k47: conversion::stage47(&s), to_2020, from_2020: inv(&to_2020), stock }
     }
     /// Scene light in linear Rec. 2020 to the print's display code.
     pub fn scene(&self, p: V3) -> V3 {
         let lit = cpu::color_matrix([p[0] as f32, p[1] as f32, p[2] as f32, 1.0], &self.white);
         let neg = self.stock.shot(lit, 0.0);
-        let out = match self.projected {
-            Some(p) => cpu::projection(neg, &p.projection, &p.table),
-            None => cpu::stage47(neg, &self.k47),
-        };
+        let out = cpu::stage47(neg, &self.k47);
         mul(&self.from_2020, [out[0] as f64, out[1] as f64, out[2] as f64]).map(enc)
     }
     /// A display code read as the scene it encodes.

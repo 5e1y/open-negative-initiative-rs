@@ -167,7 +167,20 @@ fn every_photo_prints_its_machine_s_look_as_format_45_did_on_the_cpu() {
     }
     assert!(moved.is_empty(), "moved on the CPU: {moved:#?}");
     println!("{scanned} photos the Scanner face rendered and {pro} Pro rendered print within ΔE {MAX_DELTA_E}");
-    assert!(scanned >= 19 && pro >= 20, "{scanned} {pro}");
+    assert!(scanned >= 18 && pro >= 20, "{scanned} {pro}");
+}
+
+/// A slide the Scanner face printed opens on ONI Flat, its legacy print left as every slide's print is (owner's call),
+/// and renders finite.
+#[test]
+fn a_slide_the_scanner_face_printed_opens_on_oni_flat() {
+    let opened = |name: &str| read(&std::fs::read(here().join(format!("legacy_print/cases/{name}.json"))).unwrap());
+    let slide = opened("oni-slide");
+    assert!(slide.legacy_print.is_none() && slide.print_paper.is_none() && slide.shows_inversion());
+    assert!(cpu_print(&scene(), &slide).iter().flatten().all(|v| v.is_finite()));
+    // Twin: a negative the Scanner face printed keeps its legacy print.
+    let negative = opened("oni-negative");
+    assert!(negative.legacy_print.is_some() && !negative.shows_inversion());
 }
 
 /// The whole chain on the GPU, bit for bit, where the fixture's bits were drawn: Metal on Apple silicon. A float's last

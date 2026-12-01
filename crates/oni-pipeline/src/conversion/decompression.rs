@@ -40,7 +40,7 @@ fn weighted(s: &PipelineSettings, factor: f32) -> (f32, f32) {
     if s.roll_reference.is_some() {
         return (factor, 0.0);
     }
-    let colour_negative = s.mode.invert_flag() > 0.5 && !s.is_monochrome();
+    let colour_negative = !s.reads_positive() && !s.is_monochrome();
     let dose = if colour_negative { s.chroma_decompression.clamp(0.0, 1.0) } else { 1.0 };
     (dose * factor, 1.0 - dose)
 }

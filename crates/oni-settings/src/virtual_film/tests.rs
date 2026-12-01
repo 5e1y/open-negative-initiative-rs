@@ -1,19 +1,23 @@
 use super::*;
 
-/// Every stock's reference lies on a negative's windows, and its place in the catalogue is its own precise
-/// stock, of its name and on its dyes.
+/// Every stock's reference lies on the windows its scan is read through, a negative's or a reversal film's positive
+/// ones, and its place in the catalogue is its own precise stock, of its name and on its dyes.
 #[test]
-fn a_stocks_reference_lies_on_a_negatives_window_and_names_its_dyes() {
+fn a_stocks_reference_lies_on_its_reading_window_and_names_its_dyes() {
     for stock in VirtualStock::all() {
         let r = stock.reference();
-        let levels = r.levels();
-        assert_eq!(levels.green.black, graduation::value(r.black[1], ConversionMode::Negative));
+        let levels = stock.levels();
+        let axis = if stock.entry().reversal { ConversionMode::Positive } else { ConversionMode::Negative };
+        assert_eq!(levels.green.black, graduation::value(r.black[1], axis));
         assert!(levels.windows().iter().all(|w| w.white > w.black), "{stock:?}: {levels:?}");
         let kind = crate::film::film_stock(Some(stock.catalogue_id())).expect("in the catalogue");
         assert!(!kind.line && kind.offered != stock.entry().neutral, "{stock:?}: a precise stock a roll's picker lists, never its line; no roll is shot on a neutral film");
         assert_eq!(kind.display_name, stock.name(), "{stock:?}");
-        if stock.is_silver() || stock.entry().reversal || stock.entry().neutral {
-            // Silver and a neutral film are neutral and a slide is projected, never read as a negative: each rests on the generic set.
+        if stock.entry().reversal {
+            // A slide is read as itself, its backlight at rest gains: no dyes of its own, no gain.
+            assert_eq!((crate::dyes::dye_set(kind.id), stock.dye_set(), r.stops), (None, DyeSet::of("generic-c41"), [0.0; 3]), "{stock:?}");
+        } else if stock.is_silver() || stock.entry().neutral {
+            // Silver and a neutral film are neutral: each rests on the generic set.
             assert_eq!((crate::dyes::dye_set(kind.id), stock.dye_set()), (None, DyeSet::of("generic-c41")), "{stock:?}");
             assert!(r.stops == [0.0; 3] && r.black.iter().chain(&r.white).all(|v| *v == r.black[0] || *v == r.white[0]), "{stock:?}: a neutral reference");
         } else {

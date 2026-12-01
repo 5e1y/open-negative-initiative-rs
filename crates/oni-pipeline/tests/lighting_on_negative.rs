@@ -42,7 +42,7 @@ fn stored_pipes() -> Vec<(&'static str, PipelineSettings)> {
         ("legacy print, Frontier at its entry", legacy),
         ("Endura Premier, digital", endura(digital())),
         ("Endura Premier, black and white", endura(mono())),
-        ("projector, slide", slide()),
+        ("slide", slide()),
         ("paper, negative", prepared_negative()),
         ("paper, digital", digital()),
         ("paper, black and white", mono()),
@@ -146,7 +146,7 @@ fn lab(v: [f32; 3]) -> [f64; 3] {
 
 /// The scan pixel holding densities `d` through the frame's own gains, a slide's as its own reading takes them.
 fn scan_of(s: &PipelineSettings, d: [f32; 3]) -> V4 {
-    let pedestal = oni_settings::axis::density_axis::pedestal(conversion::rendered_ceiling(s));
+    let pedestal = oni_settings::axis::density_axis::pedestal(s.density_ceiling);
     let light: [f32; 3] = std::array::from_fn(|c| 10f32.powf(-d[c]) / s.gains.stops[c].exp2() - pedestal);
     [light[0], light[1], light[2], 1.0]
 }
@@ -155,10 +155,11 @@ fn printed(pixels: &[V4], k: &Stage47) -> Vec<[f32; 3]> {
     pixels.iter().map(|p| rgb(cpu::stage47(*p, k))).collect()
 }
 
-/// The scan of tone `t` of the frame's window, 0 its bare film and 1 its densest read.
+/// The scan of tone `t` of the frame's window, 0 where it prints black and 1 where it prints white: a negative's bare film
+/// and densest read, a slide's densest read and bare film.
 fn at_share(s: &PipelineSettings, t: f32) -> V4 {
-    let (bare, densest) = oni_pipeline::paper::film_ends(s);
-    scan_of(s, std::array::from_fn(|c| bare[c] + t * (densest[c] - bare[c])))
+    let (black, white) = oni_pipeline::paper::printed_ends(s);
+    scan_of(s, std::array::from_fn(|c| black[c] + t * (white[c] - black[c])))
 }
 
 /// `k`'s Exposure of `stops` laid unanchored, in the film's log exposure as its development takes a stop.
@@ -169,7 +170,7 @@ fn unanchored(k: Stage47, stops: f32) -> Stage47 {
 #[test]
 fn exposure_holds_prepares_black_and_white_and_moves_the_grey_as_the_films_stop() {
     let mut freed = 0;
-    for (label, s) in pipes().into_iter().filter(|(_, s)| s.projector().is_none()) {
+    for (label, s) in pipes() {
         let rest = conversion::stage47(&s);
         let shown = |k: &Stage47, t: f32| luma(rgb(cpu::stage47(at_share(&s, t), k)));
         let grey_scan = scan_of(&s, oni_pipeline::paper::reference_grey(&s));
@@ -367,12 +368,6 @@ fn the_gpu_lays_lighting_on_the_negative_as_its_reference_does() {
         }
     }
 }
-
-
-
-
-
-
 
 #[test]
 fn a_scans_stock_moves_no_pixel_under_any_lighting() {

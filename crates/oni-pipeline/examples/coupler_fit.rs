@@ -1,6 +1,6 @@
 //! `coupler_fit <out> <stock>=<reference>... -- <scene.f32>...`: each stock's six cross-layer coupler terms fitted so its
 //! digital render matches its reference on a chart, the ColorChecker, Oklch rings and a grey ramp: a negative printed by the
-//! virtual enlarger on no paper (the paper is laid over a render, never part of it), a slide projected, each patch's
+//! virtual enlarger on no paper (the paper is laid over a render, never part of it), a slide read as a positive, each patch's
 //! Oklab distance to the reference's, the render's grey matched to the reference's, the ramp weighted. Then each scene rendered on the common and the
 //! fitted matrix.
 

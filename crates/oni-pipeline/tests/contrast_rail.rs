@@ -12,7 +12,7 @@ fn printed(s: &PipelineSettings, t: f32) -> f32 {
     let k = conversion::stage47(s);
     let (bare, densest) = oni_pipeline::paper::film_ends(s);
     let d: [f32; 3] = std::array::from_fn(|c| bare[c] + t * (densest[c] - bare[c]));
-    let pedestal = oni_settings::axis::density_axis::pedestal(conversion::rendered_ceiling(s));
+    let pedestal = oni_settings::axis::density_axis::pedestal(s.density_ceiling);
     let light: [f32; 3] = std::array::from_fn(|c| 10f32.powf(-d[c]) / s.gains.stops[c].exp2() - pedestal);
     let v = cpu::stage47([light[0], light[1], light[2], 1.0], &k);
     0.2627 * v[0] + 0.678 * v[1] + 0.0593 * v[2]

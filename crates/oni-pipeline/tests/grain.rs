@@ -70,7 +70,7 @@ fn the_grain_matches_its_reference_on_every_branch() {
     let narrowed = |m: [[f64; 3]; 2]| m.map(|r| r.map(|v| v as f32));
     let turned = narrowed(geometry::scan_from(&Geometry { quarter_turns: 1, mirrored: true, ..Geometry::default() }, scan, 1.0));
     let angled = narrowed(geometry::scan_from(&Geometry { quarter_turns: 3, angle: 7.0, ..Geometry::default() }, scan, 0.5));
-    let gaze = grain::gaze(VirtualStock::of("kodak-portra-800"));
+    let gaze = oni_pipeline::film::OWN_LAYERS;
     let cases = [
         ("a grain over many pixels, on a negative", Grain::on(IDENTITY, 4.0, 1.0, [0.03, 0.04, 0.05], gaze).on_negative(NEGATIVE)),
         ("two pixels of the scan to one, on a positive", Grain::on(scaled(0.5), 2.0, 2.0, [0.03; 3], gaze)),
@@ -186,7 +186,7 @@ fn the_grain_over_a_whole_screen_is_timed() {
     };
     let bare = time(&mut g, &film.clone().then(oni_pipeline::stages::exposure(0.0)));
     for (name, radius, footprint) in [("a 24 Mpx scan at 100 %", 2.52, 1.0), ("a 47 Mpx scan fitted", 3.49, 2.42)] {
-        let k = Grain::on(scaled(1.0 / footprint), radius, footprint, [0.025, 0.03, 0.03], grain::gaze(VirtualStock::of("kodak-portra-800"))).on_negative(NEGATIVE);
+        let k = Grain::on(scaled(1.0 / footprint), radius, footprint, [0.025, 0.03, 0.03], oni_pipeline::film::OWN_LAYERS).on_negative(NEGATIVE);
         let ms = time(&mut g, &grain::grained(film.clone(), &k)) - bare;
         println!("the grain over a whole screen, {name}: {ms:.1} ms");
         if oni_graph::gpu().is_ok_and(|gpu| gpu.software()) {

@@ -77,10 +77,12 @@ fn the_rest_is_the_import_state_of_each_mode() {
     assert_eq!(negative.levels, LevelsSet::neutral(ConversionMode::Negative, density_axis::MOSAIC_REST));
     let scan = PipelineSettings::rest(ConversionMode::Negative, false);
     assert_eq!(scan.density_ceiling, density_axis::base());
+    // A mosaic slide rests on a negative's ceiling, its black on the resting black there.
     let slide = PipelineSettings::rest(ConversionMode::Positive, true);
-    assert_eq!(slide.density_ceiling, density_axis::base());
+    assert_eq!(slide.density_ceiling, density_axis::MOSAIC_REST);
     assert_eq!(slide.print.exposure, 0.0);
-    assert_eq!(slide.levels.red.black, Levels::resting_black(ConversionMode::Positive, density_axis::base()));
+    assert_eq!(slide.levels.red.black, Levels::resting_black(ConversionMode::Positive, density_axis::MOSAIC_REST));
+    assert_eq!(PipelineSettings::rest(ConversionMode::Positive, false).density_ceiling, density_axis::base());
     let mono = PipelineSettings::rest(ConversionMode::Monochrome, false);
     assert_eq!(mono.print.exposure, 0.0);
     // Twin: the rest is not the bare struct, whose Lighting is unexposed.

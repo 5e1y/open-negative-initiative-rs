@@ -126,8 +126,10 @@ fn a_channels_own_mid_and_contrast_move_that_channel() {
     (toned.print.channel_contrast, toned.print.channel_mid) = ([0.4, -0.2, 0.1], [0.2, 0.0, -0.25]);
     assert!(render(&mut g, &mut pipeline, &source, &toned) == render(&mut g, &mut pipeline, &source, &mono), "black and white read a channel's own tone");
     // Twin: the same tone on a positive moves its render.
-    let positive = |s: &PipelineSettings| PipelineSettings { mode: ConversionMode::Positive, ..s.clone() };
-    let (a, b) = (render(&mut g, &mut pipeline, &source, &positive(&mono)), render(&mut g, &mut pipeline, &source, &positive(&toned)));
+    let slide = PipelineSettings::rest(ConversionMode::Positive, true);
+    let mut slide_toned = slide.clone();
+    (slide_toned.print.channel_contrast, slide_toned.print.channel_mid) = (toned.print.channel_contrast, toned.print.channel_mid);
+    let (a, b) = (render(&mut g, &mut pipeline, &source, &slide), render(&mut g, &mut pipeline, &source, &slide_toned));
     assert!(shifts(&a, &b)[0] > 5e-3);
 }
 

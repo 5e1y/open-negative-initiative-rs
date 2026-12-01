@@ -178,6 +178,9 @@ pub const AUTO_CHOICES_VERSION: i64 = 90;
 pub const SHOULDER_VERSION: i64 = 91;
 /// The version a black and white photo came to develop on its window's share as a colour one does, its Contrast carried.
 pub const SILVER_SHARE_VERSION: i64 = 92;
+/// The version a slide came to be read on a negative's chain, its light shown as it is on a negative's ceiling, no
+/// projector: its edits kept as stored, Projected blacks dropped, and a build before it would project it.
+pub const SLIDE_ON_CHAIN_VERSION: i64 = 93;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

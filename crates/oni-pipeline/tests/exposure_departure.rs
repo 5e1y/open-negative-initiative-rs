@@ -38,7 +38,7 @@ fn pipes() -> Vec<(&'static str, PipelineSettings)> {
         ("legacy print, Frontier", legacy),
         ("Endura Premier, digital", endura(digital())),
         ("Endura Premier, black and white", endura(mono())),
-        ("projector, slide", slide()),
+        ("slide", slide()),
         ("paper, negative", prepared_negative()),
         ("paper, digital", digital()),
         ("paper, black and white", mono()),

@@ -162,10 +162,6 @@ pub struct Print {
     pub black_lift: f32,
     #[serde(rename = "whiteLift", skip_serializing_if = "at_zero")]
     pub white_lift: f32,
-    /// Projected blacks: a slide on its screen's own black, its film's densest under the room's veil, and its bare film's
-    /// white; off, that black on pure black and that white on pure white, for a slide shown on a display.
-    #[serde(rename = "projectedBlacks", skip_serializing_if = "is_off")]
-    pub projected_blacks: bool,
     /// Off for a measurement upstream; never serialised.
     #[serde(skip)]
     pub bypassed: bool,
@@ -192,7 +188,6 @@ impl Default for Print {
             colour_compression: None,
             black_lift: 0.0,
             white_lift: 0.0,
-            projected_blacks: false,
             bypassed: false,
         }
     }
@@ -204,10 +199,6 @@ fn at_rest(points: &V3) -> bool {
 
 fn is_on(on: &bool) -> bool {
     *on
-}
-
-fn is_off(on: &bool) -> bool {
-    !*on
 }
 
 fn at_zero(v: &f32) -> bool {

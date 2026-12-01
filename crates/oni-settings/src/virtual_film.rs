@@ -54,8 +54,13 @@ pub struct StockReference {
 impl StockReference {
     /// The windows on a negative's axis, each channel's inner handles at rest.
     pub fn levels(&self) -> LevelsSet {
+        self.levels_on(ConversionMode::Negative)
+    }
+
+    /// The windows on `mode`'s axis: a reversal film's on a positive's, its density turned over.
+    pub fn levels_on(&self, mode: ConversionMode) -> LevelsSet {
         let at = |c: usize| {
-            let value = |f: f32| graduation::value(f, ConversionMode::Negative);
+            let value = |f: f32| graduation::value(f, mode);
             Levels::with_ends(value(self.black[c]), value(self.white[c]))
         };
         LevelsSet { red: at(0), green: at(1), blue: at(2) }
@@ -89,10 +94,6 @@ impl VirtualEntry {
 }
 
 impl VirtualStock {
-    /// The film a scanned slide is projected as when its roll names no reversal film whose sheet is profiled: Kodak's
-    /// general-purpose slide film, its sheet whole, the one that kept the owner's Velvia slides closest to their former
-    /// render.
-    pub const SLIDE: VirtualStock = VirtualStock::of("kodak-ektachrome-e100");
 
     /// The film a new digital photo is shot on: the neutral one, which gives its scene back as its decode holds it.
     pub const NEUTRAL: VirtualStock = VirtualStock::of("neutral");
@@ -137,6 +138,12 @@ impl VirtualStock {
 
     pub fn reference(self) -> StockReference {
         self.entry().reference
+    }
+
+    /// The windows a photo shot on this stock reads its scan through: a reversal film's on a positive's axis.
+    pub fn levels(self) -> LevelsSet {
+        let mode = if self.entry().reversal { ConversionMode::Positive } else { ConversionMode::Negative };
+        self.reference().levels_on(mode)
     }
 
     /// The stock in the film catalogue, which names its dyes and the roll's icon.

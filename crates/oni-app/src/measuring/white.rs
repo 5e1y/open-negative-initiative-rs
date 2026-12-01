@@ -119,7 +119,7 @@ mod tests {
         let file = dir.join("A.tif");
         oni_fixtures::tiff::graded_tiff(&file, 240, 160, 0.45);
         let rest = PipelineSettings::rest(ConversionMode::Digital, false);
-        let (bare, filmed) = (rest.picking(oni_settings::VirtualStock::SLIDE), rest.picking(oni_settings::VirtualStock::NEUTRAL));
+        let (bare, filmed) = (rest.picking(oni_settings::VirtualStock::of("fujifilm-velvia-100")), rest.picking(oni_settings::VirtualStock::NEUTRAL));
         sidecar::write(&rest, &file, WriteOptions::default()).unwrap();
         let path = file.to_string_lossy().into_owned();
         if super::super::measurer().is_none() {

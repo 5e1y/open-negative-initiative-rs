@@ -15,16 +15,6 @@ pub const LAYER_GRAIN: [f32; 3] = [0.85, 1.0, 1.0];
 /// A film's grain Amount is the grain a scan shows, its broad channels averaging three independent layers; a colour
 /// negative read layer by layer carries this share of it on each, Portra 800's scan's 0.014 at its rest.
 pub const READ_ALONE: f32 = 0.739;
-/// Each channel's mix of `stock`'s layers' deviations, each row summing to one so a grey's grain stays grey: a slide's
-/// as its projector sees the dyes; each channel its own layer on any other film, a colour negative read layer by layer.
-pub fn gaze(stock: VirtualStock) -> [[f32; 3]; 3] {
-    let entry = stock.entry();
-    match entry.reversal {
-        true => film::projection::projected(stock).gaze,
-        false => film::OWN_LAYERS,
-    }
-}
-
 /// Each layer's window on `stock`'s film, in density, its bare film to the sensor's white.
 fn windows(stock: VirtualStock) -> [f32; 3] {
     stock.reference().levels().windows().map(|w| w.white - w.black)
@@ -61,7 +51,7 @@ pub fn grain(s: &PipelineSettings, scan: Rect, scale: f64) -> Option<Grain> {
         (false, true) => LAYER_GRAIN.map(|l| l * deviation * READ_ALONE),
         (false, false) => LAYER_GRAIN.map(|l| l * deviation),
     };
-    let k = Grain::on(m, radius as f32, (1.0 / scale) as f32, layers, gaze(f.stock));
+    let k = Grain::on(m, radius as f32, (1.0 / scale) as f32, layers, film::OWN_LAYERS);
     let k = if silver { k.on_silver() } else { k };
     Some(match negative(&f) {
         Some(n) => k.on_negative(n),

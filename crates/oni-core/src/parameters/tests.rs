@@ -96,6 +96,15 @@ fn the_reset_lands_a_slide_back_on_its_measured_gains() {
     assert_eq!(reset_blank(&bare).gains.stops, [0.0; 3]);
 }
 
+/// A slide is reset onto ONI Flat whatever paper it was printed on; twin, a negative onto ONI Default.
+#[test]
+fn the_reset_lays_a_slide_on_oni_flat() {
+    let endura = Some(oni_settings::PaperStock::of("kodak-endura-premier"));
+    let on_endura = |mode| PipelineSettings { print_paper: endura, ..PipelineSettings::rest(mode, true) };
+    assert_eq!(reset_blank(&on_endura(ConversionMode::Positive)).print_paper, None);
+    assert_eq!(reset_blank(&on_endura(ConversionMode::Negative)).print_paper, Some(oni_settings::PaperStock::ONI_DEFAULT));
+}
+
 #[test]
 fn changed_names_the_rows_off_rest() {
     let mut s = PipelineSettings::rest(ConversionMode::Negative, false);

@@ -32,8 +32,6 @@ fn main() {
     timed("Portra 800 again (kept)", || film::stock(VirtualStock::default()).table.len());
     timed("a colour scan's development, its share", || negative::development(negative::Film::Share).share);
     timed("a black and white scan's development", || negative::development(negative::Film::Silver).foot[0]);
-    timed("Ektachrome E100's projection", || film::projection::projected(VirtualStock::SLIDE).table.len());
-    timed("Ektachrome E100's scans read back", || film::projection::scanned(VirtualStock::SLIDE).table.len());
     let papers = PaperStock::all();
     let (_, p) = timed("every paper's sheet", || papers.iter().map(|q| paper::sheet(*q).map_or(0.0, |s| s.curve_low)).sum::<f32>());
     println!("{:<48} {:>8.1} ms each on average ({} papers)", "", p / papers.len() as f64, papers.len());

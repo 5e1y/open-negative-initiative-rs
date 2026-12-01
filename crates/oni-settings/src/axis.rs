@@ -80,13 +80,13 @@ pub mod density_axis {
         *range().start()
     }
 
-    /// A mosaic negative's rest: a pedestal of 3.2·10⁻⁴, at the veil a copy stand's stray light leaves.
+    /// A mosaic scan's rest: a pedestal of 3.2·10⁻⁴, at the veil a copy stand's stray light leaves.
     pub const MOSAIC_REST: f32 = 3.5;
 
-    /// A positive rests on `base` whatever read it: past a ceiling of 3 its shadows leave the window. A
-    /// digital photo's virtual negative rests on a mosaic's, whatever file its scene came from.
+    /// A mosaic scan rests on `MOSAIC_REST`, a slide's as a negative's, and a digital photo's virtual negative on a
+    /// mosaic's, whatever file its scene came from; every other file on `base`.
     pub fn rest(mosaic: bool, mode: ConversionMode) -> f32 {
-        if (mosaic || mode.is_digital()) && !mode.reads_positive() { MOSAIC_REST } else { base() }
+        if mosaic || mode.is_digital() { MOSAIC_REST } else { base() }
     }
 
     pub fn carried(ceiling: f32, mosaic: bool, from: ConversionMode, to: ConversionMode) -> f32 {

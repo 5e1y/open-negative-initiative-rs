@@ -196,11 +196,11 @@ pub(crate) mod tests {
         assert_eq!(get(&s, Field::Exposure), Field::Exposure.knob().get(&slide));
         assert_eq!(get(&s, Field::DensityCeiling), Field::DensityCeiling.knob().get(&slide));
         assert!(!is_modified(s.settings(), Block::Lighting) && !is_modified(s.settings(), Block::DensityCeiling));
-        // Twin: a negative's ceiling rests elsewhere, so a reset to it would fail above; Exposure rests at 0 on both.
-        let negative = PipelineSettings::rest(ConversionMode::Negative, true);
-        assert_eq!(Field::Exposure.knob().get(&negative), Field::Exposure.knob().get(&slide));
-        assert_ne!(Field::DensityCeiling.knob().get(&negative), Field::DensityCeiling.knob().get(&slide));
-        assert!(is_modified(&negative_on(s.settings()), Block::DensityCeiling), "a negative's rest reads as moved on a slide");
+        // Twin: a plain file's ceiling rests elsewhere, so a reset to it would fail above; Exposure rests at 0 on both.
+        let plain = PipelineSettings::rest(ConversionMode::Negative, false);
+        assert_eq!(Field::Exposure.knob().get(&plain), Field::Exposure.knob().get(&slide));
+        assert_ne!(Field::DensityCeiling.knob().get(&plain), Field::DensityCeiling.knob().get(&slide));
+        assert!(is_modified(&plain_on(s.settings()), Block::DensityCeiling), "a plain file's rest reads as moved on a slide");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -235,9 +235,9 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// The settings with a negative's Lighting and ceiling, everything else kept.
-    fn negative_on(settings: &PipelineSettings) -> PipelineSettings {
-        let negative = PipelineSettings::rest(ConversionMode::Negative, true);
-        PipelineSettings { print: negative.print, density_ceiling: negative.density_ceiling, ..settings.clone() }
+    /// The settings with a plain file's Lighting and ceiling, everything else kept.
+    fn plain_on(settings: &PipelineSettings) -> PipelineSettings {
+        let plain = PipelineSettings::rest(ConversionMode::Negative, false);
+        PipelineSettings { print: plain.print, density_ceiling: plain.density_ceiling, ..settings.clone() }
     }
 }

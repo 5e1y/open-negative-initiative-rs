@@ -46,10 +46,10 @@ fn every_rest_follows_the_mode_and_a_placed_value_stays() {
     placed.levels.red.set_black(0.05);
     let carried = placed.carried(ConversionMode::Digital);
     assert_eq!((carried.print.exposure, carried.density_ceiling, carried.levels.red.black), (0.7, placed.density_ceiling, 0.05));
-    // Twin: a ceiling kept whatever it rested on leaves a slide off its rest.
-    let negative = PipelineSettings::rest(ConversionMode::Negative, true);
-    let kept = PipelineSettings { density_ceiling: negative.density_ceiling, ..negative.carried(ConversionMode::Positive) };
-    assert!(!on_rest(&kept) && kept.density_ceiling != PipelineSettings::rest(ConversionMode::Positive, true).density_ceiling);
+    // Twin: a ceiling kept whatever it rested on leaves a digital photo off its rest.
+    let negative = PipelineSettings::rest(ConversionMode::Negative, false);
+    let kept = PipelineSettings { density_ceiling: negative.density_ceiling, ..negative.carried(ConversionMode::Digital) };
+    assert!(!on_rest(&kept) && kept.density_ceiling != PipelineSettings::rest(ConversionMode::Digital, false).density_ceiling);
 }
 
 #[test]

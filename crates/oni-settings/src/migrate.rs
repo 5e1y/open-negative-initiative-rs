@@ -43,7 +43,6 @@ pub mod effect_levels;
 pub mod halation;
 pub mod film_effects;
 pub mod film_grain;
-pub mod slide_projector;
 pub mod measured_dyes;
 pub mod one_face;
 pub mod own_film;
@@ -53,6 +52,7 @@ pub mod strokes;
 pub mod unmixed;
 pub mod silver_share;
 pub mod sixteen;
+pub mod slide_on_chain;
 
 #[cfg(test)]
 mod checks;
@@ -330,7 +330,7 @@ fn typed_steps(
     let s = cube_films::caught_up(version, papers_redone::caught_up(version, effect_levels::caught_up(version, s)));
     let s = finish::caught_up(version, auto_mode::caught_up(version, wide_filters::caught_up(version, s), raw), raw);
     let s = silver_share::caught_up(version, auto_choices::caught_up(version, s, raw));
-    sixteen::caught_up(version, s, scanner, raw)
+    slide_on_chain::caught_up(version, sixteen::caught_up(version, s, scanner, raw))
 }
 
 fn stored(bytes: &[u8]) -> Result<Object, Refusal> {

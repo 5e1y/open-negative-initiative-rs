@@ -156,12 +156,12 @@ fn every_frame_a_paper_may_print_rests_on_oni_default_and_shows_its_inversion_on
         measured.print.bypassed = true;
         assert!(shown(&measured) == Shown::Curve && conversion::stage47(&measured).print_on == 0.0, "{mode:?}");
     }
-    // A slide is projected, and one shot on a reversal film too: neither shows the inversion, with or without a paper named.
+    // A slide rests on ONI Flat, its light shown as it is, and one shot on a reversal film too; a paper named prints over it.
     let slide = PipelineSettings::rest(ConversionMode::Positive, true);
-    let reversal = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::SLIDE);
+    let reversal = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("fujifilm-velvia-100"));
     for s in [slide, reversal] {
-        assert!(!s.takes_paper() && !s.shows_inversion() && shown(&s) == Shown::Curve);
-        assert!(shown(&PipelineSettings { print_paper: Some(PAPER), ..s }) == Shown::Curve);
+        assert!(s.print_paper.is_none() && s.takes_paper() && s.shows_inversion() && shown(&s) == Shown::Inversion);
+        assert!(matches!(shown(&PipelineSettings { print_paper: Some(PAPER), ..s }), Shown::Paper(_)));
     }
     // A paper no file defines prints on no paper until its file is back, its key kept.
     let missing = PipelineSettings { print_paper: Some(PaperStock::of("a-paper-no-file-defines")), ..prepared() };

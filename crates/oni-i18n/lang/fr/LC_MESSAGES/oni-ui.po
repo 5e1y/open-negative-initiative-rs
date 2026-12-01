@@ -1507,22 +1507,6 @@ msgstr "Moyens bleus"
 msgid "Blue contrast"
 msgstr "Contraste bleu"
 
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Projector"
-msgstr "Projecteur"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "A slide is shown as a projector shows it on a white screen: its film's dyes, read back from the scan, filter a 3200 K projector lamp, seen by an eye adapted to the bare film's light, with the room's faint veil over every tone. Lighting exposes the slide again through its film's curve, and its black stays where the slide shows it: the deepest shadows take part of a move, the rest all of it.\n\nProjected blacks keeps the screen's own black, the film's densest under the veil, and the bare film's white; off, that black lies on pure black and that white on pure white."
-msgstr "Une diapositive est montrée comme un projecteur la montre sur une toile blanche : les colorants de son film, relus sur le scan, filtrent une lampe de projecteur à 3200 K, vue par un œil accommodé à la lumière du film nu, sous le léger voile de la pièce sur chaque ton. La Lumière expose à nouveau la diapositive à travers la courbe de son film, et son noir reste où la diapositive le montre : les ombres les plus profondes prennent une part du mouvement, le reste tout entier.\n\nNoirs projetés garde le noir propre de la toile, le plus dense du film sous le voile, et le blanc du film nu ; désactivé, ce noir se pose sur le noir pur et ce blanc sur le blanc pur."
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Projected blacks"
-msgstr "Noirs projetés"
-
-#: crates/oni-ui/ui/panel/color_tab.slint
-msgid "On, the slide keeps its screen's own ends: its film's densest under the room's veil, a little above black, and the bare film's white, as in a darkened room. Off, that black lies on pure black and that white on pure white, as a slide shown on a display."
-msgstr "Activé, la diapositive garde les extrémités de sa toile : le plus dense de son film sous le voile de la pièce, un peu au-dessus du noir, et le blanc du film nu, comme dans une pièce obscure. Désactivé, ce noir se pose sur le noir pur et ce blanc sur le blanc pur, comme une diapositive montrée sur un écran."
-
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
 msgid "Lighting"
 msgstr "Lumière"
@@ -4576,10 +4560,6 @@ msgstr "Filtrage de l’agrandisseur : C {c}, M {m}, J {y}"
 #: crates/oni-app/src/app/roll_tab.rs
 msgid "D {d} · C {c} · M {m} · Y {y} · TEMP {w}"
 msgstr "D {d} · C {c} · M {m} · Y {y} · TEMP {w}"
-
-#: crates/oni-app/src/app/roll_tab.rs
-msgid "{film} under a {kelvin} K projector lamp"
-msgstr "{film} sous une lampe de projecteur à {kelvin} K"
 
 #: crates/oni-app/src/app/rolls/balance_words.rs
 msgid "Balance Each of the {count}"

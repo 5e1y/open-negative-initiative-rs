@@ -117,9 +117,10 @@ fn a_value_rests_on_the_frames_own_import_state_and_measure() {
     let slide = PipelineSettings::rest(ConversionMode::Positive, true);
     assert_eq!(Field::DensityCeiling.base(&slide), slide.density_ceiling);
     let negative = PipelineSettings::rest(ConversionMode::Negative, true);
-    assert_eq!(Field::DensityCeiling.base(&negative), negative.density_ceiling);
-    // Twin: the two rests differ, so a base read for the negative alone fails on the slide.
-    assert_ne!(slide.density_ceiling, negative.density_ceiling);
+    let plain = PipelineSettings::rest(ConversionMode::Negative, false);
+    assert_eq!(Field::DensityCeiling.base(&plain), plain.density_ceiling);
+    // Twin: the two rests differ, so a base read for the plain file alone fails on the slide.
+    assert_ne!(slide.density_ceiling, plain.density_ceiling);
     // Exposure rests at zero in every mode: the departure from its pipe's rest.
     assert_eq!((Field::Exposure.base(&negative), Field::Exposure.base(&slide)), (0.0, 0.0));
     let mut measured = negative.clone();
@@ -240,10 +241,10 @@ fn behind_the_settings_key(panel: &str, title: &str) -> Vec<i32> {
     out
 }
 
-/// Whether the Colour tab lays the colour with each channel's own points inside it, then the projector a slide shows on,
-/// the light, the paper it prints on with its finish, the proofing paper's correction and the effects.
+/// Whether the Colour tab lays the colour with each channel's own points inside it, then the light, the paper it prints
+/// on with its finish, the proofing paper's correction and the effects.
 fn colour_first(titles: &[String]) -> bool {
-    titles.windows(7).any(|w| w == ["Colour", "More Colour Settings", "Projector", "Lighting", "Tone", "ICC Profile Correction", "Effects"])
+    titles.windows(6).any(|w| w == ["Colour", "More Colour Settings", "Lighting", "Tone", "ICC Profile Correction", "Effects"])
 }
 
 #[test]
@@ -257,9 +258,9 @@ fn the_colour_tab_lays_the_colour_first_contrast_with_the_light() {
     assert_eq!(wired_in(&panel, "Effects"), indices(Block::Effects));
     assert_eq!(Field::Contrast.block(), Some(Block::Lighting));
     // Twin: the light ahead of the colour, the paper ahead of the light, and Contrast among the effects, are each caught.
-    let swapped = ["Lighting", "Colour", "More Colour Settings", "Tone", "Projector", "ICC Profile Correction", "Effects"].map(String::from);
+    let swapped = ["Lighting", "Colour", "More Colour Settings", "Tone", "ICC Profile Correction", "Effects"].map(String::from);
     assert!(!colour_first(&swapped));
-    let paper_first = ["Colour", "More Colour Settings", "Tone", "Projector", "Lighting", "ICC Profile Correction", "Effects"].map(String::from);
+    let paper_first = ["Colour", "More Colour Settings", "Tone", "Lighting", "ICC Profile Correction", "Effects"].map(String::from);
     assert!(!colour_first(&paper_first));
     let old = ": Block {\n        title: @tr(\"Effects\");\n        StoreSlider { field: 8; }\n        StoreSlider { field: 9; }\n        StoreSlider { field: 10; }\n";
     assert_ne!(wired_in(old, "Effects"), indices(Block::Effects));

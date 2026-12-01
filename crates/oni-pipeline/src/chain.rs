@@ -36,11 +36,6 @@ impl Pipeline {
             return self.read_scan(graph, scanned, s, &input);
         }
         let framed = self.framed(graph, input.image.clone(), s, input.scale, inputs)?;
-        // A scanned slide is projected; a measure upstream of the print reads its scan through the windows as any frame's.
-        if let Some(stock) = s.projector().filter(|_| !s.print.bypassed) {
-            let shown = self.slide(graph, framed, s, stock)?;
-            return self.finishing(graph, shown, s, input.scale, input.reference, input.measuring);
-        }
         let printed = stages::converted(framed, &conversion::stage47(s));
         self.printed(graph, printed, s, &input)
     }
@@ -109,15 +104,12 @@ impl Pipeline {
         Ok(grained(self.filmed_on(graph, lit, s, effects, &plate, inputs.keyed)?))
     }
 
-    /// A digital photo's scan framed and read: a slide projected, a negative read as any scanned negative is.
+    /// A digital photo's scan framed and read as any scan is: a negative's, or a slide's, shown as it is.
     fn read_scan(&mut self, graph: &mut Graph, scanned: Image, s: &PipelineSettings, input: &Input) -> Result<Image> {
         let e = scanned.extent();
         let lens = s.lens((f64::from(e.w) / input.scale, f64::from(e.h) / input.scale));
         let framed = geometry::apply(scanned, &s.geometry, lens.as_ref(), input.scale);
-        let printed = match s.film().and(s.projector()) {
-            Some(stock) => self.on_screen(graph, framed, s, stock)?,
-            None => stages::converted(framed, &conversion::stage47(s)),
-        };
+        let printed = stages::converted(framed, &conversion::stage47(s));
         self.printed(graph, printed, s, input)
     }
 

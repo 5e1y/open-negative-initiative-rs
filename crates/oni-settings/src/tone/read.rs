@@ -55,7 +55,6 @@ impl<'de> Deserialize<'de> for Print {
             colour_compression: on_rail(&map, "colourCompression", Print::COMPRESSION_RANGE)?,
             black_lift: on_rail(&map, "blackLift", Print::BLACK_LIFT_RANGE)?.unwrap_or(0.0),
             white_lift: on_rail(&map, "whiteLift", Print::WHITE_LIFT_RANGE)?.unwrap_or(0.0),
-            projected_blacks: tolerant::opt::<bool, D::Error>(&map, "projectedBlacks")?.unwrap_or(false),
             bypassed: false,
         })
     }

@@ -71,7 +71,7 @@ pub fn reference_grey(s: &PipelineSettings) -> V3 {
 /// axis' top less the density, so its white is its bare film.
 pub fn film_ends(s: &PipelineSettings) -> (V3, V3) {
     let w = s.levels.windows();
-    if s.mode.reads_positive() {
+    if s.reads_positive() {
         (w.map(|l| DMAX - l.white), w.map(|l| DMAX - l.black))
     } else {
         (w.map(|l| l.black), w.map(|l| l.white))
@@ -91,7 +91,7 @@ fn windows_alone(s: &PipelineSettings) -> Stage47 {
         blue: vector(2),
         low_points: w.map(|l| l.shadow_ordinate()),
         high_points: w.map(|l| l.highlight_ordinate()),
-        invert: s.mode.invert_flag(),
+        invert: s.invert_flag(),
         ..Stage47::rest()
     }
 }
@@ -114,11 +114,19 @@ pub fn anchors(s: &PipelineSettings) -> [V3; 3] {
     [[0.0; 3], std::array::from_fn(|c| densest[c] - bare[c]), std::array::from_fn(|c| grey[c] - bare[c])]
 }
 
-/// The window's shares of a negative's pixel holding `above` over each channel's bare film, as stage 5 reads it in `k`.
+/// Each window's ends as scan densities where the print lays black and where it lays white: a negative's bare film and
+/// densest read, a slide's densest read and bare film.
+pub fn printed_ends(s: &PipelineSettings) -> (V3, V3) {
+    let (bare, densest) = film_ends(s);
+    if s.reads_positive() { (densest, bare) } else { (bare, densest) }
+}
+
+/// The window's shares of a pixel holding `above` over the density each channel prints black at, as stage 5 reads it
+/// in `k`.
 pub fn shares_of(s: &PipelineSettings, k: &Stage47, above: V3) -> V3 {
-    let bare = film_ends(s).0;
+    let black = printed_ends(s).0;
     let read = Stage47 { gain: [1.0; 3], pedestal: 0.0, negative: None, shown: Shown::Curve, ..*k };
-    let light: V3 = std::array::from_fn(|c| 10f32.powf(-(bare[c] + above[c])));
+    let light: V3 = std::array::from_fn(|c| 10f32.powf(-(black[c] + above[c])));
     cpu::windowed([light[0], light[1], light[2], 1.0], &read)
 }
 

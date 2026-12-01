@@ -236,13 +236,13 @@ fn the_gpu_prints_on_the_paper_as_its_reference_does() {
     judge("paper alone", &alone, &mapped(&pixels, |q| cpu::paper(q, &p)), &mapped(&pixels, |q| cpu::paper(q, &shifted)));
 }
 
-/// Every stock a digital photo is shot on rests on every paper with its bare film on the paper's black and the sensor's
-/// saturation entering green's window at its white, whatever the paper. Twin: a tenth more of the enlarger's time moves the print.
+/// Every stock a digital photo is shot on, a reversal film's included, rests on every paper with a scene of no light on
+/// the paper's black and the sensor's saturation entering green's window at its white, whatever the paper. Twin: a tenth
+/// more of the enlarger's time moves the print.
 #[test]
 fn every_stock_rests_its_ends_on_every_paper() {
     let mut missed = Vec::new();
-    // A reversal film is projected, never printed.
-    for stock in VirtualStock::sheets().into_iter().filter(|s| !s.entry().reversal) {
+    for stock in VirtualStock::sheets() {
         let baked = film::stock(stock);
         for p in PaperStock::all() {
             let s = PipelineSettings { print_paper: Some(p), ..digital().on_stock(stock) };

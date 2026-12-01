@@ -130,8 +130,6 @@ impl Ctl {
         let p = me.clone();
         panel.on_colour_compensation_toggled(move |on| p.write_settings(|s| s.print.colour_compensation = on));
         let p = me.clone();
-        panel.on_projected_blacks_toggled(move |on| p.write_settings(|s| s.print.projected_blacks = on));
-        let p = me.clone();
         // A legacy print laid keeps its own curve, so laying it takes the paper away.
         panel.on_legacy_toggled(move |on| {
             p.write_settings(|s| {
@@ -201,19 +199,11 @@ impl Ctl {
     }
 
     /// The Colour tab's print switches: the Auto White Balance choice the photo shows, a legacy print's colour compensation,
-    /// the paper it prints on or none, its name and the filtration it prints through; a slide's projector and its Projected
-    /// blacks.
+    /// the paper it prints on or none, its name and the filtration it prints through.
     pub(super) fn publish_paper(&self, panel: &PanelState, settings: &PipelineSettings) {
         let shown = settings.auto_balance_mode().and_then(|a| oni_core::balance::Auto::ALL.iter().position(|b| *b == a));
         panel.set_balance_mode(shown.map_or(-1, |i| i as i32));
         panel.set_colour_compensation(settings.print.colour_compensation);
-        let projector = settings.projector();
-        panel.set_projected(projector.is_some());
-        panel.set_projected_blacks(settings.print.projected_blacks);
-        let note = projector.map_or_else(String::new, |f| {
-            oni_i18n::tr!("{film} under a {kelvin} K projector lamp", film = f.entry().name, kelvin = oni_pipeline::film::projection::LAMP_KELVIN)
-        });
-        panel.set_projector_note(note.into());
         panel.set_paper_offered(super::stock_picker::offers_paper(settings));
         panel.set_paper_shown(settings.paper().is_some());
         let title = match settings.print_paper {

@@ -18,7 +18,7 @@ fn frame(mode: ConversionMode) -> PipelineSettings {
 
 #[test]
 fn a_slide_balanced_on_its_gains_keeps_its_windows_at_rest() {
-    let b = Balance { stops: [-0.2, 0.0, 0.3], levels: auto_levels::resting(POSITIVE) };
+    let b = Balance { stops: [-0.2, 0.0, 0.3], levels: auto_levels::resting(POSITIVE, frame(POSITIVE).density_ceiling) };
     let on = levelled(&b, &frame(POSITIVE));
     let rest = PipelineSettings::rest(POSITIVE, true).levels;
     for (c, (got, want)) in on.levels.windows().iter().zip(rest.windows()).enumerate() {
@@ -53,4 +53,18 @@ fn a_slide_joins_its_roll_on_its_window_unmeasured_its_earlier_roll_and_look_at_
     negative.mode = NEGATIVE;
     let n = roll::start(&negative, NEGATIVE, window, Some(&mask), 0.3);
     assert!(n.roll_reference.is_some() && n.geometry.measure_window == Some(window));
+}
+
+/// A slide prepared rests on ONI Flat, whatever paper it or the negative it was printed on; twin, a negative prepared
+/// rests on ONI Default.
+#[test]
+fn a_slide_prepared_rests_on_oni_flat() {
+    let window = oni_settings::cg::Rect::new(0.1, 0.1, 0.8, 0.8);
+    let endura = Some(oni_settings::PaperStock::of("kodak-endura-premier"));
+    for mode in [POSITIVE, NEGATIVE] {
+        let before = PipelineSettings { print_paper: endura, ..PipelineSettings::rest(mode, true) };
+        assert_eq!(roll::slide(&before, window, None, 0.0).print_paper, None, "{mode:?}");
+    }
+    let negative = PipelineSettings { print_paper: endura, ..PipelineSettings::rest(NEGATIVE, true) };
+    assert_eq!(roll::start(&negative, NEGATIVE, window, None, 0.0).print_paper, Some(oni_settings::PaperStock::ONI_DEFAULT));
 }

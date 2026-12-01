@@ -9,12 +9,12 @@ use crate::film::bake;
 use crate::baked::Baked;
 use crate::film::dyes;
 use crate::film::profile::Profile;
-use crate::paper::{self, bisected, film_ends, spanned};
+use crate::paper::{self, bisected, spanned};
 use oni_render::{Development, LIGHTNESS_HIGH, LIGHTNESS_LOW, LIGHTNESS_NODES, LUMA, NEGATIVE_CURVE_NODES};
 use oni_render::{Negative, Stage47, cpu};
 use oni_settings::stocks::DyeSource;
 use oni_settings::tone::color_density;
-use oni_settings::{DyeSet, PipelineSettings, VirtualStock};
+use oni_settings::{DyeSet, PipelineSettings};
 
 type V3 = [f32; 3];
 
@@ -28,34 +28,24 @@ pub const LEAST_SLOPE: f64 = 0.01;
 /// reads within a tenth of a log.
 pub const READABLE: f64 = 0.1;
 
-/// The log exposure a positive's line spans either side of its bare film, past any slide's range.
-const LIGHT_SPAN: f64 = 8.0;
-
 /// The film a frame's Lighting develops again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Film {
-    /// A negative, colour or black and white, scanned or a digital photo's: its window's share as its odds, no film's
-    /// curve, so a stock chosen moves no pixel and Prepare's black and white hold under every move.
+    /// A negative, colour or black and white, or a slide, scanned or a digital photo's: its window's share as its odds,
+    /// no film's curve, so a stock chosen moves no pixel and Prepare's black and white hold under every move.
     Share,
     /// A colour negative on a legacy print, as the version that edited it read it: its stock's mean layer, by its name.
     Dyes(DyeSet),
     /// A black and white negative on a legacy print, as the version that edited it read it: the C-41 profiles' mean sheet
     /// curve on its one layer, no couplers.
     Silver,
-    /// A positive: its own light, each layer's density its log exposure turned over.
-    Light,
-    /// A slide projected: its stock's dyes' amounts, each layer read as the neutral density holding it and along the
-    /// green layer's curve, so a grey stays grey; falling with exposure, read turned over.
-    Slide(VirtualStock),
 }
 
 impl Film {
-    /// What `s`'s Lighting develops again on stage 4-7; a projected slide's is its stock's (`slide`). A digital
-    /// photo's scan is read as a scanned negative is, on its share; a legacy print as the version that edited it.
+    /// What `s`'s Lighting develops again on stage 4-7: a scan's share, a digital photo's read as a scanned one is; a
+    /// legacy print as the version that edited it.
     pub fn of(s: &PipelineSettings) -> Film {
-        if s.mode.reads_positive() {
-            Film::Light
-        } else if s.legacy().is_some() && s.is_monochrome() {
+        if s.legacy().is_some() && s.is_monochrome() {
             Film::Silver
         } else if s.legacy().is_some() {
             Film::Dyes(s.film().map_or(s.dye_set, |f| f.stock.dye_set()))
@@ -69,8 +59,7 @@ impl Film {
         match self {
             Film::Dyes(d) => d.entry().revision,
             Film::Silver => DyeSet::default().entry().revision,
-            Film::Share | Film::Light => 0,
-            Film::Slide(v) => v.entry().revision,
+            Film::Share => 0,
         }
     }
 }
@@ -155,18 +144,6 @@ fn developed(film: Film) -> Development {
             let (le, mean) = generic(DyeSet::default(), |p| &p.sheet_density_curves);
             developing(&le, &one_layer(&mean), None)
         }
-        Film::Slide(stock) => {
-            let (le, amounts) = crate::film::projection::tone(stock);
-            let turned: Vec<[f64; 3]> = amounts.iter().map(|a| a.map(|v| -v)).collect();
-            tabled(&le, &turned, &turned, [[0.0; 3]; 3])
-        }
-        Film::Light => {
-            let (le, line) = ([-LIGHT_SPAN, LIGHT_SPAN], [[-LIGHT_SPAN; 3], [LIGHT_SPAN; 3]]);
-            let table = rising(&le, &line);
-            let (low, step) = (-LIGHT_SPAN as f32, (2.0 * LIGHT_SPAN / (NEGATIVE_CURVE_NODES - 1) as f64) as f32);
-            let (foot, top) = ([-LIGHT_SPAN as f32; 3], [LIGHT_SPAN as f32; 3]);
-            Development { normal: table, after: table, log_low: low, log_step: step, foot, top, couplers: [[0.0; 3]; 3], share: 0.0 }
-        }
     }
 }
 
@@ -222,65 +199,44 @@ pub fn negative_on(s: &PipelineSettings, k: &Stage47, film: Film) -> Option<Nega
     if rests(s) {
         return None;
     }
-    let positive = s.mode.reads_positive();
-    let sense = if positive { -1.0 } else { 1.0 };
+    let positive = s.reads_positive();
     // Each channel's density above its bare film, as the window reads it: a scan's, or a digital photo's layers.
     let anchors = paper::anchors(s);
     let development = development(film);
-    // A negative's layers are its window's shares, so a grey, which every window reads alike, stays neutral under every
-    // common move; a positive's and a legacy black and white print's layers are one already.
-    let grey = anchors[2].map(|v| sense * v);
     let span = anchors[1].map(spanned);
+    // A positive is read from its densest, its black, as a negative from its bare film: its share rises to its backlight.
+    let black = paper::printed_ends(s).0;
+    let (sense, grey) = match positive {
+        true => (-1.0, std::array::from_fn(|c| anchors[1][c] - anchors[2][c])),
+        false => (1.0, anchors[2]),
+    };
+    // A negative's layers are its window's shares, so a grey, which every window reads alike, stays neutral under every
+    // common move; a legacy black and white print's layers are one already.
     let speed = development.normal[development.at_speed()];
     let scale = match film {
         Film::Share => span,
         Film::Dyes(_) => std::array::from_fn(|c| grey[c] / speed[c]),
-        Film::Silver | Film::Light | Film::Slide(_) => [1.0; 3],
+        Film::Silver => [1.0; 3],
     };
     let read = Read {
         gain: k.gain,
         pedestal: k.pedestal,
         log_guard: k.log_guard,
-        black: film_ends(s).0,
+        black,
         sense,
         development,
         scale,
         pivot: development.exposures(std::array::from_fn(|c| grey[c] / scale[c])),
-        span: if positive { span.map(|v| -v) } else { span },
-        origin: if positive { 1.0 } else { 0.0 },
-        grey: Some(grey),
-    };
-    moved(s, read)
-}
-
-/// A slide's dyes under the frame's Lighting, each layer's amount coded on its own channel as `10^-amount` in and out;
-/// none while it rests. The moves turn about the stock's speed, where its sheet exposes a grey, and the tones read each
-/// amount as a share of its layer's densest.
-pub fn slide(s: &PipelineSettings, stock: VirtualStock) -> Option<Negative> {
-    if rests(s) {
-        return None;
-    }
-    let development = development(Film::Slide(stock));
-    let densest = development.after[0].map(|v| -v);
-    let read = Read {
-        gain: [1.0; 3],
-        pedestal: 0.0,
-        log_guard: 10f32.powf(-oni_render::DYE_HIGH),
-        black: [0.0; 3],
-        sense: -1.0,
-        development,
-        scale: [1.0; 3],
-        pivot: [0.0; 3],
-        span: densest.map(|v| -spanned(v)),
-        origin: 1.0,
-        grey: None,
+        span: span.map(|v| sense * v),
+        origin: 0.0,
+        grey,
     };
     moved(s, read)
 }
 
 /// How Lighting reads a film: the light coding each layer's density, its development, each layer's density over the
 /// development's own, the log exposure the moves turn about, the density's tone share, `origin + density / span`, and
-/// the reference grey's density Exposure is anchored on; none on a projected slide, whose Exposure develops it alone.
+/// the reference grey's density Exposure is anchored on.
 struct Read {
     gain: V3,
     pedestal: f32,
@@ -292,7 +248,7 @@ struct Read {
     pivot: V3,
     span: V3,
     origin: f32,
-    grey: Option<V3>,
+    grey: V3,
 }
 
 /// The frame's Lighting and colour tools laid on the film `r` reads; none where they lay nothing.
@@ -302,13 +258,10 @@ fn moved(s: &PipelineSettings, r: Read) -> Option<Negative> {
     let Read { development, scale, pivot, .. } = r;
     let own = |v: V3| if mono { [0.0; 3] } else { v };
     let stops = print.exposure;
-    // Exposure on the tone share where the window's ends hold it; on a projected slide, in the film's log exposure.
-    let anchored = r.grey.is_some();
-    let light = if anchored { 0.0 } else { stops * std::f32::consts::LOG10_2 };
-    let shift = |hold: f32| [light + hold; 3];
+    let shift = |hold: f32| [hold; 3];
     let slope = [GRADE_BASE.powf(print.contrast); 3];
     // Each channel's own moves turn about the grey as its layer develops it under the neutral ones.
-    let own_pivot = development.inhibited(pivot.map(|e| e + light));
+    let own_pivot = development.inhibited(pivot);
     let filters = own(print.filters());
     let own_shift = filters.map(|f| f * std::f32::consts::LOG10_2);
     let own_slope = own(print.channel_contrast).map(|c| GRADE_BASE.powf(c));
@@ -340,7 +293,7 @@ fn moved(s: &PipelineSettings, r: Read) -> Option<Negative> {
         mids: own(print.channel_mid),
     };
     // Moves a black and white print reads none of lay nothing.
-    if !at.moves() && !at.tones() && !at.colours() && (!anchored || stops == 0.0) {
+    if !at.moves() && !at.tones() && !at.colours() && stops == 0.0 {
         return None;
     }
     let hold = if filters == [0.0; 3] {
@@ -355,7 +308,10 @@ fn moved(s: &PipelineSettings, r: Read) -> Option<Negative> {
         bisected(-2.0, 2.0, target, |h| grey(&Negative { shift: shift(h), ..at }))
     };
     let lit = Negative { shift: shift(hold), ..at };
-    let Some(grey) = r.grey.filter(|_| stops != 0.0) else { return Some(lit) };
+    if stops == 0.0 {
+        return Some(lit);
+    }
+    let grey = r.grey;
     // Exposure held at the window's black and white: each stop the gain on every tone share's odds that the film's own
     // stop lays on the grey's mean share, so each end's tones scale about it as by a gain and a neutral stays one.
     let at_stop = |by: f32| {

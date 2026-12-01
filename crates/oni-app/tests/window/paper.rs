@@ -1,8 +1,7 @@
 //! The Paper section of the Colour tab in the headless window, open right after Lighting: a negative on no paper at rest,
 //! its field and the finish's three sliders; a paper picked by its name, its lifts at none with its own black and white
 //! marked, rendering anew as White lift lands on its mark, the enlarger's filtration and no Brightness in Tone; another paper, the Frontier SP-3000 among
-//! them, and no paper again; a slide projected, the Paper section gone and the Projector's Projected blacks in its place;
-//! a digital photo on no paper at rest.
+//! them, and no paper again; a slide printed on the paper picked, then on ONI Flat; a digital photo on no paper at rest.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::app::{Options, Shell};
@@ -16,7 +15,7 @@ use std::time::Duration;
 
 use crate::common;
 
-pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide_is_projected() {
+pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide_alike() {
     let gpu = match oni_app::render::Device::open() {
         Ok(gpu) => gpu,
         Err(e) => return eprintln!("{e}: the paper is not exercised"),
@@ -154,38 +153,28 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     panel.invoke_paper_chosen(crystal_archive);
     rig.pump();
 
-    // A slide is projected, never printed: switched to a slide, the Paper section and Colour compensation leave, the
-    // Projector section shows its film and lamp and Projected blacks, off at rest; the paper stays stored for a negative.
+    // A slide is read on a negative's chain, its density not turned over: switched to a slide, the paper picked stays and
+    // prints it, its finish with it; Colour compensation stays a legacy print's.
     let renders = ctl.state.borrow().renders();
     panel.invoke_film_type_picked(1);
     rig.pump();
-    assert!(!panel.get_paper_shown() && panel.get_projected(), "a slide takes no paper");
-    assert_eq!(settings().print_paper, Some(PaperStock::of("fujifilm-crystal-archive-digital-dpii")));
-    assert!(settings().paper().is_none() && oni_pipeline::conversion::stage47(&settings()).paper().is_none());
-    rig.until("the slide projected", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
+    let crystal = PaperStock::of("fujifilm-crystal-archive-digital-dpii");
+    assert!(panel.get_paper_offered() && panel.get_paper_shown(), "a slide prints on its paper");
+    let k = oni_pipeline::conversion::stage47(&settings());
+    assert!(settings().paper() == Some(crystal) && k.paper().is_some() && k.invert == 0.0);
+    rig.until("the slide printed", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
     rig.pump();
-    assert_eq!((switches(), finish(), count(Role::Slider, "Brightness"), count(Role::Checkbox, "Colour compensation")), ((0, 0, 0), (0, 0, 0), 0, 0));
-    assert_eq!(count(Role::Checkbox, "Projected blacks"), 1);
-    assert!(!panel.get_projected_blacks() && !settings().print.projected_blacks, "off at rest");
-    assert_eq!(panel.get_projector_note(), "Kodak Ektachrome under a 3200 K projector lamp");
+    assert_eq!((switches(), finish(), count(Role::Slider, "Brightness"), count(Role::Checkbox, "Colour compensation")), ((0, 0, 0), (1, 1, 1), 0, 0));
     rig.settle();
-    println!("shot {}", rig.shot("slide-projected").display());
-    // On, the screen's own black and white, rendered anew; off again, back on pure ends.
-    let renders = ctl.state.borrow().renders();
-    panel.invoke_projected_blacks_toggled(true);
+    println!("shot {}", rig.shot("slide-on-paper").display());
+    // ONI Flat picked, the slide shows its light as it is.
+    panel.invoke_paper_chosen(0);
     rig.pump();
-    assert!(settings().print.projected_blacks && panel.get_projected_blacks());
-    rig.until("the slide on its screen's own black", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
-    rig.settle();
-    println!("shot {}", rig.shot("slide-projected-blacks").display());
-    panel.invoke_projected_blacks_toggled(false);
-    rig.pump();
-    assert!(!settings().print.projected_blacks);
-    // Twin: back on a negative, the Projector leaves and the paper it kept prints again.
+    assert!(settings().print_paper.is_none() && settings().shows_inversion() && panel.get_paper_title() == "ONI Flat");
+    // Twin: back on a negative, its density is turned over.
     panel.invoke_film_type_picked(0);
     rig.pump();
-    assert!(!panel.get_projected() && panel.get_paper_shown());
-    assert_eq!(count(Role::Checkbox, "Projected blacks"), 0);
+    assert!(panel.get_paper_offered() && oni_pipeline::conversion::stage47(&settings()).invert == 1.0);
     let _ = std::fs::remove_dir_all(&root);
 }
 

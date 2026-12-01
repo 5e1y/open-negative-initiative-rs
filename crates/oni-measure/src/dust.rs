@@ -1,7 +1,6 @@
 //! Auto De-dust's reading: how far inside its window's dense end each pixel of a framed frame lies, and the
 //! dust its shapes show. Read once on a click, it answers every sensitivity with no pixel read again, and writes nothing.
 
-use oni_pipeline::conversion::rendered_ceiling;
 use oni_settings::PipelineSettings;
 use oni_settings::axis::{density_axis, pipeline};
 use std::collections::HashMap;
@@ -60,10 +59,10 @@ impl Limits {
     pub fn of(s: &PipelineSettings) -> Limits {
         let on = s.roll_reference.as_ref().map(|r| oni_core::balance::written(r, s));
         let on = on.as_ref().unwrap_or(s);
-        let ceiling = rendered_ceiling(on);
+        let ceiling = on.density_ceiling;
         let (pedestal, guard) = (density_axis::pedestal(ceiling), density_axis::log_guard(ceiling));
         let windows = [on.levels.red, on.levels.green, on.levels.blue];
-        let inverted = on.mode.invert_flag() > 0.5;
+        let inverted = on.invert_flag() > 0.5;
         let densest = [0, 1, 2].map(|c| if inverted { windows[c].white } else { pipeline::DMAX - windows[c].black });
         Limits { densest, opaque_below: [f32::NEG_INFINITY; 3], gain: on.gains.stops.map(f32::exp2), pedestal, guard }.closed_in(0.0)
     }

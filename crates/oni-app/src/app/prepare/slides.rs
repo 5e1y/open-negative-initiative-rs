@@ -1,12 +1,14 @@
 //! A slide roll: one measuring window for the roll, its gains at rest on the decode's white, never a roll reference
-//! (owner's call).
+//! (owner's call); its windows from the densest its scan still resolves to the backlight.
 
 use super::*;
 use super::trace::{BINS, Drawn};
 use oni_settings::blocks::Gains;
 
-/// A slide roll's screen so far: its slides' readings summed, no ends, since a slide keeps its windows
-/// at rest and moves its gains alone.
+/// The share of a slide roll's pixels under its black: the densest its scan still resolves, under it the sensor's noise.
+const RESOLVED: f32 = 0.02;
+
+/// A slide roll's screen so far: its slides' readings summed on the window's axis, a positive's.
 #[derive(Default)]
 pub(in crate::app) struct SlideRoll {
     sum: Vec<[f32; 3]>,
@@ -24,6 +26,20 @@ impl SlideRoll {
             (0..3).for_each(|c| self.sum[at][c] += b[c]);
         }
         self.slides += 1;
+    }
+
+    /// The roll's black on the window's axis: the densest each channel resolves, the least dense of the three laid on
+    /// all of them, so the sensor's noise in one channel tints no shadow.
+    pub fn black(&self) -> Option<f32> {
+        let at = |c: usize| {
+            let total: f32 = self.sum.iter().map(|b| b[c]).sum();
+            let mut seen = 0.0;
+            self.sum.iter().position(|b| {
+                seen += b[c];
+                seen >= RESOLVED * total
+            })
+        };
+        (0..3).filter_map(at).max().map(|i| (i as f32 + 0.5) / BINS as f32)
     }
 
     pub fn drawn(&self) -> Option<(Drawn, usize)> {
@@ -59,7 +75,6 @@ impl Ctl {
             r.stop.store(false, Ordering::Relaxed);
             r.progress = Some((0, picked.len()));
             let (window, mask, stop, session) = (r.window, r.mask(), r.stop.clone(), r.session);
-            let stock = r.stock_or_default();
             let job: Job = Box::new(move || {
                 let paths: Vec<String> = picked.iter().map(|f| f.path.clone()).collect();
                 let common = CaptureExposure::common(&paths.iter().map(|p| CaptureExposure::read(Path::new(p))).collect::<Vec<_>>());
@@ -114,13 +129,13 @@ impl Ctl {
                     let landed = trace::Landed { name: oni_library::paths::name(path), frame: drawn, roll: shown };
                     with_shell(move |c| c.measure_progressed(session, landed));
                 }
-                // The decode's white at rest: the base each Source Balance rests on.
-                let balance = oni_core::balance::Balance { stops: [Gains::BASE; 3], levels: oni_measure::auto_levels::resting(film) };
+                // The decode's white at rest, the base each Source Balance rests on; the windows from the roll's black to the
+                // backlight there.
                 for (_, _, s) in &mut written {
-                    *s = oni_core::balance::levelled(&balance, s);
+                    let rest = oni_measure::auto_levels::resting(film, s.density_ceiling);
+                    let levels = rest.map(|w| oni_core::balance::Suggestion { black: roll.black().unwrap_or(w.black), ..w });
+                    *s = oni_core::balance::levelled(&oni_core::balance::Balance { stops: [Gains::BASE; 3], levels }, s);
                     s.measured_gains = None;
-                    // Projected as the roll's reversal film, where its sheet is profiled.
-                    crate::app::organising::roll_card::dyed(s, stock.as_deref());
                 }
                 if !stop.load(Ordering::Relaxed) {
                     autos::laid_on(&mut written, modes, &readings, &stop, session);

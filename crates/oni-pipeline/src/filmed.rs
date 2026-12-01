@@ -4,7 +4,7 @@ use super::*;
 
 impl Pipeline {
     /// A digital photo's scene on its virtual film: exposed, developed and, a colour negative, scanned through its dyes
-    /// as a real negative is; a slide's layers as they are, for the projector; the neutral film's code as it is. On a
+    /// as a real negative is; a slide's layers as they are, each on its own channel; the neutral film's code as it is. On a
     /// scan of extent `effects` the film's layers take its blur and its halation between exposure and development.
     pub fn filmed(&mut self, graph: &mut Graph, image: Image, s: &PipelineSettings, effects: Option<Rect>) -> Result<Image> {
         let plate = (image.clone(), IDENTITY);

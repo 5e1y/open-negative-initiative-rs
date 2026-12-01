@@ -107,9 +107,9 @@ fn a_drag_held_on_rest_lands_on_it_exactly() {
     assert_eq!(landed(ceiling, at + 2e-6, &track, base, None), base);
     // Twin: a place a hair past rest is the hand's own, never rest.
     assert_ne!(landed(ceiling, at + 1e-3, &track, base, None), base);
-    // A slide's ceiling rests elsewhere on its track.
-    let slide = PipelineSettings::rest(ConversionMode::Positive, true);
-    assert_ne!(rests(&slide)[ceiling.index() as usize], at);
+    // A plain file's ceiling rests elsewhere on its track.
+    let plain = PipelineSettings::rest(ConversionMode::Negative, false);
+    assert_ne!(rests(&plain)[ceiling.index() as usize], at);
 }
 
 #[test]
