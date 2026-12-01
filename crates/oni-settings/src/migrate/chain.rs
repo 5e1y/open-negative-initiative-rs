@@ -115,10 +115,6 @@ pub const PRINT_LIFT_VERSION: i64 = 67;
 /// photo's virtual negative codes each layer's density on its own channel, its gains and windows moving onto its stock's
 /// new reference; the dose and its key dropped, as no print reads them.
 pub const LAYER_DENSITIES_VERSION: i64 = 69;
-/// The version a slide came to be projected on a white screen, never printed: a scanned slide's paper and the paper a
-/// digital photo on a reversal film named dropped, its scan read back to its roll's reversal film, a key a build before
-/// it would read as another paper's print.
-pub const SLIDE_PROJECTOR_VERSION: i64 = 70;
 /// The version a digital photo's negative came to be scanned as a real one is, through its dyes and base under a white
 /// lamp: its gains and windows move onto its stock's new reference.
 pub const DIGITAL_SCAN_VERSION: i64 = 71;
