@@ -11,7 +11,7 @@ use oni_render::cpu;
 use oni_settings::{ConversionMode, PaperStock, PipelineSettings, VirtualStock};
 
 fn sheet_stocks() -> Vec<VirtualStock> {
-    VirtualStock::sheets()
+    common::sheets()
 }
 
 /// Every paper but the Frontier, a machine measured.

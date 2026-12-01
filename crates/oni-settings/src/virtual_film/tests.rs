@@ -1,22 +1,19 @@
 use super::*;
 
-/// Every stock's reference lies on the windows its scan is read through, a negative's or a reversal film's positive
-/// ones, and its place in the catalogue is its own precise stock, of its name and on its dyes.
+/// Every shipped stock's reference lies on the windows a negative's scan is read through, and its place in the catalogue
+/// is its own precise stock, of its name and on its dyes; no reversal film ships one, its slides' stocks kept.
 #[test]
 fn a_stocks_reference_lies_on_its_reading_window_and_names_its_dyes() {
     for stock in VirtualStock::all() {
         let r = stock.reference();
         let levels = stock.levels();
-        let axis = if stock.entry().reversal { ConversionMode::Positive } else { ConversionMode::Negative };
-        assert_eq!(levels.green.black, graduation::value(r.black[1], axis));
+        assert!(!stock.entry().reversal, "{stock:?}: a reversal film's virtual film ships no more");
+        assert_eq!(levels.green.black, graduation::value(r.black[1], ConversionMode::Negative));
         assert!(levels.windows().iter().all(|w| w.white > w.black), "{stock:?}: {levels:?}");
         let kind = crate::film::film_stock(Some(stock.catalogue_id())).expect("in the catalogue");
         assert!(!kind.line && kind.offered != stock.entry().neutral, "{stock:?}: a precise stock a roll's picker lists, never its line; no roll is shot on a neutral film");
         assert_eq!(kind.display_name, stock.name(), "{stock:?}");
-        if stock.entry().reversal {
-            // A slide is read as itself, its backlight at rest gains: no dyes of its own, no gain.
-            assert_eq!((crate::dyes::dye_set(kind.id), stock.dye_set(), r.stops), (None, DyeSet::of("generic-c41"), [0.0; 3]), "{stock:?}");
-        } else if stock.is_silver() || stock.entry().neutral {
+        if stock.is_silver() || stock.entry().neutral {
             // Silver and a neutral film are neutral: each rests on the generic set.
             assert_eq!((crate::dyes::dye_set(kind.id), stock.dye_set()), (None, DyeSet::of("generic-c41")), "{stock:?}");
             assert!(r.stops == [0.0; 3] && r.black.iter().chain(&r.white).all(|v| *v == r.black[0] || *v == r.white[0]), "{stock:?}: a neutral reference");
@@ -24,6 +21,11 @@ fn a_stocks_reference_lies_on_its_reading_window_and_names_its_dyes() {
             assert_eq!(crate::dyes::dye_set(kind.id), Some(stock.dye_set()), "{stock:?}");
             assert!(stock.key().starts_with(stock.dye_set().key()), "{stock:?} develops its own dyes");
         }
+    }
+    // A slide roll still names its stock, shot on no virtual film.
+    for id in ["fujifilm-velvia50", "fujifilm-velvia100", "fujifilm-provia100", "kodak-ektachrome"] {
+        let kind = crate::film::film_stock(Some(id)).expect("a slide roll's stock");
+        assert!(kind.kind == crate::film::FilmType::ColourSlide && kind.film.is_none() && kind.offered, "{id}: {kind:?}");
     }
     let silver = VirtualStock::all().iter().filter(|s| s.is_silver()).count();
     assert_eq!(silver, 27, "every black and white film profiled");

@@ -110,7 +110,7 @@ impl Reference {
 
 /// The colour negatives, whose three layers and couplers this reference develops; silver has checks of its own.
 fn colour_stocks() -> impl Iterator<Item = VirtualStock> {
-    VirtualStock::sheets().into_iter().filter(|s| !s.is_silver())
+    common::sheets().into_iter().filter(|s| !s.is_silver())
 }
 
 /// The ColorChecker's patches as their sRGB code is usually given, decoded and laid in Rec. 2020.

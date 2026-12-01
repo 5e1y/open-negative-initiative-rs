@@ -52,6 +52,7 @@ pub mod unmixed;
 pub mod silver_share;
 pub mod sixteen;
 pub mod slide_on_chain;
+pub mod reversal_unshipped;
 
 #[cfg(test)]
 mod checks;
@@ -329,7 +330,8 @@ fn typed_steps(
     let s = cube_films::caught_up(version, papers_redone::caught_up(version, effect_levels::caught_up(version, s)));
     let s = finish::caught_up(version, auto_mode::caught_up(version, wide_filters::caught_up(version, s), raw), raw);
     let s = silver_share::caught_up(version, auto_choices::caught_up(version, s, raw));
-    slide_on_chain::caught_up(version, sixteen::caught_up(version, s, scanner, raw))
+    let s = slide_on_chain::caught_up(version, sixteen::caught_up(version, s, scanner, raw));
+    reversal_unshipped::caught_up(version, s)
 }
 
 fn stored(bytes: &[u8]) -> Result<Object, Refusal> {

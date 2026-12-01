@@ -92,3 +92,32 @@ pub fn oklab(rgb: [f64; 3]) -> [f64; 3] {
         0.025_904_037_1 * l + 0.782_771_766_2 * m - 0.808_675_766_0 * s,
     ]
 }
+
+/// The shipped catalogue with the reversal films no build ships (`oni-settings/stocks/reversal/`) laid as a person's own
+/// files, as a developer trying them lays them in `Stocks`: their model stays checked on their data.
+pub fn with_reversal_films() {
+    static INSTALLED: std::sync::Once = std::sync::Once::new();
+    INSTALLED.call_once(|| {
+        use oni_settings::stocks::{Catalogue, Loaded, Origin, file, hash, install, shipped};
+        let (mut files, canisters) = shipped();
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../oni-settings/stocks/reversal");
+        let mut paths: Vec<std::path::PathBuf> = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().path()).collect();
+        paths.retain(|p| p.extension().is_some_and(|e| e == "json") && !p.file_name().unwrap().to_string_lossy().starts_with('.'));
+        paths.sort();
+        assert_eq!(paths.len(), 4, "the reversal films no build ships: {paths:?}");
+        for path in paths {
+            let bytes = std::fs::read(&path).unwrap();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            files.push(Loaded { name, origin: Origin::Own(path.clone()), file: file::read(&bytes).unwrap(), hash: hash(&bytes) });
+        }
+        let (catalogue, refused) = Catalogue::build(files, canisters);
+        assert!(refused.is_empty(), "{refused:?}");
+        install(catalogue);
+    });
+}
+
+/// Every film a data sheet profiles, the reversal films no build ships among them.
+pub fn sheets() -> Vec<oni_settings::VirtualStock> {
+    with_reversal_films();
+    oni_settings::VirtualStock::sheets()
+}

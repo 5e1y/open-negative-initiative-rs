@@ -312,20 +312,8 @@ mod tests {
         for kind in VirtualStock::all() {
             println!("{kind:?}: {:?}", derived(kind));
         }
-        // A reversal film's slide reads as a positive: no light on its black, the sensor's saturation on its white.
-        for kind in VirtualStock::all().into_iter().filter(|k| k.entry().reversal) {
-            let (derived, held) = (stock(kind).reference, kind.reference());
-            assert!(close(derived.stops, held.stops) && close(derived.black, held.black) && close(derived.white, held.white), "{kind:?}: {derived:?} {held:?}");
-            let s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(kind);
-            let printed = |s: &PipelineSettings, scene: f32| cpu::stage47(shot(kind, [scene, scene, scene, 1.0], 0.0), &crate::conversion::stage47(s));
-            let (black, grey, white) = (printed(&s, 0.0), printed(&s, GREY), printed(&s, saturation()));
-            assert!((0..3).all(|c| black[c].abs() < 2e-3 && (white[c] - 1.0).abs() < 2e-3 && grey[c] > black[c] && grey[c] < white[c]), "{kind:?}: {black:?} {grey:?} {white:?}");
-            // Twin: read as a negative's scan, the same slide prints turned over, its light darker than its shadow.
-            let turned = PipelineSettings { virtual_film: None, ..s.clone() };
-            assert!(printed(&turned, saturation())[1] < printed(&turned, 0.0)[1], "{kind:?}");
-        }
         assert!(VirtualStock::NEUTRAL.entry().neutral, "the neutral film is among them");
-        for kind in VirtualStock::all().into_iter().filter(|k| !k.entry().reversal) {
+        for kind in VirtualStock::all() {
             let (derived, held) = (derived(kind), kind.reference());
             assert!(close(derived.stops, held.stops) && close(derived.black, held.black) && close(derived.white, held.white), "{derived:?} {held:?}");
             let shot = |scene: f32| cpu::stage47(shot(kind, [scene, scene, scene, 1.0], 0.0), &crate::conversion::stage47(&on_reference(kind, &held)));

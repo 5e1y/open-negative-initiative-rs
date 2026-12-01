@@ -19,6 +19,7 @@ fn soft(microns: f32) -> PipelineSettings {
 
 #[test]
 fn a_films_exposure_and_development_match_their_references_and_compose_its_negative() {
+    common::with_reversal_films();
     let Some(mut g) = graph("a_films_exposure_and_development_match_their_references_and_compose_its_negative") else { return };
     let (w, h) = (37, 29);
     let mut pixels = noise(w, h, 11, 0.0, 1.5);

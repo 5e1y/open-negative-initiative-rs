@@ -19,8 +19,9 @@ fn prepared() -> PipelineSettings {
 }
 
 /// Every pipe a slide takes: at rest and prepared on ONI Flat, Lighting moved, on a paper, its colours compressed,
-/// under Secret Sauce, and a digital photo shot on a reversal film.
+/// under Secret Sauce, and a digital photo shot on a reversal film, its file laid as a person's own.
 fn pipes() -> Vec<(&'static str, PipelineSettings)> {
+    common::with_reversal_films();
     let mut lit = prepared();
     (lit.print.exposure, lit.print.contrast, lit.print.shadows) = (1.0, 0.3, 0.2);
     lit.print.set_filters([0.2, -0.1, 0.0]);

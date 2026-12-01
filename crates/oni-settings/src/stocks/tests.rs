@@ -79,7 +79,7 @@ fn the_shipped_catalogue_holds_every_stock_and_its_defaults() {
     let (_, refused) = Catalogue::build(files, canisters);
     assert!(refused.is_empty(), "every shipped file is taken: {refused:?}");
     let c = current();
-    assert_eq!((c.films().len(), c.virtuals().len(), c.dye_sets().len(), c.papers().len()), (106, 81, 47, 14));
+    assert_eq!((c.films().len(), c.virtuals().len(), c.dye_sets().len(), c.papers().len()), (106, 77, 47, 14));
     assert!([crate::migrate::sixteen::PRO, crate::migrate::sixteen::SCANNER_ONI, crate::migrate::sixteen::SCANNER_FRONTIER].iter().all(|p| p.is_known()), "the 1.6 papers ship");
     assert!(VirtualStock::default().is_known() && PaperStock::of("kodak-endura-premier").is_known());
     assert!(DyeSet::default().is_generic() && c.dye_set(DyeSet::default()).is_some());

@@ -481,8 +481,8 @@ def coupled():
         MOVED.append(path)
 
 
-# The colour reversal films taken: the dataset's id, the stock file whose virtual film it becomes, that film's key, and
-# each curve the sheet hides under another's stroke (coincident within line width, the dataset's notes say) with that one.
+# The colour reversal films taken, written into `stocks/reversal/`, which no build ships: the dataset's id, the stock file
+# whose virtual film it becomes, that film's key, and each curve the sheet hides under another's stroke with that one.
 SLIDES = [
     ("fujifilm_velvia_50", "fujifilm-velvia50", "fujifilm-velvia-50", {}),
     ("fujifilm_velvia_100", "fujifilm-velvia100", "fujifilm-velvia-100", {}),
@@ -560,7 +560,7 @@ def convert_slide(stock_id, file_key, film_key, hidden):
             "sheet_density_curves": [[round(float(v), 6) for v in row] for row in sheet],
         },
     }
-    path = STOCKS_DIR / f"{file_key}.json"
+    path = STOCKS_DIR / "reversal" / f"{file_key}.json"
     stock_file = json.loads(path.read_text())
     # Nothing reads a slide as a negative: it rests on the generic set, as a black and white film does.
     film = stock_file.get("film") or {"key": film_key, "balance": "daylight", "dyes": "generic-c41"}

@@ -88,10 +88,11 @@ impl Ramp {
 /// gain off the reference moves the colour, and a silver ramp prints hueless, Lighting's exposure moving its grey.
 #[test]
 fn every_stock_prints_its_white_as_its_kinds_default_and_its_crossovers_under_a_ceiling() {
+    common::with_reversal_films();
     let white_of = |key: &'static str| ramp(VirtualStock::of(key), &on(VirtualStock::of(key))).white;
     let (portra, slide) = (white_of("kodak-portra-800"), white_of("kodak-ektachrome-e100"));
     println!("stock: L* and C*ab from -3 to +2.3 stops · grey · white luma (Portra 800 {portra:.4}) · twin's widest C*ab");
-    for stock in VirtualStock::sheets() {
+    for stock in common::sheets() {
         let s = on(stock);
         let mut off = s.clone();
         off.gains.stops[0] += 0.2;
@@ -150,7 +151,7 @@ fn a_stocks_white_is_the_spectrum_its_bake_reads() {
         let (x, y, z) = (sum(&cie::X), sum(&cie::Y), sum(&cie::Z));
         (x / (x + y + z), y / (x + y + z))
     };
-    for stock in VirtualStock::sheets() {
+    for stock in common::sheets() {
         let (want, got) = (xy(film::reference_light(stock)), stock.balance().xy().expect("a data sheet's light"));
         assert!((want.0 - got.0).abs() < 2e-5 && (want.1 - got.1).abs() < 2e-5, "{stock:?}: {want:?} {got:?}");
     }
@@ -162,7 +163,7 @@ fn a_stocks_white_is_the_spectrum_its_bake_reads() {
 /// Each stock bakes once, lazily, at its first use: its time and the table it holds. Twin: two stocks hold two tables.
 #[test]
 fn each_stock_bakes_at_its_first_use_and_holds_one_table() {
-    for stock in VirtualStock::sheets() {
+    for stock in common::sheets() {
         let start = std::time::Instant::now();
         let st = film::stock(stock);
         let first = start.elapsed();
@@ -181,7 +182,7 @@ fn each_stock_bakes_at_its_first_use_and_holds_one_table() {
 fn the_gpu_prints_every_stocks_neutral_ramp_neutral() {
     let Some(mut g) = graph("the_gpu_prints_every_stocks_neutral_ramp_neutral") else { return };
     let mut pipeline = Pipeline::new();
-    for stock in VirtualStock::sheets() {
+    for stock in common::sheets() {
         let s = on(stock);
         let scene = |white: oni_settings::white::White| -> Vec<V4> {
             let m = oni_settings::white::relative(oni_settings::white::uv(white), oni_settings::white::anchor(true));

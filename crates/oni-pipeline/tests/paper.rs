@@ -240,7 +240,7 @@ fn the_gpu_prints_on_the_paper_as_its_reference_does() {
 #[test]
 fn every_stock_rests_its_ends_on_every_paper() {
     let mut missed = Vec::new();
-    for stock in VirtualStock::sheets() {
+    for stock in common::sheets() {
         let baked = film::stock(stock);
         for p in PaperStock::all() {
             let s = PipelineSettings { print_paper: Some(p), ..digital().on_stock(stock) };

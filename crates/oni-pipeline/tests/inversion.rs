@@ -150,6 +150,7 @@ fn every_frame_a_paper_may_print_rests_on_oni_default_and_shows_its_inversion_on
     }
     // A slide rests on ONI Flat, its light shown as it is, and one shot on a reversal film too; a paper named prints over it.
     let slide = PipelineSettings::rest(ConversionMode::Positive, true);
+    common::with_reversal_films();
     let reversal = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("fujifilm-velvia-100"));
     for s in [slide, reversal] {
         assert!(s.print_paper.is_none() && s.shows_inversion() && shown(&s) == Shown::Inversion);

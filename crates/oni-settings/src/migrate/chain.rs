@@ -177,6 +177,9 @@ pub const SILVER_SHARE_VERSION: i64 = 92;
 /// The version a slide came to be read on a negative's chain, its light shown as it is on a negative's ceiling, no
 /// projector: its edits kept as stored, Projected blacks dropped, and a build before it would project it.
 pub const SLIDE_ON_CHAIN_VERSION: i64 = 93;
+/// The version the reversal films' virtual films left the build: a digital photo shot on one no file defines keeps its
+/// film's key, its window and gains on the default film's, and a build before it would read them on that reversal film.
+pub const REVERSAL_UNSHIPPED_VERSION: i64 = 94;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

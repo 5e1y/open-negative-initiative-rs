@@ -38,7 +38,7 @@ fn ceiling_rested(s: PipelineSettings) -> PipelineSettings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{ConversionMode, PaperStock, VirtualStock};
+    use crate::{ConversionMode, PaperStock};
 
     #[test]
     fn a_slide_of_an_earlier_format_keeps_its_edits_on_oni_flat() {
@@ -56,11 +56,6 @@ mod tests {
         assert_eq!(caught_up(older, moved).levels.red.black, 1.3);
         assert_eq!(caught_up(older, PipelineSettings { density_ceiling: 2.6, ..based }).density_ceiling, 2.6);
         let digital = PipelineSettings { print_paper: Some(PaperStock::ONI_DEFAULT), ..PipelineSettings::rest(ConversionMode::Digital, true) };
-        let velvia = VirtualStock::of("fujifilm-velvia-100");
-        let mut on_slide = PipelineSettings { print_paper: Some(PaperStock::ONI_DEFAULT), ..digital.picking(velvia) };
-        on_slide.levels = PipelineSettings::rest(ConversionMode::Negative, true).levels;
-        let read = caught_up(older, on_slide);
-        assert_eq!((read.print_paper, read.levels), (None, velvia.levels()), "a digital photo on a reversal film reads as a slide");
         // Twins: a negative keeps its paper, and a slide of this format keeps the paper it names.
         assert_eq!(caught_up(older, digital.clone()), digital);
         let negative = PipelineSettings::rest(ConversionMode::Negative, true);
