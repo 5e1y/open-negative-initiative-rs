@@ -1,0 +1,21 @@
+// A keycap alone, where a check presses it, sets its legend and reads whether its cap is down.
+import { Space, AppWindow, Button } from "ds.slint";
+
+export component KeyProbe inherits AppWindow {
+    in property <string> word: "−";
+    out property <length> key-x: key.absolute-position.x + key.width / 2;
+    out property <length> key-y: key.absolute-position.y + key.height / 2;
+    out property <bool> key-down: key.down;
+    min-width: 0;
+    min-height: 0;
+    preferred-width: 200px;
+    preferred-height: 120px;
+    VerticalLayout {
+        padding: Space.l;
+        alignment: start;
+        HorizontalLayout {
+            alignment: start;
+            key := Button { keycap: true; text: root.word; }
+        }
+    }
+}

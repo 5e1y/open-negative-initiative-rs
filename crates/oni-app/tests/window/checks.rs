@@ -118,6 +118,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(headless::the_window_opens_roll_8_and_a_slider_drives_the_canvas),
     check!(help::the_help_menus_surfaces_behave_as_swifts),
     check!(keycap::a_tap_holds_the_cap_down_its_floor_and_a_long_press_lifts_at_once),
+    check!(keycap::a_legend_keeps_its_width_under_the_hand_and_the_press),
     check!(button_group::a_plate_s_keycaps_touch_and_a_group_s_flat_keys_stand_apart_on_their_faces),
     check!(button_group::capitals_are_the_keycap_s_alone),
     check!(keycap_cost::a_screen_s_keys_are_drawn_once_and_never_again_while_still),

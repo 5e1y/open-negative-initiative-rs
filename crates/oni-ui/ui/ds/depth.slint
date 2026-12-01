@@ -142,8 +142,8 @@ export global Depth {
     }
 }
 
-// Swift's `KeycapChrome`, drawn by `Raster`: children lie on the face, sink and shrink with it. `depth`
-// 0 rests, 1 is fully pressed; the variant or a free `factor` sizes every length.
+// Swift's `KeycapChrome`, drawn by `Raster`: children lie on the face, which sinks and shrinks; their type keeps
+// its size. `depth` 0 rests, 1 is fully pressed; the variant or a free `factor` sizes every length.
 export component Keycap inherits Rectangle {
     in property <color> albedo: DS.palette-keycap;
     in property <KeycapVariant> variant: small;
@@ -188,15 +188,16 @@ export component Keycap inherits Rectangle {
         border-width: root.edge-width;
         border-color: root.edge-color;
     }
-    // The label's place: on the face, moved by the travel, scaled about the key's centre as the cap.
+    // The label's place: the face as the cap's scale about the key's centre and its travel lay it. Laid at that
+    // size, never transformed: the renderer shrinks letters already drawn rather than setting them anew.
+    property <float> scale: root.bare ? 1 : 1 + (Depth.scale-pressed - 1) * root.depth;
+    property <float> face-x: root.side * root.squeeze;
+    property <float> face-y: root.top * root.squeeze + (root.bare ? 0 : Depth.travel / 1px * root.factor * root.depth);
     Rectangle {
-        x: root.side * root.squeeze * 1px;
-        y: (root.top * root.squeeze + (root.bare ? 0 : Depth.travel / 1px * root.factor * root.depth)) * 1px;
-        width: root.width - 2 * root.side * root.squeeze * 1px;
-        height: root.height - (root.top + root.bottom) * root.squeeze * 1px;
-        transform-scale-x: root.bare ? 1 : 1 + (Depth.scale-pressed - 1) * root.depth;
-        transform-scale-y: self.transform-scale-x;
-        transform-origin: { x: root.width / 2 - self.x, y: root.height / 2 - self.y };
+        x: (root.w / 2 + (root.face-x - root.w / 2) * root.scale) * 1px;
+        y: (root.h / 2 + (root.face-y - root.h / 2) * root.scale) * 1px;
+        width: (root.w - 2 * root.face-x) * root.scale * 1px;
+        height: (root.h - (root.top + root.bottom) * root.squeeze) * root.scale * 1px;
         @children
     }
 }
