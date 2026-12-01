@@ -139,14 +139,18 @@ fn a_persons_engine_variables_choose_neither_engine() {
     let log = root.join("support/Logs/oni.log");
     let own = if cfg!(windows) { "Dx12" } else { "Metal" };
     let mut started = command(&root).env("WGPU_BACKEND", "gl").env("SLINT_BACKEND", "qt").spawn().unwrap();
-    let drawn = || std::fs::read_to_string(&log).is_ok_and(|l| l.contains("Slint backend:"));
+    let drawn = || std::fs::read_to_string(&log).is_ok_and(|l| l.contains("Slint backend:") || l.contains("no wgpu renderer"));
     let ended = waited(&mut started, &root, drawn, Duration::from_secs(60));
     let _ = started.kill();
     let _ = started.wait();
     let written = std::fs::read_to_string(&log).unwrap_or_default();
     assert!(ended.is_none(), "{ended:?}: {written}");
     assert!(written.lines().any(|l| l.contains("GPU: ") && l.contains(&format!("({own},"))), "the system's own backend: {written}");
-    assert!(written.contains("Slint backend: femtovg-wgpu"), "femtovg over wgpu: {written}");
+    // Slint keeps a software adapter (WARP, lavapipe) off its wgpu renderer unless `SLINT_WGPU_CPU` is set: there the
+    // app asks femtovg over wgpu all the same and reads its canvas back, as on a PC with no GPU.
+    let software = written.lines().any(|l| l.contains("GPU: ") && l.contains(", Cpu,"));
+    let renderer = if software { "no wgpu renderer (WGPU 30.x rendering was required" } else { "Slint backend: femtovg-wgpu" };
+    assert!(written.contains(renderer), "femtovg over wgpu, {renderer:?}: {written}");
     // Twin: ONI's own variable names another backend, one this system lacks, and no adapter answers.
     let _ = std::fs::remove_file(&log);
     let mut named = command(&root).env("ONI_WGPU_BACKEND", if cfg!(windows) { "metal" } else { "dx12" }).spawn().unwrap();

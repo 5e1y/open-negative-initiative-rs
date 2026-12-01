@@ -16071,5 +16071,12 @@
     "title": "A window check's search of every element of a role passes each element once",
     "status": "done",
     "detail": "welcome_card's check of the middle line at every size was stopped at its 5 minutes on Windows. Its cause: `common::placed_all` asked the descendants of every descendant (`query_descendants` already matches the descendants, a second `match_descendants` nested them), each element passed once per ancestor; `block()`, two such searches, cost 4 to 6 s on the Mac, thirty times in the check, which took 186 to 265 s there and past 300 on the runner's slower processor. One pass now: the check takes 88 s alone on the Mac, its Slint warnings from 321 790 to 54 108; the 23 checks that search so (toolbars, help cards, welcome, wrapped, roll card, presets, columns) pass."
+  },
+  {
+    "id": 5249,
+    "type": "test",
+    "title": "The engines check reads the renderer a software adapter gets: Slint keeps it off wgpu, the canvas read back",
+    "status": "done",
+    "detail": "The log the instance checks now print (#5247) gave the cause of `a_persons_engine_variables_choose_neither_engine`'s 60 s on Windows: on the runner's software adapter (WARP, `Cpu`) Slint refuses its wgpu renderer unless `SLINT_WGPU_CPU` is set, so the app logs 'no wgpu renderer (WGPU 30.x rendering was required …); the canvas is read back from the GPU' and never 'Slint backend: femtovg-wgpu', the line the check waited for. The check now waits for either and, on a `Cpu` adapter, expects the read-back with femtovg over wgpu asked, as on a PC with no GPU; on a GPU, femtovg over wgpu as before. Whether ONI should set `SLINT_WGPU_CPU` on a PC with no GPU is the owner's call, not this check's."
   }
 ]
