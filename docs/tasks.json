@@ -15833,5 +15833,12 @@
     "title": "Canon's and Fujifilm's 10-bit .HIF files open as their HEIC does: the extension is a reader's of ONI",
     "status": "done",
     "detail": "Owner's go (\"Allez tant qu'on y est\"). Heifer already read a .HIF by its bytes (`heif::claims`), but `PLAIN_EXTENSIONS` did not name it, so the gallery marked it unsupported. Check: heif::tests::a_cameras_hif_reads_as_its_heic_does (the chart named .HIF reads to the pixel as its .heic; twin: a PNG named .HIF is not Heifer's); every_plain_extension_has_its_reader_compiled_in names an IMG_0001.HIF."
+  },
+  {
+    "id": 5002,
+    "type": "ui",
+    "title": "No loading indicator in the middle of the canvas while a photo opens: the load bar alone tells it",
+    "status": "done",
+    "detail": "Owner's words: « retire le petit truc de chargement au centre de l'écran quand une image charge ». The canvas's centred progress, shown while a photo decoded with no picture under it, is gone with all that served it alone: Canvas.busy and its setters (an opening, a landing, a failure, frames together) and DS.control-decode-progress-width. The opening still tells itself on the load bar (Loading the photo, its hoped progress), the photo left or its JPEG holds the canvas meanwhile, and a decode that fails or a photo gone says so on the canvas's failure card and the status line, as before. Check: stand_in::an_arrow_held_behind_its_decode_keeps_the_photo_left_and_walks_once_a_picture_comes, a photo opened from the gallery with its decode held on an empty canvas: every progress shown lies in the load bar, and twin, the load bar shows Loading the photo with its progress; with a centred indicator put back the check fails."
   }
 ]

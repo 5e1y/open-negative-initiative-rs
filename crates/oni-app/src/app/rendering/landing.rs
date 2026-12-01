@@ -107,7 +107,6 @@ impl Ctl {
                 None => format!("{name}{place} · {width} × {height}"),
             }
         };
-        w.global::<Canvas>().set_busy(false);
         w.global::<Canvas>().set_status(status.into());
     }
 
@@ -127,7 +126,6 @@ impl Ctl {
     fn canvas_failed(&self, failure: String, convertible: bool, said: &str) {
         let Some(w) = self.window() else { return };
         self.blank_canvas();
-        w.global::<Canvas>().set_busy(false);
         w.global::<Canvas>().set_failure(failure.into());
         w.global::<Canvas>().set_convertible(convertible);
         self.clear_output();

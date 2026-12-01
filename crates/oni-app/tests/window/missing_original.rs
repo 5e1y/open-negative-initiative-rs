@@ -100,7 +100,7 @@ pub(crate) fn a_photo_whose_original_is_gone_says_so_on_the_canvas() {
     b.rig.settle();
     assert_eq!(b.said().0, "“E00.tif” is empty (0 bytes)");
     assert_eq!(canvas.get_failure(), "", "the decoder's word is not laid over it");
-    assert!(!canvas.get_busy() && !canvas.get_status().contains("decoding"));
+    assert!(!canvas.get_status().contains("decoding"));
 
     // Moved away while its disk stays: found missing before any decode, the thumbnail kept, read-only.
     std::fs::rename(b.roll.join("A00.tif"), b.root.join("A00.tif")).unwrap();

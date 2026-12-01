@@ -50,6 +50,26 @@ pub(crate) fn an_arrow_held_behind_its_decode_keeps_the_photo_left_and_walks_onc
     w.global::<Library>().invoke_tile_opened(c);
     rig.pump();
     assert_eq!(canvas.get_frame().size().width, 0, "twin: nothing laid, the check sees it");
+    // C's decode held shows on the load bar alone: no indicator on the empty canvas.
+    rig.until("the load bar", Duration::from_secs(10), || {
+        rig.pump();
+        rig.settle();
+        !w.global::<Library>().get_loading().is_empty()
+    });
+    assert_eq!(w.global::<Library>().get_loading().as_str(), "Loading the photo", "twin: the load bar tells C's opening");
+    assert_eq!(canvas.get_frame().size().width, 0, "the canvas still empty under the load bar");
+    let placed = |name: &str| {
+        i_slint_backend_testing::ElementHandle::find_by_element_type_name(w, name)
+            .map(|e| (e.absolute_position(), e.size()))
+            .filter(|(_, size)| size.width > 0.0 && size.height > 0.0)
+            .collect::<Vec<_>>()
+    };
+    let (bars, status) = (placed("Progress"), placed("CardStatus"));
+    let inside = |(at, size): &(slint::LogicalPosition, slint::LogicalSize)| {
+        status.iter().any(|(s, z)| at.x >= s.x && at.y >= s.y && at.x + size.width <= s.x + z.width && at.y + size.height <= s.y + z.height)
+    };
+    assert!(bars.iter().any(inside), "twin: the load bar's progress shown, {bars:?}");
+    assert!(bars.iter().all(inside), "a progress shown outside the load bar: {bars:?} against {status:?}");
     drop(held);
 }
 
