@@ -175,7 +175,8 @@ pub(crate) fn an_export_closes_its_surface_and_counts_its_frames_in_the_status_b
     ctl.enter_export(targets());
     rig.until("the lines", LONG, || export_card::card(&ctl).rows.iter().all(Option::is_some));
     e.invoke_export();
-    assert!(e.get_notice_shown() && e.get_notice_title() == "Export Failed", "{}", e.get_notice_message());
+    let notice = (e.get_notice_shown(), e.get_notice_title(), e.get_notice_message(), e.get_confirm_title());
+    assert!(notice.0 && notice.1 == "Export Failed", "{notice:?}, the job {:?}", export_card::job::job(&ctl));
     assert!(e.get_shown() && export_card::job::job(&ctl).is_some_and(|j| j.2 == Some(End::Stopped)), "no export began; the surface waits");
     e.invoke_notice_closed();
 
@@ -183,7 +184,8 @@ pub(crate) fn an_export_closes_its_surface_and_counts_its_frames_in_the_status_b
     *chosen.borrow_mut() = locked.clone();
     e.invoke_export();
     rig.until("the failure", LONG, || export_card::job::job(&ctl).is_some_and(|j| j.2.is_some() && j.2 != Some(End::Stopped)));
-    assert!(matches!(export_card::job::job(&ctl).and_then(|j| j.2), Some(End::Failed(_))));
+    let job = export_card::job::job(&ctl);
+    assert!(matches!(job.as_ref().and_then(|j| j.2.clone()), Some(End::Failed(_))), "the job {job:?}, its notice {:?}", told.get_message());
     assert_eq!(told.get_title(), "Export Failed");
     assert!(told.get_message().starts_with("A.tif: "), "the failure names its frame: {}", told.get_message());
     assert_eq!(told.get_action(), "", "no file written, none to show");
@@ -196,13 +198,13 @@ pub(crate) fn an_export_closes_its_surface_and_counts_its_frames_in_the_status_b
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// A folder nothing can be made or written in, or writable again. Windows ignores a folder's read-only
-/// attribute: its writes are refused through its access list instead.
+/// A folder nothing can be made or written in, or writable again. Windows ignores a folder's read-only attribute:
+/// its access list refuses adding a file or a folder, and only those, as `(W)` would refuse reading the folder too.
 fn unwritable(folder: &std::path::Path, locked: bool) {
     #[cfg(windows)]
     {
         let who = std::env::var("USERNAME").expect("the account the check runs as");
-        let rule: Vec<String> = if locked { vec!["/deny".into(), format!("{who}:(W)")] } else { vec!["/remove:d".into(), who] };
+        let rule: Vec<String> = if locked { vec!["/deny".into(), format!("{who}:(WD,AD)")] } else { vec!["/remove:d".into(), who] };
         let set = std::process::Command::new("icacls").arg(folder).args(&rule).output().expect("icacls");
         assert!(set.status.success(), "icacls {rule:?}: {}", String::from_utf8_lossy(&set.stdout));
     }

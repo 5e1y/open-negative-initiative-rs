@@ -16043,5 +16043,12 @@
     "title": "The discovery check takes a port the system hands out, never one Windows reserves",
     "status": "done",
     "detail": "`two_nodes_find_each_other_by_announcement_and_answer` drew its multicast port between 40000 and 59999, ranges Windows partly reserves (Hyper-V, NAT), where a bind is refused with error 10013 now and then. The port is now one the system hands out for a UDP socket on loopback, free and never reserved. Passes on the Mac."
+  },
+  {
+    "id": 5245,
+    "type": "test",
+    "title": "The export's twin on Windows refuses adding a file or a folder, and only that, to the locked folder",
+    "status": "done",
+    "detail": "`export_flow` locked its folder with `icacls /deny (W)`, which also denies SYNCHRONIZE: the folder could not even be opened to read, the export's plan saw a clash instead of a refused write, and no 'Export Failed' came. It now denies `(WD,AD)`, adding a file or a folder, the folder still readable, as the Mac's read-only folder is. The two assertions now print the notice, the confirmation and the job they found. On the Mac a folder under a plain file showed the same clash path, which is how the cause was found. Passes on the Mac; Windows judged on the next run."
   }
 ]
