@@ -339,33 +339,6 @@ impl Ctl {
         self.publish_bar();
         self.request_render();
     }
-
-    /// `requireRoll`: a frame never measured, opened in the editor, goes on to Prepare the Roll's window on its
-    /// selection or its folder, as PREPARE ROLL does; Cancel then leaves for the gallery.
-    pub(in crate::app) fn require_roll(self: &Rc<Self>, path: &str) {
-        let picked: Vec<String> = {
-            let mut s = self.state.borrow_mut();
-            let writable = s.store.writable();
-            let settings = s.store.settings();
-            if !s.prepare.require || !writable || crate::app::organising::roll_card::measured_or_slide(settings) || settings.sheet.is_some() {
-                return;
-            }
-            let among = std::mem::take(&mut s.prepare.opened_among);
-            if among.contains(path) { s.order.iter().filter(|p| among.contains(*p)).cloned().collect() } else { vec![path.to_string()] }
-        };
-        let path = path.to_string();
-        self.roll_of(picked, move |c, paths, left| {
-            let still = {
-                let gallery = c.window().is_none_or(|w| w.global::<App>().get_gallery());
-                let mut s = c.state.borrow_mut();
-                s.frame_for(&path).is_some() && s.store.settings().roll_reference.is_none() && !gallery && !s.prepare.shown
-            };
-            if !still {
-                return;
-            }
-            c.go_on_roll(&paths, left, true);
-        });
-    }
 }
 
 /// The scan's pixel size, read off its container's header.

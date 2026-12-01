@@ -19,8 +19,8 @@ pub struct Options {
     pub show_folder: Shower,
     /// The home folder and the volumes' folder the navigator walks; a check hands a disk of its own.
     pub computer: oni_library::navigator::Computer,
-    /// `requireRoll`: a frame never measured opens on Prepare the Roll; off as under Swift's probes,
-    /// so a check opens bare frames by hand, and on in the app itself.
+    /// A photo of a roll never prepared opens no editor, a notice saying to prepare its roll: on in the app, off for a
+    /// check opening bare frames by hand.
     pub require_roll: bool,
     /// The update feed's reader; none looks nowhere, as the checks run.
     pub updates: Option<Updater>,

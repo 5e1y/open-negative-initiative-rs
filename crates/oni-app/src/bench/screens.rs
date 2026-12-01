@@ -172,9 +172,8 @@ pub(super) fn film_step(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
         }
         let p = w.global::<crate::Preparing>();
         match phase.get() {
-            // The bench opened the roll's first photo, which went on to Prepare's window: back to the gallery, nothing
-            // kept, its first photo picked.
-            0 if ctl.state.borrow().read_done() && ctl.state.borrow().renders() >= 1 => {
+            // The roll read, its first photo asked open: a roll never prepared keeps the gallery, a notice saying so.
+            0 if ctl.state.borrow().read_done() => {
                 w.window().set_size(slint::LogicalSize::new(LAPTOP.0, LAPTOP.1));
                 phase.set(1);
             }

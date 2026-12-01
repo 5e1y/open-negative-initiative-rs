@@ -222,11 +222,8 @@ impl Ctl {
             return;
         }
         match neighbour {
-            Some(next) => {
-                self.open_in_editor(&next);
-                self.write_settings(|s| s.flat_field = carried);
-            }
-            None => {
+            Some(next) if self.open_in_editor(&next) => self.write_settings(|s| s.flat_field = carried),
+            _ => {
                 self.leave_editor();
                 self.blank_canvas();
                 self.publish(true);

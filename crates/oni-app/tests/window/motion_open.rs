@@ -1,7 +1,7 @@
-//! Opening a photo from the gallery on the headless window, its clock held still: the tile's picture flies
-//! and the screen's own photo shows only once it has landed, in the editor and on Prepare the Roll.
+//! Opening a photo from the gallery on the headless window, its clock held still: the tile's picture flies and the
+//! screen's own photo shows only once it has landed in the editor; a photo of a roll never prepared lifts no tile.
 
-use oni_app::{Flight, Library, Preparing};
+use oni_app::{Flight, Library, Preparing, Told};
 use slint::ComponentHandle;
 use std::time::Duration;
 
@@ -29,19 +29,18 @@ fn opened(require_roll: bool, name: &str) {
     rig.freeze();
     lib.invoke_tile_clicked(1, false, false);
     lib.invoke_tile_clicked(1, false, false);
+    // A roll never prepared opens nothing: no tile lifts, the notice says why, and Prepare stays shut.
+    if require_roll {
+        rig.thaw();
+        assert!(!flight.get_flying() && w.global::<Told>().get_shown() && !w.global::<Preparing>().get_shown(), "{name}: nothing flies");
+        return;
+    }
     assert!(flight.get_flying(), "{name}: the tile lifts off the grid");
     let mut at = 0;
     for step in STEPS {
         rig.advance(Duration::from_millis(step - at));
         at = step;
         rig.shot(&format!("{name}-{step:03}"));
-        // A roll never prepared opens on Prepare as its roll is read, the clock held mid-flight.
-        if require_roll && step == 0 {
-            rig.until("Prepare the Roll", Duration::from_secs(30), || w.global::<Preparing>().get_shown());
-            assert!(!flight.get_flying(), "{name}: a flight into the editor ends as Prepare takes the screen");
-            rig.shot(&format!("{name}-prepared"));
-            break;
-        }
     }
     rig.thaw();
     assert!(!flight.get_flying(), "{name}: landed once its pace has run");
@@ -51,7 +50,8 @@ pub(crate) fn the_photo_opened_in_the_editor_shows_once_the_tile_has_landed() {
     opened(false, "open-editor");
 }
 
-pub(crate) fn the_photo_opened_on_prepare_shows_once_the_tile_has_landed() {
-    opened(true, "open-prepare");
+/// Twin of the editor's: the same double click on a roll never prepared lifts nothing.
+pub(crate) fn a_photo_of_a_roll_never_prepared_lifts_no_tile() {
+    opened(true, "open-unprepared");
 }
 

@@ -170,12 +170,16 @@ impl Ctl {
         }
     }
 
-    /// `takeOff`: `load(_:)` unless the photo is the one open, then `mode = .editor`; the one open
-    /// shown again opens as a loaded one does, with no mode and held to its roll's preparation.
-    pub(super) fn open_in_editor(self: &Rc<Self>, path: &str) {
+    /// `takeOff`: `load(_:)` unless the photo is the one open, then `mode = .editor`; the one open shown again opens as
+    /// a loaded one does, with no mode. A photo of a roll never prepared opens nothing: its roll's Prepare as is the way in.
+    pub(super) fn open_in_editor(self: &Rc<Self>, path: &str) -> bool {
         // A photo may be on its way to another folder: it opens once the move has landed.
         if self.busy_said(tr("Edit")) {
-            return;
+            return false;
+        }
+        if self.state.borrow().prepare.require && !crate::app::organising::roll_card::editable(path) {
+            self.told(tr("Prepare the Roll"), tr("To edit this photograph, prepare the roll first"));
+            return false;
         }
         let reopened = self.state.borrow().open_path() == Some(path);
         if self.window().is_some_and(|w| w.global::<App>().get_gallery()) {
@@ -187,7 +191,6 @@ impl Ctl {
         self.state.borrow_mut().designate(path);
         if reopened {
             self.leave_modes();
-            self.require_roll(path);
         } else {
             self.open_photo(path);
         }
@@ -198,6 +201,7 @@ impl Ctl {
         self.land_tree_request();
         self.publish_bar();
         self.publish_tiles();
+        true
     }
 
     /// A key of the rating filter: every photo, or those wearing that one medal, never a tier above.

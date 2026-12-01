@@ -114,10 +114,9 @@ pub(crate) struct Roll {
     picker: Option<f32>,
     last_press: Option<(usize, Instant)>,
     asked: HashSet<String>,
-    /// `work.openedAmong`: the selection a load narrowed, when it held the frame opened.
-    pub opened_among: HashSet<String>,
     /// The measure landed on one frame alone, until the editor leaves it.
     landed_alone: bool,
+    /// A photo of a roll never prepared opens no editor, told so (`Options::require_roll`).
     pub require: bool,
     tutorial: Option<tutorial::Playing>,
     /// The steps' clips put away by Hide, until Show How or the next time the roll is prepared.
@@ -177,7 +176,6 @@ impl Default for Roll {
             picker: None,
             last_press: None,
             asked: HashSet::new(),
-            opened_among: HashSet::new(),
             landed_alone: false,
             require: false,
             tutorial: None,

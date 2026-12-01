@@ -88,7 +88,6 @@ impl Ctl {
             self.ask_unsaved();
         }
         self.prefetch_neighbours(path);
-        self.require_roll(path);
         self.journal_opened(path);
     }
 

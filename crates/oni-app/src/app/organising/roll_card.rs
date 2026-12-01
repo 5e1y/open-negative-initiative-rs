@@ -138,6 +138,14 @@ pub(in crate::app) fn prepared(path: &str) -> bool {
     oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path)).is_ok_and(|l| measured_or_slide(&l.settings))
 }
 
+/// Whether the photo at `path` opens in the editor: its roll prepared as the card counts it, a contact sheet, or a file
+/// no write reaches, which no Prepare could mark; a file unread opens, and says why there.
+pub(in crate::app) fn editable(path: &str) -> bool {
+    let path = std::path::Path::new(path);
+    oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path))
+        .map_or(true, |l| !l.writable || measured_or_slide(&l.settings) || l.settings.sheet.is_some())
+}
+
 /// Whether a folder's roll asks for Prepare Roll as its card would say: a photo lies in it, out of
 /// the ONI Trash, and none is measured or a slide. Reads the disk; a measured frame ends the look.
 pub(in crate::app) fn unprepared(folder: &std::path::Path) -> bool {

@@ -248,21 +248,16 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     assert!(marked().is_none(), "twin: the same undo takes the roll's marker back");
     rig.until("A back at rest", Duration::from_secs(5), || loaded(&canonical("A.tif")).settings.roll_reference.is_none());
 
-    // A frame never measured, opened in the editor, goes on to Prepare the Roll's window; Escape leaves for the gallery.
+    // A frame never measured, opened, opens neither Prepare nor the editor: the gallery stays and a notice says to
+    // prepare the roll first, the column showing its Prepare as.
     std::thread::sleep(oni_app::system::double_click() + Duration::from_millis(50));
     lib.invoke_tile_clicked(tile("C"), false, false);
-    lib.invoke_tile_clicked(tile("C"), false, false);
     lib.invoke_tile_opened(tile("C"));
-    rig.until("the roll asked for", Duration::from_secs(30), || p.get_shown());
-    assert_eq!(names(), 3);
-    rig.key("\u{1b}");
-    assert!(app.get_gallery(), "Cancel leaves for the gallery, not the editor");
-    // C, still the photo open, opened again goes on to Prepare the Roll's window again.
-    lib.invoke_tile_opened(tile("C"));
-    rig.until("the roll asked for again", Duration::from_secs(30), || p.get_shown());
-    assert_eq!(p.get_step(), 1, "the roll goes on to its window again");
-    rig.key("\u{1b}");
-    assert!(app.get_gallery());
+    rig.settle();
+    let told = w.global::<oni_app::Told>();
+    assert!(told.get_shown() && told.get_message().as_str() == "To edit this photograph, prepare the roll first", "{}", told.get_message());
+    assert!(app.get_gallery() && !p.get_shown(), "the gallery stays, no Prepare");
+    told.invoke_closed();
     // Twin: a frame on a roll opens in the editor and stays there.
     lib.invoke_tile_opened(tile("D"));
     rig.until("D open", Duration::from_secs(30), || ctl.state.borrow().open_path().is_some_and(|o| o.ends_with("D.tif")));

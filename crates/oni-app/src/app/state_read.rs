@@ -15,9 +15,6 @@ impl State {
 
     /// `designate(_:)`, which every load runs: the frame opened is the selection, cursor and ring.
     pub(super) fn designate(&mut self, path: &str) {
-        // Read before the designation narrows it: a frame never measured prepares this selection.
-        let among = self.picks.selection.len() > 1 && self.picks.selection.contains(path);
-        self.prepare.opened_among = if among { self.picks.selection.clone() } else { HashSet::new() };
         self.picks.selection = HashSet::from([path.to_string()]);
         self.picks.anchor = Some(path.to_string());
         self.picks.cursor = Some(path.to_string());

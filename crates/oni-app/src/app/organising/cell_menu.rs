@@ -183,7 +183,9 @@ impl Ctl {
                 return true;
             }
             Act::Cell(line) => self.cell_act(line),
-            Act::Edit(path) => self.open_in_editor(&path),
+            Act::Edit(path) => {
+                self.open_in_editor(&path);
+            }
             Act::RenameProject(id) => self.rename_project(id),
             Act::DeleteProject(id) => self.ask_delete_project(id),
             Act::Restore(paths) => {

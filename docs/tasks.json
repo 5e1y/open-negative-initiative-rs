@@ -15618,6 +15618,13 @@
     "detail": "Owner's call: the Film Base block's Skip, a flat key until now, is a neutral keycap set beside the orange PICK FILM BASE on the socket of Prepare as (ButtonGroup plate socketed, a line round them, a joint apart), the pick keeping the room; its behaviour is unchanged. Check: film_base (Skip level with the pick, a joint to its right, narrower, a keycap's height; twin, the height read tells a flat key's)."
   },
   {
+    "id": 5226,
+    "type": "feature",
+    "title": "A photo of a roll never prepared opens neither Prepare nor the editor from the gallery: a notice says to prepare the roll first",
+    "status": "done",
+    "detail": "Owner's call: a double click on its tile, Return on the grid, the bar's EDIT, a row of the tree or the tile's menu, every way into the editor (Ctl::open_in_editor), opens nothing for a photo whose roll was never prepared, as the roll card counts it (roll_card::editable: measured, a slide or digital, a contact sheet, or a file no write reaches); the notice says 'To edit this photograph, prepare the roll first' (fr, es), the gallery staying and the selection on the photo, so its column already shows its roll's Prepare as. The source of the other way in is gone: an opening no longer goes on to Prepare's window (requireRoll, opened_among); Options::require_roll now names this refusal, on in the app, off for a check opening bare frames. The film-step bench reads the roll without opening its photo. Checks: open_unprepared (a double click on a roll never prepared keeps the gallery, Prepare shut, the notice shown, the column on Prepare as; Return and EDIT the same; twin, a prepared roll's photo opens in the editor with no notice), prepare (a frame never measured opens nothing and says so; twin, a frame on a roll opens), motion_open (a roll never prepared lifts no tile; twin, the editor's flight)."
+  },
+  {
     "id": 4147,
     "type": "feature",
     "title": "Auto White Point read as a photo opens, as the balance is: once a photo, before Lighting, kept in its sidecar (autoWhite) under its fingerprint, read ahead for its neighbours; the opening lays nothing, a Reset lays it while Settings keeps the mode on",

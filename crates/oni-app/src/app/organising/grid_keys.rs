@@ -41,7 +41,9 @@ impl Ctl {
         };
         let Some(outcome) = outcome else { return false };
         match outcome {
-            Outcome::Open(path) if !trash => self.open_in_editor(&path),
+            Outcome::Open(path) if !trash => {
+                self.open_in_editor(&path);
+            }
             Outcome::Reveal(at) => {
                 let mut s = self.state.borrow_mut();
                 if let Some(top) = s.layout.reveal(at, s.scroll, s.grid.1) {

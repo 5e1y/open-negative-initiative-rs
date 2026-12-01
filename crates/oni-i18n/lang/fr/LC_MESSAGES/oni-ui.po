@@ -3297,6 +3297,14 @@ msgstr "Choisissez des profils ICC, ou l’archive zip dans laquelle un fabrican
 msgid "Where should the {count} files be written?"
 msgstr "Où enregistrer les {count} fichiers ?"
 
+#: crates/oni-app/src/app/gallery_view.rs crates/oni-app/src/app/prepare/measure.rs
+msgid "Prepare the Roll"
+msgstr "Préparer la pellicule"
+
+#: crates/oni-app/src/app/gallery_view.rs
+msgid "To edit this photograph, prepare the roll first"
+msgstr "Pour modifier cette photo, préparez d'abord la pellicule"
+
 #: crates/oni-app/src/app/gestures/busy.rs
 msgid "It stopped halfway: read the folder again to see where each file is."
 msgstr "Le geste s’est arrêté en cours de route : relisez le dossier pour voir où se trouve chaque fichier."
@@ -4274,10 +4282,6 @@ msgstr "Abandonner la préparation de cette pellicule ?"
 #: crates/oni-app/src/app/prepare/measure.rs
 msgid "No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance."
 msgstr "Aucune vue de cette pellicule n’a pu être mesurée : les fichiers n’ont pas pu être lus, ou la fenêtre de mesure ne contient rien à équilibrer."
-
-#: crates/oni-app/src/app/prepare/measure.rs
-msgid "Prepare the Roll"
-msgstr "Préparer la pellicule"
 
 #: crates/oni-app/src/app/prepare/measure.rs
 msgid "One frame's preparation could not be saved: {cause}"
