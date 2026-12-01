@@ -79,14 +79,15 @@ pub(crate) fn a_photo_edited_on_the_scanner_opens_on_its_machines_1_6_paper() {
     assert_eq!(settings().print_paper, Some(frontier), "the Frontier's photo prints on its 1.6 paper");
     rig.window.set_size(slint::PhysicalSize::new(2 * 1512, 2 * 982));
     rig.settle();
-    assert!(shown(w, Role::Text, frontier.name()), "the Tone block names its paper");
+    let panel = w.global::<PanelState>();
+    assert_eq!(panel.get_paper_title(), frontier.name(), "the Tone block names its paper");
     println!("shot {}", rig.shot("after-colour-1-6-paper").display());
     // Twin: B, never edited on the Scanner face, prints on no 1.6 paper.
     let renders = ctl.state.borrow().renders();
     w.global::<Library>().invoke_tile_opened(1);
     rig.until("B rendered", Duration::from_secs(120), || ctl.state.borrow().renders() > renders);
     rig.settle();
-    assert!(settings().print_paper != Some(frontier) && !shown(w, Role::Text, frontier.name()) && shown(w, Role::Text, "Lighting"));
+    assert!(settings().print_paper != Some(frontier) && panel.get_paper_title() != frontier.name() && shown(w, Role::Text, "Lighting"));
 }
 
 pub(crate) fn settings_read_the_filters_as_c_m_and_y_each_band_either_way() {

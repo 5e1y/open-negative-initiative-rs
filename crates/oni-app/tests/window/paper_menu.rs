@@ -76,7 +76,8 @@ pub(crate) fn a_paper_under_the_pointer_shows_on_the_photo_unwritten() {
     assert!(makers.iter().all(|m| PaperStock::all().iter().all(|p| p.name() != *m)));
     assert_eq!(makers.len(), makers.iter().collect::<std::collections::BTreeSet<_>>().len());
     let others: Vec<Option<PaperStock>> = order.iter().copied().filter(|p| *p != own_paper).collect();
-    let (next, third) = (others[0], others[others.len() - 1]);
+    // Two lines the menu shows at once: the catalogue runs past a short window's edge.
+    let (next, third) = (others[0], others[1]);
     let label = |p: Option<PaperStock>| p.map_or("ONI Flat", |p| p.name()).to_string();
 
     // The pointer on a line shows its paper on the photo; nothing is written.

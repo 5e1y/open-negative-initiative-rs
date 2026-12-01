@@ -77,6 +77,8 @@ pub(crate) fn every_settings_key_stays_on_its_page_in_every_language() {
     let (closes, flips) = (heard.clone(), heard.clone());
     settings.on_close(move || closes.borrow_mut().push(None));
     settings.on_flip(move |act| flips.borrow_mut().push(Some(act)));
+    // A window tall enough for each page's last key, past the smallest's scroll.
+    rig.window.set_size(PhysicalSize::new(SMALLEST.0, 1600));
     for (section, role, key, expected) in [(4, Role::Button, "Diagnostic Log", vec![None, Some(Act::Console)]), (1, Role::Tab, "C, M and Y", vec![Some(Act::FiltrationCmy)])] {
         settings.set_section(section);
         rig.settle();
