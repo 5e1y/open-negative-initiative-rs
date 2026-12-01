@@ -16078,5 +16078,12 @@
     "title": "The engines check reads the renderer a software adapter gets: Slint keeps it off wgpu, the canvas read back",
     "status": "done",
     "detail": "The log the instance checks now print (#5247) gave the cause of `a_persons_engine_variables_choose_neither_engine`'s 60 s on Windows: on the runner's software adapter (WARP, `Cpu`) Slint refuses its wgpu renderer unless `SLINT_WGPU_CPU` is set, so the app logs 'no wgpu renderer (WGPU 30.x rendering was required …); the canvas is read back from the GPU' and never 'Slint backend: femtovg-wgpu', the line the check waited for. The check now waits for either and, on a `Cpu` adapter, expects the read-back with femtovg over wgpu asked, as on a PC with no GPU; on a GPU, femtovg over wgpu as before. Whether ONI should set `SLINT_WGPU_CPU` on a PC with no GPU is the owner's call, not this check's."
+  },
+  {
+    "id": 5250,
+    "type": "test",
+    "title": "The export's twin makes its folder under a plain file on Windows, where an access list does not refuse the runner",
+    "status": "done",
+    "detail": "With `icacls /deny (WD,AD)` (#5245) the Windows runner's account still made the folder and the export began (its job at 0 of 3): an access list does not refuse that account. The folder that cannot be made is now, on Windows, one under a plain file: the system refuses it and the export's plan reads that path as absent, so 'Export Failed' comes as on the Mac, whose twin keeps its read-only folder (there the plan reads a path under a file as a clash). The folder that cannot be written keeps its access list; its assertion prints what it found."
   }
 ]

@@ -167,11 +167,11 @@ pub(crate) fn an_export_closes_its_surface_and_counts_its_frames_in_the_status_b
     assert!(told.get_message().starts_with("Stopped after"), "{}", told.get_message());
     told.invoke_closed();
 
-    // Twin: a folder that cannot be made, in a read-only one, says why over the surface, which stays.
+    // Twin: a folder that cannot be made says why over the surface, which stays.
     let locked = root.join("Locked");
     std::fs::create_dir_all(&locked).unwrap();
     unwritable(&locked, true);
-    *chosen.borrow_mut() = locked.join("Here");
+    *chosen.borrow_mut() = unmade(&root, &locked);
     ctl.enter_export(targets());
     rig.until("the lines", LONG, || export_card::card(&ctl).rows.iter().all(Option::is_some));
     e.invoke_export();
@@ -196,6 +196,18 @@ pub(crate) fn an_export_closes_its_surface_and_counts_its_frames_in_the_status_b
     assert!(!confirm.get_shown(), "no export, no question on quitting");
     unwritable(&locked, false);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A folder the system refuses to make: in a read-only folder on a Mac; under a plain file on Windows, whose runner's
+/// account makes a folder past an access list's refusal, and where the export's plan reads that path as absent.
+fn unmade(root: &std::path::Path, locked: &std::path::Path) -> std::path::PathBuf {
+    if cfg!(windows) {
+        let plain = root.join("Plain");
+        std::fs::write(&plain, b"").unwrap();
+        plain.join("Here")
+    } else {
+        locked.join("Here")
+    }
 }
 
 /// A folder nothing can be made or written in, or writable again. Windows ignores a folder's read-only attribute:
