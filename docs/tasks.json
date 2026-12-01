@@ -15896,5 +15896,12 @@
     "title": "A photo of ONI 1.6 keeps its Lighting as the 2.0 chain reads it, Exposure at rest showing 0, and prints on its face's 1.6 paper baked on those values",
     "status": "done",
     "detail": "The migration of #5225 laid each 1.6 photo's stored print in 2.0's fields as written, so a photo never touched showed Exposure +1.5 where a 2.0 photo rests at 0, a Reset would jump, and five codec checks failed. `migrate::sixteen` now keeps every value as the chain reads it (its Exposure carried by the chain's departure, its Colour Density, its filters) and lays only its face's paper and its balance choice, on a document that stores settings: none where its filters lie at rest's Original, none where 1.6 laid them, so the opening never reads them again. The three papers are baked again by `scripts/oni-16-papers.py` on pairs rendered through this migration (ONI Flat with the same values against 1.6.0's renders), their rests their own ends, the light they lay on the window's black and white. On the 738 photos of the bench, 86 % land under ΔE00 2 and 96 % under 5 (median 0.80): Pro colour 0.87, black and white 0.06, Scanner ONI 1.70, Frontier 3.83 on its two real photos, the negatives 1.6's automatic balance filtered 2.44. The corpus goldens read Exposure 0 at rest; the Lighting preset row carries the paper, the keypad's rows no `printPaper` row of their own; the papers' frozen prints at rest are written again, the lit negative's moved already by Contrast on the balanced share (#5224)."
+  },
+  {
+    "id": 5229,
+    "type": "chore",
+    "title": "The projector's format constant leaves with the projector: no step reads format 70 any more",
+    "status": "done",
+    "detail": "`migrate::chain::SLIDE_PROJECTOR_VERSION` (70) named the format whose step `migrate::slide_projector` the slide on the chain removed (#5227); nothing read it since. A sidecar of format 70 to 92 still migrates through `slide_on_chain`, keyed on format 93."
   }
 ]
