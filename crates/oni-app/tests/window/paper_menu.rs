@@ -141,6 +141,8 @@ pub(crate) fn a_paper_under_the_pointer_shows_on_the_photo_unwritten() {
     drop_menu(rig, w);
     let renders = ctl.state.borrow().renders();
     common::click(rig, w, common::in_popup(w, Role::Button, &label(next)).middle());
+    // The light's render lands first, which a software adapter takes seconds over; then nothing more.
+    rig.until("the light's render", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
     rig.settle();
     assert_eq!(ctl.state.borrow().renders(), renders + 1, "the pick renders nothing past what its light showed");
     assert!(!dropped(w), "a click closes the menu");

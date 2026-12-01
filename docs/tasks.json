@@ -16106,5 +16106,12 @@
     "title": "The hand's rest is judged on the timer's clock held still, as the check says",
     "status": "done",
     "detail": "`hand_rest` claims the view turns sharp on the timer's clock whatever the real one reads, yet left the clock on the real one: on the runner more than `SETTLE` (150 ms) of real time passed between the zoom and its read, the view already sharp ('twin: a moving hand's view is asked lighter'). The clock is now held after the opening, `advance` alone moving it. Passes on the Mac."
+  },
+  {
+    "id": 5254,
+    "type": "test",
+    "title": "The paper menu's click waits for its light's render before counting that nothing else rendered",
+    "status": "done",
+    "detail": "`paper_menu` clicked a paper and counted the renders after one settle of 900 ms, owed exactly one, its light's: on Windows' software adapter that render had not landed yet (4 where 5 were owed). The check now waits for it, as its other waits do (`rig.until`, stretched on a software adapter), then settles and finds no other: a pick rendering twice still fails. Passes on the Mac."
   }
 ]
