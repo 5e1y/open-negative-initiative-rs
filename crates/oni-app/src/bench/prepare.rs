@@ -154,7 +154,8 @@ pub(super) fn digital_roll(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
                 pressed.set(Instant::now());
                 p.invoke_prepare_roll();
                 note(&format!("{photos} photos, the hand given back"));
-                (phase.set(2), since.set(Instant::now()));
+                phase.set(2);
+                since.set(Instant::now());
             }
             2 if ctl.state.borrow().rolls_prepared() > before.get() => {
                 note("the roll written");
@@ -170,7 +171,8 @@ pub(super) fn digital_roll(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
                 let line = format!("every photo picked: {:.0} ms", at.elapsed().as_secs_f64() * 1000.0);
                 crate::timing::line(&format!("digital-roll · {line}"));
                 lines.borrow_mut().push(line);
-                (phase.set(4), since.set(Instant::now()));
+                phase.set(4);
+                since.set(Instant::now());
             }
             4 if since.get().elapsed() > Duration::from_secs(10) => finish(format!("digital-roll: {} picked, ten seconds held", ctl.state.borrow().picked().len())),
             _ => {}
