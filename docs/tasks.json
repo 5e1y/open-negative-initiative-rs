@@ -16337,5 +16337,12 @@
     "title": "A balance choice on the open photo lands within the press again, from the reading held for it, nothing read",
     "status": "done",
     "detail": "#5258 moved every read of the balance key off the window and with it the open photo's press, whose reading the opening keeps for it in this session: each segment's choice landed a turn of the loop later, from the measuring thread, no longer within the press nor in the next render (auto_balance and balance_spam, roll #8's checks, failing since). The press now lays at once, on the interface thread, the open frame alone when its balance is held for it this session (`measuring::held`, `kept` without its sidecar read); any other target, or a reading only its sidecar holds, is read off the window as before. Checks: `auto_balance::a_photo_opens_on_auto_warm_and_each_choice_lands_in_the_next_render_unread` and `balance_spam::ten_choices_in_a_row_hold_the_interface_thread_no_longer_than_a_frame` pass on roll #8; with the held reading refused, both fail, Warm still shown after the press."
+  },
+  {
+    "id": 5285,
+    "type": "release",
+    "title": "Version 2.0.1",
+    "status": "done",
+    "detail": "Big rolls write behind the window (Prepare, Paste Settings and Paste to Roll, Reset the Roll, every gesture on many photos and its Undo), the load bar counting them; a digital roll's thumbnails drawn once; ten more cameras from LibRaw's upstream table; the third review of the deferred writes fixed at its sources."
   }
 ]
