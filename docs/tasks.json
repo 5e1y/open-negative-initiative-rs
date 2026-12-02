@@ -16379,5 +16379,12 @@
     "title": "The stock sheet check opens the sheet from the film step once it shows",
     "status": "done",
     "detail": "On the Windows runner `stocks::a_rolls_stock_is_picked_by_brand_and_shown_with_its_artwork` counted 97 cells for 99 (run on 82e6c0af, and the first partial run): the selection stages the roll's film step off the interface thread, and the sheet opened before it landed lists the roll's own type (`stocks::by_brand`, 97), not every film with the two digital photos alone are shot on (`every_by_brand`, 99). The check waits for the film step in the sidebar (`Preparing.staged`), as the other film step checks do, before it opens the sheet."
+  },
+  {
+    "id": 5291,
+    "type": "test",
+    "title": "A photo of 1.6 keeps its Temperature and Tint as it opens",
+    "status": "done",
+    "detail": "Every sidecar of 1.6 and before in the corpus (formats 5 to 21, negatives, slides and black and white) opens with its filters as stored, on Settings' Auto Warm, Neutral or Cold, with a reading kept or none: the hand's Temperature and Tint stay, a photo left at rest opens on Original (`migrate::sixteen`), and only a photo a Prepare of 2.0 left at rest takes Settings' choice, the twin."
   }
 ]
