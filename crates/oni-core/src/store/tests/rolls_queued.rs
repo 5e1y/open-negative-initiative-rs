@@ -116,6 +116,27 @@ fn paste_to_roll_passes_over_a_photo_beside_it_whose_sidecar_reads_wrong() {
 }
 
 
+#[test]
+fn paste_to_roll_says_a_photo_beside_it_the_disk_would_not_read() {
+    let (store, dir, [a, b, c]) = roll_of_three("rolls-paste-io");
+    drop(store);
+    let d = dir.join("d.tif").to_string_lossy().into_owned();
+    std::fs::write(&d, b"").unwrap();
+    // A folder where its sidecar lies: the disk refuses the read, as a failing card does.
+    std::fs::create_dir(sidecar::url_for(Path::new(&d))).unwrap();
+    let mut store = EditorStore::new(Archive::new(vec![a.clone(), b.clone(), c.clone(), d.clone()], |_: &Path| false));
+    store.defer_roll_writes();
+    store.open(&a).unwrap();
+    let mut look = store.settings().clone();
+    look.vignette.stops = 0.4;
+    store.board.settings = Some(oni_settings::document::encode_settings(&look).unwrap());
+    let deferred = store.paste_to_roll_begun().off().expect("a roll to paste on");
+    let (count, _) = store.land_rewrite(deferred.run());
+    assert!(store.failure.take().is_some(), "a photo the disk would not read may be the roll's: it is said");
+    assert_eq!(count, 3, "a, b and c pasted beside it");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn red_gain(p: &str) -> f32 {
     sidecar::read(Path::new(p), false).unwrap().settings.gains.stops[0]
 }

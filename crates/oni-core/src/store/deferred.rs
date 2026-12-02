@@ -244,7 +244,8 @@ pub(super) fn rewrite(
             Err(e) => {
                 match e {
                     sidecar::Error::Unreachable => gone += 1,
-                    _ if candidates => {}
+                    // Contents no roll can be read from are no frame; a read the disk refused may be one, so it is said.
+                    sidecar::Error::Codec(_) if candidates => {}
                     e => failure = Some(refusal::said(&e)),
                 }
                 done.fetch_add(1, Ordering::Relaxed);

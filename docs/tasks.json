@@ -16309,5 +16309,12 @@
     "title": "Paste to Roll on a photo that takes no edit says why and counts nothing",
     "status": "done",
     "detail": "Third review, no. 9: on a read-only photo (a newer sidecar, one held back or away) or one whose original is out of sight, Paste to Roll laid nothing yet the host counted the whole measured group in the journal, read its rows again on the window's thread and said nothing. paste_to_roll_begun now answers RollPaste: Refused, Laid at once, or Off with the roll's rewrite; the host says why a refusal laid nothing (no_hand_why: original not found, read-only, photos still being written) and counts and reads again only what the store laid. Its three texts are translated. paste_refused opens a read-only photo after copying A's settings: Paste to Roll says read-only and B stays as it was; its twin, the same paste on A, is not refused. Without the saying the check finds nothing told."
+  },
+  {
+    "id": 5281,
+    "type": "fix",
+    "title": "Paste to Roll says a photo beside the roll the disk would not read, passing in silence only one whose contents no roll can be read from",
+    "status": "done",
+    "detail": "Third review, no. 13: every failed read of a candidate beside the roll passed in silence, an I/O error on a failing card or a refused access included, so a frame of the roll could miss the paste unsaid. Only a sidecar whose contents cannot be decoded passes now; any other read error is said beside the photos pasted. rolls_queued pastes beside a photo whose sidecar the disk refuses (a folder at its place): the failure is said and a, b and c take the paste; its twin, the photo whose sidecar holds no sidecar, still passes in silence. On the former arm the new test fails."
   }
 ]
