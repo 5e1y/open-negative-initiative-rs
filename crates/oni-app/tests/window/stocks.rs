@@ -39,6 +39,9 @@ pub(crate) fn a_rolls_stock_is_picked_by_brand_and_shown_with_its_artwork() {
     assert_eq!(lib.get_stock().note.as_str(), "Default, from this roll's Negative mode", "English again");
 
     // The sheet: every brand first in its filter, then the brands in the catalogue's order, nothing marked.
+    // Opened from the film step, once the selection has brought it: before, the sheet lists the roll's type alone.
+    let film_step = w.global::<oni_app::Preparing>();
+    rig.until("the film step in the sidebar", std::time::Duration::from_secs(30), || film_step.get_staged());
     lib.invoke_select_roll_type();
     rig.pump();
     assert!(stocks.get_shown());
