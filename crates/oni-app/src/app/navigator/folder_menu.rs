@@ -208,7 +208,7 @@ impl Ctl {
             Ok(())
         };
         let old = path.to_owned();
-        self.on_disk(tr("Rename"), run, move |c, renamed: std::io::Result<()>| match renamed {
+        self.moves_on_disk(tr("Rename"), run, move |c, renamed: std::io::Result<()>| match renamed {
             Ok(()) => c.follow_folder(&old, &target, &[]),
             Err(e) => {
                 c.told(tr("Rename"), &renamed_refused(&e, Platform::THIS));

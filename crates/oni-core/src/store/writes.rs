@@ -166,7 +166,7 @@ impl EditorStore {
     /// Whether a gesture's frames or a roll's are being rewritten off the host's thread, or wait to be: no gesture on
     /// many photos, no undo and no other photo opened meanwhile, as each would write or show the frames they write.
     pub fn deferring(&self) -> bool {
-        self.deferring.is_some() || self.rolling || !self.rolls.is_empty()
+        self.rewriting() || self.rolling || !self.rolls.is_empty()
     }
 
     /// A landing's door: the step under way recorded, a hand still down keeping its hold; refused while frames are

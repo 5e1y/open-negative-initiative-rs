@@ -139,6 +139,8 @@ pub struct EditorStore {
     defers_rolls: bool,
     rolls: std::collections::VecDeque<(Option<u64>, Deferred)>,
     rolling: bool,
+    /// Files move off the host's thread: the paths every write would name are changing.
+    moving: bool,
     /// Frames edited together with the open one, every step laid on them too.
     together: together::Together,
     measured: HashMap<RollKey, BTreeSet<String>>,
@@ -176,6 +178,7 @@ impl EditorStore {
             defers_rolls: false,
             rolls: std::collections::VecDeque::new(),
             rolling: false,
+            moving: false,
             together: together::Together::default(),
             measured: HashMap::new(),
             pending: FieldSet::EMPTY,
@@ -221,9 +224,15 @@ impl EditorStore {
         self.writable() && !self.inert() && !self.rewriting()
     }
 
-    /// A gesture's frames are rewritten off the host's thread: no hand changes the open frame until they land.
+    /// A gesture's frames are rewritten or moved off the host's thread: no hand changes the open frame until they land,
+    /// so no write is planned on a path the move changes.
     pub fn rewriting(&self) -> bool {
-        self.deferring.is_some()
+        self.deferring.is_some() || self.moving
+    }
+
+    /// Files moving off the host's thread, from the move's start to its landing.
+    pub fn set_moving(&mut self, moving: bool) {
+        self.moving = moving;
     }
 
     /// Bumped by every change, from whatever hand.

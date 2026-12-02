@@ -163,7 +163,7 @@ impl Ctl {
         match self.state.borrow_mut().store.set_together_read(ticket, others, held) {
             Joined::Joined => {}
             Joined::Moved => return self.edit_together(paths),
-            Joined::Waits => return self.after_disk(move |c| c.edit_together(paths)),
+            Joined::Waits => return self.after_disk_on(paths, |c, paths| c.edit_together(paths)),
             Joined::Stale => return,
         }
         self.leave_landed();

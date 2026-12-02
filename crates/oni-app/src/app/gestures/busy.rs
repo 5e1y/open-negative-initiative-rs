@@ -98,10 +98,15 @@ impl Ctl {
 
     /// `then` once no disk gesture runs nor waits, at once when none does.
     pub(in crate::app) fn after_disk(self: &Rc<Self>, then: impl FnOnce(&Rc<Ctl>) + 'static) {
+        self.after_disk_on(Vec::new(), move |c, _| then(c));
+    }
+
+    /// `after_disk` for what acts on `paths`: a move landing meanwhile carries them, so it acts where they now lie.
+    pub(in crate::app) fn after_disk_on(self: &Rc<Self>, paths: Vec<String>, then: impl FnOnce(&Rc<Ctl>, Vec<String>) + 'static) {
         if !self.disk_held() {
-            return then(self);
+            return then(self, paths);
         }
-        self.state.borrow_mut().org.after_disk.push(Box::new(then));
+        self.state.borrow_mut().org.after_disk.push((paths, Box::new(then)));
     }
 
     /// A disk gesture landed: the roll's writes left go on, else what waited for the disk runs, each gating itself again.
@@ -111,7 +116,7 @@ impl Ctl {
             return;
         }
         let waiting = std::mem::take(&mut self.state.borrow_mut().org.after_disk);
-        waiting.into_iter().for_each(|then| self.after_disk(then));
+        waiting.into_iter().for_each(|(paths, then)| self.after_disk_on(paths, then));
     }
 
     /// `gesture_as`, `then` told the photos it changed once its rewrite of the others, run off this thread, lands.
@@ -216,6 +221,18 @@ impl Ctl {
         });
     }
 
+    /// `on_disk` for a gesture moving files: until it lands no hand edits and no photo opens, as each would plan writes
+    /// on the paths it changes.
+    pub(in crate::app) fn moves_on_disk<T: Send + 'static>(
+        self: &Rc<Self>,
+        busy: &str,
+        run: impl FnOnce() -> T + Send + 'static,
+        land: impl FnOnce(&Rc<Ctl>, T) + Send + 'static,
+    ) {
+        self.state.borrow_mut().store.set_moving(true);
+        self.on_disk(busy, run, land);
+    }
+
     /// `run` off this thread, `busy` on the status bar meanwhile, then `land` back here with what it did.
     pub(in crate::app) fn on_disk<T: Send + 'static>(
         self: &Rc<Self>,
@@ -234,6 +251,7 @@ impl Ctl {
             };
             let landing = move |c: &Rc<Ctl>| {
                 c.state.borrow_mut().org.disk_busy = None;
+                c.state.borrow_mut().store.set_moving(false);
                 c.state.borrow_mut().org.disk_progress = None;
                 match outcome {
                     Ok(done) => land(c, done),
@@ -254,6 +272,7 @@ impl Ctl {
         });
         if spawned.is_err() {
             self.state.borrow_mut().org.disk_busy = None;
+            self.state.borrow_mut().store.set_moving(false);
             self.state.borrow_mut().org.disk_progress = None;
             self.state.borrow_mut().store.abandoned();
             self.told(busy, tr("It could not start: nothing was changed."));
@@ -339,7 +358,7 @@ impl Ctl {
             let walked = roll_folder::walk(&walk, &roll_folder::rename_new);
             (walked, apart(&read))
         };
-        self.on_disk(busy, run, move |c, (walked, reread)| c.walked(title, undoing, &touched, walked, reread));
+        self.moves_on_disk(busy, run, move |c, (walked, reread)| c.walked(title, undoing, &touched, walked, reread));
     }
 
     fn walked(self: &Rc<Self>, title: &str, undoing: bool, touched: &[String], walked: Walked, reread: library::Reread) {

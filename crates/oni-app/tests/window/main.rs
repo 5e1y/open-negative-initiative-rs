@@ -150,6 +150,7 @@ mod auto_lighting_off_window;
 mod disk_gate;
 mod together_read;
 mod quit_drafts;
+mod move_owns_folder;
 mod prepare_parts;
 mod slides;
 mod project_steps;
