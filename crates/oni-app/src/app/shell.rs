@@ -337,24 +337,32 @@ impl Shell {
 impl Ctl {
     /// The roll's draft, then the open frame's settings, as closing the window writes them.
     pub fn last_writes(self: &Rc<Self>) -> Option<String> {
-        // A frame's move under way ends whole before the process does, its landing laid, then a roll's writes still waiting.
+        self.disk_drained();
+        // An export's frame under way lands whole, ledger included; the sweep stops within one file.
+        self.export.borrow_mut().writer.ended_whole();
+        migrating::stop_migration();
+        // The info drafts' roll rewrite runs off this thread: it is waited for and laid as any other.
+        self.commit_info_drafts();
+        self.disk_drained();
+        self.flush_drafts();
+        // The journal's thread writes what it was handed before the process ends.
+        let _ = year::journal_in(&self.state.borrow().support).read();
+        self.state.borrow_mut().store.flush()
+    }
+}
+
+impl Ctl {
+    /// Every move or rewrite under way ended whole and its landing laid, then the roll's writes still waiting run here,
+    /// the edit under way recorded first so the writes it leaves run too.
+    fn disk_drained(self: &Rc<Self>) {
         loop {
             gestures::wait_for_disk();
             if !gestures::lay_due(self) {
                 break;
             }
         }
-        // The edit under way is recorded first, so the roll's writes it leaves run here too.
         self.state.borrow_mut().store.release();
         self.state.borrow_mut().store.rolls_here();
-        // An export's frame under way lands whole, ledger included; the sweep stops within one file.
-        self.export.borrow_mut().writer.ended_whole();
-        migrating::stop_migration();
-        self.commit_info_drafts();
-        self.flush_drafts();
-        // The journal's thread writes what it was handed before the process ends.
-        let _ = year::journal_in(&self.state.borrow().support).read();
-        self.state.borrow_mut().store.flush()
     }
 }
 

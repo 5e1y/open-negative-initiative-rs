@@ -16281,5 +16281,12 @@
     "title": "Lighting's Auto key reads frames together off the window, waits for the disk instead of refusing, and is never held for good",
     "status": "done",
     "detail": "The third review of the deferred writes (n° 12): the Auto key beside Lighting's Reset read each frame edited together's sidecar on the interface's thread at its press, refused its landing with try again once it is done while a gesture on the disk ran or the roll's writes waited, the fault #5258 rectified for the balance key, and let its key go only from its measuring thread's last line, so a panic there left the key held until the app quit. The press now reads the frames on the measuring thread, the open one on its live settings; the measures are handed to their landing by a guard dropped as that thread ends, a panic included (`Found`); the landing waits behind the disk's gate (`landing_held`, `after_disk`), the key held from the press to there. Check: `auto_lighting_off_window`, A and B edited together on a card standing at 800 ms a read and a flush: the press holds the window under 600 ms (the code as it was, 810 ms), and while the roll's red gain, moved by hand meanwhile, holds its writes on C on the disk's turn, no press is refused and the key stays held, then the White point lands as one step on the two frames; the code as it was refuses it."
+  },
+  {
+    "id": 5277,
+    "type": "fix",
+    "title": "Closing the window waits for the roll rewrite its info drafts start, so every frame takes what was typed",
+    "status": "done",
+    "detail": "Third review, no. 1: a camera body, lens, date or title typed and left in the roll's info as the window closed was committed after last_writes had waited for the disk, so the roll's rewrite it started off the window's thread died with the process: the open photo took the draft, the other frames did not. last_writes now drains the disk again once the drafts are committed (disk_drained: wait, lay what is due, run the roll's writes left). quit_drafts types a body on a six-frame roll named in its frames, on a card written at 60 ms a sidecar, and quits: every frame carries it; its twin, the body committed by its own key, finds the frames bare when the key hands back. Without the second drain the check finds three frames of six on the earlier body."
   }
 ]
