@@ -186,18 +186,6 @@ impl EditorStore {
         failure
     }
 
-    /// The White point a reading lays on the open photo as it opens, in its settings and the state its next step starts
-    /// from: a reading adds no step of its own.
-    pub fn lay_read_white(&mut self, path: &str, laid: &PipelineSettings) {
-        if self.path() != Some(path) {
-            return;
-        }
-        let whitened = |s: &mut PipelineSettings| (s.print.white_point, s.auto_white_point) = (laid.print.white_point, laid.auto_white_point);
-        let mut next = self.settings.clone();
-        whitened(&mut next);
-        whitened(&mut self.recorded);
-        self.replace(next);
-    }
 
     /// The balance a reading lays on the open photo as it opens, in its settings and the state its next step starts from:
     /// a reading adds no step of its own.

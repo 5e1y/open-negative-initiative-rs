@@ -69,6 +69,9 @@ fn held(path: &str, s: &PipelineSettings, writing: bool) -> Option<f32> {
 /// The photo's White point kept, else read and kept; `None` where it reads nothing. Only the open photo's reaches its
 /// sidecar: another's reads its sidecar's settings, a state its opening may change, and stays in this session.
 pub fn read(path: &str, s: &PipelineSettings, open: bool) -> Option<f32> {
+    if !oni_core::auto::whitens(s) {
+        return None;
+    }
     if let Some(white) = held(path, s, open) {
         return Some(white);
     }
@@ -97,7 +100,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("A.tif");
         oni_fixtures::tiff::graded_tiff(&file, 240, 160, 0.45);
-        let rest = PipelineSettings::rest(ConversionMode::Digital, false);
+        let rest = PipelineSettings::rest(ConversionMode::Negative, false);
         sidecar::write(&rest, &file, WriteOptions::default()).unwrap();
         let path = file.to_string_lossy().into_owned();
         if super::super::measurer().is_none() {
@@ -107,6 +110,10 @@ mod tests {
         assert_eq!(sidecar::auto_white(&file, false), None, "a photo not open keeps its reading in this session alone");
         assert_eq!(read(&path, &rest, true), Some(white), "twin: opened as it was read, it reaches its sidecar");
         assert_eq!(sidecar::auto_white(&file, false).map(|w| w.white), Some(white));
+        // A digital photo is never read, open or not: its white is its sensor's saturation.
+        let digital = PipelineSettings::rest(ConversionMode::Digital, false);
+        assert_eq!((read(&path, &digital, true), super::super::white_point(&path, &digital)), (None, None));
+        assert!(super::super::white_point(&path, &rest).is_some(), "twin: the same file as a negative is");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -118,18 +125,20 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("A.tif");
         oni_fixtures::tiff::graded_tiff(&file, 240, 160, 0.45);
-        let rest = PipelineSettings::rest(ConversionMode::Digital, false);
-        let (bare, filmed) = (rest.picking(oni_settings::VirtualStock::default()), rest.picking(oni_settings::VirtualStock::NEUTRAL));
+        let rest = PipelineSettings::rest(ConversionMode::Negative, false);
+        // The state left, and the one asked: the same photo once its red white moved, as a base picked moves it.
+        let (left, mut now) = (rest.clone(), rest.clone());
+        now.levels.red.white *= 0.9;
         sidecar::write(&rest, &file, WriteOptions::default()).unwrap();
         let path = file.to_string_lossy().into_owned();
         if super::super::measurer().is_none() {
             return eprintln!("no adapter: the White point's reading is not exercised");
         }
-        assert_ne!(super::super::fingerprint(&path, &bare), super::super::fingerprint(&path, &filmed));
-        asked(&path, &filmed);
-        read(&path, &bare, true).expect("the earlier state reads a White point");
+        assert_ne!(super::super::fingerprint(&path, &left), super::super::fingerprint(&path, &now));
+        asked(&path, &now);
+        read(&path, &left, true).expect("the earlier state reads a White point");
         assert_eq!(sidecar::auto_white(&file, false), None, "the state left is never written");
-        let white = read(&path, &filmed, true).expect("the state asked reads a White point");
+        let white = read(&path, &now, true).expect("the state asked reads a White point");
         assert_eq!(sidecar::auto_white(&file, false).map(|w| w.white), Some(white), "twin: the state asked is");
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -51,6 +51,12 @@ pub trait Reads {
     fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32>;
 }
 
+/// Whether Auto White Point serves the photo: a digital photo takes none, its white its sensor's saturation, so a film
+/// or an exposure laid on it later clips no light a reading placed (owner's call).
+pub fn whitens(s: &PipelineSettings) -> bool {
+    !s.mode.is_digital()
+}
+
 /// Lighting's White point laid, nothing else moved: what Lighting's Auto key writes.
 pub fn whitened(s: &PipelineSettings, white: f32) -> PipelineSettings {
     let mut out = s.clone();
@@ -74,12 +80,12 @@ impl Found {
             let filters = if auto == Auto::Original { [0.0; 3] } else { s.balance_filters? };
             Some((Outcome { reference: None, filters }, auto))
         });
-        Found { balance, white: s.auto_white_point.filter(|_| modes.white) }
+        Found { balance, white: s.auto_white_point.filter(|_| modes.white && whitens(s)) }
     }
 
     /// The photo's White point read as the modes ask; its balance is read as it opens.
     pub fn read(path: &str, s: &PipelineSettings, modes: Modes, reads: &dyn Reads) -> Found {
-        Found { balance: None, white: modes.white.then(|| reads.white_point(path, s)).flatten() }
+        Found { balance: None, white: (modes.white && whitens(s)).then(|| reads.white_point(path, s)).flatten() }
     }
 
     /// The photo with what was found laid, the White point kept for its rest; a part found nothing leaves as it was.
@@ -95,29 +101,21 @@ impl Found {
 /// A rest's White point laid on `read`, the reading kept for the photo as it rests, while Settings keeps Auto White Point
 /// on: the photo's own rest then, as a Prepare's finding is; with none, the rest as it was.
 pub fn rest_white(rested: PipelineSettings, read: Option<f32>) -> PipelineSettings {
-    match read.filter(|_| Modes::current().white) {
+    rest_white_under(rested, read, Modes::current())
+}
+
+/// `rest_white` under `modes`: none laid with Auto White Point off, nor on a photo it does not serve.
+pub fn rest_white_under(rested: PipelineSettings, read: Option<f32>, modes: Modes) -> PipelineSettings {
+    match read.filter(|_| modes.white && whitens(&rested)) {
         Some(white) => PipelineSettings { auto_white_point: Some(white), ..whitened(&rested, white) },
         None => rested,
     }
 }
 
-/// A digital photo whose White point was never laid, while `modes` keep Auto White Point on: its White point at its rest,
-/// no reading laid.
-pub fn white_unlaid(s: &PipelineSettings, modes: Modes) -> bool {
-    let rest = PipelineSettings::rest(s.mode, s.decoded_from_mosaic).print.white_point;
-    s.mode.is_digital() && s.auto_white_point.is_none() && s.print.white_point == rest && modes.white
-}
-
-/// `white_unlaid`'s photo opened on `read`, as a Prepare once laid it; none for any other, or reading nothing.
-pub fn opened_white(s: &PipelineSettings, read: Option<f32>, modes: Modes) -> Option<PipelineSettings> {
-    let white = read.filter(|_| white_unlaid(s, modes))?;
-    Some(PipelineSettings { auto_white_point: Some(white), ..whitened(s, white) })
-}
-
 /// What every reset and Compare's before land on: the photo's imported state with what the modes on found on it laid,
-/// its findings kept for the next rest.
+/// the findings that serve it kept for the next rest.
 pub fn rested(s: &PipelineSettings, modes: Modes) -> PipelineSettings {
-    let block = PipelineSettings { balance_filters: s.balance_filters, auto_white_point: s.auto_white_point, ..imported(s) };
+    let block = PipelineSettings { balance_filters: s.balance_filters, auto_white_point: s.auto_white_point.filter(|_| whitens(s)), ..imported(s) };
     Found::kept(s, modes).laid(&block)
 }
 
@@ -127,18 +125,25 @@ mod tests {
     use oni_settings::ConversionMode;
 
     #[test]
-    fn a_digital_photo_never_white_pointed_opens_on_its_reading_while_the_mode_is_on() {
+    fn a_digital_photo_takes_no_auto_white_point_from_a_reading_a_rest_or_one_it_kept() {
         let on = Modes { white: true, balance: None };
-        let rest = PipelineSettings::rest(ConversionMode::Digital, true);
-        let opened = opened_white(&rest, Some(0.2), on).expect("laid");
-        assert_eq!((opened.auto_white_point, opened.print.white_point), (Some(0.2), 0.2));
-        // Twin: the mode off at the opening lays nothing, nor on a White point the hand moved, one laid, or a negative.
-        assert!(opened_white(&rest, Some(0.2), Modes::OFF).is_none());
-        let mut moved = rest.clone();
-        moved.print.white_point = 0.1;
-        assert!(opened_white(&moved, Some(0.2), on).is_none());
-        assert!(opened_white(&opened, Some(0.3), on).is_none());
-        assert!(opened_white(&PipelineSettings::rest(ConversionMode::Negative, true), Some(0.2), on).is_none());
+        let taken = |mode: ConversionMode| {
+            let rest = PipelineSettings::rest(mode, true);
+            let read = Found::read("a", &rest, on, &Photos).laid(&rest).print.white_point;
+            let rest_laid = rest_white_under(rest.clone(), Some(0.2), on);
+            // A photo an earlier reading laid, the hand's Exposure on it: its rest returns to what the modes find.
+            let once = PipelineSettings { auto_white_point: Some(0.2), ..whitened(&rest, 0.2) };
+            let back = rested(&crate::knob::Knob::Exposure.set(&once, 0.5), on);
+            (read, rest_laid.print.white_point, rest_laid.auto_white_point, back.print.white_point, back.auto_white_point)
+        };
+        let at_rest = PipelineSettings::rest(ConversionMode::Digital, true).print.white_point;
+        assert_eq!(taken(ConversionMode::Digital), (at_rest, at_rest, None, at_rest, None));
+        // Twin: a negative takes each of the three.
+        assert_eq!(taken(ConversionMode::Negative), (0.12, 0.2, Some(0.2), 0.2, Some(0.2)));
+        assert!(whitens(&PipelineSettings::rest(ConversionMode::Positive, true)), "a slide is served as a negative is");
+        // Twin: Settings' Auto White Point off, a negative's rest lays no reading kept for it.
+        let negative = PipelineSettings::rest(ConversionMode::Negative, true);
+        assert_eq!(rest_white_under(negative.clone(), Some(0.2), Modes::OFF), negative);
     }
 
     /// Each photo reads its own lights; none reads a balance, read as it opens instead.

@@ -1,8 +1,8 @@
-//! A roll prepared as Digital is written at once, no photo of it decoded nor read; each photo's automatic modes are read
-//! as it opens, a digital photo never white-pointed taking its White point then while Settings keeps the mode on.
+//! A roll prepared as Digital is written at once, no photo of it decoded nor read; the photo it lands on opens on no White
+//! point while Settings keeps Auto White Point on, a digital photo taking none.
 
 use i_slint_backend_testing::AccessibleRole as Role;
-use oni_app::{Act, App, AppSettings, Library, Preparing};
+use oni_app::{App, Library, Preparing};
 use oni_settings::ConversionMode;
 use slint::ComponentHandle;
 use std::path::PathBuf;
@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use crate::common;
 
-pub(crate) fn a_roll_prepared_as_digital_decodes_nothing_and_each_photo_takes_its_white_as_it_opens() {
+pub(crate) fn a_roll_prepared_as_digital_decodes_nothing_and_its_photo_opens_on_no_white_point() {
     let root = common::Root::new("digital-instant");
     let folder = root.join("Scans");
     for (name, tone) in [("A.tif", 0.8), ("B.tif", 0.6), ("C.tif", 0.4)] {
@@ -41,25 +41,18 @@ pub(crate) fn a_roll_prepared_as_digital_decodes_nothing_and_each_photo_takes_it
     assert!(ctl.state.borrow().store().settings().auto_white_point.is_none(), "nothing read meanwhile");
     drop(held);
 
-    // The photo the roll lands on reads its modes as it opens: its White point laid, Settings keeping the mode on.
-    let white = || ctl.state.borrow().store().settings().auto_white_point;
-    rig.until("A's White point read as it opens", Duration::from_secs(60), || {
-        rig.pump();
-        !w.global::<App>().get_gallery() && white().is_some()
-    });
-    // Twin: Settings' Auto White Point off, the next photo opened lays none.
-    w.global::<AppSettings>().invoke_flip(Act::AutoWhitePointAfterPrepare);
-    rig.pump();
-    assert!(!w.global::<AppSettings>().get_auto_white_point(), "the mode off");
+    // The photo the roll lands on opens and is shown; Settings keeping the mode on, it takes no White point.
     let renders = ctl.state.borrow().renders();
-    oni_app::outside::keyed(w.window(), || w.invoke_refocus());
-    rig.key("\u{F703}");
-    rig.until("B shown", Duration::from_secs(60), || {
+    rig.until("A shown", Duration::from_secs(60), || {
         rig.pump();
-        ctl.state.borrow().open_path().is_some_and(|o| o.ends_with("B.tif")) && ctl.state.borrow().renders() > renders
+        !w.global::<App>().get_gallery() && ctl.state.borrow().renders() > renders
     });
     for _ in 0..3 {
         rig.settle();
     }
-    assert!(white().is_none(), "the mode off at its opening, B lays no White point");
+    assert!(oni_core::auto::Modes::current().white, "the mode on");
+    let s = ctl.state.borrow().store().settings().clone();
+    let rest = oni_settings::PipelineSettings::rest(ConversionMode::Digital, false).print.white_point;
+    assert_eq!((s.mode, s.print.white_point, s.auto_white_point), (ConversionMode::Digital, rest, None), "a digital photo lays no White point");
+    assert_eq!(oni_settings::sidecar::auto_white(&canonical("A.tif"), false), None, "and none is read for it");
 }

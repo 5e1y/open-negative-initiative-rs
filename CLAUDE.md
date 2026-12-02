@@ -67,8 +67,9 @@ the code; a costly trap keeps its constraint and its number in two lines.
   monochrome photo and a hand's balance keep theirs (`balance::opened`). The segments show the choice the photo keeps (`balanceMode`), none
   once a hand moves Temperature, Tint or a filter; a press and a Reset lay a choice alike, on the reading kept for the photo as it rests
   (`balance::rest_read`). Auto White Point is read the same way as a photo opens (`autoWhite`) and laid only by a rest, a Reset, a block's
-  reset, a Prepare or, on a digital photo never white-pointed, its first opening, while Settings keeps it on, as it does at first; a photo
-  keeps both as its own values when Settings change. A double click centres White point, Temperature and Tint whatever the modes laid
+  reset or a Prepare, while Settings keeps it on, as it does at first; a digital photo takes none, its white its sensor's saturation, so no
+  film or exposure laid later clips a light a reading placed, and Lighting shows it no Auto key (owner's call, 2026-12-02, `auto::whitens`).
+  A photo keeps both as its own values when Settings change. A double click centres White point, Temperature and Tint whatever the modes laid
   (`Field::base_under`).
 - **`wgpu` with WGSL** runs on Metal (macOS) and DirectX 12 (Windows). Kernels read with
   `textureLoad` or storage buffers and interpolate themselves: `rgba32float` filtering is optional.

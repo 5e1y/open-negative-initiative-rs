@@ -66,7 +66,7 @@ pub fn measurer() -> Option<&'static Measurer> {
 
 /// Auto White Point on a frame, read on its measuring copy; `None` where nothing reads.
 pub fn white_point(path: &str, s: &PipelineSettings) -> Option<f32> {
-    oni_core::auto::Reads::white_point(measurer()?, path, s)
+    oni_core::auto::Reads::white_point(measurer().filter(|_| oni_core::auto::whitens(s))?, path, s)
 }
 
 /// Every frame's Auto White Balance outcome on the settings given, the one kept when it still holds;
@@ -297,10 +297,12 @@ pub fn ahead(frames: Vec<Ahead>, heard: fn(String)) {
                         }
                         kept_written(&path, &s) || measured(&path, &s).is_some()
                     }));
-                    let whitened = oni_core::auto::Modes::current().white
-                        && std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| white::read(&path, &s, open).is_some())).unwrap_or(false);
+                    // The White point is kept for the photo's next rest; nothing lays it as it lands.
+                    if oni_core::auto::Modes::current().white {
+                        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| white::read(&path, &s, open)));
+                    }
                     if open {
-                        if read.unwrap_or(false) || whitened {
+                        if read.unwrap_or(false) {
                             heard(path.clone());
                         }
                         prepared = Some((path, s));

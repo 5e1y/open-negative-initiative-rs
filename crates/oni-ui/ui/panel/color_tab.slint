@@ -177,7 +177,8 @@ export component ColorPane inherits Pane {
         news-note: News.lighting-note;
         news-read => { News.read("lighting.1.3.1"); }
         modified: Store.lighting-modified;
-        action: @tr("Auto");
+        // A digital photo takes no automatic White point: its white is its sensor's saturation.
+        action: PanelState.digital ? "" : @tr("Auto");
         action-help: @tr("White point on this photo's own lights");
         action-enabled: !PanelState.lighting;
         acted => { PanelState.auto-lighting(); }

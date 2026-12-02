@@ -1,7 +1,7 @@
-//! The automatic modes: on by default, Auto White Point gives a digital photo never white-pointed its own White point as
-//! it opens, Prepare the Roll reading none, Exposure at rest; a photo never balanced opens on the balance Settings chooses, Auto Warm by
-//! default; a frame left out of the roll keeps the hand's. A photo's Reset and Compare's before land on what the modes
-//! Settings holds found on it. Twins: the white off rests it, the balance Off the filters, at Prepare, opening and Reset.
+//! The automatic modes after a Prepare. A digital roll's lays no White point while Settings keeps Auto White Point on, its
+//! Exposure at rest; a photo never balanced opens on the balance Settings chooses, Auto Warm by default, and its Reset and
+//! Compare's before land on it. A negative roll ends on each ticked frame's own White point, a frame left out keeping the
+//! hand's. Twin: the balance Off rests the filters, at opening and Reset.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::fields::{Block, Field};
@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use crate::common;
 
-pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_settings_chose() {
+pub(crate) fn a_digital_roll_s_prepare_lays_no_white_point_and_ends_on_the_balance_settings_chose() {
     let root = common::Root::new("auto-after-prepare");
     let folder = root.join("Phone");
     let canonical = |name: &str| PathBuf::from(oni_library::paths::canonical(&folder.join(name)));
@@ -35,6 +35,7 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     let (p, settings_sheet) = (w.global::<Preparing>(), w.global::<AppSettings>());
     let open = || ctl.state.borrow().store().settings().clone();
     let lit = |s: &PipelineSettings| s.print.white_point;
+    let unlit = |s: &PipelineSettings| (lit(s), s.auto_white_point) == (lit(&rest), None);
     // The editor's menu item on a digital roll prepares it at once, no step on screen.
     let prepare = |asked: &str| {
         let before = ctl.state.borrow().rolls_prepared();
@@ -62,26 +63,15 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     let warm = open().print.filters();
     assert_ne!(warm, rest.print.filters());
 
-    prepare("the roll prepared with Auto White Point");
-    let (a_lit, b_lit) = (lit(&open()), lit(&stored(&b)));
-    println!("A: White point {a_lit:+.3}; B: White point {b_lit:+.3}");
+    prepare("the roll prepared with Auto White Point on");
     assert_eq!((open().print.exposure, stored(&b).print.exposure), (rest.print.exposure, rest.print.exposure), "Exposure stays at rest");
-    assert_ne!(a_lit, lit(&rest), "the open photo took its own White point as it opened, never white-pointed");
-    assert_eq!((b_lit, stored(&b).auto_white_point), (lit(&rest), None), "B's waits on its own opening: the Prepare reads nothing");
+    assert!(unlit(&open()) && unlit(&stored(&b)), "a digital photo takes no White point, at its opening nor at its roll's Prepare");
+    assert_eq!(sidecar::auto_white(&canonical("A.tif"), false), None, "and none is read for it");
     assert_eq!(open().print.filters(), warm, "the Prepare leaves the balance A opened on");
     assert_eq!(stored(&b).balance_mode, None, "B's balance waits on its opening");
     ctl.act(Act::Undo);
     rig.pump();
-    assert_eq!((lit(&open()), lit(&stored(&b))), (a_lit, lit(&rest)), "one undo takes the Prepare back, A keeping its opening's");
-
-    // Twin: Auto White Point off leaves the white at rest.
-    ctl.act(Act::AutoWhitePointAfterPrepare);
-    rig.pump();
-    assert!(!settings_sheet.get_auto_white_point());
-    prepare("the roll prepared with no White point");
-    assert_eq!((lit(&open()), lit(&stored(&b))), (a_lit, lit(&rest)), "twin: Auto White Point off lays none, A keeping its own");
-    ctl.act(Act::Undo);
-    rig.pump();
+    assert_eq!(open().print.filters(), warm, "one undo takes the Prepare back, A keeping its opening's balance");
 
     // Twin: with the balance Off, B opens as it stands, read all the same; Warm again, it opens on Warm.
     settings_sheet.invoke_auto_balance_picked(0);
@@ -106,13 +96,12 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     rig.until("A once more", Duration::from_secs(30), || ctl.state.borrow().open_path().is_some_and(|o| o.ends_with("A.tif")));
     rig.settle();
 
-    // A's rest is what both modes found on it: the hand moves Lighting and Temperature, the bar's Reset lands back on its
-    // own White point and on Warm, lit, and Compare's before holds them.
-    ctl.act(Act::AutoWhitePointAfterPrepare);
-    prepare("the roll prepared with both modes");
+    // A's rest is what the balance found on it: the hand moves Lighting and Temperature, the bar's Reset lands back on
+    // Warm, lit, its White point at rest, and Compare's before holds them.
+    prepare("the roll prepared again");
     let (store, panel) = (w.global::<Store>(), w.global::<PanelState>());
-    let (white, warm) = (lit(&open()), open().print.filters());
-    assert!(white != lit(&rest) && open().auto_balance_mode() == Some(Auto::Warm), "{white} {warm:?}");
+    let (white, warm) = (lit(&rest), open().print.filters());
+    assert!(unlit(&open()) && open().auto_balance_mode() == Some(Auto::Warm), "{:?} {warm:?}", open().auto_white_point);
     assert!(!store.get_lighting_modified() && !store.get_color_modified(), "Lighting and Colour rest on what the modes found");
     for (f, notches) in [(Field::WhitePoint, 6), (Field::Exposure, 4), (Field::Temperature, 5)] {
         store.invoke_step(f.index(), notches);
@@ -126,7 +115,7 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     assert_eq!(panel.get_balance_mode(), 3, "Warm lit again");
     let before = compare::reference(&back);
     assert_eq!((lit(&before), before.print.filters()), (white, warm), "Compare's before holds them");
-    // A block's reset lays them as the bar's does: Lighting's on A's own White point, Colour's on Warm.
+    // A block's reset lays them as the bar's does: Lighting's rests the White point, Colour's lands on Warm.
     let block = |b: Block| Block::ALL.iter().position(|x| *x == b).unwrap() as i32;
     let moved = |f: Field, notches: i32| {
         store.invoke_step(f.index(), notches);
@@ -137,25 +126,20 @@ pub(crate) fn a_prepare_ends_on_each_photo_s_own_lighting_and_on_the_balance_set
     assert!(lit(&open()) != white && open().print.filters() != warm);
     store.invoke_reset(block(Block::Lighting));
     rig.pump();
-    assert_eq!(lit(&open()), white, "Lighting's reset lands on A's own White point");
+    assert_eq!(lit(&open()), white, "Lighting's reset rests the White point");
     store.invoke_reset(block(Block::Color));
     rig.pump();
     assert_eq!((open().print.filters(), panel.get_balance_mode()), (warm, 3), "Colour's reset lands on Warm, lit");
-    // Twins: Settings turns both modes off; Reset and the before forget them as any other value.
-    ctl.act(Act::AutoWhitePointAfterPrepare);
+    // Twin: Settings turns the balance off; Reset and the before forget it as any other value.
     settings_sheet.invoke_auto_balance_picked(0);
     rig.pump();
-    assert!(store.get_lighting_modified() && store.get_color_modified(), "off, both stand off their rest");
+    assert!(!store.get_lighting_modified() && store.get_color_modified(), "off, Colour stands off its rest, Lighting on its own");
     ctl.act(Act::Reset);
     rig.pump();
     let (bare, before) = (open(), compare::reference(&open()));
-    assert_eq!((lit(&bare), bare.print.filters()), (lit(&rest), rest.print.filters()), "off, Reset rests the White point and the filters");
+    assert_eq!((lit(&bare), bare.print.filters()), (lit(&rest), rest.print.filters()), "off, Reset rests the filters");
     assert_eq!((lit(&before), before.print.filters()), (lit(&rest), rest.print.filters()), "off, the before shows neither");
     assert_eq!(panel.get_balance_mode(), -1);
-    moved(Field::WhitePoint, 6);
-    store.invoke_reset(block(Block::Lighting));
-    rig.pump();
-    assert_eq!(lit(&open()), lit(&rest), "off, Lighting's reset rests the White point");
 }
 
 pub(crate) fn a_negative_roll_ends_on_each_ticked_frame_s_own_lighting_and_a_frame_left_out_keeps_the_hand_s() {
