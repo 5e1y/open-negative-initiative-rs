@@ -263,19 +263,22 @@ impl Ctl {
         if self.busy_said(tr("Paste to Roll")) {
             return;
         }
-        let (begun, key, open, alone) = {
+        let (begun, open, alone) = {
             let mut s = self.state.borrow_mut();
             let open = s.open_path().map(str::to_string);
             let store = &mut s.store;
-            let key = store.roll_key();
             let mark = store.history().undo_mark();
             let begun = store.paste_to_roll_begun();
             let laid = store.failure.is_none() && store.history().undo_mark() != mark;
-            (begun, key, open, if laid { store.history().undo_paths().len() } else { 0 })
+            (begun, open, if laid { store.history().undo_paths().len() } else { 0 })
         };
-        let Some(deferred) = begun else {
-            let touched = key.and_then(|k| self.state.borrow().store.measured_group(k).map(|g| g.iter().cloned().collect())).unwrap_or_default();
-            return self.pasted_to_roll(touched, open, alone, None);
+        use oni_core::store::RollPaste;
+        let deferred = match begun {
+            RollPaste::Off(deferred) => deferred,
+            // Only what the store laid is counted and read again.
+            RollPaste::Laid if alone > 0 => return self.pasted_to_roll(Vec::new(), open, alone, None),
+            RollPaste::Laid => return,
+            RollPaste::Refused => return self.told(tr("Paste to Roll"), &self.no_hand_why()),
         };
         let rows: Vec<String> = open.iter().cloned().collect();
         self.rewrite_off(tr("Paste to Roll"), deferred, rows, move |c, count, reached, reread| {

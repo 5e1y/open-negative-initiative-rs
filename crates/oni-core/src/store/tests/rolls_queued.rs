@@ -83,7 +83,7 @@ fn paste_to_roll_says_a_frame_whose_card_left_meanwhile() {
         let mut look = store.settings().clone();
         look.vignette.stops = 0.4;
         store.board.settings = Some(oni_settings::document::encode_settings(&look).unwrap());
-        let deferred = store.paste_to_roll_begun().expect("a roll to paste on");
+        let deferred = store.paste_to_roll_begun().off().expect("a roll to paste on");
         if gone {
             std::fs::remove_file(&b).unwrap();
         }
@@ -107,7 +107,7 @@ fn paste_to_roll_passes_over_a_photo_beside_it_whose_sidecar_reads_wrong() {
     let mut look = store.settings().clone();
     look.vignette.stops = 0.4;
     store.board.settings = Some(oni_settings::document::encode_settings(&look).unwrap());
-    let deferred = store.paste_to_roll_begun().expect("a roll to paste on");
+    let deferred = store.paste_to_roll_begun().off().expect("a roll to paste on");
     let (count, _) = store.land_rewrite(deferred.run());
     assert_eq!(store.failure.take(), None, "a photo no roll can be read from is no frame left out");
     // Twin: the roll's own frames took the paste.

@@ -177,6 +177,18 @@ impl Ctl {
         rewriting
     }
 
+    /// Why the open photo takes no gesture on its settings, for one refused on it.
+    pub(in crate::app) fn no_hand_why(&self) -> String {
+        let s = self.state.borrow();
+        if s.store.inert() {
+            tr("Nothing was changed: the open photo's original cannot be found.").to_string()
+        } else if !s.store.writable() {
+            tr("Nothing was changed: the open photo is read-only.").to_string()
+        } else {
+            tr("Nothing was changed: the photos are still being written.").to_string()
+        }
+    }
+
     /// Lays on the canvas why `path` cannot be shown, else clears the note; true when it says so,
     /// and the decode is then never asked.
     pub(in crate::app) fn say_absent(&self, path: &str) -> bool {

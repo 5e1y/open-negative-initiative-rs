@@ -3253,7 +3253,7 @@ msgstr "Où enregistrer les {count} fichiers ?"
 msgid "To edit this photograph, prepare the roll first"
 msgstr "Pour modifier cette photo, préparez d'abord la pellicule"
 
-#: crates/oni-app/src/app/gestures/busy.rs crates/oni-app/src/export.rs
+#: crates/oni-app/src/app/gallery_view.rs crates/oni-app/src/app/gestures/busy.rs crates/oni-app/src/app/opening/missing.rs crates/oni-app/src/export.rs
 msgid "Writing…"
 msgstr "Écriture…"
 
@@ -3732,6 +3732,18 @@ msgstr "Son fichier a été déplacé ou supprimé."
 #: crates/oni-app/src/app/opening/missing.rs
 msgid "The kept edits are saved."
 msgstr "Les modifications gardées sont enregistrées."
+
+#: crates/oni-app/src/app/opening/missing.rs
+msgid "Nothing was changed: the open photo's original cannot be found."
+msgstr "Rien n'a été modifié : l'original de la photo ouverte est introuvable."
+
+#: crates/oni-app/src/app/opening/missing.rs
+msgid "Nothing was changed: the open photo is read-only."
+msgstr "Rien n'a été modifié : la photo ouverte est en lecture seule."
+
+#: crates/oni-app/src/app/opening/missing.rs
+msgid "Nothing was changed: the photos are still being written."
+msgstr "Rien n'a été modifié : les photos sont encore en cours d'écriture."
 
 #: crates/oni-app/src/app/opening/missing.rs
 msgid "“{name}” cannot be found"
@@ -4724,16 +4736,12 @@ msgid "the render engine failed earlier"
 msgstr "le moteur de rendu a échoué plus tôt"
 
 #: crates/oni-app/src/app/workers.rs
-msgid "the scan cannot be read back"
-msgstr "le scan ne peut pas être relu"
+msgid "the thumbnail cannot be read back"
+msgstr "la vignette ne peut pas être relue"
 
 #: crates/oni-app/src/app/workers.rs
 msgid "the thumbnail cannot be encoded"
 msgstr "la vignette ne peut pas être encodée"
-
-#: crates/oni-app/src/app/workers.rs
-msgid "the thumbnail cannot be read back"
-msgstr "la vignette ne peut pas être relue"
 
 #: crates/oni-app/src/app/year/cards.rs
 msgid "Saving your cards…"

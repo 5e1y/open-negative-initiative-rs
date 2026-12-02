@@ -151,6 +151,7 @@ mod disk_gate;
 mod together_read;
 mod quit_drafts;
 mod move_owns_folder;
+mod paste_refused;
 mod prepare_parts;
 mod slides;
 mod project_steps;

@@ -24,6 +24,7 @@ mod commands;
 mod deferred;
 mod writes;
 pub use deferred::{Deferred, Mosaic, Rewritten};
+pub use paste::RollPaste;
 pub use together::{Joined, read_together};
 use deferred::Finish;
 mod undo;

@@ -241,6 +241,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(together_read::frames_opened_together_land_before_the_pump_hands_back),
     check!(quit_drafts::a_roll_info_typed_as_the_window_closes_reaches_every_frame),
     check!(move_owns_folder::a_hand_waits_for_new_roll_and_the_roll_writes_follow_the_frames_it_moved),
+    check!(paste_refused::paste_to_roll_on_a_read_only_photo_says_why_and_lays_nothing),
     check!(open_unprepared::a_photo_of_a_roll_never_prepared_reached_from_the_editor_returns_to_the_gallery),
     check!(prepare_as::each_type_prepared_lays_it_a_stock_it_does_not_take_falls_back_and_a_digital_roll_takes_its_stock),
     check!(dng::high_efficiency_nefs_are_offered_converted_and_their_dngs_taken_up),

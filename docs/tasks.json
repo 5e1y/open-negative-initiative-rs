@@ -16302,5 +16302,12 @@
     "title": "A phone's slider is refused and said as the window's own while frames are rewritten or files move",
     "status": "done",
     "detail": "Third review, no. 10: the phone's steps, resets and drags reached the store, which refused them in silence during a rewrite, the edit lost on both screens. phone_event now asks refuses_hand() before any slider command, which says the gesture under way, and hands the phone the store's value again. phone_canvas holds New Roll in flight and presses a phone step: refused, said, the exposure unchanged; its twin, the same step once the move landed, moves it. Without the question the check finds nothing said."
+  },
+  {
+    "id": 5280,
+    "type": "fix",
+    "title": "Paste to Roll on a photo that takes no edit says why and counts nothing",
+    "status": "done",
+    "detail": "Third review, no. 9: on a read-only photo (a newer sidecar, one held back or away) or one whose original is out of sight, Paste to Roll laid nothing yet the host counted the whole measured group in the journal, read its rows again on the window's thread and said nothing. paste_to_roll_begun now answers RollPaste: Refused, Laid at once, or Off with the roll's rewrite; the host says why a refusal laid nothing (no_hand_why: original not found, read-only, photos still being written) and counts and reads again only what the store laid. Its three texts are translated. paste_refused opens a read-only photo after copying A's settings: Paste to Roll says read-only and B stays as it was; its twin, the same paste on A, is not refused. Without the saying the check finds nothing told."
   }
 ]

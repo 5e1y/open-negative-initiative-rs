@@ -3,6 +3,25 @@
 use super::*;
 use crate::preset_parameters;
 
+/// What Paste to Roll laid at once.
+pub enum RollPaste {
+    /// The open frame takes no hand: read-only, its original out of sight, or frames being written.
+    Refused,
+    /// Laid whole at once: the open frame on no roll, or nothing copied.
+    Laid,
+    /// The roll's other frames, to rewrite off the host's thread.
+    Off(Deferred),
+}
+
+impl RollPaste {
+    pub fn off(self) -> Option<Deferred> {
+        match self {
+            RollPaste::Off(deferred) => Some(deferred),
+            _ => None,
+        }
+    }
+}
+
 /// The board's key for the rows a copy carries when it carries fewer than the look's all.
 const CARRIES: &str = "carries";
 
@@ -93,7 +112,7 @@ impl EditorStore {
     /// The open frame in memory, then every other frame of its roll as part of that one step; a
     /// frame on no roll takes the paste alone.
     pub fn paste_to_roll(&mut self) {
-        if let Some(deferred) = self.paste_to_roll_begun() {
+        if let Some(deferred) = self.paste_to_roll_begun().off() {
             let done = deferred.run();
             self.land_rewrite(done);
         }
@@ -101,23 +120,23 @@ impl EditorStore {
 
     /// `paste_to_roll` begun: the open frame laid in memory, the roll's other frames to rewrite by `Deferred::run`,
     /// off the host's thread, and to land as the one step; a frame on no roll takes the paste at once, alone.
-    pub fn paste_to_roll_begun(&mut self) -> Option<Deferred> {
+    pub fn paste_to_roll_begun(&mut self) -> RollPaste {
         self.release();
         if !self.takes_hands() || self.deferring() {
-            return None;
+            return RollPaste::Refused;
         }
-        let copied = self.paste_source()?;
+        let Some(copied) = self.paste_source() else { return RollPaste::Laid };
         let Some(key) = self.roll_key() else {
             let open: Vec<String> = self.path().map(str::to_string).into_iter().collect();
             self.paste_settings(&open);
-            return None;
+            return RollPaste::Laid;
         };
         let open = self.lay_open(copied.laid(&self.settings), &[]);
         // Every photo of the open one's folder, read on the rewrite's thread for its roll: none scanned here.
         let others = self.beside_open();
         // A look pasted on the roll is a gesture of its own: it never joins the edit on top, nor an edit after it.
         let roll = move |p: &str, loaded: &PipelineSettings| (RollKey::of(p, loaded).as_ref() == Some(&key)).then(|| copied.laid(loaded));
-        Some(self.deferred(open, &others, Finish::named(|_| String::new(), Vec::new()), roll).candidates())
+        RollPaste::Off(self.deferred(open, &others, Finish::named(|_| String::new(), Vec::new()), roll).candidates())
     }
 
     pub fn copy_framing(&mut self) {

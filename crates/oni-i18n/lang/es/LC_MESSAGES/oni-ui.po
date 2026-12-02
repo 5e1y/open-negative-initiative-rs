@@ -3253,7 +3253,7 @@ msgstr "¿Dónde se deben guardar los {count} archivos?"
 msgid "To edit this photograph, prepare the roll first"
 msgstr "Para editar esta fotografía, prepara primero el rollo"
 
-#: crates/oni-app/src/app/gestures/busy.rs crates/oni-app/src/export.rs
+#: crates/oni-app/src/app/gallery_view.rs crates/oni-app/src/app/gestures/busy.rs crates/oni-app/src/app/opening/missing.rs crates/oni-app/src/export.rs
 msgid "Writing…"
 msgstr "Escribiendo…"
 
@@ -3732,6 +3732,18 @@ msgstr "Su archivo se ha movido o eliminado."
 #: crates/oni-app/src/app/opening/missing.rs
 msgid "The kept edits are saved."
 msgstr "Los cambios conservados se han guardado."
+
+#: crates/oni-app/src/app/opening/missing.rs
+msgid "Nothing was changed: the open photo's original cannot be found."
+msgstr "No se ha cambiado nada: no se encuentra el original de la foto abierta."
+
+#: crates/oni-app/src/app/opening/missing.rs
+msgid "Nothing was changed: the open photo is read-only."
+msgstr "No se ha cambiado nada: la foto abierta es de solo lectura."
+
+#: crates/oni-app/src/app/opening/missing.rs
+msgid "Nothing was changed: the photos are still being written."
+msgstr "No se ha cambiado nada: las fotos todavía se están escribiendo."
 
 #: crates/oni-app/src/app/opening/missing.rs
 msgid "“{name}” cannot be found"
@@ -4724,16 +4736,12 @@ msgid "the render engine failed earlier"
 msgstr "el motor de renderizado falló antes"
 
 #: crates/oni-app/src/app/workers.rs
-msgid "the scan cannot be read back"
-msgstr "no se puede volver a leer el escaneo"
+msgid "the thumbnail cannot be read back"
+msgstr "no se puede volver a leer la miniatura"
 
 #: crates/oni-app/src/app/workers.rs
 msgid "the thumbnail cannot be encoded"
 msgstr "no se puede codificar la miniatura"
-
-#: crates/oni-app/src/app/workers.rs
-msgid "the thumbnail cannot be read back"
-msgstr "no se puede volver a leer la miniatura"
 
 #: crates/oni-app/src/app/year/cards.rs
 msgid "Saving your cards…"
