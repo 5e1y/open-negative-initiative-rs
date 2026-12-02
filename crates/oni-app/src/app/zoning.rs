@@ -36,10 +36,8 @@ impl Ctl {
             s.zones.on
         };
         self.remember(preferences::ZONES, on.into());
-        if !on {
-            self.lay_zones(None);
-        }
-        self.publish_zones_switch();
+        self.lay_zones(None);
+        self.publish_zones();
         self.request_render();
         self.publish_menus();
     }
@@ -53,53 +51,53 @@ impl Ctl {
         (s.zones.on && !covered && !s.prepare.shown).then_some(s.screen)
     }
 
-    /// The switch on its key and its readout, and why no zones show while several photos share the canvas.
-    pub(in crate::app) fn publish_zones_switch(&self) {
+    /// The switch on its key, the strip's slots and its line, and why no zones show while several photos share the canvas:
+    /// in the language spoken now.
+    pub(in crate::app) fn publish_zones(&self) {
         let Some(w) = self.window() else { return };
         let z = w.global::<Zones>();
-        z.set_on(self.state.borrow().zones.on);
+        let (on, shown) = {
+            let s = self.state.borrow();
+            (s.zones.on, s.zones.shown.clone())
+        };
         let note: String = if self.together_shown() { tr("Zones show on one photo at a time").into() } else { String::new() };
+        z.set_on(on);
         z.set_note(note.into());
-        if self.state.borrow().zones.shown.is_none() {
-            z.set_slots(ModelRc::new(VecModel::from(slots(None))));
-            z.set_summary(tr("Zones: none measured").into());
-        }
+        z.set_slots(ModelRc::new(VecModel::from(slots(shown.as_deref()))));
+        z.set_summary(shown.as_deref().map_or_else(|| tr("Zones: none measured").into(), summary).into());
     }
 
-    /// The zones a render landed with on the canvas and the strip; none empties both. The same zones again, as a pan
-    /// lays them, change nothing.
+    /// The zones a render landed with on the canvas and the strip, while the switch is on; none empties both. The same
+    /// zones again, as a pan lays them, change nothing.
     pub(in crate::app) fn lay_zones(&self, zoned: Option<Arc<Zoned>>) {
         let Some(w) = self.window() else { return };
         {
             let mut s = self.state.borrow_mut();
-            let same = match (&s.zones.shown, &zoned) {
+            // A render asked before the switch went off lands with zones it no longer shows.
+            let zoned = zoned.as_ref().filter(|_| s.zones.on);
+            let same = match (&s.zones.shown, zoned) {
                 (Some(a), Some(b)) => Arc::ptr_eq(a, b),
                 (a, b) => a.is_none() && b.is_none(),
             };
             if same {
                 return;
             }
-            s.zones.shown = zoned.clone();
+            s.zones.shown = zoned.cloned();
         }
+        let shown = self.state.borrow().zones.shown.clone();
         let z = w.global::<Zones>();
-        let Some(zoned) = zoned else {
-            z.set_laid(false);
-            z.set_lines("".into());
-            z.set_labels(ModelRc::default());
-            z.set_slots(ModelRc::new(VecModel::from(slots(None))));
-            z.set_summary(tr("Zones: none measured").into());
-            return;
-        };
-        let map = &zoned.map;
-        let labels: Vec<ZoneLabel> =
-            zones::labels(map).iter().map(|l| ZoneLabel { x: l.x, y: l.y, text: NUMERALS[usize::from(l.zone)].into(), room: l.room as f32 }).collect();
-        z.set_columns(map.grid[0] as f32);
-        z.set_rows(map.grid[1] as f32);
-        z.set_lines(zones::outline(map).into());
+        let map = shown.as_ref().map(|zoned| &zoned.map);
+        let labels: Vec<ZoneLabel> = map.map_or_else(Vec::new, |m| {
+            zones::labels(m).iter().map(|l| ZoneLabel { x: l.x, y: l.y, text: NUMERALS[usize::from(l.zone)].into(), room: l.room as f32 }).collect()
+        });
+        if let Some(m) = map {
+            z.set_columns(m.grid[0] as f32);
+            z.set_rows(m.grid[1] as f32);
+        }
+        z.set_lines(map.map_or_else(String::new, zones::outline).into());
         z.set_labels(ModelRc::new(VecModel::from(labels)));
-        z.set_slots(ModelRc::new(VecModel::from(slots(Some(&zoned)))));
-        z.set_summary(summary(&zoned).into());
-        z.set_laid(true);
+        z.set_laid(map.is_some());
+        self.publish_zones();
     }
 }
 

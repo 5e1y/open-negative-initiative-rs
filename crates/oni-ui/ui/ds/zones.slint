@@ -2,7 +2,6 @@
 // each zone's share of the frame.
 import { Colour, Space, Stroke, Radius } from "theme.slint";
 import { Type } from "theme_type.slint";
-import { Label, TextRole, Tone } from "base.slint";
 import { Hatch } from "frame.slint";
 
 // A numeral's place in cells, its text, and the side in cells of the square its area holds around it.
@@ -32,13 +31,17 @@ export global ZoneStyle {
     out property <length> pad: Space.xxs;
     out property <length> radius: Radius.picture;
     // The strip: each slot's share as a column from its foot, the zone's own grey under it, its figure below.
-    out property <length> column: 14px;
+    out property <length> column: 20px;
     out property <length> swatch: 13px;
     out property <length> gap: 1px;
-    out property <color> bar: Colour.ink-secondary;
-    // The readout's band under the histogram: the strip, its figures' line and its inset.
+    out property <color> bar: Colour.ink;
+    // A swatch's edge, so black's reads on the dark readout.
+    out property <length> swatch-edge: Stroke.hairline;
+    out property <color> swatch-edge-ink: Colour.separator;
+    // The readout's band under the histogram: the strip, its figures' line, inset down and across.
     out property <length> inset: Space.xs;
-    out property <length> readout: ZoneStyle.column + ZoneStyle.swatch + 2 * ZoneStyle.gap + 1.4 * Type.caption + 2 * ZoneStyle.inset;
+    out property <length> inset-across: Space.s;
+    out property <length> readout: ZoneStyle.column + ZoneStyle.swatch + 2 * ZoneStyle.gap + 1.4 * Type.micro + 2 * ZoneStyle.inset;
     // Each zone's grey on the screen, L* 0 to 100 by tens, and the numerals' inks on the dark and the light ones.
     out property <[color]> tones: [#000000, #1b1b1b, #303030, #474747, #5e5e5e, #777777, #919191, #ababab, #c6c6c6, #e2e2e2, #ffffff];
     out property <color> on-dark: Colour.white;
@@ -102,6 +105,12 @@ export component ZoneStrip inherits Rectangle {
         spacing: ZoneStyle.gap;
         for slot[i] in root.slots: Rectangle {
             horizontal-stretch: 1;
+            // Under the column alone, so the numeral and the figure read whole.
+            if !slot.reach: Hatch {
+                y: 0;
+                width: parent.width;
+                height: ZoneStyle.column;
+            }
             VerticalLayout {
                 spacing: ZoneStyle.gap;
                 Rectangle {
@@ -115,6 +124,8 @@ export component ZoneStrip inherits Rectangle {
                 Rectangle {
                     height: ZoneStyle.swatch;
                     background: ZoneStyle.tones[i];
+                    border-width: ZoneStyle.swatch-edge;
+                    border-color: ZoneStyle.swatch-edge-ink;
                     Text {
                         text: slot.numeral;
                         color: i >= 5 ? ZoneStyle.on-light : ZoneStyle.on-dark;
@@ -123,16 +134,14 @@ export component ZoneStrip inherits Rectangle {
                         font-weight: Type.bold;
                     }
                 }
-                Label {
+                // At the smallest step, so 100% holds in a slot an eleventh of the panel wide.
+                Text {
                     text: slot.percent;
-                    role: TextRole.caption;
-                    tone: slot.share > 0 ? Tone.primary : Tone.tertiary;
-                    centred: true;
+                    color: slot.share > 0 ? Colour.ink : Colour.ink-secondary;
+                    font-family: Type.family;
+                    font-size: Type.micro;
+                    horizontal-alignment: center;
                 }
-            }
-            if !slot.reach: Hatch {
-                width: parent.width;
-                height: parent.height;
             }
         }
     }

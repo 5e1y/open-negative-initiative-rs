@@ -15,7 +15,7 @@ impl Ctl {
             w.global::<Canvas>().set_together(true);
         }
         self.lay_zones(None);
-        self.publish_zones_switch();
+        self.publish_zones();
         let id = id.clone();
         std::thread::spawn(move || {
             let numbers = ranks(&paths, &folders);
@@ -112,7 +112,7 @@ impl Ctl {
         c.set_together(false);
         c.set_numbers(ModelRc::default());
         c.set_logo(slint::Image::default());
-        self.publish_zones_switch();
+        self.publish_zones();
     }
 }
 
