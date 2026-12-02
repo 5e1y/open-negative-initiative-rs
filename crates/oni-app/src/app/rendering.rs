@@ -25,8 +25,8 @@ pub(in crate::app) struct Requests {
     /// The levels' and manual curves' input distributions last read, and the focus each was drawn with.
     pub inputs: Option<render::InputHistograms>,
     pub inputs_drawn: Option<(Option<usize>, Option<usize>)>,
-    /// What the last render request showed, so a navigation alone asks again.
-    pub requested_view: Option<(Viewport, (f64, f64), bool, bool, bool, bool)>,
+    /// What the last render request showed, so a navigation alone asks again, and whether it measured zones.
+    pub requested_view: Option<(Viewport, (f64, f64), bool, bool, bool, bool, bool)>,
     /// The settings the last render was asked with, so a crop moved while framing renders nothing.
     pub requested_live: Option<oni_settings::PipelineSettings>,
     /// Runs from the hand's last move of the view for `SETTLE`: the view renders lighter while it runs.

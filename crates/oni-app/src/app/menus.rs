@@ -38,7 +38,7 @@ impl Ctl {
             // The bar's ⌘A: the gallery's photos, or those beside the one open.
             let select_all = !sheet && exporting.is_none() && !preparing && if gallery { !s.order.is_empty() } else { open };
             let (opened, read_done, filter, muted, columns) = (s.opened().is_some(), s.read_done(), s.filter.clone(), s.muted, s.columns);
-            let (split, screen_gamut, decoded) = (s.split().is_some(), s.screen_gamut, s.negative().is_some());
+            let (split, screen_gamut, zones, decoded) = (s.split().is_some(), s.screen_gamut, s.zones.on, s.negative().is_some());
             // The crop and De-dust are each frame's own, out of reach while frames show together.
             let single = s.together.is_none();
             // `zoomRung(by:)`: a step of the ladder, until the canvas is measured or at either end.
@@ -93,6 +93,7 @@ impl Ctl {
                 ungroup: if members > 1 { tr!("Ungroup {count} Photos", count = members) } else { tr("Ungroup").into() }.into(),
                 project: crate::organise::new_project(count).into(),
                 screen_gamut: if screen_gamut { tr("Hide What This Screen Cannot Show") } else { tr("Show What This Screen Cannot Show") }.into(),
+                zones: if zones { tr("Hide the Zones") } else { tr("Show the Zones") }.into(),
             };
             // A gesture this build lacks stays dark, whatever Swift's rule would say.
             let live = MenuLive {
@@ -122,6 +123,7 @@ impl Ctl {
                 smaller_brush: painting,
                 mirror: open && single,
                 screen_gamut: true,
+                zones: !gallery,
                 medal: selected > 0,
                 cycle_filter: true,
                 new_roll: gallery && count > 0,

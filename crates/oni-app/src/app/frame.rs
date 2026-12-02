@@ -122,6 +122,7 @@ impl Ctl {
         if comparing {
             self.show_split(None);
         }
+        self.lay_zones(None);
     }
 }
 

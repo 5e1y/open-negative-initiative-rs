@@ -132,7 +132,8 @@ fn a_render_counts_its_picture_only_for_a_plot_on_screen() {
     });
     let job = |revision: u64, counted: bool| {
         let (kind, asked) = (crate::timing::Kind::Notch, Instant::now());
-        Job { revision, path: PathBuf::new(), negative: negative.clone(), settings: PipelineSettings::default(), kind, asked, view: None, reference: None, held: false, counted, inputs: [true; 2] }
+        let settings = PipelineSettings::default();
+        Job { revision, path: PathBuf::new(), negative: negative.clone(), settings, kind, asked, view: None, reference: None, held: false, counted, inputs: [true; 2], zones: None }
     };
     let landed = || std::iter::from_fn(|| rx.recv_timeout(Duration::from_secs(10)).ok()).take_while(|d| *d != "render").count();
     let drained = || std::iter::from_fn(|| rx.recv_timeout(Duration::from_millis(500)).ok()).collect::<Vec<_>>();
@@ -160,7 +161,7 @@ fn asking(engine: &Shared, negative: Negative, settings: PipelineSettings) -> im
         revision += 1;
         let (kind, asked) = (crate::timing::Kind::Notch, Instant::now());
         let (reference, negative) = (Some(settings.clone()), negative.clone());
-        worker.submit(Job { revision, path: PathBuf::new(), negative, settings: settings.clone(), kind, asked, view: None, reference, held: false, counted: true, inputs: [true; 2] });
+        worker.submit(Job { revision, path: PathBuf::new(), negative, settings: settings.clone(), kind, asked, view: None, reference, held: false, counted: true, inputs: [true; 2], zones: None });
         let (mut before, mut counted, mut drawn) = (None, None, Instant::now());
         // A job alone in the slot ends on its distributions, however long a CPU adapter takes to read them.
         loop {

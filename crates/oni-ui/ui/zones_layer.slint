@@ -1,0 +1,66 @@
+// The Zone System's overlay on the canvas: on the whole photo, following its walk; hidden under a tool, a flight or a
+// stand-in, and under Compare on the After side alone.
+import { Flight, ZoneOverlay, ZoneStrip, ZoneStyle, Button, ButtonSize, Icons, Colour, Label, TextRole, Tone } from "ds/ds.slint";
+import { Canvas } from "canvas_state.slint";
+import { KeyWords } from "key_words.slint";
+import { Zones } from "zones_state.slint";
+export { Zones }
+
+// The strip under the histogram on the readout's glass; while no zones can show, why.
+export component ZonesReadout inherits Rectangle {
+    height: ZoneStyle.readout;
+    background: Colour.canvas;
+    if Zones.note == "": ZoneStrip {
+        x: ZoneStyle.inset;
+        y: ZoneStyle.inset;
+        width: parent.width - 2 * ZoneStyle.inset;
+        height: parent.height - 2 * ZoneStyle.inset;
+        slots: Zones.slots;
+        summary: Zones.summary;
+    }
+    if Zones.note != "": Label {
+        width: parent.width;
+        height: parent.height;
+        text: Zones.note;
+        role: TextRole.caption;
+        tone: Tone.secondary;
+        centred: true;
+    }
+}
+
+// The overlay's key by the zoom, lit while it is on.
+export component ZonesKey inherits Button {
+    has-icon: true;
+    square: true;
+    size: ButtonSize.mini;
+    icon: Icons.zones;
+    on: Zones.on;
+    help: Zones.on ? @tr("Hide the Zones ({})", KeyWords.option-command + "Y") : @tr("Show the Zones ({})", KeyWords.option-command + "Y");
+}
+
+// The overlay on the photo, which assistive tools read as the strip's line.
+export component ZonesLayer inherits Rectangle {
+    in property <length> shift;
+    in property <float> fade;
+    property <length> split-x: Canvas.split >= 0 ? root.width * Canvas.split : 0px;
+    visible: Zones.laid && !Canvas.cropping && !Canvas.painting && !Canvas.scratching && !Canvas.picking-base && !Canvas.together
+        && Canvas.stand-in.width == 0 && !Flight.canvas-covered;
+    accessible-role: image;
+    accessible-label: Zones.summary;
+    after-side := Rectangle {
+        x: root.split-x;
+        width: root.width - root.split-x;
+        clip: true;
+        overlay := ZoneOverlay {
+            x: Canvas.image-x + root.shift - root.split-x;
+            y: Canvas.image-y;
+            width: Canvas.image-width;
+            height: Canvas.image-height;
+            opacity: root.fade;
+            columns: Zones.columns;
+            rows: Zones.rows;
+            lines: Zones.lines;
+            labels: Zones.labels;
+        }
+    }
+}

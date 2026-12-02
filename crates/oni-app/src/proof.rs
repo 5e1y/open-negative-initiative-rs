@@ -17,6 +17,8 @@ pub fn wanted(space: Space, colour_only: bool) -> Wanted {
 #[derive(Default)]
 pub struct Proofing {
     pub wanted: Option<Wanted>,
+    /// The proof the canvas's render took as it began, none for no proof, which all that render carries is laid under.
+    shown: Option<Option<Proof>>,
     /// A profile's cube, keyed by `Proof::cube`'s own key.
     cube: Option<(String, Source)>,
 }
@@ -25,13 +27,42 @@ impl Proofing {
     /// The proof as the photo's settings correct it, or the picture as it is when the profile
     /// cannot be read, as `Proof.applied` keeps it rather than a blank.
     pub fn laid(&mut self, graph: &mut Graph, image: Image, settings: &PipelineSettings) -> Result<Image, String> {
-        let Some(proof) = self.wanted.as_ref().and_then(|w| w.lock().ok().map(|p| p.clone())) else { return Ok(image) };
+        let proof = self.asked();
+        self.lay(graph, image, settings, proof)
+    }
+
+    /// The canvas's render begins: the proof asked now is the one its picture, its histogram and its zones are laid under,
+    /// though the interface asks another meanwhile.
+    pub fn show(&mut self) {
+        self.shown = Some(self.asked());
+    }
+
+    /// `laid` under the proof the canvas's render began with.
+    pub fn laid_shown(&mut self, graph: &mut Graph, image: Image, settings: &PipelineSettings) -> Result<Image, String> {
+        let proof = self.shown.clone().unwrap_or_else(|| self.asked());
+        self.lay(graph, image, settings, proof)
+    }
+
+    fn asked(&self) -> Option<Proof> {
+        self.wanted.as_ref().and_then(|w| w.lock().ok().map(|p| p.clone()))
+    }
+
+    fn lay(&mut self, graph: &mut Graph, image: Image, settings: &PipelineSettings, proof: Option<Proof>) -> Result<Image, String> {
+        let Some(proof) = proof else { return Ok(image) };
         let proof = proof.correcting(settings.paper_correction);
         Ok(match self.stage(graph, &proof)? {
             Some(Laid::Matrix(stage)) => image.then(stage),
             Some(Laid::Cube(stage, cube)) => image.then_reading(stage, &[Image::new(&cube)]),
             None => image,
         })
+    }
+
+    /// Lights proofed on the CPU as `laid_shown` proofs a picture: `Proof.applied`, the stages' own reference.
+    pub fn lights<const N: usize>(&self, settings: &PipelineSettings, lights: [[f32; 3]; N]) -> [[f32; 3]; N] {
+        let Some(proof) = self.shown.clone().unwrap_or_else(|| self.asked()) else { return lights };
+        let flat: Vec<f32> = lights.iter().flat_map(|l| [l[0], l[1], l[2], 1.0]).collect();
+        let out = proof.correcting(settings.paper_correction).applied(&flat);
+        std::array::from_fn(|i| [out[4 * i], out[4 * i + 1], out[4 * i + 2]])
     }
 
     fn stage(&mut self, graph: &mut Graph, proof: &Proof) -> Result<Option<Laid>, String> {

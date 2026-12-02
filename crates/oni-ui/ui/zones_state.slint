@@ -1,0 +1,17 @@
+// The Zone System's state, which Rust lays from each render's own zones.
+import { ZoneLabel, ZoneSlot } from "ds/ds.slint";
+
+export global Zones {
+    // The switch, lit on its key and kept between launches; what the readout says while it can show no zones.
+    in property <bool> on;
+    in property <string> note;
+    // The open photo's zones as its last render measured them: the grid, the lines in cells, the numerals.
+    in property <bool> laid;
+    in property <float> columns;
+    in property <float> rows;
+    in property <string> lines;
+    in property <[ZoneLabel]> labels;
+    // Zones 0 to X, and the strip read as one line.
+    in property <[ZoneSlot]> slots;
+    in property <string> summary;
+}

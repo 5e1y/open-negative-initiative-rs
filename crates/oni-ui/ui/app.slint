@@ -33,6 +33,7 @@ import { Converting, DngSheet, DngStage } from "dng.slint";
 import { Menus, MenuTitles, MenuLive } from "menus.slint";
 import { Shown } from "sheet_count.slint";
 import { App } from "app_state.slint";
+import { Zones } from "zones_state.slint";
 
 export { DS, Motion, Clicks, Outside, Tip, Tips, TipBox, Icons, Store, Plots, PanelState, PanelTab, RollState, InfoKind, DetailLoupe, Framing, Dedust, Scratches, ScratchRow, CorrectionRow, Bar, Library, Tile, Heading, TreeRow, TreePin, TreeDrag, TrashLine, StockCount, MenuLine, Navigator, FolderLine, Pairing, AppSettings, Upgraded, Starter, Exporting, ExportLine, PaperRow, SheetTile }
 export { Editors } from "editors.slint";
@@ -42,13 +43,13 @@ export { Gear, GearCard, GearKind, Kit, KitLink, KitPiece, KitMark } from "gear_
 export { KitPair, KitSearch } from "kit.slint";
 import { Sheets } from "sheets.slint";
 export { Flight, FlightRoute, Place, Walk, StageSpot } from "ds/ds.slint";
-export { App, Preparing, RollCell, Canvas, Mark, Act, KeyWords, Converting, DngStage, Menus, MenuTitles, MenuLive }
+export { App, Zones, Preparing, RollCell, Canvas, Mark, Act, KeyWords, Converting, DngStage, Menus, MenuTitles, MenuLive }
 export { Scanning, ScanStage, ScanFrame } from "scan.slint";
 export { FieldProbe, ScrollProbe, DepthProbe, GroupProbe, OutsideProbe, SubmenuProbe, KeyboardProbe } from "ds/probes.slint";
 export { KeyProbe } from "ds/key_probe.slint";
 export { StateProbe, HueProbe, HeaderProbe, RowsProbe } from "ds/probe_states.slint";
 export { Raster, KeycapLook, Depth, Readouts } from "ds/ds.slint";
-export { Ink, PlotLine, PlotDot, PlotKnob, PlotReadout, AskKey, AskRole, PreviewState, Reach, EdgeNumber, SheetBox, SheetInks } from "ds/ds.slint";
+export { ZoneLabel, ZoneSlot, Ink, PlotLine, PlotDot, PlotKnob, PlotReadout, AskKey, AskRole, PreviewState, Reach, EdgeNumber, SheetBox, SheetInks } from "ds/ds.slint";
 
 export component MainWindow inherits AppWindow {
     title: @tr("Open Negative Initiative");
@@ -150,6 +151,7 @@ export component MainWindow inherits AppWindow {
             MenuSeparator { }
             MenuItem { title: Menus.titles.sound; activated => { App.menu(Act.toggle-sound); } }
             MenuItem { title: Menus.titles.screen-gamut; shortcut: @keys(Control + Shift + "y"); enabled: Menus.live.screen-gamut; activated => { App.menu(Act.screen-gamut); } }
+            MenuItem { title: Menus.titles.zones; shortcut: @keys(Control + Alt + "y"); enabled: Menus.live.zones; activated => { App.menu(Act.zones); } }
         }
         Menu {
             title: @tr("Labels");

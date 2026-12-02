@@ -53,6 +53,8 @@ mod wiring;
 mod workers;
 mod shell;
 mod canvas_gpu;
+use canvas_gpu::Gpu;
+mod zoning;
 mod opening;
 mod frame;
 mod folder;
@@ -175,24 +177,6 @@ struct Slide {
     published: Option<(f32, Option<(f32, f32)>)>,
     /// When the hand last moved the value, which the notch showing it is timed from.
     moved_at: Option<Instant>,
-}
-
-/// The display kernel and the texture it writes, once the renderer hands over its wgpu device.
-struct Gpu {
-    device: wgpu::Device,
-    queue: wgpu::Queue,
-    kernel: display::Gpu,
-    target: Option<wgpu::Texture>,
-    /// Compare's before, encoded beside the after, and the render it was encoded from.
-    before: Option<(wgpu::Texture, oni_graph::Source)>,
-    /// The picture the canvas was last encoded from, alive until the next one is encoded.
-    current: Option<oni_graph::Source>,
-    /// The window cannot take the GPU's textures (Slint's software renderer): the canvas is read back.
-    reads_back: bool,
-    seed: u32,
-    screen: display::Screen,
-    /// When the last count started, which holds the counts to the image's cadence.
-    counted_at: Option<Instant>,
 }
 
 pub struct State {
@@ -327,6 +311,8 @@ pub struct State {
     board_seen: Option<i64>,
     /// `screenGamutWarning`: the pixels this screen cannot show, striped on the canvas.
     screen_gamut: bool,
+    /// The Zone System's overlay switched on, and the zones it shows.
+    zones: zoning::Overlay,
     support: PathBuf,
     /// `Options.phone`.
     phone_offered: bool,

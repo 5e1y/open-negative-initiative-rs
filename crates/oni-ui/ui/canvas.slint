@@ -14,6 +14,7 @@ import { CanvasKeys } from "canvas_keys.slint";
 import { Canvas, Mark } from "canvas_state.slint";
 import { BasePick } from "base_pick.slint";
 import { ScratchPick } from "scratch_pick.slint";
+import { ZonesKey, ZonesLayer } from "zones_layer.slint";
 export { Canvas, Mark }
 
 export component CanvasCard inherits Card {
@@ -111,6 +112,7 @@ export component CanvasCard inherits Card {
             size: Canvas.number-size;
             ink: Canvas.inks.number;
         }
+        ZonesLayer { width: parent.width; height: parent.height; shift: walk.shift; fade: walk.fade; }
         // A pinch zooms about its centre; a drag pans, a double click toggles 100 %.
         ScaleRotateGestureHandler {
             width: parent.width;
@@ -360,6 +362,7 @@ export component CanvasCard inherits Card {
                     changed has-hover => { Tips.hover(self.has-hover && Canvas.enlarged, @tr("Enlarged from its preview: the grain and sharpness are not the file’s own"), self.absolute-position.x, self.absolute-position.y + self.height); }
                 }
             }
+            ZonesKey { clicked => { root.menu(Act.zones); } }
             ButtonGroup {
                 align: GroupAlign.center;
                 Button { has-icon: true; square: true; size: ButtonSize.mini; icon: Icons.zoom-out; enabled: Canvas.can-zoom-out; help: @tr("Zoom Out ({})", KeyWords.command + "−"); clicked => { root.menu(Act.smaller); } }

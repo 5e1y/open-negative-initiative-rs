@@ -51,6 +51,11 @@ pub trait Renderer: Send {
         None
     }
 
+    /// The print's zones on the histogram's picture, read on `screen`; `None` where nothing measures.
+    fn zones(&mut self, _negative: &Negative, _settings: &PipelineSettings, _screen: crate::display::Screen) -> Option<Arc<crate::zones::Zoned>> {
+        None
+    }
+
     /// Returns once the GPU has run all this renderer handed it; one with no GPU of its own waits on none.
     fn ran(&mut self) {}
 
@@ -125,6 +130,11 @@ impl Renderer for Shared {
 
     fn counted(&mut self, negative: &Negative, settings: &PipelineSettings) -> Option<Source> {
         self.lock().ok()?.counted(negative, settings).ok()
+    }
+
+    fn zones(&mut self, negative: &Negative, settings: &PipelineSettings, screen: crate::display::Screen) -> Option<Arc<crate::zones::Zoned>> {
+        let zoned = self.lock().and_then(|mut e| e.zones(negative, settings, screen));
+        zoned.inspect_err(|e| crate::timing::line(&format!("the zones not measured: {e}"))).ok()
     }
 
     fn ran(&mut self) {
