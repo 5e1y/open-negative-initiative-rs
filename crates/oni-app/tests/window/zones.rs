@@ -45,11 +45,12 @@ fn shots(app: &common::App, name: &str) {
             println!("{language:?}: the live interface reads English, judged on the app profile");
             continue;
         }
-        if z.get_on() && z.get_note().is_empty() {
-            (0..2).for_each(|_| ctl.act(Act::Zones));
-            app.rig.until("the zones laid again", Duration::from_secs(60), || z.get_laid());
+        // The strip's line follows the language picked, read off the zones shown.
+        if ctl.state.borrow().zones_shown().is_some() {
+            let head = oni_i18n::tr!("Zones: {shares}", shares = "");
+            assert!(z.get_summary().starts_with(head.as_str()), "{language:?}: {}", z.get_summary());
+            assert!(language == English || head != "Zones: ", "twin: English would read so");
         }
-        app.rig.settle();
         println!("shot {}", app.rig.shot(&format!("zones_{name}-{}", language.key())).display());
     }
 }
@@ -112,6 +113,20 @@ pub(crate) fn the_zones_switch_follow_the_photo_and_hide_under_its_tools() {
     rig.quiet(&ctl);
     assert!(reach().iter().all(|r| *r), "twin: at rest every zone is in reach");
     let measured = app.zones_measured();
+
+    // The widest figures the strip can hold, every slot at 100 %, stay inside the panel.
+    let kept = z.get_slots();
+    let full: Vec<oni_app::ZoneSlot> = kept.iter().map(|s| oni_app::ZoneSlot { percent: "100%".into(), ..s }).collect();
+    z.set_slots(slint::ModelRc::new(slint::VecModel::from(full)));
+    rig.settle();
+    let strip = common::the(w, AccessibleRole::Text, &z.get_summary());
+    let figures = common::placed(w, AccessibleRole::Text, "100%");
+    assert_eq!(figures.len(), 11);
+    let end = figures.iter().map(|f| f.x + f.width).fold(0.0, f32::max);
+    assert!(end <= strip.x + strip.width + 0.5, "the figures run to {end}, past the strip {strip:?}");
+    assert!(figures.windows(2).all(|p| p[1].x >= p[0].x + p[0].width), "the figures overlap: {figures:?}");
+    println!("shot {}", rig.shot("zones_full").display());
+    z.set_slots(kept);
 
     // 100 % and a pan: the overlay follows the photo, its zones kept.
     let fit = photo(w);

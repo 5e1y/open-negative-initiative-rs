@@ -1,6 +1,6 @@
 // The Zone System's overlay on the canvas: on the whole photo, following its walk; hidden under a tool, a flight or a
 // stand-in until the render lands, and under Compare on the After side alone.
-import { Flight, ZoneOverlay, ZoneStrip, ZoneStyle, Button, ButtonSize, Icons, Colour, Label, TextRole, Tone } from "ds/ds.slint";
+import { Flight, ZoneOverlay, ZoneStrip, ZoneStyle, Button, ButtonSize, Icons, Colour, Label, TextRole, Tone, Space } from "ds/ds.slint";
 import { Canvas } from "canvas_state.slint";
 import { KeyWords } from "key_words.slint";
 import { Zones } from "zones_state.slint";
@@ -11,9 +11,9 @@ export component ZonesReadout inherits Rectangle {
     height: ZoneStyle.readout;
     background: Colour.canvas;
     if Zones.note == "": ZoneStrip {
-        x: ZoneStyle.inset;
+        x: ZoneStyle.inset-across;
         y: ZoneStyle.inset;
-        width: parent.width - 2 * ZoneStyle.inset;
+        width: parent.width - 2 * ZoneStyle.inset-across;
         height: parent.height - 2 * ZoneStyle.inset;
         slots: Zones.slots;
         summary: Zones.summary;
@@ -28,14 +28,19 @@ export component ZonesReadout inherits Rectangle {
     }
 }
 
-// The overlay's key by the zoom, lit while it is on.
-export component ZonesKey inherits Button {
-    has-icon: true;
-    square: true;
-    size: ButtonSize.mini;
-    icon: Icons.zones;
-    on: Zones.on;
-    help: Zones.on ? @tr("Hide the Zones ({})", KeyWords.option-command + "Y") : @tr("Show the Zones ({})", KeyWords.option-command + "Y");
+// The overlay's key by the zoom, lit while it is on, a step apart from the zoom's own keys.
+export component ZonesKey inherits HorizontalLayout {
+    callback clicked();
+    padding-right: Space.s;
+    Button {
+        has-icon: true;
+        square: true;
+        size: ButtonSize.mini;
+        icon: Icons.zones;
+        on: Zones.on;
+        help: Zones.on ? @tr("Hide the Zones ({})", KeyWords.option-command + "Y") : @tr("Show the Zones ({})", KeyWords.option-command + "Y");
+        clicked => { root.clicked(); }
+    }
 }
 
 // The overlay on the photo, which assistive tools read as the strip's line.
