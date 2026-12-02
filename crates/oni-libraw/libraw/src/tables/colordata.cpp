@@ -224,6 +224,9 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
 	{ LIBRAW_CAMERAMAKER_Canon, "EOS C500", 853, 0,
 	  { 17851,-10604,922,-7425,16662,763,-3660,3636,22278 } }, /* DJC */
 
+	{ LIBRAW_CAMERAMAKER_Canon, "EOS C50", 0, 0,
+	  {  8309, -1786, -1095, -4851, 12736,  2353,  -956,  1911,  5534 } },
+
 	{ LIBRAW_CAMERAMAKER_Canon, "IXUS 160", 0, 0,
 	  { 11657,-3781,-1136,-3544,11262,2283,-160,1219,4700 } }, /* DJC */
 	{LIBRAW_CAMERAMAKER_Canon, "PowerShot 600", 0, 0,
@@ -354,6 +357,9 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
 	  { 13898,-5076,-1447,-1405,10109,1297,-244,1860,3687 } }, /* DJC */
 	{ LIBRAW_CAMERAMAKER_Canon, "PowerShot SX710 HS", 0, 0,
 	  { 13161,-5451,-1344,-1989,10654,1531,-47,1271,4955 } },
+
+  { LIBRAW_CAMERAMAKER_Canon, "PowerShot V1", 0, 0,
+    { 12600,-4747,-2027,-6110,15868,-29,110,479,6011 } },
 
 	{ LIBRAW_CAMERAMAKER_Canon, "PowerShot Pro1", 0, 0,
 	  { 10062,-3522,-1000,-7643,15117,2730,-765,817,7322 } },
@@ -530,6 +536,9 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
 	  { 11434,-4948,-1210,-3746,12042,1903,-666,1479,5235 } },
 	{ LIBRAW_CAMERAMAKER_Fujifilm, "X-E4", 0, 0,
 	  { 13426, -6334, -1177, -4244, 12136, 2371, -580, 1303, 5980 } },
+  { LIBRAW_CAMERAMAKER_Fujifilm, "X-E5", 0, 0,
+    { 11809,-5358,-1141,-4248,12164,2343,-514,1097,5848 } },
+
 	{ LIBRAW_CAMERAMAKER_Fujifilm, "X-H1", 0, 0,
 	  { 11434,-4948,-1210,-3746,12042,1903,-666,1479,5235 } },
 	{ LIBRAW_CAMERAMAKER_Fujifilm, "X-H2S", 0, 0,
@@ -656,6 +665,9 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
 	  {  5110, -1357,  -308, -5573, 12835,  3077, -1279,  2025,  7010}},
 
     { LIBRAW_CAMERAMAKER_Hasselblad, "100-20-Coated6", 0, 0,
+	  { 6468,-1899,-545,-4526,12267,2542,-388,1276,6096 } },
+
+  { LIBRAW_CAMERAMAKER_Hasselblad, "100-22-Coated6", 0, 0,
 	  { 6468,-1899,-545,-4526,12267,2542,-388,1276,6096 } },
 
 	{ LIBRAW_CAMERAMAKER_HTC, "One A9", 64, 1023,
@@ -797,6 +809,10 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
       { 10068,-4043,-1068,-5319,14268,1044,-765,1701,6522 } },
     { LIBRAW_CAMERAMAKER_Leica, "Q2", 0, 0,
       { 12312,-5440,-1307,-6408,15499,824,-1075,1677,7220 } },
+    { LIBRAW_CAMERAMAKER_Leica, "Q3 43", 0, 0,
+      { 11111, -3816, -1057, -3750, 12107, 1829, -947, 1868, 4645 } }, // (custom)
+    { LIBRAW_CAMERAMAKER_Leica, "Q3", 0, 0,
+      { 6903, -824, -903, -3786, 13084, 687, -714, 1430, 3055 } }, // (custom)
 
     { LIBRAW_CAMERAMAKER_Leica, "SL (Typ 601)", 0, 0,
       { 11865,-4523,-1441,-5423,14458,935,-1587,2687,4830 } },
@@ -1029,8 +1045,14 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
 
     { LIBRAW_CAMERAMAKER_Nikon, "Z 30", 0, 0,
       { 10339,-3822,-890,-4183,12023,2436,-671,1638,7049 } },
+    { LIBRAW_CAMERAMAKER_Nikon, "Z50_2", 0, 0,
+      { 11640,-4829,-1079,-5107,13006,2325,-972,1711,7380 } },
     { LIBRAW_CAMERAMAKER_Nikon, "Z 50", 0, 0,
       { 11640,-4829,-1079,-5107,13006,2325,-972,1711,7380 } },
+
+    { LIBRAW_CAMERAMAKER_Nikon, "Z5_2", 0, 0,
+      { 13133, -5542, -1280, -4325, 12543, 1972, 34, 792, 7662 } },
+
     { LIBRAW_CAMERAMAKER_Nikon, "Z 5", 0, 0,
       { 8695,-2558,-648,-5015,12711,2575,-1279,2215,7514 } },
     { LIBRAW_CAMERAMAKER_Nikon, "Z6_3", 0, 0, // no space after 'Z' !
@@ -1048,6 +1070,9 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
 
     { LIBRAW_CAMERAMAKER_Nikon, "Z f", 0, 0,
       { 11607, -4491, -977, -4522, 12460, 2304, -458, 1519, 7616 } },
+      
+    { LIBRAW_CAMERAMAKER_Nikon, "ZR", 0, 0,
+      { 11206, -4286,  -941, -4879, 12847,  2251,  -745,  1654,  7374 } },
 
     { LIBRAW_CAMERAMAKER_Olympus, "AIR A01", 0, 0xfe1,
       { 8992,-3093,-639,-2563,10721,2122,-437,1270,5473 } },
@@ -1198,6 +1223,8 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
 
 	  { LIBRAW_CAMERAMAKER_Olympus, "OM-1", 0, 0,
       { 9488, -3984, -714, -2887, 10945, 2229, -137, 960, 5786 } },
+    { LIBRAW_CAMERAMAKER_Olympus, "OM-3", 0, 0,
+      { 9090, -3591, -756, -3252, 11396, 2109, -318, 1059, 5606 } },
     { LIBRAW_CAMERAMAKER_Olympus, "OM-5", 0, 0,
       { 11896, -5110, -1076, -3181, 11378,  2048,  -519,  1224,  5166 } },
 

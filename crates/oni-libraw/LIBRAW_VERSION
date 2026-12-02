@@ -1,1 +1,1 @@
-LibRaw 0.22.2 (b93f6e4), vendored unmodified: src/, libraw/, internal/ and the licences.
+LibRaw 0.22.2 (b93f6e4), vendored unmodified: src/, libraw/, internal/ and the licences, but for ten entries of src/tables/colordata.cpp copied from master e0fe10a: EOS C50, PowerShot V1, X-E5, 100-22-Coated6, Q3 43, Q3, Z50_2, Z5_2, ZR, OM-3.
