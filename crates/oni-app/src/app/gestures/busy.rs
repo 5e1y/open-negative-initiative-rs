@@ -64,8 +64,9 @@ impl Drop for Flight {
 impl Ctl {
     /// A gesture refused, and said so, while another's writes or moves run.
     pub(in crate::app) fn busy_said(&self, title: &str) -> bool {
-        // The edit under way is recorded first: the roll's writes it leaves hold this gesture back too.
-        self.state.borrow_mut().store.release();
+        // The edit under way is recorded first, a hand still down keeping its hold: the roll's writes it leaves hold
+        // this gesture back too.
+        self.state.borrow_mut().store.settle_under_way();
         let Some(running) = self.disk_gesture() else { return false };
         self.told(title, &tr!("“{gesture}” is still under way: try again once it is done.", gesture = running));
         true
@@ -81,6 +82,13 @@ impl Ctl {
     /// on the disk and every Prepare landing reads.
     pub(in crate::app) fn disk_held(&self) -> bool {
         self.disk_gesture().is_some()
+    }
+
+    /// `disk_held` for a landing: the edit under way recorded first, a hand still down keeping its hold, as the roll's
+    /// writes it leaves hold the landing back too.
+    pub(in crate::app) fn landing_held(&self) -> bool {
+        self.state.borrow_mut().store.settle_under_way();
+        self.disk_held()
     }
 
     fn disk_gesture(&self) -> Option<String> {

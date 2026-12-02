@@ -6,6 +6,10 @@ use oni_library::history::Medals;
 use oni_settings::Medal;
 use std::sync::atomic::AtomicUsize;
 
+/// A landing refused while a gesture's frames or a roll's are written off the host's thread, or wait to be.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Writing;
+
 /// What a gesture wrote: each frame's settings before it, and after.
 pub(super) type Written = (Settings, Settings);
 
@@ -163,6 +167,13 @@ impl EditorStore {
     /// many photos, no undo and no other photo opened meanwhile, as each would write or show the frames they write.
     pub fn deferring(&self) -> bool {
         self.deferring.is_some() || self.rolling || !self.rolls.is_empty()
+    }
+
+    /// A landing's door: the step under way recorded, a hand still down keeping its hold; refused while frames are
+    /// written, the roll's writes that step leaves included.
+    pub fn landing(&mut self) -> Result<(), Writing> {
+        self.settle_under_way();
+        if self.deferring() { Err(Writing) } else { Ok(()) }
     }
 
     /// The host runs a roll's writes, the fields an edit of its open photo shares, off its thread, one at a time.

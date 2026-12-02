@@ -2,7 +2,7 @@
 //! read, and Reset the Roll, its inverse, reaching whole rolls.
 
 use super::deferred::Finish;
-use super::{EditorStore, Written};
+use super::{EditorStore, Writing, Written};
 use oni_library::history::Marker;
 use crate::parameters;
 use oni_i18n::trn;
@@ -63,11 +63,8 @@ pub fn reset_label(frames: usize) -> String {
 impl EditorStore {
     /// `landRoll`: the open frame in memory, the others written, a triplet's passes joined to their
     /// lead, the roll's frames `beside` the measure laid as it says; one step.
-    pub fn land_roll(&mut self, written: &[WrittenFrame], marker: Option<Marker>, beside: Option<Beside>) -> usize {
-        self.release();
-        if self.deferring() {
-            return 0;
-        }
+    pub fn land_roll(&mut self, written: &[WrittenFrame], marker: Option<Marker>, beside: Option<Beside>) -> Result<usize, Writing> {
+        self.landing()?;
         self.measured.clear();
         // The folder marked its roll in the same step; a marker the disk refuses leaves the frames to land.
         let mut marker = marker.filter(|m| m.before != m.after);
@@ -116,15 +113,16 @@ impl EditorStore {
                 None => lead.map(|(name, framing)| joined(loaded, name, *framing)).or_else(|| lay_rest.as_ref().filter(|_| rest.contains(p)).map(|lay| lay(loaded))),
             }
         });
-        self.launched(deferred)
+        Ok(self.launched(deferred))
     }
 
     /// A roll prepared as digital, one step, no photo read: the open frame in memory, the others through their sidecars,
     /// each on its film's reference, the roll's `base` where it chose none; every roll found again on the next ask.
-    pub fn make_digital(&mut self, paths: &[String], base: oni_settings::VirtualStock) -> usize {
+    pub fn make_digital(&mut self, paths: &[String], base: oni_settings::VirtualStock) -> Result<usize, Writing> {
+        self.landing()?;
         let frames = self.lay_on(paths, move |_, s| digital(s, base), measure_label);
         self.measured.clear();
-        frames
+        Ok(frames)
     }
 
     /// `resetToDefault`: every frame reached back to unconverted, a triplet split into its three

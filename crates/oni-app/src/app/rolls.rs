@@ -328,20 +328,21 @@ impl Ctl {
     /// The outcomes laid on the targets, one undo step, once no gesture on the disk runs: its step never cuts the one
     /// whose writes still run. The run ends here, the key held until then.
     fn land_balance(self: &Rc<Self>, targets: Vec<String>, strategy: Strategy, auto: oni_core::balance::Auto, outcomes: HashMap<String, oni_core::balance::Outcome>) {
-        if self.disk_held() {
+        if self.landing_held() {
             return self.after_disk(move |c| c.land_balance(targets, strategy, auto, outcomes));
         }
-        self.state.borrow_mut().balancing.run = None;
-        self.publish_batch();
-        let (targets, outcomes) = (&targets[..], &outcomes);
-        let (failure, parked) = {
+        let laid = {
             let mut s = self.state.borrow_mut();
-            s.last_change = Some(std::time::Instant::now());
             s.store.defer_rewrites(true);
-            let failure = s.store.lay_balance(targets, strategy, auto, outcomes);
+            let laid = s.store.lay_balance(&targets, strategy, auto, &outcomes);
             s.store.defer_rewrites(false);
-            (failure, s.store.parked())
+            laid.map(|failure| (failure, s.store.parked()))
         };
+        let Ok((failure, parked)) = laid else {
+            return self.after_disk(move |c| c.land_balance(targets, strategy, auto, outcomes));
+        };
+        self.state.borrow_mut().last_change = Some(std::time::Instant::now());
+        self.state.borrow_mut().balancing.run = None;
         self.publish_batch();
         // The open photo's balance is an edit of it, written at the hand's rest as a slider's is: only the other photos'
         // sidecars were written, so only their rows are read again and the gallery laid again for them.

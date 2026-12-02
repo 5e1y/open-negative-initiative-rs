@@ -16253,5 +16253,12 @@
     "title": "The walk check says what the walk and the canvas held as the walk started",
     "status": "in_progress",
     "detail": "On the Windows runner the photo walked to reads as the one left (321 and 321) every run since its check was written, while the Mac reads the thin negative black (317, then 4). The check now prints each picture's own light as the walk starts, read off its texels, so the runner tells whether its canvas holds the wrong photo or draws it wrong; the cause is fixed once the runner has said."
+  },
+  {
+    "id": 5273,
+    "type": "fix",
+    "title": "A landing never takes a hand's hold, and waits for the roll's writes its step leaves instead of vanishing",
+    "status": "done",
+    "detail": "The third review of the deferred writes (n° 2): a measured or digital Prepare and the balance key landed by `release()`, which took the hold of a hand still down; where that hand moved a roll's field (gains, flat-field, density ceiling, decompression), its step queued the roll's writes, the store then refused the landing while they waited and answered 0 or None, which the host took for an empty success: the Prepare closed on a roll never prepared, its drafts dropped and the journal noting 0, the balance measured for seconds gone without a word. A landing now records the step under way as it stands, the hand keeping its hold (`EditorStore::landing`, `settle_under_way`), and the host does so before its gate (`Ctl::landing_held`), so the roll's writes that step leaves hold the landing back behind the disk's gate; `land_roll`, `make_digital` and `lay_balance` refuse explicitly (`Err(Writing)`), and a refused landing waits for the disk again, never read as a gesture that moved nothing. `busy_said`, `lay_on`, `mark_landed`, `record_disk` and `record_members` record the step under way the same way, no longer taking a hand's hold mid-drag. Checks: `landing_under_hand`, a balance landing while a hand holds the roll's red gain waits for the roll's writes then lands as its own step, the roll's others holding the hand's step, and the hand's next move waits for its release; store `rolls_queued`, the landing refused while the hand's roll writes wait, then laid, the hand still holding; a landing that releases the hand fails both."
   }
 ]

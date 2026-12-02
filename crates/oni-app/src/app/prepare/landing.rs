@@ -19,7 +19,7 @@ impl Ctl {
     /// `landRoll`: nothing measured keeps the roll open and says why; else every frame written as one gallery step,
     /// off this thread, the editor on the roll's first frame alone, what was left out named.
     pub(in crate::app) fn land_measure(self: &Rc<Self>, session: u64, written: Option<Written>, stopped: bool, asked: &[String], blank: &[String]) {
-        if self.disk_held() {
+        if self.landing_held() {
             let (asked, blank) = (asked.to_vec(), blank.to_vec());
             return self.after_disk(move |c| c.land_measure(session, written, stopped, &asked, &blank));
         }
@@ -68,7 +68,7 @@ impl Ctl {
         let leads: Written = written.iter().filter(|(_, _, now)| now.rgb_passes.is_some()).cloned().collect();
         let index = move |i: &oni_library::LibraryIndex| super::passes::passes_indexed(i, &leads);
         let measured = Measured { written, passes, touched: touched.clone(), asked: asked.to_vec(), blank: blank.to_vec() };
-        self.land_off(session, touched, laps, index, move |store| store.land_roll(&lay, marker, beside), move |c, landed, failure, reread, laps| {
+        self.land_off(session, touched, laps, index, move |store| store.land_roll(&lay, marker.clone(), beside.clone()), move |c, landed, failure, reread, laps| {
             c.land_measured(session, measured, (landed, failure, reread), laps);
         });
     }
@@ -90,23 +90,26 @@ impl Ctl {
 
     /// A roll's step laid on the store by `lay`, its sidecars rewritten off this thread where it has any, the progress
     /// counting them and `touched` read again in the library there; then `landed` with the frames it changed and what
-    /// the disk refused. A rewrite that stops halfway ends the Prepare it served.
+    /// the disk refused. A step the store refuses waits for its writes; a rewrite that stops halfway ends the Prepare.
     pub(super) fn land_off(
         self: &Rc<Self>,
         session: u64,
         touched: Vec<String>,
         mut laps: Laps,
         index: impl FnOnce(&oni_library::LibraryIndex) + Send + 'static,
-        lay: impl FnOnce(&mut oni_core::EditorStore) -> usize,
+        lay: impl Fn(&mut oni_core::EditorStore) -> Result<usize, oni_core::store::Writing> + 'static,
         landed: impl FnOnce(&Rc<Self>, usize, Option<String>, Option<library::Reread>, Laps) + Send + 'static,
     ) {
-        let (count, failure, parked) = {
+        let laid = {
             let mut s = self.state.borrow_mut();
             let store = &mut s.store;
             store.defer_rewrites(true);
-            let count = lay(store);
+            let laid = lay(store);
             store.defer_rewrites(false);
-            (count, store.failure.take(), store.parked())
+            laid.map(|count| (count, store.failure.take(), store.parked()))
+        };
+        let Ok((count, failure, parked)) = laid else {
+            return self.after_disk(move |c| c.land_off(session, touched, laps, index, lay, landed));
         };
         laps.lap("the step laid");
         let Some(deferred) = parked else { return landed(self, count, failure, None, laps) };

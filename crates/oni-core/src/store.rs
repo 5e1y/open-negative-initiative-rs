@@ -33,6 +33,7 @@ mod oni_trash;
 mod together;
 
 use writes::{Written, gather};
+pub use writes::Writing;
 
 pub use opening::Unsaved;
 pub use oni_library::roll_folder::{Walk, Walked};
@@ -283,12 +284,12 @@ impl EditorStore {
     }
 
     pub fn record_disk(&mut self, disk: Disk, label: &str) {
-        self.release();
+        self.settle_under_way();
         self.history.record_disk(disk, label);
     }
 
     pub fn record_members(&mut self, members: Members, label: &str) {
-        self.release();
+        self.settle_under_way();
         self.history.record_members(members, label);
     }
 

@@ -73,7 +73,7 @@ pub(crate) fn a_long_roll_on_a_slow_card_is_written_with_the_window_answering_an
     SLOW_DRIVE_MS.store(CARD_MS, Ordering::Relaxed);
     let turn = Instant::now();
     let mut store = oni_core::EditorStore::new(oni_core::Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
-    let made = store.make_digital(&paths, oni_settings::VirtualStock::NEUTRAL);
+    let made = store.make_digital(&paths, oni_settings::VirtualStock::NEUTRAL).expect("no frame written meanwhile");
     let held = turn.elapsed();
     SLOW_DRIVE_MS.store(0, Ordering::Relaxed);
     assert_eq!(made, PHOTOS, "the twin's roll written");

@@ -18,7 +18,7 @@ impl EditorStore {
 
     /// Once the mark has run: its failures said and one step recorded; the frames marked.
     pub fn mark_landed(&mut self, paths: &[String], outcome: &trash::Outcome, date: Option<Date>) -> usize {
-        self.release();
+        self.settle_under_way();
         self.took(outcome, date.is_some());
         let frames = paths.iter().filter(|p| outcome.done.contains(p)).count();
         let label = if date.is_some() {

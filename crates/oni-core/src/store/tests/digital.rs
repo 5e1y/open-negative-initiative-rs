@@ -54,7 +54,7 @@ fn a_roll_prepared_as_digital_lands_on_its_film_and_leaves_its_reference_in_one_
     let reference = oni_settings::frame::RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [3.0; 3], base: None, median: None, awaiting_base: false };
     let (mut store, dir, [a, b, c]) = frames("prepared", |s| s.roll_reference = Some(reference.clone()));
     let all = [a.clone(), b.clone(), c.clone()];
-    assert_eq!(store.make_digital(&all, VirtualStock::NEUTRAL), 3);
+    assert_eq!(store.make_digital(&all, VirtualStock::NEUTRAL), Ok(3));
     assert_eq!(store.history().undo_label(), Some("Prepare the roll of 3 photos"));
     store.flush();
     for p in &all {
@@ -79,7 +79,7 @@ fn a_roll_prepared_as_digital_on_a_stock_shoots_its_photos_on_its_film_a_film_ch
     // C already shot on a film a hand chose.
     let gold = PipelineSettings::rest(ConversionMode::Digital, false).on_stock(VirtualStock::of("kodak-gold-200"));
     sidecar::write(&gold, Path::new(&c), WriteOptions::default()).unwrap();
-    store.make_digital(&[a.clone(), b.clone(), c.clone()], portra);
+    store.make_digital(&[a.clone(), b.clone(), c.clone()], portra).unwrap();
     store.flush();
     for p in [&a, &b] {
         let s = read(p);
@@ -89,7 +89,7 @@ fn a_roll_prepared_as_digital_on_a_stock_shoots_its_photos_on_its_film_a_film_ch
     // Twin: on the neutral base the same frames land on the neutral film.
     store.undo();
     store.flush();
-    store.make_digital(&[a.clone(), b.clone()], VirtualStock::NEUTRAL);
+    store.make_digital(&[a.clone(), b.clone()], VirtualStock::NEUTRAL).unwrap();
     store.flush();
     assert!(on_film(&read(&b)));
     let _ = std::fs::remove_dir_all(&dir);

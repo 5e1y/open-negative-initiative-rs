@@ -115,11 +115,14 @@ impl EditorStore {
 
     /// The balance key on every target from the readings `found` holds, measured off the host's thread: laid as
     /// `auto_balance` lays them, no sidecar read, the others' rewritten off the host's thread where it runs them.
-    pub fn lay_balance(&mut self, targets: &[String], strategy: Strategy, auto: balance::Auto, found: &HashMap<String, balance::Outcome>) -> Option<String> {
-        self.release();
-        if self.deferring() {
-            return None;
-        }
+    pub fn lay_balance(
+        &mut self,
+        targets: &[String],
+        strategy: Strategy,
+        auto: balance::Auto,
+        found: &HashMap<String, balance::Outcome>,
+    ) -> Result<Option<String>, Writing> {
+        self.landing()?;
         let read = |path: &str, _: &PipelineSettings| found.get(path).cloned();
         let frames: Vec<(String, PipelineSettings)> = targets.iter().map(|p| (p.clone(), PipelineSettings::default())).collect();
         let (landed, failure) = balance::run(&frames, strategy, &read);
@@ -141,7 +144,7 @@ impl EditorStore {
         if message.is_some() {
             self.failure = message.clone();
         }
-        message
+        Ok(message)
     }
 
     /// Auto White Point, each frame's own as `found` holds it, laid as one step: nothing else moves, and a frame `found`

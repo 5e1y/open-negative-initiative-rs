@@ -23,7 +23,7 @@ impl EditorStore {
 
     /// The step under way recorded as it stands, a hand still down holding on: what comes next, frames
     /// regrouped, is never part of it.
-    pub(super) fn settle_under_way(&mut self) {
+    pub fn settle_under_way(&mut self) {
         if self.held || self.deferred.is_some() {
             let now = self.now();
             self.settle(now);

@@ -28,7 +28,7 @@ impl Ctl {
     /// Every file of the roll as it came made digital on the roll's `base` film where it chose none, the passes a grouping
     /// only proposed each on its own, its sidecars written off this thread; then the roll landed as a measure lands.
     fn land_digital(self: &Rc<Self>, session: u64, base: oni_settings::VirtualStock, mut laps: crate::timing::Laps) {
-        if self.disk_held() {
+        if self.landing_held() {
             return self.after_disk(move |c| c.land_digital(session, base, laps));
         }
         laps.lap("the drafts queued before it written");

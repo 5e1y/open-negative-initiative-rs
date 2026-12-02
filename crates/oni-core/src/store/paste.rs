@@ -151,7 +151,7 @@ impl EditorStore {
         transform: impl Fn(&str, &PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
         label: impl Fn(usize) -> String + Send + 'static,
     ) -> usize {
-        self.release();
+        self.settle_under_way();
         if self.deferring() {
             return 0;
         }

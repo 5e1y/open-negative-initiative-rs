@@ -143,3 +143,26 @@ fn notches_gathered_in_one_step_share_one_pass_of_the_roll() {
     store.rolls_here();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_landing_under_a_hand_on_the_roll_waits_for_its_writes_the_hand_keeping_its_hold() {
+    let (mut store, dir, [a, b, _]) = roll_of_three("rolls-landing");
+    moved_held(&mut store);
+    let found = HashMap::from([(a.clone(), balance::Outcome { reference: None, filters: [0.1, 0.0, -0.1] })]);
+    let land = |store: &mut EditorStore| store.lay_balance(std::slice::from_ref(&a), Strategy::Each, balance::Auto::Neutral, &found);
+    assert_eq!(land(&mut store), Err(Writing), "the hand's step leaves the roll's writes, which the landing waits for");
+    assert!(store.settings().balance_filters.is_none(), "nothing laid while it waits");
+    store.rolls_here();
+    assert_eq!(black(&b), 0.2, "the roll's others take the hand's step");
+    assert_eq!(land(&mut store), Ok(None), "the writes landed, the balance lands");
+    assert!(store.settings().balance_filters.is_some());
+    // Twin: the hand still down after the landing, its next move waits for its release.
+    let mut next = store.settings().clone();
+    next.levels.red.black = 0.3;
+    store.apply_at(Command::Write(Box::new(next)), 1.0);
+    assert!(!store.deferring(), "the hand kept its hold: no step taken under it");
+    store.release();
+    store.rolls_here();
+    assert_eq!(black(&b), 0.3, "its release takes the step");
+    let _ = std::fs::remove_dir_all(&dir);
+}
