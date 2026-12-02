@@ -79,19 +79,11 @@ impl Ctl {
         self.publish_job();
     }
 
-    /// The engine an export renders on: one apart, made once, so the editor's renders never wait a frame.
-    pub(super) fn export_engine(&self) -> Shared {
-        let kept = self.export.borrow().apart.clone();
-        if let Some(apart) = kept {
-            return apart;
-        }
-        match self.engine.apart() {
-            Ok(apart) => {
-                self.export.borrow_mut().apart = Some(apart.clone());
-                apart
-            }
-            Err(_) => self.engine.clone(),
-        }
+    /// The engine an export renders on, for its own thread to take: one apart, made there once, so the editor's
+    /// renders never wait a frame and the interface thread never waits for the editor's engine.
+    pub(super) fn export_engine(&self) -> impl FnOnce() -> Shared + Send + 'static {
+        let (kept, editor) = (self.export.borrow().apart.clone(), self.engine.clone());
+        move || kept.get_or_init(|| editor.apart().unwrap_or_else(|_| editor.clone())).clone()
     }
 
     pub(super) fn publish_job(&self) {

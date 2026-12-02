@@ -171,9 +171,13 @@ impl Ctl {
             }
             s.gpu.current = None;
         }
-        if let Ok(mut engine) = self.engine.lock() {
-            engine.trim();
-        }
+        // Let go off this thread: a render may hold the engine at the door a resize keeps this thread holding.
+        let engine = self.engine.clone();
+        std::thread::spawn(move || {
+            if let Ok(mut e) = engine.lock() {
+                e.trim();
+            }
+        });
         self.publish_tiles();
     }
 

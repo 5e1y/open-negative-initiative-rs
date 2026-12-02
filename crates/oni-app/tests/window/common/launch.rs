@@ -134,6 +134,34 @@ impl Drop for Held {
     }
 }
 
+/// A render waiting at the door, the engine in hand; dropped, the door opens and its threads end.
+pub struct Behind {
+    open: std::sync::mpsc::Sender<()>,
+    passed: std::sync::mpsc::Receiver<bool>,
+    threads: Vec<std::thread::JoinHandle<()>>,
+}
+
+impl Behind {
+    pub fn open(&self) {
+        let _ = self.open.send(());
+    }
+
+    /// The door opened now, and whether the render passed it within `within`.
+    pub fn passed(&self, within: Duration) -> bool {
+        self.open();
+        self.passed.recv_timeout(within).unwrap_or(false)
+    }
+}
+
+impl Drop for Behind {
+    fn drop(&mut self) {
+        self.open();
+        for thread in self.threads.drain(..) {
+            let _ = thread.join();
+        }
+    }
+}
+
 impl App {
     /// No render runs until the hold drops; one under way ends first, its landing queued.
     pub fn hold_renders(&self) -> Held {
@@ -146,6 +174,38 @@ impl App {
         });
         let _ = held.recv();
         Held(release, Some(thread))
+    }
+
+    /// A render behind the door this thread holds, as a resize holds it: the engine locked on a thread of its own,
+    /// which then waits at the door, opened from another thread once `opens` has passed or `Behind::open` is called.
+    pub fn render_behind_the_door(&self, opens: Duration) -> Behind {
+        use std::sync::mpsc::channel;
+        let (engine, door) = (self.engine.clone(), self.engine.clone());
+        let ((locked, has), (go, held), (landed, passed)) = (channel(), channel(), channel());
+        let render = std::thread::spawn(move || {
+            let Ok(mut e) = engine.lock() else { return };
+            let _ = locked.send(());
+            let _ = held.recv();
+            let linear = oni_app::render::Linear { width: 64, height: 48, pixels: vec![[0.4; 4]; 64 * 48] };
+            let small = oni_app::render::Decoded { linear, full_width: 64.0, undeclared: None, seed: [0, 0] };
+            let _ = landed.send(e.prepare(small).is_ok());
+        });
+        let _ = has.recv();
+        self.engine.hold();
+        let _ = go.send(());
+        let (open, asked) = channel();
+        let opener = std::thread::spawn(move || {
+            let _ = asked.recv_timeout(opens);
+            door.release();
+        });
+        Behind { open, passed, threads: vec![render, opener] }
+    }
+
+    /// How long this thread waited for the engine.
+    pub fn lock_behind_the_door(&self) -> Duration {
+        let asked = std::time::Instant::now();
+        drop(self.engine.lock());
+        asked.elapsed()
     }
 
     /// The folder opened in the gallery and read.

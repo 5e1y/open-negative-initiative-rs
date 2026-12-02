@@ -62,6 +62,10 @@ impl Shell {
         let masks = crate::flat_fields::entries(&options.support);
         let nav = navigator::Nav::new(options.computer, options.identify, options.brought);
         let export = export_card::Card::new(&options.support);
+        // Every render the editor shows goes through the export's proof, laid before any render.
+        if let Ok(mut e) = engine.lock() {
+            e.proof.wanted = Some(export.wanted.clone());
+        }
         laps.lap("the flat fields, the navigator and the export card");
         let state = State {
             store,

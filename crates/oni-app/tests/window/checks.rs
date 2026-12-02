@@ -197,6 +197,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(full_release::a_full_resolution_landing_in_the_gallery_is_let_go),
     check!(full_release::a_full_resolution_build_survives_a_quick_return),
     check!(full_release::every_way_out_lets_the_editor_go),
+    check!(full_release::leaving_waits_for_no_render_behind_the_door),
     check!(freshness::refresh_says_what_changed),
     check!(freshness::two_refreshes_at_once_land_only_the_latest_read),
     check!(renames::a_rename_waits_for_a_move_under_way),

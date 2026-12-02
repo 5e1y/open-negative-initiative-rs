@@ -138,3 +138,31 @@ pub(crate) fn every_way_out_lets_the_editor_go() {
     assert_eq!(held(), (false, false, false), "a trashed frame leaves the editor whole");
     oni_app::render::FULL_DECODE.store(false, Ordering::Relaxed);
 }
+
+/// Leaving the editor while a render waits, the engine in hand, at the door a resize holds until a later turn of the
+/// interface's own loop: the leave never waits for that render.
+pub(crate) fn leaving_waits_for_no_render_behind_the_door() {
+    let Some(app) = opened("leave-door") else { return };
+    let common::App { rig, shell, .. } = &app;
+    let (ctl, w) = (shell.ctl.clone(), &shell.window);
+    let bound = Duration::from_millis(200) * common::stretch();
+    // Opened from outside long past the bound, so a leave that waits fails rather than hangs.
+    let behind = app.render_behind_the_door(bound * 25);
+    let asked = Instant::now();
+    ctl.act(oni_app::Act::ToggleMode);
+    let took = asked.elapsed();
+    assert!(w.global::<App>().get_gallery(), "back in the gallery");
+    assert!(took < bound, "the leave waited {took:?} for the render behind the door");
+    assert!(behind.passed(Duration::from_secs(30) * common::stretch()), "the render passes once the door opens");
+    drop(behind);
+    rig.pump();
+
+    // Twin: the engine locked on the interface thread, as the leave once did, waits until the door opens.
+    std::thread::sleep(oni_app::system::double_click() + Duration::from_millis(50));
+    ctl.act(oni_app::Act::ToggleMode);
+    assert!(!w.global::<App>().get_gallery(), "the editor again");
+    let behind = app.render_behind_the_door(Duration::from_secs(1) * common::stretch());
+    let waited = app.lock_behind_the_door();
+    assert!(waited > bound, "twin: a lock behind the door went unseen: {waited:?}");
+    assert!(behind.passed(Duration::from_secs(30) * common::stretch()), "twin: the render passes once the door opens");
+}

@@ -3,12 +3,8 @@
 use super::*;
 
 impl Ctl {
-    /// The proof every render the editor shows goes through, and the profiles the field lists.
+    /// The profiles the field lists.
     pub(in crate::app) fn attach_export(&self) {
-        let wanted = self.export.borrow().wanted.clone();
-        if let Ok(mut engine) = self.engine.lock() {
-            engine.proof.wanted = Some(wanted);
-        }
         self.list_profiles();
         self.publish_export();
     }

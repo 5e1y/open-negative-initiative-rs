@@ -114,11 +114,12 @@ impl Ctl {
             (jobs, c.settings.clone(), c.writer.flag())
         };
         self.job_started(&started);
-        let engine: Shared = self.export_engine();
+        let engine = self.export_engine();
         let support = self.export.borrow().support.clone();
         let journal = crate::app::year::journal_in(&support);
         let index_path = self.state.borrow().index_path.clone();
         self.export.borrow_mut().writer.spawn("export", move || {
+            let engine = engine();
             let mut ledger = oni_export::file::Ledger::in_support(&support);
             // A connection of this thread's own: each frame's row is read again here, never on the interface's.
             let index = oni_library::index::LibraryIndex::open(&index_path);

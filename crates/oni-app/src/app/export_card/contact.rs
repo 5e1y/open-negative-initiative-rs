@@ -24,10 +24,11 @@ impl Ctl {
         let paths: Vec<String> = targets.iter().map(|t| oni_library::paths::normal(&t.path.to_string_lossy()).into_owned()).collect();
         let folders = self.roll_folders(&paths);
         self.job_started(std::slice::from_ref(&destination));
-        let engine: Shared = self.export_engine();
+        let engine = self.export_engine();
         let support = self.export.borrow().support.clone();
         let journal = crate::app::year::journal_in(&support);
         self.export.borrow_mut().writer.spawn("export sheet", move || {
+            let engine = engine();
             let mut ledger = oni_export::file::Ledger::in_support(&support);
             let written = (|| {
                 for t in &targets {

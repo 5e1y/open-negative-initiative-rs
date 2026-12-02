@@ -16470,5 +16470,12 @@
     "title": "A photo's stand-in JPEG is laid in one banded pass on every core, and its preview read takes no DNG lock",
     "status": "done",
     "detail": "The stand-in went through four whole-image passes on one core after its JPEG decode (turn, widen to RGBA, frame, carry to screen), each allocating its own buffer: scans::laid now reads each output pixel through the flip or the framing's bilinear read and carries it to the screen in one pass over row bands, as linear::converted does, byte-identical to the old chain on every flip, neutral and framed. ToScreen holds its linear and code tables, built once (to_screen 30 to 23.5 ms on 6 Mpx, which every gallery tile shares); full_size is read only for a framed photo. Walk bench on roll #8, 3024 px: a stand-in alone 112 to 81 ms median, under a held-key burst 144 to 119 ms median (p90 235 to 189). embedded_by no longer holds DNG_UNPACK around oni_thumbnail: the lock guards ljpeg_idct's static table, which only a DNG's unpack reaches and no preview read does in LibRaw 4ebe3c74 (NO_JPEG build); a check reads a preview while a DNG unpack holds the lock, its twin a decode that must wait."
+  },
+  {
+    "id": 5305,
+    "type": "fix",
+    "title": "Leaving the editor and starting an export never wait for the editor's engine on the interface thread",
+    "status": "done",
+    "detail": "A resize or a scale change holds the render door until its release, a user event winit delivers only at the end of the run-loop pass; leave_editor locked the engine on the interface thread in that same pass, while a render holding the engine waited at that door: a hang for good (the lock pair of #19's launch stack, which #5294 removed at launch only). The trim now runs on a thread of its own, never the worker's latest-value slot so no waiting render is dropped; the export engine is made by the export's own thread (OnceLock), and the proof is laid at the launch's Building the app step. An architecture check lists every engine use in crates/oni-app/src/app other than a clone, with its twin; a window check leaves the editor while a render waits behind the door (under 200 ms, its twin a lock behind the door waiting past it)."
   }
 ]
