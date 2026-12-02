@@ -114,7 +114,7 @@ fn unfold(rig: &common::Rig, shell: &Shell, title: &str, child: &str) {
 fn told_after(rig: &common::Rig, d: &Disk, shell: &Shell, rel: &str) {
     std::fs::create_dir_all(d.root.join(rel)).unwrap();
     let name = paths::name(rel);
-    rig.until("the watch told", Duration::from_secs(30), || row_titles(shell).iter().any(|t| *t == name) && shell.ctl.state.borrow().read_done());
+    rig.until("the watch told", Duration::from_secs(30), || row_titles(shell).contains(&name) && shell.ctl.state.borrow().read_done());
 }
 
 pub(crate) fn a_file_dropped_in_the_opened_folder_appears() {
