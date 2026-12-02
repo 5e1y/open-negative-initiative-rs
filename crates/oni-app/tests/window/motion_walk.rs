@@ -107,8 +107,8 @@ pub(crate) fn a_walk_first_drawn_after_the_timers_ran_is_seen_from_its_start() {
     rig.key(&right);
     started(rig, &walk, before);
     let held = (held_light(&walk.get_picture()), held_light(&canvas.get_frame()));
-    // The walk's state and where the canvas lays its frame, at each measure.
-    let state = || (walk.get_walking(), walk.get_timed(), walk.get_gone(), (canvas.get_frame_x(), canvas.get_frame_width()));
+    // The walk's state, where the canvas lays its frame and the stand-in over it, at each measure.
+    let state = || (walk.get_walking(), walk.get_timed(), walk.get_gone(), canvas.get_frame_x(), held_light(&canvas.get_stand_in()));
     rig.advance(ms(10));
     let early = inner_light(rig, at);
     let states = [state()];
@@ -119,7 +119,7 @@ pub(crate) fn a_walk_first_drawn_after_the_timers_ran_is_seen_from_its_start() {
     rig.shot("motion-walk-late-mid");
     rig.advance(Duration::from_millis(1000));
     let walked = inner_light(rig, at);
-    println!("the walk as measured, walking, timed, gone and the frame's place: {:?}, {:?}, {:?}", states[0], states[1], state());
+    println!("the walk as measured, walking, timed, gone, the frame's place, the stand-in: {:?}, {:?}, {:?}", states[0], states[1], state());
     println!("walk measured: left {left:.0}, a tenth {early:.0}, half {mid:.0}, walked to {walked:.0}");
     // What the walk and the canvas held as it started, so a canvas holding the wrong photo reads apart from a walk.
     println!("held as the walk started: the walk {:?}, the canvas {:?}, at {:?}", held.0, held.1, (walk.get_began(), walk.get_now()));
