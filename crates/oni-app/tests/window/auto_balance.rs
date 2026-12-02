@@ -63,7 +63,11 @@ pub(crate) fn a_photo_opens_on_auto_warm_and_each_choice_lands_in_the_next_rende
     let window = rig.window.clone();
     let folder = mirror(&roll);
     let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
-    let shell = Shell::new(store, oni_app::render::Engine::shared(&gpu), Options::default()).unwrap();
+    // Settings choose Warm, the choice whose warmth below tells it from the correction.
+    let options = Options::default();
+    let mut preferences = oni_app::preferences::Preferences::load(&options.support);
+    preferences.set(oni_app::preferences::AUTO_BALANCE, serde_json::to_value(Auto::Warm).unwrap()).unwrap();
+    let shell = Shell::new(store, oni_app::render::Engine::shared(&gpu), options).unwrap();
     window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.0 });
     window.set_size(PhysicalSize::new(1280, 800));
     shell.window.show().unwrap();
@@ -79,7 +83,7 @@ pub(crate) fn a_photo_opens_on_auto_warm_and_each_choice_lands_in_the_next_rende
     let open = ctl.state.borrow().open_path().unwrap().to_string();
     assert!(open.ends_with("DSC_6432.NEF"), "{open}");
 
-    // Nothing kept for it, the photo is read once off the interface thread and opens on Settings' default, shown.
+    // Nothing kept for it, the photo is read once off the interface thread and opens on Settings' choice, shown.
     rig.until("the opening's reading", Duration::from_secs(300), || live().auto_balance_mode() == Some(Auto::Warm));
     rig.pump();
     assert!(!ctl.state.borrow().store().can_undo(), "the opening's reading adds no step");

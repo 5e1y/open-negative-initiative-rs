@@ -1,12 +1,12 @@
 //! The automatic modes after a Prepare. A digital roll's lays no White point while Settings keeps Auto White Point on, its
-//! Exposure at rest; a photo never balanced opens on the balance Settings chooses, Auto Warm by default, and its Reset and
+//! Exposure at rest; a photo never balanced opens on the balance Settings chooses, the default unless they choose another, and its Reset and
 //! Compare's before land on it. A negative roll ends on each ticked frame's own White point, a frame left out keeping the
 //! hand's. Twin: the balance Off rests the filters, at opening and Reset.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::fields::{Block, Field};
+use oni_app::preferences::DEFAULT_BALANCE;
 use oni_app::{Act, App, AppSettings, Library, PanelState, Preparing, Store};
-use oni_core::balance::Auto;
 use oni_core::compare;
 use oni_settings::prepare::{Draft, Mark};
 use oni_settings::sidecar::{self, WriteOptions};
@@ -52,28 +52,29 @@ pub(crate) fn a_digital_roll_s_prepare_lays_no_white_point_and_ends_on_the_balan
     let tile = |name: &str| if name == "A.tif" { first } else { last };
     w.global::<Library>().invoke_tile_opened(tile("A.tif"));
     rig.until("A open", Duration::from_secs(30), || ctl.state.borrow().open_path().is_some_and(|o| o.ends_with("A.tif")));
-    // A photo never balanced opens on Settings' own, Auto Warm, read as it opens.
-    rig.until("A on Warm", Duration::from_secs(60), || open().auto_balance_mode() == Some(Auto::Warm));
+    // A photo never balanced opens on Settings' own default, read as it opens.
+    rig.until("A on the default balance", Duration::from_secs(60), || open().auto_balance_mode() == Some(DEFAULT_BALANCE));
     rig.settle();
     ctl.act(Act::Settings);
     rig.pump();
-    assert!(settings_sheet.get_auto_white_point() && settings_sheet.get_auto_balance() == 4, "Settings shows Auto White Point on and Auto Warm");
+    let default = common::balance::settings_balance(DEFAULT_BALANCE);
+    assert!(settings_sheet.get_auto_white_point() && settings_sheet.get_auto_balance() == default, "Settings shows Auto White Point on and the default balance");
     ctl.act(Act::CloseSettings);
     rig.pump();
-    let warm = open().print.filters();
-    assert_ne!(warm, rest.print.filters());
+    let balanced = open().print.filters();
+    assert_ne!(balanced, rest.print.filters());
 
     prepare("the roll prepared with Auto White Point on");
     assert_eq!((open().print.exposure, stored(&b).print.exposure), (rest.print.exposure, rest.print.exposure), "Exposure stays at rest");
     assert!(unlit(&open()) && unlit(&stored(&b)), "a digital photo takes no White point, at its opening nor at its roll's Prepare");
     assert_eq!(sidecar::auto_white(&canonical("A.tif"), false), None, "and none is read for it");
-    assert_eq!(open().print.filters(), warm, "the Prepare leaves the balance A opened on");
+    assert_eq!(open().print.filters(), balanced, "the Prepare leaves the balance A opened on");
     assert_eq!(stored(&b).balance_mode, None, "B's balance waits on its opening");
     ctl.act(Act::Undo);
     rig.pump();
-    assert_eq!(open().print.filters(), warm, "one undo takes the Prepare back, A keeping its opening's balance");
+    assert_eq!(open().print.filters(), balanced, "one undo takes the Prepare back, A keeping its opening's balance");
 
-    // Twin: with the balance Off, B opens as it stands, read all the same; Warm again, it opens on Warm.
+    // Twin: with the balance Off, B opens as it stands, read all the same; on the default again, it opens on it.
     settings_sheet.invoke_auto_balance_picked(0);
     rig.pump();
     let open_b = |what: &str| {
@@ -88,20 +89,20 @@ pub(crate) fn a_digital_roll_s_prepare_lays_no_white_point_and_ends_on_the_balan
     assert_eq!((open().print.filters(), open().balance_mode), (rest.print.filters(), None), "the balance Off lays nothing");
     w.global::<Library>().invoke_tile_opened(tile("A.tif"));
     rig.until("A again", Duration::from_secs(30), || ctl.state.borrow().open_path().is_some_and(|o| o.ends_with("A.tif")));
-    settings_sheet.invoke_auto_balance_picked(4);
+    settings_sheet.invoke_auto_balance_picked(common::balance::settings_balance(DEFAULT_BALANCE));
     rig.pump();
-    open_b("B again with Auto Warm");
-    assert_eq!(open().auto_balance_mode(), Some(Auto::Warm), "B opens on Warm, kept, at once");
+    open_b("B again with the default balance");
+    assert_eq!(open().auto_balance_mode(), Some(DEFAULT_BALANCE), "B opens on the default, kept, at once");
     w.global::<Library>().invoke_tile_opened(tile("A.tif"));
     rig.until("A once more", Duration::from_secs(30), || ctl.state.borrow().open_path().is_some_and(|o| o.ends_with("A.tif")));
     rig.settle();
 
     // A's rest is what the balance found on it: the hand moves Lighting and Temperature, the bar's Reset lands back on
-    // Warm, lit, its White point at rest, and Compare's before holds them.
+    // the default balance, lit, its White point at rest, and Compare's before holds them.
     prepare("the roll prepared again");
     let (store, panel) = (w.global::<Store>(), w.global::<PanelState>());
-    let (white, warm) = (lit(&rest), open().print.filters());
-    assert!(unlit(&open()) && open().auto_balance_mode() == Some(Auto::Warm), "{:?} {warm:?}", open().auto_white_point);
+    let (white, balanced) = (lit(&rest), open().print.filters());
+    assert!(unlit(&open()) && open().auto_balance_mode() == Some(DEFAULT_BALANCE), "{:?} {balanced:?}", open().auto_white_point);
     assert!(!store.get_lighting_modified() && !store.get_color_modified(), "Lighting and Colour rest on what the modes found");
     for (f, notches) in [(Field::WhitePoint, 6), (Field::Exposure, 4), (Field::Temperature, 5)] {
         store.invoke_step(f.index(), notches);
@@ -111,11 +112,11 @@ pub(crate) fn a_digital_roll_s_prepare_lays_no_white_point_and_ends_on_the_balan
     ctl.act(Act::Reset);
     rig.pump();
     let back = open();
-    assert_eq!((lit(&back), back.print.exposure, back.print.filters()), (white, rest.print.exposure, warm), "Reset lands on A's own rest");
-    assert_eq!(panel.get_balance_mode(), 3, "Warm lit again");
+    assert_eq!((lit(&back), back.print.exposure, back.print.filters()), (white, rest.print.exposure, balanced), "Reset lands on A's own rest");
+    assert_eq!(panel.get_balance_mode(), common::balance::segment(DEFAULT_BALANCE), "the default balance lit again");
     let before = compare::reference(&back);
-    assert_eq!((lit(&before), before.print.filters()), (white, warm), "Compare's before holds them");
-    // A block's reset lays them as the bar's does: Lighting's rests the White point, Colour's lands on Warm.
+    assert_eq!((lit(&before), before.print.filters()), (white, balanced), "Compare's before holds them");
+    // A block's reset lays them as the bar's does: Lighting's rests the White point, Colour's lands on the default balance.
     let block = |b: Block| Block::ALL.iter().position(|x| *x == b).unwrap() as i32;
     let moved = |f: Field, notches: i32| {
         store.invoke_step(f.index(), notches);
@@ -123,13 +124,13 @@ pub(crate) fn a_digital_roll_s_prepare_lays_no_white_point_and_ends_on_the_balan
     };
     moved(Field::WhitePoint, 6);
     moved(Field::Temperature, 5);
-    assert!(lit(&open()) != white && open().print.filters() != warm);
+    assert!(lit(&open()) != white && open().print.filters() != balanced);
     store.invoke_reset(block(Block::Lighting));
     rig.pump();
     assert_eq!(lit(&open()), white, "Lighting's reset rests the White point");
     store.invoke_reset(block(Block::Color));
     rig.pump();
-    assert_eq!((open().print.filters(), panel.get_balance_mode()), (warm, 3), "Colour's reset lands on Warm, lit");
+    assert_eq!((open().print.filters(), panel.get_balance_mode()), (balanced, common::balance::segment(DEFAULT_BALANCE)), "Colour's reset lands on the default balance, lit");
     // Twin: Settings turns the balance off; Reset and the before forget it as any other value.
     settings_sheet.invoke_auto_balance_picked(0);
     rig.pump();

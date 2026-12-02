@@ -1,7 +1,8 @@
-//! A negative on its roll that took Settings' automatic modes keeps them as values of its own: Auto Warm and the White point it took,
+//! A negative on its roll that took Settings' automatic modes keeps them as values of its own: the default balance and the White point it took,
 //! written in its sidecar, stay when Settings turns to Auto Cold and Auto White Point off and the photo opens again.
 //! Twins: a photo never opened takes Auto Cold, and no White point at its Reset.
 
+use oni_app::preferences::DEFAULT_BALANCE;
 use oni_app::{Act, AppSettings, Library};
 use oni_core::balance::Auto;
 use oni_settings::sidecar::{self, WriteOptions};
@@ -38,17 +39,17 @@ pub(crate) fn a_photo_keeps_the_modes_it_took_when_settings_change() {
         rig.until(&format!("{name} open"), Duration::from_secs(30), || ctl.state.borrow().open_path().is_some_and(|o| o.ends_with(name)));
     };
 
-    // A takes Settings' defaults: Auto Warm as it opens, its White point at its Reset.
+    // A takes Settings' defaults: their balance as it opens, its White point at its Reset.
     opening(a, "A.tif");
     let a_path = common::spelt(&path("A.tif"));
-    rig.until("A on Warm, its White point read", Duration::from_secs(60), || {
-        open().auto_balance_mode() == Some(Auto::Warm) && oni_app::measuring::white::kept(&a_path, &open()).is_some()
+    rig.until("A on the default balance, its White point read", Duration::from_secs(60), || {
+        open().auto_balance_mode() == Some(DEFAULT_BALANCE) && oni_app::measuring::white::kept(&a_path, &open()).is_some()
     });
     ctl.act(Act::Reset);
     rig.until("A's Reset laid", Duration::from_secs(30), || open().print.white_point != rest.print.white_point);
     rig.settle();
     let took = open();
-    assert_eq!(took.auto_balance_mode(), Some(Auto::Warm));
+    assert_eq!(took.auto_balance_mode(), Some(DEFAULT_BALANCE));
 
     // Settings turns to Auto Cold, Auto White Point off.
     w.global::<AppSettings>().invoke_auto_balance_picked(5);

@@ -214,6 +214,7 @@ pub fn rig() -> Rig {
     Rig { window, queue, shots, ahead, frozen, start, writing: RefCell::new(Some(Box::new(oni_app::app::landing_awaited_here))) }
 }
 
+pub mod balance;
 mod clock;
 mod launch;
 pub mod studio;

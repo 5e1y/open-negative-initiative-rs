@@ -63,7 +63,8 @@ the code; a costly trap keeps its constraint and its number in two lines.
   paper: it reads the photo before Lighting and its paper, as Auto White Point does, and neither reads the other (owner's call, 2026-11-29).
   The segments' choices derive from it unread: Original lays none, the filters at rest and the photo as its decode holds it (owner's call,
   2026-11-29); Neutral lays it whole, Soft half, Warm and Cold Neutral with Temperature moved `balance::WARMTH` (0.5 EV) either way. A photo
-  never balanced opens on Settings' choice, Auto Warm by default, its Reset back on it; a photo's own choice, Original included, a slide, a
+  never balanced opens on Settings' choice, Auto Soft by default (owner's call, 2026-12-02; the Colour block's Change default balance key
+  opens Settings there), its Reset back on it; a photo's own choice, Original included, a slide, a
   monochrome photo and a hand's balance keep theirs (`balance::opened`). The segments show the choice the photo keeps (`balanceMode`), none
   once a hand moves Temperature, Tint or a filter; a press and a Reset lay a choice alike, on the reading kept for the photo as it rests
   (`balance::rest_read`). Auto White Point is read the same way as a photo opens (`autoWhite`) and laid only by a rest, a Reset, a block's

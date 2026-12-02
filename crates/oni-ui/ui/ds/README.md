@@ -168,7 +168,8 @@ fade and the chrome stays. The picker's field wears the same face.
   of them holds the focus; the size boxes fill their row, the date boxes hug theirs.
 - **`Field`** lays a label above (`stacked`, with its help mark), beside (`column`) or spread
   before it. A help mark lays out at its glyph's size and catches the hand over a small key's square, so a line
-  keeps its height.
+  keeps its height. A stacked field's `action` lays a mini key at its label's end, for a setting the control hangs on
+  that lives elsewhere, as the Colour block's key to the default balance.
 - **`SteadyNote`**: a note as tall as the tallest of the texts it may say, measured unseen, so what it says
   changes in its room and never moves the rows after it.
 

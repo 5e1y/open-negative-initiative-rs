@@ -6,6 +6,7 @@
 use oni_app::PanelState;
 use oni_app::app::{ARCHIVES_LAID, Options, Shell};
 use oni_app::measuring::{self, READINGS};
+use oni_app::preferences::DEFAULT_BALANCE;
 use oni_core::balance::Auto;
 use oni_core::{Archive, EditorStore};
 use oni_settings::PipelineSettings;
@@ -78,7 +79,7 @@ pub(crate) fn ten_choices_in_a_row_hold_the_interface_thread_no_longer_than_a_fr
     let live = || ctl.state.borrow().store().settings().clone();
     rig.until("the library read", Duration::from_secs(120), || ctl.state.borrow().read_done());
     lib.invoke_tile_opened(0);
-    rig.until("the opening's balance", Duration::from_secs(300), || live().auto_balance_mode() == Some(Auto::Warm));
+    rig.until("the opening's balance", Duration::from_secs(300), || live().auto_balance_mode() == Some(DEFAULT_BALANCE));
     let stored = |p: &Path| oni_settings::sidecar::read(p, true).unwrap().settings;
     let neighbours: Vec<PathBuf> = (6433..6435).map(|n| folder.join(format!("DSC_{n}.NEF"))).collect();
     rig.until("the neighbours read ahead", Duration::from_secs(300), || neighbours.iter().all(|p| measuring::kept(&common::spelt(p), &stored(p)).is_some()));
@@ -174,7 +175,7 @@ pub(crate) fn a_render_drawn_while_the_interface_waits_is_laid_by_the_next_frame
     let live = || ctl.state.borrow().store().settings().clone();
     rig.until("the library read", Duration::from_secs(120), || ctl.state.borrow().read_done());
     lib.invoke_tile_opened(0);
-    rig.until("the opening's balance", Duration::from_secs(300), || live().auto_balance_mode() == Some(Auto::Warm));
+    rig.until("the opening's balance", Duration::from_secs(300), || live().auto_balance_mode() == Some(DEFAULT_BALANCE));
     rig.settle();
     let rendered = ctl.state.borrow().renders();
     panel.invoke_auto_balance_picked(0);

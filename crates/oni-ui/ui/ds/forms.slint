@@ -39,17 +39,33 @@ export component Field inherits VerticalLayout {
     in property <string> label;
     in property <string> help;
     in property <FieldLayout> layout: FieldLayout.stacked;
+    // A small key at the stacked label's end, for a setting the control hangs on that lives elsewhere.
+    in property <string> action;
+    in property <string> action-help;
+    callback acted();
     property <bool> stacked: root.layout == FieldLayout.stacked;
     spacing: FormStyle.row-gap;
     // As tall without its "?" as with it, so every field keeps one rhythm.
     if root.stacked: HorizontalLayout {
         spacing: Space.xs;
-        alignment: start;
+        alignment: root.action != "" ? LayoutAlignment.stretch : LayoutAlignment.start;
         min-height: SectionStyle.help-mark;
-        Label { text: root.label; tone: Tone.secondary; }
+        if root.action == "": Label { text: root.label; tone: Tone.secondary; }
+        // Beside a key the label takes the room left and elides, so a long translation never pushes the key out.
+        if root.action != "": Label { text: root.label; tone: Tone.secondary; horizontal-stretch: 1; overflow: elide; }
         if root.help != "": VerticalLayout {
             alignment: center;
             HelpMark { note: root.help; subject: root.label; }
+        }
+        if root.action != "": VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Button {
+                size: ButtonSize.mini;
+                text: root.action;
+                help: root.action-help;
+                clicked => { root.acted(); }
+            }
         }
     }
     HorizontalLayout {

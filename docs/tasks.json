@@ -16434,6 +16434,20 @@
     "type": "release",
     "title": "Version 2.0.2",
     "status": "done",
-    "detail": "A launch no longer stops at Building the app on Macs that make their window slowly (releases issue 19); the welcome's gifts are films and ask the GPU for nothing; a 1.6 photo keeps its Temperature and Tint; a digital photo takes no Auto White Point, its white its sensor's saturation; 13 more cameras read their own matrix instead of a neighbour's (X-T30 III, GFX 100RF, S1R II, A1 II, A7 V among them)."
+    "detail": "A launch no longer stops at Building the app on Macs that make their window slowly (releases issue 19); the welcome's gifts are films and ask the GPU for nothing; a photo never balanced opens on Auto Soft, and the Colour block's key opens Settings where that default is chosen; a digital photo takes no Auto White Point, its white its sensor's saturation; 13 more cameras read their own matrix instead of a neighbour's (X-T30 III, GFX 100RF, S1R II, A1 II, A7 V among them)."
+  },
+  {
+    "id": 5300,
+    "type": "feature",
+    "title": "A photo never balanced opens on Auto Soft, and a key over the balance's choices opens Settings where that default is chosen",
+    "status": "done",
+    "detail": "Owner's call, 2026-12-02. Settings' Auto White Balance, without a choice of the person's, was Auto Warm: a photo never balanced now opens on Soft, halfway to grey (`preferences::DEFAULT_BALANCE`, a name no build wrote reading as it too); a person who chose Warm, or any other, keeps it, and a photo keeps the choice it took. The Colour block's Auto White Balance field gains a small key at its label's end, Change default balance, which opens Settings on the Automatic Modes (`AppSettings.automatic-modes`, the page's one number). `Field` takes an `action`: a mini key at a stacked label's end, the label eliding beside it so no translation pushes the key out (French Changer le défaut, Spanish Predeterminado). Checks: the preferences' default reads Soft without the key and for an unknown name (twins: every choice reads as itself; Natural reads Soft by its own name, checked apart from the fallback); rolls clicks the key and finds Settings open on the Automatic Modes on the default (twin: closed on General before); the checks that opened on Settings' default read `DEFAULT_BALANCE` and its places on the tabs (`common::segment`, `common::settings_balance`), auto_balance choosing Warm in its preferences as its warmth checks need."
+  },
+  {
+    "id": 5301,
+    "type": "design",
+    "title": "The Windows installer's design, laid out with the owner",
+    "status": "todo",
+    "detail": "Owner's wish, 2026-12-02: sit down on the look of ONI-setup's .exe (its pages, artwork and words), which windows-package.yml builds; to be designed with him, nothing decided yet."
   }
 ]

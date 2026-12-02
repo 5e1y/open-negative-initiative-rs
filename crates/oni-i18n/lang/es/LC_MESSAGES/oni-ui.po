@@ -1408,6 +1408,14 @@ msgid "Auto White Balance"
 msgstr "Balance de blancos automático"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Change default balance"
+msgstr "Predeterminado"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Choose in Settings the balance a photo opens on before any choice of its own"
+msgstr "Elegir en Ajustes el balance con el que se abre una foto antes de cualquier elección propia"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Leaves the frame's light as its decode holds it, with no balance, on the photos selected"
 msgstr "Deja la luz del fotograma tal como su decodificación la tiene, sin balance, en las fotos seleccionadas"
 

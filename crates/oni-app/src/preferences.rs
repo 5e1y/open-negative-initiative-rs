@@ -31,9 +31,11 @@ pub const WHOLE_ROLL_AFTER_PREPARE: &str = "wholeRollAfterPrepare";
 pub const FILTRATION_CMY: &str = "filtrationCmy";
 /// Auto White Point laid on every photo at the end of Prepare the Roll; on in a file written without the key.
 pub const AUTO_WHITE_POINT: &str = "autoWhitePoint";
-/// The Auto White Balance choice a photo never balanced opens on, under the name a sidecar keeps it by; Auto Warm
-/// without it, none on `off`.
+/// The Auto White Balance choice a photo never balanced opens on, under the name a sidecar keeps it by;
+/// `DEFAULT_BALANCE` without it, none on `off`.
 pub const AUTO_BALANCE: &str = "autoBalance";
+/// The balance a photo never balanced opens on until Settings choose another or turn it off.
+pub const DEFAULT_BALANCE: Auto = Auto::Soft;
 /// What `AUTO_BALANCE` holds once Settings turns the automatic balance off.
 pub const BALANCE_OFF: &str = "off";
 /// The export's notice keeps its invitation to share off for good, until Settings brings it back.
@@ -104,12 +106,12 @@ impl Preferences {
     }
 
     /// The automatic modes: Auto White Point at each Prepare the Roll unless turned off, and the balance each photo opens
-    /// on, Auto Warm until Settings chooses another or turns it off; a name no build wrote reads as Auto Warm.
+    /// on, `DEFAULT_BALANCE` until Settings chooses another or turns it off; a name no build wrote reads as the default.
     pub fn auto_modes(&self) -> Modes {
         let balance = match self.value(AUTO_BALANCE) {
             Some(Value::String(name)) if name == BALANCE_OFF => None,
-            Some(k) => Some(serde_json::from_value::<Auto>(k.clone()).unwrap_or(Auto::Warm)),
-            None => Some(Auto::Warm),
+            Some(k) => Some(serde_json::from_value::<Auto>(k.clone()).unwrap_or(DEFAULT_BALANCE)),
+            None => Some(DEFAULT_BALANCE),
         };
         Modes { white: self.bool(AUTO_WHITE_POINT).unwrap_or(true), balance }
     }
@@ -236,10 +238,10 @@ mod tests {
     }
 
     #[test]
-    fn auto_white_point_and_auto_warm_until_settings_choose_otherwise() {
+    fn auto_white_point_and_auto_soft_until_settings_choose_otherwise() {
         let dir = std::env::temp_dir().join(format!("oni-app-preferences-auto-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        assert_eq!(Preferences::load(&dir).auto_modes(), Modes { white: true, balance: Some(Auto::Warm) }, "without its keys");
+        assert_eq!(Preferences::load(&dir).auto_modes(), Modes { white: true, balance: Some(Auto::Soft) }, "without its keys");
         let mut p = Preferences::load(&dir);
         p.set(AUTO_WHITE_POINT, false.into()).unwrap();
         p.set(AUTO_BALANCE, "cold".into()).unwrap();
@@ -250,12 +252,14 @@ mod tests {
             p.set(AUTO_BALANCE, serde_json::to_value(auto).unwrap()).unwrap();
             assert_eq!(Preferences::load(&dir).auto_modes().balance, Some(auto));
         }
+        // Natural reads as Soft by its own name, not as the default a name no build wrote falls back on.
+        assert_eq!(serde_json::from_value::<Auto>("natural".into()).ok(), Some(Auto::Soft));
         p.set(AUTO_BALANCE, "natural".into()).unwrap();
         assert_eq!(Preferences::load(&dir).auto_modes().balance, Some(Auto::Soft));
         p.set(AUTO_BALANCE, BALANCE_OFF.into()).unwrap();
         assert_eq!(Preferences::load(&dir).auto_modes().balance, None);
         p.set(AUTO_BALANCE, "sepia".into()).unwrap();
-        assert_eq!(Preferences::load(&dir).auto_modes().balance, Some(Auto::Warm));
+        assert_eq!(Preferences::load(&dir).auto_modes().balance, Some(Auto::Soft));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

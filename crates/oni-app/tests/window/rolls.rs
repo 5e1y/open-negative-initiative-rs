@@ -76,15 +76,26 @@ pub(crate) fn the_roll_gestures_reach_what_swift_reaches() {
     rig.until("A open", Duration::from_secs(60), || ctl.state.borrow().open_path().is_some());
     rig.pump();
     assert_eq!((panel.get_roll_state(), panel.get_roll_measured(), panel.get_roll_unmeasured()), (RollState::Prepared, 2, 2));
-    // The Colour tab lays Auto White Balance's five choices side by side, A on Settings' own, Auto Warm, as it opened.
+    // The Colour tab lays Auto White Balance's five choices side by side, A on Settings' own default as it opened.
     panel.set_tab(PanelTab::Color);
     panel.invoke_tab_picked(PanelTab::Color);
     rig.settle();
     let segments: Vec<common::Placed> = ["Original", "Neutral", "Soft", "Warm", "Cold"].iter().map(|n| common::the(w, Role::Tab, n)).collect();
     assert!(segments.windows(2).all(|p| p[1].x > p[0].x && (p[1].y - p[0].y).abs() < 1.0), "side by side: {segments:?}");
-    rig.until("A on Warm", Duration::from_secs(60), || panel.get_balance_mode() == 3);
+    rig.until("A on the default balance", Duration::from_secs(60), || panel.get_balance_mode() == common::balance::segment(oni_app::preferences::DEFAULT_BALANCE));
     rig.shot("rolls-auto-balance-segments");
-    // Twins: no Manual, no Strength and no settings key stand beside the choices.
+    // The key over the choices opens Settings on the Automatic Modes, where the default they open on is chosen. Twin:
+    // Settings closed on another page before the click.
+    let settings = w.global::<oni_app::AppSettings>();
+    settings.set_section(0);
+    assert!(!settings.get_shown());
+    common::click(rig, w, common::the(w, Role::Button, "Change default balance").middle());
+    rig.settle();
+    assert!(settings.get_shown() && settings.get_section() == settings.get_automatic_modes(), "Settings open on the Automatic Modes");
+    assert_eq!(settings.get_auto_balance(), common::balance::settings_balance(oni_app::preferences::DEFAULT_BALANCE), "on the default balance");
+    ctl.act(oni_app::Act::CloseSettings);
+    rig.settle();
+    // Twins: no Manual and no Strength stand beside the choices.
     for gone in ["Manual", "Auto Natural", "Auto White Balance Strength", "Show Auto White Balance Strength"] {
         assert!(common::placed(w, Role::Button, gone).is_empty() && common::placed(w, Role::Text, gone).is_empty(), "{gone} is gone");
     }
