@@ -78,6 +78,7 @@ pub fn indexed(path: &str) -> Option<Entry> {
         marker_body: marker.0,
         marker_lens: marker.1,
         sidecar_format: loaded.as_ref().and_then(|l| l.format),
+        roll_reference: loaded.as_ref().and_then(|l| l.roll_reference),
     })
 }
 

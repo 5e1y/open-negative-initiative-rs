@@ -6,7 +6,7 @@ use oni_settings::{ConversionMode, Date, Film, Id, Medal};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use std::path::{Path, PathBuf};
 
-pub const SCHEMA_VERSION: i32 = 14;
+pub const SCHEMA_VERSION: i32 = 15;
 /// How long a write waits for another process's on the same file to end; theirs last milliseconds.
 pub const BUSY: std::time::Duration = std::time::Duration::from_secs(5);
 
@@ -38,6 +38,8 @@ pub struct Entry {
     /// The format its sidecar was read at, none without one: a row read off an earlier one is read
     /// again at each folder read until the file is brought, as bringing keeps the sidecar's date.
     pub sidecar_format: Option<i64>,
+    /// The measure its sidecar stands on, cached so a roll's frames are told with no sidecar read.
+    pub roll_reference: Option<Id>,
 }
 
 impl Entry {
@@ -60,7 +62,13 @@ impl Entry {
             marker_body: None,
             marker_lens: None,
             sidecar_format: None,
+            roll_reference: None,
         }
+    }
+
+    /// The roll the row stands on, as `RollKey::of` reads it off its sidecar.
+    pub fn roll_key(&self) -> Option<crate::roll_membership::RollKey> {
+        crate::roll_membership::RollKey::of_row(&self.path, self.roll_reference, self.mode.unwrap_or_default(), self.pass_of.is_some())
     }
 
     /// The body the photo was shot with: the camera its EXIF line keeps, else its folder's roll's, else its
@@ -103,7 +111,7 @@ pub struct LibraryIndex {
 
 const COLUMNS: &str = "path, imported_at, captured_at, fingerprint, label, film_id, film_name, \
     film_order, film_stock, film_shot_date, film_camera_body, manual_order, mode, pass_of, \
-    leads_passes, trashed_at, sheet, kept_camera, kept_lens, marker_body, sidecar_format, film_lens, marker_lens";
+    leads_passes, trashed_at, sheet, kept_camera, kept_lens, marker_body, sidecar_format, film_lens, marker_lens, roll_reference";
 
 impl LibraryIndex {
     /// Lives in the caches folder, which the system may purge, named by its schema: 1.5.6 and the Swift
@@ -164,7 +172,8 @@ impl LibraryIndex {
                 marker_body TEXT,
                 sidecar_format INTEGER,
                 film_lens TEXT,
-                marker_lens TEXT
+                marker_lens TEXT,
+                roll_reference TEXT
             );
             CREATE INDEX IF NOT EXISTS photos_imported_at ON photos(imported_at);
             CREATE INDEX IF NOT EXISTS photos_captured_at ON photos(captured_at);
@@ -199,7 +208,7 @@ impl LibraryIndex {
         self.connection
             .prepare_cached(&format!(
                 "INSERT INTO photos ({COLUMNS})
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(path) DO UPDATE SET
                     imported_at = excluded.imported_at,
                     captured_at = excluded.captured_at,
@@ -222,7 +231,8 @@ impl LibraryIndex {
                     marker_body = excluded.marker_body,
                     sidecar_format = excluded.sidecar_format,
                     film_lens = excluded.film_lens,
-                    marker_lens = excluded.marker_lens"
+                    marker_lens = excluded.marker_lens,
+                    roll_reference = excluded.roll_reference"
             ))?
             .execute(params![
                 normal(&entry.path),
@@ -248,6 +258,7 @@ impl LibraryIndex {
                 entry.sidecar_format,
                 film.and_then(|f| f.lens.clone()),
                 entry.marker_lens,
+                entry.roll_reference.map(|id| id.to_string()),
             ])?;
         Ok(())
     }

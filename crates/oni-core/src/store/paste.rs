@@ -66,7 +66,7 @@ impl EditorStore {
         if self.path() == Some(path) {
             return self.settings.roll_reference.as_ref().map(|r| r.id);
         }
-        roll_membership::reference(path)
+        self.archive.reference(path)
     }
 
     /// Whether pasting onto `targets` lays one roll's look on another, which the hand confirms first.

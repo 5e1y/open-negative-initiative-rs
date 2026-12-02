@@ -26,7 +26,7 @@ flowchart LR
     SC["Sidecar FILE.EXT.json<br/>oni-frame v37<br/>oni-settings/src/sidecar.rs:28"]
     RM["Roll marker .oni-roll.json<br/>oni-settings/src/film.rs:198"]
     PR[".oni-prepare.json draft<br/>oni-settings/src/prepare.rs:15"]
-    IDX["Library index index-14.sqlite<br/>oni-library/src/index.rs:112"]
+    IDX["Library index index-15.sqlite<br/>oni-library/src/index.rs:112"]
     DC["Decode cache Caches/Decodes<br/>oni-decode/src/cache.rs"]
     TH["Thumbnails, JPEG 320 px<br/>oni-app/src/thumbnails.rs"]
     PC["Patch cache Instances/../Corrections<br/>oni-app/src/patches.rs"]

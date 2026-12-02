@@ -179,6 +179,7 @@ pub fn blank() -> Envelope {
         sheet: false,
         exif: super::ExifLine::default(),
         format: None,
+        roll_reference: None,
     }
 }
 

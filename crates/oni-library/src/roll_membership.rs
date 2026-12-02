@@ -24,9 +24,14 @@ impl From<Id> for RollKey {
 impl RollKey {
     /// The roll `settings` stand on at `path`: its reference, else a positive's folder; a pass stands on none.
     pub fn of(path: &str, settings: &PipelineSettings) -> Option<RollKey> {
-        match &settings.roll_reference {
-            Some(r) => Some(RollKey::Measured(r.id)),
-            None => slide(settings.mode, settings.pass_of.is_some(), path),
+        Self::of_row(path, settings.roll_reference.as_ref().map(|r| r.id), settings.mode, settings.pass_of.is_some())
+    }
+
+    /// `of` on what an index row caches of the sidecar: its reference, its mode and whether it is a pass.
+    pub fn of_row(path: &str, reference: Option<Id>, mode: ConversionMode, pass: bool) -> Option<RollKey> {
+        match reference {
+            Some(id) => Some(RollKey::Measured(id)),
+            None => slide(mode, pass, path),
         }
     }
 }
@@ -81,11 +86,14 @@ pub fn reference(path: &str) -> Option<Id> {
     reference_in(&settings(path)?)
 }
 
-/// What a Reset to Default reaches: frames and the rolls they stand on.
+/// What a Reset to Default reaches: frames and the rolls they stand on, and the files they are made of, read where the
+/// reach is found so the reset reads no file.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ResetReach {
     pub frames: BTreeSet<String>,
     pub references: BTreeSet<Id>,
+    /// The frames with each made of passes spelt out as its three files.
+    pub files: Vec<String>,
 }
 
 /// The paths among `paths` in a folder holding one of `anchors`: a copy of a roll beside it names the
@@ -95,21 +103,21 @@ pub fn beside(anchors: &[String], paths: &[String]) -> Vec<String> {
     paths.iter().filter(|p| folders.contains(&paths::parent(p))).cloned().collect()
 }
 
-/// The rolls `picked` stands on and every frame naming one of them beside it.
+/// The rolls `picked` stands on and every frame naming one of them beside it, with the files they are made of.
 pub fn reset_reach(picked: &[String], library: &[String]) -> ResetReach {
     let mut reach = ResetReach::default();
     for path in picked {
         reach.references.extend(reference(path));
         reach.frames.insert(path.clone());
     }
-    if reach.references.is_empty() {
-        return reach;
-    }
-    for path in &beside(picked, library) {
-        if reference(path).is_some_and(|id| reach.references.contains(&id)) {
-            reach.frames.insert(path.clone());
+    if !reach.references.is_empty() {
+        for path in &beside(picked, library) {
+            if reference(path).is_some_and(|id| reach.references.contains(&id)) {
+                reach.frames.insert(path.clone());
+            }
         }
     }
+    reach.files = crate::rgb_passes::expanded(&reach.frames.iter().cloned().collect::<Vec<_>>());
     reach
 }
 
@@ -150,6 +158,30 @@ mod tests {
         // Twin: a pick in both folders reaches both, as the reference alone would.
         let both = reset_reach(&[library[0].clone(), library[3].clone()], &library);
         assert_eq!(both.frames.len(), 4);
+    }
+
+    /// A row read off a sidecar tells its roll as the sidecar does, so a roll's frames are told from the index alone.
+    #[test]
+    fn a_rows_roll_is_its_sidecars() {
+        let scratch = Scratch::new("roll-membership-rows");
+        let root = paths::normal(&scratch.path().to_string_lossy()).into_owned();
+        let id = Id::new();
+        let reference = RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
+        let measured = PipelineSettings { roll_reference: Some(reference), ..PipelineSettings::default() };
+        let slide = PipelineSettings { mode: ConversionMode::Positive, ..PipelineSettings::default() };
+        for (name, settings) in [("a.ARW", &measured), ("b.ARW", &slide), ("c.ARW", &PipelineSettings::default())] {
+            let path = paths::join(&paths::join(&root, "Roll"), name);
+            std::fs::create_dir_all(paths::parent(&path)).unwrap();
+            std::fs::write(&path, b"").unwrap();
+            sidecar::write(settings, Path::new(&path), WriteOptions::default()).unwrap();
+            let row = crate::library::indexed(&path).expect("a row");
+            assert_eq!(row.roll_key(), RollKey::of(&path, settings), "{name}");
+        }
+        let row = crate::library::indexed(&paths::join(&paths::join(&root, "Roll"), "a.ARW")).unwrap();
+        assert_eq!(row.roll_reference, Some(id));
+        // Twin: a negative never measured stands on no roll, a slide on its folder.
+        let none = crate::library::indexed(&paths::join(&paths::join(&root, "Roll"), "c.ARW")).unwrap();
+        assert_eq!((none.roll_reference, none.roll_key()), (None, None));
     }
 
     /// A slide roll, which no measure gives a reference, is its folder's slides: a negative never

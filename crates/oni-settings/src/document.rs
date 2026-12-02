@@ -194,6 +194,8 @@ pub struct Envelope {
     pub exif: ExifLine,
     /// The format the sidecar is stored at, so what caches it reads an earlier one again once brought.
     pub format: Option<i64>,
+    /// The measure the frame stands on, so what caches it tells a roll's frames with no sidecar read.
+    pub roll_reference: Option<crate::Id>,
 }
 
 /// The envelope alone, its settings left undecoded; `None` on a document that is not JSON. It reads
@@ -219,5 +221,6 @@ pub fn envelope(data: &[u8]) -> Option<Envelope> {
         // Format 21 and under keep the line under `exif`.
         exif: read(map, "exifLine").or_else(|| read(map, "exif")).unwrap_or_default(),
         format: Some(tolerant::ns_integer(map.get("version")).unwrap_or(0)),
+        roll_reference: fact("rollReference").and_then(|r| r.get("id")?.as_str().and_then(crate::Id::parse)),
     })
 }

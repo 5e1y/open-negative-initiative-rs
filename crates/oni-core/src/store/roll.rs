@@ -34,8 +34,8 @@ pub fn split(pass: &PipelineSettings, framing: Option<Geometry>) -> PipelineSett
 }
 
 /// Reset the Roll: back to unconverted, a pass split from its lead, every crop gone (owner's call).
-fn defaulted(settings: &PipelineSettings, framing: Option<Geometry>) -> PipelineSettings {
-    PipelineSettings { geometry: Geometry::default(), ..split(settings, framing) }
+fn defaulted(settings: &PipelineSettings) -> PipelineSettings {
+    PipelineSettings { geometry: Geometry::default(), ..parameters::unconverted(settings) }
 }
 
 /// A frame of a roll prepared as digital: no film to measure, no roll reference, as a new preparation replaces the one
@@ -128,42 +128,23 @@ impl EditorStore {
     }
 
     /// `resetToDefault`: every frame reached back to unconverted, a triplet split into its three
-    /// shots on the crop drawn, all as one step.
+    /// shots, all as one step; the files the reach found are all it rewrites, none read here.
     pub fn reset_to_default(&mut self, reach: &ResetReach) -> usize {
         self.release();
         if self.deferring() {
             return 0;
         }
         let open = self.path().map(str::to_string);
-        let frames: Vec<String> = reach.frames.iter().cloned().collect();
-        let files: BTreeSet<String> = rgb_passes::expanded(&frames).into_iter().collect();
         let mut step = Written::default();
-        // The open frame's passes are read before it is blanked.
-        let mut framings: HashMap<String, Geometry> = HashMap::new();
-        if let Some(current) = open.as_ref().filter(|p| files.contains(*p)) {
-            if let Some(passes) = &self.settings.rgb_passes {
-                for pass in rgb_passes::paths_beside(passes, current) {
-                    if pass != *current {
-                        framings.insert(pass, self.settings.geometry);
-                    }
-                }
-            }
-            if self.takes_hands() {
-                let handled: Vec<String> = files.iter().cloned().collect();
-                step = self.lay_open(defaulted(&self.settings, None), &handled);
-            }
+        if open.as_ref().is_some_and(|p| reach.files.contains(p)) && self.takes_hands() {
+            step = self.lay_open(defaulted(&self.settings), &reach.files);
         }
-        let others: Vec<String> = files.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        for (pass, framing) in rgb_passes::framings(&others, &|p| self.mosaic(&p.to_string_lossy())) {
-            framings.entry(pass).or_insert(framing);
-        }
+        let others: Vec<String> = reach.files.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
         for id in &reach.references {
             self.measured.remove(&oni_library::roll_membership::RollKey::Measured(*id));
         }
         let label = reset_label(reach.frames.len());
-        let deferred = self.deferred(step, &others, Finish::named(move |_| label.clone(), Vec::new()), move |path, loaded| {
-            Some(defaulted(loaded, framings.get(path).copied()))
-        });
+        let deferred = self.deferred(step, &others, Finish::named(move |_| label.clone(), Vec::new()), move |_, loaded| Some(defaulted(loaded)));
         self.launched(deferred);
         reach.frames.len()
     }

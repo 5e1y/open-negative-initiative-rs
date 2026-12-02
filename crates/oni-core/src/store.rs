@@ -49,13 +49,32 @@ type Settings = BTreeMap<String, PipelineSettings>;
 /// which the host reads off the bytes.
 pub struct Archive {
     pub paths: Vec<String>,
+    /// Each path's roll as the host's index rows cache it; none given, each sidecar is read for it.
+    pub rolls: Option<std::collections::HashMap<String, Option<RollKey>>>,
     /// Shared, so a mark run off the host's thread reads the same rule.
     pub mosaic: std::sync::Arc<dyn Fn(&Path) -> bool + Send + Sync>,
 }
 
 impl Archive {
     pub fn new(paths: Vec<String>, mosaic: impl Fn(&Path) -> bool + Send + Sync + 'static) -> Archive {
-        Archive { paths, mosaic: std::sync::Arc::new(mosaic) }
+        Archive { paths, rolls: None, mosaic: std::sync::Arc::new(mosaic) }
+    }
+
+    /// The frames among the paths standing on roll `key`, told off the rows when the host gave them.
+    pub fn members(&self, key: &RollKey) -> std::collections::HashSet<String> {
+        match &self.rolls {
+            Some(rolls) => self.paths.iter().filter(|p| rolls.get(*p).is_some_and(|k| k.as_ref() == Some(key))).cloned().collect(),
+            None => roll_membership::members(key, &self.paths),
+        }
+    }
+
+    /// The reference `path` stands on, off its row when the host gave one, else off its sidecar.
+    pub fn reference(&self, path: &str) -> Option<oni_settings::Id> {
+        match self.rolls.as_ref().and_then(|rolls| rolls.get(path)) {
+            Some(Some(RollKey::Measured(id))) => Some(*id),
+            Some(_) => None,
+            None => roll_membership::reference(path),
+        }
     }
 }
 
@@ -232,10 +251,21 @@ impl EditorStore {
     /// found, so a lay reads no sidecar; any path come or gone, another folder's, scans them again.
     pub fn set_archive_paths(&mut self, paths: Vec<String>) {
         let held = |p: &[String]| p.iter().cloned().collect::<std::collections::HashSet<String>>();
-        if held(&paths) != held(&self.archive.paths) {
+        if held(&paths) != held(&self.archive.paths) || self.archive.rolls.take().is_some() {
             self.measured.clear();
         }
         self.archive.paths = paths;
+    }
+
+    /// `set_archive_paths` with each path's roll as the host's rows cache it, which every roll is then told by, no
+    /// sidecar read; a roll moved on any row finds every roll again.
+    pub fn set_archive_rows(&mut self, rows: Vec<(String, Option<RollKey>)>) {
+        let rolls: std::collections::HashMap<String, Option<RollKey>> = rows.iter().cloned().collect();
+        if self.archive.rolls.as_ref() != Some(&rolls) {
+            self.measured.clear();
+        }
+        self.archive.paths = rows.into_iter().map(|(path, _)| path).collect();
+        self.archive.rolls = Some(rolls);
     }
 
     /// The fields moved since the last call: what a view re-reads, and nothing else.

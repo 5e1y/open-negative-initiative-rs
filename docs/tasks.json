@@ -16211,5 +16211,40 @@
     "title": "A check's pump waits for frames opened together to be read, as it waits for a gesture's writes",
     "status": "done",
     "detail": "Since Edit Together reads its frames off the window (#5259), ⌘A then Return in the gallery check asserted the four lit before their read landed; the Windows runner, slower to start the read's thread, saw C alone. The store now tells a read on its way (together_reading), and landing_awaited_here, the rig's default wait, holds the pump for it. together_read opens four frames on a card read at 150 ms a sidecar: the pump hands back with the three beside the open one laid; its twin, a pump that does not wait, finds none."
+  },
+  {
+    "id": 5267,
+    "type": "perf",
+    "title": "Paste Settings tells a roll's frames off the index rows, no sidecar read: each row keeps the measure its sidecar stands on",
+    "status": "done",
+    "detail": "Paste Settings' check read every target's sidecar on the window's thread before handing the gesture on, a file read and a whole JSON parse per photo: seconds on a camera's card of 800. The sidecar's envelope, which a folder's read already parses, now gives the rollReference id, kept in each index row (schema 15, a new index file read again from the sidecars); the store takes each row's roll with the archive's paths and answers from them. Check: store rows_roll (the rows name the copy's roll while the sidecars on disk name another: Ready from the rows; twin: paths alone read the sidecars, AnotherRoll), roll_membership a_rows_roll_is_its_sidecars, and the index's every-column round trip."
+  },
+  {
+    "id": 5268,
+    "type": "perf",
+    "title": "Undo, Redo, Prepare and a roll field's release tell a roll's frames off the rows, never by reading the folder's sidecars",
+    "status": "done",
+    "detail": "roll_scope, read by every publish of the bar, found a roll's frames by reading each sidecar of the open folder once its cache was emptied, which every Undo or Redo on a measured photo, every Prepare, Reset the Roll and a roll field's release did: 800 reads on the window's thread while the writing thread rewrote the same files. The store now tells them off the rows the host hands it on every lay (the fix of the Paste Settings check), so emptying the cache costs nothing. Check: store rows_roll (the roll's frames counted off the rows while the disk says otherwise; twin: paths alone, the open frame alone)."
+  },
+  {
+    "id": 5269,
+    "type": "perf",
+    "title": "Notches of one step share one pass of the roll: a pass not begun takes the next of the same step",
+    "status": "done",
+    "detail": "Each press of a roll field's key or arrow settles at once and queued a whole pass of the roll, re-reading and re-writing every frame, though the history gathers the presses into one step: ten presses, ten passes, during which no photo opens and Undo is refused. A pass waiting for the same step now absorbs the next, laying both on each frame in one read and one write. Check: store rolls_queued notches_gathered_in_one_step_share_one_pass_of_the_roll (ten presses of a gain wait as one pass, the roll takes all ten, one undo takes them back; twin: presses past the step's window stay passes of their own)."
+  },
+  {
+    "id": 5270,
+    "type": "perf",
+    "title": "Reset the Roll reads no file on the window's thread: its reach spells the passes out off it, and the dead pass framings go",
+    "status": "done",
+    "detail": "Reset the Roll read each frame two or three times on the window's thread before its rewrite: the passes spelt out (two reads per frame), then each lead's framing for its passes, which the reset then threw away, every crop going (owner's call). The reach, found off the thread already, now carries the files the frames are made of; the reset rewrites those and reads nothing, the framings removed. Check: store reset_reach (a lead's passes found by the reach are reset though its sidecar names them no more; twin: a reach found after that change reaches the lead alone)."
+  },
+  {
+    "id": 5271,
+    "type": "fix",
+    "title": "An export's default body is laid on every roll its frames alone name in one gesture, never refused from the second",
+    "status": "done",
+    "detail": "At an export, each roll with no body took the Kit's default body through a gesture of its own: the first went to the disk and the next were refused with 'Writing… is still under way' in the middle of the export, their frames left without the body. A folder's roll still writes its marker; the rolls their frames alone name now take their bodies in one gesture over all their frames, each frame its own roll's body by its film's id, and the rolls taken are those laid or being laid. Check: kit::defaults each_roll_takes_its_own_body_in_one_lay (a frame takes its roll's body, another roll's none; twin: a roll naming a body keeps it)."
   }
 ]

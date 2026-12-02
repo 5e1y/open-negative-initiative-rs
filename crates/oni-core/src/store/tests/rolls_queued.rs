@@ -115,3 +115,31 @@ fn paste_to_roll_passes_over_a_photo_beside_it_whose_sidecar_reads_wrong() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+
+fn red_gain(p: &str) -> f32 {
+    sidecar::read(Path::new(p), false).unwrap().settings.gains.stops[0]
+}
+
+#[test]
+fn notches_gathered_in_one_step_share_one_pass_of_the_roll() {
+    let (mut store, dir, [_, b, c]) = roll_of_three("rolls-absorbed");
+    let gain = crate::knob::Knob::Gain(crate::Channel::Red);
+    let start = store.settings().gains.stops[0];
+    for i in 0..10 {
+        store.apply_at(Command::Step { knob: gain, by: 0.01 }, f64::from(i) * 0.1);
+    }
+    assert_eq!(store.rolls.len(), 1, "ten notches of one step wait as one pass of the roll");
+    store.rolls_here();
+    let moved = store.settings().gains.stops[0];
+    assert!((moved - start - 0.1).abs() < 1e-4, "the open frame took the ten notches: {moved}");
+    assert_eq!((red_gain(&b), red_gain(&c)), (moved, moved), "the one pass laid all ten on the roll");
+    assert!(!store.undo().is_empty());
+    assert_eq!((store.settings().gains.stops[0], red_gain(&b), red_gain(&c)), (start, start, start), "one undo, the whole roll");
+    // Twin: notches spaced past the step's window are steps of their own, each its own pass.
+    for i in 0..3 {
+        store.apply_at(Command::Step { knob: gain, by: 0.01 }, 100.0 + f64::from(i) * 10.0);
+    }
+    assert_eq!(store.rolls.len(), 3);
+    store.rolls_here();
+    let _ = std::fs::remove_dir_all(&dir);
+}

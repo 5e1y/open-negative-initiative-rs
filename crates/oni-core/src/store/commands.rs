@@ -168,7 +168,12 @@ impl EditorStore {
         let mark = self.history.record_edit(&path, step.0, step.1, now);
         if let Some((later, transform)) = roll.filter(|(later, _)| !later.is_empty()) {
             let roll = self.planned(&later, Box::new(move |p, s| transform(p, s)));
-            self.rolls.push_back((mark, roll));
+            // Notches gathered in one step share one pass of the roll, the waiting one taking the next.
+            match self.rolls.pop_back() {
+                Some((waiting, queued)) if waiting.is_some() && waiting == mark => self.rolls.push_back((mark, queued.absorbed(roll))),
+                Some(other) => self.rolls.extend([other, (mark, roll)]),
+                None => self.rolls.push_back((mark, roll)),
+            }
         }
     }
 
@@ -210,7 +215,7 @@ impl EditorStore {
         let mut found = match self.measured.get(&key) {
             Some(known) => known.clone(),
             None => {
-                let scanned: BTreeSet<String> = roll_membership::members(&key, &self.archive.paths).into_iter().collect();
+                let scanned: BTreeSet<String> = self.archive.members(&key).into_iter().collect();
                 self.measured.insert(key.clone(), scanned.clone());
                 scanned
             }

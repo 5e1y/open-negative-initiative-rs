@@ -100,11 +100,8 @@ impl Ctl {
                 _ if fresh => archive.unfold_every(),
                 _ => {}
             }
-            // Rows alike but for their medals name the same photos: the store's list stands.
-            if relaid == library::Relaid::Cut {
-                let every: Vec<String> = folder.rows.iter().map(|e| e.path.clone()).collect();
-                s.store.set_archive_paths(every);
-            }
+            // Each row's roll as the index caches it, so the store tells a roll's frames with no sidecar read.
+            s.store.set_archive_rows(folder.rows.iter().map(|e| (e.path.clone(), e.roll_key())).collect());
             let title = archive.groups.first().map(|g| g.title.clone()).unwrap_or_default();
             let restocked = s.nav.set_opened_stocks(archive.roll_stocks());
             s.archive = Some(archive);

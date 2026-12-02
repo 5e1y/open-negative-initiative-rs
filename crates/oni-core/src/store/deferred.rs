@@ -97,6 +97,24 @@ impl Deferred {
         Deferred { paths, mosaic, labels: Vec::new(), marks: None, preserving: false, candidates: false, transform, done: Arc::default() }
     }
 
+    /// This rewrite, not begun, and `then` laid after it on each frame in the one pass, which reads and writes each once;
+    /// a frame either leaves keeps the other's.
+    pub(super) fn absorbed(self, then: Deferred) -> Deferred {
+        let ours: std::collections::HashSet<String> = self.paths.iter().cloned().collect();
+        let theirs: std::collections::HashSet<String> = then.paths.iter().cloned().collect();
+        let (first, second) = (self.transform, then.transform);
+        let mut paths = self.paths;
+        paths.extend(then.paths.into_iter().filter(|p| !ours.contains(p)));
+        let transform: Transform = Box::new(move |p, s| {
+            let laid = if ours.contains(p) { first(p, s) } else { None };
+            if !theirs.contains(p) {
+                return laid;
+            }
+            second(p, laid.as_ref().unwrap_or(s)).or(laid)
+        });
+        Deferred::of(paths, self.mosaic, transform)
+    }
+
     /// The frames it rewrites, and how many are done, read as it runs.
     pub fn progress(&self) -> (Arc<AtomicUsize>, usize) {
         let marks = self.marks.as_ref().map_or(0, |(files, _)| files.len());

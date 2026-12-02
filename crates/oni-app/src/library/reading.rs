@@ -203,6 +203,7 @@ fn refreshed_with(row: &Entry, gate: bool) -> Entry {
                 kept_camera: None,
                 kept_lens: None,
                 sidecar_format: None,
+                roll_reference: None,
                 ..row.clone()
             };
         }
@@ -221,6 +222,7 @@ fn refreshed_with(row: &Entry, gate: bool) -> Entry {
         kept_camera: envelope.exif.camera,
         kept_lens: envelope.exif.lens,
         sidecar_format: envelope.format,
+        roll_reference: envelope.roll_reference,
         ..row.clone()
     }
 }

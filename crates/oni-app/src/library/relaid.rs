@@ -51,7 +51,7 @@ pub fn cuts() -> (usize, usize) {
 fn alike(a: &Entry, b: &Entry) -> bool {
     let Entry {
         path, imported_at, captured_at, fingerprint, label: _, film, manual_order, mode, pass_of, leads_passes, trashed_at, sheet,
-        kept_camera, kept_lens, marker_body, marker_lens, sidecar_format: _,
+        kept_camera, kept_lens, marker_body, marker_lens, sidecar_format: _, roll_reference: _,
     } = a;
     *path == b.path
         && *imported_at == b.imported_at

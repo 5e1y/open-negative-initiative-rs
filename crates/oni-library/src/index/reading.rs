@@ -96,5 +96,6 @@ pub(super) fn entry(row: &Row<'_>) -> rusqlite::Result<Entry> {
         marker_body: row.get(19)?,
         marker_lens: row.get(22)?,
         sidecar_format: row.get(20)?,
+        roll_reference: row.get::<_, Option<String>>(23)?.and_then(|text| Id::parse(&text)),
     })
 }

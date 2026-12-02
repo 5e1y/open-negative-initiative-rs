@@ -126,6 +126,7 @@ fn full_row() -> Entry {
         marker_body: Some("Pentax MX".into()),
         marker_lens: Some("Takumar 50mm".into()),
         sidecar_format: Some(22),
+        roll_reference: Id::parse("6F9619FF-8B86-D011-B42D-00C04FC964FF"),
     }
 }
 
