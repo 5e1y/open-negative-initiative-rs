@@ -92,22 +92,44 @@ impl Ctl {
             crate::bench::chain::viewed(crate::bench::chain::Viewed { stages, coarse: done.coarse, asked_scale, landed_scale });
         }
         w.window().request_redraw();
-        // The photo's kept size, the crop's own figure, never the render's reduced extent scaled back up.
-        let status = {
-            let (name, place) = {
-                let s = self.state.borrow();
-                let path = s.open_path();
-                // Its place on the roll, which a name alone loses on a long one.
-                let place = path.and_then(|p| s.archive.as_ref()?.place(p));
-                let place = place.map(|(number, count)| format!(" · {}", tr!("Frame {number} of {count}", number = number, count = count)));
-                (path.map(stem).unwrap_or_default(), place.unwrap_or_default())
-            };
-            match self.kept_size() {
-                Some((w, h)) => format!("{name}{place} · {w:.0} × {h:.0}"),
-                None => format!("{name}{place} · {width} × {height}"),
-            }
+        let size = self.shown_size().unwrap_or((width as f64, height as f64));
+        self.lay_frame_line(size);
+    }
+
+    fn lay_frame_line(&self, size: (f64, f64)) {
+        let line = self.frame_line(size);
+        if let Some(w) = self.window() {
+            w.global::<Canvas>().set_status(line.as_str().into());
+        }
+        self.state.borrow_mut().frame_line = line;
+    }
+
+    /// The open photo's name, its place on the roll, which a name alone loses on a long one, and its size.
+    fn frame_line(&self, (width, height): (f64, f64)) -> String {
+        let s = self.state.borrow();
+        let path = s.open_path();
+        let place = path.and_then(|p| s.archive.as_ref()?.place(p));
+        let place = place.map(|(number, count)| format!(" · {}", tr!("Frame {number} of {count}", number = number, count = count)));
+        format!("{}{} · {width:.0} × {height:.0}", path.map(stem).unwrap_or_default(), place.unwrap_or_default())
+    }
+
+    /// The roll gained or lost photos: the photo on screen says its place anew, never over another message.
+    pub(in crate::app) fn publish_place(&self) {
+        let Some(w) = self.window() else { return };
+        let shown = {
+            let s = self.state.borrow();
+            !s.frame_line.is_empty() && w.global::<Canvas>().get_status() == s.frame_line.as_str()
         };
-        w.global::<Canvas>().set_status(status.into());
+        if let Some(size) = self.shown_size().filter(|_| shown) {
+            self.lay_frame_line(size);
+        }
+    }
+
+    /// The size the status line says: the photo's kept size, the crop's own figure, but in Scratches, which shows the
+    /// whole scan, its size; never a render's reduced extent scaled back up.
+    fn shown_size(&self) -> Option<(f64, f64)> {
+        let whole = self.state.borrow().placed().and_then(|p| p.geometry.filter(|g| g.crop_bypassed).map(|_| p.full));
+        whole.filter(|_| self.scratching()).or_else(|| self.kept_size())
     }
 
     /// The open frame's decode failed under the reading it still wants: the card says why, and offers

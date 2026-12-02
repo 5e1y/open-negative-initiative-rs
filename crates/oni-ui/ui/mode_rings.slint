@@ -20,10 +20,12 @@ export component ModeRings {
     property <bool> sheet: root.keys && Bar.editing && Bar.whole;
     property <bool> crop: root.keys && Bar.editing && PanelState.tab == PanelTab.crop;
     property <bool> dust: root.keys && Bar.editing && PanelState.tab == PanelTab.dedust;
+    property <bool> scratches: root.keys && Bar.editing && PanelState.tab == PanelTab.scratches;
     property <bool> compare: root.keys && Bar.editing && Canvas.split >= 0;
     property <int> crop-depth: root.sheet ? 1 : 0;
     property <int> dust-depth: root.crop-depth + (root.crop ? 1 : 0);
-    property <int> compare-depth: root.dust-depth + (root.dust ? 1 : 0);
+    property <int> scratches-depth: root.dust-depth + (root.dust ? 1 : 0);
+    property <int> compare-depth: root.scratches-depth + (root.scratches ? 1 : 0);
     property <bool> base: root.keys && Bar.editing && PanelState.base-armed && PanelState.tab == PanelTab.color;
     property <int> base-depth: root.compare-depth + (root.compare ? 1 : 0);
     sheet-held := Held { open: root.sheet; }
@@ -75,6 +77,25 @@ export component ModeRings {
         depth: root.dust-depth;
         key-x: Bar.dust-x;
         key-width: Bar.dust-width;
+        card-x: root.card-x;
+        card-y: root.card-y;
+        card-width: root.card-width;
+        card-height: root.card-height;
+        square-top-right: root.square-top-right;
+        square-left: root.square-left;
+        square-right: root.square-right;
+    }
+    scratches-held := Held { open: root.scratches; }
+    if scratches-held.laid: ModeRing {
+        shown: root.scratches;
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        ink: ToolStyle.scratches;
+        depth: root.scratches-depth;
+        key-x: Bar.scratches-x;
+        key-width: Bar.scratches-width;
         card-x: root.card-x;
         card-y: root.card-y;
         card-width: root.card-width;

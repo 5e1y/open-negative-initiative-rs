@@ -1,11 +1,16 @@
-//! `PanelTab`'s routes: the crop and De-dust are left for the last panel the hand was in, recorded
+//! `PanelTab`'s routes: the canvas tools are left for the last panel the hand was in, recorded
 //! on every route, and Return validates the frames a hand draws, the measuring window first, then DONE.
 
 use crate::PanelTab;
 
-/// A way out never lands back on the crop or the dust tool.
+/// A canvas tool, opened by its key and left by its DONE or its Cancel, never one of the bar's panes.
+pub fn is_tool(tab: PanelTab) -> bool {
+    matches!(tab, PanelTab::Crop | PanelTab::Dedust | PanelTab::Scratches)
+}
+
+/// A way out never lands back on a canvas tool.
 pub fn leaving(wanted: PanelTab) -> PanelTab {
-    if matches!(wanted, PanelTab::Crop | PanelTab::Dedust) { PanelTab::Color } else { wanted }
+    if is_tool(wanted) { PanelTab::Color } else { wanted }
 }
 
 /// `measuring:` on the canvas: the window drawn while armed on the crop or on Color alone.
@@ -42,7 +47,7 @@ impl Route {
         if old == next {
             return;
         }
-        if !matches!(old, PanelTab::Crop | PanelTab::Dedust) {
+        if !is_tool(old) {
             self.last_panel = old;
         }
         if old == PanelTab::Crop {
@@ -66,7 +71,7 @@ impl Route {
             self.armed = false;
             return Validated::Disarmed;
         }
-        if matches!(self.shown, PanelTab::Crop | PanelTab::Dedust) { Validated::Leave } else { Validated::Nothing }
+        if is_tool(self.shown) { Validated::Leave } else { Validated::Nothing }
     }
 
     pub fn window_shown(&self) -> bool {
@@ -93,6 +98,9 @@ mod tests {
         r.moved(PanelTab::Color);
         r.moved(PanelTab::Color);
         assert_eq!(r.last_panel, PanelTab::Details, "a tab picked again records nothing");
+        r.moved(PanelTab::Scratches);
+        assert_eq!((r.last_panel, r.toggled(PanelTab::Scratches)), (PanelTab::Color, PanelTab::Color), "nor is Scratches");
+        r.moved(PanelTab::Details);
         r.last_panel = PanelTab::Crop;
         assert_eq!(r.way_out(), PanelTab::Color, "a modal panel recorded leads to Color");
     }
@@ -105,6 +113,8 @@ mod tests {
         let mut dust = Route { shown: PanelTab::Dedust, last_panel: PanelTab::Color, armed: true };
         assert!(!dust.window_shown());
         assert_eq!(dust.validate(), Validated::Leave, "Return is De-dust's DONE too");
+        let mut scratches = Route { shown: PanelTab::Scratches, last_panel: PanelTab::Color, armed: false };
+        assert_eq!(scratches.validate(), Validated::Leave, "and Scratches'");
         let mut colour = Route { shown: PanelTab::Color, last_panel: PanelTab::Color, armed: true };
         assert!(colour.window_shown());
         assert_eq!((colour.validate(), colour.validate()), (Validated::Disarmed, Validated::Nothing));

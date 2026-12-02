@@ -176,12 +176,13 @@ impl Pipeline {
         Ok(image.then_reading(stages::flat_field(&flat_field::arguments(f, s.mode, per_channel)), &[fitted]))
     }
 
-    /// The decoded scan with each correction's patch through its feathered stroke, laid together; one
+    /// The decoded scan with each repair's patch, the scratches' then the dust's, through its feathered stroke; one
     /// with no patch is left out. A patch is cut on it and keyed on its reading alone.
     pub fn patched(&mut self, graph: &mut Graph, image: Image, s: &PipelineSettings, scale: f64, inputs: &Inputs) -> Result<Image> {
-        let patched = |c: &&oni_settings::frame::Correction| !c.stroke.is_empty();
-        let named: Vec<_> = s.corrections.iter().filter(patched).filter_map(|c| Some((c, *inputs.patches.get(&c.id)?))).collect();
-        self.healing.laid(graph, image, &named, scale)
+        let repairs: Vec<_> = s.repairs().filter(|c| !c.stroke.is_empty()).collect();
+        let named: Vec<_> = repairs.iter().filter_map(|c| Some((c.as_ref(), *inputs.patches.get(&c.id)?))).collect();
+        let exact = |c: &oni_settings::frame::Correction| s.scratches.iter().any(|one| c.gesture == Some(one.id));
+        self.healing.laid(graph, image, &named, scale, &exact)
     }
 
     fn curves(&mut self, graph: &mut Graph, image: Image, set: &CurveSet) -> Result<Image> {

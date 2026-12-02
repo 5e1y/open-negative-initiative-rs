@@ -10,6 +10,15 @@ import { Inward } from "depth.slint";
 import { Icons } from "icons.slint";
 
 export global RollStyle {
+    // The least a frame takes on a strip looked over: its number and "skipped" read whole, six to a sheet's width.
+    out property <length> strip-frame: 80px;
+    // A strip with its picture is as tall as the window leaves it, to place a frame's edges by eye: what the rest of
+    // its sheet takes, the least it keeps, and the share of the sheet's width a frame fills at most, its gaps beside it.
+    out property <length> strip-rest: 340px;
+    out property <length> strip-least: 160px;
+    out property <float> strip-share: 0.6;
+    // The frames a strip shown whole lays across its sheet, a longer roll's sliding past them.
+    out property <int> strip-across: 6;
     out property <int> columns: 3;
     out property <int> sheet-columns: 6;
     out property <length> loupe: 160px;

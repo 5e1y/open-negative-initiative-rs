@@ -8,7 +8,8 @@ use oni_settings::frame::Correction;
 mod awaited;
 mod cost;
 mod ensure;
-pub use ensure::{Made, ensure, pending};
+mod scratches;
+pub use ensure::{Made, awaits, ensure, pending};
 use awaited::lowest;
 use cost::{Candidate, Costs};
 

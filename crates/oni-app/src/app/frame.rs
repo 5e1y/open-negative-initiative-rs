@@ -131,7 +131,7 @@ mod tests {
 
     fn held(path: &str) -> Frame {
         let mut f = Frame::opened(path, render::Reading::default(), None);
-        f.placed = Some(Placed { x: 0.0, y: 0.0, width: 600.0, height: 400.0, full: (6048.0, 4032.0), whole: true, at_full_resolution: false });
+        f.placed = Some(Placed { x: 0.0, y: 0.0, width: 600.0, height: 400.0, full: (6048.0, 4032.0), geometry: None, whole: true, at_full_resolution: false });
         f
     }
 

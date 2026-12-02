@@ -25,6 +25,7 @@ impl Ctl {
             s.nav.opened_rolls = rolls;
         }
         self.publish_navigator();
+        self.publish_place();
         self.fresh_read();
     }
 

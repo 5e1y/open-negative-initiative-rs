@@ -2,6 +2,13 @@
 
 use super::*;
 
+/// The folder picker `Open Folder…` shows; a check hands its own.
+pub type Picker = Box<dyn Fn() -> Option<PathBuf>>;
+/// Where a deleted preset file goes: the system's Trash, or a check's own folder.
+pub type Discard = Box<dyn Fn(&Path) -> std::io::Result<()>>;
+/// Where the Folder key shows a folder: the Finder, or a check's own record.
+pub type Shower = Box<dyn Fn(&Path)>;
+
 pub struct Options {
     pub screen: Screen,
     /// Slint draws the window on the engine's device and takes the canvas texture as it is; on its
@@ -38,6 +45,8 @@ pub struct Options {
     pub tldb: TldbSite,
     /// Where the Kit's token lies; none takes the site's own, and a check hands one that counts its calls.
     pub vault: Option<std::sync::Arc<dyn Vault>>,
+    /// The film scanners attached to the machine in the app; none, or a simulated one, in a check or a bench.
+    pub scanners: std::sync::Arc<dyn oni_coolscan::Scanners>,
     /// The system's Reduce Motion in the app; a check moves as on a machine that animates, whatever its runner says.
     pub reduce_motion: fn() -> bool,
 }
@@ -126,6 +135,7 @@ impl Default for Options {
             browse: Box::new(system::open_url),
             tldb: TldbSite::None,
             vault: None,
+            scanners: std::sync::Arc::new(oni_coolscan::NoScanner),
             reduce_motion: || false,
         }
     }

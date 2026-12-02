@@ -1,0 +1,51 @@
+// Scratches over the editor's canvas: a click looks for a scratch there, a drag pans, and a line either side of the
+// one found, or of the one its row is under the hand, leaves the scratch itself in sight.
+import { Trace, TraceTone, Stroke, Space } from "ds/ds.slint";
+import { Canvas } from "canvas_state.slint";
+
+export component ScratchPick inherits Rectangle {
+    callback refocused();
+    callback menu(length, length);
+    if Canvas.scratch-lines != "": Trace {
+        width: parent.width;
+        height: parent.height;
+        commands: Canvas.scratch-lines;
+        tone: Canvas.scratch-laid ? TraceTone.source : TraceTone.live;
+        thickness: Stroke.line;
+    }
+    hand := TouchArea {
+        property <length> from-x;
+        property <length> from-y;
+        property <bool> panned;
+        property <bool> over: self.mouse-x >= Canvas.picture-x && self.mouse-x <= Canvas.picture-x + Canvas.picture-width
+            && self.mouse-y >= Canvas.picture-y && self.mouse-y <= Canvas.picture-y + Canvas.picture-height;
+        mouse-cursor: self.panned && self.pressed ? MouseCursor.grabbing : self.over ? MouseCursor.crosshair : MouseCursor.default;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.refocused();
+                self.from-x = self.mouse-x;
+                self.from-y = self.mouse-y;
+                self.panned = false;
+                Canvas.grabbed(self.mouse-x, self.mouse-y);
+            }
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up && !self.panned) {
+                Canvas.scratch-clicked(self.mouse-x, self.mouse-y);
+            }
+        }
+        moved => {
+            // A click's own tremor is no pan.
+            if (abs(self.mouse-x - self.from-x) > Space.xs || abs(self.mouse-y - self.from-y) > Space.xs) {
+                self.panned = true;
+            }
+            if (self.panned) {
+                Canvas.dragged(self.mouse-x, self.mouse-y);
+            }
+        }
+        scroll-event(event) => {
+            Canvas.scrolled(event.delta-x, event.delta-y, self.mouse-x, self.mouse-y, event.modifiers.control) ? EventResult.accept : EventResult.reject
+        }
+    }
+}

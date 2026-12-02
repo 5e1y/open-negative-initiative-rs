@@ -1,0 +1,16 @@
+// The app's own state and its doors into Rust: the gallery or the editor, the columns folded, a key, a menu item.
+import { Act } from "act.slint";
+
+export global App {
+    in-out property <bool> gallery;
+    // A build without a release's stamp: the developer's menu items show.
+    in property <bool> dev;
+    in property <bool> panel-hidden;
+    in property <bool> library-hidden;
+    // A key with control, meta, shift and alt, then whether it repeats; Slint hands ⌘ as control on
+    // macOS, its Control key as meta; Rust answers whether the key was claimed.
+    callback key(string, bool, bool, bool, bool, bool) -> bool;
+    callback menu(Act);
+    // A sheet shown or closed, so the menus go dark behind it or come back.
+    callback sheet-changed();
+}

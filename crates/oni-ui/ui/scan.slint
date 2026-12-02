@@ -1,0 +1,392 @@
+// Film scanned on a Nikon Coolscan: what is in it and where its scans go, the strip looked over, then its
+// frames scanned into the roll. Rust holds every value and rule.
+import { Sheet, Label, Button, Progress, TextRole, Tone, Space, SheetFooter, Field, TextField, Tabs, Toggle, Picker, Picture, SelectionRing, RingPlacement, Hatch, RollStyle, SheetStyle, Scroller, Badge, HelpMark, KeyScope, WarningBand, GuideLine, Colour, Stroke } from "ds/ds.slint";
+
+export enum ScanStage { setup, working, review, finished, failed }
+
+// A frame on the preview, its edges as fractions of its length, and of its height where strips lie side by side.
+export struct ScanFrame { first: float, last: float, top: float, bottom: float, taken: bool }
+
+export global Scanning {
+    in property <bool> shown;
+    in property <ScanStage> stage;
+    in property <[string]> scanners;
+    // The scanners, then Look Again.
+    in property <[string]> scanner-entries;
+    in property <int> scanner;
+    // The scanners are being looked for.
+    in property <bool> looking;
+    in property <string> missing;
+    in property <string> name;
+    // The roll a next strip goes on into, its name and folder then kept.
+    in property <bool> continuing;
+    // The roll named is there already: the scans are added to it.
+    in property <bool> joins;
+    in property <string> folder;
+    in property <string> folder-path;
+    in property <int> film;
+    // The film has colours to expose together or apart.
+    in property <bool> colour: true;
+    in property <int> metered;
+    in property <int> area;
+    in property <bool> remove-dust: true;
+    in property <bool> cleans: true;
+    in property <[string]> formats;
+    in property <int> format;
+    in property <bool> ready;
+    in property <string> message;
+    // The message says why an eject failed.
+    in property <bool> refused;
+    // Below zero sweeps while no count is known.
+    in property <float> fraction: -1;
+    // The frames to look at again, one warning a kind.
+    in property <[string]> warnings;
+    // The strip's scans saved so far: once one is, the sheet can leave the others to come behind the app.
+    in property <int> saved;
+    // Told to stop, its scanner not yet at rest.
+    in property <bool> stopping;
+    out property <bool> behind: !root.shown && root.stage == ScanStage.working;
+    in property <image> preview;
+    in property <[ScanFrame]> frames;
+    // The most frames one strip holds along the preview.
+    in property <int> along;
+    in property <int> selected;
+    in property <int> taken;
+    // The film can be given back by the scanner, and is being.
+    in property <bool> ejecting;
+    callback refreshed();
+    callback scanner-picked(int);
+    callback named(string);
+    callback choose-folder();
+    callback film-picked(int);
+    callback metered-picked(int);
+    callback area-picked(int);
+    callback dust-toggled(bool);
+    callback format-picked(int);
+    callback started();
+    callback frame-selected(int);
+    callback frame-taken(int, bool);
+    // A frame moved by columns of the preview.
+    callback frame-moved(int, int);
+    // A frame dragged from where it was pressed, by a fraction of the strip's length.
+    callback frame-pressed(int);
+    callback frame-dragged(int, float);
+    callback reviewed();
+    callback stopped();
+    callback ejected();
+    callback again();
+    callback closed();
+    callback hidden();
+}
+
+// One of two fields side by side, as wide as the other whatever each holds.
+component Half inherits Field {
+    min-width: 0px;
+    preferred-width: 0px;
+    horizontal-stretch: 1;
+}
+
+component Setup inherits VerticalLayout {
+    spacing: Space.m;
+    HorizontalLayout {
+        spacing: Space.m;
+        Half {
+            label: @tr("Scanner");
+            Picker {
+                enabled: Scanning.scanners.length > 0 && !Scanning.looking && !Scanning.ejecting;
+                value: Scanning.looking ? @tr("Looking for scanners…") : Scanning.scanners.length > 0 ? Scanning.scanners[Scanning.scanner] : @tr("No scanner found");
+                entries: Scanning.scanner-entries;
+                current: Scanning.scanner;
+                chosen(i) => { if (i < Scanning.scanners.length) { Scanning.scanner-picked(i); } else { Scanning.refreshed(); } }
+            }
+        }
+        Half {
+            label: @tr("Format");
+            Picker { value: Scanning.formats[Scanning.format]; entries: Scanning.formats; current: Scanning.format; chosen(i) => { Scanning.format-picked(i); } }
+        }
+    }
+    // Under the scanner it speaks of: that none was found, else what an eject answered.
+    if Scanning.missing == "" && Scanning.refused: WarningBand { text: Scanning.message; }
+    if Scanning.missing != "" || (Scanning.message != "" && !Scanning.refused): Label {
+        role: TextRole.note;
+        tone: Tone.secondary;
+        text: Scanning.missing != "" ? Scanning.missing : Scanning.message;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        spacing: Space.m;
+        Half {
+            label: @tr("Roll name");
+            TextField {
+                name: @tr("Roll name");
+                enabled: !Scanning.continuing;
+                value: Scanning.name;
+                edited(text) => { Scanning.named(text); }
+            }
+        }
+        Half {
+            label: @tr("Folder");
+            HorizontalLayout {
+                spacing: Space.s;
+                Label { text: Scanning.folder; wrap: no-wrap; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
+                // The folder's name shows; its whole path is the key's help.
+                Button { text: @tr("Choose…"); help: Scanning.folder-path; enabled: !Scanning.continuing; clicked => { Scanning.choose-folder(); } }
+            }
+        }
+    }
+    if Scanning.folder == "": Label { role: TextRole.note; tone: Tone.secondary; text: @tr("Choose the folder the roll goes in."); }
+    if Scanning.joins && !Scanning.continuing: Label { role: TextRole.note; tone: Tone.primary; wrap: word-wrap; text: @tr("This roll already exists. These scans are added after its last frame, so scan only this roll’s film here."); }
+    Field {
+        label: @tr("Film type");
+        Tabs {
+            tabs: [@tr("Colour Negative"), @tr("B&W Negative")];
+            selected: Scanning.film;
+            disabled: [Scanning.continuing, Scanning.continuing];
+            picked(i) => { Scanning.film-picked(i); }
+        }
+    }
+    HorizontalLayout {
+        spacing: Space.m;
+        Half {
+            label: @tr("Scanned area");
+            help: @tr("All the film takes in everything the scanner and its holder let through around each frame, up to halfway to the next one. Sprocket holes show where the holder leaves them open. Frame only keeps the edges the scanner found.");
+            Tabs {
+                tabs: [@tr("All the Film"), @tr("Frame Only")];
+                selected: Scanning.area;
+                picked(i) => { Scanning.area-picked(i); }
+            }
+        }
+        // Its own side either way, so the area beside it never moves.
+        if Scanning.colour: Half {
+            label: @tr("Colour exposure");
+            help: @tr("Together: one factor for red, green and blue. The film keeps its own colour, orange mask included, its clear film is kept from clipping, and the roll’s next strips take the same exposure. Separately: each colour is measured on its own, which takes much of the mask away, and every strip is measured again. Either way, a strip’s frames share one exposure, and ONI inverts the negative itself.");
+            Tabs {
+                tabs: [@tr("Together"), @tr("Separately")];
+                selected: Scanning.metered;
+                picked(i) => { Scanning.metered-picked(i); }
+            }
+        }
+        if !Scanning.colour: Rectangle {
+            min-width: 0px;
+            preferred-width: 0px;
+            horizontal-stretch: 1;
+        }
+    }
+    HorizontalLayout {
+        spacing: Space.xs;
+        alignment: start;
+        Toggle {
+            label: @tr("Remove dust and scratches with infrared");
+            on: Scanning.remove-dust && Scanning.cleans;
+            enabled: Scanning.cleans;
+            toggled(on) => { Scanning.dust-toggled(on); }
+        }
+        VerticalLayout {
+            alignment: center;
+            HelpMark {
+                subject: @tr("Remove dust and scratches with infrared");
+                note: @tr("Only the cleaned scan is saved. If the cleaning fails, the scan is saved as it is and the sheet says so.");
+            }
+        }
+    }
+    if !Scanning.cleans: Label { role: TextRole.note; tone: Tone.secondary; wrap: word-wrap; text: @tr("Infrared cannot tell dust from the silver of a black and white film."); }
+}
+
+component Review inherits VerticalLayout {
+    // The height the window leaves the strip.
+    in property <length> room;
+    // One frame large, to be placed by eye; else the whole strip, where a press goes to its frame and moves none.
+    property <bool> zoomed;
+    spacing: Space.m;
+    property <bool> pictured: Scanning.preview.width > 0;
+    Label {
+        role: TextRole.note;
+        wrap: word-wrap;
+        text: root.pictured ? (root.zoomed ? @tr("Drag the frame along the film, or use the buttons below, until its edges sit on the picture’s.") : @tr("Click a frame to see it large and place its edges. To leave one out, select it, then switch it off below."))
+            : @tr("This holder places its frames itself. To leave one out, select it, then switch it off below.");
+    }
+    strip := Rectangle {
+        accessible-role: list;
+        accessible-label: @tr("Frames");
+        accessible-description: @tr("The arrows select a frame, with Shift they move it, and Space leaves it out or takes it back.");
+        property <float> aspect: Scanning.preview.width / max(1, Scanning.preview.height);
+        // As large as the room and the width let its frames be, sliding sideways under the sheet's width.
+        property <length> large: min(root.room * self.aspect, max(self.width, self.width * RollStyle.strip-share * Scanning.along));
+        property <length> film-length: root.pictured && root.zoomed ? self.large
+            : root.pictured ? min(self.large, max(self.width, self.width * Scanning.along / RollStyle.strip-across))
+            : max(self.width, Scanning.frames.length * RollStyle.strip-frame);
+        changed film-length => { self.reveal(); }
+        property <int> selected: Scanning.selected;
+        // A frame held under the hand: the film waits for its release to slide, or the frame would jump under it.
+        property <bool> held;
+        function reveal() {
+            let frame = Scanning.frames[self.selected];
+            view.content-x = clamp(self.width / 2 - (frame.first + frame.last) / 2 * self.film-length, min(0px, self.width - self.film-length), 0px);
+        }
+        changed selected => { if (!self.held) { self.reveal(); } }
+        // As tall either way, so the sheet holds still under the press that goes to a frame.
+        height: root.pictured ? self.large / max(0.01, self.aspect) : RollStyle.strip-frame;
+        view := Scroller {
+            width: parent.width;
+            height: parent.height;
+            horizontal: true;
+            content-width: max(strip.width, strip.film-length);
+            content-height: strip.height;
+            film := Rectangle {
+                // Centred when shorter than the sheet is wide.
+                x: max(0px, (strip.width - strip.film-length) / 2);
+                y: (strip.height - self.height) / 2;
+                width: strip.film-length;
+                height: root.pictured ? strip.film-length / max(0.01, strip.aspect) : strip.height;
+                if root.pictured: Picture { width: parent.width; height: parent.height; source: Scanning.preview; }
+                for frame[i] in Scanning.frames: Rectangle {
+                    x: frame.first * film.width;
+                    y: frame.top * film.height;
+                    width: (frame.last - frame.first) * film.width;
+                    height: (frame.bottom - frame.top) * film.height;
+                    accessible-role: button;
+                    accessible-label: @tr("Frame {}", i + 1);
+                    accessible-description: frame.taken ? "" : @tr("{} skipped", i + 1);
+                    accessible-action-default => { Scanning.frame-selected(i); }
+                    // Never over the picture its edges are being placed on.
+                    if !frame.taken && !(root.zoomed && i == Scanning.selected): Hatch { width: parent.width; height: parent.height; }
+                    if i == Scanning.selected && !root.zoomed: SelectionRing {
+                        width: parent.width;
+                        height: parent.height;
+                        placement: RingPlacement.inset;
+                    }
+                    // Each edge a square line on its very place, read on a clear gap as on a dark picture.
+                    if i == Scanning.selected ? root.zoomed : frame.taken: Rectangle {
+                        for side in 2: GuideLine {
+                            vertical: true;
+                            ink: i == Scanning.selected ? Colour.selected : Colour.marker;
+                            line: i == Scanning.selected ? Stroke.emphasis : Stroke.line;
+                            x: side * parent.width - self.width / 2;
+                            width: self.band;
+                            height: parent.height;
+                        }
+                    }
+                    // On a ground of its own, read over any film.
+                    Badge {
+                        // Whole or not at all at the strip's ends, where a sliver of it would name no frame.
+                        visible: view.content-x + film.x + parent.x + self.x >= 0px && view.content-x + film.x + parent.x + self.x + self.width <= strip.width;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        text: frame.taken ? i + 1 : @tr("{} skipped", i + 1);
+                    }
+                    TouchArea {
+                        // Where the pointer took the strip: the frame moves under it, so its own place cannot tell.
+                        property <length> from;
+                        mouse-cursor: root.pictured && root.zoomed ? ew-resize : pointer;
+                        pointer-event(event) => {
+                            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                                strip.held = true;
+                                self.from = parent.x + self.mouse-x;
+                                Scanning.frame-selected(i);
+                                Scanning.frame-pressed(i);
+                            } else if (event.kind != PointerEventKind.move && strip.held) {
+                                strip.held = false;
+                                if (root.pictured && !root.zoomed) { root.zoomed = true; }
+                                strip.reveal();
+                            }
+                        }
+                        moved => { if (root.zoomed) { Scanning.frame-dragged(i, (parent.x + self.mouse-x - self.from) / film.width); } }
+                    }
+                }
+            }
+        }
+        // The arrows select a frame, with Shift they move it, and Space leaves it out or takes it back.
+        KeyScope {
+            key-pressed(event) => {
+                if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt) { return reject; }
+                if (event.text == " ") {
+                    if (!event.repeat) { Scanning.frame-taken(Scanning.selected, !Scanning.frames[Scanning.selected].taken); }
+                    return accept;
+                }
+                let by = event.text == Key.RightArrow ? 1 : event.text == Key.LeftArrow ? -1 : 0;
+                if (by == 0) { return reject; }
+                if (event.modifiers.shift) {
+                    Scanning.frame-moved(Scanning.selected, by);
+                } else {
+                    Scanning.frame-selected(clamp(Scanning.selected + by, 0, Scanning.frames.length - 1));
+                }
+                accept
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: Space.s;
+        Toggle {
+            horizontal-stretch: 0;
+            label: @tr("Scan frame {} of {}", Scanning.selected + 1, Scanning.frames.length);
+            on: Scanning.frames[Scanning.selected].taken;
+            toggled(on) => { Scanning.frame-taken(Scanning.selected, on); }
+        }
+        Button { text: @tr("Previous"); enabled: Scanning.selected > 0; clicked => { Scanning.frame-selected(Scanning.selected - 1); } }
+        Button { text: @tr("Next"); enabled: Scanning.selected + 1 < Scanning.frames.length; clicked => { Scanning.frame-selected(Scanning.selected + 1); } }
+        Rectangle { horizontal-stretch: 1; }
+        if root.pictured && root.zoomed: Button { text: @tr("Move Left"); clicked => { Scanning.frame-moved(Scanning.selected, -1); } }
+        if root.pictured && root.zoomed: Button { text: @tr("Move Right"); clicked => { Scanning.frame-moved(Scanning.selected, 1); } }
+        if root.pictured: Button { text: root.zoomed ? @tr("Show All Frames") : @tr("Adjust This Frame"); clicked => { root.zoomed = !root.zoomed; } }
+    }
+}
+
+export component ScanSheet inherits Sheet {
+    property <bool> working: Scanning.stage == ScanStage.working;
+    title: Scanning.stage == ScanStage.review ? @tr("Check the Frames") : Scanning.stage == ScanStage.finished ? @tr("The Strip Is Scanned")
+        : Scanning.stage == ScanStage.failed ? @tr("The Scan Stopped") : @tr("Scan Film");
+    question: true;
+    wide: true;
+    // The film takes the window's width to be looked over.
+    card-width: Scanning.stage == ScanStage.review && Scanning.preview.width > 0 ? root.width - 2 * SheetStyle.margin : 0px;
+    exit-enabled: !Scanning.ejecting;
+    // With a scan to edit, leaving the sheet leaves its scan going: Stop alone ends it.
+    property <bool> leaves: root.working && Scanning.saved > 0;
+    dismissed => {
+        if (root.leaves) { Scanning.hidden(); } else if (root.working || Scanning.stage == ScanStage.review) { Scanning.stopped(); } else { Scanning.closed(); }
+    }
+    if Scanning.stage == ScanStage.setup: Setup { }
+    if Scanning.stage == ScanStage.review: Review { room: max(RollStyle.strip-least, root.height - RollStyle.strip-rest); }
+    if Scanning.stage != ScanStage.setup && Scanning.refused: WarningBand { text: Scanning.message; }
+    if Scanning.stage != ScanStage.setup && Scanning.message != "" && !Scanning.refused: Label { role: TextRole.note; text: Scanning.message; wrap: word-wrap; }
+    if root.working: Progress { fraction: Scanning.fraction; }
+    if root.working && Scanning.taken > 1 && Scanning.saved == 0: Label {
+        role: TextRole.note;
+        tone: Tone.secondary;
+        wrap: word-wrap;
+        text: @tr("Once the first frame is saved, this window closes and the scan continues while you edit. Scan Film opens it again.");
+    }
+    if Scanning.stage != ScanStage.setup && Scanning.warnings.length > 0: VerticalLayout {
+        spacing: Space.xs;
+        for warning in Scanning.warnings: WarningBand { text: warning; }
+    }
+    SheetFooter {
+        cancel: Scanning.stage == ScanStage.setup || Scanning.stage == ScanStage.review ? @tr("Cancel")
+            : root.working ? @tr("Stop")
+            : @tr("Done");
+        // With a scanner there, film an earlier session left in comes out from the first screen.
+        keys: Scanning.stage == ScanStage.setup && Scanning.scanners.length > 0
+            ? [{ text: @tr("Eject Film"), help: @tr("Eject the film from the selected scanner"), enabled: !Scanning.looking && !Scanning.ejecting, destructive: false }]
+            : Scanning.stage == ScanStage.setup ? [{ text: @tr("Look Again"), help: @tr("Look for the scanners connected"), enabled: !Scanning.looking, destructive: false }]
+            : Scanning.stage == ScanStage.finished || Scanning.stage == ScanStage.failed
+            ? [{ text: @tr("Eject Film"), help: "", enabled: !Scanning.ejecting, destructive: false }] : [];
+        commit: Scanning.stage == ScanStage.setup ? @tr("Find Frames")
+            : Scanning.stage == ScanStage.review ? @tr("Scan {n} Frame" | "Scan {n} Frames" % Scanning.taken)
+            : root.working ? (root.leaves ? @tr("Continue in Background") : "")
+            : Scanning.stage == ScanStage.failed ? @tr("Try Again") : @tr("Scan Another Strip");
+        commit-enabled: Scanning.stage == ScanStage.setup ? Scanning.ready && !Scanning.ejecting && !Scanning.looking
+            : Scanning.stage == ScanStage.review ? Scanning.taken > 0
+            : !Scanning.ejecting;
+        screen: Scanning.stage == ScanStage.review ? 1 : Scanning.stage == ScanStage.setup ? 0 : 2;
+        cancelled => {
+            if (root.working || Scanning.stage == ScanStage.review) { Scanning.stopped(); } else if (!Scanning.ejecting) { Scanning.closed(); }
+        }
+        key-pressed(i) => { if (Scanning.stage == ScanStage.setup && Scanning.scanners.length == 0) { Scanning.refreshed(); } else { Scanning.ejected(); } }
+        committed => {
+            if (Scanning.stage == ScanStage.setup) { Scanning.started(); }
+            else if (Scanning.stage == ScanStage.review) { Scanning.reviewed(); }
+            else if (root.working) { Scanning.hidden(); }
+            else { Scanning.again(); }
+        }
+    }
+}

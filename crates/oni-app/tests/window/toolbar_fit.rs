@@ -31,17 +31,22 @@ pub(crate) fn the_bar_holds_every_word_on_a_13_inch_screen() {
     // The editor's bar, the fullest, in every language the app speaks, shot on the screen it must fit.
     let needs: Vec<(oni_i18n::Language, f32)> = [oni_i18n::Language::English, oni_i18n::Language::French, oni_i18n::Language::Spanish]
         .into_iter()
-        .map(|language| {
-            oni_app::language::speak(Some(language));
+        .filter_map(|language| {
+            common::speak(w, language);
             rig.window.set_size(slint::PhysicalSize::new(AIR_13 as u32, 900));
             rig.settle();
+            if common::placed(w, Role::Button, oni_i18n::tr("EXPORT")).is_empty() {
+                println!("{language:?}: the live interface reads English, judged on the app profile");
+                return None;
+            }
             println!("shot {}", rig.shot(&format!("bar-13-inch-{language:?}")).display());
-            (language, bar.get_needed())
+            Some((language, bar.get_needed()))
         })
         .collect();
     println!("the bar needs {needs:?}");
+    assert!(needs.first().is_some_and(|(language, _)| *language == oni_i18n::Language::English), "English always reads");
     assert!(needs.iter().all(|(_, needed)| *needed <= AIR_13), "over a 13-inch screen's {AIR_13} pt: {needs:?}");
-    oni_app::language::speak(Some(oni_i18n::Language::English));
+    common::speak(w, oni_i18n::Language::English);
     rig.settle();
     // The width read is the one the words give way under: whole at it; twin: a point narrower, glyphs alone.
     let needed = bar.get_needed().ceil();
@@ -102,9 +107,11 @@ pub(crate) fn the_bars_last_key_stays_inside_the_narrowest_window_in_every_langu
     bar.set_traffic_lights(LIGHTS);
     let height = bar.get_height();
     for language in [oni_i18n::Language::English, oni_i18n::Language::French, oni_i18n::Language::Spanish] {
-        oni_app::language::speak(Some(language));
+        common::speak(w, language);
         rig.settle();
-        if common::placed(w, Role::Button, oni_i18n::tr("EXPORT")).is_empty() {
+        let read = !common::placed(w, Role::Button, oni_i18n::tr("EXPORT")).is_empty();
+        assert!(read || language != oni_i18n::Language::English, "no key read: a compiled interface needs SLINT_EMIT_DEBUG_INFO=1");
+        if !read {
             println!("{language:?}: the live interface reads English, judged on the app profile");
             continue;
         }
@@ -125,7 +132,7 @@ pub(crate) fn the_bars_last_key_stays_inside_the_narrowest_window_in_every_langu
         assert!(least <= NARROWEST, "{language:?}: the gallery's keycaps need {least} pt to keep their words");
         rig.key("\r");
     }
-    oni_app::language::speak(Some(oni_i18n::Language::English));
+    common::speak(w, oni_i18n::Language::English);
 }
 
 /// In its season the gallery's bar holds the year's key as well, the editor's none: on the narrowest window and on
@@ -151,9 +158,11 @@ pub(crate) fn the_bar_with_the_years_key_stays_inside_the_window_in_every_langua
     rig.settle();
     let mut ends = Vec::new();
     for language in [oni_i18n::Language::English, oni_i18n::Language::French, oni_i18n::Language::Spanish] {
-        oni_app::language::speak(Some(language));
+        common::speak(w, language);
         rig.settle();
-        if common::placed(w, Role::Button, oni_i18n::tr("EXPORT")).is_empty() {
+        let read = !common::placed(w, Role::Button, oni_i18n::tr("EXPORT")).is_empty();
+        assert!(read || language != oni_i18n::Language::English, "no key read: a compiled interface needs SLINT_EMIT_DEBUG_INFO=1");
+        if !read {
             println!("{language:?}: the live interface reads English, judged on the app profile");
             continue;
         }
@@ -182,7 +191,7 @@ pub(crate) fn the_bar_with_the_years_key_stays_inside_the_window_in_every_langua
     let past: Vec<_> = ends.iter().filter(|(_, width, editor, gallery, prepare)| [editor, gallery, prepare].iter().any(|end| **end > width - END + 0.5)).collect();
     assert!(past.is_empty(), "past the window's edge: {past:?}");
     // Twin: on a window narrower than the bar folds to, the same measure sees its last key past the edge.
-    oni_app::language::speak(Some(oni_i18n::Language::English));
+    common::speak(w, oni_i18n::Language::English);
     let cramped = NARROWEST / 2.0;
     assert!(right_end(rig, w, cramped, height) > cramped - END + 0.5, "twin: a bar that cannot fit is seen past the edge");
 }
@@ -199,7 +208,7 @@ pub(crate) fn undo_and_redo_head_the_centre_past_a_rule_in_the_editor_and_the_ga
     rig.settle();
     let at = |label: &str| common::the(w, Role::Button, label);
     let gap = |a: common::Placed, b: common::Placed| b.x - (a.x + a.width);
-    for (screen, mode, first, last) in [("the editor", "BACK", "Sheet", "Paste All"), ("the gallery", "EDIT", "ADD FOLDER…", "ADD FOLDER…")] {
+    for (screen, mode, first, last) in [("the editor", "BACK", "Sheet", "Paste All"), ("the gallery", "EDIT", "SCAN FILM…", "ADD FOLDER…")] {
         let (undo, redo, first, reset) = (at("Undo"), at("Redo"), at(first), at("Reset"));
         assert!(gap(undo, redo).abs() < 0.5 && gap(redo, first) > 0.0, "{screen}: Undo, Redo, then the centre's first key: {undo:?} {redo:?} {first:?}");
         let (history, reset_rule) = (gap(redo, first), gap(at(last), reset));

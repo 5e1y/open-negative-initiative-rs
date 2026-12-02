@@ -155,12 +155,15 @@ pub fn rebased(reference: &RollReference, picked: [f32; 3], mode: ConversionMode
     RollReference { black, white, base: Some(base), awaiting_base: false, ..reference.clone() }
 }
 
-/// The settings a frame of the roll is measured from: the look at rest, framing, flat-field and dust
-/// carried over, on the roll's film, window and mask.
+/// The settings a frame of the roll is measured from: the look at rest, framing, flat-field, dust and
+/// scratches carried over, on the roll's film, window and mask.
 pub fn start(before: &PipelineSettings, film: ConversionMode, window: Rect, mask: Option<&FlatField>, capture_stops: f32) -> PipelineSettings {
     let mut s = parameters::imported(before).carried(film);
+    // Picked on the preparation this one replaces, whose decode may be read otherwise.
+    s.clear_film = None;
     s.measured_gains = None;
     s.corrections = before.corrections.clone();
+    s.scratches = before.scratches.clone();
     s.capture_stops = capture_stops;
     s.primaries_converted = false;
     s.geometry.measure_window = Some(window);
@@ -171,12 +174,13 @@ pub fn start(before: &PipelineSettings, film: ConversionMode, window: Rect, mask
 }
 
 /// The settings a slide of the roll is levelled from, on no roll: the look and any earlier roll at
-/// rest, framing, flat-field and dust carried over, on the roll's window and mask.
+/// rest, framing, flat-field, dust and scratches carried over, on the roll's window and mask.
 pub fn slide(before: &PipelineSettings, window: Rect, mask: Option<&FlatField>, capture_stops: f32) -> PipelineSettings {
     let mut bare = before.clone();
-    bare.roll_reference = None;
+    (bare.roll_reference, bare.clear_film) = (None, None);
     let mut s = parameters::imported(&bare).carried(ConversionMode::Positive);
     s.corrections = before.corrections.clone();
+    s.scratches = before.scratches.clone();
     s.capture_stops = capture_stops;
     s.primaries_converted = false;
     s.geometry.measure_window = Some(window);

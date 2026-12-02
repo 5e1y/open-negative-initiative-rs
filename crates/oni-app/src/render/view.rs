@@ -23,6 +23,8 @@ pub struct Placed {
     pub height: f64,
     /// The displayed image's size in full-resolution pixels, which the viewport reasons on.
     pub full: (f64, f64),
+    /// The framing it was rendered under, which tells where a click on it lies on the scan; none on a sheet of several.
+    pub geometry: Option<oni_settings::frame::Geometry>,
     /// The render holds the whole image, so its histogram is the picture's.
     pub whole: bool,
     pub at_full_resolution: bool,

@@ -9,7 +9,7 @@ use crate::blocks::{
 use crate::curves::{CurveSet, SaturationCurve};
 use crate::dyes::DyeSet;
 use crate::film::Film;
-use crate::frame::{ContactSheetGrid, Correction, FlatField, Geometry, RgbPasses, RollReference};
+use crate::frame::{ContactSheetGrid, Correction, FlatField, Geometry, RgbPasses, RollReference, Scratch};
 use crate::geometry::placing::Placing;
 use crate::lens::{LensCorrection, Radial};
 use crate::levels::{Levels, LevelsSet};
@@ -68,6 +68,13 @@ pub struct PipelineSettings {
     #[serde(rename = "flatField")]
     pub flat_field: FlatField,
     pub corrections: Vec<Correction>,
+    /// The long scratches repaired on this scan, under its dust; unwritten on a photo with none.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub scratches: Vec<Scratch>,
+    /// The clear film's light in this photo's decode, picked for its scratches on a roll with no film base: it moves no
+    /// pixel.
+    #[serde(rename = "clearFilm", skip_serializing_if = "Option::is_none", default)]
+    pub clear_film: Option<[f32; 3]>,
     pub levels: LevelsSet,
     #[serde(rename = "chromaDecompression")]
     pub chroma_decompression: f32,
@@ -138,6 +145,8 @@ impl Default for PipelineSettings {
             dye_set: DyeSet::default(),
             flat_field: FlatField::default(),
             corrections: Vec::new(),
+            scratches: Vec::new(),
+            clear_film: None,
             levels: LevelsSet::default(),
             chroma_decompression: chroma_decompression::BASE,
             chroma_decompression_by_hand: false,

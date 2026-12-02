@@ -6,9 +6,10 @@ import { Plots, PanelState, PanelTab, RollState, Framing, Dedust, DetailLoupe, C
 import { RollPane } from "panel/roll_tab.slint";
 import { CropPane } from "panel/crop_tab.slint";
 import { DedustPane } from "panel/dedust_tab.slint";
+import { ScratchesPane, Scratches, ScratchRow } from "panel/scratches_tab.slint";
 import { ColorPane } from "panel/color_tab.slint";
 import { DetailsPane } from "panel/details_tab.slint";
-export { Plots, PanelState, PanelTab, RollState, Framing, Dedust, DetailLoupe, CorrectionRow }
+export { Plots, PanelState, PanelTab, RollState, Framing, Dedust, DetailLoupe, CorrectionRow, Scratches, ScratchRow }
 
 export component Panel inherits Surface {
     width: ShellStyle.panel-width;
@@ -59,12 +60,12 @@ export component Panel inherits Surface {
             padding-right: Space.m;
             padding-top: Space.s;
             padding-bottom: Space.s;
-            // The bar lists the panes; the crop and De-dust, opened by their keys, name themselves in its
+            // The bar lists the panes; the canvas tools, opened by their keys, name themselves in its
             // place beside their DONE. The bar stays, hidden, for Tab's way into the panel.
             Rectangle {
                 height: max(TabsStyle.height, tools.preferred-height);
                 tabs := Tabs {
-                    visible: PanelState.tab != PanelTab.crop && PanelState.tab != PanelTab.dedust;
+                    visible: PanelState.tab != PanelTab.crop && PanelState.tab != PanelTab.dedust && PanelState.tab != PanelTab.scratches;
                     // A digital photo has no roll of film: its first pane holds where the picture came from.
                     tabs: [PanelState.digital ? @tr("Source") : @tr("Roll"), @tr("Colour"), @tr("Details")];
                     marked: [false, false, false];
@@ -92,6 +93,13 @@ export component Panel inherits Surface {
                         cancel-help: @tr("Puts back the corrections this photo had when De-dust opened, and leaves.");
                         done => { Dedust.act(Act.correction); }
                         cancel => { Dedust.act(Act.cancel-tool); }
+                    }
+                    if PanelState.tab == PanelTab.scratches: ModeHeader {
+                        title: @tr("Scratches");
+                        help: @tr("Leave Scratches");
+                        cancel-help: @tr("Puts back the repairs this photo had when Scratches opened, and leaves.");
+                        done => { Scratches.act(Act.scratches); }
+                        cancel => { Scratches.act(Act.cancel-tool); }
                     }
                 }
             }
@@ -129,6 +137,7 @@ export component Panel inherits Surface {
                 ColorPane { shown: PanelState.tab == PanelTab.color; }
                 DetailsPane { shown: PanelState.tab == PanelTab.details; }
                 DedustPane { shown: PanelState.tab == PanelTab.dedust; }
+                ScratchesPane { shown: PanelState.tab == PanelTab.scratches; }
             }
         }
     }

@@ -6,6 +6,7 @@ use crate::render::{Decoded, Engine, Negative, Shared};
 use oni_export::{ExifMetadata, Failure, Image, Settings};
 use oni_graph::Image as Recipe;
 use oni_pipeline::Request;
+use oni_pipeline::corrections::PatchKey;
 use oni_settings::PipelineSettings;
 use std::path::Path;
 
@@ -35,22 +36,24 @@ pub fn render_full_beside(engine: &Shared, decoded: Decoded, settings: &Pipeline
     rendered(&mut engine, (source, seed), settings)
 }
 
-/// Every stroke of `settings` given its patch on `full`, the frame's whole decode: a render lays only
-/// the patches on disk, and one that cannot be made fails the file rather than leave its speck.
+/// Every scratch and stroke of `settings` given its patches on `full`, the frame's whole decode: a render lays only
+/// the patches on disk, and one that cannot be made fails the file rather than leave its scratch or its speck.
 pub fn heal(engine: &Shared, full: &oni_graph::Source, settings: &PipelineSettings) -> Result<(), Failure> {
     let Some(caches) = engine.lock().map_err(|_| Failure::Render)?.caches.clone() else { return Ok(()) };
     let (mut made, mut failed) = (0, None);
     crate::heal::ensure(engine, full, &caches, &mut Default::default(), || Some(settings.clone()), |one| match one {
         Ok(_) => made += 1,
-        Err((_, e)) => failed = Some(e),
+        // A scratch comes before the dust, and is what is told of the two.
+        Err((key, e)) => failed = failed.take().or(Some((key, e))),
     });
     if made > 0 {
-        crate::timing::line(&format!("export: {made} dust patches generated"));
+        crate::timing::line(&format!("export: {made} patches generated"));
     }
     match failed {
-        Some(e) => {
-            crate::timing::line(&format!("export: a dust patch not generated: {e}"));
-            Err(Failure::Dust)
+        Some((key, e)) => {
+            crate::timing::line(&format!("export: a patch not generated: {e}"));
+            let scratch = settings.scratches.iter().flat_map(|one| one.parts()).any(|part| PatchKey::of(settings, &part) == key);
+            Err(if scratch { Failure::Scratch } else { Failure::Dust })
         }
         None => Ok(()),
     }
@@ -60,7 +63,7 @@ pub fn heal(engine: &Shared, full: &oni_graph::Source, settings: &PipelineSettin
 /// when one of its strokes has no patch on disk.
 pub fn heal_ahead(engine: &Shared, target: &Target) -> Result<(), Failure> {
     let Some(caches) = engine.lock().map_err(|_| Failure::Render)?.caches.clone() else { return Ok(()) };
-    if crate::heal::pending(&caches, &target.settings, &Default::default()).is_empty() {
+    if !crate::heal::awaits(&caches, &target.settings) {
         return Ok(());
     }
     let decoded = full_decode(&target.path, crate::render::Reading::of(&target.settings))?;

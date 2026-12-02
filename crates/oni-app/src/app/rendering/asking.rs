@@ -39,7 +39,8 @@ impl Ctl {
         }
         self.look_at_plots();
         let size = self.canvas_size();
-        let cropping = self.cropping();
+        // The crop framed, or a scratch followed past it: the whole scan is shown, its crop kept as it is.
+        let uncropped = self.cropping() || self.scratching();
         let (job, wants_full, heal) = {
             let mut guard = self.state.borrow_mut();
             let s = &mut *guard;
@@ -49,14 +50,14 @@ impl Ctl {
             let moved_at = s.moved_at.take();
             let full = f.full.clone();
             let coarse = f.requests.hand.running();
-            let view_key = size.map(|size| (s.viewport, size, full.is_some(), f.compare.split.is_some(), cropping, coarse));
+            let view_key = size.map(|size| (s.viewport, size, full.is_some(), f.compare.split.is_some(), uncropped, coarse));
             let moved = revision != f.requests.requested || f.requests.rendered == 0;
             if !moved && view_key == f.requests.requested_view {
                 return;
             }
-            // While framing the crop is removed, so a crop drag keeps the pixels.
+            // Removed from the render alone, so a crop drag keeps the pixels and leaving a tool has nothing to put back.
             let mut live = s.live_settings();
-            if cropping {
+            if uncropped {
                 live.geometry = live.geometry.without_crop();
             }
             let Some(f) = s.frame.as_mut() else { return };
@@ -210,7 +211,8 @@ impl Ctl {
                 s.dust.patched.insert(one.0);
                 return;
             }
-            let (kept, gone) = landed(vec![one], &s.store.settings().corrections);
+            let laid: Vec<_> = s.store.settings().repairs().map(std::borrow::Cow::into_owned).collect();
+            let (kept, gone) = landed(vec![one], &laid);
             for key in gone {
                 let _ = std::fs::remove_file(crate::patches::file(&crate::patches::caches(), key));
             }
@@ -280,6 +282,8 @@ impl Ctl {
                 // Another frame opened meanwhile asks its own full resolution now that this one is done.
                 if editing {
                     c.request_render();
+                    // A click waiting on it is searched now, or told it cannot be.
+                    c.publish_dedust();
                 }
             });
         });

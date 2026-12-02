@@ -104,6 +104,7 @@ pub fn balance_inputs(s: &PipelineSettings) -> PipelineSettings {
         paper_correction: rest.paper_correction,
         manual_order: None,
         film: None,
+        clear_film: None,
         ..read
     }
 }
@@ -134,7 +135,7 @@ pub fn outcome(r: &mut Reader, copy: Copy, path: &str, s: &PipelineSettings) -> 
     let mut frame = s.clone();
     frame.sheet = None;
     frame.geometry = Geometry::default();
-    frame.corrections = Vec::new();
+    (frame.corrections, frame.scratches) = (Vec::new(), Vec::new());
     frame.geometry.measure_window = Some(frame.geometry.crop);
     let e = copy.source.extent();
     let extent = cg::Rect::new(0.0, 0.0, f64::from(e.w), f64::from(e.h));
@@ -148,12 +149,12 @@ pub fn outcome(r: &mut Reader, copy: Copy, path: &str, s: &PipelineSettings) -> 
     balance::averaged(&found).into_iter().next()
 }
 
-/// The bare film's frame: the start it is measured from, stripped of its framing, gains and dust.
+/// The bare film's frame: the start it is measured from, stripped of its framing, gains, dust and scratches.
 pub fn bare(start: &PipelineSettings) -> PipelineSettings {
     let mut bare = start.clone();
     bare.geometry = Geometry::default();
     bare.gains = Gains::default();
-    bare.corrections = Vec::new();
+    (bare.corrections, bare.scratches) = (Vec::new(), Vec::new());
     bare
 }
 

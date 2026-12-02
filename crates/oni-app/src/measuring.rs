@@ -107,8 +107,8 @@ pub fn facts(path: &str, s: &PipelineSettings) -> Option<String> {
         // The id is the mask's content and its passes, which fix how it lays.
         out += &format!("\nmask {id} {:?}", stat(&crate::flat_fields::file(support, id)));
     }
-    for c in &s.corrections {
-        let key = PatchKey::of(s, c);
+    for c in s.repairs() {
+        let key = PatchKey::of(s, &c);
         out += &format!("\npatch {} {:?}", c.id, caches.as_ref().and_then(|at| stat(&crate::patches::file(at, key))));
     }
     Some(out)
