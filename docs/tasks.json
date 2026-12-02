@@ -16477,5 +16477,12 @@
     "title": "Leaving the editor and starting an export never wait for the editor's engine on the interface thread",
     "status": "done",
     "detail": "A resize or a scale change holds the render door until its release, a user event winit delivers only at the end of the run-loop pass; leave_editor locked the engine on the interface thread in that same pass, while a render holding the engine waited at that door: a hang for good (the lock pair of #19's launch stack, which #5294 removed at launch only). The trim now runs on a thread of its own, never the worker's latest-value slot so no waiting render is dropped; the export engine is made by the export's own thread (OnceLock), and the proof is laid at the launch's Building the app step. An architecture check lists every engine use in crates/oni-app/src/app other than a clone, with its twin; a window check leaves the editor while a render waits behind the door (under 200 ms, its twin a lock behind the door waiting past it)."
+  },
+  {
+    "id": 5306,
+    "type": "perf",
+    "title": "Every GPU readback waits on its own submission in ran's slices, never on the whole queue under the lock a window's present takes",
+    "status": "done",
+    "detail": "mapped, display::read_back and heal's costs polled wait_indefinitely, which holds wgpu-core's snatch lock across the fence wait of the whole queue, every thread's work included, so Queue::present and every texture.destroy() waited behind it. Graph::submit returns its index and each readback waits on it with oni_graph::ran, 1 ms slices that let the lock go between them, the bytes read unchanged. Measured on 2.0.2 (ONI_BENCH=long, M2 Max): only with Curves or Levels unfolded (both fold by default), the interface thread spent 4.8 % of a drag in present's lock wait against 1.9 % folded; release build after, frame gap p99 12.1 to 10.3 ms with Curves open. A hung GPU (#19) is not saved: ran waits as long as the GPU needs. ran.rs checks a readback lets a destroy through while it waits, its twin the whole-queue wait."
   }
 ]

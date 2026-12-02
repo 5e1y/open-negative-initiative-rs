@@ -177,9 +177,9 @@ impl Graph {
                 wgpu::Extent3d { width: rect.w, height: rect.h, depth_or_array_layers: 1 },
             );
         }
-        self.submit(encoder);
+        let index = self.submit(encoder);
         let slice = readback.slice(..);
-        rendering::mapped(&self.device, &slice)?;
+        rendering::mapped(&self.device, &index, &slice)?;
         {
             let mapped = slice.get_mapped_range().map_err(|e| Error::Lost(e.to_string()))?;
             for (i, rect, _, offset) in &parts {

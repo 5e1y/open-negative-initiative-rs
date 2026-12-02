@@ -234,10 +234,11 @@ impl Laid {
         }
         encoder.copy_buffer_to_buffer(&out, 0, &read, 0, bytes);
         gpu.door.enter().ok()?;
-        gpu.queue.submit([encoder.finish()]);
+        let index = gpu.queue.submit([encoder.finish()]);
         gpu.door.leave();
         read.slice(..).map_async(wgpu::MapMode::Read, |_| {});
-        gpu.device.poll(wgpu::PollType::wait_indefinitely()).ok()?;
+        // On this submission alone, in slices: a whole-queue wait holds the lock a window's present takes.
+        oni_graph::ran(&gpu.device, &index).ok()?;
         let mapped = read.slice(..).get_mapped_range().ok()?;
         let costs = bytemuck::cast_slice::<u8, f32>(&mapped).to_vec();
         Some(costs)

@@ -220,13 +220,14 @@ pub fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, texture: &wgpu::Tex
         },
         wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
     );
-    queue.submit([encoder.finish()]);
+    let index = queue.submit([encoder.finish()]);
     let slice = buffer.slice(..);
     let (tx, rx) = std::sync::mpsc::channel();
     slice.map_async(wgpu::MapMode::Read, move |r| {
         let _ = tx.send(r);
     });
-    device.poll(wgpu::PollType::wait_indefinitely()).ok()?;
+    // On the copy's submission alone, in slices: a whole-queue wait holds the lock a window's present takes.
+    oni_graph::ran(device, &index).ok()?;
     rx.recv().ok()?.ok()?;
     let mapped = slice.get_mapped_range().ok()?;
     Some((0..h as usize).flat_map(|y| mapped[y * row as usize..y * row as usize + w as usize * 4].to_vec()).collect())

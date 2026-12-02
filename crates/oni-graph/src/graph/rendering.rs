@@ -2,14 +2,14 @@
 
 use super::*;
 
-/// Waits for `slice` to map for reading; a failure comes back as an error, never a panic in whichever
-/// thread polls the shared device.
-pub(super) fn mapped(device: &wgpu::Device, slice: &wgpu::BufferSlice<'_>) -> Result<(), Error> {
+/// Waits for `slice`, copied by submission `index`, to map for reading: on that submission alone, in `ran`'s
+/// slices, so a window presents meanwhile; a failure comes back as an error, never a panic in the polling thread.
+pub(super) fn mapped(device: &wgpu::Device, index: &wgpu::SubmissionIndex, slice: &wgpu::BufferSlice<'_>) -> Result<(), Error> {
     let (tx, rx) = std::sync::mpsc::channel();
     slice.map_async(wgpu::MapMode::Read, move |r| {
         let _ = tx.send(r);
     });
-    device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| Error::Lost(e.to_string()))?;
+    ran(device, index)?;
     rx.recv().map_err(|e| Error::Lost(e.to_string()))?.map_err(|e| Error::Lost(e.to_string()))
 }
 
@@ -157,10 +157,10 @@ impl Graph {
             },
             wgpu::Extent3d { width: piece.w, height: piece.h, depth_or_array_layers: 1 },
         );
-        self.submit(encoder);
+        let index = self.submit(encoder);
         self.pool.release(texture);
         let slice = readback.slice(..);
-        mapped(&self.device, &slice)?;
+        mapped(&self.device, &index, &slice)?;
         {
             let mapped = slice.get_mapped_range().map_err(|e| Error::Lost(e.to_string()))?;
             let width = piece.w as usize * BYTES_PER_PIXEL as usize;
