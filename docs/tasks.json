@@ -16252,7 +16252,7 @@
     "type": "chore",
     "title": "The walk check says what the walk and the canvas held as the walk started",
     "status": "in_progress",
-    "detail": "On the Windows runner the photo walked to reads as the one left (321 and 321) every run since its check was written, while the Mac reads the thin negative black (317, then 4). The check now prints each picture's own light as the walk starts, read off its texels, so the runner tells whether its canvas holds the wrong photo or draws it wrong; the cause is fixed once the runner has said."
+    "detail": "On the Windows runner the photo walked to reads as the one left (321 and 321) every run since its check was written, while the Mac reads the thin negative black (317, then 4). The check now prints each picture's own light as the walk starts, read off its texels, so the runner tells whether its canvas holds the wrong photo or draws it wrong; the cause is fixed once the runner has said. The runner then said the canvas holds B as the Mac does (the walk 317, the canvas 13): its window draws the photo left where the Mac draws B. The check now prints the walk's state and the frame's place at each measure, to tell a walk that never ends from a frame drawn stale."
   },
   {
     "id": 5273,
