@@ -167,13 +167,14 @@ impl EditorStore {
         self.recorded = after;
         let mark = self.history.record_edit(&path, step.0, step.1, now);
         if let Some((later, transform)) = roll.filter(|(later, _)| !later.is_empty()) {
-            let roll = self.planned(&later, Box::new(move |p, s| transform(p, s)));
-            // Notches gathered in one step share one pass of the roll, the waiting one taking the next.
-            match self.rolls.pop_back() {
-                Some((waiting, queued)) if waiting.is_some() && waiting == mark => self.rolls.push_back((mark, queued.absorbed(roll))),
-                Some(other) => self.rolls.extend([other, (mark, roll)]),
-                None => self.rolls.push_back((mark, roll)),
-            }
+            let step: deferred::Steps = vec![(mark, transform.clone())];
+            let roll = Deferred { steps: step, ..self.planned(&later, Box::new(move |p, s| transform(p, s))) };
+            // A pass not begun takes the next, so a run of notches is one pass of the roll.
+            let roll = match self.rolls.pop_back() {
+                Some((_, waiting)) => waiting.absorbed(roll),
+                None => roll,
+            };
+            self.rolls.push_back((mark, roll));
         }
     }
 

@@ -40,7 +40,7 @@ impl EditorStore {
         transform: impl Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
     ) -> Written {
         let paths = once_each(paths);
-        let done = rewrite(&paths, &*self.mosaic_rule(), (preserving, false), &transform, &AtomicUsize::new(0));
+        let done = rewrite(&paths, &*self.mosaic_rule(), (preserving, false), &transform, (&AtomicUsize::new(0), false));
         self.rewritten(done)
     }
 
@@ -193,13 +193,17 @@ impl EditorStore {
 
     /// A roll's writes back from their run, gathered into the step of the edit they follow, or a step of their own
     /// where that edit moved nothing of its photo; every frame they reached.
-    pub fn roll_landed(&mut self, mark: Option<u64>, done: Rewritten) -> Vec<String> {
+    pub fn roll_landed(&mut self, mark: Option<u64>, mut done: Rewritten) -> Vec<String> {
         self.rolling = false;
         let reached = done.reached().to_vec();
+        let (steps, read) = (std::mem::take(&mut done.steps), std::mem::take(&mut done.read));
         let (before, after) = self.rewritten(done);
-        let gathered = mark.is_some_and(|mark| self.history.amend(mark, before.clone(), after.clone()));
-        if !gathered {
-            self.history.record(&before, &after, "", None);
+        let each: Vec<(Option<u64>, Written)> = if steps.len() > 1 { deferred::replayed(&read, steps) } else { vec![(mark, (before, after))] };
+        for (mark, (before, after)) in each {
+            let gathered = mark.is_some_and(|mark| self.history.amend(mark, before.clone(), after.clone()));
+            if !gathered {
+                self.history.record(&before, &after, "", None);
+            }
         }
         reached
     }

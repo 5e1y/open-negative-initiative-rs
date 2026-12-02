@@ -16267,5 +16267,12 @@
     "title": "A balance says the frames it left at its landing alone: its words stay out of the store for the next gesture",
     "status": "done",
     "detail": "The third review of the deferred writes (n° 8): `lay_balance` left the frames it could not balance (nothing to balance, a flat view or channel) in `store.failure` as well as returning them, and the balance's landing said them but never took that failure, nor what the disk refused while its others were rewritten: the next gesture that takes the store's failure, a medal, an Undo, any `gesture_then`, said them again under its own title. `lay_balance` now returns its words and keeps them nowhere, and the landing says what the disk refused, else the frames left, taking the store's failure as every landing does. Check: `balance_said_once`, a balance over a graded frame and a ramp says the ramp left at its landing, the store keeping no words, and the Undo after it says nothing of the balance; the code as it was fails it."
+  },
+  {
+    "id": 5275,
+    "type": "perf",
+    "title": "A roll pass not begun takes the next whatever its step, each step still undone on its own",
+    "status": "done",
+    "detail": "#5269 gathered only the presses of one step: presses a second apart, each a step of its own, still queued a whole pass of the roll each, every frame read and written again while no photo opened and Undo waited. A pass not begun now takes the next of any step: the one pass lays each step in turn on every frame, reads and writes it once, and carries its steps; its landing lays them again in memory on what it read, so each step gets its own before and after and an undo takes back that step alone, the roll with the open photo. Only one pass runs and one waits. Check: store rolls_queued a_roll_pass_not_begun_takes_the_next_and_each_step_undoes_on_its_own (thirteen presses over four steps wait as one pass, the roll takes them all, four undos walk back step by step on the open photo and the roll alike; twin: a pass begun is never taken back, the next press waits on its own)."
   }
 ]

@@ -121,26 +121,37 @@ fn red_gain(p: &str) -> f32 {
 }
 
 #[test]
-fn notches_gathered_in_one_step_share_one_pass_of_the_roll() {
+fn a_roll_pass_not_begun_takes_the_next_and_each_step_undoes_on_its_own() {
     let (mut store, dir, [_, b, c]) = roll_of_three("rolls-absorbed");
     let gain = crate::knob::Knob::Gain(crate::Channel::Red);
     let start = store.settings().gains.stops[0];
+    let press = |store: &mut EditorStore, at: f64| _ = store.apply_at(Command::Step { knob: gain, by: 0.01 }, at);
     for i in 0..10 {
-        store.apply_at(Command::Step { knob: gain, by: 0.01 }, f64::from(i) * 0.1);
+        press(&mut store, f64::from(i) * 0.1);
     }
-    assert_eq!(store.rolls.len(), 1, "ten notches of one step wait as one pass of the roll");
-    store.rolls_here();
-    let moved = store.settings().gains.stops[0];
-    assert!((moved - start - 0.1).abs() < 1e-4, "the open frame took the ten notches: {moved}");
-    assert_eq!((red_gain(&b), red_gain(&c)), (moved, moved), "the one pass laid all ten on the roll");
-    assert!(!store.undo().is_empty());
-    assert_eq!((store.settings().gains.stops[0], red_gain(&b), red_gain(&c)), (start, start, start), "one undo, the whole roll");
-    // Twin: notches spaced past the step's window are steps of their own, each its own pass.
-    for i in 0..3 {
-        store.apply_at(Command::Step { knob: gain, by: 0.01 }, 100.0 + f64::from(i) * 10.0);
+    for at in [10.0, 20.0, 30.0] {
+        press(&mut store, at);
     }
-    assert_eq!(store.rolls.len(), 3);
+    assert_eq!(store.rolls.len(), 1, "thirteen presses over four steps wait as one pass of the roll");
     store.rolls_here();
+    let now = |store: &EditorStore| (store.settings().gains.stops[0], red_gain(&b), red_gain(&c));
+    let at = |n: f32| start + 0.01 * n;
+    let near = |(o, x, y): (f32, f32, f32), want: f32| [o, x, y].iter().all(|v| (v - want).abs() < 1e-4);
+    assert!(near(now(&store), at(13.0)), "the one pass laid every step on the roll: {:?}", now(&store));
+    // Each step taken back on its own, the roll with the open frame.
+    for (undone, want) in [(1, 12.0), (2, 11.0), (3, 10.0), (4, 0.0)] {
+        assert!(!store.undo().is_empty());
+        assert!(near(now(&store), at(want)), "undo {undone}: {:?}", now(&store));
+    }
+    // Twin: a pass begun is never taken back into the queue; the next press waits as a pass of its own.
+    press(&mut store, 100.0);
+    let (mark, begun) = store.next_roll().expect("a pass to run");
+    press(&mut store, 110.0);
+    assert_eq!(store.rolls.len(), 1, "the press after waits on its own");
+    let done = begun.run();
+    store.roll_landed(mark, done);
+    store.rolls_here();
+    assert!(near(now(&store), at(2.0)));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
