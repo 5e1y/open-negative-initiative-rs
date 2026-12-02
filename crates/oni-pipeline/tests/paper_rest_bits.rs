@@ -35,11 +35,11 @@ fn print_of(s: &PipelineSettings) -> Vec<f32> {
         .collect()
 }
 
-/// Each frame on each paper, its label and its print.
+/// Each frame on each paper it is offered, its label and its print.
 fn prints(f: impl Fn(&PipelineSettings) -> PipelineSettings) -> Vec<(String, Vec<f32>)> {
     let mut out = Vec::new();
     for (label, s) in frames() {
-        for p in PaperStock::all() {
+        for p in PaperStock::all().into_iter().filter(|p| s.offers(Some(*p))) {
             out.push((format!("{label} on {}", p.name()), print_of(&f(&PipelineSettings { print_paper: Some(p), ..s.clone() }))));
         }
     }

@@ -103,10 +103,10 @@ fn every_paper_draws_its_box() {
     assert!(paper_icon(oni_settings::PaperStock::of("oni-standard"), 44).is_none());
 }
 
-/// Every paper of the catalogue listed once under its file's maker, each maker once.
+/// Every paper of the catalogue listed once under its file's maker on a black and white photo, each maker once.
 #[test]
 fn the_papers_are_listed_once_each_under_its_maker() {
-    let listed = papers_by_maker();
+    let listed = papers_by_maker(true);
     let mut all: Vec<usize> = listed.iter().flat_map(|(_, l)| l.iter().copied()).collect();
     all.sort();
     let papers = oni_settings::PaperStock::all();
@@ -120,6 +120,25 @@ fn the_papers_are_listed_once_each_under_its_maker() {
     let words = grouped(papers.iter().map(|p| p.name().split(' ').nth(1).unwrap_or_default()).enumerate());
     assert!(words.len() > makers.len());
     assert_eq!(makers.len(), makers.iter().collect::<std::collections::BTreeSet<_>>().len(), "each maker once");
+}
+
+/// A black and white photo is offered its black and white papers before the colour ones, ONI's tones aside; a colour
+/// photo the colour ones alone, each once.
+#[test]
+fn a_black_and_white_paper_is_offered_on_a_black_and_white_photo_alone() {
+    let papers = oni_settings::PaperStock::all();
+    let order = |monochrome: bool| -> Vec<usize> { papers_by_maker(monochrome).into_iter().filter(|(m, _)| *m != "ONI").flat_map(|(_, l)| l).collect() };
+    let silver = |i: &usize| papers[*i].is_silver();
+    let (mono, colour) = (order(true), order(false));
+    let first_colour = mono.iter().position(|i| !silver(i)).expect("colour papers too");
+    println!("on a black and white photo: {:?}", mono.iter().map(|&i| papers[i].name()).collect::<Vec<_>>());
+    assert!(first_colour == 7 && mono[..first_colour].iter().all(silver), "the seven grades lead");
+    assert!(!colour.iter().any(silver) && colour == mono[first_colour..], "a colour photo is offered the colour papers alone");
+    let grades: Vec<&str> = mono[..first_colour].iter().map(|&i| papers[i].key()).collect();
+    let keys: Vec<String> = ["00", "0", "1", "2", "3", "4", "5"].iter().map(|g| format!("ilford-multigrade-fb-classic-{g}")).collect();
+    assert_eq!(grades, keys, "softest first");
+    // Twin: the catalogue's own order lists a colour paper before the grades.
+    assert!(!(0..papers.len()).take_while(|i| !silver(i)).collect::<Vec<_>>().is_empty());
 }
 
 /// A digital photo's sheet lists the stocks an offered virtual film stands for, every one of them, and no other.
@@ -239,9 +258,21 @@ const ORIGINAL: [(&str, u64); 76] = [
     ("kodak-royal-digital", 0x517c0636e61d6522),
 ];
 
+/// Each Multigrade grade's box: the paper boxes' shape, a label and its grade's own print of five shares as a wedge,
+/// nothing of the maker's box.
+const GRADE_BOXES: [(&str, u64); 7] = [
+    ("ilford-multigrade-fb-classic-00", 0x4496c88057fb853a),
+    ("ilford-multigrade-fb-classic-0", 0x05f6fa107a4298aa),
+    ("ilford-multigrade-fb-classic-1", 0xf2ba4859bfc6f088),
+    ("ilford-multigrade-fb-classic-2", 0xe1a5c51ca5b6cba7),
+    ("ilford-multigrade-fb-classic-3", 0x1a0c85afea958d1f),
+    ("ilford-multigrade-fb-classic-4", 0x2775819e15919097),
+    ("ilford-multigrade-fb-classic-5", 0x508d753f97b7fb4a),
+];
+
 #[test]
 fn every_canister_is_the_owners_own_artwork() {
-    for (id, hash) in ORIGINAL {
+    for (id, hash) in ORIGINAL.into_iter().chain(GRADE_BOXES) {
         assert_eq!(shipped_svg(&format!("{id}.svg")).map(fnv), Some(hash), "{id}: not the owner's artwork");
     }
     for (name, _) in shipped_svgs() {
@@ -249,7 +280,7 @@ fn every_canister_is_the_owners_own_artwork() {
         let named = oni_settings::film::film_stock(Some(key)).is_some() || oni_settings::PaperStock::all().iter().any(|p| p.key() == key);
         assert!(named, "{name} names no stock or paper of the catalogue: its file takes the stock's key");
     }
-    assert_eq!(shipped_svgs().count(), ORIGINAL.len());
+    assert_eq!(shipped_svgs().count(), ORIGINAL.len() + GRADE_BOXES.len());
     // Twin: one byte changed in an artwork is seen.
     let mut touched = shipped_svg("generic-azure.svg").unwrap().to_vec();
     touched[60] ^= 1;

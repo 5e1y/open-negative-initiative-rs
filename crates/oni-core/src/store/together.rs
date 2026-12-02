@@ -158,7 +158,7 @@ impl Step<'_> {
         if mine && !self.fields.is_empty() {
             out = rolled(self.fields, self.key.expect("on the roll"), self.after, &out);
         }
-        roll_settings::on_own_film(frame, out)
+        roll_settings::on_own_film(frame, out).on_offered_paper(frame)
     }
 }
 

@@ -103,14 +103,18 @@ impl Ctl {
     }
 
     /// The Colour tab's menu on the open photo's paper: ONI's tones first, ONI Flat, no paper, leading them, then every
-    /// other paper of the catalogue by maker, a line's index its place past that first; the one in use checked.
+    /// other paper the photo is offered by maker, a line's index its place in the catalogue past that first; the one in
+    /// use checked.
     pub(super) fn lay_paper_menu(&self) {
         let Some(w) = self.window() else { return };
-        let own = self.state.borrow().store.settings().print_paper;
+        let (own, monochrome) = {
+            let s = self.state.borrow();
+            (s.store.settings().print_paper, s.store.settings().is_monochrome())
+        };
         let side = crate::stocks::row_side(&w);
         let papers = PaperStock::all();
         let flat = StockLine { index: 0, name: no_paper().into(), ..Default::default() };
-        let mut makers = crate::stocks::papers_by_maker();
+        let mut makers = crate::stocks::papers_by_maker(monochrome);
         makers.sort_by_key(|(maker, _)| *maker != ONI);
         if makers.first().is_none_or(|(maker, _)| *maker != ONI) {
             makers.insert(0, (ONI, Vec::new()));
@@ -173,7 +177,7 @@ impl Ctl {
                     let listed = if base.film().is_some() { crate::stocks::virtual_by_brand() } else { crate::stocks::by_brand(own) };
                     listed.into_iter().flat_map(|(_, l)| l).map(Lit::Stock).collect()
                 }
-                Lit::Paper(_) => PaperStock::all().into_iter().map(|p| Lit::Paper(Some(p))).collect(),
+                Lit::Paper(_) => PaperStock::all().into_iter().filter(|p| base.offers(Some(*p))).map(|p| Lit::Paper(Some(p))).collect(),
             };
             listed.into_iter().map(|l| l.picked(&base, own)).collect()
         };
@@ -307,6 +311,19 @@ mod tests {
         assert_eq!(Lit::paper(last), Some(Lit::Paper(Some(papers[papers.len() - 1]))));
         // Twin: lit on another paper, the photo is no longer as it was.
         assert_ne!(lit, digital);
+    }
+
+    /// A black and white paper lit on a black and white photo prints it; on a colour photo it writes nothing.
+    #[test]
+    fn a_black_and_white_paper_prints_a_black_and_white_photo_alone() {
+        let grade = PaperStock::of("ilford-multigrade-fb-classic-2");
+        let mono = PipelineSettings::rest(ConversionMode::Monochrome, true);
+        assert_eq!(Lit::Paper(Some(grade)).picked(&mono, None).print_paper, Some(grade));
+        let colour = PipelineSettings::rest(ConversionMode::Negative, true);
+        assert_eq!(Lit::Paper(Some(grade)).picked(&colour, None), colour, "a colour photo is offered no black and white paper");
+        // Twin: a colour paper lit on the same colour photo prints it.
+        let endura = PaperStock::of("kodak-endura-premier");
+        assert_eq!(Lit::Paper(Some(endura)).picked(&colour, None).print_paper, Some(endura));
     }
 
     fn roll_tab_pick(s: &PipelineSettings, v: VirtualStock) -> PipelineSettings {

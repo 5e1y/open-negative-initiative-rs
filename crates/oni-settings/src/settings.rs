@@ -217,14 +217,29 @@ impl PipelineSettings {
     }
 
     /// These settings as a hand picks `paper`: printed on it at its own compression, as a film picked lays its own
-    /// effects, its lifts kept; the paper already in use writes nothing.
+    /// effects, its lifts kept; the paper already in use, or a black and white one on a colour photo, writes nothing.
     pub fn on_paper(&self, paper: Option<PaperStock>) -> PipelineSettings {
-        if paper == self.print_paper {
+        if paper == self.print_paper || !self.offers(paper) {
             return self.clone();
         }
         let mut out = PipelineSettings { print_paper: paper, ..self.clone() };
         out.print.colour_compression = None;
         out
+    }
+
+    /// Whether `paper` is offered on this photo: a black and white paper on a black and white photo alone.
+    pub fn offers(&self, paper: Option<PaperStock>) -> bool {
+        self.is_monochrome() || !paper.is_some_and(|p| p.is_silver())
+    }
+
+    /// These settings, once `before`, on a paper their photo is offered: a colour photo never keeps a black and white
+    /// paper, taking `before`'s, or its mode's rest where that one is black and white too.
+    pub fn on_offered_paper(self, before: &PipelineSettings) -> PipelineSettings {
+        if self.offers(self.print_paper) {
+            return self;
+        }
+        let print_paper = if self.offers(before.print_paper) { before.print_paper } else { Self::rest(self.mode, self.decoded_from_mosaic).print_paper };
+        PipelineSettings { print_paper, ..self }
     }
 
     /// Whether the frame shows its pure inversion, the window's shares as they are: one that prints on no paper.
@@ -246,7 +261,7 @@ impl PipelineSettings {
         if stock.entry().reversal {
             out.print_paper = None;
         }
-        out
+        out.on_offered_paper(self)
     }
 
     /// These settings as a hand picks `stock` for them: shot on it, their film effects on the rests the stock gives.
@@ -296,7 +311,7 @@ impl PipelineSettings {
                 moved.print_paper = to.print_paper;
             }
         }
-        moved
+        moved.on_offered_paper(self)
     }
 
     /// The lens corrections' radial map on a scan of `size` pixels: a digital photo's alone, so a film
@@ -357,7 +372,8 @@ impl PipelineSettings {
     }
 }
 
-/// What a settings paste and Apply Settings to Roll carry: the Color and Details tabs, whole.
+/// What a settings paste and Apply Settings to Roll carry: the Color and Details tabs, whole, but a black and white
+/// paper onto a colour photo, which keeps its own.
 pub mod look_settings {
     use super::*;
     use crate::fields::{Family, FieldSet};
@@ -367,7 +383,7 @@ pub mod look_settings {
         for field in FieldSet::of_family(Family::Look).iter() {
             field.carry(donor, &mut out);
         }
-        out
+        out.on_offered_paper(target)
     }
 }
 

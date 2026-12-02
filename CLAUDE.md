@@ -175,6 +175,14 @@ the code; a costly trap keeps its constraint and its number in two lines.
   filtration, is baked once by least squares so equal shares print neutral along the whole range (`scripts/paper-looks.py`). The picked
   black never lifts and lies on pure black, the window's white on pure white (its lifts on its marks lay the paper's own); Lighting but
   Exposure moves the whites freely.
+- **A graded black and white paper's grades share grade 2's window** (user's call, 2026-12-02, awaiting the owner's word): Ilford
+  Multigrade FB Classic's seven grades, 00 to 5, are papers offered on a black and white photo alone, after ONI's tones and before the
+  colour papers (`PipelineSettings::offers`); a paste, a preset, a roll's copy or a mode or film turning the photo to colour never leaves
+  one on it, which keeps its own paper or takes its mode's rest. Grade 2 lays the window on its useful range and lifts its middle tones as
+  every sheet does; every other grade takes grade 2's span of log exposure and its lift, its own exposure moved so a scene grey prints
+  there too (`scripts/silver-papers.py`), so the grades part as their curves do (slope at grey 0.80 to 2.14): each grade's own useful
+  range, the rule above, would stretch every one to the window and lay 00 harder than 2. One curve on the three channels, no dye; no
+  Grade slider and nothing between the sheet's grades.
 - **The print is finished past its paper or its inversion** (owner's calls, 2026-11-29): its Oklab chroma past 0.10 eased toward a ceiling,
   lightness and hue kept (`kernel::finish`, Colour compression, 0 to 2.5), then the output clip, and past it Black lift and White lift
   (`output_clip::Ends`, `paper::ends`, in the paper's tints): a black the points crushed is lifted whole and a burnt white lowered whole, no
