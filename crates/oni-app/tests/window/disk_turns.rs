@@ -1,7 +1,8 @@
 //! A gesture's writes or moves own the disk until they land: no read of the opened folder starts
 //! meanwhile, the folder menu's writes and a mark's rows read back run off the window.
 
-use crate::freshness::{disk, gpu, names, on_disk, opened, rig, row_titles, told};
+use crate::freshness::{disk, gpu, names, opened, rig, row_titles, told};
+use crate::renames::on_disk;
 use oni_app::{Act, Library, Navigator, Told};
 use oni_library::index::LibraryIndex;
 use slint::{ComponentHandle, Model};

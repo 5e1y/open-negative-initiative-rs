@@ -16351,5 +16351,12 @@
     "title": "The surface gate's checks bound a wait by a submission on the adapter they run on",
     "status": "done",
     "detail": "On the Windows runner's software adapter one submission of an export took 138.5 ms, so `a_resize_during_an_export_waits_one_submission_not_the_render` failed its fixed 100 ms bound (run on b5a5b5cb), its 2,728 holds otherwise at 0.0 ms. Its bound and the 50 ms one of `an_export_on_an_engine_apart_leaves_the_editors_engine_free` now take the software adapter's factor (`render::tests::stretch`), as the render thread's other waits do; their twins, a wait of half the export or more, still fail."
+  },
+  {
+    "id": 5287,
+    "type": "test",
+    "title": "The drop check's twin counts reads once the app's own watch has told what came before",
+    "status": "done",
+    "detail": "On the Windows runner `freshness::a_file_dropped_in_the_opened_folder_appears` counted 4 reads for 3 (run on 92aa29d6): every read it counts is the opened folder's, and Windows' polling watch, which looks every 2 s, told a photo the check had dropped again into that folder, or the one it took away, after the twin had taken its count. The check now unfolds Scans in the navigator, as a hand leaves it, and after the removal and after the twin's drop makes a folder there, waiting until the app's watch lists it and the read it asked has landed: its watch has then told every change made before it, a state and no time. The twin's drop lands once in the folder not opened; dropped in the opened folder instead, the check fails on its count (4 for 3). The rename checks go to `renames.rs`, `freshness.rs` past 400 lines."
   }
 ]

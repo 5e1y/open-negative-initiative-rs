@@ -75,6 +75,7 @@ mod motion_zoom;
 mod motion_open;
 mod typeface;
 mod freshness;
+mod renames;
 mod disk_turns;
 mod full_release;
 mod gallery;
