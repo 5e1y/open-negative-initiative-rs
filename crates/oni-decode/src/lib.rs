@@ -59,7 +59,7 @@ pub struct DecodeError(pub i32);
 pub const NO_COLOUR_MATRIX: i32 = -4;
 /// The file ends before its pixels do: a copy interrupted or still running.
 pub const CUT_SHORT: i32 = -5;
-/// Nikon's High Efficiency RAW (HE, HE*), which LibRaw identifies but cannot unpack.
+/// Nikon's High Efficiency RAW (HE, HE*), which ONI reads through a DNG of it.
 pub const NIKON_HE: i32 = -6;
 /// The decode was called off by its `Abandon` (LibRaw's `LIBRAW_CANCELLED_BY_CALLBACK`).
 pub const ABANDONED: i32 = -100_010;

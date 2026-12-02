@@ -1,4 +1,4 @@
-//! Adobe DNG Converter, the reader of Nikon's High Efficiency RAW that LibRaw lacks: found where its
+//! Adobe DNG Converter, ONI's reader of Nikon's High Efficiency RAW: found where its
 //! installer puts it, its pinned installer fetched from Adobe and opened, a folder's frames converted.
 
 use oni_i18n::tr;

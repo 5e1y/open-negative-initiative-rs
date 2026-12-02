@@ -1,5 +1,5 @@
-//! The cameras added to LibRaw's colour table read their own matrix, a file's model name normalised as a decode does,
-//! and every camera the table named before reads the entry it read then: the first whose model prefixes the camera's.
+//! The newest cameras of LibRaw's colour table read their own matrix, a file's model name normalised as a decode does,
+//! and no other camera reads another entry than without theirs: the first whose model prefixes the camera's.
 
 use std::ffi::CString;
 use std::os::raw::{c_char, c_float, c_int};
@@ -14,12 +14,11 @@ unsafe extern "C" {
 
 const TABLE: &str = include_str!("../libraw/src/tables/colordata.cpp");
 
-/// LibRaw 0.22.2's 811 entries, three of them built for Raspberry Pi alone, and the 23 added; an entry
-/// commented out is none.
+/// The table's entries, three of them built for Raspberry Pi alone; an entry commented out is none.
 const ENTRIES: usize = 834;
 
-/// The entries added from upstream's table, each its maker as LibRaw and its table spell it, its model and
-/// its matrix in ten-thousandths: without them a decode of these cameras finds no matrix.
+/// The newest cameras no other entry stands in for, each its maker as LibRaw and its table spell it, its model and
+/// its matrix in ten-thousandths: without their entries a decode of them finds no matrix.
 const ADDED: [(&str, &str, [i32; 9]); 10] = [
     ("Canon", "EOS C50", [8309, -1786, -1095, -4851, 12736, 2353, -956, 1911, 5534]),
     ("Canon", "PowerShot V1", [12600, -4747, -2027, -6110, 15868, -29, 110, 479, 6011]),
@@ -33,8 +32,8 @@ const ADDED: [(&str, &str, [i32; 9]); 10] = [
     ("Olympus", "OM-3", [9090, -3591, -756, -3252, 11396, 2109, -318, 1059, 5606]),
 ];
 
-/// The entries added from upstream's table for cameras that read a neighbour's matrix without them, each with
-/// the neighbour's model: their own colours, renders made on the neighbour's moving (owner's call).
+/// The newest cameras that read a neighbour's matrix without their entries, each with the neighbour's model: their
+/// own colours, renders made on the neighbour's moving (owner's call).
 const OWN: [(&str, &str, [i32; 9], &str); 13] = [
     ("Canon", "EOS R50 V", [9089, -1810, -1209, -4294, 12116, 2454, -498, 1862, 4923], "EOS R50"),
     ("Canon", "EOS R6 Mark III", [8309, -1786, -1095, -4851, 12736, 2353, -956, 1911, 5534], "EOS R6 Mark II"),

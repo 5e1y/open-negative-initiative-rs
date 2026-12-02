@@ -1,5 +1,5 @@
 /* -*- C++ -*-
- * Copyright 2019-2025 LibRaw LLC (info@libraw.org)
+ * Copyright 2019-2026 LibRaw LLC (info@libraw.org)
  *
 
  LibRaw is free software; you can redistribute it and/or modify
@@ -112,7 +112,10 @@ void LibRaw::GetNormalizedModel()
       { CanonID_EOS_R8,            "EOS R8"},
       { CanonID_EOS_R1,            "EOS R1"},
       { CanonID_EOS_R5_Mark_II,    "EOS R5 Mark II"}, // EOS R5m2
-      { CanonID_EOS_R100,          "EOS R100"}
+      { CanonID_PS_V1,             "PowerShot V1"},
+      { CanonID_EOS_R100,          "EOS R100"},
+      { CanonID_EOS_R50_V,         "EOS R50 V"},
+      {CanonID_EOS_R6_Mark_III,    "EOS R6 Mark III"} // EOS R6m3
     },
 #if 0
     olyque[] = {
@@ -397,10 +400,17 @@ void LibRaw::GetNormalizedModel()
       { SonyID_ILCE_7CM2,      "ILCE-7CM2"},
       { SonyID_ILX_LR1,        "ILX-LR1"},
       { SonyID_ZV_E10M2,       "ZV-E10M2"},
+      { SonyID_ILCE_1M2,       "ILCE-1M2"},
+      { SonyID_DSC_RX1RM3,     "DSC-RX1RM3"},
+      { SonyID_ILCE_6400A,     "ILCE-6400A"},
+      { SonyID_ILCE_6100A,     "ILCE-6100A"},
+      { SonyID_DSC_RX100M7A,   "DSC-RX100M7A"},
       { SonyID_ILME_FX2,       "ILME-FX2"},
-};
+      { SonyID_ILCE_7M5,       "ILCE-7M5"},
+      { SonyID_ILCE_7RM6,      "ILCE-7RM6"},
+    };
 
-  static const char *orig;
+   const char *orig = NULL;
 
   static const char fujialias[][16] = {
     "@DBP for GX680", "DX-2000",
@@ -489,6 +499,7 @@ void LibRaw::GetNormalizedModel()
       "@COOLPIX 950",   "E950",          "@COOLPIX 990",   "E990",
       "@COOLPIX 995",   "E995",          "@COOLPIX P7700", "COOLPIX Deneb",
       "@COOLPIX P7800", "COOLPIX Kalon",
+	  "@COOLPIX P1000", "COOLPIX P1100",
   };
 
   static const char olyalias[][32] = { // Olympus
@@ -555,12 +566,12 @@ void LibRaw::GetNormalizedModel()
     "@DMC-ZS40", "DMC-TZ60", "DMC-TZ61",
     "@DMC-ZS50", "DMC-TZ70", "DMC-TZ71",
     "@DMC-ZS60", "DMC-TZ80", "DMC-TZ81", "DMC-TZ82", "DMC-TZ85",
-    "@DC-ZS70", "DC-TZ90", "DC-TZ91", "DC-TZ92", "DC-TZ93",
-    "@DC-ZS80", "DC-TZ95", "DC-TZ96", "DC-TZ97",
+    "@DC-ZS70",  "DC-TZ90",  "DC-TZ91",  "DC-TZ92",  "DC-TZ93",
+    "@DC-ZS80",  "DC-TZ95",  "DC-TZ96",  "DC-TZ97",  "DC-ZS80D", "DC-TZ95D", "DC-TZ96D", "DC-ZS99", "DC-TZ99",
 
 // interchangeable lens
-    "@DC-G100",  "DC-G110",
-    "@DC-G99",   "DC-G90",   "DC-G91",  "DC-G95",
+    "@DC-G100",  "DC-G110",  "DC-G100D",
+    "@DC-G99",   "DC-G90",   "DC-G91",   "DC-G95",   "DC-G97",   "DC-G95D",  "DC-G99D",  "DC-G99M2",
     "@DMC-G7",   "DMC-G70",
     "@DMC-G8",   "DMC-G80",  "DMC-G81", "DMC-G85",
     "@DMC-GH4",  "AG-GH4",   "CGO4",
@@ -1257,7 +1268,13 @@ printf("catchme\t%s\t%s\t%s\t9050%c\t%d\t%d\n",
     }
     else if (makeIs(LIBRAW_CAMERAMAKER_Fujifilm))
     {
-      if (!strncmp(normalized_model, "GFX ", 4))
+      if (!strncmp(normalized_model, "GFX 100RF", 9))
+      {
+        ilm.CameraFormat = LIBRAW_FORMAT_CROP645;
+        ilm.CameraMount  = LIBRAW_MOUNT_FixedLens;
+        ilm.FocalType    = LIBRAW_FT_PRIME_LENS;
+      }
+      else if (!strncmp(normalized_model, "GFX ", 4))
       {
         ilm.CameraFormat = LIBRAW_FORMAT_CROP645;
         ilm.CameraMount = LIBRAW_MOUNT_Fuji_GF;

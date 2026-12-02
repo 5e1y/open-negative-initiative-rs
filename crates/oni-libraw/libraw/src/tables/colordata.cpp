@@ -1,5 +1,5 @@
 /* -*- C++ -*-
- * Copyright 2019-2025 LibRaw LLC (info@libraw.org)
+ * Copyright 2019-2026 LibRaw LLC (info@libraw.org)
  *
  LibRaw uses code from dcraw.c -- Dave Coffin's raw photo decoder,
  dcraw.c is copyright 1997-2018 by Dave Coffin, dcoffin a cybercom o net.
@@ -225,6 +225,7 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
 	  { 6847,-614,-1014,-4669,12737,2139,-1197,2488,6846 } },
 	{ LIBRAW_CAMERAMAKER_Canon, "EOS-1D", 0, 0xe20,
 	  { 6806,-179,-1020,-8097,16415,1687,-3267,4236,7690 } },
+	
 	{ LIBRAW_CAMERAMAKER_Canon, "EOS C500", 853, 0,
 	  { 17851,-10604,922,-7425,16662,763,-3660,3636,22278 } }, /* DJC */
 
@@ -423,7 +424,7 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
 
 	{ LIBRAW_CAMERAMAKER_Fujifilm, "GFX 100RF", 0, 0,
 		{ 12806,-5779,-1110,-3546,11507,2318,-177,996,5715 } },
-	  { LIBRAW_CAMERAMAKER_Fujifilm, "GFX 100S II", 0, 0,
+	{ LIBRAW_CAMERAMAKER_Fujifilm, "GFX 100S II", 0, 0,
 		{ 12806,-5779,-1110,-3546,11507,2318,-177,996,5715 } },
 	{ LIBRAW_CAMERAMAKER_Fujifilm, "GFX 100 II", 0, 0,
 	  { 12806,-5779,-1110,-3546,11507,2318,-177,996,5715 } },
@@ -556,7 +557,7 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
 	{ LIBRAW_CAMERAMAKER_Fujifilm, "X-M5", 0, 0,
     { 12836, -5909, -1032, -3087, 11132,  2236,   -35,   872,  5330 } },
 	{ LIBRAW_CAMERAMAKER_Fujifilm, "X-S20", 0, 0,
-      { 12836, -5909, -1032, -3087, 11132,  2236,   -35,   872,  5330 } },
+    { 12836, -5909, -1032, -3087, 11132,  2236,   -35,   872,  5330 } },
 	{ LIBRAW_CAMERAMAKER_Fujifilm, "X-S10", 0, 0,
 	  { 13426,-6334,-1177,-4244,12136,2371,-580,1303,5980 } },
 	{ LIBRAW_CAMERAMAKER_Fujifilm, "X-S1", 0, 0,
@@ -570,6 +571,7 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
 	  { 15055,-7391,-1274,-4062,12071,2238,-610,1217,6147 } },
 	{ LIBRAW_CAMERAMAKER_Fujifilm, "X-T2", 0, 0,  // same CMs: X-T2, X-T20
 	  { 11434,-4948,-1210,-3746,12042,1903,-666,1479,5235 } },
+
 	{ LIBRAW_CAMERAMAKER_Fujifilm, "X-T30 III", 0, 0,
     { 12836, -5909, -1032, -3087, 11132, 2236, -35, 872, 5330 } },
 
@@ -673,7 +675,7 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
 	{ LIBRAW_CAMERAMAKER_Hasselblad, "100-17-Coated5", 0, 0,
 	  {  5110, -1357,  -308, -5573, 12835,  3077, -1279,  2025,  7010}},
 
-    { LIBRAW_CAMERAMAKER_Hasselblad, "100-20-Coated6", 0, 0,
+  { LIBRAW_CAMERAMAKER_Hasselblad, "100-20-Coated6", 0, 0,
 	  { 6468,-1899,-545,-4526,12267,2542,-388,1276,6096 } },
 
   { LIBRAW_CAMERAMAKER_Hasselblad, "100-22-Coated6", 0, 0,
@@ -1241,8 +1243,7 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
     { LIBRAW_CAMERAMAKER_Olympus, "OM-5", 0, 0,
       { 11896, -5110, -1076, -3181, 11378,  2048,  -519,  1224,  5166 } },
 
-
-	  { LIBRAW_CAMERAMAKER_OmniVison, "", 16, 0x3ff,
+    { LIBRAW_CAMERAMAKER_OmniVison, "", 16, 0x3ff,
       { 12782,-4059,-379,-478,9066,1413,1340,1513,5176 } }, /* DJC */
 
     { LIBRAW_CAMERAMAKER_Pentax, "*istDL2", 0, 0,
@@ -1317,7 +1318,6 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
       { 10646,-3593,-1158,-3329,11699,1831,-667,2874,6287 } },
     { LIBRAW_CAMERAMAKER_Pentax, "645Z", 0, 0,
       { 9519,-3591,-664,-4074,11725,2671,-624,1501,6653 } },
-
 
     { LIBRAW_CAMERAMAKER_Panasonic, "DC-S1RM2", 0, 0,
       {9941, -4056, -871, -3745, 11604, 2433, -254, 1132, 5526 } },
@@ -1715,7 +1715,7 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
     { LIBRAW_CAMERAMAKER_Sony, "DSC-HX9", -800, 0, // same CMs: DSC-HX95, DSC-HX99
       { 13076,-5686,-1481,-4027,12851,1251,-167,725,4937 } },
 
-	  { LIBRAW_CAMERAMAKER_Sony, "ZV-1", -800, 0, // same CMs: ZV-1, ZV-1B, ZV-1M2
+	  { LIBRAW_CAMERAMAKER_Sony, "ZV-1", -800, 0, // same CMs: ZV-1, ZV-1A, ZV-1B, ZV-1M2
       { 8280,-2987,-703,-3531,11645,2133,-550,1542,5312 } },
 
     { LIBRAW_CAMERAMAKER_Sony, "ZV-E10M2", 0, 0,
@@ -1727,7 +1727,7 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
       { 6912,-2127,-469,-4470,12175,2587,-398,1478,6492 } },
 
     { LIBRAW_CAMERAMAKER_Sony, "DSC-RX100M7", -800, 0,
-      {10315, -4390, -937, -4859, 12734, 2365, -734, 1537, 5997 } },
+      {10315, -4390, -937, -4859, 12734, 2365, -734, 1537, 5997 } }, // same CMs: DSC-RX100M7, DSC-RX100M7A
     { LIBRAW_CAMERAMAKER_Sony, "DSC-RX100M6", -800, 0,
       { 7325,-2321,-596,-3494,11674,2055,-668,1562,5031 } },
     { LIBRAW_CAMERAMAKER_Sony, "DSC-RX100M5A", -800, 0,
@@ -1790,13 +1790,11 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
       { 5991,-1732,-443,-4100,11989,2381,-704,1467,5992 } },
     { LIBRAW_CAMERAMAKER_Sony, "ILCA-99M2", 0, 0,
       { 6660,-1918,-471,-4613,12398,2485,-649,1433,6447 } },
-
     { LIBRAW_CAMERAMAKER_Sony, "ILCE-1M2", 0, 0,
       { 10058, -4074,  -932, -4777, 12731,  2274,  -544,  1282,  6102 } }, // v.2
       // {10279, -3899, -1462, -7108, 16980, -168, -168, 544, 6116 }}, // v.1
     { LIBRAW_CAMERAMAKER_Sony, "ILCE-1", 0, 0,
       { 8161, -2947, -739, -4811, 12668, 2389, -437, 1229, 6524}},
-
  	  { LIBRAW_CAMERAMAKER_Sony, "ILCE-7RM6", 0, 0,
 	    { 11765, -5595, -1192, -3689, 11507, 2485, 51, 681, 5731 } }, // std. 
     { LIBRAW_CAMERAMAKER_Sony, "ILCE-7RM5", 0, 0,
@@ -1838,11 +1836,11 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
     { LIBRAW_CAMERAMAKER_Sony, "ILCE-9", 0, 0, // same CMs: ILCE-9, ILCE-9M2
       { 6389,-1703,-378,-4562,12265,2587,-670,1489,6550 } },
 
-    { LIBRAW_CAMERAMAKER_Sony, "ILCE-6100", 0, 0,
+    { LIBRAW_CAMERAMAKER_Sony, "ILCE-6100", 0, 0,  // same as ILCE-6100A
       { 7657,-2847,-607,-4083,11966,2389,-684,1418,5844 } },
     { LIBRAW_CAMERAMAKER_Sony, "ILCE-6300", 0, 0,
       { 5973,-1695,-419,-3826,11797,2293,-639,1398,5789 } },
-    { LIBRAW_CAMERAMAKER_Sony, "ILCE-6400", 0, 0,
+    { LIBRAW_CAMERAMAKER_Sony, "ILCE-6400", 0, 0,  // same as ILCE-6400A
       { 7657,-2847,-607,-4083,11966,2389,-684,1418,5844 } },
     { LIBRAW_CAMERAMAKER_Sony, "ILCE-6500", 0, 0,
       { 5973,-1695,-419,-3826,11797,2293,-639,1398,5789 } },
@@ -1853,12 +1851,12 @@ int LibRaw::adobe_coeff(unsigned make_idx, const char *t_model,
     { LIBRAW_CAMERAMAKER_Sony, "ILCE-", 0, 0, // same CMs: ILCE-3000, ILCE-5000, ILCE-5100, ILCE-6000, ILCE-QX1
       { 5991,-1456,-455,-4764,12135,2980,-707,1425,6701 } },
 
+    { LIBRAW_CAMERAMAKER_Sony, "ILME-FX2", 0, 0,
+      { 7460,-2365,-588,-5687,13442,2474,-624,1156,6584 } },
     { LIBRAW_CAMERAMAKER_Sony, "ILME-FX30", 0, 0,
       { 6972, -2408,  -600, -4330, 12101,  2515,  -388,  1277,  5847 } },
-    { LIBRAW_CAMERAMAKER_Sony, "ILME-FX3", 0, 0,
+    { LIBRAW_CAMERAMAKER_Sony, "ILME-FX3", 0, 0, // same CMs: ILME-FX3, ILME-FX3A
       { 6912, -2127, -469, -4470, 12175, 2587, -398, 1478, 6492 } },
-    { LIBRAW_CAMERAMAKER_Sony, "ILME-FX2", 0, 0,
-      { 7460, -2365, -588, -5687, 13442, 2474, -624, 1156, 6584 } },
 
     { LIBRAW_CAMERAMAKER_Sony, "ILX-LR1", 0, 0,
       { 8200, -2976, -719, -4296, 12053, 2532, -429, 1282, 5774 } }, // temp, same as for ILCE-7RM5

@@ -265,7 +265,7 @@ once, the longest on the last run first: about 10 minutes on the M2 Max, nearly 
 other binary under 30 s but roll #8's when `ONI_RAW_DIR` names it (up to 6 minutes). It runs at the end of a work
 stream, at a milestone or before a release (owner's call, 2026-11-25); in between, the app is built and the owner tests
 it live. `--release` is the shipped build and the
-benches' only. LibRaw is vendored in `crates/oni-libraw/libraw` (0.22.2) and built by `build.rs`, so a new camera
+benches' only. LibRaw is vendored in `crates/oni-libraw/libraw` (master 4ebe3c74, 0.23's snapshot) and built by `build.rs`, so a new camera
 arrives by updating that copy, never from the system.
 
 - **`scripts/lint`** runs clippy on every target with warnings denied (`[workspace.lints.clippy]`); it is outside `scripts/check`. A lint is

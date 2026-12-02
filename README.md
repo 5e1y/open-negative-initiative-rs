@@ -22,7 +22,7 @@ from this code. What you see here is its day-to-day state, work in progress incl
 | Language | Rust, edition 2024, on the stable toolchain; a Cargo workspace of 23 crates |
 | Render | `wgpu` 30 and WGSL kernels, on Metal (macOS) and DirectX 12 (Windows) |
 | Pixels | `rgba32float` between every stage; a decode and its reductions in `rgba16float` |
-| RAW decoding | LibRaw 0.22.2, vendored in `crates/oni-libraw/libraw` and built by `build.rs`, every automatic knob pinned in `csrc/pinned.c` |
+| RAW decoding | LibRaw 0.23 (master 4ebe3c74), vendored in `crates/oni-libraw/libraw` and built by `build.rs`, every automatic knob pinned in `csrc/pinned.c` |
 | Colour | Little CMS (`lcms2`) for ICC profiles |
 | Interface | Slint 1.18.1, with femtovg, Slint's femtovg renderer and wgpu-hal vendored in `vendor/` |
 | Files | One JSON sidecar beside each photo, the source of truth; a disposable SQLite index |

@@ -12,6 +12,14 @@ static int oni_attach(libraw_data_t *lr, const char *path, void *stream)
     return stream ? oni_stream_attach(lr, stream) : libraw_open_file(lr, path);
 }
 
+// Every handle starts here, its raw options pinned: no Samsung, Canon or Panasonic switch left to LibRaw's defaults.
+static libraw_data_t *oni_init(void)
+{
+    libraw_data_t *lr = libraw_init(0);
+    if (lr) lr->rawparams.options = LIBRAW_RAWOPTIONS_CONVERTFLOAT_TO_INT;
+    return lr;
+}
+
 typedef struct {
     int width, height, colors, dng;
     float cam_xyz[4][3];
@@ -66,7 +74,7 @@ int oni_open(const char *path, void *stream, float exposure_gain, int min_side, 
 {
     memset(out, 0, sizeof *out);
     out->stream = stream;
-    libraw_data_t *lr = libraw_init(0);
+    libraw_data_t *lr = oni_init();
     if (!lr) { oni_release(out); return -1; }
     libraw_set_dataerror_handler(lr, oni_data_error, out);
     libraw_set_progress_handler(lr, oni_progress, out);
@@ -96,7 +104,7 @@ int oni_open(const char *path, void *stream, float exposure_gain, int min_side, 
     out->raw = lr;
     int rc = oni_attach(lr, path, stream);
     if (rc != LIBRAW_SUCCESS) { oni_release(out); return rc; }
-    // -6 for Nikon's High Efficiency RAW, which LibRaw names but cannot unpack.
+    // -6 for Nikon's High Efficiency RAW, read through a DNG of it: LibRaw's own decoder of it cannot be cancelled.
     libraw_decoder_info_t decoder;
     if (libraw_get_decoder_info(lr, &decoder) == LIBRAW_SUCCESS && decoder.decoder_name && !strcmp(decoder.decoder_name, "nikon_he_load_raw()")) {
         oni_release(out);
@@ -197,7 +205,7 @@ void oni_thumb_release(oni_thumb *t)
 int oni_thumbnail(const char *path, void *stream, oni_thumb *out)
 {
     memset(out, 0, sizeof *out);
-    libraw_data_t *lr = libraw_init(0);
+    libraw_data_t *lr = oni_init();
     if (!lr) { if (stream) oni_stream_free(stream); return -1; }
     int rc = oni_attach(lr, path, stream);
     if (rc == LIBRAW_SUCCESS) rc = libraw_unpack_thumb(lr);
@@ -224,7 +232,7 @@ int oni_thumbnail(const char *path, void *stream, oni_thumb *out)
 int oni_size(const char *path, void *stream, int out[7])
 {
     memset(out, 0, 7 * sizeof *out);
-    libraw_data_t *lr = libraw_init(0);
+    libraw_data_t *lr = oni_init();
     if (!lr) { if (stream) oni_stream_free(stream); return -1; }
     lr->params.half_size = 0;
     lr->params.user_flip = 0;
@@ -252,7 +260,7 @@ int oni_size(const char *path, void *stream, int out[7])
 // `stream`, when given, is freed before the call returns.
 int oni_identify(const char *path, void *stream, char make[64], char model[64], int *dng)
 {
-    libraw_data_t *lr = libraw_init(0);
+    libraw_data_t *lr = oni_init();
     if (!lr) { if (stream) oni_stream_free(stream); return -1; }
     int rc = oni_attach(lr, path, stream);
     if (rc == LIBRAW_SUCCESS) {
@@ -277,7 +285,7 @@ typedef struct {
 int oni_describe(const char *path, void *stream, oni_described *out)
 {
     memset(out, 0, sizeof *out);
-    libraw_data_t *lr = libraw_init(0);
+    libraw_data_t *lr = oni_init();
     if (!lr) { if (stream) oni_stream_free(stream); return -1; }
     int rc = oni_attach(lr, path, stream);
     if (rc == LIBRAW_SUCCESS) {

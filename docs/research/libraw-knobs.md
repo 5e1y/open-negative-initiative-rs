@@ -41,7 +41,7 @@ Measured on 2026-10-20 (#176) on two frames of the reference roll's test copy (N
 
 `DemosaicBench` (`--demosaic`) in the Swift app is the bench those choices came from.
 
-## 2. LibRaw 0.22.2 as vendored, and what `pinned.c` sets
+## 2. LibRaw as vendored, and what `pinned.c` sets
 
 `build.rs` compiles every demosaic in the copy: `ahd`, `aahd`, `dcb` (with FBDD), `dht`, `misc` (linear,
 VNG, PPG) and `xtrans`. Neither RawSpeed nor the DNG SDK is built, so the `DNG_STAGE2/3` options do
@@ -69,10 +69,10 @@ highlight modes 2 and up, and the colour conversion.
 | `use_camera_matrix`, `output_color` | the profile LibRaw would apply | 0, 0 (camera space) | no; Rust converts with the Adobe matrix (`decoder-apple-vs-libraw.md`) |
 | `output_bps`, `gamm`, `no_auto_bright`, `bright`, `auto_bright_thr` | output depth and curve | 16, linear, on, 1, unused | matches Apple's boost and contrast at 0 |
 | `user_black`, `user_cblack`, `user_sat` | override the file's black and white levels | file's (−1) | matches `shadowBias` 0 |
-| **`adjust_maximum_thr`** | **lowers the white level to the frame's own maximum when that exceeds 75 % of it** | **default 0.75, not pinned** | **a per-frame decision Apple does not make** |
+| **`adjust_maximum_thr`** | **lowers the white level to the frame's own maximum when that exceeds 75 % of it** | **0 (default 0.75)** | **a per-frame decision Apple does not make** |
 | `no_auto_scale`, `no_interpolation` | skip the scaling or the demosaic | 0 | no |
 | `use_fuji_rotate` | turns Fuji's 45° sensors | 1 (default) | Fuji only |
-| `rawparams.options` | DNG stages, JPEG-XL previews, float-to-int | `CONVERTFLOAT_TO_INT` | DNG SDK not built |
+| `rawparams.options` | DNG stages, JPEG-XL previews, float-to-int; Samsung's older decoder, Canon's as-shot CCT, Panasonic's user crop | `CONVERTFLOAT_TO_INT`, on every handle (`oni_init`) | DNG SDK not built; the other switches stay off |
 | `coolscan_nef_gamma` | gamma of a Coolscan film scanner's NEF | 1.0 | film scans from a Coolscan only |
 | `bad_pixels`, `dark_frame` | dcraw's map and dark-frame files | none | a flat-field could use them, not Apple |
 
@@ -160,7 +160,7 @@ decode. LibRaw's time is `dcraw_process` alone, single-threaded, on a 24 MP fram
 
 | Swift option | Nearest equivalent | Parity today |
 |---|---|---|
-| decoder version 8 | the vendored LibRaw 0.22.2, never the system's | equivalent |
+| decoder version 8 | the vendored LibRaw, never the system's | equivalent |
 | boost, contrast, local tone map, EDR, gamut mapping at 0 | linear gamma, `no_auto_bright` | equivalent |
 | highlight recovery off | `highlight` 1 | equivalent |
 | 5000 K / tint 0 | `user_mul` from Rust's 5000 K Planckian | equivalent; matrices differ (`decoder-apple-vs-libraw.md`) |

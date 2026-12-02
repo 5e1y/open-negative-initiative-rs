@@ -1,4 +1,4 @@
-//! Nikon's High Efficiency RAW is named apart, as LibRaw identifies it without unpacking it; the
+//! Nikon's High Efficiency RAW is named apart, LibRaw identifying it without unpacking it; the
 //! same camera's lossless NEF still decodes.
 
 #[test]

@@ -5146,8 +5146,8 @@ msgid "the file ends before its picture does: an interrupted copy? Copy it again
 msgstr "el archivo termina antes que su imagen: ¿una copia interrumpida? Cópialo de nuevo desde su origen."
 
 #: crates/oni-app/src/render/decode.rs
-msgid "it is Nikon’s High Efficiency RAW (HE or HE*), which LibRaw does not read yet: set the camera to Lossless compressed RAW"
-msgstr "es el RAW High Efficiency de Nikon (HE o HE*), que LibRaw aún no lee: ajuste la cámara en RAW con compresión sin pérdida"
+msgid "it is Nikon’s High Efficiency RAW (HE or HE*), which ONI reads as a DNG: convert it, or set the camera to Lossless compressed RAW"
+msgstr "es el RAW High Efficiency de Nikon (HE o HE*), que ONI lee como DNG: conviértalo o ajuste la cámara en RAW con compresión sin pérdida"
 
 #: crates/oni-app/src/render/decode.rs
 msgid "its samples are unreadable"
