@@ -54,6 +54,7 @@ impl Ctl {
     /// The block, the lock it lays on the rest of the colour, and the canvas's pick while it stands open.
     pub(in crate::app) fn publish_film_base(&self) {
         let Some(w) = self.window() else { return };
+        let clear_film = self.clear_film_armed();
         let (base, folded, armed, fraction, radius) = {
             let s = self.state.borrow();
             let base = FilmBase::of(s.store.settings());
@@ -72,7 +73,8 @@ impl Ctl {
         panel.set_base_radius_readout(crate::fields::number(radius, 0, false, crate::fields::Unit::Pixels).into());
         let editing = !w.global::<App>().get_gallery() && panel.get_tab() == PanelTab::Color;
         let canvas = w.global::<Canvas>();
-        let picking = base.shown && !folded && editing && armed;
+        // Scratches' own pick of clear film takes the same layer and loupe.
+        let picking = clear_film || (base.shown && !folded && editing && armed);
         canvas.set_picking_base(picking);
         if !picking {
             canvas.set_loupe_shown(false);
@@ -116,11 +118,16 @@ impl Ctl {
         self.publish_film_base();
     }
 
-    /// Escape while the pick is armed lets it go; whether it was.
+    /// Escape while a pick is armed, the film base's or the scratches' clear film's, lets it go; whether one was.
     pub(in crate::app) fn base_disarmed(self: &Rc<Self>) -> bool {
-        let was = self.state.borrow_mut().frame.as_mut().is_some_and(|f| std::mem::take(&mut f.base_armed));
+        let was = {
+            let mut s = self.state.borrow_mut();
+            let clear_film = s.scratching.disarm();
+            s.frame.as_mut().is_some_and(|f| std::mem::take(&mut f.base_armed)) || clear_film
+        };
         if was {
             self.publish_film_base();
+            self.publish_dedust();
         }
         was
     }
@@ -155,7 +162,9 @@ impl Ctl {
     fn base_picked(self: &Rc<Self>, x: f64, y: f64) {
         let Some(f) = self.image_frame(false) else { return };
         let framed = ((x - f.0) / f.2, (y - f.1) / f.3);
-        let armed = self.state.borrow().frame.as_ref().is_some_and(|f| f.base_armed);
+        // In Scratches a click picks its clear film, never the film base, left armed in Colour or not.
+        let clear_film = self.scratching();
+        let armed = if clear_film { self.clear_film_armed() } else { self.state.borrow().frame.as_ref().is_some_and(|f| f.base_armed) };
         if !armed || !(0.0..=1.0).contains(&framed.0) || !(0.0..=1.0).contains(&framed.1) {
             return;
         }
@@ -163,26 +172,38 @@ impl Ctl {
             let s = self.state.borrow();
             let settings = s.store.settings();
             let (Some(path), Some(placing)) = (s.open_path().map(str::to_string), s.placing()) else { return };
-            if !FilmBase::of(settings).shown {
+            if !clear_film && !FilmBase::of(settings).shown {
                 return;
             }
             let unit = placing.on_scan(Point::new(framed.0, framed.1));
             let window = settings.geometry.measure_window.unwrap_or(settings.geometry.crop);
-            let mut start = measuring_start(settings, settings.mode, window, None, settings.capture_stops, s.roll_stock().as_deref());
+            // A black and white frame is read as one grey: its clear film is read as a colour negative's, each channel its own.
+            let film = if clear_film { ConversionMode::Negative } else { settings.mode };
+            let mut start = measuring_start(settings, film, window, None, settings.capture_stops, s.roll_stock().as_deref());
             start.rgb_passes = settings.rgb_passes.clone();
+            if clear_film {
+                // The light this photo's own decode holds, which its scratches are repaired on.
+                (start.primaries_converted, start.camera_channels) = (settings.primaries_converted, settings.camera_channels);
+            }
             (path, start, unit, base_radius(&s))
         };
-        if let Some(f) = self.state.borrow_mut().frame.as_mut() {
-            f.base_armed = false;
+        {
+            let mut s = self.state.borrow_mut();
+            if clear_film {
+                s.scratching.disarm();
+            } else if let Some(f) = s.frame.as_mut() {
+                f.base_armed = false;
+            }
         }
         if let Some(w) = self.window() {
             w.global::<crate::Clicks>().invoke_press();
         }
         self.publish_film_base();
+        self.publish_dedust();
         std::thread::spawn(move || {
             let (path, start, unit, radius) = job;
             let picked = crate::measuring::measurer().and_then(|m| m.base(&path, &start, unit, radius));
-            with_shell(move |c| c.base_read(&path, picked));
+            with_shell(move |c| if clear_film { c.clear_film_read(&path, &start, picked) } else { c.base_read(&path, picked) });
         });
     }
 

@@ -47,8 +47,8 @@ impl Resident {
     pub fn read(&mut self, graph: &mut Graph, s: &PipelineSettings) {
         let Some(files) = self.files.clone() else { return };
         let key = PatchKey::under(s);
-        for c in &s.corrections {
-            let key = key(c);
+        for c in s.repairs() {
+            let key = key(&c);
             if self.patches.contains_key(&key) {
                 continue;
             }
@@ -74,7 +74,7 @@ impl Resident {
     pub fn inputs(&self, s: &PipelineSettings) -> Inputs<'_> {
         let key = PatchKey::under(s);
         Inputs {
-            patches: s.corrections.iter().filter_map(|c| Some((c.id, self.patches.get(&key(c))?))).collect(),
+            patches: s.repairs().filter_map(|c| Some((c.id, self.patches.get(&key(&c))?))).collect(),
             custom_flat_field: self.mask.as_ref(),
             ..Inputs::default()
         }

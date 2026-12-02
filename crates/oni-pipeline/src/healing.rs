@@ -89,8 +89,9 @@ fn gathered(graph: &mut Graph, named: &[(&Correction, &Source)]) -> Result<Sheet
 
 impl Healing {
     /// `image`, the scan at `scale`, with each of `named` laid: its patch through its feathered
-    /// stroke, in the corrections' order.
-    pub(crate) fn laid(&mut self, graph: &mut Graph, image: Image, named: &[(&Correction, &Source)], scale: f64) -> Result<Image> {
+    /// stroke, in the corrections' order; one `exact` names holds the scan about its repair, and takes no feather,
+    /// which would fade it at the scan's edge.
+    pub(crate) fn laid(&mut self, graph: &mut Graph, image: Image, named: &[(&Correction, &Source)], scale: f64, exact: &dyn Fn(&Correction) -> bool) -> Result<Image> {
         if named.is_empty() {
             return Ok(image);
         }
@@ -109,7 +110,7 @@ impl Healing {
         let mut laid = Vec::new();
         for run in named.chunk_by(|a, b| on(a).0 == on(b).0) {
             let at = run.iter().map(|member| on(member).1).collect();
-            laid.push(recipe(graph, &sheets.sources[on(&run[0]).0], at, run, framed, scale)?);
+            laid.push(recipe(graph, &sheets.sources[on(&run[0]).0], at, run, (framed, scale), exact)?);
         }
         // A recipe on sheets since replaced can serve no render again.
         let current = sheets.sources[0].id();
@@ -127,7 +128,7 @@ impl Healing {
 
 /// `named`, whose patches lie at `at` on `sheet`, as one batch laid: each patch reduced to `scale` and
 /// moved to its place, each stroke's hard mask feathered, each patch blended through it over its tile.
-fn recipe(graph: &mut Graph, sheet: &Source, at: Vec<Rect>, named: &[(&Correction, &Source)], framed: Rect, scale: f64) -> Result<Laid> {
+fn recipe(graph: &mut Graph, sheet: &Source, at: Vec<Rect>, named: &[(&Correction, &Source)], (framed, scale): (Rect, f64), exact: &dyn Fn(&Correction) -> bool) -> Result<Laid> {
     let sizes: Vec<(u32, u32)> = at.iter().map(|r| (r.w, r.h)).collect();
     let placed: Vec<(Rect, (f64, f64))> = named.iter().zip(&sizes).map(|((c, _), size)| corrections::placed(c, *size, framed, scale)).collect();
     let mut patches = Batch::of(sheet, at);
@@ -163,7 +164,7 @@ fn recipe(graph: &mut Graph, sheet: &Source, at: Vec<Rect>, named: &[(&Correctio
     // `CIGaussianBlur` returns its input bit for bit at or under the floor: such a mask stays hard.
     let feathered = |vertical: bool| -> Vec<Option<Blur>> {
         let one = |sigma: f64| (sigma > BLUR_FLOOR).then(|| Blur(Gaussian { sigma: sigma as f32, vertical, transparent: true }));
-        named.iter().map(|(c, _)| one(corrections::feather(c, scale))).collect()
+        named.iter().map(|(c, _)| one(if exact(c) { 0.0 } else { corrections::feather(c, scale) })).collect()
     };
     let masks = masks.then(feathered(false)).then(feathered(true));
     Ok(Laid::new(tiles.iter().map(|&tile| Patched { patch: tile, mask: tile }).collect(), &[patches, masks]))

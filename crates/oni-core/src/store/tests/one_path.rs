@@ -201,3 +201,24 @@ fn a_base_picked_lays_the_roll_s_reference_on_every_frame_of_its_roll_and_no_oth
     assert!(read(&p[1]).roll_reference.is_some_and(|r| r.awaiting_base && r.base.is_none()));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_clear_film_picked_reaches_its_roll_as_each_capture_was_exposed_and_moves_nothing_else() {
+    let (r, other) = (Id::new(), Id::new());
+    let awaiting = |id, stops| PipelineSettings { capture_stops: stops, roll_reference: Some(RollReference { awaiting_base: true, ..roll(id) }), ..PipelineSettings::default() };
+    let (a, b, c) = (awaiting(r, 0.5), awaiting(r, 1.5), awaiting(other, 0.5));
+    let (mut store, dir, p) = frames("clear-film", vec![("a.tif", a.clone()), ("b.tif", b.clone()), ("c.tif", c.clone())]);
+    let before = [store.settings().clone(), read(&p[1]), read(&p[2])];
+    assert_eq!(store.lay_clear_film([0.4, 0.2, 0.1], "Pick the Clear Film"), 2);
+    let brighter = read(&p[1]).clear_film.expect("the roll's other frame");
+    assert_eq!(store.settings().clear_film, Some([0.4, 0.2, 0.1]));
+    assert!(brighter.iter().zip([0.8, 0.4, 0.2]).all(|(l, w)| (l - w).abs() < 1e-6), "a stop brighter: {brighter:?}");
+    // Nothing else moved, the base the roll awaits included.
+    let bare = |s: PipelineSettings| PipelineSettings { clear_film: None, ..s };
+    assert_eq!([bare(store.settings().clone()), bare(read(&p[1]))], [before[0].clone(), before[1].clone()]);
+    // Twin: another roll holds none, and one undo takes the pick from the whole roll.
+    assert_eq!(read(&p[2]), before[2]);
+    store.undo();
+    assert_eq!([store.settings().clone(), read(&p[1])], [before[0].clone(), before[1].clone()]);
+    let _ = std::fs::remove_dir_all(&dir);
+}

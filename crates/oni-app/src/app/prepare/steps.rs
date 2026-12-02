@@ -45,7 +45,7 @@ impl Ctl {
             ConversionMode::Digital => oni_i18n::tr!("{from} has no film for digital photos: the roll uses {to}.", from = from, to = to),
         };
         self.told(tr("Film Stock"), &said);
-        self.state.borrow_mut().org.told_roll = true;
+        self.state.borrow_mut().org.told_opens = Some(crate::app::gestures::Opens::RollSettings);
         if let Some(w) = self.window() {
             w.global::<crate::Told>().set_action(tr("Open Roll Settings").into());
         }

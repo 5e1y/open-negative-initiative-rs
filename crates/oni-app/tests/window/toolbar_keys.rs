@@ -72,6 +72,7 @@ pub(crate) fn every_bar_key_wears_its_glyph_over_its_word_and_a_key_on_lies_flat
     assert!(others.iter().any(|k| k.height != KEY), "twin: the measure tells a key of another height");
     for (label, word) in [
         ("EDIT", "EDIT"),
+        ("SCAN FILM\u{2026}", "SCAN FILM\u{2026}"),
         ("ADD FOLDER\u{2026}", "ADD FOLDER\u{2026}"),
         ("Reset", "Reset"),
         ("Trash", "Trash"),

@@ -133,6 +133,7 @@ impl Ctl {
     /// A folder renamed in ONI or located: the navigator, the favourites, the opened folder, the rows,
     /// picks, folds and projects follow it, but a photo in `stay`, whose place there holds another file.
     pub(in crate::app) fn follow_folder(self: &Rc<Self>, old: &str, new: &str, stay: &[String]) {
+        self.scan_follows(old, new);
         let failure = {
             let mut s = self.state.borrow_mut();
             s.nav.model.follow(old, new);

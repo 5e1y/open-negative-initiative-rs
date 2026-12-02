@@ -81,7 +81,16 @@ export component HelpCard inherits Raised {
 export component HelpLayer {
     in property <length> column-x;
     in property <length> top;
-    property <TipBox> box: Tips.place(root.column-x - TipStyle.card-gap - TipStyle.card-width, root.top, TipStyle.card-width, card.height, root.width, root.height);
+    // Over a sheet, whose mark opened it: past the sheet's side and level with its mark, which it never covers,
+    // or the hand would leave the mark for the card and close it.
+    in property <bool> beside-sheet;
+    // Where the layer starts in the window, whose own space the mark's place is told in.
+    in property <length> origin-y;
+    property <length> beside-x: (root.width + SheetStyle.wide-width) / 2 + TipStyle.card-gap;
+    // Narrower where the window leaves less beside the sheet, rather than over it.
+    property <length> card-width: root.beside-sheet ? min(TipStyle.card-width, root.width - root.beside-x - TipStyle.card-gap) : TipStyle.card-width;
+    property <TipBox> box: Tips.place(root.beside-sheet ? root.beside-x : root.column-x - TipStyle.card-gap - root.card-width,
+        root.beside-sheet ? Tip.mark-y - root.origin-y : root.top, root.card-width, card.height, root.width, root.height);
     TouchArea {
         x: root.box.x;
         y: root.box.y;
@@ -97,7 +106,7 @@ export component HelpLayer {
         x: root.box.x;
         y: root.box.y + (1 - root.come) * SheetStyle.rise;
         opacity: min(1, 2 * root.come);
-        width: TipStyle.card-width;
+        width: root.card-width;
         note: Tip.open;
         subject: Tip.subject;
     }

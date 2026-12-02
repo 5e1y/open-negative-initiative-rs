@@ -25,6 +25,7 @@ impl Ctl {
     /// moves skip it and grow the stroke's path alone.
     pub(super) fn publish_dedust(&self) {
         let Some(w) = self.window() else { return };
+        self.publish_scratches(&w);
         let c = w.global::<Canvas>();
         // Tiles, marks and strokes show in De-dust alone: a notch or a zoom elsewhere builds none of them.
         if !self.painting() {
@@ -129,11 +130,7 @@ impl Ctl {
         }
         c.set_painting(true);
         self.publish_found(frame);
-        let picture = frame.unwrap_or_default();
-        c.set_picture_x(picture.0 as f32);
-        c.set_picture_y(picture.1 as f32);
-        c.set_picture_width(picture.2 as f32);
-        c.set_picture_height(picture.3 as f32);
+        lay_picture(&c, frame);
         // `strokeLineWidth`: the radius in full-resolution pixels as a width on the canvas.
         let width = |radius: f64| match (frame, rendered) {
             (Some(f), Some(r)) => (radius * 2.0 * f.2 / r.0.max(1.0)) as f32,
@@ -249,7 +246,7 @@ impl Ctl {
             let s = self.state.borrow();
             let near_done = s.near_done.load(Ordering::Relaxed) >= s.asks.near.latest();
             let past = self.canvas_size().is_some_and(|size| s.reads_past_preview(size));
-            let wanted = self.painting() || crate::render::FULL_DECODE.load(Ordering::Relaxed);
+            let wanted = self.painting() || self.scratching() || crate::render::FULL_DECODE.load(Ordering::Relaxed);
             s.rendered() != 0 && ahead(wanted, s.hands.load(Ordering::Relaxed) > 0, past, s.viewport.scale.is_some(), near_done)
         };
         if due {
@@ -266,16 +263,15 @@ impl State {
         past_preview(self.viewport.effective_scale(placed.full, size), f64::from(negative.size().0) / negative.full_width)
     }
 
-    /// A correction of the open frame with no patch on disk under its settings nor a failed generation;
+    /// A repair of the open frame, a scratch's part or a correction, with no patch on disk under its settings nor a failed generation;
     /// a patch seen once is not looked for again, so a notch stats no file.
     pub(super) fn unhealed(&mut self) -> bool {
         let settings = self.store.settings();
         let key = oni_pipeline::corrections::PatchKey::under(settings);
         let lacking: Vec<oni_pipeline::corrections::PatchKey> = settings
-            .corrections
-            .iter()
+            .repairs()
             .filter(|c| !c.stroke.is_empty())
-            .map(key)
+            .map(|c| key(&c))
             .filter(|k| !self.dust.patched.contains(k) && !self.dust.unhealable.contains(k))
             .collect();
         let mut caches = None;
@@ -287,6 +283,15 @@ impl State {
         }
         false
     }
+}
+
+/// Where the picture lies on the canvas, for a tool whose hand works over it alone.
+pub(super) fn lay_picture(c: &Canvas, frame: Option<(f64, f64, f64, f64)>) {
+    let (x, y, width, height) = frame.unwrap_or_default();
+    c.set_picture_x(x as f32);
+    c.set_picture_y(y as f32);
+    c.set_picture_width(width as f32);
+    c.set_picture_height(height as f32);
 }
 
 /// A click's dot, in fractions of the frame shown: under a pixel of any scan, as a stroke holds two points.

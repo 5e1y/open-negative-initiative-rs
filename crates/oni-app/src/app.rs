@@ -36,6 +36,7 @@ pub mod export_card;
 mod publishing;
 mod cropping;
 mod dedusting;
+mod scratching;
 mod rendering;
 mod archive_view;
 mod filter_menu;
@@ -102,20 +103,14 @@ mod updates;
 mod year;
 mod scroll;
 mod tree_rename;
-/// The folder picker `Open Folder…` shows; a check hands its own.
-pub type Picker = Box<dyn Fn() -> Option<PathBuf>>;
 pub use help::Reporter;
 pub use updates::{Fetch, Reveal, Updater};
 
-/// Where a deleted preset file goes: the system's Trash, or a check's own folder.
-pub type Discard = Box<dyn Fn(&Path) -> std::io::Result<()>>;
-/// Where the Folder key shows a folder: the Finder, or a check's own record.
-pub type Shower = Box<dyn Fn(&Path)>;
-
 mod options;
 mod dng;
+mod scanning;
 mod launch_ahead;
-pub use options::{Options, PICKER_MESSAGE, TldbSite};
+pub use options::{Discard, Options, PICKER_MESSAGE, Picker, Shower, TldbSite};
 pub use organising::{FolderVault, Vault};
 
 /// The thumbnails pass and the edits' redraws, one render at a time for the app, a redraw first.
@@ -285,6 +280,8 @@ pub struct State {
     masks: Vec<crate::flat_fields::Entry>,
     masking: masks::Masking,
     status: String,
+    /// The open photo's line as last laid in the status bar, which a message may stand over.
+    frame_line: String,
     brush: f32,
     gpu: Gpu,
     renders: usize,
@@ -305,6 +302,7 @@ pub struct State {
     near_done: Arc<std::sync::atomic::AtomicU64>,
     loupe: loupe::Held,
     dust: dedusting::Dust,
+    scratching: scratching::Scratching,
     /// How many distinct befores Compare encoded, a kept one adding none.
     befores: usize,
     /// The frames edited together, when more than one is.
@@ -332,6 +330,7 @@ pub struct State {
     support: PathBuf,
     /// `Options.phone`.
     phone_offered: bool,
+    scanners: Arc<dyn oni_coolscan::Scanners>,
     phone: Option<Phone>,
     picker: Picker,
     discard: Discard,

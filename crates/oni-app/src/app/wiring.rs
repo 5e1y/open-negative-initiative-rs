@@ -7,6 +7,7 @@ impl Ctl {
         Ctl::wire_canvas(me, window);
         Ctl::wire_framing(me, window);
         Ctl::wire_dedust(me, window);
+        Ctl::wire_scratches(me, window);
         Ctl::wire_missing(me, window);
         crate::editors::wire(me, window);
         let g = window.global::<Store>();
@@ -170,6 +171,7 @@ impl Ctl {
         });
         me.wire_tree(&lib);
         me.wire_dng();
+        me.wire_scanning();
         let p = me.clone();
         lib.on_tile_clicked(move |i, toggle, extend| {
             let (toggle, extend) = crate::system::held(toggle, extend);

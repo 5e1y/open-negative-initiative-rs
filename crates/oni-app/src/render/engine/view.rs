@@ -134,6 +134,7 @@ impl Engine {
             width: f64::from(region.w) * stretch,
             height: f64::from(region.h) * stretch,
             full,
+            geometry: Some(settings.geometry),
             whole: region == extent,
             at_full_resolution: scan_full.is_some(),
         };

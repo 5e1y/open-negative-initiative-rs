@@ -44,6 +44,7 @@ pub mod phone;
 pub mod picking;
 pub mod platform;
 pub mod preferences;
+pub mod quitting;
 pub mod starter;
 pub mod proof;
 pub mod report;

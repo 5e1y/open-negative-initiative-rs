@@ -1,0 +1,143 @@
+// The Scratches tab: what a click found, its repair, and the scratches repaired on this photo.
+import { Act } from "../act.slint";
+import { Icons, Icon, Space, Slider, Section, ButtonStyle, Label, Tone, Button, ButtonKind, ButtonGroup, ButtonSize, GroupAlign, TextRole } from "../ds/ds.slint";
+import { Pane } from "parts.slint";
+
+// One repaired scratch of the open frame.
+export struct ScratchRow {
+    label: string,
+    // Its patches are being made, or could not be.
+    pending: bool,
+    failed: bool,
+}
+
+export global Scratches {
+    in property <string> note;
+    // A line stands on the canvas, waiting for its repair.
+    in property <bool> found;
+    // The photo has a crop, which the tool leaves out until it is left.
+    in property <bool> uncropped;
+    in property <[ScratchRow]> rows;
+    // The row under the hand, -1 for none: the canvas shows its line.
+    in-out property <int> hovered-row: -1;
+    // How faint a line is shown, its hand held by Rust as every slider's.
+    in property <float> sensitivity;
+    in property <string> sensitivity-text;
+    callback sensitivity-press(bool) -> bool;
+    callback sensitivity-drag(length, length, bool);
+    callback sensitivity-release();
+    callback sensitivity-scroll(length, length, length, bool) -> bool;
+    callback sensitivity-step(int);
+    callback repair();
+    callback remove(int);
+    callback shown(int);
+    callback act(Act);
+    // The clear film a roll with no film base is measured against: asked for, picked, and its pick armed.
+    in property <bool> film-asked;
+    in property <bool> film-picked;
+    in property <bool> film-armed;
+    callback film-toggled();
+}
+
+component SensitivitySlider inherits Slider {
+    field: -1;
+    label: @tr("Sensitivity");
+    fraction: Scratches.sensitivity;
+    readout: Scratches.sensitivity-text;
+    value-text: Scratches.sensitivity-text;
+    press(f, fine) => { return Scratches.sensitivity-press(fine); }
+    drag(f, t, s, fine) => { Scratches.sensitivity-drag(t, s, fine); }
+    release(f) => { Scratches.sensitivity-release(); }
+    scroll(f, dx, dy, s, fine) => { return Scratches.sensitivity-scroll(dx, dy, s, fine); }
+    step(f, by) => { Scratches.sensitivity-step(by); }
+    typed(f, by) => { Scratches.sensitivity-step(by); }
+}
+
+component RepairedRow inherits Rectangle {
+    in property <int> place;
+    in property <ScratchRow> data;
+    // The keyboard on its key shows its line as the pointer does.
+    property <bool> under-hand: touch.has-hover || remove.under-hand || remove.focused;
+    changed under-hand => {
+        if (self.under-hand) {
+            Scratches.hovered-row = root.place;
+        } else if (Scratches.hovered-row == root.place) {
+            Scratches.hovered-row = -1;
+        }
+        Scratches.shown(Scratches.hovered-row);
+    }
+    touch := TouchArea { }
+    HorizontalLayout {
+        spacing: Space.xs;
+        cross-axis-alignment: center;
+        if root.data.failed: Icon { source: Icons.warning; width: ButtonStyle.icon; height: ButtonStyle.icon; tone: Tone.warning; }
+        Label {
+            horizontal-stretch: 1;
+            text: root.data.failed ? @tr("{}: not repaired", root.data.label) : root.data.pending ? @tr("{}: repairing…", root.data.label) : root.data.label;
+            role: TextRole.note;
+            tone: root.data.failed ? Tone.warning : root.data.pending ? Tone.secondary : Tone.primary;
+        }
+        remove := Button {
+            size: ButtonSize.mini;
+            square: true;
+            has-icon: true;
+            kind: ButtonKind.destructive;
+            icon: Icons.remove;
+            help: @tr("Remove the Repair of {}", root.data.label);
+            clicked => {
+                Scratches.hovered-row = -1;
+                Scratches.remove(root.place);
+            }
+        }
+    }
+}
+
+export component ScratchesPane inherits Pane {
+    if Scratches.film-asked: Section {
+        title: @tr("Clear Film");
+        help: @tr("Scratches are measured against film that holds no picture: the border, or the gap between two frames. Every roll has some, black and white too. One pick serves the whole roll and changes how no photo looks.");
+        separated: false;
+        ButtonGroup {
+            align: GroupAlign.fill;
+            Button {
+                text: @tr("PICK CLEAR FILM"); keycap: true; fills: true; latch: true; on: Scratches.film-armed;
+                help: Scratches.film-armed ? @tr("Click on clear film in the photo; Escape lets it go") : @tr("Pick the clear film on the photo, for the whole roll");
+                clicked => { Scratches.film-toggled(); }
+            }
+        }
+        Label {
+            role: TextRole.note;
+            wrap: word-wrap;
+            text: Scratches.film-armed ? @tr("Click the border or the gap between two frames. Escape lets it go.")
+                : Scratches.film-picked ? @tr("Picked for the whole roll. Picking again leaves repairs already made as they are.")
+                : @tr("Pick the border or the gap between two frames, where the film holds no picture.");
+        }
+    }
+    Section {
+        title: @tr("Long Scratches");
+        help: @tr("Click a straight scratch along or across the film: a line shows either side of it, as far as the scratch does. Raise Sensitivity to follow a fainter one. Repair takes away the light it lets through and keeps the film’s own detail and grain. Nothing changes until you repair it.");
+        separated: false;
+        if Scratches.uncropped: Label {
+            role: TextRole.note;
+            wrap: word-wrap;
+            text: @tr("Whole scan, without its crop. The crop returns when you leave.");
+        }
+        SensitivitySlider { }
+        ButtonGroup {
+            align: GroupAlign.fill;
+            Button {
+                text: @tr("REPAIR"); keycap: true; fills: true; enabled: Scratches.found;
+                help: @tr("Repairs the scratch between the lines, as far as they go.");
+                clicked => { Scratches.repair(); }
+            }
+        }
+        // Under its key, which a longer note so never moves.
+        Label { text: Scratches.note; role: TextRole.note; }
+    }
+    if Scratches.rows.length > 0: Section {
+        title: @tr("Repairs");
+        help: @tr("The scratch repairs of this photo. Point at one to see its lines; remove it to bring the scratch back.");
+        separated: false;
+        for row[i] in Scratches.rows: RepairedRow { place: i; data: row; }
+    }
+}

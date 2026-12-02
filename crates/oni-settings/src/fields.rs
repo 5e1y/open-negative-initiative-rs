@@ -66,6 +66,8 @@ fields! {
     DyeSet => "dyeSet", dye_set, Roll;
     FlatField => "flatField", flat_field, Roll;
     Corrections => "corrections", corrections, Frame;
+    Scratches => "scratches", scratches, Frame;
+    ClearFilm => "clearFilm", clear_film, Frame;
     Levels => "levels", levels, Roll;
     ChromaDecompression => "chromaDecompression", chroma_decompression, Roll;
     ChromaDecompressionByHand => "chromaDecompressionByHand", chroma_decompression_by_hand, Roll;

@@ -17,6 +17,10 @@ msgstr "Archivo"
 msgid "Open Folder…"
 msgstr "Abrir carpeta…"
 
+#: crates/oni-ui/ui/app.slint
+msgid "Scan Film…"
+msgstr "Escanear película…"
+
 #: crates/oni-ui/ui/app.slint crates/oni-ui/ui/settings.slint
 msgid "Pair Phone…"
 msgstr "Vincular teléfono…"
@@ -158,6 +162,10 @@ msgid "Show My Year on Film"
 msgstr "Mostrar mi año en película"
 
 #: crates/oni-ui/ui/base_pick.slint
+msgid "Pick the clear film"
+msgstr "Elige la película transparente"
+
+#: crates/oni-ui/ui/base_pick.slint
 msgid "Pick the film base"
 msgstr "Elige la base de la película"
 
@@ -217,11 +225,11 @@ msgstr "Ajustes guardados"
 msgid "Select All ({}) to edit the whole roll"
 msgstr "Seleccionar todo ({}) para editar todo el rollo"
 
-#: crates/oni-ui/ui/card_status.slint crates/oni-ui/ui/prepare.slint
+#: crates/oni-ui/ui/card_status.slint crates/oni-ui/ui/prepare.slint crates/oni-ui/ui/scan.slint
 msgid "Stop"
 msgstr "Detener"
 
-#: crates/oni-app/src/app/masks.rs crates/oni-ui/ui/confirm.slint crates/oni-ui/ui/dng.slint crates/oni-ui/ui/ds/modes.slint crates/oni-ui/ui/export.slint crates/oni-ui/ui/export_presets.slint crates/oni-ui/ui/help.slint crates/oni-ui/ui/kit.slint crates/oni-ui/ui/prepare.slint crates/oni-ui/ui/presets.slint crates/oni-ui/ui/welcome.slint
+#: crates/oni-app/src/app/masks.rs crates/oni-ui/ui/confirm.slint crates/oni-ui/ui/dng.slint crates/oni-ui/ui/ds/modes.slint crates/oni-ui/ui/export.slint crates/oni-ui/ui/export_presets.slint crates/oni-ui/ui/help.slint crates/oni-ui/ui/kit.slint crates/oni-ui/ui/prepare.slint crates/oni-ui/ui/presets.slint crates/oni-ui/ui/scan.slint crates/oni-ui/ui/welcome.slint
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -261,7 +269,7 @@ msgstr "Descargar e instalar"
 msgid "RGB"
 msgstr "RGB"
 
-#: crates/oni-ui/ui/ds/collections.slint crates/oni-ui/ui/info_sidebar.slint
+#: crates/oni-ui/ui/ds/collections.slint crates/oni-ui/ui/info_sidebar.slint crates/oni-ui/ui/scan.slint
 msgid "Roll name"
 msgstr "Nombre del rollo"
 
@@ -281,7 +289,7 @@ msgstr "Ocultar {}"
 msgid "Reset"
 msgstr "Restablecer"
 
-#: crates/oni-ui/ui/ds/containers.slint crates/oni-ui/ui/help.slint crates/oni-ui/ui/presets.slint
+#: crates/oni-ui/ui/ds/containers.slint crates/oni-ui/ui/help.slint crates/oni-ui/ui/presets.slint crates/oni-ui/ui/scan.slint
 msgid "Done"
 msgstr "OK"
 
@@ -635,7 +643,7 @@ msgstr "Preajustes"
 msgid "Each fills every setting below at once, all of them still yours to change; the picker names the one the settings equal. Save as Preset… keeps the settings as they stand under a name of your own, which the list then renames or removes."
 msgstr "Cada uno rellena de una vez todos los ajustes de abajo, que puedes seguir cambiando; el selector nombra aquel al que equivalen los ajustes. Guardar como preajuste… guarda los ajustes tal como están con un nombre propio, que la lista permite luego renombrar o quitar."
 
-#: crates/oni-ui/ui/export.slint
+#: crates/oni-ui/ui/export.slint crates/oni-ui/ui/scan.slint
 msgid "Format"
 msgstr "Formato"
 
@@ -771,7 +779,7 @@ msgstr "Un objetivo escrito aquí se suma a tu kit"
 msgid "Film stock"
 msgstr "Emulsión"
 
-#: crates/oni-ui/ui/export_fields.slint
+#: crates/oni-ui/ui/export_fields.slint crates/oni-ui/ui/scan.slint
 msgid "Choose…"
 msgstr "Elegir…"
 
@@ -1246,6 +1254,10 @@ msgstr "Ocultar el panel"
 #: crates/oni-app/src/app/menus.rs crates/oni-ui/ui/menus.slint
 msgid "Remove Dust & Scratches"
 msgstr "Eliminar polvo y arañazos"
+
+#: crates/oni-app/src/app/menus.rs crates/oni-ui/ui/menus.slint crates/oni-ui/ui/toolbar.slint
+msgid "Repair Scratches"
+msgstr "Reparar arañazos"
 
 #: crates/oni-app/src/app/menus.rs crates/oni-ui/ui/menus.slint crates/oni-ui/ui/panel/crop_tab.slint
 msgid "Mirror Horizontally"
@@ -1759,7 +1771,7 @@ msgstr "Pegar ventana de medición"
 msgid "Brush size"
 msgstr "Tamaño del pincel"
 
-#: crates/oni-ui/ui/panel/dedust_tab.slint
+#: crates/oni-ui/ui/panel/dedust_tab.slint crates/oni-ui/ui/panel/scratches_tab.slint
 msgid "Sensitivity"
 msgstr "Sensibilidad"
 
@@ -1991,7 +2003,7 @@ msgstr "Cargando…"
 msgid "Load…"
 msgstr "Cargar…"
 
-#: crates/oni-ui/ui/panel/roll_tab.slint
+#: crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/scan.slint
 msgid "Folder"
 msgstr "Carpeta"
 
@@ -2119,6 +2131,78 @@ msgstr "El rango propio de cada canal del escaneo, elegido con R, G o B: sus ext
 msgid "8-bit source — 256 levels per channel"
 msgstr "Origen de 8 bits: 256 niveles por canal"
 
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "{}: not repaired"
+msgstr "{}: sin reparar"
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "{}: repairing…"
+msgstr "{}: reparando…"
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Remove the Repair of {}"
+msgstr "Eliminar la reparación de {}"
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Clear Film"
+msgstr "Película transparente"
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Scratches are measured against film that holds no picture: the border, or the gap between two frames. Every roll has some, black and white too. One pick serves the whole roll and changes how no photo looks."
+msgstr "Los arañazos se miden respecto a película sin imagen: el borde o el espacio entre dos fotogramas. Todos los rollos tienen, también los de blanco y negro. Una sola elección sirve para todo el rollo y no cambia el aspecto de ninguna foto."
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "PICK CLEAR FILM"
+msgstr "ELEGIR PELÍCULA"
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Click on clear film in the photo; Escape lets it go"
+msgstr "Haz clic en película transparente en la foto; Escape lo cancela"
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Pick the clear film on the photo, for the whole roll"
+msgstr "Elegir la película transparente en la foto, para todo el rollo"
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Click the border or the gap between two frames. Escape lets it go."
+msgstr "Haz clic en el borde o en el espacio entre dos fotogramas. Escape lo cancela."
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Picked for the whole roll. Picking again leaves repairs already made as they are."
+msgstr "Elegida para todo el rollo. Elegirla de nuevo no cambia las reparaciones ya hechas."
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Pick the border or the gap between two frames, where the film holds no picture."
+msgstr "Elige el borde o el espacio entre dos fotogramas, donde la película no tiene imagen."
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Long Scratches"
+msgstr "Arañazos largos"
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Click a straight scratch along or across the film: a line shows either side of it, as far as the scratch does. Raise Sensitivity to follow a fainter one. Repair takes away the light it lets through and keeps the film’s own detail and grain. Nothing changes until you repair it."
+msgstr "Haz clic en un arañazo recto, a lo largo o a lo ancho de la película: aparece una línea a cada lado, hasta donde llega el arañazo. Aumenta la sensibilidad para seguir uno más tenue. La reparación quita la luz que deja pasar y conserva el detalle y el grano de la película. Nada cambia hasta que lo reparas."
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Whole scan, without its crop. The crop returns when you leave."
+msgstr "Escaneo completo, sin su recorte. El recorte vuelve al salir."
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "REPAIR"
+msgstr "REPARAR"
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Repairs the scratch between the lines, as far as they go."
+msgstr "Repara el arañazo entre las líneas, hasta donde llegan."
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "Repairs"
+msgstr "Reparaciones"
+
+#: crates/oni-ui/ui/panel/scratches_tab.slint
+msgid "The scratch repairs of this photo. Point at one to see its lines; remove it to bring the scratch back."
+msgstr "Las reparaciones de arañazos de esta foto. Señala una para ver sus líneas; elimínala para que vuelva el arañazo."
+
 #: crates/oni-ui/ui/panel/state.slint
 msgid "Off on a contact sheet: its frames are reduced copies. The settings are kept for when a photograph takes them."
 msgstr "Desactivado en una hoja de contactos: sus fotogramas son copias reducidas. Los ajustes se conservan para cuando una fotografía los reciba."
@@ -2163,6 +2247,18 @@ msgstr "Salir de Eliminar polvo"
 msgid "Puts back the corrections this photo had when De-dust opened, and leaves."
 msgstr "Devuelve a esta foto las correcciones que tenía al abrirse Eliminar polvo, y sale."
 
+#: crates/oni-ui/ui/panel.slint crates/oni-ui/ui/toolbar.slint
+msgid "Scratches"
+msgstr "Arañazos"
+
+#: crates/oni-ui/ui/panel.slint crates/oni-ui/ui/toolbar.slint
+msgid "Leave Scratches"
+msgstr "Salir de Arañazos"
+
+#: crates/oni-ui/ui/panel.slint
+msgid "Puts back the repairs this photo had when Scratches opened, and leaves."
+msgstr "Devuelve a esta foto las reparaciones que tenía al abrirse Arañazos, y sale."
+
 #: crates/oni-ui/ui/prepare.slint
 msgid "Even out the light"
 msgstr "Uniformizar la luz"
@@ -2171,7 +2267,7 @@ msgstr "Uniformizar la luz"
 msgid "Use This Frame as Flat-Field"
 msgstr "Usar este fotograma como flat-field"
 
-#: crates/oni-ui/ui/prepare.slint
+#: crates/oni-ui/ui/prepare.slint crates/oni-ui/ui/scan.slint
 msgid "Film type"
 msgstr "Tipo de película"
 
@@ -2179,7 +2275,7 @@ msgstr "Tipo de película"
 msgid "Digitised with"
 msgstr "Digitalizado con"
 
-#: crates/oni-ui/ui/prepare.slint
+#: crates/oni-ui/ui/prepare.slint crates/oni-ui/ui/scan.slint
 msgid "Scanner"
 msgstr "Escáner"
 
@@ -2215,7 +2311,7 @@ msgstr "Los ajustes varían a lo largo del rollo"
 msgid "Select the shot of the empty light panel in the gallery, then Use This Frame as Flat-Field, or pick a mask you took before. If your light is even, leave it off; otherwise uneven light darkens or tints the corners of every frame."
 msgstr "Selecciona en la galería la toma del panel de luz vacío, luego Usar este fotograma como flat-field, o elige una máscara que ya hayas tomado. Si tu luz es uniforme, déjalo desactivado; si no, la luz desigual oscurece o tiñe las esquinas de cada fotograma."
 
-#: crates/oni-app/src/wrapped.rs crates/oni-ui/ui/prepare.slint
+#: crates/oni-app/src/wrapped.rs crates/oni-ui/ui/prepare.slint crates/oni-ui/ui/scan.slint
 msgid "Frames"
 msgstr "Fotogramas"
 
@@ -2322,6 +2418,184 @@ msgstr "Todas"
 #: crates/oni-ui/ui/roll_step_keys.slint
 msgid "Window"
 msgstr "Ventana"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Looking for scanners…"
+msgstr "Buscando escáneres…"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "No scanner found"
+msgstr "No se encontró ningún escáner"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Choose the folder the roll goes in."
+msgstr "Elige la carpeta donde irá el rollo."
+
+#: crates/oni-ui/ui/scan.slint
+msgid "This roll already exists. These scans are added after its last frame, so scan only this roll’s film here."
+msgstr "Este rollo ya existe. Estos fotogramas se añaden después del último: escanea aquí solo la película de este rollo."
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Colour Negative"
+msgstr "Negativo color"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "B&W Negative"
+msgstr "Negativo B/N"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Scanned area"
+msgstr "Zona escaneada"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "All the film takes in everything the scanner and its holder let through around each frame, up to halfway to the next one. Sprocket holes show where the holder leaves them open. Frame only keeps the edges the scanner found."
+msgstr "Toda la película abarca todo lo que el escáner y su portapelículas dejan ver alrededor de cada fotograma, hasta la mitad del espacio con el siguiente. Las perforaciones aparecen donde el portapelículas las deja al descubierto. Solo fotograma conserva los bordes que encontró el escáner."
+
+#: crates/oni-ui/ui/scan.slint
+msgid "All the Film"
+msgstr "Toda la película"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Frame Only"
+msgstr "Solo fotograma"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Colour exposure"
+msgstr "Exposición de los colores"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Together: one factor for red, green and blue. The film keeps its own colour, orange mask included, its clear film is kept from clipping, and the roll’s next strips take the same exposure. Separately: each colour is measured on its own, which takes much of the mask away, and every strip is measured again. Either way, a strip’s frames share one exposure, and ONI inverts the negative itself."
+msgstr "Juntos: un mismo factor para el rojo, el verde y el azul. La película conserva su color, incluida la máscara naranja, se evita que su base clara se sature y las siguientes tiras del rollo usan la misma exposición. Por separado: cada color se mide por su cuenta, lo que elimina gran parte de la máscara, y cada tira se vuelve a medir. En ambos casos, los fotogramas de una tira comparten una exposición y ONI invierte el negativo."
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Together"
+msgstr "Juntos"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Separately"
+msgstr "Por separado"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Remove dust and scratches with infrared"
+msgstr "Eliminar polvo y arañazos con infrarrojos"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Only the cleaned scan is saved. If the cleaning fails, the scan is saved as it is and the sheet says so."
+msgstr "Solo se guarda el escaneo limpio. Si la limpieza falla, el escaneo se guarda tal cual y aquí se indica."
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Infrared cannot tell dust from the silver of a black and white film."
+msgstr "Los infrarrojos no distinguen el polvo de la plata de una película en blanco y negro."
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Drag the frame along the film, or use the buttons below, until its edges sit on the picture’s."
+msgstr "Arrastra el fotograma por la película, o usa los botones de abajo, hasta que sus bordes coincidan con los de la imagen."
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Click a frame to see it large and place its edges. To leave one out, select it, then switch it off below."
+msgstr "Haz clic en un fotograma para ampliarlo y ajustar sus bordes. Para omitir uno, selecciónalo y desactívalo abajo."
+
+#: crates/oni-ui/ui/scan.slint
+msgid "This holder places its frames itself. To leave one out, select it, then switch it off below."
+msgstr "Este portapelículas coloca sus propios fotogramas. Para omitir uno, selecciónalo y desactívalo abajo."
+
+#: crates/oni-ui/ui/scan.slint
+msgid "The arrows select a frame, with Shift they move it, and Space leaves it out or takes it back."
+msgstr "Las flechas seleccionan un fotograma, con Mayús lo mueven, y Espacio lo omite o lo recupera."
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Frame {}"
+msgstr "Fotograma {}"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "{} skipped"
+msgstr "{} omitido"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Scan frame {} of {}"
+msgstr "Escanear el fotograma {} de {}"
+
+#: crates/oni-ui/ui/scan.slint crates/oni-ui/ui/wrapped.slint
+msgid "Previous"
+msgstr "Anterior"
+
+#: crates/oni-ui/ui/scan.slint crates/oni-ui/ui/wrapped.slint
+msgid "Next"
+msgstr "Siguiente"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Move Left"
+msgstr "Mover a la izquierda"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Move Right"
+msgstr "Mover a la derecha"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Show All Frames"
+msgstr "Ver todos"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Adjust This Frame"
+msgstr "Ajustar este fotograma"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Check the Frames"
+msgstr "Revisa los fotogramas"
+
+#: crates/oni-app/src/app/scanning/run.rs crates/oni-ui/ui/scan.slint
+msgid "The Strip Is Scanned"
+msgstr "La tira está escaneada"
+
+#: crates/oni-app/src/app/scanning/run.rs crates/oni-ui/ui/scan.slint
+msgid "The Scan Stopped"
+msgstr "El escaneo se detuvo"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Scan Film"
+msgstr "Escanear película"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Once the first frame is saved, this window closes and the scan continues while you edit. Scan Film opens it again."
+msgstr "Cuando se guarda el primer fotograma, esta ventana se cierra y el escaneo continúa mientras editas. Escanear película vuelve a abrirla."
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Eject Film"
+msgstr "Expulsar la película"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Eject the film from the selected scanner"
+msgstr "Expulsar la película del escáner seleccionado"
+
+#: crates/oni-app/src/app/scanning.rs crates/oni-ui/ui/scan.slint
+msgid "Look Again"
+msgstr "Buscar de nuevo"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Look for the scanners connected"
+msgstr "Buscar los escáneres conectados"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Find Frames"
+msgstr "Buscar fotogramas"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Scan {n} Frame"
+msgid_plural "Scan {n} Frames"
+msgstr[0] "Escanear {n} fotograma"
+msgstr[1] "Escanear {n} fotogramas"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Continue in Background"
+msgstr "Continuar en segundo plano"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Try Again"
+msgstr "Reintentar"
+
+#: crates/oni-ui/ui/scan.slint
+msgid "Scan Another Strip"
+msgstr "Escanear otra tira"
 
 #: crates/oni-ui/ui/settings.slint
 msgid "Language"
@@ -2628,6 +2902,10 @@ msgid "Select one photo to de-dust it"
 msgstr "Selecciona una sola foto para quitarle el polvo"
 
 #: crates/oni-ui/ui/toolbar.slint
+msgid "Select one photo to repair its scratches"
+msgstr "Selecciona una sola foto para reparar sus arañazos"
+
+#: crates/oni-ui/ui/toolbar.slint
 msgid "Compare"
 msgstr "Comparar"
 
@@ -2652,8 +2930,16 @@ msgid "Paste All"
 msgstr "Pegar todo"
 
 #: crates/oni-ui/ui/toolbar.slint
+msgid "SCAN FILM…"
+msgstr "ESCANEAR…"
+
+#: crates/oni-ui/ui/toolbar.slint
+msgid "Scan film on a connected scanner"
+msgstr "Escanear película con un escáner conectado"
+
+#: crates/oni-ui/ui/toolbar.slint
 msgid "ADD FOLDER…"
-msgstr "AÑADIR CARPETA…"
+msgstr "AÑADIR…"
 
 #: crates/oni-ui/ui/toolbar.slint
 msgid "Star a folder of scans and open it"
@@ -2812,20 +3098,12 @@ msgid "Copy Card"
 msgstr "Copiar"
 
 #: crates/oni-ui/ui/wrapped.slint
-msgid "Previous"
-msgstr "Anterior"
-
-#: crates/oni-ui/ui/wrapped.slint
 msgid "Play"
 msgstr "Reproducir"
 
 #: crates/oni-ui/ui/wrapped.slint
 msgid "Pause"
 msgstr "Pausa"
-
-#: crates/oni-ui/ui/wrapped.slint
-msgid "Next"
-msgstr "Siguiente"
 
 #: crates/oni-ui/ui/wrapped.slint
 msgid "Your year, ready to share"
@@ -2868,28 +3146,40 @@ msgid "Adobe DNG Converter could not run: {error}"
 msgstr "Adobe DNG Converter no pudo ejecutarse: {error}"
 
 #: crates/oni-app/src/app/actions.rs
-msgid "Your latest settings could not be saved"
-msgstr "No se han podido guardar tus últimos ajustes"
-
-#: crates/oni-app/src/app/actions.rs
 msgid "Quit Anyway"
 msgstr "Salir de todos modos"
+
+#: crates/oni-app/src/app/actions.rs
+msgid "Your latest settings could not be saved"
+msgstr "No se han podido guardar tus últimos ajustes"
 
 #: crates/oni-app/src/app/actions.rs
 msgid "An export is under way"
 msgstr "Hay una exportación en curso"
 
 #: crates/oni-app/src/app/actions.rs
+msgid "A scan is under way"
+msgstr "Hay un escaneo en curso"
+
+#: crates/oni-app/src/app/actions.rs
+msgid "An export and a scan are under way"
+msgstr "Hay una exportación y un escaneo en curso"
+
+#: crates/oni-app/src/app/actions.rs
 msgid "The preference cannot be kept: {e}"
 msgstr "No se puede conservar la preferencia: {e}"
 
 #: crates/oni-app/src/app/actions.rs
-msgid "{message}\n\nQuitting now discards the changes made since the last successful save. Cancel to keep the app open and fix the problem — for instance by freeing space or reconnecting the volume the originals live on."
+msgid "{message}\n\nQuitting now discards the changes made since the last successful save. Cancel to keep the app open and fix the problem, for instance by freeing space or reconnecting the volume the originals live on."
 msgstr "{message}\n\nSi sales ahora, se descartan los cambios hechos desde el último guardado correcto. Cancela para mantener la app abierta y resolver el problema; por ejemplo, liberando espacio o volviendo a conectar el volumen donde están los originales."
 
 #: crates/oni-app/src/app/actions.rs
 msgid "{done} of {total} photos are written. Quitting now stops the export, and the photos left are not written."
 msgstr "Ya se han escrito {done} de {total} fotos. Salir ahora detiene la exportación y las fotos restantes no se escriben."
+
+#: crates/oni-app/src/app/actions.rs
+msgid "{done} of {total} frames are saved. Quitting now stops the scan, and the frames left are not scanned."
+msgstr "Se han guardado {done} de {total} fotogramas. Si sales ahora, el escaneo se detiene y los fotogramas restantes no se escanean."
 
 #: crates/oni-app/src/app/archive_view/adding.rs crates/oni-app/src/app/navigator/rows.rs
 msgid "ONI reads every folder on it, which takes long on a full disk. A folder of scans inside it opens at once: pick one under it."
@@ -3346,6 +3636,10 @@ msgstr[0] "Mover la foto"
 msgstr[1] "Mover {n} fotos"
 
 #: crates/oni-app/src/app/gestures/told.rs
+msgid "Open Scan Film"
+msgstr "Abrir Escanear película"
+
+#: crates/oni-app/src/app/gestures/told.rs
 msgid "“{name}” is no longer here: the nearest folder still there is shown."
 msgstr "«{name}» ya no está aquí: se muestra la carpeta más cercana que sigue ahí."
 
@@ -3470,6 +3764,10 @@ msgid "Show the Panel"
 msgstr "Mostrar el panel"
 
 #: crates/oni-app/src/app/menus.rs
+msgid "Done Repairing Scratches"
+msgstr "Terminar de reparar arañazos"
+
+#: crates/oni-app/src/app/menus.rs
 msgid "Done Correcting"
 msgstr "Terminar corrección"
 
@@ -3556,6 +3854,10 @@ msgstr "Quitar de la biblioteca…"
 #: crates/oni-app/src/app/navigator/folder_menu.rs
 msgid "Removed from Favourites"
 msgstr "Quitada de favoritos"
+
+#: crates/oni-app/src/app/navigator/folder_menu.rs
+msgid "A scan is saving its frames in this folder: rename it once the scan is done."
+msgstr "Un escaneo está guardando sus fotogramas en esta carpeta: cámbiale el nombre cuando termine."
 
 #: crates/oni-app/src/app/navigator/folder_menu.rs
 msgid "New Folder"
@@ -4609,6 +4911,156 @@ msgid_plural "Reset {n} Photos"
 msgstr[0] "Restablecer foto"
 msgstr[1] "Restablecer {n} fotos"
 
+#: crates/oni-app/src/app/scanning/desk.rs
+msgid "The scanner is no longer connected."
+msgstr "El escáner ya no está conectado."
+
+#: crates/oni-app/src/app/scanning/desk.rs
+msgid "No film is loaded. Put the film in the scanner, then scan again."
+msgstr "No hay película cargada. Coloca la película en el escáner y vuelve a escanear."
+
+#: crates/oni-app/src/app/scanning/desk.rs
+msgid "No frame was found on the film. Check its format, then scan again."
+msgstr "No se encontró ningún fotograma en la película. Comprueba su formato y vuelve a escanear."
+
+#: crates/oni-app/src/app/scanning/desk.rs
+msgid "The scan was stopped."
+msgstr "Se detuvo el escaneo."
+
+#: crates/oni-app/src/app/scanning/desk.rs
+msgid "This roll’s exposure cannot be read: some of its scans are only in the cloud. Download the roll’s scans, then scan again."
+msgstr "No se puede leer la exposición de este rollo: algunos de sus escaneos solo están en la nube. Descarga los escaneos del rollo y vuelve a escanear."
+
+#: crates/oni-app/src/app/scanning/desk.rs
+msgid "the scan stopped unexpectedly"
+msgstr "el escaneo se detuvo de forma inesperada"
+
+#: crates/oni-app/src/app/scanning/desk.rs
+msgid "The scanner sent nothing for frame {frame}."
+msgstr "El escáner no envió nada del fotograma {frame}."
+
+#: crates/oni-app/src/app/scanning/desk.rs
+msgid "The scanner could not go on: “{why}”."
+msgstr "El escáner no pudo continuar: «{why}»."
+
+#: crates/oni-app/src/app/scanning/desk.rs
+msgid "A scan could not be saved: {why}"
+msgstr "No se pudo guardar un escaneo: {why}"
+
+#: crates/oni-app/src/app/scanning/desk.rs
+msgid "Dust not removed, too little clear film to measure. Frames: {frames}."
+msgstr "Polvo sin eliminar, muy poca película clara que medir. Fotogramas: {frames}."
+
+#: crates/oni-app/src/app/scanning/desk.rs
+msgid "Scan incomplete, the scanner sent only part of the frame. Frames: {frames}."
+msgstr "Escaneo incompleto, el escáner envió solo parte del fotograma. Fotogramas: {frames}."
+
+#: crates/oni-app/src/app/scanning/desk.rs
+msgid "Scan may be blurred, the scanner could not focus. Frames: {frames}."
+msgstr "Escaneo quizá borroso, el escáner no pudo enfocar. Fotogramas: {frames}."
+
+#: crates/oni-app/src/app/scanning/run.rs
+msgid "Finding the frames…"
+msgstr "Buscando los fotogramas…"
+
+#: crates/oni-app/src/app/scanning/run.rs
+msgid "Getting ready to scan…"
+msgstr "Preparando el escaneo…"
+
+#: crates/oni-app/src/app/scanning/run.rs
+msgid "The roll’s folder is no longer there. Put it back or reconnect its disk before you try again, or a new one is made."
+msgstr "La carpeta del rollo ya no está ahí. Vuelve a ponerla en su sitio o reconecta su disco antes de reintentarlo; si no, se crea una nueva."
+
+#: crates/oni-app/src/app/scanning/run.rs
+msgid "Stopping…"
+msgstr "Deteniendo…"
+
+#: crates/oni-app/src/app/scanning/run.rs
+msgid "Metering frame {frame} of {total}"
+msgstr "Midiendo el fotograma {frame} de {total}"
+
+#: crates/oni-app/src/app/scanning/run.rs
+msgid "Scanning frame {frame} of {total}"
+msgstr "Escaneando el fotograma {frame} de {total}"
+
+#: crates/oni-app/src/app/scanning/run.rs
+msgid "One scan was saved."
+msgid_plural "{n} scans were saved."
+msgstr[0] "Se guardó un escaneo."
+msgstr[1] "Se guardaron {n} escaneos."
+
+#: crates/oni-app/src/app/scanning.rs
+msgid "As the holder says"
+msgstr "Según el portapelículas"
+
+#: crates/oni-app/src/app/scanning.rs
+msgid "Connect a scanner and switch it on, quit any other scanning software, then look again."
+msgstr "Conecta un escáner y enciéndelo, cierra cualquier otro programa de escaneo y busca de nuevo."
+
+#: crates/oni-app/src/app/scanning.rs
+msgid "Connect a scanner and switch it on, quit any other scanning software, then look again. A USB scanner needs the WinUSB driver, which Zadig installs."
+msgstr "Conecta un escáner y enciéndelo, cierra cualquier otro programa de escaneo y busca de nuevo. Un escáner USB necesita el controlador WinUSB, que Zadig instala."
+
+#: crates/oni-app/src/app/scanning.rs
+msgid "Ejecting the film…"
+msgstr "Expulsando la película…"
+
+#: crates/oni-app/src/app/scanning.rs
+msgid "The film is out."
+msgstr "La película está fuera."
+
+#: crates/oni-app/src/app/scanning.rs
+msgid "This holder is taken out by hand."
+msgstr "Este portapelículas se retira a mano."
+
+#: crates/oni-app/src/app/scratching/film.rs
+msgid "Pick the Clear Film"
+msgstr "Elegir la película transparente"
+
+#: crates/oni-app/src/app/scratching/film.rs
+msgid "Nothing could be read there: click inside the photo, on clear film."
+msgstr "No se ha podido leer nada ahí: haz clic dentro de la foto, en película transparente."
+
+#: crates/oni-app/src/app/scratching.rs
+msgid "Click a long scratch on the photo."
+msgstr "Haz clic en un arañazo largo de la foto."
+
+#: crates/oni-app/src/app/scratching.rs
+msgid "Looking for a scratch there…"
+msgstr "Buscando un arañazo ahí…"
+
+#: crates/oni-app/src/app/scratching.rs
+msgid "Check that the lines follow the scratch, then repair it."
+msgstr "Comprueba que las líneas sigan el arañazo y repáralo."
+
+#: crates/oni-app/src/app/scratching.rs
+msgid "No scratch was found there. Click right on it, or raise Sensitivity."
+msgstr "No se ha encontrado ningún arañazo ahí. Haz clic justo encima o aumenta la sensibilidad."
+
+#: crates/oni-app/src/app/scratching.rs
+msgid "No scratch was found there, even at full Sensitivity. Click right on it."
+msgstr "No se ha encontrado ningún arañazo ahí, ni con la sensibilidad al máximo. Haz clic justo encima."
+
+#: crates/oni-app/src/app/scratching.rs
+msgid "This scratch is already repaired."
+msgstr "Este arañazo ya está reparado."
+
+#: crates/oni-app/src/app/scratching.rs
+msgid "Scratches are looked for at full size, and this photo could not be read at that size."
+msgstr "Los arañazos se buscan a tamaño completo, y esta foto no se ha podido leer a ese tamaño."
+
+#: crates/oni-app/src/app/scratching.rs
+msgid "Scratches are repaired on scanned negatives."
+msgstr "Los arañazos se reparan en negativos escaneados."
+
+#: crates/oni-app/src/app/scratching.rs
+msgid "Pick the clear film first: a scratch is measured against it."
+msgstr "Elige primero la película transparente: los arañazos se miden respecto a ella."
+
+#: crates/oni-app/src/app/scratching.rs
+msgid "Scratch {n}"
+msgstr "Arañazo {n}"
+
 #: crates/oni-app/src/app/settings_sheet.rs
 msgid "Version {version}"
 msgstr "Versión {version}"
@@ -4722,6 +5174,14 @@ msgstr "{count} fotogramas juntos"
 #: crates/oni-app/src/app/updates.rs
 msgid "Download"
 msgstr "Descargar"
+
+#: crates/oni-app/src/app/updates.rs
+msgid "Update Not Installed Yet"
+msgstr "Actualización aún sin instalar"
+
+#: crates/oni-app/src/app/updates.rs
+msgid "An export or a scan is under way. The update is in Downloads, its signature checked: once that work is done, quit ONI and open it to install."
+msgstr "Hay una exportación o un escaneo en curso. La actualización está en Descargas, con su firma verificada: cuando termine, sal de ONI y ábrela para instalarla."
 
 #: crates/oni-app/src/app/updates.rs
 msgid "{name} is in Downloads, its signature checked: open it to install."
@@ -6292,6 +6752,10 @@ msgstr "Ha fallado el renderizado a resolución completa."
 #: crates/oni-export/src/lib.rs
 msgid "A speck of dust could not be patched: the file is not written."
 msgstr "No se ha podido cubrir una mota de polvo: el archivo no se escribe."
+
+#: crates/oni-export/src/lib.rs
+msgid "A scratch could not be repaired: the file is not written."
+msgstr "No se ha podido reparar un arañazo: el archivo no se escribe."
 
 #: crates/oni-export/src/lib.rs
 msgid "The ICC profile chosen for the export can no longer be read."

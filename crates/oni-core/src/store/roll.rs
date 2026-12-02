@@ -42,7 +42,7 @@ fn defaulted(settings: &PipelineSettings) -> PipelineSettings {
 /// before, its negative placed on its film's own reference, on the paper it names or none; on the roll's `base` film
 /// where it rests on a digital photo's, a film a hand chose kept.
 pub fn digital(settings: &PipelineSettings, base: oni_settings::VirtualStock) -> PipelineSettings {
-    let digital = PipelineSettings { roll_reference: None, ..settings.carried(oni_settings::ConversionMode::Digital) };
+    let digital = PipelineSettings { roll_reference: None, clear_film: None, ..settings.carried(oni_settings::ConversionMode::Digital) };
     let rest = PipelineSettings::rest(oni_settings::ConversionMode::Digital, settings.decoded_from_mosaic).virtual_film;
     let stock = match digital.virtual_film {
         Some(film) if Some(film) == rest => base,

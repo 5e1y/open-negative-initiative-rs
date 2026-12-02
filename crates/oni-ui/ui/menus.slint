@@ -17,6 +17,7 @@ export struct MenuTitles {
     library: string,
     panel: string,
     correcting: string,
+    scratches: string,
     mirror: string,
     filter: string,
     roll: string,
@@ -28,6 +29,7 @@ export struct MenuTitles {
 // `EditorMenus.live`: the items a gesture can reach now; a gesture this build lacks stays dark.
 export struct MenuLive {
     open: bool,
+    scan-film: bool,
     toggle-mode: bool,
     export: bool,
     refresh: bool,
@@ -45,6 +47,7 @@ export struct MenuLive {
     hide-panel: bool,
     framing: bool,
     correction: bool,
+    scratches: bool,
     bigger-brush: bool,
     smaller-brush: bool,
     mirror: bool,
@@ -72,7 +75,7 @@ export global Menus {
         mode: @tr("Gallery"), export: @tr("Export…"), remove: @tr("Move to ONI Trash"), restore: @tr("Restore"),
         paste: @tr("Paste Settings"), paste-to-roll: @tr("Paste to Roll"), undo: @tr("Undo"), redo: @tr("Redo"),
         smaller: @tr("Zoom Out"), larger: @tr("Zoom In"), sound: @tr("Mute Key Clicks"), compare: @tr("Compare Before/After"),
-        library: @tr("Hide the Library"), panel: @tr("Hide the Panel"), correcting: @tr("Remove Dust & Scratches"),
+        library: @tr("Hide the Library"), panel: @tr("Hide the Panel"), correcting: @tr("Remove Dust & Scratches"), scratches: @tr("Repair Scratches"),
         mirror: @tr("Mirror Horizontally"), filter: @tr("Filter: All Photos"), roll: @tr("Move into a New Roll…"),
         ungroup: @tr("Ungroup"), project: @tr("New Project from This Photo"), screen-gamut: @tr("Show What This Screen Cannot Show"),
     };

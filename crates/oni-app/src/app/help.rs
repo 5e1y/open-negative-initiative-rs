@@ -183,7 +183,7 @@ impl Ctl {
     }
 
     /// Each heading's word while its note is news, read from what earlier sessions saw.
-    fn publish_news(&self) {
+    pub(in crate::app) fn publish_news(&self) {
         let Some(w) = self.window() else { return };
         let seen: Vec<String> = self.state.borrow().preferences.value(SEEN_KEY).and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
         let shown = |id: &str| -> (slint::SharedString, slint::SharedString) {

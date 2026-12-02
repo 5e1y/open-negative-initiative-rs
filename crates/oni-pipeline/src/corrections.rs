@@ -19,11 +19,25 @@ impl PatchKey {
         Self::under(s)(c)
     }
 
-    /// The key of each correction under the settings `s`, their reading stamped once.
-    pub fn under(s: &PipelineSettings) -> impl Fn(&Correction) -> PatchKey + Copy {
-        let reading = oni_settings::Reading::of(s).stamp();
-        move |c| PatchKey { id: c.id, reading }
+    /// The key of each correction under the settings `s`, their reading stamped once. A scratch's part is cut over the
+    /// scratches repaired before it and a speck over all of them: once those change, each is made again.
+    pub fn under(s: &PipelineSettings) -> impl Fn(&Correction) -> PatchKey + Copy + '_ {
+        let (reading, scratches) = (oni_settings::Reading::of(s).stamp(), s.scratches.as_slice());
+        move |c| {
+            let below = c.gesture.and_then(|g| scratches.iter().position(|one| one.id == g)).unwrap_or(scratches.len());
+            PatchKey { id: c.id, reading: over(reading, &scratches[..below]) }
+        }
     }
+}
+
+/// `reading` with the scratches a patch is cut over: none leaves it as it is, so a photo with no scratch keeps its patches.
+fn over(reading: u64, below: &[oni_settings::frame::Scratch]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    below.iter().fold(reading, |reading, one| {
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (reading, one.id.0.as_bytes()).hash(&mut h);
+        h.finish()
+    })
 }
 
 /// `CorrectionRenderer.tileSide`.

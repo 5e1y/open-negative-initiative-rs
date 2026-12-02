@@ -21,8 +21,8 @@ export global Plots {
     in property <int> curves-revision;
 }
 
-// The panel's five faces: the bar lists roll, color and details, the crop and De-dust are its canvas tools.
-export enum PanelTab { roll, crop, color, details, dedust }
+// The panel's six faces: the bar lists roll, color and details; the crop, De-dust and Scratches are its canvas tools.
+export enum PanelTab { roll, crop, color, details, dedust, scratches }
 
 // `RollScope`: never measured, measured, or its frames still being found.
 export enum RollState { alone, prepared, finding }
