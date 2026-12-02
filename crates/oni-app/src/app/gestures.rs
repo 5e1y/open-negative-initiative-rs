@@ -3,7 +3,7 @@
 use super::*;
 
 mod busy;
-pub use busy::{disk_held_here, disk_turn};
+pub use busy::{landing_awaited_here, disk_turn};
 mod disk;
 mod reread;
 mod told;

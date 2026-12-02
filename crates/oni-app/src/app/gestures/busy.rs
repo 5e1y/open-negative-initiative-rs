@@ -18,9 +18,10 @@ pub fn disk_turn() -> std::sync::MutexGuard<'static, ()> {
     RUNNING.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Whether this thread's window runs or waits on a disk gesture or a roll's writes: what a check's pump waits out.
-pub fn disk_held_here() -> bool {
-    crate::app::SHELL.with(|s| s.borrow().upgrade()).is_some_and(|c| c.disk_held())
+/// Whether this thread's window waits on a disk gesture, a roll's writes or frames to edit together being read: what
+/// a check's pump waits out.
+pub fn landing_awaited_here() -> bool {
+    crate::app::SHELL.with(|s| s.borrow().upgrade()).is_some_and(|c| c.disk_held() || c.state.borrow().store.together_reading())
 }
 
 /// Returns once no gesture's writes or moves run nor wait to, so a quit never cuts a frame's move halfway.

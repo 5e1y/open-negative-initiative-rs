@@ -33,6 +33,8 @@ pub(super) struct Together {
     generation: u64,
     /// The last read asked of frames to edit together, its ticket and the store's revision it was asked at.
     asked: (u64, u64),
+    /// The last ticket whose read landed: a read is still on its way while it trails `asked`.
+    answered: u64,
 }
 
 /// A read of frames to edit together, landed.
@@ -184,15 +186,21 @@ impl EditorStore {
         if ticket != self.together.asked.0 {
             return Joined::Stale;
         }
+        self.together.answered = ticket;
         if self.revision != self.together.asked.1 {
             return Joined::Moved;
         }
         if (self.rolling || !self.rolls.is_empty()) && paths.iter().any(|p| !self.together.paths.contains(p)) {
             return Joined::Waits;
         }
-        let asked = self.together.asked;
-        self.together = Together { paths, held, took: Vec::new(), generation: self.together.generation + 1, asked };
+        let (asked, answered) = (self.together.asked, ticket);
+        self.together = Together { paths, held, took: Vec::new(), generation: self.together.generation + 1, asked, answered };
         Joined::Joined
+    }
+
+    /// Whether the last read of frames to edit together asked is still on its way.
+    pub fn together_reading(&self) -> bool {
+        self.together.answered != self.together.asked.0
     }
 
     pub fn together(&self) -> &[String] {

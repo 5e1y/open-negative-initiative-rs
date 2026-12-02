@@ -75,7 +75,7 @@ impl Rig {
             if !self.writing.borrow().as_ref().is_some_and(|w| w()) {
                 return;
             }
-            assert!(start.elapsed() < Duration::from_secs(60) * stretch(), "a gesture's rewrite never landed");
+            assert!(start.elapsed() < Duration::from_secs(60) * stretch(), "a gesture's writes or reads never landed");
             std::thread::sleep(Duration::from_millis(2));
         }
     }
@@ -211,7 +211,7 @@ pub fn rig() -> Rig {
     let frozen: Rc<Cell<Option<Duration>>> = Rc::default();
     let start = Instant::now();
     slint::platform::set_platform(Box::new(Headless { window: window.clone(), queue: queue.clone(), start, ahead: ahead.clone(), frozen: frozen.clone() })).unwrap();
-    Rig { window, queue, shots, ahead, frozen, start, writing: RefCell::new(Some(Box::new(oni_app::app::disk_held_here))) }
+    Rig { window, queue, shots, ahead, frozen, start, writing: RefCell::new(Some(Box::new(oni_app::app::landing_awaited_here))) }
 }
 
 mod clock;
