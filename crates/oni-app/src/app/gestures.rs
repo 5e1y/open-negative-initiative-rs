@@ -8,6 +8,7 @@ mod disk;
 mod reread;
 mod told;
 mod waiting;
+pub(in crate::app) use told::Opens;
 
 pub(in crate::app) use busy::{lay_due, wait_for_disk};
 pub(in crate::app) use waiting::{Aloft, Waiting};

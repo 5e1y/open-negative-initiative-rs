@@ -28,6 +28,8 @@ impl Class {
             (Class::Saturation, from.saturation != to.saturation),
             (Class::Sharpen, from.sharpen != to.sharpen),
             (Class::Correction, from.corrections != to.corrections),
+            // Each repair is a step of its own, however soon after another.
+            (Class::Several, from.scratches != to.scratches),
         ];
         let mut found = None;
         for (class, changed) in notes {

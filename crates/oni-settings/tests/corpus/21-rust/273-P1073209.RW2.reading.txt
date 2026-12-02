@@ -302,6 +302,8 @@ settings: PipelineSettings {
             gesture: None,
         },
     ],
+    scratches: [],
+    clear_film: None,
     levels: LevelsSet {
         red: Levels {
             black: 0.21848163,

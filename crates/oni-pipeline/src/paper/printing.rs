@@ -145,9 +145,10 @@ pub fn printing(s: &PipelineSettings, k: &Stage47) -> Option<Printing> {
     Some(super::lighting::lit(&at_rest, white, s, k, sheet.filtration))
 }
 
-/// The print's finish: its colour compression.
+/// The print's finish: its colour compression. A black and white photo takes none: it prints grey, and on no paper
+/// compressing before its grey would move a tint's light; its value is kept for the photo turned to colour.
 pub fn finish(s: &PipelineSettings) -> Finish {
-    Finish { compression: s.colour_compression() }
+    Finish { compression: if s.is_monochrome() { 0.0 } else { s.colour_compression() } }
 }
 
 /// The print's ends past the output clip, Black lift, White lift and Secret Sauce's lowering in its paper's own tints (a

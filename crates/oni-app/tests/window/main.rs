@@ -11,6 +11,7 @@ mod archive;
 mod upgrade;
 mod auto_balance;
 mod balance_spam;
+mod base_view;
 mod concrete_modes;
 mod auto_lighting;
 mod auto_after_prepare;
@@ -22,7 +23,12 @@ mod canvas_keys;
 mod canvas_layout;
 mod canvas_switch;
 mod compare_pan;
+mod zones;
 mod dedust_grid;
+mod scratch_film;
+mod scratch_part;
+mod scratch_view;
+mod scratches;
 mod flat_drag;
 mod dedust_turn;
 mod collection;
@@ -121,12 +127,17 @@ mod panel_frame;
 mod paper;
 mod paper_finish;
 mod paper_menu;
+mod silver_menu;
 mod shoulder;
 mod paper_sheet_window;
 mod phone;
 mod phone_canvas;
 mod phone_tabs;
 mod dng;
+mod scan_behind;
+mod scan_states;
+mod scan_undone;
+mod scanning;
 mod prepare;
 mod prepare_leftovers;
 mod prepare_masks;
@@ -233,5 +244,5 @@ mod watchdog;
 
 
 fn main() {
-    runner::run(checks::CHECKS);
+    runner::run(&[checks::CHECKS, checks::film::FILM, checks::print::PRINT].concat());
 }

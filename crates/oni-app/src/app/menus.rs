@@ -10,7 +10,8 @@ impl Ctl {
         self.board_in();
         let app = w.global::<App>();
         let (gallery, library_hidden, panel_hidden) = (app.get_gallery(), app.get_library_hidden(), app.get_panel_hidden());
-        let dedust = w.global::<PanelState>().get_tab() == crate::PanelTab::Dedust;
+        let tab = w.global::<PanelState>().get_tab();
+        let (dedust, scratches) = (tab == crate::PanelTab::Dedust, tab == crate::PanelTab::Scratches);
         let (painting, canvas) = (self.painting(), self.canvas_size());
         let whole = self.roll_whole(gallery);
         let (titles, live, film_type, targets, filter, select_all) = {
@@ -37,7 +38,7 @@ impl Ctl {
             // The bar's ⌘A: the gallery's photos, or those beside the one open.
             let select_all = !sheet && exporting.is_none() && !preparing && if gallery { !s.order.is_empty() } else { open };
             let (opened, read_done, filter, muted, columns) = (s.opened().is_some(), s.read_done(), s.filter.clone(), s.muted, s.columns);
-            let (split, screen_gamut, decoded) = (s.split().is_some(), s.screen_gamut, s.negative().is_some());
+            let (split, screen_gamut, zones, decoded) = (s.split().is_some(), s.screen_gamut, s.zones.on, s.negative().is_some());
             // The crop and De-dust are each frame's own, out of reach while frames show together.
             let single = s.together.is_none();
             // `zoomRung(by:)`: a step of the ladder, until the canvas is measured or at either end.
@@ -84,6 +85,7 @@ impl Ctl {
                 compare: if split { tr("Close Comparison") } else { tr("Compare Before/After") }.into(),
                 library: if library_hidden { tr("Show the Library") } else { tr("Hide the Library") }.into(),
                 panel: if panel_hidden { tr("Show the Panel") } else { tr("Hide the Panel") }.into(),
+                scratches: if scratches { tr("Done Repairing Scratches") } else { tr("Repair Scratches") }.into(),
                 correcting: if dedust { tr("Done Correcting") } else { tr("Remove Dust & Scratches") }.into(),
                 mirror: if settings.geometry.mirrored { tr("Unmirror") } else { tr("Mirror Horizontally") }.into(),
                 filter: filter.medal.map_or(tr("Filter: All Photos").into(), |m| tr!("Filter: {medal}", medal = library::medal(m))).into(),
@@ -91,10 +93,12 @@ impl Ctl {
                 ungroup: if members > 1 { tr!("Ungroup {count} Photos", count = members) } else { tr("Ungroup").into() }.into(),
                 project: crate::organise::new_project(count).into(),
                 screen_gamut: if screen_gamut { tr("Hide What This Screen Cannot Show") } else { tr("Show What This Screen Cannot Show") }.into(),
+                zones: if zones { tr("Hide the Zones") } else { tr("Show the Zones") }.into(),
             };
             // A gesture this build lacks stays dark, whatever Swift's rule would say.
             let live = MenuLive {
                 open: true,
+                scan_film: true,
                 toggle_mode: !gallery || subject,
                 // On the surface ⌘E confirms; elsewhere it opens on what `export_targets` names.
                 export: exporting.map_or(exported > 0, |n| n > 0 && !writing),
@@ -114,10 +118,12 @@ impl Ctl {
                 hide_panel: !gallery,
                 framing: open && !gallery && single,
                 correction: open && single,
+                scratches: open && single,
                 bigger_brush: painting,
                 smaller_brush: painting,
                 mirror: open && single,
                 screen_gamut: true,
+                zones: !gallery,
                 medal: selected > 0,
                 cycle_filter: true,
                 new_roll: gallery && count > 0,

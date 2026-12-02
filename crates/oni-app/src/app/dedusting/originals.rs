@@ -42,7 +42,10 @@ impl Ctl {
             if s.open_path() != Some(path.as_str()) || s.hands.load(Ordering::Relaxed) > 0 {
                 return;
             }
-            (path, negative, s.store.settings().clone(), s.screen, s.placing())
+            let settings = s.store.settings().clone();
+            // Rendered on these settings, whatever the canvas still shows.
+            let placing = settings.placing(negative.full());
+            (path, negative, settings, s.screen, placing)
         };
         let look = look_of(&settings);
         let lacking: Vec<(Id, Vec<(f64, f64)>, f64)> = KEPT.with(|k| {
@@ -53,7 +56,7 @@ impl Ctl {
             if k.asking {
                 return Vec::new();
             }
-            let lacking: Vec<_> = dust::on_frame(&settings.corrections, |_| (0.0, 0.0), placing.as_ref())
+            let lacking: Vec<_> = dust::on_frame(&settings.corrections, |_| (0.0, 0.0), Some(&placing))
                 .iter()
                 .filter(|c| !c.stroke.is_empty() && !k.images.contains_key(&c.id))
                 .map(|c| (c.id, c.stroke.iter().map(|p| (p.x, p.y)).collect(), c.radius))

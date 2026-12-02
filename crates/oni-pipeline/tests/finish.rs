@@ -12,7 +12,7 @@ use frames::*;
 use oni_graph::Image;
 use oni_pipeline::{Inputs, Pipeline, Request, conversion, paper, stages};
 use oni_render::{Ends, Finish, cpu};
-use oni_settings::{PaperStock, PipelineSettings};
+use oni_settings::{ConversionMode, PaperStock, PipelineSettings};
 
 #[test]
 fn with_no_paper_at_rest_the_finish_lays_nothing_and_its_sliders_still_act() {
@@ -93,4 +93,24 @@ fn a_tone_the_windows_crush_stays_flat_under_the_lifts_lifted_or_lowered_whole()
     // Twin: the lifts laid before the clip tell the crushed tones apart.
     let before = |v: V4| cpu::output_clip([0, 1, 2, 3].map(|c| if c < 3 { e.black[c] + v[c] * (e.white[c] - e.black[c]) } else { v[3] }));
     assert!((before(shown[0])[1] - before(shown[1])[1]).abs() > 1e-4 && (before(shown[2])[1] - before(shown[3])[1]).abs() > 1e-4);
+}
+
+#[test]
+fn a_black_and_white_photo_takes_no_colour_compression_and_keeps_its_value() {
+    for paper in [None, Some(PaperStock::of("ilford-multigrade-fb-classic-3")), Some(PaperStock::ONI_DEFAULT)] {
+        let mut s = PipelineSettings { print_paper: paper, ..unpapered(digital()) };
+        s.print.colour_compression = Some(2.5);
+        // Twin: a colour photo compresses its saturated colours.
+        assert_eq!(conversion::stage47(&s).finish.compression, 2.5, "{paper:?}");
+        s.mode = ConversionMode::Monochrome;
+        assert_eq!((conversion::stage47(&s).finish.compression, s.print.colour_compression), (0.0, Some(2.5)), "{paper:?}");
+    }
+    // A colour photo turned black and white as a mode change turns it keeps its compression stored, and takes it again
+    // turned back to colour.
+    let mut colour = unpapered(digital());
+    colour.print.colour_compression = Some(2.5);
+    let turned = colour.carried(ConversionMode::Monochrome);
+    assert_eq!((conversion::stage47(&turned).finish.compression, turned.print.colour_compression), (0.0, Some(2.5)));
+    // Twin: back to colour, it compresses again.
+    assert_eq!(conversion::stage47(&turned.carried(ConversionMode::Negative)).finish.compression, 2.5);
 }

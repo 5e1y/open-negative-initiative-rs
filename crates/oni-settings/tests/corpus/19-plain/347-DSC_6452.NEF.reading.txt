@@ -70,6 +70,8 @@ settings: PipelineSettings {
         tint: 0.0,
     },
     corrections: [],
+    scratches: [],
+    clear_film: None,
     levels: LevelsSet {
         red: Levels {
             black: 0.8634206,

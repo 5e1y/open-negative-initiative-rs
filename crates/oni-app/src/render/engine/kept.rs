@@ -25,8 +25,8 @@ impl Engine {
     pub(super) fn read_patches(&mut self, settings: &PipelineSettings) {
         let Some(caches) = self.caches.clone() else { return };
         let key = PatchKey::under(settings);
-        for c in &settings.corrections {
-            let key = key(c);
+        for c in settings.repairs() {
+            let key = key(&c);
             if let Some(kept) = self.patches.get_mut(&key) {
                 kept.used = self.reads;
                 continue;
@@ -92,7 +92,7 @@ impl Engine {
 /// The patches of the settings' own corrections cut on the decode the settings read.
 pub(crate) fn patches_for<'a>(kept: &'a HashMap<PatchKey, Kept<Source>>, settings: &PipelineSettings) -> HashMap<Id, &'a Source> {
     let key = PatchKey::under(settings);
-    settings.corrections.iter().filter_map(|c| Some((c.id, &kept.get(&key(c))?.value))).collect()
+    settings.repairs().filter_map(|c| Some((c.id, &kept.get(&key(&c))?.value))).collect()
 }
 
 /// The custom mask read for the settings' own id, which the pipeline lays only when the ids match.

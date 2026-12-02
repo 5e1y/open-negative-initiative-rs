@@ -33,6 +33,7 @@ impl Ctl {
             Act::Smaller | Act::Larger => self.step_zoom(if action == Act::Larger { 1 } else { -1 }),
             Act::Fit => self.navigate(|v, _, _| v.fit()),
             Act::Compare if !app.get_gallery() && self.state.borrow().frame.is_some() => self.toggle_compare(),
+            Act::Zones => self.toggle_zones(),
             Act::ScreenGamut => {
                 self.toggle_screen_gamut();
                 self.gamut_kept();
@@ -51,6 +52,7 @@ impl Ctl {
             }
             Act::BiggerBrush | Act::SmallerBrush => {}
             Act::Correction if self.state.borrow().frame.is_some() && !self.together_shown() => self.toggle_tool(crate::PanelTab::Dedust),
+            Act::Scratches if self.state.borrow().frame.is_some() && !self.together_shown() => self.toggle_tool(crate::PanelTab::Scratches),
             Act::Framing if self.state.borrow().frame.is_some() && !self.together_shown() => self.toggle_tool(crate::PanelTab::Crop),
             Act::CancelTool => {
                 self.cancel_frame_tools();
@@ -146,6 +148,7 @@ impl Ctl {
             Act::CheckUpdates | Act::Update => self.check_for_updates(true),
             Act::Wrapped => self.show_wrapped(super::year::told_year(oni_library::wrapped::today())),
             Act::PairPhone => self.pair_phone(),
+            Act::ScanFilm => self.scan_film(),
             Act::Settings => self.open_settings(),
             Act::CloseSettings => self.close_settings(),
             Act::ClosePairing => self.close_pairing(),
@@ -156,7 +159,7 @@ impl Ctl {
             Act::MedalBronze => self.label(Medal::Bronze),
             Act::Rotate | Act::MirrorVertically | Act::ResetCrop | Act::WindowArm | Act::WindowCopy | Act::WindowPaste | Act::WindowReset => self.framing_act(action),
             // A gesture its moment does not allow.
-            Act::Compare | Act::Correction | Act::Framing | Act::NewRoll | Act::ResetToDefault => {}
+            Act::Compare | Act::Correction | Act::Scratches | Act::Framing | Act::NewRoll | Act::ResetToDefault => {}
         }
         self.publish_bar();
     }
@@ -167,6 +170,22 @@ impl Ctl {
         if let Err(e) = written {
             self.say(&tr!("The preference cannot be kept: {e}", e = e));
         }
+    }
+
+    /// Command-Q, the app menu or the Dock: what closing the window asks, the window brought forward and out of the Dock
+    /// to ask it; whether to quit now.
+    fn quit_answered(self: &Rc<Self>) -> bool {
+        if self.close_requested() == slint::CloseRequestResponse::HideWindow {
+            return true;
+        }
+        if let Some(w) = self.window() {
+            use slint::winit_030::WinitWindowAccessor;
+            w.window().with_winit_window(|window| {
+                window.set_minimized(false);
+                window.focus_window();
+            });
+        }
+        false
     }
 
     /// The sidecar written before the window goes; a write
@@ -181,33 +200,68 @@ impl Ctl {
         let failure = failure.map(|message| self.open_absence(message));
         // Edits kept from a refused write are lost on quitting too, so they ask the same.
         let kept = self.state.borrow().store.unsaved().first().map(|u| u.message.clone());
-        let Some(message) = failure.or(kept) else { return self.quit_exporting() };
-        self.ask(
-            tr("Your latest settings could not be saved"),
-            &tr!("{message}\n\nQuitting now discards the changes made since the last successful save. Cancel to keep the app open and fix the problem \u{2014} for instance by freeing space or reconnecting the volume the originals live on.", message = message),
-            tr("Quit Anyway"),
-            false,
-            Pending::QuitAnyway,
-        );
+        let cut = cut_short(self.export_under_way(), self.scan_under_way());
+        let Some(message) = failure.or(kept) else {
+            let Some((title, message)) = cut else { return slint::CloseRequestResponse::HideWindow };
+            self.ask(title, &message, tr("Quit Anyway"), false, Pending::QuitAnyway);
+            return slint::CloseRequestResponse::KeepWindowShown;
+        };
+        let unsaved = tr!("{message}\n\nQuitting now discards the changes made since the last successful save. Cancel to keep the app open and fix the problem, for instance by freeing space or reconnecting the volume the originals live on.", message = message);
+        // Quitting anyway cuts the work under way short too, and nothing asks again.
+        let message = std::iter::once(unsaved).chain(cut.map(|(_, message)| message)).collect::<Vec<_>>().join("\n\n");
+        self.ask(tr("Your latest settings could not be saved"), &message, tr("Quit Anyway"), false, Pending::QuitAnyway);
         slint::CloseRequestResponse::KeepWindowShown
     }
 
-    /// An export under way asks the same before quitting: the frames left would not be written.
-    fn quit_exporting(self: &Rc<Self>) -> slint::CloseRequestResponse {
-        let (exporting, done, total) = {
-            let c = self.export.borrow();
-            (c.exporting, c.progress, c.job.as_ref().map_or(0, |j| j.names.len()))
-        };
-        if !exporting {
-            return slint::CloseRequestResponse::HideWindow;
-        }
-        self.ask(
-            tr("An export is under way"),
-            &tr!("{done} of {total} photos are written. Quitting now stops the export, and the photos left are not written.", done = done, total = total),
-            tr("Quit Anyway"),
-            false,
-            Pending::QuitAnyway,
-        );
-        slint::CloseRequestResponse::KeepWindowShown
+    /// The photos written and those asked of an export under way.
+    pub(super) fn export_under_way(&self) -> Option<(usize, usize)> {
+        let c = self.export.borrow();
+        c.exporting.then(|| (c.progress, c.job.as_ref().map_or(0, |j| j.names.len())))
+    }
+}
+
+/// Whether the app may quit when the system asks, as the window's close asks; with no app yet, or its state held by a
+/// gesture under way, it waits for another ask rather than lose what it holds.
+pub(super) fn quit_asked() -> bool {
+    let Some(ctl) = SHELL.with(|s| s.borrow().upgrade()) else { return true };
+    if ctl.state.try_borrow_mut().is_err() {
+        return false;
+    }
+    ctl.quit_answered()
+}
+
+/// What quitting now would leave undone, its title and its words: the export and the scan under way, each with what
+/// is done and what was asked.
+fn cut_short(export: Option<(usize, usize)>, scan: Option<(usize, usize)>) -> Option<(&'static str, String)> {
+    let title = match (export, scan) {
+        (None, None) => return None,
+        (Some(_), None) => tr("An export is under way"),
+        (None, Some(_)) => tr("A scan is under way"),
+        (Some(_), Some(_)) => tr("An export and a scan are under way"),
+    };
+    let export = export.map(|(done, total)| {
+        tr!("{done} of {total} photos are written. Quitting now stops the export, and the photos left are not written.", done = done, total = total)
+    });
+    let scan = scan.map(|(done, total)| {
+        tr!("{done} of {total} frames are saved. Quitting now stops the scan, and the frames left are not scanned.", done = done, total = total)
+    });
+    Some((title, export.into_iter().chain(scan).collect::<Vec<_>>().join("\n\n")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cut_short;
+
+    #[test]
+    fn quitting_names_every_work_it_would_cut_short() {
+        let (export, scan) = (Some((12, 34)), Some((5, 6)));
+        let said = |export, scan| cut_short(export, scan).expect("something under way");
+        let (alone, other, both) = (said(export, None), said(None, scan), said(export, scan));
+        assert_eq!(both.1, format!("{}\n\n{}", alone.1, other.1));
+        assert!(both.0 != alone.0 && both.0 != other.0);
+        assert!(both.1.contains("12") && both.1.contains('5'));
+        // Twins: one alone says nothing of the other, and neither asks nothing.
+        assert!(!alone.1.contains('5') && !other.1.contains("12"));
+        assert_eq!(cut_short(None, None), None);
     }
 }

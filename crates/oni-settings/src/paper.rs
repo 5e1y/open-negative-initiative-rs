@@ -1,6 +1,6 @@
-//! The papers a print may be made on: ONI's own tones, the colour papers each profiled from its maker's data sheet, and
-//! the Frontier SP-3000's print refitted from its measured table. A paper is a choice laid over the pure inversion; a
-//! new photo prints on ONI Default.
+//! The papers a print may be made on: ONI's own tones, the colour and the black and white papers each profiled from its
+//! maker's data sheet, and the Frontier SP-3000's print refitted from its measured table. A paper is a choice laid over
+//! the pure inversion; a new photo prints on ONI Default.
 
 use crate::stocks::PaperEntry;
 
@@ -52,6 +52,11 @@ impl PaperStock {
     pub fn is_machine(self) -> bool {
         self.entry().is_some_and(|e| e.profile.is_none())
     }
+
+    /// A black and white paper, offered on a black and white photo alone; a key no file defines is none.
+    pub fn is_silver(self) -> bool {
+        self.entry().is_some_and(|e| e.silver)
+    }
 }
 
 /// The finish a paper rests on as its look bakes it (`scripts/paper-looks.py`): the colour compression its print through
@@ -88,6 +93,9 @@ mod tests {
         }
         let frontier: PaperStock = serde_json::from_str("\"fujifilm-frontier-sp-3000\"").unwrap();
         assert!(frontier.is_machine() && !PaperStock::of("kodak-endura-premier").is_machine());
+        // A grade of a black and white paper is a data sheet's, and black and white; a colour paper is not.
+        let grade = PaperStock::of("ilford-multigrade-fb-classic-2");
+        assert!(grade.is_silver() && !grade.is_machine() && !PaperStock::of("kodak-endura-premier").is_silver());
         // Twin: an unknown key is kept as stored, never read as another, and names itself.
         let unknown: PaperStock = serde_json::from_str("\"oni-standard\"").unwrap();
         assert_eq!((unknown.key(), unknown.is_known(), unknown.name(), unknown.is_machine()), ("oni-standard", false, "oni-standard", false));

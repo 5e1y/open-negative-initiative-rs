@@ -50,7 +50,7 @@ fn burst(waits: bool) -> Option<(Vec<(Instant, Instant)>, Vec<u64>)> {
     let job = |revision: u64| {
         let settings = PipelineSettings { capture_stops: revision as f32 * 0.01, ..PipelineSettings::default() };
         let (kind, asked) = (crate::timing::Kind::Notch, Instant::now());
-        Job { revision, path: PathBuf::new(), negative: negative.clone(), settings, kind, asked, view: None, reference: None, held: true, counted: false, inputs: [false; 2] }
+        Job { revision, path: PathBuf::new(), negative: negative.clone(), settings, kind, asked, view: None, reference: None, held: true, counted: false, inputs: [false; 2], zones: None }
     };
     // The first render compiles the kernels; the slot is judged on what follows.
     worker.submit(job(0));

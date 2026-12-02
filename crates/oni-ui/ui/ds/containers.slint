@@ -19,7 +19,7 @@ export component HelpMark inherits Rectangle {
     property <bool> open: Tip.open == root.note;
     // The note its card was opened on: a note changed under the standing card, as a film type's, takes its place.
     property <string> laid;
-    function lay() { root.laid = root.note; Tips.help(root.note, root.demo, root.subject); }
+    function lay() { root.laid = root.note; Tip.mark-y = root.absolute-position.y; Tips.help(root.note, root.demo, root.subject); }
     changed note => { if (Tip.open != "" && Tip.open == root.laid) { root.lay(); } }
     width: SectionStyle.help-mark;
     height: self.width;

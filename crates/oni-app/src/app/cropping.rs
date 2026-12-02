@@ -11,6 +11,12 @@ impl Ctl {
         !w.global::<App>().get_gallery() && w.global::<PanelState>().get_tab() == crate::PanelTab::Crop && self.state.borrow().frame.is_some() && !self.together_shown()
     }
 
+    /// The whole scan on the canvas, its crop removed from the render alone: Crop framing it, a scratch followed past it
+    /// or bare film picked. The window is then drawn on the upright box, not inside the crop.
+    pub(super) fn whole_shown(&self) -> bool {
+        self.cropping() || self.scratching() || self.base_picking()
+    }
+
     /// The open frame's raw size in full-resolution pixels; `Geometry` alone applies the quarter turns.
     pub(super) fn image_size(&self) -> Option<(f64, f64)> {
         Some(self.state.borrow().negative()?.full())
@@ -71,10 +77,9 @@ impl Ctl {
     pub(super) fn publish_framing(&self) {
         let Some(w) = self.window() else { return };
         self.board_in();
-        let cropping = self.cropping();
+        let (cropping, whole) = (self.cropping(), self.whole_shown());
         let crop_frame = self.image_frame(true);
-        let picture_frame = self.image_frame(cropping);
-        let window_frame = if cropping { crop_frame } else { picture_frame };
+        let window_frame = if whole { crop_frame } else { self.image_frame(false) };
         let tab = w.global::<PanelState>().get_tab();
         let armed = self.state.borrow().route.armed;
         let crop_shown = cropping && crop_frame.is_some();
@@ -126,7 +131,7 @@ impl Ctl {
         }
         c.set_window_shown(window_shown);
         if let Some(frame) = window_frame {
-            let (x, y, wd, ht) = frames::shown(frames::window_shown(&g, cropping), frame);
+            let (x, y, wd, ht) = frames::shown(frames::window_shown(&g, whole), frame);
             c.set_window_x(x as f32);
             c.set_window_y(y as f32);
             c.set_window_width(wd as f32);
@@ -138,11 +143,11 @@ impl Ctl {
     /// A frame on the canvas held, moved and let go: one undo step, constrained on every event.
     pub(super) fn frame_grabbed(self: &Rc<Self>, window: bool, handle: i32) {
         let Some(handle) = Handle::from_index(handle) else { return };
-        let cropping = self.cropping();
-        let Some(frame) = self.image_frame(cropping || !window) else { return };
+        let whole = self.whole_shown();
+        let Some(frame) = self.image_frame(whole || !window) else { return };
         let mut s = self.state.borrow_mut();
         let g = s.store.settings().geometry;
-        let from = if window { frames::window_shown(&g, cropping) } else { g.crop };
+        let from = if window { frames::window_shown(&g, whole) } else { g.crop };
         let Some(f) = s.frame.as_mut() else { return };
         f.frame_gesture = Some(FrameGesture { window, handle, from, size: (frame.2, frame.3), spent: false });
         s.store.hold();
@@ -150,12 +155,12 @@ impl Ctl {
 
     pub(super) fn frame_dragged(self: &Rc<Self>, dx: f32, dy: f32) {
         let Some(image) = self.image_size() else { return };
-        let cropping = self.cropping();
+        let whole = self.whole_shown();
         let Some(held) = self.held_frame().filter(|h| !h.spent) else { return };
         let proposed = frames::apply(held.handle, held.from, held.size, (f64::from(dx), f64::from(dy)));
         let g = self.state.borrow().store.settings().geometry;
         let next = if held.window {
-            Geometry { measure_window: Some(frames::window_stored(&g, frames::bounded(proposed), cropping)), ..g }
+            Geometry { measure_window: Some(frames::window_stored(&g, frames::bounded(proposed), whole)), ..g }
         } else {
             frames::constrained_crop(&g, held.handle, proposed, image)
         };
@@ -165,7 +170,7 @@ impl Ctl {
 
     /// `CropOverlay`'s Esc: the held frame back where the press found it, the drag spent.
     pub(super) fn cancel_frame_drag(self: &Rc<Self>) -> bool {
-        let cropping = self.cropping();
+        let whole = self.whole_shown();
         let (window, from) = {
             let mut s = self.state.borrow_mut();
             let Some(held) = s.frame.as_mut().and_then(|f| f.frame_gesture.as_mut()).filter(|h| !h.spent) else { return false };
@@ -173,7 +178,7 @@ impl Ctl {
             (held.window, held.from)
         };
         let g = self.state.borrow().store.settings().geometry;
-        let back = if window { Geometry { measure_window: Some(frames::window_stored(&g, from, cropping)), ..g } } else { Geometry { crop: from, ..g } };
+        let back = if window { Geometry { measure_window: Some(frames::window_stored(&g, from, whole)), ..g } } else { Geometry { crop: from, ..g } };
         self.write_geometry(back);
         self.publish_framing();
         true
@@ -225,11 +230,12 @@ impl Ctl {
         if !(cropping || window) {
             return false;
         }
-        let (Some(image), Some(frame)) = (self.image_size(), self.image_frame(cropping || !window)) else { return true };
+        let whole = self.whole_shown();
+        let (Some(image), Some(frame)) = (self.image_size(), self.image_frame(whole || !window)) else { return true };
         let g = self.state.borrow().store.settings().geometry;
         let next = if window {
-            let moved = frames::apply(handle, frames::window_shown(&g, cropping), (frame.2, frame.3), by);
-            Geometry { measure_window: Some(frames::window_stored(&g, frames::bounded(moved), cropping)), ..g }
+            let moved = frames::apply(handle, frames::window_shown(&g, whole), (frame.2, frame.3), by);
+            Geometry { measure_window: Some(frames::window_stored(&g, frames::bounded(moved), whole)), ..g }
         } else {
             frames::constrained_crop(&g, handle, frames::apply(handle, g.crop, (frame.2, frame.3), by), image)
         };

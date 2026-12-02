@@ -256,7 +256,8 @@ fn assemble(files: &[Loaded]) -> Result<Catalogue, (usize, String)> {
                 let (look, profile) = (Arc::from(p.look.get()), p.profile.as_ref().map(|r| Arc::from(r.get())));
                 let (paper, canister) = (PaperStock::of(intern(&p.key)), p.canister.as_deref().map(intern));
                 let rests = rests(p.look.get());
-                c.papers.push(PaperEntry { paper, name: intern(&p.name), brand: intern(&p.brand), canister, look, profile, rests, revision: l.hash });
+                let (name, brand) = (intern(&p.name), intern(&p.brand));
+                c.papers.push(PaperEntry { paper, name, brand, canister, silver: p.silver, look, profile, rests, revision: l.hash });
             }
         }
     }

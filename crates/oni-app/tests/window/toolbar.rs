@@ -196,17 +196,18 @@ pub(crate) fn the_bar_reads_by_groups_reset_names_its_scope_and_trash_stands_las
     let gap = |a: common::Placed, b: common::Placed| b.x - right(a);
     let near = |g: f32, want: f32| (g - want).abs() <= 1.0;
 
-    // The gallery: EDIT, the history, past a rule ADD FOLDER…, then past a rule Reset naming the face it resets and
+    // The gallery: EDIT, the history, past a rule SCAN FILM… and ADD FOLDER…, then past a rule Reset naming the face it resets and
     // Trash last, one group; no Sheet nor PREPARE ROLL, the column and the Rolls menu holding Prepare.
     let (edit, redo) = (bar_key(w, "EDIT"), bar_key(w, "Redo"));
+    let scan = bar_key(w, "SCAN FILM\u{2026}");
     let (add, reset, trash) = (bar_key(w, "ADD FOLDER\u{2026}"), bar_key(w, "Reset"), bar_key(w, "Trash"));
     println!("shot {}", rig.shot("toolbar-groups-gallery").display());
     let on_bar = |label: &str| common::placed(w, Role::Button, label).into_iter().filter(|k| k.y < bar.get_height()).count();
     assert_eq!((on_bar("All Photos"), on_bar("EDITOR"), on_bar("BACK")), (0, 0, 0), "no filter on the bar; EDIT names the action");
     assert_eq!((on_bar("Sheet"), on_bar("PREPARE ROLL")), (0, 0), "no Sheet nor PREPARE ROLL on the gallery's bar");
     assert!(edit.x < add.x, "twin: the measure finds the bar's keys");
-    let ruled = near(gap(redo, add), RULED) && near(gap(add, reset), RULED);
-    assert!(ruled && near(gap(reset, trash), 0.0), "a rule either side of ADD FOLDER…, then one group: {redo:?} {add:?} {reset:?} {trash:?}");
+    let ruled = near(gap(redo, scan), RULED) && near(gap(scan, add), BAR_GAP) && near(gap(add, reset), RULED);
+    assert!(ruled && near(gap(reset, trash), 0.0), "a rule either side of SCAN FILM… and ADD FOLDER…, then one group: {redo:?} {scan:?} {add:?} {reset:?} {trash:?}");
     assert!(inked(rig, reset, reset.x - BAR_GAP - 0.5), "the rule drawn between ADD FOLDER… and Reset");
     // The app's keys one group, touching, EXPORT a bar's gap after them at the bar's end.
     let (report, settings, export) = (bar_key(w, "Feedback"), bar_key(w, "Settings"), bar_key(w, "EXPORT"));
@@ -280,7 +281,8 @@ pub(crate) fn the_bar_reads_by_groups_reset_names_its_scope_and_trash_stands_las
     lib.invoke_tile_opened(tile("A"));
     rig.until("A in the editor", Duration::from_secs(60), || !w.global::<App>().get_gallery() && ctl.state.borrow().renders() >= 1);
     rig.settle();
-    let (back, select, crop, de_dust, compare) = (bar_key(w, "BACK"), bar_key(w, "Sheet"), bar_key(w, "Crop"), bar_key(w, "De-dust"), bar_key(w, "Compare"));
+    let (back, select, crop, de_dust) = (bar_key(w, "BACK"), bar_key(w, "Sheet"), bar_key(w, "Crop"), bar_key(w, "De-dust"));
+    let (scratches, compare) = (bar_key(w, "Scratches"), bar_key(w, "Compare"));
     assert_eq!((back.x, back.width, on_bar("EDIT"), on_bar("GALLERY")), (edit.x, edit.width, 0, 0), "BACK in EDIT's place, as wide");
     let (copy, paste, to_roll) = (bar_key(w, "Copy"), bar_key(w, "Paste"), bar_key(w, "Paste All"));
     let reset = bar_key(w, "Reset");
@@ -294,7 +296,7 @@ pub(crate) fn the_bar_reads_by_groups_reset_names_its_scope_and_trash_stands_las
     assert!(common::placed(w, Role::Tab, "Scanner").is_empty() && common::placed(w, Role::Tab, "Pro").is_empty(), "no face switch on the bar");
     // Twin: the bar's tabs a hand does find are its mode's.
     assert!(reset.width > 0.0);
-    for (a, b) in [(select, crop), (crop, de_dust), (de_dust, compare), (copy, paste), (paste, to_roll)] {
+    for (a, b) in [(select, crop), (crop, de_dust), (de_dust, scratches), (scratches, compare), (copy, paste), (paste, to_roll)] {
         assert!(near(gap(a, b), 0.0), "one group, its keys touching: {a:?} {b:?}");
     }
     assert_eq!(on_bar("Trash"), 0, "no Trash on the editor's bar");

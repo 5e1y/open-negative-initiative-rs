@@ -297,6 +297,8 @@ pub fn imported(settings: &PipelineSettings) -> PipelineSettings {
     block.capture_stops = settings.capture_stops;
     block.rgb_passes = settings.rgb_passes.clone();
     block.pass_of = settings.pass_of.clone();
+    // What the film lets through bare is no look.
+    block.clear_film = settings.clear_film;
     // The measured dyes name the stock; the dose is a look and returns to rest.
     block.dye_set = settings.dye_set;
     // A slide measured on its gains alone stands on them, as a negative stands on its roll.
@@ -312,13 +314,15 @@ pub fn imported(settings: &PipelineSettings) -> PipelineSettings {
     }
 }
 
-/// Taken back to unconverted: measurement and look go, framing, flat-field and dust corrections stay.
+/// Taken back to unconverted: measurement and look go, framing, flat-field, dust corrections and scratch repairs stay.
 pub fn unconverted(settings: &PipelineSettings) -> PipelineSettings {
     let mut unmeasured = settings.clone();
     unmeasured.roll_reference = None;
     unmeasured.measured_gains = None;
+    unmeasured.clear_film = None;
     let mut block = imported(&unmeasured);
     block.corrections = settings.corrections.clone();
+    block.scratches = settings.scratches.clone();
     block.capture_stops = 0.0;
     block.primaries_converted = false;
     (block.rgb_passes, block.pass_of) = (None, None);

@@ -23,6 +23,8 @@ pub struct Placed {
     pub height: f64,
     /// The displayed image's size in full-resolution pixels, which the viewport reasons on.
     pub full: (f64, f64),
+    /// The framing it was rendered under, which tells where a click on it lies on the scan; none on a sheet of several.
+    pub geometry: Option<oni_settings::frame::Geometry>,
     /// The render holds the whole image, so its histogram is the picture's.
     pub whole: bool,
     pub at_full_resolution: bool,
@@ -46,6 +48,11 @@ pub trait Renderer: Send {
     /// The whole picture at the histogram's size, the same source while what it reads holds; `None`
     /// where nothing counts.
     fn counted(&mut self, _negative: &Negative, _settings: &PipelineSettings) -> Option<Source> {
+        None
+    }
+
+    /// The print's zones on the histogram's picture, read on `screen`; `None` where nothing measures.
+    fn zones(&mut self, _negative: &Negative, _settings: &PipelineSettings, _screen: crate::display::Screen) -> Option<Arc<crate::zones::Zoned>> {
         None
     }
 
@@ -123,6 +130,11 @@ impl Renderer for Shared {
 
     fn counted(&mut self, negative: &Negative, settings: &PipelineSettings) -> Option<Source> {
         self.lock().ok()?.counted(negative, settings).ok()
+    }
+
+    fn zones(&mut self, negative: &Negative, settings: &PipelineSettings, screen: crate::display::Screen) -> Option<Arc<crate::zones::Zoned>> {
+        let zoned = self.lock().and_then(|mut e| e.zones(negative, settings, screen));
+        zoned.inspect_err(|e| crate::timing::line(&format!("the zones not measured: {e}"))).ok()
     }
 
     fn ran(&mut self) {

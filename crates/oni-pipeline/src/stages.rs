@@ -48,6 +48,7 @@ mod resampling;
 mod stroke;
 mod plain;
 mod patch;
+mod zones;
 
 pub use per_pixel::*;
 pub use fused::{Fused, laid};
@@ -57,3 +58,4 @@ pub use resampling::*;
 pub use stroke::*;
 pub use plain::*;
 pub use patch::*;
+pub use zones::{ZoneCells, ZoneSums};

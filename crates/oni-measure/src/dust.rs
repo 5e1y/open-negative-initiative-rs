@@ -71,9 +71,14 @@ impl Limits {
     pub fn closed_in(self, by: f32) -> Limits {
         let opaque_below = [0, 1, 2].map(|c| {
             let light = 10f32.powf(by - self.densest[c]);
-            if light > self.guard { light / self.gain[c] - self.pedestal } else { f32::NEG_INFINITY }
+            if light > self.guard { self.light(self.densest[c] - by, c) } else { f32::NEG_INFINITY }
         });
         Limits { opaque_below, ..self }
+    }
+
+    /// The light stage 4 reads as `density` on a channel, over its guard.
+    pub fn light(&self, density: f32, c: usize) -> f32 {
+        10f32.powf(-density) / self.gain[c] - self.pedestal
     }
 
     /// A channel's density as stage 4 reads it.

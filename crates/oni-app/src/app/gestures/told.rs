@@ -6,6 +6,14 @@ use crate::Told;
 use oni_library::absence::{self, Absence};
 use oni_library::{paths, refusal};
 
+/// What a notice's key opens: the Roll tab, after a stock fell back on its type's generic one, or the scan's sheet, as a
+/// scan that went on behind the app ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in crate::app) enum Opens {
+    RollSettings,
+    Scan,
+}
+
 impl Ctl {
     pub(in crate::app) fn wire_told(me: &Rc<Self>, window: &crate::MainWindow) {
         let p = me.clone();
@@ -46,7 +54,7 @@ impl Ctl {
             let mut s = self.state.borrow_mut();
             s.org.told_folder = folder;
             s.org.told_step = None;
-            s.org.told_roll = false;
+            s.org.told_opens = None;
             s.nav.unstarred = None;
         }
         let t = w.global::<Told>();
@@ -83,14 +91,25 @@ impl Ctl {
         }
     }
 
+    /// The notice saying how a scan that went on behind the app ended, its key opening the scan's sheet.
+    pub(in crate::app) fn told_scan(&self, title: &str, message: &str) {
+        self.told(title, message);
+        self.state.borrow_mut().org.told_opens = Some(Opens::Scan);
+        if let Some(w) = self.window() {
+            w.global::<Told>().set_action(tr("Open Scan Film").into());
+        }
+    }
+
     fn told_acted(self: &Rc<Self>) {
-        let (folder, unstarred, step, roll) = {
+        let (folder, unstarred, step, opens) = {
             let mut s = self.state.borrow_mut();
-            (s.org.told_folder.take(), s.nav.unstarred.take(), s.org.told_step.take(), std::mem::take(&mut s.org.told_roll))
+            (s.org.told_folder.take(), s.nav.unstarred.take(), s.org.told_step.take(), s.org.told_opens.take())
         };
         self.told_closed();
-        if roll {
-            self.open_roll_settings();
+        match opens {
+            Some(Opens::RollSettings) => self.open_roll_settings(),
+            Some(Opens::Scan) => self.scan_film(),
+            None => {}
         }
         if let Some(folder) = folder {
             self.reveal_folder(&folder);
@@ -112,7 +131,7 @@ impl Ctl {
             let mut s = self.state.borrow_mut();
             s.org.told_folder = None;
             s.org.told_step = None;
-            s.org.told_roll = false;
+            s.org.told_opens = None;
             s.nav.unstarred = None;
         }
         if let Some(w) = self.window() {

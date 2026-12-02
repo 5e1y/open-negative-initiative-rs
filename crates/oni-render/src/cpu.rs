@@ -27,3 +27,4 @@ pub use crate::kernel::vignette::vignette;
 pub use crate::kernel::neutral_negative::{neutral_dyes, neutral_negative, screen_code};
 pub use crate::kernel::virtual_negative::{virtual_development, virtual_dyes, virtual_exposure, virtual_negative};
 pub use crate::kernel::warp::warp;
+pub use crate::kernel::zone_cells::{span as zone_span, zone_cells};

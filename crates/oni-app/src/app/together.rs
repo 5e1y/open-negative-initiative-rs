@@ -232,7 +232,7 @@ impl Ctl {
         let k = p.2 / f64::from(drawn.0);
         let (x, y, w, h) = (f64::from(window.0), f64::from(window.1), f64::from(window.2), f64::from(window.3));
         let whole = (window.2, window.3) == drawn;
-        let placed = Placed { x: p.0 + x * k, y: p.1 + y * k, width: w * k, height: h * k, full, whole, at_full_resolution: true };
+        let placed = Placed { x: p.0 + x * k, y: p.1 + y * k, width: w * k, height: h * k, full, geometry: None, whole, at_full_resolution: true };
         self.lay(Some(placed), size);
         self.publish_numbers(p, full.0);
     }

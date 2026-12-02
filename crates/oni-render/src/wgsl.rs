@@ -71,3 +71,5 @@ pub const WARP: &str = include_str!("wgsl/warp.wgsl");
 pub const ORIENT: &str = include_str!("wgsl/orient.wgsl");
 /// `stroke_mask_px(p)`, a stroke's hard mask.
 pub const STROKE_MASK: &str = include_str!("wgsl/stroke_mask.wgsl");
+/// `zone_cells_px(p)`, a cell of the Zone System's grid summed from the picture through `load`.
+pub const ZONE_CELLS: &str = include_str!("wgsl/zone_cells.wgsl");

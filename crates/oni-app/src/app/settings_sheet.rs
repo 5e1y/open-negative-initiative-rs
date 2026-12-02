@@ -89,6 +89,10 @@ impl Ctl {
         self.publish_organising();
         self.publish_projects();
         self.publish_prepare();
+        self.publish_filter();
+        self.publish_place();
+        self.publish_news();
+        self.publish_zones();
     }
 
     pub(super) fn publish_settings(&self) {

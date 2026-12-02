@@ -9,6 +9,7 @@ impl Engine {
     /// the scale shown, so a notch computes no hidden pixel.
     pub fn resident(&mut self, negative: &Negative, settings: &PipelineSettings, view: Option<&View>) -> Result<(Source, Option<Placed>), String> {
         self.fitted.provisional = false;
+        self.proof.show();
         // Another photo's scans go as it opens.
         self.fitted.photo_of(Image::new(&negative.preview).key());
         let (image, region, placed) = self.composed(negative, settings, view, true)?;
@@ -65,7 +66,7 @@ impl Engine {
                 }
             };
             let image = image.map_err(|e| e.to_string())?;
-            return Ok((self.proof.laid(&mut self.graph, image, settings)?, None, None));
+            return Ok((self.proof.laid_shown(&mut self.graph, image, settings)?, None, None));
         };
         let ratio = negative.size().0 as f64 / negative.full_width;
         // Stage 0's cut on the full frame's own grid: the preview's, scaled up, is a few pixels off 1:1.
@@ -111,7 +112,7 @@ impl Engine {
             }
         };
         let image = image.map_err(|e| e.to_string())?;
-        let image = self.proof.laid(&mut self.graph, image, settings)?;
+        let image = self.proof.laid_shown(&mut self.graph, image, settings)?;
         let extent = image.extent();
         let stretch = scale * full.0 / extent.w as f64;
         let (vx, vy, vw, vh) = placement.visible;
@@ -134,6 +135,7 @@ impl Engine {
             width: f64::from(region.w) * stretch,
             height: f64::from(region.h) * stretch,
             full,
+            geometry: Some(settings.geometry),
             whole: region == extent,
             at_full_resolution: scan_full.is_some(),
         };
@@ -198,7 +200,7 @@ impl Engine {
             }
         };
         let image = image.map_err(|e| e.to_string())?;
-        let image = self.proof.laid(&mut self.graph, image, settings)?;
+        let image = self.proof.laid_shown(&mut self.graph, image, settings)?;
         let key = image.key();
         if let Some((k, source)) = &self.fitted.counted
             && *k == key
@@ -280,6 +282,9 @@ pub(crate) struct Fitting {
     pub(super) provisional: bool,
     /// The scans made since the engine began, preview and full: a pan makes none.
     pub(super) made: u32,
+    /// The zones of the histogram's picture on a screen, and how many maps were measured since the engine began.
+    pub(super) zones: Option<((u64, crate::display::Screen), Arc<crate::zones::Zoned>)>,
+    pub(super) zoned: u32,
 }
 
 /// The preview scans kept ahead, a notch either side of each scanned field: twelve hold about 255 MB on a 47 Mpx photo.

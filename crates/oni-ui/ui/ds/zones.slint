@@ -1,0 +1,148 @@
+// The Zone System over a photo: the lines between its zones and each area's numeral; under the histogram, the strip of
+// each zone's share of the frame.
+import { Colour, Space, Stroke, Radius } from "theme.slint";
+import { Type } from "theme_type.slint";
+import { Hatch } from "frame.slint";
+
+// A numeral's place in cells, its text, and the side in cells of the square its area holds around it.
+export struct ZoneLabel {
+    x: float,
+    y: float,
+    text: string,
+    room: float,
+}
+
+// A zone's slot in the strip: its numeral, its share of the frame and that share written, and whether the print reaches it.
+export struct ZoneSlot {
+    numeral: string,
+    share: float,
+    percent: string,
+    reach: bool,
+}
+
+export global ZoneStyle {
+    // The line between two zones, its light edged by the contrast shade either side, as a guide reads on any tone.
+    out property <length> line: Stroke.line;
+    out property <length> edge: Stroke.line * 3;
+    out property <color> ink: Colour.guide;
+    out property <color> shade: Colour.contrast-edge;
+    // A numeral on its dark tablet, a hair of room around it.
+    out property <color> tablet: Colour.scrim;
+    out property <length> pad: Space.xxs;
+    out property <length> radius: Radius.picture;
+    // The strip: each slot's share as a column from its foot, the zone's own grey under it, its figure below.
+    out property <length> column: 20px;
+    out property <length> swatch: 13px;
+    out property <length> gap: 1px;
+    out property <color> bar: Colour.ink;
+    // A swatch's edge, so black's reads on the dark readout.
+    out property <length> swatch-edge: Stroke.hairline;
+    out property <color> swatch-edge-ink: Colour.separator;
+    // The readout's band under the histogram: the strip, its figures' line, inset down and across.
+    out property <length> inset: Space.xs;
+    out property <length> inset-across: Space.m;
+    out property <length> readout: ZoneStyle.column + ZoneStyle.swatch + 2 * ZoneStyle.gap + 1.4 * Type.micro + 2 * ZoneStyle.inset;
+    // Each zone's grey on the screen, L* 0 to 100 by tens, and the numerals' inks on the dark and the light ones.
+    out property <[color]> tones: [#000000, #1b1b1b, #303030, #474747, #5e5e5e, #777777, #919191, #ababab, #c6c6c6, #e2e2e2, #ffffff];
+    out property <color> on-dark: Colour.white;
+    out property <color> on-light: Colour.black;
+}
+
+// The lines between zones and the numerals, over the picture whose box it fills; `columns` by `rows` cells, the lines'
+// commands in cells. Draws only: the pointer passes through to the canvas.
+export component ZoneOverlay inherits Rectangle {
+    clip: true;
+    in property <float> columns;
+    in property <float> rows;
+    in property <string> lines;
+    in property <[ZoneLabel]> labels;
+    property <length> cell-width: root.width / max(root.columns, 1);
+    property <length> cell-height: root.height / max(root.rows, 1);
+    // A fitted path shrinks by its stroke: each is laid its stroke's width larger, so its cells meet the picture's.
+    for stroke in [{ ink: ZoneStyle.shade, width: ZoneStyle.edge }, { ink: ZoneStyle.ink, width: ZoneStyle.line }]: Path {
+        x: -stroke.width / 2;
+        y: -stroke.width / 2;
+        width: root.width + stroke.width;
+        height: root.height + stroke.width;
+        visible: root.lines != "";
+        viewbox-width: max(root.columns, 1);
+        viewbox-height: max(root.rows, 1);
+        fit: fill;
+        commands: root.lines;
+        stroke: stroke.ink;
+        stroke-width: stroke.width;
+        stroke-line-cap: square;
+        fill: transparent;
+    }
+    // A numeral shows only where its area holds it whole.
+    for l in root.labels: Rectangle {
+        property <length> room: l.room * min(root.cell-width, root.cell-height);
+        width: numeral.preferred-width + 2 * ZoneStyle.pad;
+        height: numeral.preferred-height;
+        x: l.x * root.cell-width - self.width / 2;
+        y: l.y * root.cell-height - self.height / 2;
+        visible: self.width <= self.room && self.height <= self.room;
+        background: ZoneStyle.tablet;
+        border-radius: ZoneStyle.radius;
+        numeral := Text {
+            text: l.text;
+            color: ZoneStyle.ink;
+            font-family: Type.family;
+            font-size: Type.caption;
+            font-weight: Type.bold;
+        }
+    }
+}
+
+// Zones 0 to X side by side, each its share of the frame as a column and a figure over its own grey; a zone the print
+// cannot reach is hatched. Read as one line by assistive tools.
+export component ZoneStrip inherits Rectangle {
+    in property <[ZoneSlot]> slots;
+    in property <string> summary;
+    accessible-role: text;
+    accessible-label: root.summary;
+    HorizontalLayout {
+        spacing: ZoneStyle.gap;
+        for slot[i] in root.slots: Rectangle {
+            horizontal-stretch: 1;
+            // Under the column alone, so the numeral and the figure read whole.
+            if !slot.reach: Hatch {
+                y: 0;
+                width: parent.width;
+                height: ZoneStyle.column;
+            }
+            VerticalLayout {
+                spacing: ZoneStyle.gap;
+                Rectangle {
+                    height: ZoneStyle.column;
+                    Rectangle {
+                        y: parent.height - self.height;
+                        height: parent.height * slot.share;
+                        background: ZoneStyle.bar;
+                    }
+                }
+                Rectangle {
+                    height: ZoneStyle.swatch;
+                    background: ZoneStyle.tones[i];
+                    border-width: ZoneStyle.swatch-edge;
+                    border-color: ZoneStyle.swatch-edge-ink;
+                    Text {
+                        text: slot.numeral;
+                        color: i >= 5 ? ZoneStyle.on-light : ZoneStyle.on-dark;
+                        font-family: Type.family;
+                        font-size: Type.caption;
+                        font-weight: Type.bold;
+                    }
+                }
+                // At the smallest step, so 100% holds in a slot an eleventh of the panel wide.
+                Text {
+                    text: slot.percent;
+                    color: slot.share > 0 ? Colour.ink : Colour.ink-secondary;
+                    font-family: Type.family;
+                    font-size: Type.micro;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+}

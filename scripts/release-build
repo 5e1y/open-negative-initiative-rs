@@ -22,4 +22,5 @@ MACOSX_DEPLOYMENT_TARGET=11.0 CARGO_TARGET_X86_64_APPLE_DARWIN_LINKER="$tools/cl
     cargo build --release --target x86_64-apple-darwin -p oni-app --bin oni
 # The linker's debug map names every object file by its full path; symbols stay for the backtraces.
 "$tools/strip" -S target/release/oni target/x86_64-apple-darwin/release/oni
+bash scripts/no-scanner-profiles target/release/oni target/x86_64-apple-darwin/release/oni
 echo "$version (build $build): target/release/oni, target/x86_64-apple-darwin/release/oni"

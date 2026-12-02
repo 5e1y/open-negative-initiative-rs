@@ -16,11 +16,15 @@ pub const SOUND_MUTED: &str = "soundMuted";
 pub const BRUSH_RADIUS: &str = "correctionBrushRadius";
 /// Beyond Swift: auto De-dust's Sensitivity, 0 to 1.
 pub const DUST_SENSITIVITY: &str = "autoDustSensitivity";
+/// The Scratches tool's Sensitivity, 0 to 1, kept across photos and launches.
+pub const SCRATCH_SENSITIVITY: &str = "scratchSensitivity";
 /// The RAW decoded whole as a photo opens, a choice this build adds; off, LibRaw's half size, 3 to 5
 /// times faster, and the editor reads it at every zoom.
 pub const FULL_DECODE: &str = "fullDecode";
 /// The zoom kept from one photo to the next, a choice this build adds; each opens fitted without it.
 pub const KEEP_ZOOM: &str = "keepZoom";
+/// The Zone System's overlay on the editor's photo.
+pub const ZONES: &str = "zoneSystem";
 /// The language the app speaks, `en`, `fr` or `es`, a choice this build adds; the system's without it.
 pub const LANGUAGE: &str = "language";
 /// The look's rows the last Copy Settings carried, which the next one opens on; the look whole without it.

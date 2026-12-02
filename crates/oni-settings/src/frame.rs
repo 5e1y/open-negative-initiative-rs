@@ -129,6 +129,7 @@ impl FlatField {
 }
 
 mod parts;
+mod scratches;
 
 /// A painted dust or scratch stroke, in fractions of the scan before stage 0 (no turn, mirror, angle
 /// or crop), origin top-left, so it stays on its speck whatever the framing.
@@ -163,6 +164,21 @@ impl<'de> Deserialize<'de> for Correction {
             radius: tolerant::opt::<f64, D::Error>(&map, "radius")?.unwrap_or(Self::DEFAULT_RADIUS),
             gesture: tolerant::opt::<Id, D::Error>(&map, "gesture")?,
         })
+    }
+}
+
+/// A long scratch to repair: its path in fractions of the scan before stage 0, as a dust stroke's, and the light its
+/// roll's bare film read in the decode as it was measured, so a base picked since leaves the repair as it was seen.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Scratch {
+    pub id: Id,
+    pub path: Vec<Point>,
+    pub base: [f32; 3],
+}
+
+impl Scratch {
+    pub fn new(path: Vec<Point>, base: [f32; 3]) -> Self {
+        Scratch { id: Id::new(), path, base }
     }
 }
 

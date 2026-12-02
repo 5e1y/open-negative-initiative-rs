@@ -175,12 +175,25 @@ the code; a costly trap keeps its constraint and its number in two lines.
   filtration, is baked once by least squares so equal shares print neutral along the whole range (`scripts/paper-looks.py`). The picked
   black never lifts and lies on pure black, the window's white on pure white (its lifts on its marks lay the paper's own); Lighting but
   Exposure moves the whites freely.
+- **A graded black and white paper's grades share grade 2's window** (user's call, 2026-12-02, awaiting the owner's word): Ilford
+  Multigrade FB Classic's seven grades, 00 to 5, are papers offered on a black and white photo alone, after ONI's tones and before the
+  colour papers (`PipelineSettings::offers`); a paste, a preset, a roll's copy or a mode or film turning the photo to colour never leaves
+  one on it, which keeps its own paper or takes its mode's rest. Grade 2 lays the window on its useful range and lifts its middle tones as
+  every sheet does; every other grade takes grade 2's span of log exposure and its lift, its own exposure moved so a scene grey prints
+  there too (`scripts/silver-papers.py`), so the grades part as their curves do (slope at grey 0.80 to 2.14): each grade's own useful
+  range, the rule above, would stretch every one to the window and lay 00 harder than 2. One curve on the three channels, no dye; no
+  Grade slider and nothing between the sheet's grades.
 - **The print is finished past its paper or its inversion** (owner's calls, 2026-11-29): its Oklab chroma past 0.10 eased toward a ceiling,
-  lightness and hue kept (`kernel::finish`, Colour compression, 0 to 2.5), then the output clip, and past it Black lift and White lift
+  lightness and hue kept (`kernel::finish`, Colour compression, 0 to 2.5, none on a black and white photo, its value kept:
+  `paper::finish`), then the output clip, and past it Black lift and White lift
   (`output_clip::Ends`, `paper::ends`, in the paper's tints): a black the points crushed is lifted whole and a burnt white lowered whole, no
   detail coming back. A paper's file bakes its compression's rest (where its print keeps as much of a ring of vivid hues' chroma as its
   spectral print or its table does) and its own black and white, which the lifts' tracks mark; at rest the lifts lie at none on every paper
   and the three sliders act with or without one. Print lift is gone into the lifts (format 89).
+- **The Zone System outlines the print's zones** (user's call, awaiting the owner's word): a zone is round(L* / 10) of the
+  finished, proofed print, X paper white, measured in 32 cells of the histogram's picture (`oni_render::ZoneCells`) and carried with
+  the render it was measured on (`Done::zones`), on colour and black and white photos alike; off at first, its switch kept
+  (`zoneSystem`), and hidden under a tool, Prepare, export or several photos (`Ctl::zones_asked`).
 - **Secret Sauce bends the shares into a dome and lays the print lower** (owner's calls, 2026-11-29): Lighting's slider from −50 to +50
   (`print.shoulder`), each window share moved |g|/50 of the way to a bend x + x³((1 − x) S(x) + W − 1), between the windows and the paper or
   the pure inversion (`kernel::shoulder`): right of rest the lights rise in a dome to a white laid down to 0.77, flat there, and the print's
@@ -218,13 +231,27 @@ the code; a costly trap keeps its constraint and its number in two lines.
   selected, its column on the film step.
 - **A roll's film base is picked in the editor or skipped** (owner's call, 2026-11-29): a negative roll prepared waits on its bare film,
   PICK FILM BASE armed by its keycap, the line above the loupe saying what to do; Skip beside it lets the roll go on with the blacks its
-  frames read, written on every frame so no photo asks again, the pick still offered in its block.
+  frames read, written on every frame so no photo asks again, the pick still offered in its block. Armed, the canvas shows the whole
+  scan, where bare film lies past the crop, and the crop again on every way out (`Ctl::base_picking`).
 - **The sidecar format is ONI's to change** (`oni-frame`, plain `serde_json` of `oni_settings::document`): every older file migrates on its
   own (`oni_settings::migrate`, the launch's sweep or its first read), never lost; an older build opens it read-only.
 - **A dust stroke is kept on the scan, not on the frame** (sidecar format 21): the corrections are laid before the crop,
   turns and angle, so no framing moves them.
+- **A scratch is measured, never filled** (Scratches, sidecar format 95): a long scratch lets light through, read as a share of the silver
+  it took, fitted along its path with its place and width, and taken away, so the film's own detail and grain stay
+  (`oni_measure::scratch`). It is fitted only where the film holds over 0.1 of silver in natural log light: on bare film the share divides
+  by almost nothing and the smoothing carries that error into the picture. A click follows it (`scratch::trace`) and changes nothing until
+  Repair: a line strong all along and shown on 30 % of the film goes to both ends, any other as far as it shows, its ends trimmed of what
+  wanders as the grain does and never the search itself, which would lose a drifting scratch, and its repair fades out there. The line is
+  searched once, as faint as any, and Sensitivity (50 % at rest, kept) only tells whether it shows. The tool shows the whole scan, its crop
+  removed from the render alone: a picture keeps the framing it was rendered under (`Placed::geometry`), which a click and the lines read.
+  A roll with no film base takes a clear film picked in the tool (`clear_film`, each photo's own decode light), which no render, balance or
+  patch key reads; a film base wins over it. The photo keeps a scratch's path and the base it was measured on at its Repair;
+  one repair is made whole, then cut into parts laid as patches with no
+  feather, which would fade them at the scan's edge, under the dust (`PipelineSettings::repairs`, what every reader of patches walks).
 - **A dust patch lies on the decoded scan**, before the capture's exposure and the flat-field, and its file names the
-  file's reading alone (`Reading::stamp`): a gain slider never drops or re-heals a patch, which takes the gain of where it lies.
+  file's reading and the scratches repaired under it (`PatchKey::under`): a gain slider never drops or re-heals a patch, which
+  takes the gain of where it lies; a scratch's part is named after those repaired before it, and measured over their repair.
 - **The editor reads a RAW at LibRaw's half size** (owner's call, 2026-10-22): 3 to 5 times faster to open, no
   difference on screen; the whole decode is a Settings choice, and Details, De-dust and every export read it.
 - **A photo is decoded on its selection**: a plain press leaving one photo selected decodes it into the disk cache behind the hand's work;

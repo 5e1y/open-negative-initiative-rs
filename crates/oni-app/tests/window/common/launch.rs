@@ -135,6 +135,17 @@ impl Drop for Held {
 }
 
 impl App {
+    /// The engine reads the patches where the app writes them, as the real launch sets it: without it none is ever
+    /// laid on the photo shown. The check sets `ONI_CACHES` first.
+    pub fn lays_patches(&self) {
+        self.engine.lock().unwrap().caches = Some(oni_app::patches::caches());
+    }
+
+    /// The zone maps the engine measured since it began.
+    pub fn zones_measured(&self) -> u32 {
+        self.engine.lock().unwrap().zoned()
+    }
+
     /// No render runs until the hold drops; one under way ends first, its landing queued.
     pub fn hold_renders(&self) -> Held {
         let engine = self.engine.clone();
@@ -178,3 +189,9 @@ pub fn prepared(frames: &[impl AsRef<Path>]) {
     }
 }
 
+/// `language` picked in Settings, as a person picks it: every text the app lays in the window is written again in it.
+pub fn speak(window: &oni_app::MainWindow, language: oni_i18n::Language) {
+    use slint::ComponentHandle;
+    let at = oni_i18n::Language::ALL.iter().position(|l| *l == language).expect("a language the app speaks");
+    window.global::<oni_app::AppSettings>().invoke_language_picked(at as i32 + 1);
+}

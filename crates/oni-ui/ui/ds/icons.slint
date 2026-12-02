@@ -21,6 +21,7 @@ export global Icons {
     out property <image> copy: @image-url("../icons/copy.svg");
     out property <image> paste: @image-url("../icons/paste.svg");
     out property <image> correction: @image-url("../icons/bandage.svg");
+    out property <image> scratches: @image-url("../icons/scratch.svg");
     out property <image> done: @image-url("../icons/check.svg");
     out property <image> remove: @image-url("../icons/trash.svg");
     out property <image> export: @image-url("../icons/share-ios.svg");
@@ -75,6 +76,8 @@ export global Icons {
     out property <image> search: @image-url("../icons/search.svg");
     // A tile of hatching, a mask laid repeated: each stroke runs past the tile's edges, so the tiles meet without a notch.
     out property <image> hatch: @image-url("../icons/hatch.svg");
+    // ONI's own: a frame cut by the lines between its zones, as the Zone System's overlay draws them.
+    out property <image> zones: @image-url("../icons/zones.svg");
     public pure function line(glyph: MenuGlyph) -> image {
         if (glyph == MenuGlyph.edit) { return Icons.edit; }
         if (glyph == MenuGlyph.copy) { return Icons.copy; }

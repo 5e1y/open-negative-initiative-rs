@@ -45,6 +45,11 @@ impl Updater {
     }
 }
 
+/// The update laid in place by `prepare`, never over work under way: its helper replaces the app once it quits.
+fn installed(busy: bool, prepare: impl FnOnce() -> Result<(), String>) -> Option<Result<(), String>> {
+    (!busy).then(prepare)
+}
+
 /// A name in `folder` no file holds yet: the archive never writes over one already there.
 fn free_name(folder: &Path, name: &str) -> PathBuf {
     (1..).map(|n| folder.join(oni_library::paths::numbered(name, n))).find(|p| !p.exists()).unwrap_or_else(|| folder.join(name))
@@ -210,19 +215,29 @@ impl Ctl {
         match kept {
             Ok(path) => {
                 // The update lays itself in place and the app reopens on it.
-                match crate::update_install::prepare(&path) {
-                    Ok(()) => {
+                let busy = self.export_under_way().is_some() || self.scan_runs();
+                let laid = installed(busy, || crate::update_install::prepare(&path));
+                match &laid {
+                    Some(Ok(())) => {
                         self.state.borrow_mut().quitting = true;
                         let _ = slint::quit_event_loop();
                         return;
                     }
-                    Err(why) => crate::timing::line(&format!("update left to install by hand: {why}")),
+                    Some(Err(why)) => crate::timing::line(&format!("update left to install by hand: {why}")),
+                    None => {}
                 }
                 if let Some(reveal) = reveal {
                     reveal(&path);
                 }
-                let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                self.say(&tr!("{name} is in Downloads, its signature checked: open it to install.", name = name));
+                if laid.is_none() {
+                    self.told(
+                        tr("Update Not Installed Yet"),
+                        tr("An export or a scan is under way. The update is in Downloads, its signature checked: once that work is done, quit ONI and open it to install."),
+                    );
+                } else {
+                    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                    self.say(&tr!("{name} is in Downloads, its signature checked: open it to install.", name = name));
+                }
             }
             Err(message) => self.advise(tr(feed::ERROR_TITLE), &message),
         }
@@ -239,5 +254,20 @@ impl Ctl {
         bar.set_update_title(display.as_ref().map(|_| feed::key_title()).unwrap_or_default().into());
         bar.set_update_help(display.as_deref().map(feed::key_help).unwrap_or_default().into());
         bar.set_updating(u.downloading || (u.checking && u.asked));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn an_update_is_never_prepared_over_work_under_way() {
+        let prepared = std::cell::Cell::new(0);
+        let prepare = || {
+            prepared.set(prepared.get() + 1);
+            Ok(())
+        };
+        assert_eq!((super::installed(true, prepare), prepared.get()), (None, 0));
+        // Twin: with nothing under way it is.
+        assert_eq!((super::installed(false, prepare), prepared.get()), (Some(Ok(())), 1));
     }
 }

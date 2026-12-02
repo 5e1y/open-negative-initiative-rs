@@ -103,7 +103,7 @@ Every hand, key and phone press is a `Command` on the one `EditorStore`. A notch
 flowchart TD
   IN["Source: preview, a halving or the full frame<br/>Lanczos to the request's scale, chain.rs:29"]
   subgraph Healed["healed, lib.rs:137, in the scan's own frame"]
-    P["patched: dust patches through feathered strokes<br/>lib.rs:197, healing.rs"]
+    P["patched: the scratches' repairs, then dust patches through feathered strokes<br/>lib.rs:197, healing.rs"]
     CE["exposure minus captureStops<br/>stages/per_pixel.rs, film modes"]
     FF["flat_field: Valoi Easy35 or custom mask<br/>lib.rs:170, flat_field.rs"]
     OV["optical_vignette: lens vignetting<br/>Digital only"]
@@ -608,6 +608,7 @@ Under a moving hand, a view renders at most `GESTURE_PIXELS` (4 Mpx) and is show
 | Colour Mixer | `spectrogram`: hue, saturation and luminance offsets on eight bands. |
 | Flat-field | Division by a mask of the copy stand's light (Valoi Easy35, or a frame of the roll). |
 | Capture exposure | `captureStops`: each frame's exposure evened against the roll's common one. |
+| Scratch, part | A long scratch's path kept on the scan with the base it was measured on; its repair, made whole, is laid as parts, each a patch. |
 | Correction, patch | A dust stroke kept on the scan, and its healed pixels cached by id and reading. |
 | Reading | What a decode was made under (passes, slide, encoding); its stamp keys the patches and decode caches. |
 | Preview, measuring copy | The 2000 px GPU decode every editor render starts from, and the 1400 px copy measurements read. |

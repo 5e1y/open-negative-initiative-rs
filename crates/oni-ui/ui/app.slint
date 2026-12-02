@@ -2,7 +2,7 @@
 import { Act } from "act.slint";
 import { DS, Ease, Flight, Travels, StarterView, Starter, Clicks, Outside, KeyMonitor, Keyboard, Tip, Tips, TipBox, Icons, AppWindow, TipLayer, Card, CardCorners, Picture, SplitGuide, FrameOverlay, FrameStyle, CorrectionMark, Badge, Button, ButtonGroup, ButtonSize, ButtonKind, Label, Progress, Raised, Lift, Motion, TextRole, Tone, Sheet, Space, Ground, CardStyle, SheetStyle, StatusStyle, ShellStyle, FormStyle, HelpLayer, MenuLine } from "ds/ds.slint";
 import { Store } from "store.slint";
-import { Panel, Plots, PanelState, PanelTab, RollState, DetailLoupe, Framing, Dedust, CorrectionRow } from "panel.slint";
+import { Panel, Plots, PanelState, PanelTab, RollState, DetailLoupe, Framing, Dedust, CorrectionRow, Scratches, ScratchRow } from "panel.slint";
 import { Toolbar, Bar, BarRoom } from "toolbar.slint";
 import { ModeRings } from "mode_rings.slint";
 import { Gallery, Library, InfoKind, Tile, Heading, TreeRow, TreePin, TreeDrag, TrashLine, StockCount } from "library.slint";
@@ -32,8 +32,10 @@ import { KeyWords } from "key_words.slint";
 import { Converting, DngSheet, DngStage } from "dng.slint";
 import { Menus, MenuTitles, MenuLive } from "menus.slint";
 import { Shown } from "sheet_count.slint";
+import { App } from "app_state.slint";
+import { Zones } from "zones_state.slint";
 
-export { DS, Motion, Clicks, Outside, Tip, Tips, TipBox, Icons, Store, Plots, PanelState, PanelTab, RollState, InfoKind, DetailLoupe, Framing, Dedust, CorrectionRow, Bar, Library, Tile, Heading, TreeRow, TreePin, TreeDrag, TrashLine, StockCount, MenuLine, Navigator, FolderLine, Pairing, AppSettings, Upgraded, Starter, Exporting, ExportLine, PaperRow, SheetTile }
+export { DS, Motion, Clicks, Outside, Tip, Tips, TipBox, Icons, Store, Plots, PanelState, PanelTab, RollState, InfoKind, DetailLoupe, Framing, Dedust, Scratches, ScratchRow, CorrectionRow, Bar, Library, Tile, Heading, TreeRow, TreePin, TreeDrag, TrashLine, StockCount, MenuLine, Navigator, FolderLine, Pairing, AppSettings, Upgraded, Starter, Exporting, ExportLine, PaperRow, SheetTile }
 export { Editors } from "editors.slint";
 export { Presets, PresetCard, CarriesLine, Advice, Choice, Help, News, ConsoleWindow, Wrapped, WrappedScene, WrappedKind, WrappedLine, WrappedSwatch }
 export { MaskDialog, Confirm, Absent, Unsaved, Told, Stocks, StockRow, StockCell, StockLine, Canister }
@@ -41,26 +43,13 @@ export { Gear, GearCard, GearKind, Kit, KitLink, KitPiece, KitMark } from "gear_
 export { KitPair, KitSearch } from "kit.slint";
 import { Sheets } from "sheets.slint";
 export { Flight, FlightRoute, Place, Walk, StageSpot } from "ds/ds.slint";
-export { Preparing, RollCell, Canvas, Mark, Act, KeyWords, Converting, DngStage, Menus, MenuTitles, MenuLive }
+export { App, Zones, Preparing, RollCell, Canvas, Mark, Act, KeyWords, Converting, DngStage, Menus, MenuTitles, MenuLive }
+export { Scanning, ScanStage, ScanFrame } from "scan.slint";
 export { FieldProbe, ScrollProbe, DepthProbe, GroupProbe, OutsideProbe, SubmenuProbe, KeyboardProbe } from "ds/probes.slint";
 export { KeyProbe } from "ds/key_probe.slint";
 export { StateProbe, HueProbe, HeaderProbe, RowsProbe } from "ds/probe_states.slint";
 export { Raster, KeycapLook, Depth, Readouts } from "ds/ds.slint";
-export { Ink, PlotLine, PlotDot, PlotKnob, PlotReadout, AskKey, AskRole, PreviewState, Reach, EdgeNumber, SheetBox, SheetInks } from "ds/ds.slint";
-
-export global App {
-    in-out property <bool> gallery;
-    // A build without a release's stamp: the developer's menu items show.
-    in property <bool> dev;
-    in property <bool> panel-hidden;
-    in property <bool> library-hidden;
-    // A key with control, meta, shift and alt, then whether it repeats; Slint hands ⌘ as control on
-    // macOS, its Control key as meta; Rust answers whether the key was claimed.
-    callback key(string, bool, bool, bool, bool, bool) -> bool;
-    callback menu(Act);
-    // A sheet shown or closed, so the menus go dark behind it or come back.
-    callback sheet-changed();
-}
+export { ZoneLabel, ZoneSlot, Ink, PlotLine, PlotDot, PlotKnob, PlotReadout, AskKey, AskRole, PreviewState, Reach, EdgeNumber, SheetBox, SheetInks } from "ds/ds.slint";
 
 export component MainWindow inherits AppWindow {
     title: @tr("Open Negative Initiative");
@@ -123,6 +112,7 @@ export component MainWindow inherits AppWindow {
         Menu {
             title: @tr("File");
             MenuItem { title: @tr("Open Folder…"); shortcut: @keys(Control + "o"); enabled: Menus.live.open; activated => { App.menu(Act.open); } }
+            MenuItem { title: @tr("Scan Film…"); enabled: Menus.live.scan-film; activated => { App.menu(Act.scan-film); } }
             MenuItem { title: Menus.titles.project; enabled: Menus.live.new-project; activated => { App.menu(Act.new-project); } }
             if Pairing.available: MenuItem { title: @tr("Pair Phone…"); activated => { App.menu(Act.pair-phone); } }
             MenuItem { title: @tr("Settings…"); shortcut: @keys(Control + ","); activated => { App.menu(Act.settings); } }
@@ -153,6 +143,7 @@ export component MainWindow inherits AppWindow {
             MenuItem { title: Menus.titles.library; shortcut: @keys(Control + Alt + "["); enabled: Menus.live.hide-library; activated => { App.menu(Act.hide-library); } }
             MenuItem { title: Menus.titles.panel; shortcut: @keys(Control + Alt + "]"); enabled: Menus.live.hide-panel; activated => { App.menu(Act.hide-panel); } }
             MenuItem { title: @tr("Crop and Straighten"); shortcut: @keys(Control + "k"); enabled: Menus.live.framing; activated => { App.menu(Act.framing); } }
+            MenuItem { title: Menus.titles.scratches; enabled: Menus.live.scratches; activated => { App.menu(Act.scratches); } }
             MenuItem { title: Menus.titles.correcting; enabled: Menus.live.correction; activated => { App.menu(Act.correction); } }
             MenuItem { title: @tr("Bigger Brush"); shortcut: @keys("]"); enabled: Menus.live.bigger-brush && keys.held; activated => { App.menu(Act.bigger-brush); } }
             MenuItem { title: @tr("Smaller Brush"); shortcut: @keys("["); enabled: Menus.live.smaller-brush && keys.held; activated => { App.menu(Act.smaller-brush); } }
@@ -160,6 +151,7 @@ export component MainWindow inherits AppWindow {
             MenuSeparator { }
             MenuItem { title: Menus.titles.sound; activated => { App.menu(Act.toggle-sound); } }
             MenuItem { title: Menus.titles.screen-gamut; shortcut: @keys(Control + Shift + "y"); enabled: Menus.live.screen-gamut; activated => { App.menu(Act.screen-gamut); } }
+            MenuItem { title: Menus.titles.zones; shortcut: @keys(Control + Alt + "y"); enabled: Menus.live.zones; activated => { App.menu(Act.zones); } }
         }
         Menu {
             title: @tr("Labels");
@@ -348,10 +340,10 @@ export component MainWindow inherits AppWindow {
         }
     }
 
-    if Tip.open != "": HelpLayer { width: root.width; height: root.height; column-x: root.column-x; top: root.card-top; }
-
     // Every sheet over the window, the question asked last drawn over the others.
     Sheets { x: 0; y: 0; width: root.width; height: root.height; }
+    // Over the sheets, whose marks open it too: one opening closes the card that stood behind it.
+    if Tip.open != "": HelpLayer { width: root.width; height: root.height; column-x: root.column-x; top: root.card-top; beside-sheet: root.sheet-shown; origin-y: origin.absolute-position.y; }
 
     // Where the content starts in the window: under Slint's own menu bar where the system has none.
     origin := Rectangle { x: 0; y: 0; width: 0; height: 0; }

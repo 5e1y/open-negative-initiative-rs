@@ -44,6 +44,7 @@ pub mod phone;
 pub mod picking;
 pub mod platform;
 pub mod preferences;
+pub mod quitting;
 pub mod starter;
 pub mod proof;
 pub mod report;
@@ -69,5 +70,6 @@ pub mod web;
 pub mod travels;
 pub mod watchdog;
 pub mod wrapped;
+pub mod zones;
 
 pub use oni_ui::*;

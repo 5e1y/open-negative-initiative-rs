@@ -67,6 +67,39 @@ fn a_stroke_is_one_step_and_never_travels_with_a_look() {
     assert_eq!(drawn(1.0).0, 3);
 }
 
+// MARK: - Scratches
+
+#[test]
+fn a_scratchs_repair_never_travels_stays_unconverted_leaves_on_reset_and_is_one_step_however_soon() {
+    use oni_settings::frame::Scratch;
+    assert!(EXCLUDED.iter().any(|(field, _)| *field == "scratches"));
+    let one = || Scratch::new(vec![Point::new(0.0, 0.2), Point::new(1.0, 0.21)], [0.4; 3]);
+    let repaired = PipelineSettings { scratches: vec![one()], ..PipelineSettings::default() };
+    assert_eq!(parameters::unconverted(&repaired).scratches, repaired.scratches);
+    // A reset lets a repair go with the look, as it does the dust.
+    assert!(parameters::reset_blank(&repaired).scratches.is_empty());
+    // The clear film they are measured against never travels, stays on a reset and leaves with the measure.
+    assert!(EXCLUDED.iter().any(|(field, _)| *field == "clearFilm"));
+    let picked = PipelineSettings { clear_film: Some([0.4; 3]), ..PipelineSettings::default() };
+    assert_eq!(parameters::reset_blank(&picked).clear_film, picked.clear_film);
+    assert_eq!(parameters::unconverted(&picked).clear_film, None);
+    // Two repairs a twentieth of a second apart, then the same two as an Exposure moved twice.
+    let steps = |change: &dyn Fn(&mut PipelineSettings)| {
+        let (mut history, mut current) = (History::default(), PipelineSettings::default());
+        for count in 1..=2 {
+            let mut next = current.clone();
+            change(&mut next);
+            let at = |s: &PipelineSettings| BTreeMap::from([("/a".to_string(), s.clone())]);
+            history.record_edit("/a", at(&current), at(&next), 1000.0 + f64::from(count) * 0.05);
+            current = next;
+        }
+        std::iter::from_fn(|| history.undo()).count()
+    };
+    assert_eq!(steps(&|s| s.scratches.push(one())), 2, "each repair is undone alone");
+    // Twin: a setting moved as soon is one step.
+    assert_eq!(steps(&|s| s.print.exposure += 0.1), 1);
+}
+
 // MARK: - PresetTint.selfCheck
 
 #[test]

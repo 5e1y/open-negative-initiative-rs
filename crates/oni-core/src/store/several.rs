@@ -51,6 +51,23 @@ impl EditorStore {
         self.lay_on(&members, based, move |_| label.clone())
     }
 
+    /// The clear film picked on the open frame for its roll's scratches: its `light` on every frame of its roll, each as
+    /// its own capture was exposed, and nothing else moved, one step named `label`.
+    pub fn lay_clear_film(&mut self, light: [f32; 3], label: &str) -> usize {
+        let key = self.roll_key();
+        let members: Vec<String> = match &key {
+            Some(key) => self.measured_with(key.clone()).into_iter().collect(),
+            None => self.path().map(str::to_string).into_iter().collect(),
+        };
+        let from = PipelineSettings { clear_film: Some(light), ..self.settings.clone() };
+        let label = label.to_string();
+        let laid = move |p: &str, s: &PipelineSettings| {
+            let on_roll = RollKey::of(p, s) == key;
+            PipelineSettings { clear_film: if on_roll { s.clear_film_from(&from) } else { s.clear_film }, ..s.clone() }
+        };
+        self.lay_on(&members, laid, move |_| label.clone())
+    }
+
     /// The conversion mode on every target; the open frame alone takes it as its own edit.
     pub fn apply_mode(&mut self, mode: ConversionMode, targets: &[String]) -> usize {
         if targets.len() == 1 && self.path() == Some(targets[0].as_str()) {
@@ -182,6 +199,7 @@ impl EditorStore {
         let deferred = self.deferred(Written::default(), paths, finish, move |_, loaded| {
             let mut joined = roll_settings::copied(&all, &donor, loaded);
             joined.roll_reference = Some(reference.clone());
+            joined.clear_film = joined.clear_film_from(&donor);
             // The windows were placed on the decode the roll read; a joining RAW keeps no primaries.
             joined.primaries_converted = donor.primaries_converted && !loaded.decoded_from_mosaic;
             Some(joined)
