@@ -37,7 +37,7 @@ use ffi::{Session, oni_inset, oni_open, oni_process};
 pub use mosaic::{Mosaic, is_nikon_he, mosaic, reads};
 
 use source::{Route, Source};
-use std::os::raw::c_int;
+use std::os::raw::{c_int, c_ushort};
 use std::path::Path;
 
 type M3 = [[f64; 3]; 3];
@@ -114,20 +114,40 @@ fn unconverted(matrix: &[[f32; 3]; 3]) -> [[f32; 3]; 3] {
     [[gain, 0.0, 0.0], [0.0, gain, 0.0], [0.0, 0.0, gain]]
 }
 
-fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, converted: bool) -> Result<(Linear, usize), DecodeError> {
-    let laid = |m: [[f32; 3]; 3]| if converted { m } else { unconverted(&m) };
-    // A whole or a `HALF` decode is kept on disk, and one kept is read back in place of LibRaw's;
-    // its key keeps the word `Matrix`, so the decodes already kept stay valid.
+/// The keys `path`'s decode is kept under: its own for a whole or a `HALF` decode, else the `HALF` one that serves it.
+fn keys(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> (Option<String>, Option<String>) {
+    // Its key keeps the word `Matrix`, so the decodes already kept stay valid.
     let slide = if neutral == Neutral::Slide { "|slide" } else { "" };
     let keyed = |side: usize| cache::key(path, &format!("{:08x}|Matrix|{side}{slide}", exposure_gain.to_bits()));
     let key = (side == 0 || side == HALF).then(|| keyed(side)).flatten();
     // A shorter copy LibRaw reads at half size is the `HALF` decode pixel for pixel: one kept serves it.
     let half = (side > HALF).then(|| keyed(HALF)).flatten();
-    // The same decode running on another thread, a photo's ahead of its opening, is waited for and read back.
-    let watch = abandon::watching();
-    if watch.as_ref().is_some_and(Abandon::abandoned) {
-        return Err(DecodeError(ABANDONED));
+    (key, half)
+}
+
+/// Stops a decode before it starts when its thread's work was called off.
+fn called_off() -> Result<(), DecodeError> {
+    match abandon::watching() {
+        Some(watch) if watch.abandoned() => Err(DecodeError(ABANDONED)),
+        _ => Ok(()),
     }
+}
+
+/// LibRaw's window in its own buffer, three samples a pixel, and how it is turned and converted.
+struct Window<'a> {
+    raw: &'a [c_ushort],
+    stride: usize,
+    at: (usize, usize, usize, usize),
+    flip: i32,
+    matrix: [[f32; 3]; 3],
+}
+
+fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, converted: bool) -> Result<(Linear, usize), DecodeError> {
+    let laid = |m: [[f32; 3]; 3]| if converted { m } else { unconverted(&m) };
+    // A whole or a `HALF` decode is kept on disk, and one kept is read back in place of LibRaw's.
+    let (key, half) = keys(path, exposure_gain, side, neutral);
+    called_off()?;
+    // The same decode running on another thread, a photo's ahead of its opening, is waited for and read back.
     let _flight = key.as_deref().map(cache::Flight::take);
     let kept = key.as_deref().and_then(cache::read).or_else(|| half.as_deref().and_then(cache::read).filter(|k| k.factor == 2 && k.width.max(k.height) >= side));
     if let Some(k) = kept {
@@ -135,6 +155,29 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
         let (width, height) = linear::upright(k.flip, (k.width, k.height));
         return Ok((Linear { width, height, pixels }, k.factor));
     }
+    demosaiced(path, exposure_gain, side, neutral, route, key.as_deref(), |w| {
+        let pixels = linear::converted(w.raw, w.stride, w.at, w.flip, &laid(w.matrix));
+        let (width, height) = linear::upright(w.flip, (w.at.2, w.at.3));
+        Linear { width, height, pixels }
+    })
+}
+
+/// `decode_with`'s decode kept on disk for its opening to read back, nothing turned into floats; one kept already is only
+/// dated as used. With no key to keep it under, a side neither whole nor `HALF` or a file unread, nothing is made.
+pub fn keep(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> Result<(), DecodeError> {
+    let (Some(key), _) = keys(path, exposure_gain, side, neutral) else { return Ok(()) };
+    called_off()?;
+    let _flight = cache::Flight::take(&key);
+    if cache::holds(&key) {
+        return Ok(());
+    }
+    demosaiced(path, exposure_gain, side, neutral, Route::PLATFORM, Some(&key), |_| ()).map(drop)
+}
+
+/// LibRaw's decode of `path`, kept under `key` when one is given, its window handed to `then` while LibRaw holds it.
+fn demosaiced<T>(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, key: Option<&str>, then: impl FnOnce(&Window) -> T) -> Result<(T, usize), DecodeError> {
+    // The flag outlives the session: `watch` is held to the end of this function.
+    let watch = abandon::watching();
     let mut source = Source::open(path, route)?;
     let mut s = Session(unsafe { std::mem::zeroed() });
     let min_side = c_int::try_from(side).unwrap_or(0);
@@ -142,7 +185,6 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     if rc != 0 {
         return Err(DecodeError(rc));
     }
-    // The flag outlives the session: `watch` is held to the end of this function.
     s.0.abandoned = watch.as_ref().map_or(std::ptr::null(), Abandon::as_ptr);
     let rc = s.unpack();
     if rc != 0 {
@@ -171,17 +213,16 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     let matrix = conv.matrix;
     if let Some(key) = key {
         let head = cache::Kept { width: w_out, height: h_out, flip: d.flip, factor, matrix, raw: Vec::new() };
-        cache::write(&key, &head, (y0..y0 + h_out).map(|row| &raw[(row * w + x0) * 3..(row * w + x0 + w_out) * 3]));
+        cache::write(key, &head, (y0..y0 + h_out).map(|row| &raw[(row * w + x0) * 3..(row * w + x0 + w_out) * 3]));
     }
-    let pixels = linear::converted(raw, w, (x0, y0, w_out, h_out), d.flip, &laid(matrix));
-    let (w_out, h_out) = linear::upright(d.flip, (w_out, h_out));
+    let made = then(&Window { raw, stride: w, at: (x0, y0, w_out, h_out), flip: d.flip, matrix });
     if std::env::var_os("ONI_DECODE_TRACE").is_some() {
         eprintln!(
             "mul {:?} baseline {} cam_xyz {:?}\nmatrix {:?}",
             conv.mul, d.baseline_exposure, d.cam_xyz, conv.matrix
         );
     }
-    Ok((Linear { width: w_out, height: h_out, pixels }, factor))
+    Ok((made, factor))
 }
 
 #[cfg(test)]

@@ -4,7 +4,9 @@
 use oni_fixtures::scratch;
 use crate::{HALF, Linear, Neutral, decode, decode_for, decode_on};
 use oni_fixtures::dng::{Tag, directory};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, SystemTime};
 
 const W: usize = 96;
 const H: usize = 64;
@@ -119,7 +121,7 @@ fn a_default_crop_lands_inside_the_active_area() {
 #[test]
 fn a_slide_decodes_cooler_and_is_kept_under_its_own_key() {
     let root = scratch("source-slide");
-    crate::cache::keep_in(root.join("Cache"), u64::MAX);
+    let _held = keeping_in(root.join("Cache"));
     let mosaic = root.join("Slide.DNG");
     dng(&mosaic, (W, H), 1, &(0..W * H).map(|i| at(i % W, i / W)).collect::<Vec<_>>(), crop((8, 4), (W - 16, H - 8)));
     let mean = |l: &Linear| [0, 1, 2].map(|c| l.pixels.iter().map(|p| f64::from(p[c])).sum::<f64>());
@@ -160,5 +162,82 @@ fn the_full_size_is_the_whole_decode_s_without_decoding() {
     assert_eq!(crate::full_size(&turned), Some((H - 8, W - 16)), "the turn swaps the sides");
     // Twin: the sensor's own sides are not the decode's.
     assert_ne!(crate::full_size(&framed), Some((W, H)));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The process's one place for kept decodes, set to `dir` while the calling check holds the guard.
+fn keeping_in(dir: PathBuf) -> MutexGuard<'static, ()> {
+    static HELD: Mutex<()> = Mutex::new(());
+    let held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
+    crate::cache::keep_in(dir, u64::MAX);
+    held
+}
+
+fn mosaic(path: &Path) {
+    dng(path, (W, H), 1, &(0..W * H).map(|i| at(i % W, i / W)).collect::<Vec<_>>(), crop((8, 4), (W - 16, H - 8)));
+}
+
+/// The bytes kept in `dir` for `path`'s decode at `gain`, `side` and `neutral`, if any.
+fn kept(dir: &Path, path: &Path, gain: f32, side: usize, neutral: Neutral) -> Option<Vec<u8>> {
+    std::fs::read(crate::cache::file(dir, &crate::keys(path, gain, side, neutral).0?)).ok()
+}
+
+/// A kept file past its key: its sides, turn, matrix and samples.
+fn past_key(bytes: &[u8]) -> &[u8] {
+    &bytes[12 + u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]) as usize..]
+}
+
+/// A decode kept ahead is the very file its opening's decode writes, through the camera's matrix or without it.
+#[test]
+fn a_decode_kept_ahead_is_the_file_its_opening_writes() {
+    let root = scratch("source-keep");
+    let cache = root.join("Cache");
+    let _held = keeping_in(cache.clone());
+    let m = root.join("Mosaic.DNG");
+    mosaic(&m);
+    for side in [0, HALF] {
+        crate::keep(&m, 1.0, side, Neutral::Swift).unwrap();
+        let ahead = kept(&cache, &m, 1.0, side, Neutral::Swift).expect("kept ahead");
+        for matrix in [true, false] {
+            let _ = std::fs::remove_dir_all(&cache);
+            crate::decode_with(&m, 1.0, side, Neutral::Swift, matrix).unwrap();
+            assert!(kept(&cache, &m, 1.0, side, Neutral::Swift).expect("kept as it opens") == ahead, "side {side}");
+        }
+        // Twin: a slide's reading and another exposure keep other samples, so the comparison sees a decode moved.
+        crate::keep(&m, 1.0, side, Neutral::Slide).unwrap();
+        crate::keep(&m, 2.0, side, Neutral::Swift).unwrap();
+        let slide = kept(&cache, &m, 1.0, side, Neutral::Slide).expect("a slide's kept");
+        let brighter = kept(&cache, &m, 2.0, side, Neutral::Swift).expect("a brighter one kept");
+        assert!(past_key(&slide) != past_key(&ahead) && past_key(&brighter) != past_key(&ahead), "side {side}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A decode kept already is only dated as used: no LibRaw runs, so a RAW it could not read keeps it all the same.
+#[test]
+fn a_decode_kept_already_runs_no_libraw_and_is_dated_as_used() {
+    let root = scratch("source-keep-again");
+    let cache = root.join("Cache");
+    let _held = keeping_in(cache.clone());
+    let m = root.join("Mosaic.DNG");
+    mosaic(&m);
+    crate::keep(&m, 1.0, 0, Neutral::Swift).unwrap();
+    let key = crate::keys(&m, 1.0, 0, Neutral::Swift).0.expect("a key");
+    let at = crate::cache::file(&cache, &key);
+    let bytes = std::fs::read(&at).unwrap();
+    let date = |p: &Path, t: SystemTime| std::fs::File::options().write(true).open(p).unwrap().set_modified(t).unwrap();
+    let old = SystemTime::now() - Duration::from_secs(3600);
+    date(&at, old);
+    // The RAW's bytes turned to zeros under the same length and date, so its key stands.
+    let (length, written) = std::fs::metadata(&m).map(|f| (f.len(), f.modified().unwrap())).unwrap();
+    std::fs::write(&m, vec![0u8; length as usize]).unwrap();
+    date(&m, written);
+    assert_eq!(crate::keys(&m, 1.0, 0, Neutral::Swift).0.as_deref(), Some(key.as_str()));
+    assert_eq!(crate::keep(&m, 1.0, 0, Neutral::Swift), Ok(()));
+    assert!(std::fs::read(&at).unwrap() == bytes, "the kept decode is left as it was");
+    assert!(std::fs::metadata(&at).unwrap().modified().unwrap() > old + Duration::from_secs(1800), "its use is noted");
+    // Twin: with nothing kept, LibRaw reads the zeros and fails, so the keep above ran none.
+    std::fs::remove_file(&at).unwrap();
+    assert!(crate::keep(&m, 1.0, 0, Neutral::Swift).is_err());
     let _ = std::fs::remove_dir_all(&root);
 }

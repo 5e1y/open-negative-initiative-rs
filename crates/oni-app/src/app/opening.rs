@@ -286,7 +286,8 @@ fn stood_ahead(previews: &Arc<Mutex<render::Previews>>, near: &[String], side: u
     }
 }
 
-/// `near` decoded in turn while `wanted` holds, the first `IN_MEMORY` laid among `previews`; whether all were.
+/// `near` decoded in turn while `wanted` holds, the first `IN_MEMORY` laid among `previews`, the rest kept on disk alone;
+/// whether all were.
 fn decoded_ahead(engine: &render::Shared, previews: &Arc<Mutex<render::Previews>>, near: Vec<String>, wanted: impl Fn() -> bool) -> bool {
     for (i, p) in near.into_iter().enumerate() {
         if !wanted() {
@@ -294,7 +295,7 @@ fn decoded_ahead(engine: &render::Shared, previews: &Arc<Mutex<render::Previews>
         }
         let reading = render::sidecar_reading(Path::new(&p));
         if i >= IN_MEMORY {
-            let _ = render::decode(Path::new(&p), reading);
+            render::keep(Path::new(&p), &reading);
             continue;
         }
         if previews.lock().is_ok_and(|k| k.holds_read(&p, &reading)) {

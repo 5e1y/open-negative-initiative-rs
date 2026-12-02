@@ -16484,5 +16484,12 @@
     "title": "Every GPU readback waits on its own submission in ran's slices, never on the whole queue under the lock a window's present takes",
     "status": "done",
     "detail": "mapped, display::read_back and heal's costs polled wait_indefinitely, which holds wgpu-core's snatch lock across the fence wait of the whole queue, every thread's work included, so Queue::present and every texture.destroy() waited behind it. Graph::submit returns its index and each readback waits on it with oni_graph::ran, 1 ms slices that let the lock go between them, the bytes read unchanged. Measured on 2.0.2 (ONI_BENCH=long, M2 Max): only with Curves or Levels unfolded (both fold by default), the interface thread spent 4.8 % of a drag in present's lock wait against 1.9 % folded; release build after, frame gap p99 12.1 to 10.3 ms with Curves open. A hung GPU (#19) is not saved: ran waits as long as the GPU needs. ran.rs checks a readback lets a destroy through while it waits, its twin the whole-queue wait."
+  },
+  {
+    "id": 5307,
+    "type": "perf",
+    "title": "The far neighbours decoded ahead are only kept on disk, never turned into floats nobody reads",
+    "status": "done",
+    "detail": "decoded_ahead's far branch (+2, -2) called render::decode for its side effect alone: decoded_by always ends in linear::converted, so a kept decode was read whole and converted (390 MB of f32 on 24 MP, 750 MB on 47 MP) and a missing one paid the conversion after LibRaw, under the one background decode place. oni_decode::keep takes the same keys and Flight as decoded_by: a kept decode is only dated as used (cache::holds reads its head), a missing one is made by LibRaw and written through demosaiced, the path decoded_by shares, so the kept bytes cannot drift; render::keep takes the place and the opening's side and neutral. One far neighbour on a 47 MP S1R whole decode: kept 63 ms and 1 GB peak to 0.1 ms and 1 MB; missing 1.5 GB to 765 MB peak. A check asserts the kept file is byte-identical to decoded_by's, its twin another gain."
   }
 ]

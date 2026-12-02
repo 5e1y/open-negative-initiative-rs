@@ -54,12 +54,34 @@ pub fn decode(path: &Path, reading: Reading) -> Result<Decoded, String> {
 /// at LibRaw's half size, or whole when the Settings ask it, so the full resolution costs no second decode.
 pub(crate) fn alone(path: &Path, reading: Reading) -> Result<Decoded, String> {
     match oni_decode::route(path) {
-        oni_decode::Branch::Mosaic => mosaic(path, if FULL_DECODE.load(std::sync::atomic::Ordering::Relaxed) { 0 } else { oni_decode::HALF }, &reading),
+        oni_decode::Branch::Mosaic => mosaic(path, opening_side(), &reading),
         oni_decode::Branch::LinearRgb => {
             let (full, _) = oni_decode::container::pixel_size(path).ok_or(tr("its container is unreadable"))?;
             linear_scan(path, Some(PREVIEW_SIDE as f64), reading, full)
         }
         oni_decode::Branch::Plain => plain(path, Some(PREVIEW_SIDE as f64), reading),
+    }
+}
+
+/// The side an opening decodes a RAW at: whole when the Settings ask it, else LibRaw's half size.
+fn opening_side() -> usize {
+    if FULL_DECODE.load(std::sync::atomic::Ordering::Relaxed) { 0 } else { oni_decode::HALF }
+}
+
+/// `decode`'s RAWs kept on disk for their opening to read back, nothing turned into floats; a file that fails is said
+/// by its opening.
+pub fn keep(path: &Path, reading: &Reading) {
+    let one = |p: &Path| {
+        if oni_decode::route(p) != oni_decode::Branch::Mosaic {
+            return;
+        }
+        // The place before the decode's flight, as `mosaic` takes them: a hand holding a place may wait on that flight.
+        let Ok(_slot) = place() else { return };
+        let _ = oni_decode::keep(p, 1.0, opening_side(), neutral(reading));
+    };
+    match &reading.passes {
+        Some(passes) => [&passes.green, &passes.red, &passes.blue].into_iter().for_each(|n| one(&beside(path, n))),
+        None => one(path),
     }
 }
 
@@ -103,8 +125,7 @@ fn place() -> Result<crate::decode_gate::Slot<'static>, String> {
 /// `reading` asks it.
 fn mosaic(path: &Path, side: usize, reading: &Reading) -> Result<Decoded, String> {
     let _slot = place()?;
-    let neutral = if reading.slide { oni_decode::Neutral::Slide } else { oni_decode::Neutral::Swift };
-    let (d, factor) = oni_decode::decode_with(path, 1.0, side, neutral, !reading.camera_channels).map_err(|e| match e {
+    let (d, factor) = oni_decode::decode_with(path, 1.0, side, neutral(reading), !reading.camera_channels).map_err(|e| match e {
         e if e.is_cut_short() => cut_short(),
         // Called off as its frame was left: said nowhere, as a decode superseded in its queue is.
         e if e.is_abandoned() => String::new(),
@@ -113,6 +134,11 @@ fn mosaic(path: &Path, side: usize, reading: &Reading) -> Result<Decoded, String
     })?;
     let full_width = (d.width * factor) as f64;
     Ok(Decoded { linear: Linear { width: d.width, height: d.height, pixels: d.pixels }, full_width, undeclared: None, seed: seed(path) })
+}
+
+/// The light a RAW is balanced on: a slide's own, else a negative's.
+fn neutral(reading: &Reading) -> oni_decode::Neutral {
+    if reading.slide { oni_decode::Neutral::Slide } else { oni_decode::Neutral::Swift }
 }
 
 /// One file, never its passes, no longer than `side` (`None`: whole).
@@ -169,7 +195,7 @@ pub fn shrunk(l: &Linear, side: f64) -> Linear {
 /// Red from the red pass, green from the green, blue from the blue, on the
 /// green pass's extent, the red and blue laid by their registration; a missing pass fails the frame.
 pub(crate) fn composed(lead: &Path, passes: &oni_settings::frame::RgbPasses, decode: impl Fn(&Path) -> Result<Decoded, String>) -> Result<Decoded, String> {
-    let beside = |name: &str| lead.parent().map_or_else(|| PathBuf::from(name), |f| f.join(name));
+    let beside = |name: &str| beside(lead, name);
     // A pass gone is named, never left to a decoder that would only say it cannot read it.
     let missing = [&passes.red, &passes.green, &passes.blue].map(|n| !beside(n).exists());
     match missing {
@@ -187,6 +213,11 @@ pub(crate) fn composed(lead: &Path, passes: &oni_settings::frame::RgbPasses, dec
     let b = laid(&blue.linear, &fits.blue, w, h, 2);
     let pixels = green.linear.pixels.iter().enumerate().map(|(i, g)| [r[i], g[1], b[i], 1.0]).collect();
     Ok(Decoded { linear: Linear { width: w, height: h, pixels }, full_width: green.full_width, undeclared: None, seed: seed(lead) })
+}
+
+/// The pass `name` in its lead's folder.
+fn beside(lead: &Path, name: &str) -> PathBuf {
+    lead.parent().map_or_else(|| PathBuf::from(name), |f| f.join(name))
 }
 
 /// One channel of a pass on a `w` × `h` frame through its fit, sampled bilinearly with the pass's

@@ -65,19 +65,54 @@ pub(crate) fn key(path: &Path, reading: &str) -> Option<String> {
     Some(format!("{CODE}|{}|{}|{at}|{reading}", path.display(), m.len()))
 }
 
-fn file(dir: &Path, key: &str) -> PathBuf {
+pub(crate) fn file(dir: &Path, key: &str) -> PathBuf {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     key.hash(&mut h);
     dir.join(format!("{:016x}.decode", h.finish()))
 }
 
+fn place() -> Option<PathBuf> {
+    PLACE.read().ok()?.as_ref().map(|(dir, _)| dir.clone())
+}
+
 /// The decode kept under `key`, its use noted so the oldest go first.
 pub(crate) fn read(key: &str) -> Option<Kept> {
-    let (dir, _) = PLACE.read().ok()?.clone()?;
-    read_in(&dir, key)
+    read_in(&place()?, key)
+}
+
+/// Whether a decode is kept under `key`, its use noted as a read notes it; none of its pixels is read.
+pub(crate) fn holds(key: &str) -> bool {
+    place().is_some_and(|dir| holds_in(&dir, key))
+}
+
+/// A file whose head names `key` is whole, as `store` writes beside it and renames.
+fn holds_in(dir: &Path, key: &str) -> bool {
+    opened(dir, key).map(|(_, at, _)| used(&at)).is_some()
 }
 
 fn read_in(dir: &Path, key: &str) -> Option<Kept> {
+    let (mut f, at, mut kept) = opened(dir, key)?;
+    // Read a row at a time into the samples, so no second copy of the window is ever held.
+    let mut raw = Vec::with_capacity(kept.width * kept.height * 3);
+    let mut row = vec![0u8; kept.width * 6];
+    for _ in 0..kept.height {
+        f.read_exact(&mut row).ok()?;
+        raw.extend(row.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])));
+    }
+    used(&at);
+    kept.raw = raw;
+    Some(kept)
+}
+
+/// Dated now so `trim` lets it go last; Windows dates a file only through a handle opened for writing.
+fn used(at: &Path) {
+    if let Ok(w) = std::fs::File::options().write(true).open(at) {
+        let _ = w.set_modified(SystemTime::now());
+    }
+}
+
+/// The file kept under `key` read past its head, with its path and that head, no samples; none when no head names `key`.
+fn opened(dir: &Path, key: &str) -> Option<(std::fs::File, PathBuf, Kept)> {
     let at = file(dir, key);
     let mut f = std::fs::File::open(&at).ok()?;
     let mut head = [0u8; 8];
@@ -98,18 +133,7 @@ fn read_in(dir: &Path, key: &str) -> Option<Kept> {
     for v in matrix.iter_mut().flatten() {
         *v = f32::from_bits(next(&mut f)?);
     }
-    // Read a row at a time into the samples, so no second copy of the window is ever held.
-    let mut raw = Vec::with_capacity(width * height * 3);
-    let mut row = vec![0u8; width * 6];
-    for _ in 0..height {
-        f.read_exact(&mut row).ok()?;
-        raw.extend(row.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])));
-    }
-    // Windows dates a file only through a handle opened for writing.
-    if let Ok(w) = std::fs::File::options().write(true).open(&at) {
-        let _ = w.set_modified(SystemTime::now());
-    }
-    Some(Kept { width, height, flip, factor, matrix, raw })
+    Some((f, at, Kept { width, height, flip, factor, matrix, raw: Vec::new() }))
 }
 
 /// Writes a decode's `rows` under `key` straight from the decoder's buffer, then lets the oldest
@@ -279,6 +303,27 @@ mod tests {
         assert!(dated("read") > old + Duration::from_secs(1800), "the use is noted");
         // Twin: a decode not read keeps its date.
         assert_eq!(dated("left"), old);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_decode_held_is_dated_as_used_and_only_under_its_own_key() {
+        let dir = temporary("held");
+        let kept = Kept { width: 1, height: 1, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], raw: Vec::new() };
+        store(&dir, "frame|a", &kept, [[1u16, 2, 3]].iter().map(|r| &r[..]));
+        // The same bytes under another reading's name: their head names "frame|a".
+        std::fs::copy(file(&dir, "frame|a"), file(&dir, "frame|b")).unwrap();
+        let old = SystemTime::now() - Duration::from_secs(3600);
+        for key in ["frame|a", "frame|b"] {
+            std::fs::File::options().write(true).open(file(&dir, key)).unwrap().set_modified(old).unwrap();
+        }
+        assert!(holds_in(&dir, "frame|a"));
+        let dated = |key| std::fs::metadata(file(&dir, key)).unwrap().modified().unwrap();
+        assert!(dated("frame|a") > old + Duration::from_secs(1800), "the use is noted");
+        // Twin: a file whose head names another key is not held and keeps its date, and a key never kept is not held.
+        assert!(!holds_in(&dir, "frame|b"));
+        assert_eq!(dated("frame|b"), old);
+        assert!(!holds_in(&dir, "frame|c"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
