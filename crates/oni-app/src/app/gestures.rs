@@ -7,8 +7,10 @@ pub use busy::{landing_awaited_here, disk_turn};
 mod disk;
 mod reread;
 mod told;
+mod waiting;
 
 pub(in crate::app) use busy::{lay_due, wait_for_disk};
+pub(in crate::app) use waiting::{Aloft, Waiting};
 
 impl Ctl {
     /// `propagationTargets`: the selection, else beside it the open photo; in the gallery the

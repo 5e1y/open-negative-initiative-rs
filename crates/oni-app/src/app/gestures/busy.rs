@@ -106,7 +106,7 @@ impl Ctl {
         if !self.disk_held() {
             return then(self, paths);
         }
-        self.state.borrow_mut().org.after_disk.push((paths, Box::new(then)));
+        self.state.borrow_mut().org.after_disk.after.push((paths, Box::new(then)));
     }
 
     /// A disk gesture landed: the roll's writes left go on, else what waited for the disk runs, each gating itself again.
@@ -115,7 +115,7 @@ impl Ctl {
         if self.disk_held() {
             return;
         }
-        let waiting = std::mem::take(&mut self.state.borrow_mut().org.after_disk);
+        let waiting = std::mem::take(&mut self.state.borrow_mut().org.after_disk.after);
         waiting.into_iter().for_each(|(paths, then)| self.after_disk_on(paths, then));
     }
 

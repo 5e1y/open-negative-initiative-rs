@@ -2,6 +2,7 @@
 //! counting them and the window answering, then the roll landed and the editor on its first frame.
 
 use super::*;
+use crate::app::gestures::Aloft;
 use crate::library;
 use crate::timing::Laps;
 
@@ -16,13 +17,16 @@ struct Measured {
 }
 
 impl Ctl {
-    /// `landRoll`: nothing measured keeps the roll open and says why; else every frame written as one gallery step,
-    /// off this thread, the editor on the roll's first frame alone, what was left out named.
-    pub(in crate::app) fn land_measure(self: &Rc<Self>, session: u64, written: Option<Written>, stopped: bool, asked: &[String], blank: &[String]) {
+    /// `landRoll`: nothing measured keeps the roll open and says why; else every frame written where it lies as one
+    /// gallery step, off this thread, the editor on the roll's first frame alone, what was left out named.
+    pub(in crate::app) fn land_measure(self: &Rc<Self>, aloft: Aloft, session: u64, written: Option<Written>, stopped: bool, asked: &[String], blank: &[String]) {
+        let carry = self.moved_since(aloft);
+        let written: Option<Written> = written.map(|w| w.into_iter().map(|(p, before, now)| (carry.path(&p), before, now)).collect());
+        let (asked, blank) = (carry.paths(asked.to_vec()), carry.paths(blank.to_vec()));
         if self.landing_held() {
-            let (asked, blank) = (asked.to_vec(), blank.to_vec());
-            return self.after_disk(move |c| c.land_measure(session, written, stopped, &asked, &blank));
+            return self.after_disk(move |c| c.land_measure(aloft, session, written, stopped, &asked, &blank));
         }
+        self.touched_down(aloft);
         if self.state.borrow().prepare.session != session {
             return;
         }

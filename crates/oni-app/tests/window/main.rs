@@ -147,6 +147,7 @@ mod balance_off_window;
 mod landing_under_hand;
 mod balance_said_once;
 mod auto_lighting_off_window;
+mod balance_follows_move;
 mod disk_gate;
 mod together_read;
 mod quit_drafts;

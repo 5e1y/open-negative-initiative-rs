@@ -75,6 +75,7 @@ impl Ctl {
             r.stop.store(false, Ordering::Relaxed);
             r.progress = Some((0, picked.len()));
             let (window, mask, stop, session) = (r.window, r.mask(), r.stop.clone(), r.session);
+            let aloft = s.org.after_disk.take_off();
             let job: Job = Box::new(move || {
                 let paths: Vec<String> = picked.iter().map(|f| f.path.clone()).collect();
                 let common = CaptureExposure::common(&paths.iter().map(|p| CaptureExposure::read(Path::new(p))).collect::<Vec<_>>());
@@ -142,7 +143,7 @@ impl Ctl {
                 }
                 let stopped = stop.load(Ordering::Relaxed);
                 let written = (!stopped).then_some(written);
-                with_shell(move |c| c.land_measure(session, written, stopped, &paths, &blank));
+                with_shell(move |c| c.land_measure(aloft, session, written, stopped, &paths, &blank));
             });
             job
         };

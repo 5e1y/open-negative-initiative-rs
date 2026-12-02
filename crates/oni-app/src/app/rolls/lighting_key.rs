@@ -2,6 +2,7 @@
 //! step, shown on its slider like any hand's; Exposure stays where it is.
 
 use super::{Ctl, with_shell};
+use crate::app::gestures::Aloft;
 use crate::PanelState;
 use oni_i18n::tr;
 use slint::ComponentHandle;
@@ -17,12 +18,12 @@ thread_local! {
 
 /// The measures found, posted to their landing as the measuring thread lets them go, a panic included: the key is
 /// never held for good.
-struct Found(HashMap<String, f32>);
+struct Found(Aloft, HashMap<String, f32>);
 
 impl Drop for Found {
     fn drop(&mut self) {
-        let found = std::mem::take(&mut self.0);
-        with_shell(move |c| c.land_lighting(found));
+        let (aloft, found) = (self.0, std::mem::take(&mut self.1));
+        with_shell(move |c| c.land_lighting(aloft, found));
     }
 }
 
@@ -40,9 +41,10 @@ impl Ctl {
         };
         RUNNING.set(true);
         self.publish_lighting();
+        let aloft = self.take_off();
         std::thread::spawn(move || {
             crate::decode_gate::in_background();
-            let mut found = Found(HashMap::new());
+            let mut found = Found(aloft, HashMap::new());
             // The open frame on its live settings, the others on their own sidecars, read here as a card reads slowly.
             for path in paths {
                 let settings = if path == open.0 {
@@ -52,17 +54,19 @@ impl Ctl {
                     oni_settings::sidecar::read(Path::new(&path), mosaic).map(|l| l.settings).unwrap_or_default()
                 };
                 if let Some(white) = crate::measuring::white_point(&path, &settings) {
-                    found.0.insert(path, white);
+                    found.1.insert(path, white);
                 }
             }
         });
     }
 
-    /// The measures laid, one undo step, once no gesture on the disk runs; the key held until then.
-    fn land_lighting(self: &Rc<Self>, found: HashMap<String, f32>) {
+    /// The measures laid, one undo step, where their frames lie once no gesture on the disk runs; the key held until then.
+    fn land_lighting(self: &Rc<Self>, aloft: Aloft, found: HashMap<String, f32>) {
+        let found = self.moved_since(aloft).keyed(found);
         if self.landing_held() {
-            return self.after_disk(move |c| c.land_lighting(found));
+            return self.after_disk(move |c| c.land_lighting(aloft, found));
         }
+        self.touched_down(aloft);
         RUNNING.set(false);
         self.publish_lighting();
         if found.is_empty() {

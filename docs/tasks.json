@@ -16323,5 +16323,12 @@
     "title": "The Windows CI keeps a cache only from a target a build ran on",
     "status": "done",
     "detail": "Every window shard compiled from syn up and ran out of its 12 minutes (runs on 93ce1566 and 36584124): run cb248797 was cancelled four seconds into unpacking its 1,038 MB cache, and its save, under `always()`, stored the half-unpacked target (646 MB) under the newest key, which every later run restored first. The save of `.github/workflows/ci.yml` now runs only once the Build step has run on the whole restored cache, to its end, its timeout or a cancellation: a run stopped before it, in its restore or its dates, keeps nothing."
+  },
+  {
+    "id": 5283,
+    "type": "fix",
+    "title": "A measure's landing lays where its frames lie: the moves landed while it ran carry its paths",
+    "status": "done",
+    "detail": "Following #5278, where a move owns the folder until it lands and what waits for the disk follows it: the landings of the balance key, Lighting's Auto key, a Prepare's measure and a digital Prepare kept in their closures the paths read at their press, so a measure in flight or waiting behind a New Roll or a Rename laid its step, and wrote its sidecars, where the frames no longer lay. Each measure now takes off at its press (`take_off`); every move landing is kept for each measure under way, beside the paths waiting for the disk (`Waiting::follow`), and its landing carries what it holds through them each time it is entered, before it waits for the disk (`moved_since`, `Carry`), then touches down. Check: `balance_follows_move`, A and B balanced, their decodes held, while New Roll moves them, held on the disk's turn: the balance lays nothing meanwhile, then lands on the frames in the new roll and leaves no sidecar where they were; with the moves not kept for the measure, it never reaches the new roll. Unit: `a_path_follows_each_move_in_the_order_they_landed`, its twin the moves read in the other order."
   }
 ]

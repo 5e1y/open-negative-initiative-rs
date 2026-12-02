@@ -177,8 +177,8 @@ impl Ctl {
                 survey_moved(Arc::make_mut(&mut shown.survey), &moved);
             }
             s.order.iter_mut().for_each(carry);
-            // What waits for the disk acts where its frames now lie.
-            s.org.after_disk.iter_mut().flat_map(|(paths, _)| paths.iter_mut()).for_each(carry);
+            // What waits for the disk, and each measure under way, acts where its frames now lie.
+            s.org.after_disk.follow(moves);
             // `selection` and `ring` follow too, so a photo moved is never opened where it was.
             let picks = &mut s.picks;
             picks.selection = picks.selection.drain().map(|p| moved(&p).unwrap_or(p)).collect();

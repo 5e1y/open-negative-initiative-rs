@@ -5,7 +5,8 @@
 
 use super::{Ctl, Pending, with_shell};
 use crate::{App, Choice, PanelState};
-use oni_core::balance::Strategy;
+use crate::app::gestures::Aloft;
+use oni_core::balance::{Auto, Outcome, Strategy};
 use oni_library::roll_membership::{self, ResetReach};
 use oni_measure::choice;
 use oni_i18n::{tr, trn};
@@ -210,7 +211,7 @@ impl Ctl {
             let targets = self.together_paths().unwrap_or_else(|| self.state.borrow().balance_targets());
             let rest = oni_core::balance::Outcome { reference: None, filters: [0.0; 3] };
             let outcomes = targets.iter().map(|p| (p.clone(), rest.clone())).collect();
-            return self.land_balance(targets, Strategy::Each, auto, outcomes);
+            return self.land_balance(self.take_off(), targets, Strategy::Each, auto, outcomes);
         }
         if self.together_shown() {
             return self.run_auto_balance(Strategy::Average, auto);
@@ -266,6 +267,7 @@ impl Ctl {
         // Held and shown from the press to its landing, so no second one starts; it counts once a frame is to be measured.
         self.state.borrow_mut().balancing.run = Some(Batch { done: 0, total: 0, started: std::time::Instant::now() });
         self.publish_batch();
+        let aloft = self.take_off();
         std::thread::spawn(move || {
             // The open frame on its live settings, the others on their own sidecars, read here as a roll on a card
             // reads slowly; a frame whose balance is kept for them lands with the others, unmeasured.
@@ -284,7 +286,7 @@ impl Ctl {
                 }
             }
             if lacking.is_empty() {
-                return with_shell(move |c| c.land_balance(targets, strategy, auto, kept));
+                return with_shell(move |c| c.land_balance(aloft, targets, strategy, auto, kept));
             }
             let total = lacking.len();
             with_shell(move |c| {
@@ -321,15 +323,17 @@ impl Ctl {
                 let _ = worker.join();
             }
             let outcomes = std::mem::take(&mut *outcomes.lock().expect("outcomes"));
-            with_shell(move |c| c.land_balance(targets, strategy, auto, outcomes));
+            with_shell(move |c| c.land_balance(aloft, targets, strategy, auto, outcomes));
         });
     }
 
-    /// The outcomes laid on the targets, one undo step, once no gesture on the disk runs: its step never cuts the one
-    /// whose writes still run. The run ends here, the key held until then.
-    fn land_balance(self: &Rc<Self>, targets: Vec<String>, strategy: Strategy, auto: oni_core::balance::Auto, outcomes: HashMap<String, oni_core::balance::Outcome>) {
+    /// The outcomes laid on the targets where they lie, one undo step, once no gesture on the disk runs: its step never
+    /// cuts the one whose writes still run. The run ends here, the key held until then.
+    fn land_balance(self: &Rc<Self>, aloft: Aloft, targets: Vec<String>, strategy: Strategy, auto: Auto, outcomes: HashMap<String, Outcome>) {
+        let carry = self.moved_since(aloft);
+        let (targets, outcomes) = (carry.paths(targets), carry.keyed(outcomes));
         if self.landing_held() {
-            return self.after_disk(move |c| c.land_balance(targets, strategy, auto, outcomes));
+            return self.after_disk(move |c| c.land_balance(aloft, targets, strategy, auto, outcomes));
         }
         let laid = {
             let mut s = self.state.borrow_mut();
@@ -339,8 +343,9 @@ impl Ctl {
             laid.map(|failure| (failure, s.store.parked()))
         };
         let Ok((failure, parked)) = laid else {
-            return self.after_disk(move |c| c.land_balance(targets, strategy, auto, outcomes));
+            return self.after_disk(move |c| c.land_balance(aloft, targets, strategy, auto, outcomes));
         };
+        self.touched_down(aloft);
         self.state.borrow_mut().last_change = Some(std::time::Instant::now());
         self.state.borrow_mut().balancing.run = None;
         self.publish_batch();
