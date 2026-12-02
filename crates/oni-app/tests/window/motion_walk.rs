@@ -60,6 +60,13 @@ fn inner_light(rig: &common::Rig, (x, y, width, height): (f32, f32, f32, f32)) -
     sum as f32 / n.max(1) as f32
 }
 
+/// Red, green and blue summed, 0 to 765, averaged over the texels an image holds, as the canvas or the walk keeps it.
+fn held_light(image: &slint::Image) -> Option<u64> {
+    let pixels = image.to_rgba8()?;
+    let n = pixels.as_slice().len().max(1) as u64;
+    Some(pixels.as_slice().iter().map(|p| u64::from(p.r) + u64::from(p.g) + u64::from(p.b)).sum::<u64>() / n)
+}
+
 /// The walk once its picture has come, the clock held: a millisecond at a time with the loop's jobs run, so the walk
 /// starts at the held instant its frames are timed from.
 fn started(rig: &common::Rig, walk: &oni_app::Walk, before: i32) {
@@ -99,6 +106,7 @@ pub(crate) fn a_walk_first_drawn_after_the_timers_ran_is_seen_from_its_start() {
     w.invoke_refocus();
     rig.key(&right);
     started(rig, &walk, before);
+    let held = (held_light(&walk.get_picture()), held_light(&canvas.get_frame()));
     rig.advance(ms(10));
     let early = inner_light(rig, at);
     rig.shot("motion-walk-late-early");
@@ -108,6 +116,8 @@ pub(crate) fn a_walk_first_drawn_after_the_timers_ran_is_seen_from_its_start() {
     rig.advance(Duration::from_millis(1000));
     let walked = inner_light(rig, at);
     println!("walk measured: left {left:.0}, a tenth {early:.0}, half {mid:.0}, walked to {walked:.0}");
+    // What the walk and the canvas held as it started, so a canvas holding the wrong photo reads apart from a walk.
+    println!("held as the walk started: the walk {:?}, the canvas {:?}, at {:?}", held.0, held.1, (walk.get_began(), walk.get_now()));
     assert!((walked - left).abs() > 60.0, "the two pictures differ: {left:.0} and {walked:.0}");
     let along = |v: f32| (v - left) / (walked - left);
     let on_its_way = |v: f32| (0.1..0.9).contains(&along(v));
