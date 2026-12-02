@@ -113,8 +113,8 @@ impl EditorStore {
         message
     }
 
-    /// The balance key on every target from the readings `found` holds, measured off the host's thread: laid as
-    /// `auto_balance` lays them, no sidecar read, the others' rewritten off the host's thread where it runs them.
+    /// The balance key on every target from `found`'s readings, laid as `auto_balance` lays them, no sidecar read, the
+    /// others rewritten off the host's thread; what it left unbalanced is said to its landing alone, kept for no other.
     pub fn lay_balance(
         &mut self,
         targets: &[String],
@@ -140,11 +140,7 @@ impl EditorStore {
         let finish = Finish::named(label, outcomes.keys().cloned().collect());
         let deferred = self.deferred(step, &others, finish, move |p, s| outcomes.get(p).map(|o| balance::pressed(o, s, auto)));
         self.launched(deferred);
-        let message = failure.map(|f| f.to_string());
-        if message.is_some() {
-            self.failure = message.clone();
-        }
-        Ok(message)
+        Ok(failure.map(|f| f.to_string()))
     }
 
     /// Auto White Point, each frame's own as `found` holds it, laid as one step: nothing else moves, and a frame `found`

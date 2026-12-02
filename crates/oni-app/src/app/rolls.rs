@@ -350,7 +350,9 @@ impl Ctl {
         let written: Vec<String> = targets.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
         let balanced = move |c: &Rc<Ctl>, reread: Option<crate::library::Reread>| {
             c.landed_with(&written, reread);
-            if let Some(f) = failure {
+            // What the disk refused, as every landing says it, else the frames left unbalanced.
+            let said = c.state.borrow_mut().store.failure.take().or(failure);
+            if let Some(f) = said {
                 c.say(&f);
             }
         };
