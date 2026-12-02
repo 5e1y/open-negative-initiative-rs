@@ -264,6 +264,12 @@ impl Ctl {
             return;
         }
         self.disarm_window();
+        // The open frame alone, its balance held for it this session, lands within the press, nothing read.
+        if let (Some((o, s)), [only]) = (&open, targets.as_slice())
+            && let Some(outcome) = (o == only).then(|| crate::measuring::held(o, s)).flatten()
+        {
+            return self.land_balance(self.take_off(), targets.clone(), strategy, auto, HashMap::from([(o.clone(), outcome)]));
+        }
         // Held and shown from the press to its landing, so no second one starts; it counts once a frame is to be measured.
         self.state.borrow_mut().balancing.run = Some(Batch { done: 0, total: 0, started: std::time::Instant::now() });
         self.publish_batch();

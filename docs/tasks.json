@@ -16330,5 +16330,12 @@
     "title": "A measure's landing lays where its frames lie: the moves landed while it ran carry its paths",
     "status": "done",
     "detail": "Following #5278, where a move owns the folder until it lands and what waits for the disk follows it: the landings of the balance key, Lighting's Auto key, a Prepare's measure and a digital Prepare kept in their closures the paths read at their press, so a measure in flight or waiting behind a New Roll or a Rename laid its step, and wrote its sidecars, where the frames no longer lay. Each measure now takes off at its press (`take_off`); every move landing is kept for each measure under way, beside the paths waiting for the disk (`Waiting::follow`), and its landing carries what it holds through them each time it is entered, before it waits for the disk (`moved_since`, `Carry`), then touches down. Check: `balance_follows_move`, A and B balanced, their decodes held, while New Roll moves them, held on the disk's turn: the balance lays nothing meanwhile, then lands on the frames in the new roll and leaves no sidecar where they were; with the moves not kept for the measure, it never reaches the new roll. Unit: `a_path_follows_each_move_in_the_order_they_landed`, its twin the moves read in the other order."
+  },
+  {
+    "id": 5284,
+    "type": "fix",
+    "title": "A balance choice on the open photo lands within the press again, from the reading held for it, nothing read",
+    "status": "done",
+    "detail": "#5258 moved every read of the balance key off the window and with it the open photo's press, whose reading the opening keeps for it in this session: each segment's choice landed a turn of the loop later, from the measuring thread, no longer within the press nor in the next render (auto_balance and balance_spam, roll #8's checks, failing since). The press now lays at once, on the interface thread, the open frame alone when its balance is held for it this session (`measuring::held`, `kept` without its sidecar read); any other target, or a reading only its sidecar holds, is read off the window as before. Checks: `auto_balance::a_photo_opens_on_auto_warm_and_each_choice_lands_in_the_next_render_unread` and `balance_spam::ten_choices_in_a_row_hold_the_interface_thread_no_longer_than_a_frame` pass on roll #8; with the held reading refused, both fail, Warm still shown after the press."
   }
 ]

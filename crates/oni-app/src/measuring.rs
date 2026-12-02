@@ -131,10 +131,20 @@ pub fn fingerprint(path: &str, s: &PipelineSettings) -> Option<String> {
 /// The outcome kept for the frame as it reads now, from this session or its sidecar; never one
 /// kept for anything else. A roll of one stands on a roll of its own at each press, as Swift's does.
 pub fn kept(path: &str, s: &PipelineSettings) -> Option<Outcome> {
+    found(path, s, true)
+}
+
+/// `kept` from this session alone, no sidecar read: what a press may lay within itself on the interface thread.
+pub fn held(path: &str, s: &PipelineSettings) -> Option<Outcome> {
+    found(path, s, false)
+}
+
+fn found(path: &str, s: &PipelineSettings, read: bool) -> Option<Outcome> {
     let print = fingerprint(path, s)?;
     let held = KEPT.lock().unwrap_or_else(|e| e.into_inner()).iter().rev().find_map(|(p, k)| if p == path { k.outcome_for(&print) } else { None });
     let mut found = match held {
         Some(found) => found,
+        None if !read => return None,
         None => {
             let mosaic = oni_decode::decodes_via_mosaic(Path::new(path));
             let k = Kept::of(&oni_settings::sidecar::auto_balance(Path::new(path), mosaic)?);
