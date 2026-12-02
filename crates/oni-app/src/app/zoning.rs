@@ -45,8 +45,7 @@ impl Ctl {
     /// The screen a render measures its zones on, while the overlay may show: one photo in the editor and no tool,
     /// Prepare or export over it. None else, and the render measures nothing.
     pub(in crate::app) fn zones_asked(&self) -> Option<Screen> {
-        let picking = self.window().is_some_and(|w| w.global::<Canvas>().get_picking_base());
-        let covered = self.cropping() || self.scratching() || self.painting() || picking || self.together_shown() || self.export.borrow().shown;
+        let covered = self.whole_shown() || self.painting() || self.together_shown() || self.export.borrow().shown;
         let s = self.state.borrow();
         (s.zones.on && !covered && !s.prepare.shown).then_some(s.screen)
     }
@@ -120,5 +119,5 @@ fn summary(zoned: &Zoned) -> String {
         .collect();
     let out: Vec<&str> = (0..ZONES).filter(|&z| !zoned.reach[z]).map(|z| NUMERALS[z]).collect();
     let line = tr!("Zones: {shares}", shares = held.join(", "));
-    if out.is_empty() { line } else { format!("{line}. {}", tr!("Out of the print’s reach: {zones}", zones = out.join(", "))) }
+    if out.is_empty() { line } else { format!("{line}. {}", tr!("Out of the print's reach: {zones}", zones = out.join(", "))) }
 }

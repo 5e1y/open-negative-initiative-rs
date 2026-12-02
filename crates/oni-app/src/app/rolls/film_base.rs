@@ -68,13 +68,13 @@ impl Ctl {
         panel.set_base_picked(base.picked);
         panel.set_base_folded(folded);
         panel.set_base_armed(armed && base.shown && !folded);
+        panel.set_base_uncropped(self.state.borrow().store.settings().geometry.crop != oni_settings::cg::Rect::UNIT);
         panel.set_base_summary(if base.picked { tr("Picked for the whole roll") } else { tr("Not picked") }.into());
         panel.set_base_radius_fraction(fraction);
         panel.set_base_radius_readout(crate::fields::number(radius, 0, false, crate::fields::Unit::Pixels).into());
-        let editing = !w.global::<App>().get_gallery() && panel.get_tab() == PanelTab::Color;
         let canvas = w.global::<Canvas>();
         // Scratches' own pick of clear film takes the same layer and loupe.
-        let picking = clear_film || (base.shown && !folded && editing && armed);
+        let picking = clear_film || self.base_picking();
         canvas.set_picking_base(picking);
         if !picking {
             canvas.set_loupe_shown(false);
@@ -86,6 +86,16 @@ impl Ctl {
             canvas.set_picture_height(f.3 as f32);
             canvas.set_base_diameter(self.base_diameter(radius).unwrap_or(0.0) as f32);
         }
+    }
+
+    /// The film base's pick armed on the photo in the editor's Colour tab: the canvas shows the whole scan meanwhile, as
+    /// bare film mostly lies past the crop, between the frames and along the rebate.
+    pub(in crate::app) fn base_picking(&self) -> bool {
+        let Some(w) = self.window() else { return false };
+        let editing = !w.global::<App>().get_gallery() && w.global::<PanelState>().get_tab() == PanelTab::Color;
+        let s = self.state.borrow();
+        let base = FilmBase::of(s.store.settings());
+        editing && base.shown && !s.base_folded(base) && s.frame.as_ref().is_some_and(|f| f.base_armed)
     }
 
     /// The picker's disc on the canvas: its radius is in pixels of the measuring copy, the scan's long side read at
@@ -108,6 +118,7 @@ impl Ctl {
             f.base_armed = false;
         }
         self.publish_film_base();
+        self.request_render();
     }
 
     /// The key: armed, the photo's next click picks; pressed again, it lets go.
@@ -116,6 +127,7 @@ impl Ctl {
             f.base_armed = !f.base_armed;
         }
         self.publish_film_base();
+        self.request_render();
     }
 
     /// Escape while a pick is armed, the film base's or the scratches' clear film's, lets it go; whether one was.
@@ -128,6 +140,7 @@ impl Ctl {
         if was {
             self.publish_film_base();
             self.publish_dedust();
+            self.request_render();
         }
         was
     }
@@ -200,6 +213,7 @@ impl Ctl {
         }
         self.publish_film_base();
         self.publish_dedust();
+        self.request_render();
         std::thread::spawn(move || {
             let (path, start, unit, radius) = job;
             let picked = crate::measuring::measurer().and_then(|m| m.base(&path, &start, unit, radius));
@@ -239,8 +253,14 @@ impl Ctl {
                 return;
             }
             let members: Vec<String> = s.store.measured_with(reference.id).into_iter().collect();
+            // Skip lets an armed pick go, as a pick does: the canvas shows the crop again.
+            if let Some(f) = s.frame.as_mut() {
+                f.base_armed = false;
+            }
             (RollReference { awaiting_base: false, ..reference }, members, open, settings)
         };
+        self.publish_film_base();
+        self.request_render();
         self.lay_base(job, tr("Skip the Film Base"));
     }
 

@@ -40,7 +40,13 @@ export component FilmBaseBlock inherits Section {
             clicked => { PanelState.base-skipped(); }
         }
     }
-    Label { role: TextRole.note; wrap: word-wrap; text: @tr("Pick the film base for more accurate blacks across your roll"); }
+    Label {
+        role: TextRole.note;
+        wrap: word-wrap;
+        text: PanelState.base-armed && PanelState.base-uncropped
+            ? @tr("Whole scan, without its crop. Click bare film; the crop returns after.")
+            : @tr("Pick the film base for more accurate blacks across your roll");
+    }
     // Prepare's own Picker Size, the same preference.
     Slider {
         field: 3;

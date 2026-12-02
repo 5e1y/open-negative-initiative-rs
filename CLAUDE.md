@@ -186,11 +186,16 @@ the code; a costly trap keeps its constraint and its number in two lines.
   range, the rule above, would stretch every one to the window and lay 00 harder than 2. One curve on the three channels, no dye; no
   Grade slider and nothing between the sheet's grades.
 - **The print is finished past its paper or its inversion** (owner's calls, 2026-11-29): its Oklab chroma past 0.10 eased toward a ceiling,
-  lightness and hue kept (`kernel::finish`, Colour compression, 0 to 2.5), then the output clip, and past it Black lift and White lift
+  lightness and hue kept (`kernel::finish`, Colour compression, 0 to 2.5, none on a black and white photo, its value kept:
+  `paper::finish`), then the output clip, and past it Black lift and White lift
   (`output_clip::Ends`, `paper::ends`, in the paper's tints): a black the points crushed is lifted whole and a burnt white lowered whole, no
   detail coming back. A paper's file bakes its compression's rest (where its print keeps as much of a ring of vivid hues' chroma as its
   spectral print or its table does) and its own black and white, which the lifts' tracks mark; at rest the lifts lie at none on every paper
   and the three sliders act with or without one. Print lift is gone into the lifts (format 89).
+- **The Zone System outlines the print's zones** (user's call, awaiting the owner's word): a zone is round(L* / 10) of the
+  finished, proofed print, X paper white, measured in 32 cells of the histogram's picture (`oni_render::ZoneCells`) and carried with
+  the render it was measured on (`Done::zones`), on colour and black and white photos alike; off at first, its switch kept
+  (`zoneSystem`), and hidden under a tool, Prepare, export or several photos (`Ctl::zones_asked`).
 - **Secret Sauce bends the shares into a dome and lays the print lower** (owner's calls, 2026-11-29): Lighting's slider from −50 to +50
   (`print.shoulder`), each window share moved |g|/50 of the way to a bend x + x³((1 − x) S(x) + W − 1), between the windows and the paper or
   the pure inversion (`kernel::shoulder`): right of rest the lights rise in a dome to a white laid down to 0.77, flat there, and the print's
@@ -228,7 +233,8 @@ the code; a costly trap keeps its constraint and its number in two lines.
   selected, its column on the film step.
 - **A roll's film base is picked in the editor or skipped** (owner's call, 2026-11-29): a negative roll prepared waits on its bare film,
   PICK FILM BASE armed by its keycap, the line above the loupe saying what to do; Skip beside it lets the roll go on with the blacks its
-  frames read, written on every frame so no photo asks again, the pick still offered in its block.
+  frames read, written on every frame so no photo asks again, the pick still offered in its block. Armed, the canvas shows the whole
+  scan, where bare film lies past the crop, and the crop again on every way out (`Ctl::base_picking`).
 - **The sidecar format is ONI's to change** (`oni-frame`, plain `serde_json` of `oni_settings::document`): every older file migrates on its
   own (`oni_settings::migrate`, the launch's sweep or its first read), never lost; an older build opens it read-only.
 - **A dust stroke is kept on the scan, not on the frame** (sidecar format 21): the corrections are laid before the crop,

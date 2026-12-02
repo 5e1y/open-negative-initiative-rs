@@ -72,6 +72,8 @@ pub(crate) fn the_grades_are_offered_on_a_black_and_white_photo_alone() {
     rig.until("the photo printed on grade 3", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
     rig.settle();
     println!("shot {}", rig.shot("black-and-white-on-grade-3").display());
+    let compression = || !common::placed(w, i_slint_backend_testing::AccessibleRole::Slider, "Colour compression").is_empty();
+    assert!(!compression(), "a black and white photo has no colour to compress");
 
     // Turned to a colour negative, it leaves the grade for its mode's rest, and the menu lists no grade.
     panel.invoke_film_type_picked(0);
@@ -80,6 +82,8 @@ pub(crate) fn the_grades_are_offered_on_a_black_and_white_photo_alone() {
     let colour = dropped(&panel);
     assert!(!colour.iter().any(|(_, n)| n.starts_with("Ilford Multigrade")), "{colour:?}");
     assert!(colour.iter().any(|(_, n)| n == "Kodak Endura Premier"));
+    rig.settle();
+    assert!(compression(), "twin: a colour photo offers Colour compression");
     // Twin: a colour paper chosen on the black and white photo stays as it turns to colour.
     panel.invoke_film_type_picked(2);
     rig.pump();
