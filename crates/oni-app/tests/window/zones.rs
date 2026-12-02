@@ -93,7 +93,10 @@ pub(crate) fn the_zones_switch_follow_the_photo_and_hide_under_its_tools() {
     common::click(rig, w, key[0].middle());
     rig.until("the zones laid", Duration::from_secs(60), || z.get_laid());
     rig.settle();
-    assert!(z.get_on() && overlay(w).is_some() && common::keys_named(w, "Hide the Zones").len() == 1);
+    assert!(z.get_on(), "the switch on");
+    // Shown once the photo's flight and its stand-in have landed.
+    rig.until("the overlay shown", Duration::from_secs(10), || overlay(w).is_some());
+    assert_eq!(common::keys_named(w, "Hide the Zones").len(), 1, "the key offers to hide them");
     let laid = ctl.state.borrow().zones_shown().expect("the zones the canvas shows");
     assert_eq!(z.get_lines().as_str(), oni_app::zones::outline(&laid.map), "the lines are the render's own zones'");
     assert!(z.get_labels().row_count() > 1, "the graded photo holds several zones");

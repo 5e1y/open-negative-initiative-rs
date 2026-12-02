@@ -40,7 +40,7 @@ export global ZoneStyle {
     out property <color> swatch-edge-ink: Colour.separator;
     // The readout's band under the histogram: the strip, its figures' line, inset down and across.
     out property <length> inset: Space.xs;
-    out property <length> inset-across: Space.s;
+    out property <length> inset-across: Space.m;
     out property <length> readout: ZoneStyle.column + ZoneStyle.swatch + 2 * ZoneStyle.gap + 1.4 * Type.micro + 2 * ZoneStyle.inset;
     // Each zone's grey on the screen, L* 0 to 100 by tens, and the numerals' inks on the dark and the light ones.
     out property <[color]> tones: [#000000, #1b1b1b, #303030, #474747, #5e5e5e, #777777, #919191, #ababab, #c6c6c6, #e2e2e2, #ffffff];
