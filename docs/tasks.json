@@ -16393,5 +16393,12 @@
     "title": "A photo of 1.6 keeps its Temperature and Tint as it opens",
     "status": "done",
     "detail": "Every sidecar of 1.6 and before in the corpus (formats 5 to 21, negatives, slides and black and white) opens with its filters as stored, on Settings' Auto Warm, Neutral or Cold, with a reading kept or none: the hand's Temperature and Tint stay, a photo left at rest opens on Original (`migrate::sixteen`), and only a photo a Prepare of 2.0 left at rest takes Settings' choice, the twin."
+  },
+  {
+    "id": 5294,
+    "type": "fix",
+    "title": "The launch's steps wait for the window, so none waits for the engine behind the closed door",
+    "status": "done",
+    "detail": "On an Intel iMac's Radeon R9 M380 (releases issue 19) 2.0.1 stopped at Building the app for good: the door stays closed from the prewarm's start until winit makes the window (#3893), the prewarm waits at it with the engine in hand, and the step locked the engine on the interface thread before the future that opens the door ran there, winit making that window slower than the 17 ms timer of the first steps. The starter runs `made` once winit has made the window, the door opened by it, then its first step (`starter::launch`); the launch check holds the door as the app does and locks the engine in every step, its twin a lock that waits while the door is closed."
   }
 ]

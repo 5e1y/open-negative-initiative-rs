@@ -28,7 +28,8 @@ pub(crate) fn the_starter_says_each_step_then_grows_into_the_app_and_the_notice_
         oni_app::keycaps::serve(&window);
         let opened = Rc::new(Cell::new(false));
         let seen = opened.clone();
-        starter::launch(&window, Instant::now(), Vec::new(), vec![starter::step(STEPS[0], || {})], Arc::new(Kernels::default()), move || seen.set(true)).unwrap();
+        let steps = vec![starter::step(STEPS[0], || {})];
+        starter::launch(&window, Instant::now(), Vec::new(), steps, Arc::new(Kernels::default()), || {}, move || seen.set(true)).unwrap();
         let band = window.global::<Starter>();
         rig.until("the step done", Duration::from_secs(5), || !band.get_done().is_empty());
         rig.settle();
@@ -43,22 +44,37 @@ pub(crate) fn the_starter_says_each_step_then_grows_into_the_app_and_the_notice_
     };
     let engine = Engine::shared(&gpu);
     let kernels = Arc::new(Kernels::default());
+    // As the app launches: the door closed until the window is made, the prewarm waiting at it, the engine in hand.
+    engine.hold();
     let (warming, counted) = (engine.clone(), kernels.clone());
     std::thread::spawn(move || warming.prewarm_counted(&counted));
+    std::thread::sleep(Duration::from_millis(100));
+    // Twin: until the door opens a lock of the engine waits, as a step taken before the window was made did for ever.
+    let (asking, (tx, rx)) = (engine.clone(), std::sync::mpsc::channel());
+    std::thread::spawn(move || {
+        drop(asking.lock());
+        let _ = tx.send(());
+    });
+    assert!(rx.recv_timeout(Duration::from_millis(500)).is_err(), "the prewarm left the engine free behind the closed door");
     let window = MainWindow::new().unwrap();
     oni_app::keycaps::serve(&window);
     let said = Rc::new(RefCell::new(Vec::<String>::new()));
     let steps = STEPS
         .map(|words| {
-            let (said, weak) = (said.clone(), window.as_weak());
-            starter::step(words, move || said.borrow_mut().push(weak.upgrade().unwrap().global::<Starter>().get_stage().to_string()))
+            let (said, weak, engine) = (said.clone(), window.as_weak(), engine.clone());
+            starter::step(words, move || {
+                // Each step locks the engine, as Building the app does.
+                drop(engine.lock().unwrap());
+                said.borrow_mut().push(weak.upgrade().unwrap().global::<Starter>().get_stage().to_string())
+            })
         })
         .into();
     let opened = Rc::new(Cell::new(0));
     let seen = opened.clone();
     let before = vec![("Starting the graphics card", Duration::from_millis(1200))];
     let shown = Instant::now();
-    starter::launch(&window, Instant::now(), before, steps, kernels.clone(), move || seen.set(seen.get() + 1)).unwrap();
+    let door = engine.clone();
+    starter::launch(&window, Instant::now(), before, steps, kernels.clone(), move || door.release(), move || seen.set(seen.get() + 1)).unwrap();
     let band = window.global::<Starter>();
     assert!(band.get_shown());
     let size = rig.window.size();

@@ -100,9 +100,17 @@ struct Launch {
     ready: RefCell<Option<Box<dyn FnOnce()>>>,
 }
 
-/// The window shown as the starter, the steps `before` it already done, then `steps` one by one, a
-/// frame of the band drawn between two, and `ready` once the kernels are compiled too.
-pub fn launch(window: &MainWindow, began: Instant, before: Vec<(&'static str, Duration)>, steps: Vec<Step>, kernels: Arc<Kernels>, ready: impl FnOnce() + 'static) -> Result<(), slint::PlatformError> {
+/// The window shown as the starter, the steps `before` it already done, `made` once winit has made the window, then
+/// `steps` one by one, a frame of the band drawn between two, and `ready` once the kernels are compiled too.
+pub fn launch(
+    window: &MainWindow,
+    began: Instant,
+    before: Vec<(&'static str, Duration)>,
+    steps: Vec<Step>,
+    kernels: Arc<Kernels>,
+    made: impl FnOnce() + 'static,
+    ready: impl FnOnce() + 'static,
+) -> Result<(), slint::PlatformError> {
     let version = env!("CARGO_PKG_VERSION");
     let band = window.global::<Starter>();
     band.set_picture(picture(version) as i32);
@@ -136,7 +144,16 @@ pub fn launch(window: &MainWindow, began: Instant, before: Vec<(&'static str, Du
         }
     });
     LAUNCH.with(|l| *l.borrow_mut() = Some(launch.clone()));
-    launch.next();
+    // A step waits on what `made` frees: run on a timer before it, it would hold the only thread that runs `made`.
+    let first = launch.clone();
+    slint::spawn_local(async move {
+        if let Some(w) = first.window.upgrade() {
+            let _ = w.window().winit_window().await;
+        }
+        made();
+        first.next();
+    })
+    .map_err(|e| slint::PlatformError::Other(e.to_string()))?;
     Ok(())
 }
 
