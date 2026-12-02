@@ -16,6 +16,8 @@ pub const SOUND_MUTED: &str = "soundMuted";
 pub const BRUSH_RADIUS: &str = "correctionBrushRadius";
 /// Beyond Swift: auto De-dust's Sensitivity, 0 to 1.
 pub const DUST_SENSITIVITY: &str = "autoDustSensitivity";
+/// The Scratches tool's Sensitivity, 0 to 1, kept across photos and launches.
+pub const SCRATCH_SENSITIVITY: &str = "scratchSensitivity";
 /// The RAW decoded whole as a photo opens, a choice this build adds; off, LibRaw's half size, 3 to 5
 /// times faster, and the editor reads it at every zoom.
 pub const FULL_DECODE: &str = "fullDecode";

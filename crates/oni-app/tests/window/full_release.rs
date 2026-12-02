@@ -24,6 +24,7 @@ pub(crate) fn a_full_resolution_landing_in_the_gallery_is_let_go() {
     assert!(!ctl.state.borrow().full_built(), "the preview alone, before the setting asks the full resolution");
 
     // The whole-decode setting asks the full resolution at the next render; the gallery comes back before it lands.
+    opening_told(&app);
     oni_app::render::FULL_DECODE.store(true, Ordering::Relaxed);
     let building = || ctl.state.borrow().load_bar().is_some_and(|b| b.title == "Loading full resolution");
     w.global::<Store>().invoke_step(Field::Exposure.index(), 1);
@@ -69,6 +70,12 @@ fn edit_a(shell: &Shell) {
     assert!(!shell.window.global::<App>().get_gallery(), "A in the editor");
 }
 
+/// The opening's own bar gone: held full a quarter of a second past a slow opening, it hides a build that short.
+fn opening_told(app: &common::App) {
+    let ctl = &app.shell.ctl;
+    app.rig.until("the opening's bar gone", Duration::from_secs(10), || ctl.state.borrow().load_bar().is_none());
+}
+
 fn loading_full(shell: &Shell) -> bool {
     shell.ctl.state.borrow().load_bar().is_some_and(|b| b.title == "Loading full resolution")
 }
@@ -77,6 +84,7 @@ pub(crate) fn a_full_resolution_build_survives_a_quick_return() {
     let Some(app) = opened("full-return") else { return };
     let common::App { rig, shell, .. } = &app;
     let (ctl, w) = (shell.ctl.clone(), &shell.window);
+    opening_told(&app);
     oni_app::render::FULL_DECODE.store(true, Ordering::Relaxed);
     w.global::<Store>().invoke_step(Field::Exposure.index(), 1);
     rig.until("the full resolution asked", Duration::from_secs(10), || loading_full(shell));

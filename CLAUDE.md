@@ -225,8 +225,21 @@ the code; a costly trap keeps its constraint and its number in two lines.
   own (`oni_settings::migrate`, the launch's sweep or its first read), never lost; an older build opens it read-only.
 - **A dust stroke is kept on the scan, not on the frame** (sidecar format 21): the corrections are laid before the crop,
   turns and angle, so no framing moves them.
+- **A scratch is measured, never filled** (Scratches, sidecar format 95): a long scratch lets light through, read as a share of the silver
+  it took, fitted along its path with its place and width, and taken away, so the film's own detail and grain stay
+  (`oni_measure::scratch`). It is fitted only where the film holds over 0.1 of silver in natural log light: on bare film the share divides
+  by almost nothing and the smoothing carries that error into the picture. A click follows it (`scratch::trace`) and changes nothing until
+  Repair: a line strong all along and shown on 30 % of the film goes to both ends, any other as far as it shows, its ends trimmed of what
+  wanders as the grain does and never the search itself, which would lose a drifting scratch, and its repair fades out there. The line is
+  searched once, as faint as any, and Sensitivity (50 % at rest, kept) only tells whether it shows. The tool shows the whole scan, its crop
+  removed from the render alone: a picture keeps the framing it was rendered under (`Placed::geometry`), which a click and the lines read.
+  A roll with no film base takes a clear film picked in the tool (`clear_film`, each photo's own decode light), which no render, balance or
+  patch key reads; a film base wins over it. The photo keeps a scratch's path and the base it was measured on at its Repair;
+  one repair is made whole, then cut into parts laid as patches with no
+  feather, which would fade them at the scan's edge, under the dust (`PipelineSettings::repairs`, what every reader of patches walks).
 - **A dust patch lies on the decoded scan**, before the capture's exposure and the flat-field, and its file names the
-  file's reading alone (`Reading::stamp`): a gain slider never drops or re-heals a patch, which takes the gain of where it lies.
+  file's reading and the scratches repaired under it (`PatchKey::under`): a gain slider never drops or re-heals a patch, which
+  takes the gain of where it lies; a scratch's part is named after those repaired before it, and measured over their repair.
 - **The editor reads a RAW at LibRaw's half size** (owner's call, 2026-10-22): 3 to 5 times faster to open, no
   difference on screen; the whole decode is a Settings choice, and Details, De-dust and every export read it.
 - **A photo is decoded on its selection**: a plain press leaving one photo selected decodes it into the disk cache behind the hand's work;

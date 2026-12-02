@@ -14,6 +14,7 @@ import { PaperSheet } from "export_papers.slint";
 import { Confirm, ConfirmSheet } from "confirm.slint";
 import { Unsaved, UnsavedSheet } from "missing.slint";
 import { Converting, DngSheet } from "dng.slint";
+import { Scanning, ScanSheet } from "scan.slint";
 import { Kit } from "gear_state.slint";
 import { KitSearchSheet } from "kit.slint";
 import { ScrimFade } from "ds/ds.slint";
@@ -39,6 +40,7 @@ export component Sheets inherits Rectangle {
     if Wrapped.shown: WrappedView { x: 0; y: 0; width: root.width; height: root.height; }
     if Unsaved.shown: UnsavedSheet { shown: Unsaved.shown; x: 0; y: 0; width: root.width; height: root.height; }
     if Converting.shown: DngSheet { shown: Converting.shown; x: 0; y: 0; width: root.width; height: root.height; }
+    if Scanning.shown: ScanSheet { shown: Scanning.shown; x: 0; y: 0; width: root.width; height: root.height; }
     if Kit.picking: KitSearchSheet { shown: Kit.picking; x: 0; y: 0; width: root.width; height: root.height; }
     if Confirm.shown: ConfirmSheet { shown: Confirm.shown; x: 0; y: 0; width: root.width; height: root.height; }
 }

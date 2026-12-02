@@ -10,7 +10,8 @@ impl Ctl {
         self.board_in();
         let app = w.global::<App>();
         let (gallery, library_hidden, panel_hidden) = (app.get_gallery(), app.get_library_hidden(), app.get_panel_hidden());
-        let dedust = w.global::<PanelState>().get_tab() == crate::PanelTab::Dedust;
+        let tab = w.global::<PanelState>().get_tab();
+        let (dedust, scratches) = (tab == crate::PanelTab::Dedust, tab == crate::PanelTab::Scratches);
         let (painting, canvas) = (self.painting(), self.canvas_size());
         let whole = self.roll_whole(gallery);
         let (titles, live, film_type, targets, filter, select_all) = {
@@ -84,6 +85,7 @@ impl Ctl {
                 compare: if split { tr("Close Comparison") } else { tr("Compare Before/After") }.into(),
                 library: if library_hidden { tr("Show the Library") } else { tr("Hide the Library") }.into(),
                 panel: if panel_hidden { tr("Show the Panel") } else { tr("Hide the Panel") }.into(),
+                scratches: if scratches { tr("Done Repairing Scratches") } else { tr("Repair Scratches") }.into(),
                 correcting: if dedust { tr("Done Correcting") } else { tr("Remove Dust & Scratches") }.into(),
                 mirror: if settings.geometry.mirrored { tr("Unmirror") } else { tr("Mirror Horizontally") }.into(),
                 filter: filter.medal.map_or(tr("Filter: All Photos").into(), |m| tr!("Filter: {medal}", medal = library::medal(m))).into(),
@@ -95,6 +97,7 @@ impl Ctl {
             // A gesture this build lacks stays dark, whatever Swift's rule would say.
             let live = MenuLive {
                 open: true,
+                scan_film: true,
                 toggle_mode: !gallery || subject,
                 // On the surface ⌘E confirms; elsewhere it opens on what `export_targets` names.
                 export: exporting.map_or(exported > 0, |n| n > 0 && !writing),
@@ -114,6 +117,7 @@ impl Ctl {
                 hide_panel: !gallery,
                 framing: open && !gallery && single,
                 correction: open && single,
+                scratches: open && single,
                 bigger_brush: painting,
                 smaller_brush: painting,
                 mirror: open && single,

@@ -19,7 +19,7 @@ from this code. What you see here is its day-to-day state, work in progress incl
 
 | | |
 |---|---|
-| Language | Rust, edition 2024, on the stable toolchain; a Cargo workspace of 23 crates |
+| Language | Rust, edition 2024, on the stable toolchain; a Cargo workspace of 26 crates |
 | Render | `wgpu` 30 and WGSL kernels, on Metal (macOS) and DirectX 12 (Windows) |
 | Pixels | `rgba32float` between every stage; a decode and its reductions in `rgba16float` |
 | RAW decoding | LibRaw 0.23 (master 4ebe3c74), vendored in `crates/oni-libraw/libraw` and built by `build.rs`, every automatic knob pinned in `csrc/pinned.c` |
@@ -45,13 +45,14 @@ scan ─▶ oni-decode ─▶ oni-pipeline ─▶ oni-graph + oni-render ─▶ 
 | `oni-render` | Every GPU kernel in WGSL, beside the scalar reference that judges it |
 | `oni-graph` | The render graph: chains of WGSL stages over `rgba32float`, evaluated by region |
 | `oni-pipeline` | A frame's settings to its working-space image, on the render graph |
-| `oni-measure` | The measurement behind the automatic keys: the roll's reference, the pipette, Auto White Balance |
+| `oni-measure` | The measurement behind the automatic keys: the roll's reference, the pipette, Auto White Balance, and the scratches' repair |
 | `oni-colour` | Working and export spaces, ICC conversion, proof, paper correction |
 | `oni-export` | TIFF and JPEG writers, metadata, resize, size estimate, presets |
 | **The model and the files** | |
 | `oni-settings` | Every serialised settings type and the sidecar codec with its migrations |
 | `oni-core` | The headless editing model: the open frame's store, commands, undo, paste, presets, roll-wide gestures |
 | `oni-library` | The archive read off the disk: folders, rolls, projects, ONI Trash, SQLite index |
+| `oni-coolscan` | Film scanned on a Nikon Coolscan through [nkscan](https://github.com/activexray/nkscan), into LinearRaw files |
 | **The app** | |
 | `oni-app` | The desktop shell and the `oni` binary: window, bar, panel, canvas, gallery, updates, reports |
 | `oni-ui` | The Slint interface and its design system (`ui/ds/`), compiled apart so a Rust change never rebuilds it |
@@ -174,7 +175,8 @@ GPL-3.0-or-later, see [`LICENSE`](LICENSE). Under their own licences, each kept 
 (LGPL-2.1 or CDDL-1.0, `crates/oni-libraw/libraw`), femtovg (MIT or Apache-2.0, `vendor/femtovg`), Slint's
 femtovg renderer (GPL-3.0-only or Slint's own licences, `vendor/i-slint-renderer-femtovg`), wgpu-hal (MIT or
 Apache-2.0, `vendor/wgpu-hal`), notify (CC0-1.0, `vendor/notify`), and the Inter and Enriqueta fonts (OFL,
-`crates/oni-ui/fonts`).
+`crates/oni-ui/fonts`). The Coolscan driver, nkscan (MIT or Apache-2.0), carries Nikon's colour profiles, which its
+licence does not cover: ONI never asks for one, and no build may hold them.
 
 The virtual films and the papers are written from each film's and paper's data sheet as its maker publishes it (one
 file a stock or a paper in `crates/oni-settings/stocks`, `SOURCES.txt` there), developed and printed after the model of

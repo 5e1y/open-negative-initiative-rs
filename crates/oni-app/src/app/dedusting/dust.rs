@@ -49,9 +49,15 @@ pub(in crate::app) fn on_frame(corrections: &[Correction], offsets: impl Fn(&Cor
 }
 
 impl crate::app::State {
-    /// The open frame's map between its scan and the picture the canvas shows.
+    /// The open frame's map between its scan and the picture the canvas shows, by the framing that picture was rendered
+    /// under: one asked since has not landed yet, and a click lies on what is seen.
     pub(in crate::app) fn placing(&self) -> Option<Placing> {
         let negative = self.negative()?;
-        Some(self.store.settings().placing(negative.full()))
+        let (settings, size) = (self.store.settings(), negative.full());
+        let geometry = match self.placed() {
+            Some(placed) => placed.geometry?,
+            None => settings.geometry,
+        };
+        Some(geometry.placing(size).through(settings.lens(size)))
     }
 }

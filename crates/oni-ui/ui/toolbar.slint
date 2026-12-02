@@ -14,7 +14,7 @@ import { Menus } from "menus.slint";
 import { Library } from "library.slint";
 
 // The canvas's tools a bar key holds, each shown on the card while it holds.
-export enum CanvasTool { none, sheet, crop, dust, compare }
+export enum CanvasTool { none, sheet, crop, dust, scratches, compare }
 
 export global Bar {
     in property <bool> editing;
@@ -63,12 +63,15 @@ export global Bar {
     out property <length> crop-width;
     out property <length> dust-x;
     out property <length> dust-width;
+    out property <length> scratches-x;
+    out property <length> scratches-width;
     out property <length> compare-x;
     out property <length> compare-width;
     public function place(tool: CanvasTool, x: length, width: length) {
         if (tool == CanvasTool.sheet) { Bar.sheet-x = x; Bar.sheet-width = width; }
         if (tool == CanvasTool.crop) { Bar.crop-x = x; Bar.crop-width = width; }
         if (tool == CanvasTool.dust) { Bar.dust-x = x; Bar.dust-width = width; }
+        if (tool == CanvasTool.scratches) { Bar.scratches-x = x; Bar.scratches-width = width; }
         if (tool == CanvasTool.compare) { Bar.compare-x = x; Bar.compare-width = width; }
     }
     // A press on the bar's empty room: on macOS it stands for the title bar.
@@ -205,6 +208,12 @@ component EditorKeys inherits Centre {
             help: !Bar.single ? @tr("Select one photo to de-dust it") : self.on ? @tr("Leave De-dust") : @tr("De-dust");
             enabled: Bar.has-photo && Bar.single;
         }
+        Key {
+            compact: root.compact; action: Act.scratches; word: @tr("Scratches"); icon: Icons.scratches;
+            on: PanelState.tab == PanelTab.scratches; tool: CanvasTool.scratches; publishes: !root.measuring;
+            help: !Bar.single ? @tr("Select one photo to repair its scratches") : self.on ? @tr("Leave Scratches") : @tr("Repair Scratches");
+            enabled: Bar.has-photo && Bar.single;
+        }
         Key { compact: root.compact; action: Act.compare; word: @tr("Compare"); icon: Icons.compare; help: Menus.titles.compare; on: Canvas.split >= 0; tool: CanvasTool.compare; publishes: !root.measuring; enabled: Bar.has-photo; }
     }
     ButtonGroup {
@@ -235,6 +244,7 @@ component GalleryKeys inherits Centre {
     in property <bool> bare;
     // A roll to prepare has its key in the gallery's column, a roll prepared its item in the Rolls menu; ⌘A
     // picks every photo shown. The rating filter is the library's.
+    Cap { action: Act.scan-film; text: root.bare ? "" : @tr("SCAN FILM…"); icon: Icons.film-roll; help: @tr("Scan film on a connected scanner"); }
     Cap {
         action: Act.add-folder;
         text: root.bare ? "" : @tr("ADD FOLDER…");
@@ -285,8 +295,8 @@ export component Toolbar inherits Surface {
     changed width => { root.fit(); }
     changed full => { root.fit(); }
     changed least => { root.fit(); }
-    // A tool open on the canvas, the crop or De-dust: its DONE is the view's one primary.
-    property <bool> tool: Bar.editing && (PanelState.tab == PanelTab.crop || PanelState.tab == PanelTab.dedust);
+    // A tool open on the canvas, the crop, De-dust or Scratches: its DONE is the view's one primary.
+    property <bool> tool: Bar.editing && (PanelState.tab == PanelTab.crop || PanelState.tab == PanelTab.dedust || PanelState.tab == PanelTab.scratches);
     // Out of the gallery, the mode key goes back to it.
     property <bool> back: Bar.editing || Preparing.shown;
     // Under the keys, so only the room between them reaches it.

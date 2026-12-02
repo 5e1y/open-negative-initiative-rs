@@ -35,7 +35,7 @@ impl Ctl {
 
 /// The tabs whose strokes and fields the balance is read again for only once they are left: the
 /// Roll's, the crop's and De-dust's.
-const READ_ON_LEAVING: [crate::PanelTab; 3] = [crate::PanelTab::Roll, crate::PanelTab::Crop, crate::PanelTab::Dedust];
+const READ_ON_LEAVING: [crate::PanelTab; 4] = [crate::PanelTab::Roll, crate::PanelTab::Crop, crate::PanelTab::Dedust, crate::PanelTab::Scratches];
 
 impl Ctl {
     /// Every frame shown read ahead for the balance key: the open one first, on its live settings and with its measuring

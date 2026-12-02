@@ -112,6 +112,10 @@ export global Canvas {
     in property <[Mark]> dust-marks;
     // The veil the mask's kernel writes where the reading does not reach.
     out property <color> dust-veil: DustStyle.veil;
+    // Scratches: a click looks for one; the lines either side of the one found, or of one already repaired.
+    in property <bool> scratching;
+    in property <string> scratch-lines;
+    in property <bool> scratch-laid;
     // Space held in De-dust: the drag pans instead of painting.
     in-out property <bool> space-held;
     // The crop's size while a handle is held, above the frame.
@@ -129,6 +133,7 @@ export global Canvas {
     callback paint-start(length, length);
     callback paint-move(length, length);
     callback paint-end();
+    callback scratch-clicked(length, length);
     callback resized();
     callback double-clicked();
     callback grabbed(length, length);

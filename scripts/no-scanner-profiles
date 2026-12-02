@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# The scanning crate embeds colour profiles ONI has no licence to ship: a binary holding one fails, as does any step
+# that cannot tell. The words searched are first found in every profile. Usage: scripts/no-scanner-profiles <binary>...
+set -euo pipefail
+cd "$(dirname "$0")/.."
+words='Nikon Inc. & Nikon Corporation'
+fail() {
+    echo "FAIL: $1" >&2
+    exit 1
+}
+
+[ "$#" -gt 0 ] || fail "usage: scripts/no-scanner-profiles <binary>..."
+# One version alone, the one locked: another's profiles could hold other words.
+manifest=$(cargo metadata --locked --format-version 1 \
+    | jq -er '[.packages[] | select(.name == "nkscan") | .manifest_path] | if length == 1 then .[0] else error("one nkscan expected") end' \
+    | tr -d '\r')
+# Windows' bash reads its own spelling of a path.
+if command -v cygpath >/dev/null; then
+    manifest=$(cygpath -u "$manifest")
+fi
+
+# 0 when `$1` holds the words, 1 when it does not; a search that fails is never the second.
+holds() {
+    local status=0
+    LC_ALL=C grep -aqF -- "$words" "$1" || status=$?
+    [ "$status" -le 1 ] || fail "$1 could not be searched"
+    return "$status"
+}
+
+profiles=("$(dirname "$manifest")"/profiles/*.icc)
+[ -s "${profiles[0]}" ] || fail "no profile found to search for"
+for profile in "${profiles[@]}"; do
+    holds "$profile" || fail "a profile does not hold the words searched: $(basename "$profile")"
+done
+for binary in "$@"; do
+    [ -s "$binary" ] || fail "$binary is missing or empty"
+    if holds "$binary"; then
+        fail "$binary holds a scanner maker's colour profile"
+    fi
+done
+echo "no scanner profile in $*, the words found in all ${#profiles[@]} profiles"

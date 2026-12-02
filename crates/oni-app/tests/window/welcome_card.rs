@@ -152,13 +152,13 @@ fn film_frame(gift: usize) -> slint::Image {
     slint::Image::from_rgb8(slint::SharedPixelBuffer::clone_from_slice(&rgb, width, height))
 }
 
-/// The rectangle every text and key shown in a column starting at `left` takes, above `below`: a screen's block of
-/// words, from its eyebrow to its last key.
-fn block(window: &MainWindow, left: f32, below: f32) -> Placed {
+/// The rectangle every text and key in a column starting at `left` takes, past `bar` and above `below`: a screen's
+/// words, eyebrow to last key, never a key of the bar the sheet covers that happens to start where they do.
+fn block(window: &MainWindow, left: f32, bar: f32, below: f32) -> Placed {
     let parts: Vec<Placed> = [Role::Text, Role::Button]
         .into_iter()
         .flat_map(|role| common::placed_all(window, role))
-        .filter(|p| (p.x - left).abs() < 1.5 && p.y + p.height <= below && p.height > 0.0)
+        .filter(|p| (p.x - left).abs() < 1.5 && p.y + p.height > bar && p.y + p.height <= below && p.height > 0.0)
         .collect();
     let (top, bottom) = parts.iter().fold((f32::MAX, f32::MIN), |(t, b), p| (t.min(p.y), b.max(p.y + p.height)));
     let right = parts.iter().fold(left, |r, p| r.max(p.x + p.width));
@@ -202,6 +202,11 @@ pub(crate) fn the_welcome_stands_on_the_windows_middle_line_at_every_size() {
     for (w, h) in [(1000u32, 620u32), (1100, 680), (1728, 1117)] {
         sized(&rig, (w, h));
         let mut columns = Vec::new();
+        // Twin: a key of the bar is measured as words where the bar is not left out, and never where it is.
+        let behind = common::the(&window, Role::Button, "ADD FOLDER\u{2026}");
+        let bar = h as f32 - size.get().1 + window.global::<oni_app::Bar>().get_height();
+        assert!(behind.y + behind.height <= bar, "{w}×{h}: {behind:?} in the bar, which ends at {bar}");
+        assert!(block(&window, behind.x, 0.0, h as f32).y <= behind.y && block(&window, behind.x, bar, h as f32).y > behind.y, "{w}×{h}");
         for page in 1..=4usize {
             for opened in [false, true] {
                 shown(&rig, &help, page);
@@ -220,7 +225,8 @@ pub(crate) fn the_welcome_stands_on_the_windows_middle_line_at_every_size() {
                 columns.push(words.x);
                 // The whole block of words, eyebrow to last key, its middle on the sheet's; the film's too.
                 let top = h as f32 - size.get().1;
-                let held = block(&window, words.x, key.y - MARGIN / 2.0);
+                let bar = top + window.global::<oni_app::Bar>().get_height();
+                let held = block(&window, words.x, bar, key.y - MARGIN / 2.0);
                 let off = off_middle(&held, top, size.get().1);
                 let (state, film) = (if opened { "opened" } else { "wrapped" }, common::placed(&window, Role::Image, tr(TITLES[page - 1])));
                 println!("{language} {w}×{h} screen {page} {state}: block {held:?} off the middle by {off:.1}, sheet {:?}, film {film:?}", size.get());

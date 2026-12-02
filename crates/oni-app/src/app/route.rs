@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::PanelTab;
-use crate::tabs::Validated;
+use crate::tabs::{Validated, is_tool};
 
 impl Ctl {
     /// A tab shown by a route of the app's own; the tab bar's reaches `tab_opened` directly.
@@ -28,7 +28,7 @@ impl Ctl {
         let left = s.route.shown;
         s.route.moved(tab);
         if tab != left {
-            let found = matches!(tab, PanelTab::Crop | PanelTab::Dedust).then(|| s.store.settings().clone());
+            let found = is_tool(tab).then(|| s.store.settings().clone());
             if let Some(f) = s.frame.as_mut() {
                 f.tool_entry = found;
             }
@@ -45,11 +45,11 @@ impl Ctl {
         self.publish_dedust();
     }
 
-    /// The crop or De-dust, each frame's own, left for the last panel; `false` on any other tab.
+    /// A canvas tool, each frame's own, left for the last panel; `false` on any other tab.
     pub(super) fn leave_frame_tools(self: &Rc<Self>) -> bool {
         let Some(w) = self.window() else { return false };
         let tab = w.global::<PanelState>().get_tab();
-        if !matches!(tab, PanelTab::Crop | PanelTab::Dedust) {
+        if !is_tool(tab) {
             return false;
         }
         self.sync_route(tab);
@@ -59,7 +59,7 @@ impl Ctl {
         true
     }
 
-    /// Every photo opens with no mode: Compare closed, the crop and De-dust left for the last panel.
+    /// Every photo opens with no mode: Compare closed, the canvas tool left for the last panel.
     pub(super) fn leave_modes(self: &Rc<Self>) {
         if self.state.borrow().split().is_some() {
             self.toggle_compare();
@@ -67,12 +67,12 @@ impl Ctl {
         self.leave_frame_tools();
     }
 
-    /// Escape or a tool's Cancel: what the crop or De-dust changed on its frame put back as the tool
+    /// Escape or a tool's Cancel: what a canvas tool changed on its frame put back as the tool
     /// found it, one undo step, then the tool left; `false` on any other tab.
     pub(super) fn cancel_frame_tools(self: &Rc<Self>) -> bool {
         let Some(w) = self.window() else { return false };
         let tab = w.global::<PanelState>().get_tab();
-        if !matches!(tab, PanelTab::Crop | PanelTab::Dedust) {
+        if !is_tool(tab) {
             return false;
         }
         self.sync_route(tab);
@@ -82,6 +82,7 @@ impl Ctl {
             match s.frame.as_ref().and_then(|f| f.tool_entry.as_ref()) {
                 Some(was) if tab == PanelTab::Crop && was.geometry != now.geometry => Some(oni_settings::PipelineSettings { geometry: was.geometry, ..now.clone() }),
                 Some(was) if tab == PanelTab::Dedust && was.corrections != now.corrections => Some(oni_settings::PipelineSettings { corrections: was.corrections.clone(), ..now.clone() }),
+                Some(was) if tab == PanelTab::Scratches && was.scratches != now.scratches => Some(oni_settings::PipelineSettings { scratches: was.scratches.clone(), ..now.clone() }),
                 _ => None,
             }
         };
@@ -91,7 +92,7 @@ impl Ctl {
         self.leave_frame_tools()
     }
 
-    /// Escape the photos hear beside a photo: Compare left, else the crop or De-dust cancelled, else the
+    /// Escape the photos hear beside a photo: Compare left, else the canvas tool cancelled, else the
     /// editor for the gallery; `false` in the gallery, where nothing stands open.
     pub(super) fn escape(self: &Rc<Self>) -> bool {
         if self.window().is_none_or(|w| w.global::<App>().get_gallery()) {

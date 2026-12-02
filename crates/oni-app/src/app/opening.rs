@@ -55,6 +55,7 @@ impl Ctl {
             s.opened_at = Instant::now();
             s.opens += 1;
             s.dust.next_photo();
+            s.scratching.leave();
             s.shelf.hovered = None;
             s.lit = None;
             // Fitted, unless Settings keeps the zoom to walk a roll at 100 % comparing grain.
@@ -258,6 +259,7 @@ impl Ctl {
             }
             s.previews.lock().expect("previews").remove(&path);
             s.full_failed.remove(&path);
+            s.scratching.leave();
         }
         self.decode_open(&path);
     }

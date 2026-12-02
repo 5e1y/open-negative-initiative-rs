@@ -126,7 +126,7 @@ mod tests {
         now.zoom_by(1.1, (700.0, 500.0), full, size);
         // The render covers full-resolution pixels 1000 to 3000 across and 800 to 2400 down.
         let (s, img) = (asked.effective_scale(full, size), asked.placement(full, size).image);
-        let p = Placed { x: img.0 + 1000.0 * s, y: img.1 + 800.0 * s, width: 2000.0 * s, height: 1600.0 * s, full, whole: false, at_full_resolution: true };
+        let p = Placed { x: img.0 + 1000.0 * s, y: img.1 + 800.0 * s, width: 2000.0 * s, height: 1600.0 * s, full, geometry: None, whole: false, at_full_resolution: true };
         let landed = moved(p, (asked, size), (now, size));
         let (k, to) = (now.effective_scale(full, size), now.placement(full, size).image);
         let near = |a: f64, b: f64| (a - b).abs() < 1e-6;

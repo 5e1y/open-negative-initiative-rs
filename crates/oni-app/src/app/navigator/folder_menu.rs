@@ -184,6 +184,11 @@ impl Ctl {
         if self.busy_said(tr("Rename")) {
             return self.publish_navigator();
         }
+        // The scan under way saves its frames under the name it began with.
+        if self.scan_saves_under(path) {
+            self.told(tr("Rename"), tr("A scan is saving its frames in this folder: rename it once the scan is done."));
+            return self.publish_navigator();
+        }
         // A separator would move the folder rather than name it, a leading dot would hide it.
         if let Some(why) = oni_library::names::refused(trimmed, Platform::THIS) {
             self.told(tr("Rename"), &why);

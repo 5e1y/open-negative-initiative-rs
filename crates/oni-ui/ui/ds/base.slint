@@ -43,6 +43,8 @@ export global Tip {
     in-out property <string> open;
     in-out property <string> demo;
     in-out property <string> subject;
+    // The head of the mark that opened it, which its card stands level with beside a sheet.
+    in-out property <length> mark-y;
     // Starts the topic's clip, a topic without one or none stopping it; `advance` lays its next frame.
     callback play(string);
     callback advance();
