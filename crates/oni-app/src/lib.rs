@@ -70,5 +70,6 @@ pub mod web;
 pub mod travels;
 pub mod watchdog;
 pub mod wrapped;
+pub mod zones;
 
 pub use oni_ui::*;

@@ -33,6 +33,7 @@ impl Ctl {
             Act::Smaller | Act::Larger => self.step_zoom(if action == Act::Larger { 1 } else { -1 }),
             Act::Fit => self.navigate(|v, _, _| v.fit()),
             Act::Compare if !app.get_gallery() && self.state.borrow().frame.is_some() => self.toggle_compare(),
+            Act::Zones => self.toggle_zones(),
             Act::ScreenGamut => {
                 self.toggle_screen_gamut();
                 self.gamut_kept();

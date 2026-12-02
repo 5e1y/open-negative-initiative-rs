@@ -87,6 +87,7 @@ impl Ctl {
         }
         let scales = done.view.zip(now).zip(done.placed).map(|((job, now), p)| (job.0.effective_scale(p.full, job.1), now.0.effective_scale(p.full, now.1)));
         self.encode(done.picture, shown, None);
+        self.lay_zones(done.zones);
         if let Some((asked_scale, landed_scale)) = scales {
             let stages = crate::bench::chain::Stages { asked: done.asked, started: done.drawn - done.pipeline, drawn: done.drawn, delivered, encoded: Instant::now() };
             crate::bench::chain::viewed(crate::bench::chain::Viewed { stages, coarse: done.coarse, asked_scale, landed_scale });
@@ -148,6 +149,7 @@ impl Ctl {
     fn canvas_failed(&self, failure: String, convertible: bool, said: &str) {
         let Some(w) = self.window() else { return };
         self.blank_canvas();
+        self.lay_zones(None);
         w.global::<Canvas>().set_failure(failure.into());
         w.global::<Canvas>().set_convertible(convertible);
         self.clear_output();

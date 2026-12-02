@@ -35,3 +35,4 @@ pub(crate) mod texture;
 pub(crate) mod vignette;
 pub(crate) mod virtual_negative;
 pub(crate) mod warp;
+pub(crate) mod zone_cells;

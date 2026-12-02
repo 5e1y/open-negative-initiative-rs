@@ -1,6 +1,25 @@
-//! The canvas's GPU: the histogram counted on the frame just encoded, at the image's cadence.
+//! The canvas's GPU: the display kernel and its texture, and the histogram counted on the frame just encoded, at the
+//! image's cadence.
 
 use super::*;
+
+/// The display kernel and the texture it writes, once the renderer hands over its wgpu device.
+pub(super) struct Gpu {
+    pub(super) device: wgpu::Device,
+    pub(super) queue: wgpu::Queue,
+    pub(super) kernel: display::Gpu,
+    pub(super) target: Option<wgpu::Texture>,
+    /// Compare's before, encoded beside the after, and the render it was encoded from.
+    pub(super) before: Option<(wgpu::Texture, oni_graph::Source)>,
+    /// The picture the canvas was last encoded from, alive until the next one is encoded.
+    pub(super) current: Option<oni_graph::Source>,
+    /// The window cannot take the GPU's textures (Slint's software renderer): the canvas is read back.
+    pub(super) reads_back: bool,
+    pub(super) seed: u32,
+    pub(super) screen: display::Screen,
+    /// When the last count started, which holds the counts to the image's cadence.
+    pub(super) counted_at: Option<Instant>,
+}
 
 /// The whole picture the histogram counts next; a sheet's clear gaps are no picture's.
 pub(super) struct Counted {

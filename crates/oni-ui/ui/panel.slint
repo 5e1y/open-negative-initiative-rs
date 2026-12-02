@@ -9,6 +9,7 @@ import { DedustPane } from "panel/dedust_tab.slint";
 import { ScratchesPane, Scratches, ScratchRow } from "panel/scratches_tab.slint";
 import { ColorPane } from "panel/color_tab.slint";
 import { DetailsPane } from "panel/details_tab.slint";
+import { Zones, ZonesReadout } from "zones_layer.slint";
 export { Plots, PanelState, PanelTab, RollState, Framing, Dedust, DetailLoupe, CorrectionRow, Scratches, ScratchRow }
 
 export component Panel inherits Surface {
@@ -23,7 +24,7 @@ export component Panel inherits Surface {
         HorizontalLayout {
             Rectangle {
                 height: PlotStyle.main;
-                // The plot alone, one height on every tab, so the tab bar never moves.
+                // The plot alone, one height on every tab, so the tab bar never moves; the zones' strip under it while on.
                 if PanelState.tab != PanelTab.details: VerticalLayout {
                     width: parent.width;
                     height: parent.height;
@@ -39,6 +40,7 @@ export component Panel inherits Surface {
                         // The trace's size, set by the plot itself so it is known before any histogram lands.
                         resized(p, w, h) => { Plots.output-width = w; Plots.output-height = h; }
                     }
+                    if Zones.on: ZonesReadout { }
                 }
                 // Under Details the output histogram cannot move, so the readout holds the loupe.
                 if PanelState.tab == PanelTab.details: LoupeBand {

@@ -41,6 +41,7 @@ impl Ctl {
         let size = self.canvas_size();
         // The crop framed, or a scratch followed past it: the whole scan is shown, its crop kept as it is.
         let uncropped = self.cropping() || self.scratching();
+        let zones = self.zones_asked();
         let (job, wants_full, heal) = {
             let mut guard = self.state.borrow_mut();
             let s = &mut *guard;
@@ -50,7 +51,7 @@ impl Ctl {
             let moved_at = s.moved_at.take();
             let full = f.full.clone();
             let coarse = f.requests.hand.running();
-            let view_key = size.map(|size| (s.viewport, size, full.is_some(), f.compare.split.is_some(), uncropped, coarse));
+            let view_key = size.map(|size| (s.viewport, size, full.is_some(), f.compare.split.is_some(), uncropped, coarse, zones.is_some()));
             let moved = revision != f.requests.requested || f.requests.rendered == 0;
             if !moved && view_key == f.requests.requested_view {
                 return;
@@ -67,7 +68,7 @@ impl Ctl {
             }
             // A pan `navigate` already laid asks no render while the picture rendered, its margin around the
             // view included, still covers all the view shows: on a 5K canvas each render is 15 MP or more.
-            let laid = |k: &Option<(Viewport, (f64, f64), bool, bool, bool, bool)>| k.map(|(v, size, full, split, crop, coarse)| (v.scale, size, full, split, crop, coarse));
+            let laid = |k: &Option<(Viewport, (f64, f64), bool, bool, bool, bool, bool)>| k.map(|(v, size, full, split, crop, coarse, zones)| (v.scale, size, full, split, crop, coarse, zones));
             let covered = size.zip(f.placed).is_some_and(|(size, p)| s.viewport.placement(p.full, size).covered_by((p.x, p.y, p.width, p.height)));
             if !moved && covered && laid(&view_key) == laid(&f.requests.requested_view) && f.requests.requested_live.as_ref() == Some(&live) {
                 f.requests.requested_view = view_key;
@@ -110,7 +111,7 @@ impl Ctl {
             });
             // A notch is the hand at work: the input histograms read the small copy until it stops.
             let held = kind == Kind::Notch;
-            (Job { revision, path: PathBuf::from(path), negative, settings: live, kind, asked, view, reference, held, counted, inputs }, wants_full, heal)
+            (Job { revision, path: PathBuf::from(path), negative, settings: live, kind, asked, view, reference, held, counted, inputs, zones }, wants_full, heal)
         };
         self.worker.submit(job);
         self.request_loupe();

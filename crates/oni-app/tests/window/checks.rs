@@ -48,6 +48,8 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(column_edges::the_column_lines_up_and_its_keyboard_shows_where_it_is),
     check!(column_edges::an_empty_list_speaks_at_its_top_on_the_rows_inset),
     check!(compare_pan::a_pan_a_resize_and_a_pinch_move_the_before_with_the_after),
+    check!(zones::the_zones_switch_follow_the_photo_and_hide_under_its_tools),
+    check!(zones::a_slider_s_picture_comes_at_most_a_frame_later_with_the_zones_and_the_histogram_keeps_its_pace),
     check!(canvas_switch::a_photo_switched_to_holds_the_last_until_its_own_and_numbers_its_corrections_from_one),
     check!(opening_reading::a_decode_under_a_reading_left_never_lands_on_the_canvas),
     check!(frame_owner::a_trashed_frame_leaves_its_size_to_the_canvas_and_no_place),

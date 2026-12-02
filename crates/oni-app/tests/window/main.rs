@@ -22,6 +22,7 @@ mod canvas_keys;
 mod canvas_layout;
 mod canvas_switch;
 mod compare_pan;
+mod zones;
 mod dedust_grid;
 mod scratch_film;
 mod scratch_part;

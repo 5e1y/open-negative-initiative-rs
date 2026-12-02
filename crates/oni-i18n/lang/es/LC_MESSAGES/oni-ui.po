@@ -1279,6 +1279,10 @@ msgstr "Desagrupar"
 msgid "New Project from This Photo"
 msgstr "Nuevo proyecto con esta foto"
 
+#: crates/oni-app/src/app/menus.rs crates/oni-ui/ui/menus.slint
+msgid "Show the Zones"
+msgstr "Mostrar las zonas"
+
 #: crates/oni-app/src/app/presets/shelf.rs crates/oni-ui/ui/menus.slint
 msgid "Apply"
 msgstr "Aplicar"
@@ -3113,6 +3117,14 @@ msgstr "Tu año, listo para compartir"
 msgid "Post the cards in your story and tag {} with {}. A click on a card saves it alone."
 msgstr "Publica las tarjetas en tu historia y etiqueta a {} con {}. Un clic en una tarjeta la guarda sola."
 
+#: crates/oni-ui/ui/zones_layer.slint
+msgid "Hide the Zones ({})"
+msgstr "Ocultar las zonas ({})"
+
+#: crates/oni-ui/ui/zones_layer.slint
+msgid "Show the Zones ({})"
+msgstr "Mostrar las zonas ({})"
+
 #: crates/oni-app/src/adobe_dng.rs
 msgid "Adobe DNG Converter wrote no DNG."
 msgstr "Adobe DNG Converter no escribió ningún DNG."
@@ -3774,6 +3786,10 @@ msgstr "Terminar corrección"
 #: crates/oni-app/src/app/menus.rs
 msgid "Unmirror"
 msgstr "Quitar reflejo"
+
+#: crates/oni-app/src/app/menus.rs
+msgid "Hide the Zones"
+msgstr "Ocultar las zonas"
 
 #: crates/oni-app/src/app/menus.rs
 msgid "Undo {action}"
@@ -5240,6 +5256,22 @@ msgid "{n} card saved"
 msgid_plural "{n} cards saved"
 msgstr[0] "{n} tarjeta guardada"
 msgstr[1] "{n} tarjetas guardadas"
+
+#: crates/oni-app/src/app/zoning.rs
+msgid "Zones show on one photo at a time"
+msgstr "Las zonas se muestran en una sola foto a la vez"
+
+#: crates/oni-app/src/app/zoning.rs
+msgid "Zones: none measured"
+msgstr "Zonas: ninguna medida"
+
+#: crates/oni-app/src/app/zoning.rs
+msgid "Zones: {shares}"
+msgstr "Zonas: {shares}"
+
+#: crates/oni-app/src/app/zoning.rs
+msgid "Out of the print’s reach: {zones}"
+msgstr "Fuera del alcance de la copia: {zones}"
 
 #: crates/oni-app/src/app.rs
 msgid "Another Roll"

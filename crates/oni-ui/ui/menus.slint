@@ -24,6 +24,7 @@ export struct MenuTitles {
     ungroup: string,
     project: string,
     screen-gamut: string,
+    zones: string,
 }
 
 // `EditorMenus.live`: the items a gesture can reach now; a gesture this build lacks stays dark.
@@ -52,6 +53,7 @@ export struct MenuLive {
     smaller-brush: bool,
     mirror: bool,
     screen-gamut: bool,
+    zones: bool,
     medal: bool,
     cycle-filter: bool,
     new-roll: bool,
@@ -78,6 +80,7 @@ export global Menus {
         library: @tr("Hide the Library"), panel: @tr("Hide the Panel"), correcting: @tr("Remove Dust & Scratches"), scratches: @tr("Repair Scratches"),
         mirror: @tr("Mirror Horizontally"), filter: @tr("Filter: All Photos"), roll: @tr("Move into a New Roll…"),
         ungroup: @tr("Ungroup"), project: @tr("New Project from This Photo"), screen-gamut: @tr("Show What This Screen Cannot Show"),
+        zones: @tr("Show the Zones"),
     };
     in property <MenuLive> live: { open: true, cycle-filter: true };
     // `menus.presets`: each one's name and what it carries, under the targets' title.

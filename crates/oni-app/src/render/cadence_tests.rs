@@ -36,7 +36,7 @@ fn readings(held: bool, wanted: [bool; 2]) -> Option<(Vec<(bool, [bool; 2])>, f6
     let job = |revision: u64, held: bool| {
         let (kind, asked) = (crate::timing::Kind::Notch, Instant::now());
         let settings = PipelineSettings { capture_stops: revision as f32 * 0.01, ..PipelineSettings::default() };
-        Job { revision, path: PathBuf::new(), negative: negative.clone(), settings, kind, asked, view: None, reference: None, held, counted: false, inputs: wanted }
+        Job { revision, path: PathBuf::new(), negative: negative.clone(), settings, kind, asked, view: None, reference: None, held, counted: false, inputs: wanted, zones: None }
     };
     // The first render compiles the kernels; its own readings are let go before the notches.
     worker.submit(job(0, false));

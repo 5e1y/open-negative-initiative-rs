@@ -22,6 +22,8 @@ pub struct Job {
     pub counted: bool,
     /// The levels' and the curves' plots on screen, whose input distributions alone are read.
     pub inputs: [bool; 2],
+    /// The Zone System's overlay on screen, measured on the screen named.
+    pub zones: Option<crate::display::Screen>,
 }
 
 /// A finished render: the texture the display kernel encodes into the canvas.
@@ -42,6 +44,8 @@ pub struct Done {
     pub view: Option<(crate::viewport::Viewport, (f64, f64))>,
     /// Rendered lighter, under a moving hand.
     pub coarse: bool,
+    /// The print's zones on the same recipe, when the job asked them.
+    pub zones: Option<Arc<crate::zones::Zoned>>,
 }
 
 /// What the render thread hands back: a render as soon as it is drawn, then, at most once an image
@@ -177,11 +181,17 @@ impl Worker {
                         before: None,
                         view: job.view.as_ref().map(|v| (v.viewport, v.size)),
                         coarse: job.view.as_ref().is_some_and(|v| v.coarse),
+                        zones: None,
                     });
+                    // Measured before the render is handed over, so the zones laid with it are its own.
+                    let zones = match (&done, job.zones) {
+                        (Ok(_), Some(screen)) => busy.run("the zones", || renderer.zones(&job.negative, &job.settings, screen)),
+                        _ => None,
+                    };
                     // The engine keeps the before while what it reads holds; Compare off lets it go.
                     let before = busy.run("Compare's before", || renderer.before(&job.negative, job.reference.as_ref(), job.view.as_ref()));
                     let drawn = done.is_ok();
-                    deliver(Delivery::Render(done.map(|d| Done { before, ..d }).map_err(|e| (job.path.clone(), e))));
+                    deliver(Delivery::Render(done.map(|d| Done { before, zones, ..d }).map_err(|e| (job.path.clone(), e))));
                     // At the image's own cadence, and always on the last job of a burst; under the hand on
                     // the small copy, the full one read once the hand has rested.
                     let quiet = !shared.waiting();

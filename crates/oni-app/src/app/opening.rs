@@ -26,6 +26,7 @@ impl Ctl {
         self.leave_together();
         self.leave_landed();
         self.leave_modes();
+        self.lay_zones(None);
         let remembered = self.remembered_flat_field();
         let default = self.automatic_modes().balance;
         let (failure, stranded) = {

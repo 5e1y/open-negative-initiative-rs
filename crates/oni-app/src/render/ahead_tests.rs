@@ -47,7 +47,7 @@ fn made_ahead(another: bool, slow: Duration) -> Option<usize> {
     });
     worker.opening("a.RW2");
     let (kind, asked) = (crate::timing::Kind::Open, Instant::now());
-    worker.submit(Job { revision: 1, path: "a.RW2".into(), negative, settings: rest(), kind, asked, view: None, reference: None, held: false, counted: false, inputs: [false; 2] });
+    worker.submit(Job { revision: 1, path: "a.RW2".into(), negative, settings: rest(), kind, asked, view: None, reference: None, held: false, counted: false, inputs: [false; 2], zones: None });
     rx.recv_timeout(Duration::from_secs(60)).ok()?;
     if another {
         worker.opening("b.RW2");

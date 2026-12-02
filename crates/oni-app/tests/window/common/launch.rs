@@ -141,6 +141,11 @@ impl App {
         self.engine.lock().unwrap().caches = Some(oni_app::patches::caches());
     }
 
+    /// The zone maps the engine measured since it began.
+    pub fn zones_measured(&self) -> u32 {
+        self.engine.lock().unwrap().zoned()
+    }
+
     /// No render runs until the hold drops; one under way ends first, its landing queued.
     pub fn hold_renders(&self) -> Held {
         let engine = self.engine.clone();
