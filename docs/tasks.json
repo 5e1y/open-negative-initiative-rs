@@ -16274,5 +16274,12 @@
     "title": "A roll pass not begun takes the next whatever its step, each step still undone on its own",
     "status": "done",
     "detail": "#5269 gathered only the presses of one step: presses a second apart, each a step of its own, still queued a whole pass of the roll each, every frame read and written again while no photo opened and Undo waited. A pass not begun now takes the next of any step: the one pass lays each step in turn on every frame, reads and writes it once, and carries its steps; its landing lays them again in memory on what it read, so each step gets its own before and after and an undo takes back that step alone, the roll with the open photo. Only one pass runs and one waits. Check: store rolls_queued a_roll_pass_not_begun_takes_the_next_and_each_step_undoes_on_its_own (thirteen presses over four steps wait as one pass, the roll takes them all, four undos walk back step by step on the open photo and the roll alike; twin: a pass begun is never taken back, the next press waits on its own)."
+  },
+  {
+    "id": 5276,
+    "type": "fix",
+    "title": "Lighting's Auto key reads frames together off the window, waits for the disk instead of refusing, and is never held for good",
+    "status": "done",
+    "detail": "The third review of the deferred writes (n° 12): the Auto key beside Lighting's Reset read each frame edited together's sidecar on the interface's thread at its press, refused its landing with try again once it is done while a gesture on the disk ran or the roll's writes waited, the fault #5258 rectified for the balance key, and let its key go only from its measuring thread's last line, so a panic there left the key held until the app quit. The press now reads the frames on the measuring thread, the open one on its live settings; the measures are handed to their landing by a guard dropped as that thread ends, a panic included (`Found`); the landing waits behind the disk's gate (`landing_held`, `after_disk`), the key held from the press to there. Check: `auto_lighting_off_window`, A and B edited together on a card standing at 800 ms a read and a flush: the press holds the window under 600 ms (the code as it was, 810 ms), and while the roll's red gain, moved by hand meanwhile, holds its writes on C on the disk's turn, no press is refused and the key stays held, then the White point lands as one step on the two frames; the code as it was refuses it."
   }
 ]

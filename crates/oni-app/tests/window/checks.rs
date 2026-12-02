@@ -236,6 +236,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(balance_off_window::a_balance_measured_while_a_disk_gesture_runs_lands_after_it),
     check!(landing_under_hand::a_balance_landing_under_a_hand_on_the_rolls_gains_waits_for_its_writes_then_lands),
     check!(balance_said_once::a_balances_refusal_is_said_at_its_landing_and_never_again),
+    check!(auto_lighting_off_window::the_auto_key_reads_frames_together_off_the_window_and_waits_for_the_rolls_writes),
     check!(disk_gate::a_measure_landing_during_a_move_to_the_oni_trash_waits_for_it_and_both_land),
     check!(together_read::frames_opened_together_land_before_the_pump_hands_back),
     check!(open_unprepared::a_photo_of_a_roll_never_prepared_reached_from_the_editor_returns_to_the_gallery),

@@ -146,6 +146,7 @@ mod prepare_named_roll;
 mod balance_off_window;
 mod landing_under_hand;
 mod balance_said_once;
+mod auto_lighting_off_window;
 mod disk_gate;
 mod together_read;
 mod prepare_parts;
