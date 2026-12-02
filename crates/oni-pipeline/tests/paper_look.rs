@@ -49,7 +49,7 @@ const SATURATED: [[f32; 3]; 6] = [[0.8, 0.5, 0.5], [0.5, 0.8, 0.5], [0.5, 0.5, 0
 
 #[test]
 fn a_data_sheets_broad_band_prints_its_greys_as_status_a_and_flattens_its_saturated_colours_more() {
-    for p in PaperStock::all().into_iter().filter(|p| !p.is_machine()) {
+    for p in PaperStock::all().into_iter().filter(|p| !p.is_machine() && !p.is_silver()) {
         let (k, a) = (on(p), through_status_a(&on(p), p));
         let grey = (0..=40).map(|i| i as f32 / 40.0).map(|t| (0..3).map(|c| (k.shown([t; 3])[c] - a.shown([t; 3])[c]).abs()).fold(0.0f32, f32::max)).fold(0.0f32, f32::max);
         let kept: Vec<f64> = SATURATED.iter().map(|s| chroma(k.shown(*s)) / chroma(a.shown(*s))).collect();

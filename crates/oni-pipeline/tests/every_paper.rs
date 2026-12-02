@@ -1,7 +1,7 @@
 //! Every paper as its file bakes it (`scripts/paper-looks.py`), nothing solved in the app: the print lays the bare film on
-//! pure black and the window's white on pure white whatever the frame; a data sheet's look lays the window on its useful
-//! range, the bare film at 0.9 Dmax of its neutral and the white at its D-min and 0.04; its filtration holds a neutral
-//! ramp nearer neutral than none. Each verdict has a twin.
+//! pure black and the window's white on pure white whatever the frame; a colour data sheet's look lays the window on its
+//! useful range, the bare film at 0.9 Dmax of its neutral and the white at its D-min and 0.04 (a black and white paper's
+//! grades are `silver_papers`'); its filtration holds a neutral ramp nearer neutral than none. Each verdict has a twin.
 
 use oni_pipeline::conversion;
 use oni_pipeline::paper;
@@ -63,7 +63,7 @@ fn neutral(q: &Paper, t: f32) -> f32 {
 
 #[test]
 fn a_data_sheets_look_lays_the_window_on_its_useful_range() {
-    for p in PaperStock::all().into_iter().filter(|p| !p.is_machine()) {
+    for p in PaperStock::all().into_iter().filter(|p| !p.is_machine() && !p.is_silver()) {
         let sheet: Profile = serde_json::from_str(&paper::source(p).expect("a data sheet's paper")).unwrap();
         let mean = |d: &[f32; 3]| (d[0] + d[1] + d[2]) / 3.0;
         let (floor, top) = (mean(&sheet.data.density_curves[0]), sheet.data.density_curves.iter().map(mean).fold(0.0f32, f32::max));

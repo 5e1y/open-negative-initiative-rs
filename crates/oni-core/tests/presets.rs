@@ -101,3 +101,19 @@ fn a_preset_carrying_a_roll_field_stays_on_its_targets() {
     assert_eq!(on_disk(&frames[1]).density_ceiling, 2.5);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A preset's Lighting row carries its black and white paper onto a black and white photo, never onto a colour one,
+/// which keeps its own and takes the rest of the row.
+#[test]
+fn a_preset_lays_a_black_and_white_paper_on_a_black_and_white_photo_alone() {
+    use oni_settings::{ConversionMode, PaperStock};
+    let grade = PaperStock::of("ilford-multigrade-fb-classic-4");
+    let mut donor = PipelineSettings { print_paper: Some(grade), ..PipelineSettings::rest(ConversionMode::Monochrome, true) };
+    donor.print.contrast = 0.4;
+    let preset = Preset::new("Grade 4", rows(&["levelsGlobal"]), Tint::default(), donor);
+    let colour = PipelineSettings::rest(ConversionMode::Negative, true);
+    let laid = preset.apply(&colour);
+    assert_eq!((laid.print_paper, laid.print.contrast), (colour.print_paper, 0.4), "its own paper, the preset's Lighting");
+    // Twin: a black and white photo takes the grade.
+    assert_eq!(preset.apply(&PipelineSettings::rest(ConversionMode::Monochrome, true)).print_paper, Some(grade));
+}

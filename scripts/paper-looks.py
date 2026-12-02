@@ -12,8 +12,9 @@ curve between those ends and its hues turned back by the constant turn its table
 
 Every such paper then lifts its middle tones as ONI Default does (owner's call): its curves read at a share whose odds a
 gain raises, black and white held, the gain the one that prints a scene grey where Exposure at +1.5 stops lays it on the
-pure inversion; its colour, crosstalk and ends stay its own, the gain kept as the look's `lift` in stops. ONI's own
-papers are scripts/oni-papers.py's, left as they are.
+pure inversion; its colour, crosstalk and ends stay its own, the gain kept as the look's `lift` in stops. A look another
+script bakes names it and is left as it is: ONI's tones (scripts/oni-papers.py), ONI 1.6's (scripts/oni-16-papers.py)
+and the black and white papers (scripts/silver-papers.py).
 
 Run: scripts/paper-looks.py <emulsion-dataset>, which rewrites each paper file's `look` from its `profile` and its sheet's
 dye spectra (read by scripts/datasheet-profiles.py), or the Frontier's from its table.
@@ -448,6 +449,13 @@ def datasheets(dataset):
     return module
 
 
+def baked_here(paper):
+    """Whether this script bakes `paper`'s look: a colour data sheet's, a new one's still lookless, or the Frontier's; a
+    look another script baked (ONI's tones, ONI 1.6's papers, the black and white papers) names it and is left as it is."""
+    baked = paper.get("look", {}).get("provenance", {}).get("baked", "scripts/paper-looks.py")
+    return paper.get("oni") == "paper" and baked == "scripts/paper-looks.py"
+
+
 def main():
     sheets = datasheets(sys.argv[1])
     sheet_of = lambda paper: sheet_look(paper["profile"]["data"], sheets.paper_dyes(sheets.STOCK[paper["profile"]["provenance"]["dataset_id"]])[0])
@@ -455,7 +463,7 @@ def main():
     tone = sheet_of(json.loads((STOCKS / f"{TONE}.json").read_text()))
     for path in sorted(p for p in STOCKS.glob("*.json") if not p.name.startswith(".")):
         paper = json.loads(path.read_text())
-        if paper.get("oni") != "paper" or paper["look"].get("provenance", {}).get("baked") == "scripts/oni-papers.py":
+        if not baked_here(paper):
             continue
         if "profile" in paper:
             print(f"{paper['name']}:")

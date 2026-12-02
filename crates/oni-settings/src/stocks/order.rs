@@ -12,13 +12,15 @@ pub fn natural(a: &str, b: &str) -> Ordering {
             (_, None) => return Ordering::Greater,
             (Some(x), Some(y)) if x.is_ascii_digit() && y.is_ascii_digit() => {
                 let number = |s: &mut std::iter::Peekable<std::str::Chars>| {
-                    let mut n = 0u64;
+                    let (mut n, mut digits) = (0u64, 0usize);
                     while let Some(d) = s.peek().and_then(|c| c.to_digit(10)) {
                         n = n.saturating_mul(10).saturating_add(u64::from(d));
+                        digits += 1;
                         s.next();
                     }
-                    n
+                    (n, std::cmp::Reverse(digits))
                 };
+                // Of one value, the more digits first: Multigrade's filter 00 is softer than its 0.
                 match number(&mut a).cmp(&number(&mut b)) {
                     Ordering::Equal => {}
                     o => return o,

@@ -150,9 +150,13 @@ pub fn virtual_by_brand() -> Vec<(&'static str, Vec<usize>)> {
     among(|k| k.film.is_some_and(|v| v.entry().offered()))
 }
 
-/// The papers by maker, in the catalogue's order, as indices into it.
-pub fn papers_by_maker() -> Vec<(&'static str, Vec<usize>)> {
-    grouped(stocks::current().papers().iter().map(|p| p.brand).enumerate())
+/// The papers a photo is offered by maker, in the catalogue's order, as indices into it: a black and white photo's black
+/// and white papers before the colour ones, a colour photo's colour ones alone.
+pub fn papers_by_maker(monochrome: bool) -> Vec<(&'static str, Vec<usize>)> {
+    let catalogue = stocks::current();
+    let papers = catalogue.papers();
+    let silver = papers.iter().enumerate().filter(|(_, p)| monochrome && p.silver);
+    grouped(silver.chain(papers.iter().enumerate().filter(|(_, p)| !p.silver)).map(|(i, p)| (i, p.brand)))
 }
 
 fn among(shown: impl Fn(&FilmStockKind) -> bool) -> Vec<(&'static str, Vec<usize>)> {

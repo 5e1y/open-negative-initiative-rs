@@ -46,7 +46,8 @@ pub fn changed(before: &PipelineSettings, after: &PipelineSettings) -> BTreeSet<
         .collect()
 }
 
-/// `target` carrying `donor`'s value of each field; a contact sheet never takes a second flat-field.
+/// `target` carrying `donor`'s value of each field; a contact sheet never takes a second flat-field, a colour photo
+/// no black and white paper.
 pub fn copied(fields: &BTreeSet<Field>, donor: &PipelineSettings, target: &PipelineSettings) -> PipelineSettings {
     let mut out = target.clone();
     for field in fields {
@@ -72,7 +73,7 @@ pub fn copied(fields: &BTreeSet<Field>, donor: &PipelineSettings, target: &Pipel
             Field::DyeSet => out.dye_set = donor.dye_set,
         }
     }
-    on_own_film(target, out)
+    on_own_film(target, out).on_offered_paper(target)
 }
 
 /// `out`, a frame once `target`, reading its negative on its own film's gains, windows and dyes: a digital photo's

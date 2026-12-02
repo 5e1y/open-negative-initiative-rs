@@ -113,11 +113,12 @@ pub(crate) fn a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide
     rig.pump();
     assert_eq!(settings().print.white_lift, 0.0);
     rig.until("the print on pure white again", Duration::from_secs(60), || ctl.state.borrow().renders() > renders);
-    let (mut names, mut listed) = (papers_listed(&panel), PaperStock::all().iter().map(|p| p.name().to_string()).collect::<Vec<_>>());
+    let colour = PaperStock::all().into_iter().filter(|p| !p.is_silver());
+    let (mut names, mut listed) = (papers_listed(&panel), colour.map(|p| p.name().to_string()).collect::<Vec<_>>());
     assert_eq!(names.remove(0), "ONI Flat", "no paper leads the menu");
     names.sort();
     listed.sort();
-    assert_eq!(names, listed, "then every paper once");
+    assert_eq!(names, listed, "then every colour paper once");
     let renders = ctl.state.borrow().renders();
     let crystal_archive = chosen(PaperStock::of("fujifilm-crystal-archive-digital-dpii"));
     panel.invoke_paper_chosen(crystal_archive);

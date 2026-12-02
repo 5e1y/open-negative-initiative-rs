@@ -52,7 +52,7 @@ fn exposure_of(sheet: &Sheet, nodes: &[[f64; 3]], c: usize, amount: f64) -> f64 
 
 #[test]
 fn every_data_sheets_look_is_its_sheets_curves_under_one_enlarger() {
-    for paper in PaperStock::all().into_iter().filter(|p| !p.is_machine()) {
+    for paper in PaperStock::all().into_iter().filter(|p| !p.is_machine() && !p.is_silver()) {
         let s = PipelineSettings { print_paper: Some(paper), ..film::on_reference(VirtualStock::of("kodak-portra-800"), &VirtualStock::of("kodak-portra-800").reference()) };
         let k = conversion::stage47(&s).paper().expect("a negative on its paper");
         let latitude = oni_pipeline::paper::sheet(paper).unwrap().latitude;
@@ -106,7 +106,7 @@ fn chroma(v: [f32; 3]) -> f64 {
 #[test]
 fn a_grey_keeps_its_densities_and_a_colour_loses_what_the_dyes_crosstalk_takes() {
     let s = film::on_reference(VirtualStock::of("kodak-portra-800"), &VirtualStock::of("kodak-portra-800").reference());
-    for paper in PaperStock::all().into_iter().filter(|p| !p.is_machine()) {
+    for paper in PaperStock::all().into_iter().filter(|p| !p.is_machine() && !p.is_silver()) {
         let k = conversion::stage47(&PipelineSettings { print_paper: Some(paper), ..s.clone() }).paper().expect("a negative on its paper");
         // The same greys through pure dyes: each channel's density along the window its own layer's.
         let grey = |t: f32| k.dyed(k.amounts([t; 3]));

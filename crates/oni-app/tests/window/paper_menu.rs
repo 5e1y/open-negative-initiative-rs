@@ -26,7 +26,7 @@ fn lines(panel: &PanelState) -> Vec<(i32, String)> {
     (0..lines.row_count()).filter_map(|i| lines.row_data(i)).map(|l| (if l.brand { -1 } else { l.index }, l.name.to_string())).collect()
 }
 
-/// A digital photo's papers under the hand: no paper first and checked, then every paper by maker; the paper under the
+/// A digital photo's papers under the hand: no paper first and checked, then every colour paper by maker; the paper under the
 /// pointer or the arrows shows on the photo with nothing written, no step and no sidecar; leaving the menu or Escape shows
 /// the photo on no paper again; a click or Return writes the paper lit as one step an Undo takes back.
 pub(crate) fn a_paper_under_the_pointer_shows_on_the_photo_unwritten() {
@@ -52,7 +52,7 @@ pub(crate) fn a_paper_under_the_pointer_shows_on_the_photo_unwritten() {
     let own_paper: Option<PaperStock> = own.paper();
     assert!(own_paper == Some(PaperStock::ONI_DEFAULT) && panel.get_paper_title() == "ONI Default", "a digital photo prints on ONI Default at rest");
 
-    // The menu lists no paper first, then every paper of the catalogue once, under its maker; the line in use checked.
+    // The menu lists no paper first, then every colour paper of the catalogue once, under its maker; the line in use checked.
     drop_menu(rig, w);
     let laid = lines(&panel);
     let line = |i: i32| if i == 0 { None } else { Some(PaperStock::all()[i as usize - 1]) };
@@ -60,7 +60,8 @@ pub(crate) fn a_paper_under_the_pointer_shows_on_the_photo_unwritten() {
     let order: Vec<Option<PaperStock>> = laid.iter().filter(|(i, _)| *i >= 0).map(|(i, _)| line(*i)).collect();
     let mut sorted = laid.iter().filter(|(i, _)| *i >= 0).map(|(i, _)| *i as usize).collect::<Vec<_>>();
     sorted.sort();
-    assert_eq!(sorted, (0..=PaperStock::all().len()).collect::<Vec<_>>(), "no paper and every paper once");
+    let offered = std::iter::once(0).chain(PaperStock::all().into_iter().enumerate().filter(|(_, p)| !p.is_silver()).map(|(i, _)| i + 1));
+    assert_eq!(sorted, offered.collect::<Vec<_>>(), "no paper and every colour paper once");
     let makers: Vec<&str> = laid.iter().filter(|(i, _)| *i < 0).map(|(_, n)| n.as_str()).collect();
     let mut maker = "";
     for (i, name) in &laid {

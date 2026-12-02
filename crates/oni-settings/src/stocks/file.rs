@@ -169,8 +169,8 @@ pub struct MeanSet {
     pub mean_of: Vec<String>,
 }
 
-/// A colour paper: its look, baked by `scripts/paper-looks.py` from its data sheet's profile, which the file keeps, or
-/// from a machine measured (the Frontier SP-3000's table).
+/// A paper: its look, baked from its data sheet's profile, which the file keeps, or from a machine measured (the
+/// Frontier SP-3000's table), or one of ONI's tones.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PaperFile {
@@ -181,6 +181,9 @@ pub struct PaperFile {
     pub aliases: Vec<String>,
     pub name: String,
     pub brand: String,
+    /// A black and white paper, a silver image: offered on a black and white photo alone.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub silver: bool,
     /// Its box's picture, an SVG beside the file, as a stock's canister; none draws nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub canister: Option<String>,

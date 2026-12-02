@@ -31,6 +31,15 @@ What the files hold:
   on a relative log exposure axis as on an absolute one. The sheet's other developments are left out, as are ADOX HR-50 (no log exposure scale), Fujifilm Neopan SS (its toe
   untraced), and Rollei's (no characteristic curve).
 
+- Ilford Multigrade FB Classic's seven grades are written by scripts/silver-papers.py from the sheet itself, which the
+  emulsion dataset does not hold: ILFORD MULTIGRADE FB CLASSIC technical information, October 2013 (HARMAN technology),
+  a distributor's copy, https://www.macodirect.de/media/pdf/e3/d1/16/MG1K20_datenblatt_e%20.pdf, SHA-256
+  c0bb9a78a81b96059a8823f0244b6efcca24e5c5b8b9e251ce34f72272f624ac. Measured: each grade's characteristic curve through
+  MULTIGRADE filters 00 to 5, read off page 2's vector charts (developer 1+9, 2 minutes at 20 °C, glossy), and the ISO
+  ranges page 1 prints (R170 to R50), which the traces meet within 9 (grade 00 the farthest, R178 for R170). Inferred: the densities visual and
+  net of the base (the charts name neither), one curve on the three channels (a silver image, neutral on a white
+  base), each curve held where its trace would fall and never under 0.
+
 Licence. The files are measurements: the numbers the makers publish about their products, read off their public
 technical sheets, with each sheet credited and linked. Such facts are not a work their makers' copyright covers, and
 no sheet is reproduced, only values read from its charts; the files ship under the repository's licence (GPL-3.0),

@@ -49,9 +49,10 @@ impl Preset {
         source.chars().take(3).collect()
     }
 
-    /// Geometry is protected by being absent from the rows, never by a branch.
+    /// Geometry is protected by being absent from the rows, never by a branch; a colour photo keeps its own paper over a
+    /// black and white one.
     pub fn apply(&self, destination: &PipelineSettings) -> PipelineSettings {
-        parameters::apply(&self.parameters, &self.settings, destination)
+        parameters::apply(&self.parameters, &self.settings, destination).on_offered_paper(destination)
     }
 
     /// The card's help: the name, then its description when it has one.

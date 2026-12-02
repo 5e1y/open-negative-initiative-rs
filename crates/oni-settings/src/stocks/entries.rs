@@ -62,6 +62,8 @@ pub struct PaperEntry {
     pub brand: &'static str,
     /// Its box's SVG beside its file, drawn as a stock's canister is.
     pub canister: Option<&'static str>,
+    /// A black and white paper, offered on a black and white photo alone.
+    pub silver: bool,
     /// Its look as its file holds it, baked by `scripts/paper-looks.py`, which the pipeline reads.
     pub look: Arc<str>,
     /// The data sheet's profile it was baked from, which its file keeps; none for a machine measured (the Frontier's).
