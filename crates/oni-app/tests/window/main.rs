@@ -11,6 +11,7 @@ mod archive;
 mod upgrade;
 mod auto_balance;
 mod balance_spam;
+mod base_view;
 mod concrete_modes;
 mod auto_lighting;
 mod auto_after_prepare;
@@ -243,5 +244,5 @@ mod watchdog;
 
 
 fn main() {
-    runner::run(&[checks::CHECKS, checks::film::FILM].concat());
+    runner::run(&[checks::CHECKS, checks::film::FILM, checks::print::PRINT].concat());
 }

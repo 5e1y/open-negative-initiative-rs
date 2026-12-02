@@ -1,4 +1,4 @@
-//! The checks of scanning film and of repairing its scratches, by the name the runner prints and filters on.
+//! The checks of scanning film, picking its bare film and repairing its scratches, by the name the runner prints and filters on.
 
 use super::*;
 
@@ -15,4 +15,6 @@ pub(crate) const FILM: &[(&str, fn())] = &[
     check!(scan_states::scanners_are_looked_for_once_at_a_time_and_a_look_that_panics_still_answers),
     check!(scan_undone::a_scan_that_saves_nothing_takes_its_own_roll_back_even_as_the_app_quits),
     check!(scan_undone::a_launch_on_a_roll_taken_back_opens_and_scans_where_it_lay),
+    check!(base_view::pick_film_base_shows_the_whole_scan_and_every_way_out_its_crop_again),
+    check!(base_view::skip_while_the_pick_is_armed_shows_the_crop_again),
 ];

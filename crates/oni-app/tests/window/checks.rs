@@ -14,6 +14,7 @@ macro_rules! check {
 }
 
 pub(crate) mod film;
+pub(crate) mod print;
 
 /// Each check by the name the runner prints and filters on.
 pub(crate) const CHECKS: &[(&str, fn())] = &[
@@ -48,8 +49,6 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(column_edges::the_column_lines_up_and_its_keyboard_shows_where_it_is),
     check!(column_edges::an_empty_list_speaks_at_its_top_on_the_rows_inset),
     check!(compare_pan::a_pan_a_resize_and_a_pinch_move_the_before_with_the_after),
-    check!(zones::the_zones_switch_follow_the_photo_and_hide_under_its_tools),
-    check!(zones::a_slider_s_picture_comes_at_most_a_frame_later_with_the_zones_and_the_histogram_keeps_its_pace),
     check!(canvas_switch::a_photo_switched_to_holds_the_last_until_its_own_and_numbers_its_corrections_from_one),
     check!(opening_reading::a_decode_under_a_reading_left_never_lands_on_the_canvas),
     check!(frame_owner::a_trashed_frame_leaves_its_size_to_the_canvas_and_no_place),
@@ -260,7 +259,6 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(paper::a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide_alike),
     check!(paper::a_digital_photo_names_no_paper_at_rest),
     check!(paper_menu::a_paper_under_the_pointer_shows_on_the_photo_unwritten),
-    check!(silver_menu::the_grades_are_offered_on_a_black_and_white_photo_alone),
     check!(paper_finish::the_finish_lies_under_lighting_with_or_without_a_paper_on_each_papers_compression),
     check!(shoulder::secret_sauce_lies_under_lighting_where_the_shares_show_and_a_number_typed_renders_anew),
     check!(digital::digital_shows_a_negatives_blocks_on_its_film),

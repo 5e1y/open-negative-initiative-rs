@@ -1376,6 +1376,10 @@ msgid "Go on without the film base: the roll keeps the blacks read off its frame
 msgstr "Continuer sans la base du film : le rouleau garde les noirs lus sur ses vues"
 
 #: crates/oni-ui/ui/panel/base_block.slint
+msgid "Whole scan, without its crop. Click bare film; the crop returns after."
+msgstr "Numérisation entière, sans son recadrage. Cliquez sur du film nu ; le recadrage revient ensuite."
+
+#: crates/oni-ui/ui/panel/base_block.slint
 msgid "Pick the film base for more accurate blacks across your roll"
 msgstr "Prélevez la base du film pour des noirs plus justes sur tout votre rouleau"
 
@@ -1560,8 +1564,8 @@ msgid "Tone"
 msgstr "Tonalité"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "ONI Flat is the photo's pure inversion: each colour's density, read between the black and the white picked in Prepare the Roll, goes straight to the screen, that black on pure black and that white on pure white, with no curve laid over it. ONI Default lays a curve over it, a small toe and a wide shoulder, its middle tones a stop and a half brighter; ONI Shadows deepens the shadows under them, ONI Highlights brightens the lights over them.\n\nA paper is a tone as an enlarger prints it: in true density, the paper's own filtration keeping a grey neutral from black to white. Each paper brings its own curves, dyes and white.\n\nColour compression eases the most vivid colours toward a ceiling, their lightness and hue kept, so a green stays green; the colours of skins, skies and leaves stay as they are. Black lift raises the black, White lift lowers the white. Each paper rests on its own compression, black and white, marked on the track; ONI's tones rest all three at none."
-msgstr "ONI Flat est l'inversion pure de la photo : la densité de chaque couleur, lue entre le noir et le blanc pointés dans Préparer la pellicule, va droit à l'écran, ce noir sur le noir pur et ce blanc sur le blanc pur, sans courbe posée dessus. ONI Default y pose une courbe, un petit pied et une large épaule, ses tons moyens plus clairs d'un diaphragme et demi ; ONI Shadows assombrit les ombres en dessous, ONI Highlights éclaircit les lumières au-dessus.\n\nUn papier est une tonalité telle qu'un agrandisseur la tire : en vraie densité, la filtration propre du papier gardant un gris neutre du noir au blanc. Chaque papier apporte ses courbes, ses colorants et son blanc.\n\nLa compression des couleurs ramène les couleurs les plus vives vers un plafond, leur luminosité et leur teinte gardées, si bien qu'un vert reste vert ; les couleurs des peaux, des ciels et des feuillages restent telles quelles. Noir relevé remonte le noir, Blanc abaissé abaisse le blanc. Chaque papier repose sur sa propre compression, son noir et son blanc, marqués sur la piste ; les tonalités ONI reposent toutes trois à zéro."
+msgid "ONI Flat is the photo's pure inversion: each colour's density, read between the black and the white picked in Prepare the Roll, goes straight to the screen, that black on pure black and that white on pure white, with no curve laid over it. ONI Default lays a curve over it, a small toe and a wide shoulder, its middle tones a stop and a half brighter; ONI Shadows deepens the shadows under them, ONI Highlights brightens the lights over them.\n\nA paper is a tone as an enlarger prints it: in true density, the paper's own filtration keeping a grey neutral from black to white. Each paper brings its own curves, dyes and white.\n\nOn a colour photo, Colour compression eases the most vivid colours toward a ceiling, their lightness and hue kept, so a green stays green; the colours of skins, skies and leaves stay as they are. Black lift raises the black, White lift lowers the white. Each paper rests on its own compression, black and white, marked on the track; ONI's tones rest all three at none."
+msgstr "ONI Flat est l'inversion pure de la photo : la densité de chaque couleur, lue entre le noir et le blanc pointés dans Préparer la pellicule, va droit à l'écran, ce noir sur le noir pur et ce blanc sur le blanc pur, sans courbe posée dessus. ONI Default y pose une courbe, un petit pied et une large épaule, ses tons moyens plus clairs d'un diaphragme et demi ; ONI Shadows assombrit les ombres en dessous, ONI Highlights éclaircit les lumières au-dessus.\n\nUn papier est une tonalité telle qu'un agrandisseur la tire : en vraie densité, la filtration propre du papier gardant un gris neutre du noir au blanc. Chaque papier apporte ses courbes, ses colorants et son blanc.\n\nSur une photo en couleur, la compression des couleurs ramène les couleurs les plus vives vers un plafond, leur luminosité et leur teinte gardées, si bien qu'un vert reste vert ; les couleurs des peaux, des ciels et des feuillages restent telles quelles. Noir relevé remonte le noir, Blanc abaissé abaisse le blanc. Chaque papier repose sur sa propre compression, son noir et son blanc, marqués sur la piste ; les tonalités ONI reposent toutes trois à zéro."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Colour compression"
@@ -5270,7 +5274,7 @@ msgid "Zones: {shares}"
 msgstr "Zones : {shares}"
 
 #: crates/oni-app/src/app/zoning.rs
-msgid "Out of the print’s reach: {zones}"
+msgid "Out of the print's reach: {zones}"
 msgstr "Hors de portée du tirage : {zones}"
 
 #: crates/oni-app/src/app.rs

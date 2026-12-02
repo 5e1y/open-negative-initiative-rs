@@ -207,7 +207,12 @@ fn centiles(ctl: &oni_app::app::Ctl, from: usize) -> (f64, f64) {
     (after("p99 "), after("gap p50 "))
 }
 
+/// A bench, `ONI_BENCH_ZONES=1`, on a quiet machine: the bounds compare two timed drags, which a run of every check at
+/// once makes noise of.
 pub(crate) fn a_slider_s_picture_comes_at_most_a_frame_later_with_the_zones_and_the_histogram_keeps_its_pace() {
+    if std::env::var_os("ONI_BENCH_ZONES").is_none() {
+        return eprintln!("ONI_BENCH_ZONES is unset: the zones' latency is not timed");
+    }
     let root = common::Root::new("zones-latency");
     common::graded_tiff(&root.scans().join("A.tif"), 4000, 2667, 0.6);
     let Some(app) = common::launch(root).size(1440, 900).show() else { return };

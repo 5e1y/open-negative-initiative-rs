@@ -126,11 +126,11 @@ impl Ctl {
         }
     }
 
-    /// The size the status line says: the photo's kept size, the crop's own figure, but in Scratches, which shows the
-    /// whole scan, its size; never a render's reduced extent scaled back up.
+    /// The size the status line says: the photo's kept size, the crop's own figure, but the whole scan's where a tool
+    /// shows it, Crop's own framing aside; never a render's reduced extent scaled back up.
     fn shown_size(&self) -> Option<(f64, f64)> {
         let whole = self.state.borrow().placed().and_then(|p| p.geometry.filter(|g| g.crop_bypassed).map(|_| p.full));
-        whole.filter(|_| self.scratching()).or_else(|| self.kept_size())
+        whole.filter(|_| !self.cropping()).or_else(|| self.kept_size())
     }
 
     /// The open frame's decode failed under the reading it still wants: the card says why, and offers

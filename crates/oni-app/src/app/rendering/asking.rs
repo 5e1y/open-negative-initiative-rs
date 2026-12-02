@@ -39,8 +39,8 @@ impl Ctl {
         }
         self.look_at_plots();
         let size = self.canvas_size();
-        // The crop framed, or a scratch followed past it: the whole scan is shown, its crop kept as it is.
-        let uncropped = self.cropping() || self.scratching();
+        // The whole scan is shown where a tool works past the crop, the crop kept as it is.
+        let uncropped = self.whole_shown();
         let zones = self.zones_asked();
         let (job, wants_full, heal) = {
             let mut guard = self.state.borrow_mut();
