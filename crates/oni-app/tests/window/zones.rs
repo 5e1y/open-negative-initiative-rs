@@ -54,10 +54,10 @@ fn shots(app: &common::App, name: &str) {
     }
 }
 
-/// A drag of `notches` steps on Exposure at a trackpad's pace, every landing laid as it comes.
-fn drag(app: &common::App, notches: usize) {
+/// A drag of `notches` steps on `field` at a trackpad's pace, every landing laid as it comes.
+fn drag(app: &common::App, field: Field, notches: usize) {
     let store = app.shell.window.global::<Store>();
-    let field = Field::Exposure.index();
+    let field = field.index();
     store.invoke_press(field, false);
     for k in 1..=notches {
         store.invoke_drag(field, 2.0 * k as f32, 300.0, false);
@@ -101,6 +101,16 @@ pub(crate) fn the_zones_switch_follow_the_photo_and_hide_under_its_tools() {
     assert!(near(rect(w, "ZonesLayer::overlay"), photo(w)), "on the photo at fit");
     assert_eq!(Preferences::load(&support).bool(preferences::ZONES), Some(true), "kept for the next launch");
     shots(&app, "on");
+
+    // Lifted ends hatch the zones the print cannot reach; the lifts undone, every zone is in reach again.
+    drag(&app, Field::BlackLift, 50);
+    drag(&app, Field::WhiteLift, 50);
+    let reach = || z.get_slots().iter().map(|s| s.reach).collect::<Vec<_>>();
+    assert!(!reach()[0] && !reach()[10], "{:?}", reach());
+    shots(&app, "hatched");
+    (0..2).for_each(|_| ctl.act(Act::Undo));
+    rig.quiet(&ctl);
+    assert!(reach().iter().all(|r| *r), "twin: at rest every zone is in reach");
     let measured = app.zones_measured();
 
     // 100 % and a pan: the overlay follows the photo, its zones kept.
@@ -140,7 +150,7 @@ pub(crate) fn the_zones_switch_follow_the_photo_and_hide_under_its_tools() {
 
     // A slider moves the zones; Undo gives the earlier ones back.
     let before = z.get_lines();
-    drag(&app, 12);
+    drag(&app, Field::Exposure, 12);
     assert_ne!(z.get_lines(), before, "twin: Exposure moved the zones");
     ctl.act(Act::Undo);
     rig.quiet(&ctl);
@@ -152,7 +162,7 @@ pub(crate) fn the_zones_switch_follow_the_photo_and_hide_under_its_tools() {
     assert!(!z.get_on() && !z.get_laid() && overlay(w).is_none());
     assert_eq!(Preferences::load(&support).bool(preferences::ZONES), Some(false));
     let measured = app.zones_measured();
-    drag(&app, 6);
+    drag(&app, Field::Exposure, 6);
     assert_eq!(app.zones_measured(), measured, "off, a slider measures no zone");
     ctl.act(Act::Undo);
     rig.chord_with(&[Key::Control, Key::Alt], "y");
@@ -193,11 +203,11 @@ pub(crate) fn a_slider_s_picture_comes_at_most_a_frame_later_with_the_zones_and_
             ctl.act(Act::Zones);
             app.rig.until("the zones laid", Duration::from_secs(60), || z.get_laid());
         }
-        drag(&app, 30);
+        drag(&app, Field::Exposure, 30);
         ctl.act(Act::Undo);
         app.rig.quiet(&ctl);
         let (from, counted, began) = (ctl.state.borrow().notches().count(), ctl.state.borrow().notches().histogram_count(), Instant::now());
-        drag(&app, 120);
+        drag(&app, Field::Exposure, 120);
         let took = began.elapsed().as_secs_f64();
         let histograms = (ctl.state.borrow().notches().histogram_count() - counted) as f64 / took;
         let (p99, gap) = centiles(&ctl, from);
