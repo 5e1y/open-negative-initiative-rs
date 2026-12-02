@@ -1,6 +1,5 @@
-//! Lighting's Auto key in the window: a small key beside the block's reset, never under the block; pressed on roll #8's
-//! first frame, it writes the White point alone, read off the interface thread, Exposure where the hand left it, and one
-//! undo takes it back.
+//! Lighting's Auto key: beside the block's reset, never under it; pressed on roll #8's first frame, its White point moved
+//! by hand, it lays the frame's reading alone, read off the window, Exposure kept, and one undo takes it back.
 
 use i_slint_backend_testing::AccessibleRole as Role;
 use oni_app::app::{Options, Shell};
@@ -79,18 +78,24 @@ pub(crate) fn the_auto_key_beside_lighting_s_reset_writes_the_white_point_alone_
     assert!((0.0..24.0).contains(&gap), "the reset right beside the key: {gap} {key:?} {resets:?}");
     rig.shot("auto-lighting-key");
 
+    // A frame may rest on its reading, which Auto White Point lays: the hand moves it off, so the press has one to write.
+    w.global::<Store>().invoke_step(Field::WhitePoint.index(), 6);
+    rig.settle();
     let before = ctl.state.borrow().store().settings().clone();
+    let open = ctl.state.borrow().open_path().map(str::to_string).unwrap();
+    let reading = oni_app::measuring::white_point(&open, &before).expect("the frame reads a White point");
+    // Twin: the hand's White point is not the reading, so the press laying none would fail below.
+    assert_ne!(before.print.white_point, reading, "the hand left the White point off the frame's reading");
     common::click(&rig, w, key.middle());
-    rig.until("the key's landing", Duration::from_secs(300), || {
-        ctl.state.borrow().store().settings().print.white_point != before.print.white_point
-    });
+    assert!(panel.get_lighting(), "the key held from its press");
+    rig.until("the key's landing", Duration::from_secs(300), || !panel.get_lighting());
     let after = ctl.state.borrow().store().settings().clone();
-    println!("DSC_6432: White point {:+.3}, Exposure {:+.2}", after.print.white_point, after.print.exposure);
+    println!("DSC_6432: White point {:+.3} from the hand's {:+.3}", after.print.white_point, before.print.white_point);
+    assert_eq!(after.print.white_point, reading, "the press lays the frame's reading");
     assert!(before.print.exposure != 0.0 && after.print.exposure == before.print.exposure, "Exposure stays where the hand left it");
     let kept = Print { white_point: before.print.white_point, ..after.print };
     assert_eq!(kept, before.print, "nothing else of Lighting moves");
     assert_eq!(oni_settings::PipelineSettings { print: before.print, ..after.clone() }, before, "nothing else of the photo moves");
-    assert!(!panel.get_lighting(), "the key ready again once it landed");
 
     ctl.act(oni_app::Act::Undo);
     rig.pump();

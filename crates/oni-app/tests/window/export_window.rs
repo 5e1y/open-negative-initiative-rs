@@ -69,7 +69,8 @@ fn differing(a: &[u8], b: &[u8]) -> usize {
     a.chunks_exact(4).zip(b.chunks_exact(4)).filter(|(p, q)| (0..3).any(|c| p[c].abs_diff(q[c]) > 3)).count()
 }
 
-/// Mean of each block of a `blocks` × `blocks` grid, as 0–1 values.
+/// Mean of every pixel of each block of an `n` × `n` grid, as 0–1 values: every second pixel of a
+/// 760 px canvas would move a block by up to 0.04 on the rebate's edge, twice the bound.
 fn blocks(width: usize, height: usize, pixels: impl Fn(usize, usize) -> [f64; 3], n: usize) -> Vec<[f64; 3]> {
     let mut out = Vec::new();
     for by in 0..n {
@@ -77,8 +78,8 @@ fn blocks(width: usize, height: usize, pixels: impl Fn(usize, usize) -> [f64; 3]
             let (x0, x1, y0, y1) = (bx * width / n, (bx + 1) * width / n, by * height / n, (by + 1) * height / n);
             let mut sum = [0.0; 3];
             let mut count = 0.0;
-            for y in (y0..y1).step_by(2) {
-                for x in (x0..x1).step_by(2) {
+            for y in y0..y1 {
+                for x in x0..x1 {
                     let p = pixels(x, y);
                     (0..3).for_each(|c| sum[c] += p[c]);
                     count += 1.0;
@@ -312,9 +313,11 @@ pub(crate) fn the_export_surface_writes_what_the_proofed_canvas_shows_and_only_o
     let off = worst(&written, &canvas);
     println!("file against canvas: worst block {:.4}", off);
     assert!(off < 0.02, "the file is not what the canvas showed: {off}");
-    // Twin: the same comparison against the canvas with red and blue swapped fails.
+    // Twins: the same comparison against the canvas with red and blue swapped, or proofed into sRGB, fails.
     let swapped: Vec<[f64; 3]> = canvas.iter().map(|p| [p[2], p[1], p[0]]).collect();
     assert!(worst(&written, &swapped) > 0.02);
+    let narrower = blocks(fw, fh, |x, y| std::array::from_fn(|c| f64::from(srgb[(y * fw + x) * 4 + c]) / 255.0), 12);
+    assert!(worst(&written, &narrower) > 0.02, "the file is the sRGB proof: {}", worst(&written, &narrower));
 
     // What a hand set kept beside the photo, the artist remembered rather than frozen in it, the journal
     // noted and the settings remembered.

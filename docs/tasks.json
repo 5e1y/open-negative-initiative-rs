@@ -16456,5 +16456,12 @@
     "title": "LibRaw master 4ebe3c74 (0.23's snapshot) vendored unmodified, its raw options pinned on every handle",
     "status": "done",
     "detail": "crates/oni-libraw/libraw holds upstream's src, libraw and internal at 4ebe3c74 as they are, the colour table's 834 entries and two aliases now upstream's own; build.rs compiles its two new decoders (nikonhe.cpp, sony_arw6.cpp). pinned.c makes every handle through oni_init, which pins rawparams.options to CONVERTFLOAT_TO_INT, so Samsung's older decoder, Canon's as-shot CCT, CR3's frame limit and Panasonic's user crop stay off whatever LibRaw's defaults become (pinned_knobs: the knob and every handle through the helper, each with a twin). Nikon's High Efficiency RAW stays read through Adobe DNG Converter (owner's call, 2026-12-02): -6 as before, its message no longer says LibRaw cannot read it (fr, es). LIBRAW_VERSION moves the decode stamp, so every kept decode is made again. Measured on seven files (two Z f NEF, S1R RW2, A7R II ARW, 350D CR2, X-E4 and X-Pro3 RAF), half and whole: identical to the bit but the X-Trans whole decodes, whose interpolation now starts from the sensor's own pixels (channel means within 1e-6); the owner waived a finer measure. Upstream also brings Sony ARW6 and multi-tile pana8 files, Canon ColorDataSubVer 65/66 levels, newer crops (R10, R50, A1 II, RX1R III, A7 V, A7R VI, X-T30 III, X2D II), normalize_model's race gone and about 35 hardening fixes."
+  },
+  {
+    "id": 5303,
+    "type": "test",
+    "title": "Two roll-#8 window checks measure what they mean: the export against the proofed canvas on every pixel, and Lighting's Auto key on a White point the hand moved",
+    "status": "done",
+    "detail": "export_window averaged every second pixel of each block: on the rig's 760 px canvas the rebate's one-pixel edge moved a block by up to 0.038, twice the 0.02 bound (0.0248 measured); every pixel gives 0.0099, the file and the canvas agreeing (shift 0, tones within 0.006), and a second twin, the file against the sRGB proof, fails at 0.092. auto_lighting waited for the White point to change on a frame already resting on its Auto White Point reading (CLAUDE.md, #4147, #4972), which the press rightly leaves as it is with no undo step: the hand now moves the White point six notches first, the check waits on the key's own landing and asserts the reading laid, its twin the hand's value off that reading. No app code moved; both had gone unseen while full checks ran without ONI_RAW_DIR."
   }
 ]
