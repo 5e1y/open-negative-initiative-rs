@@ -27,9 +27,10 @@ struct Frame {
     aim: vec4<f32>,
     // x the key light, y the softbox overhead, z the rim behind, w the floor's mirror.
     light: vec4<f32>,
-    // x and z how far the lens looks off its axis, across and down, in picture heights.
+    // x and z how far the lens looks off its axis, across and down, y how far in from its sides the picture
+    // falls to black, all in picture heights.
     lens: vec4<f32>,
-    // z the pass, 1 the one that draws edges again; w the footer under the stage, in picture heights.
+    // z the pass, 1 the one that draws edges again.
     show: vec4<f32>,
     gifts: array<Gift, 4>,
 }

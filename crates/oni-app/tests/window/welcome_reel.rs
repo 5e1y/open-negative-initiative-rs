@@ -173,13 +173,10 @@ pub(crate) fn the_welcome_is_unwrapped_screen_by_screen() {
     rig.settle();
     let mut reel = Reel { rig: &rig, shell: &shell, out, clock: 0.0, cells: Vec::new() };
     let help = shell.window.global::<Help>();
-    // Before the stage's shader lands, the gift stands as its still: the welcome never waits on the GPU.
+    // A wrapped gift stands as its still: no frame of its take is asked for.
     reel.step(0.0);
     assert!(help.get_welcome_shown() && help.get_welcome_page() == 1, "the welcome opens on its first gift");
-    rig.until("the stage", std::time::Duration::from_secs(60), || {
-        shell.ctl.welcome_hold(Some(0.0));
-        help.get_stage_live() && help.get_stage().size().width > 0
-    });
+    assert!(!help.get_stage_live() && help.get_gift_shown() == 0, "the first gift wrapped, its still standing");
     // The overture on the welcome's own clock: the dark, the 1.6 ground and face, the turn to 2.0, the glide away.
     for at in [0.05, 0.4, 0.95, 1.15, 1.3, 1.5, 1.9, 2.3] {
         reel.step(at - reel.clock);
@@ -194,6 +191,7 @@ pub(crate) fn the_welcome_is_unwrapped_screen_by_screen() {
         reel.play(0.6, 0.2);
         assert_eq!(help.get_welcome_page(), page, "gift {gift}'s screen");
         assert!(help.get_opened_time() < 0.0, "gift {gift} still wrapped");
+        assert!(!help.get_stage_live() && light(&reel, reel.gift()) > 3.0, "gift {gift} wrapped stands as its still");
         reel.keep();
         // Twin: neither Return-less keys nor the wheel go on past a gift still wrapped.
         rig.key(&slint::SharedString::from(slint::platform::Key::DownArrow));
@@ -205,13 +203,28 @@ pub(crate) fn the_welcome_is_unwrapped_screen_by_screen() {
         } else {
             reel.tap(reel.gift());
         }
+        let opened = reel.clock;
         reel.step(0.05);
         assert!(help.get_opened_time() >= 0.0, "gift {gift} opened");
         let words = unwrap::title(gift);
         reel.play((unwrap::pop(gift) / 0.2).round() * 0.2, 0.2);
+        // Its take plays where it stood, its frames decoded off this thread: the one due comes without a wait on it.
+        let at = reel.clock;
+        rig.until(&format!("gift {gift}'s take"), std::time::Duration::from_secs(60), || {
+            shell.ctl.welcome_hold(Some(at));
+            help.get_stage_live()
+        });
+        assert_eq!(help.get_stage().size().width, 2000, "gift {gift}: a frame of its take, as the stage was filmed");
         reel.keep();
         assert!(light(&reel, reel.gift()) > 3.0, "gift {gift} drawn where it stands");
-        reel.play(((words + 1.2 - unwrap::pop(gift)) / 0.2).round() * 0.2, 0.2);
+        // It plays on through its fade, its words come, to the take's end.
+        let take = oni_app::stage::direction::take(gift);
+        reel.step(opened + (words + take) / 2.0 - reel.clock);
+        assert!(help.get_stage_live() && help.get_gift_shown() == -1, "gift {gift}: its take still plays as it fades, no still under it");
+        reel.step(opened + take + 0.05 - reel.clock);
+        // Twin: its take run, the stage holds no gift, and its film has the place.
+        assert!(!help.get_stage_live() && help.get_gift_shown() == -1, "gift {gift}: its take run, the stage empty");
+        reel.play(0.6, 0.2);
         reel.play(2.4, 0.2);
         // Its film plays in the demo's place, a frame of it decoded.
         assert_eq!(help.get_reel_gift(), gift as i32, "gift {gift}: its own film");

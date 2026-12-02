@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Folds a film's frames into the app's format (`app/help/reels.rs`): identical frames merged into one held longer,
-each kept frame a WebP of its own, all end to end in one file, and a list of each one's hold and length in bytes.
-`fold.py <frames> <out stem>`: a frame held long is kept finer than one the eye only passes."""
+"""`fold.py <frames> <out stem> [frames a second] [a passing frame's quality]`: a film's frames in the app's format
+(`app/help/reels.rs`), identical ones merged and held longer, each a WebP, end to end, with a list of holds and bytes."""
 import io
 import pathlib
 import sys
 
 from PIL import Image, ImageChops
 
-FPS = 25
 frames, stem = pathlib.Path(sys.argv[1]), sys.argv[2]
+FPS = float(sys.argv[3]) if len(sys.argv) > 3 else 25
+PASSING = int(sys.argv[4]) if len(sys.argv) > 4 else 65
 kept, holds = [], []
 for f in sorted(frames.glob('[0-9]*.png')):
     im = Image.open(f).convert('RGB')
@@ -21,7 +21,7 @@ for f in sorted(frames.glob('[0-9]*.png')):
 blobs = []
 for im, hold in zip(kept, holds):
     out = io.BytesIO()
-    im.save(out, 'WEBP', quality=82 if hold >= 0.3 else 65, method=6)
+    im.save(out, 'WEBP', quality=82 if hold >= 0.3 else PASSING, method=6)
     blobs.append(out.getvalue())
 w, h = kept[0].size
 pathlib.Path(stem + '.webps').write_bytes(b''.join(blobs))

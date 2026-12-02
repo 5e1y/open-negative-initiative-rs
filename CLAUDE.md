@@ -354,9 +354,14 @@ passes it only on the hand's word.
 - **WRAPPED 26 is a season's key** (owner's calls, 2026-11-27 and 28): through December and the January after it, the gallery's bar
   holds, just right of Edit, a keycap in the bar's own ink that opens the year on film, never in the editor; it counts in the bar's
   widths and folds like any key, so the bar never passes the window's edge.
-- **The welcome is a stage the GPU draws** (`app/help/welcome`): four gifts of foil marched as signed distances in WGSL, one function
-  of the cue (`stage::direction::frame`), so a check steps it on a held clock; its films are takes of the app's own renderer, WebP
-  decoded on up to three threads aimed where the film will be, never holding the interface.
+- **The welcome hands the GPU nothing** (owner's call, 2026-12-02; `app/help/welcome`): its four gifts of foil are takes of a stage
+  marched as signed distances in WGSL, one function of the cue (`stage::direction::frame`), filmed once by `scripts/welcome-assets`
+  and never drawn by the app, as an older Radeon's driver hung on that compute and froze its whole Mac: the stage's GPU half lives
+  with the takes' maker (`examples/welcome_stage`), the app keeping its direction alone, so it can build none. Wrapped, a gift is its
+  take's first frame, a still; opened, its take plays once, 50 frames a second, and ends on black, as tall as the window and twice as
+  wide, its sides fallen to black (`direction::TAKE_SHAPE`); it runs on behind another screen, so a gift come back to is where it
+  would be. The takes and the demos' films, takes of the app's own renderer, are WebP decoded on up to three threads aimed where the
+  film will be, never holding the interface; a check holds the clock and reads the very frame due (`Reel::held`).
 - **Every opening of the welcome begins on its overture** (owner's call, 2026-11-27), its menu's included: ONI 1.6 in 1.6's face
   (`ONI 1.6 Mark`, loaded nowhere else) on 1.6's ground #282828, a constant of the scene and never a live token, turns into ONI 2.0 on
   the welcome's black, then glides off the first gift.

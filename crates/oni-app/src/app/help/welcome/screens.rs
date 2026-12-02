@@ -4,11 +4,8 @@
 use super::super::reels::Reel;
 use super::super::{EDITION, KIT_GIFT};
 use crate::stage::direction::{self, Cue};
-use crate::stage::{Stage, glide};
+use crate::stage::glide;
 use slint::Timer;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
 /// How long one screen takes to give way to the next, in seconds.
@@ -49,15 +46,11 @@ pub fn progress(kept: Option<&str>) -> u8 {
     kept.and_then(|k| k.strip_prefix(EDITION)?.strip_prefix(':')?.parse::<u8>().ok()).unwrap_or(0) & 0b1111
 }
 
-/// The stage while the welcome shows.
+/// The welcome while it shows: its clock, its screens, its films.
 pub(in crate::app) struct Playing {
-    pub(super) stage: Option<Stage>,
-    /// The pipeline being built off this thread, so the sheet opens at once; gone, the stage failed.
-    pub(super) building: Option<Receiver<(Stage, f32)>>,
-    /// The most pixels this GPU draws in a screen's frame.
-    pub(super) most: f32,
-    pub(super) target: Option<wgpu::Texture>,
-    pub(super) revision: i32,
+    /// The gifts' takes, each decoded as it plays off this thread, and the gift whose take the sheet holds a frame of.
+    pub(super) takes: Vec<Reel>,
+    pub(super) filmed: Option<usize>,
     pub(super) began: Instant,
     /// A check's clock, in seconds, in place of the time since the welcome opened.
     pub(super) held: Option<f32>,
@@ -68,9 +61,8 @@ pub(in crate::app) struct Playing {
     pub(super) origin: f32,
     /// When each gift was opened, on the welcome's clock; one opened on an earlier launch long before.
     pub(super) opened: [Option<f32>; 4],
-    /// The sheet's size and its footer's band, in the window's points.
+    /// The sheet's size, in the window's points.
     pub(super) size: (f32, f32),
-    pub(super) foot: f32,
     /// Where the film stands across the sheet, as a share of its width: the wrapped gift stands there.
     pub(super) middle: f32,
     /// When the message was asked past its announcement, on the welcome's clock; how far it had turned when the
@@ -81,11 +73,9 @@ pub(in crate::app) struct Playing {
     pub(super) wrapped: bool,
     /// Whether the overture, 1.6 turning into 2.0, still plays over the first screen.
     pub(super) overture: bool,
-    /// Whether the GPU is still drawing the last picture handed to it.
-    pub(super) flying: Arc<AtomicBool>,
-    /// The gifts' films, each decoded as it plays off this thread.
+    /// The screens' demos, each decoded as it plays off this thread.
     pub(super) reels: Vec<Reel>,
-    /// Kept so its frames keep coming; dropped with the stage.
+    /// Kept so its frames keep coming; dropped with the welcome.
     pub(super) _timer: Timer,
 }
 
@@ -162,7 +152,7 @@ impl Playing {
         self.origin + (slot(self.page) - self.origin) * self.travelled(now, still)
     }
 
-    /// The screen whose gift the stage draws: the one shown, or while the screens glide the one they leave if its gift
+    /// The screen whose gift the stage shows: the one shown, or while the screens glide the one they leave if its gift
     /// is still wrapped and the one shown has none to show.
     pub(super) fn staged(&self, now: f32) -> i32 {
         let showing = |page: i32| gift_of(page).is_some_and(|i| direction::kept(i, self.opened[i].map(|o| now - o)) > 0.0);
@@ -187,11 +177,45 @@ impl Playing {
         if still { 1.0 } else { glide(((now - self.moved) / TRAVEL).clamp(0.0, 1.0)) }
     }
 
+    /// How far into its take gift `i` is while it runs, from its opening until it has faded, whichever screen shows.
+    pub(super) fn running(&self, i: usize, now: f32) -> Option<f32> {
+        self.opened[i].map(|opened| now - opened).filter(|since| *since < direction::take(i))
+    }
+
     pub(super) fn cue(&self, now: f32) -> Cue {
         let (page, shown) = (self.staged(now), 1.0);
         let gift = gift_of(page);
         let since = gift.and_then(|i| self.opened[i]).map(|o| now - o);
         let aspect = self.size.0 / self.size.1.max(1.0);
-        Cue { gift, since, clock: now, aspect, foot: self.foot / self.size.1.max(1.0), shown, middle: self.middle }
+        // A wrapped gift stands as its take's first frame, a take's clock being its own.
+        Cue { gift, since, clock: since.unwrap_or(0.0), aspect, shown, middle: self.middle }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn playing() -> Playing {
+        let (takes, reels, began) = (Vec::new(), Vec::new(), Instant::now());
+        let (page, from, moved, origin, opened) = (1, 1, 0.0, 0.0, [None; 4]);
+        let (size, middle, told, left_turn) = ((1440.0, 900.0), 0.5, None, 0.0);
+        Playing { takes, filmed: None, began, held: None, page, from, moved, origin, opened, size, middle, told, left_turn, wrapped: false, overture: false, reels, _timer: Timer::default() }
+    }
+
+    #[test]
+    fn a_take_runs_from_its_gifts_opening_until_it_has_faded_whichever_screen_shows() {
+        let (mut play, take) = (playing(), direction::take(0));
+        assert_eq!(play.running(0, 5.0), None, "wrapped, no take runs");
+        assert!(play.open(5.0, false));
+        assert_eq!(play.running(0, 5.0), Some(0.0));
+        assert!(play.running(0, 5.0 + take - 0.01).is_some(), "through its fade, to its last frame");
+        assert_eq!(play.running(0, 5.0 + take), None, "run, the stage left to the sheet's black");
+        // Behind the next screen it runs on, so a screen come back to finds its take where it would be.
+        play.go(1, 5.5, false);
+        assert!(play.page != 1 && play.running(0, 5.6).is_some_and(|since| (since - 0.6).abs() < 1e-4));
+        // Twin: with nothing moving a gift lies open at once, and no take runs.
+        let mut still = playing();
+        assert!(still.open(5.0, true) && still.running(0, 5.0).is_none());
     }
 }

@@ -1,5 +1,5 @@
 //! The welcome's direction: one gift on its screen, still and wrapped, then coming undone where it stands,
-//! under a camera that barely moves. One function of the cue, so a check steps the film frame by frame.
+//! under a camera that barely moves. One function of the cue: a take is filmed frame by frame, and a check steps it.
 
 use super::ease::{glide, span};
 use super::unwrap::{self, opened, untied};
@@ -12,11 +12,10 @@ pub struct Cue {
     pub gift: Option<usize>,
     /// Seconds since it was opened; none while it is wrapped.
     pub since: Option<f32>,
-    /// Seconds since the welcome opened, which the idle moves run on.
+    /// The seconds the idle moves run on: a take's are those since its gift was opened.
     pub clock: f32,
-    /// The picture's width over its height, and the footer's keys under the stage, in picture heights.
+    /// The picture's width over its height.
     pub aspect: f32,
-    pub foot: f32,
     /// How much of its light the stage shows, 0 while one screen gives way to the next.
     pub shown: f32,
     /// Where the gift stands across the picture, as a share of its width: where its film will come.
@@ -25,7 +24,7 @@ pub struct Cue {
 
 impl Cue {
     pub fn at(gift: Option<usize>, since: Option<f32>) -> Cue {
-        Cue { gift, since, clock: since.unwrap_or(0.0), aspect: 1.6, foot: 0.0, shown: 1.0, middle: 0.5 }
+        Cue { gift, since, clock: since.unwrap_or(0.0), aspect: TAKE_SHAPE, shown: 1.0, middle: 0.5 }
     }
 }
 
@@ -56,6 +55,21 @@ const EYE: [f32; 3] = [-5.2, 4.0, 15.2];
 const AIM: [f32; 3] = [0.0, 2.35, 0.0];
 /// Once its words come, a gift fades away in this many seconds and its demo takes the stage.
 const FADE: f32 = 0.6;
+/// A take's width over its height, and how far in from its sides it falls to black, in picture heights: as tall as
+/// the window, it reaches a laptop window's edges, and stands on the black of one wider.
+pub const TAKE_SHAPE: f32 = 2.0;
+const SIDES: f32 = 0.4;
+
+/// How long a gift's take runs: from its opening until it has faded.
+pub fn take(gift: usize) -> f32 {
+    unwrap::title(gift) + FADE
+}
+
+/// The frames a take is filmed at each second, and how many it holds: from its opening to its first black frame.
+pub const TAKE_RATE: f32 = 50.0;
+pub fn frames(gift: usize) -> usize {
+    (take(gift) * TAKE_RATE).ceil() as usize + 1
+}
 
 /// How much of the stage's light a gift opened `since` seconds ago keeps: whole until its words come, then none.
 pub fn kept(gift: usize, since: Option<f32>) -> f32 {
@@ -85,7 +99,7 @@ fn gift(i: usize, cue: &Cue) -> Gift {
 /// The picture at `cue`: the screen's gift alone in the middle, the same camera for each, fading once opened.
 pub fn frame(cue: &Cue) -> Frame {
     let Some(i) = cue.gift else {
-        return Frame { view: [0.0, 0.0, cue.clock, 0.0], show: [0.0, 0.0, 0.0, cue.foot], ..Frame::default() };
+        return Frame { view: [0.0, 0.0, cue.clock, 0.0], ..Frame::default() };
     };
     let s = STAND[i];
     let drift = 0.25 * (cue.clock * 0.11).sin();
@@ -95,14 +109,14 @@ pub fn frame(cue: &Cue) -> Frame {
         eye: [EYE[0] + drift, EYE[1], EYE[2], 2.3],
         aim: [AIM[0], AIM[1], AIM[2], 3.0 * s.size.max(1.0)],
         light: [1.0, 1.0, 0.9, 1.0],
-        lens: [(cue.middle - 0.5) * cue.aspect, 0.0, 0.0, 0.0],
-        show: [0.0, 0.0, 0.0, cue.foot],
+        lens: [(cue.middle - 0.5) * cue.aspect, SIDES, 0.0, 0.0],
         gifts,
+        ..Frame::default()
     };
     // The wrapped gift's middle on the picture's middle line, whatever its size: the film's line once it is opened.
     let rest = Frame { gifts: std::array::from_fn(|k| if k == i { gift(i, &Cue { since: None, ..*cue }) } else { Gift::default() }), ..frame };
     let [_, top, _, tall] = gift_spot(&rest, cue.aspect).unwrap_or([0.0, 0.25, 0.0, 0.5]);
-    Frame { lens: [frame.lens[0], 0.0, 0.5 - (top + tall / 2.0), 0.0], ..frame }
+    Frame { lens: [frame.lens[0], SIDES, 0.5 - (top + tall / 2.0), 0.0], ..frame }
 }
 
 /// Where a point of the stage falls in `frame`'s picture, as shares of its width and height.

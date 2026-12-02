@@ -1,14 +1,16 @@
 //! `welcome_stage <out.png> <gift|message> [seconds since opened] [width height]`: the stage as the GPU draws it;
-//! `--stills <dir>`: each gift's still, wrapped and opened. `ONI_STAGE_WGSL`: the shader's folder; `ONI_STAGE_TIME`: a pace.
+//! `--takes <dir>`: each gift's still and its take's frames. `ONI_STAGE_WGSL`: a shader's folder; `ONI_STAGE_TIME`: a pace.
+
+mod stage;
 
 use oni_app::render::Device;
-use oni_app::stage::direction::{Cue, frame};
-use oni_app::stage::{FINISH, Stage, source, unwrap};
+use oni_app::stage::direction::{Cue, TAKE_RATE, TAKE_SHAPE, frame, frames};
+use stage::{FINISH, Stage, source};
 use std::path::Path;
 use std::time::Instant;
 
-/// A still's size: the stage's own shape, as wide as a large window's middle needs.
-const STILL: (u32, u32) = (1600, 1000);
+/// A take's height in pixels: as fine as a large window shows its gift.
+const TALL: u32 = 1000;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -25,15 +27,19 @@ fn main() {
     if let Some(error) = pollster::block_on(scope.pop()) {
         panic!("{error}");
     }
-    if args[0] == "--stills" {
+    if args[0] == "--takes" {
         let out = Path::new(&args[1]);
+        let size = ((TALL as f32 * TAKE_SHAPE).round() as u32, TALL);
         for gift in 0..4 {
-            for (name, since) in [("closed", None), ("opened", Some(unwrap::length(gift) + 30.0))] {
-                let mut cue = Cue::at(Some(gift), since);
-                cue.aspect = STILL.0 as f32 / STILL.1 as f32;
-                let pixels = drawn(&gpu, &mut stage, &cue, STILL);
-                jpeg(&out.join(format!("gift-{gift}-{name}.jpg")), &pixels, STILL);
+            let folder = out.join(format!("gift-{gift}"));
+            std::fs::create_dir_all(&folder).unwrap();
+            jpeg(&out.join(format!("gift-{gift}-closed.jpg")), &drawn(&gpu, &mut stage, &Cue::at(Some(gift), None), size), size);
+            // From its opening to its first black frame, the sheet's own ground once the take has run.
+            for k in 0..frames(gift) {
+                let pixels = drawn(&gpu, &mut stage, &Cue::at(Some(gift), Some(k as f32 / TAKE_RATE)), size);
+                png(&folder.join(format!("{k:04}.png")), &pixels, size);
             }
+            println!("{}", folder.display());
         }
         return;
     }
@@ -53,11 +59,14 @@ fn main() {
         }
         println!("{:.2} ms a picture", began.elapsed().as_secs_f64() * 1000.0 / f64::from(count));
     }
-    let pixels = drawn(&gpu, &mut stage, &cue, (width, height));
-    let mut encoder = png::Encoder::new(std::io::BufWriter::new(std::fs::File::create(&args[0]).unwrap()), width, height);
+    png(Path::new(&args[0]), &drawn(&gpu, &mut stage, &cue, (width, height)), (width, height));
+}
+
+fn png(path: &Path, rgba: &[u8], (width, height): (u32, u32)) {
+    let mut encoder = png::Encoder::new(std::io::BufWriter::new(std::fs::File::create(path).unwrap()), width, height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
-    encoder.write_header().unwrap().write_image_data(&pixels).unwrap();
+    encoder.write_header().unwrap().write_image_data(rgba).unwrap();
 }
 
 fn drawn(gpu: &Device, stage: &mut Stage, cue: &Cue, (width, height): (u32, u32)) -> Vec<u8> {
@@ -67,7 +76,7 @@ fn drawn(gpu: &Device, stage: &mut Stage, cue: &Cue, (width, height): (u32, u32)
 }
 
 fn jpeg(path: &Path, rgba: &[u8], (width, height): (u32, u32)) {
-    let encoder = jpeg_encoder::Encoder::new_file(path, 88).unwrap();
+    let encoder = jpeg_encoder::Encoder::new_file(path, 92).unwrap();
     encoder.encode(rgba, width as u16, height as u16, jpeg_encoder::ColorType::Rgba).unwrap();
     println!("{}", path.display());
 }

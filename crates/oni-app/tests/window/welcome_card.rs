@@ -187,7 +187,7 @@ pub(crate) fn the_welcome_stands_on_the_windows_middle_line_at_every_size() {
     // The sheet's own size, below the window's menu where the window draws one: its middle is the one that counts.
     let size = std::rc::Rc::new(std::cell::Cell::new((0.0f32, 0.0f32)));
     let ear = size.clone();
-    help.on_welcome_sized(move |w, h, _, _| ear.set((w, h)));
+    help.on_welcome_sized(move |w, h, _| ear.set((w, h)));
     window.show().unwrap();
     let sheet = std::env::var_os("ONI_WELCOME_SHEET").map(std::path::PathBuf::from);
     let keep = |name: &str| {
@@ -205,7 +205,7 @@ pub(crate) fn the_welcome_stands_on_the_windows_middle_line_at_every_size() {
         for page in 1..=4usize {
             for opened in [false, true] {
                 shown(&rig, &help, page);
-                help.set_gift_shown(page as i32 - 1);
+                help.set_gift_shown(if opened { -1 } else { page as i32 - 1 });
                 if opened {
                     help.set_reel_gift(page as i32 - 1);
                     help.set_reel(film_frame(page - 1));

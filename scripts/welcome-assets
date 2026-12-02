@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # The welcome's pictures and films made again from the app itself, after the render, the stage or the interface
-# changes: the photo on each film (`welcome_stills`), each gift's still, the takes of the real app on a held clock
-# (`welcome_films`), then each film composed over them and filmed frame by frame in headless Chrome
-# (`crates/oni-app/welcome-motion`) at two pixels a point, a WebP a frame. Needs Node 22, Python 3 with Pillow
-# (WebP) and fontTools, and Chrome.
+# changes: the photo on each film (`welcome_stills`), each gift's still and its take as the GPU draws the stage
+# (`welcome_stage`), the takes of the real app on a held clock (`welcome_films`), then each film composed over them
+# and filmed frame by frame in headless Chrome (`crates/oni-app/welcome-motion`) at two pixels a point, a WebP a
+# frame. Needs Node 22, Python 3 with Pillow (WebP) and fontTools, and Chrome.
 # Usage: scripts/welcome-assets RAW, the demo RAW with its .json sidecar beside it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -19,7 +19,13 @@ mkdir -p "$scratch/renders"
 target/debug/examples/welcome_stills "$raw" "$scratch/renders" 0.68 0.22 kodak-ektar-100 fujifilm-velvia-50 kodak-tri-x-400 \
     kodak-portra-400 kodak-vision3-500t kodak-gold-200 fujifilm-provia-100f ilford-hp5-plus kodak-ektachrome-e100 \
     fujifilm-superia-1600 kodak-portra-160 kodak-ultramax-400 fujifilm-pro-400h
-target/debug/examples/welcome_stage --stills "$out"
+# Each gift's take, at the direction's 50 frames a second, every frame as fine as one held: a foil's detail is seen
+# as it turns.
+target/debug/examples/welcome_stage --takes "$scratch/gifts"
+for gift in 0 1 2 3; do
+    cp "$scratch/gifts/gift-$gift-closed.jpg" "$out/"
+    python3 "$motion/fold.py" "$scratch/gifts/gift-$gift" "$out/gift-$gift" 50 82
+done
 ONI_BACKGROUND=1 ONI_ONE=welcome_films::the_welcome_films_are_shot_in_the_real_app ONI_WELCOME_TAKES="$scratch/takes" \
     ONI_WELCOME_RENDERS="$scratch/renders" cargo test -p oni-app --test window -- --nocapture
 python3 "$motion/fonts.py" crates/oni-ui/fonts "$scratch/fonts"

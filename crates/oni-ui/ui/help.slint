@@ -36,14 +36,11 @@ export global Help {
     // Continue, acting at once on the screen shown: the overture skipped, the gift opened, the next screen, the
     // message turned, the welcome left.
     callback welcome-on();
-    // The stage the GPU draws, its revision bumped at each picture drawn into the same texture; while it is not
-    // drawn (not yet, or not on this GPU), each gift's still in its place.
+    // The frame of the gift's take as it plays, and whether one is held.
     in property <image> stage;
-    in property <int> stage-revision;
     in property <bool> stage-live;
-    // The gift the stage shows (-1 none) and how much of its light, as one screen gives way to the next.
+    // The gift whose still stands: wrapped, or opened until its take gives its first frame (-1 none).
     in property <int> gift-shown: -1;
-    in property <float> stage-shown: 1;
     // Where the gift stands in the window, which takes the click that opens it.
     in property <StageSpot> gift-spot;
     // Seconds since the screen's gift was opened, below 0 while wrapped; and when its words come.
@@ -57,7 +54,7 @@ export global Help {
     // The film last shown and its gift, its last frame kept on its screen as it glides away.
     in property <image> reel-from;
     in property <int> reel-from-gift: -1;
-    callback welcome-sized(length, length, length, float);
+    callback welcome-sized(length, length, float);
     callback welcome-open();
     callback welcome-go(int);
     // The wheel's or the trackpad's step: one a gesture, so its stream of events moves one screen.

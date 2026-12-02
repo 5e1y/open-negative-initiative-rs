@@ -128,6 +128,34 @@ fn a_first_read_of_a_long_log_starts_near_its_end_on_a_whole_line() {
 }
 
 #[test]
+fn the_welcome_hands_the_gpu_nothing() {
+    use std::path::{Path, PathBuf};
+    // The stage's GPU half lives with the takes' maker, outside the app, which so builds none: of the stage it keeps
+    // the direction alone, and neither it nor the welcome's sources name the GPU.
+    fn walk(dir: &Path, sources: &mut Vec<PathBuf>) {
+        for path in std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()) {
+            if path.is_dir() {
+                walk(&path, sources);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                sources.push(path);
+            }
+        }
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let (src, mut sources) = (root.join("src"), Vec::new());
+    walk(&src, &mut sources);
+    let names_gpu = |p: &Path| std::fs::read_to_string(p).unwrap().contains("wgpu");
+    let own = ["app/help/welcome.rs", "app/help/welcome", "app/help/reels.rs", "app/help/reels", "stage.rs", "stage"];
+    let welcome: Vec<_> = sources.iter().filter(|p| p.strip_prefix(&src).is_ok_and(|within| own.iter().any(|o| within.starts_with(o)))).collect();
+    assert!(welcome.len() >= 10, "the welcome's sources and the direction's are read: {welcome:?}");
+    for path in welcome {
+        assert!(!names_gpu(path), "{} names the GPU", path.display());
+    }
+    // Twin: the takes' maker does, and the app's own canvas.
+    assert!(names_gpu(&root.join("examples/welcome_stage/stage.rs")) && names_gpu(&src.join("display/gpu.rs")));
+}
+
+#[test]
 fn the_gifts_opened_are_kept_for_this_edition_alone() {
     use super::welcome::progress;
     assert_eq!(progress(Some(&format!("{EDITION}:5"))), 0b0101, "the first and third gifts opened");

@@ -1,5 +1,5 @@
 //! The welcome in the window: one screen a gift, each opened before the next, the message last. Its clock moves
-//! the screens and the gift the GPU draws into the texture the sheet shows; a check holds the clock and steps it.
+//! the screens and plays each gift's take, the GPU handed nothing; a check holds the clock and steps it.
 
 mod picture;
 mod screens;
@@ -8,14 +8,9 @@ use super::reels;
 use super::{EDITION, KIT_GIFT, WELCOME_KEY};
 use crate::Help;
 use crate::app::{Ctl, SHELL};
-use crate::stage::Stage;
 use oni_i18n::tr;
-use picture::BUDGET;
 use screens::{MESSAGE, On, gift_of, slot};
 use slint::{ComponentHandle, Image, Timer, TimerMode};
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
 
 pub(in crate::app) use screens::Playing;
@@ -29,7 +24,7 @@ pub const PROGRESS_KEY: &str = "welcomeProgress";
 impl Ctl {
     pub(super) fn wire_welcome(me: &std::rc::Rc<Ctl>, help: &Help) {
         let p = me.clone();
-        help.on_welcome_sized(move |width, height, foot, middle| p.welcome_set(|play| (play.size, play.foot, play.middle) = ((width, height), foot, middle)));
+        help.on_welcome_sized(move |width, height, middle| p.welcome_set(|play| (play.size, play.middle) = ((width, height), middle)));
         let p = me.clone();
         help.on_overture_skip(move || {
             p.welcome_set(|play| play.overture = false);
@@ -142,21 +137,11 @@ impl Ctl {
         let bits = progress(self.state.borrow().preferences.string(PROGRESS_KEY));
         let opened: [Option<f32>; 4] = std::array::from_fn(|i| (bits & (1 << i) != 0 || i == 1 && !KIT_GIFT).then_some(-1000.0));
         let page = (1..MESSAGE).find(|p| gift_of(*p).is_some_and(|i| opened[i].is_none())).unwrap_or(MESSAGE);
-        let (sender, building) = channel();
         {
             let mut s = self.state.borrow_mut();
             // Asked again while it shows, it starts over on the sheet already laid, which tells its size only as it
             // is built.
-            let (size, foot, middle) = s.help.welcome.as_ref().map_or(((0.0, 0.0), 0.0, 0.5), |play| (play.size, play.foot, play.middle));
-            let (device, queue) = (s.gpu.device.clone(), s.gpu.queue.clone());
-            // Its shader compiles off this thread: the sheet is there at once, each gift a still until it lands;
-            // a stage that fails on this GPU drops its end, and the stills stay.
-            let door = crate::render::app_gpu().map(|(_, _, door)| door);
-            let _ = std::thread::Builder::new().name("stage".into()).spawn(move || {
-                let mut stage = Stage::new(&device);
-                let pace = stage.pace(&device, &queue, door.as_deref());
-                let _ = sender.send((stage, pace));
-            });
+            let (size, middle) = s.help.welcome.as_ref().map_or(((0.0, 0.0), 0.5), |play| (play.size, play.middle));
             let timer = Timer::default();
             timer.start(TimerMode::Repeated, PACE, || {
                 if let Some(me) = SHELL.with(|s| s.borrow().upgrade()) {
@@ -164,11 +149,8 @@ impl Ctl {
                 }
             });
             s.help.welcome = Some(Playing {
-                stage: None,
-                building: Some(building),
-                most: BUDGET,
-                target: None,
-                revision: 0,
+                takes: reels::takes(),
+                filmed: None,
                 began: Instant::now(),
                 held: None,
                 page,
@@ -177,13 +159,11 @@ impl Ctl {
                 origin: slot(page),
                 opened,
                 size,
-                foot,
                 middle,
                 told: None,
                 left_turn: 0.0,
                 wrapped: false,
                 overture: !w.global::<crate::Motion>().get_reduced(),
-                flying: Arc::new(AtomicBool::new(false)),
                 reels: reels::reels(),
                 _timer: timer,
             });
@@ -197,7 +177,7 @@ impl Ctl {
         true
     }
 
-    /// From its last key alone: not shown again on the next launch; its stage and its clock go with it.
+    /// From its last key alone: not shown again on the next launch; its films and its clock go with it.
     pub(super) fn welcome_closed(&self) {
         let Some(w) = self.window() else { return };
         if !w.global::<Help>().get_welcome_shown() {
@@ -229,6 +209,15 @@ impl Ctl {
     /// The mystery gift's key, before it opens the Wrapped: the welcome goes on to its message once it closes.
     pub(super) fn welcome_wrapped(&self) {
         self.welcome_set(|play| play.wrapped = true);
+    }
+
+    /// The gifts kept opened, as stored, and stored again: a bench leaves the welcome as it found it.
+    pub fn welcome_kept(&self) -> Option<String> {
+        self.state.borrow().preferences.string(PROGRESS_KEY).map(str::to_owned)
+    }
+
+    pub fn welcome_keep(&self, kept: Option<String>) {
+        let _ = self.state.borrow_mut().preferences.set(PROGRESS_KEY, kept.map_or(serde_json::Value::Null, Into::into));
     }
 
     pub fn welcome_hold(&self, seconds: Option<f32>) {

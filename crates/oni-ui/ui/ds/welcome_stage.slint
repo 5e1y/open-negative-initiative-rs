@@ -1,4 +1,4 @@
-// The welcome's stage as the window lays it: the gift the GPU draws or its still, the words beside it, the frame
+// The welcome's stage as the window lays it: the gift's take or its still, the words beside it, the frame
 // a screen's demo plays in, and the rail that says which screen shows. Plain type, no colour but the content's.
 import { Colour, Space, Radius, Type } from "theme.slint";
 import { Label, TextRole, Tone } from "base.slint";
@@ -40,13 +40,16 @@ export global StageStyle {
     out property <length> rail: 3px;
     out property <length> rail-long: 18px;
     out property <length> rail-short: 8px;
-    // Each gift's still, wrapped then opened, where the stage is not drawn (`scripts/welcome-assets`).
+    // Each gift wrapped, its take's first frame (`scripts/welcome-assets`).
     out property <[image]> stills: [
-        @image-url("../welcome/gift-0-closed.jpg"), @image-url("../welcome/gift-0-opened.jpg"),
-        @image-url("../welcome/gift-1-closed.jpg"), @image-url("../welcome/gift-1-opened.jpg"),
-        @image-url("../welcome/gift-2-closed.jpg"), @image-url("../welcome/gift-2-opened.jpg"),
-        @image-url("../welcome/gift-3-closed.jpg"), @image-url("../welcome/gift-3-opened.jpg"),
+        @image-url("../welcome/gift-0-closed.jpg"), @image-url("../welcome/gift-1-closed.jpg"),
+        @image-url("../welcome/gift-2-closed.jpg"), @image-url("../welcome/gift-3-closed.jpg"),
     ];
+    // The stage goes dark behind the window's keys: how far above their band the dark begins and how far into it
+    // it is whole, as shares of the window's height, and how dark.
+    out property <float> foot-above: 0.07;
+    out property <float> foot-into: 0.02;
+    out property <float> foot-dark: 0.92;
 }
 
 // How far a beat has come: 0 before `from` seconds, 1 once `length` more have passed, landing as a weight.
@@ -55,36 +58,40 @@ export global Beat {
     public pure function glide(t: float, from: float, length: float) -> float { Curves.glide(max(0, min(1, (t - from) / length))) }
 }
 
-// The gift on the stage: the GPU's picture, or the gift's still while that is not drawn.
+// The gift on the stage: its take's frame while it plays, its still while it is wrapped, as tall as the window and
+// as wide as its own shape makes it.
 export component StagePicture inherits Rectangle {
     in property <image> source;
-    // Bumped when the texture behind `source` is drawn again in place, which changes no property.
-    in property <int> revision;
     in property <bool> live;
-    // The gift whose still stands in (-1 none), whether it is opened, and how much of it shows.
+    // The gift whose still stands while no frame of a take does (-1 none).
     in property <int> gift: -1;
-    in property <bool> opened;
-    in property <float> shown: 1;
-    // Where the gift stands across the picture, as a share of its width; the still moves there with it.
+    // Where the gift stands across the stage, as a share of its width.
     in property <float> middle: 0.5;
     // How far down the picture stands from its place, as it glides with its screen.
     in property <length> offset;
+    // The band of the window's keys, at the stage's foot.
+    in property <length> foot;
     background: StageStyle.ground;
-    if root.live: Image {
+    pure function dark(share: float) -> color { StageStyle.ground.with-alpha(share * StageStyle.foot-dark) }
+    if root.live || root.gift >= 0: Image {
+        x: root.middle * parent.width - self.width / 2;
         y: root.offset;
-        width: parent.width;
+        width: self.source.height > 0 ? parent.height * self.source.width / self.source.height : 0;
         height: parent.height;
-        source: root.source;
-        image-fit: root.revision < 0 ? ImageFit.contain : ImageFit.fill;
+        source: root.live ? root.source : StageStyle.stills[root.gift];
+        image-fit: fill;
     }
-    if !root.live && root.gift >= 0: Image {
-        x: (root.middle - 0.5) * parent.width;
-        y: root.offset;
-        width: parent.width;
-        height: parent.height;
-        source: StageStyle.stills[root.gift * 2 + (root.opened ? 1 : 0)];
-        image-fit: contain;
-        opacity: root.shown;
+    // The dark is the picture's own: it glides with it.
+    Rectangle {
+        y: root.offset + parent.height - root.foot - StageStyle.foot-above * parent.height;
+        height: (StageStyle.foot-above + StageStyle.foot-into) * parent.height;
+        // An ease in and out, in five stops.
+        background: @linear-gradient(180deg, root.dark(0) 0%, root.dark(0.156) 25%, root.dark(0.5) 50%, root.dark(0.844) 75%, root.dark(1) 100%);
+    }
+    Rectangle {
+        y: root.offset + parent.height - root.foot + StageStyle.foot-into * parent.height;
+        height: root.foot - StageStyle.foot-into * parent.height;
+        background: root.dark(1);
     }
 }
 

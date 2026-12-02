@@ -7,8 +7,8 @@ struct Finish {
     // x where the words' veil begins, in pixels (past the picture: none), y its depth, z the glow's strength,
     // w how far a spreading pass reaches, in picture heights.
     veil: vec4<f32>,
-    // x where the footer's band begins, in pixels: the stage goes dark behind the window's keys.
-    foot: vec4<f32>,
+    // x how far in from its sides the picture falls to black, in pixels (0: nowhere), so it stands on a wider black.
+    sides: vec4<f32>,
 }
 
 @group(0) @binding(0) var<uniform> finish: Finish;
@@ -86,7 +86,9 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let off = (pixel - 0.5 * size) / size.y;
     colour *= 1.0 - 0.3 * dot(off, off);
     colour *= 1.0 - finish.veil.y * smoothstep(finish.veil.x - 0.16 * size.y, finish.veil.x + 0.05 * size.y, pixel.x);
-    colour *= 1.0 - 0.92 * smoothstep(finish.foot.x - 0.07 * size.y, finish.foot.x + 0.02 * size.y, pixel.y);
+    if finish.sides.x > 0.0 {
+        colour *= smoothstep(0.0, finish.sides.x, min(pixel.x, size.x - pixel.x));
+    }
     let dither = (hash(pixel + finish.view.z) + hash(pixel * 1.7 + 11.0) - 1.0) / 255.0;
     textureStore(screen, vec2<i32>(id.xy), vec4<f32>(clamp(colour + dither, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0));
 }

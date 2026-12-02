@@ -33,6 +33,7 @@
 //! `ONI_BENCH=wrapped` shows the year on film, holds each scene until it is told and saves every card.
 //! `ONI_BENCH=balance` presses the open photo's Auto White Balance choices ten times, each timed to the screen.
 //! `ONI_BENCH=tldb` takes every place The Lens DB's mark or name shows, on its simulated service, into `ONI_SHOTS`.
+//! `ONI_BENCH=welcome` walks the welcome on a held clock, each gift wrapped, coming undone and told, into `ONI_SHOTS`.
 
 use crate::Store;
 use crate::app::Ctl;
@@ -63,6 +64,7 @@ mod answers;
 mod screens;
 pub mod tldb;
 mod wrapped;
+mod welcome;
 mod traverse;
 pub mod chain;
 use {zoom::*, traverse::*, crop::*, dedust::*, flows::*, presets::*, prepare::*, console::*, loupe::*, folded::*, grid::*, midzoom::*, sweep::*, compare::*, stocks::*, motion::*,
@@ -175,6 +177,7 @@ pub enum Mode {
     Wrapped,
     Balance,
     Tldb,
+    Welcome,
 }
 
 impl Mode {
@@ -219,6 +222,7 @@ pub fn requested() -> Option<Mode> {
         "wrapped" => Some(Mode::Wrapped),
         "balance" => Some(Mode::Balance),
         "tldb" => Some(Mode::Tldb),
+        "welcome" => Some(Mode::Welcome),
         "scroll" => Some(Mode::Scroll),
         _ => None,
     }
@@ -234,15 +238,6 @@ enum Phase {
 /// Drives the drag on the window's timers; `done` receives the report once the last notch is shown
 /// and the drag is undone, so the frame's sidecar reads as it did.
 pub fn start(ctl: &Rc<Ctl>, mode: Mode, done: impl FnOnce(String) + 'static) {
-    if mode == Mode::Zoom {
-        return zoom(ctl, done);
-    }
-    if mode == Mode::Traverse {
-        return traverse(ctl, done);
-    }
-    if mode == Mode::Midzoom {
-        return midzoom(ctl, done);
-    }
     if mode == Mode::Sweep {
         return sweep(ctl, done);
     }
@@ -286,12 +281,16 @@ pub fn start(ctl: &Rc<Ctl>, mode: Mode, done: impl FnOnce(String) + 'static) {
         return motion(ctl, done);
     }
     match mode {
+        Mode::Zoom => return zoom(ctl, done),
+        Mode::Traverse => return traverse(ctl, done),
+        Mode::Midzoom => return midzoom(ctl, done),
         Mode::Screens => return screens::screens(ctl, done),
         Mode::FilmStep => return screens::film_step(ctl, done),
         Mode::DigitalRoll => return digital_roll(ctl, done),
         Mode::Wrapped => return wrapped(ctl, done),
         Mode::Balance => return balance::presses(ctl, done),
         Mode::Tldb => return tldb::shots(ctl, done),
+        Mode::Welcome => return welcome::shots(ctl, done),
         Mode::Scroll => return scroll::scroll(ctl, done),
         Mode::Console => return console(ctl, done),
         Mode::Loupe => return loupe(ctl, done),

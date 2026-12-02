@@ -30,7 +30,7 @@ fn each_gift_stands_in_the_middle_at_the_size_its_words_tell() {
     assert!(sizes[3] > sizes[0].max(sizes[1]) && sizes[3] < sizes[2] * 0.75, "the mystery between: {sizes:?}");
     assert!(gift_spot(&frame(&Cue::at(None, None)), 1.6).is_none(), "no place on the message's screen");
     // Twin: a gift asked to stand left of the middle stands there.
-    let left = gift_spot(&frame(&Cue { middle: 0.3, ..Cue::at(Some(0), None) }), 1.6).unwrap();
+    let left = gift_spot(&frame(&Cue { middle: 0.3, aspect: 1.6, ..Cue::at(Some(0), None) }), 1.6).unwrap();
     assert!((left[0] + left[2] / 2.0 - 0.3).abs() < 0.08, "the small gift at 0.3 across: {left:?}");
 }
 
@@ -57,15 +57,4 @@ fn each_gift_comes_undone_in_its_own_way_and_ends_as_it_rests_opened() {
     // The mystery alone falls open; twin: the others keep their walls.
     assert_eq!(unwrap::opened(3).open, 1.0);
     assert!((0..3).all(|gift| unwrap::opened(gift).open == 0.0 && unwrap::untied(gift, unwrap::length(gift)).open == 0.0));
-}
-
-#[test]
-fn the_wordmark_tile_reads_as_ink_on_black() {
-    let (width, height, pixels) = super::tile(super::WORDMARK).expect("the wordmark decodes");
-    assert_eq!(pixels.len(), (width * height) as usize);
-    assert!(width > 8 * height, "one phrase on one row: {width}x{height}");
-    let inked = pixels.iter().filter(|&&p| p > 128).count() as f32 / pixels.len() as f32;
-    assert!((0.15..0.5).contains(&inked), "letters on black: {inked}");
-    // Twin: a tile cut short reads as nothing.
-    assert!(super::tile(&super::WORDMARK[..super::WORDMARK.len() / 2]).is_none());
 }

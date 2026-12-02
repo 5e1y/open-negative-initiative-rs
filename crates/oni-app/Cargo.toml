@@ -106,6 +106,10 @@ i-slint-backend-testing = { version = "=1.18.1", default-features = false }
 i-slint-core = { version = "=1.18.1", default-features = false }
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
 
+# The takes' maker holds the stage's GPU half, and its check.
+[[example]]
+name = "welcome_stage"
+test = true
 
 [[test]]
 name = "window"
