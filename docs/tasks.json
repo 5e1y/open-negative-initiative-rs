@@ -16344,5 +16344,12 @@
     "title": "Version 2.0.1",
     "status": "done",
     "detail": "Big rolls write behind the window (Prepare, Paste Settings and Paste to Roll, Reset the Roll, every gesture on many photos and its Undo), the load bar counting them; a digital roll's thumbnails drawn once; ten more cameras from LibRaw's upstream table; the third review of the deferred writes fixed at its sources."
+  },
+  {
+    "id": 5286,
+    "type": "test",
+    "title": "The surface gate's checks bound a wait by a submission on the adapter they run on",
+    "status": "done",
+    "detail": "On the Windows runner's software adapter one submission of an export took 138.5 ms, so `a_resize_during_an_export_waits_one_submission_not_the_render` failed its fixed 100 ms bound (run on b5a5b5cb), its 2,728 holds otherwise at 0.0 ms. Its bound and the 50 ms one of `an_export_on_an_engine_apart_leaves_the_editors_engine_free` now take the software adapter's factor (`render::tests::stretch`), as the render thread's other waits do; their twins, a wait of half the export or more, still fail."
   }
 ]

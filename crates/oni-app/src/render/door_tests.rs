@@ -60,7 +60,7 @@ fn a_resize_during_an_export_waits_one_submission_not_the_render() {
     let longest = holds.iter().max().copied().unwrap_or_default();
     println!("export render {:.0} ms; {}", took.as_secs_f64() * 1000.0, spread(&holds));
     assert!(holds.len() >= 5, "the render was too short to judge: {took:?}");
-    assert!(longest < Duration::from_millis(100), "a resize waited {longest:?} during an export");
+    assert!(longest < Duration::from_millis(100) * super::tests::stretch(), "a resize waited {longest:?} during an export");
 
     // Twin: the gate passed once for the whole render, as a guard held through it, makes the resize wait it.
     let (mut alone, door) = (Engine::on(&device), shared.door());
@@ -114,7 +114,7 @@ fn an_export_on_an_engine_apart_leaves_the_editors_engine_free() {
     let longest = waits.iter().max().copied().unwrap_or_default();
     println!("export apart {:.0} ms; {}", took.as_secs_f64() * 1000.0, spread(&waits));
     assert!(waits.len() >= 5, "the render was too short to judge: {took:?}");
-    assert!(longest < Duration::from_millis(50), "the editor's engine waited {longest:?} during an export apart");
+    assert!(longest < Duration::from_millis(50) * super::tests::stretch(), "the editor's engine waited {longest:?} during an export apart");
 
     // Twin: the export on the editor's own engine makes its lock wait the whole render.
     let exporting = shared.clone();
