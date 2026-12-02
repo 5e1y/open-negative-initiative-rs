@@ -105,7 +105,9 @@ pub(crate) fn a_stock_under_the_pointer_shows_on_the_photo_unwritten() {
     assert_eq!(stored(), own, "one Undo takes it back");
 
     // A click writes the stock under the pointer, its light's render the only one; Undo takes it back.
-    rig.settle();
+    // Counted once the canvas shows the Undo, whose render a software adapter takes seconds over.
+    let shows_undo = || ctl.state.borrow().rendered() >= ctl.state.borrow().store().revision();
+    rig.until("the Undo shown", Duration::from_secs(60), shows_undo);
     drop_menu(rig, w);
     let renders = ctl.state.borrow().renders();
     common::click(rig, w, common::in_popup(w, Role::Button, next.name()).middle());

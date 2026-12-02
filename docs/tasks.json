@@ -16365,5 +16365,12 @@
     "title": "The sidecar write check's margin takes the software adapter's factor",
     "status": "done",
     "detail": "On the Windows runner `archive::a_folder_opens_on_the_gallery_and_its_thumbnails_are_drawn_once` saw the sidecar written 1.03 s after the notch, past WRITE_DELAY and its 400 ms margin (run on 82e6c0af): the notch's render took 997 ms on the software adapter and the interface thread waited its submission, as the surface gate lets it. The margin takes `common::stretch()`, as every bound a window check sets; WRITE_DELAY stays the app's, and nothing is written before it, its twin, unchanged."
+  },
+  {
+    "id": 5289,
+    "type": "test",
+    "title": "The stock menu's click is counted once the canvas shows the Undo before it",
+    "status": "done",
+    "detail": "On the Windows runner `stock_menu::a_stock_under_the_pointer_shows_on_the_photo_unwritten` counted the click's renders while the Undo before it still rendered (run on 82e6c0af): a digital photo's render takes 10 to 17 s on the software adapter, and two settles of 0.9 s preceded the count, so the Undo's render landed among the click's. An Undo of a stock asks one render, which lays the store's revision on the canvas (measured on the Mac); the check now waits until the canvas shows that revision before it counts. Counted one too many, the check still fails on its bound."
   }
 ]
