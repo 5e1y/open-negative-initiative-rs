@@ -16358,5 +16358,12 @@
     "title": "The drop check's twin counts reads once the app's own watch has told what came before",
     "status": "done",
     "detail": "On the Windows runner `freshness::a_file_dropped_in_the_opened_folder_appears` counted 4 reads for 3 (run on 92aa29d6): every read it counts is the opened folder's, and Windows' polling watch, which looks every 2 s, told a photo the check had dropped again into that folder, or the one it took away, after the twin had taken its count. The check now unfolds Scans in the navigator, as a hand leaves it, and after the removal and after the twin's drop makes a folder there, waiting until the app's watch lists it and the read it asked has landed: its watch has then told every change made before it, a state and no time. The twin's drop lands once in the folder not opened; dropped in the opened folder instead, the check fails on its count (4 for 3). The rename checks go to `renames.rs`, `freshness.rs` past 400 lines."
+  },
+  {
+    "id": 5288,
+    "type": "test",
+    "title": "The sidecar write check's margin takes the software adapter's factor",
+    "status": "done",
+    "detail": "On the Windows runner `archive::a_folder_opens_on_the_gallery_and_its_thumbnails_are_drawn_once` saw the sidecar written 1.03 s after the notch, past WRITE_DELAY and its 400 ms margin (run on 82e6c0af): the notch's render took 997 ms on the software adapter and the interface thread waited its submission, as the surface gate lets it. The margin takes `common::stretch()`, as every bound a window check sets; WRITE_DELAY stays the app's, and nothing is written before it, its twin, unchanged."
   }
 ]

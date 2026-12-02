@@ -123,7 +123,7 @@ pub(crate) fn a_folder_opens_on_the_gallery_and_its_thumbnails_are_drawn_once() 
     assert_eq!(modified(&side), before, "nothing is written while the hand may still move");
     rig.until("the sidecar written", Duration::from_secs(2), || modified(&side) != before);
     let written = stepped.elapsed();
-    assert!(written >= WRITE_DELAY && written < WRITE_DELAY + Duration::from_millis(400), "{written:?}");
+    assert!(written >= WRITE_DELAY && written < WRITE_DELAY + Duration::from_millis(400) * common::stretch(), "{written:?}");
 
     // `Thumbnails.refreshDelay` after the write, the photo's thumbnail is drawn again on its new settings.
     wait(rig, thumbnails::REFRESH_DELAY - Duration::from_millis(300));
