@@ -93,6 +93,14 @@ impl Ctl {
         e.set_size_enabled(c.full().is_some());
         e.set_resized(c.settings.resize != Resize::Full);
         e.set_hdr(c.settings.hdr);
+        let in_colour = export::in_colour(c.targets.iter().map(|t| &t.settings), sheet, &space);
+        e.set_greyscale(c.settings.greyscale);
+        e.set_grey_shown(in_colour != Some(export::InColour::Colour));
+        e.set_grey_offered(in_colour.is_none());
+        e.set_grey_note(notes::grey_note(in_colour).into());
+        if let Some(texts) = notes::changed(e.get_grey_notes(), notes::grey_notes()) {
+            e.set_grey_notes(texts);
+        }
         e.set_sheet(c.sheet);
         e.set_bits(export::bits(c.settings.format()).into());
         let dims = c.full().map(|(fw, fh)| oni_settings::geometry::pixel_label(c.settings.resize.output_size(fw, fh)));

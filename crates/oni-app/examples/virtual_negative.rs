@@ -64,7 +64,8 @@ fn main() {
     }
     let icc = oni_colour::space::linear_working_icc().expect("the working space's profile");
     let none = oni_export::ifd::Directory::default();
-    let bytes = oni_export::tiff::encoded(w as usize, h as usize, &oni_colour::legs::Quantised::Sixteen(samples), true, &icc, &none, &none).expect("a TIFF");
+    let rendered = oni_export::Rendered { width: w as usize, height: h as usize, pixels: oni_colour::legs::Quantised::Sixteen(samples), channels: 4, icc };
+    let bytes = oni_export::tiff::encoded(&rendered, true, &none, &none).expect("a TIFF");
     std::fs::write(out, bytes).unwrap();
     // Read back as the app reads a plain file: the margin's bare film is the light written, to the code's rounding.
     let back = render::decode_full(out, Reading::of(&PipelineSettings::rest(ConversionMode::Negative, false))).expect("the TIFF reads");

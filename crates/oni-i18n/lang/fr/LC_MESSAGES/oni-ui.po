@@ -635,6 +635,18 @@ msgstr "Photos séparées"
 msgid "Contact Sheet"
 msgstr "Planche contact"
 
+#: crates/oni-ui/ui/export.slint
+msgid "Greyscale"
+msgstr "Niveaux de gris"
+
+#: crates/oni-ui/ui/export.slint
+msgid "Writes each black and white photo in one grey channel, its tones the luminance its colour file would hold, under a grey profile on the colour space's own curve: smaller, and grey to every reader. Offered when every photo is black and white and each has a file of its own; the four built-in presets leave it as it is."
+msgstr "Écrit chaque photo noir et blanc sur un seul canal gris, ses tons étant la luminance que contiendrait son fichier couleur, sous un profil gris sur la courbe propre à l’espace colorimétrique : plus léger, et gris pour tout lecteur. Proposé quand toutes les photos sont en noir et blanc et que chacune a son propre fichier ; les quatre préréglages intégrés le laissent tel quel."
+
+#: crates/oni-ui/ui/export.slint
+msgid "One grey channel"
+msgstr "Un seul canal gris"
+
 #: crates/oni-ui/ui/export.slint crates/oni-ui/ui/preset_deck.slint
 msgid "Presets"
 msgstr "Préréglages"
@@ -3500,6 +3512,22 @@ msgstr "Ce profil n’est plus lisible. Choisissez-en un autre."
 #: crates/oni-app/src/app/export_card/notes.rs
 msgid "No printer or paper profile is installed yet: load one, or get your paper's below."
 msgstr "Aucun profil d’imprimante ou de papier n’est encore installé : chargez-en un, ou obtenez celui de votre papier ci-dessous."
+
+#: crates/oni-app/src/app/export_card/notes.rs
+msgid "For black and white photos: a smaller file, grey to every reader."
+msgstr "Pour les photos noir et blanc : un fichier plus léger, gris pour tout lecteur."
+
+#: crates/oni-app/src/app/export_card/notes.rs
+msgid "A contact sheet is written in colour, its frame numbers orange."
+msgstr "Une planche contact s’écrit en couleur, ses numéros de vue en orange."
+
+#: crates/oni-app/src/app/export_card/notes.rs
+msgid "Some of these photos are in colour, so every file is written in colour."
+msgstr "Certaines de ces photos sont en couleur : tous les fichiers s’écrivent donc en couleur."
+
+#: crates/oni-app/src/app/export_card/notes.rs
+msgid "On a printer's profile every file is written in colour."
+msgstr "Sur un profil d’imprimante, tous les fichiers s’écrivent en couleur."
 
 #: crates/oni-app/src/app/export_card/notes.rs
 msgid "Until a profile is chosen, the picture stays in {space}."

@@ -1,8 +1,8 @@
 //! Export as a mode of the card, the Swift `Export` and `ExportPanel` without their views: the
 //! targets, each frame's line, the labels that count them, the renders and the write.
 
-use oni_colour::OutputProfile;
-use oni_export::{Format, Resize};
+use oni_colour::{OutputProfile, Space};
+use oni_export::{Format, Resize, Settings};
 use oni_i18n::{tr, trn};
 use oni_settings::PipelineSettings;
 use std::collections::BTreeSet;
@@ -26,6 +26,41 @@ const BAND_ROWS: u32 = 1024;
 pub struct Target {
     pub path: PathBuf,
     pub settings: PipelineSettings,
+}
+
+/// Why a batch is written in colour though one grey channel is asked: a contact sheet, a photo in colour
+/// among them or all of them, or a printer's profile, whose channels are its inks'.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum InColour {
+    Sheet,
+    Colour,
+    Mixed,
+    Printer,
+}
+
+/// What keeps these photos from one grey channel, `None` where every one is black and white.
+pub fn in_colour<'a>(photos: impl IntoIterator<Item = &'a PipelineSettings>, sheet: bool, space: &Space) -> Option<InColour> {
+    let (mut all, mut grey) = (0, 0);
+    for photo in photos {
+        all += 1;
+        grey += usize::from(photo.is_monochrome());
+    }
+    if sheet {
+        Some(InColour::Sheet)
+    } else if grey == 0 {
+        Some(InColour::Colour)
+    } else if grey < all {
+        Some(InColour::Mixed)
+    } else if matches!(space, Space::Profile(_)) {
+        Some(InColour::Printer)
+    } else {
+        None
+    }
+}
+
+/// The settings these photos are written with: one grey channel where it is offered, whatever the stored choice.
+pub fn writing<'a>(export: &Settings, photos: impl IntoIterator<Item = &'a PipelineSettings>, sheet: bool) -> Settings {
+    export.greyed(in_colour(photos, sheet, export.space()).is_none())
 }
 
 /// `exportNow`: the gallery's selection in the gallery's order, else the open photo.
@@ -176,6 +211,8 @@ pub fn import_report(installed: usize, refused: usize) -> Option<(String, String
 
 #[cfg(test)]
 mod digital_tests;
+#[cfg(test)]
+mod grey_tests;
 #[cfg(test)]
 mod heal_tests;
 

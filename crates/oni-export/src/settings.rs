@@ -1,4 +1,4 @@
-//! How the hand exports: format, space, compression, quality, resize, HDR, kept as one preference.
+//! How the hand exports: format, space, compression, quality, resize, HDR, greyscale, kept as one preference.
 
 use oni_colour::Space;
 use serde::{Deserialize, Serialize};
@@ -58,6 +58,9 @@ pub struct Settings {
     /// Writes the JPEG with a flat gain map so HDR screens lift the picture; the pixels do not
     /// change. Honoured by the writer alone, and only on JPEG.
     pub hdr: bool,
+    /// One grey channel, the colour file's luminance, for a batch of black and white photos alone: the
+    /// export decides where it applies (`Settings::greyed`), the hand only whether it wants it.
+    pub greyscale: bool,
 }
 
 impl Default for Settings {
@@ -69,6 +72,7 @@ impl Default for Settings {
             jpeg_quality: 0.85,
             resize: Resize::Full,
             hdr: false,
+            greyscale: false,
         }
     }
 }
@@ -101,6 +105,16 @@ impl Settings {
     pub fn writes_gain_map(&self) -> bool {
         self.hdr && self.format == Format::Jpeg
     }
+
+    /// The settings a file is written with: greyscale only where `offered`, whatever the hand's choice.
+    pub fn greyed(&self, offered: bool) -> Settings {
+        Settings { greyscale: self.greyscale && offered, ..self.clone() }
+    }
+
+    /// Samples a pixel in the file: RGBA, or one grey.
+    pub fn channels(&self) -> usize {
+        if self.greyscale { 1 } else { 4 }
+    }
 }
 
 // MARK: - The settings as one preference
@@ -114,6 +128,8 @@ struct Wire {
     compress_tiff: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     format: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    greyscale: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     hdr: Option<bool>,
     #[serde(rename = "jpegQuality", skip_serializing_if = "Option::is_none")]
@@ -137,6 +153,7 @@ impl Settings {
         let wire = Wire {
             compress_tiff: Some(self.compress_tiff),
             format: Some(self.format.key().to_owned()),
+            greyscale: Some(self.greyscale),
             hdr: Some(self.hdr),
             jpeg_quality: Some(self.jpeg_quality),
             resize_edge: Some(edge.to_owned()),
@@ -168,6 +185,9 @@ impl Settings {
         }
         if let Some(value) = wire.hdr {
             out.hdr = value;
+        }
+        if let Some(value) = wire.greyscale {
+            out.greyscale = value;
         }
         match (wire.resize_edge.as_deref(), wire.resize_pixels) {
             (Some("long"), Some(n)) if n > 0 => out.resize = Resize::LongestEdge(n),

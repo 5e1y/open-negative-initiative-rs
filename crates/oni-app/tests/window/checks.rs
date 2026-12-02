@@ -111,6 +111,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(export_flow::an_export_closes_its_surface_and_counts_its_frames_in_the_status_bar),
     check!(export_flow::the_estimate_weighs_the_file_the_export_writes),
     check!(export_sheet::a_selection_exports_as_one_contact_sheet_black_and_numbered),
+    check!(export_grey::the_greyscale_switch_is_offered_for_black_and_white_photos_alone),
     check!(sheet_paper::each_frame_of_a_sheet_on_a_paper_takes_its_own_correction),
     check!(filmstrip::the_filmstrip_numbers_its_frames_and_the_status_bar_says_the_place_and_the_save),
     check!(first_frame::a_first_drawable_owes_nothing_to_the_occlusion_state),

@@ -31,7 +31,8 @@ impl Preset {
         }
     }
 
-    /// Every field written, so where the hand started never shows.
+    /// Every field written, so where the hand started never shows; greyscale kept, as it follows the
+    /// photos where a key names a destination.
     pub fn applied(self, current: &Settings) -> Settings {
         let mut out = current.clone();
         match self {

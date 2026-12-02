@@ -36,6 +36,7 @@ impl Ctl {
                 let numbers = together::ranks(&paths, &folders);
                 let captions = Captions { numbers, inks };
                 let Some(sheet) = together::printed(&engine, &targets, sizes, &captions, export.space(), &stop)? else { return Ok(false) };
+                let export = export::writing(&export, targets.iter().map(|t| &t.settings), true);
                 let bytes = oni_export::file_bytes(sheet, &PaperCorrection::default(), &export, &metadata)?;
                 oni_export::land(oni_export::Landing { path: &destination, ledger: &mut ledger, replacing }, &bytes)?;
                 Ok::<_, Failure>(true)

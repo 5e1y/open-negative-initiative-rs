@@ -120,7 +120,8 @@ pub fn write_one(engine: &Shared, target: &Target, to: oni_export::Landing<'_>, 
         let decoded = full_decode(&target.path, crate::render::Reading::of(&target.settings))?;
         render_full_beside(engine, decoded, &target.settings)
     };
-    oni_export::write(&target.path, to, render, &target.settings.paper_correction, export, metadata)?;
+    let export = super::writing(export, [&target.settings], false);
+    oni_export::write(&target.path, to, render, &target.settings.paper_correction, &export, metadata)?;
     super::keep_line(&target.path, typed);
     Ok(())
 }

@@ -39,8 +39,10 @@ pub struct Image {
 pub struct Rendered {
     pub width: usize,
     pub height: usize,
-    /// RGBA, alpha at full scale.
+    /// RGBA, alpha at full scale, or one grey a pixel.
     pub pixels: Quantised,
+    /// Samples a pixel: 4, or 1 in greyscale.
+    pub channels: usize,
     pub icc: Vec<u8>,
 }
 
@@ -118,16 +120,18 @@ pub fn stem(source: &Path) -> String {
     source.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
-/// The one door from the working-space frame to the file's pixels: the space's matrix and curve,
-/// or the profile's own conversion, quantised to the format's depth.
+/// The one door from the working-space frame to the file's pixels: the space's matrix and curve, its
+/// luminance on that curve in greyscale, or the profile's own conversion, quantised to the format's depth.
 pub fn converted(image: &Image, export: &Settings) -> Result<Rendered, Failure> {
-    let icc = export.space().icc_data().ok_or(Failure::Profile)?;
+    let (grey, channels) = (export.greyscale, export.channels());
+    let icc = icc(export).ok_or(Failure::Profile)?;
     let bits = export.format().bits();
     let (w, h) = (image.width, image.height);
     if w == 0 || h == 0 || image.pixels.len() != w * h * 4 {
         return Err(Failure::Render);
     }
     let pixels = match export.space() {
+        // Never in greyscale: a printer's profile has no grey, refused with its icc above.
         Space::Profile(profile) => profile
             .converted(w, h, bits, |top, rows, out| {
                 out.copy_from_slice(&image.pixels[top * w * 4..(top + rows) * w * 4])
@@ -137,28 +141,28 @@ pub fn converted(image: &Image, export: &Settings) -> Result<Rendered, Failure> 
             let scale = if bits == 16 { 65535.0 } else { 255.0 };
             let encoded = |top: usize, rows: usize| {
                 let band = &image.pixels[top * w * 4..(top + rows) * w * 4];
-                let mut encoded = space.encoded(band)?;
+                let mut encoded = if grey { space.grey_encoded(band)? } else { space.encoded(band)? };
                 // Premultiplied, as Core Image renders: a clear pixel, a contact sheet's gutter, writes black.
-                for (p, s) in encoded.chunks_exact_mut(4).zip(band.chunks_exact(4)) {
+                for (p, s) in encoded.chunks_exact_mut(channels).zip(band.chunks_exact(4)) {
                     let a = s[3].clamp(0.0, 1.0);
-                    for v in &mut p[..3] {
-                        *v *= a;
+                    p.iter_mut().for_each(|v| *v *= a);
+                    if let Some(alpha) = p.get_mut(3) {
+                        *alpha = a;
                     }
-                    p[3] = a;
                 }
                 Some(encoded.into_iter().map(move |v| (v.clamp(0.0, 1.0) * scale).round()))
             };
             if bits == 16 {
-                let mut out = vec![0u16; w * h * 4];
-                oni_colour::legs::banded(h, w * 4, &mut out, oni_colour::legs::PIECE, true, |top, rows, o| {
+                let mut out = vec![0u16; w * h * channels];
+                oni_colour::legs::banded(h, w * channels, &mut out, oni_colour::legs::PIECE, true, |top, rows, o| {
                     o.iter_mut().zip(encoded(top, rows)?).for_each(|(o, v)| *o = v as u16);
                     Some(())
                 })
                 .ok_or(Failure::Render)?;
                 Quantised::Sixteen(out)
             } else {
-                let mut out = vec![0u8; w * h * 4];
-                oni_colour::legs::banded(h, w * 4, &mut out, oni_colour::legs::PIECE, true, |top, rows, o| {
+                let mut out = vec![0u8; w * h * channels];
+                oni_colour::legs::banded(h, w * channels, &mut out, oni_colour::legs::PIECE, true, |top, rows, o| {
                     o.iter_mut().zip(encoded(top, rows)?).for_each(|(o, v)| *o = v as u8);
                     Some(())
                 })
@@ -167,23 +171,22 @@ pub fn converted(image: &Image, export: &Settings) -> Result<Rendered, Failure> 
             }
         }
     };
-    Ok(Rendered { width: w, height: h, pixels, icc })
+    Ok(Rendered { width: w, height: h, pixels, channels, icc })
 }
 
-/// Renders through the output space so a switch of space shows on screen; encodes nothing.
-pub fn preview(image: &Image, export: &Settings) -> Result<Rendered, Failure> {
-    converted(image, export)
+/// The profile the file embeds: its space's, or that space's grey.
+fn icc(export: &Settings) -> Option<Vec<u8>> {
+    if export.greyscale { export.space().grey_icc_data() } else { export.space().icc_data() }
 }
 
 /// One function for the written file and the estimate, so the estimate weighs what the file carries.
 pub fn encoded(rendered: &Rendered, export: &Settings, metadata: &ExifMetadata) -> Option<Vec<u8>> {
     let (primary, exif) = metadata::stated(metadata);
-    let (w, h) = (rendered.width, rendered.height);
     match export.format() {
-        Format::Tiff16 => tiff::encoded(w, h, &rendered.pixels, export.compress_tiff, &rendered.icc, &primary, &exif),
+        Format::Tiff16 => tiff::encoded(rendered, export.compress_tiff, &primary, &exif),
         Format::Jpeg => {
-            let base = jpeg::encoded(w, h, &rendered.pixels, export.jpeg_quality, &rendered.icc, &primary, &exif)?;
-            if export.writes_gain_map() { gain_map::file(&base, w, h) } else { Some(base) }
+            let base = jpeg::encoded(rendered, export.jpeg_quality, &primary, &exif)?;
+            if export.writes_gain_map() { gain_map::file(&base, rendered.width, rendered.height) } else { Some(base) }
         }
     }
 }
@@ -229,7 +232,7 @@ pub fn lands(source: &Path, destination: &Path, ledger: &file::Ledger, replacing
 pub fn file_bytes(full: Image, paper: &PaperCorrection, export: &Settings, metadata: &ExifMetadata) -> Result<Vec<u8>, Failure> {
     let scale = export.resize.scale(full.width as f64, full.height as f64);
     let mut out = resized(full, scale);
-    let icc = export.space().icc_data().map_or(0, |icc| icc.len());
+    let icc = icc(export).map_or(0, |icc| icc.len());
     if export.format() == Format::Jpeg && !jpeg::fits(out.width, out.height, icc) {
         return Err(Failure::TooLargeForJpeg);
     }
@@ -258,9 +261,9 @@ pub fn estimate(preview: &Image, full_pixels: f64, export: &Settings) -> u64 {
     if preview_pixels <= 0.0 {
         return 0;
     }
-    // Uncompressed, the weight is exact: 4 channels of 16 bits.
+    // Uncompressed, the weight is exact: each channel 16 bits.
     if export.format() == Format::Tiff16 && !export.compress_tiff {
-        return full_pixels as u64 * 8;
+        return full_pixels as u64 * 2 * export.channels() as u64;
     }
     let Ok(rendered) = converted(preview, export) else { return 0 };
     let Some(data) = encoded(&rendered, export, &ExifMetadata::default()) else { return 0 };

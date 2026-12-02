@@ -1,8 +1,9 @@
-//! The JPEG writer: 8-bit RGB at a quality, its ICC profile and the stated metadata in Exif.
+//! The JPEG writer: 8-bit RGB or grey at a quality, its ICC profile and the stated metadata in Exif.
 
 use jpeg_encoder::{ColorType, Encoder};
 use oni_colour::Quantised;
 
+use crate::Rendered;
 use crate::ifd::{Directory, Value};
 use crate::metadata::tag;
 
@@ -42,32 +43,26 @@ pub fn exif_body(primary: &Directory, exif: &Directory) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// An RGBA frame (alpha dropped) at `quality` 0–1, its profile embedded.
-pub fn encoded(
-    width: usize,
-    height: usize,
-    pixels: &Quantised,
-    quality_: f64,
-    icc: &[u8],
-    primary: &Directory,
-    exif: &Directory,
-) -> Option<Vec<u8>> {
+/// The rendered frame, RGBA (alpha dropped) or one grey, at `quality` 0–1, its profile embedded.
+pub fn encoded(rendered: &Rendered, quality_: f64, primary: &Directory, exif: &Directory) -> Option<Vec<u8>> {
+    let Rendered { width, height, channels, ref icc, .. } = *rendered;
     let w = u16::try_from(width).ok()?;
     let h = u16::try_from(height).ok()?;
-    let eight: std::borrow::Cow<[u8]> = match pixels {
+    let eight: std::borrow::Cow<[u8]> = match &rendered.pixels {
         Quantised::Eight(v) => v.into(),
         Quantised::Sixteen(v) => v.iter().map(|s| ((*s as u32 + 128) / 257) as u8).collect::<Vec<_>>().into(),
     };
-    if width == 0 || height == 0 || eight.len() != width * height * 4 {
+    if width == 0 || height == 0 || eight.len() != width * height * channels {
         return None;
     }
+    let colour = if channels == 1 { ColorType::Luma } else { ColorType::Rgba };
     let mut out = Vec::new();
     let mut encoder = Encoder::new(&mut out, quality(quality_));
     if let Some(body) = exif_body(primary, exif) {
         encoder.add_exif_metadata(&body).ok()?;
     }
     encoder.add_icc_profile(icc).ok()?;
-    encoder.encode(&eight, w, h, ColorType::Rgba).ok()?;
+    encoder.encode(&eight, w, h, colour).ok()?;
     Some(out)
 }
 
@@ -89,9 +84,9 @@ mod tests {
         assert!(fits(MOST_SIDE, MOST_SIDE, MOST_ICC));
         // Twin: one past any of the three does not, where the encoder would refuse it.
         assert!(!fits(MOST_SIDE + 1, 1, 0) && !fits(1, MOST_SIDE + 1, 0) && !fits(1, 1, MOST_ICC + 1));
-        let pixels = Quantised::Eight(vec![0; 4]);
+        let profiled = |icc: usize| Rendered { width: 1, height: 1, pixels: Quantised::Eight(vec![0; 4]), channels: 4, icc: vec![0; icc] };
         let (primary, exif) = (Directory::default(), Directory::default());
-        assert!(encoded(1, 1, &pixels, 0.9, &vec![0; MOST_ICC + 1], &primary, &exif).is_none());
-        assert!(encoded(1, 1, &pixels, 0.9, &vec![0; MOST_ICC], &primary, &exif).is_some());
+        assert!(encoded(&profiled(MOST_ICC + 1), 0.9, &primary, &exif).is_none());
+        assert!(encoded(&profiled(MOST_ICC), 0.9, &primary, &exif).is_some());
     }
 }

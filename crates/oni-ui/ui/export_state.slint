@@ -85,6 +85,13 @@ export global Exporting {
     in property <bool> size-enabled;
     in property <bool> resized;
     in property <bool> hdr;
+    // One grey channel as the hand asked, shown where a black and white photo is exported, whether these
+    // photos may take it, and the note saying what it does or why every file stays in colour.
+    in property <bool> greyscale;
+    in property <bool> grey-shown;
+    in property <bool> grey-offered;
+    in property <string> grey-note;
+    in property <[string]> grey-notes;
     // Every photo on one contact sheet, as Edit Together lays them: one file for the batch, shown in
     // the column as the file lays it, fitted to its room, on black.
     in property <bool> sheet;
@@ -126,6 +133,7 @@ export global Exporting {
     callback colour-only-set(bool);
     callback compress-set(bool);
     callback hdr-set(bool);
+    callback greyscale-set(bool);
     callback sheet-set(bool);
     callback quality-press(bool) -> bool;
     callback quality-drag(length, length, bool);

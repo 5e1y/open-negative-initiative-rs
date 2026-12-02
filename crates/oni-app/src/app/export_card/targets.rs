@@ -184,7 +184,8 @@ impl Ctl {
             c.estimate = None;
             let asked = c.weighing.next();
             let (Some(target), Some(negative), Some((scale, pixels))) = (c.targets.first(), c.first.clone(), c.written()) else { return };
-            Weigh { settings: target.settings.clone(), negative, scale, pixels, export: c.settings.clone(), asked, engine: self.engine.clone() }
+            let export = export::writing(&c.settings, c.targets.iter().map(|t| &t.settings), c.on_sheet());
+            Weigh { settings: target.settings.clone(), negative, scale, pixels, export, asked, engine: self.engine.clone() }
         };
         self.export.borrow().weigher.ask(weigh);
     }

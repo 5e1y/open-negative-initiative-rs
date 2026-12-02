@@ -235,6 +235,20 @@ export component ExportPanel inherits Surface {
                         picked(i) => { Exporting.sheet-set(i == 1); }
                     }
                 }
+                // A choice of the photos, not of where they go: above the presets, which leave it as it is; shown
+                // where a black and white photo is exported, as the Colour tab shows a colour photo's controls alone.
+                if Exporting.grey-shown: Section {
+                    title: @tr("Greyscale");
+                    help: @tr("Writes each black and white photo in one grey channel, its tones the luminance its colour file would hold, under a grey profile on the colour space's own curve: smaller, and grey to every reader. Offered when every photo is black and white and each has a file of its own; the four built-in presets leave it as it is.");
+                    foldable: false;
+                    Toggle {
+                        label: @tr("One grey channel");
+                        on: Exporting.greyscale;
+                        enabled: Exporting.grey-offered;
+                        toggled(on) => { Exporting.greyscale-set(on); }
+                    }
+                    SteadyNote { text: Exporting.grey-note; notes: Exporting.grey-notes; }
+                }
                 // Shortcuts, not a choice to make: each writes every row below at once and locks none,
                 // and the picker names the one the rows equal.
                 Section {

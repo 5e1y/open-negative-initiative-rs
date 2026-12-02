@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::sync::LazyLock;
 
-use moxcms::ColorProfile;
+use moxcms::{ColorProfile, LocalizableString, ProfileText, Xyzd};
 
 use crate::curve::Curve;
 use crate::pcs::{self, Mat3};
@@ -30,6 +30,23 @@ static SRGB: LazyLock<Option<(Vec<u8>, ColorProfile)>> = LazyLock::new(|| write(
 static DISPLAY_P3: LazyLock<Option<(Vec<u8>, ColorProfile)>> = LazyLock::new(|| write(ColorProfile::new_display_p3()));
 static ADOBE_RGB: LazyLock<Option<(Vec<u8>, ColorProfile)>> = LazyLock::new(|| write(ColorProfile::new_adobe_rgb()));
 static PRO_PHOTO: LazyLock<Option<(Vec<u8>, ColorProfile)>> = LazyLock::new(|| write(ColorProfile::new_pro_photo_rgb()));
+
+/// The PCS white, which a version 4 profile states as its media's white: a grey has no colorant to adapt.
+const D50: Xyzd = Xyzd { x: 0.9642, y: 1.0, z: 0.8249 };
+
+/// A matrix space's grey profile: the curve its three channels share, read back from its file, on D50.
+fn greyed(rgb: &LazyLock<Option<(Vec<u8>, ColorProfile)>>, name: &str) -> Option<(Vec<u8>, ColorProfile)> {
+    let mut grey = ColorProfile::new_gray_with_gamma(1.0);
+    grey.gray_trc = rgb.as_ref()?.1.green_trc.clone();
+    (grey.white_point, grey.media_white_point, grey.chromatic_adaptation) = (D50, Some(D50), None);
+    grey.description = Some(ProfileText::Localizable(vec![LocalizableString::new("en".into(), "US".into(), name.into())]));
+    write(grey)
+}
+
+static SRGB_GREY: LazyLock<Option<(Vec<u8>, ColorProfile)>> = LazyLock::new(|| greyed(&SRGB, "sGray"));
+static DISPLAY_P3_GREY: LazyLock<Option<(Vec<u8>, ColorProfile)>> = LazyLock::new(|| greyed(&DISPLAY_P3, "sGray"));
+static ADOBE_RGB_GREY: LazyLock<Option<(Vec<u8>, ColorProfile)>> = LazyLock::new(|| greyed(&ADOBE_RGB, "Gray Gamma 2.2"));
+static PRO_PHOTO_GREY: LazyLock<Option<(Vec<u8>, ColorProfile)>> = LazyLock::new(|| greyed(&PRO_PHOTO, "Gray Gamma 1.8"));
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Space {
@@ -103,6 +120,18 @@ impl Space {
         held.as_ref()
     }
 
+    /// The grey profile of a one-channel file in this space; `None` for a printer's, whose channels are its inks'.
+    fn grey_written(&self) -> Option<&'static (Vec<u8>, ColorProfile)> {
+        let held = match self {
+            Space::Srgb => &SRGB_GREY,
+            Space::DisplayP3 => &DISPLAY_P3_GREY,
+            Space::AdobeRgb => &ADOBE_RGB_GREY,
+            Space::ProPhoto => &PRO_PHOTO_GREY,
+            Space::Profile(_) => return None,
+        };
+        held.as_ref()
+    }
+
     /// The space's ICC profile; `None` only for a profile whose file cannot be read.
     pub fn icc_profile(&self) -> Option<ColorProfile> {
         match self {
@@ -117,6 +146,11 @@ impl Space {
             Space::Profile(p) => p.loaded().map(|l| l.data.clone()),
             matrix => matrix.written().map(|w| w.0.clone()),
         }
+    }
+
+    /// The bytes a one-channel file in this space embeds.
+    pub fn grey_icc_data(&self) -> Option<Vec<u8>> {
+        self.grey_written().map(|w| w.0.clone())
     }
 
     /// Working light to the space's own linear light; `None` for a profile.
@@ -144,5 +178,19 @@ impl Space {
             }
         }
         Some(out)
+    }
+
+    /// Working-space RGBA as a one-channel file writes it: the luminance of what `encoded` writes, each channel
+    /// clipped, weighed by the space's own Y as a CMM reads the colour file into its grey.
+    pub fn grey_encoded(&self, pixels: &[f32]) -> Option<Vec<f32>> {
+        let m = self.from_working()?;
+        let weights = self.icc_profile()?.rgb_to_xyz_matrix().v[1];
+        let curve = Curve::new(self.grey_written()?.1.gray_trc.as_ref()?)?;
+        let grey = |p: &[f32]| {
+            let linear = pcs::mul_f32(&m, [p[0], p[1], p[2]]);
+            let light: f64 = (0..3).map(|c| weights[c] * f64::from(linear[c].clamp(0.0, 1.0))).sum();
+            (curve.inverse(light) as f32).clamp(0.0, 1.0)
+        };
+        Some(pixels.chunks_exact(4).map(grey).collect())
     }
 }

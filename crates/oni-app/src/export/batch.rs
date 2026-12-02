@@ -197,6 +197,7 @@ impl<T> Sender<T> {
 /// `writeExport`'s files: each frame decoded whole, rendered unproofed, written and its line kept in
 /// its sidecar, the same bytes as `write_one` writes; `landed(i)` once frame i is on disk.
 pub fn write_batch(engine: &Shared, jobs: &[Job], export: &Settings, ledger: &mut Ledger, replacing: bool, stop: &AtomicBool, landed: impl FnMut(usize)) -> (End<Failure>, usize) {
+    let export = &super::writing(export, jobs.iter().map(|j| &j.target.settings), false);
     let ledger = Mutex::new(ledger);
     let decode = |i: usize| {
         let job = &jobs[i];

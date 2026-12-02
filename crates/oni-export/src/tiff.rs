@@ -1,5 +1,5 @@
-//! The TIFF writer: RGBA in 8 or 16 bits, ZIP (Deflate) or none, its ICC profile and the stated
-//! metadata, and no other tag.
+//! The TIFF writer: RGBA or one grey in 8 or 16 bits, ZIP (Deflate) or none, its ICC profile and the
+//! stated metadata, and no other tag.
 
 use std::borrow::Cow;
 use std::io::Write;
@@ -8,6 +8,7 @@ use flate2::Compression;
 use flate2::write::ZlibEncoder;
 use oni_colour::Quantised;
 
+use crate::Rendered;
 use crate::ifd::{Directory, Value};
 use crate::metadata::tag;
 
@@ -41,22 +42,15 @@ pub const NONE: u16 = 1;
 /// strips among every core.
 const STRIP_BYTES: usize = 1 << 20;
 
-/// A TIFF of `width` × `height` RGBA samples, rows top first, alpha associated.
-pub fn encoded(
-    width: usize,
-    height: usize,
-    pixels: &Quantised,
-    compress: bool,
-    icc: &[u8],
-    primary: &Directory,
-    exif: &Directory,
-) -> Option<Vec<u8>> {
+/// A TIFF of the rendered frame, RGBA with alpha associated or one grey, rows top first.
+pub fn encoded(rendered: &Rendered, compress: bool, primary: &Directory, exif: &Directory) -> Option<Vec<u8>> {
+    let Rendered { width, height, channels, ref icc, .. } = *rendered;
     // Each strip's bytes made where it is compressed, so the frame is never held a second time.
-    match pixels {
-        Quantised::Eight(v) => laid_out(width, height, (8, UNSIGNED), (v.len(), &|a, b| Cow::Borrowed(&v[a..b])), compress, icc, primary, exif),
+    match &rendered.pixels {
+        Quantised::Eight(v) => laid_out((width, height, channels), (8, UNSIGNED), (v.len(), &|a, b| Cow::Borrowed(&v[a..b])), compress, icc, primary, exif),
         Quantised::Sixteen(v) => {
             let big_endian = |a: usize, b: usize| Cow::Owned(v[a / 2..b / 2].iter().flat_map(|s| s.to_be_bytes()).collect());
-            laid_out(width, height, (16, UNSIGNED), (v.len() * 2, &big_endian), compress, icc, primary, exif)
+            laid_out((width, height, channels), (16, UNSIGNED), (v.len() * 2, &big_endian), compress, icc, primary, exif)
         }
     }
 }
@@ -67,17 +61,19 @@ type Bytes<'a> = (usize, &'a (dyn Fn(usize, usize) -> Cow<'a, [u8]> + Sync));
 /// A TIFF of half-float RGBA samples, rows top first, as Core Image writes `RGBAh`; no metadata.
 pub fn encoded_half(width: usize, height: usize, pixels: &[[f32; 4]], icc: &[u8]) -> Option<Vec<u8>> {
     let bytes: Vec<u8> = pixels.iter().flatten().flat_map(|v| half::f16::from_f32(*v).to_be_bytes()).collect();
-    laid_out(width, height, (16, FLOAT), (bytes.len(), &|a, b| Cow::Borrowed(&bytes[a..b])), false, icc, &Directory::default(), &Directory::default())
+    laid_out((width, height, 4), (16, FLOAT), (bytes.len(), &|a, b| Cow::Borrowed(&bytes[a..b])), false, icc, &Directory::default(), &Directory::default())
 }
 
 /// TIFF's SampleFormat: unsigned integers, IEEE floats.
 const UNSIGNED: u16 = 1;
 const FLOAT: u16 = 3;
 
-#[allow(clippy::too_many_arguments)]
+/// TIFF's PhotometricInterpretation: grey with black at zero, or RGB.
+const BLACK_IS_ZERO: u16 = 1;
+const RGB: u16 = 2;
+
 fn laid_out(
-    width: usize,
-    height: usize,
+    (width, height, channels): (usize, usize, usize),
     (bits, format): (u16, u16),
     (length, bytes): Bytes<'_>,
     compress: bool,
@@ -85,7 +81,7 @@ fn laid_out(
     primary: &Directory,
     exif: &Directory,
 ) -> Option<Vec<u8>> {
-    let row_bytes = width * 4 * bits as usize / 8;
+    let row_bytes = width * channels * bits as usize / 8;
     if width == 0 || height == 0 || length != row_bytes * height {
         return None;
     }
@@ -104,11 +100,11 @@ fn laid_out(
     let mut ifd = primary.clone();
     ifd.set(tags::IMAGE_WIDTH, Value::Long(vec![width as u32]));
     ifd.set(tags::IMAGE_LENGTH, Value::Long(vec![height as u32]));
-    ifd.set(tags::BITS_PER_SAMPLE, Value::Short(vec![bits; 4]));
+    ifd.set(tags::BITS_PER_SAMPLE, Value::Short(vec![bits; channels]));
     ifd.set(tags::COMPRESSION, Value::Short(vec![if compress { DEFLATE } else { NONE }]));
-    ifd.set(tags::PHOTOMETRIC, Value::Short(vec![2]));
+    ifd.set(tags::PHOTOMETRIC, Value::Short(vec![if channels == 1 { BLACK_IS_ZERO } else { RGB }]));
     ifd.set(tags::STRIP_OFFSETS, Value::Long(offsets));
-    ifd.set(tags::SAMPLES_PER_PIXEL, Value::Short(vec![4]));
+    ifd.set(tags::SAMPLES_PER_PIXEL, Value::Short(vec![channels as u16]));
     ifd.set(tags::ROWS_PER_STRIP, Value::Long(vec![rows_per_strip as u32]));
     ifd.set(tags::STRIP_BYTE_COUNTS, Value::Long(laid.iter().map(|s| s.len() as u32).collect()));
     ifd.set(tags::PLANAR_CONFIGURATION, Value::Short(vec![1]));
@@ -116,9 +112,11 @@ fn laid_out(
     ifd.set(tags::FILL_ORDER, Value::Short(vec![1]));
     ifd.set(tags::ORIENTATION, Value::Short(vec![1]));
     ifd.set(tags::RESOLUTION_UNIT, Value::Short(vec![2]));
-    ifd.set(tags::SAMPLE_FORMAT, Value::Short(vec![format; 4]));
-    // Associated alpha: the colours are premultiplied, as ImageIO writes Core Image's render.
-    ifd.set(tags::EXTRA_SAMPLES, Value::Short(vec![1]));
+    ifd.set(tags::SAMPLE_FORMAT, Value::Short(vec![format; channels]));
+    // Associated alpha: the colours are premultiplied, as ImageIO writes Core Image's render; a grey has none.
+    if channels == 4 {
+        ifd.set(tags::EXTRA_SAMPLES, Value::Short(vec![1]));
+    }
     ifd.set(tags::ICC_PROFILE, Value::Undefined(icc.to_vec()));
     // ImageIO states the picture's size in every Exif directory it writes.
     let mut exif = exif.clone();

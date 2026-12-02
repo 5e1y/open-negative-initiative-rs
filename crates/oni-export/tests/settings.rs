@@ -68,10 +68,11 @@ fn the_settings_round_trip_through_their_preference() {
     tuned.jpeg_quality = 0.92;
     tuned.resize = Resize::ShortestEdge(1440);
     tuned.hdr = true;
+    tuned.greyscale = true;
     assert_eq!(Settings::from_raw_value(&tuned.raw_value()), Some(tuned.clone()));
     let rest = Settings::default();
     assert_eq!(Settings::from_raw_value(&rest.raw_value()), Some(rest.clone()));
-    assert!(rest.format() == Format::Jpeg && *rest.space() == Space::DisplayP3 && !rest.hdr);
+    assert!(rest.format() == Format::Jpeg && *rest.space() == Space::DisplayP3 && !rest.hdr && !rest.greyscale);
     // Twin: a document that only names the default reads the default, not the tuned state.
     assert_ne!(Settings::from_raw_value(&rest.raw_value()), Some(tuned));
 }
@@ -80,15 +81,15 @@ fn the_settings_round_trip_through_their_preference() {
 fn the_preference_text_is_plain_compact_json() {
     assert_eq!(
         Settings::default().raw_value(),
-        r#"{"compressTIFF":true,"format":"jpeg","hdr":false,"jpegQuality":0.85,"resizeEdge":"full","space":"p3"}"#
+        r#"{"compressTIFF":true,"format":"jpeg","greyscale":false,"hdr":false,"jpegQuality":0.85,"resizeEdge":"full","space":"p3"}"#
     );
     let mut print = Preset::FullPrint.applied(&Settings::default());
     print.resize = Resize::LongestEdge(4000);
     assert_eq!(
         print.raw_value(),
-        r#"{"compressTIFF":true,"format":"tiff16","hdr":false,"jpegQuality":1.0,"resizeEdge":"long","resizePixels":4000,"space":"adobergb"}"#
+        r#"{"compressTIFF":true,"format":"tiff16","greyscale":false,"hdr":false,"jpegQuality":1.0,"resizeEdge":"long","resizePixels":4000,"space":"adobergb"}"#
     );
-    // The text the former app wrote, a whole number without its `.0`, reads alike.
+    // The text the former app wrote, a whole number without its `.0` and no greyscale, reads alike.
     let former = r#"{"compressTIFF":true,"format":"tiff16","hdr":false,"jpegQuality":1,"resizeEdge":"long","resizePixels":4000,"space":"adobergb"}"#;
     assert_eq!(Settings::from_raw_value(former), Some(print.clone()));
     // Twin: a document missing its resize reads the full size, not the print's.
@@ -136,6 +137,8 @@ fn an_elder_preference_reads_its_defaults() {
     // A size of zero or less is no ceiling.
     let zero = Settings::from_raw_value(r#"{"resizeEdge":"long","resizePixels":0}"#).unwrap();
     assert_eq!(zero.resize, Resize::Full);
+    // A preference written before greyscale existed reads it off; twin: one that names it reads it on.
+    assert!(!elder.greyscale && Settings::from_raw_value(r#"{"greyscale":true}"#).unwrap().greyscale);
 }
 
 #[test]
@@ -195,6 +198,12 @@ fn every_key_writes_a_distinct_complete_state() {
     other.resize = Resize::LongestEdge(100);
     other.hdr = true;
     assert!(Preset::ALL.iter().all(|p| p.applied(&hand) == p.applied(&other)));
+    // Greyscale follows the photos, not the destination: every key keeps it, and still lights.
+    let mut grey = other.clone();
+    grey.greyscale = true;
+    assert!(Preset::ALL.iter().all(|p| p.applied(&grey).greyscale && Preset::matching(&p.applied(&grey)) == Some(*p)));
+    // Twin: the hand's other choices do not survive a key.
+    assert!(Preset::ALL.iter().all(|p| p.applied(&grey).jpeg_quality != 0.3));
     // ProPhoto behind a key still lands on the key's state.
     let mut prophoto = Settings::default();
     prophoto.set_space(Space::ProPhoto);

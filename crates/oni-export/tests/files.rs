@@ -96,6 +96,7 @@ fn an_eight_bit_tiff_is_written_as_well() {
         width: 3,
         height: 2,
         pixels: Quantised::Eight((0..24).map(|v| v as u8 * 10).collect()),
+        channels: 4,
         icc: Space::Srgb.icc_data().unwrap(),
     };
     let file = encoded(&rendered, &settings(Format::Tiff16, Space::Srgb), &ExifMetadata::default()).unwrap();

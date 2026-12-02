@@ -172,3 +172,62 @@ fn a_matrix_profile_leg_agrees_with_lcms2() {
     let s = rgb(&Leg::to_xyz(&srgb).unwrap().xyz(&rgba(&device)).unwrap());
     assert!(gap(&l, &s) > 0.01);
 }
+
+/// Neutrals from black to white.
+fn neutrals() -> Vec<[f32; 3]> {
+    (0..=10).map(|i| [i as f32 / 10.0; 3]).collect()
+}
+
+#[test]
+fn each_grey_profile_holds_its_space_s_curve_and_lcms2_reads_the_colour_file_s_grey_as_ours() {
+    let working = lcms_working();
+    let mut samples = device_samples();
+    samples.extend([[0.02, 0.6, 0.1], [0.9, 0.02, 0.1], [1.3, 1.1, 0.9], [1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.18, 0.18, 0.18]]);
+    for space in Space::BUILT_IN {
+        let (data, colour_data) = (space.grey_icc_data().unwrap(), space.icc_data().unwrap());
+        let grey = moxcms::ColorProfile::new_from_slice(&data).unwrap();
+        let colour = moxcms::ColorProfile::new_from_slice(&colour_data).unwrap();
+        let name = space.title();
+        assert_eq!((grey.color_space, grey.pcs), (moxcms::DataColorSpace::Gray, moxcms::DataColorSpace::Xyz), "{name}");
+        assert!(grey.gray_trc.is_some() && grey.gray_trc == colour.green_trc && grey.red_trc.is_none(), "{name}: {:?}", grey.gray_trc);
+        let d50 = |w: moxcms::Xyzd| (w.x - 0.9642).abs() < 1e-4 && (w.y - 1.0).abs() < 1e-4 && (w.z - 0.8249).abs() < 1e-4;
+        assert!(d50(grey.white_point) && grey.media_white_point.is_some_and(d50), "{name}: {:?}", grey.media_white_point);
+        // lcms2 takes the colour file's codes through its profile to the grey one, read in light as the grey curve gives it.
+        let codes = clipped(lcms(&working, PixelFormat::RGB_FLT, &Profile::new_icc(&colour_data).unwrap(), PixelFormat::RGB_FLT, &samples));
+        let (from, to) = (Profile::new_icc(&colour_data).unwrap(), Profile::new_icc(&data).unwrap());
+        let to_grey: Transform<[f32; 3], f32> =
+            Transform::new_flags(&from, PixelFormat::RGB_FLT, &to, PixelFormat::GRAY_FLT, Intent::RelativeColorimetric, Flags::NO_OPTIMIZE).unwrap();
+        let mut theirs = vec![0.0f32; codes.len()];
+        to_grey.transform_pixels(&codes, &mut theirs);
+        let ours = space.grey_encoded(&rgba(&samples)).unwrap();
+        let curve = oni_colour::curve::Curve::new(grey.gray_trc.as_ref().unwrap()).unwrap();
+        let light = |v: &[f32]| -> Vec<f32> { v.iter().map(|x| curve.eval(f64::from(*x)) as f32).collect() };
+        let apart = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+        let g = apart(&light(&theirs), &light(&ours));
+        println!("{name}: the grey {g:e} of light off lcms2's");
+        // A few times the measured agreement, 1.5e-5 of light.
+        assert!(g < 5e-5, "{name}: {g}");
+        // Twin: the three channels averaged alike, as a naive grey does, lands a coloured sample elsewhere.
+        let averaged: Vec<f32> = codes.iter().map(|c| (c[0] + c[1] + c[2]) / 3.0).collect();
+        assert!(apart(&light(&theirs), &light(&averaged)) > 0.05, "{name}");
+    }
+    // A printer's profile has no grey.
+    assert!(Space::Profile(oni_colour::OutputProfile::new("/nowhere/Paper.icc")).grey_icc_data().is_none());
+}
+
+#[test]
+fn a_neutral_s_grey_lies_among_its_channels() {
+    let span = |colour: &[f32], grey: &[f32]| {
+        let outside = |c: &[f32], v: f32| (c.iter().fold(f32::MAX, |a, b| a.min(*b)) - v).max(v - c.iter().fold(0.0f32, |a, b| a.max(*b)));
+        colour.chunks_exact(4).zip(grey).map(|(c, v)| outside(&c[..3], *v)).fold(f32::MIN, f32::max)
+    };
+    // The colorants' white is D50 to the ICC's rounding: a neutral's channels part by up to 1.7e-4, white's blue at 0.99982.
+    for space in Space::BUILT_IN {
+        let outside = span(&space.encoded(&rgba(&neutrals())).unwrap(), &space.grey_encoded(&rgba(&neutrals())).unwrap());
+        println!("{}: a neutral's grey {outside:e} outside its channels' span", space.title());
+        assert!(outside <= 1e-6, "{}: {outside}", space.title());
+    }
+    // Twin: sRGB's neutrals on ProPhoto's grey curve lie far outside their channels.
+    let off = span(&Space::Srgb.encoded(&rgba(&neutrals())).unwrap(), &Space::ProPhoto.grey_encoded(&rgba(&neutrals())).unwrap());
+    assert!(off > 0.02, "{off}");
+}

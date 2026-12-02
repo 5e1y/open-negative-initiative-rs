@@ -106,6 +106,34 @@ pub fn edited_in_notes(edited_in: Option<&Space>, several: bool) -> Vec<String> 
     [edited_in, &other].into_iter().flat_map(|space| batches.iter().map(move |batch| edited_in_note(Some(edited_in), space, *batch))).collect()
 }
 
+/// What one grey channel does where it is offered, else why every file stays in colour; colour photos alone
+/// show no switch.
+fn greys() -> [&'static str; 4] {
+    [
+        tr("For black and white photos: a smaller file, grey to every reader."),
+        tr("A contact sheet is written in colour, its frame numbers orange."),
+        tr("Some of these photos are in colour, so every file is written in colour."),
+        tr("On a printer's profile every file is written in colour."),
+    ]
+}
+
+/// The note under the greyscale switch.
+pub fn grey_note(reason: Option<export::InColour>) -> &'static str {
+    let [offered, sheet, mixed, printer] = greys();
+    match reason {
+        None => offered,
+        Some(export::InColour::Sheet) => sheet,
+        Some(export::InColour::Mixed) => mixed,
+        Some(export::InColour::Printer) => printer,
+        Some(export::InColour::Colour) => "",
+    }
+}
+
+/// Every note `grey_note` may say.
+pub fn grey_notes() -> Vec<String> {
+    greys().map(str::to_owned).to_vec()
+}
+
 /// `texts` handed to the window only when they differ from `shown`, so a notch never lays them again.
 pub(super) fn changed(shown: ModelRc<SharedString>, texts: Vec<String>) -> Option<ModelRc<SharedString>> {
     let same = shown.row_count() == texts.len() && texts.iter().enumerate().all(|(i, t)| shown.row_data(i).is_some_and(|s| s == t.as_str()));
