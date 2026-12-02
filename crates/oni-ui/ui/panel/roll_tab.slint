@@ -73,8 +73,8 @@ export component RollPane inherits Pane {
         // `FlatFieldControls`: the switch and its word at the left, the settings key at the far right.
         SettingsRow {
             open <=> root.flat-settings;
-            show-help: @tr("Show Amount and Colour");
-            hide-help: @tr("Hide Amount and Colour");
+            show-help: PanelState.monochrome ? @tr("Show Amount") : @tr("Show Amount and Colour");
+            hide-help: PanelState.monochrome ? @tr("Hide Amount") : @tr("Hide Amount and Colour");
             Toggle { label: @tr("Flat-field"); on: PanelState.flat-field-on; toggled(on) => { PanelState.flat-field-toggled(on); } }
         }
         if PanelState.flat-field-on: Field {
@@ -166,7 +166,9 @@ export component RollPane inherits Pane {
     }
     filtration-block := Block {
         title: @tr("Filtration");
-        help: @tr("The roll's colour filtration, as an enlarger's filters are dialled for a film: it reaches every photo of the roll, while Temperature and Tint stay each photo's own.");
+        help: PanelState.monochrome
+            ? @tr("The roll's filtration, as an enlarger's filters are dialled for a film: it reaches every photo of the roll. On a black and white photo a filter moves the grey, not a colour: each channel counts for its share of the grey, red about a quarter, green two thirds, blue a sixteenth.")
+            : @tr("The roll's colour filtration, as an enlarger's filters are dialled for a film: it reaches every photo of the roll, while Temperature and Tint stay each photo's own.");
         block: 8;
         modified: Store.source-balance-modified;
         folded-by-default: true;

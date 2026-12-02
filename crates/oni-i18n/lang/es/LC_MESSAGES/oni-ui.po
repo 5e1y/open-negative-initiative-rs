@@ -1544,6 +1544,10 @@ msgid "White point on this photo's own lights"
 msgstr "Punto blanco en las propias luces de esta foto"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
+msgid "The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Contrast the grade."
+msgstr "El negativo devuelto a la luz a lo largo de una línea recta: el punto negro en negro puro y el blanco en blanco puro.\n\nCada regulador salvo Contraste aclara hacia la derecha; Contraste curva la copia en una S alrededor de un gris medio, con los extremos fijos. Punto negro y Punto blanco mueven los extremos del propio escaneo.\n\nLos reguladores actúan sobre el negativo como en un cuarto oscuro, con el negro elegido en Preparar el rollo fijo: Exposición es la luz, Contraste el grado."
+
+#: crates/oni-ui/ui/panel/color_tab.slint
 msgid "The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade."
 msgstr "El negativo devuelto a la luz a lo largo de una línea recta: el punto negro en negro puro y el blanco en blanco puro.\n\nCada regulador salvo Contraste aclara hacia la derecha; Contraste curva la copia en una S alrededor de un gris medio, con los extremos fijos. Punto negro y Punto blanco mueven los extremos del propio escaneo.\n\nLos reguladores actúan sobre el negativo como en un cuarto oscuro, con el negro elegido en Preparar el rollo fijo: Exposición es la luz, Temperatura y Matiz sus filtros, Contraste el grado."
 
@@ -1608,6 +1612,10 @@ msgid "Effects"
 msgstr "Efectos"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Vignette darkens the corners in stops; below zero it lightens them."
+msgstr "Viñeta oscurece las esquinas en pasos; por debajo de cero las aclara."
+
+#: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Vignette darkens the corners in stops, without shifting their colour; below zero it lightens them.\n\nChrome lays a saturation curve over everything, greying the ends and keeping colour in the middle."
 msgstr "Viñeta oscurece las esquinas en pasos, sin alterar su color; por debajo de cero las aclara.\n\nChrome aplica una curva de saturación a todo, agrisando los extremos y conservando el color en los medios."
 
@@ -1622,6 +1630,10 @@ msgstr "Chrome"
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
 msgid "Curves"
 msgstr "Curvas"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Curves drawn by hand, one point at a time. On a black and white photo a channel's own curve moves the grey by that channel's share of it: red about a quarter, green two thirds, blue a sixteenth."
+msgstr "Curvas dibujadas a mano, punto a punto. En una foto en blanco y negro, la curva de un canal mueve el gris según la parte de ese canal: el rojo cerca de un cuarto, el verde dos tercios, el azul un dieciseisavo."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Curves drawn by hand, one point at a time: a channel's own tints its highlights or its shadows alone."
@@ -1984,8 +1996,16 @@ msgid "Evens out uneven lighting from the scanner, whatever you crop to."
 msgstr "Corrige la iluminación desigual del escáner, sea cual sea el recorte."
 
 #: crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
+msgid "Show Amount"
+msgstr "Mostrar cantidad"
+
+#: crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Show Amount and Colour"
 msgstr "Mostrar cantidad y color"
+
+#: crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
+msgid "Hide Amount"
+msgstr "Ocultar cantidad"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Hide Amount and Colour"
@@ -2086,6 +2106,10 @@ msgstr "Viñeteado"
 #: crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Filtration"
 msgstr "Filtrado"
+
+#: crates/oni-ui/ui/panel/roll_tab.slint
+msgid "The roll's filtration, as an enlarger's filters are dialled for a film: it reaches every photo of the roll. On a black and white photo a filter moves the grey, not a colour: each channel counts for its share of the grey, red about a quarter, green two thirds, blue a sixteenth."
+msgstr "El filtrado del rollo, como se ajustan los filtros de una ampliadora para una película: llega a todas las fotos del rollo. En una foto en blanco y negro, un filtro mueve el gris, no un color: cada canal cuenta según su parte del gris, el rojo cerca de un cuarto, el verde dos tercios, el azul un dieciseisavo."
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
 msgid "The roll's colour filtration, as an enlarger's filters are dialled for a film: it reaches every photo of the roll, while Temperature and Tint stay each photo's own."

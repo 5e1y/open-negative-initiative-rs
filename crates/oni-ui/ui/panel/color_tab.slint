@@ -190,7 +190,9 @@ export component ColorPane inherits Pane {
         action-help: @tr("White point on this photo's own lights");
         action-enabled: !PanelState.lighting;
         acted => { PanelState.auto-lighting(); }
-        help: @tr("The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade.");
+        help: PanelState.monochrome
+            ? @tr("The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Contrast the grade.")
+            : @tr("The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade.");
         StoreSlider { field: 3; label: @tr("Exposure"); fraction: Store.exposure-fraction; readout: Store.exposure-readout; value-text: Store.exposure-value; }
         StoreSlider { field: 8; label: @tr("Contrast"); fraction: Store.contrast-fraction; readout: Store.contrast-readout; value-text: Store.contrast-value; }
         StoreSlider { field: 4; label: @tr("Highlights"); fraction: Store.highlights-fraction; readout: Store.highlights-readout; value-text: Store.highlights-value; }
@@ -254,7 +256,9 @@ export component ColorPane inherits Pane {
         demo: "effects";
         block: 2;
         modified: Store.effects-modified;
-        help: @tr("Vignette darkens the corners in stops, without shifting their colour; below zero it lightens them.\n\nChrome lays a saturation curve over everything, greying the ends and keeping colour in the middle.");
+        help: PanelState.monochrome
+            ? @tr("Vignette darkens the corners in stops; below zero it lightens them.")
+            : @tr("Vignette darkens the corners in stops, without shifting their colour; below zero it lightens them.\n\nChrome lays a saturation curve over everything, greying the ends and keeping colour in the middle.");
         StoreSlider { field: 9; label: @tr("Vignette"); fraction: Store.vignette-fraction; readout: Store.vignette-readout; value-text: Store.vignette-value; }
         if !PanelState.monochrome: StoreSlider { field: 10; label: @tr("Chrome"); fraction: Store.chrome-fraction; readout: Store.chrome-readout; value-text: Store.chrome-value; fill: SliderFill.metal; }
     }
@@ -264,7 +268,9 @@ export component ColorPane inherits Pane {
         block: 0;
         modified: Editors.curves-modified;
         folded <=> Editors.curves-folded;
-        help: @tr("Curves drawn by hand, one point at a time: a channel's own tints its highlights or its shadows alone.");
+        help: Editors.monochrome
+            ? @tr("Curves drawn by hand, one point at a time. On a black and white photo a channel's own curve moves the grey by that channel's share of it: red about a quarter, green two thirds, blue a sixteenth.")
+            : @tr("Curves drawn by hand, one point at a time: a channel's own tints its highlights or its shadows alone.");
         CurvesEditor { histogram: Plots.curves; revision: Plots.curves-revision; }
     }
     // The grade's blocks: a monochrome photo has no colour for them to move.

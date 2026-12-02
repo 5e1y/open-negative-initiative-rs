@@ -16498,5 +16498,19 @@
     "title": "A black and white photo takes no Colour compression, its slider hidden",
     "status": "done",
     "detail": "A black and white photo prints grey, so Colour compression has no colour to act on: on a paper it changed nothing, and on ONI Flat, compressing before the grey moved the light of a tinted scan's pixels a little. The print's finish takes none on a monochrome photo (`paper::finish`), the Tone block hides the slider there as the Colour tab hides every other colour control, and its help says the slider is a colour photo's; the value stored is kept, for the photo turned to colour. A black and white photo on ONI Flat whose slider had been moved can render a little differently: that is the change. Checked by `finish::a_black_and_white_photo_takes_no_colour_compression_and_keeps_its_value` on no paper, a grade and ONI Default (twin: a colour photo compresses) and by `silver_menu`, the slider absent on a black and white photo (twin: present on a colour one)."
+  },
+  {
+    "id": 5307,
+    "type": "fix",
+    "title": "A black and white roll takes no flat-field Temperature or Tint, which it hides",
+    "status": "done",
+    "detail": "A frame opened takes the flat-field sliders last dialled, Temperature and Tint included, and with a mask laid they moved each channel, while a black and white roll hides both sliders: hidden values acted. The flat field's exponents are neutral on a monochrome mode (`flat_field::exponents`), for the render, the measures and the kernel alike; the values stay stored for the roll turned to colour. A black and white photo on a flat-field mask whose hidden Temperature or Tint was not zero can render a little differently: that is the change. Checked by `flat_field::tests::a_black_and_white_roll_takes_no_flat_field_colour` (twin: a colour negative takes both)."
+  },
+  {
+    "id": 5308,
+    "type": "change",
+    "title": "Lighting, Filtration and Curves say on a black and white photo what they do there",
+    "status": "done",
+    "detail": "On a black and white photo Lighting's help named the hidden Temperature and Tint, and Filtration's and Curves' spoke of colour where a filter or a channel's curve moves the grey by that channel's share of it (red about a quarter, green two thirds, blue a sixteenth, `prelude::LUMA`). Each help has a black and white version, in English, French and Spanish, as have Effects' help, which named the hidden Chrome, and the flat field's settings key in the Roll tab and in Prepare the Roll, which promised a Colour it hides. A block's modified mark counts only what the panel shows (`store::is_modified`): on a black and white photo the flat field's Temperature and Tint and Chrome no longer light a Reset with nothing shown to reset, and a Reset still clears them, so no hidden value stays behind. Checked by `store::tests::a_hidden_value_lights_no_reset_on_a_black_and_white_roll` (twins: a colour roll counts them, the Amount shown counts) and by `silver_menu`, the Lighting help on a black and white photo naming no Temperature (twin: a colour photo's names its filters)."
   }
 ]

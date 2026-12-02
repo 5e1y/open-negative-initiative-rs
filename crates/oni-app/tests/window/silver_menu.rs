@@ -1,8 +1,8 @@
-//! The Tone menu on a black and white photo lists Ilford Multigrade FB Classic's grades after ONI's tones and before the
-//! colour papers; on a colour photo it lists none, and a photo printed on a grade turned to colour takes its mode's rest.
+//! A black and white photo's Tone menu lists Ilford's grades between ONI's tones and the colour papers, and its Lighting help
+//! names no colour slider it hides; a colour photo's lists none, and a photo on a grade turned to colour takes its mode's rest.
 
 use oni_app::app::{Options, Shell};
-use oni_app::{Library, PanelState};
+use oni_app::{Library, PanelState, PanelTab};
 use oni_core::{Archive, EditorStore};
 use oni_settings::{ConversionMode, PaperStock};
 use slint::platform::WindowEvent;
@@ -74,6 +74,17 @@ pub(crate) fn the_grades_are_offered_on_a_black_and_white_photo_alone() {
     println!("shot {}", rig.shot("black-and-white-on-grade-3").display());
     let compression = || !common::placed(w, i_slint_backend_testing::AccessibleRole::Slider, "Colour compression").is_empty();
     assert!(!compression(), "a black and white photo has no colour to compress");
+    let lighting = || {
+        panel.set_tab(PanelTab::Color);
+        panel.invoke_tab_picked(PanelTab::Color);
+        rig.settle();
+        crate::help_demo::press_help(&rig, w, "Lighting");
+        let note = w.global::<oni_app::Tip>().get_open().to_string();
+        crate::help_demo::leave_help(&rig, w);
+        note
+    };
+    let grey = lighting();
+    assert!(grey.ends_with("Exposure is the light, Contrast the grade.") && !grey.contains("Temperature"), "{grey}");
 
     // Turned to a colour negative, it leaves the grade for its mode's rest, and the menu lists no grade.
     panel.invoke_film_type_picked(0);
@@ -84,6 +95,8 @@ pub(crate) fn the_grades_are_offered_on_a_black_and_white_photo_alone() {
     assert!(colour.iter().any(|(_, n)| n == "Kodak Endura Premier"));
     rig.settle();
     assert!(compression(), "twin: a colour photo offers Colour compression");
+    let tinted = lighting();
+    assert!(tinted.contains("Temperature and Tint its filters"), "twin: a colour photo's Lighting names them: {tinted}");
     // Twin: a colour paper chosen on the black and white photo stays as it turns to colour.
     panel.invoke_film_type_picked(2);
     rig.pump();

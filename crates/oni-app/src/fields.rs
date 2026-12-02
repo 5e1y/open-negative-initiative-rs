@@ -181,9 +181,8 @@ impl Field {
         match self {
             Field::GrainAmount | Field::GrainSize => mode.is_digital(),
             Field::HalationAmount | Field::HalationSize | Field::Bloom => mode.is_digital(),
-            Field::Distortion | Field::FringeRed | Field::FringeBlue | Field::LensVignetting => mode.is_digital(),
-            Field::FilmExposure => mode.is_digital(),
-            Field::Shoulder => true,
+            Field::Distortion | Field::FringeRed | Field::FringeBlue | Field::LensVignetting | Field::FilmExposure => mode.is_digital(),
+            Field::FlatTemperature | Field::FlatTint => !mode.is_monochrome(),
             _ => true,
         }
     }

@@ -30,12 +30,18 @@ pub fn rest(settings: &PipelineSettings) -> PipelineSettings {
 
 /// Whether the block's reset key shows: its value differs from what its reset writes.
 pub fn is_modified(settings: &PipelineSettings, block: Block) -> bool {
-    // `FlatField()`: the block's value is the whole flat-field, its mask included.
+    // `FlatField()`: the block's value is the whole flat-field, its mask included, less the colour a black and white
+    // roll hides, which a Reset still clears.
     if block == Block::FlatField {
-        return settings.flat_field != Default::default();
+        let mut shown = settings.flat_field.clone();
+        if !Field::FlatTemperature.shown_in(settings) {
+            (shown.temperature, shown.tint) = (0.0, 0.0);
+        }
+        return shown != Default::default();
     }
     let reset = rested(settings, block);
-    let shown = block.fields().iter().filter(|f| f.shown_in(settings));
+    // Chrome hides on a black and white photo: it lights no Reset there, which still clears it.
+    let shown = block.fields().iter().filter(|f| f.shown_in(settings) && !(**f == Field::Chrome && settings.is_monochrome()));
     shown.into_iter().any(|f| (f.knob().get(settings) - f.knob().get(&reset)).abs() > 1e-6)
 }
 
@@ -115,6 +121,23 @@ pub(crate) mod tests {
         assert_eq!(colour.print.filters(), prepared.print.filters(), "twin: the colour block's reset lays Warm again");
         let white = Block::ALL.into_iter().find(|b| b.fields().contains(&Field::WhitePoint)).expect("White point's block");
         assert_eq!(rested_under(&prepared, white, modes).print.white_point, 0.07, "twin: its block's reset the White point found");
+    }
+
+    /// On a black and white roll the colour a block hides lights no Reset, which still clears it; twin, a colour roll
+    /// shows and counts it.
+    #[test]
+    fn a_hidden_value_lights_no_reset_on_a_black_and_white_roll() {
+        let mut grey = PipelineSettings::rest(ConversionMode::Monochrome, false);
+        (grey.flat_field.temperature, grey.flat_field.tint) = (0.4, -0.2);
+        grey = Field::Chrome.knob().set(&grey, 0.5);
+        assert!(!is_modified(&grey, Block::FlatField) && !is_modified(&grey, Block::Effects));
+        let reset = rested(&grey, Block::FlatField);
+        assert_eq!((reset.flat_field.temperature, reset.flat_field.tint), (0.0, 0.0), "a Reset clears what it hides");
+        assert_eq!(Field::Chrome.knob().get(&rested(&grey, Block::Effects)), 0.0, "Effects' Reset clears the hidden Chrome");
+        let colour = PipelineSettings { mode: ConversionMode::Negative, ..grey.clone() };
+        assert!(is_modified(&colour, Block::FlatField) && is_modified(&colour, Block::Effects), "twin: shown on colour");
+        grey.flat_field.amount = 0.5;
+        assert!(is_modified(&grey, Block::FlatField), "twin: the Amount it shows counts");
     }
 
     /// A store opened on a frame with no sidecar in a fresh folder, read as a RAW mosaic.

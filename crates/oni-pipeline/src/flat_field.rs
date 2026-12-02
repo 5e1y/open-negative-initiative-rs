@@ -43,8 +43,12 @@ pub fn valoi() -> Mask {
     Mask { width: info.width, height: info.height, pixels, peaks, per_channel: false }
 }
 
-/// The sense follows the mode, as the gains' does.
+/// The sense follows the mode, as the gains' does. A black and white roll hides Temperature and Tint, so they lay
+/// nothing on it; their values are kept for the roll turned to colour.
 pub fn exponents(f: &FlatField, mode: ConversionMode) -> [f32; 3] {
+    if mode.is_monochrome() {
+        return [1.0; 3];
+    }
     let sense = if mode.inverts_gain_sense() { 1.0 } else { -1.0 };
     let t = sense * COLOUR_REACH * f.temperature;
     let g = sense * COLOUR_REACH * f.tint;
@@ -101,5 +105,13 @@ mod tests {
         let f = FlatField { temperature: 1.0, ..FlatField::default() };
         assert_eq!(exponents(&f, ConversionMode::Negative), [0.75, 1.0, 1.5]);
         assert_eq!(exponents(&f, ConversionMode::Positive), [1.25, 1.0, 0.5]);
+    }
+
+    #[test]
+    fn a_black_and_white_roll_takes_no_flat_field_colour() {
+        let f = FlatField { temperature: 1.0, tint: -0.5, ..FlatField::default() };
+        assert_eq!(exponents(&f, ConversionMode::Monochrome), [1.0; 3]);
+        // Twin: a colour negative takes both.
+        assert_eq!(exponents(&f, ConversionMode::Negative), [0.75, 0.75, 1.5]);
     }
 }

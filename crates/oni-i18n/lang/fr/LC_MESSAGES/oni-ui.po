@@ -1544,6 +1544,10 @@ msgid "White point on this photo's own lights"
 msgstr "Point blanc sur les propres lumières de cette photo"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
+msgid "The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Contrast the grade."
+msgstr "Le négatif ramené à la lumière selon une ligne droite : le point noir sur le noir pur, le blanc sur le blanc pur.\n\nChaque curseur sauf Contraste éclaircit vers la droite ; Contraste courbe le tirage en S autour d’un gris moyen, extrémités tenues. Point noir et Point blanc déplacent les extrémités du scan lui-même.\n\nLes curseurs agissent sur le négatif comme en chambre noire, le noir choisi dans Préparer la pellicule tenu : Exposition est la lumière, Contraste la gradation."
+
+#: crates/oni-ui/ui/panel/color_tab.slint
 msgid "The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade."
 msgstr "Le négatif ramené à la lumière selon une ligne droite : le point noir sur le noir pur, le blanc sur le blanc pur.\n\nChaque curseur sauf Contraste éclaircit vers la droite ; Contraste courbe le tirage en S autour d’un gris moyen, extrémités tenues. Point noir et Point blanc déplacent les extrémités du scan lui-même.\n\nLes curseurs agissent sur le négatif comme en chambre noire, le noir choisi dans Préparer la pellicule tenu : Exposition est la lumière, Température et Teinte ses filtres, Contraste la gradation."
 
@@ -1608,6 +1612,10 @@ msgid "Effects"
 msgstr "Effets"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Vignette darkens the corners in stops; below zero it lightens them."
+msgstr "Vignetage assombrit les coins, en EV ; sous zéro, il les éclaircit."
+
+#: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Vignette darkens the corners in stops, without shifting their colour; below zero it lightens them.\n\nChrome lays a saturation curve over everything, greying the ends and keeping colour in the middle."
 msgstr "Vignetage assombrit les coins, en EV, sans changer leur couleur ; sous zéro, il les éclaircit.\n\nChrome pose une courbe de saturation sur l’ensemble, qui grise les extrémités et garde la couleur au milieu."
 
@@ -1622,6 +1630,10 @@ msgstr "Chrome"
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
 msgid "Curves"
 msgstr "Courbes"
+
+#: crates/oni-ui/ui/panel/color_tab.slint
+msgid "Curves drawn by hand, one point at a time. On a black and white photo a channel's own curve moves the grey by that channel's share of it: red about a quarter, green two thirds, blue a sixteenth."
+msgstr "Des courbes tracées à la main, point par point. Sur une photo noir et blanc, la courbe d’un canal déplace le gris de la part de ce canal : le rouge environ un quart, le vert deux tiers, le bleu un seizième."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Curves drawn by hand, one point at a time: a channel's own tints its highlights or its shadows alone."
@@ -1984,8 +1996,16 @@ msgid "Evens out uneven lighting from the scanner, whatever you crop to."
 msgstr "Corrige l’éclairage inégal du scanner, quel que soit le recadrage."
 
 #: crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
+msgid "Show Amount"
+msgstr "Afficher Quantité"
+
+#: crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Show Amount and Colour"
 msgstr "Afficher Quantité et Couleur"
+
+#: crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
+msgid "Hide Amount"
+msgstr "Masquer Quantité"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Hide Amount and Colour"
@@ -2086,6 +2106,10 @@ msgstr "Vignetage"
 #: crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Filtration"
 msgstr "Filtration"
+
+#: crates/oni-ui/ui/panel/roll_tab.slint
+msgid "The roll's filtration, as an enlarger's filters are dialled for a film: it reaches every photo of the roll. On a black and white photo a filter moves the grey, not a colour: each channel counts for its share of the grey, red about a quarter, green two thirds, blue a sixteenth."
+msgstr "La filtration de la pellicule, comme on règle les filtres d’un agrandisseur pour un film : elle s’applique à toutes les photos de la pellicule. Sur une photo noir et blanc, un filtre déplace le gris, pas une couleur : chaque canal compte pour sa part du gris, le rouge environ un quart, le vert deux tiers, le bleu un seizième."
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
 msgid "The roll's colour filtration, as an enlarger's filters are dialled for a film: it reaches every photo of the roll, while Temperature and Tint stay each photo's own."
