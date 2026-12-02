@@ -16498,5 +16498,12 @@
     "title": "WRAPPED 26 reads again only the rolls, sidecars and thumbnails that moved on a return to the gallery",
     "status": "done",
     "detail": "In season every gallery return re-read the whole year when its stamp moved, and the stamp held the Journal's size, which every opening and settled edit grows: every roll marker, every sidecar parsed and migrated on every core, every sampled thumbnail (33.8 s on a 9.7k-frame library in 2.0.0). gather::Gathered keeps the rolls by folder, the frames by path with the row, roll and sidecar witness (length, modified and created dates) they were read from, and the tones by fingerprint, re-reading only what moved; the journal stays the Darkroom's witness, read as before. The log line counts what was read again. Unit checks assert an incremental read equals a whole one, with twins."
+  },
+  {
+    "id": 5309,
+    "type": "release",
+    "title": "Version 2.0.3",
+    "status": "done",
+    "detail": "2.0.3 carries LibRaw master 4ebe3c74 (#5302), the stand-in in one banded pass (#5304), no engine wait on the interface thread when leaving the editor or exporting (#5305), readbacks waiting on their own submission (#5306), far neighbours only kept on disk (#5307) and WRAPPED 26's incremental reading (#5308)."
   }
 ]
