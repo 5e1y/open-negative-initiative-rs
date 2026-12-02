@@ -33,11 +33,15 @@ function Dump([int]$id, [string]$name) {
         Set-Content -Encoding utf8 (Join-Path $out "$name.txt")
 }
 
-# The first enabled button whose name passes `$match`, waited for; the screen and the tree kept when none comes.
-function Await-Button([int]$id, [scriptblock]$match, [int]$seconds, [string]$what) {
+# The first enabled button whose name passes `$match`, waited for, a sheet's button passing `$closes` pressed
+# meanwhile as a person would; the screen and the tree kept when none comes.
+function Await-Button([int]$id, [scriptblock]$match, [int]$seconds, [string]$what, [scriptblock]$closes = { $false }) {
     for ($t = 0; $t -lt $seconds; $t += 2) {
-        $hit = Elements $id | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and $_.Current.IsEnabled -and (& $match $_.Current.Name) } | Select-Object -First 1
+        $buttons = Elements $id | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and $_.Current.IsEnabled }
+        $hit = $buttons | Where-Object { & $match $_.Current.Name } | Select-Object -First 1
         if ($hit) { return $hit }
+        $sheet = $buttons | Where-Object { & $closes $_.Current.Name } | Select-Object -First 1
+        if ($sheet) { Write-Host "closed a sheet by $($sheet.Current.Name)"; Press $sheet }
         Start-Sleep 2
     }
     Shot "missing-$what"
@@ -90,7 +94,8 @@ $env:ONI_SUPPORT = $support
 
 $app = Start-Process $exe -PassThru
 try {
-    $update = Await-Button $app.Id { param($n) $n -eq "UPDATE" -or $n -like "UPDATE TO $latest" -or $n -like "Download version $latest*" } 180 'update key'
+    # A support folder holding a file is told the sidecars' format once, as a person's first launch is.
+    $update = Await-Button $app.Id { param($n) $n -eq "UPDATE" -or $n -like "UPDATE TO $latest" -or $n -like "Download version $latest*" } 180 'update key' { param($n) $n -eq 'GOT IT' }
     Shot '1-update-key'
     Press $update
     Press (Await-Button $app.Id { param($n) $n -eq 'Download' } 60 'download key')
