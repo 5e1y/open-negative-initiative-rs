@@ -343,7 +343,7 @@ impl LoadBar {
 /// The balance key's run in the status bar, once it has lasted past `BALANCE_BAR_AFTER`.
 fn balance_bar(batch: Option<super::rolls::Batch>, now: std::time::Instant) -> Option<LoadBar> {
     let b = batch.filter(|b| now.duration_since(b.started) >= super::rolls::BALANCE_BAR_AFTER)?;
-    Some(LoadBar::counted(tr("Auto white balance"), b.done, b.total))
+    Some(if b.total == 0 { LoadBar::busy(tr("Auto white balance")) } else { LoadBar::counted(tr("Auto white balance"), b.done, b.total) })
 }
 
 /// The first frame of the roll after `open` that stays, else the last before it; none while `open`

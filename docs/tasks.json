@@ -16190,5 +16190,12 @@
     "title": "The Windows CI keeps no PDB in its build cache: a half-written one failed every later link",
     "status": "done",
     "detail": "From run 46766221780 on, every shard of the other checks failed linking oni-lab's test binary: 'LNK1285: corrupt PDB file …oni_lab-….pdb; delete and rebuild'. The cache is saved even when a build stops (so a build with no cache goes on from what it kept, #5241): a link a newer push cancelled or the build's limit cut left that PDB half written, the cache kept it, and link.exe reopens an existing PDB where cargo, which never trusts a unit it did not finish, links again; each failed run then saved the same PDB anew. No runner reads a PDB, so the cache's paths now leave them out (`!target/**/*.pdb`, on restore and save alike): link.exe writes each afresh, and the paths' change leaves the caches that held the broken one behind, the next runs building their cache again. The 'install-action: installation failed due to bash startup failure' lines are the action's script printed as it starts, not an error: nextest installs every time."
+  },
+  {
+    "id": 5264,
+    "type": "fix",
+    "title": "The balance key is held and shown from its press to its landing",
+    "status": "done",
+    "detail": "Since #5258 read the balance's targets off the window, the press held the run (`balancing.run`) without showing it: the five segments stayed live while the sidecars were read, a second press dropped without a word, and the run ended before a landing that waits for the disk, so the key let go while its balance was still to land. The Windows CI caught it on `editor_routes` (a balance key pressed ends the window's work), failing on the Mac too. The press now publishes the run it holds, the key counting nothing while the targets are read (`Batch.total` 0, the status bar busy without a count), and the run ends in `land_balance` once past the disk's gate. Checks: `editor_routes` as it stood; `balance_off_window`: the key shown from the press on a slow card, its count read while it measures, the segments always matching the run held, and held while its measures wait for a move to the ONI Trash, let go once landed; the code as it was fails both."
   }
 ]

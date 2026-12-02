@@ -37,6 +37,7 @@ pub(super) struct RollScope {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Batch {
     pub done: usize,
+    /// The frames to measure, none yet while the targets are read.
     pub total: usize,
     pub started: std::time::Instant,
 }
@@ -262,8 +263,9 @@ impl Ctl {
             return;
         }
         self.disarm_window();
-        // Held from the press, so no second one starts; the key counts once a frame is to be measured.
-        self.state.borrow_mut().balancing.run = Some(Batch { done: 0, total: targets.len(), started: std::time::Instant::now() });
+        // Held and shown from the press to its landing, so no second one starts; it counts once a frame is to be measured.
+        self.state.borrow_mut().balancing.run = Some(Batch { done: 0, total: 0, started: std::time::Instant::now() });
+        self.publish_batch();
         std::thread::spawn(move || {
             // The open frame on its live settings, the others on their own sidecars, read here as a roll on a card
             // reads slowly; a frame whose balance is kept for them lands with the others, unmeasured.
@@ -282,10 +284,7 @@ impl Ctl {
                 }
             }
             if lacking.is_empty() {
-                return with_shell(move |c| {
-                    c.state.borrow_mut().balancing.run = None;
-                    c.land_balance(targets, strategy, auto, kept);
-                });
+                return with_shell(move |c| c.land_balance(targets, strategy, auto, kept));
             }
             let total = lacking.len();
             with_shell(move |c| {
@@ -322,20 +321,18 @@ impl Ctl {
                 let _ = worker.join();
             }
             let outcomes = std::mem::take(&mut *outcomes.lock().expect("outcomes"));
-            with_shell(move |c| {
-                c.state.borrow_mut().balancing.run = None;
-                c.land_balance(targets, strategy, auto, outcomes);
-            });
+            with_shell(move |c| c.land_balance(targets, strategy, auto, outcomes));
         });
     }
 
     /// The outcomes laid on the targets, one undo step, once no gesture on the disk runs: its step never cuts the one
-    /// whose writes still run.
+    /// whose writes still run. The run ends here, the key held until then.
     fn land_balance(self: &Rc<Self>, targets: Vec<String>, strategy: Strategy, auto: oni_core::balance::Auto, outcomes: HashMap<String, oni_core::balance::Outcome>) {
-        self.publish_batch();
         if self.disk_held() {
             return self.after_disk(move |c| c.land_balance(targets, strategy, auto, outcomes));
         }
+        self.state.borrow_mut().balancing.run = None;
+        self.publish_batch();
         let (targets, outcomes) = (&targets[..], &outcomes);
         let (failure, parked) = {
             let mut s = self.state.borrow_mut();
@@ -367,7 +364,7 @@ impl Ctl {
         let batch = self.state.borrow().balancing.run;
         let panel = w.global::<PanelState>();
         panel.set_balancing(batch.is_some());
-        if let Some(b) = batch {
+        if let Some(b) = batch.filter(|b| b.total > 0) {
             panel.set_balance_fraction(b.done as f32 / b.total.max(1) as f32);
             panel.set_balance_progress(balance_words::progress(b.done, b.total).into());
         }

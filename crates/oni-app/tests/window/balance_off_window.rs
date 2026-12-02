@@ -1,5 +1,5 @@
-//! The balance key on many photos: their sidecars read off the window on a slow card, the window answering; and its
-//! measures landing while another disk gesture runs wait for it, then land, no press refused.
+//! The balance key on many photos: their sidecars read off the window on a slow card, the window answering, the key
+//! held and shown from the press to its landing; its measures landing while another disk gesture runs wait for it.
 
 use oni_app::{Act, Choice, Library, PanelState, Told};
 use oni_settings::atomic::SLOW_DRIVE_MS;
@@ -26,7 +26,7 @@ pub(crate) fn the_balance_key_reads_its_photos_off_the_window_on_a_slow_card() {
     }
     let Some(app) = common::launch(root).show() else { return };
     let common::App { rig, shell, .. } = &app;
-    let ctl = shell.ctl.clone();
+    let (ctl, panel) = (shell.ctl.clone(), shell.window.global::<PanelState>());
     app.read(&folder);
     let canonical = |n: &str| PathBuf::from(oni_library::paths::canonical(&folder.join(n)));
     let balanced = |n: &str| sidecar::read(&canonical(n), false).is_ok_and(|l| l.settings.balance_filters.is_some());
@@ -39,7 +39,12 @@ pub(crate) fn the_balance_key_reads_its_photos_off_the_window_on_a_slow_card() {
     let turn = Instant::now();
     press(shell);
     longest = longest.max(turn.elapsed());
+    // The key held from the press while the sidecars are read, counting nothing yet.
+    assert!(panel.get_balancing() && panel.get_balance_progress().is_empty(), "the key shows its press at once");
+    let mut counted = false;
     while ctl.state.borrow().balancing_run() || ctl.state.borrow().disk_busy() {
+        assert_eq!(panel.get_balancing(), ctl.state.borrow().balancing_run(), "the key shows the run it holds");
+        counted |= !panel.get_balance_progress().is_empty();
         assert!(began.elapsed() < Duration::from_secs(120) * common::stretch(), "the balance never landed");
         let turn = Instant::now();
         rig.pump();
@@ -50,6 +55,7 @@ pub(crate) fn the_balance_key_reads_its_photos_off_the_window_on_a_slow_card() {
     *rig.writing.borrow_mut() = waits;
     println!("balanced in {:.0} ms, the longest turn {:.0} ms", ms(began.elapsed()), ms(longest));
     assert!(names.iter().all(|n| balanced(n)), "every photo balanced");
+    assert!(counted && !panel.get_balancing(), "the key counted its measures, then let go");
     assert!(longest < LONGEST, "the window answers while the photos are read: a turn took {:.0} ms", ms(longest));
 
     // Twin: the same sidecars read on the interface's thread, as the press once did, hold the loop past the bound.
@@ -95,13 +101,14 @@ pub(crate) fn a_balance_measured_while_a_disk_gesture_runs_lands_after_it() {
     drop(decodes);
     rig.until("the balance measured", Duration::from_secs(60), || {
         rig.pump();
-        !panel.get_balancing()
+        panel.get_balance_fraction() >= 1.0
     });
     // Twin: the measures are in while the move holds the disk, the very moment a press was once refused.
     for _ in 0..40 {
         rig.pump();
         assert!(!told.get_shown(), "no press refused: {}", told.get_message());
         assert!(!balanced("A") && ctl.state.borrow().disk_busy(), "the balance waits for the move");
+        assert!(panel.get_balancing(), "the key held until its balance lands");
         std::thread::sleep(Duration::from_millis(25));
     }
     drop(turn);
@@ -111,6 +118,7 @@ pub(crate) fn a_balance_measured_while_a_disk_gesture_runs_lands_after_it() {
         ["A", "B", "C"].iter().all(|n| balanced(&format!("{n}.tif")))
     });
     assert!(read("D.tif").is_some_and(|l| l.trashed_at.is_some()), "the move landed too");
+    assert!(!panel.get_balancing(), "the key let go once its balance landed");
 }
 
 /// The balance key pressed on a selection, Each answered: every photo balanced on its own.
