@@ -84,6 +84,31 @@ pub(crate) fn a_phone_step_reaches_the_canvas_with_the_panel_folded() {
     let applied = session.current().state.applied;
     session.press(Command::Undo);
     rig.until("the medal taken back", WAIT, || session.current().state.applied > applied && read(&a) == oni_settings::Medal::None);
+    // A phone's slider is refused and said as the window's own while files move: A moved into a new roll, held in flight.
+    ctl.act(oni_app::Act::ToggleMode);
+    std::thread::sleep(oni_app::system::double_click() + Duration::from_millis(50));
+    shell.window.global::<oni_app::Library>().invoke_tile_clicked(0, false, false);
+    rig.pump();
+    ctl.act(oni_app::Act::NewRoll);
+    let confirm = shell.window.global::<oni_app::Confirm>();
+    rig.until("New Roll's confirm", WAIT, || confirm.get_shown());
+    let (rest, waits) = (exposure(), rig.writing.borrow_mut().take());
+    let turn = oni_app::app::disk_turn();
+    confirm.invoke_answered(true);
+    rig.pump();
+    let applied = session.current().state.applied;
+    session.press(Command::StepParam { param: Param::Exposure, by: 5 });
+    rig.until("the step taken", WAIT, || session.current().state.applied > applied);
+    assert!(told.get_shown() && told.get_message().contains("still under way"), "the phone's step refused and said: {}", told.get_message());
+    assert_eq!(exposure(), rest, "the step changed nothing while the move runs");
+    told.invoke_closed();
+    drop(turn);
+    *rig.writing.borrow_mut() = waits;
+    rig.pump();
+    // Twin: the move landed, the phone's step moves the photo.
+    let applied = session.current().state.applied;
+    session.press(Command::StepParam { param: Param::Exposure, by: 5 });
+    rig.until("the step after the move", WAIT, || session.current().state.applied > applied && exposure() != rest);
     session.hang_up();
     drop(pairing);
     drop(ctl);

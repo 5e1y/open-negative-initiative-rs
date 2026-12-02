@@ -151,6 +151,15 @@ impl Ctl {
             HostEvent::Command { command: Key::Redo, .. } => Some(false),
             _ => None,
         };
+        // A slider refused as the window's own are, said there, the phone shown the store's value again.
+        if slider && self.refuses_hand() {
+            {
+                let s = &mut *self.state.borrow_mut();
+                let Some(p) = s.phone.as_mut() else { return receipt.applied() };
+                p.link.handed_over(&mut s.store, receipt);
+            }
+            return self.refresh_phone();
+        }
         // The phone's undo and redo take the keys' own way, the disk's gate and a rewrite off this thread included.
         if let Some(undo) = stepped {
             {

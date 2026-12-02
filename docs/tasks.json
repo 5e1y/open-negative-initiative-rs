@@ -16295,5 +16295,12 @@
     "title": "A move owns the folder until it lands: no hand edits and no photo opens while New Roll, its undo or a Rename moves files, and what waits for the disk follows the files",
     "status": "done",
     "detail": "Third review, no. 3: while New Roll, its undo or redo, or a folder's Rename ran, a hand on the open photo planned the roll's writes on the paths the move was changing, which then counted the moved frames as gone. The store now knows files are moving (set_moving, laid by moves_on_disk and lifted by every landing): rewriting() and deferring() hold, so every hand is refused and said, whether from the window or the store's own gate, and no photo opens. What waits for the disk carries the paths it acts on (after_disk_on), which followed() moves with the files; Edit Together's wait uses it. move_owns_folder holds New Roll in flight: a red gain step on the open photo is refused and said, then once it lands B takes the next step and C and D, moved into their new roll, keep theirs; its twin, the same step before the move, moves the gain. Without the gate the check fails on the step taken during the move. The measure, balance, Auto lighting and digital landings still capture their paths in closures: they can adopt after_disk_on."
+  },
+  {
+    "id": 5279,
+    "type": "fix",
+    "title": "A phone's slider is refused and said as the window's own while frames are rewritten or files move",
+    "status": "done",
+    "detail": "Third review, no. 10: the phone's steps, resets and drags reached the store, which refused them in silence during a rewrite, the edit lost on both screens. phone_event now asks refuses_hand() before any slider command, which says the gesture under way, and hands the phone the store's value again. phone_canvas holds New Roll in flight and presses a phone step: refused, said, the exposure unchanged; its twin, the same step once the move landed, moves it. Without the question the check finds nothing said."
   }
 ]
