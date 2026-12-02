@@ -16491,5 +16491,12 @@
     "title": "The far neighbours decoded ahead are only kept on disk, never turned into floats nobody reads",
     "status": "done",
     "detail": "decoded_ahead's far branch (+2, -2) called render::decode for its side effect alone: decoded_by always ends in linear::converted, so a kept decode was read whole and converted (390 MB of f32 on 24 MP, 750 MB on 47 MP) and a missing one paid the conversion after LibRaw, under the one background decode place. oni_decode::keep takes the same keys and Flight as decoded_by: a kept decode is only dated as used (cache::holds reads its head), a missing one is made by LibRaw and written through demosaiced, the path decoded_by shares, so the kept bytes cannot drift; render::keep takes the place and the opening's side and neutral. One far neighbour on a 47 MP S1R whole decode: kept 63 ms and 1 GB peak to 0.1 ms and 1 MB; missing 1.5 GB to 765 MB peak. A check asserts the kept file is byte-identical to decoded_by's, its twin another gain."
+  },
+  {
+    "id": 5308,
+    "type": "perf",
+    "title": "WRAPPED 26 reads again only the rolls, sidecars and thumbnails that moved on a return to the gallery",
+    "status": "done",
+    "detail": "In season every gallery return re-read the whole year when its stamp moved, and the stamp held the Journal's size, which every opening and settled edit grows: every roll marker, every sidecar parsed and migrated on every core, every sampled thumbnail (33.8 s on a 9.7k-frame library in 2.0.0). gather::Gathered keeps the rolls by folder, the frames by path with the row, roll and sidecar witness (length, modified and created dates) they were read from, and the tones by fingerprint, re-reading only what moved; the journal stays the Darkroom's witness, read as before. The log line counts what was read again. Unit checks assert an incremental read equals a whole one, with twins."
   }
 ]

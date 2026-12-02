@@ -7,9 +7,10 @@ use oni_library::wrapped::palette::{Lab, dominant};
 use oni_library::wrapped::{Frame, Moment};
 use oni_settings::film::film_stock;
 use oni_settings::cg::Rect;
-use oni_settings::{ConversionMode, Film};
-use std::collections::HashMap;
+use oni_settings::{ConversionMode, Film, sidecar};
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::time::SystemTime;
 
 /// The thumbnails read for the year's colours: past this many, one in every few, spread over the year.
 pub const TONES: usize = 400;
@@ -35,92 +36,149 @@ fn spread<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> Option<R> + Sync) 
     })
 }
 
-/// `year`'s frames among the gallery's `entries`, every one of them for no year, each with what its sidecar
-/// holds; `markers` are their folders' rolls. A sidecar that cannot be read leaves its frame as the index describes it.
-pub fn frames(entries: &[Entry], markers: &HashMap<String, Film>, year: Option<i32>) -> Vec<Frame> {
-    spread(entries, |entry| {
-        let roll = oni_library::info::roll_of(entry, markers);
-        let unix = shot(entry, roll);
-        if year.is_some_and(|y| Moment::local(unix).year != y) {
-            return None;
-        }
-        let path = Path::new(&entry.path);
-        // The original is never opened, which a disk away would make wait: its name says how it decodes,
-        // the index's print whose sidecar this is.
-        let read = |_| oni_settings::sidecar::read_printed(path, oni_decode::is_raw(path), &entry.fingerprint).ok();
-        let settings = entry.sidecar_format.and_then(read).map(|l| l.settings);
-        let mode = settings.as_ref().map(|s| s.mode).or(entry.mode).unwrap_or_default();
-        let digital = mode == ConversionMode::Digital;
-        let stock = match (&settings, digital) {
-            (Some(s), true) => s.virtual_film.and_then(|v| named(v.stock.catalogue_id())),
-            _ => roll.and_then(|f| f.stock.as_deref()).and_then(named),
-        };
-        let mut frame = Frame {
-            path: entry.path.clone(),
-            fingerprint: entry.fingerprint.clone(),
-            unix,
-            medal: entry.label,
-            mode,
-            roll: roll.map(|f| (f.id.to_string(), f.name.clone())),
-            stock,
-            body: entry.body().map(str::to_string),
-            lens: entry.lens().map(str::to_string),
-            ..Default::default()
-        };
-        if let Some(s) = &settings {
-            frame.paper = s.paper().map(|p| p.key().to_string());
-            frame.dust = s.corrections.len();
-            frame.cropped = !s.geometry.crop_bypassed && s.geometry.crop != Rect::UNIT;
-            frame.straightened = s.geometry.angle != 0.0;
-            if digital {
-                (frame.grain, frame.halation) = (s.grain.amount, s.halation.amount);
-            }
-        }
-        Some(frame)
-    })
+/// What a file read stood on: its length and dates, none while absent. A rewrite keeping all three is a label or a
+/// reading kept with its date (`preserving_revision`), which no frame reads, or one alike within a date's tick.
+type Witness = Option<(u64, Option<SystemTime>, Option<SystemTime>)>;
+
+fn witness(path: &Path) -> Witness {
+    std::fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok(), m.created().ok()))
 }
 
-/// Each photo's own colour off its thumbnail, with its path, for those that have one; `paths` holds each
-/// photo's path and fingerprint by date.
+/// What the year's reads gathered, each part under the files it was read from: a read again reads only what moved.
+#[derive(Default, Clone)]
+pub struct Gathered {
+    rolls: HashMap<String, (Witness, Option<Film>)>,
+    frames: HashMap<String, Kept>,
+    tones: HashMap<String, (Witness, Option<Lab>)>,
+    /// The files the last read took off the disk.
+    pub again: Again,
+}
+
+/// A frame with the row, the roll and the sidecar it was read from.
+#[derive(Clone)]
+struct Kept {
+    entry: Entry,
+    roll: Option<Film>,
+    sidecar: Witness,
+    frame: Frame,
+}
+
+/// The roll markers, sidecars and thumbnails a read took off the disk.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Again {
+    pub rolls: usize,
+    pub sidecars: usize,
+    pub thumbnails: usize,
+}
+
+impl Gathered {
+    /// The roll each folder holding one of `holding` carries. A marker is dated before it is read, so a write
+    /// landing between the two moves the next date.
+    pub fn rolls(&mut self, holding: &[String]) -> HashMap<String, Film> {
+        let mut was = std::mem::take(&mut self.rolls);
+        self.again.rolls = 0;
+        let folders: HashSet<String> = holding.iter().map(|p| oni_library::folders::parent(p)).collect();
+        for folder in folders {
+            let seen = witness(&oni_library::folders::marker(&folder));
+            let roll = match was.remove(&folder) {
+                Some((before, roll)) if before == seen => roll,
+                _ if seen.is_none() => None,
+                _ => {
+                    self.again.rolls += 1;
+                    oni_library::folders::roll(&folder)
+                }
+            };
+            self.rolls.insert(folder, (seen, roll));
+        }
+        self.rolls.iter().filter_map(|(folder, (_, roll))| Some((folder.clone(), roll.clone()?))).collect()
+    }
+
+    /// `year`'s frames among the gallery's `entries`, every one of them for no year, in their order; `markers` are
+    /// their folders' rolls. A frame is read again only once its row, its roll or its sidecar moved.
+    pub fn frames(&mut self, entries: &[Entry], markers: &HashMap<String, Film>, year: Option<i32>) -> Vec<Frame> {
+        let kept = &self.frames;
+        let gathered = spread(entries, |entry| {
+            let roll = oni_library::info::roll_of(entry, markers);
+            let unix = shot(entry, roll);
+            if year.is_some_and(|y| Moment::local(unix).year != y) {
+                return None;
+            }
+            let sidecar = entry.sidecar_format.and_then(|_| witness(&sidecar::url_for(Path::new(&entry.path))));
+            let unmoved = kept.get(&entry.path).filter(|k| k.entry == *entry && k.roll.as_ref() == roll && k.sidecar == sidecar);
+            let read = unmoved.is_none() && entry.sidecar_format.is_some();
+            let frame = unmoved.map_or_else(|| frame(entry, roll, unix), |k| k.frame.clone());
+            Some((Kept { entry: entry.clone(), roll: roll.cloned(), sidecar, frame }, read))
+        });
+        self.again.sidecars = gathered.iter().filter(|(_, read)| *read).count();
+        let frames = gathered.iter().map(|(kept, _)| kept.frame.clone()).collect();
+        self.frames = gathered.into_iter().map(|(kept, _)| (kept.entry.path.clone(), kept)).collect();
+        frames
+    }
+
+    /// Each photo's own colour off its thumbnail, with its path, for those that have one; `paths` holds each
+    /// photo's path and fingerprint by date. A thumbnail is read again only once it moved.
+    pub fn tones(&mut self, support: &Path, paths: &[(String, String)]) -> (Vec<String>, Vec<Lab>) {
+        let stride = paths.len().div_ceil(TONES).max(1);
+        let read: Vec<&(String, String)> = paths.iter().step_by(stride).collect();
+        let kept = &self.tones;
+        let gathered = spread(&read, |(path, fingerprint)| {
+            let seen = witness(&crate::thumbnails::file(support, fingerprint));
+            let unmoved = kept.get(fingerprint).filter(|(was, _)| *was == seen).map(|(_, tone)| *tone);
+            let loaded = unmoved.is_none() && seen.is_some();
+            let tone = match unmoved {
+                Some(tone) => tone,
+                None if loaded => crate::thumbnails::load(support, fingerprint, Screen::Srgb).and_then(|(rgba, width, height)| dominant(&rgba, width, height)),
+                None => None,
+            };
+            Some((path.clone(), fingerprint.clone(), seen, tone, loaded))
+        });
+        self.again.thumbnails = gathered.iter().filter(|(.., loaded)| *loaded).count();
+        self.tones = gathered.iter().map(|(_, fingerprint, seen, tone, _)| (fingerprint.clone(), (*seen, *tone))).collect();
+        gathered.into_iter().filter_map(|(path, _, _, tone, _)| Some((path, tone?))).unzip()
+    }
+}
+
+/// A row's frame with what its sidecar holds; a sidecar that cannot be read leaves it as the index describes it.
+fn frame(entry: &Entry, roll: Option<&Film>, unix: f64) -> Frame {
+    let path = Path::new(&entry.path);
+    // The original is never opened, which a disk away would make wait: its name says how it decodes,
+    // the index's print whose sidecar this is.
+    let read = |_| sidecar::read_printed(path, oni_decode::is_raw(path), &entry.fingerprint).ok();
+    let settings = entry.sidecar_format.and_then(read).map(|l| l.settings);
+    let mode = settings.as_ref().map(|s| s.mode).or(entry.mode).unwrap_or_default();
+    let digital = mode == ConversionMode::Digital;
+    let stock = match (&settings, digital) {
+        (Some(s), true) => s.virtual_film.and_then(|v| named(v.stock.catalogue_id())),
+        _ => roll.and_then(|f| f.stock.as_deref()).and_then(named),
+    };
+    let mut frame = Frame {
+        path: entry.path.clone(),
+        fingerprint: entry.fingerprint.clone(),
+        unix,
+        medal: entry.label,
+        mode,
+        roll: roll.map(|f| (f.id.to_string(), f.name.clone())),
+        stock,
+        body: entry.body().map(str::to_string),
+        lens: entry.lens().map(str::to_string),
+        ..Default::default()
+    };
+    if let Some(s) = &settings {
+        frame.paper = s.paper().map(|p| p.key().to_string());
+        frame.dust = s.corrections.len();
+        frame.cropped = !s.geometry.crop_bypassed && s.geometry.crop != Rect::UNIT;
+        frame.straightened = s.geometry.angle != 0.0;
+        if digital {
+            (frame.grain, frame.halation) = (s.grain.amount, s.halation.amount);
+        }
+    }
+    frame
+}
+
+/// `Gathered::tones` with nothing gathered before.
 pub fn tones(support: &Path, paths: &[(String, String)]) -> (Vec<String>, Vec<Lab>) {
-    let stride = paths.len().div_ceil(TONES).max(1);
-    let read: Vec<&(String, String)> = paths.iter().step_by(stride).collect();
-    spread(&read, |(path, fingerprint)| {
-        let (rgba, width, height) = crate::thumbnails::load(support, fingerprint, Screen::Srgb)?;
-        dominant(&rgba, width, height).map(|tone| (path.clone(), tone))
-    })
-    .into_iter()
-    .unzip()
+    Gathered::default().tones(support, paths)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn work_spread_over_the_cores_keeps_the_items_order_and_drops_what_gives_nothing() {
-        let items: Vec<usize> = (0..1_000).collect();
-        let odd = spread(&items, |n| (n % 2 == 1).then_some(n * 10));
-        assert_eq!(odd.len(), 500);
-        assert!(odd.windows(2).all(|w| w[0] < w[1]) && odd[0] == 10 && odd[499] == 9_990);
-        assert_eq!(spread(&[] as &[usize], |n| Some(*n)), Vec::<usize>::new());
-        // Twin: work that gives nothing gives no result, whatever the items.
-        assert!(spread(&items, |_| None::<usize>).is_empty());
-    }
-
-    #[test]
-    fn a_generic_stock_names_no_film_and_a_roll_s_typed_date_dates_its_frames() {
-        assert_eq!(named("generic-color-negative"), None);
-        assert_eq!(named("kodak-portra400").as_deref(), Some("kodak-portra400"));
-        assert_eq!(named("a-film-no-file-defines").as_deref(), Some("a-film-no-file-defines"), "kept by its key until its file is back");
-        let imported = oni_settings::Date::from_unix_seconds(1_800_000_000.0);
-        let mut entry = Entry::new("/roll/a.tif", imported, "fp");
-        assert_eq!(shot(&entry, None), 1_800_000_000.0);
-        entry.captured_at = Some(oni_settings::Date::from_unix_seconds(1_700_000_000.0));
-        assert_eq!(shot(&entry, None), 1_700_000_000.0);
-        let roll = Film { shot_date: Some(oni_settings::Date::from_unix_seconds(1_600_000_000.0)), ..Film::new("Lisbon") };
-        assert_eq!(shot(&entry, Some(&roll)), 1_600_000_000.0);
-        // Twin: a roll with no date typed leaves the file's.
-        assert_eq!(shot(&entry, Some(&Film::new("Lisbon"))), 1_700_000_000.0);
-    }
-}
+mod tests;

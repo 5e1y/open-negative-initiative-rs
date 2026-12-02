@@ -33,6 +33,25 @@ pub const SLOW: &str = "ONI_WRAPPED_SLOW";
 /// What the library and the journal held when a year was read: a digest of the rows, and the journal's bytes.
 pub(super) type Stamp = (u64, u64);
 
+/// The rows as a year reads them, in one number: a photo added, removed, trashed, rated or given a roll
+/// changes it.
+fn digest(rows: &[oni_library::index::Entry]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    for row in rows {
+        (&row.path, &row.fingerprint, std::mem::discriminant(&row.label), row.trashed_at.is_some(), row.sidecar_format).hash(&mut hasher);
+        let roll = |film: &oni_settings::Film| (film.name.clone(), film.stock.clone(), film.camera_body.clone(), film.shot_date.map(|date| date.unix_seconds().to_bits()));
+        row.film.as_ref().map(roll).hash(&mut hasher);
+    }
+    hasher.finish()
+}
+
+/// The journal's bytes on the disk: they grow with every gesture noted.
+fn journal_bytes(support: &std::path::Path) -> u64 {
+    let Ok(files) = std::fs::read_dir(support.join("Journal")) else { return 0 };
+    files.flatten().filter_map(|file| file.metadata().ok()).map(|data| data.len()).sum()
+}
+
 /// Whether December's offer is still to make: in December, for a year not shown yet.
 pub fn offer_due((year, month): (i32, u32), shown: i64) -> bool {
     month == 12 && shown < i64::from(year)
@@ -65,6 +84,8 @@ pub struct Year {
     wanted: Option<i32>,
     /// The last year read and what the library held then: told again unread while nothing changed.
     read: Option<(Stamp, oni_library::wrapped::Year)>,
+    /// What the last read gathered, each part under the files it was read from: the next read reads again only what moved.
+    gathered: crate::wrapped::gather::Gathered,
     /// Counts the showings and their ends: a photo landing for a summary since closed is dropped.
     told: Arc<AtomicUsize>,
     /// The launch's offer, waiting for the opened folder's rows as Swift's waits for `fillOpened`.

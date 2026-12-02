@@ -1,10 +1,10 @@
 //! The year shown: read off the disk on another thread, laid as the strip's scenes, its photos landing
 //! as they are read, the film advanced and wound back, and the summary closed.
 
-use super::{ACCOUNT, HASHTAG, NAME, PRINT_SIDE, SAMPLE, SHOWN_YEAR_KEY, SLOW, Stamp, Story, WALL_SIDE, offer_due};
+use super::{ACCOUNT, HASHTAG, NAME, PRINT_SIDE, SAMPLE, SHOWN_YEAR_KEY, SLOW, Stamp, Story, WALL_SIDE, digest, journal_bytes, offer_due};
 use crate::app::{Ctl, image, with_shell};
 use crate::wrapped::share::CARD;
-use crate::wrapped::{Kind, SWATCHES, Scene, cover, gather, scenes};
+use crate::wrapped::{Kind, SWATCHES, Scene, cover, scenes};
 use crate::{Wrapped, WrappedKind, WrappedLine, WrappedScene, WrappedSwatch};
 use oni_library::journal::Journal;
 use oni_library::wrapped::{Darkroom, Frames, Moment, Palette, today};
@@ -63,10 +63,10 @@ impl Ctl {
         self.read_wrapped(year);
     }
 
-    /// `year` read off this thread: the journal, the library's rows and their sidecars, their thumbnails'
-    /// colours. The ONI Trash's photos count for nothing. A year read while nothing has changed is not read again.
+    /// `year` read off this thread: the journal, the library's rows and their sidecars, their thumbnails' colours; the
+    /// ONI Trash's photos count for nothing. Read again only once something changed, then only the files that moved.
     fn read_wrapped(self: &Rc<Self>, year: i32) {
-        let (rows, support, stamp) = {
+        let (rows, support, stamp, mut gathered) = {
             let mut s = self.state.borrow_mut();
             if s.year.reading == Some(year) || s.year.story.as_ref().is_some_and(|story| story.year == year) {
                 return;
@@ -78,7 +78,7 @@ impl Ctl {
                 return self.wrapped_read(stamp, told);
             }
             s.year.reading = Some(year);
-            (rows, s.support.clone(), stamp)
+            (rows, s.support.clone(), stamp, std::mem::take(&mut s.year.gathered))
         };
         // The person's own journal even under a bench, whose gestures a scratch one takes: a year is only read.
         let journal = Journal::in_support(&support);
@@ -95,14 +95,15 @@ impl Ctl {
             let hidden: HashSet<String> = oni_library::index::trashed(&rows).into_iter().map(|e| e.path).collect();
             let shown = oni_library::index::shown(&rows);
             let paths: Vec<String> = shown.iter().map(|e| e.path.clone()).collect();
-            let markers = oni_library::folders::rolls(&paths);
+            gathered.again = Default::default();
+            let markers = gathered.rolls(&paths);
             step("rolls", &mut since);
             let told = if sample {
-                crate::wrapped::sample::year(year, gather::frames(&shown, &markers, None), &support)
+                crate::wrapped::sample::year(year, gathered.frames(&shown, &markers, None), &support)
             } else {
-                let frames = Frames::build(&gather::frames(&shown, &markers, Some(year)), year, Moment::local);
+                let frames = Frames::build(&gathered.frames(&shown, &markers, Some(year)), year, Moment::local);
                 step("sidecars", &mut since);
-                let (read, tones) = gather::tones(&support, &frames.paths);
+                let (read, tones) = gathered.tones(&support, &frames.paths);
                 let palette = Palette::of(&tones, SWATCHES);
                 step("colours", &mut since);
                 let (records, names) = journal.read();
@@ -111,11 +112,16 @@ impl Ctl {
                 oni_library::wrapped::Year::new(year, darkroom, frames, palette, &read)
             };
             let read = format!("{:.0} ms ({})", asked.elapsed().as_secs_f64() * 1000.0, steps.join(", "));
-            crate::timing::line(&format!("wrapped: {} frames of {} and {} thumbnails read in {read}", told.frames.count, shown.len(), told.palette.sampled));
+            let again = gathered.again;
+            let again = format!("{} rolls, {} sidecars, {} thumbnails", again.rolls, again.sidecars, again.thumbnails);
+            crate::timing::line(&format!("wrapped: {} frames of {} and {} thumbnails read in {read}; again off the disk: {again}", told.frames.count, shown.len(), told.palette.sampled));
             if let Some(slow) = slow {
                 std::thread::sleep(slow);
             }
-            with_shell(move |c| c.wrapped_read(stamp, told));
+            with_shell(move |c| {
+                c.state.borrow_mut().year.gathered = gathered;
+                c.wrapped_read(stamp, told)
+            });
         });
     }
 
@@ -378,23 +384,4 @@ fn face(scene: &Scene) -> WrappedScene {
         lines: ModelRc::new(VecModel::from(scene.lines.iter().map(|l| WrappedLine { label: l.label.as_str().into(), value: l.value.as_str().into() }).collect::<Vec<_>>())),
         swatches: ModelRc::new(VecModel::from(scene.swatches.iter().map(|(rgb, share)| WrappedSwatch { ink: slint::Color::from_rgb_u8(rgb[0], rgb[1], rgb[2]), share: *share }).collect::<Vec<_>>())),
     }
-}
-
-/// The rows as a year reads them, in one number: a photo added, removed, trashed, rated or given a roll
-/// changes it.
-fn digest(rows: &[oni_library::index::Entry]) -> u64 {
-    use std::hash::{Hash, Hasher};
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    for row in rows {
-        (&row.path, &row.fingerprint, std::mem::discriminant(&row.label), row.trashed_at.is_some(), row.sidecar_format).hash(&mut hasher);
-        let roll = |film: &oni_settings::Film| (film.name.clone(), film.stock.clone(), film.camera_body.clone(), film.shot_date.map(|date| date.unix_seconds().to_bits()));
-        row.film.as_ref().map(roll).hash(&mut hasher);
-    }
-    hasher.finish()
-}
-
-/// The journal's bytes on the disk: they grow with every gesture noted.
-fn journal_bytes(support: &std::path::Path) -> u64 {
-    let Ok(files) = std::fs::read_dir(support.join("Journal")) else { return 0 };
-    files.flatten().filter_map(|file| file.metadata().ok()).map(|data| data.len()).sum()
 }
