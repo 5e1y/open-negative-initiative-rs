@@ -48,6 +48,6 @@ impl Session {
     }
 }
 
-/// LibRaw's DNG unpacker fills a static cosine table on first use, unguarded (`ljpeg_idct`): DNG
-/// unpacks take this lock, every other stage of every decode runs concurrently.
+/// LibRaw fills `ljpeg_idct`'s static cosine table on first use, unguarded, and only a DNG's `unpack` reaches it:
+/// DNG unpacks take this lock, every other call into LibRaw, a preview's read included, runs concurrently.
 pub(crate) static DNG_UNPACK: Mutex<()> = Mutex::new(());

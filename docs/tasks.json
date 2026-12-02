@@ -16463,5 +16463,12 @@
     "title": "Two roll-#8 window checks measure what they mean: the export against the proofed canvas on every pixel, and Lighting's Auto key on a White point the hand moved",
     "status": "done",
     "detail": "export_window averaged every second pixel of each block: on the rig's 760 px canvas the rebate's one-pixel edge moved a block by up to 0.038, twice the 0.02 bound (0.0248 measured); every pixel gives 0.0099, the file and the canvas agreeing (shift 0, tones within 0.006), and a second twin, the file against the sRGB proof, fails at 0.092. auto_lighting waited for the White point to change on a frame already resting on its Auto White Point reading (CLAUDE.md, #4147, #4972), which the press rightly leaves as it is with no undo step: the hand now moves the White point six notches first, the check waits on the key's own landing and asserts the reading laid, its twin the hand's value off that reading. No app code moved; both had gone unseen while full checks ran without ONI_RAW_DIR."
+  },
+  {
+    "id": 5304,
+    "type": "perf",
+    "title": "A photo's stand-in JPEG is laid in one banded pass on every core, and its preview read takes no DNG lock",
+    "status": "done",
+    "detail": "The stand-in went through four whole-image passes on one core after its JPEG decode (turn, widen to RGBA, frame, carry to screen), each allocating its own buffer: scans::laid now reads each output pixel through the flip or the framing's bilinear read and carries it to the screen in one pass over row bands, as linear::converted does, byte-identical to the old chain on every flip, neutral and framed. ToScreen holds its linear and code tables, built once (to_screen 30 to 23.5 ms on 6 Mpx, which every gallery tile shares); full_size is read only for a framed photo. Walk bench on roll #8, 3024 px: a stand-in alone 112 to 81 ms median, under a held-key burst 144 to 119 ms median (p90 235 to 189). embedded_by no longer holds DNG_UNPACK around oni_thumbnail: the lock guards ljpeg_idct's static table, which only a DNG's unpack reaches and no preview read does in LibRaw 4ebe3c74 (NO_JPEG build); a check reads a preview while a DNG unpack holds the lock, its twin a decode that must wait."
   }
 ]

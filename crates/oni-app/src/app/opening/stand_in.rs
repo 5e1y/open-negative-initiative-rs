@@ -113,8 +113,7 @@ const DISSOLVED: std::time::Duration = std::time::Duration::from_millis(400);
 /// `path`'s JPEG framed as its sidecar frames it, at `side` on `screen`; none for a RAW carrying none.
 pub(in crate::app) fn framed_stand_in(path: &str, side: usize, screen: crate::display::Screen, geometry: &oni_settings::frame::Geometry) -> Option<render::StandIn> {
     let at = std::time::Instant::now();
-    let full = oni_decode::full_size(Path::new(path))?.0 as f64;
-    let (rgba, w, h) = crate::scans::stand_in(Path::new(path), side, screen, geometry, full)?;
+    let (rgba, w, h) = crate::scans::stand_in(Path::new(path), side, screen, geometry)?;
     let pixels = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&rgba, w as u32, h as u32);
     let ms = at.elapsed().as_secs_f64() * 1000.0;
     crate::timing::line(&format!("the JPEG of {} read and framed in {ms:.0} ms, {w} px wide", crate::anonymity::token(path)));

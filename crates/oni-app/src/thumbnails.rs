@@ -115,79 +115,6 @@ pub fn decoded(data: &[u8], screen: Screen) -> Option<(Vec<u8>, usize, usize)> {
     Some((to_screen(rgba, screen), w, h))
 }
 
-fn linear(v: u8) -> f32 {
-    let v = f32::from(v) / 255.0;
-    if v <= 0.040_45 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
-}
-
-fn encoded(v: f32) -> u8 {
-    let v = v.clamp(0.0, 1.0);
-    let e = if v <= 0.003_130_8 { 12.92 * v } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
-    (e * 255.0).round() as u8
-}
-
-/// sRGB bytes on the screen's primaries; Display P3 shares sRGB's transfer and white.
-pub fn to_screen(mut rgba: Vec<u8>, screen: Screen) -> Vec<u8> {
-    if screen == Screen::Srgb {
-        return rgba;
-    }
-    // Linear sRGB to linear Display P3, both on D65.
-    const M: [[f32; 3]; 3] = [[0.822_462, 0.177_538, 0.0], [0.033_194, 0.966_806, 0.0], [0.017_083, 0.072_397, 0.910_520]];
-    let table: Vec<f32> = (0..=255u8).map(linear).collect();
-    for p in rgba.chunks_exact_mut(4) {
-        let l = [table[usize::from(p[0])], table[usize::from(p[1])], table[usize::from(p[2])]];
-        for (c, row) in M.iter().enumerate() {
-            p[c] = coded(row[0] * l[0] + row[1] * l[1] + row[2] * l[2]);
-        }
-    }
-    rgba
-}
-
-/// Steps across 0 to 1 at which `coded` reads its table: under a code's width each, near black included.
-const STEPS: usize = 65_536;
-
-/// `encoded` read off a table of `STEPS` and the light each code turns at, no power taken: exact, as a step holds one
-/// turn at most, and a camera's JPEG is carried to the screen in a fraction of the time.
-fn coded(v: f32) -> u8 {
-    static TABLES: std::sync::OnceLock<(Vec<u8>, Vec<f32>)> = std::sync::OnceLock::new();
-    let (codes, turns) = TABLES.get_or_init(|| {
-        let turns: Vec<f32> = (0..255u8).map(turn).collect();
-        let codes = (0..STEPS).map(|i| turns.partition_point(|t| *t <= i as f32 / (STEPS - 1) as f32) as u8).collect();
-        (codes, turns)
-    });
-    let v = v.clamp(0.0, 1.0);
-    let c = codes[(v * (STEPS - 1) as f32) as usize];
-    if usize::from(c) < turns.len() && v >= turns[usize::from(c)] { c + 1 } else { c }
-}
-
-/// The least light `encoded` codes above `k`.
-fn turn(k: u8) -> f32 {
-    let (mut low, mut high) = (0.0f32, 1.0f32);
-    while f32::from_bits(low.to_bits() + 1) < high {
-        let mid = 0.5 * (low + high);
-        if encoded(mid) > k { high = mid } else { low = mid }
-    }
-    high
-}
-
-/// The screen's bytes back on sRGB's primaries, a colour sRGB does not hold clipped: what a picture
-/// taken off the window is written as, so a file with no profile reads as it showed.
-pub fn from_screen(mut rgba: Vec<u8>, screen: Screen) -> Vec<u8> {
-    if screen == Screen::Srgb {
-        return rgba;
-    }
-    // Linear Display P3 to linear sRGB, both on D65: `to_screen`'s matrix inverted.
-    const M: [[f32; 3]; 3] = [[1.224_940, -0.224_940, 0.0], [-0.042_057, 1.042_057, 0.0], [-0.019_638, -0.078_636, 1.098_274]];
-    let table: Vec<f32> = (0..=255u8).map(linear).collect();
-    for p in rgba.chunks_exact_mut(4) {
-        let l = [table[usize::from(p[0])], table[usize::from(p[1])], table[usize::from(p[2])]];
-        for (c, row) in M.iter().enumerate() {
-            p[c] = encoded(row[0] * l[0] + row[1] * l[1] + row[2] * l[2]);
-        }
-    }
-    rgba
-}
-
 /// The tiles in memory by photo path, the least recently shown half dropped past `MEMORY_LIMIT`,
 /// never what just arrived, which a scroll would fetch again.
 pub struct Memory<T> {
@@ -248,6 +175,8 @@ impl<T: Clone> Memory<T> {
     }
 }
 
+mod screen;
+pub use screen::{ToScreen, from_screen, to_screen};
 mod sweep;
 pub use sweep::{FRESH, SWEPT, sweep};
 mod depiction;
@@ -331,29 +260,6 @@ mod tests {
     }
 
     #[test]
-    fn srgb_white_stays_white_and_a_pure_red_moves_inside_display_p3() {
-        let white = to_screen(vec![255, 255, 255, 255], Screen::DisplayP3);
-        assert!(white[..3].iter().all(|&v| v >= 254), "{white:?}");
-        let red = to_screen(vec![255, 0, 0, 255], Screen::DisplayP3);
-        assert!(red[0] < 250 && red[1] > 40, "{red:?}");
-        // Twin: on an sRGB screen the bytes are left as the file holds them.
-        assert_eq!(to_screen(vec![255, 0, 0, 255], Screen::Srgb), vec![255, 0, 0, 255]);
-    }
-
-    #[test]
-    fn a_picture_off_a_display_p3_window_comes_back_to_the_srgb_it_showed() {
-        for colour in [[255, 255, 255], [18, 18, 18], [203, 163, 114], [230, 194, 0], [40, 90, 200], [255, 0, 0]] {
-            let shown = to_screen(vec![colour[0], colour[1], colour[2], 255], Screen::DisplayP3);
-            let back = from_screen(shown.clone(), Screen::DisplayP3);
-            // Two codes: the window's 8 bits round a channel near black coarser than its own code.
-            assert!(colour.iter().zip(&back).all(|(a, b)| (i32::from(*a) - i32::from(*b)).abs() <= 2), "{colour:?} -> {shown:?} -> {back:?}");
-        }
-        // Twin: left on the window's primaries a red reads duller, and an sRGB window's bytes stand.
-        assert!(to_screen(vec![255, 0, 0, 255], Screen::DisplayP3)[0] < 250);
-        assert_eq!(from_screen(vec![234, 51, 35, 255], Screen::Srgb), vec![234, 51, 35, 255]);
-    }
-
-    #[test]
     fn memory_drops_its_oldest_half_and_never_the_newest() {
         let mut m = Memory::new(4);
         for i in 0..5 {
@@ -377,18 +283,3 @@ mod tests {
         assert_eq!(n.len(), 1);
     }
 }
-
-#[cfg(test)]
-mod coded_tests {
-    #[test]
-    fn the_codes_read_off_their_turns_are_encoded_s_to_the_bit() {
-        let sweep = (-200_000..=1_200_000).map(|i| i as f32 / 1_000_000.0);
-        let apart = sweep.clone().filter(|v| super::coded(*v) != super::encoded(*v)).count();
-        assert_eq!(apart, 0, "codes apart from encoded's");
-        // Twin: a table of 4096 steps, the shortcut it replaces, codes some lights apart.
-        let table: Vec<u8> = (0..4096).map(|i| super::encoded(i as f32 / 4095.0)).collect();
-        let stepped = |v: f32| table[(v.clamp(0.0, 1.0) * 4095.0).round() as usize];
-        assert!(sweep.filter(|v| stepped(*v) != super::encoded(*v)).count() > 0);
-    }
-}
-

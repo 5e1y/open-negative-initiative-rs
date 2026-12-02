@@ -47,10 +47,7 @@ pub fn embedded(path: &Path) -> Option<Embedded> {
 pub(crate) fn embedded_by(path: &Path, route: Route) -> Option<Embedded> {
     let mut source = Source::open(path, route).ok()?;
     let mut t: Thumb = unsafe { std::mem::zeroed() };
-    let rc = {
-        let _held = crate::DNG_UNPACK.lock().unwrap_or_else(|e| e.into_inner());
-        unsafe { oni_thumbnail(source.name(), source.take(), &mut t) }
-    };
+    let rc = unsafe { oni_thumbnail(source.name(), source.take(), &mut t) };
     if rc != 0 {
         return None;
     }
@@ -73,24 +70,31 @@ fn bitmap(width: c_int, height: c_int, bytes: &[u8]) -> Option<Preview> {
     Some(Preview::Rgb { width: w, height: h, pixels: pixels.to_vec() })
 }
 
-/// RGB rows `w` by `h` turned by LibRaw's `flip`, as a decode is: bit 4 swaps rows and columns,
-/// then bit 2 mirrors the rows and bit 1 the columns.
+pub use crate::linear::upright;
+
+/// The pixel of rows `w` by `h` as decoded under `(row, col)` of the same rows turned by LibRaw's `flip`, as a decode
+/// turns: bit 4 swaps rows and columns, then bit 2 mirrors the rows and bit 1 the columns.
+pub fn under(flip: i32, (w, h): (usize, usize), row: usize, col: usize) -> usize {
+    let (mut sr, mut sc) = if flip & 4 != 0 { (col, row) } else { (row, col) };
+    if flip & 2 != 0 {
+        sr = h - 1 - sr;
+    }
+    if flip & 1 != 0 {
+        sc = w - 1 - sc;
+    }
+    sr * w + sc
+}
+
+/// RGB rows `w` by `h` turned by LibRaw's `flip`, as a decode is.
 pub fn turned(pixels: &[u8], (w, h): (usize, usize), flip: i32) -> (Vec<u8>, usize, usize) {
     if flip & 7 == 0 {
         return (pixels[..w * h * 3].to_vec(), w, h);
     }
-    let (ow, oh) = crate::linear::upright(flip, (w, h));
+    let (ow, oh) = upright(flip, (w, h));
     let mut out = vec![0u8; ow * oh * 3];
     for row in 0..oh {
         for col in 0..ow {
-            let (mut sr, mut sc) = if flip & 4 != 0 { (col, row) } else { (row, col) };
-            if flip & 2 != 0 {
-                sr = h - 1 - sr;
-            }
-            if flip & 1 != 0 {
-                sc = w - 1 - sc;
-            }
-            let (s, d) = ((sr * w + sc) * 3, (row * ow + col) * 3);
+            let (s, d) = (under(flip, (w, h), row, col) * 3, (row * ow + col) * 3);
             out[d..d + 3].copy_from_slice(&pixels[s..s + 3]);
         }
     }
@@ -126,5 +130,30 @@ mod tests {
         assert_eq!(reds(5), ((2, 3), vec![2, 5, 1, 4, 0, 3]), "a quarter turn left");
         // Twin: the two quarter turns are not each other.
         assert_ne!(reds(5), reds(6));
+    }
+
+    /// A preview reads while a DNG's unpack holds LibRaw's lock, so a stand-in never waits on another photo's decode.
+    #[test]
+    fn a_preview_reads_while_a_dng_unpack_holds_the_lock() {
+        use std::sync::mpsc::RecvTimeoutError;
+        use std::time::Duration;
+        let dir = oni_fixtures::scratch("embedded-unlocked");
+        let file = dir.join("Frame.DNG");
+        oni_fixtures::dng::mosaic_dng(&file);
+        let held = crate::ffi::DNG_UNPACK.lock().unwrap_or_else(|e| e.into_inner());
+        let probe = |read: fn(&Path) -> bool| {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let file = file.clone();
+            std::thread::spawn(move || tx.send(read(&file)));
+            rx
+        };
+        let preview = probe(|f| embedded(f).is_some());
+        assert_eq!(preview.recv_timeout(Duration::from_secs(20)), Ok(true), "the preview reads, the lock held");
+        // Twin: a DNG's decode, the one road through the lock, waits on it, so the probe sees a reader held.
+        let decode = probe(|f| crate::decode(f, 1.0).is_ok());
+        assert_eq!(decode.recv_timeout(Duration::from_millis(300)), Err(RecvTimeoutError::Timeout), "the unpack waits for the lock");
+        drop(held);
+        assert_eq!(decode.recv_timeout(Duration::from_secs(20)), Ok(true), "and decodes once it is free");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

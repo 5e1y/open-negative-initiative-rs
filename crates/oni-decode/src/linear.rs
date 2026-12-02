@@ -4,7 +4,7 @@ use std::os::raw::c_ushort;
 
 /// LibRaw's `flip` as `flip_index` reads it: 4 swaps rows and columns, then 2 mirrors the rows and
 /// 1 the columns, so 3 is a half turn, 5 a quarter turn left and 6 a quarter turn right.
-pub(crate) fn upright(flip: i32, (w, h): (usize, usize)) -> (usize, usize) {
+pub fn upright(flip: i32, (w, h): (usize, usize)) -> (usize, usize) {
     if flip & 4 != 0 { (h, w) } else { (w, h) }
 }
 
