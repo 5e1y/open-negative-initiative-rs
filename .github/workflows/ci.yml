@@ -129,6 +129,7 @@ jobs:
       - uses: taiki-e/install-action@nextest
       # A build with no cache to start from outlasts a job: it stops here, and the next run goes on from what it kept.
       - name: Build
+        id: build
         timeout-minutes: 12
         shell: bash
         run: |
@@ -141,8 +142,10 @@ jobs:
         env:
           OTHERS: ${{ needs.select.outputs.others }}
           APP: ${{ needs.select.outputs.app }}
+      # Kept only from a target a build ran on: a run cancelled while the cache unpacked holds half a target, which as
+      # the newest key would send every later run back to compiling everything.
       - uses: actions/cache/save@v4
-        if: ${{ always() && matrix.shard == 1 }}
+        if: ${{ always() && matrix.shard == 1 && steps.build.outcome != 'skipped' }}
         with:
           path: |
             ~/.cargo/registry/index

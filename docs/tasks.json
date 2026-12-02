@@ -16316,5 +16316,12 @@
     "title": "Paste to Roll says a photo beside the roll the disk would not read, passing in silence only one whose contents no roll can be read from",
     "status": "done",
     "detail": "Third review, no. 13: every failed read of a candidate beside the roll passed in silence, an I/O error on a failing card or a refused access included, so a frame of the roll could miss the paste unsaid. Only a sidecar whose contents cannot be decoded passes now; any other read error is said beside the photos pasted. rolls_queued pastes beside a photo whose sidecar the disk refuses (a folder at its place): the failure is said and a, b and c take the paste; its twin, the photo whose sidecar holds no sidecar, still passes in silence. On the former arm the new test fails."
+  },
+  {
+    "id": 5282,
+    "type": "ci",
+    "title": "The Windows CI keeps a cache only from a target a build ran on",
+    "status": "done",
+    "detail": "Every window shard compiled from syn up and ran out of its 12 minutes (runs on 93ce1566 and 36584124): run cb248797 was cancelled four seconds into unpacking its 1,038 MB cache, and its save, under `always()`, stored the half-unpacked target (646 MB) under the newest key, which every later run restored first. The save of `.github/workflows/ci.yml` now runs only once the Build step has run on the whole restored cache, to its end, its timeout or a cancellation: a run stopped before it, in its restore or its dates, keeps nothing."
   }
 ]
