@@ -16505,5 +16505,12 @@
     "title": "Version 2.0.3",
     "status": "done",
     "detail": "2.0.3 carries LibRaw master 4ebe3c74 (#5302), the stand-in in one banded pass (#5304), no engine wait on the interface thread when leaving the editor or exporting (#5305), readbacks waiting on their own submission (#5306), far neighbours only kept on disk (#5307) and WRAPPED 26's incremental reading (#5308)."
+  },
+  {
+    "id": 5310,
+    "type": "feature",
+    "title": "The export's ISO is the film's speed on a film scan and the photo's own on a digital one, its field a combobox of film speeds",
+    "status": "done",
+    "detail": "The EXIF card's ISO derived from the scan's own EXIF, on a film scan the digitising camera's: a Portra 800 roll digitised at ISO 100 exported ISO 100. export::line::facts lays a film scan's speed from its roll's stock file (iso, a push's own: Portra 800 pushed one stop 1600; a person's own stock file the same), none where the roll names no stock or its stock no speed, which writes no tag, never the digitiser's; a digital photo (ConversionMode::Digital in its sidecar) keeps its own EXIF speed, never its virtual film's. A speed typed and kept in the sidecar still wins; a line kept without one opens on the stock's, and a line 1.4.0 to 1.5.6 kept whole once migrated. A film picked on the card for one frame lays its speed while the line shows the speed of the film it named, a speed set apart staying (Line::pick_film). The ISO field is the design system's KnownField, the Camera and Lens fields' combobox: its list the box speeds 25 to 3200 and every speed a stock names, slowest first (export::film_speeds: 20, 25, 50, 64, 80, 100, 125, 160, 200, 250, 320, 400, 500, 800, 1600, 3200), any value still typed. Unit checks beside line.rs (line/iso_tests.rs) with twins; window check export_iso; screens bench: Portra 800 frame scanned at ISO 100 shows 800, an S1R digital photo on Gold 200 its own 800."
   }
 ]

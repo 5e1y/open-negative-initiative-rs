@@ -51,6 +51,10 @@ impl Ctl {
         e.set_shown(c.shown);
         e.set_on_paper(space.paper().is_some());
         e.set_count(count as i32);
+        // Laid again whenever they change, as a stock file the person adds may name another speed.
+        if let Some(speeds) = notes::changed(e.get_iso_speeds(), export::film_speeds()) {
+            e.set_iso_speeds(speeds);
+        }
         // One export at a time: the surface reopened meanwhile waits for the one under way.
         let subtitle = if c.exporting {
             let total = c.job.as_ref().map_or(0, |j| j.names.len());

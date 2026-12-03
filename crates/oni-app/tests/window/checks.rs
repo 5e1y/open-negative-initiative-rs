@@ -98,6 +98,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(export_column::the_export_column_lies_over_the_editors),
     check!(library_surfaces::the_projects_rise_from_the_archives_lower_half_and_a_press_turns_them_back),
     check!(export_columns::the_exif_folds_beside_each_picture_and_the_name_stays_under_it),
+    check!(export_iso::the_iso_field_opens_on_the_film_s_speed_drops_the_speeds_and_takes_any_typed),
     check!(export_speed::a_burst_of_changes_weighs_the_estimate_twice_at_most),
     check!(export_speed::a_parameter_change_on_a_batch_is_timed),
     check!(export_speed::an_export_is_timed_stage_by_stage),

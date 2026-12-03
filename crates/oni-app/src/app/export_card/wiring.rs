@@ -180,7 +180,7 @@ impl Ctl {
             if let Some(kind) = usize::try_from(i).ok().and_then(|i| stocks().get(i).copied())
                 && let Some(Some(r)) = p.export.borrow_mut().rows.get_mut(row)
             {
-                r.row.metadata.film = kind.display_name.to_owned();
+                r.pick_film(&kind);
             }
             p.publish_line(row);
             p.publish_export();

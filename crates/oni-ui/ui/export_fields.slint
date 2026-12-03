@@ -90,7 +90,16 @@ export component FrameFields inherits VerticalLayout {
             }
             Field {
                 label: @tr("ISO");
-                TextField { name: @tr("ISO"); value: root.line.iso; placeholder: @tr("e.g. 400"); enabled: root.line.ready; edited(t) => { Exporting.edited(root.at, "iso", t); } }
+                KnownField {
+                    name: @tr("ISO");
+                    value: root.line.iso;
+                    placeholder: @tr("e.g. 400");
+                    enabled: root.line.ready;
+                    known: Exporting.iso-speeds;
+                    known-help: @tr("Every film speed, or type your own");
+                    edited(t) => { Exporting.edited(root.at, "iso", t); }
+                    picked(t) => { Exporting.edited(root.at, "iso", t); }
+                }
             }
             // Shown and typed as a person writes a date; Rust keeps EXIF's colons in the file. Typed in, it
             // keeps the words through any line published again; let go, it shows the date the file will carry.

@@ -143,6 +143,8 @@ export global Exporting {
     callback film-dropping(int);
     callback film-searched(int, string);
     callback film-chosen(int, int);
+    // The speeds an export line's ISO field offers, slowest first; any other is typed.
+    in property <[string]> iso-speeds;
     callback cancel();
     callback export();
     callback confirmed(bool);

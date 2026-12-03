@@ -792,6 +792,10 @@ msgid "e.g. 400"
 msgstr "p. ej. 400"
 
 #: crates/oni-ui/ui/export_fields.slint
+msgid "Every film speed, or type your own"
+msgstr "Todas las sensibilidades, o escribe la tuya"
+
+#: crates/oni-ui/ui/export_fields.slint
 msgid "Date"
 msgstr "Fecha"
 

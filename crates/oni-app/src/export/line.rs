@@ -4,8 +4,11 @@
 
 use oni_export::{ExifMetadata, Row};
 use oni_settings::ExifLine;
-use oni_settings::film::{Film, film_stock, roll_folder};
+use oni_settings::film::{Film, FilmStockKind, film_stock, roll_folder, stocks};
 use std::path::Path;
+
+/// The speeds films are sold at, offered whatever stocks the catalogue holds.
+const BOX_SPEEDS: [u16; 11] = [25, 50, 64, 100, 125, 160, 200, 400, 800, 1600, 3200];
 
 /// The body and the lens the Kit names by default: a scan's own name its digitiser, never the film's.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -23,10 +26,13 @@ pub struct Line {
     /// The defaults shown at its opening, its roll and its sidecar naming no body, its sidecar no lens.
     pub default_body: Option<String>,
     default_lens: Option<String>,
+    /// A digital photo states its own speed, a film scan its film's.
+    digital: bool,
 }
 
-/// The scan's own facts, its roll's camera body and lens over the scan's and its roll's stock as the film.
-fn facts(path: &Path, roll: Option<&Film>) -> ExifMetadata {
+/// The scan's own facts, its roll's camera body and lens over the scan's and its roll's stock as the film; a film
+/// scan's speed is its stock's, never the digitiser's, and a digital photo's its own, never its virtual film's.
+fn facts(path: &Path, roll: Option<&Film>, digital: bool) -> ExifMetadata {
     let mut scan = oni_export::scan_metadata(path);
     if let Some(body) = roll.and_then(|f| f.camera_body.as_deref()).filter(|b| !b.is_empty()) {
         scan.camera = body.to_owned();
@@ -34,8 +40,26 @@ fn facts(path: &Path, roll: Option<&Film>) -> ExifMetadata {
     if let Some(lens) = roll.and_then(|f| f.lens.as_deref()).filter(|l| !l.is_empty()) {
         scan.lens = lens.to_owned();
     }
-    scan.film = film_stock(roll.and_then(|f| f.stock.as_deref())).map(|k| k.display_name.to_owned()).unwrap_or_default();
+    let stock = film_stock(roll.and_then(|f| f.stock.as_deref()));
+    scan.film = stock.map(|k| k.display_name.to_owned()).unwrap_or_default();
+    if !digital {
+        scan.iso = speed(stock.as_ref());
+    }
     scan
+}
+
+/// A stock's speed as the line writes it, a push's its own; empty for a stock naming none, which writes no tag.
+fn speed(stock: Option<&FilmStockKind>) -> String {
+    stock.and_then(|k| k.iso).map_or_else(String::new, |iso| iso.to_string())
+}
+
+/// The speeds the ISO field offers, slowest first: the box speeds and every speed a stock of the catalogue in use
+/// is exposed at, a push's and a person's own stock's included.
+pub fn film_speeds() -> Vec<String> {
+    let mut speeds: Vec<u16> = BOX_SPEEDS.into_iter().chain(stocks().iter().filter_map(|k| k.iso)).collect();
+    speeds.sort_unstable();
+    speeds.dedup();
+    speeds.iter().map(u16::to_string).collect()
 }
 
 /// `facts`, the artist and copyright remembered filling those the scan leaves empty.
@@ -59,6 +83,17 @@ impl Line {
         }
         typed
     }
+
+    /// A stock picked for this frame alone names its film; on a film scan showing the speed of the film it named, the
+    /// picked stock's speed follows, a speed set apart from it staying.
+    pub fn pick_film(&mut self, kind: &FilmStockKind) {
+        let m = &mut self.row.metadata;
+        let named = stocks().iter().find(|k| k.display_name == m.film).copied();
+        if !self.digital && m.iso == speed(named.as_ref()) {
+            m.iso = speed(Some(kind));
+        }
+        m.film = kind.display_name.to_owned();
+    }
 }
 
 /// `path`'s line: what its sidecar keeps laid over what is derived now, so a roll's stock or body set
@@ -70,7 +105,8 @@ pub fn opening_line(path: &Path, roll: Option<&Film>, artist: &str, copyright: &
     let kept = loaded.as_ref().map(|l| l.exif.clone()).unwrap_or_default();
     let own = || path.parent().and_then(roll_folder::roll).or_else(|| loaded.as_ref().and_then(|l| l.settings.film.clone()));
     let roll = roll.cloned().or_else(own);
-    let facts = facts(path, roll.as_ref());
+    let digital = loaded.as_ref().is_some_and(|l| l.settings.mode.is_digital());
+    let facts = facts(path, roll.as_ref(), digital);
     let opened = derived(&facts, artist, copyright);
     let rolled = roll.as_ref().and_then(|f| f.camera_body.as_deref()).is_some_and(|b| !b.is_empty());
     let default_body = defaults.body.clone().filter(|_| !rolled && kept.camera.is_none());
@@ -83,7 +119,8 @@ pub fn opening_line(path: &Path, roll: Option<&Film>, artist: &str, copyright: &
     if let Some(lens) = &default_lens {
         shown.lens = lens.clone();
     }
-    Line { row: Row { name: oni_export::stem(path), metadata: kept.over(&shown) }, facts, opened, default_body, default_lens }
+    let row = Row { name: oni_export::stem(path), metadata: kept.over(&shown) };
+    Line { row, facts, opened, default_body, default_lens, digital }
 }
 
 /// What a hand set on `path`'s line kept in its sidecar, once its file is written.
@@ -92,9 +129,11 @@ pub fn keep_line(path: &Path, typed: &ExifLine) {
 }
 
 #[cfg(test)]
+mod iso_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
-    use oni_settings::film::stocks;
     use std::path::PathBuf;
 
     fn frame(name: &str) -> PathBuf {
