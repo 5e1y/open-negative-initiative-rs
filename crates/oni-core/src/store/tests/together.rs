@@ -213,3 +213,39 @@ fn a_flush_records_a_lifted_hands_step_on_the_frames_together_a_hand_still_down_
     assert_eq!((read(&b).vignette.stops, store.can_undo()), (0.0, false), "a hand down is never split");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A read of frames to join while a gesture rewrites them, or a write landing before its answer, may hold what the
+/// writes replace: it is let wait and read again, so no frame joins on what its sidecar no longer holds.
+#[test]
+fn frames_read_to_join_while_they_are_written_join_on_what_the_writes_laid() {
+    let own = |stops| PipelineSettings { vignette: oni_settings::blocks::Vignette { stops }, ..PipelineSettings::default() };
+    let (mut store, dir, [_, b, _]) = three("together-joining", own(-0.7), own(-0.4));
+    store.board.settings = Some(oni_settings::document::encode_settings(&own(0.2)).unwrap());
+    let answered = |store: &mut EditorStore| {
+        let (ticket, mosaic) = store.together_asked();
+        (ticket, read_together(std::slice::from_ref(&b), &*mosaic))
+    };
+    // The paste's rewrite of b parked, as the host parks a gesture's to run it off its thread.
+    store.defer_rewrites(true);
+    store.paste_settings(std::slice::from_ref(&b));
+    store.defer_rewrites(false);
+    let parked = store.parked().expect("b's rewrite parked");
+    let (ticket, held) = answered(&mut store);
+    assert_eq!(held[0].vignette.stops, -0.7, "twin: read while its rewrite waits, b holds what the paste replaces");
+    assert_eq!(store.set_together_read(ticket, vec![b.clone()], held), Joined::Waits, "answered while b is written");
+    let (ticket, held) = answered(&mut store);
+    store.land_rewrite(parked.run());
+    assert_eq!(read(&b).vignette.stops, 0.2, "the paste written");
+    assert_eq!(store.set_together_read(ticket, vec![b.clone()], held), Joined::Waits, "asked while b was written, answered after");
+    assert!(store.together().is_empty(), "b never joins on what the paste replaced");
+    // A write landing between a read and its answer lets it wait too, the open frame unmoved.
+    store.board.settings = Some(oni_settings::document::encode_settings(&own(0.5)).unwrap());
+    let (ticket, held) = answered(&mut store);
+    store.paste_settings(std::slice::from_ref(&b));
+    assert_eq!(held[0].vignette.stops, 0.2, "twin: the read holds what the second paste replaced");
+    assert_eq!(store.set_together_read(ticket, vec![b.clone()], held), Joined::Waits);
+    // Read again with no write under way, b joins on its sidecar as written.
+    assert!(store.set_together(vec![b.clone()]), "a read with no write under way joins at once");
+    assert_eq!(store.together_live()[0].1.vignette.stops, 0.5);
+    let _ = std::fs::remove_dir_all(&dir);
+}

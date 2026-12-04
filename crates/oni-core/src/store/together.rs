@@ -31,8 +31,9 @@ pub(super) struct Together {
     held: Vec<PipelineSettings>,
     took: Vec<Took>,
     generation: u64,
-    /// The last read asked of frames to edit together, its ticket and the store's revision it was asked at.
-    asked: (u64, u64),
+    /// The last read asked of frames to edit together: its ticket, the store's revision it was asked at, and whether frames
+    /// were written at the ask or since, a write that read may have missed.
+    asked: (u64, u64, bool),
     /// The last ticket whose read landed: a read is still on its way while it trails `asked`.
     answered: u64,
 }
@@ -41,7 +42,8 @@ pub(super) struct Together {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Joined {
     Joined,
-    /// A roll's writes wait or run, which would write the frames joined too: asked again once they land.
+    /// A gesture's or a roll's writes ran or waited as the frames were read, which may hold what they replace: asked again
+    /// once they land.
     Waits,
     /// The store moved since the read, which may have read a frame before a write: read again.
     Moved,
@@ -65,6 +67,7 @@ impl Together {
 
     /// Settings just written, kept for the frames among them; whether one of them moved.
     pub(super) fn landed(&mut self, written: &Settings) -> bool {
+        self.asked.2 |= !written.is_empty();
         let mut moved = false;
         for (path, held) in self.paths.iter().zip(&mut self.held) {
             if let Some(s) = written.get(path).filter(|s| *s != held) {
@@ -176,12 +179,12 @@ impl EditorStore {
     pub fn together_asked(&mut self) -> (u64, Mosaic) {
         self.settle_under_way();
         let ticket = self.together.asked.0 + 1;
-        self.together.asked = (ticket, self.revision);
+        self.together.asked = (ticket, self.revision, self.deferring());
         (ticket, self.mosaic_rule())
     }
 
-    /// `paths` edited with the open frame, `held` read under `ticket`: laid unless a later read was asked, the store
-    /// moved meanwhile, or a roll's writes wait and more frames would join, as a frame joined would be written twice.
+    /// `paths` edited with the open frame, `held` read under `ticket`: laid unless a later read was asked, the store moved
+    /// meanwhile, or frames would join while frames were written since the ask or are now: the read may hold what they replace.
     pub fn set_together_read(&mut self, ticket: u64, paths: Vec<String>, held: Vec<PipelineSettings>) -> Joined {
         if ticket != self.together.asked.0 {
             return Joined::Stale;
@@ -190,7 +193,7 @@ impl EditorStore {
         if self.revision != self.together.asked.1 {
             return Joined::Moved;
         }
-        if (self.rolling || !self.rolls.is_empty()) && paths.iter().any(|p| !self.together.paths.contains(p)) {
+        if (self.together.asked.2 || self.deferring()) && paths.iter().any(|p| !self.together.paths.contains(p)) {
             return Joined::Waits;
         }
         let (asked, answered) = (self.together.asked, ticket);
