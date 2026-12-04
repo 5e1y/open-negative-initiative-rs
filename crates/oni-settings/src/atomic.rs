@@ -173,6 +173,7 @@ pub fn renamed(from: &Path, to: &Path) -> io::Result<()> {
 /// `write` into a temporary beside `path`, owner-only on Unix when `private`, handed to the drive
 /// when `flush`; the temporary removed on any failure.
 fn staged_with(path: &Path, private: bool, flush: bool, write: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<Staged> {
+    let _wait = crate::waits::wait("atomic::write");
     let mut temporary = Staged::held(path);
     // A leftover goes first, so neither its mode nor a link at its name reaches the new file. Another
     // ONI process writing the same file at the same instant can take the same name: a known limit.

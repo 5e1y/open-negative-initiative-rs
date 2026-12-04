@@ -172,6 +172,7 @@ impl Ctl {
     /// The sidecar written before the window goes; a write
     /// that fails asks first, Cancel keeping the app open to free space or reconnect the volume.
     pub(super) fn close_requested(self: &Rc<Self>) -> slint::CloseRequestResponse {
+        let _flow = oni_settings::waits::flow("close");
         // A roll in preparation keeps its current step, which otherwise only a step change writes.
         self.flush_drafts();
         if self.state.borrow().quitting {

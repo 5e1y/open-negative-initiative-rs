@@ -84,6 +84,7 @@ impl Ctl {
     /// photos it touched; a roll's moves walk off this thread, and one walked back in part says how
     /// many items stayed.
     pub(super) fn history_step(self: &Rc<Self>, undo: bool) {
+        let _flow = oni_settings::waits::flow("undo");
         let title = if undo { tr("Undo") } else { tr("Redo") };
         if self.busy_said(title) {
             return;
@@ -150,6 +151,7 @@ impl Ctl {
     /// The one way out of the editor, whatever leads there: its modes left, then its full resolution
     /// and copies let go, up to 1.6 GB on a 24 MP frame; the view builds them again once it asks.
     pub(in crate::app) fn leave_editor(self: &Rc<Self>) {
+        let _flow = oni_settings::waits::flow("leave the editor");
         let Some(w) = self.window() else { return };
         if w.global::<App>().get_gallery() {
             return;

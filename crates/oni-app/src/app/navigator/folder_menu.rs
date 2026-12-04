@@ -176,6 +176,7 @@ impl Ctl {
     /// `renameFolder`: the folder renamed on the disk; the navigator, the favourites, the opened
     /// folder, a roll's name and the index rows follow it, then the folder is read again.
     pub(in crate::app) fn rename_folder(self: &Rc<Self>, path: &str, name: &str) {
+        let _flow = oni_settings::waits::flow("rename");
         let trimmed = trim_spaces(name);
         if trimmed.is_empty() || trimmed == paths::name(path) {
             return self.publish_navigator();

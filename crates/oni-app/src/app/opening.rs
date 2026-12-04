@@ -9,6 +9,7 @@ impl Ctl {
     /// Opens a photo in the store, with no mode; the canvas renders once its negative is decoded. A photo of a roll never
     /// prepared opens nothing: the gallery takes it, selected, its column on the roll's Prepare as; whether it opened.
     pub(super) fn open_photo(self: &Rc<Self>, path: &str) -> bool {
+        let _flow = oni_settings::waits::flow("open");
         // A photo opened before a gesture's rewrite reached it would show and keep it unrewritten.
         if self.state.borrow().store.deferring() {
             self.busy_said_alone();

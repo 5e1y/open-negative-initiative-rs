@@ -31,6 +31,7 @@ pub mod stocks;
 pub mod tolerant;
 pub mod tone;
 pub mod virtual_film;
+pub mod waits;
 pub mod white;
 
 pub use document::{AutoBalance, AutoWhite, Document, Failure};

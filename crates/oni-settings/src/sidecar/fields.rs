@@ -9,6 +9,7 @@ use std::path::Path;
 
 /// Reads, transforms and writes back; false on a sidecar kept read-only and when nothing changed.
 pub fn update(original: &Path, mosaic: bool, transform: impl FnOnce(&PipelineSettings) -> PipelineSettings) -> Result<bool, Error> {
+    let _wait = crate::waits::wait("sidecar::update");
     let _held = held::hold(original);
     let loaded = read(original, mosaic)?;
     if !loaded.writable {
@@ -24,6 +25,7 @@ pub fn update(original: &Path, mosaic: bool, transform: impl FnOnce(&PipelineSet
 
 /// Sets a label without touching the settings or the revision.
 pub fn set_label(label: Medal, original: &Path, mosaic: bool) -> Result<(), Error> {
+    let _wait = crate::waits::wait("sidecar::set_label");
     let _held = held::hold(original);
     original_present(original)?;
     // An unreadable sidecar is an error, never rewritten as defaults around the one field.
@@ -45,6 +47,7 @@ pub fn set_label(label: Medal, original: &Path, mosaic: bool) -> Result<(), Erro
 /// Sets the frame's EXIF, the settings and the revision untouched; a frame never touched gains no
 /// sidecar for an empty line.
 pub fn set_exif(exif: ExifLine, original: &Path, mosaic: bool) -> Result<(), Error> {
+    let _wait = crate::waits::wait("sidecar::set_exif");
     let _held = held::hold(original);
     original_present(original)?;
     // An unreadable sidecar is an error, never rewritten as defaults around the one field.
@@ -71,6 +74,7 @@ pub fn set_exif(exif: ExifLine, original: &Path, mosaic: bool) -> Result<(), Err
 /// Marks the photo in the ONI Trash, or back on `None`; false on a newer format, an unreadable one or
 /// one held back an error, and a missing original `Unreachable` before its absent sidecar could read as a fresh photo.
 pub fn set_trashed(date: Option<Date>, original: &Path, mosaic: bool) -> Result<bool, Error> {
+    let _wait = crate::waits::wait("sidecar::set_trashed");
     let _held = held::hold(original);
     original_present(original)?;
     let existing = read(original, mosaic)?;

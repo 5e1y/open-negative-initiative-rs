@@ -13,6 +13,7 @@ impl Ctl {
 
         let p = me.clone();
         g.on_press(move |field, _fine| {
+            let _flow = oni_settings::waits::flow("slide");
             // A frame out of sight takes no hand: the press is answered as handled, so no drag starts.
             let Some(f) = Field::from_index(field).filter(|_| !p.refuses_hand()) else { return true };
             let i = f.index() as usize;
@@ -39,6 +40,7 @@ impl Ctl {
 
         let p = me.clone();
         g.on_drag(move |field, translation, span, fine| {
+            let _flow = oni_settings::waits::flow("slide");
             let Some(f) = Field::from_index(field) else { return };
             let i = f.index() as usize;
             let (at, live, offer) = {
@@ -85,7 +87,10 @@ impl Ctl {
         });
 
         let p = me.clone();
-        g.on_release(move |field| Field::from_index(field).into_iter().for_each(|f| p.let_go(f)));
+        g.on_release(move |field| {
+            let _flow = oni_settings::waits::flow("slide");
+            Field::from_index(field).into_iter().for_each(|f| p.let_go(f));
+        });
 
         // A scroll along the track writes the store at each event; one across it scrolls the panel.
         let p = me.clone();

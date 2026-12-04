@@ -41,6 +41,7 @@ impl Door {
 
     /// Closes the door and waits for the threads inside to leave.
     pub(crate) fn hold(&self) {
+        let _wait = oni_settings::waits::wait("Door::hold");
         let Ok(mut g) = self.gate.lock() else { return };
         g.held = true;
         g.holder = Some(std::thread::current().id());

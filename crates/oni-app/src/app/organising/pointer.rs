@@ -103,6 +103,7 @@ impl Ctl {
 
     /// `click(_:)` on a cell: the picks, then the second plain click within the system's interval opens.
     pub(in crate::app) fn click(self: &Rc<Self>, index: usize, command: bool, shift: bool) {
+        let _flow = oni_settings::waits::flow("gallery click");
         let (outcome, trash) = {
             let mut s = self.state.borrow_mut();
             let keys = s.band_keys();

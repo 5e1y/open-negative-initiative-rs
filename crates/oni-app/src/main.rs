@@ -235,10 +235,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let ready = {
         let (shell, hz, meter) = (shell.clone(), hz.clone(), engine.clone());
         move || {
+            let _flow = oni_settings::waits::flow("after the starter");
             let standing = shell.borrow();
             let Some(shell) = standing.as_ref() else { return };
             if let Some(mode) = bench::requested() {
                 bench::start(&shell.ctl, mode, move |report| {
+                    let _flow = oni_settings::waits::flow("bench report");
                     timing::line(&report);
                     if let Ok(e) = meter.lock() {
                         let s = e.stats();
@@ -288,6 +290,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         oni_app::patches::purge(&oni_app::patches::caches());
         timing::line(&shell.summary());
     }
+    say_waits();
     timing::flush();
     Ok(())
 }
@@ -328,9 +331,17 @@ impl slint::winit_030::CustomApplicationHandler for Quitting {
         if let Some(failure) = ON_EXIT.with(|e| e.borrow().as_ref().and_then(|write| write())) {
             timing::line(&format!("the open frame's settings could not be saved: {failure}"));
         }
+        say_waits();
         timing::flush();
         EventResult::Propagate
     }
+}
+
+/// The interface thread's waits a debug build counted, a line a flow, said once as the app ends, ⌘Q's way or the loop's:
+/// what is left to move off that thread.
+fn say_waits() {
+    static SAID: std::sync::Once = std::sync::Once::new();
+    SAID.call_once(|| oni_settings::waits::said().iter().for_each(|line| timing::line(line)));
 }
 
 /// The disk the kept decodes may take, a roll's worth.

@@ -55,7 +55,11 @@ pub struct Step {
 }
 
 pub fn step(words: &'static str, run: impl FnOnce() + 'static) -> Step {
-    Step { words, run: Box::new(run) }
+    let named = move || {
+        let _flow = oni_settings::waits::flow(words);
+        run();
+    };
+    Step { words, run: Box::new(named) }
 }
 
 impl Step {

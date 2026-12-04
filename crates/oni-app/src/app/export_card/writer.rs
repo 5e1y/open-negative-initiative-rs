@@ -35,6 +35,7 @@ impl Writer {
     pub fn ended_whole(&mut self) {
         self.halt();
         if let Some(handle) = self.handle.take() {
+            let _wait = oni_settings::waits::wait("Writer::ended_whole");
             let _ = handle.join();
         }
     }

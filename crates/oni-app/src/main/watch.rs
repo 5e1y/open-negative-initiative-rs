@@ -90,6 +90,7 @@ pub(super) fn watch(window: &MainWindow, shell: &Standing, engine: &Shared) {
                 lights(&w);
             }
             oni_app::on_screen::settling(lit.clone());
+            let _flow = oni_settings::waits::flow("resize");
             gate.hold();
             let open = gate.clone();
             let _ = slint::invoke_from_event_loop(move || open.release());

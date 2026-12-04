@@ -1,6 +1,5 @@
-//! The watchdog: a thread of its own asks the interface thread to answer every 0.1 s, a request unanswered
-//! past 0.35 s while that thread works is a block written to the log while it lasts, the footprint beside it, and the
-//! console counts them; a block past `LONG_BLOCK` writes where the interface thread waits, read by the system's `sample`.
+//! The watchdog: the interface thread is asked to answer every 0.1 s from a thread of its own, a request unanswered past 0.35 s
+//! a block logged and counted, its stack sampled past `LONG_BLOCK`; a turn of its run loop past 0.1 s is logged as a hitch.
 
 use std::cell::RefCell;
 use std::sync::Mutex;
@@ -12,6 +11,9 @@ pub const STALL_FLOOR: Duration = Duration::from_millis(350);
 pub const BEAT: Duration = Duration::from_millis(100);
 /// A block this long is no slow frame but a wait that may never end: its stack is worth the log.
 pub const LONG_BLOCK: Duration = Duration::from_secs(5);
+/// A run-loop turn this long, from the thread's wake to its next rest, is a hitch the hand feels: timed by the loop's own
+/// observer, exact where the requests' beat would miss up to 0.1 s of it.
+pub const SLOW_TURN: Duration = Duration::from_millis(100);
 
 #[derive(Default)]
 struct Store {
@@ -23,10 +25,12 @@ struct Store {
     reporting: bool,
     sampled: bool,
     stalls: usize,
+    /// When the interface thread last woke in its run loop, the turn under way's start.
+    woke: Option<Instant>,
 }
 
 static STORE: Mutex<Store> =
-    Mutex::new(Store { asked: None, waited: Duration::ZERO, witness: String::new(), reporting: false, sampled: false, stalls: 0 });
+    Mutex::new(Store { asked: None, waited: Duration::ZERO, witness: String::new(), reporting: false, sampled: false, stalls: 0, woke: None });
 
 thread_local! {
     /// What the interface shows, read by the thread that answers: the interface thread alone sets it.
@@ -42,19 +46,29 @@ pub fn witness(said: impl Fn() -> String + 'static) {
 /// the system wakes it, as App Nap does a hidden window's by seconds.
 static RESTING: AtomicBool = AtomicBool::new(false);
 
-/// The interface thread about to wait in its event loop, `true`, answering the request waiting as it goes; woken,
-/// `false`, a request still waiting timed from now, as its wait so far was the system's.
-pub fn rest(resting: bool, now: Instant) {
+/// The interface thread about to wait in its event loop, `true`, answering the request waiting; woken, `false`, a request
+/// still waiting timed from now, as its wait so far was the system's. The turn ending, logged, when past `SLOW_TURN`.
+pub fn rest(resting: bool, now: Instant) -> Option<Duration> {
     RESTING.store(resting, Ordering::SeqCst);
-    let waiting = STORE.lock().is_ok_and(|mut s| {
-        if !resting && let Some(asked) = s.asked.as_mut() {
-            *asked = (*asked).max(now);
+    let (waiting, slow) = STORE.lock().map_or((false, None), |mut s| {
+        if !resting {
+            if let Some(asked) = s.asked.as_mut() {
+                *asked = (*asked).max(now);
+            }
+            s.woke = Some(now);
+            return (s.asked.is_some(), None);
         }
-        s.asked.is_some()
+        // A turn a block was written for is not written again.
+        let turn = s.woke.take().map(|woke| now.saturating_duration_since(woke));
+        (s.asked.is_some(), turn.filter(|t| *t > SLOW_TURN && !s.reporting))
     });
+    if let Some(turn) = slow {
+        crate::timing::line(&format!("slow · the interface thread worked {:.2} s without resting · shows: {}", turn.as_secs_f64(), shown()));
+    }
     if resting && waiting {
         answered_here();
     }
+    slow
 }
 
 /// The interface thread answers the request waiting, if any, with what it shows.
@@ -157,7 +171,7 @@ fn observe_rest() {
         fn CFRunLoopAddObserver(run_loop: Ref, observer: Ref, mode: Ref);
     }
     extern "C" fn seen(_: Ref, activity: usize, _: Ref) {
-        rest(activity == BEFORE_WAITING, Instant::now());
+        let _ = rest(activity == BEFORE_WAITING, Instant::now());
     }
     // SAFETY: CoreFoundation's own calls, the observer kept by the main run loop for the process's life.
     unsafe {
@@ -178,8 +192,12 @@ fn ask_interface() {
 
 /// The answer, on the interface thread.
 fn answered_here() {
-    let witness = WITNESS.with(|w| w.borrow().as_ref().map_or_else(|| "the starter".to_string(), |said| said()));
-    answer(Instant::now(), witness);
+    answer(Instant::now(), shown());
+}
+
+/// What the interface shows, as it says, read on the interface thread.
+fn shown() -> String {
+    WITNESS.with(|w| w.borrow().as_ref().map_or_else(|| "the starter".to_string(), |said| said()))
 }
 
 /// The interface thread's frames as the system's `sample` reads them over a second, innermost first: each
@@ -195,11 +213,19 @@ fn waiting_frames() -> Vec<String> {
 }
 
 /// The heaviest path of the main thread's call tree in a `sample` report, innermost first, each frame as
-/// `function (module)`: the tree's first line at each depth is its heaviest.
+/// `function (module)`. The call graph lists the main thread first, named `main` or by the main queue as it falls.
 pub fn main_thread_frames(report: &str) -> Vec<String> {
+    let mut lines = report.lines().skip_while(|l| l.trim_end() != "Call graph:").skip(1);
+    let thread = lines.next().and_then(|l| l.trim_start().split_once(' ')).is_some_and(|(_, named)| named.starts_with("Thread_"));
+    if !thread {
+        return Vec::new();
+    }
+    heaviest_path(lines)
+}
+
+/// The frames under a thread's line of a call graph, down its first line at each depth, the heaviest, innermost first.
+fn heaviest_path<'a>(lines: impl Iterator<Item = &'a str>) -> Vec<String> {
     let mut frames = Vec::new();
-    let mut lines = report.lines().skip_while(|l| !l.contains("com.apple.main-thread"));
-    lines.next();
     let mut depth = 0;
     for l in lines {
         let Some(at) = l.find(|c: char| c.is_ascii_digit()) else { break };
@@ -279,10 +305,24 @@ mod tests {
         rest(true, woke + Duration::from_millis(600));
         assert_eq!(check(woke + Duration::from_millis(700), || {}), None, "about to wait, it answers");
         assert!(footprint().is_none_or(|b| b > 1_000_000), "a footprint in bytes");
+        // A run-loop turn past `SLOW_TURN` is a hitch, timed whole; the twin, a turn of 50 ms, is none.
+        let turn = woke + Duration::from_secs(10);
+        rest(false, turn);
+        assert_eq!(rest(true, turn + Duration::from_millis(150)), Some(Duration::from_millis(150)));
+        rest(false, turn + Duration::from_millis(200));
+        assert_eq!(rest(true, turn + Duration::from_millis(250)), None, "twin: a short turn");
+        // A turn a block was written for is that block, written once.
+        let held = turn + Duration::from_secs(1);
+        rest(false, held);
+        assert_eq!(check(held, || {}), None);
+        assert!(check(held + Duration::from_millis(500), || {}).is_some());
+        assert_eq!(rest(true, held + Duration::from_millis(600)), None, "its block's lines say it");
+        assert_eq!(check(held + Duration::from_millis(700), || {}), None);
+        assert_eq!(blocks(), before + 3);
     }
 
     /// The main thread's heaviest path, innermost first, its lighter branch and the next thread left out;
-    /// the twin, a report holding no main thread, reads none.
+    /// the twin, a report whose call graph holds no thread, as a process gone before its sample, reads none.
     #[test]
     fn a_sample_report_gives_the_main_threads_heaviest_path() {
         let report = concat!(
@@ -292,6 +332,24 @@ mod tests {
             "    2290 Thread_2: log\n    + 2290 thread_start  (in libsystem_pthread.dylib) + 8  [0x5]\n",
         );
         assert_eq!(main_thread_frames(report), ["mach_msg (libsystem_kernel.dylib)", "main (oni)", "start (dyld)"]);
-        assert!(main_thread_frames(&report.replace("com.apple.main-thread", "com.apple.other")).is_empty(), "twin: no main thread, no frames");
+        let gone = "Call graph:\n\nTotal number in stack (recursive counted multiple, when >=5):\n";
+        assert!(main_thread_frames(gone).is_empty(), "twin: no thread, no frames");
+    }
+
+    /// Two real captures cut short, the main thread named `main` in one and by the main queue in the other: both give
+    /// its path down to AppKit's loop. The twin, the main queue's name looked for, finds no thread in the first.
+    #[test]
+    fn a_sample_report_names_the_main_thread_either_way() {
+        let named = include_str!("../tests/fixtures/sample-main-named.txt");
+        let queued = include_str!("../tests/fixtures/sample-main-queue.txt");
+        for report in [named, queued] {
+            let frames = main_thread_frames(report);
+            assert_eq!(frames.len(), 12, "{frames:?}");
+            assert_eq!(frames[0], "-[NSApplication run] (AppKit)");
+            assert_eq!(frames[10..], ["main (oni)", "start (dyld)"]);
+        }
+        let by_queue = |report: &str| heaviest_path(report.lines().skip_while(|l| !l.contains("com.apple.main-thread")).skip(1));
+        assert_eq!(by_queue(queued), main_thread_frames(queued));
+        assert!(by_queue(named).is_empty(), "twin: the main queue's name alone misses a main thread named `main`");
     }
 }

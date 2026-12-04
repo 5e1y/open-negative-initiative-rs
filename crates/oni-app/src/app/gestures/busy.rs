@@ -26,6 +26,7 @@ pub fn landing_awaited_here() -> bool {
 
 /// Returns once no gesture's writes or moves run nor wait to, so a quit never cuts a frame's move halfway.
 pub(in crate::app) fn wait_for_disk() {
+    let _wait = oni_settings::waits::wait("wait_for_disk");
     let mut flying = IN_FLIGHT.lock().unwrap_or_else(PoisonError::into_inner);
     while *flying > 0 {
         flying = LANDED.wait(flying).unwrap_or_else(PoisonError::into_inner);

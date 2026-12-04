@@ -29,6 +29,7 @@ pub fn is_raw(path: &Path) -> bool {
 /// Sorted on the bytes: a CFA is a mosaic, LinearRaw a linear scan; a file neither claims falls back
 /// on the extension, so the probe only ever adds files to the linear branch.
 pub fn route(path: &Path) -> Branch {
+    let _wait = oni_settings::waits::wait("oni_decode::route");
     match container::probe(path) {
         Some(container::Kind::Mosaic) => Branch::Mosaic,
         Some(container::Kind::LinearRgb) => Branch::LinearRgb,

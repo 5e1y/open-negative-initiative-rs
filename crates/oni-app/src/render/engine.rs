@@ -122,6 +122,7 @@ impl DerefMut for EngineGuard<'_> {
 impl Shared {
     /// Waits for the engine; the gate is passed at each submission, so a reconfigure waits one, never a whole render.
     pub fn lock(&self) -> Result<EngineGuard<'_>, String> {
+        let _wait = oni_settings::waits::wait("Shared::lock");
         self.0.wanted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let locked = self.0.engine.lock();
         self.0.wanted.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);

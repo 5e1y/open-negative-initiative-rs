@@ -249,6 +249,7 @@ impl Ctl {
         if self.state.borrow().prepare.progress.is_some() {
             return;
         }
+        let _wait = oni_settings::waits::wait("drain_drafts");
         let (done, waited) = mpsc::channel::<()>();
         self.state.borrow().prepare.post(Box::new(move || {
             let _ = done.send(());

@@ -101,6 +101,7 @@ impl Ctl {
     pub(in crate::app) fn schedule_write(self: &Rc<Self>) {
         let me = Rc::downgrade(self);
         self.writer.start(TimerMode::SingleShot, WRITE_DELAY, move || {
+            let _flow = oni_settings::waits::flow("write at rest");
             let Some(me) = me.upgrade() else { return };
             // A gesture moving files may be moving this frame's: the write waits for its landing,
             // which follows the frame to its new path, or it would land beside the old one.

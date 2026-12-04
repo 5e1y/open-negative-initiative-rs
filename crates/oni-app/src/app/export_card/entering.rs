@@ -26,6 +26,7 @@ impl Ctl {
     /// `exportNow` on `export_targets`, each its own file until the panel's Export As lays them on one sheet; entered once
     /// no gesture's writes run nor wait, as a sidecar read meanwhile may hold what they are replacing.
     pub fn export_now(self: &Rc<Self>) {
+        let _flow = oni_settings::waits::flow("export");
         let gallery = self.window().is_some_and(|w| w.global::<App>().get_gallery());
         self.flush();
         let paths = self.state.borrow().export_targets(gallery);
@@ -37,6 +38,7 @@ impl Ctl {
 
     /// The surface entered on `paths`: the open photo as the store holds it, every other as its sidecar does.
     fn export_on(self: &Rc<Self>, paths: Vec<String>) {
+        let _flow = oni_settings::waits::flow("export");
         let targets = {
             let s = self.state.borrow();
             let open = s.open_path().map(str::to_string);

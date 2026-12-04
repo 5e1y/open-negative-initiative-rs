@@ -10,6 +10,9 @@ pub const SCHEMA_VERSION: i32 = 15;
 /// How long a write waits for another process's on the same file to end; theirs last milliseconds.
 pub const BUSY: std::time::Duration = std::time::Duration::from_secs(5);
 
+/// What every write of the index is counted as where the interface thread makes it (`oni_settings::waits`).
+pub(crate) const WRITE: &str = "index::write";
+
 /// One member of the library as the gallery cuts it, cached from its file and its sidecar.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
@@ -122,6 +125,7 @@ impl LibraryIndex {
 
     /// Opens or creates the index at `path` (`:memory:` for one in memory); `None` when SQLite refuses.
     pub fn open(path: &Path) -> Option<LibraryIndex> {
+        let _wait = oni_settings::waits::wait("index::open");
         let memory = path.as_os_str() == ":memory:";
         if !memory && let Some(folder) = path.parent() {
             let _ = std::fs::create_dir_all(folder);
@@ -191,6 +195,7 @@ impl LibraryIndex {
 
     /// `body` inside one transaction, committed whole or rolled back.
     fn in_one(&self, body: impl FnOnce() -> rusqlite::Result<()>) -> rusqlite::Result<()> {
+        let _wait = oni_settings::waits::wait(WRITE);
         self.connection.execute_batch("BEGIN IMMEDIATE")?;
         match body() {
             Ok(()) => self.connection.execute_batch("COMMIT"),
@@ -204,6 +209,7 @@ impl LibraryIndex {
     // MARK: - Writing
 
     pub fn upsert(&self, entry: &Entry) -> rusqlite::Result<()> {
+        let _wait = oni_settings::waits::wait(WRITE);
         let film = entry.film.as_ref();
         self.connection
             .prepare_cached(&format!(
@@ -264,6 +270,7 @@ impl LibraryIndex {
     }
 
     pub fn remove(&self, path: &str) -> rusqlite::Result<()> {
+        let _wait = oni_settings::waits::wait(WRITE);
         self.connection.execute("DELETE FROM photos WHERE path = ?", params![normal(path)])?;
         self.forget_stamp(path)
     }

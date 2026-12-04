@@ -65,6 +65,7 @@ pub fn digest_at(path: &Path, size: i64, fractions: &[f64]) -> Option<String> {
 /// A file's print, `size-date-digest`, as Swift's `Relink` spells it: `no-date` fills the date's
 /// place, so it cannot collide with one. `None` for a file unread or kept away by the cloud.
 pub fn print(path: &Path) -> Option<(String, Option<String>)> {
+    let _wait = crate::waits::wait("identity::print");
     let metadata = std::fs::metadata(path).ok()?;
     if in_cloud(&metadata) {
         return None;
@@ -149,6 +150,7 @@ const TELLING: usize = 64;
 /// The digest of `original`'s last block, which a write stores beside its print; none for a block
 /// too uniform to tell a photo (`TELLING`). Reads one block.
 pub fn tail(original: &Path) -> Option<String> {
+    let _wait = crate::waits::wait("identity::tail");
     let metadata = std::fs::metadata(original).ok()?;
     if in_cloud(&metadata) {
         return None;

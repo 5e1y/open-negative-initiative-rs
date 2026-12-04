@@ -81,6 +81,7 @@ impl Ctl {
     }
 
     fn added(self: &Rc<Self>, added: Option<Added>, star: bool) {
+        let _flow = oni_settings::waits::flow("folder added");
         match added {
             Some(Added::Open { folder, opening, left, wide }) => {
                 let name = self.state.borrow().nav.computer.name(&folder);

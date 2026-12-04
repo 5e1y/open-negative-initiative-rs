@@ -57,6 +57,7 @@ impl Ctl {
     /// `takeRows` then `layGallery`: the folder read replaces the one shown whole, its rows laid,
     /// the selection and the open photo kept by path.
     pub(super) fn take_rows(self: &Rc<Self>, asked: Asked, path: String, rows: Vec<oni_library::Entry>, done: bool, survey: Arc<Survey>, landed: Landed) {
+        let _flow = oni_settings::waits::flow("folder read");
         {
             let mut s = self.state.borrow_mut();
             if !asked.current() {

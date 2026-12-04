@@ -22,6 +22,7 @@ impl LibraryIndex {
     }
 
     pub fn note_rebuilt(&self, at: SystemTime) -> rusqlite::Result<()> {
+        let _wait = oni_settings::waits::wait(super::WRITE);
         let at = at.duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
         self.connection.execute_batch("DELETE FROM rebuilt")?;
         self.connection.execute("INSERT INTO rebuilt (at) VALUES (?)", params![at])?;

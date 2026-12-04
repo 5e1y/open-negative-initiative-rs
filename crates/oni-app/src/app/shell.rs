@@ -25,6 +25,8 @@ impl Shell {
     /// The shell's state and controller on a window already built, each part's time in the log;
     /// `rising` then wires and lays out the window, a step each the starter names.
     pub fn standing(window: MainWindow, mut store: EditorStore, engine: Shared, options: Options) -> Result<Shell, slint::PlatformError> {
+        // The thread the window runs on, its waits counted in debug and test builds (`oni_settings::waits`).
+        oni_settings::waits::mark(oni_settings::waits::Mode::Count);
         // An edit's writes on the rest of its roll run off the window, one at a time (`Ctl::rolls_off`).
         store.defer_roll_writes();
         let mut laps = crate::timing::Laps::new("boot: Building the app");
@@ -341,6 +343,7 @@ impl Shell {
 impl Ctl {
     /// The roll's draft, then the open frame's settings, as closing the window writes them.
     pub fn last_writes(self: &Rc<Self>) -> Option<String> {
+        let _flow = oni_settings::waits::flow("quit");
         self.disk_drained();
         // An export's frame under way lands whole, ledger included; the sweep stops within one file.
         self.export.borrow_mut().writer.ended_whole();

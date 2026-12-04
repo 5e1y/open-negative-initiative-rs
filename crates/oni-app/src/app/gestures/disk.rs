@@ -75,6 +75,7 @@ impl Ctl {
 
     /// The confirmed roll: its folder made and each frame moved whole, off this thread.
     pub(in crate::app) fn lay_new_roll(self: &Rc<Self>, plan: roll_folder::Plan, named: bool) {
+        let _flow = oni_settings::waits::flow("new roll");
         if self.busy_said(tr("New Roll")) {
             return;
         }

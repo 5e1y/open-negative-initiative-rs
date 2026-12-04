@@ -1,19 +1,21 @@
 //! One column of a row written in place, its other columns left alone: a gesture's sidecar write, or
 //! the roll its folder's marker names, cached so no count reads the disk.
 
-use super::{LibraryIndex, medal_raw, reference};
+use super::{LibraryIndex, WRITE, medal_raw, reference};
 use crate::paths::{self, normal};
 use oni_settings::{Date, Film, Medal};
 use rusqlite::params;
 
 impl LibraryIndex {
     pub fn set_trashed(&self, date: Option<Date>, path: &str) -> rusqlite::Result<()> {
+        let _wait = oni_settings::waits::wait(WRITE);
         self.connection
             .execute("UPDATE photos SET trashed_at = ? WHERE path = ?", params![date.map(reference), normal(path)])?;
         Ok(())
     }
 
     pub fn set_passes(&self, pass_of: Option<&str>, leads: bool, path: &str) -> rusqlite::Result<()> {
+        let _wait = oni_settings::waits::wait(WRITE);
         self.connection.execute(
             "UPDATE photos SET pass_of = ?, leads_passes = ? WHERE path = ?",
             params![pass_of, i64::from(leads), normal(path)],
@@ -23,6 +25,7 @@ impl LibraryIndex {
 
     /// A `None` roll is the whole of ungrouping.
     pub fn set_film(&self, film: Option<&Film>, path: &str) -> rusqlite::Result<()> {
+        let _wait = oni_settings::waits::wait(WRITE);
         self.connection.execute(
             "UPDATE photos SET film_id = ?, film_name = ?, film_order = ?, film_stock = ?, \
              film_shot_date = ?, film_camera_body = ?, film_lens = ? WHERE path = ?",
@@ -41,12 +44,14 @@ impl LibraryIndex {
     }
 
     pub fn set_label(&self, label: Medal, path: &str) -> rusqlite::Result<()> {
+        let _wait = oni_settings::waits::wait(WRITE);
         self.connection.execute("UPDATE photos SET label = ? WHERE path = ?", params![medal_raw(label), normal(path)])?;
         Ok(())
     }
 
     /// The rows right inside `folder` take the roll its marker now names, `None` when it names none.
     pub fn set_marker(&self, folder: &str, film: Option<&Film>) -> rusqlite::Result<()> {
+        let _wait = oni_settings::waits::wait(WRITE);
         let gear = marker_gear(film);
         let inside: Vec<(String, MarkerGear)> =
             self.paths_under(folder).into_iter().filter(|p| paths::same(&paths::parent(p), folder)).map(|p| (p, gear.clone())).collect();
