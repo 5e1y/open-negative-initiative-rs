@@ -50,19 +50,35 @@ pub(super) fn prepared_timed(engine: &Shared, path: &str, reading: render::Readi
     Ok(((Arc::new(negative), full), [read, asked.elapsed() - read]))
 }
 
+/// The thumbnails' engine: one apart on the editor's device, laying the editor's proof. A thumbnail holds its engine through
+/// its GPU's run and readback, 12 to 35 ms warm and up to 0.3 s while kernels compile, which no editor render then waits behind.
+fn own_engine(editor: &Shared) -> Shared {
+    let Ok(apart) = editor.apart() else { return editor.clone() };
+    let proof = editor.lock().ok().and_then(|e| e.proof.wanted.clone());
+    if let Ok(mut e) = apart.lock() {
+        e.proof.wanted = proof;
+    }
+    apart
+}
+
 /// The renderer's thread for thumbnails: an edit's redraw first, then the pass's next photo, each
 /// waiting while a hand holds a control, so a drag never shares the GPU with the gallery.
-pub(super) fn paint(painter: Painter, engine: Shared, previews: Arc<Mutex<Previews>>, hands: Arc<AtomicUsize>, support: PathBuf, screen: Screen) {
+pub(super) fn paint(painter: Painter, editor: Shared, previews: Arc<Mutex<Previews>>, hands: Arc<AtomicUsize>, support: PathBuf, screen: Screen) {
     use crate::ticket::Asked;
     enum Next {
         Redraw(String, Option<String>),
         Pass(Asked, Vec<(String, String)>, Vec<String>),
         Fill(Asked, String, String),
+        Rest,
     }
     std::thread::Builder::new()
         .name("thumbnails".into())
         .spawn(move || {
             crate::decode_gate::in_background();
+            // Made at the first thumbnail, once the shell has laid the editor's proof.
+            let mut engine: Option<Shared> = None;
+            // Whether its engine still keeps what the last thumbnails left: its idle textures, outputs and caches.
+            let mut kept = false;
             let mut current: Option<(Asked, VecDeque<(String, String)>)> = None;
             let mut seed = 0u32;
             loop {
@@ -83,10 +99,21 @@ pub(super) fn paint(painter: Painter, engine: Shared, previews: Arc<Mutex<Previe
                         {
                             break Next::Fill(g.clone(), path, fingerprint);
                         }
+                        if kept {
+                            break Next::Rest;
+                        }
                         paint = wake.wait(paint).expect("painter");
                     }
                 };
                 let (pass, path, fingerprint) = match next {
+                    // Nothing left to draw: the engine lets its textures go, the editor's memory to use.
+                    Next::Rest => {
+                        if let Some(Ok(mut e)) = engine.as_ref().map(Shared::lock) {
+                            e.trim();
+                        }
+                        kept = false;
+                        continue;
+                    }
                     Next::Pass(g, rows, gone) => {
                         let (held, absent): (Vec<_>, Vec<_>) = rows.into_iter().partition(|(_, f)| thumbnails::is_held(&support, f));
                         let unreachable = gone.iter().filter(|f| !thumbnails::is_held(&support, f)).count();
@@ -121,7 +148,9 @@ pub(super) fn paint(painter: Painter, engine: Shared, previews: Arc<Mutex<Previe
                     continue;
                 }
                 seed = seed.wrapping_add(1);
-                let drawn = drawn(&engine, &previews, &path, screen, seed, (support.as_path(), fingerprint.as_str())).and_then(|(jpeg, srgb)| {
+                let engine = engine.get_or_insert_with(|| own_engine(&editor));
+                kept = true;
+                let drawn = drawn(engine, &previews, &path, screen, seed, (support.as_path(), fingerprint.as_str())).and_then(|(jpeg, srgb)| {
                     if let Some(jpeg) = jpeg {
                         thumbnails::persist(&support, &fingerprint, &jpeg).map_err(|e| e.to_string())?;
                     }
@@ -235,3 +264,6 @@ pub(super) fn read_disk(support: PathBuf, screen: Screen) -> mpsc::Sender<String
         .expect("thumbnail files thread");
     tx
 }
+
+#[cfg(test)]
+mod tests;

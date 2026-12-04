@@ -30,6 +30,7 @@
 //! `ONI_BENCH=digital-roll` prepares the folder's roll as Digital from the gallery and times it, its pictures, every pick.
 //! `ONI_BENCH=motion` times the interface's frames over its journeys, laid at once and moving, at the screen's size.
 //! `ONI_BENCH=walk` walks the editor by its arrows, slowly, in a burst and held, each walk's line in the log.
+//! `ONI_BENCH=pass` opens photos from the gallery while its thumbnails are drawn and steps each, timed to the screen.
 //! `ONI_BENCH=wrapped` shows the year on film, holds each scene until it is told and saves every card.
 //! `ONI_BENCH=balance` presses the open photo's Auto White Balance choices ten times, each timed to the screen.
 //! `ONI_BENCH=tldb` takes every place The Lens DB's mark or name shows, on its simulated service, into `ONI_SHOTS`.
@@ -52,6 +53,7 @@ mod console;
 mod loupe;
 mod folded;
 mod scroll;
+mod pass;
 mod grid;
 mod midzoom;
 mod sweep;
@@ -178,6 +180,7 @@ pub enum Mode {
     Balance,
     Tldb,
     Welcome,
+    Pass,
 }
 
 impl Mode {
@@ -224,6 +227,7 @@ pub fn requested() -> Option<Mode> {
         "tldb" => Some(Mode::Tldb),
         "welcome" => Some(Mode::Welcome),
         "scroll" => Some(Mode::Scroll),
+        "pass" => Some(Mode::Pass),
         _ => None,
     }
 }
@@ -238,49 +242,22 @@ enum Phase {
 /// Drives the drag on the window's timers; `done` receives the report once the last notch is shown
 /// and the drag is undone, so the frame's sidecar reads as it did.
 pub fn start(ctl: &Rc<Ctl>, mode: Mode, done: impl FnOnce(String) + 'static) {
-    if mode == Mode::Sweep {
-        return sweep(ctl, done);
-    }
-    if mode == Mode::Stocks {
-        return lights(ctl, Lights::Stocks, done);
-    }
-    if mode == Mode::Papers {
-        return lights(ctl, Lights::Papers, done);
-    }
-    if mode == Mode::Compare {
-        return compare(ctl, done);
-    }
-    if mode == Mode::Crop {
-        return crop(ctl, done);
-    }
-    if mode == Mode::Dedust {
-        return dedust(ctl, done);
-    }
-    if mode == Mode::AutoDust {
-        return autodust(ctl, done);
-    }
-    if mode == Mode::Flows {
-        return flows(ctl, done);
-    }
-    if mode == Mode::Presets {
-        return deck(ctl, done);
-    }
-    if mode == Mode::Prepare {
-        return prepare(ctl, done);
-    }
-    if mode == Mode::Folded {
-        return folded(ctl, done);
-    }
-    if mode == Mode::Grid {
-        return grid(ctl, done);
-    }
-    if mode == Mode::Walk {
-        return walk(ctl, done);
-    }
-    if mode == Mode::Motion {
-        return motion(ctl, done);
-    }
     match mode {
+        Mode::Sweep => return sweep(ctl, done),
+        Mode::Stocks => return lights(ctl, Lights::Stocks, done),
+        Mode::Papers => return lights(ctl, Lights::Papers, done),
+        Mode::Compare => return compare(ctl, done),
+        Mode::Crop => return crop(ctl, done),
+        Mode::Dedust => return dedust(ctl, done),
+        Mode::AutoDust => return autodust(ctl, done),
+        Mode::Flows => return flows(ctl, done),
+        Mode::Presets => return deck(ctl, done),
+        Mode::Prepare => return prepare(ctl, done),
+        Mode::Folded => return folded(ctl, done),
+        Mode::Grid => return grid(ctl, done),
+        Mode::Walk => return walk(ctl, done),
+        Mode::Motion => return motion(ctl, done),
+        Mode::Pass => return pass::pass(ctl, done),
         Mode::Zoom => return zoom(ctl, done),
         Mode::Traverse => return traverse(ctl, done),
         Mode::Midzoom => return midzoom(ctl, done),

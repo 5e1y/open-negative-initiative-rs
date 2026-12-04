@@ -244,7 +244,7 @@ fn heaviest_path<'a>(lines: impl Iterator<Item = &'a str>) -> Vec<String> {
 }
 
 /// What the system charges the process, swap included, as Activity Monitor shows.
-fn footprint() -> Option<u64> {
+pub(crate) fn footprint() -> Option<u64> {
     #[cfg(target_os = "macos")]
     {
         let mut info: libc::rusage_info_v2 = unsafe { std::mem::zeroed() };
