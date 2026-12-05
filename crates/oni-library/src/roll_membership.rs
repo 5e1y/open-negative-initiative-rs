@@ -62,8 +62,9 @@ pub fn members(key: &RollKey, paths: &[String]) -> HashSet<String> {
     }
 }
 
+/// The settings a write posted and not yet landed lays are read in place of the file's.
 fn settings(path: &str) -> Option<Value> {
-    let data = std::fs::read(sidecar::url_for(Path::new(path))).ok()?;
+    let data = sidecar::pending::encoded(Path::new(path)).or_else(|| std::fs::read(sidecar::url_for(Path::new(path))).ok())?;
     let mut document: Value = serde_json::from_slice(&data).ok()?;
     let settings = document.get_mut("settings")?.take();
     (!settings.is_null()).then_some(settings)

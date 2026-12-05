@@ -5,6 +5,7 @@
 use oni_app::{Converting, DngStage, Library};
 use slint::ComponentHandle;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use crate::common;
@@ -41,7 +42,7 @@ pub(crate) fn high_efficiency_nefs_are_offered_converted_and_their_dngs_taken_up
     // No converter yet: the folder's reading offers Adobe's download.
     unsafe { std::env::set_var("ONI_DNG_CONVERTER", root.join("absent")) };
     let binned = bin.clone();
-    let Some(app) = common::launch(root).with(|o| { o.require_roll = true; o.discard = Box::new(move |p: &Path| std::fs::rename(p, binned.join(p.file_name().unwrap()))); }).show() else { return };
+    let Some(app) = common::launch(root).with(|o| { o.require_roll = true; o.discard = Arc::new(move |p: &Path| std::fs::rename(p, binned.join(p.file_name().unwrap()))); }).show() else { return };
     let common::App { rig, shell, root, .. } = &app;
     let ctl = shell.ctl.clone();
     let w = &shell.window;

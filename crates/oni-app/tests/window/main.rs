@@ -1,6 +1,17 @@
 //! Every window check in one binary, each in a process of its own, as Slint takes one platform a
 //! process: `cargo test --test window [filter]`; `ONI_ONE=<name>` runs one check in this process.
 
+/// A check named as the runner prints and filters on: its module and its function, a check in one of a
+/// module's parts keeping the module's name.
+macro_rules! check {
+    ($module:ident :: $name:ident) => {
+        (concat!(stringify!($module), "::", stringify!($name)), $module::$name)
+    };
+    ($module:ident :: $part:ident :: $name:ident) => {
+        (concat!(stringify!($module), "::", stringify!($name)), $module::$part::$name)
+    };
+}
+
 mod checks;
 mod one_face;
 mod common;
@@ -168,6 +179,7 @@ mod preset_deck;
 mod presets;
 mod presence;
 mod quit;
+mod quit_update;
 mod render_identity;
 mod rgb_passes;
 mod roll_card;

@@ -3,6 +3,7 @@
 
 use super::*;
 use oni_settings::Medal;
+use oni_settings::sidecar::writer::{Snapshot, Writer};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -35,6 +36,10 @@ pub struct Deferred {
     pub(super) transform: Transform,
     pub(super) done: Arc<AtomicUsize>,
     pub(super) steps: Steps,
+    /// The store's writer, through whose one landing its sidecars go: posted where it runs on the host's thread (`here`),
+    /// laid side by side on the thread that runs it elsewhere.
+    pub(super) writer: Option<Writer>,
+    pub(super) here: bool,
 }
 
 /// What a deferred gesture keeps on the store until its rewrite lands: the open frame's part and how its step is
@@ -98,7 +103,9 @@ impl Rewritten {
 impl Deferred {
     /// The rewrite of `paths` by `transform`, nothing else laid.
     pub(super) fn of(paths: Vec<String>, mosaic: Mosaic, transform: Transform) -> Deferred {
-        Deferred { paths, mosaic, labels: Vec::new(), marks: None, preserving: false, candidates: false, transform, done: Arc::default(), steps: Vec::new() }
+        let (labels, done) = (Vec::new(), Arc::default());
+        let (marks, steps, writer) = (None, Vec::new(), None);
+        Deferred { paths, mosaic, labels, marks, preserving: false, candidates: false, transform, done, steps, writer, here: false }
     }
 
     /// This rewrite, not begun, and `then` laid after it on each frame in the one pass, which reads and writes each once;
@@ -117,7 +124,12 @@ impl Deferred {
             second(p, laid.as_ref().unwrap_or(s)).or(laid)
         });
         let steps = self.steps.into_iter().chain(then.steps).collect();
-        Deferred { steps, ..Deferred::of(paths, self.mosaic, transform) }
+        Deferred { steps, writer: self.writer, here: self.here, ..Deferred::of(paths, self.mosaic, transform) }
+    }
+
+    /// The frames it rewrites.
+    pub fn paths(&self) -> &[String] {
+        &self.paths
     }
 
     /// The frames it rewrites, and how many are done, read as it runs.
@@ -144,7 +156,8 @@ impl Deferred {
             (worn, laid)
         });
         let keep = self.steps.len() > 1;
-        let mut done = rewrite(&self.paths, mosaic, (self.preserving, self.candidates), &*self.transform, (&self.done, keep));
+        let writer = self.writer.as_ref().map(|w| (w, self.here));
+        let mut done = rewrite(&self.paths, mosaic, (self.preserving, self.candidates), &*self.transform, (&self.done, keep, writer));
         for ((path, _), (worn, laid)) in self.labels.into_iter().zip(labelled) {
             match laid {
                 Ok(()) => {
@@ -219,24 +232,26 @@ pub(super) fn replayed(read: &Settings, steps: Steps) -> Vec<(Option<u64>, Writt
     out
 }
 
-/// Each of `paths`' sidecars read, `transform` laid and what moved written, `done` counting each frame finished, each
-/// reached as read kept where `keep` asks; a newer version's sidecar is left alone, a missing original is no photo.
+/// Each of `paths`' sidecars read, `transform` laid and what moved written, through `writer` where one is; `done` counts
+/// each frame, `keep` keeps each as read; a newer version's sidecar is left alone, a missing original is no photo.
 pub(super) fn rewrite(
     paths: &[String],
     mosaic: &(dyn Fn(&Path) -> bool + Sync),
     (preserving, candidates): (bool, bool),
     transform: &dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
-    (done, keep): (&AtomicUsize, bool),
+    (done, keep, writer): (&AtomicUsize, bool, Option<(&Writer, bool)>),
 ) -> Rewritten {
+    // Each original's stamp taken with its read: the write made of it lands on that file alone.
     let loaded = in_parallel(paths, |_, path| {
         let path = Path::new(path);
-        sidecar::original_present(path).and_then(|()| sidecar::read(path, mosaic(path)))
+        let stamp = stamp(path).ok_or(sidecar::Error::Unreachable)?;
+        sidecar::read(path, mosaic(path)).map(|loaded| (loaded, stamp))
     });
     let (mut gone, mut failure) = (0, None);
     let (mut writes, mut reached, mut read) = (Vec::new(), Vec::new(), Settings::new());
     for (path, loaded) in paths.iter().zip(loaded) {
-        let loaded = match loaded {
-            Ok(loaded) if loaded.writable => loaded,
+        let (loaded, stamp) = match loaded {
+            Ok((loaded, stamp)) if loaded.writable => (loaded, stamp),
             Ok(_) => {
                 done.fetch_add(1, Ordering::Relaxed);
                 continue;
@@ -257,7 +272,7 @@ pub(super) fn rewrite(
             reached.push(path.clone());
         }
         match next.filter(|next| *next != loaded.settings) {
-            Some(next) => writes.push((path.clone(), loaded.settings, next)),
+            Some(next) => writes.push((path.clone(), loaded.settings, next, stamp)),
             None => {
                 if keep && reached.last() == Some(path) {
                     read.insert(path.clone(), loaded.settings);
@@ -267,13 +282,27 @@ pub(super) fn rewrite(
         }
     }
     let options = WriteOptions { preserving_revision: preserving, ..WriteOptions::default() };
-    let written = in_parallel(&writes, |_, (path, _, next)| {
-        let written = sidecar::write(next, Path::new(path), options.clone());
-        done.fetch_add(1, Ordering::Relaxed);
-        written
-    });
+    let written: Vec<Result<(), sidecar::Error>> = match writer {
+        Some((writer, here)) => {
+            for (path, _, next, stamp) in &writes {
+                writer.post(Snapshot::new(path.into(), next.clone()).preserving(preserving).made_over(Some(*stamp)));
+            }
+            in_parallel(&writes, |_, (path, ..)| {
+                if !here {
+                    writer.land_here(Path::new(path));
+                }
+                done.fetch_add(1, Ordering::Relaxed);
+            });
+            writes.iter().map(|_| Ok(())).collect()
+        }
+        None => in_parallel(&writes, |_, (path, _, next, _)| {
+            let written = sidecar::write(next, Path::new(path), options.clone());
+            done.fetch_add(1, Ordering::Relaxed);
+            written
+        }),
+    };
     let (mut before, mut after) = (Settings::new(), Settings::new());
-    for ((path, was, next), result) in writes.into_iter().zip(written) {
+    for ((path, was, next, _), result) in writes.into_iter().zip(written) {
         match result {
             Ok(()) => {
                 if keep {

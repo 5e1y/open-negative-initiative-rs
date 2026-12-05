@@ -165,3 +165,33 @@ fn a_sidecar_is_read_against_a_print_already_known_without_opening_its_original(
     let stranger = sidecar::read_printed(&photo, false, &identity::of(&other).unwrap()).unwrap();
     assert!(stranger.foreign && stranger.is_new);
 }
+
+/// A write the writer lays over a sidecar another photo of the name left sets it aside whole, as every write does.
+#[test]
+fn a_posted_write_sets_another_photo_s_sidecar_aside() {
+    use oni_settings::sidecar::writer::{Snapshot, Writer};
+    let dir = scratch("foreign-posted");
+    let photo = dir.join("DSC_0002.NEF");
+    std::fs::write(&photo, shot("2024:05:01 10:00:00", 3)).unwrap();
+    let mut edited = PipelineSettings::default();
+    edited.print.exposure = 0.7;
+    let writer = Writer::new(|_| None, || {});
+    writer.post(Snapshot::new(photo.clone(), edited.clone()));
+    writer.settle(&[&photo]);
+    // Twin: over its own photo's sidecar, a write replaces it and sets nothing aside.
+    edited.print.exposure = 0.5;
+    writer.post(Snapshot::new(photo.clone(), edited.clone()));
+    writer.settle(&[&photo]);
+    let aside = dir.join("DSC_0002.NEF (orphan).json");
+    assert!(!aside.exists(), "its own sidecar is replaced");
+    // Another body's photo of that name copied in.
+    std::fs::remove_file(&photo).unwrap();
+    std::fs::write(&photo, shot("2026:10:25 09:00:00", 5)).unwrap();
+    edited.print.exposure = 0.3;
+    writer.post(Snapshot::new(photo.clone(), edited.clone()));
+    writer.settle(&[&photo]);
+    let kept: Value = serde_json::from_slice(&std::fs::read(&aside).unwrap()).unwrap();
+    assert!(kept["original"]["print"].as_str().unwrap().contains("-2024:05:01 10:00:00-"), "the other photo's set aside whole");
+    assert!(stored(&photo)["original"]["print"].as_str().unwrap().contains("-2026:10:25 09:00:00-"), "the new one names its own");
+    assert_eq!(sidecar::read(&photo, false).unwrap().settings.print.exposure, 0.3);
+}

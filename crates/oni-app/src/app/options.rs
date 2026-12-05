@@ -111,7 +111,7 @@ impl Default for Options {
             support: std::env::temp_dir().join(format!("oni-support-{}", std::process::id())),
             caches: std::env::temp_dir().join(format!("oni-caches-{}", std::process::id())),
             picker: Box::new(|| system::pick_folder(tr(PICKER_MESSAGE))),
-            discard: Box::new(system::trash),
+            discard: std::sync::Arc::new(system::trash),
             reporter: std::sync::Arc::new(|_: &str, _: Option<String>| Err("no reporter in a check".to_string())),
             mask_picker: Box::new(|| system::pick_file(masks::LOAD_MESSAGE, oni_library::library::IMAGE_EXTENSIONS)),
             show_folder: Box::new(system::show_folder),

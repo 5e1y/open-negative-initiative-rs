@@ -100,8 +100,12 @@ const MEMBER_NAMES: [&str; 25] = [
     "sources",
 ];
 
-/// Deletions of a file that is no member, by source and target: a transfer's part file.
-const SCRATCH: [&str; 1] = ["oni-localsend/src/inbox.rs: &self.path"];
+/// Deletions of a file that is no member, by source and target: a transfer's part file, two checks' scratch folders.
+const SCRATCH: [&str; 3] = [
+    "oni-localsend/src/inbox.rs: &self.path",
+    "oni-settings/src/waits/tests.rs: photo.parent().unwrap()",
+    "oni-app/src/export/line/iso_tests.rs: path.parent().unwrap()",
+];
 
 const DELETIONS: [&str; 4] = ["remove_file(", "remove_dir_all(", "remove_dir(", "trash::delete("];
 

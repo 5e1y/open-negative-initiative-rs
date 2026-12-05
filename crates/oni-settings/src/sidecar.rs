@@ -15,12 +15,14 @@ use std::time::{Duration, SystemTime};
 
 mod exif_line;
 mod fields;
-pub(crate) mod held;
+pub mod held;
 pub mod identity;
+pub mod pending;
 mod said;
+pub mod writer;
 
 pub use exif_line::{ExifLine, ExifMetadata, LensSpecification};
-pub use fields::{set_exif, set_label, set_trashed, update};
+pub use fields::{auto_balance, auto_white, set_auto_balance, set_auto_white, set_exif, set_label, set_trashed, update};
 
 /// Delay after the last slider movement, coalescing writes instead of one per frame.
 pub const WRITE_DELAY: Duration = Duration::from_millis(400);
@@ -121,8 +123,14 @@ fn fresh(mosaic: bool, foreign: bool) -> Loaded {
 
 /// Reads an original's sidecar (`mosaic`: it decodes through the RAW engine's mosaic), writing nothing:
 /// unreadable is an error, never a new photo; an earlier format read-only while a fact it asks is missing.
+/// The settings of a write posted and not yet landed are read in place of the disk's.
 pub fn read(original: &Path, mosaic: bool) -> Result<Loaded, Error> {
     let _wait = crate::waits::wait("sidecar::read");
+    served(read_stored(original, mosaic), original)
+}
+
+/// `read` of the disk alone: what a field set keeps around the settings a posted write lays later.
+pub(crate) fn read_stored(original: &Path, mosaic: bool) -> Result<Loaded, Error> {
     let Some(bytes) = stored(original)? else { return Ok(fresh(mosaic, false)) };
     if identity::foreign_bytes(&bytes, original) {
         return Ok(fresh(mosaic, true));
@@ -134,11 +142,24 @@ pub fn read(original: &Path, mosaic: bool) -> Result<Loaded, Error> {
 /// itself is opened only where that print and the sidecar's name two photos.
 pub fn read_printed(original: &Path, mosaic: bool, print: &str) -> Result<Loaded, Error> {
     let _wait = crate::waits::wait("sidecar::read_printed");
-    let Some(bytes) = stored(original)? else { return Ok(fresh(mosaic, false)) };
-    if identity::foreign_with(&bytes, Some(print), || identity::tail(original)) {
-        return Ok(fresh(mosaic, true));
-    }
-    standing(&bytes, original, mosaic)
+    let read = match stored(original) {
+        Ok(None) => Ok(fresh(mosaic, false)),
+        Ok(Some(bytes)) if identity::foreign_with(&bytes, Some(print), || identity::tail(original)) => Ok(fresh(mosaic, true)),
+        Ok(Some(bytes)) => standing(&bytes, original, mosaic),
+        Err(e) => Err(e),
+    };
+    served(read, original)
+}
+
+/// `read` with the settings of `original`'s write not yet on disk, waiting or kept, which it lays: the app reads
+/// what it wrote, whenever its disk takes it.
+fn served(read: Result<Loaded, Error>, original: &Path) -> Result<Loaded, Error> {
+    let Some(settings) = pending::served(original) else { return read };
+    let mut loaded = read?;
+    loaded.is_new &= settings == PipelineSettings::rest(ConversionMode::Negative, settings.decoded_from_mosaic);
+    loaded.settings = settings;
+    loaded.foreign = false;
+    Ok(loaded)
 }
 
 /// A sidecar's `bytes` read, written for this original.
@@ -232,16 +253,26 @@ fn restore_modified(path: &Path, time: Option<SystemTime>) {
     }
 }
 
-/// Writes the sidecar atomically, reading back what the caller left out; never beside a missing
-/// original, nor over a newer, unreadable or held-back sidecar.
+/// Writes the sidecar atomically, reading back what the caller left out; never beside a missing original, nor over a
+/// newer, unreadable or held-back sidecar. A write posted for the same sidecar lands first, so this one lies over it.
 pub fn write(settings: &PipelineSettings, original: &Path, options: WriteOptions) -> Result<(), Error> {
     let _wait = crate::waits::wait("sidecar::write");
-    let _held = held::hold(original);
-    written(settings, original, options)
+    pending::settle(&[original]);
+    laid_now(settings, original, options)
 }
 
-/// `write`, the sidecar already held.
-fn written(settings: &PipelineSettings, original: &Path, options: WriteOptions) -> Result<(), Error> {
+/// `write` through the writers' one landing, no write of the sidecar on its way; edits a refused write kept go with it, as
+/// its maker read them in the settings it lays.
+fn laid_now(settings: &PipelineSettings, original: &Path, options: WriteOptions) -> Result<(), Error> {
+    let snapshot = writer::Snapshot::new(original.to_path_buf(), settings.clone()).preserving(options.preserving_revision);
+    writer::lay(&snapshot, options, true)?;
+    pending::written(original);
+    Ok(())
+}
+
+/// The bytes of a sidecar laid, the sidecar held: a landing's settings, or a field set's around the settings a read gives,
+/// which it leaves as every read gives them.
+pub(crate) fn write_bytes(settings: &PipelineSettings, original: &Path, options: WriteOptions) -> Result<(), Error> {
     original_present(original)?;
     let path = url_for(original);
     if path.file_name().is_some_and(|n| n.to_string_lossy().chars().count() > 255) {
@@ -296,48 +327,6 @@ fn written(settings: &PipelineSettings, original: &Path, options: WriteOptions) 
     write_atomically(&path, &document::encode(&document)?)?;
     restore_modified(&path, prior);
     Ok(())
-}
-
-/// The balance kept with the frame; `None` when absent, unreadable or written for another file.
-pub fn auto_balance(original: &Path, mosaic: bool) -> Option<AutoBalance> {
-    let _wait = crate::waits::wait("sidecar::auto_balance");
-    read(original, mosaic).ok().filter(|l| !l.foreign)?.auto_balance
-}
-
-/// Keeps `balance` with the frame, the settings and the revision as they stand; only in a sidecar
-/// written for this file, never seeding one. Whether it wrote.
-pub fn set_auto_balance(original: &Path, mosaic: bool, balance: &AutoBalance) -> Result<bool, Error> {
-    let _wait = crate::waits::wait("sidecar::set_auto_balance");
-    let _held = held::hold(original);
-    original_present(original)?;
-    let existing = read(original, mosaic)?;
-    if !existing.writable || existing.foreign || existing.is_new || existing.auto_balance.as_ref() == Some(balance) {
-        return Ok(false);
-    }
-    let options = WriteOptions { auto_balance: Some(Some(balance.clone())), preserving_revision: true, ..WriteOptions::default() };
-    written(&existing.settings, original, options)?;
-    Ok(true)
-}
-
-/// The White point kept with the frame; `None` when absent, unreadable or written for another file.
-pub fn auto_white(original: &Path, mosaic: bool) -> Option<AutoWhite> {
-    let _wait = crate::waits::wait("sidecar::auto_white");
-    read(original, mosaic).ok().filter(|l| !l.foreign)?.auto_white
-}
-
-/// Keeps `white` with the frame as `set_auto_balance` keeps a balance: only in a sidecar written for this file, never
-/// seeding one. Whether it wrote.
-pub fn set_auto_white(original: &Path, mosaic: bool, white: &AutoWhite) -> Result<bool, Error> {
-    let _wait = crate::waits::wait("sidecar::set_auto_white");
-    let _held = held::hold(original);
-    original_present(original)?;
-    let existing = read(original, mosaic)?;
-    if !existing.writable || existing.foreign || existing.is_new || existing.auto_white.as_ref() == Some(white) {
-        return Ok(false);
-    }
-    let options = WriteOptions { auto_white: Some(white.clone()), preserving_revision: true, ..WriteOptions::default() };
-    written(&existing.settings, original, options)?;
-    Ok(true)
 }
 
 /// Deletes only the sidecar, never the original beside it; an absent sidecar is not an error.

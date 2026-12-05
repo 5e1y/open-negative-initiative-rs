@@ -1,14 +1,17 @@
 //! The original a sidecar was written for, by its print (the library's fingerprint): a namesake copied
 //! in later, another body's or a reset counter's, never adopts its settings.
 
-use crate::document::{self, Envelope, Original};
+use crate::document::{self, Document, Envelope, Original};
 use crate::migrate;
 use crate::modes::{ConversionMode, Medal};
 use serde::Deserialize;
 use serde_json::Value;
-use std::fs::File;
+use std::collections::HashMap;
+use std::fs::{File, Metadata};
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex, PoisonError};
+use std::time::SystemTime;
 
 const BLOCK: usize = 16 * 1024;
 const FRACTIONS: [f64; 3] = [0.25, 0.5, 0.75];
@@ -62,18 +65,68 @@ pub fn digest_at(path: &Path, size: i64, fractions: &[f64]) -> Option<String> {
     Some(format!("{hash:x}"))
 }
 
+/// A file as a stat sees it, its size, date and identity: a file put in its place is another inode, or on Windows another
+/// creation time, and an edit in place moves its date; one keeping both size and date is no edit a photo meets.
+type Seen = (u64, Option<SystemTime>, u64);
+
+fn seen(metadata: &Metadata) -> Seen {
+    #[cfg(unix)]
+    let identity = std::os::unix::fs::MetadataExt::ino(metadata);
+    #[cfg(windows)]
+    let identity = std::os::windows::fs::MetadataExt::creation_time(metadata);
+    #[cfg(not(any(unix, windows)))]
+    let identity = 0;
+    (metadata.len(), metadata.modified().ok(), identity)
+}
+
+/// Each file's print and last block once read, kept while a stat sees the same file: a write, an undo or the index
+/// tells a photo by them without reading its original again.
+#[derive(Clone, Default)]
+struct Kept {
+    seen: Option<Seen>,
+    print: Option<(String, Option<String>)>,
+    /// The last block's digest, `None` inside for one too uniform to tell a photo.
+    tail: Option<Option<String>>,
+}
+
+static KEPT: LazyLock<Mutex<HashMap<PathBuf, Kept>>> = LazyLock::new(Mutex::default);
+
+/// What is kept for `path` as `seen`; a file seen otherwise keeps nothing.
+fn kept(path: &Path, seen: Seen) -> Kept {
+    let kept = KEPT.lock().unwrap_or_else(PoisonError::into_inner);
+    kept.get(path).filter(|k| k.seen == Some(seen)).cloned().unwrap_or_default()
+}
+
+fn keep(path: &Path, seen: Seen, lay: impl FnOnce(&mut Kept)) {
+    let mut kept = KEPT.lock().unwrap_or_else(PoisonError::into_inner);
+    let entry = kept.entry(path.to_path_buf()).or_default();
+    if entry.seen != Some(seen) {
+        *entry = Kept { seen: Some(seen), ..Kept::default() };
+    }
+    lay(entry);
+}
+
+/// `path`'s stat, none for a file unseen or kept away by the cloud.
+fn stat(path: &Path) -> Option<Metadata> {
+    let _wait = crate::waits::wait("identity::stat");
+    std::fs::metadata(path).ok().filter(|m| !in_cloud(m))
+}
+
 /// A file's print, `size-date-digest`, as Swift's `Relink` spells it: `no-date` fills the date's
 /// place, so it cannot collide with one. `None` for a file unread or kept away by the cloud.
 pub fn print(path: &Path) -> Option<(String, Option<String>)> {
-    let _wait = crate::waits::wait("identity::print");
-    let metadata = std::fs::metadata(path).ok()?;
-    if in_cloud(&metadata) {
-        return None;
+    let metadata = stat(path)?;
+    let seen = seen(&metadata);
+    if let Some(print) = kept(path, seen).print {
+        return Some(print);
     }
+    let _wait = crate::waits::wait("identity::print");
     let size = metadata.len() as i64;
     let digest = digest_at(path, size, &FRACTIONS)?;
     let date = crate::exif::capture_date(path);
-    Some((format!("{size}-{}-{digest}", date.as_deref().unwrap_or("no-date")), date))
+    let print = (format!("{size}-{}-{digest}", date.as_deref().unwrap_or("no-date")), date);
+    keep(path, seen, |k| k.print = Some(print.clone()));
+    Some(print)
 }
 
 /// A print's date and digest; its size moves with any edit, so it is left out of the comparison.
@@ -150,21 +203,21 @@ const TELLING: usize = 64;
 /// The digest of `original`'s last block, which a write stores beside its print; none for a block
 /// too uniform to tell a photo (`TELLING`). Reads one block.
 pub fn tail(original: &Path) -> Option<String> {
-    let _wait = crate::waits::wait("identity::tail");
-    let metadata = std::fs::metadata(original).ok()?;
-    if in_cloud(&metadata) {
-        return None;
+    let metadata = stat(original)?;
+    let at = seen(&metadata);
+    if let Some(tail) = kept(original, at).tail {
+        return tail;
     }
+    let _wait = crate::waits::wait("identity::tail");
     let mut file = File::open(original).ok()?;
     file.seek(SeekFrom::Start(metadata.len().saturating_sub(BLOCK as u64))).ok()?;
     let mut data = Vec::with_capacity(BLOCK);
     file.take(BLOCK as u64).read_to_end(&mut data).ok()?;
     let mut seen = [false; 256];
     data.iter().for_each(|b| seen[*b as usize] = true);
-    if seen.iter().filter(|s| **s).count() < TELLING {
-        return None;
-    }
-    digest_at(original, metadata.len() as i64, &[1.0])
+    let tail = if seen.iter().filter(|s| **s).count() < TELLING { None } else { Some(digest_at(original, metadata.len() as i64, &[1.0])?) };
+    keep(original, at, |k| k.tail = Some(tail.clone()));
+    tail
 }
 
 /// What a photo with no sidecar says: no medal, no roll, not in the ONI Trash.
@@ -190,7 +243,7 @@ pub fn blank() -> Envelope {
 /// export agree whether the file is brought or not.
 pub fn envelope(data: &[u8], original: &Path) -> Option<Envelope> {
     if foreign_bytes(data, original) {
-        return Some(blank());
+        return Some(served(blank(), original));
     }
     let mut envelope = document::envelope(data)?;
     if matches!(migrate::standing(data), migrate::Standing::Older(_))
@@ -198,7 +251,25 @@ pub fn envelope(data: &[u8], original: &Path) -> Option<Envelope> {
     {
         envelope.exif = read.document.exif_line;
     }
-    Some(envelope)
+    Some(served(envelope, original))
+}
+
+/// `envelope` with what the settings of `original`'s write not yet on disk say, waiting or kept, laid over the file's:
+/// what caches the sidecar reads what the app wrote.
+pub fn served(envelope: Envelope, original: &Path) -> Envelope {
+    let Some(settings) = super::pending::served(original) else { return envelope };
+    let Some(laid) = document::encode(&Document::of(settings)).ok().and_then(|bytes| document::envelope(&bytes)) else { return envelope };
+    Envelope {
+        film: laid.film,
+        manual_order: laid.manual_order,
+        mode: laid.mode,
+        pass_of: laid.pass_of,
+        leads_passes: laid.leads_passes,
+        sheet: laid.sheet,
+        format: laid.format,
+        roll_reference: laid.roll_reference,
+        ..envelope
+    }
 }
 
 /// A foreign sidecar moved aside, never lost: `X.NEF (orphan).json`, which no survey reads as a
@@ -225,4 +296,28 @@ pub(super) fn set_aside(path: &Path) -> io::Result<PathBuf> {
         }
     }
     Err(io::Error::new(io::ErrorKind::AlreadyExists, "no free name for the orphan sidecar"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::waits::{self, Mode};
+
+    #[test]
+    fn a_print_read_once_is_read_again_only_once_its_file_changes() {
+        let dir = std::env::temp_dir().join(format!("oni-identity-kept-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let photo = dir.join("A.NEF");
+        std::fs::write(&photo, (0..65_536u32).map(|i| (i * 7 % 251) as u8).collect::<Vec<u8>>()).unwrap();
+        waits::mark(Mode::Count);
+        let reads = || waits::hits().iter().filter(|h| h.wait == "identity::print").map(|h| h.count).sum::<usize>();
+        let first = print(&photo);
+        assert_eq!((print(&photo), reads()), (first.clone(), 1), "the second ask takes the print kept");
+        // Twin: another file written at the path is read again.
+        std::fs::write(&photo, (0..70_000u32).map(|i| (i * 13 % 241) as u8).collect::<Vec<u8>>()).unwrap();
+        assert_ne!(print(&photo), first);
+        assert_eq!(reads(), 2);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

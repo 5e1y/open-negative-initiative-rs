@@ -5,6 +5,7 @@ use crate::knob::Knob;
 /// What a gesture leaves with the open frame: its undo steps, its kept edits, its moves.
 mod digital;
 mod kept;
+mod kept_gestures;
 mod lighting;
 mod manual;
 mod modes;
@@ -17,6 +18,7 @@ mod rows_roll;
 mod slides;
 mod together;
 mod unwritten;
+mod written_off;
 
 fn fresh(label: &str) -> (EditorStore, std::path::PathBuf) {
     let dir = std::env::temp_dir().join(format!("oni-core-store-{label}-{}", std::process::id()));
@@ -301,7 +303,7 @@ fn a_flush_refused_on_switch_keeps_the_edits_and_asks() {
     let kept: Vec<_> = store.unsaved().iter().map(|u| (u.path.clone(), Knob::Vignette.get(&u.settings))).collect();
     assert_eq!(kept, [(a.clone(), 0.5)], "the edits stay in memory, and their presence is the host's cue to ask");
     assert!(!store.unsaved()[0].message.is_empty(), "with the disk's refusal");
-    assert!(store.retry_unsaved().is_some() && store.unsaved().len() == 1, "a retry while the disk is away keeps them");
+    assert!(store.retry_unsaved(None).is_some() && store.unsaved().len() == 1, "a retry while the disk is away keeps them");
     // Opened again while away, the frame shows the kept edits, read-only and deaf to every hand.
     assert!(store.open(&a).is_err());
     assert_eq!(Knob::Vignette.get(store.settings()), 0.5);
@@ -313,11 +315,11 @@ fn a_flush_refused_on_switch_keeps_the_edits_and_asks() {
     // A disk of the same name holding another A.tif takes none of them.
     std::fs::create_dir_all(dir.join("T7/Roll")).unwrap();
     std::fs::write(&a, b"another photo").unwrap();
-    assert_eq!(store.retry_unsaved().as_deref(), Some(super::opening::ANOTHER));
+    assert_eq!(store.retry_unsaved(None).as_deref(), Some(super::opening::ANOTHER));
     assert!(!sidecar::url_for(Path::new(&a)).exists() && store.unsaved().len() == 1);
     std::fs::remove_dir_all(dir.join("T7")).unwrap();
     std::fs::rename(dir.join("T7 away"), dir.join("T7")).unwrap();
-    assert_eq!(store.retry_unsaved(), None, "the disk back, the retry writes");
+    assert_eq!(store.retry_unsaved(None), None, "the disk back, the retry writes");
     assert!(store.unsaved().is_empty());
     let written = sidecar::read(Path::new(&a), false).unwrap().settings;
     assert_eq!(Knob::Vignette.get(&written), 0.5);
@@ -326,7 +328,7 @@ fn a_flush_refused_on_switch_keeps_the_edits_and_asks() {
     store.apply_at(Command::Set { knob: Knob::Vignette, value: 0.7 }, 2.0);
     std::fs::rename(dir.join("T7"), dir.join("T7 away")).unwrap();
     store.open(&b).unwrap();
-    store.discard_unsaved();
+    store.discard_unsaved(std::slice::from_ref(&a));
     assert!(store.unsaved().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }

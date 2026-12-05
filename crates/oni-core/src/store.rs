@@ -13,6 +13,7 @@ use oni_i18n::{tr, trn};
 use oni_settings::document;
 use oni_settings::frame::Geometry;
 use oni_settings::settings::{look_settings, roll_settings};
+use oni_settings::sidecar::writer::{Stamp, stamp};
 use oni_settings::sidecar::{self, WriteOptions};
 use oni_settings::{ConversionMode, Date, Id, PipelineSettings};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -23,9 +24,11 @@ mod opening;
 mod commands;
 mod deferred;
 mod writes;
+mod posting;
 pub use deferred::{Deferred, Mosaic, Rewritten};
+pub use posting::Heard;
 pub use paste::RollPaste;
-pub use together::{Joined, read_together};
+pub use together::{Joined, Joining, read_together};
 use deferred::Finish;
 mod undo;
 mod paste;
@@ -111,8 +114,14 @@ struct Open {
     persisted: Option<PipelineSettings>,
     /// Its original cannot be seen: every hand on it is refused, nothing is written.
     absent: bool,
-    /// The original's size and date as it opened, so edits kept for it never land on another file.
-    stamp: Option<opening::Stamp>,
+    /// No sidecar lay beside it as it opened, nor was one on its way: at rest it seeds none.
+    fresh: bool,
+    /// It shows edits kept for the hand that it did not take: read-only until a write lands them or the hand drops them.
+    kept: bool,
+    /// Why its last write answered was refused, until one lands.
+    refused: Option<String>,
+    /// The original it opened on, its size and date: its writes land on that file alone.
+    stamp: Option<Stamp>,
 }
 
 pub struct EditorStore {
@@ -157,8 +166,15 @@ pub struct EditorStore {
     /// The projects' members an undo or a redo last turned back, from the step's one end to its
     /// other, for the host to lay on the projects as they stand and save.
     pub regrouped: Option<(oni_library::project::Rosters, oni_library::project::Rosters)>,
-    /// Frames left with edits their sidecar refused, kept until a write takes them or the hand drops them.
+    /// Frames left with edits their sidecar refused, kept until a write takes them or the hand drops them, where the store
+    /// writes on its own thread; a writer keeps its own.
     unsaved: Vec<opening::Unsaved>,
+    /// The writer the sidecars go to off the host's thread; none writes them on the caller's.
+    writer: Option<oni_settings::sidecar::writer::Writer>,
+    /// What the writer's answers said since the host last took it.
+    heard: Heard,
+    /// The unsaved frames' edits were posted again and not all answered, at the hand's word or not.
+    retried: Option<bool>,
 }
 
 impl EditorStore {
@@ -190,6 +206,9 @@ impl EditorStore {
             marked: None,
             regrouped: None,
             unsaved: Vec::new(),
+            writer: None,
+            heard: Heard::default(),
+            retried: None,
         }
     }
 
@@ -212,6 +231,17 @@ impl EditorStore {
     /// The open frame's settings are those its sidecar holds, written since or read as it opened.
     pub fn kept(&self) -> bool {
         self.open.as_ref().is_some_and(|o| o.writable && o.persisted.as_ref() == Some(&self.settings))
+    }
+
+    /// The open frame shows edits kept for the hand that it did not take, read-only until they land or go.
+    pub fn shows_kept(&self) -> bool {
+        self.open.as_ref().is_some_and(|o| o.kept)
+    }
+
+    /// Why the open frame's last write was refused, while none of its later ones is on its way.
+    pub fn refused(&self) -> Option<&str> {
+        let open = self.open.as_ref()?;
+        open.refused.as_deref().filter(|_| !sidecar::pending::waits_as(Path::new(&open.path), open.stamp))
     }
 
     /// The open frame's original cannot be seen, so no hand moves its settings.

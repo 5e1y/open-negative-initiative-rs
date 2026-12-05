@@ -81,8 +81,8 @@ pub(crate) fn a_long_roll_on_a_slow_card_is_written_with_the_window_answering_an
     assert!(held >= LONGEST, "written on the interface's thread, the loop is held {:.0} ms", ms(held));
 }
 
-/// A quit while the roll is written: the process waits for the writes and lays the roll's landing before it ends, its
-/// one step recorded and the roll counted prepared.
+/// A quit while the roll is written: the close waits for the writes, the window live, and lays the roll's landing before
+/// the window goes, its one step recorded and the roll counted prepared.
 pub(crate) fn a_quit_while_the_roll_is_written_lays_its_landing_before_the_process_ends() {
     let root = common::Root::new("prepare-landing-quit");
     let folder = root.join("Scans");
@@ -115,6 +115,9 @@ pub(crate) fn a_quit_while_the_roll_is_written_lays_its_landing_before_the_proce
     }
     // Twin: the quit comes while the roll is being written, its landing still to come.
     assert_eq!(ctl.state.borrow().rolls_prepared(), before, "the roll not landed yet when the window closes");
+    rig.window.dispatch_event(slint::platform::WindowEvent::CloseRequested);
+    assert!(w.window().is_visible(), "the close waits for the roll's writes, the window live");
+    rig.until("the close goes once the roll is written", Duration::from_secs(60), || !w.window().is_visible());
     let _ = shell.last_writes();
     SLOW_DRIVE_MS.store(0, Ordering::Relaxed);
     *rig.writing.borrow_mut() = waits;

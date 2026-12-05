@@ -158,7 +158,7 @@ impl Ctl {
 
     /// The frames to edit together read: laid, or read again where the store moved meanwhile, or once a roll's writes,
     /// which would write the frames joined too, have landed; a read a later one superseded is let go.
-    fn together_read(self: &Rc<Self>, ticket: u64, paths: Vec<String>, others: Vec<String>, held: Vec<oni_settings::PipelineSettings>) {
+    fn together_read(self: &Rc<Self>, ticket: u64, paths: Vec<String>, others: Vec<String>, held: Vec<oni_core::store::Joining>) {
         use oni_core::store::Joined;
         match self.state.borrow_mut().store.set_together_read(ticket, others, held) {
             Joined::Joined => {}

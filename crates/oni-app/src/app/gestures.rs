@@ -3,13 +3,16 @@
 use super::*;
 
 mod busy;
-pub use busy::{landing_awaited_here, disk_turn};
+pub use busy::landing_awaited_here;
+pub use flight::disk_turn;
 mod disk;
+mod flight;
 mod reread;
 mod told;
 mod waiting;
 
-pub(in crate::app) use busy::{lay_due, wait_for_disk};
+pub(in crate::app) use busy::lay_due;
+pub(in crate::app) use flight::{Flight, disk_answering, silent_flights};
 pub(in crate::app) use waiting::{Aloft, Waiting};
 
 impl Ctl {
@@ -370,6 +373,9 @@ impl Ctl {
             w.global::<Confirm>().set_shown(false);
         }
         let pending = self.state.borrow_mut().pending.take();
+        if matches!(pending, Some(Pending::QuitAnyway)) {
+            self.quit_answered(go);
+        }
         match pending.filter(|_| go) {
             Some(Pending::Paste(targets)) => self.lay_paste(targets),
             Some(Pending::PasteToRoll) => self.lay_paste_to_roll(),
@@ -379,10 +385,7 @@ impl Ctl {
             Some(Pending::UpdatePreset(id)) => self.update_preset(id),
             Some(Pending::ResetToDefault(reach)) => self.reset_to_default(reach),
             Some(Pending::NewRoll(plan, named)) => self.lay_new_roll(*plan, named),
-            Some(Pending::QuitAnyway) => {
-                self.state.borrow_mut().quitting = true;
-                let _ = slint::quit_event_loop();
-            }
+            Some(Pending::QuitAnyway) => {}
             Some(Pending::DownloadUpdate) => self.download_update(),
             Some(Pending::Locate(asked)) => self.locate_answered(asked),
             Some(Pending::Run(then)) => then(self),

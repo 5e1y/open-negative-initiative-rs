@@ -190,6 +190,10 @@ fn refreshed_with(row: &Entry, gate: bool) -> Entry {
             let data = if gate && crate::migration::sweep::bring_bytes(&row.path, &data) { std::fs::read(&side).unwrap_or(data) } else { data };
             oni_settings::sidecar::identity::envelope(&data, original)
         }
+        // A write not yet on disk, waiting or kept, is read as the sidecar it lays.
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && oni_settings::sidecar::pending::served(original).is_some() => {
+            Some(oni_settings::sidecar::identity::served(oni_settings::sidecar::identity::blank(), original))
+        }
         // No sidecar beside a present original is a photo at rest; beside a missing one, a disk away.
         Err(e) if e.kind() == std::io::ErrorKind::NotFound && original.exists() => {
             return Entry {

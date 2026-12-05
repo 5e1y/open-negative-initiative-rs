@@ -52,7 +52,7 @@ pub fn indexed(path: &str) -> Option<Entry> {
     let loaded: Option<Envelope> = if side.exists() {
         std::fs::read(&side).ok().and_then(|data| sidecar::identity::envelope(&data, original))
     } else {
-        Some(sidecar::identity::blank())
+        Some(sidecar::identity::served(sidecar::identity::blank(), original))
     };
     let marker = crate::index::marker_gear(crate::folders::roll(&crate::paths::parent(path)).as_ref());
     // A photo with no import date in its sidecar sorts by its file's own date, never by the read's.

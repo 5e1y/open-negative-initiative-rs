@@ -113,7 +113,7 @@ impl EditorStore {
     /// frame on no roll takes the paste alone.
     pub fn paste_to_roll(&mut self) {
         if let Some(deferred) = self.paste_to_roll_begun().off() {
-            let done = deferred.run();
+            let done = self.run_here(deferred);
             self.land_rewrite(done);
         }
     }

@@ -2,6 +2,8 @@
 
 use super::*;
 
+mod answered;
+pub(in crate::app) use answered::{UNANSWERED, photos_named};
 mod missing;
 mod stand_in;
 
@@ -31,11 +33,11 @@ impl Ctl {
         let default = self.automatic_modes().balance;
         let (failure, stranded) = {
             let mut s = self.state.borrow_mut();
-            // The frame left is stranded when its edits join the unsaved ones with this opening.
-            let leaving = s.store.path().map(str::to_string);
+            // The frame left is stranded when it leaves edits kept for the hand that it did not show as kept.
+            let leaving = s.store.path().filter(|l| *l != path).map(str::to_string);
+            let shown = s.store.shows_kept();
             s.leave_full(path);
             let kept = |s: &State| leaving.as_ref().is_some_and(|l| s.store.unsaved().iter().any(|u| &u.path == l));
-            let was_kept = kept(&s);
             // The flat-field sliders last dialled reach a frame that never had its own; a frame never
             // balanced opens with its measuring window proposed and armed, and on its kept Auto White Balance.
             let (armed, following) = (std::cell::Cell::new(false), std::cell::Cell::new(false));
@@ -63,7 +65,7 @@ impl Ctl {
             for slide in &mut s.slides {
                 slide.published = None;
             }
-            (opened, kept(&s) && !was_kept)
+            (opened, !shown && kept(&s))
         };
         let read_only = !self.state.borrow_mut().store.writable();
         // Checked before any decode, and said last, so no status of the opening covers it.

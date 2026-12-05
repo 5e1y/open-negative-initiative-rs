@@ -51,9 +51,6 @@ type Written = Vec<oni_core::store::roll::WrittenFrame>;
 
 type Job = Box<dyn FnOnce() + Send>;
 
-/// The longest a close waits for the drafts: a roll's sidecars take milliseconds each on a sound drive.
-const DRAFT_FLUSH: std::time::Duration = std::time::Duration::from_secs(10);
-
 /// The roll being prepared: `mode == .roll` and every `roll…` value of the scene.
 pub(crate) struct Roll {
     /// The window step on screen; written through `set_shown` alone, which holds the app's background decodes while it is set.

@@ -4,6 +4,7 @@ use super::deferred::{Deferred, Finish, Landing, Rewritten, rewrite};
 use super::*;
 use oni_library::history::Medals;
 use oni_settings::Medal;
+use oni_settings::sidecar::writer::Snapshot;
 use std::sync::atomic::AtomicUsize;
 
 /// A landing refused while a gesture's frames or a roll's are written off the host's thread, or wait to be.
@@ -40,13 +41,29 @@ impl EditorStore {
         transform: impl Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
     ) -> Written {
         let paths = once_each(paths);
-        let done = rewrite(&paths, &*self.mosaic_rule(), (preserving, false), &transform, (&AtomicUsize::new(0), false));
+        let writer = self.writer.clone();
+        // With a writer, the frames together are laid on the settings the store holds for them, read from no disk; one whose
+        // sidecar took no write as they were read is left until they are read again.
+        let (together, read): (Vec<String>, Vec<String>) = match &writer {
+            Some(_) => paths.into_iter().partition(|p| self.together.paths.contains(p)),
+            None => (Vec::new(), paths),
+        };
+        let mut done = rewrite(&read, &*self.mosaic_rule(), (preserving, false), &transform, (&AtomicUsize::new(0), false, writer.as_ref().map(|w| (w, true))));
+        let laid = together.iter().filter_map(|p| self.together.held(p).map(|(was, stamp)| (p, was.clone(), stamp)));
+        for (path, was, stamp) in laid.collect::<Vec<_>>() {
+            let Some(next) = transform(path, &was) else { continue };
+            done.reached.push(path.clone());
+            let Some(writer) = writer.as_ref().filter(|_| next != was) else { continue };
+            writer.post(Snapshot::new(path.into(), next.clone()).preserving(preserving).made_over(stamp));
+            done.written.0.insert(path.clone(), was);
+            done.written.1.insert(path.clone(), next);
+        }
         self.rewritten(done)
     }
 
     /// A rewrite of `paths`, each once, by `transform`, planned here and run on any thread.
     pub(super) fn planned(&self, paths: &[String], transform: deferred::Transform) -> Deferred {
-        Deferred::of(once_each(paths), self.mosaic_rule(), transform)
+        Deferred { writer: self.writer.clone(), ..Deferred::of(once_each(paths), self.mosaic_rule(), transform) }
     }
 
     /// A rewrite's outcome laid on the store: its refusal said, the rolls a frame left or joined found again.
@@ -85,7 +102,7 @@ impl EditorStore {
     ) -> Deferred {
         let paths = once_each(others);
         self.deferring = Some(Landing { open, finish });
-        Deferred::of(paths, self.mosaic_rule(), Box::new(transform))
+        Deferred { writer: self.writer.clone(), ..Deferred::of(paths, self.mosaic_rule(), Box::new(transform)) }
     }
 
     /// `deferred` run here when the host runs no rewrite off its thread or there is nothing to rewrite, else parked
@@ -100,8 +117,13 @@ impl EditorStore {
             self.parked = Some(deferred);
             return (0, Vec::new());
         }
-        let done = deferred.run();
+        let done = self.run_here(deferred);
         self.land_rewrite(done)
+    }
+
+    /// `deferred` run on the host's thread, its sidecars posted to the writer where one is attached, never written here.
+    pub(super) fn run_here(&self, deferred: Deferred) -> Rewritten {
+        Deferred { writer: self.writer.clone(), here: true, ..deferred }.run()
     }
 
     /// Whether the host runs the next gestures' rewrites of frames on disk off its thread, each parked for `parked`:
@@ -213,7 +235,7 @@ impl EditorStore {
     pub fn rolls_here(&mut self) {
         self.rolling = false;
         while let Some((mark, deferred)) = self.next_roll() {
-            let done = deferred.run();
+            let done = self.run_here(deferred);
             self.roll_landed(mark, done);
         }
     }

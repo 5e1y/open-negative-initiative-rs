@@ -1,22 +1,10 @@
 //! A gesture's sidecar writes or file moves run off this thread, one at a time, the window answering
-//! meanwhile; another such gesture waits for it, and a quit waits for it too.
+//! meanwhile; another such gesture waits for it, and a close waits for it too.
 
 use super::*;
+use super::flight::{Flight, RUNNING};
 use oni_library::roll_folder::{self, Walked};
-use std::sync::{Condvar, Mutex, PoisonError};
-
-/// Held while a gesture's writes or moves run, so they run one at a time.
-static RUNNING: Mutex<()> = Mutex::new(());
-
-/// The gestures handed to a thread and not yet run, counted before the thread starts, so a quit
-/// landing first still waits for them.
-static IN_FLIGHT: Mutex<usize> = Mutex::new(0);
-static LANDED: Condvar = Condvar::new();
-
-/// The disk's turn, held: a gesture asked meanwhile runs once it is let go, what a check holds to see what waits behind.
-pub fn disk_turn() -> std::sync::MutexGuard<'static, ()> {
-    RUNNING.lock().unwrap_or_else(PoisonError::into_inner)
-}
+use std::sync::{Mutex, PoisonError};
 
 /// Whether this thread's window waits on a disk gesture, a roll's writes or frames to edit together being read: what
 /// a check's pump waits out.
@@ -24,16 +12,8 @@ pub fn landing_awaited_here() -> bool {
     crate::app::SHELL.with(|s| s.borrow().upgrade()).is_some_and(|c| c.disk_held() || c.state.borrow().store.together_reading())
 }
 
-/// Returns once no gesture's writes or moves run nor wait to, so a quit never cuts a frame's move halfway.
-pub(in crate::app) fn wait_for_disk() {
-    let _wait = oni_settings::waits::wait("wait_for_disk");
-    let mut flying = IN_FLIGHT.lock().unwrap_or_else(PoisonError::into_inner);
-    while *flying > 0 {
-        flying = LANDED.wait(flying).unwrap_or_else(PoisonError::into_inner);
-    }
-}
-
-/// A gesture's landing, handed back by its thread before that thread counts itself done, so a quit's wait finds it.
+/// A gesture's landing handed back by its thread, its flight ending as it is laid: the loop lays it, or a quit once the
+/// loop is gone.
 type Due = Box<dyn FnOnce(&Rc<Ctl>) + Send>;
 static DUE: Mutex<Vec<Due>> = Mutex::new(Vec::new());
 
@@ -43,23 +23,6 @@ pub(in crate::app) fn lay_due(c: &Rc<Ctl>) -> bool {
     let any = !due.is_empty();
     due.into_iter().for_each(|landing| landing(c));
     any
-}
-
-/// One gesture counted in flight until dropped, its thread's run done or its spawn failed.
-struct Flight;
-
-impl Flight {
-    fn new() -> Flight {
-        *IN_FLIGHT.lock().unwrap_or_else(PoisonError::into_inner) += 1;
-        Flight
-    }
-}
-
-impl Drop for Flight {
-    fn drop(&mut self) {
-        *IN_FLIGHT.lock().unwrap_or_else(PoisonError::into_inner) -= 1;
-        LANDED.notify_all();
-    }
 }
 
 impl Ctl {
@@ -185,6 +148,7 @@ impl Ctl {
     ) {
         self.state.borrow_mut().org.disk_progress = Some(deferred.progress());
         let apart = self.reread_apart_after(index);
+        let photos: Vec<String> = touched.iter().chain(deferred.paths()).cloned().collect();
         let run = move || {
             let done = deferred.run();
             let mut rows: Vec<String> = touched.into_iter().chain(done.reached().iter().cloned()).collect();
@@ -193,7 +157,7 @@ impl Ctl {
             let reread = apart(&rows);
             (done, reread)
         };
-        self.on_disk(busy, run, move |c, (done, reread)| {
+        self.on_disk(busy, photos, run, move |c, (done, reread)| {
             let (count, reached) = c.state.borrow_mut().store.land_rewrite(done);
             land(c, count, reached, reread);
         });
@@ -208,12 +172,13 @@ impl Ctl {
         let Some((mark, deferred)) = self.state.borrow_mut().store.next_roll() else { return };
         self.state.borrow_mut().org.disk_progress = Some(deferred.progress());
         let apart = self.reread_apart();
+        let photos = deferred.paths().to_vec();
         let run = move || {
             let done = deferred.run();
             let reread = apart(done.reached());
             (done, reread)
         };
-        self.on_disk(tr("Writing…"), run, move |c, (done, reread)| {
+        self.on_disk(tr("Writing…"), photos, run, move |c, (done, reread)| {
             let reached = c.state.borrow_mut().store.roll_landed(mark, done);
             if let Some(message) = c.state.borrow_mut().store.failure.take() {
                 c.say(&message);
@@ -227,27 +192,31 @@ impl Ctl {
     pub(in crate::app) fn moves_on_disk<T: Send + 'static>(
         self: &Rc<Self>,
         busy: &str,
+        photos: Vec<String>,
         run: impl FnOnce() -> T + Send + 'static,
         land: impl FnOnce(&Rc<Ctl>, T) + Send + 'static,
     ) {
         self.state.borrow_mut().store.set_moving(true);
-        self.on_disk(busy, run, land);
+        self.on_disk(busy, photos, run, land);
     }
 
-    /// `run` off this thread, `busy` on the status bar meanwhile, then `land` back here with what it did.
+    /// `run` off this thread, `busy` on the status bar meanwhile, then `land` back here with what it did; a close names
+    /// `busy` and the `photos` it acts on should its disk stop answering.
     pub(in crate::app) fn on_disk<T: Send + 'static>(
         self: &Rc<Self>,
         busy: &str,
+        photos: Vec<String>,
         run: impl FnOnce() -> T + Send + 'static,
         land: impl FnOnce(&Rc<Ctl>, T) + Send + 'static,
     ) {
         self.state.borrow_mut().org.disk_busy = Some(busy.to_owned());
         self.reads_held();
         let said = busy.to_owned();
-        let flight = Flight::new();
+        let flight = Flight::new(busy, photos);
         let spawned = std::thread::Builder::new().name("disk gesture".into()).spawn(move || {
             let outcome = {
                 let _turn = RUNNING.lock().unwrap_or_else(PoisonError::into_inner);
+                flight.began();
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(run))
             };
             let landing = move |c: &Rc<Ctl>| {
@@ -262,11 +231,11 @@ impl Ctl {
                     }
                 }
                 c.reads_freed();
+                // The gesture is in flight until its landing is laid, so a close never decides between the two.
+                drop(flight);
                 c.disk_freed();
             };
-            // Handed back before the flight ends: a quit waiting on the disk lays it, the loop being gone.
             DUE.lock().unwrap_or_else(PoisonError::into_inner).push(Box::new(landing));
-            drop(flight);
             with_shell(|c| {
                 lay_due(c);
             });
@@ -300,7 +269,7 @@ impl Ctl {
             let outcome = oni_core::store::mark_run(&run, date, &|p: &Path| mosaic(p));
             (outcome, apart(&run))
         };
-        self.on_disk(busy, marked, move |c, (outcome, reread)| c.marks_landed(title, &targets, &outcome, date, reread));
+        self.on_disk(busy, targets.clone(), marked, move |c, (outcome, reread)| c.marks_landed(title, &targets, &outcome, date, reread));
     }
 
     /// `library::reread` for a gesture's thread, on a connection of its own, of the folder shown now.
@@ -356,10 +325,13 @@ impl Ctl {
         let busy = if undoing { tr("Putting the photos back") } else { tr("Moving the photos into the roll again") };
         let (read, apart) = (touched.clone(), self.reread_apart());
         let run = move || {
+            // A sidecar write posted for a photo the walk moves lands beside it first.
+            let moved: Vec<&Path> = walk.disk.moves.iter().flat_map(|m| [Path::new(&m.from), Path::new(&m.to)]).collect();
+            oni_settings::sidecar::pending::settle_under(&moved);
             let walked = roll_folder::walk(&walk, &roll_folder::rename_new);
             (walked, apart(&read))
         };
-        self.moves_on_disk(busy, run, move |c, (walked, reread)| c.walked(title, undoing, &touched, walked, reread));
+        self.moves_on_disk(busy, touched.clone(), run, move |c, (walked, reread)| c.walked(title, undoing, &touched, walked, reread));
     }
 
     fn walked(self: &Rc<Self>, title: &str, undoing: bool, touched: &[String], walked: Walked, reread: library::Reread) {

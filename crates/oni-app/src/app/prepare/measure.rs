@@ -205,8 +205,10 @@ impl Ctl {
         let job = {
             let r = &mut self.state.borrow_mut().prepare;
             let Some(drafts) = r.step_drafts() else { return };
+            let flight = drafts_flight(&drafts);
             let job: Job = Box::new(move || {
                 let refused = draft::written(drafts);
+                drop(flight);
                 if let Some(cause) = refused.first().cloned() {
                     let n = refused.len() as u64;
                     with_shell(move |c| c.told(tr("Prepare the Roll"), &trn("One frame's preparation could not be saved: {cause}", "{n} frames' preparation could not be saved: {cause}", n).replace("{cause}", &cause)));
@@ -227,33 +229,40 @@ impl Ctl {
     /// The roll's frames taken out of their folders' drafts on the serial thread, after the writes before it.
     pub(super) fn drop_drafts(&self) {
         let drafts = self.state.borrow().prepare.dropped();
+        let flight = drafts_flight(&drafts);
         self.state.borrow().prepare.post(Box::new(move || {
             let _ = draft::written(drafts);
+            drop(flight);
         }));
     }
 
-    /// As the window closes: the step's draft written and every queued write waited for, since the
-    /// app may quit next; at most `DRAFT_FLUSH`, and never behind a measure, which lands on this thread.
+    /// As the window closes: the step's draft handed to its thread, which a close waits for as for any gesture on the
+    /// disk; none behind a measure, which lands on this thread.
     pub(in crate::app) fn flush_drafts(&self) {
         self.keep_picker();
         if self.state.borrow().prepare.progress.is_some() {
             return;
         }
         self.save_draft();
-        self.drain_drafts();
     }
 
-    /// The draft writes already queued, waited for before a gesture moves their frames' folder,
-    /// where a later write finds no photo; at most `DRAFT_FLUSH`, and never behind a measure.
-    pub(in crate::app) fn drain_drafts(&self) {
-        if self.state.borrow().prepare.progress.is_some() {
-            return;
-        }
-        let _wait = oni_settings::waits::wait("drain_drafts");
+    /// The draft writes queued so far, waited for where a gesture's run calls it, off this thread: a move of their
+    /// frames' folder goes after them, where a later write finds no photo. None behind a measure.
+    pub(in crate::app) fn drafts_drained(&self) -> impl FnOnce() + Send + 'static {
         let (done, waited) = mpsc::channel::<()>();
-        self.state.borrow().prepare.post(Box::new(move || {
-            let _ = done.send(());
-        }));
-        let _ = waited.recv_timeout(DRAFT_FLUSH);
+        if self.state.borrow().prepare.progress.is_none() {
+            self.state.borrow().prepare.post(Box::new(move || {
+                let _ = done.send(());
+            }));
+        }
+        move || {
+            let _ = waited.recv();
+        }
     }
+}
+
+/// The drafts' writes counted as a gesture in flight until their job ends, a close naming their folders should their
+/// disk stop answering.
+fn drafts_flight(drafts: &Drafts) -> crate::app::gestures::Flight {
+    crate::app::gestures::Flight::new(tr("Prepare the Roll"), drafts.iter().map(|part| part.folder.clone()).collect())
 }

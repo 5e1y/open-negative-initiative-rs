@@ -150,12 +150,22 @@ pub fn held(error: &io::Error, windows: bool) -> bool {
     error.kind() == io::ErrorKind::ResourceBusy || (windows && matches!(error.raw_os_error(), Some(5 | 32 | 33)))
 }
 
+/// Moves on as each rename returns, every file's write and move ending on one: what tells a disk that answers.
+static ANSWERED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// How many renames have returned in this run, refused or done.
+pub fn answered() -> u64 {
+    ANSWERED.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// `rename` tried again after each pause while the file is held; any other refusal, or the last
 /// one, is returned at once.
 pub fn retried(from: &Path, to: &Path, rename: &dyn Fn(&Path, &Path) -> io::Result<()>, pause: &dyn Fn(Duration), windows: bool) -> io::Result<()> {
     let mut pauses = PAUSES.iter();
     loop {
-        match rename(from, to) {
+        let renamed = rename(from, to);
+        ANSWERED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        match renamed {
             Err(e) if held(&e, windows) => match pauses.next() {
                 Some(wait) => pause(*wait),
                 None => return Err(e),

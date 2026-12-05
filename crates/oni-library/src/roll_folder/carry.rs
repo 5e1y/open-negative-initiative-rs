@@ -117,6 +117,9 @@ pub fn carry(units: &[Unit], rename: &Rename) -> Carried {
             out.stayed.push((label, tr!("“{name}” is already there", name = paths::name(to))));
             continue;
         }
+        // A write of a photo's sidecar waits for its unit's files to move, or it would land beside the photo between its
+        // sidecar's move and its own, a sidecar left behind.
+        let _held: Vec<_> = unit.moves.iter().map(|m| oni_settings::sidecar::held::hold(Path::new(&m.from))).collect();
         let mut done: Vec<&(String, String)> = Vec::new();
         let mut refused = None;
         for step in &steps {

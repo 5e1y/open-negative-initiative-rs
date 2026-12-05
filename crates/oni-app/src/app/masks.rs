@@ -178,10 +178,31 @@ impl Ctl {
         }
     }
 
-    /// `moveOut`: the file moved to FlatField Presets, then the frame closed if open and its neighbour
+    /// `moveOut`: the file moved to FlatField Presets off this thread, then the frame closed if open and its neighbour
     /// in the roll opened under the same flat-field, or the gallery when none is left.
     fn move_out(self: &Rc<Self>, path: &str) {
         self.let_go_all();
+        if self.state.borrow().open_path() == Some(path) {
+            self.state.borrow_mut().store.flush();
+        }
+        let (folder, index, discard) = {
+            let s = self.state.borrow();
+            (flat_fields::presets(&s.support), s.index.is_some().then(|| s.index_path.clone()), s.discard.clone())
+        };
+        let moving = path.to_owned();
+        let run = move || {
+            let original = Path::new(&moving);
+            // The sidecar's writes posted land first, and none is laid while the move takes it to the Trash.
+            oni_settings::sidecar::pending::settle(&[original]);
+            let _held = oni_settings::sidecar::held::hold(original);
+            let index = index.and_then(|at| oni_library::index::LibraryIndex::open(&at));
+            flat_fields::move_out(&moving, &folder, index.as_ref(), &flat_fields::Moving::through(&*discard))
+        };
+        let path = path.to_owned();
+        self.moves_on_disk(tr("Move Out"), vec![path.clone()], run, move |c, moved| c.moved_out(&path, moved));
+    }
+
+    fn moved_out(self: &Rc<Self>, path: &str, moved: Option<std::path::PathBuf>) {
         let (was_open, neighbour, carried) = {
             let s = self.state.borrow();
             let was_open = s.open_path() == Some(path);
@@ -191,14 +212,7 @@ impl Ctl {
             let neighbour = at.and_then(|i| frames.get(i + 1).or_else(|| i.checked_sub(1).and_then(|j| frames.get(j)))).map(|p| p.to_string());
             (was_open, neighbour, s.store.settings().flat_field.clone())
         };
-        // The sidecar written first, as the move takes it to the Trash; a refused move leaves the frame open.
-        if was_open {
-            self.state.borrow_mut().store.flush();
-        }
-        let moved = {
-            let s = self.state.borrow();
-            flat_fields::move_out(path, &flat_fields::presets(&s.support), s.index.as_ref(), &flat_fields::Moving::through(&*s.discard))
-        };
+        // A refused move leaves the frame open.
         if moved.is_none() {
             self.say(tr("The photo could not be moved to FlatField Presets."));
             return;

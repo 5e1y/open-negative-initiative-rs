@@ -29,6 +29,10 @@ pub(super) enum Took {
 pub(super) struct Together {
     pub(super) paths: Vec<String>,
     held: Vec<PipelineSettings>,
+    /// Whether each one's sidecar takes a write: one that does not is read again by every step, which leaves it alone.
+    takes: Vec<bool>,
+    /// Each one's original as it was read, which its writes are made over.
+    stamps: Vec<Option<Stamp>>,
     took: Vec<Took>,
     generation: u64,
     /// The last read asked of frames to edit together: its ticket, the store's revision it was asked at, and whether frames
@@ -51,12 +55,41 @@ pub enum Joined {
     Stale,
 }
 
-/// Each of `paths`' settings as its sidecar holds them, on whichever thread asks.
-pub fn read_together(paths: &[String], mosaic: &(dyn Fn(&Path) -> bool + Sync)) -> Vec<PipelineSettings> {
-    paths.iter().map(|p| sidecar::read(Path::new(p), mosaic(Path::new(p))).map(|l| l.settings).unwrap_or_default()).collect()
+/// A frame to edit together as its sidecar holds it, and whether that sidecar takes a write: a corrupt or newer one, or
+/// one beside an original out of sight, takes none; `stamp` is the original it was read beside.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Joining {
+    pub settings: PipelineSettings,
+    pub takes: bool,
+    pub stamp: Option<Stamp>,
+}
+
+/// Each of `paths` as its sidecar holds it, on whichever thread asks.
+pub fn read_together(paths: &[String], mosaic: &(dyn Fn(&Path) -> bool + Sync)) -> Vec<Joining> {
+    let read = |p: &String| {
+        let stamp = stamp(Path::new(p)).ok_or(sidecar::Error::Unreachable)?;
+        sidecar::read(Path::new(p), mosaic(Path::new(p))).map(|l| Joining { takes: l.writable, settings: l.settings, stamp: Some(stamp) })
+    };
+    paths.iter().map(|p| read(p).unwrap_or_else(|_| Joining { settings: PipelineSettings::default(), takes: false, stamp: None })).collect()
 }
 
 impl Together {
+    /// The settings the store holds for `path` and the original they were read beside, when it is a frame together whose
+    /// sidecar takes a write.
+    pub(super) fn held(&self, path: &str) -> Option<(&PipelineSettings, Option<Stamp>)> {
+        let at = self.paths.iter().position(|p| p == path)?;
+        self.takes.get(at).copied()?.then(|| Some((self.held.get(at)?, *self.stamps.get(at)?)))?
+    }
+
+    /// The frames of `paths` take no write until the frames are read again: what the store held of them was dropped.
+    pub(super) fn forget(&mut self, paths: &[String]) {
+        for (path, takes) in self.paths.iter().zip(&mut self.takes) {
+            if paths.contains(path) && std::mem::take(takes) {
+                self.generation += 1;
+            }
+        }
+    }
+
     pub(super) fn follow(&mut self, moved: &dyn Fn(&str) -> Option<String>) {
         for path in &mut self.paths {
             if let Some(to) = moved(path) {
@@ -185,7 +218,7 @@ impl EditorStore {
 
     /// `paths` edited with the open frame, `held` read under `ticket`: laid unless a later read was asked, the store moved
     /// meanwhile, or frames would join while frames were written since the ask or are now: the read may hold what they replace.
-    pub fn set_together_read(&mut self, ticket: u64, paths: Vec<String>, held: Vec<PipelineSettings>) -> Joined {
+    pub fn set_together_read(&mut self, ticket: u64, paths: Vec<String>, read: Vec<Joining>) -> Joined {
         if ticket != self.together.asked.0 {
             return Joined::Stale;
         }
@@ -196,8 +229,9 @@ impl EditorStore {
         if (self.together.asked.2 || self.deferring()) && paths.iter().any(|p| !self.together.paths.contains(p)) {
             return Joined::Waits;
         }
-        let (asked, answered) = (self.together.asked, ticket);
-        self.together = Together { paths, held, took: Vec::new(), generation: self.together.generation + 1, asked, answered };
+        let (asked, answered, generation) = (self.together.asked, ticket, self.together.generation + 1);
+        let (held, (takes, stamps)) = read.into_iter().map(|j| (j.settings, (j.takes, j.stamp))).unzip();
+        self.together = Together { paths, held, takes, stamps, took: Vec::new(), generation, asked, answered };
         Joined::Joined
     }
 

@@ -29,6 +29,12 @@ impl Shell {
         oni_settings::waits::mark(oni_settings::waits::Mode::Count);
         // An edit's writes on the rest of its roll run off the window, one at a time (`Ctl::rolls_off`).
         store.defer_roll_writes();
+        // Every sidecar write leaves this thread, one writer a volume.
+        let volumes = options.computer.clone();
+        store.attach_writer(oni_settings::sidecar::writer::Writer::new(
+            move |original| volumes.volume_root(&original.to_string_lossy()),
+            || with_shell(|c| c.sidecars_answered()),
+        ));
         let mut laps = crate::timing::Laps::new("boot: Building the app");
         crate::keycaps::serve(&window);
         crate::slider_track::serve(&window);
@@ -324,9 +330,9 @@ impl Shell {
         self.ctl.offer_wrapped_when_read();
     }
 
-    /// The open frame's sidecar written as the app ends, whatever ended it; the failure, if any.
+    /// The open frame's sidecar written, every write posted landed but on a disk that does not answer; the failure, if any.
     pub fn flush(&self) -> Option<String> {
-        self.ctl.state.borrow_mut().store.flush()
+        self.ctl.flush_landed()
     }
 
     /// What closing the window writes, for a quit that never closes it.
@@ -341,35 +347,29 @@ impl Shell {
 }
 
 impl Ctl {
-    /// The roll's draft, then the open frame's settings, as closing the window writes them.
+    /// The open frame's settings as the process ends, never waiting on a gesture: the close, whatever asked it, waited for
+    /// every write and gesture whose disk answers, or the hand let those of a silent disk go.
     pub fn last_writes(self: &Rc<Self>) -> Option<String> {
         let _flow = oni_settings::waits::flow("quit");
-        self.disk_drained();
+        // A gesture's landing handed back after the loop ended is laid, its step recorded.
+        gestures::lay_due(self);
         // An export's frame under way lands whole, ledger included; the sweep stops within one file.
         self.export.borrow_mut().writer.ended_whole();
         migrating::stop_migration();
-        // The info drafts' roll rewrite runs off this thread: it is waited for and laid as any other.
-        self.commit_info_drafts();
-        self.disk_drained();
-        self.flush_drafts();
         // The journal's thread writes what it was handed before the process ends.
         let _ = year::journal_in(&self.state.borrow().support).read();
-        self.state.borrow_mut().store.flush()
+        self.flush_landed()
     }
-}
 
-impl Ctl {
-    /// Every move or rewrite under way ended whole and its landing laid, then the roll's writes still waiting run here,
-    /// the edit under way recorded first so the writes it leaves run too.
-    fn disk_drained(self: &Rc<Self>) {
-        loop {
-            gestures::wait_for_disk();
-            if !gestures::lay_due(self) {
-                break;
-            }
+    /// The open frame's settings posted, and every write posted landed or refused but on a disk that does not answer; the
+    /// open frame's refusal, if any.
+    fn flush_landed(&self) -> Option<String> {
+        let failure = self.state.borrow_mut().store.flush();
+        let writer = self.state.borrow().store.writer().cloned();
+        if let Some(writer) = writer {
+            writer.drain(super::opening::UNANSWERED);
         }
-        self.state.borrow_mut().store.release();
-        self.state.borrow_mut().store.rolls_here();
+        failure.or_else(|| self.state.borrow_mut().store.take_heard().refused)
     }
 }
 

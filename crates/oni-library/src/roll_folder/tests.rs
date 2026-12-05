@@ -8,6 +8,7 @@ use oni_settings::sidecar::{self, WriteOptions};
 use std::collections::HashSet;
 
 mod disks;
+mod held;
 
 fn touch(path: &str, bytes: &[u8]) {
     std::fs::create_dir_all(paths::parent(path)).unwrap();

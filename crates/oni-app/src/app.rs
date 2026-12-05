@@ -108,7 +108,7 @@ pub use help::Reporter;
 pub use updates::{Fetch, Reveal, Updater};
 
 /// Where a deleted preset file goes: the system's Trash, or a check's own folder.
-pub type Discard = Box<dyn Fn(&Path) -> std::io::Result<()>>;
+pub type Discard = std::sync::Arc<dyn Fn(&Path) -> std::io::Result<()> + Send + Sync>;
 /// Where the Folder key shows a folder: the Finder, or a check's own record.
 pub type Shower = Box<dyn Fn(&Path)>;
 

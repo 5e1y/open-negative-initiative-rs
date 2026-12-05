@@ -190,8 +190,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 };
                 match Shell::standing(built, store, engine, options) {
                     Ok(standing) => {
-                        let quitting = standing.ctl.clone();
-                        ON_EXIT.with(|e| *e.borrow_mut() = Some(Box::new(move || quitting.last_writes())));
+                        STANDING.with(|s| *s.borrow_mut() = Some(standing.ctl.clone()));
+                        #[cfg(target_os = "macos")]
+                        quits_through_the_close();
                         starter::more(standing.rising());
                         *shell.borrow_mut() = Some(standing);
                     }
@@ -302,12 +303,37 @@ fn lights(w: &oni_app::MainWindow) {
 }
 
 thread_local! {
-    /// What a quit writes, set once the shell stands; ⌘Q ends AppKit's loop without closing the window.
-    static ON_EXIT: std::cell::RefCell<Option<Box<dyn Fn() -> Option<String>>>> = const { std::cell::RefCell::new(None) };
+    /// The shell's controller once it stands: what AppKit's quits ask, and what writes the last settings as they end it.
+    static STANDING: RefCell<Option<Rc<oni_app::app::Ctl>>> = const { RefCell::new(None) };
 }
 
-/// The application's exit, seen before AppKit ends the process, so ⌘Q loses no settings.
+/// The application's exit, seen before AppKit ends the process, so a quit the window's close let go loses no settings.
 struct Quitting;
+
+/// AppKit's quits, ⌘Q's, the Dock's or a logout's, go through the window's close: winit's delegate answers no
+/// `applicationShouldTerminate:`, which ends the process at once, so it is given one.
+#[cfg(target_os = "macos")]
+fn quits_through_the_close() {
+    use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
+    /// `NSTerminateNow` (1) where the close lets the window go, else `NSTerminateLater` (2), answered once the close
+    /// decides: a logout or a shutdown then goes on, where a cancel would stop it.
+    extern "C-unwind" fn should_terminate(_: &AnyObject, _: Sel, _: &AnyObject) -> usize {
+        let Some(ctl) = STANDING.with(|s| s.borrow().clone()) else { return 1 };
+        if ctl.quit_asked(replied) { 1 } else { 2 }
+    }
+    fn replied(ends: bool) {
+        if let Some(mtm) = objc2::MainThreadMarker::new() {
+            objc2_app_kit::NSApplication::sharedApplication(mtm).replyToApplicationShouldTerminate(ends);
+        }
+    }
+    let Some(delegate) = AnyClass::get(c"WinitApplicationDelegate") else { return };
+    // SAFETY: `should_terminate` has the method's C signature, which "Q@:@" spells (NSUInteger, self, _cmd, sender); the
+    // class is winit's, registered once its loop stood, and given a method it lacks on the main thread.
+    unsafe {
+        let imp: Imp = std::mem::transmute(should_terminate as extern "C-unwind" fn(&AnyObject, Sel, &AnyObject) -> usize);
+        objc2::ffi::class_addMethod(std::ptr::from_ref(delegate).cast_mut(), objc2::sel!(applicationShouldTerminate:), imp, c"Q@:@".as_ptr());
+    }
+}
 
 /// A bench, or `ONI_BACKGROUND=1`, opens behind the other apps' windows and leaves the focus where it is,
 /// so the hand keeps working while a check drives the window.
@@ -328,7 +354,7 @@ fn behind(selector: slint::BackendSelector) -> slint::BackendSelector {
 
 impl slint::winit_030::CustomApplicationHandler for Quitting {
     fn exiting(&mut self, _: &slint::winit_030::winit::event_loop::ActiveEventLoop) -> EventResult {
-        if let Some(failure) = ON_EXIT.with(|e| e.borrow().as_ref().and_then(|write| write())) {
+        if let Some(failure) = STANDING.with(|s| s.borrow().clone()).and_then(|ctl| ctl.last_writes()) {
             timing::line(&format!("the open frame's settings could not be saved: {failure}"));
         }
         say_waits();

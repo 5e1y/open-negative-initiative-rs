@@ -5,6 +5,12 @@ use super::*;
 use oni_library::absence::{self, Absence};
 use oni_library::navigator::Computer;
 use oni_library::paths;
+use std::cell::RefCell;
+
+thread_local! {
+    /// The photos the sheet of unsaved edits names: its Retry and Discard reach them alone.
+    static NAMED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
 
 /// Why the open photo is not drawn.
 #[derive(Debug, Clone, PartialEq)]
@@ -132,7 +138,7 @@ impl Ctl {
     }
 
     /// The disk of the photo the editor shows back: a photo its card kept off the canvas opens again, edits a refused
-    /// write kept are written, at once unless a gesture moves files.
+    /// write kept are posted, at once unless a gesture moves files, the writer judging the file at their path.
     pub(in crate::app) fn open_photo_back(self: &Rc<Self>, arrived: &[String]) {
         let Some(path) = self.state.borrow().store.path().filter(|p| arrived.iter().any(|v| paths::holds(v, p))).map(str::to_string) else {
             return;
@@ -145,9 +151,6 @@ impl Ctl {
             self.open_photo(&path);
             return;
         }
-        if !self.state.borrow().store.unwritten() {
-            return;
-        }
         if self.state.borrow().org.disk_busy.is_some() {
             return self.schedule_write();
         }
@@ -155,7 +158,9 @@ impl Ctl {
         self.journal_settled();
         self.publish_saved();
         match failure {
-            None => self.say(tr("The kept edits are saved.")),
+            // Its landing is said, where one is on its way.
+            None if oni_settings::sidecar::pending::waits(Path::new(&path)) => self.kept_posted(),
+            None => {}
             Some(message) => self.say(&self.open_refusal(message)),
         }
     }
@@ -220,6 +225,7 @@ impl Ctl {
             let s = self.state.borrow();
             let kept = s.store.unsaved();
             let first = kept.first().map(|k| (k.path.clone(), refusal(&s.nav.computer, &k.path, &k.message)));
+            NAMED.with(|n| *n.borrow_mut() = kept.iter().map(|k| k.path.clone()).collect());
             (kept.len(), first)
         };
         let Some((path, reason)) = first else {
@@ -239,7 +245,19 @@ impl Ctl {
 
     fn unsaved_answered(self: &Rc<Self>, i: i32) {
         match i {
-            0 => self.state.borrow_mut().store.discard_unsaved(),
+            0 => {
+                // The open photo showing edits it kept opens again on its sidecar, and the frames together are read again.
+                let named = NAMED.with(|n| n.borrow().clone());
+                let shown = self.state.borrow_mut().store.discard_unsaved(&named);
+                let open = self.state.borrow().open_path().map(str::to_owned);
+                if let Some(path) = open.filter(|_| shown) {
+                    self.open_photo(&path);
+                }
+                let together = self.together_paths();
+                if let Some(paths) = together {
+                    self.edit_together(paths);
+                }
+            }
             1 => return self.retry_unsaved(true),
             _ => {}
         }
@@ -249,26 +267,27 @@ impl Ctl {
         }
     }
 
-    /// Writes the kept edits again, at the hand's word or as a volume comes back; the sheet asks
-    /// again while a write is refused, at once when the hand asked, and goes once all are written.
-    pub(in crate::app) fn retry_unsaved(&self, asked: bool) {
-        let refused = {
+    /// Writes the kept edits again, those the sheet names at the hand's word, every one as a volume comes back; the sheet
+    /// asks again while a write is refused, at once when the hand asked; a writer's answers close or ask it (`retry_answered`).
+    pub(in crate::app) fn retry_unsaved(self: &Rc<Self>, asked: bool) {
+        // A write posted while a gesture moves files could land beside a photo it carries away: it waits its turn.
+        if self.disk_held() {
+            return self.after_disk(move |c| c.retry_unsaved(asked));
+        }
+        let (refused, posted) = {
             let store = &mut self.state.borrow_mut().store;
             if store.unsaved().is_empty() {
                 return;
             }
-            store.retry_unsaved()
+            let named = NAMED.with(|n| n.borrow().clone());
+            (store.retry_unsaved(asked.then_some(named.as_slice())), store.writer().is_some())
         };
         let shown = self.window().is_some_and(|w| w.global::<crate::Unsaved>().get_shown());
         match refused {
             Some(_) if asked || shown => self.ask_unsaved(),
             Some(_) => {}
-            None => {
-                if let Some(w) = self.window() {
-                    w.global::<crate::Unsaved>().set_shown(false);
-                }
-                self.say(tr("The kept edits are saved."));
-            }
+            None if posted => {}
+            None => self.retry_answered(asked),
         }
     }
 }

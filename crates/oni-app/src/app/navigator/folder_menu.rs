@@ -190,9 +190,6 @@ impl Ctl {
             self.told(tr("Rename"), &why);
             return self.publish_navigator();
         }
-        // The open frame's settings and the drafts queued for its frames reach their sidecars
-        // before the folder holding them moves.
-        self.drain_drafts();
         let unsaved = self.state.borrow_mut().store.flush();
         if let Some(e) = unsaved {
             self.told(tr("Rename"), &tr!("The folder was not renamed, as the open photo's settings could not be saved: {error}", error = e));
@@ -200,7 +197,13 @@ impl Ctl {
         }
         let target = paths::join(&paths::parent(path), trimmed);
         let (from, to, name) = (path.to_owned(), target.clone(), trimmed.to_owned());
+        let drafts = self.drafts_drained();
         let run = move || {
+            // The drafts queued and every sidecar write posted for the folder's photos land before it moves, none laid
+            // while it moves.
+            drafts();
+            oni_settings::sidecar::pending::settle_under(&[Path::new(&from)]);
+            let _held = oni_settings::sidecar::held::hold_under(Path::new(&from));
             renamed_on_disk(&from, &to)?;
             if let Some(mut film) = folders::roll(&to) {
                 film.name = name;
@@ -209,7 +212,7 @@ impl Ctl {
             Ok(())
         };
         let old = path.to_owned();
-        self.moves_on_disk(tr("Rename"), run, move |c, renamed: std::io::Result<()>| match renamed {
+        self.moves_on_disk(tr("Rename"), vec![path.to_owned()], run, move |c, renamed: std::io::Result<()>| match renamed {
             Ok(()) => c.follow_folder(&old, &target, &[]),
             Err(e) => {
                 c.told(tr("Rename"), &renamed_refused(&e, Platform::THIS));
@@ -226,7 +229,7 @@ impl Ctl {
             return;
         }
         let (inside, folder) = (folder.to_owned(), folder.to_owned());
-        self.on_disk(tr("New Folder"), move || made_inside(&inside), move |c, made| c.new_folder_landed(&folder, made, tree));
+        self.on_disk(tr("New Folder"), vec![folder.clone()], move || made_inside(&inside), move |c, made| c.new_folder_landed(&folder, made, tree));
     }
 
     fn new_folder_landed(self: &Rc<Self>, folder: &str, made: std::io::Result<String>, tree: bool) {
@@ -268,7 +271,7 @@ impl Ctl {
         }
         let film = make.then(|| oni_settings::Film::new(&paths::name(folder)));
         let (at, marker, folder) = (folder.to_owned(), film.clone(), folder.to_owned());
-        self.on_disk(title, move || folders::set_roll(marker.as_ref(), &at), move |c, set| c.roll_made(title, &folder, film, set));
+        self.on_disk(title, vec![folder.clone()], move || folders::set_roll(marker.as_ref(), &at), move |c, set| c.roll_made(title, &folder, film, set));
     }
 
     fn roll_made(self: &Rc<Self>, title: &str, folder: &str, film: Option<oni_settings::Film>, set: std::io::Result<()>) {

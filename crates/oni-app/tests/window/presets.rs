@@ -9,6 +9,7 @@ use i_slint_backend_testing::AccessibleRole;
 use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, Model};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use crate::common;
@@ -42,7 +43,7 @@ pub(crate) fn a_preset_is_saved_previewed_applied_edited_shared_and_deleted_as_s
     std::fs::create_dir_all(&trash).unwrap();
     let canonical = |n: &str| PathBuf::from(oni_library::paths::canonical(&folder.join(n)));
     let binned = trash.clone();
-    let Some(app) = common::launch(root).with(|o| o.discard = Box::new(move |p: &Path| std::fs::rename(p, binned.join(p.file_name().unwrap())))).show() else { return };
+    let Some(app) = common::launch(root).with(|o| o.discard = Arc::new(move |p: &Path| std::fs::rename(p, binned.join(p.file_name().unwrap())))).show() else { return };
     let common::App { rig, shell, .. } = &app;
     let ctl = shell.ctl.clone();
     let w = &shell.window;

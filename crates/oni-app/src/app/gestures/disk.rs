@@ -79,15 +79,21 @@ impl Ctl {
         if self.busy_said(tr("New Roll")) {
             return;
         }
-        self.drain_drafts();
         let moving: Vec<Move> = plan.units.iter().flat_map(|u| u.moves.iter().cloned()).collect();
         if self.unsaved_among(tr("New Roll"), &moving) {
             return;
         }
         let parent = plan.parent.clone();
+        let drafts = self.drafts_drained();
         self.moves_on_disk(
             tr("Moving the photos into the roll"),
-            move || roll_folder::carry_out(&plan, &roll_folder::rename_new).map_err(|e| oni_library::refusal::cause(&e)),
+            moving.iter().filter(|m| oni_library::library::is_importable(Path::new(&m.from))).map(|m| m.from.clone()).collect(),
+            move || {
+                // The drafts queued for the photos land before they move, and a sidecar write posted for one beside it.
+                drafts();
+                oni_settings::sidecar::pending::settle_under(&moving.iter().map(|m| Path::new(&m.from)).collect::<Vec<_>>());
+                roll_folder::carry_out(&plan, &roll_folder::rename_new).map_err(|e| oni_library::refusal::cause(&e))
+            },
             move |c, made| c.new_roll_landed(&parent, made, named),
         );
     }
@@ -124,8 +130,8 @@ impl Ctl {
         self.publish_bar();
     }
 
-    /// The open frame's settings written before its file moves; a refused write refuses the move,
-    /// said under `title`, or its edits would stay behind.
+    /// The open frame's settings written before its file moves, the move waiting for the write off this thread; a write
+    /// refused here refuses the move, said under `title`, or its edits would stay behind.
     pub(in crate::app) fn unsaved_among(&self, title: &str, moves: &[Move]) -> bool {
         let failure = self.state.borrow_mut().store.flush();
         let Some(error) = failure else { return false };

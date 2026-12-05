@@ -7,8 +7,9 @@ use oni_app::{Advice, App, Canvas, Library, MaskDialog, PanelState, Store};
 use oni_settings::frame::FlatFieldMask;
 use slint::ComponentHandle;
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 use crate::common;
@@ -34,7 +35,7 @@ pub(crate) fn the_mask_library_loads_renames_shows_remembers_and_moves_a_photo_o
     let options = |o: &mut oni_app::app::Options| {
         o.mask_picker = Box::new(move || asked.borrow().clone());
         o.show_folder = Box::new(move |p| seen.borrow_mut().push(p.to_path_buf()));
-        o.discard = Box::new(move |p| std::fs::rename(p, bin.join(p.file_name().unwrap())));
+        o.discard = Arc::new(move |p| std::fs::rename(p, bin.join(p.file_name().unwrap())));
     };
     let Some(app) = common::launch(root).with(options).show() else { return };
     let common::App { rig, shell, root, .. } = &app;
@@ -152,7 +153,17 @@ pub(crate) fn the_mask_library_loads_renames_shows_remembers_and_moves_a_photo_o
     rig.until("B taken again", Duration::from_secs(60), || !panel.get_taking_mask());
     assert_eq!(flat_fields::entries(&support).len(), 2, "the same file adds nothing");
     let carried = settings().flat_field;
+    // A write laid beside B holds its sidecar: the move waits for it off the window, which answers meanwhile.
+    let waits = rig.writing.borrow_mut().take();
+    let laying = oni_settings::sidecar::held::hold(Path::new(&canonical("B.tif")));
     dialog.invoke_answered(true, "".into());
+    for _ in 0..20 {
+        rig.pump();
+        assert!(folder.join("B.tif").exists() && ctl.state.borrow().disk_busy(), "B moves once the write beside it has ended");
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    drop(laying);
+    *rig.writing.borrow_mut() = waits;
     rig.pump();
     assert!(!folder.join("B.tif").exists() && !oni_settings::sidecar::url_for(&folder.join("B.tif")).exists());
     assert!(flat_fields::presets(&support).join("B.tif").exists(), "the file moved, never deleted");

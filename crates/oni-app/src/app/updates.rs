@@ -211,11 +211,7 @@ impl Ctl {
             Ok(path) => {
                 // The update lays itself in place and the app reopens on it.
                 match crate::update_install::prepare(&path) {
-                    Ok(()) => {
-                        self.state.borrow_mut().quitting = true;
-                        let _ = slint::quit_event_loop();
-                        return;
-                    }
+                    Ok(()) => return self.quit_for_update(),
                     Err(why) => crate::timing::line(&format!("update left to install by hand: {why}")),
                 }
                 if let Some(reveal) = reveal {

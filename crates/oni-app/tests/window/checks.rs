@@ -2,17 +2,6 @@
 
 use super::*;
 
-/// A check named as the runner prints and filters on: its module and its function, a check in one of a
-/// module's parts keeping the module's name.
-macro_rules! check {
-    ($module:ident :: $name:ident) => {
-        (concat!(stringify!($module), "::", stringify!($name)), $module::$name)
-    };
-    ($module:ident :: $part:ident :: $name:ident) => {
-        (concat!(stringify!($module), "::", stringify!($name)), $module::$part::$name)
-    };
-}
-
 /// Each check by the name the runner prints and filters on.
 pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(unplugged::a_photo_disk_pulled_out_is_said_away_and_its_edits_land_once_it_is_back),
@@ -245,6 +234,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(disk_gate::a_measure_landing_during_a_move_to_the_oni_trash_waits_for_it_and_both_land),
     check!(together_read::frames_opened_together_land_before_the_pump_hands_back),
     check!(quit_drafts::a_roll_info_typed_as_the_window_closes_reaches_every_frame),
+    check!(quit_drafts::prepare_s_step_on_screen_as_the_window_closes_is_written_off_the_window_and_waited_for),
     check!(move_owns_folder::a_hand_waits_for_new_roll_and_the_roll_writes_follow_the_frames_it_moved),
     check!(paste_refused::paste_to_roll_on_a_read_only_photo_says_why_and_lays_nothing),
     check!(open_unprepared::a_photo_of_a_roll_never_prepared_reached_from_the_editor_returns_to_the_gallery),
@@ -254,6 +244,10 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(preset_deck::the_deck_opens_on_its_tab_and_answers_the_pointer),
     check!(presets::a_preset_is_saved_previewed_applied_edited_shared_and_deleted_as_swift_does),
     check!(quit::closing_writes_the_last_settings_and_a_failed_write_asks_first),
+    check!(quit::closing_on_silent_disks_asks_to_wait_or_to_lose_the_photos_it_names),
+    check!(quit::closing_while_a_carry_waits_on_a_silent_disk_names_it_and_never_ends_halfway),
+    check!(quit_update::an_update_quits_once_the_rolls_writes_and_the_info_typed_are_written),
+    check!(quit_update::a_close_quits_once_the_rolls_writes_and_the_info_typed_are_written),
     check!(rgb_passes::a_roll_of_passes_is_grouped_by_threes_ordered_by_its_light_and_registered_as_measured),
     check!(roll_tab::the_roll_tabs_blocks_write_what_swifts_write),
     check!(paper::a_negative_shows_no_paper_then_prints_on_each_it_picks_and_a_slide_alike),

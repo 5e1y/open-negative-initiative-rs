@@ -169,8 +169,8 @@ impl Ctl {
         }
     }
 
-    /// The sidecar written before the window goes; a write
-    /// that fails asks first, Cancel keeping the app open to free space or reconnect the volume.
+    /// The sidecar written before the window goes; a write that fails asks first, Cancel keeping the app open to free space
+    /// or reconnect the volume.
     pub(super) fn close_requested(self: &Rc<Self>) -> slint::CloseRequestResponse {
         let _flow = oni_settings::waits::flow("close");
         // A roll in preparation keeps its current step, which otherwise only a step change writes.
@@ -178,18 +178,40 @@ impl Ctl {
         if self.state.borrow().quitting {
             return slint::CloseRequestResponse::HideWindow;
         }
+        // Every write posted lands or is refused first, the window live meanwhile, but on a disk that does not answer.
         let failure = self.state.borrow_mut().store.flush();
+        if failure.is_none() && self.writes_left(opening::UNANSWERED) {
+            self.close_waits(opening::UNANSWERED);
+            return slint::CloseRequestResponse::KeepWindowShown;
+        }
+        self.close_decided(failure)
+    }
+
+    /// The close asked, every write answered but on a disk that does not: writes waiting on one ask to wait or lose them,
+    /// a refused write asks to lose its photos' edits, each photo named.
+    pub(super) fn close_decided(self: &Rc<Self>, failure: Option<String>) -> slint::CloseRequestResponse {
+        if let Some(silent) = self.silent_waiting() {
+            // Cancel waits for every write, the window live, and the app ends once they land.
+            self.close_waits(std::time::Duration::MAX);
+            let then = tr("Quit Anyway loses them. Cancel waits for the disk: ONI quits as soon as they are written.");
+            self.ask(tr("A disk is not answering"), &format!("{silent}\n\n{then}"), tr("Quit Anyway"), false, Pending::QuitAnyway);
+            return slint::CloseRequestResponse::KeepWindowShown;
+        }
+        self.close_ends();
+        let failure = failure.or_else(|| self.state.borrow().store.refused().map(str::to_owned));
         let failure = failure.map(|message| self.open_absence(message));
-        // Edits kept from a refused write are lost on quitting too, so they ask the same.
-        let kept = self.state.borrow().store.unsaved().first().map(|u| u.message.clone());
+        let (kept, mut lost): (Option<String>, Vec<String>) = {
+            let unsaved = self.state.borrow().store.unsaved();
+            (unsaved.first().map(|u| u.message.clone()), unsaved.into_iter().map(|u| u.path).collect())
+        };
+        // The open photo's own refusal loses its edits too.
+        let open = failure.as_ref().and_then(|_| self.state.borrow().store.path().map(str::to_owned));
+        lost.extend(open.filter(|p| !lost.contains(p)));
         let Some(message) = failure.or(kept) else { return self.quit_exporting() };
-        self.ask(
-            tr("Your latest settings could not be saved"),
-            &tr!("{message}\n\nQuitting now discards the changes made since the last successful save. Cancel to keep the app open and fix the problem \u{2014} for instance by freeing space or reconnecting the volume the originals live on.", message = message),
-            tr("Quit Anyway"),
-            false,
-            Pending::QuitAnyway,
-        );
+        let then = tr!("Quitting now loses the latest settings of {photos}.", photos = opening::photos_named(lost.iter().map(String::as_str)));
+        let cancel = tr("Cancel to keep the app open and fix the problem \u{2014} for instance by freeing space or reconnecting the volume the originals live on.");
+        let said = format!("{message}\n\n{then} {cancel}");
+        self.ask(tr("Your latest settings could not be saved"), &said, tr("Quit Anyway"), false, Pending::QuitAnyway);
         slint::CloseRequestResponse::KeepWindowShown
     }
 

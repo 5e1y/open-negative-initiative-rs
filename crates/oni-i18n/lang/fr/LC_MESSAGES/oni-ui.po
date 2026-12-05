@@ -2880,12 +2880,24 @@ msgid "Adobe DNG Converter could not run: {error}"
 msgstr "Adobe DNG Converter n’a pas pu se lancer : {error}"
 
 #: crates/oni-app/src/app/actions.rs
-msgid "Your latest settings could not be saved"
-msgstr "Vos derniers réglages n’ont pas pu être enregistrés"
+msgid "Quit Anyway loses them. Cancel waits for the disk: ONI quits as soon as they are written."
+msgstr "Quitter quand même les perd. Annuler attend le disque : ONI quitte dès qu’ils sont écrits."
+
+#: crates/oni-app/src/app/actions.rs
+msgid "A disk is not answering"
+msgstr "Un disque ne répond pas"
 
 #: crates/oni-app/src/app/actions.rs
 msgid "Quit Anyway"
 msgstr "Quitter quand même"
+
+#: crates/oni-app/src/app/actions.rs
+msgid "Cancel to keep the app open and fix the problem — for instance by freeing space or reconnecting the volume the originals live on."
+msgstr "Annulez pour garder l’app ouverte et régler le problème, par exemple en libérant de l’espace ou en reconnectant le volume qui contient les originaux."
+
+#: crates/oni-app/src/app/actions.rs
+msgid "Your latest settings could not be saved"
+msgstr "Vos derniers réglages n’ont pas pu être enregistrés"
 
 #: crates/oni-app/src/app/actions.rs
 msgid "An export is under way"
@@ -2896,8 +2908,8 @@ msgid "The preference cannot be kept: {e}"
 msgstr "La préférence ne peut pas être conservée : {e}"
 
 #: crates/oni-app/src/app/actions.rs
-msgid "{message}\n\nQuitting now discards the changes made since the last successful save. Cancel to keep the app open and fix the problem — for instance by freeing space or reconnecting the volume the originals live on."
-msgstr "{message}\n\nQuitter maintenant abandonne les modifications faites depuis le dernier enregistrement réussi. Annulez pour garder l’app ouverte et régler le problème, par exemple en libérant de l’espace ou en reconnectant le volume qui contient les originaux."
+msgid "Quitting now loses the latest settings of {photos}."
+msgstr "Quitter maintenant perd les derniers réglages de {photos}."
 
 #: crates/oni-app/src/app/actions.rs
 msgid "{done} of {total} photos are written. Quitting now stops the export, and the photos left are not written."
@@ -3725,6 +3737,34 @@ msgstr "Ordinateur"
 msgid "The favourites cannot be saved: {error}"
 msgstr "Les favoris ne peuvent pas être enregistrés : {error}"
 
+#: crates/oni-app/src/app/opening/answered.rs
+msgid "The disk is not answering. The settings are kept in memory and will be written as soon as it answers."
+msgstr "Le disque ne répond pas. Les réglages sont gardés en mémoire et seront écrits dès qu’il répondra."
+
+#: crates/oni-app/src/app/opening/answered.rs
+msgid "The kept edits are saved."
+msgstr "Les modifications gardées sont enregistrées."
+
+#: crates/oni-app/src/app/opening/answered.rs
+msgid "Saving the settings"
+msgstr "Enregistrement des réglages"
+
+#: crates/oni-app/src/app/opening/answered.rs
+msgid "The disk “{disk}” is not answering. The settings are kept in memory and will be written as soon as it answers."
+msgstr "Le disque « {disk} » ne répond pas. Les réglages sont gardés en mémoire et seront écrits dès qu’il répondra."
+
+#: crates/oni-app/src/app/opening/answered.rs
+msgid "The disk “{disk}” is not answering, and the latest settings of {photos} are not written yet."
+msgstr "Le disque « {disk} » ne répond pas, et les derniers réglages de {photos} ne sont pas encore écrits."
+
+#: crates/oni-app/src/app/opening/answered.rs
+msgid "The disk is not answering, and the latest settings of {photos} are not written yet."
+msgstr "Le disque ne répond pas, et les derniers réglages de {photos} ne sont pas encore écrits."
+
+#: crates/oni-app/src/app/opening/answered.rs
+msgid "“{gesture}” waits for a disk that is not answering: quitting now may leave {photos} halfway."
+msgstr "« {gesture} » attend un disque qui ne répond pas : quitter maintenant peut laisser {photos} à mi-chemin."
+
 #: crates/oni-app/src/app/opening/missing.rs
 msgid "It was moved or deleted: its disk is here, the file is not."
 msgstr "Il a été déplacé ou supprimé : son disque est là, le fichier non."
@@ -3740,10 +3780,6 @@ msgstr "Une copie interrompue ? Copiez-le à nouveau depuis sa source."
 #: crates/oni-app/src/app/opening/missing.rs
 msgid "Its file was moved or deleted."
 msgstr "Son fichier a été déplacé ou supprimé."
-
-#: crates/oni-app/src/app/opening/missing.rs
-msgid "The kept edits are saved."
-msgstr "Les modifications gardées sont enregistrées."
 
 #: crates/oni-app/src/app/opening/missing.rs
 msgid "Nothing was changed: the open photo's original cannot be found."

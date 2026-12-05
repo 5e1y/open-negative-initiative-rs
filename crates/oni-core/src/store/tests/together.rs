@@ -231,7 +231,7 @@ fn frames_read_to_join_while_they_are_written_join_on_what_the_writes_laid() {
     store.defer_rewrites(false);
     let parked = store.parked().expect("b's rewrite parked");
     let (ticket, held) = answered(&mut store);
-    assert_eq!(held[0].vignette.stops, -0.7, "twin: read while its rewrite waits, b holds what the paste replaces");
+    assert_eq!(held[0].settings.vignette.stops, -0.7, "twin: read while its rewrite waits, b holds what the paste replaces");
     assert_eq!(store.set_together_read(ticket, vec![b.clone()], held), Joined::Waits, "answered while b is written");
     let (ticket, held) = answered(&mut store);
     store.land_rewrite(parked.run());
@@ -242,7 +242,7 @@ fn frames_read_to_join_while_they_are_written_join_on_what_the_writes_laid() {
     store.board.settings = Some(oni_settings::document::encode_settings(&own(0.5)).unwrap());
     let (ticket, held) = answered(&mut store);
     store.paste_settings(std::slice::from_ref(&b));
-    assert_eq!(held[0].vignette.stops, 0.2, "twin: the read holds what the second paste replaced");
+    assert_eq!(held[0].settings.vignette.stops, 0.2, "twin: the read holds what the second paste replaced");
     assert_eq!(store.set_together_read(ticket, vec![b.clone()], held), Joined::Waits);
     // Read again with no write under way, b joins on its sidecar as written.
     assert!(store.set_together(vec![b.clone()]), "a read with no write under way joins at once");

@@ -33,7 +33,8 @@ impl EditorStore {
     /// thread, the open frame written first; the rest is laid here.
     pub(super) fn take_back(&mut self, step: Step, undoing: bool) -> FieldSet {
         if let Some(disk) = step.disk {
-            // A refused write keeps the files where they are, or the open frame's edits would stay behind.
+            // A write refused here keeps the files where they are, or the open frame's edits would stay behind; one posted
+            // lands before the move, which waits for it, or follows the photo kept in memory.
             let open = self.path().map(str::to_string);
             let moved = |p: &str| disk.moves.iter().any(|m| oni_library::paths::holds(&m.from, p) || oni_library::paths::holds(&m.to, p));
             if let Some(error) = self.flush()

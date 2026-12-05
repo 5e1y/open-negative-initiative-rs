@@ -126,9 +126,10 @@ pub fn held(lead: &str) -> Option<RgbPasses> {
     with_held(|h| h.get(lead).cloned())
 }
 
-/// One key of a sidecar's settings, read only when its name is in the bytes: most frames carry none.
+/// One key of a sidecar's settings, read only when its name is in the bytes: most frames carry none. A write posted and
+/// not yet landed is read in place of the file.
 fn setting(path: &str, key: &str) -> Option<Value> {
-    let data = std::fs::read(sidecar::url_for(Path::new(path))).ok()?;
+    let data = sidecar::pending::encoded(Path::new(path)).or_else(|| std::fs::read(sidecar::url_for(Path::new(path))).ok())?;
     let quoted = format!("\"{key}\"");
     if !data.windows(quoted.len()).any(|w| w == quoted.as_bytes()) {
         return None;

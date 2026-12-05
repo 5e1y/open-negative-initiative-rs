@@ -15,6 +15,7 @@ impl Ctl {
         self.ask_originals();
         self.publish_histogram();
         self.publish_writing();
+        self.tell_unanswered();
         let loading = self.state.borrow().load_bar();
         let lib = w.global::<Library>();
         lib.set_loading(loading.as_ref().map(|b| b.title.clone()).unwrap_or_default().into());

@@ -85,7 +85,7 @@ pub fn id_of(source: &[u8], passes: Option<&RgbPasses>) -> String {
 
 /// The passes a lead's sidecar names; a sidecar naming none is not parsed.
 pub fn passes_named_by(lead: &Path) -> Option<RgbPasses> {
-    let data = std::fs::read(sidecar::url_for(lead)).ok()?;
+    let data = sidecar::pending::encoded(lead).or_else(|| std::fs::read(sidecar::url_for(lead)).ok())?;
     let key = b"\"rgbPasses\"";
     if !data.windows(key.len()).any(|w| w == key) {
         return None;
