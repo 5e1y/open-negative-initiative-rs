@@ -293,7 +293,7 @@ impl Roll {
 }
 
 /// A frame as Prepare the Roll shows and measures it: its whole scan, whatever its crop.
-fn uncropped(s: &PipelineSettings) -> PipelineSettings {
+pub(in crate::app) fn uncropped(s: &PipelineSettings) -> PipelineSettings {
     let mut out = s.clone();
     out.geometry.crop = Rect::UNIT;
     out.geometry.angle = 0.0;

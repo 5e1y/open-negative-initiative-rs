@@ -8,7 +8,7 @@ fn roll_of_three(label: &str) -> (EditorStore, std::path::PathBuf, [String; 3]) 
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let paths = ["a.tif", "b.tif", "c.tif"].map(|n| dir.join(n).to_string_lossy().into_owned());
-    let reference = oni_settings::frame::RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
+    let reference = oni_settings::frame::RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false };
     let on = PipelineSettings { roll_reference: Some(reference), ..PipelineSettings::default() };
     for p in &paths {
         std::fs::write(p, b"").unwrap();

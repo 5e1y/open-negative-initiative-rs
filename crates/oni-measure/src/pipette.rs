@@ -78,3 +78,25 @@ pub fn disc_offsets(radius: f64) -> Vec<(i64, i64)> {
     }
     out
 }
+
+/// The grid point of a graduated bitmap, rows from the top, whose disc reads nearest `target`, every `step` pixels, and
+/// its gap: the largest channel's distance from `target`.
+pub fn nearest(pixels: &[[f32; 4]], width: usize, height: usize, target: [f32; 3], radius: f64, step: usize) -> Option<(Point, f32)> {
+    let (offsets, reach) = (disc_offsets(radius), radius.floor() as usize);
+    let n = offsets.len() as f32;
+    let mut best: Option<(Point, f32)> = None;
+    for row in (reach..height.saturating_sub(reach)).step_by(step.max(1)) {
+        for column in (reach..width.saturating_sub(reach)).step_by(step.max(1)) {
+            let mut sum = [0.0f32; 3];
+            for &(dx, dy) in &offsets {
+                let p = pixels[(row as i64 + dy) as usize * width + (column as i64 + dx) as usize];
+                (0..3).for_each(|c| sum[c] += p[c]);
+            }
+            let gap = (0..3).map(|c| ((sum[c] / n).clamp(0.0, 1.0) - target[c]).abs()).fold(0.0f32, f32::max);
+            if best.is_none_or(|(_, g)| gap < g) {
+                best = Some((Point::new((column as f64 + 0.5) / width as f64, (row as f64 + 0.5) / height as f64), gap));
+            }
+        }
+    }
+    best
+}

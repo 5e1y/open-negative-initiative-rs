@@ -35,7 +35,7 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
     for name in ["D.tif", "E.tif"] {
         common::graded_tiff(&old.join(name), 300, 200, 0.5);
         let mut s = PipelineSettings::rest(ConversionMode::Negative, false);
-        s.roll_reference = Some(RollReference { id, stops: [0.0; 3], black: [0.1; 3], white: [0.7; 3], base: None, median: None, awaiting_base: false });
+        s.roll_reference = Some(RollReference { id, stops: [0.0; 3], black: [0.1; 3], white: [0.7; 3], base: None, median: None, awaiting_base: false, camera_channels: false });
         sidecar::write(&s, Path::new(&oni_library::paths::canonical(&old.join(name))), WriteOptions::default()).unwrap();
     }
     let path = |n: &str| oni_library::paths::canonical(&fresh.join(n));

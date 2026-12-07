@@ -36,7 +36,7 @@ pub(crate) fn a_slide_roll_lays_one_window_and_its_gains_at_rest_on_every_slide(
     let canonical = |folder: &Path, i: usize| PathBuf::from(oni_library::paths::canonical(&folder.join(format!("F{i}.tif"))));
     // The negatives stand on a roll already, so they open in the editor.
     let mut measured = PipelineSettings::rest(ConversionMode::Negative, false);
-    measured.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
+    measured.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false });
     // The slides are unprepared positives, so one opens in the editor before any roll; a hand's gains on them.
     let mut slide = PipelineSettings::rest(ConversionMode::Positive, false);
     slide.gains.stops = [0.3, 0.0, -0.2];

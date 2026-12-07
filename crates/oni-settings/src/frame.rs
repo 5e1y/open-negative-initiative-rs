@@ -316,6 +316,10 @@ pub struct RollReference {
     /// Prepared without its bare film: the editor asks for the base before any other colour setting.
     #[serde(rename = "awaitingBase", skip_serializing_if = "std::ops::Not::not", default)]
     pub awaiting_base: bool,
+    /// Measured on a RAW's own channels, no camera matrix: a colour negative's roll measured through the matrix is
+    /// measured again in them as it opens.
+    #[serde(rename = "cameraChannels", skip_serializing_if = "std::ops::Not::not", default)]
+    pub camera_channels: bool,
 }
 
 impl RollReference {
@@ -325,6 +329,24 @@ impl RollReference {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_colour_negatives_raw_rests_on_its_own_channels_and_a_roll_measured_through_the_matrix_owes_them() {
+        use crate::{ConversionMode, PipelineSettings};
+        let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
+        assert!(s.camera_channels);
+        let old = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.1; 3], white: [0.9; 3], base: None, median: None, awaiting_base: false, camera_channels: false };
+        s.roll_reference = Some(old.clone());
+        assert!(s.owes_channels());
+        let read: RollReference = serde_json::from_value(serde_json::to_value(&old).unwrap()).unwrap();
+        assert!(!read.camera_channels && serde_json::to_value(&old).unwrap().get("cameraChannels").is_none());
+        s.roll_reference = Some(RollReference { camera_channels: true, ..old });
+        assert!(!s.owes_channels());
+        // Twin: a slide, a monochrome roll, a digital photo and a scanned TIFF keep the matrix and owe nothing.
+        for (mode, mosaic) in [(ConversionMode::Positive, true), (ConversionMode::Monochrome, true), (ConversionMode::Digital, true), (ConversionMode::Negative, false)] {
+            assert!(!PipelineSettings::rest(mode, mosaic).camera_channels, "{mode:?} {mosaic}");
+        }
+    }
 
     #[test]
     fn a_correction_missing_its_radius_reads_the_default_brush() {

@@ -17,7 +17,7 @@ pub(crate) fn a_digital_photos_roll_is_prepared_on_its_film_step_alone() {
     let folder = root.join("Phone");
     let canonical = |name: &str| PathBuf::from(oni_library::paths::canonical(&folder.join(name)));
     // A measured roll whose first photo was turned digital by hand: the second still a negative on it.
-    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
+    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false };
     for (name, mode) in [("A.tif", ConversionMode::Digital), ("B.tif", ConversionMode::Negative)] {
         common::graded_tiff(&folder.join(name), 240, 160, 0.5);
         let mut s = PipelineSettings::rest(mode, false);

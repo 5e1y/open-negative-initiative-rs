@@ -19,7 +19,7 @@ pub(crate) fn a_photo_keeps_the_modes_it_took_when_settings_change() {
     let folder = root.join("Phone");
     // A negative at rest on its roll.
     let mut rest = PipelineSettings::rest(ConversionMode::Negative, false);
-    rest.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
+    rest.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false });
     let rest = oni_core::parameters::imported(&rest);
     let path = |name: &str| PathBuf::from(oni_library::paths::canonical(&folder.join(name)));
     for (name, tone) in [("A.tif", 0.45), ("B.tif", 0.55)] {

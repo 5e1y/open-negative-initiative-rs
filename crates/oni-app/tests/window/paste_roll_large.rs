@@ -27,7 +27,7 @@ pub(crate) fn a_paste_on_a_large_roll_leaves_the_window_answering() {
         let path = folder.join(format!("F{i:03}.tif"));
         common::linear_tiff(&path, 16, 12, 0.6);
         let mut s = PipelineSettings::rest(ConversionMode::Negative, false);
-        s.roll_reference = Some(RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
+        s.roll_reference = Some(RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false });
         sidecar::write(&s, &path, WriteOptions::default()).unwrap();
     }
     let last = PathBuf::from(oni_library::paths::canonical(&folder.join(format!("F{:03}.tif", FRAMES - 1))));

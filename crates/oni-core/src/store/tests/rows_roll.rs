@@ -5,7 +5,7 @@ use super::*;
 use oni_settings::frame::RollReference;
 
 fn on(id: Id) -> PipelineSettings {
-    let reference = RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
+    let reference = RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false };
     PipelineSettings { roll_reference: Some(reference), ..PipelineSettings::default() }
 }
 

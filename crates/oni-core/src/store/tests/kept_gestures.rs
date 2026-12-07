@@ -24,7 +24,7 @@ fn roll(label: &str) -> (EditorStore, PathBuf, [String; 4], Writer, Arc<Steer>) 
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let paths = ["a.tif", "b.tif", "c.tif", "d.tif"].map(|n| dir.join(n).to_string_lossy().into_owned());
-    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false };
+    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false };
     let on = PipelineSettings { roll_reference: Some(reference), ..PipelineSettings::default() };
     for p in &paths {
         std::fs::write(p, p.as_bytes()).unwrap();

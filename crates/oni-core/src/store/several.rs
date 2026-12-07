@@ -51,6 +51,23 @@ impl EditorStore {
         self.lay_on(&members, based, move |_| label.clone())
     }
 
+    /// A roll measured again in the camera's own channels: each of `members` still on its earlier measure moved onto
+    /// `reference`, its hand's moves kept (`balance::remeasured`), then `then` on each, one step named `label`.
+    pub fn lay_remeasured(
+        &mut self,
+        reference: &oni_settings::frame::RollReference,
+        members: &[String],
+        label: &str,
+        then: impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
+    ) -> usize {
+        let (reference, label) = (reference.clone(), label.to_string());
+        let moved = move |p: &str, s: &PipelineSettings| match s.roll_reference.as_ref() {
+            Some(old) if old.id == reference.id && s.owes_channels() => then(p, balance::remeasured(old, &reference, s)),
+            _ => s.clone(),
+        };
+        self.lay_on(members, moved, move |_| label.clone())
+    }
+
     /// The conversion mode on every target; the open frame alone takes it as its own edit.
     pub fn apply_mode(&mut self, mode: ConversionMode, targets: &[String]) -> usize {
         if targets.len() == 1 && self.path() == Some(targets[0].as_str()) {

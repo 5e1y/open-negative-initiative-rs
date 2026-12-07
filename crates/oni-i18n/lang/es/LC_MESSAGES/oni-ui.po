@@ -4625,6 +4625,17 @@ msgstr "Equilibrar cada una corrige el color de las {count} fotos, cada una por 
 msgid "Reading {done} of {total}…"
 msgstr "Leyendo {done} de {total}…"
 
+#: crates/oni-app/src/app/rolls/channels.rs
+msgid "New Colour Engine"
+msgstr "Nuevo motor de color"
+
+msgid "ONI is reading this roll again, just once."
+msgstr "ONI vuelve a leer este rollo, solo una vez."
+
+#: crates/oni-app/src/app/rolls/channels.rs
+msgid "Measure the Roll Again"
+msgstr "Medir de nuevo el rollo"
+
 #: crates/oni-app/src/app/rolls/film_base.rs
 msgid "Picked for the whole roll"
 msgstr "Elegida para todo el rollo"

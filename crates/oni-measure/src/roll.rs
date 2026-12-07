@@ -142,7 +142,7 @@ pub fn combined(frames: &[Measured], mode: ConversionMode, base: Option<[f32; 3]
             )
         })
     });
-    let reference = RollReference { id: Id::new(), stops, black, white, base: None, median, awaiting_base: false };
+    let reference = RollReference { id: Id::new(), stops, black, white, base: None, median, awaiting_base: false, camera_channels: false };
     Some(base.map_or_else(|| reference.clone(), |picked| rebased(&reference, picked, mode)))
 }
 

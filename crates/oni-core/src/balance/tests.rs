@@ -2,7 +2,7 @@ use super::*;
 use oni_settings::Id;
 
 fn reference() -> RollReference {
-    RollReference { id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None, awaiting_base: false }
+    RollReference { id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None, awaiting_base: false, camera_channels: false }
 }
 
 #[test]
@@ -154,4 +154,26 @@ fn a_reset_lays_its_choice_on_the_reading_as_a_press_does() {
         assert_eq!((bits(&reset), &reset), (bits(&click), &click), "a Reset and a press on Warm, one picture");
         assert_ne!(bits(&rest_read(kept_rest, None)), bits(&click), "twin: the kept correction is another picture");
     }
+}
+
+#[test]
+fn a_roll_measured_again_moves_each_frame_by_what_the_roll_moved_and_keeps_the_hands_moves() {
+    let old = reference();
+    let new = RollReference { stops: [0.5, 0.0, 0.4], black: [0.12, 0.13, 0.11], white: [0.81, 0.84, 0.86], camera_channels: true, ..old.clone() };
+    let mode = ConversionMode::Negative;
+    let mut hand = written(&old, &PipelineSettings::rest(mode, true));
+    hand.gains.stops[2] += 0.25;
+    hand.levels.blue.black = graduation::value(0.15 - 0.03, mode);
+    hand.levels.blue.mid = 0.62;
+    hand.print.exposure = 0.4;
+    let moved = remeasured(&old, &new, &hand);
+    assert!((moved.gains.stops[2] - (0.4 + 0.25)).abs() < 1e-6, "{:?}", moved.gains.stops);
+    assert!((graduation::fraction(moved.levels.blue.black, mode) - (0.11 - 0.03)).abs() < 1e-5);
+    assert!((graduation::fraction(moved.levels.green.white, mode) - 0.84).abs() < 1e-5);
+    assert_eq!((moved.levels.blue.mid, moved.print.exposure), (0.62, 0.4));
+    assert!(moved.camera_channels && moved.roll_reference.as_ref() == Some(&new));
+    // Twin: laid as a base pick lays a reference, the hand's blue black and gains would be lost.
+    let based = rebased(&new, &hand);
+    assert!((graduation::fraction(based.levels.blue.black, mode) - 0.11).abs() < 1e-5);
+    assert_ne!(based.gains.stops, moved.gains.stops);
 }

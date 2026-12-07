@@ -19,7 +19,7 @@ pub(crate) fn a_digital_photo_takes_no_auto_white_point_and_lighting_shows_it_no
     let folder = root.join("Phone");
     let canonical = |name: &str| PathBuf::from(oni_library::paths::canonical(&folder.join(name)));
     let (rest, mut negative) = (PipelineSettings::rest(ConversionMode::Digital, false), PipelineSettings::rest(ConversionMode::Negative, false));
-    negative.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
+    negative.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false });
     let negative = oni_core::parameters::imported(&negative);
     // A never white-pointed, C laid by an earlier reading; N a negative on its roll, a ramp from left to right, so a
     // square cut from its middle reads other lights than the whole frame.

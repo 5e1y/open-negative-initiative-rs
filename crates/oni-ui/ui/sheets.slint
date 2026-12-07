@@ -2,7 +2,7 @@
 // is drawn over it, last.
 import { PairingSheet, Pairing } from "pairing.slint";
 import { AppSettings, SettingsSheet } from "settings.slint";
-import { Upgraded, UpgradedSheet } from "notice.slint";
+import { Upgraded, UpgradedSheet, Remeasure, RemeasureSheet } from "notice.slint";
 import { Stocks, StockPickerSheet } from "stocks.slint";
 import { Help, ReportSheet } from "help.slint";
 import { WelcomeSheet } from "welcome.slint";
@@ -32,6 +32,7 @@ export component Sheets inherits Rectangle {
     if Exporting.papers-shown: PaperSheet { shown: Exporting.papers-shown; x: 0; y: 0; width: root.width; height: root.height; }
     if Help.welcome-shown: WelcomeSheet { shown: Help.welcome-shown; x: 0; y: 0; width: root.width; height: root.height; }
     if Upgraded.shown: UpgradedSheet { shown: Upgraded.shown; x: 0; y: 0; width: root.width; height: root.height; }
+    if Remeasure.shown: RemeasureSheet { shown: Remeasure.shown; x: 0; y: 0; width: root.width; height: root.height; }
     if Help.report-shown: ReportSheet { shown: Help.report-shown; x: 0; y: 0; width: root.width; height: root.height; }
     if Choice.shown: ChoiceSheet { shown: Choice.shown; x: 0; y: 0; width: root.width; height: root.height; }
     if MaskDialog.shown: MaskDialogSheet { shown: MaskDialog.shown; x: 0; y: 0; width: root.width; height: root.height; }

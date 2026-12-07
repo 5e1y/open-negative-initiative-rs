@@ -33,7 +33,8 @@ pub(crate) fn every_gesture_on_eight_hundred_photos_hands_the_window_back_on_a_s
                 for path in part {
                     common::linear_tiff(path, 16, 12, 0.6);
                     let mut settings = PipelineSettings::rest(ConversionMode::Negative, false);
-                    settings.roll_reference = Some(RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
+                    settings.roll_reference = Some(RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3],
+                        base: None, median: None, awaiting_base: false, camera_channels: false });
                     sidecar::write(&settings, path, WriteOptions::default()).unwrap();
                 }
             });

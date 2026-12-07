@@ -58,7 +58,9 @@ fn fused(run: &[PerPixel]) -> Fused {
         let mut held = COMPOSED.lock().unwrap_or_else(|e| e.into_inner());
         *held.get_or_insert_with(HashMap::new).entry(key.clone()).or_insert_with(|| {
             let shader = compose(run);
-            (Box::leak(format!("fused:{key}").into_boxed_str()), Box::leak(shader.into_boxed_str()))
+            // wgpu 30 on DirectX 12 hands DXC the label as its source's path, where a ':' reads as a drive and
+            // the source is never found: a pass's name holds no colon.
+            (Box::leak(format!("fused {key}").into_boxed_str()), Box::leak(shader.into_boxed_str()))
         })
     };
     Fused { name, shader, params: run.iter().flat_map(|k| k.params.clone()).collect() }
@@ -150,5 +152,18 @@ mod tests {
         assert!(out.contains("P.k3.gain.x * K_3"), "{out}");
         // Twin: a field named as a function keeps its name after the dot.
         assert!(out.contains("s.gain_px)") && !out.contains("s.gain_px_3"), "{out}");
+    }
+
+    /// What DXC takes for a plain file's name, as it reads a shader's label as its source's path.
+    fn a_file_to_dxc(name: &str) -> bool {
+        !name.starts_with('-') && !name.chars().any(|c| matches!(c, ':' | '/' | '\\') || c.is_control())
+    }
+
+    #[test]
+    fn a_fused_pass_is_named_as_dxc_reads_a_file() {
+        let name = fused(&[inversion(), output_clip()]).name();
+        assert!(a_file_to_dxc(name), "{name}");
+        // Twin: a colon reads as a drive, where DXC finds no source.
+        assert!(!a_file_to_dxc("fused:inversion+output-clip"));
     }
 }

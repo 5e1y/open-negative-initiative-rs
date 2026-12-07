@@ -81,7 +81,8 @@ fn an_opening_reads_its_photo_once_and_an_absent_one_still_says_its_roll() {
     assert!(!fresh.editable, "a photo of a roll never prepared");
     let mut prepared = PipelineSettings::rest(ConversionMode::Negative, false);
     let id = oni_settings::Id::new();
-    prepared.roll_reference = Some(oni_settings::frame::RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
+    prepared.roll_reference = Some(oni_settings::frame::RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3],
+        base: None, median: None, awaiting_base: false, camera_channels: false });
     let write = |s: &PipelineSettings| oni_settings::sidecar::write(s, &a, oni_settings::sidecar::WriteOptions::default()).unwrap();
     write(&prepared);
     assert!(packet(2).editable, "twin: its roll prepared, it opens");

@@ -28,7 +28,7 @@ pub(crate) fn a_roll_is_prepared_left_resumed_from_its_draft_and_measured_as_one
     let mark = |d: &Draft, n: &str| d.frames.get(n).copied();
     // D stands on another roll: a frame of this folder the measure leaves out.
     let mut other = PipelineSettings::rest(ConversionMode::Negative, false);
-    other.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
+    other.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false });
     sidecar::write(&other, &canonical("D.tif"), WriteOptions::default()).unwrap();
     let radius = || oni_app::preferences::Preferences::load(&support).value(oni_measure::roll::BASE_RADIUS_KEY).and_then(serde_json::Value::as_f64);
     let Some(launched) = common::launch(root).with(|o| o.require_roll = true).show() else { return };

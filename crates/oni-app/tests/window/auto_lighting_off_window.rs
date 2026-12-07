@@ -26,7 +26,7 @@ pub(crate) fn the_auto_key_reads_frames_together_off_the_window_and_waits_for_th
         let path = folder.join(n);
         common::graded_tiff(&path, 120, 80, tone);
         let mut s = PipelineSettings::rest(ConversionMode::Negative, false);
-        s.roll_reference = Some(RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false });
+        s.roll_reference = Some(RollReference { id: roll, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false });
         sidecar::write(&s, &path, WriteOptions::default()).unwrap();
     }
     let Some(app) = common::launch(root).show() else { return };

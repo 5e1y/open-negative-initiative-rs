@@ -118,7 +118,9 @@ impl Ctl {
                 }
                 let stopped = stop.load(Ordering::Relaxed);
                 // The bare film is picked in the editor, on the roll measured: until then its colour waits on it.
-                let reference = if stopped { None } else { roll::combined(&frames, film, None).map(|r| oni_settings::frame::RollReference { awaiting_base: true, ..r }) };
+                let channels = jobs.first().is_some_and(|j| j.start.camera_channels);
+                let awaiting = |r| oni_settings::frame::RollReference { awaiting_base: true, camera_channels: channels, ..r };
+                let reference = if stopped { None } else { roll::combined(&frames, film, None).map(awaiting) };
                 let mut written: Option<Written> =
                     reference.map(|reference| jobs.iter().map(|j| (j.path.clone(), j.before.clone(), oni_core::balance::written(&reference, &j.start))).collect());
                 // The white stands on the window's white, there without the base; the balance waits on the base's pick.

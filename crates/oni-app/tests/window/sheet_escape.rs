@@ -1,7 +1,7 @@
 //! Escape answers the sheet over the window after a press beside its card, whatever key it holds:
 //! a default key, none, or a working stage with no commit.
 
-use oni_app::{Confirm, Converting, DngStage, Unsaved, Upgraded};
+use oni_app::{Confirm, Converting, DngStage, Remeasure, Unsaved, Upgraded};
 use slint::ComponentHandle;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -72,4 +72,12 @@ pub(crate) fn escape_answers_every_sheet_after_a_press_beside_it() {
     escape_after_a_press(&|| c.set_shown(true));
     assert!(c.get_shown(), "the measure sees a sheet Escape leaves");
     assert_eq!(heard.borrow().len(), 4, "the choice heard nothing");
+    // A roll measured again holds the window until it lands: Escape leaves its sheet, which answers nothing.
+    c.set_shown(false);
+    let r = w.global::<Remeasure>();
+    r.set_count("7 of 18".into());
+    r.set_fraction(7.0 / 18.0);
+    escape_after_a_press(&|| r.set_shown(true));
+    assert!(r.get_shown(), "Escape lifts the roll's measure");
+    rig.shot("remeasure-sheet");
 }

@@ -11,7 +11,7 @@ use oni_settings::{ConversionMode, PipelineSettings};
 #[test]
 fn compares_before_is_the_frame_at_rest_with_its_window_rig_capture_and_crop_and_its_dust_bare() {
     let rest = PipelineSettings::rest(ConversionMode::Negative, true);
-    let roll = RollReference { id: Id::new(), stops: [0.4, 0.0, -0.3], black: [0.19, 0.23, 0.31], white: [0.53, 0.58, 0.67], base: None, median: None, awaiting_base: false };
+    let roll = RollReference { id: Id::new(), stops: [0.4, 0.0, -0.3], black: [0.19, 0.23, 0.31], white: [0.53, 0.58, 0.67], base: None, median: None, awaiting_base: false, camera_channels: false };
     let mut edited = balance::written(&roll, &rest);
     edited.geometry.crop = Rect { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
     edited.flat_field = FlatField { mask: FlatFieldMask::Custom, custom: Some("3f9a0c7d51e2b846".into()), amount: 1.0, ..FlatField::default() };

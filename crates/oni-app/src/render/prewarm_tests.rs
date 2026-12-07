@@ -14,6 +14,36 @@ fn notch(engine: &mut Engine, s: &PipelineSettings) {
     engine.resident(&negative, s, None).unwrap();
 }
 
+/// Every kernel compiled by the device's own shader compiler, DXC or FXC on Windows as the PC's DLLs choose: a
+/// pipeline refused there leaves every submission holding it refused, and every render waiting on it fails.
+#[test]
+fn every_kernel_the_prewarm_reaches_compiles_on_this_device() {
+    let Ok(device) = Device::open() else {
+        eprintln!("no adapter: the kernels' compilation is not exercised");
+        return;
+    };
+    let warm = Engine::shared(&device);
+    let mut engine = warm.lock().unwrap();
+    let scope = device.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    engine.prewarm();
+    if let Some(e) = pollster::block_on(scope.pop()) {
+        panic!("a kernel is refused on {:?}: {e}", device.adapter.get_info().backend);
+    }
+    // Twin: a pipeline the device refuses is seen by the same scope.
+    let scope = device.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let source = wgpu::ShaderSource::Wgsl("@compute @workgroup_size(1) fn main() {}".into());
+    let module = device.device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("twin"), source });
+    let _ = device.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+        label: Some("twin"),
+        layout: None,
+        module: &module,
+        entry_point: Some("absent"),
+        compilation_options: Default::default(),
+        cache: None,
+    });
+    assert!(pollster::block_on(scope.pop()).is_some(), "a refused pipeline goes unseen");
+}
+
 #[test]
 fn a_prewarmed_engine_compiles_nothing_on_its_first_busy_notch() {
     let Ok(device) = Device::open() else {

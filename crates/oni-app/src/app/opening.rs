@@ -105,6 +105,9 @@ impl Ctl {
         }
         self.prefetch_neighbours(path);
         self.journal_opened(path);
+        if !absent {
+            self.channels_owed();
+        }
         true
     }
 

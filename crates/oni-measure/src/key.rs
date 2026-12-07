@@ -184,6 +184,10 @@ pub type Reading = dyn Fn(&Path, &PipelineSettings) -> String + Send + Sync;
 /// Measuring copies kept: the open frame and the one before, 21 MB each at 1400 px.
 const KEPT: usize = 2;
 
+/// How far a disc may read from a picked bare film and still stand on it: the decode it was picked on reads it again
+/// within 0.0002 of the window; another decode, an older engine's, lies farther and is never taken for it.
+pub const BASE_FOUND: f32 = 0.001;
+
 /// The key on files: each decoded as the app decodes it, reduced to its preview then to the
 /// measuring side, then read on a graph of its own.
 pub struct Measurer {
@@ -289,6 +293,17 @@ impl Measurer {
     /// from, so the base belongs to the decode the roll's frames are read on.
     pub fn base(&self, path: &str, start: &PipelineSettings, unit: Point, radius: f64) -> Option<[f32; 3]> {
         self.with(path, start, |r, copy| base(r, copy, start, unit, radius))
+    }
+
+    /// Where on the frame a disc of `radius` reads `picked` on `start`, the decode it was picked on: the point reading
+    /// nearest and how far it reads, if within `BASE_FOUND` on every channel.
+    pub fn base_found(&self, path: &str, start: &PipelineSettings, picked: [f32; 3], radius: f64) -> Option<(Point, f32)> {
+        self.with(path, start, |r, copy| {
+            let graduated = r.plane(copy, &bare(start), Stage::Levels)?;
+            let (width, height, pixels) = graduated.bitmap(&graduated.extent());
+            let step = (radius.ceil() as usize).max(2);
+            pipette::nearest(&pixels, width, height, picked, radius, step).filter(|(_, gap)| *gap <= BASE_FOUND)
+        })
     }
 }
 

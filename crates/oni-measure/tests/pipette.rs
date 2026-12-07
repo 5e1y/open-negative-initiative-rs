@@ -74,3 +74,19 @@ fn a_disc_off_the_frame_reads_nothing_and_one_at_its_edge_reads_what_it_holds() 
     // Twin: the corner holds about a quarter of the disc, never the whole of it.
     assert!(edge.pixels < disc_offsets(4.0).len() / 2 && edge.pixels > 0, "{} px at the corner", edge.pixels);
 }
+
+#[test]
+fn the_disc_reading_a_picked_bare_film_is_found_where_it_lies() {
+    let (w, h) = (120usize, 80usize);
+    let mut pixels = vec![[0.6f32, 0.5, 0.4, 1.0]; w * h];
+    for y in 50..70 {
+        for x in 20..40 {
+            pixels[y * w + x] = [0.21, 0.33, 0.47, 1.0];
+        }
+    }
+    let (unit, gap) = pipette::nearest(&pixels, w, h, [0.21, 0.33, 0.47], 4.0, 4).unwrap();
+    assert!(gap < 1e-6 && (20.0..40.0).contains(&(unit.x * w as f64)) && (50.0..70.0).contains(&(unit.y * h as f64)), "{unit:?} {gap}");
+    // Twin: a film the frame holds nowhere is never found close.
+    let (_, far) = pipette::nearest(&pixels, w, h, [0.05, 0.9, 0.1], 4.0, 4).unwrap();
+    assert!(far > oni_measure::key::BASE_FOUND, "{far}");
+}
