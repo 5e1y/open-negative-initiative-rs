@@ -151,7 +151,7 @@ enum Pending {
     UpdatePreset(oni_settings::Id),
     ResetToDefault(oni_library::roll_membership::ResetReach),
     NewRoll(Box<oni_library::roll_folder::Plan>, bool),
-    QuitAnyway,
+    Quit(actions::Quit),
     DownloadUpdate,
     Locate(navigator::Asked),
     Run(Box<dyn FnOnce(&Rc<Ctl>)>),
@@ -212,8 +212,8 @@ pub struct State {
     folder: Option<folder::Folder>,
     heading: Option<String>,
     preferences: Preferences,
-    /// The interface thread's own connection to the index; a read opens its own.
-    index: Option<LibraryIndex>,
+    /// The index's keeper, which this thread hands its writes and asks to, and a line a volume reading rows again.
+    rereads: library::Rereads,
     index_path: PathBuf,
     /// A folder read asked stops the one under way; a folder opened or moved, the thumbnails' pass.
     reads: crate::ticket::Ticket,

@@ -12,6 +12,8 @@ pub const BUSY: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// What every write of the index is counted as where the interface thread makes it (`oni_settings::waits`).
 pub(crate) const WRITE: &str = "index::write";
+/// What every read of the index is counted as where the interface thread makes it.
+pub(crate) const READ: &str = "index::read";
 
 /// One member of the library as the gallery cuts it, cached from its file and its sidecar.
 #[derive(Debug, Clone, PartialEq)]
@@ -300,9 +302,11 @@ mod columns;
 mod forget;
 mod frames;
 mod gear;
+pub mod keeper;
 mod moved;
 pub use columns::{MarkerGear, marker_gear};
 pub use gear::{GearCounts, key as gear_key};
+pub use keeper::{Held, Keeper, Line};
 pub mod listed;
 pub use frames::{shown, trashed};
 pub mod prune;

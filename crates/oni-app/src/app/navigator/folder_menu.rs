@@ -197,12 +197,13 @@ impl Ctl {
         }
         let target = paths::join(&paths::parent(path), trimmed);
         let (from, to, name) = (path.to_owned(), target.clone(), trimmed.to_owned());
-        let drafts = self.drafts_drained();
+        let (drafts, rereads) = (self.drafts_drained(), self.state.borrow().rereads.clone());
         let run = move || {
-            // The drafts queued and every sidecar write posted for the folder's photos land before it moves, none laid
-            // while it moves.
+            // The drafts queued, every sidecar write posted for the folder's photos and every read of their rows land
+            // before it moves, none laid while it moves.
             drafts();
             oni_settings::sidecar::pending::settle_under(&[Path::new(&from)]);
+            rereads.settle_under(&[&from]);
             let _held = oni_settings::sidecar::held::hold_under(Path::new(&from));
             renamed_on_disk(&from, &to)?;
             if let Some(mut film) = folders::roll(&to) {

@@ -47,6 +47,7 @@ fn over(slot: &Slot, now: Option<Stamp>) -> bool {
 /// settings win, kept edits included, as they were read with them. Another file's at the same path stays beside it.
 pub(crate) fn offer(snapshot: Snapshot, by: u64) {
     let mut s = slots();
+    seen(&snapshot);
     let at = s.entry(snapshot.original.clone()).or_default();
     match at.iter_mut().find(|w| w.snapshot.stamp == snapshot.stamp) {
         Some(w) => {
@@ -70,6 +71,54 @@ pub fn served(original: &Path) -> Option<PipelineSettings> {
 /// `served` for the file `now` describes.
 pub fn served_as(original: &Path, now: Option<Stamp>) -> Option<PipelineSettings> {
     slots().get(original)?.iter().rev().find(|w| over(w, now)).map(|w| w.snapshot.settings.clone())
+}
+
+/// The writes of an original's sidecar since the watch began, the newest a file: a read made on another thread lays them
+/// as it lands, as a write landed meanwhile has left its slot.
+#[derive(Debug)]
+pub struct Watch(u64);
+
+struct Watched {
+    id: u64,
+    original: PathBuf,
+    posted: Vec<(Option<Stamp>, PipelineSettings)>,
+}
+
+static WATCHED: Mutex<Vec<Watched>> = Mutex::new(Vec::new());
+static WATCHES: AtomicU64 = AtomicU64::new(0);
+
+fn watched() -> MutexGuard<'static, Vec<Watched>> {
+    WATCHED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// `snapshot` kept by every watch of its original as the newest write of its file, posted or made on the spot.
+fn seen(snapshot: &Snapshot) {
+    for w in watched().iter_mut().filter(|w| w.original == snapshot.original) {
+        w.posted.retain(|(stamp, _)| *stamp != snapshot.stamp);
+        w.posted.push((snapshot.stamp, snapshot.settings.clone()));
+    }
+}
+
+/// Watches the writes of `original`'s sidecar from now until the watch is dropped.
+pub fn watch(original: &Path) -> Watch {
+    let id = WATCHES.fetch_add(1, Ordering::Relaxed);
+    watched().push(Watched { id, original: original.to_path_buf(), posted: Vec::new() });
+    Watch(id)
+}
+
+impl Watch {
+    /// The settings of the newest write since the watch began over the file `now` describes.
+    pub fn posted(&self, now: Option<Stamp>) -> Option<PipelineSettings> {
+        let watched = watched();
+        let posted = &watched.iter().find(|w| w.id == self.0)?.posted;
+        posted.iter().rev().find(|(stamp, _)| stamp.is_none() || *stamp == now).map(|(_, settings)| settings.clone())
+    }
+}
+
+impl Drop for Watch {
+    fn drop(&mut self) {
+        watched().retain(|w| w.id != self.0);
+    }
 }
 
 /// A sidecar's bytes holding the settings `served` gives: what a reader of the settings alone reads in place of the file's.
@@ -143,8 +192,10 @@ pub(crate) fn wait_beat(beat: u64, until: Option<Instant>) {
     }
 }
 
-/// The kept edits of the file now at `original` gone, as a write made on the spot carrying them landed.
-pub(crate) fn written(original: &Path) {
+/// The kept edits of the file now at `snapshot`'s original gone, as a write made on the spot carrying them landed.
+pub(crate) fn written(snapshot: &Snapshot) {
+    seen(snapshot);
+    let original = snapshot.original.as_path();
     if !slots().contains_key(original) {
         return;
     }
@@ -181,6 +232,9 @@ pub(crate) fn discard(original: &Path, made_over: Option<Stamp>) -> bool {
     let Some(at) = s.get_mut(original) else { return false };
     let had = at.len();
     at.retain(|w| w.snapshot.stamp != made_over);
+    for w in watched().iter_mut().filter(|w| w.original == original) {
+        w.posted.retain(|(stamp, _)| *stamp != made_over);
+    }
     let dropped = at.len() < had;
     if at.is_empty() {
         s.remove(original);

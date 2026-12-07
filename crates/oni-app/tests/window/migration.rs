@@ -147,6 +147,8 @@ pub(crate) fn an_original_the_opening_downloads_opens_editable() {
     ctl.state.borrow().forget_previews();
     let i = ctl.state.borrow().order().iter().position(|p| *p == path).unwrap() as i32;
     hand.lib().invoke_tile_clicked(i, false, false);
+    // Its reads land while the cloud still keeps it.
+    hand.rig.pump();
     assert!(w.global::<oni_app::Canvas>().get_read_only(), "opened while its original was in the cloud");
     CLOUD.store(false, std::sync::atomic::Ordering::Relaxed);
     hand.rig.until("read again once decoded", Duration::from_secs(30), || !w.global::<oni_app::Canvas>().get_read_only());

@@ -19,6 +19,7 @@ impl LibraryIndex {
     /// Every row at `folder` or under it, in `all`'s order; the rows of other folders are left in
     /// SQLite, never read into rows.
     pub fn under(&self, folder: &str) -> Vec<Entry> {
+        let _wait = oni_settings::waits::wait(super::READ);
         let sql = format!("SELECT {COLUMNS} FROM photos WHERE path LIKE ? ESCAPE '\\' ORDER BY COALESCE(captured_at, imported_at) ASC, path ASC");
         let Ok(mut statement) = self.connection.prepare_cached(&sql) else { return Vec::new() };
         let Ok(rows) = statement.query_map([head_pattern(folder)], entry) else { return Vec::new() };
@@ -27,6 +28,7 @@ impl LibraryIndex {
 
     /// The paths of `under`'s rows alone.
     pub fn paths_under(&self, folder: &str) -> HashSet<String> {
+        let _wait = oni_settings::waits::wait(super::READ);
         let Ok(mut statement) = self.connection.prepare_cached("SELECT path FROM photos WHERE path LIKE ? ESCAPE '\\'") else { return HashSet::new() };
         let Ok(rows) = statement.query_map([head_pattern(folder)], |r| r.get::<_, String>(0)) else { return HashSet::new() };
         rows.filter_map(Result::ok).filter(|p| holds(folder, p)).collect()
@@ -34,6 +36,7 @@ impl LibraryIndex {
 
     /// Every path the index holds, no row read whole.
     pub fn paths(&self) -> HashSet<String> {
+        let _wait = oni_settings::waits::wait(super::READ);
         let Ok(mut statement) = self.connection.prepare_cached("SELECT path FROM photos") else { return HashSet::new() };
         let Ok(rows) = statement.query_map([], |r| r.get::<_, String>(0)) else { return HashSet::new() };
         rows.filter_map(Result::ok).collect()
@@ -41,6 +44,7 @@ impl LibraryIndex {
 
     /// The paths whose fingerprint starts with `mark`.
     pub fn marked(&self, mark: &str) -> Vec<String> {
+        let _wait = oni_settings::waits::wait(super::READ);
         let Ok(mut statement) = self.connection.prepare_cached("SELECT path FROM photos WHERE substr(fingerprint, 1, length(?1)) = ?1") else { return Vec::new() };
         let Ok(rows) = statement.query_map([mark], |r| r.get::<_, String>(0)) else { return Vec::new() };
         rows.filter_map(Result::ok).collect()
@@ -77,6 +81,7 @@ impl LibraryIndex {
 
     /// The fingerprints two rows or more hold: copies of one file, whose tiles are told apart.
     pub fn copies(&self) -> std::collections::HashSet<String> {
+        let _wait = oni_settings::waits::wait(super::READ);
         let Ok(mut statement) = self.connection.prepare_cached("SELECT fingerprint FROM photos GROUP BY fingerprint HAVING COUNT(*) > 1") else {
             return Default::default();
         };

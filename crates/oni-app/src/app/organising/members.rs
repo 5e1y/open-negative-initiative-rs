@@ -2,6 +2,8 @@
 //! so the Projects tab and every project gesture read the whole library, whatever folder is open.
 
 use super::*;
+use oni_library::index::LibraryIndex;
+use oni_library::project_standing::{Standing, learn, standing};
 use std::borrow::Cow;
 
 impl State {
@@ -41,30 +43,61 @@ fn surveyed(opened: Option<&str>, folder: &str) -> bool {
 }
 
 impl Ctl {
-    /// `checkProjectPhotos`: the members beyond the opened folder read again off the index, where one is
-    /// found this read's; a print a member learns off its file is written at once, for later launches.
+    /// `checkProjectPhotos`: the members beyond the opened folder read again off the index, off this thread, where one is
+    /// found this read's; a print a member learns off its file is kept once it lands, for later launches.
     pub(in crate::app) fn read_standing(&self) {
-        let learned = {
+        self.read_index_library(false);
+    }
+
+    /// The ONI Trash, when `trash`, and the projects' members, read through the index's keeper; the grid laid again
+    /// once they land, where they moved.
+    fn read_index_library(&self, trash: bool) {
+        let (projects, held, found) = {
+            let s = self.state.borrow();
+            // The opened folder's rows stand for themselves, so its members read no row of the index.
+            let held = if s.org.projects.is_empty() { Vec::new() } else { s.rows().to_vec() };
+            (s.org.projects.clone(), held, s.org.found.clone())
+        };
+        let read = move |index: &LibraryIndex| {
+            let trashed = trash.then(|| index.trashed_frames());
+            if projects.is_empty() {
+                return (trashed, Standing::default(), None);
+            }
+            let (mut learned, stood) = (projects.clone(), standing(&projects, &held, index, &found));
+            if !learn(&mut learned, &held, index, &stood) {
+                return (trashed, stood, None);
+            }
+            // A member that learned its print is found by it: the read looks again.
+            (trashed, standing(&learned, &held, index, &found), Some((projects, learned)))
+        };
+        self.ask_index(read, |c, (trashed, stood, learned)| c.library_read(trashed, stood, learned));
+    }
+
+    /// The library's read landed: the projects take the prints learned unless a hand changed them meanwhile, whose own
+    /// read follows; the grid is laid again where the ONI Trash or the members moved.
+    fn library_read(self: &Rc<Self>, trashed: Option<Vec<Entry>>, stood: Standing, learned: Option<(Vec<Project>, Vec<Project>)>) {
+        let (moved, learned) = {
             let mut guard = self.state.borrow_mut();
             let s = &mut *guard;
-            let (learned, standing) = match &s.index {
-                Some(index) if !s.org.projects.is_empty() => {
-                    let rows = s.folder.as_ref().map_or(&[][..], |f| &f.rows);
-                    let stood = oni_library::project_standing::standing(&s.org.projects, rows, index, &s.org.found);
-                    let learned = oni_library::project_standing::learn(&mut s.org.projects, rows, index, &stood);
-                    // A member that learned its print is found by it: the read looks again.
-                    (learned, if learned { oni_library::project_standing::standing(&s.org.projects, rows, index, &s.org.found) } else { stood })
-                }
-                _ => (false, Default::default()),
-            };
-            s.org.standing = standing.rows;
-            s.org.found = standing.found;
-            learned
+            let learned = learned.filter(|(asked, _)| *asked == s.org.projects).map(|(_, learned)| s.org.projects = learned).is_some();
+            let mut moved = learned;
+            if let Some(trashed) = trashed.filter(|t| *t != s.org.trashed) {
+                (s.org.trashed, moved) = (trashed, true);
+            }
+            if stood.rows != s.org.standing || stood.found != s.org.found {
+                (s.org.standing, s.org.found, moved) = (stood.rows, stood.found, true);
+            }
+            (moved, learned)
         };
         if learned {
             self.save_projects();
         }
         self.read_member_rolls();
+        // The grid keeps the picks it still shows, and the bar and the menus act on what it keeps.
+        if moved {
+            self.lay_grid();
+            self.publish_bar();
+        }
     }
 
     /// The roll markers of the members' folders beyond the opened one, read once each off this
@@ -99,7 +132,6 @@ impl Ctl {
     /// The ONI Trash and the projects' members, read for the whole library: a launch with no
     /// folder open lists them as one that opens a folder does.
     pub(in crate::app) fn read_library(&self) {
-        self.read_trashed();
-        self.read_standing();
+        self.read_index_library(true);
     }
 }

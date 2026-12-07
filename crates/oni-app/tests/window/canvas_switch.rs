@@ -72,6 +72,8 @@ pub(crate) fn a_photo_switched_to_holds_the_last_until_its_own_and_numbers_its_c
     let (renders, a_picture) = (ctl.state.borrow().renders(), c.get_frame());
     let b = lib.get_rows().iter().position(|r| r.kind == 2 && r.title == "B").expect("B's row");
     lib.invoke_row_clicked(b as i32, false, false);
+    // B's reads landed, its render not yet.
+    rig.pump();
     assert!(ctl.state.borrow().open_path().unwrap().ends_with("B.tif"));
     assert_eq!(c.get_frame(), a_picture, "A's picture held until B has one");
     assert_eq!(c.get_before().size().width, 0, "nothing of A's before stands under B's name");

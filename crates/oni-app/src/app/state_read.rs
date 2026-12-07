@@ -267,12 +267,8 @@ impl State {
         if let Some((done, total)) = self.together.as_ref().map(|g| g.loaded()).filter(|(done, total)| done < total) {
             return Some(LoadBar::counted(tr("Opening the frames together"), done, total));
         }
-        if let Some(f) = self.frame.as_ref().filter(|f| !f.failed) {
-            let opening = f.decoded_at.map_or(self.opened_at.elapsed(), |at| at.duration_since(self.opened_at));
-            let landed = f.decoded_at.map(|at| at.elapsed());
-            if let Some(hope) = opening_hope(opening, landed, seeded(&f.path)) {
-                return Some(LoadBar::hoped(tr("Loading the photo"), hope));
-            }
+        if let Some(hope) = self.opening_bar() {
+            return Some(LoadBar::hoped(tr("Loading the photo"), hope));
         }
         self.building_full.as_ref().map(|(path, _, began)| LoadBar::hoped(tr("Loading full resolution"), hoped(began.elapsed(), seeded(path))))
     }
@@ -280,7 +276,7 @@ impl State {
     /// the walk group: the open frame's group, which the arrows walk: its project on the Projects tab,
     /// read off its band laid, else its roll or day.
     pub(super) fn walk_frames(&self) -> std::borrow::Cow<'_, [oni_library::Entry]> {
-        let Some(open) = self.open_path() else { return Default::default() };
+        let Some(open) = self.aimed_path() else { return Default::default() };
         let project = self.org.editing_project.filter(|_| self.org.projects_surface).map(|id| id.to_string());
         let band = self.org.bands.iter().find(|b| project.as_ref() == Some(&b.key));
         let frames: Vec<oni_library::Entry> = band.map(|b| b.entries.clone()).unwrap_or_default();
@@ -300,7 +296,7 @@ impl State {
 
     /// The open frame's place in its group, one-based, and the group's count.
     pub fn place(&self) -> Option<(usize, usize)> {
-        let open = self.open_path()?;
+        let open = self.aimed_path()?;
         let frames = self.walk_frames();
         let at = frames.iter().position(|e| e.path == open)?;
         Some((at + 1, frames.len()))
@@ -396,4 +392,4 @@ mod tests {
 }
 
 mod hope;
-use hope::{hoped, opening_hope, seeded};
+use hope::{hoped, seeded};

@@ -13,11 +13,53 @@ use std::time::Duration;
 #[doc(hidden)]
 pub static SLOW_DRIVE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// The card the checks stand for, held once.
-pub(crate) fn drive_held() {
+/// The folders a check holds silent, as a disk that stops answering holds every read and write under it, and how many
+/// reads or writes wait on one.
+static SILENT: Mutex<(Vec<PathBuf>, usize)> = Mutex::new((Vec::new(), 0));
+static ANSWERS: std::sync::Condvar = std::sync::Condvar::new();
+
+/// The card the checks stand for, held once, then a folder held silent until the check lets it answer.
+pub(crate) fn drive_held(at: &Path) {
     let held = SLOW_DRIVE_MS.load(std::sync::atomic::Ordering::Relaxed);
     if held > 0 {
         std::thread::sleep(Duration::from_millis(held));
+    }
+    let mut silent = SILENT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let holds = |s: &(Vec<PathBuf>, usize)| s.0.iter().any(|f| at.starts_with(f));
+    if holds(&silent) {
+        silent.1 += 1;
+        while holds(&silent) {
+            silent = ANSWERS.wait(silent).unwrap_or_else(std::sync::PoisonError::into_inner);
+        }
+        silent.1 -= 1;
+    }
+}
+
+/// `folder` held silent for a check, every sidecar read and flushed write under it waiting until the guard drops.
+#[doc(hidden)]
+pub fn silence(folder: &Path) -> Silenced {
+    SILENT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).0.push(folder.to_path_buf());
+    Silenced(folder.to_path_buf())
+}
+
+#[doc(hidden)]
+pub struct Silenced(PathBuf);
+
+impl Silenced {
+    /// How many reads or writes wait on a silent folder now.
+    pub fn waiting(&self) -> usize {
+        SILENT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).1
+    }
+}
+
+impl Drop for Silenced {
+    fn drop(&mut self) {
+        let mut silent = SILENT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(i) = silent.0.iter().position(|f| *f == self.0) {
+            silent.0.remove(i);
+        }
+        drop(silent);
+        ANSWERS.notify_all();
     }
 }
 
@@ -201,7 +243,7 @@ fn staged_with(path: &Path, private: bool, flush: bool, write: impl FnOnce(&mut 
     let result = options.open(&temporary).and_then(locked).and_then(|mut file| {
         write(&mut file)?;
         if flush {
-            drive_held();
+            drive_held(path);
             flushed(&file)
         } else {
             Ok(())

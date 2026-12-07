@@ -89,7 +89,7 @@ impl Ctl {
 
     /// The photo a row opens.
     fn open_from_row(self: &Rc<Self>, path: &str) {
-        let reopened = self.state.borrow().open_path() == Some(path);
+        let reopened = self.aims_at(path);
         {
             let mut s = self.state.borrow_mut();
             s.designate(path);
@@ -211,9 +211,9 @@ impl Ctl {
                 s.designate(path);
                 s.project_anchored(path);
             }
-            path.filter(|p| s.open_path() != Some(p.as_str()))
+            path
         };
-        if let Some(path) = open {
+        if let Some(path) = open.filter(|p| !self.aims_at(p)) {
             self.open_photo(&path);
         }
         if beside {

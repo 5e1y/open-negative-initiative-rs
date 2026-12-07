@@ -196,12 +196,12 @@ impl Ctl {
         self.publish_tiles();
     }
 
-    /// The selection made beside the open photo: two frames or more show together at once, the open one
-    /// leading when it is among them; one frame shows alone again.
+    /// The selection made beside the open photo: two frames or more show together once their lead is open, the photo
+    /// the editor goes to leading when it is among them; one frame shows alone again.
     pub(in crate::app) fn follow_selection(self: &Rc<Self>) {
         let (selected, open) = {
             let s = self.state.borrow();
-            (s.selected(), s.open_path().map(str::to_string))
+            (s.selected(), s.aimed_path())
         };
         if selected.len() < 2 {
             if self.together_shown() {
@@ -211,10 +211,11 @@ impl Ctl {
             return;
         }
         let lead = open.filter(|o| selected.contains(o)).unwrap_or_else(|| selected[0].clone());
-        if self.state.borrow().open_path() != Some(lead.as_str()) && !self.open_photo(&lead) {
-            return;
+        if self.aims_at(&lead) {
+            self.after_opening(move |c| c.edit_together(selected));
+        } else {
+            self.open_photo_then(&lead, move |c| c.edit_together(selected));
         }
-        self.edit_together(selected);
     }
 
     /// The frames shown together, for the keys that act on all of them.

@@ -166,16 +166,17 @@ impl Ctl {
 
     /// `offerToMoveOut`: asked only of a library member.
     fn offer_to_move_out(&self, path: &str) {
-        let member = {
-            let s = self.state.borrow();
-            match &s.index {
-                Some(index) => index.all().iter().any(|e| e.path == path),
-                None => s.rows().iter().any(|e| e.path == path),
-            }
-        };
-        if member {
-            self.ask_mask(tr(MOVE_OUT.0), tr(MOVE_OUT.1), None, tr("Keep in Library"), tr("Move Out"), Asked::MoveOut(path.to_string()));
+        let shown = self.state.borrow().rows().iter().any(|e| e.path == path);
+        if shown {
+            return self.ask_to_move_out(path.to_owned());
         }
+        // A member the gallery does not show is asked of the index, whose answer asks once it comes.
+        let asked = path.to_owned();
+        self.ask_index(move |index| index.row(&asked).is_some().then_some(asked), |c, member| member.into_iter().for_each(|p| c.ask_to_move_out(p)));
+    }
+
+    fn ask_to_move_out(&self, path: String) {
+        self.ask_mask(tr(MOVE_OUT.0), tr(MOVE_OUT.1), None, tr("Keep in Library"), tr("Move Out"), Asked::MoveOut(path));
     }
 
     /// `moveOut`: the file moved to FlatField Presets off this thread, then the frame closed if open and its neighbour
@@ -185,18 +186,23 @@ impl Ctl {
         if self.state.borrow().open_path() == Some(path) {
             self.state.borrow_mut().store.flush();
         }
-        let (folder, index, discard) = {
+        let (folder, rereads, discard) = {
             let s = self.state.borrow();
-            (flat_fields::presets(&s.support), s.index.is_some().then(|| s.index_path.clone()), s.discard.clone())
+            (flat_fields::presets(&s.support), s.rereads.clone(), s.discard.clone())
         };
         let moving = path.to_owned();
         let run = move || {
             let original = Path::new(&moving);
-            // The sidecar's writes posted land first, and none is laid while the move takes it to the Trash.
+            // The sidecar's writes posted land first, a read of its row is laid, and none is laid while the move takes
+            // it to the Trash.
             oni_settings::sidecar::pending::settle(&[original]);
+            rereads.settle_under(&[&moving]);
             let _held = oni_settings::sidecar::held::hold(original);
-            let index = index.and_then(|at| oni_library::index::LibraryIndex::open(&at));
-            flat_fields::move_out(&moving, &folder, index.as_ref(), &flat_fields::Moving::through(&*discard))
+            let moved = flat_fields::move_out(&moving, &folder, None, &flat_fields::Moving::through(&*discard));
+            if moved.is_some() {
+                rereads.keeper().post(move |index| drop(index.map(|i| i.remove(&moving))));
+            }
+            moved
         };
         let path = path.to_owned();
         self.moves_on_disk(tr("Move Out"), vec![path.clone()], run, move |c, moved| c.moved_out(&path, moved));
@@ -236,7 +242,7 @@ impl Ctl {
             return;
         }
         match neighbour {
-            Some(next) if self.open_in_editor(&next) => self.write_settings(|s| s.flat_field = carried),
+            Some(next) if self.open_in_editor_then(&next, move |c| c.write_settings(move |s| s.flat_field = carried)) => {}
             _ => {
                 self.leave_editor();
                 self.blank_canvas();

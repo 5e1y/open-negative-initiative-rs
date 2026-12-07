@@ -29,6 +29,8 @@ fn opened(require_roll: bool, name: &str) {
     rig.freeze();
     lib.invoke_tile_clicked(1, false, false);
     lib.invoke_tile_clicked(1, false, false);
+    // The tile lifts as its photo's reads land, the clock still held.
+    rig.pump();
     // A roll never prepared opens nothing: no tile lifts, the notice says why, and Prepare stays shut.
     if require_roll {
         rig.thaw();

@@ -63,7 +63,10 @@ impl Shell {
         Preferences::load(&options.support).auto_modes().make_current();
         crate::language::speak(crate::language::chosen(&Preferences::load(&options.support)));
         laps.lap("the preferences and the language");
-        let index = LibraryIndex::open(&index_path);
+        // The index opens on its keeper's thread: this one hands it work and never waits on the file.
+        let index = oni_library::index::Keeper::open(index_path.clone());
+        let lines = options.computer.clone();
+        let rereads = crate::library::Rereads::new(index, move |path| lines.volume_root(path));
         laps.lap("the library index");
         let kernel = display::Gpu::new(&device);
         laps.lap("the display kernel");
@@ -84,7 +87,7 @@ impl Shell {
             folder: None,
             heading: None,
             preferences: Preferences::load(&options.support),
-            index,
+            rereads,
             index_path,
             reads: Default::default(),
             folder_turns: Default::default(),
@@ -358,7 +361,11 @@ impl Ctl {
         migrating::stop_migration();
         // The journal's thread writes what it was handed before the process ends.
         let _ = year::journal_in(&self.state.borrow().support).read();
-        self.flush_landed()
+        let failure = self.flush_landed();
+        // The rows handed to the index land too, but a read stuck on a disk that does not answer.
+        let rereads = self.state.borrow().rereads.clone();
+        rereads.drain(super::opening::UNANSWERED);
+        failure
     }
 
     /// The open frame's settings posted, and every write posted landed or refused but on a disk that does not answer; the

@@ -126,7 +126,8 @@ fn fresh(mosaic: bool, foreign: bool) -> Loaded {
 /// The settings of a write posted and not yet landed are read in place of the disk's.
 pub fn read(original: &Path, mosaic: bool) -> Result<Loaded, Error> {
     let _wait = crate::waits::wait("sidecar::read");
-    served(read_stored(original, mosaic), original)
+    let posted = pending::served(original);
+    served(read_stored(original, mosaic), original, posted)
 }
 
 /// `read` of the disk alone: what a field set keeps around the settings a posted write lays later.
@@ -142,19 +143,35 @@ pub(crate) fn read_stored(original: &Path, mosaic: bool) -> Result<Loaded, Error
 /// itself is opened only where that print and the sidecar's name two photos.
 pub fn read_printed(original: &Path, mosaic: bool, print: &str) -> Result<Loaded, Error> {
     let _wait = crate::waits::wait("sidecar::read_printed");
+    let posted = pending::served(original);
     let read = match stored(original) {
         Ok(None) => Ok(fresh(mosaic, false)),
         Ok(Some(bytes)) if identity::foreign_with(&bytes, Some(print), || identity::tail(original)) => Ok(fresh(mosaic, true)),
         Ok(Some(bytes)) => standing(&bytes, original, mosaic),
         Err(e) => Err(e),
     };
-    served(read, original)
+    served(read, original, posted)
 }
 
 /// `read` with the settings of `original`'s write not yet on disk, waiting or kept, which it lays: the app reads
-/// what it wrote, whenever its disk takes it.
-fn served(read: Result<Loaded, Error>, original: &Path) -> Result<Loaded, Error> {
-    let Some(settings) = pending::served(original) else { return read };
+/// what it wrote, whenever its disk takes it. A write landing during the read leaves its slot unseen: `posted` holds it.
+fn served(read: Result<Loaded, Error>, original: &Path, posted: Option<PipelineSettings>) -> Result<Loaded, Error> {
+    laid(read, pending::served(original).or(posted))
+}
+
+/// `served` for the file `now` describes, from memory alone: a read made off the interface thread takes there the
+/// writes posted since.
+pub fn served_as(read: Result<Loaded, Error>, original: &Path, now: Option<writer::Stamp>) -> Result<Loaded, Error> {
+    laid(read, pending::served_as(original, now))
+}
+
+/// `read` under the newest write posted since `watch` began over the file `now` describes, landed or not.
+pub fn since(read: Result<Loaded, Error>, watch: &pending::Watch, now: Option<writer::Stamp>) -> Result<Loaded, Error> {
+    laid(read, watch.posted(now))
+}
+
+fn laid(read: Result<Loaded, Error>, settings: Option<PipelineSettings>) -> Result<Loaded, Error> {
+    let Some(settings) = settings else { return read };
     let mut loaded = read?;
     loaded.is_new &= settings == PipelineSettings::rest(ConversionMode::Negative, settings.decoded_from_mosaic);
     loaded.settings = settings;
@@ -190,7 +207,7 @@ fn refused(why: Refusal) -> Error {
 
 /// The sidecar's bytes, `None` when absent; a name too long for the file system names none.
 fn stored(original: &Path) -> Result<Option<Vec<u8>>, Error> {
-    crate::atomic::drive_held();
+    crate::atomic::drive_held(original);
     match std::fs::read(url_for(original)) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(e) if matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::InvalidFilename) => Ok(None),
@@ -266,7 +283,7 @@ pub fn write(settings: &PipelineSettings, original: &Path, options: WriteOptions
 fn laid_now(settings: &PipelineSettings, original: &Path, options: WriteOptions) -> Result<(), Error> {
     let snapshot = writer::Snapshot::new(original.to_path_buf(), settings.clone()).preserving(options.preserving_revision);
     writer::lay(&snapshot, options, true)?;
-    pending::written(original);
+    pending::written(&snapshot);
     Ok(())
 }
 

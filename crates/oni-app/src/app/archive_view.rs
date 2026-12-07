@@ -58,11 +58,10 @@ impl Ctl {
 
     /// A roll marker this app just wrote, laid as the survey would have read it, with no read back.
     pub(super) fn roll_written(&self, folder: &str, film: Option<oni_settings::Film>) {
-        let mut s = self.state.borrow_mut();
         // The folder's rows keep the roll it names, so a count of the gear reads no marker.
-        if let Some(index) = &s.index {
-            let _ = index.set_marker(folder, film.as_ref());
-        }
+        let (marked, marker) = (folder.to_owned(), film.clone());
+        self.index_write(move |index| drop(index.set_marker(&marked, marker.as_ref())));
+        let mut s = self.state.borrow_mut();
         let Some(shown) = s.folder.as_mut() else { return };
         // Its rows in memory too, so the gallery's filters see the body and lens it names before any read.
         let (body, lens) = oni_library::index::marker_gear(film.as_ref());

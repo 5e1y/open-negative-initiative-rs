@@ -21,6 +21,7 @@ pub type Stamp = (u64, Option<std::time::SystemTime>);
 
 /// The stamp of the file at `original`; none where none can be seen.
 pub fn stamp(original: &Path) -> Option<Stamp> {
+    let _wait = crate::waits::wait("sidecar::stamp");
     std::fs::metadata(original).ok().map(|m| (m.len(), m.modified().ok()))
 }
 

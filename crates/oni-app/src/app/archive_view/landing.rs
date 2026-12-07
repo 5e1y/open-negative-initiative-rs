@@ -19,17 +19,20 @@ impl Ctl {
     /// The read on its own thread and its own connection; each landing comes back to this thread.
     /// A read asked after it stops it and lands nothing, so an older survey never lands after a newer one.
     pub(super) fn read_folder(self: &Rc<Self>, folder: String, index_path: PathBuf) {
-        let (asked, computer, filter) = {
+        let (asked, computer, filter, rereads) = {
             let mut s = self.state.borrow_mut();
             if s.read_waits() {
                 return;
             }
             s.org.reads += 1;
-            (s.reads.next(), s.nav.computer.clone(), s.filter.clone())
+            (s.reads.next(), s.nav.computer.clone(), s.filter.clone(), s.rereads.clone())
         };
         std::thread::Builder::new()
             .name("library".into())
             .spawn(move || {
+                // What the window handed the index before is laid first: a move's rows, a gesture's rows read again.
+                rereads.settle_under(&[&folder]);
+                rereads.keeper().settled();
                 let Some(index) = LibraryIndex::open(&index_path) else {
                     return with_shell(|c| c.told(tr("Something Went Wrong"), tr("The library index cannot be opened")));
                 };

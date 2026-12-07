@@ -24,6 +24,18 @@ pub(super) fn opening_hope(opening: std::time::Duration, landed: Option<std::tim
     }
 }
 
+impl super::State {
+    /// The opening's bar: from its ask until its photo has landed and its decode is in, the photo asked first.
+    pub(super) fn opening_bar(&self) -> Option<f32> {
+        if let Some((path, since)) = self.asked_opening() {
+            return opening_hope(since.elapsed(), None, seeded(&path));
+        }
+        let f = self.frame.as_ref().filter(|f| !f.failed)?;
+        let opening = f.decoded_at.map_or(self.opened_at.elapsed(), |at| at.duration_since(self.opened_at));
+        opening_hope(opening, f.decoded_at.map(|at| at.elapsed()), seeded(&f.path))
+    }
+}
+
 /// A photo's own seed for its bar's hold: the same photo holds at the same place.
 pub(super) fn seeded(path: &str) -> u64 {
     use std::hash::{Hash, Hasher};

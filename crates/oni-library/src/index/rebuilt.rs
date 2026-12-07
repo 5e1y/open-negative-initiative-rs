@@ -17,6 +17,7 @@ pub(super) fn lacks_photos(connection: &Connection) -> rusqlite::Result<bool> {
 impl LibraryIndex {
     /// When the rows were last thrown away; `None` when this app never saw the table made.
     pub fn rebuilt(&self) -> Option<SystemTime> {
+        let _wait = oni_settings::waits::wait(super::READ);
         let at: f64 = self.connection.query_row("SELECT at FROM rebuilt", [], |r| r.get(0)).ok()?;
         UNIX_EPOCH.checked_add(Duration::try_from_secs_f64(at).ok()?)
     }

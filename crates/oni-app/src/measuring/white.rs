@@ -9,22 +9,23 @@ use std::sync::Mutex;
 static KEPT: Mutex<Vec<(String, AutoWhite, bool)>> = Mutex::new(Vec::new());
 const REMEMBERED: usize = 512;
 /// The state each photo open was last asked for, as the hand left it: a reading of an earlier one never reaches its sidecar.
-static ASKED: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+static ASKED: Mutex<Vec<(String, PipelineSettings)>> = Mutex::new(Vec::new());
 
-/// The open photo asked for as it shows now, so a reading under way of an earlier state stays out of its sidecar.
+/// The open photo asked for as it shows now, so a reading under way of an earlier state stays out of its sidecar; its
+/// settings kept, their fingerprint read off the interface thread as a reading ends.
 pub fn asked(path: &str, s: &PipelineSettings) {
-    let Some(print) = super::fingerprint(path, s) else { return };
     let mut asked = ASKED.lock().unwrap_or_else(|e| e.into_inner());
     asked.retain(|(p, _)| p != path);
     if asked.len() >= REMEMBERED {
         asked.remove(0);
     }
-    asked.push((path.to_string(), print));
+    asked.push((path.to_string(), s.clone()));
 }
 
 /// Whether `print` is the state the photo was last asked for, or none was asked.
 fn current(path: &str, print: &str) -> bool {
-    ASKED.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(p, _)| p == path).is_none_or(|(_, q)| q == print)
+    let asked = ASKED.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(p, _)| p == path).map(|(_, s)| s.clone());
+    asked.is_none_or(|s| super::fingerprint(path, &s).as_deref() == Some(print))
 }
 
 fn remember(path: &str, white: AutoWhite, written: bool) {

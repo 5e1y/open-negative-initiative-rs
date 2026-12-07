@@ -80,6 +80,8 @@ pub(crate) fn the_flight_and_the_panes_are_drawn_on_their_way_after_the_timers_r
     let flight = drawn_after(rig, "flight", || {
         lib.invoke_tile_clicked(1, false, false);
         lib.invoke_tile_clicked(1, false, false);
+        // The tile lifts as its photo's reads land, the clock still held.
+        rig.pump();
     });
     // The canvas's middle, where the photo lands.
     moving_at_first("the flight into the editor", &flight, (500, 300, 900, 600), 76, 0.3);

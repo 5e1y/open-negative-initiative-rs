@@ -84,14 +84,16 @@ impl Ctl {
             return;
         }
         let parent = plan.parent.clone();
-        let drafts = self.drafts_drained();
+        let (drafts, rereads) = (self.drafts_drained(), self.state.borrow().rereads.clone());
         self.moves_on_disk(
             tr("Moving the photos into the roll"),
             moving.iter().filter(|m| oni_library::library::is_importable(Path::new(&m.from))).map(|m| m.from.clone()).collect(),
             move || {
-                // The drafts queued for the photos land before they move, and a sidecar write posted for one beside it.
+                // The drafts queued for the photos land before they move, a sidecar write posted for one beside it, and
+                // a read of its row is laid.
                 drafts();
                 oni_settings::sidecar::pending::settle_under(&moving.iter().map(|m| Path::new(&m.from)).collect::<Vec<_>>());
+                rereads.settle_under(&moving.iter().map(|m| m.from.as_str()).collect::<Vec<_>>());
                 roll_folder::carry_out(&plan, &roll_folder::rename_new).map_err(|e| oni_library::refusal::cause(&e))
             },
             move |c, made| c.new_roll_landed(&parent, made, named),
@@ -170,10 +172,8 @@ impl Ctl {
             s.folder_turns.supersede();
             // The store first: the open frame's next write and the edits kept unsaved go to the new path.
             s.store.follow(moves);
-            if let Some(index) = &s.index {
-                let pairs: Vec<(String, String)> = moves.iter().map(|m| (m.from.clone(), m.to.clone())).collect();
-                let _ = index.moved(&pairs);
-            }
+            let pairs: Vec<(String, String)> = moves.iter().map(|m| (m.from.clone(), m.to.clone())).collect();
+            s.rereads.keeper().post(move |index| drop(index.map(|i| i.moved(&pairs))));
             let shown = s.folder.as_mut().map(|f| f.rows.iter_mut()).into_iter().flatten();
             for row in shown.chain(s.org.standing.iter_mut()).chain(s.org.trashed.iter_mut()) {
                 carry(&mut row.path);
@@ -219,7 +219,8 @@ impl Ctl {
             }
             self.publish_tree();
         }
-        if let Some(to) = reopen {
+        let asked = self.opening_moved(&moved);
+        if let Some(to) = reopen.filter(|_| !asked) {
             self.open_photo(&to);
         }
         self.read_again();

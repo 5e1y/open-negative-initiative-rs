@@ -103,13 +103,20 @@ impl Studio {
         &self.lens.window
     }
 
-    /// Runs what background threads posted, then the timers and animations.
+    /// Runs what background threads posted, then the timers and animations, until an opening's reads or a gesture's
+    /// writes have landed, so a take films what the app lays once they land.
     pub fn pump(&self) {
-        let jobs: Vec<Queued> = std::mem::take(&mut *self.queue.lock().unwrap());
-        for job in jobs {
-            job();
+        let start = Instant::now();
+        loop {
+            let jobs: Vec<Queued> = std::mem::take(&mut *self.queue.lock().unwrap());
+            jobs.into_iter().for_each(|job| job());
+            slint::platform::update_timers_and_animations();
+            if !oni_app::app::landing_awaited_here() {
+                return;
+            }
+            assert!(start.elapsed() < Duration::from_secs(60) * super::stretch(), "a gesture's writes or reads never landed");
+            std::thread::sleep(Duration::from_millis(2));
         }
-        slint::platform::update_timers_and_animations();
     }
 
     pub fn until(&self, what: &str, limit: Duration, done: impl Fn() -> bool) {

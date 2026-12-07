@@ -206,6 +206,9 @@ pub struct Notches {
     histograms: Ring,
     /// Each store publish's time on the interface thread.
     publishes: Ring,
+    /// Each opening's ask, and each landing, on the interface thread.
+    asks: Ring,
+    landings: Ring,
 }
 
 /// The last samples, `KEPT` at most, and how many came.
@@ -246,6 +249,23 @@ impl Notches {
         }
         let c = Centiles::of(&self.publishes.kept);
         format!("publish: {} on the interface thread, p50 {:.2} ms, p99 {:.2} ms, worst {:.2} ms", self.publishes.seen, ms(c.p50), ms(c.p99), ms(c.worst))
+    }
+
+    /// A step of an opening on the interface thread: its ask, else its landing.
+    pub fn record_opening(&mut self, took: Duration, asked: bool) {
+        if asked { self.asks.push(took) } else { self.landings.push(took) }
+    }
+
+    /// The interface thread's time an opening asked over the run, the bench's line.
+    pub fn openings(&self) -> String {
+        if self.asks.kept.is_empty() || self.landings.kept.is_empty() {
+            return "opening: none landed".into();
+        }
+        let (a, l) = (Centiles::of(&self.asks.kept), Centiles::of(&self.landings.kept));
+        let each = self.asks.kept.iter().chain(&self.landings.kept).sum::<Duration>() / self.asks.kept.len() as u32;
+        let asks = format!("an ask p50 {:.2} ms, worst {:.2} ms", ms(a.p50), ms(a.worst));
+        let landings = format!("a landing p50 {:.2} ms, p99 {:.2} ms, worst {:.2} ms", ms(l.p50), ms(l.p99), ms(l.worst));
+        format!("opening: {} asked, {:.2} ms an opening on the interface thread; {asks}; {landings}", self.asks.seen, ms(each))
     }
 
     /// The histograms' lag behind their frames over the run, the bench's line.

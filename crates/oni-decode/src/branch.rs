@@ -49,7 +49,12 @@ pub fn named_decodable(path: &Path) -> bool {
 
 /// The format of a file neither LibRaw, the linear container nor an image reader takes: `AVIF`, `PSD`.
 pub fn unsupported_format(path: &Path) -> Option<String> {
-    (route(path) == Branch::Plain).then(|| plain::unsupported(path)).flatten()
+    unsupported_on(path, route(path))
+}
+
+/// `unsupported_format` of a file `route` already sorted on `branch`.
+pub fn unsupported_on(path: &Path, branch: Branch) -> Option<String> {
+    (branch == Branch::Plain).then(|| plain::unsupported(path)).flatten()
 }
 
 /// Whether `path` decodes through LibRaw's mosaic, which the settings' migration shares with the decode.

@@ -178,18 +178,21 @@ impl Ctl {
             && let Some(first) = written.first()
         {
             self.state.borrow_mut().designate(first);
-            if open.as_ref() != Some(first) {
+            if !self.aims_at(first) {
                 self.open_photo(first);
             }
         }
-        laps.lap("the first photo opened");
+        laps.lap("the first photo asked");
         if whole {
             self.state.borrow_mut().picks.selection = prepared.into_iter().collect();
         }
         self.follow_selection();
         laps.lap("the selection followed");
-        self.state.borrow_mut().prepare.landed_alone = !whole;
-        self.publish_landed();
+        // Laid once the first photo has opened, as an opening leaves the frame a measure landed on.
+        self.after_opening(move |c| {
+            c.state.borrow_mut().prepare.landed_alone = !whole;
+            c.publish_landed();
+        });
         self.publish_tiles();
         self.publish_organising();
         self.publish_tree();

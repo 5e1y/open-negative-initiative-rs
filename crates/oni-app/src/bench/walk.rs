@@ -102,7 +102,7 @@ pub(super) fn walk(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
                 if pace + 1 < PACES.len() {
                     step.set(Step::Walking { pace: pace + 1, press: 0, at: Instant::now() });
                 } else {
-                    finish(format!("walk:\n{}", lines.borrow().join("\n")));
+                    finish(format!("walk:\n{}\n{}", lines.borrow().join("\n"), ctl.state.borrow().notches().openings()));
                 }
             }
         }

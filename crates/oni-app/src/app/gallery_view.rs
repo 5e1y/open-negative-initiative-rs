@@ -173,28 +173,50 @@ impl Ctl {
     /// `takeOff`: `load(_:)` unless the photo is the one open, then `mode = .editor`; the one open shown again opens as
     /// a loaded one does, with no mode. A photo of a roll never prepared opens nothing: its roll's Prepare as is the way in.
     pub(super) fn open_in_editor(self: &Rc<Self>, path: &str) -> bool {
+        self.open_in_editor_then(path, |_| {})
+    }
+
+    /// `open_in_editor`, `then` run once the editor shows the photo: at once where it is open, else as its opening lands.
+    pub(super) fn open_in_editor_then(self: &Rc<Self>, path: &str, then: impl FnOnce(&Rc<Ctl>) + 'static) -> bool {
         // A photo may be on its way to another folder: it opens once the move has landed.
         if self.busy_said(tr("Edit")) {
             return false;
         }
-        // From the gallery a notice says why; from the editor the opening itself returns to the gallery.
         let gallery = self.window().is_some_and(|w| w.global::<App>().get_gallery());
-        if gallery && self.state.borrow().prepare.require && !crate::app::organising::roll_card::editable(path) {
+        let together = self.state.borrow().selected();
+        let together = if together.len() > 1 && together.iter().any(|p| p == path) { together } else { Vec::new() };
+        let reopened = self.state.borrow().open_path() == Some(path) && self.aims_at(path);
+        let shown = path.to_string();
+        let entered = move |c: &Rc<Ctl>| {
+            c.entered(&shown, together, reopened);
+            then(c);
+        };
+        // From the gallery a notice says why; from the editor the opening itself returns to the gallery.
+        if !reopened {
+            self.state.borrow_mut().designate(path);
+            return if gallery { self.open_photo_told(path, entered) } else { self.open_photo_then(path, entered) };
+        }
+        let refused = {
+            let s = self.state.borrow();
+            s.prepare.require && !crate::app::organising::roll_card::editable_settings(s.store.writable(), s.store.settings())
+        };
+        if gallery && refused {
             self.told(tr("Prepare the Roll"), tr("To edit this photograph, prepare the roll first"));
             return false;
         }
-        let reopened = self.state.borrow().open_path() == Some(path);
+        self.state.borrow_mut().designate(path);
+        entered(self);
+        true
+    }
+
+    /// The editor on `path` once it opened, or `reopened` as it was, the frames `together` beside it.
+    fn entered(self: &Rc<Self>, path: &str, together: Vec<String>, reopened: bool) {
         if self.window().is_some_and(|w| w.global::<App>().get_gallery()) {
             self.state.borrow_mut().chosen_in_gallery();
             self.fly_into_editor(path);
         }
-        let together = self.state.borrow().selected();
-        let together = if together.len() > 1 && together.iter().any(|p| p == path) { together } else { Vec::new() };
-        self.state.borrow_mut().designate(path);
         if reopened {
             self.leave_modes();
-        } else if !self.open_photo(path) {
-            return false;
         }
         self.edit_together(together);
         if let Some(w) = self.window() {
@@ -203,7 +225,6 @@ impl Ctl {
         self.land_tree_request();
         self.publish_bar();
         self.publish_tiles();
-        true
     }
 
     /// A key of the rating filter: every photo, or those wearing that one medal, never a tier above.
@@ -237,8 +258,10 @@ impl Ctl {
                 c.told(tr("Something Went Wrong"), &message);
             }
             c.journal_medal(&written, label);
-            let reread = reread.unwrap_or_else(|| c.state.borrow().reread_here(&written));
-            c.reread_landed(&written, reread);
+            match reread {
+                Some(reread) => c.reread_landed(&written, reread),
+                None => c.reread(&written),
+            }
         };
         match parked {
             Some(deferred) => self.rewrite_off(tr("Writing…"), deferred, Vec::new(), move |c, _, written, reread| labelled(c, written, Some(reread))),
@@ -257,14 +280,16 @@ impl Ctl {
         if TIDIED.swap(true, Ordering::Relaxed) {
             return;
         }
-        let (index_path, support, computer, kept) = {
+        let (index_path, keeper, support, computer, kept) = {
             let s = self.state.borrow();
             let mut kept: Vec<String> = s.opened().into_iter().map(str::to_owned).collect();
             kept.extend(s.nav.favourites.paths());
-            (s.index_path.clone(), s.support.clone(), s.nav.computer.clone(), kept)
+            (s.index_path.clone(), s.rereads.keeper().clone(), s.support.clone(), s.nav.computer.clone(), kept)
         };
         let _ = std::thread::Builder::new().name("tidying".into()).spawn(move || {
             crate::decode_gate::in_background();
+            // The rows the window handed its keeper are laid first, so none is pruned under a name it just left.
+            keeper.settled();
             let Some(index) = LibraryIndex::open(&index_path) else { return };
             let sweeping = library::tidy::settled(&index, &index_path);
             let done = library::tidy::tidy(&index, &support, &computer, &kept, sweeping);

@@ -6,16 +6,26 @@ use super::flight::{Flight, RUNNING};
 use oni_library::roll_folder::{self, Walked};
 use std::sync::{Mutex, PoisonError};
 
-/// Whether this thread's window waits on a disk gesture, a roll's writes or frames to edit together being read: what
-/// a check's pump waits out.
+/// Whether this thread's window waits on a disk gesture, a roll's writes, frames to edit together or an opening being
+/// read: what a check's pump waits out.
 pub fn landing_awaited_here() -> bool {
-    crate::app::SHELL.with(|s| s.borrow().upgrade()).is_some_and(|c| c.disk_held() || c.state.borrow().store.together_reading())
+    let shell = crate::app::SHELL.with(|s| s.borrow().upgrade());
+    let opening = crate::app::opening::opening_awaited();
+    shell.is_some_and(|c| c.disk_held() || c.state.borrow().store.together_reading()) || super::asked::awaited() || opening
 }
 
 /// A gesture's landing handed back by its thread, its flight ending as it is laid: the loop lays it, or a quit once the
 /// loop is gone.
 type Due = Box<dyn FnOnce(&Rc<Ctl>) + Send>;
 static DUE: Mutex<Vec<Due>> = Mutex::new(Vec::new());
+
+/// `landing` handed back to the window's thread, laid after those handed before it.
+pub(in crate::app) fn hand(landing: Due) {
+    DUE.lock().unwrap_or_else(PoisonError::into_inner).push(landing);
+    with_shell(|c| {
+        lay_due(c);
+    });
+}
 
 /// Every gesture's landing handed back and not laid yet, laid here in the order they came; whether there was one.
 pub(in crate::app) fn lay_due(c: &Rc<Ctl>) -> bool {
@@ -235,10 +245,7 @@ impl Ctl {
                 drop(flight);
                 c.disk_freed();
             };
-            DUE.lock().unwrap_or_else(PoisonError::into_inner).push(Box::new(landing));
-            with_shell(|c| {
-                lay_due(c);
-            });
+            hand(Box::new(landing));
         });
         if spawned.is_err() {
             self.state.borrow_mut().org.disk_busy = None;
@@ -272,24 +279,24 @@ impl Ctl {
         self.on_disk(busy, targets.clone(), marked, move |c, (outcome, reread)| c.marks_landed(title, &targets, &outcome, date, reread));
     }
 
-    /// `library::reread` for a gesture's thread, on a connection of its own, of the folder shown now.
+    /// A gesture's rows read again for its thread, on their volumes' lines and through the keeper, with the folder shown now.
     fn reread_apart(&self) -> impl FnOnce(&[String]) -> library::Reread + Send + 'static {
         self.reread_apart_after(|_| {})
     }
 
-    /// `reread_apart`, `index` laid first on the same connection.
+    /// `reread_apart`, `index` handed to the keeper first.
     fn reread_apart_after(&self, index: impl FnOnce(&LibraryIndex) + Send + 'static) -> impl FnOnce(&[String]) -> library::Reread + Send + 'static {
-        let (index_path, shown) = {
+        let (rereads, shown) = {
             let s = self.state.borrow();
-            (s.index_path.clone(), s.shown().map(str::to_owned))
+            (s.rereads.clone(), s.shown().map(str::to_owned))
         };
         move |paths| {
-            let opened = LibraryIndex::open(&index_path);
-            opened.map(|i| {
-                index(&i);
-                library::reread(&i, paths, shown.as_deref())
-            })
-            .unwrap_or_default()
+            rereads.keeper().post(move |i| {
+                if let Some(i) = i {
+                    index(i);
+                }
+            });
+            rereads.run(paths, shown.as_deref())
         }
     }
 
@@ -323,11 +330,12 @@ impl Ctl {
     pub(in crate::app) fn walk_off_thread(self: &Rc<Self>, title: &'static str, walk: roll_folder::Walk, touched: Vec<String>) {
         let undoing = walk.undoing;
         let busy = if undoing { tr("Putting the photos back") } else { tr("Moving the photos into the roll again") };
-        let (read, apart) = (touched.clone(), self.reread_apart());
+        let (read, apart, rereads) = (touched.clone(), self.reread_apart(), self.state.borrow().rereads.clone());
         let run = move || {
-            // A sidecar write posted for a photo the walk moves lands beside it first.
+            // A sidecar write posted for a photo the walk moves lands beside it first, and a read of its row is laid.
             let moved: Vec<&Path> = walk.disk.moves.iter().flat_map(|m| [Path::new(&m.from), Path::new(&m.to)]).collect();
             oni_settings::sidecar::pending::settle_under(&moved);
+            rereads.settle_under(&walk.disk.moves.iter().map(|m| m.from.as_str()).collect::<Vec<_>>());
             let walked = roll_folder::walk(&walk, &roll_folder::rename_new);
             (walked, apart(&read))
         };

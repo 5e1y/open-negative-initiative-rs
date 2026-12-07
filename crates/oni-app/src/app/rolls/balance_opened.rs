@@ -3,10 +3,10 @@
 
 use super::*;
 
-/// The photo as it opens on its kept reading (`balance::opened`), Settings' choice its default; whether it waits on a
-/// reading instead, none being kept for it as it reads now.
-pub(in crate::app) fn on_opening(path: &str, s: &mut PipelineSettings, default: Option<oni_core::balance::Auto>) -> bool {
-    let outcome = crate::measuring::kept(path, s);
+/// The photo as it opens on its kept reading (`balance::opened`), found on what its opening `looked` at off the
+/// interface thread, Settings' choice its default; whether it waits on a reading instead, none being kept for it.
+pub(in crate::app) fn on_opening(path: &str, s: &mut PipelineSettings, default: Option<oni_core::balance::Auto>, looked: &crate::measuring::Looked) -> bool {
+    let outcome = crate::measuring::kept_looked(path, s, looked);
     if let Some(next) = oni_core::balance::opened(s, outcome.as_ref(), default) {
         *s = next;
     }
@@ -14,9 +14,10 @@ pub(in crate::app) fn on_opening(path: &str, s: &mut PipelineSettings, default: 
 }
 
 impl Ctl {
-    /// The open photo's reading kept: a photo opened waiting on it takes its choice, or Settings' when it has none, as its
-    /// opening would, adding no step; a reading of a state the hand has since moved lays nothing.
-    pub(in crate::app) fn balance_heard(self: &Rc<Self>, path: &str) {
+    /// The open photo's reading kept, found on what its thread `looked` at: a photo opened waiting on it takes its choice,
+    /// or Settings' when it has none, as its opening would, adding no step; a reading of a state since moved lays nothing.
+    pub(in crate::app) fn balance_heard(self: &Rc<Self>, path: &str, looked: &crate::measuring::Looked) {
+        let _flow = oni_settings::waits::flow("balance heard");
         let live = {
             let s = self.state.borrow();
             if s.balancing.follow.as_deref() != Some(path) || s.open_path() != Some(path) || s.balancing.run.is_some() {
@@ -25,7 +26,7 @@ impl Ctl {
             s.store.settings().clone()
         };
         self.state.borrow_mut().balancing.follow = None;
-        let Some(outcome) = crate::measuring::kept(path, &live) else { return };
+        let Some(outcome) = crate::measuring::kept_looked(path, &live, looked) else { return };
         let Some(next) = oni_core::balance::opened(&live, Some(&outcome), self.automatic_modes().balance) else { return };
         crate::timing::line(&format!("the open photo's balance {} laid as read", crate::anonymity::token(path)));
         self.state.borrow_mut().store.lay_read_balance(path, &next);
@@ -60,7 +61,7 @@ impl Ctl {
             frames
         };
         if !frames.is_empty() {
-            crate::measuring::ahead(frames, |path| with_shell(move |c| c.balance_heard(&path)));
+            crate::measuring::ahead(frames, |path, looked| with_shell(move |c| c.balance_heard(&path, &looked)));
         }
     }
 

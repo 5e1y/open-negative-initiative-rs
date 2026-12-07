@@ -290,6 +290,42 @@ pub(crate) fn forget_touches_no_file() {
     let _ = std::fs::remove_dir_all(&d.root);
 }
 
+/// An index SQLite cannot open: Remove from Library says so once its sheet is answered, never forgetting in silence.
+pub(crate) fn forget_says_an_index_it_cannot_open() {
+    let Some(gpu) = gpu("Remove from Library… on no index") else { return };
+    let d = disk("forget-unopened", &["Home/Scans/Roll 13/A.tif"]);
+    Places { version: 1, places: vec![Place::at(&d.path("Home/Scans/Roll 13"))] }.save(&d.support).unwrap();
+    std::fs::remove_dir_all(d.root.join("Home/Scans/Roll 13")).unwrap();
+    // A folder where the index's file lies: no connection opens on it.
+    std::fs::create_dir_all(LibraryIndex::default_path(&d.root.join("Caches"))).unwrap();
+    let rig = rig();
+    let shell = d.launch(&gpu, Rc::new(RefCell::new(None)), places::system());
+    // Its favourite's menu, once the folder is seen gone, offers to forget it; no read of it lays a banner.
+    let (n, item) = (shell.window.global::<oni_app::Navigator>(), "Remove from Library…");
+    let offered = || {
+        let rows = n.get_rows();
+        let at = (0..rows.row_count()).find(|&i| rows.row_data(i).is_some_and(|r| r.title == "Roll 13"));
+        let lines = || n.get_menu_lines().iter().map(|l| l.text.to_string()).collect::<Vec<_>>();
+        at.is_some_and(|at| n.invoke_row_menu(at as i32) && lines().iter().any(|l| l == item))
+    };
+    rig.until("the menu's Remove from Library", Duration::from_secs(10), offered);
+    rig.settle();
+    if told(&shell).is_some() {
+        shell.window.global::<Told>().invoke_closed();
+        rig.pump();
+    }
+    let chosen = n.get_menu_lines().iter().position(|l| l.text == item).unwrap();
+    n.invoke_menu_chosen(chosen as i32);
+    rig.until("the sheet", Duration::from_secs(10), || confirm(&shell).is_some());
+    // Twin: nothing is told before the sheet is answered, so the notice that follows is the forget's.
+    assert_eq!(told(&shell), None, "twin: no notice before the key");
+    shell.window.global::<Confirm>().invoke_answered(true);
+    rig.until("the notice", Duration::from_secs(10), || told(&shell).is_some());
+    assert_eq!(told(&shell).as_deref(), Some("The library index cannot be opened"));
+    drop(shell);
+    let _ = std::fs::remove_dir_all(&d.root);
+}
+
 /// Each volume of `computer` named by the UUID `uuids` gives its folder's name, as `getattrlist` would.
 fn fake(computer: &Computer, uuids: &'static [(&'static str, &'static str)]) -> places::Identify {
     let computer = computer.clone();

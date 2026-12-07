@@ -2,6 +2,7 @@
 //! leaves the cache, no file touched; a place an identity suggests is offered, never followed alone.
 
 use super::*;
+use oni_library::index::LibraryIndex;
 use oni_library::places::Lead;
 use oni_i18n::trn;
 use oni_library::relink::{self, Recognised};
@@ -45,6 +46,12 @@ pub(in crate::app) fn lead_words(lead: &Lead) -> String {
     }
 }
 
+/// Why Remove from Library forgot nothing: the index cannot be opened, or it refused in its own words.
+enum Unforgotten {
+    Unopened,
+    Refused(String),
+}
+
 impl Ctl {
     /// `Locate…`: the folder picker, then the photos known under `gone` looked for there.
     pub(in crate::app) fn locate(self: &Rc<Self>, gone: &str) {
@@ -65,14 +72,16 @@ impl Ctl {
         if paths::holds(from, to) {
             return self.told(tr("Locate"), &tr!("“{name}” cannot stand in for itself.", name = paths::name(from)));
         }
-        let (turn, rows) = {
+        let (turn, keeper) = {
             let mut s = self.state.borrow_mut();
             s.nav.leads.checks += 1;
-            let rows: Vec<(String, String)> = s.index.as_ref().map(|i| i.under(from)).unwrap_or_default().into_iter().map(|e| (e.path, e.fingerprint)).collect();
-            (s.nav.leads.checks, rows)
+            (s.nav.leads.checks, s.rereads.keeper().clone())
         };
         let (from, to) = (from.to_owned(), to.to_owned());
         let _ = std::thread::Builder::new().name("locating".into()).spawn(move || {
+            let under = from.clone();
+            let rows = keeper.run(move |i| i.map(|i| i.under(&under))).flatten().unwrap_or_default();
+            let rows: Vec<(String, String)> = rows.into_iter().map(|e| (e.path, e.fingerprint)).collect();
             // Back meanwhile, it stays: a volume's old name may be a leftover folder, its photos not.
             let back = rows.iter().any(|(p, _)| Path::new(p).exists()) || (!volume && Path::new(&from).exists());
             let recognised = relink::recognised(&rows, &from, &to);
@@ -122,11 +131,8 @@ impl Ctl {
     /// A row whose place under `to` holds another file loses its row, so that file is stamped
     /// afresh and never wears another's print; then every record follows the folder but that photo's.
     fn follow_located(self: &Rc<Self>, from: &str, to: &str, recognised: &Recognised) {
-        if let Some(index) = &self.state.borrow().index {
-            for path in &recognised.other {
-                let _ = index.remove(path);
-            }
-        }
+        let other = recognised.other.clone();
+        self.index_write(move |index| other.iter().for_each(|path| drop(index.remove(path))));
         self.follow_folder(from, to, &recognised.other);
     }
 
@@ -165,13 +171,16 @@ impl Ctl {
     /// `Remove from Library…`: a folder gone from a disk that answers, once the sheet confirms;
     /// never one whose disk is away.
     pub(in crate::app) fn ask_forget(self: &Rc<Self>, folder: &str) {
-        let (count, gone) = {
-            let s = self.state.borrow();
-            (s.index.as_ref().map_or(0, |i| i.under(folder).len()), s.folder_presence(folder) == Presence::Missing)
-        };
-        if !gone {
+        if self.state.borrow().folder_presence(folder) != Presence::Missing {
             return;
         }
+        // The rows it holds are counted by the index's keeper, the sheet asking once they are; an index that cannot be
+        // opened counts none, and the forget says why.
+        let under = folder.to_owned();
+        self.ask_keeper(move |index| (index.map_or(0, |i| i.under(&under).len()), under), |c, (count, folder)| c.ask_forget_counted(&folder, count));
+    }
+
+    fn ask_forget_counted(self: &Rc<Self>, folder: &str, count: usize) {
         let name = paths::name(folder);
         let message = if count == 0 {
             tr!("ONI holds no photo under “{folder}”: only the folder is forgotten. No file is touched.", folder = folder)
@@ -208,39 +217,45 @@ impl Ctl {
             };
             return self.told(tr("Remove from Library"), &why);
         }
-        let outcome = {
+        // The rows go through the index's keeper, with the prints no other row claims; the rest follows here.
+        let forgetting = folder.to_owned();
+        let forget = move |index: Option<&LibraryIndex>| {
+            let Some(index) = index else { return (forgetting, Err(Unforgotten::Unopened)) };
+            let forgotten = index.forget(&forgetting).map(|gone| {
+                let mut prints: Vec<String> = gone.iter().map(|e| e.fingerprint.clone()).filter(|f| !index.claims(f)).collect();
+                prints.sort();
+                prints.dedup();
+                (gone.into_iter().map(|e| e.path).collect::<Vec<String>>(), prints)
+            });
+            (forgetting, forgotten.map_err(|e| Unforgotten::Refused(e.to_string())))
+        };
+        self.ask_keeper(forget, |c, (folder, forgotten)| c.forgotten(&folder, forgotten));
+    }
+
+    /// The rows under `folder` gone from the index: their thumbnails once no other row claims them, the favourites and
+    /// folds under it and its kept shape follow.
+    fn forgotten(self: &Rc<Self>, folder: &str, forgotten: Result<(Vec<String>, Vec<String>), Unforgotten>) {
+        let (gone, prints) = match forgotten {
+            Ok(forgotten) => forgotten,
+            Err(Unforgotten::Unopened) => return self.told(tr("Remove from Library"), tr("The library index cannot be opened")),
+            Err(Unforgotten::Refused(e)) => return self.told(tr("Remove from Library"), &tr!("The library index could not be changed: {error}", error = e)),
+        };
+        let (kept, support, failure, opened) = {
             let mut guard = self.state.borrow_mut();
             let s = &mut *guard;
-            let forgotten = match &s.index {
-                Some(index) => index.forget(folder).map_err(|e| tr!("The library index could not be changed: {error}", error = e)),
-                None => Err(tr("The library index cannot be opened").to_string()),
-            };
-            match forgotten {
-                Err(e) => Err(e),
-                Ok(gone) => {
-                    let claims = |f: &String| s.index.as_ref().is_some_and(|i| i.claims(f));
-                    let mut prints: Vec<String> = gone.iter().map(|e| e.fingerprint.clone()).filter(|f| !claims(f)).collect();
-                    prints.sort();
-                    prints.dedup();
-                    for e in &gone {
-                        s.thumbs.remove(&e.path);
-                    }
-                    let failure = if s.nav.favourites.forget(folder) > 0 { s.save_favourites() } else { None };
-                    s.nav.model.unfolded.retain(|p| !holds(folder, p));
-                    s.nav.model.unfolded_favourites.retain(|p| !holds(folder, p));
-                    s.remember();
-                    s.nav.presence.retain(|p, _| !holds(folder, p));
-                    s.nav.leads.looked = None;
-                    s.nav.leads.lead = None;
-                    let kept = s.index_path.parent().map(|caches| oni_library::kept::file(&caches.join("Surveys"), folder));
-                    let opened = s.opened().is_some_and(|o| holds(o, folder) || holds(folder, o));
-                    Ok((prints, kept, s.support.clone(), failure, opened))
-                }
+            for path in &gone {
+                s.thumbs.remove(path);
             }
-        };
-        let (prints, kept, support, failure, opened) = match outcome {
-            Ok(done) => done,
-            Err(e) => return self.told(tr("Remove from Library"), &e),
+            let failure = if s.nav.favourites.forget(folder) > 0 { s.save_favourites() } else { None };
+            s.nav.model.unfolded.retain(|p| !holds(folder, p));
+            s.nav.model.unfolded_favourites.retain(|p| !holds(folder, p));
+            s.remember();
+            s.nav.presence.retain(|p, _| !holds(folder, p));
+            s.nav.leads.looked = None;
+            s.nav.leads.lead = None;
+            let kept = s.index_path.parent().map(|caches| oni_library::kept::file(&caches.join("Surveys"), folder));
+            let opened = s.opened().is_some_and(|o| holds(o, folder) || holds(folder, o));
+            (kept, s.support.clone(), failure, opened)
         };
         if let Some(message) = failure {
             self.told(tr("Something Went Wrong"), &message);

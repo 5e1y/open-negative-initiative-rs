@@ -2,6 +2,7 @@
 
 use super::*;
 
+mod asked;
 mod busy;
 pub use busy::landing_awaited_here;
 pub use flight::disk_turn;
@@ -58,12 +59,14 @@ impl Ctl {
         self.landed_with(touched, None);
     }
 
-    /// `landed`, its rows read again where the writes ran when `reread` holds them.
+    /// `landed`, its rows read again where the writes ran when `reread` holds them, else off this thread.
     pub(super) fn landed_with(self: &Rc<Self>, touched: &[String], reread: Option<library::Reread>) {
         self.closed_if_trashed();
         self.publish(false);
-        let reread = reread.unwrap_or_else(|| self.state.borrow().reread_here(touched));
-        self.reread_landed(touched, reread);
+        match reread {
+            Some(reread) => self.reread_landed(touched, reread),
+            None => self.reread(touched),
+        }
         let open = self.state.borrow().open_path().map(str::to_string);
         for path in touched.iter().filter(|p| Some(*p) != open.as_ref()) {
             self.redraw(path);
@@ -340,14 +343,13 @@ impl Ctl {
         self.move_paths_to_trash(&targets);
         if let Some(next) = next.filter(|_| self.state.borrow().frame.is_none()) {
             self.state.borrow_mut().designate(&next);
-            if !self.open_photo(&next) {
-                return;
-            }
-            if let Some(w) = self.window() {
-                w.global::<App>().set_gallery(false);
-            }
-            self.publish_tiles();
-            self.publish_bar();
+            self.open_photo_then(&next, |c| {
+                if let Some(w) = c.window() {
+                    w.global::<App>().set_gallery(false);
+                }
+                c.publish_tiles();
+                c.publish_bar();
+            });
         }
     }
 
@@ -373,8 +375,8 @@ impl Ctl {
             w.global::<Confirm>().set_shown(false);
         }
         let pending = self.state.borrow_mut().pending.take();
-        if matches!(pending, Some(Pending::QuitAnyway)) {
-            self.quit_answered(go);
+        if let Some(Pending::Quit(asked)) = pending {
+            self.close_answered(asked, go);
         }
         match pending.filter(|_| go) {
             Some(Pending::Paste(targets)) => self.lay_paste(targets),
@@ -385,7 +387,7 @@ impl Ctl {
             Some(Pending::UpdatePreset(id)) => self.update_preset(id),
             Some(Pending::ResetToDefault(reach)) => self.reset_to_default(reach),
             Some(Pending::NewRoll(plan, named)) => self.lay_new_roll(*plan, named),
-            Some(Pending::QuitAnyway) => {}
+            Some(Pending::Quit(_)) => {}
             Some(Pending::DownloadUpdate) => self.download_update(),
             Some(Pending::Locate(asked)) => self.locate_answered(asked),
             Some(Pending::Run(then)) => then(self),

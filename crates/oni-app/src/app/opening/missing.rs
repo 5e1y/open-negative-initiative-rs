@@ -21,8 +21,14 @@ pub(crate) enum Cause {
     Unsupported(String),
 }
 
+/// Why `path` cannot be shown and the nearest folder that stands, `None` for a file left to its decode; read as it opens,
+/// off the interface thread, on the route its decode takes.
+pub(crate) fn looked(computer: &Computer, path: &str, passes: Option<&oni_settings::frame::RgbPasses>, branch: oni_decode::Branch) -> Option<(Cause, String)> {
+    cause(computer, path, passes, branch).map(|c| (c, absence::nearest_folder(path)))
+}
+
 /// The cause that keeps `path` off the canvas, `None` for a file left to its decode. Reads the disk.
-pub(crate) fn cause(computer: &Computer, path: &str, passes: Option<&oni_settings::frame::RgbPasses>) -> Option<Cause> {
+fn cause(computer: &Computer, path: &str, passes: Option<&oni_settings::frame::RgbPasses>, branch: oni_decode::Branch) -> Option<Cause> {
     let lead = Path::new(path);
     if let Some(a) = absence::absence(computer, lead) {
         return Some(Cause::Absent(a));
@@ -36,7 +42,7 @@ pub(crate) fn cause(computer: &Computer, path: &str, passes: Option<&oni_setting
         }
         return None;
     }
-    oni_decode::unsupported_format(lead).map(Cause::Unsupported)
+    oni_decode::unsupported_on(lead, branch).map(Cause::Unsupported)
 }
 
 /// The canvas's title for `cause`, then what to do about it.
@@ -194,24 +200,20 @@ impl Ctl {
         }
     }
 
-    /// Lays on the canvas why `path` cannot be shown, else clears the note; true when it says so,
-    /// and the decode is then never asked.
-    pub(in crate::app) fn say_absent(&self, path: &str) -> bool {
-        let found = {
-            let s = self.state.borrow();
-            cause(&s.nav.computer, path, s.store.settings().rgb_passes.as_ref())
-        };
+    /// Lays on the canvas why `path` cannot be shown, as its opening `found` it, else clears the note; true when it says
+    /// so, and the decode is then never asked.
+    pub(in crate::app) fn say_missing(&self, path: &str, found: Option<&(Cause, String)>) -> bool {
         let Some(w) = self.window() else { return found.is_some() };
         let a = w.global::<crate::Absent>();
-        let Some(found) = found else {
+        let Some((found, folder)) = found else {
             a.set_title("".into());
             return false;
         };
         let name = Path::new(path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        let (title, detail) = said(&found, &name);
+        let (title, detail) = said(found, &name);
         a.set_title(title.as_str().into());
         a.set_detail(detail.into());
-        a.set_folder(absence::nearest_folder(path).into());
+        a.set_folder(folder.as_str().into());
         self.clear_output();
         self.say(&title);
         true
@@ -253,10 +255,11 @@ impl Ctl {
                 if let Some(path) = open.filter(|_| shown) {
                     self.open_photo(&path);
                 }
-                let together = self.together_paths();
-                if let Some(paths) = together {
-                    self.edit_together(paths);
-                }
+                self.after_opening(|c| {
+                    if let Some(paths) = c.together_paths() {
+                        c.edit_together(paths);
+                    }
+                });
             }
             1 => return self.retry_unsaved(true),
             _ => {}

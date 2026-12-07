@@ -26,20 +26,24 @@ impl Ctl {
     /// The bodies a hand gave the rolls the index holds, taken in once; an index with no photo yet waits for
     /// the next launch, so a first one before any folder is read takes nothing for good.
     fn seed_gear(&self) {
-        let bodies = {
-            let s = self.state.borrow();
-            if s.org.collection.seeded {
-                return;
-            }
-            s.index.as_ref().map(|index| index.camera_bodies())
-        };
+        if self.state.borrow().org.collection.seeded {
+            return;
+        }
+        self.ask_index(|index| index.camera_bodies().map_err(|e| e.to_string()), |c, bodies| c.gear_seeded(bodies));
+    }
+
+    /// The bodies the index answered taken in, once.
+    fn gear_seeded(&self, bodies: Result<Option<Vec<String>>, String>) {
         let bodies = match bodies {
-            Some(Ok(Some(bodies))) => bodies,
-            Some(Err(e)) => return crate::timing::line(&format!("the rolls' bodies are not read: {e}")),
-            _ => return,
+            Ok(Some(bodies)) => bodies,
+            Err(e) => return crate::timing::line(&format!("the rolls' bodies are not read: {e}")),
+            Ok(None) => return,
         };
         {
             let mut s = self.state.borrow_mut();
+            if s.org.collection.seeded {
+                return;
+            }
             s.org.collection.take_in(Gear::Body, &bodies);
             s.org.collection.seeded = true;
         }

@@ -130,12 +130,15 @@ pub(in crate::app) fn prepared(path: &str) -> bool {
     oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path)).is_ok_and(|l| measured_or_slide(&l.settings))
 }
 
-/// Whether the photo at `path` opens in the editor: its roll prepared as the card counts it, a contact sheet, or a file
-/// no write reaches, which no Prepare could mark; a file unread opens, and says why there.
-pub(in crate::app) fn editable(path: &str) -> bool {
-    let path = std::path::Path::new(path);
-    oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path))
-        .map_or(true, |l| !l.writable || measured_or_slide(&l.settings) || l.settings.sheet.is_some())
+/// Whether the photo whose sidecar `read` gave opens in the editor: its roll prepared as the card counts it, a contact
+/// sheet, or a file no write reaches, which no Prepare could mark; a file unread opens, and says why there.
+pub(in crate::app) fn editable_read(read: &Result<oni_settings::sidecar::Loaded, oni_settings::sidecar::Error>) -> bool {
+    read.as_ref().map_or(true, |l| editable_settings(l.writable, &l.settings))
+}
+
+/// `editable_read` on the settings a frame holds, and whether a write reaches it.
+pub(in crate::app) fn editable_settings(writable: bool, s: &oni_settings::PipelineSettings) -> bool {
+    !writable || measured_or_slide(s) || s.sheet.is_some()
 }
 
 /// Whether a folder's roll asks for Prepare Roll as its card would say: a photo lies in it, out of

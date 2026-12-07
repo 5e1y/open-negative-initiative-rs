@@ -16,8 +16,12 @@ impl Ctl {
     /// The photos naming each piece counted again, as the library index holds them, and every list of
     /// gear shown again with them: at launch and once an export has named gear.
     pub(in crate::app) fn kit_recount(&self) {
-        let counted = self.state.borrow().index.as_ref().map(|index| index.gear_counts());
-        let counts = counted.and_then(|c| c.map_err(|e| crate::timing::line(&format!("the gear's photos are not counted: {e}"))).ok());
+        self.ask_index(|index| index.gear_counts().map_err(|e| e.to_string()), |c, counted| c.kit_counted(counted));
+    }
+
+    /// The counts the index answered, every list of gear shown again with them.
+    fn kit_counted(&self, counted: Result<GearCounts, String>) {
+        let counts = counted.map_err(|e| crate::timing::line(&format!("the gear's photos are not counted: {e}"))).ok();
         self.state.borrow_mut().org.kit.counts = counts;
         self.publish_gear();
         self.publish_kit();

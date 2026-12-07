@@ -230,18 +230,21 @@ impl Ctl {
         }
     }
 
-    /// `walk(by:)`: the neighbour in the walk group, opened and selected; the ends stop it.
+    /// `walk(by:)`: the neighbour in the walk group of the photo the editor goes to, opened and selected; the ends stop it.
     pub(super) fn walk(self: &Rc<Self>, by: i8) {
         let target = {
             let s = self.state.borrow();
             let Some((at, count)) = s.place() else { return };
             let to = walked(at, count, by);
-            let open = s.open_path().unwrap_or_default();
-            s.walk_frames().get(to).map(|e| e.path.clone()).filter(|p| p != open)
+            let aimed = s.aimed_path().unwrap_or_default();
+            s.walk_frames().get(to).map(|e| e.path.clone()).filter(|p| *p != aimed)
         };
         let Some(path) = target else { return };
         self.state.borrow_mut().designate(&path);
-        self.open_photo(&path);
+        // Walked from the photo asked, the hand may come back to the one open before the other lands.
+        if !self.aims_at(&path) {
+            self.open_photo(&path);
+        }
         self.publish_tiles();
     }
 }

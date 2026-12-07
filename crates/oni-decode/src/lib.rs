@@ -32,7 +32,7 @@ use balance::{baseline, converted_on};
 use balance::{Conversion, D65_XY, bradford, rec2020_from_xyz, white_xyz, xyz};
 #[cfg(test)]
 use m3::apply;
-pub use branch::{Branch, PLAIN_EXTENSIONS, decodes_via_mosaic, is_low_precision, is_raw, named_decodable, route, unsupported_format};
+pub use branch::{Branch, PLAIN_EXTENSIONS, decodes_via_mosaic, is_low_precision, is_raw, named_decodable, route, unsupported_format, unsupported_on};
 use ffi::{Session, oni_inset, oni_open, oni_process};
 pub use mosaic::{Mosaic, is_nikon_he, mosaic, reads};
 

@@ -78,6 +78,7 @@ pub fn balance_outcomes(frames: &[(String, PipelineSettings)]) -> HashMap<String
 
 /// A file's size and change date, which any rewrite of it moves.
 fn stat(path: &Path) -> Option<String> {
+    let _wait = oni_settings::waits::wait("measuring::stat");
     let m = std::fs::metadata(path).ok()?;
     let at = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
     Some(format!("{}@{at}", m.len()))
@@ -139,17 +140,51 @@ pub fn held(path: &str, s: &PipelineSettings) -> Option<Outcome> {
     found(path, s, false)
 }
 
+/// What an opening read for its balance off the interface thread: the settings looked at, their `facts`, and the
+/// balance the photo's sidecar keeps.
+pub struct Looked {
+    settings: PipelineSettings,
+    facts: Option<String>,
+    stored: Option<oni_settings::AutoBalance>,
+}
+
+impl Looked {
+    /// `s` looked at on disk for `path`, beside the balance its sidecar read gave.
+    pub fn of(path: &str, s: PipelineSettings, stored: Option<oni_settings::AutoBalance>) -> Looked {
+        Looked { facts: facts(path, &s), settings: s, stored }
+    }
+}
+
+/// `kept` on what was `looked` at off the interface thread: no disk read here unless the files `facts` reads moved since.
+pub fn kept_looked(path: &str, s: &PipelineSettings, looked: &Looked) -> Option<Outcome> {
+    if read_on(&looked.settings) != read_on(s) {
+        return kept(path, s);
+    }
+    let print = oni_measure::key::balance_fingerprint(s, looked.facts.as_ref()?);
+    held_by(path, s, &print, || looked.stored.clone())
+}
+
+/// What `facts` reads for `s` besides the original: its passes, its custom mask and its patches.
+fn read_on(s: &PipelineSettings) -> (Option<oni_settings::frame::RgbPasses>, Option<Option<String>>, Vec<PatchKey>) {
+    let mask = (s.flat_field.mask == oni_settings::frame::FlatFieldMask::Custom).then(|| s.flat_field.custom.clone());
+    (s.rgb_passes.clone(), mask, s.corrections.iter().map(|c| PatchKey::of(s, c)).collect::<Vec<_>>())
+}
+
 fn found(path: &str, s: &PipelineSettings, read: bool) -> Option<Outcome> {
     let print = fingerprint(path, s)?;
-    let held = KEPT.lock().unwrap_or_else(|e| e.into_inner()).iter().rev().find_map(|(p, k)| if p == path { k.outcome_for(&print) } else { None });
+    let stored = || read.then(|| oni_settings::sidecar::auto_balance(Path::new(path), oni_decode::decodes_via_mosaic(Path::new(path)))).flatten();
+    held_by(path, s, &print, stored)
+}
+
+/// The outcome kept for `print`, this session's, else the sidecar's `stored` one, which is then remembered.
+fn held_by(path: &str, s: &PipelineSettings, print: &str, stored: impl FnOnce() -> Option<oni_settings::AutoBalance>) -> Option<Outcome> {
+    let held = KEPT.lock().unwrap_or_else(|e| e.into_inner()).iter().rev().find_map(|(p, k)| if p == path { k.outcome_for(print) } else { None });
     let mut found = match held {
         Some(found) => found,
-        None if !read => return None,
         None => {
-            let mosaic = oni_decode::decodes_via_mosaic(Path::new(path));
-            let k = Kept::of(&oni_settings::sidecar::auto_balance(Path::new(path), mosaic)?);
-            let found = k.outcome_for(&print)?;
-            written(path, &print);
+            let k = Kept::of(&stored()?);
+            let found = k.outcome_for(print)?;
+            written(path, print);
             remember(path, k);
             found
         }
@@ -268,12 +303,12 @@ fn kept_written(path: &str, s: &PipelineSettings) -> bool {
 /// measuring copy is made even when its balance is kept, as the other keys read it, and whose reading is heard.
 pub type Ahead = (String, Option<PipelineSettings>, bool);
 
-static AHEAD: Latest<(Vec<Ahead>, fn(String))> = Latest::new();
+static AHEAD: Latest<(Vec<Ahead>, fn(String, Looked))> = Latest::new();
 static WARMER: std::sync::Once = std::sync::Once::new();
 
 /// Reads the frames' balances ahead of a press, one at a time off the interface thread and behind any decode the hand
-/// waits on; a newer list replaces this one, from its next frame. `heard` hears the open frame's path once it is kept.
-pub fn ahead(frames: Vec<Ahead>, heard: fn(String)) {
+/// waits on; a newer list replaces this one, from its next frame. `heard` hears the open frame once it is kept, as looked.
+pub fn ahead(frames: Vec<Ahead>, heard: fn(String, Looked)) {
     for (path, s, open) in &frames {
         if let (true, Some(s)) = (*open, s) {
             white::asked(path, s);
@@ -303,7 +338,8 @@ pub fn ahead(frames: Vec<Ahead>, heard: fn(String)) {
                     }
                     if open {
                         if read.unwrap_or(false) {
-                            heard(path.clone());
+                            let stored = oni_settings::sidecar::auto_balance(Path::new(&path), mosaic);
+                            heard(path.clone(), Looked::of(&path, s.clone(), stored));
                         }
                         prepared = Some((path, s));
                     }

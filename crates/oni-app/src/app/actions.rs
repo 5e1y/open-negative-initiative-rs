@@ -2,6 +2,15 @@
 
 use super::*;
 
+/// What a close asked, which says what its Quit Anyway lets go.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Quit {
+    /// The writes a silent disk or a refusal holds: the app ends without them.
+    Writes,
+    /// The export under way: it stops, and the close goes on to its writes.
+    Export,
+}
+
 impl Ctl {
     // MARK: - Gestures
 
@@ -169,8 +178,8 @@ impl Ctl {
         }
     }
 
-    /// The sidecar written before the window goes; a write that fails asks first, Cancel keeping the app open to free space
-    /// or reconnect the volume.
+    /// An export under way asks first, then the sidecars are written before the window goes; a write that fails asks,
+    /// Cancel keeping the app open to free space or reconnect the volume.
     pub(super) fn close_requested(self: &Rc<Self>) -> slint::CloseRequestResponse {
         let _flow = oni_settings::waits::flow("close");
         // A roll in preparation keeps its current step, which otherwise only a step change writes.
@@ -178,7 +187,27 @@ impl Ctl {
         if self.state.borrow().quitting {
             return slint::CloseRequestResponse::HideWindow;
         }
-        // Every write posted lands or is refused first, the window live meanwhile, but on a disk that does not answer.
+        // The export's question waits on no write, so no disk, silent or slow, holds it back.
+        if self.quit_exporting() == slint::CloseRequestResponse::KeepWindowShown {
+            return slint::CloseRequestResponse::KeepWindowShown;
+        }
+        self.close_written()
+    }
+
+    /// The hand's answer to a close's question: Quit Anyway lets go what it asked of, Cancel keeps the app open.
+    pub(super) fn close_answered(self: &Rc<Self>, asked: Quit, go: bool) {
+        if !go || asked == Quit::Writes {
+            return self.quit_answered(go);
+        }
+        self.stop_job();
+        if self.close_written() == slint::CloseRequestResponse::HideWindow {
+            self.ends();
+        }
+    }
+
+    /// The close past the export: every write posted lands or is refused first, the window live meanwhile, but on a disk
+    /// that does not answer.
+    fn close_written(self: &Rc<Self>) -> slint::CloseRequestResponse {
         let failure = self.state.borrow_mut().store.flush();
         if failure.is_none() && self.writes_left(opening::UNANSWERED) {
             self.close_waits(opening::UNANSWERED);
@@ -194,7 +223,7 @@ impl Ctl {
             // Cancel waits for every write, the window live, and the app ends once they land.
             self.close_waits(std::time::Duration::MAX);
             let then = tr("Quit Anyway loses them. Cancel waits for the disk: ONI quits as soon as they are written.");
-            self.ask(tr("A disk is not answering"), &format!("{silent}\n\n{then}"), tr("Quit Anyway"), false, Pending::QuitAnyway);
+            self.ask(tr("A disk is not answering"), &format!("{silent}\n\n{then}"), tr("Quit Anyway"), false, Pending::Quit(Quit::Writes));
             return slint::CloseRequestResponse::KeepWindowShown;
         }
         self.close_ends();
@@ -211,15 +240,17 @@ impl Ctl {
         let then = tr!("Quitting now loses the latest settings of {photos}.", photos = opening::photos_named(lost.iter().map(String::as_str)));
         let cancel = tr("Cancel to keep the app open and fix the problem \u{2014} for instance by freeing space or reconnecting the volume the originals live on.");
         let said = format!("{message}\n\n{then} {cancel}");
-        self.ask(tr("Your latest settings could not be saved"), &said, tr("Quit Anyway"), false, Pending::QuitAnyway);
+        self.ask(tr("Your latest settings could not be saved"), &said, tr("Quit Anyway"), false, Pending::Quit(Quit::Writes));
         slint::CloseRequestResponse::KeepWindowShown
     }
 
-    /// An export under way asks the same before quitting: the frames left would not be written.
+    /// An export under way and not stopped asks before quitting, the frames left not written: the close's first question,
+    /// and its last for one begun while the close waited.
     fn quit_exporting(self: &Rc<Self>) -> slint::CloseRequestResponse {
         let (exporting, done, total) = {
             let c = self.export.borrow();
-            (c.exporting, c.progress, c.job.as_ref().map_or(0, |j| j.names.len()))
+            let stopping = c.job.as_ref().is_some_and(|j| j.stopping);
+            (c.exporting && !stopping, c.progress, c.job.as_ref().map_or(0, |j| j.names.len()))
         };
         if !exporting {
             return slint::CloseRequestResponse::HideWindow;
@@ -229,7 +260,7 @@ impl Ctl {
             &tr!("{done} of {total} photos are written. Quitting now stops the export, and the photos left are not written.", done = done, total = total),
             tr("Quit Anyway"),
             false,
-            Pending::QuitAnyway,
+            Pending::Quit(Quit::Export),
         );
         slint::CloseRequestResponse::KeepWindowShown
     }

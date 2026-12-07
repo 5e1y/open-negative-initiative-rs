@@ -269,10 +269,12 @@ mod medals;
 pub use medals::{medal, medal_index, medal_of};
 mod reading;
 mod relaid;
+mod rereads;
 pub use filter::{Filter, gear_names};
 pub use relaid::{Relaid, cuts};
 use relaid::{Basis, ROW_LISTS};
-pub use reading::{Land, Place, Reread, read_rows, read, refreshed, refresh, reread, shown_under};
+pub use reading::{Land, Place, Reread, Said, read_rows, read, refreshed, refresh, reread, shown_under};
+pub use rereads::Rereads;
 pub mod tidy;
 
 #[cfg(test)]

@@ -215,11 +215,10 @@ impl Ctl {
     }
 
     /// `landRoll`'s flags: each lead marked as leading its passes and each pass as under it, so the
-    /// gallery hides them at once, the open lead's own sidecar still on its way.
+    /// gallery hides them once its rows are read again, the open lead's own sidecar still on its way.
     pub(super) fn index_passes(self: &Rc<Self>, written: &super::Written, passes: &[String]) {
-        if let Some(index) = &self.state.borrow().index {
-            passes_indexed(index, written);
-        }
+        let leads: super::Written = written.iter().filter(|(_, _, now)| now.rgb_passes.is_some()).cloned().collect();
+        self.index_write(move |index| passes_indexed(index, &leads));
         rgb_passes::release();
         self.reread(passes);
     }

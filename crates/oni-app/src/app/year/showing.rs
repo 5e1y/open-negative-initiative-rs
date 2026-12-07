@@ -66,25 +66,30 @@ impl Ctl {
     /// `year` read off this thread: the journal, the library's rows and their sidecars, their thumbnails' colours; the
     /// ONI Trash's photos count for nothing. Read again only once something changed, then only the files that moved.
     fn read_wrapped(self: &Rc<Self>, year: i32) {
-        let (rows, support, stamp, mut gathered) = {
+        let (keeper, support, kept, mut gathered) = {
             let mut s = self.state.borrow_mut();
             if s.year.reading == Some(year) || s.year.story.as_ref().is_some_and(|story| story.year == year) {
                 return;
             }
-            let rows = s.index.as_ref().map(|i| i.all()).unwrap_or_default();
-            let stamp: Stamp = (digest(&rows), journal_bytes(&s.support));
-            if let Some(told) = s.year.read.as_ref().filter(|(was, told)| *was == stamp && told.year == year).map(|(_, told)| told.clone()) {
-                drop(s);
-                return self.wrapped_read(stamp, told);
-            }
             s.year.reading = Some(year);
-            (rows, s.support.clone(), stamp, std::mem::take(&mut s.year.gathered))
+            let kept = s.year.read.as_ref().filter(|(_, told)| told.year == year).cloned();
+            (s.rereads.keeper().clone(), s.support.clone(), kept, std::mem::take(&mut s.year.gathered))
         };
         // The person's own journal even under a bench, whose gestures a scratch one takes: a year is only read.
         let journal = Journal::in_support(&support);
         let sample = std::env::var_os(SAMPLE).is_some();
         let slow = std::env::var(SLOW).ok().and_then(|ms| ms.parse().ok()).map(std::time::Duration::from_millis);
         std::thread::spawn(move || {
+            // The library's rows through the index's keeper, after every gesture the window handed it.
+            let rows = keeper.run(|i| i.map(oni_library::index::LibraryIndex::all)).flatten().unwrap_or_default();
+            let stamp: Stamp = (digest(&rows), journal_bytes(&support));
+            // Nothing moved since the year was last read: it is told as it was.
+            if let Some((_, told)) = kept.filter(|(was, _)| *was == stamp) {
+                return with_shell(move |c| {
+                    c.state.borrow_mut().year.gathered = gathered;
+                    c.wrapped_read(stamp, told);
+                });
+            }
             let asked = std::time::Instant::now();
             let mut steps = Vec::new();
             let mut step = |name: &str, since: &mut std::time::Instant| {

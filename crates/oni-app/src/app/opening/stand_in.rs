@@ -10,8 +10,9 @@ impl Ctl {
     /// `path`'s opening on the canvas: its RAW's JPEG where one is kept under its framing, laid in the frame after the
     /// key as its walk plays; else, in the editor, the photo left held whole until its JPEG or its render comes, which
     /// plays the walk then, the next render taking a texture of its own so the one shown stays whole. From the gallery
-    /// or zoomed, false: the opening lays its thumbnail as the flight lands. A RAW's JPEG not kept is read off this thread.
-    pub(super) fn stand_in_for(self: &Rc<Self>, path: &str) -> bool {
+    /// or zoomed, false: the opening lays its thumbnail as the flight lands. A RAW's JPEG not kept is read off this thread;
+    /// `mosaic`, whether `path` is a RAW, as its opening read it.
+    pub(super) fn stand_in_for(self: &Rc<Self>, path: &str, mosaic: bool) -> bool {
         let Some(w) = self.window() else { return false };
         let canvas = w.global::<Canvas>();
         let (zoomed, screen, geometry, previews) = {
@@ -30,7 +31,7 @@ impl Ctl {
             return true;
         }
         canvas.set_stand_in(Image::default());
-        if let Some(side) = self.stand_in_side().filter(|_| oni_decode::decodes_via_mosaic(Path::new(path))) {
+        if let Some(side) = self.stand_in_side().filter(|_| mosaic) {
             let path = path.to_string();
             std::thread::spawn(move || {
                 let made = framed_stand_in(&path, side, screen, &geometry);

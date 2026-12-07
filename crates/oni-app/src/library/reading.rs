@@ -182,21 +182,44 @@ pub fn refreshed(row: &Entry) -> Entry {
 
 /// `refreshed`; with `gate`, a sidecar of an earlier format brought first, off the bytes this read took.
 fn refreshed_with(row: &Entry, gate: bool) -> Entry {
-    let original = Path::new(&row.path);
-    let side = oni_settings::sidecar::url_for(original);
-    let envelope = match std::fs::read(&side) {
-        Ok(data) => {
-            // A file brought is read again: a step may have moved what its envelope says, its EXIF line.
-            let data = if gate && crate::migration::sweep::bring_bytes(&row.path, &data) { std::fs::read(&side).unwrap_or(data) } else { data };
-            oni_settings::sidecar::identity::envelope(&data, original)
-        }
-        // A write not yet on disk, waiting or kept, is read as the sidecar it lays.
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound && oni_settings::sidecar::pending::served(original).is_some() => {
-            Some(oni_settings::sidecar::identity::served(oni_settings::sidecar::identity::blank(), original))
-        }
-        // No sidecar beside a present original is a photo at rest; beside a missing one, a disk away.
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound && original.exists() => {
-            return Entry {
+    Said::of(&row.path, gate).over(row)
+}
+
+/// What a photo's sidecar says, read on the thread its disk may hold: its envelope, the rest a photo with no sidecar
+/// keeps, or nothing where the sidecar cannot be seen.
+pub enum Said {
+    Envelope(Box<oni_settings::document::Envelope>),
+    Rest,
+    Unseen,
+}
+
+impl Said {
+    /// `path`'s sidecar read; with `gate`, one of an earlier format brought first, off the bytes this read took.
+    pub fn of(path: &str, gate: bool) -> Said {
+        let original = Path::new(path);
+        let side = oni_settings::sidecar::url_for(original);
+        let envelope = match std::fs::read(&side) {
+            Ok(data) => {
+                // A file brought is read again: a step may have moved what its envelope says, its EXIF line.
+                let data = if gate && crate::migration::sweep::bring_bytes(path, &data) { std::fs::read(&side).unwrap_or(data) } else { data };
+                oni_settings::sidecar::identity::envelope(&data, original)
+            }
+            // A write not yet on disk, waiting or kept, is read as the sidecar it lays.
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && oni_settings::sidecar::pending::served(original).is_some() => {
+                Some(oni_settings::sidecar::identity::served(oni_settings::sidecar::identity::blank(), original))
+            }
+            // No sidecar beside a present original is a photo at rest; beside a missing one, a disk away.
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && original.exists() => return Said::Rest,
+            Err(_) => None,
+        };
+        envelope.map_or(Said::Unseen, |e| Said::Envelope(Box::new(e)))
+    }
+
+    /// `row` as its sidecar says it, its file's stamp kept.
+    pub fn over(self, row: &Entry) -> Entry {
+        match self {
+            Said::Unseen => row.clone(),
+            Said::Rest => Entry {
                 label: Medal::None,
                 film: None,
                 manual_order: None,
@@ -209,31 +232,30 @@ fn refreshed_with(row: &Entry, gate: bool) -> Entry {
                 sidecar_format: None,
                 roll_reference: None,
                 ..row.clone()
-            };
+            },
+            Said::Envelope(envelope) => Entry {
+                label: envelope.label,
+                film: envelope.film,
+                manual_order: envelope.manual_order,
+                mode: Some(envelope.mode),
+                pass_of: envelope.pass_of,
+                leads_passes: envelope.leads_passes,
+                trashed_at: envelope.trashed_at,
+                sheet: envelope.sheet,
+                kept_camera: envelope.exif.camera,
+                kept_lens: envelope.exif.lens,
+                sidecar_format: envelope.format,
+                roll_reference: envelope.roll_reference,
+                ..row.clone()
+            },
         }
-        Err(_) => None,
-    };
-    let Some(envelope) = envelope else { return row.clone() };
-    Entry {
-        label: envelope.label,
-        film: envelope.film,
-        manual_order: envelope.manual_order,
-        mode: Some(envelope.mode),
-        pass_of: envelope.pass_of,
-        leads_passes: envelope.leads_passes,
-        trashed_at: envelope.trashed_at,
-        sheet: envelope.sheet,
-        kept_camera: envelope.exif.camera,
-        kept_lens: envelope.exif.lens,
-        sidecar_format: envelope.format,
-        roll_reference: envelope.roll_reference,
-        ..row.clone()
     }
 }
 
 /// Re-reads `paths`' rows from their sidecars into the index, each row found by its key and all
 /// written in one transaction; a path it does not hold is read whole.
 pub fn refresh(index: &LibraryIndex, paths: &[String]) {
+    let _wait = oni_settings::waits::wait("library::reread");
     let entries: Vec<Entry> = paths
         .iter()
         .filter_map(|path| match index.row(path) {
@@ -259,6 +281,7 @@ pub struct Reread {
 
 /// `refresh` of `paths`, then what the gallery of `opened` lays from the index.
 pub fn reread(index: &LibraryIndex, paths: &[String], opened: Option<&str>) -> Reread {
+    let _wait = oni_settings::waits::wait("library::reread");
     refresh(index, paths);
     let rows = opened.map(|folder| shown_under(index, folder)).unwrap_or_default();
     Reread { folder: opened.map(str::to_owned), rows, copies: index.copies() }

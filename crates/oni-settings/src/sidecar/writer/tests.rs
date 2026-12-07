@@ -142,6 +142,53 @@ fn a_gesture_s_write_and_the_open_photo_s_land_in_the_order_posted() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A write landing while its photo's sidecar is read leaves its slot before the read looks there: the slot as posted
+/// before the read stands in for the file read. Twin: the slot looked at after the file alone gives the file as it was.
+#[test]
+fn a_read_across_a_write_s_landing_gives_the_settings_posted_before_it() {
+    let dir = folder("read-across");
+    let a = photo(&dir, "A.tif");
+    crate::sidecar::write(&edited(0.3), &a, WriteOptions::default()).unwrap();
+    let (disk, open, laid) = gated();
+    let writer = Writer::on(disk, |_| None, || {});
+    writer.post(Snapshot::new(a.clone(), edited(0.5)));
+    laying(&writer, None);
+    // `read`'s steps, the write landing between its file and its look at the slot.
+    let posted = pending::served(&a);
+    let file = crate::sidecar::read_stored(&a, false).unwrap();
+    open.send(()).unwrap();
+    assert_eq!(laid.recv().unwrap(), 0.5);
+    writer.settle(&[&a]);
+    let served = |posted| crate::sidecar::served(Ok(file.clone()), &a, posted).unwrap().settings.density;
+    assert_eq!(served(posted), 0.5, "the read gives the write posted before it");
+    assert_eq!(served(None), 0.3, "twin: the file as it was, the slot gone");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A write posted after a photo's read began and landed before the read is laid has left its slot: the watch begun
+/// before the read lays it. Twin: the slot alone gives the file as the read found it.
+#[test]
+fn a_write_landed_between_a_read_and_its_laying_is_laid_through_the_watch() {
+    let dir = folder("watched");
+    let a = photo(&dir, "A.tif");
+    crate::sidecar::write(&edited(0.3), &a, WriteOptions::default()).unwrap();
+    let (watch, now) = (pending::watch(&a), stamp(&a));
+    let file = crate::sidecar::read_stored(&a, false).unwrap();
+    let writer = Writer::new(|_| None, || {});
+    writer.post(Snapshot::new(a.clone(), edited(0.5)).made_over(now));
+    writer.settle(&[&a]);
+    assert!(pending::served(&a).is_none() && filed(&a) == 0.5, "the write landed, its slot gone");
+    let laid = |read| crate::sidecar::served_as(read, &a, now).unwrap().settings.density;
+    assert_eq!(laid(crate::sidecar::since(Ok(file.clone()), &watch, now)), 0.5, "the read lays the write posted since");
+    assert_eq!(laid(Ok(file)), 0.3, "twin: the slot alone gives the file as it was read");
+    crate::sidecar::write(&edited(0.7), &a, WriteOptions::default()).unwrap();
+    assert_eq!(watch.posted(now).map(|s| s.density), Some(0.7), "a write made on the spot since is the newest");
+    drop(watch);
+    let late = pending::watch(&a);
+    assert_eq!(late.posted(now), None, "a watch begun after the write sees none of it");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A disk refusing the first write it is handed, then laying every other.
 fn refusing_once() -> Arc<Disk> {
     let refused = std::sync::atomic::AtomicBool::new(false);

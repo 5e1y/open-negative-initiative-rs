@@ -47,6 +47,8 @@ pub(crate) fn the_photo_flies_between_its_tile_and_the_canvas_and_reduce_motion_
         rig.freeze();
         lib.invoke_tile_clicked(i, false, false);
         lib.invoke_tile_clicked(i, false, false);
+        // The tile lifts as its photo's reads land, the clock still held.
+        rig.pump();
     };
 
     open(1);

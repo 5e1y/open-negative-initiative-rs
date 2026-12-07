@@ -106,6 +106,7 @@ pub(crate) fn the_column_follows_the_open_photo_and_keeps_the_wheel_s_scroll() {
     assert_eq!(ctl.state.borrow().opens(), opens + 1, "two clicks and a double click open the photo once");
     rest(rig);
     lib.invoke_row_clicked(photo_row(&lib, "P12") as i32, false, false);
+    rig.pump();
     assert_eq!(ctl.state.borrow().opens(), opens + 2, "twin: a single click opens");
 
     // A resize lays the same rows in place and keeps the scroll within the content.

@@ -24,6 +24,36 @@ pub struct Unsaved {
     pub message: String,
 }
 
+/// What an opening reads of a photo before the store lays it, made on any thread: its original's stamp, whether it
+/// decodes through the mosaic, and its sidecar.
+#[derive(Debug)]
+pub struct Read {
+    pub stamp: Option<Stamp>,
+    pub mosaic: bool,
+    pub loaded: Result<sidecar::Loaded, sidecar::Error>,
+    /// The writes of the photo's sidecar since its opening was asked, which a read made on another thread may miss.
+    posted: Option<sidecar::pending::Watch>,
+}
+
+impl Read {
+    /// `path` read for its opening: a sidecar is absent for a new photo, or when its disk is gone, and the original's
+    /// absence says which, so an unplugged roll never opens as a new one that a reconnection would overwrite.
+    pub fn of(path: &str, mosaic: bool) -> Read {
+        let stamp = stamp(Path::new(path));
+        let loaded = match stamp {
+            None => Err(sidecar::Error::Io(std::io::Error::new(std::io::ErrorKind::NotFound, tr(UNREACHABLE)))),
+            Some(_) => sidecar::read(Path::new(path), mosaic),
+        };
+        Read { stamp, mosaic, loaded, posted: None }
+    }
+
+    /// `of`, made off the interface thread: the writes `posted` watched since the opening was asked are laid as it opens,
+    /// as one landed before then has left its slot.
+    pub fn watched(path: &str, mosaic: bool, posted: sidecar::pending::Watch) -> Read {
+        Read { posted: Some(posted), ..Read::of(path, mosaic) }
+    }
+}
+
 impl EditorStore {
     /// Opens a frame on its sidecar, writing the previous one first; the one history goes on, so an
     /// edit of the frame left stays within reach of undo.
@@ -34,20 +64,31 @@ impl EditorStore {
     /// `open`, the settings read handed to `adjust` before its steps start on them, as the remembered
     /// flat-field sliders are laid.
     pub fn open_adjusted(&mut self, path: &str, adjust: impl FnOnce(&mut PipelineSettings)) -> Result<(), sidecar::Error> {
-        {
-            let _flow = oni_settings::waits::flow("open's flush");
-            self.leave();
-        }
-        // A sidecar is absent for a new photo, or when its disk is gone: the original's absence says
-        // which, so an unplugged roll never opens as a new one that a reconnection would overwrite.
-        let original = stamp(Path::new(path));
-        let absent = original.is_none();
-        let read = if absent {
-            Err(sidecar::Error::Io(std::io::Error::new(std::io::ErrorKind::NotFound, tr(UNREACHABLE))))
-        } else {
-            sidecar::read(Path::new(path), self.mosaic(path))
+        self.leave_for_opening();
+        let read = Read::of(path, self.mosaic(path));
+        self.opened(path, read, adjust)
+    }
+
+    /// `open_adjusted` on what `Read::of` read off this thread: the writes posted since, the frame left's included,
+    /// are laid over it from memory, so the store touches no disk.
+    pub fn open_read(&mut self, path: &str, read: Read, adjust: impl FnOnce(&mut PipelineSettings)) -> Result<(), sidecar::Error> {
+        self.leave_for_opening();
+        self.opened(path, read, adjust)
+    }
+
+    fn leave_for_opening(&mut self) {
+        let _flow = oni_settings::waits::flow("open's flush");
+        self.leave();
+    }
+
+    fn opened(&mut self, path: &str, read: Read, adjust: impl FnOnce(&mut PipelineSettings)) -> Result<(), sidecar::Error> {
+        let Read { stamp: original, mosaic, loaded, posted } = read;
+        let loaded = match &posted {
+            Some(posted) => sidecar::since(loaded, posted, original),
+            None => loaded,
         };
-        let (mut settings, writable, persisted, fresh, result) = match read {
+        let absent = original.is_none();
+        let (mut settings, writable, persisted, fresh, result) = match sidecar::served_as(loaded, Path::new(path), original) {
             Ok(loaded) => {
                 // Settings a write not yet on disk carries are not the disk's.
                 let on_disk = !loaded.is_new && sidecar::pending::served_as(Path::new(path), original).is_none();
@@ -57,7 +98,7 @@ impl EditorStore {
                 (loaded.settings, loaded.writable, persisted, loaded.is_new, result)
             }
             // A corrupt sidecar is reported and never overwritten, so it stays repairable by hand.
-            Err(e) => (PipelineSettings::rest(ConversionMode::Negative, self.mosaic(path)), false, None, false, Err(e)),
+            Err(e) => (PipelineSettings::rest(ConversionMode::Negative, mosaic), false, None, false, Err(e)),
         };
         // Edits kept for the hand come back with their photo: a writable one takes them as its own and writes them at once,
         // one still out of sight shows them, read-only. Another file at the same path (a disk of the same name) never takes them.

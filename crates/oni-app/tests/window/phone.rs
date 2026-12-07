@@ -28,6 +28,7 @@ fn launch(rig: &common::Rig, engine: &Shared, root: &Path) -> Shell {
     let ctl = shell.ctl.clone();
     rig.until("the library read", WAIT, || ctl.state.borrow().read_done());
     shell.window.global::<oni_app::Library>().invoke_tile_opened(0);
+    rig.pump();
     assert!(ctl.state.borrow().open_path().unwrap().ends_with("A.NEF"));
     shell
 }
@@ -124,6 +125,8 @@ pub(crate) fn a_phone_pairs_from_the_sheet_and_steps_the_open_frame() {
     // A walk opens the next frame and selects it; past the end it stops.
     session.press(Command::Walk { by: 1 });
     until_shown(&rig, &session, "the walk", |d| d.state.frame == Some(Frame { index: 2, count: 2 }));
+    // The phone shows the frame asked at once; its reads land at the next pump.
+    rig.pump();
     assert!(ctl.state.borrow().open_path().unwrap().ends_with("B.NEF"));
     session.press(Command::Walk { by: 1 });
     until_shown(&rig, &session, "the walk past the end", |d| d.state.applied == 4);

@@ -139,7 +139,8 @@ impl Ctl {
         self.state.borrow_mut().store.release();
         self.rolls_off();
         self.commit_info_drafts();
-        self.state.borrow().store.writer().is_some_and(|w| w.busy(silent)) || gestures::disk_answering(silent)
+        let s = self.state.borrow();
+        s.store.writer().is_some_and(|w| w.busy(silent)) || gestures::disk_answering(silent) || s.rereads.busy(silent)
     }
 
     /// What a close asks while writes or gestures wait on a disk that does not answer, a line a disk or a gesture; none
@@ -191,7 +192,7 @@ impl Ctl {
     }
 
     /// The app ends once its close decided: the system told where it asked the quit, else the window goes.
-    fn ends(&self) {
+    pub(in crate::app) fn ends(&self) {
         if !tell_system(true)
             && let Some(w) = self.window()
         {

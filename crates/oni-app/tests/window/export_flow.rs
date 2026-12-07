@@ -105,6 +105,26 @@ pub(crate) fn an_export_closes_its_surface_and_counts_its_frames_in_the_status_b
     let confirm = w.global::<Confirm>();
     assert!(confirm.get_shown() && confirm.get_title() == "An export is under way", "quitting mid-export asks");
     confirm.invoke_answered(false);
+    // Twin: A's sidecar held as a silent disk holds it, its write posted never lands, and the close still asks at once.
+    let a = std::path::PathBuf::from(oni_library::paths::canonical(&folder.join("A.tif")));
+    let ((free, freed), (holding, held)) = (std::sync::mpsc::channel::<()>(), std::sync::mpsc::channel::<()>());
+    let sidecar = a.clone();
+    let holder = std::thread::spawn(move || {
+        let _held = oni_settings::sidecar::held::hold(&sidecar);
+        holding.send(()).unwrap();
+        let _ = freed.recv();
+    });
+    held.recv().unwrap();
+    let (store, exposure) = (w.global::<oni_app::Store>(), oni_app::fields::Field::Exposure.index());
+    store.invoke_press(exposure, false);
+    store.invoke_drag(exposure, 30.0, 300.0, false);
+    store.invoke_release(exposure);
+    rig.window.dispatch_event(WindowEvent::CloseRequested);
+    assert!(oni_settings::sidecar::pending::waits(&a), "A's write is on its way, not landed");
+    assert!(confirm.get_shown() && confirm.get_title() == "An export is under way", "a write that never lands holds no question back");
+    confirm.invoke_answered(false);
+    free.send(()).unwrap();
+    holder.join().unwrap();
 
     // The count advances to the last frame, then the bar goes back to its line and the notice offers
     // the files written.

@@ -56,16 +56,17 @@ fn opened(label: &str) -> Option<common::App> {
     let app = common::launch(root).show()?;
     let ctl = &app.shell.ctl;
     app.read(&app.root.scans());
-    edit_a(&app.shell);
+    edit_a(&app.shell, &app.rig);
     app.rig.until("A rendered", Duration::from_secs(120), || ctl.state.borrow().renders() >= 1);
     Some(app)
 }
 
-/// A double-clicked in the gallery.
-fn edit_a(shell: &Shell) {
+/// A double-clicked in the gallery, its opening landed.
+fn edit_a(shell: &Shell, rig: &common::Rig) {
     let lib = shell.window.global::<Library>();
     lib.invoke_tile_clicked(0, false, false);
     lib.invoke_tile_clicked(0, false, false);
+    rig.pump();
     assert!(!shell.window.global::<App>().get_gallery(), "A in the editor");
 }
 
@@ -130,7 +131,7 @@ pub(crate) fn every_way_out_lets_the_editor_go() {
     shell.open_folder(&root.join("Scans"));
     rig.until("the folder read again", Duration::from_secs(30), || ctl.state.borrow().read_done());
     std::thread::sleep(oni_app::system::double_click() + Duration::from_millis(50));
-    edit_a(shell);
+    edit_a(shell, rig);
     hold();
     ctl.act(oni_app::Act::Remove);
     rig.landed(&ctl);

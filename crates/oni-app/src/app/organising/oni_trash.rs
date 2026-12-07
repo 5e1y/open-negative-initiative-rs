@@ -3,14 +3,6 @@
 use super::*;
 
 impl Ctl {
-    /// The ONI Trash's photos, whichever folder or disk holds them, latest deletion first, as
-    /// Swift's `takeRows` reads the whole index; one on a disk away tiles as offline.
-    pub(in crate::app) fn read_trashed(&self) {
-        let mut s = self.state.borrow_mut();
-        let Some(index) = &s.index else { return };
-        s.org.trashed = index.trashed_frames();
-    }
-
     pub(in crate::app) fn publish_trash_rows(&self) {
         let Some(w) = self.window() else { return };
         let (lines, shown): (Vec<TrashLine>, Vec<String>) = {
@@ -192,7 +184,7 @@ impl Ctl {
     /// The sheet over the window until a key answers it; a destructive key
     /// is red and takes no Return, and quitting's alert keeps Cancel the default.
     pub(in crate::app) fn ask(&self, title: &str, message: &str, key: &str, destructive: bool, pending: Pending) {
-        let quitting = matches!(pending, Pending::QuitAnyway);
+        let quitting = matches!(pending, Pending::Quit(_));
         self.state.borrow_mut().pending = Some(pending);
         if let Some(w) = self.window() {
             let c = w.global::<Confirm>();

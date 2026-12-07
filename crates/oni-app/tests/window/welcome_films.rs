@@ -140,6 +140,8 @@ pub(crate) fn the_welcome_films_are_shot_in_the_real_app() {
     rig.freeze();
     lib.invoke_tile_clicked(1, false, false);
     lib.invoke_tile_clicked(1, false, false);
+    // The tile lifts as its photo's reads land, the clock still held.
+    rig.pump();
     assert!(flight.get_flying(), "the double-clicked tile lifts off the grid");
     takes.journey("open", 0.9);
     rig.until("the photo rendered", WAIT, || ctl.state.borrow().renders() >= 1);

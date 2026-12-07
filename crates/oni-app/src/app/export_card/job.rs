@@ -65,7 +65,7 @@ impl Ctl {
     }
 
     /// The status bar's Stop: the frame under way is finished, none after it begun.
-    pub(super) fn stop_job(&self) {
+    pub(in crate::app) fn stop_job(&self) {
         {
             let mut c = self.export.borrow_mut();
             if !c.exporting {

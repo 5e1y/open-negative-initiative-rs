@@ -5,6 +5,7 @@ use super::*;
 impl LibraryIndex {
     /// Capture time ascending, an undated frame on its import time, the path breaking a tie.
     pub fn all(&self) -> Vec<Entry> {
+        let _wait = oni_settings::waits::wait(super::READ);
         let sql = format!("SELECT {COLUMNS} FROM photos ORDER BY COALESCE(captured_at, imported_at) ASC, path ASC");
         let Ok(mut statement) = self.connection.prepare_cached(&sql) else { return Vec::new() };
         let Ok(rows) = statement.query_map([], entry) else { return Vec::new() };
@@ -13,6 +14,7 @@ impl LibraryIndex {
 
     /// The ONI Trash's rows alone, in `all`'s order, so the trash is read without the whole index.
     pub fn in_trash(&self) -> Vec<Entry> {
+        let _wait = oni_settings::waits::wait(super::READ);
         let sql = format!("SELECT {COLUMNS} FROM photos WHERE trashed_at IS NOT NULL ORDER BY COALESCE(captured_at, imported_at) ASC, path ASC");
         let Ok(mut statement) = self.connection.prepare_cached(&sql) else { return Vec::new() };
         let Ok(rows) = statement.query_map([], entry) else { return Vec::new() };
@@ -22,6 +24,7 @@ impl LibraryIndex {
     /// The ONI Trash as `trashed(&all())` lists it, whichever folder holds each photo, read
     /// without the whole index: a pass whose lead the index holds is left to its lead.
     pub fn trashed_frames(&self) -> Vec<Entry> {
+        let _wait = oni_settings::waits::wait(super::READ);
         let rows = self.in_trash();
         let held = |lead: &str| rows.iter().any(|r| r.path == lead) || self.row(lead).is_some();
         let picked: Vec<&Entry> = rows
@@ -33,6 +36,7 @@ impl LibraryIndex {
 
     /// The row at `path`, keyed in the archive's spelling.
     pub fn row(&self, path: &str) -> Option<Entry> {
+        let _wait = oni_settings::waits::wait(super::READ);
         let sql = format!("SELECT {COLUMNS} FROM photos WHERE path = ? LIMIT 1");
         let mut statement = self.connection.prepare_cached(&sql).ok()?;
         statement.query_row(params![normal(path)], entry).optional().ok().flatten()
@@ -40,6 +44,7 @@ impl LibraryIndex {
 
     /// Every row of one fingerprint, in `all`'s order: the copies of one file.
     pub fn with_fingerprint(&self, fingerprint: &str) -> Vec<Entry> {
+        let _wait = oni_settings::waits::wait(super::READ);
         let sql = format!("SELECT {COLUMNS} FROM photos WHERE fingerprint = ? ORDER BY COALESCE(captured_at, imported_at) ASC, path ASC");
         let Ok(mut statement) = self.connection.prepare_cached(&sql) else { return Vec::new() };
         let Ok(rows) = statement.query_map([fingerprint], entry) else { return Vec::new() };
@@ -52,6 +57,7 @@ impl LibraryIndex {
     }
 
     pub fn count(&self) -> usize {
+        let _wait = oni_settings::waits::wait(super::READ);
         self.connection
             .query_row("SELECT COUNT(*) FROM photos", [], |r| r.get::<_, i64>(0))
             .optional()

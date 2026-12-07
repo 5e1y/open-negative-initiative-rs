@@ -37,6 +37,7 @@ impl LibraryIndex {
     /// Each body a roll names, the one on the most photos first; `None` while the index holds no photo,
     /// so a first launch, before any folder is read, takes nothing in yet.
     pub fn camera_bodies(&self) -> rusqlite::Result<Option<Vec<String>>> {
+        let _wait = oni_settings::waits::wait(super::READ);
         if self.count() == 0 {
             return Ok(None);
         }
@@ -52,6 +53,7 @@ impl LibraryIndex {
     /// The photos of each body and lens, the ONI Trash's, passes and contact sheets left out: a photo's body
     /// is the camera its EXIF line keeps, else its folder's roll's, else its sidecar's roll's. Reads no disk.
     pub fn gear_counts(&self) -> rusqlite::Result<GearCounts> {
+        let _wait = oni_settings::waits::wait(super::READ);
         let mut statement = self.connection.prepare(
             "SELECT kept_camera, marker_body, film_camera_body, kept_lens, marker_lens, film_lens FROM photos \
              WHERE trashed_at IS NULL AND pass_of IS NULL AND sheet = 0",

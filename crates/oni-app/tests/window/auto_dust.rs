@@ -83,7 +83,8 @@ pub(crate) fn a_detect_pressed_before_the_frame_landed_reads_once_it_lands() {
     std::thread::sleep(oni_app::system::double_click() + Duration::from_millis(50));
     lib.invoke_tile_clicked(0, false, false);
     lib.invoke_tile_clicked(0, false, false);
-    // Before anything landed: the decode is still on its thread and no event has been pumped.
+    // The opening's reads landed, its decode asked as they did and no event pumped since: the frame has not landed.
+    rig.pump();
     assert_eq!(ctl.state.borrow().renders(), 0, "twin: the frame has not landed");
     ctl.act(Act::Correction);
     d.invoke_detect();
