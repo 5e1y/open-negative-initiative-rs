@@ -16617,5 +16617,12 @@
     "status": "done",
     "title": "The app's manual table says where Lens Corrections and the presets' White balance stand, as the website's does",
     "detail": "crates/oni-app/src/manual/anchors.json copied from the website's src/manual-anchors.json: Lens Corrections stands on the Source tab of a digital photo, the White balance field in Save a Preset and Edit Presets (never while copying). Same 48 entries and URLs; the manual unit tests pass."
+  },
+  {
+    "id": 5326,
+    "type": "render",
+    "status": "done",
+    "title": "A colour negative's RAW rests in its camera's own channels, so Prepare and a Reset read it without the camera's matrix",
+    "detail": "PipelineSettings::rest sets camera_channels on a colour negative decoded from a mosaic (owner's call). On the Romain 1 and 2 rolls (S1R scans of a thin, fogged film) the matrix sank 10 % of Romain 1's pixels in blue under the bare film, so the base pick set the blue black at the roll's grey and no balance could lift a share of zero; read in the sensor's channels the blue grey share rose from 0.009 to 0.030 and the blacks stayed neutral under Neutral. Default stays false, so a stored photo keeps its reading until a Prepare or a Reset; slides, monochrome and digital photos are unchanged."
   }
 ]

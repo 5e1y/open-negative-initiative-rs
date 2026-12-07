@@ -46,8 +46,8 @@ pub struct PipelineSettings {
     pub capture_stops: f32,
     #[serde(rename = "primariesConverted")]
     pub primaries_converted: bool,
-    /// A RAW read in its camera's own channels, balanced at its decode's white, with no colour matrix: the hand's choice,
-    /// false and unwritten at rest, where the camera's matrix carries them into the working primaries.
+    /// A RAW read in its camera's own channels, balanced at its decode's white, with no colour matrix: a colour negative's
+    /// rest, the hand's choice elsewhere; false is unwritten, the camera's matrix carrying them into the working primaries.
     #[serde(rename = "cameraChannels", skip_serializing_if = "std::ops::Not::not", default)]
     pub camera_channels: bool,
     #[serde(rename = "sourceEncoding", skip_serializing_if = "Option::is_none", default)]
@@ -174,6 +174,9 @@ impl PipelineSettings {
         block.print_paper = (!mode.is_slide()).then_some(PaperStock::ONI_DEFAULT);
         block.density_ceiling = density_axis::rest(mosaic, mode);
         block.levels = LevelsSet::neutral(mode, block.density_ceiling);
+        // A colour negative's RAW is read in its camera's own channels: the matrix, made for a scene, sank a thin blue
+        // layer's mid-tones under the bare film, where no filter reaches them (owner's call).
+        block.camera_channels = mode == ConversionMode::Negative && mosaic;
         if mode.is_digital() {
             block = block.picking(VirtualStock::NEUTRAL);
         }
