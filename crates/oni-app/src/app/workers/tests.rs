@@ -18,8 +18,9 @@ fn thumbnail(engine: &Shared, settings: &oni_settings::PipelineSettings) -> Line
     engine.lock().unwrap().render(&negative, &settings.per_pixel_only(), Some(thumbnails::SIDE)).unwrap()
 }
 
-/// The longest wait for the editor's engine, taken every millisecond while `painting` draws thumbnails on another thread.
-fn longest_wait(editor: &Shared, painting: Shared) -> (Duration, usize) {
+/// How often the editor's engine is found held, and how often it was looked at, every millisecond while `painting`
+/// draws thumbnails on another thread.
+fn found_held(editor: &Shared, painting: Shared) -> (usize, usize) {
     let done = Arc::new(AtomicBool::new(false));
     let flag = done.clone();
     let settings = crate::render::prewarm::busy();
@@ -32,18 +33,17 @@ fn longest_wait(editor: &Shared, painting: Shared) -> (Duration, usize) {
         flag.store(true, Ordering::Release);
     });
     rx.recv().unwrap();
-    let mut waits = Vec::new();
+    let (mut held, mut looks) = (0, 0);
     while !done.load(Ordering::Acquire) {
-        let asked = Instant::now();
-        drop(editor.lock().unwrap());
-        waits.push(asked.elapsed());
+        held += usize::from(editor.held());
+        looks += 1;
         std::thread::sleep(Duration::from_millis(1));
     }
-    (waits.iter().max().copied().unwrap_or_default(), waits.len())
+    (held, looks)
 }
 
-/// Thumbnails drawn on the painter's own engine never hold the editor's: its lock comes at once throughout. The twin,
-/// the painter drawing on the editor's engine as a shared one would, makes the lock wait a thumbnail's render.
+/// Thumbnails drawn on the painter's own engine never hold the editor's: it is never found held. The twin, the
+/// painter drawing on the editor's engine as a shared one would, holds it a thumbnail's render at a time.
 #[test]
 fn a_thumbnail_drawn_on_the_painters_engine_leaves_the_editors_free() {
     let Ok(device) = Device::open() else {
@@ -53,12 +53,12 @@ fn a_thumbnail_drawn_on_the_painters_engine_leaves_the_editors_free() {
     let editor = Engine::shared(&device);
     // Every kernel a thumbnail reaches compiled once, so neither run waits on Metal's compiler.
     thumbnail(&editor, &crate::render::prewarm::busy());
-    let (apart, locks) = longest_wait(&editor, own_engine(&editor));
-    let (shared, twin_locks) = longest_wait(&editor, editor.clone());
-    println!("editor's lock: {apart:?} at worst over {locks} beside the painter's engine; twin {shared:?} over {twin_locks} on its own");
-    assert!(locks >= 20 && twin_locks >= 20, "the thumbnails were too short to judge");
-    assert!(apart < Duration::from_millis(5), "the editor's engine waited {apart:?} while thumbnails were drawn apart");
-    assert!(shared > apart * 4 && shared > Duration::from_millis(5), "twin: the shared engine's wait went unseen: {shared:?}");
+    let (apart, looks) = found_held(&editor, own_engine(&editor));
+    let (shared, twin_looks) = found_held(&editor, editor.clone());
+    println!("editor's engine held {apart} of {looks} looks beside the painter's engine; twin {shared} of {twin_looks} on its own");
+    assert!(looks >= 20 && twin_looks >= 20, "the thumbnails were too short to judge");
+    assert_eq!(apart, 0, "the editor's engine was held {apart} of {looks} looks while thumbnails were drawn apart");
+    assert!(shared * 4 >= twin_looks, "twin: the shared engine was found held {shared} of {twin_looks} looks only");
 }
 
 /// The painter's engine lays the editor's proof, so a thumbnail's pixels are the editor's to the bit; the twin, an engine

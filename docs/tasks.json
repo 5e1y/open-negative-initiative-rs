@@ -16603,5 +16603,12 @@
     "status": "done",
     "title": "The film step says one folder holds one roll: mixing two gives every photo wrong blacks and colours",
     "detail": "The gallery column's film step opens on a note in its own section, above the film type's tabs: One folder, one roll. Mixing two rolls gives every photo wrong blacks and colours. The note left out, when there is one, stands under it. French and Spanish in the catalogues; the catalogue check passes."
+  },
+  {
+    "id": 5324,
+    "type": "test",
+    "status": "done",
+    "title": "The painter's engine check asks who holds the editor's engine, never how long a lock took",
+    "detail": "a_thumbnail_drawn_on_the_painters_engine_leaves_the_editors_free timed the editor's lock every millisecond and failed at 6.8 ms under the full check's load (5 ms bound), its own thread preempted, not the engine held. Shared::held (test only) reads the mutex with try_lock; the check now asserts the editor's engine is never found held while thumbnails draw apart (0 of 117 to 135 looks), its twin the shared engine found held at least a quarter of its looks (48 to 52 of 114 to 122)."
   }
 ]

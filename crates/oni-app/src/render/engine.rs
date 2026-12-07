@@ -129,6 +129,13 @@ impl Shared {
         locked.map(EngineGuard).map_err(|_| tr("the render engine failed earlier").into())
     }
 
+    /// Whether another thread holds the engine now, read without waiting: a check of who holds it, which no
+    /// scheduling delay can blur as a timed lock can.
+    #[cfg(test)]
+    pub(crate) fn held(&self) -> bool {
+        matches!(self.0.engine.try_lock(), Err(std::sync::TryLockError::WouldBlock))
+    }
+
     /// Waits until no other thread waits for the engine: the mutex is not fair, and a job relocking at
     /// once would keep the window waiting for all its steps.
     pub(crate) fn give_way(&self) {
