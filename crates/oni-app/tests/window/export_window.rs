@@ -157,11 +157,16 @@ pub(crate) fn the_export_surface_writes_what_the_proofed_canvas_shows_and_only_o
     w.global::<oni_app::Upgraded>().set_shown(true);
     w.global::<oni_app::Library>().invoke_tile_clicked(0, false, false);
     rig.pump();
-    // Twin: under a sheet Return opens nothing.
+    // Twin: under a sheet Return opens nothing, nor under a roll measured again once the notice is gone.
     rig.key("\r");
     assert!(ctl.state.borrow().open_path().is_none() && w.global::<App>().get_gallery(), "Return reached behind the sheet");
-    // Once it is closed, the first photo ringed is taken into the editor by Return.
     w.global::<oni_app::Upgraded>().set_shown(false);
+    w.global::<oni_app::Remeasure>().set_shown(true);
+    rig.settle();
+    rig.key("\r");
+    assert!(ctl.state.borrow().open_path().is_none(), "Return reached behind the roll's measure");
+    // Once it is lifted, the first photo ringed is taken into the editor by Return.
+    w.global::<oni_app::Remeasure>().set_shown(false);
     rig.pump();
     rig.key("\r");
     assert!(ctl.state.borrow().open_path().is_some_and(|p| p.ends_with("DSC_6432.NEF")), "the first photo opens: {:?}", ctl.state.borrow().open_path());
