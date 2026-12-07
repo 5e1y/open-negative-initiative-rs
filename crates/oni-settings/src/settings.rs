@@ -295,6 +295,10 @@ impl PipelineSettings {
             if self.print_paper == from.print_paper {
                 moved.print_paper = to.print_paper;
             }
+            // A colour negative's RAW rests in its camera's own channels, a slide's and a digital photo's on its matrix.
+            if self.camera_channels == from.camera_channels {
+                moved.camera_channels = to.camera_channels;
+            }
         }
         moved
     }

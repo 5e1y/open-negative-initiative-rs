@@ -5232,6 +5232,7 @@ settings: PipelineSettings {
                 ],
             ),
             awaiting_base: false,
+            camera_channels: false,
         },
     ),
     measured_gains: None,
