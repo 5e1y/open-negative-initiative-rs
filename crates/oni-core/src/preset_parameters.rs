@@ -68,13 +68,13 @@ pub const BLOCKS: [Block; 4] = [
 ];
 
 /// The Colour block's note on the white balance choice.
-pub const WHITE_BALANCE_HELP: &str = marked("Not carried leaves every photo its own balance. Copied WB pastes this photo's gains and per-channel levels as numbers. Automatic WB re-measures each photo it lands on.");
+pub const WHITE_BALANCE_HELP: &str = marked("Not carried keeps each photo's own balance. Copied WB pastes this photo's gains and per-channel levels; Automatic WB measures each photo again.");
 
 /// What both sheets say about framing, absent from the rows rather than unticked.
-pub const CARRIES_HELP: &str = marked("A preset never carries crop, straightening, rotation or the conversion mode.");
+pub const CARRIES_HELP: &str = marked("A preset never carries the crop, straightening, rotation or the film type.");
 
 /// What the copy sheet says of the rows it does not offer, which each photo keeps.
-pub const COPY_CARRIES_HELP: &str = marked("A copy never carries the roll's settings, crop, straightening, rotation or the conversion mode.");
+pub const COPY_CARRIES_HELP: &str = marked("A copy never carries the roll's settings, the crop, straightening, rotation or the film type.");
 
 /// Shown under the boxes when none is ticked.
 pub const CARRIES_NOTHING: &str = marked("Carries nothing \u{2014} applying it would change no setting.");

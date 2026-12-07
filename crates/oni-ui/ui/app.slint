@@ -17,7 +17,7 @@ import { AppSettings, SettingsSheet } from "settings.slint";
 import { Upgraded, UpgradedSheet } from "notice.slint";
 import { Stocks, StockRow, StockCell, StockPickerSheet, Canister } from "stocks.slint";
 import { StockLine } from "ds/ds.slint";
-import { Help, News, ReportSheet, ConsoleWindow } from "help.slint";
+import { Help, News, ReportSheet, ConsoleWindow, ManualWindow } from "help.slint";
 import { Wrapped, WrappedScene, WrappedKind, WrappedLine, WrappedSwatch, WrappedView } from "wrapped.slint";
 import { MaskDialog, MaskDialogSheet } from "masks.slint";
 import { Presets, PresetCard, CarriesLine, Advice, AdviceSheet, Choice, ChoiceSheet, PresetSaveSheet, PresetEditorSheet } from "presets.slint";
@@ -35,7 +35,7 @@ import { Shown } from "sheet_count.slint";
 
 export { DS, Motion, Clicks, Outside, Tip, Tips, TipBox, Icons, Store, Plots, PanelState, PanelTab, RollState, InfoKind, DetailLoupe, Framing, Dedust, CorrectionRow, Bar, Library, Tile, Heading, TreeRow, TreePin, TreeDrag, TrashLine, StockCount, MenuLine, Navigator, FolderLine, Pairing, AppSettings, Upgraded, Starter, Exporting, ExportLine, PaperRow, SheetTile }
 export { Editors } from "editors.slint";
-export { Presets, PresetCard, CarriesLine, Advice, Choice, Help, News, ConsoleWindow, Wrapped, WrappedScene, WrappedKind, WrappedLine, WrappedSwatch }
+export { Presets, PresetCard, CarriesLine, Advice, Choice, Help, News, ConsoleWindow, ManualWindow, Wrapped, WrappedScene, WrappedKind, WrappedLine, WrappedSwatch }
 export { MaskDialog, Confirm, Absent, Unsaved, Told, Stocks, StockRow, StockCell, StockLine, Canister }
 export { Gear, GearCard, GearKind, Kit, KitLink, KitPiece, KitMark } from "gear_state.slint";
 export { KitPair, KitSearch } from "kit.slint";
@@ -72,9 +72,8 @@ export component MainWindow inherits AppWindow {
     // The editor panel's left edge and its tab bar's foot, where the window's checks aim and a help card tops.
     out property <length> panel-x: root.width - ShellStyle.panel-width - (App.panel-hidden ? Space.s : 0px);
     out property <length> tabs-foot: ShellStyle.bar-height + PanelState.header + (App.panel-hidden ? Space.s : 0px);
-    // The column holding the help marks, at the window's right, and where a mark's card tops beside it.
+    // The column holding the help marks, at the window's right: a mark's card stands left of it.
     property <length> column-x: root.width - ShellStyle.panel-width - (root.beside-photo && App.panel-hidden ? Space.s : 0px);
-    property <length> card-top: root.beside-photo ? root.tabs-foot : ShellStyle.bar-height + Space.s;
     // `revealedLibrary` and `revealedPanel`: a hidden column slid over the card by the pointer, only while it floats.
     out property <bool> revealed-library;
     out property <bool> revealed-panel;
@@ -204,6 +203,7 @@ export component MainWindow inherits AppWindow {
             // Slint builds the macOS application menu itself, so the item Swift lays after About is here.
             MenuItem { title: @tr("Check for Updates…"); activated => { App.menu(Act.check-updates); } }
             MenuSeparator { }
+            MenuItem { title: @tr("ONI Manual"); shortcut: Platform.os == OperatingSystemType.macos ? @keys(Control + Shift? + "?") : @keys(F1); activated => { App.menu(Act.manual); } }
             MenuItem { title: @tr("Show Diagnostic Log"); activated => { App.menu(Act.console); } }
             MenuItem { title: @tr("What's New in ONI {}", Help.release); activated => { App.menu(Act.welcome); } }
             MenuItem { title: @tr("Show What's New Again"); activated => { App.menu(Act.whats-new); } }
@@ -348,8 +348,6 @@ export component MainWindow inherits AppWindow {
         }
     }
 
-    if Tip.open != "": HelpLayer { width: root.width; height: root.height; column-x: root.column-x; top: root.card-top; }
-
     // Every sheet over the window, the question asked last drawn over the others.
     Sheets { x: 0; y: 0; width: root.width; height: root.height; }
 
@@ -386,6 +384,9 @@ export component MainWindow inherits AppWindow {
             right: card-area.absolute-position.x + card-area.width;
             bottom: card-area.absolute-position.y + card-area.height - (Exporting.shown ? CardStyle.inset : card-area.status);
         }
+        // A mark's card over the canvas beside its column, over a sheet too where the mark stands in one.
+        if Tip.open != "": HelpLayer { width: parent.width; height: parent.height; column-x: root.column-x + origin.absolute-position.x;
+            canvas-top: card-area.absolute-position.y; canvas-bottom: card-area.absolute-position.y + card-area.height - card-area.status; }
         tips := TipLayer { room: root.width; room-height: root.height; }
     }
     // A press hides a tooltip, as AppKit's: the key may change its help or vanish under the hand.

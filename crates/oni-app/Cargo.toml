@@ -71,13 +71,17 @@ url = "2"
 wgpu.workspace = true
 oni-hack = { version = "0.1", path = "../oni-hack" }
 
+# The manual's window: the site's pages in the system's own webview, WebKit or WebView2, its loader linked in.
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+wry = { version = "0.58.2", default-features = false }
+
 # The double-click interval, the dialogs and the Trash are the system's own; Linux runs the checks only.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 # The Kit's token in the Keychain.
 security-framework = "3"
 block2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSEvent", "NSWorkspace", "NSPasteboard", "NSWindow", "NSView", "NSResponder", "NSButton", "NSControl", "NSSound", "NSApplication", "NSImage"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSEvent", "NSWorkspace", "NSPasteboard", "NSWindow", "NSView", "NSResponder", "NSButton", "NSControl", "NSSound", "NSApplication", "NSImage", "NSGraphics"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSFileManager", "NSURL", "NSString", "NSError", "NSArray", "NSData", "NSUserDefaults", "NSNotification", "NSOperation", "block2"] }
 rfd = { version = "0.17", default-features = false }
 libc = "0.2"

@@ -12,7 +12,8 @@ import { Kit } from "gear_state.slint";
 // The roll's film stock on its hero, which a hand picks.
 component RollStock inherits Section {
     title: @tr("Film Stock");
-    help: @tr("What this roll was shot on — never guessed, only ever what a hand picks.");
+    help: @tr("Pick the film this roll was shot on. Exports name it; a digital roll's photos are shot on it.");
+    place: "info_sidebar.slint";
     StockHero {
         stock: Library.stock;
         select => { Library.select-roll-type(); }
@@ -47,12 +48,14 @@ export component Info inherits Surface {
                 // What is selected names the column: a roll's or a project's name typed over where it
                 // stands, the ONI Trash's never.
                 if root.preparing: VerticalLayout {
-                    if Preparing.left-out != "": Section {
+                    // Prepare reads one black and one white for the whole folder.
+                    Section {
                         separated: false;
                         foldable: false;
-                        Label { role: TextRole.note; wrap: word-wrap; text: Preparing.left-out; }
+                        Label { role: TextRole.note; wrap: word-wrap; text: @tr("One folder, one roll. Mixing two rolls gives every photo wrong blacks and colours."); }
+                        if Preparing.left-out != "": Label { role: TextRole.note; wrap: word-wrap; text: Preparing.left-out; }
                     }
-                    FilmTypeSection { separated: Preparing.left-out != ""; }
+                    FilmTypeSection { }
                     RollStock { }
                     if !Preparing.digital: DigitisedSection { }
                     if !Preparing.digital && Preparing.capture != 0: FlatFieldSection { }
@@ -88,7 +91,8 @@ export component Info inherits Surface {
                     if Library.roll-film: RollStock { }
                     Section {
                         title: @tr("Shot Date");
-                        help: @tr("When the roll was actually shot. Organisational only — never a photo's own capture date.");
+                        help: @tr("When the roll was shot, for your archive. A photo's own capture date never changes.");
+                        place: "info_sidebar.slint";
                         HorizontalLayout {
                             spacing: Space.s;
                             alignment: start;
@@ -108,7 +112,8 @@ export component Info inherits Surface {
                     }
                     Section {
                         title: @tr("Camera Body");
-                        help: @tr("The body this roll was shot on, hand-entered — never read off a scan's own EXIF.");
+                        help: @tr("The camera this roll was shot with. Left empty, exports name the camera that scanned the film.");
+                        place: "info_sidebar.slint";
                         KnownField {
                             name: @tr("Camera Body");
                             search-line: @tr("Search on The Lens DB");
@@ -132,7 +137,8 @@ export component Info inherits Surface {
                     }
                     Section {
                         title: @tr("Lens");
-                        help: @tr("The lens this whole roll was shot with, hand-entered: every export's EXIF names it unless a frame names its own.");
+                        help: @tr("The lens this roll was shot with. Exports name it, unless a photo names its own.");
+                        place: "info_sidebar.slint";
                         KnownField {
                             name: @tr("Lens");
                             search-line: @tr("Search on The Lens DB");
@@ -159,7 +165,8 @@ export component Info inherits Surface {
                     CardStack { pictures: Library.stack; }
                     Section {
                         title: @tr("Film Stocks");
-                        help: @tr("Every film stock among this project's own photos — counted by photo, since a project rarely holds a whole roll.");
+                        help: @tr("The films of this project's photos, counted by photo.");
+                        place: "info_sidebar.slint";
                         if Library.stocks.length == 0: Label { text: @tr("No film stock set yet"); role: TextRole.note; }
                         for row in Library.stocks: HorizontalLayout {
                             spacing: Space.s;

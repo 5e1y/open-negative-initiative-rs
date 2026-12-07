@@ -171,6 +171,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     _ => oni_app::app::TldbSite::launch(&support),
                 };
                 let browse: Box<dyn Fn(&str)> = if benched == Some(bench::Mode::Tldb) { Box::new(bench::tldb::browsed) } else { Box::new(oni_app::system::open_url) };
+                let pages = support.clone();
                 let options = Options {
                     support,
                     tldb,
@@ -187,6 +188,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     phone,
                     brought,
                     browse,
+                    manual: Rc::new(move |w: &MainWindow, url: &str| oni_app::manual::open(w, url, &pages)),
                     ..Options::default()
                 };
                 match Shell::standing(built, store, engine, options) {
@@ -273,6 +275,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         oni_app::chrome::after_full_screen(&made, move |entered| {
             if let Some(w) = after.upgrade() {
                 lights(&w);
+                if !entered {
+                    oni_app::manual::full_screen_left(&w);
+                }
                 let room = w.global::<oni_app::Bar>().get_traffic_lights();
                 timing::line(&format!("full screen {}: the bar keeps {room:.0} pt for the lights", if entered { "entered" } else { "left" }));
             }

@@ -1,7 +1,8 @@
 // The notes a control gives: a hovered control's tooltip, the layer that holds it, and a help mark's card.
-import { Colour, Space, Motion, Ease, TipStyle, SheetStyle } from "theme.slint";
+import { Colour, Space, Stroke, Motion, Ease, TipStyle, SheetStyle } from "theme.slint";
 import { Outward } from "depth.slint";
-import { Tip, Tips, TipBox, Label, TextRole, Tone, Picture, Ground, Raised, Lift, Gap } from "base.slint";
+import { Tip, Tips, TipBox, Label, TextRole, Tone, Picture, Ground, Raised, Lift, Gap, Icon } from "base.slint";
+import { Icons } from "icons.slint";
 
 // What a hovered control says: a line of text. `natural-width` and `-height`: its unheld size.
 export component TipCard inherits Outward {
@@ -46,8 +47,34 @@ export component TipLayer inherits TipCard {
     }
 }
 
-// A help mark's card: the topic's demo, square, over the note, one padding all round. It asks the demo
-// for its frames while it stands, so a closed card costs nothing.
+// Words that open a page elsewhere, its arrow beside them; under the hand they are underlined in their own ink.
+export component TextLink inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Space.xxs;
+        words := Label { role: TextRole.note; tone: Tone.primary; text: root.text; }
+        VerticalLayout {
+            alignment: center;
+            Icon { width: TipStyle.link-arrow; height: TipStyle.link-arrow; source: Icons.open-out; ink: touch.has-hover ? Colour.ink : Colour.ink-tertiary; }
+        }
+    }
+    if touch.has-hover: Rectangle {
+        x: words.x;
+        y: words.y + (words.height + words.font-size) / 2;
+        width: words.width;
+        height: Stroke.line;
+        background: Colour.ink;
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// A help mark's card: the topic's demo, square, over the note, then Learn more, one padding all round. It asks the
+// demo for its frames while it stands, so a closed card costs nothing.
 export component HelpCard inherits Raised {
     in property <string> note;
     // Named as its mark, for assistive tools: the region the mark opened.
@@ -74,31 +101,47 @@ export component HelpCard inherits Raised {
         tone: Tone.primary;
         text: root.note;
     }
+    // The manual's section on what the mark explains, in its own window; the card goes as it opens.
+    TextLink {
+        text: @tr("Learn more");
+        clicked => {
+            Tip.learn(Tip.place, Tip.subject);
+            Tips.close();
+        }
+    }
 }
 
-// The card open, left of the column holding its mark, its top at `top`, held inside the window by
-// `Tips.place`: never over the block it explains. A press on it closes it and reaches nothing under it.
+// The card left of its mark's column, its top level with the mark, held inside the canvas and the window, in window
+// points; it stands while the hand is on its mark or on it, or crosses between, and a press on it closes it alone.
 export component HelpLayer {
     in property <length> column-x;
-    in property <length> top;
-    property <TipBox> box: Tips.place(root.column-x - TipStyle.card-gap - TipStyle.card-width, root.top, TipStyle.card-width, card.height, root.width, root.height);
-    TouchArea {
+    in property <length> canvas-top;
+    in property <length> canvas-bottom;
+    property <length> top: max(root.canvas-top + Space.s, min(Tip.mark-y, root.canvas-bottom - Space.s - card.height));
+    property <TipBox> box: Tips.place(min(root.column-x, Tip.mark-x) - TipStyle.card-gap - TipStyle.card-width, root.top,
+        TipStyle.card-width, card.height, root.width, root.height);
+    // It comes in as a popover does, a step below its place and grown into it.
+    property <float> come;
+    init => { root.come = 1; }
+    animate come { duration: Motion.pop; easing: Ease.weighted; }
+    hold := TouchArea {
         x: root.box.x;
         y: root.box.y;
         width: card.width;
         height: card.height;
         clicked => { Tips.close(); }
+        card := HelpCard {
+            x: 0;
+            y: (1 - root.come) * SheetStyle.rise;
+            opacity: min(1, 2 * root.come);
+            width: TipStyle.card-width;
+            note: Tip.open;
+            subject: Tip.subject;
+        }
     }
-    // It comes in as a popover does, a step below its place and grown into it.
-    property <float> come;
-    init => { root.come = 1; }
-    animate come { duration: Motion.pop; easing: Ease.weighted; }
-    card := HelpCard {
-        x: root.box.x;
-        y: root.box.y + (1 - root.come) * SheetStyle.rise;
-        opacity: min(1, 2 * root.come);
-        width: TipStyle.card-width;
-        note: Tip.open;
-        subject: Tip.subject;
+    Timer {
+        interval: TipStyle.card-linger;
+        running: Tip.leaving && !hold.has-hover;
+        triggered => { Tips.close(); }
     }
 }

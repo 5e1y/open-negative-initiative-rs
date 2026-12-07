@@ -30,6 +30,7 @@ pub mod latest;
 pub mod library;
 pub mod link;
 pub mod loupe;
+pub mod manual;
 #[cfg(target_os = "macos")]
 pub mod mapped;
 pub mod measuring;

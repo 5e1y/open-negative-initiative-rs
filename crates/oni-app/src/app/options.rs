@@ -34,6 +34,8 @@ pub struct Options {
     pub brought: crate::migration::Brought,
     /// Opens a web page: the person's browser in the app, a check's own record of the address.
     pub browse: Box<dyn Fn(&str)>,
+    /// Opens the manual at a page: its own window in the app, a check's own record of the address.
+    pub manual: Rc<dyn Fn(&crate::MainWindow, &str)>,
     /// The Lens DB the Kit talks to; none, as every check and bench runs unless it hands a simulated one.
     pub tldb: TldbSite,
     /// Where the Kit's token lies; none takes the site's own, and a check hands one that counts its calls.
@@ -124,6 +126,7 @@ impl Default for Options {
             phone: phone::offered(),
             brought: Default::default(),
             browse: Box::new(system::open_url),
+            manual: Rc::new(|_: &crate::MainWindow, _: &str| {}),
             tldb: TldbSite::None,
             vault: None,
             reduce_motion: || false,

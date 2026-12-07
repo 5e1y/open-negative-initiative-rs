@@ -11,13 +11,10 @@ use crate::help_demo::{clip_pixels, leave_help, press_help};
 use crate::panel_bindings::opened;
 
 const FILM_TYPE: &str = concat!(
-    "What the photo is: a colour negative, a slide, black and white, or a digital photo. A slide is read as a plain RAW, ",
-    "its dyes never separated; Prepare the Roll keeps a slide roll at the camera's 5500 K. A digital photo is shot on a ",
-    "virtual film, the Film block on the ",
-    "Colour tab: its negative is read as any negative is, its filtration, levels and dyes resting on the film's own reference, ",
-    "and Prepare the Roll only sets its photos as digital."
+    "What the photo is: a colour negative, a slide, black and white or a digital photo. The wrong type converts it wrong; ",
+    "a digital photo is shot on a virtual film, the Colour tab's Film."
 );
-const PREPARED_ROLL: &str = "Every setting here is the roll's: moved on this photo, it reaches every photo prepared with the roll, each keeping its own look. A photo left out when the roll was prepared can be included, or the prepared ones moved into a roll of their own.";
+const PREPARED_ROLL: &str = "Settings here reach every photo of the roll, each keeping its own look. Include the photos left out, or move the roll into a folder of its own.";
 
 /// The card's first frame, then one after `span` of watching.
 fn played(rig: &common::Rig, tip: &Tip, span: Duration) -> (Vec<u8>, Vec<u8>) {

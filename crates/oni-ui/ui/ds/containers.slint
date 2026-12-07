@@ -14,12 +14,13 @@ export component HelpMark inherits Rectangle {
     in property <string> note;
     // The help topic whose demo the card plays, none for a note alone.
     in property <string> demo;
-    // What the note explains, as its title says it.
+    // What the note explains, as its title says it; `place` the file it stands in, under `ui/`, as the manual's table names it.
     in property <string> subject;
+    in property <string> place;
     property <bool> open: Tip.open == root.note;
     // The note its card was opened on: a note changed under the standing card, as a film type's, takes its place.
     property <string> laid;
-    function lay() { root.laid = root.note; Tips.help(root.note, root.demo, root.subject); }
+    function lay() { root.laid = root.note; Tips.help(root.note, root.demo, root.subject, root.place, hand.absolute-position.x, hand.absolute-position.y); }
     changed note => { if (Tip.open != "" && Tip.open == root.laid) { root.lay(); } }
     width: SectionStyle.help-mark;
     height: self.width;
@@ -82,6 +83,8 @@ component FoldMark inherits Rectangle {
 export component Section inherits VerticalLayout {
     in property <string> title;
     in property <string> help;
+    // The file the block stands in, under `ui/`: its "?" opens the manual where the table names it.
+    in property <string> place;
     // The help topic whose demo the note's card plays, none for a note alone.
     in property <string> demo;
     // `DSNewsPill`: the word while the block's note is news, and the note itself.
@@ -148,7 +151,7 @@ export component Section inherits VerticalLayout {
             }
             if root.help != "": VerticalLayout {
                 alignment: center;
-                HelpMark { note: root.help; demo: root.demo; subject: root.title; }
+                HelpMark { note: root.help; demo: root.demo; subject: root.title; place: root.place; }
             }
             if root.news != "": VerticalLayout {
                 alignment: center;

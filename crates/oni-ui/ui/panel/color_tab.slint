@@ -53,7 +53,8 @@ export component ColorPane inherits Pane {
         block: 0;
         modified: Store.color-modified;
         demo: "white-balance";
-        help: PanelState.filtration-cmy ? @tr("Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with the filters: Neutral all the way, Soft halfway, Warm and Cold all the way then a little warmer or cooler. Each photo keeps its own correction; a hand on the filters lets its choice go.\n\nC, M and Y each move one band of light on the negative, in stops, either way: C between cyan and red, M between magenta and green, Y between yellow and blue. Moved together they move the photograph's light: all three a stop down darken it a stop. Temperature and Tint, which Settings shows instead, read the differences between them; what the three share is told under Tint.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.") : @tr("Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with Temperature and Tint: Neutral all the way, Soft halfway, Warm and Cold all the way then a little warmer or cooler. Each photo keeps its own correction; a hand on Temperature or Tint lets its choice go.\n\nTemperature moves the colour between blue and yellow, Tint between green and magenta; neither changes how light the photograph is.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold.");
+        help: PanelState.filtration-cmy ? @tr("Auto White Balance turns the photo's light toward grey: Neutral all the way, Soft halfway, Warm and Cold to grey then a little warmer or cooler. C, M and Y each move one band of light, in stops: C cyan to red, M magenta to green, Y yellow to blue. Saturation makes every colour stronger or greyer.") : @tr("Auto White Balance turns the photo's light toward grey: Neutral all the way, Soft halfway, Warm and Cold to grey then a little warmer or cooler. Temperature moves it between blue and yellow, Tint between green and magenta. Saturation makes every colour stronger or greyer.");
+        place: "panel/color_tab.slint";
         // The crop's warning over the segments. A run keeps them in place, idle, and counts in the status bar, so the
         // panel never jumps.
         VerticalLayout {
@@ -119,7 +120,8 @@ export component ColorPane inherits Pane {
         folded-by-default: true;
         block: 10;
         modified: Store.channel-points-modified;
-        help: @tr("Each channel's own white point, black point, mids and contrast, laid on top of Lighting's, one channel a tab: a channel's white point brightens it in the highlights, its black point darkens it in the shadows, its mids lift or lower its middle tones and its contrast steepens or softens it about a middle grey, so the channel takes a colour of its own. A dot marks a tab whose channel moved; Reset returns the three channels.");
+        help: @tr("One channel's own white point, black point, mids and contrast, over Lighting's: they tint its highlights or its shadows. A dot marks a channel moved.");
+        place: "panel/color_tab.slint";
         Tabs {
             tabs: [@tr("R"), @tr("G"), @tr("B")];
             marked: Store.channel-marked;
@@ -190,7 +192,8 @@ export component ColorPane inherits Pane {
         action-help: @tr("White point on this photo's own lights");
         action-enabled: !PanelState.lighting;
         acted => { PanelState.auto-lighting(); }
-        help: @tr("The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade.");
+        help: @tr("Exposure, Highlights and Shadows brighten to the right; Contrast steepens the print about its middle grey. White point and Black point set the photo's own ends, which the others hold. Secret Sauce: right, the lights rise in a dome and the print lies lower; left, the mids darken.");
+        place: "panel/color_tab.slint";
         StoreSlider { field: 3; label: @tr("Exposure"); fraction: Store.exposure-fraction; readout: Store.exposure-readout; value-text: Store.exposure-value; }
         StoreSlider { field: 8; label: @tr("Contrast"); fraction: Store.contrast-fraction; readout: Store.contrast-readout; value-text: Store.contrast-value; }
         StoreSlider { field: 4; label: @tr("Highlights"); fraction: Store.highlights-fraction; readout: Store.highlights-readout; value-text: Store.highlights-value; }
@@ -210,7 +213,8 @@ export component ColorPane inherits Pane {
     // black risen and its white lowered.
     if PanelState.paper-offered: Block {
         title: @tr("Tone");
-        help: @tr("ONI Flat is the photo's pure inversion: each colour's density, read between the black and the white picked in Prepare the Roll, goes straight to the screen, that black on pure black and that white on pure white, with no curve laid over it. ONI Default lays a curve over it, a small toe and a wide shoulder, its middle tones a stop and a half brighter; ONI Shadows deepens the shadows under them, ONI Highlights brightens the lights over them.\n\nA paper is a tone as an enlarger prints it: in true density, the paper's own filtration keeping a grey neutral from black to white. Each paper brings its own curves, dyes and white.\n\nColour compression eases the most vivid colours toward a ceiling, their lightness and hue kept, so a green stays green; the colours of skins, skies and leaves stay as they are. Black lift raises the black, White lift lowers the white. Each paper rests on its own compression, black and white, marked on the track; ONI's tones rest all three at none.");
+        help: @tr("ONI Flat is the bare inversion. ONI Default lifts the mids a stop and a half, ONI Shadows deepens the shadows, ONI Highlights brightens the lights; a paper prints as that paper would. Colour compression calms the most vivid colours; Black lift raises the black, White lift lowers the white.");
+        place: "panel/color_tab.slint";
         PaperPicker { }
         StoreSlider { field: 55; label: @tr("Colour compression"); fraction: Store.colour-compression-fraction; readout: Store.colour-compression-readout; value-text: Store.colour-compression-value; }
         StoreSlider { field: 56; label: @tr("Black lift"); fraction: Store.black-lift-fraction; readout: Store.black-lift-readout; value-text: Store.black-lift-value; }
@@ -223,7 +227,8 @@ export component ColorPane inherits Pane {
         demo: "paper-correction";
         block: 7;
         modified: Store.paper-correction-modified;
-        help: @tr("Red, Green and Blue are gains laid last, on a colour or a black and white print alike, for the paper the picture is proofed on; in any other working space they do nothing.\n\nAuto ICC Correction reads the paper's own white off its profile, never the picture, and sets the gains that print a grey as grey. The strongest stays at 0, so nothing clips.");
+        help: @tr("Red, Green and Blue gains for the paper the picture is proofed on; in any other working space they do nothing. Auto ICC Correction sets them from the paper's profile so a grey prints grey.");
+        place: "panel/color_tab.slint";
         ButtonGroup { plate: true;
             Button {
                 text: @tr("AUTO ICC CORRECTION");
@@ -253,7 +258,8 @@ export component ColorPane inherits Pane {
         demo: "effects";
         block: 2;
         modified: Store.effects-modified;
-        help: @tr("Vignette darkens the corners in stops, without shifting their colour; below zero it lightens them.\n\nChrome lays a saturation curve over everything, greying the ends and keeping colour in the middle.");
+        help: @tr("Vignette darkens the corners, or lightens them below zero. Chrome greys the colour of the darks and the lights, keeping the mids'.");
+        place: "panel/color_tab.slint";
         StoreSlider { field: 9; label: @tr("Vignette"); fraction: Store.vignette-fraction; readout: Store.vignette-readout; value-text: Store.vignette-value; }
         if !PanelState.monochrome: StoreSlider { field: 10; label: @tr("Chrome"); fraction: Store.chrome-fraction; readout: Store.chrome-readout; value-text: Store.chrome-value; fill: SliderFill.metal; }
     }
@@ -263,7 +269,8 @@ export component ColorPane inherits Pane {
         block: 0;
         modified: Editors.curves-modified;
         folded <=> Editors.curves-folded;
-        help: @tr("Curves drawn by hand, one point at a time: a channel's own tints its highlights or its shadows alone.");
+        help: @tr("Draw a curve point by point. A channel's own curve tints its highlights or its shadows.");
+        place: "panel/color_tab.slint";
         CurvesEditor { histogram: Plots.curves; revision: Plots.curves-revision; }
     }
     // The grade's blocks: a monochrome photo has no colour for them to move.
@@ -273,7 +280,8 @@ export component ColorPane inherits Pane {
         block: 2;
         modified: Editors.spectrogram-modified;
         folded <=> Editors.spectrogram-folded;
-        help: @tr("Shifts one colour range at a time, on the negative, without touching the others.\n\nTurn a point around the wheel to move that colour's hue, out or in to make it stronger or greyer. Click a point, then use the arrow keys.");
+        help: @tr("Turn a point round the wheel to shift that colour's hue, out or in to make it stronger or greyer; the other colours stay. A point clicked moves with the arrow keys.");
+        place: "panel/color_tab.slint";
         SpectrogramEditor { near: bands-block.hovered; }
     }
     if !Editors.monochrome: EditorBlock {
@@ -282,7 +290,8 @@ export component ColorPane inherits Pane {
         block: 3;
         modified: Editors.saturation-modified;
         folded <=> Editors.saturation-folded;
-        help: @tr("Saturation by light, from the black point to the white: raise a point to strengthen colour in its tones, lower it toward grey. Brightness never moves.\n\nDrag a point along the light to choose its tones; double-click to return it to neutral.");
+        help: @tr("Raise a point to strengthen colour in its tones, lower it toward grey; brightness never moves. Double-click a point to reset it.");
+        place: "panel/color_tab.slint";
         SaturationEditor { histogram: Plots.saturation; revision: Plots.saturation-revision; }
     }
 }

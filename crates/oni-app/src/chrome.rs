@@ -9,14 +9,20 @@ use std::time::Instant;
 thread_local! {
     /// Set while the main window is built: the attributes hook sees every window and must chrome one.
     static PENDING: Cell<bool> = const { Cell::new(false) };
+    /// The window the one built under `owned` stays above, its system handle.
+    static OWNER: Cell<Option<isize>> = const { Cell::new(None) };
 }
+
+#[cfg(target_os = "macos")]
+pub(crate) use platform::ns_window;
 
 /// The Swift app's icon, which a bare binary has no bundle to carry.
 const ICON: &[u8] = include_bytes!("../../oni-ui/ui/icons/app-icon.png");
 
-/// Builds the main window with `build`, so only its winit attributes take the unified bar, and gives
-/// the Dock the app's icon.
+/// Builds the main window with `build`, so only its winit attributes take the unified bar, keeps every other
+/// window out of its tabs and gives the Dock the app's icon.
 pub fn unified<T>(build: impl FnOnce() -> T) -> T {
+    platform::untabbed();
     PENDING.with(|p| p.set(true));
     let built = build();
     PENDING.with(|p| p.set(false));
@@ -28,10 +34,20 @@ pub fn unified<T>(build: impl FnOnce() -> T) -> T {
 /// under `unified` loses its title bar's fill and title, its content running under it.
 pub fn attributes(attributes: WindowAttributes) -> WindowAttributes {
     let attributes = platform::framed(attributes, crate::appearance::light());
+    let attributes = platform::owned(attributes, OWNER.with(Cell::take));
     if !PENDING.with(|p| p.replace(false)) {
         return attributes;
     }
     platform::unify(attributes)
+}
+
+/// Builds a window with `build`, its winit window made there, so it stays above `owner` and goes with it: Windows'
+/// owned window; macOS keeps it a window of its own, the system's order and Spaces deciding.
+pub fn owned<T>(owner: &slint::Window, build: impl FnOnce() -> T) -> T {
+    OWNER.with(|o| o.set(platform::handle(owner)));
+    let built = build();
+    OWNER.with(|o| o.set(None));
+    built
 }
 
 /// The system's parts around the app in its appearance, whatever the system's own: on macOS the
@@ -122,6 +138,21 @@ mod platform {
         }
     }
 
+    /// A second window, the manual's, stands apart: never a tab of the main one, which AppKit would make by default.
+    pub fn untabbed() {
+        if let Some(mtm) = objc2::MainThreadMarker::new() {
+            NSWindow::setAllowsAutomaticWindowTabbing(false, mtm);
+        }
+    }
+
+    pub fn handle(_: &slint::Window) -> Option<isize> {
+        None
+    }
+
+    pub fn owned(attributes: WindowAttributes, _: Option<isize>) -> WindowAttributes {
+        attributes
+    }
+
     pub fn dock_icon(png: &[u8]) {
         let Some(mtm) = objc2::MainThreadMarker::new() else { return };
         let data = objc2_foundation::NSData::with_bytes(png);
@@ -134,7 +165,7 @@ mod platform {
     const LEAD: f64 = 20.0;
 
     /// The `NSWindow` winit draws in.
-    fn ns_window(window: &Window) -> Option<Retained<NSWindow>> {
+    pub(crate) fn ns_window(window: &Window) -> Option<Retained<NSWindow>> {
         let handle = window.window_handle().ok()?;
         let RawWindowHandle::AppKit(handle) = handle.as_raw() else { return None };
         // SAFETY: winit hands out its live `NSView`, read here on the main thread that owns it.
@@ -227,6 +258,38 @@ mod platform {
 
     /// Windows takes the icon from the window's own `icon`.
     pub fn dock_icon(_: &[u8]) {}
+
+    pub fn untabbed() {}
+
+    /// The window's `HWND`, which an owned window names.
+    #[cfg(target_os = "windows")]
+    pub fn handle(window: &slint::Window) -> Option<isize> {
+        use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        let raw = window.with_winit_window(|w| w.window_handle().ok().map(|h| h.as_raw()))??;
+        match raw {
+            RawWindowHandle::Win32(h) => Some(h.hwnd.get()),
+            _ => None,
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    pub fn owned(attributes: WindowAttributes, owner: Option<isize>) -> WindowAttributes {
+        use slint::winit_030::winit::platform::windows::WindowAttributesExtWindows;
+        match owner {
+            Some(owner) => attributes.with_owner_window(owner),
+            None => attributes,
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    pub fn handle(_: &slint::Window) -> Option<isize> {
+        None
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    pub fn owned(attributes: WindowAttributes, _: Option<isize>) -> WindowAttributes {
+        attributes
+    }
 
     pub fn traffic_lights(_: &Window, _: f64) -> f32 {
         0.0

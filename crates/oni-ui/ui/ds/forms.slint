@@ -38,6 +38,8 @@ export enum FieldLayout { stacked, column, spread }
 export component Field inherits VerticalLayout {
     in property <string> label;
     in property <string> help;
+    // The file the field stands in, under `ui/`, for its "?"'s manual.
+    in property <string> place;
     in property <FieldLayout> layout: FieldLayout.stacked;
     // A small key at the stacked label's end, for a setting the control hangs on that lives elsewhere.
     in property <string> action;
@@ -55,7 +57,7 @@ export component Field inherits VerticalLayout {
         if root.action != "": Label { text: root.label; tone: Tone.secondary; horizontal-stretch: 1; overflow: elide; }
         if root.help != "": VerticalLayout {
             alignment: center;
-            HelpMark { note: root.help; subject: root.label; }
+            HelpMark { note: root.help; subject: root.label; place: root.place; }
         }
         if root.action != "": VerticalLayout {
             alignment: center;

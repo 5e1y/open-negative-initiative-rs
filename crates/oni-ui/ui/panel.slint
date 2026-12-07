@@ -12,7 +12,7 @@ export { Plots, PanelState, PanelTab, RollState, Framing, Dedust, DetailLoupe, C
 
 export component Panel inherits Surface {
     width: ShellStyle.panel-width;
-    property <string> crop-note: @tr("Drag the frame's corners or edges on the photo to crop it, or move it with the arrow keys and its right or bottom edge with {} and an arrow, ten times as far with Shift. Escape or Cancel puts the photo back as Crop found it; Return or DONE keeps the crop.", KeyWords.option);
+    property <string> crop-note: @tr("Drag the frame's corners or edges, or move it with the arrow keys ({} and an arrow moves its right or bottom edge, Shift ten times as far). Return or DONE keeps the crop; Escape or Cancel undoes it.", KeyWords.option);
     // The header down to the tab bar's rule, which the window's checks aim under.
     property <length> header: rule.y + rule.height;
     changed header => { PanelState.header = self.header; }
@@ -82,6 +82,7 @@ export component Panel inherits Surface {
                         title: @tr("Crop");
                         demo: "crop";
                         note: root.crop-note;
+                        place: "panel.slint";
                         help: @tr("Leave Crop");
                         cancel-help: @tr("Puts back the crop this photo had when Crop opened, and leaves.");
                         done => { Framing.act(Act.framing); }

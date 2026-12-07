@@ -1,6 +1,6 @@
 // Prepare the Roll: the panel with its steps, beside the floor that shows the roll's sheet or a frame. Rust holds
 // every value and rule.
-import { Colour, Space, Depth, ShellStyle, ButtonStyle, Surface, Label, TextRole, Tone, Button, Pager, Icons, Engraved, Tabs, Toggle, Slider, SliderFill, Field, Scroller, Picture, PassReorder, Picker, SheetFooter, WarningBand, Section, SectionStyle } from "ds/ds.slint";
+import { Colour, Space, Depth, ShellStyle, ButtonStyle, Surface, Label, TextRole, Tone, Button, Pager, Icons, Engraved, Tabs, Toggle, Slider, SliderFill, Field, Scroller, Picture, PassReorder, Picker, SheetFooter, WarningBand, Section, SectionStyle, HelpMark } from "ds/ds.slint";
 import { RollCell, Preparing } from "prepare_state.slint";
 export { RollCell, Preparing } from "prepare_state.slint";
 export { RollFloor } from "prepare_floor.slint";
@@ -61,6 +61,8 @@ component FlatFieldBlock inherits TouchArea {
 // shot on, digitised with and its flat-field; Rust holds every value.
 export component FilmTypeSection inherits Section {
     title: @tr("Film type");
+    help: @tr("What the scans are: a colour negative, a positive (a slide), black and white, or digital photos. The wrong type converts every photo wrong.");
+    place: "prepare.slint";
     foldable: false;
     Tabs {
         tabs: [@tr("Negative"), @tr("Positive"), @tr("B&W"), @tr("Digital")];
@@ -72,6 +74,8 @@ export component FilmTypeSection inherits Section {
 
 export component DigitisedSection inherits Section {
     title: @tr("Digitised with");
+    help: @tr("How the film was digitised: a film scanner, a camera over a light panel (DSLR Scan), or a camera shooting each frame through red, green and blue, three files a photo (RGB Passes).");
+    place: "prepare.slint";
     foldable: false;
     VerticalLayout {
         spacing: Space.m;
@@ -83,7 +87,8 @@ export component DigitisedSection inherits Section {
         }
         if Preparing.grouped: Field {
             label: @tr("Pass order");
-            help: @tr("The first frame's three files in the order they were taken, each under the band it is read as. The order is read off the files when RGB Passes is chosen; drag a band between two others to move it. The order holds for the whole roll.");
+            help: @tr("The first frame's three files, each under the colour it is read as. A wrong order swaps the colours: drag a band to move it, for the whole roll.");
+            place: "prepare.slint";
             PassReorder {
                 letters: Preparing.pass-letters;
                 bands: Preparing.pass-bands;
@@ -108,7 +113,8 @@ export component DigitisedSection inherits Section {
 // picked in the gallery.
 export component FlatFieldSection inherits Section {
     title: @tr("Flat-field");
-    help: @tr("Select the shot of the empty light panel in the gallery, then Use This Frame as Flat-Field, or pick a mask you took before. If your light is even, leave it off; otherwise uneven light darkens or tints the corners of every frame.");
+    help: @tr("Select a shot of the empty light panel in the gallery, then Use This Frame as Flat-Field. Without it, uneven light darkens or tints every frame's corners.");
+    place: "prepare.slint";
     foldable: false;
     FlatFieldBlock { }
 }
@@ -124,7 +130,20 @@ export component RollPanel inherits Surface {
             padding-top: SectionStyle.before;
             padding-bottom: SectionStyle.after;
             spacing: Space.xs;
-            Engraved { role: TextRole.section; text: Preparing.heading; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: Space.s;
+                Engraved { role: TextRole.section; text: Preparing.heading; wrap: word-wrap; horizontal-stretch: 0; }
+                // A window laid over the film's border is the first cause of a washed-out roll.
+                if Preparing.step == 1: VerticalLayout {
+                    alignment: start;
+                    HelpMark {
+                        note: @tr("Keep the window inside the picture, off the film's border and the holder. A border caught inside skews the whole roll, most often washing it out.");
+                        subject: @tr("Measuring Window");
+                        place: "prepare.slint";
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
             if Preparing.detail != "": Label { role: TextRole.note; text: Preparing.detail; }
         }
         // In a box of its own, so the body's width never feeds the layout it sits in.

@@ -37,7 +37,8 @@ export component CropPane inherits Pane {
     }
     Section {
         title: @tr("Aspect Ratio");
-        help: @tr("Holds the crop to a ratio while its corners are dragged; Free leaves it loose, and Vertical stands it upright, 2:3 for 3:2. The ratio last chosen follows to the next photo opened on this tab.");
+        help: @tr("Holds the crop to a ratio as its corners are dragged. Free leaves it loose; Vertical stands it upright. The next photo opened takes the same ratio.");
+        place: "panel/crop_tab.slint";
         Tabs {
             tabs: [@tr("Free"), "3:2", "4:3", "1:1", "6:7", "5:4"];
             marked: [false, false, false, false, false, false];
@@ -49,7 +50,8 @@ export component CropPane inherits Pane {
     }
     Block {
         title: @tr("Straighten");
-        help: @tr("Turns the photo a few degrees either way to level a horizon or a frame's edge; the crop shrinks to stay inside the turned picture.");
+        help: @tr("Turns the photo a few degrees to level a horizon. The crop shrinks to stay inside.");
+        place: "panel/crop_tab.slint";
         StoreSlider {
             field: 12; label: @tr("Angle"); fraction: Store.angle-fraction; readout: Store.angle-readout; value-text: Store.angle-value;
             dial: true; lowest: Framing.angle-lowest; highest: Framing.angle-highest;
@@ -57,7 +59,8 @@ export component CropPane inherits Pane {
     }
     Section {
         title: @tr("Rotate & Mirror");
-        help: @tr("Turns the photo a quarter clockwise at each press, or flips it left for right or top for bottom, as a negative scanned from its back needs.");
+        help: @tr("Turns the photo a quarter at each press, or flips it. A negative scanned from its back needs a flip.");
+        place: "panel/crop_tab.slint";
         // One key a row, so a longer language still fits the name the menus give each move; each glyph
         // draws it: a quarter turn, a flip across an upright axis, a flip across a level one; none lights.
         Button { text: @tr("Rotate"); has-icon: true; icon: Icons.rotate; help: @tr("Rotate 90° Clockwise"); clicked => { Framing.act(Act.rotate); } }
@@ -66,7 +69,8 @@ export component CropPane inherits Pane {
     }
     Section {
         title: @tr("Measuring Window");
-        help: @tr("The part of the photo the balance keys and the histogram read, drawn on the photo while its key is lit; untouched, it follows the crop. Reset takes it away, Copy and Paste carry it from one photo to another.");
+        help: @tr("The part of the photo the balance keys and the histogram read; untouched, it follows the crop. Keep it off the border and the holder, or they skew the reading.");
+        place: "panel/crop_tab.slint";
         // Its own reset on its title's row, apart from the keys that keep it; the crop's never touches it.
         block: 0;
         modified: Framing.has-window;

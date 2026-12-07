@@ -12,8 +12,8 @@ use std::time::{Duration, Instant};
 use crate::common;
 use crate::help_demo::{clip_pixels, press_help};
 
-const DUST: &str = "Paint over a defect; the tool duplicates a matching patch of the same photo over it.";
-const FILM_STOCK: &str = "What this roll was shot on — never guessed, only ever what a hand picks.";
+const DUST: &str = "Paint over a speck or a scratch: a matching patch of the same photo covers it.";
+const FILM_STOCK: &str = "Pick the film this roll was shot on. Exports name it; a digital roll's photos are shot on it.";
 
 /// The card a mark opened, where the window stands it.
 fn card(w: &oni_app::MainWindow, subject: &str) -> common::Placed {
@@ -46,10 +46,10 @@ pub(crate) fn the_dust_mark_plays_its_demo_and_the_film_stock_mark_shows_no_clip
     assert_eq!(tip.get_demo(), "", "the mark names no topic");
     assert!(!tip.get_has_clip() && clip_pixels(&tip).is_none(), "a note without a demo has no clip box");
     let without = card(w, "Film Stock");
-    // Left of the Info column, under the bar, as the panel's cards stand left of the panel.
+    // Left of the Info column, level with its mark, as the panel's cards stand left of the panel.
+    let film_stock = crate::help_demo::mark(w, "Film Stock");
     assert!((without.x + without.width - (w.get_panel_x() - 8.0)).abs() < 0.5, "left of Info: {without:?}");
-    // The menu bar a check's window draws, the bar's height and the card's step under it.
-    assert!((without.y - (40.0 + 64.0 + 8.0)).abs() < 0.5, "under the bar: {without:?}");
+    assert!((without.y - film_stock.y).abs() < 0.5, "level with its mark: {without:?} {film_stock:?}");
     assert!(mark_is_right_of(w, "Film Stock", &without), "twin: its mark stands in the column, not under the card");
 
     // The editor's De-dust tab, by a double click: the Dust & Scratches mark's card plays its demo.

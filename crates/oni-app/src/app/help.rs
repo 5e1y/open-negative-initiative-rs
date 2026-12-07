@@ -20,6 +20,8 @@ pub struct Surfaces {
     pub(super) console: Option<(ConsoleWindow, Timer)>,
     /// The welcome's stage while its sheet shows.
     pub(super) welcome: Option<welcome::Playing>,
+    /// What opens the manual at a page (`Options::manual`).
+    pub(super) manual: Rc<dyn Fn(&crate::MainWindow, &str)>,
 }
 
 /// Sends one report: the message and, when ticked, the sealed log; a check hands its own.
@@ -180,6 +182,16 @@ impl Ctl {
         help.on_report_closed(move || p.close_report());
         help.on_community(|| system::open_url(report::ISSUES));
         clip::wire(window);
+        let p = me.clone();
+        window.global::<crate::Tip>().on_learn(move |place, subject| p.open_manual(&crate::manual::of_mark(&place, &subject)));
+    }
+
+    /// The manual at `url`, its opener taken out of the state first: WebView2 builds inside a message loop of its own.
+    pub(super) fn open_manual(&self, url: &str) {
+        let open = self.state.borrow().help.manual.clone();
+        if let Some(w) = self.window() {
+            open(&w, url);
+        }
     }
 
     /// Each heading's word while its note is news, read from what earlier sessions saw.

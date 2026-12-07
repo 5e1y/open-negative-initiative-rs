@@ -1,5 +1,5 @@
 // The Help menu's surfaces: Report a Bug and the console window, and the state the welcome reads.
-import { StageSpot, StockLine, Space, HelpStyle, SheetStyle, Label, TextRole, Tone, Button, Toggle, Sheet, Scroller, LogText, AppWindow, Badge, Surface, TextField, SheetFooter } from "ds/ds.slint";
+import { StageSpot, StockLine, Space, Colour, HelpStyle, SheetStyle, Label, TextRole, Tone, Button, Toggle, Sheet, Scroller, LogText, AppWindow, PageWindow, Badge, Surface, TextField, SheetFooter } from "ds/ds.slint";
 
 // `WhatsNew.notes`: each heading's word while its note is news, then the note; Rust marks a read one.
 export global News {
@@ -147,4 +147,17 @@ export component ConsoleWindow inherits AppWindow {
             Label { role: TextRole.note; text: @tr("Keep this open, reproduce the fault, then Copy. If the app has to be forced to quit, the file above still holds everything."); }
         }
     }
+}
+
+// The manual's window beside the main one: Rust lays the site's page over the whole of it on the window's `ground`,
+// and the window by `gap` and the natural size.
+export component ManualWindow inherits PageWindow {
+    out property <color> ground: Colour.canvas;
+    out property <length> gap: HelpStyle.manual-gap;
+    out property <length> natural-width: HelpStyle.manual-width;
+    out property <length> natural-height: HelpStyle.manual-height;
+    title: @tr("ONI Manual");
+    icon: @image-url("icons/app-icon.png");
+    preferred-width: self.natural-width;
+    preferred-height: self.natural-height;
 }

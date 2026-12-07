@@ -12,7 +12,8 @@ export component RollPane inherits Pane {
     if !PanelState.digital: Block {
         title: @tr("Prepared Roll");
         demo: "measured-roll";
-        help: @tr("Every setting here is the roll's: moved on this photo, it reaches every photo prepared with the roll, each keeping its own look. A photo left out when the roll was prepared can be included, or the prepared ones moved into a roll of their own.");
+        help: @tr("Settings here reach every photo of the roll, each keeping its own look. Include the photos left out, or move the roll into a folder of its own.");
+        place: "panel/roll_tab.slint";
         separated: false;
         // `rollBlock`: the rows a small gap apart, as Swift stacks them; its state a line of words, so
         // nothing beside the photo outweighs it, and its keys one a row, whatever the language's length.
@@ -48,7 +49,8 @@ export component RollPane inherits Pane {
         separated: !PanelState.digital;
         names-roll: true;
         demo: "film-type";
-        help: @tr("What the photo is: a colour negative, a slide, black and white, or a digital photo. A slide is read as a plain RAW, its dyes never separated; Prepare the Roll keeps a slide roll at the camera's 5500 K. A digital photo is shot on a virtual film, the Film block on the Colour tab: its negative is read as any negative is, its filtration, levels and dyes resting on the film's own reference, and Prepare the Roll only sets its photos as digital.");
+        help: @tr("What the photo is: a colour negative, a slide, black and white or a digital photo. The wrong type converts it wrong; a digital photo is shot on a virtual film, the Colour tab's Film.");
+        place: "panel/roll_tab.slint";
         Tabs {
             tabs: [@tr("Negative"), @tr("Positive"), @tr("B&W"), @tr("Digital")];
             marked: [false, false, false, false];
@@ -60,13 +62,15 @@ export component RollPane inherits Pane {
     if !PanelState.digital: Block {
         title: @tr("Film Stock");
         names-roll: true;
-        help: @tr("What this roll was shot on. Lighting reads every photo of the roll back through this stock's curve: picked here, it changes for the whole roll, as in Prepare the Roll and in the gallery, and Undo takes it back.");
+        help: @tr("The film this roll was shot on, for the whole roll. On a scan it only names the film; a digital roll's photos are shot on it.");
+        place: "panel/roll_tab.slint";
         StockHero { stock: PanelState.stock; drops: true; }
     }
     if !PanelState.digital: flat-block := Block {
         title: @tr("Flat-Field");
         demo: "flat-field";
-        help: @tr("Evens out uneven lighting from the scanner, whatever you crop to.");
+        help: @tr("Evens out the light panel's uneven light, whatever the crop. Without it, the corners come out darker or tinted.");
+        place: "panel/roll_tab.slint";
         block: 9;
         modified: Store.flat-field-modified;
         folded-by-default: true;
@@ -120,7 +124,8 @@ export component RollPane inherits Pane {
     if PanelState.undeclared: Block {
         title: @tr("Scan Profile");
         demo: "source-encoding";
-        help: @tr("This file names no colour profile, so it is read as sRGB. A scanner's raw output is often linear: pick the encoding the scanning software wrote, and the photograph is read again.");
+        help: @tr("This file names no colour profile, so it is read as sRGB. If its colours look wrong, pick the encoding the scanning software wrote.");
+        place: "panel/roll_tab.slint";
         // No store block: the key writes no encoding, so any index only shows it.
         block: 0;
         modified: PanelState.encoding-modified;
@@ -137,7 +142,8 @@ export component RollPane inherits Pane {
     }
     if PanelState.raw-file: Block {
         title: @tr("Camera Matrix");
-        help: @tr("A RAW holds its camera's own channels. ONI carries them into its working colours with the colour matrix LibRaw holds for the camera, Adobe's, which already gives the colours a look. Off, the camera's own channels, balanced at the same 5000 K white, are the working colours as they are: no matrix shapes the colours before the film or the negative's inversion. The photograph is read again; a roll prepared one way reads its windows the other way, so prepare it again after a change.");
+        help: @tr("On, LibRaw's matrix for the camera, Adobe's, carries its colours into ONI's. Off, the camera's own channels stay as they are. Prepare the roll again after a change.");
+        place: "panel/roll_tab.slint";
         // No store block: the switch writes the reading alone.
         block: 0;
         modified: !PanelState.camera-matrix;
@@ -148,7 +154,8 @@ export component RollPane inherits Pane {
     // A digital photo's lens, corrected on the scan before the crop, the turns and the angle.
     if PanelState.digital: lens-block := Block {
         title: @tr("Lens Corrections");
-        help: @tr("Corrects what the lens did to the photo. Distortion straightens the lines a barrel lens bows outward, to the right, or a pincushion lens bows inward, to the left. Red fringe and Blue fringe scale those colours against green, taking off the coloured edges lateral chromatic aberration lays toward the corners. Vignetting lightens the corners the lens darkened.\n\nThe photo always fills its frame: a correction that would leave its edges empty enlarges it just enough; a barrel lens's never needs to.");
+        help: @tr("Distortion straightens bowed lines; Red and Blue fringe take coloured edges off the corners; Vignetting lightens the corners the lens darkened. The photo always fills its frame.");
+        place: "panel/roll_tab.slint";
         block: 11;
         modified: Store.lens-corrections-modified;
         StoreSlider { field: 40; label: @tr("Distortion"); fraction: Store.distortion-fraction; readout: Store.distortion-readout; value-text: Store.distortion-value; }
@@ -166,7 +173,8 @@ export component RollPane inherits Pane {
     }
     filtration-block := Block {
         title: @tr("Filtration");
-        help: @tr("The roll's colour filtration, as an enlarger's filters are dialled for a film: it reaches every photo of the roll, while Temperature and Tint stay each photo's own.");
+        help: @tr("The roll's colour filters, as an enlarger's: they reach every photo of the roll. Temperature and Tint stay each photo's own.");
+        place: "panel/roll_tab.slint";
         block: 8;
         modified: Store.source-balance-modified;
         folded-by-default: true;
@@ -202,7 +210,8 @@ export component RollPane inherits Pane {
     if !PanelState.slide: Block {
         title: @tr("Highlight Detail");
         demo: "density-ceiling";
-        help: @tr("Reveals more detail in the brightest parts of the photo, the densest of the negative, at the cost of more visible noise there.");
+        help: @tr("More detail in the brightest parts, the densest of the negative, at the cost of more noise there.");
+        place: "panel/roll_tab.slint";
         block: 3;
         modified: Store.density-ceiling-modified;
         folded-by-default: true;
@@ -210,7 +219,8 @@ export component RollPane inherits Pane {
     }
     EditorBlock {
         title: @tr("Per-Channel Levels");
-        help: @tr("Each channel's own range on the scan, picked by R, G or B: its black and white ends, which Prepare the Roll places, its midpoint between them, and its shadows and highlights on either side of the midpoint, each handle following those beside it. Double-click a handle to bring it back alone.");
+        help: @tr("Each channel's black and white ends, which Prepare the Roll sets, its midpoint, shadows and highlights. Double-click a handle to bring it back.");
+        place: "panel/roll_tab.slint";
         block: 1;
         modified: Editors.levels-modified;
         folded <=> Editors.levels-folded;

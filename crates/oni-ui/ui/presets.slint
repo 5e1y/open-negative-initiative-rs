@@ -157,6 +157,7 @@ component CarriesPicker inherits VerticalLayout {
     if !root.copying: Field {
         label: @tr("White balance");
         help: Presets.balance-help;
+        place: "presets.slint";
         BalancePicker { value: Presets.balance-names[Presets.form-balance]; }
     }
     HorizontalLayout {
@@ -223,6 +224,7 @@ component PresetForm inherits VerticalLayout {
         before: root.copying ? SectionStyle.flush : SectionStyle.sheet-before;
         title: @tr("Carries");
         help: Presets.carries-help;
+        place: "presets.slint";
         CarriesPicker { copying: root.copying; }
     }
     if root.copying: Toggle {

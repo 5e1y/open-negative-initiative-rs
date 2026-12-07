@@ -1,5 +1,5 @@
-//! A help mark opens its note as a card left of the column holding it while the hand rests on it, nothing in the column
-//! moved or covered; the hand leaving or Escape closes it, and it goes with its mark. A block folds by a chevron; its Reset
+//! A help mark opens its note as a card left of the column holding it, level with the mark, while the hand rests on it,
+//! nothing in the column moved or covered; the hand leaving or Escape closes it, and it goes with its mark. A block folds by a chevron; its Reset
 //! shows once the block moves.
 
 use oni_app::PanelTab;
@@ -11,7 +11,11 @@ use crate::common::{self, Placed};
 use crate::help_demo::{leave_help, mark, press_help};
 use crate::panel_bindings::opened;
 
-const LIGHTING: &str = "The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade.";
+const LIGHTING: &str = concat!(
+    "Exposure, Highlights and Shadows brighten to the right; Contrast steepens the print about its middle grey. ",
+    "White point and Black point set the photo's own ends, which the others hold. ",
+    "Secret Sauce: right, the lights rise in a dome and the print lies lower; left, the mids darken."
+);
 /// The card's padding, `Gap.m`, its step from the column, `TipStyle.card-gap`, the window's margin, and
 /// the menu bar a check's window draws above the interface's coordinates.
 const PAD: f32 = 16.0;
@@ -73,23 +77,25 @@ pub(crate) fn a_help_card_opens_left_of_the_panel_and_moves_nothing() {
     assert!(fold.x + fold.width / 2.0 < title.x, "the chevron before the title: {fold:?} {title:?}");
     assert_eq!(told(w, "Hide Lighting"), (Some(true), Some(true)), "the fold tells its block stands open");
 
-    // Open, the card stands left of the panel under its tab bar; nothing in the panel moves.
+    // Open, the card stands left of the panel, level with its mark; nothing in the panel moves.
     let before = common::the(w, Role::Slider, "Exposure");
     press_help(rig, w, "Lighting");
     assert_eq!(tip.get_open(), LIGHTING);
     assert_eq!(expanded(), Some(true), "twin: and open");
     let card = common::the(w, Role::Groupbox, "Help on Lighting");
     let after = common::the(w, Role::Slider, "Exposure");
-    let beside = |c: &Placed| (c.x + c.width - (w.get_panel_x() - GAP)).abs() < 0.5 && (c.y - MENU - w.get_tabs_foot()).abs() < 0.5;
-    assert!(beside(&card), "left of the panel, under its tab bar: {card:?} {}", w.get_panel_x());
-    assert!(!beside(&Placed { x: w.get_panel_x() + PAD, ..card }), "twin: a card over the panel's column is refused");
+    let beside = |c: &Placed, m: &Placed| (c.x + c.width - (w.get_panel_x() - GAP)).abs() < 0.5 && (c.y - m.y).abs() < 0.5;
+    assert!(beside(&card, &lighting), "left of the panel, level with its mark: {card:?} {lighting:?} {}", w.get_panel_x());
+    assert!(!beside(&Placed { x: w.get_panel_x() + PAD, ..card }, &lighting), "twin: a card over the panel's column is refused");
     assert_eq!((after.x, after.y), (before.x, before.y), "the block stays where it stood");
 
-    // One padding round what it holds: the demo's picture on top, the note at the foot.
+    // One padding round what it holds: the demo's picture on top, the note, Learn more at the foot.
     let note = common::the(w, Role::Text, LIGHTING);
     let picture = common::placed_all(w, Role::Image).into_iter().find(|i| i.width > card.width / 2.0 && i.x >= card.x && i.x + i.width <= card.x + card.width && i.y >= card.y && i.y < note.y);
     let picture = picture.expect("the demo's picture on the card");
-    let round = insets(&card, &picture, &note);
+    let link = common::the(w, Role::Button, "Learn more");
+    assert!(link.y >= note.y + note.height, "Learn more under the note: {link:?} {note:?}");
+    let round = insets(&card, &picture, &link);
     assert!(even(round), "padded alike on four sides: {round:?}");
     assert!(!even([PAD, PAD, PAD, PAD / 2.0]), "twin: a foot half as deep is refused");
     rig.shot("help-card-open");
@@ -115,7 +121,7 @@ pub(crate) fn a_help_card_opens_left_of_the_panel_and_moves_nothing() {
     press_help(rig, w, "Colour");
     assert!(common::placed(w, Role::Groupbox, "Help on Lighting").is_empty(), "one card at a time");
     assert_eq!(common::placed(w, Role::Groupbox, "Help on Colour").len(), 1);
-    assert!(beside(&common::the(w, Role::Groupbox, "Help on Colour")), "the same place for every block");
+    assert!(beside(&common::the(w, Role::Groupbox, "Help on Colour"), &colour), "the same place by every block's mark");
     leave_help(rig, w);
     assert!(tip.get_open().is_empty() && common::placed(w, Role::Groupbox, "Help on Colour").is_empty(), "the hand leaving its mark closes it");
 
@@ -152,15 +158,18 @@ pub(crate) fn a_help_card_closes_by_hand_and_goes_with_its_mark() {
     closed("Escape");
     assert!(!app.get_gallery(), "Escape took the card, not the editor");
 
-    // The hand leaving the mark takes the card, and the canvas where it stood hears the next presses; twin:
-    // with the hand on the mark, the card stands.
+    // The hand crossing from the mark onto the card keeps it, a press on it closes it, and the canvas where it stood
+    // hears the next presses; twin: with the hand on the mark, the card stands.
     let doubles = std::rc::Rc::new(std::cell::Cell::new(0));
     let heard = doubles.clone();
     w.global::<Canvas>().on_double_clicked(move || heard.set(heard.get() + 1));
     let spot = lighting_card(rig, w).middle();
     assert!(!tip.get_open().is_empty(), "the hand on its mark, the card stands");
+    rig.window.dispatch_event(slint::platform::WindowEvent::PointerMoved { position: slint::LogicalPosition::new(spot.0, spot.1) });
+    rig.settle();
+    assert!(!tip.get_open().is_empty(), "the hand on the card, the card stands");
     common::click(rig, w, spot);
-    closed("the hand off its mark");
+    closed("a press on the card");
     common::click(rig, w, spot);
     common::click(rig, w, spot);
     assert_eq!(doubles.get(), 1, "the canvas lies under that spot");
@@ -195,7 +204,7 @@ pub(crate) fn a_help_card_stands_inside_a_short_window_and_beside_every_column()
     let (ctl, w) = (shell.ctl.clone(), &shell.window);
     w.global::<PanelState>().set_tab(PanelTab::Color);
     w.global::<PanelState>().invoke_tab_picked(PanelTab::Color);
-    // The window at its smallest: the card lifted to keep to it, its top rising past the tab bar's foot.
+    // The window at its smallest: the card lifted off its low mark to keep inside the canvas.
     rig.window.set_size(slint::PhysicalSize::new(1100, 680));
     rig.settle();
     // Lighting's title lies under the fold of so short a column: the wheel brings it up, low in the window.
@@ -208,12 +217,13 @@ pub(crate) fn a_help_card_stands_inside_a_short_window_and_beside_every_column()
         rig.settle();
     }
     let card = lighting_card(rig, w);
-    assert!(card.y + card.height <= 680.0 - MARGIN + 0.5, "inside the window: {card:?}");
-    assert!(MENU + w.get_tabs_foot() + card.height > 680.0 - MARGIN, "twin: under the tab bar it would leave the window: {card:?}");
+    let low = mark(w, "Lighting");
+    assert!(card.y + card.height <= 680.0 - MARGIN + 0.5 && card.y < low.y, "lifted inside the window: {card:?} {low:?}");
+    assert!(low.y + card.height > 680.0 - MARGIN, "twin: level with its mark it would leave the window: {card:?} {low:?}");
     assert!((card.x + card.width - (w.get_panel_x() - GAP)).abs() < 0.5, "lifted, still left of the panel: {card:?}");
     press_help(rig, w, "Lighting");
 
-    // The export's column is the editor's, under the bar's room: the card keeps its step from it, under the room.
+    // The export's column is the editor's, under the bar's room: the card keeps its step from it, level with its mark.
     rig.window.set_size(slint::PhysicalSize::new(1280, 800));
     ctl.act(Act::Export);
     rig.until("the export's column", std::time::Duration::from_secs(30), || w.global::<Exporting>().get_shown());
@@ -223,7 +233,8 @@ pub(crate) fn a_help_card_stands_inside_a_short_window_and_beside_every_column()
     press_help(rig, w, "Presets");
     let card = common::the(w, Role::Groupbox, "Help on Presets");
     let room = w.global::<oni_app::Bar>().get_height();
-    assert!((card.x + card.width - (1280.0 - COLUMN - GAP)).abs() < 0.5 && (card.y - MENU - room - MARGIN).abs() < 0.5, "left of the export's column, under the bar's room: {card:?}");
+    let level = (card.y - presets.y).abs() < 0.5 && card.y >= MENU + room + MARGIN - 0.5;
+    assert!((card.x + card.width - (1280.0 - COLUMN - GAP)).abs() < 0.5 && level, "left of the export's column, by its mark: {card:?} {presets:?}");
     // Escape takes the card first; twin: the next one leaves the export.
     rig.key("\u{1b}");
     rig.settle();

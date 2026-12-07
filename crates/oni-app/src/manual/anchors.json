@@ -1,0 +1,294 @@
+{
+  "about": "Each \"?\" of ONI 2.0 by the subject its HelpMark carries (a block title or a field label, in English), and the manual address it opens. The app window adds ?app=1 before the #.",
+  "base": "https://open-negative-initiative.com",
+  "marks": [
+    {
+      "subject": "Film Stock",
+      "where": "The gallery's column, on a roll and while preparing it",
+      "source": "crates/oni-ui/ui/info_sidebar.slint",
+      "url": "https://open-negative-initiative.com/manual/archive#film-stock"
+    },
+    {
+      "subject": "Shot Date",
+      "where": "The gallery's column, on a roll",
+      "source": "crates/oni-ui/ui/info_sidebar.slint",
+      "url": "https://open-negative-initiative.com/manual/archive#shot-date"
+    },
+    {
+      "subject": "Camera Body",
+      "where": "The gallery's column, on a roll",
+      "source": "crates/oni-ui/ui/info_sidebar.slint",
+      "url": "https://open-negative-initiative.com/manual/archive#camera-body"
+    },
+    {
+      "subject": "Lens",
+      "where": "The gallery's column, on a roll",
+      "source": "crates/oni-ui/ui/info_sidebar.slint",
+      "url": "https://open-negative-initiative.com/manual/archive#lens"
+    },
+    {
+      "subject": "Film Stocks",
+      "where": "The gallery's column, on a project",
+      "source": "crates/oni-ui/ui/info_sidebar.slint",
+      "url": "https://open-negative-initiative.com/manual/archive#film-stocks"
+    },
+    {
+      "subject": "Film type",
+      "where": "Prepare the Roll, film step",
+      "source": "crates/oni-ui/ui/prepare.slint",
+      "url": "https://open-negative-initiative.com/manual/prepare-the-roll#film-type"
+    },
+    {
+      "subject": "Digitised with",
+      "where": "Prepare the Roll, film step",
+      "source": "crates/oni-ui/ui/prepare.slint",
+      "url": "https://open-negative-initiative.com/manual/prepare-the-roll#digitised-with"
+    },
+    {
+      "subject": "Pass order",
+      "where": "Prepare the Roll, with RGB Passes",
+      "source": "crates/oni-ui/ui/prepare.slint",
+      "url": "https://open-negative-initiative.com/manual/prepare-the-roll#pass-order"
+    },
+    {
+      "subject": "Flat-field",
+      "where": "Prepare the Roll, film step",
+      "source": "crates/oni-ui/ui/prepare.slint",
+      "url": "https://open-negative-initiative.com/manual/prepare-the-roll#flat-field"
+    },
+    {
+      "subject": "Measuring Window",
+      "where": "Prepare the Roll, window step",
+      "source": "crates/oni-ui/ui/prepare.slint",
+      "url": "https://open-negative-initiative.com/manual/prepare-the-roll#measuring-window"
+    },
+    {
+      "subject": "Film Base",
+      "where": "Colour tab",
+      "source": "crates/oni-ui/ui/panel/base_block.slint",
+      "url": "https://open-negative-initiative.com/manual/color#film-base"
+    },
+    {
+      "subject": "Colour",
+      "where": "Colour tab",
+      "source": "crates/oni-ui/ui/panel/color_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/color#colour"
+    },
+    {
+      "subject": "More Colour Settings",
+      "where": "Colour tab",
+      "source": "crates/oni-ui/ui/panel/color_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/color#more-colour-settings"
+    },
+    {
+      "subject": "Lighting",
+      "where": "Colour tab",
+      "source": "crates/oni-ui/ui/panel/color_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/color#lighting"
+    },
+    {
+      "subject": "Tone",
+      "where": "Colour tab",
+      "source": "crates/oni-ui/ui/panel/color_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/color#tone"
+    },
+    {
+      "subject": "ICC Profile Correction",
+      "where": "Colour tab",
+      "source": "crates/oni-ui/ui/panel/color_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/color#icc-profile-correction"
+    },
+    {
+      "subject": "Effects",
+      "where": "Colour tab",
+      "source": "crates/oni-ui/ui/panel/color_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/color#effects"
+    },
+    {
+      "subject": "Curves",
+      "where": "Colour tab",
+      "source": "crates/oni-ui/ui/panel/color_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/color#curves"
+    },
+    {
+      "subject": "Colour Mixer",
+      "where": "Colour tab",
+      "source": "crates/oni-ui/ui/panel/color_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/color#colour-mixer"
+    },
+    {
+      "subject": "Saturation Curve",
+      "where": "Colour tab",
+      "source": "crates/oni-ui/ui/panel/color_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/color#saturation-curve"
+    },
+    {
+      "subject": "Film",
+      "where": "Colour tab, on a digital photo",
+      "source": "crates/oni-ui/ui/panel/film_block.slint",
+      "url": "https://open-negative-initiative.com/manual/color#film"
+    },
+    {
+      "subject": "Sharpening",
+      "where": "Details tab",
+      "source": "crates/oni-ui/ui/panel/details_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/details#sharpening"
+    },
+    {
+      "subject": "Chroma Denoise",
+      "where": "Details tab",
+      "source": "crates/oni-ui/ui/panel/details_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/details#chroma-denoise"
+    },
+    {
+      "subject": "Texture",
+      "where": "Details tab",
+      "source": "crates/oni-ui/ui/panel/details_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/details#texture"
+    },
+    {
+      "subject": "Crop",
+      "where": "Crop, above its blocks",
+      "source": "crates/oni-ui/ui/panel.slint",
+      "url": "https://open-negative-initiative.com/manual/crop#crop"
+    },
+    {
+      "subject": "Aspect Ratio",
+      "where": "Crop",
+      "source": "crates/oni-ui/ui/panel/crop_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/crop#aspect-ratio"
+    },
+    {
+      "subject": "Straighten",
+      "where": "Crop",
+      "source": "crates/oni-ui/ui/panel/crop_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/crop#straighten"
+    },
+    {
+      "subject": "Rotate & Mirror",
+      "where": "Crop",
+      "source": "crates/oni-ui/ui/panel/crop_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/crop#rotate-and-mirror"
+    },
+    {
+      "subject": "Measuring Window",
+      "where": "Crop",
+      "source": "crates/oni-ui/ui/panel/crop_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/crop#measuring-window"
+    },
+    {
+      "subject": "Automatic",
+      "where": "De-dust",
+      "source": "crates/oni-ui/ui/panel/dedust_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/de-dust#automatic"
+    },
+    {
+      "subject": "Dust & Scratches",
+      "where": "De-dust",
+      "source": "crates/oni-ui/ui/panel/dedust_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/de-dust#dust-and-scratches"
+    },
+    {
+      "subject": "Prepared Roll",
+      "where": "Roll tab",
+      "source": "crates/oni-ui/ui/panel/roll_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/roll#prepared-roll"
+    },
+    {
+      "subject": "Film Type",
+      "where": "Roll tab",
+      "source": "crates/oni-ui/ui/panel/roll_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/roll#film-type"
+    },
+    {
+      "subject": "Film Stock",
+      "where": "Roll tab",
+      "source": "crates/oni-ui/ui/panel/roll_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/roll#film-stock"
+    },
+    {
+      "subject": "Flat-Field",
+      "where": "Roll tab",
+      "source": "crates/oni-ui/ui/panel/roll_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/roll#flat-field"
+    },
+    {
+      "subject": "Scan Profile",
+      "where": "Roll tab, on a file with no profile",
+      "source": "crates/oni-ui/ui/panel/roll_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/roll#scan-profile"
+    },
+    {
+      "subject": "Camera Matrix",
+      "where": "Roll tab",
+      "source": "crates/oni-ui/ui/panel/roll_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/roll#camera-matrix"
+    },
+    {
+      "subject": "Lens Corrections",
+      "where": "Roll tab",
+      "source": "crates/oni-ui/ui/panel/roll_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/roll#lens-corrections"
+    },
+    {
+      "subject": "Filtration",
+      "where": "Roll tab",
+      "source": "crates/oni-ui/ui/panel/roll_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/roll#filtration"
+    },
+    {
+      "subject": "Highlight Detail",
+      "where": "Roll tab",
+      "source": "crates/oni-ui/ui/panel/roll_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/roll#highlight-detail"
+    },
+    {
+      "subject": "Per-Channel Levels",
+      "where": "Roll tab",
+      "source": "crates/oni-ui/ui/panel/roll_tab.slint",
+      "url": "https://open-negative-initiative.com/manual/roll#per-channel-levels"
+    },
+    {
+      "subject": "White balance",
+      "where": "Save a Preset and Copy Settings",
+      "source": "crates/oni-ui/ui/presets.slint",
+      "url": "https://open-negative-initiative.com/manual/presets#white-balance"
+    },
+    {
+      "subject": "Carries",
+      "where": "Save a Preset and Copy Settings",
+      "source": "crates/oni-ui/ui/presets.slint",
+      "url": "https://open-negative-initiative.com/manual/presets#carries"
+    },
+    {
+      "subject": "Export as",
+      "where": "Export",
+      "source": "crates/oni-ui/ui/export.slint",
+      "url": "https://open-negative-initiative.com/manual/export#export-as"
+    },
+    {
+      "subject": "Presets",
+      "where": "Export",
+      "source": "crates/oni-ui/ui/export.slint",
+      "url": "https://open-negative-initiative.com/manual/export#presets"
+    },
+    {
+      "subject": "Colour space",
+      "where": "Export",
+      "source": "crates/oni-ui/ui/export.slint",
+      "url": "https://open-negative-initiative.com/manual/export#colour-space"
+    },
+    {
+      "subject": "Size",
+      "where": "Export",
+      "source": "crates/oni-ui/ui/export.slint",
+      "url": "https://open-negative-initiative.com/manual/export#size"
+    },
+    {
+      "subject": "HDR",
+      "where": "Export",
+      "source": "crates/oni-ui/ui/export.slint",
+      "url": "https://open-negative-initiative.com/manual/export#hdr"
+    }
+  ]
+}

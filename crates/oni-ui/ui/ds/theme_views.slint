@@ -1,6 +1,6 @@
 // The gauges of single views: the preset deck, the Help menu's windows, the stock picker.
 import { DS } from "tokens.slint";
-import { Colour, Motion, SheetStyle } from "theme.slint";
+import { Colour, Motion, SheetStyle, Space } from "theme.slint";
 
 // `PresetCarousel`'s gauge: a card at the 35 mm frame's 3:2, wide enough for a name on one line;
 // the tab, a 24 pt target; the lift; the sheets, the editor's list beside the save sheet's form.
@@ -22,6 +22,10 @@ export global PresetStyle {
 export global HelpStyle {
     out property <length> console-width: 620px;
     out property <length> console-height: 420px;
+    // The manual's window, a column the site lays out for it, and its step from the main window.
+    out property <length> manual-width: 520px;
+    out property <length> manual-height: 720px;
+    out property <length> manual-gap: Space.s;
 }
 
 // `StockPickerSheet` and `FilmStockIcon`: the sheet's gauge, a cell's artwork and the hero's.

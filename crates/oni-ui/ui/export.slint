@@ -226,7 +226,8 @@ export component ExportPanel inherits Surface {
                 // First, the one place the choice is made: every photo its own file, or all on one sheet.
                 if Exporting.count > 1: Section {
                     title: @tr("Export as");
-                    help: @tr("Writes one file, the sheet the editor shows the photos on together: five to a row on black, numbered in orange by their place on their roll, the logo under them from five photos.");
+                    help: @tr("Separate Photos writes a file each; Contact Sheet writes one sheet, five photos a row on black, numbered by their place on the roll.");
+                    place: "export.slint";
                     foldable: false;
                     Tabs {
                         tabs: [@tr("Separate Photos"), @tr("Contact Sheet")];
@@ -239,7 +240,8 @@ export component ExportPanel inherits Surface {
                 // and the picker names the one the rows equal.
                 Section {
                     title: @tr("Presets");
-                    help: @tr("Each fills every setting below at once, all of them still yours to change; the picker names the one the settings equal. Save as Preset… keeps the settings as they stand under a name of your own, which the list then renames or removes.");
+                    help: @tr("A preset fills every setting below at once; each stays yours to change. Save as Preset… keeps the settings under a name.");
+                    place: "export.slint";
                     foldable: false;
                     PresetPicker { }
                 }
@@ -257,7 +259,8 @@ export component ExportPanel inherits Surface {
                 // wrapped words on one line, and what it draws past that runs over the next group.
                 Section {
                     title: @tr("Colour space");
-                    help: @tr("Shared by the canvas and the export: the canvas shows the picture in this space and the export writes it. Each keeps the name a lab or a printer will ask for. Custom converts into an installed ICC profile, relative colorimetric with black point compensation.");
+                    help: @tr("The space the canvas shows and the export writes. Pick the one your lab or printer asks for; Custom converts into an installed ICC profile.");
+                    place: "export.slint";
                     foldable: false;
                     news: News.space;
                     news-note: News.space-note;
@@ -290,8 +293,9 @@ export component ExportPanel inherits Surface {
                 Section {
                     title: @tr("Size");
                     help: Exporting.sheet
-                        ? @tr("Pixels of the whole sheet. Never enlarged; empty means full resolution.")
-                        : @tr("Pixels of the first photo. The edge you type is the one the ceiling rides on every photo of the batch — the width of a landscape is its long edge. Never enlarged; empty means full resolution.");
+                        ? @tr("The whole sheet's pixels. Empty is full resolution; nothing is enlarged.")
+                        : @tr("The first photo's pixels; the edge you type caps the same edge, long or short, on every photo. Empty is full resolution; nothing is enlarged.");
+                    place: "export.slint";
                     foldable: false;
                     HorizontalLayout {
                         spacing: Space.s;
@@ -307,7 +311,8 @@ export component ExportPanel inherits Surface {
                 }
                 Section {
                     title: @tr("HDR");
-                    help: @tr("Writes a gain map so HDR screens show the picture up to two stops above the page's white; everyone else sees exactly this picture. Post it uncropped, from a desktop browser at original ratio. JPEG only: no TIFF reader honours a gain map.");
+                    help: @tr("A gain map lets HDR screens show the lights up to two stops brighter; other screens see this picture. JPEG only; post it uncropped.");
+                    place: "export.slint";
                     foldable: false;
                     Toggle { label: @tr("Brighter on HDR screens"); on: Exporting.hdr; enabled: Exporting.format == 1; toggled(on) => { Exporting.hdr-set(on); } }
                 }

@@ -102,7 +102,8 @@ component CorrectionTile inherits Rectangle {
 export component DedustPane inherits Pane {
     Section {
         title: @tr("Automatic");
-        help: @tr("Detect veils the photo but for its pixels past the roll's whites on a negative, its blacks on a positive; the dust among them stands ringed. Sensitivity reads further inside the window and asks less of a speck. Remove lays one patch on each speck ringed.");
+        help: @tr("DETECT rings the specks of dust it finds, REMOVE patches each one. More Sensitivity finds fainter specks.");
+        place: "panel/dedust_tab.slint";
         separated: false;
         SensitivitySlider { }
         // Two keycaps a gap apart, as keys stand, never one plate.
@@ -121,7 +122,8 @@ export component DedustPane inherits Pane {
     Section {
         title: @tr("Dust & Scratches");
         demo: "dust";
-        help: @tr("Paint over a defect; the tool duplicates a matching patch of the same photo over it.");
+        help: @tr("Paint over a speck or a scratch: a matching patch of the same photo covers it.");
+        place: "panel/dedust_tab.slint";
         separated: false;
         BrushSlider { }
         // The corrections as a grid of their dust and numbers, as many to a row as the pane holds, their

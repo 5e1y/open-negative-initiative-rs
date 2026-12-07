@@ -17,6 +17,7 @@
 //! hovering it and applies it by a click, all through the window's pointer events; run it with
 //! `ONI_SUPPORT` on a scratch folder, as it writes a preset.
 //! `ONI_BENCH=console` opens the console window and waits for the session's log to show in it.
+//! `ONI_BENCH=manual` opens the manual's window from a help card's Learn more and waits for its page.
 //! `ONI_BENCH=prepare` prepares the open frame's roll from the gallery: its window by the panel's key, the measure
 //! landed, then undone.
 //! `ONI_BENCH=grid` opens up to 36 frames together and drags Exposure over them.
@@ -54,6 +55,7 @@ mod flows;
 mod presets;
 mod prepare;
 mod console;
+mod manual;
 mod loupe;
 mod folded;
 mod scroll;
@@ -167,6 +169,7 @@ pub enum Mode {
     Presets,
     Prepare,
     Console,
+    Manual,
     Loupe,
     Folded,
     Scroll,
@@ -216,6 +219,7 @@ pub fn requested() -> Option<Mode> {
         "presets" => Some(Mode::Presets),
         "prepare" => Some(Mode::Prepare),
         "console" => Some(Mode::Console),
+        "manual" => Some(Mode::Manual),
         "loupe" => Some(Mode::Loupe),
         "folded" => Some(Mode::Folded),
         "grid" => Some(Mode::Grid),
@@ -280,6 +284,7 @@ pub fn start(ctl: &Rc<Ctl>, mode: Mode, done: impl FnOnce(String) + 'static) {
         Mode::Welcome => return welcome::shots(ctl, done),
         Mode::Scroll => return scroll::scroll(ctl, done),
         Mode::Console => return console(ctl, done),
+        Mode::Manual => return manual::manual(ctl, done),
         Mode::Loupe => return loupe(ctl, done),
         _ => {}
     }

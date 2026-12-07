@@ -144,6 +144,7 @@ impl Ctl {
             Act::PastePresetCode => self.paste_preset_code(),
             Act::ShowPresets => self.show_presets_folder(),
             Act::Console => self.open_console(),
+            Act::Manual => self.open_manual(&crate::manual::home()),
             Act::Welcome => {
                 self.replay_welcome();
             }

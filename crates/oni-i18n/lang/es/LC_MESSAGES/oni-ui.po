@@ -137,6 +137,10 @@ msgstr "Ayuda"
 msgid "Check for Updates…"
 msgstr "Buscar actualizaciones…"
 
+#: crates/oni-ui/ui/app.slint crates/oni-ui/ui/help.slint
+msgid "ONI Manual"
+msgstr "Manual de ONI"
+
 #: crates/oni-ui/ui/app.slint
 msgid "Show Diagnostic Log"
 msgstr "Mostrar el registro de diagnóstico"
@@ -447,6 +451,10 @@ msgstr "{} +: más alto en {}"
 msgid "Photo"
 msgstr "Foto"
 
+#: crates/oni-ui/ui/ds/tip.slint
+msgid "Learn more"
+msgstr "Más información"
+
 #: crates/oni-ui/ui/ds/tldb.slint
 msgid "Catalogue provided by"
 msgstr "Catálogo proporcionado por"
@@ -616,8 +624,8 @@ msgid "Export as"
 msgstr "Exportar como"
 
 #: crates/oni-ui/ui/export.slint
-msgid "Writes one file, the sheet the editor shows the photos on together: five to a row on black, numbered in orange by their place on their roll, the logo under them from five photos."
-msgstr "Escribe un solo archivo, la hoja en la que el editor muestra las fotos juntas: cinco por fila sobre negro, numeradas en naranja según su lugar en su carrete, con el logo debajo a partir de cinco fotos."
+msgid "Separate Photos writes a file each; Contact Sheet writes one sheet, five photos a row on black, numbered by their place on the roll."
+msgstr "Fotos separadas escribe un archivo por foto; Hoja de contactos escribe una sola hoja, cinco fotos por fila sobre negro, numeradas según su lugar en el rollo."
 
 #: crates/oni-ui/ui/export.slint
 msgid "Separate Photos"
@@ -632,8 +640,8 @@ msgid "Presets"
 msgstr "Preajustes"
 
 #: crates/oni-ui/ui/export.slint
-msgid "Each fills every setting below at once, all of them still yours to change; the picker names the one the settings equal. Save as Preset… keeps the settings as they stand under a name of your own, which the list then renames or removes."
-msgstr "Cada uno rellena de una vez todos los ajustes de abajo, que puedes seguir cambiando; el selector nombra aquel al que equivalen los ajustes. Guardar como preajuste… guarda los ajustes tal como están con un nombre propio, que la lista permite luego renombrar o quitar."
+msgid "A preset fills every setting below at once; each stays yours to change. Save as Preset… keeps the settings under a name."
+msgstr "Un preajuste rellena de una vez todos los ajustes de abajo; cada uno se puede seguir cambiando. Guardar como preajuste… guarda los ajustes con un nombre."
 
 #: crates/oni-ui/ui/export.slint
 msgid "Format"
@@ -652,8 +660,8 @@ msgid "Colour space"
 msgstr "Espacio de color"
 
 #: crates/oni-ui/ui/export.slint
-msgid "Shared by the canvas and the export: the canvas shows the picture in this space and the export writes it. Each keeps the name a lab or a printer will ask for. Custom converts into an installed ICC profile, relative colorimetric with black point compensation."
-msgstr "Común al lienzo y a la exportación: el lienzo muestra la imagen en este espacio y la exportación la escribe en él. Cada uno conserva el nombre que pedirá un laboratorio o una imprenta. Perfil convierte a un perfil ICC instalado, colorimétrico relativo con compensación del punto negro."
+msgid "The space the canvas shows and the export writes. Pick the one your lab or printer asks for; Custom converts into an installed ICC profile."
+msgstr "El espacio que muestra el lienzo y que escribe la exportación. Elige el que pida tu laboratorio o tu imprenta; Perfil convierte a un perfil ICC instalado."
 
 #: crates/oni-ui/ui/export.slint
 msgid "Compression"
@@ -668,12 +676,12 @@ msgid "Size"
 msgstr "Tamaño"
 
 #: crates/oni-ui/ui/export.slint
-msgid "Pixels of the whole sheet. Never enlarged; empty means full resolution."
-msgstr "Píxeles de la hoja entera. Nunca se amplía; vacío significa resolución completa."
+msgid "The whole sheet's pixels. Empty is full resolution; nothing is enlarged."
+msgstr "Los píxeles de toda la hoja. Vacío es la resolución completa; nada se amplía."
 
 #: crates/oni-ui/ui/export.slint
-msgid "Pixels of the first photo. The edge you type is the one the ceiling rides on every photo of the batch — the width of a landscape is its long edge. Never enlarged; empty means full resolution."
-msgstr "Píxeles de la primera foto. El lado que escribes es el que limita cada foto del lote: el ancho de una horizontal es su lado largo. Nunca se amplía; vacío significa resolución completa."
+msgid "The first photo's pixels; the edge you type caps the same edge, long or short, on every photo. Empty is full resolution; nothing is enlarged."
+msgstr "Los píxeles de la primera foto; el lado que escribes limita el mismo lado, largo o corto, en cada foto. Vacío es la resolución completa; nada se amplía."
 
 #: crates/oni-ui/ui/export.slint
 msgid "Full Resolution"
@@ -684,8 +692,8 @@ msgid "HDR"
 msgstr "HDR"
 
 #: crates/oni-ui/ui/export.slint
-msgid "Writes a gain map so HDR screens show the picture up to two stops above the page's white; everyone else sees exactly this picture. Post it uncropped, from a desktop browser at original ratio. JPEG only: no TIFF reader honours a gain map."
-msgstr "Escribe un mapa de ganancia para que las pantallas HDR muestren la imagen hasta dos pasos por encima del blanco de la página; los demás ven exactamente esta imagen. Publícala sin recortar, desde un navegador de escritorio y en su proporción original. Solo JPEG: ningún lector de TIFF respeta un mapa de ganancia."
+msgid "A gain map lets HDR screens show the lights up to two stops brighter; other screens see this picture. JPEG only; post it uncropped."
+msgstr "Un mapa de ganancia deja que las pantallas HDR muestren las luces hasta dos pasos más brillantes; las demás pantallas ven esta imagen. Solo JPEG; publícala sin recortar."
 
 #: crates/oni-ui/ui/export.slint
 msgid "Brighter on HDR screens"
@@ -944,14 +952,18 @@ msgid "Film Stock"
 msgstr "Emulsión"
 
 #: crates/oni-ui/ui/info_sidebar.slint
-msgid "What this roll was shot on — never guessed, only ever what a hand picks."
-msgstr "En qué se fotografió este rollo: nunca se adivina, solo lo que elige una mano."
+msgid "Pick the film this roll was shot on. Exports name it; a digital roll's photos are shot on it."
+msgstr "Elige la emulsión de este rollo. Las exportaciones la nombran; las fotos de un rollo digital se toman con ella."
+
+#: crates/oni-ui/ui/info_sidebar.slint
+msgid "One folder, one roll. Mixing two rolls gives every photo wrong blacks and colours."
+msgstr "Una carpeta, un rollo. Mezclar dos rollos falsea los negros y los colores de cada foto."
 
 #: crates/oni-app/src/app/prepare/model/step.rs crates/oni-ui/ui/info_sidebar.slint
 msgid "PREPARE ROLL"
 msgstr "PREPARAR ROLLO"
 
-#: crates/oni-app/src/app/gallery_view.rs crates/oni-app/src/app/prepare/digital.rs crates/oni-app/src/app/prepare/landing.rs crates/oni-app/src/app/prepare/measure.rs crates/oni-ui/ui/info_sidebar.slint
+#: crates/oni-app/src/app/gallery_view.rs crates/oni-app/src/app/opening.rs crates/oni-app/src/app/prepare/digital.rs crates/oni-app/src/app/prepare/landing.rs crates/oni-app/src/app/prepare/measure.rs crates/oni-ui/ui/info_sidebar.slint
 msgid "Prepare the Roll"
 msgstr "Preparar el rollo"
 
@@ -968,8 +980,8 @@ msgid "Shot Date"
 msgstr "Fecha de toma"
 
 #: crates/oni-ui/ui/info_sidebar.slint
-msgid "When the roll was actually shot. Organisational only — never a photo's own capture date."
-msgstr "Cuándo se fotografió realmente el rollo. Solo sirve para organizar: nunca es la fecha de captura de una foto."
+msgid "When the roll was shot, for your archive. A photo's own capture date never changes."
+msgstr "Cuándo se tomó el rollo, para tu archivo. La fecha de captura propia de cada foto nunca cambia."
 
 #: crates/oni-ui/ui/info_sidebar.slint
 msgid "Clear Shot Date"
@@ -984,12 +996,12 @@ msgid "Camera Body"
 msgstr "Cuerpo de cámara"
 
 #: crates/oni-ui/ui/info_sidebar.slint
-msgid "The body this roll was shot on, hand-entered — never read off a scan's own EXIF."
-msgstr "El cuerpo con el que se fotografió este rollo, introducido a mano: nunca se lee del EXIF de un escaneo."
+msgid "The camera this roll was shot with. Left empty, exports name the camera that scanned the film."
+msgstr "La cámara con la que se tomó este rollo. Si se deja vacío, las exportaciones nombran la cámara que digitalizó la película."
 
 #: crates/oni-ui/ui/info_sidebar.slint
-msgid "The lens this whole roll was shot with, hand-entered: every export's EXIF names it unless a frame names its own."
-msgstr "El objetivo con el que se tomó todo este carrete, introducido a mano: los EXIF de cada exportación lo nombran, salvo que una imagen nombre el suyo."
+msgid "The lens this roll was shot with. Exports name it, unless a photo names its own."
+msgstr "El objetivo con el que se tomó este rollo. Las exportaciones lo nombran, salvo que una foto nombre el suyo."
 
 #: crates/oni-ui/ui/info_sidebar.slint
 msgid "e.g. Summicron 35mm f/2"
@@ -1000,8 +1012,8 @@ msgid "Film Stocks"
 msgstr "Emulsiones"
 
 #: crates/oni-ui/ui/info_sidebar.slint
-msgid "Every film stock among this project's own photos — counted by photo, since a project rarely holds a whole roll."
-msgstr "Cada emulsión presente en las fotos de este proyecto, contada por foto, ya que un proyecto rara vez contiene un rollo entero."
+msgid "The films of this project's photos, counted by photo."
+msgstr "Las emulsiones de las fotos de este proyecto, contadas por foto."
 
 #: crates/oni-ui/ui/info_sidebar.slint
 msgid "No film stock set yet"
@@ -1340,8 +1352,8 @@ msgid "Film Base"
 msgstr "Base de la película"
 
 #: crates/oni-ui/ui/panel/base_block.slint
-msgid "Press PICK FILM BASE, then click on bare film in the photo: the border or the gap between two frames. Every channel's black of every frame of the roll lies on it, so the blacks are neutral, the film's own zero. A click on the picture instead shifts the blacks and colours of the whole roll. Picker Size is how wide the disc read is."
-msgstr "Pulsa ELEGIR LA BASE DE LA PELÍCULA y haz clic sobre película sin imagen en la foto: el borde o el espacio entre dos fotogramas. El negro de cada canal de cada fotograma del rollo se apoya en ella, así que los negros son neutros, el cero propio de la película. Un clic sobre la imagen, en cambio, desplaza los negros y los colores de todo el rollo. El tamaño del selector es el ancho del disco leído."
+msgid "Press PICK FILM BASE, then click bare film: the border or a gap between frames. A click on the picture throws off the whole roll's blacks and colours. No bare film in your scans? Press Skip."
+msgstr "Pulsa ELEGIR LA BASE DE LA PELÍCULA y haz clic sobre película sin imagen: el borde o un hueco entre fotogramas. Un clic sobre la imagen falsea los negros y los colores de todo el rollo. ¿No hay película sin imagen en tus escaneos? Pulsa Omitir."
 
 #: crates/oni-ui/ui/panel/base_block.slint
 msgid "PICK FILM BASE"
@@ -1396,12 +1408,12 @@ msgid "Colour"
 msgstr "Color"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with the filters: Neutral all the way, Soft halfway, Warm and Cold all the way then a little warmer or cooler. Each photo keeps its own correction; a hand on the filters lets its choice go.\n\nC, M and Y each move one band of light on the negative, in stops, either way: C between cyan and red, M between magenta and green, Y between yellow and blue. Moved together they move the photograph's light: all three a stop down darken it a stop. Temperature and Tint, which Settings shows instead, read the differences between them; what the three share is told under Tint.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold."
-msgstr "El balance de blancos automático lee la luz del fotograma tal como se imprime a partir de los colores de sus zonas poco saturadas y de sus bordes, como la lee un modelo aprendido con fotografías de luz conocida, y la lleva hacia el gris con los filtros: Neutra hasta el final, Suave a medio camino, Cálido y Frío hasta el final y luego algo más cálido o más frío. Cada foto conserva su propia corrección; una mano en los filtros suelta su opción.\n\nC, M e Y mueven cada uno una banda de luz en el negativo, en pasos, en ambos sentidos: C entre cian y rojo, M entre magenta y verde, Y entre amarillo y azul. Movidos juntos mueven la luz de la foto: los tres un paso abajo la oscurecen un paso. Temperatura y Matiz, que los Ajustes muestran en su lugar, leen sus diferencias; lo que los tres comparten se indica bajo Matiz.\n\nLa saturación hace todos los colores más intensos o más grises a la vez, sobre el negativo, de modo que ninguno supera lo que la copia puede reproducir."
+msgid "Auto White Balance turns the photo's light toward grey: Neutral all the way, Soft halfway, Warm and Cold to grey then a little warmer or cooler. C, M and Y each move one band of light, in stops: C cyan to red, M magenta to green, Y yellow to blue. Saturation makes every colour stronger or greyer."
+msgstr "El balance de blancos automático lleva la luz de la foto hacia el gris: Neutra del todo, Suave a medias, Cálido y Frío hasta el gris y luego un poco más cálido o más frío. C, M e Y mueven cada uno una banda de luz, en pasos: C del cian al rojo, M del magenta al verde, Y del amarillo al azul. La saturación hace cada color más intenso o más gris."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Auto White Balance reads the frame's light as it prints from the colours of its unsaturated areas and their edges, as a model learned on photographs of known light reads it, and turns it toward grey with Temperature and Tint: Neutral all the way, Soft halfway, Warm and Cold all the way then a little warmer or cooler. Each photo keeps its own correction; a hand on Temperature or Tint lets its choice go.\n\nTemperature moves the colour between blue and yellow, Tint between green and magenta; neither changes how light the photograph is.\n\nSaturation makes every colour stronger or greyer at once, on the negative, so none goes past what the print can hold."
-msgstr "El balance de blancos automático lee la luz del fotograma tal como se imprime a partir de los colores de sus zonas poco saturadas y de sus bordes, como la lee un modelo aprendido con fotografías de luz conocida, y la lleva hacia el gris con Temperatura y Matiz: Neutra hasta el final, Suave a medio camino, Cálido y Frío hasta el final y luego algo más cálido o más frío. Cada foto conserva su propia corrección; una mano en Temperatura o Matiz suelta su opción.\n\nTemperatura mueve el color entre el azul y el amarillo, Matiz entre el verde y el magenta; ninguno cambia la luminosidad de la fotografía.\n\nLa saturación hace todos los colores más intensos o más grises a la vez, sobre el negativo, de modo que ninguno supera lo que la copia puede reproducir."
+msgid "Auto White Balance turns the photo's light toward grey: Neutral all the way, Soft halfway, Warm and Cold to grey then a little warmer or cooler. Temperature moves it between blue and yellow, Tint between green and magenta. Saturation makes every colour stronger or greyer."
+msgstr "El balance de blancos automático lleva la luz de la foto hacia el gris: Neutra del todo, Suave a medias, Cálido y Frío hasta el gris y luego un poco más cálido o más frío. Temperatura la mueve entre el azul y el amarillo, Matiz entre el verde y el magenta. La saturación hace cada color más intenso o más gris."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Crop before using the automatic balance"
@@ -1464,8 +1476,8 @@ msgid "More Colour Settings"
 msgstr "Más ajustes de color"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Each channel's own white point, black point, mids and contrast, laid on top of Lighting's, one channel a tab: a channel's white point brightens it in the highlights, its black point darkens it in the shadows, its mids lift or lower its middle tones and its contrast steepens or softens it about a middle grey, so the channel takes a colour of its own. A dot marks a tab whose channel moved; Reset returns the three channels."
-msgstr "El punto blanco, el punto negro, los medios y el contraste propios de cada canal, sobre los de Luz, un canal por pestaña: el punto blanco de un canal lo aclara en las luces, su punto negro lo oscurece en las sombras, sus medios suben o bajan sus tonos medios y su contraste lo endurece o lo suaviza en torno a un gris medio, de modo que el canal toma un color propio. Un punto marca la pestaña cuyo canal se movió; Restablecer devuelve los tres canales."
+msgid "One channel's own white point, black point, mids and contrast, over Lighting's: they tint its highlights or its shadows. A dot marks a channel moved."
+msgstr "El punto blanco, el punto negro, los medios tonos y el contraste propios de un canal, sobre los de Luz: tiñen sus luces o sus sombras. Un punto marca un canal modificado."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Red white point"
@@ -1528,8 +1540,8 @@ msgid "White point on this photo's own lights"
 msgstr "Punto blanco en las propias luces de esta foto"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "The negative back to light along a straight line: the black point on pure black, the white on pure white.\n\nEvery slider but Contrast brightens to the right; Contrast bends the print into an S about a middle grey, its ends held. Black point and White point move the ends of the scan itself.\n\nThe sliders act on the negative as in a darkroom, the black picked in Prepare the Roll held: Exposure is the light, Temperature and Tint its filters, Contrast the grade."
-msgstr "El negativo devuelto a la luz a lo largo de una línea recta: el punto negro en negro puro y el blanco en blanco puro.\n\nCada regulador salvo Contraste aclara hacia la derecha; Contraste curva la copia en una S alrededor de un gris medio, con los extremos fijos. Punto negro y Punto blanco mueven los extremos del propio escaneo.\n\nLos reguladores actúan sobre el negativo como en un cuarto oscuro, con el negro elegido en Preparar el rollo fijo: Exposición es la luz, Temperatura y Matiz sus filtros, Contraste el grado."
+msgid "Exposure, Highlights and Shadows brighten to the right; Contrast steepens the print about its middle grey. White point and Black point set the photo's own ends, which the others hold. Secret Sauce: right, the lights rise in a dome and the print lies lower; left, the mids darken."
+msgstr "Exposición, Luces y Sombras aclaran hacia la derecha; Contraste endurece la copia alrededor de su gris medio. Punto blanco y Punto negro fijan los extremos de la foto, que los demás respetan. Salsa secreta: a la derecha, las luces suben en cúpula y la copia baja; a la izquierda, los medios tonos se oscurecen."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Exposure"
@@ -1556,8 +1568,8 @@ msgid "Tone"
 msgstr "Tono"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "ONI Flat is the photo's pure inversion: each colour's density, read between the black and the white picked in Prepare the Roll, goes straight to the screen, that black on pure black and that white on pure white, with no curve laid over it. ONI Default lays a curve over it, a small toe and a wide shoulder, its middle tones a stop and a half brighter; ONI Shadows deepens the shadows under them, ONI Highlights brightens the lights over them.\n\nA paper is a tone as an enlarger prints it: in true density, the paper's own filtration keeping a grey neutral from black to white. Each paper brings its own curves, dyes and white.\n\nColour compression eases the most vivid colours toward a ceiling, their lightness and hue kept, so a green stays green; the colours of skins, skies and leaves stay as they are. Black lift raises the black, White lift lowers the white. Each paper rests on its own compression, black and white, marked on the track; ONI's tones rest all three at none."
-msgstr "ONI Flat es la inversión pura de la foto: la densidad de cada color, leída entre el negro y el blanco marcados en Preparar el carrete, va directa a la pantalla, ese negro en negro puro y ese blanco en blanco puro, sin curva encima. ONI Default le pone una curva, un pie pequeño y un hombro ancho, sus tonos medios un paso y medio más claros; ONI Shadows oscurece las sombras por debajo, ONI Highlights aclara las luces por encima.\n\nUn papel es un tono tal como lo imprime una ampliadora: en densidad real, la filtración propia del papel manteniendo un gris neutro del negro al blanco. Cada papel trae sus curvas, sus tintes y su blanco.\n\nLa compresión de color lleva los colores más vivos hacia un techo, conservando su luminosidad y su tono, de modo que un verde sigue verde; los colores de pieles, cielos y hojas quedan como están. Negro elevado sube el negro, Blanco rebajado baja el blanco. Cada papel reposa en su propia compresión, su negro y su blanco, marcados en la pista; los tonos ONI reposan los tres en cero."
+msgid "ONI Flat is the bare inversion. ONI Default lifts the mids a stop and a half, ONI Shadows deepens the shadows, ONI Highlights brightens the lights; a paper prints as that paper would. Colour compression calms the most vivid colours; Black lift raises the black, White lift lowers the white."
+msgstr "ONI Flat es la inversión desnuda. ONI Default sube los medios tonos un paso y medio, ONI Shadows ahonda las sombras, ONI Highlights aclara las luces; un papel positiva como lo haría ese papel. La compresión del color calma los colores más vivos; Negro elevado sube el negro, Blanco rebajado baja el blanco."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "Colour compression"
@@ -1576,8 +1588,8 @@ msgid "ICC Profile Correction"
 msgstr "Corrección del perfil ICC"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Red, Green and Blue are gains laid last, on a colour or a black and white print alike, for the paper the picture is proofed on; in any other working space they do nothing.\n\nAuto ICC Correction reads the paper's own white off its profile, never the picture, and sets the gains that print a grey as grey. The strongest stays at 0, so nothing clips."
-msgstr "Rojo, Verde y Azul son ganancias aplicadas al final, tanto en una copia en color como en blanco y negro, para el papel con el que se hace la prueba de la imagen; en cualquier otro espacio de trabajo no hacen nada.\n\nLa corrección ICC automática lee el blanco propio del papel en su perfil, nunca en la imagen, y define las ganancias que imprimen un gris como gris. La más fuerte se queda en 0 para que nada se recorte."
+msgid "Red, Green and Blue gains for the paper the picture is proofed on; in any other working space they do nothing. Auto ICC Correction sets them from the paper's profile so a grey prints grey."
+msgstr "Ganancias de rojo, verde y azul para el papel en el que se prueba la imagen; en cualquier otro espacio de trabajo no hacen nada. La corrección ICC automática las ajusta según el perfil del papel para que un gris se imprima gris."
 
 #: crates/oni-ui/ui/panel/color_tab.slint
 msgid "AUTO ICC CORRECTION"
@@ -1592,8 +1604,8 @@ msgid "Effects"
 msgstr "Efectos"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Vignette darkens the corners in stops, without shifting their colour; below zero it lightens them.\n\nChrome lays a saturation curve over everything, greying the ends and keeping colour in the middle."
-msgstr "Viñeta oscurece las esquinas en pasos, sin alterar su color; por debajo de cero las aclara.\n\nChrome aplica una curva de saturación a todo, agrisando los extremos y conservando el color en los medios."
+msgid "Vignette darkens the corners, or lightens them below zero. Chrome greys the colour of the darks and the lights, keeping the mids'."
+msgstr "Viñeta oscurece las esquinas, o las aclara por debajo de cero. Chrome agrisa el color de las sombras y las luces, y conserva el de los medios tonos."
 
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
 msgid "Vignette"
@@ -1608,24 +1620,24 @@ msgid "Curves"
 msgstr "Curvas"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Curves drawn by hand, one point at a time: a channel's own tints its highlights or its shadows alone."
-msgstr "Curvas dibujadas a mano, punto a punto: la de un canal tiñe solo sus luces o solo sus sombras."
+msgid "Draw a curve point by point. A channel's own curve tints its highlights or its shadows."
+msgstr "Dibuja una curva punto a punto. La curva propia de un canal tiñe sus luces o sus sombras."
 
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
 msgid "Colour Mixer"
 msgstr "Mezcla de color"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Shifts one colour range at a time, on the negative, without touching the others.\n\nTurn a point around the wheel to move that colour's hue, out or in to make it stronger or greyer. Click a point, then use the arrow keys."
-msgstr "Desplaza una gama de color cada vez, sobre el negativo, sin tocar las demás.\n\nGira un punto alrededor de la rueda para mover el tono de ese color, y hacia fuera o hacia dentro para intensificarlo o agrisarlo. Haz clic en un punto y usa las flechas del teclado."
+msgid "Turn a point round the wheel to shift that colour's hue, out or in to make it stronger or greyer; the other colours stay. A point clicked moves with the arrow keys."
+msgstr "Gira un punto alrededor de la rueda para desplazar el tono de ese color, hacia fuera o hacia dentro para hacerlo más intenso o más gris; los demás colores se quedan. Un punto pulsado se mueve con las flechas del teclado."
 
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/color_tab.slint
 msgid "Saturation Curve"
 msgstr "Curva de saturación"
 
 #: crates/oni-ui/ui/panel/color_tab.slint
-msgid "Saturation by light, from the black point to the white: raise a point to strengthen colour in its tones, lower it toward grey. Brightness never moves.\n\nDrag a point along the light to choose its tones; double-click to return it to neutral."
-msgstr "Saturación según la luz, del punto negro al blanco: sube un punto para intensificar el color en sus tonos y bájalo para llevarlo hacia el gris. La luminosidad nunca se mueve.\n\nArrastra un punto a lo largo de la luz para elegir sus tonos; haz doble clic para devolverlo a neutro."
+msgid "Raise a point to strengthen colour in its tones, lower it toward grey; brightness never moves. Double-click a point to reset it."
+msgstr "Sube un punto para reforzar el color en sus tonos, bájalo hacia el gris; el brillo nunca se mueve. Haz doble clic en un punto para restablecerlo."
 
 #: crates/oni-ui/ui/panel/crop_tab.slint
 msgid "Kept"
@@ -1668,8 +1680,8 @@ msgid "Aspect Ratio"
 msgstr "Proporción"
 
 #: crates/oni-ui/ui/panel/crop_tab.slint
-msgid "Holds the crop to a ratio while its corners are dragged; Free leaves it loose, and Vertical stands it upright, 2:3 for 3:2. The ratio last chosen follows to the next photo opened on this tab."
-msgstr "Mantiene el recorte en una proporción mientras se arrastran sus esquinas; Libre no impone ninguna y Vertical la pone en pie, 2:3 por 3:2. La última proporción elegida pasa a la siguiente foto abierta en esta pestaña."
+msgid "Holds the crop to a ratio as its corners are dragged. Free leaves it loose; Vertical stands it upright. The next photo opened takes the same ratio."
+msgstr "Mantiene el recorte en una proporción al arrastrar sus esquinas. Libre lo deja suelto; Vertical lo pone en vertical. La siguiente foto abierta toma la misma proporción."
 
 #: crates/oni-ui/ui/panel/crop_tab.slint
 msgid "Free"
@@ -1684,8 +1696,8 @@ msgid "Straighten"
 msgstr "Enderezar"
 
 #: crates/oni-ui/ui/panel/crop_tab.slint
-msgid "Turns the photo a few degrees either way to level a horizon or a frame's edge; the crop shrinks to stay inside the turned picture."
-msgstr "Gira la foto unos grados en un sentido u otro para nivelar un horizonte o el borde de un marco; el recorte se reduce para quedar dentro de la imagen girada."
+msgid "Turns the photo a few degrees to level a horizon. The crop shrinks to stay inside."
+msgstr "Gira la foto unos grados para nivelar un horizonte. El recorte se reduce para quedar dentro."
 
 #: crates/oni-ui/ui/panel/crop_tab.slint
 msgid "Angle"
@@ -1696,8 +1708,8 @@ msgid "Rotate & Mirror"
 msgstr "Girar y reflejar"
 
 #: crates/oni-ui/ui/panel/crop_tab.slint
-msgid "Turns the photo a quarter clockwise at each press, or flips it left for right or top for bottom, as a negative scanned from its back needs."
-msgstr "Gira la foto un cuarto de vuelta en sentido horario con cada pulsación, o la invierte de izquierda a derecha o de arriba abajo, como pide un negativo escaneado del revés."
+msgid "Turns the photo a quarter at each press, or flips it. A negative scanned from its back needs a flip."
+msgstr "Gira la foto un cuarto de vuelta en cada pulsación, o la voltea. Un negativo escaneado del revés necesita voltearse."
 
 #: crates/oni-ui/ui/panel/crop_tab.slint
 msgid "Rotate"
@@ -1727,13 +1739,13 @@ msgstr "Quitar el reflejo vertical"
 msgid "Mirror top for bottom"
 msgstr "Reflejar verticalmente"
 
-#: crates/oni-ui/ui/panel/crop_tab.slint
+#: crates/oni-ui/ui/panel/crop_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Measuring Window"
 msgstr "Ventana de medición"
 
 #: crates/oni-ui/ui/panel/crop_tab.slint
-msgid "The part of the photo the balance keys and the histogram read, drawn on the photo while its key is lit; untouched, it follows the crop. Reset takes it away, Copy and Paste carry it from one photo to another."
-msgstr "La parte de la foto que leen las teclas de balance y el histograma, trazada sobre la foto mientras su tecla está encendida; si no se toca, sigue al recorte. Restablecer la quita, Copiar y Pegar la llevan de una foto a otra."
+msgid "The part of the photo the balance keys and the histogram read; untouched, it follows the crop. Keep it off the border and the holder, or they skew the reading."
+msgstr "La parte de la foto que leen las teclas de balance y el histograma; sin tocarla, sigue al recorte. Mantenla fuera del borde y del soporte, o falsearán la lectura."
 
 #: crates/oni-ui/ui/panel/crop_tab.slint
 msgid "Acts on this photo alone: the balance keys and the histogram read only what it frames."
@@ -1788,8 +1800,8 @@ msgid "Automatic"
 msgstr "Automático"
 
 #: crates/oni-ui/ui/panel/dedust_tab.slint
-msgid "Detect veils the photo but for its pixels past the roll's whites on a negative, its blacks on a positive; the dust among them stands ringed. Sensitivity reads further inside the window and asks less of a speck. Remove lays one patch on each speck ringed."
-msgstr "Detectar cubre la foto con un velo salvo sus píxeles más allá de los blancos del rollo en un negativo, de sus negros en un positivo; el polvo entre ellos queda rodeado. La sensibilidad lee más adentro de la ventana y exige menos a una mota. Quitar coloca un parche sobre cada mota rodeada."
+msgid "DETECT rings the specks of dust it finds, REMOVE patches each one. More Sensitivity finds fainter specks."
+msgstr "DETECTAR rodea las motas de polvo que encuentra, QUITAR parchea cada una. Más Sensibilidad encuentra motas más tenues."
 
 #: crates/oni-ui/ui/panel/dedust_tab.slint
 msgid "DETECT"
@@ -1812,16 +1824,16 @@ msgid "Dust & Scratches"
 msgstr "Polvo y arañazos"
 
 #: crates/oni-ui/ui/panel/dedust_tab.slint
-msgid "Paint over a defect; the tool duplicates a matching patch of the same photo over it."
-msgstr "Pinta sobre un defecto; la herramienta coloca encima un parche similar de la misma foto."
+msgid "Paint over a speck or a scratch: a matching patch of the same photo covers it."
+msgstr "Pinta sobre una mota o un arañazo: un parche a juego de la misma foto lo cubre."
 
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/details_tab.slint
 msgid "Sharpening"
 msgstr "Enfoque"
 
 #: crates/oni-ui/ui/panel/details_tab.slint
-msgid "Sharpens edges without adding colour fringing.\n\nHalo suppression keeps a sharpened edge within the light of its neighbours, clamping the overshoot that draws a bright or dark rim along it."
-msgstr "Enfoca los bordes sin añadir halos de color.\n\nSupresión de halos mantiene un borde enfocado dentro de la luz de sus vecinos, recortando el exceso que dibuja un contorno claro u oscuro a lo largo de él."
+msgid "Sharpens edges without colour fringes. Halo suppression keeps a bright or dark rim from forming along them."
+msgstr "Enfoca los bordes sin franjas de color. La supresión de halos evita que se forme un borde claro u oscuro a lo largo de ellos."
 
 #: crates/oni-ui/ui/panel/details_tab.slint crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Amount"
@@ -1840,24 +1852,24 @@ msgid "Chroma Denoise"
 msgstr "Reducción de ruido cromático"
 
 #: crates/oni-ui/ui/panel/details_tab.slint
-msgid "Smooths colour noise from the scan without touching the film grain."
-msgstr "Suaviza el ruido de color del escaneo sin tocar el grano de la película."
+msgid "Smooths the scan's colour noise; the film grain stays."
+msgstr "Suaviza el ruido de color del escaneo; el grano de la película se queda."
 
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/details_tab.slint
 msgid "Texture"
 msgstr "Textura"
 
 #: crates/oni-ui/ui/panel/details_tab.slint
-msgid "Contrast at the scale of hair and fabric — leaves grain and overall tone alone."
-msgstr "Contraste a la escala del cabello y los tejidos: no toca el grano ni el tono general."
+msgid "Contrast at the scale of hair and fabric; the grain and the overall tone stay."
+msgstr "El contraste a la escala del pelo y los tejidos; el grano y el tono general se quedan."
 
 #: crates/oni-app/src/wrapped.rs crates/oni-ui/ui/panel/film_block.slint
 msgid "Film"
 msgstr "Película"
 
 #: crates/oni-ui/ui/panel/film_block.slint
-msgid "Shoots the photo on a film: its scene, in the light its decode balanced, exposes the film's three layers, balanced for the film's own light, so a tungsten film turns a daylight scene blue; they develop on their curves, and the negative is scanned on a light table, then read as any negative is, with the filtration, levels and dyes on the Source tab, whose Filtration takes a cast away.\n\nShooting exposure gives the film more light or less, as the camera's exposure would: more fills the shadows with detail and rounds off the highlights.\n\nSelect Film Stock lists the films: the one under the pointer shows on the photo, nothing written, and a click shoots the photo on it, its negative read on that film's reference, which the Source tab's Filtration and Per-Channel Levels rest on.\n\nGrain is made of grains on the developed film, each its own: every layer has its own grains, each grain reading the film where it lies, so detail finer than a grain goes and the edges follow the grains. Grain sets how far each grain strays from the film around it, the same at every tone, the inversion alone shaping it from the shadows to the highlights; Grain size is a grain's width on a 35 mm frame, shown in the photo's own full-resolution pixels, so the same grain lies alike on every resolution. The grains stay on the photo as it is cropped, turned or zoomed.\n\nHalation is the light the film's base sends back into its red layer: every light glows in proportion to its exposure over a long tail, so a bright frame takes a light pink veil and its lamps a wide glow. Halation sets the glow's dose, Halation size its width on a 35 mm frame.\n\nBloom is the film's own blur, the light its emulsion spreads before development, its width on a 35 mm frame: its data sheet's where it gives one.\n\nEach slider steps through named levels, ticked on its rail; a film lays its own when it is chosen, and the tick marks it."
-msgstr "Toma la foto sobre una película: su escena, en la luz que su decodificación equilibró, expone las tres capas de la película, equilibradas para la luz propia de la película, de modo que una película de tungsteno vuelve azul una escena a la luz del día; se revelan sobre sus curvas, y el negativo se escanea sobre una mesa de luz, y luego se lee como cualquier negativo, con el filtrado, los niveles y los tintes de la pestaña Origen, cuyo Filtrado quita una dominante.\n\nLa exposición en la toma da a la película más o menos luz, como lo haría la exposición de la cámara: más llena las sombras de detalle y redondea las altas luces.\n\nSeleccionar emulsión enumera las películas: la que está bajo el puntero se muestra sobre la foto, sin escribir nada, y un clic toma la foto sobre ella, su negativo leído sobre la referencia de esa película, sobre la que descansan el Filtrado y los Niveles por canal de la pestaña Origen.\n\nEl grano está hecho de granos sobre la película revelada, cada uno el suyo: cada capa tiene sus propios granos, cada grano leyendo la película donde está, de modo que el detalle más fino que un grano desaparece y los bordes siguen los granos. Grano ajusta cuánto se aparta cada grano de la película que lo rodea, igual en todos los tonos, y la inversión sola lo modela de las sombras a las altas luces; Tamaño del grano es el ancho de un grano en un fotograma de 35 mm, mostrado en píxeles de la foto a resolución completa, de modo que el mismo grano se posa igual en cualquier resolución. Los granos se quedan en la foto al recortarla, girarla o ampliarla.\n\nHalación es la luz que el soporte de la película devuelve a su capa roja: cada luz brilla en proporción a su exposición, con una larga cola, de modo que una imagen clara toma un ligero velo rosado y sus lámparas un amplio resplandor. Halación ajusta la dosis del resplandor, Tamaño de la halación su ancho en un fotograma de 35 mm.\n\nDifusión es el desenfoque propio de la película, la luz que su emulsión difunde antes del revelado, su ancho en un fotograma de 35 mm: el de su ficha técnica cuando la da.\n\nCada control avanza por niveles con nombre, marcados en su riel; una película posa los suyos al elegirla, y la marca los señala."
+msgid "Shoots the photo on a film: its colours, grain, halation and bloom; Shooting exposure gives it more light or less. A tungsten film turns daylight blue: the Source tab's Filtration takes the cast off. A tick marks each film's own level."
+msgstr "Toma la foto en una película: sus colores, su grano, su halación y su difusión; Exposición en la toma le da más o menos luz. Una película de tungsteno vuelve azul la luz del día: el Filtrado de la pestaña Origen quita la dominante. Una marca señala el nivel propio de cada película."
 
 #: crates/oni-ui/ui/panel/film_block.slint
 msgid "Shooting exposure"
@@ -1888,8 +1900,8 @@ msgid "Prepared Roll"
 msgstr "Rollo preparado"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
-msgid "Every setting here is the roll's: moved on this photo, it reaches every photo prepared with the roll, each keeping its own look. A photo left out when the roll was prepared can be included, or the prepared ones moved into a roll of their own."
-msgstr "Todos los ajustes de aquí son del rollo: si se cambian en esta foto, llegan a todas las fotos preparadas con él, y cada una conserva su propio aspecto. Una foto que quedó fuera al preparar el rollo puede incluirse, o las fotos preparadas pueden moverse a un rollo propio."
+msgid "Settings here reach every photo of the roll, each keeping its own look. Include the photos left out, or move the roll into a folder of its own."
+msgstr "Los ajustes de aquí llegan a todas las fotos del rollo, y cada una conserva su propio aspecto. Incluye las fotos que quedaron fuera, o mueve el rollo a una carpeta propia."
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
 msgid "This photo was never prepared with its roll, so these settings act on it alone."
@@ -1936,8 +1948,8 @@ msgid "Film Type"
 msgstr "Tipo de película"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
-msgid "What the photo is: a colour negative, a slide, black and white, or a digital photo. A slide is read as a plain RAW, its dyes never separated; Prepare the Roll keeps a slide roll at the camera's 5500 K. A digital photo is shot on a virtual film, the Film block on the Colour tab: its negative is read as any negative is, its filtration, levels and dyes resting on the film's own reference, and Prepare the Roll only sets its photos as digital."
-msgstr "Qué es la foto: un negativo en color, una diapositiva, blanco y negro o una foto digital. Una diapositiva se lee como un RAW normal, sin separar nunca sus colorantes; Preparar el rollo mantiene un rollo de diapositivas en los 5500 K de la cámara. Una foto digital se toma sobre una película virtual, el bloque Película de la pestaña Color: su negativo se lee como cualquier negativo, su filtrado, sus niveles y sus tintes descansan sobre la referencia propia de la película, y Preparar el rollo solo marca sus fotos como digitales."
+msgid "What the photo is: a colour negative, a slide, black and white or a digital photo. The wrong type converts it wrong; a digital photo is shot on a virtual film, the Colour tab's Film."
+msgstr "Lo que es la foto: un negativo color, una diapositiva, blanco y negro o una foto digital. El tipo equivocado la convierte mal; una foto digital se toma en una película virtual, la Película de la pestaña Color."
 
 #: crates/oni-app/src/app/roll_tab.rs crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Negative"
@@ -1956,16 +1968,16 @@ msgid "Digital"
 msgstr "Digital"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
-msgid "What this roll was shot on. Lighting reads every photo of the roll back through this stock's curve: picked here, it changes for the whole roll, as in Prepare the Roll and in the gallery, and Undo takes it back."
-msgstr "En qué se fotografió este rollo. Luz relee cada foto del rollo por la curva de esta emulsión: elegida aquí, cambia para todo el rollo, como en Preparar el rollo y en la galería, y Deshacer la devuelve."
+msgid "The film this roll was shot on, for the whole roll. On a scan it only names the film; a digital roll's photos are shot on it."
+msgstr "La emulsión de este rollo, para todo el rollo. En un escaneo solo nombra la película; las fotos de un rollo digital se toman con ella."
 
 #: crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Flat-Field"
 msgstr "Flat-field"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
-msgid "Evens out uneven lighting from the scanner, whatever you crop to."
-msgstr "Corrige la iluminación desigual del escáner, sea cual sea el recorte."
+msgid "Evens out the light panel's uneven light, whatever the crop. Without it, the corners come out darker or tinted."
+msgstr "Corrige la luz desigual del panel de luz, sea cual sea el recorte. Sin él, las esquinas salen más oscuras o teñidas."
 
 #: crates/oni-ui/ui/panel/roll_tab.slint crates/oni-ui/ui/prepare.slint
 msgid "Show Amount and Colour"
@@ -2016,8 +2028,8 @@ msgid "Scan Profile"
 msgstr "Perfil del escaneo"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
-msgid "This file names no colour profile, so it is read as sRGB. A scanner's raw output is often linear: pick the encoding the scanning software wrote, and the photograph is read again."
-msgstr "Este archivo no indica ningún perfil de color, así que se lee como sRGB. La salida bruta de un escáner suele ser lineal: elige la codificación que escribió el software de escaneo y la fotografía se vuelve a leer."
+msgid "This file names no colour profile, so it is read as sRGB. If its colours look wrong, pick the encoding the scanning software wrote."
+msgstr "Este archivo no nombra ningún perfil de color, así que se lee como sRGB. Si sus colores se ven mal, elige la codificación que escribió el programa de escaneo."
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Read as"
@@ -2036,8 +2048,8 @@ msgid "Camera Matrix"
 msgstr "Matriz de la cámara"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
-msgid "A RAW holds its camera's own channels. ONI carries them into its working colours with the colour matrix LibRaw holds for the camera, Adobe's, which already gives the colours a look. Off, the camera's own channels, balanced at the same 5000 K white, are the working colours as they are: no matrix shapes the colours before the film or the negative's inversion. The photograph is read again; a roll prepared one way reads its windows the other way, so prepare it again after a change."
-msgstr "Un RAW contiene los canales propios de su cámara. ONI los lleva a sus colores de trabajo con la matriz de color que LibRaw tiene para la cámara, la de Adobe, que ya da un aspecto a los colores. Desactivada, los canales propios de la cámara, equilibrados al mismo blanco de 5000 K, son los colores de trabajo tal cual: ninguna matriz da forma a los colores antes de la película o de la inversión del negativo. La fotografía se vuelve a leer; un rollo preparado de un modo lee sus ventanas del otro, así que prepárelo de nuevo tras un cambio."
+msgid "On, LibRaw's matrix for the camera, Adobe's, carries its colours into ONI's. Off, the camera's own channels stay as they are. Prepare the roll again after a change."
+msgstr "Activada, la matriz de LibRaw para la cámara, la de Adobe, lleva sus colores a los de ONI. Desactivada, los canales propios de la cámara se quedan como están. Vuelve a preparar el rollo tras un cambio."
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Camera colour matrix"
@@ -2048,8 +2060,8 @@ msgid "Lens Corrections"
 msgstr "Correcciones de lente"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
-msgid "Corrects what the lens did to the photo. Distortion straightens the lines a barrel lens bows outward, to the right, or a pincushion lens bows inward, to the left. Red fringe and Blue fringe scale those colours against green, taking off the coloured edges lateral chromatic aberration lays toward the corners. Vignetting lightens the corners the lens darkened.\n\nThe photo always fills its frame: a correction that would leave its edges empty enlarges it just enough; a barrel lens's never needs to."
-msgstr "Corrige lo que el objetivo hizo a la foto. Distorsión endereza las líneas que un objetivo de barril curva hacia fuera, hacia la derecha, o que un objetivo de cojín curva hacia dentro, hacia la izquierda. Franja roja y Franja azul escalan esos colores respecto al verde y quitan los bordes de color que la aberración cromática lateral deja hacia las esquinas. Viñeteado aclara las esquinas que el objetivo oscureció.\n\nLa foto siempre llena su marco: una corrección que dejaría sus bordes vacíos la amplía lo justo; la de un objetivo de barril nunca lo necesita."
+msgid "Distortion straightens bowed lines; Red and Blue fringe take coloured edges off the corners; Vignetting lightens the corners the lens darkened. The photo always fills its frame."
+msgstr "Distorsión endereza las líneas curvadas; Franja roja y Franja azul quitan los bordes de color de las esquinas; Viñeteado aclara las esquinas que el objetivo oscureció. La foto siempre llena su encuadre."
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Distortion"
@@ -2072,8 +2084,8 @@ msgid "Filtration"
 msgstr "Filtrado"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
-msgid "The roll's colour filtration, as an enlarger's filters are dialled for a film: it reaches every photo of the roll, while Temperature and Tint stay each photo's own."
-msgstr "El filtrado de color del rollo, como se ajustan los filtros de una ampliadora para una película: llega a todas las fotos del rollo, mientras que Temperatura y Matiz siguen siendo propios de cada foto."
+msgid "The roll's colour filters, as an enlarger's: they reach every photo of the roll. Temperature and Tint stay each photo's own."
+msgstr "Los filtros de color del rollo, como los de una ampliadora: llegan a todas las fotos del rollo. Temperatura y Matiz siguen siendo de cada foto."
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Amber ↔ Blue"
@@ -2112,8 +2124,8 @@ msgid "Highlight Detail"
 msgstr "Detalle en las luces"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
-msgid "Reveals more detail in the brightest parts of the photo, the densest of the negative, at the cost of more visible noise there."
-msgstr "Revela más detalle en las partes más claras de la foto, las más densas del negativo, a costa de más ruido visible en ellas."
+msgid "More detail in the brightest parts, the densest of the negative, at the cost of more noise there."
+msgstr "Más detalle en las partes más claras, las más densas del negativo, a costa de más ruido en ellas."
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Ceiling"
@@ -2124,20 +2136,20 @@ msgid "Per-Channel Levels"
 msgstr "Niveles por canal"
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
-msgid "Each channel's own range on the scan, picked by R, G or B: its black and white ends, which Prepare the Roll places, its midpoint between them, and its shadows and highlights on either side of the midpoint, each handle following those beside it. Double-click a handle to bring it back alone."
-msgstr "El rango propio de cada canal del escaneo, elegido con R, G o B: sus extremos negro y blanco, que coloca Preparar el rollo, su punto medio entre ellos, y sus sombras y luces a cada lado del punto medio, y cada tirador sigue a sus vecinos. Doble clic en un tirador para devolverlo solo."
+msgid "Each channel's black and white ends, which Prepare the Roll sets, its midpoint, shadows and highlights. Double-click a handle to bring it back."
+msgstr "Los extremos negro y blanco de cada canal, que fija Preparar el rollo, su punto medio, sus sombras y sus luces. Haz doble clic en un tirador para devolverlo."
 
 #: crates/oni-ui/ui/panel/roll_tab.slint
 msgid "8-bit source — 256 levels per channel"
 msgstr "Origen de 8 bits: 256 niveles por canal"
 
 #: crates/oni-ui/ui/panel/state.slint
-msgid "Off on a contact sheet: its frames are reduced copies. The settings are kept for when a photograph takes them."
-msgstr "Desactivado en una hoja de contactos: sus fotogramas son copias reducidas. Los ajustes se conservan para cuando una fotografía los reciba."
+msgid "Off on a contact sheet, whose frames are small copies. Your settings stay for the photo."
+msgstr "Desactivado en una hoja de contactos, cuyos fotogramas son copias pequeñas. Tus ajustes se quedan para la foto."
 
 #: crates/oni-ui/ui/panel.slint
-msgid "Drag the frame's corners or edges on the photo to crop it, or move it with the arrow keys and its right or bottom edge with {} and an arrow, ten times as far with Shift. Escape or Cancel puts the photo back as Crop found it; Return or DONE keeps the crop."
-msgstr "Arrastra las esquinas o los bordes del marco sobre la foto para recortarla, o muévelo con las flechas y su borde derecho o inferior con {} y una flecha, diez veces más lejos con Mayús. Esc o Cancelar devuelve la foto tal como la encontró el recorte; Retorno u OK conserva el recorte."
+msgid "Drag the frame's corners or edges, or move it with the arrow keys ({} and an arrow moves its right or bottom edge, Shift ten times as far). Return or DONE keeps the crop; Escape or Cancel undoes it."
+msgstr "Arrastra las esquinas o los bordes del marco, o muévelo con las flechas ({} y una flecha mueven su borde derecho o inferior, Mayús diez veces más lejos). Retorno u OK conserva el recorte; Esc o Cancelar lo deshace."
 
 #: crates/oni-ui/ui/panel.slint
 msgid "Source"
@@ -2188,8 +2200,16 @@ msgid "Film type"
 msgstr "Tipo de película"
 
 #: crates/oni-ui/ui/prepare.slint
+msgid "What the scans are: a colour negative, a positive (a slide), black and white, or digital photos. The wrong type converts every photo wrong."
+msgstr "Lo que son los escaneos: un negativo color, un positivo (una diapositiva), blanco y negro o fotos digitales. El tipo equivocado convierte mal cada foto."
+
+#: crates/oni-ui/ui/prepare.slint
 msgid "Digitised with"
 msgstr "Digitalizado con"
+
+#: crates/oni-ui/ui/prepare.slint
+msgid "How the film was digitised: a film scanner, a camera over a light panel (DSLR Scan), or a camera shooting each frame through red, green and blue, three files a photo (RGB Passes)."
+msgstr "Cómo se digitalizó la película: un escáner de película, una cámara sobre un panel de luz (Cámara), o una cámara que toma cada fotograma a través del rojo, el verde y el azul, tres archivos por foto (Pasadas RGB)."
 
 #: crates/oni-ui/ui/prepare.slint
 msgid "Scanner"
@@ -2208,8 +2228,8 @@ msgid "Pass order"
 msgstr "Orden de pasadas"
 
 #: crates/oni-ui/ui/prepare.slint
-msgid "The first frame's three files in the order they were taken, each under the band it is read as. The order is read off the files when RGB Passes is chosen; drag a band between two others to move it. The order holds for the whole roll."
-msgstr "Los tres archivos del primer fotograma en el orden en que se tomaron, cada uno bajo la banda con la que se lee. El orden se lee de los archivos al elegir Pasadas RGB; arrastra una banda entre otras dos para moverla. El orden se aplica a todo el rollo."
+msgid "The first frame's three files, each under the colour it is read as. A wrong order swaps the colours: drag a band to move it, for the whole roll."
+msgstr "Los tres archivos del primer fotograma, cada uno bajo el color como el que se lee. Un orden equivocado intercambia los colores: arrastra una banda para moverla, para todo el rollo."
 
 #: crates/oni-ui/ui/prepare.slint
 msgid "Shift by One File"
@@ -2224,8 +2244,12 @@ msgid "Settings differ across the roll"
 msgstr "Los ajustes varían a lo largo del rollo"
 
 #: crates/oni-ui/ui/prepare.slint
-msgid "Select the shot of the empty light panel in the gallery, then Use This Frame as Flat-Field, or pick a mask you took before. If your light is even, leave it off; otherwise uneven light darkens or tints the corners of every frame."
-msgstr "Selecciona en la galería la toma del panel de luz vacío, luego Usar este fotograma como flat-field, o elige una máscara que ya hayas tomado. Si tu luz es uniforme, déjalo desactivado; si no, la luz desigual oscurece o tiñe las esquinas de cada fotograma."
+msgid "Select a shot of the empty light panel in the gallery, then Use This Frame as Flat-Field. Without it, uneven light darkens or tints every frame's corners."
+msgstr "Selecciona en la galería una toma del panel de luz vacío y luego Usar este fotograma como flat-field. Sin ella, una luz desigual oscurece o tiñe las esquinas de cada fotograma."
+
+#: crates/oni-ui/ui/prepare.slint
+msgid "Keep the window inside the picture, off the film's border and the holder. A border caught inside skews the whole roll, most often washing it out."
+msgstr "Mantén la ventana dentro de la imagen, fuera del borde de la película y del soporte. Un borde dentro falsea todo el rollo, casi siempre dejándolo lavado."
 
 #: crates/oni-app/src/wrapped.rs crates/oni-ui/ui/prepare.slint
 msgid "Frames"
@@ -3273,7 +3297,7 @@ msgstr "Elige perfiles ICC, o el zip en el que los distribuye un fabricante de p
 msgid "Where should the {count} files be written?"
 msgstr "¿Dónde se deben guardar los {count} archivos?"
 
-#: crates/oni-app/src/app/gallery_view.rs
+#: crates/oni-app/src/app/gallery_view.rs crates/oni-app/src/app/opening.rs
 msgid "To edit this photograph, prepare the roll first"
 msgstr "Para editar esta fotografía, prepara primero el rollo"
 
@@ -5908,16 +5932,16 @@ msgid "Film Effects"
 msgstr "Efectos de película"
 
 #: crates/oni-core/src/preset_parameters.rs
-msgid "Not carried leaves every photo its own balance. Copied WB pastes this photo's gains and per-channel levels as numbers. Automatic WB re-measures each photo it lands on."
-msgstr "No incluido deja a cada foto su propio balance. Balance de blancos copiado pega las ganancias y los niveles por canal de esta foto como números. Balance de blancos automático vuelve a medir cada foto en la que se aplica."
+msgid "Not carried keeps each photo's own balance. Copied WB pastes this photo's gains and per-channel levels; Automatic WB measures each photo again."
+msgstr "No incluido conserva el balance propio de cada foto. Balance de blancos copiado pega las ganancias y los niveles por canal de esta foto; Balance de blancos automático vuelve a medir cada foto."
 
 #: crates/oni-core/src/preset_parameters.rs
-msgid "A preset never carries crop, straightening, rotation or the conversion mode."
-msgstr "Un preajuste nunca incluye el recorte, el enderezado, la rotación ni el modo de conversión."
+msgid "A preset never carries the crop, straightening, rotation or the film type."
+msgstr "Un preajuste nunca lleva el recorte, el enderezado, la rotación ni el tipo de película."
 
 #: crates/oni-core/src/preset_parameters.rs
-msgid "A copy never carries the roll's settings, crop, straightening, rotation or the conversion mode."
-msgstr "Una copia nunca incluye los ajustes del rollo, el recorte, el enderezado, la rotación ni el modo de conversión."
+msgid "A copy never carries the roll's settings, the crop, straightening, rotation or the film type."
+msgstr "Una copia nunca lleva los ajustes del rollo, el recorte, el enderezado, la rotación ni el tipo de película."
 
 #: crates/oni-core/src/preset_parameters.rs
 msgid "Carries nothing — applying it would change no setting."

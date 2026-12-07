@@ -39,10 +39,17 @@ export global Tip {
     in-out property <bool> above;
     in-out property <bool> shown;
     // The note of the help card open, none for no card; `demo` its help topic, Rust's key to its clip;
-    // `subject` what it explains, as its mark's title says it.
+    // `subject` what it explains, as its mark's title says it; `place` its mark's file, the manual's key with it.
     in-out property <string> open;
     in-out property <string> demo;
     in-out property <string> subject;
+    in-out property <string> place;
+    // Its mark's corner in the window, which the card's top lies level with; `leaving` once the hand has left it.
+    in-out property <length> mark-x;
+    in-out property <length> mark-y;
+    in-out property <bool> leaving;
+    // The card's Learn more: the manual at the place of the mark in `place` explaining `subject`.
+    callback learn(string, string);
     // Starts the topic's clip, a topic without one or none stopping it; `advance` lays its next frame.
     callback play(string);
     callback advance();
@@ -358,25 +365,31 @@ export global Tips {
         Tips.hover(over, text, x, y);
         if (over && text != "") { Tip.above = true; }
     }
-    // A help mark under the hand, or pressed from the keyboard: its note's card opens in place of the one open.
-    public function help(note: string, demo: string, subject: string) {
+    // A help mark under the hand, or pressed from the keyboard, at `x`, `y`: its card opens in place of the one open.
+    public function help(note: string, demo: string, subject: string, place: string, x: length, y: length) {
+        Tip.leaving = false;
         if (note != Tip.open) {
             Tip.open = note;
             Tip.demo = demo;
             Tip.subject = subject;
+            Tip.place = place;
+            Tip.mark-x = x;
+            Tip.mark-y = y;
             Tip.play(demo);
         }
     }
-    // The hand leaving a help mark: its own card goes, another's stays.
+    // The hand leaving a help mark: its own card goes unless the hand reaches the card (`HelpLayer`).
     public function unhelp(note: string) {
-        if (note == Tip.open) { Tips.close(); }
+        if (note == Tip.open) { Tip.leaving = true; }
     }
     // The card down and its demo stopped, whatever stood open.
     public function close() {
+        Tip.leaving = false;
         if (Tip.open != "") {
             Tip.open = "";
             Tip.demo = "";
             Tip.subject = "";
+            Tip.place = "";
             Tip.play("");
         }
     }

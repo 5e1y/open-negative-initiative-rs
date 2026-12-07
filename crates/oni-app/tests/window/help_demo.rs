@@ -26,9 +26,9 @@ pub(crate) fn press_help(rig: &common::Rig, w: &oni_app::MainWindow, subject: &'
     rig.settle();
 }
 
-/// Takes the hand off every help mark, onto the canvas, as a person moving on.
+/// Takes the hand off every help mark and its card, onto the canvas left of the card, as a person moving on.
 pub(crate) fn leave_help(rig: &common::Rig, w: &oni_app::MainWindow) {
-    let position = slint::LogicalPosition::new(w.get_panel_x() - 300.0, 400.0);
+    let position = slint::LogicalPosition::new(w.get_panel_x() - 360.0, 400.0);
     rig.window.dispatch_event(slint::platform::WindowEvent::PointerMoved { position });
     rig.settle();
 }

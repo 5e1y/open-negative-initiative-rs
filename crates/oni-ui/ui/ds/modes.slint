@@ -74,6 +74,8 @@ export component ModeHeader inherits Rectangle {
     // The "?" beside the name, none when empty, and the help topic whose demo its card plays.
     in property <string> note;
     in property <string> demo;
+    // The file the mode's panel stands in, under `ui/`, for its "?"'s manual.
+    in property <string> place;
     in property <string> help;
     in property <string> cancel-help;
     callback done();
@@ -105,14 +107,14 @@ export component ModeHeader inherits Rectangle {
             alignment: start;
             cross-axis-alignment: center;
             Label { text: root.title; role: TextRole.title; overflow: elide; min-width: 0; }
-            if root.note != "": HelpMark { note: root.note; demo: root.demo; subject: root.title; }
+            if root.note != "": HelpMark { note: root.note; demo: root.demo; subject: root.title; place: root.place; }
         }
         HorizontalLayout {
             height: TabsStyle.height;
             spacing: Space.s;
             cross-axis-alignment: center;
             if !root.stacked: Label { text: root.title; role: TextRole.title; overflow: elide; min-width: 0; horizontal-stretch: 0; }
-            if !root.stacked && root.note != "": HelpMark { note: root.note; demo: root.demo; subject: root.title; }
+            if !root.stacked && root.note != "": HelpMark { note: root.note; demo: root.demo; subject: root.title; place: root.place; }
             if !root.stacked: Rectangle { horizontal-stretch: 1; }
             // Under the name, the two keys share the line as a pane's pair does.
             Button { text: @tr("Cancel"); keycap: true; fills: root.stacked; ground: Colour.ground; help: root.cancel-help; clicked => { root.cancel(); } }
