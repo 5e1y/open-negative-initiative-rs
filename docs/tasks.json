@@ -16638,5 +16638,12 @@
     "status": "done",
     "title": "A fused pass compiles under DirectX 12's DXC: its name holds no colon, which DXC read as a drive",
     "detail": "Issue 24 of the releases repo (ONI 2.0.3, Windows, RTX 3050, driver 32.0.16.2147): every fused per-pixel pass ('fused:stage47+paper', 'fused:negative+stage47+paper', 'fused:stage47+inversion', 9 in all) failed in Device::create_compute_pipeline with 'DXC compile error: error: error reading <label>'; every submission holding one was refused (Queue::submit, set_pipeline on an invalid pipeline), and each wait on its index returned wgpu's WrongSubmissionIndex, which the status showed as 'the GPU did not finish its work'. Cause: wgpu 30's DirectX 12 backend hands DXC a shader's label as the first positional argument, the source's path, where a ':' with no separator reads as a drive, so the source is never found (gfx-rs/wgpu#10134, in wgpu 31, not 30.0.x). wgpu's Dx12Compiler::Auto takes DXC whenever a dxcompiler.dll is on the PC's DLL path (Windows or Vulkan SDK), FXC otherwise, which the CI and most PCs run, so no check saw it. The fused pass is now named 'fused <kernels>'; every other kernel name already held no colon. Checks: oni-pipeline's a_fused_pass_is_named_as_dxc_reads_a_file (twin: the colon name refused); oni-app's every_kernel_the_prewarm_reaches_compiles_on_this_device, the prewarm under a validation error scope (twin: a pipeline with no entry point is seen), which fails before the fix on a Windows runner with the SDK's DXC on the PATH and passes after."
+  },
+  {
+    "id": 5329,
+    "type": "release",
+    "status": "done",
+    "title": "ONI 2.0.4: colour negatives read in the camera's own colours, their rolls measured again once; Windows renders under DXC",
+    "detail": "crates/oni-app 2.0.4 over #5326 to #5328 and the work since 2.0.3 (#5310 to #5325); notes in the releases repo's updates/OpenNegative-2.0.4.html."
   }
 ]
