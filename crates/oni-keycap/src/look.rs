@@ -19,6 +19,8 @@ pub struct Look {
     pub depth: f64,
     /// sRGB, straight alpha.
     pub albedo: [u8; 4],
+    /// The socket's bezel and rim, sRGB, straight alpha.
+    pub socket: [u8; 4],
     pub radius: f64,
     pub face_radius: f64,
     pub factor: f64,
@@ -82,6 +84,8 @@ impl Look {
         style.face_radius = self.face_radius;
         let [r, g, b, a] = self.albedo;
         style.albedo = Rgba::from_u8(r, g, b, a);
+        let [r, g, b, a] = self.socket;
+        style.socket_color = Rgba::from_u8(r, g, b, a);
         // `DSBarHandle`: seen head-on, equal walls round a concentric face; circular corners, as the edge the
         // interface strokes round it, which would cut into continuous ones; caught, so no shadow and no rim.
         if self.level {
@@ -115,6 +119,7 @@ impl Look {
         ];
         let mut key: Vec<u64> = numbers.iter().map(|n| n.to_bits()).collect();
         key.push(u32::from_ne_bytes(self.albedo) as u64 | (self.level as u64) << 32 | (self.shadow as u64) << 33 | (self.rim as u64) << 34);
+        key.push(u32::from_ne_bytes(self.socket) as u64);
         key
     }
 }
@@ -178,7 +183,7 @@ mod tests {
 
     fn small() -> Look {
         Look {
-            width: 97.0, height: 40.0, albedo: [0x31, 0x31, 0x31, 0xff], radius: 8.4, face_radius: 7.35,
+            width: 97.0, height: 40.0, albedo: [0x31, 0x31, 0x31, 0xff], socket: [0, 0, 0, 0xff], radius: 8.4, face_radius: 7.35,
             factor: 0.525, shadow: true, rim: true, azimuth: 100.0, elevation: 33.0, ambient: 0.25, diffuse: 1.0,
             midtone: 1.0, wall_top: 8.0, wall_bottom: 12.0, wall_side: 8.0, rise: 6.0, dish: 4.0, seam_blur: 3.0,
             socket_rest: 2.0, socket_pressed: 6.0, socket_softness: 0.5, scale_pressed: 0.95, travel: 1.0,
@@ -250,6 +255,27 @@ mod tests {
         assert!(cache.get(&Look { width: 0.0, ..small() }, 2.0, |_| ()).is_none());
         assert!(cache.get(&small(), 0.0, |_| ()).is_none());
         assert!(cache.get(&Look { scale: 1.0, ..small() }, 0.0, |_| ()).is_some(), "the look's own scale serves");
+    }
+
+    #[test]
+    fn the_socket_takes_the_looks_colour_and_keys_its_render() {
+        // A pressed cap shrinks off its bezel: 1 pt in from the left, mid-height, the socket alone shows.
+        let socket = |colour: [u8; 4]| {
+            let look = Look { socket: colour, shadow_opacity: 0.0, ..small() };
+            let drawn = render_in(&look.style(), Frame { width: 97.0, height: 40.0, scale: 2.0, margin: 0.0 }, 1.0);
+            let at = ((40 * drawn.width + 2) * 4) as usize;
+            [drawn.pixels[at], drawn.pixels[at + 3]]
+        };
+        let (light, black) = (socket([0, 0, 0, 0x26]), socket([0, 0, 0, 0xff]));
+        assert!(light[0] == 0 && light[1] > 20 && light[1] < 128, "a light socket is a soft black shade: {light:?}");
+        assert_eq!(small().style().socket_color, KeycapStyle::default().socket_color, "black is the style's own socket");
+        // Twin: a black socket rings the pressed cap opaque.
+        assert_eq!(black, [0, 255]);
+        let mut cache = Cache::new(1 << 24);
+        cache.get(&small(), 2.0, |_| ()).unwrap();
+        cache.get(&small(), 2.0, |_| ()).unwrap();
+        cache.get(&Look { socket: [0, 0, 0, 0x26], ..small() }, 2.0, |_| ()).unwrap();
+        assert_eq!((cache.stats.renders, cache.stats.hits), (2, 1), "another socket is another render");
     }
 
     #[test]

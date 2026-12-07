@@ -1,4 +1,5 @@
 // The collections' cells, a gallery tile and a band's heading; their scrolled surfaces are `scroller.slint`.
+import { DS } from "tokens.slint";
 import { Colour, Space, Radius, State, RowStyle, TileStyle, MedalStyle } from "theme.slint";
 import { Label, Icon, Picture, CardCorners, Ground, Tones, TextRole, Tone, Tips } from "base.slint";
 import { Badge, BadgeTone, Metal, BadgeStyle } from "badge.slint";
@@ -121,7 +122,8 @@ export component TileView inherits Rectangle {
             x: root.inset;
             y: parent.height - root.inset - self.height;
             glyph: Icons.warning;
-            ink: Colour.caution;
+            // Over the photo the disc stays dark in both appearances, and its amber with it.
+            ink: DS.light ? #e0a814 : Colour.caution;
         }
         if root.rgb || root.gone-pass != "": Badge {
             x: parent.width - self.width - root.inset;
@@ -149,6 +151,7 @@ export component TileView inherits Rectangle {
         }
         if root.selected && !root.outset: SelectionRing {
             tone: SelectionTone.selected;
+            over-photo: true;
         }
     }
     // Outside the picture's clip: a sheet's selection, and the hand's ring on the ground round any tile,

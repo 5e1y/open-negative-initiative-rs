@@ -6,34 +6,39 @@ export { SliderStyle, DialStyle, PlotStyle } from "theme_sliders.slint";
 import { TabsStyle } from "theme_tabs.slint";
 export { TabsStyle, ToggleStyle, MedalStyle } from "theme_tabs.slint";
 export { SurfaceStyle, SealStyle, Foil } from "theme_surfaces.slint";
-import { Type } from "theme_type.slint";
-export { Type }
+import { Type, Space, Radius, Stroke, State } from "theme_type.slint";
+export { Type, Space, Radius, Stroke, State }
 
 // Surfaces from back to front, then inks, then the meaning colours.
 export global Colour {
     out property <color> ground: DS.palette-panel;
-    // The canvas, the gallery and the histogram's glass: one very dark grey, so a scan's black film edge stands apart.
+    // The canvas and the gallery, a step from the panel and never black, so a scan's black film edge stands apart.
     out property <color> canvas: DS.palette-canvas;
     out property <color> well: DS.palette-tile;
     out property <color> raised: DS.palette-keycap;
     out property <color> ink: DS.system-primary;
     out property <color> ink-secondary: DS.palette-text-secondary;
-    // The quietest words, white at 53 %: AA's 4.5:1 on the panel's ground, small type's edges included.
-    out property <color> ink-tertiary: #ffffff87;
+    // The quietest words, white at 53 % in dark, black at 57 % in light: AA's 4.5:1 on the panel's ground,
+    // small type's edges included.
+    out property <color> ink-tertiary: DS.light ? DS.palette-text-tertiary : #ffffff87;
     out property <color> ink-on-fill: DS.palette-text-on-fill;
     out property <color> ink-on-light: DS.palette-text-on-light;
-    out property <color> warning: DS.palette-warning;
+    // A warning's words: the system orange in dark, a burnt one in light for AA's 4.5:1 on the panel.
+    out property <color> warning: DS.light ? #b05600ff : DS.palette-warning;
+    // A warning badge's fill under its black word, the same in either appearance.
     out property <color> warning-surface: #ff9f0ad9;
     out property <color> ink-on-warning: DS.palette-text-on-warning;
     out property <color> accent: DS.palette-accent;
     // The second accent, a step the rest of a view waits on, as EXPORT's blue is its commit: never a warning.
     out property <color> accent-orange: DS.palette-accent-orange;
     out property <color> on: DS.system-primary;
-    out property <color> caution: #e0a814ff;
+    // A caution's amber words, a step darker in light to hold AA's 4.5:1 on the panel.
+    out property <color> caution: DS.light ? #946600ff : #e0a814ff;
     out property <color> destructive: DS.tint-destructive;
-    // A light red: a destructive key's glyph or word, AA's 4.5:1 on a key's face.
-    out property <color> destructive-ink: #ff6961;
-    out property <color> confirm: #2ea062ff;
+    // A destructive key's glyph or word, AA's 4.5:1 on a key's face: a light red in dark, a deep one in light.
+    out property <color> destructive-ink: DS.light ? #c4262eff : #ff6961;
+    // A lit lamp's green, the system's own in each appearance.
+    out property <color> confirm: DS.light ? #34c759ff : #2ea062ff;
     out property <color> separator: DS.palette-separator;
     out property <color> guide: #ffffffe6;
     out property <color> guide-faint: DS.palette-guide-faint;
@@ -42,10 +47,10 @@ export global Colour {
     out property <color> scrim: #0000008c;
     // `DS.Palette.overlay`: a dark badge's fill over the photo, black at 60 %.
     out property <color> overlay: #00000099;
-    // The canvas under a crop: already black, the darkest a screen shows.
+    // The canvas under a crop: the canvas itself, so entering Crop moves no ground.
     out property <color> canvas-cropping: DS.palette-canvas;
-    // Frames shown together: their numbers in a film's edge print, an amber softened to OKLab chroma
-    // 0.08 so it nods to the film beside the photos and never competes with them; 9:1 on the black.
+    // Frames shown together: their numbers in a film's edge print, an amber of OKLab chroma 0.08 that nods to the film
+    // and never competes with the photos; 9:1 on the sheet's black in either appearance, as a file writes it.
     out property <color> edge-print: #cba372;
     out property <color> unaligned-balance: DS.tint-unaligned-balance;
     out property <color> contrast-edge-idle: #0000004d;
@@ -54,64 +59,42 @@ export global Colour {
     out property <color> stroke-live: #ff00008c;
     out property <color> handle-active: #ffffffff;
     out property <color> contrast-edge: #0000008c;
-    out property <color> hover: #ffffff11;
-    out property <color> row-selected: DS.palette-track;
+    // The hand's veil over a row or a face: white in dark, black at 4 % in light.
+    out property <color> hover: DS.light ? #0000000a : #ffffff11;
+    // A selected row's band, between the hand's veil and its press: black at 7 % in light.
+    out property <color> row-selected: DS.light ? #00000012 : DS.palette-track;
     out property <color> selected: DS.palette-selected;
     out property <color> track: DS.palette-track;
-    out property <color> track-fill: #ffffff56;
-    out property <color> skeleton: #ffffff13;
+    out property <color> track-fill: DS.light ? #00000056 : #ffffff56;
+    // A picture's place while it loads: a veil a step off its ground.
+    out property <color> skeleton: DS.light ? #0000000d : #ffffff13;
     out property <color> white: #ffffffff;
     out property <color> black: #000000ff;
     out property <color> metal-dark: #8c8c8cff;
     out property <color> metal-light: #ebebebff;
-    // `GainChannel`'s hues and complements: the system's, which no Swift token holds but the blue, the accent's.
-    out property <color> channel-red: #ff453a;
-    out property <color> channel-cyan: #64d2ff;
+    // `GainChannel`'s hues and complements, the system's own in each appearance, the blue the accent's; vivid
+    // enough for the dark plot screens in both.
+    out property <color> channel-red: DS.light ? #ff3b30 : #ff453a;
+    out property <color> channel-cyan: DS.light ? #32ade6 : #64d2ff;
     out property <color> channel-blue: DS.palette-accent;
-    out property <color> channel-yellow: #ffd60a;
-    out property <color> channel-green: #30d158;
+    out property <color> channel-yellow: DS.light ? #ffcc00 : #ffd60a;
+    out property <color> channel-green: DS.light ? #34c759 : #30d158;
     out property <color> channel-magenta: #ff00ff;
     // The medals' three metals as flat colours, index 0 being no medal.
     out property <[color]> medal: [transparent, #b08d57, #c0c0c0, #e6c200];
-    // The system tooltip's ground, opaque enough to read over a photo.
-    out property <color> tip: #202020f2;
-    // AppKit's overlay scroller knob on a dark panel.
-    out property <color> knob: DS.palette-marker;
-}
-
-export global Space {
-    out property <length> xxs: DS.space-xxs;
-    out property <length> xs: DS.space-xs;
-    out property <length> s: DS.space-sm;
-    out property <length> m: DS.space-md;
-    out property <length> l: DS.space-lg;
-}
-
-// The radius tokens, by what they round.
-export global Radius {
-    out property <length> track: DS.radius-track;
-    out property <length> badge: DS.radius-badge;
-    out property <length> card: DS.radius-card;
-    out property <length> control: DS.radius-control;
-    // A small picture among others, so its corners never eat into what it shows.
-    out property <length> picture: 4px;
-}
-
-export global Stroke {
-    out property <length> hairline: DS.stroke-hairline;
-    out property <length> line: DS.stroke-line;
-    out property <length> emphasis: DS.stroke-emphasis;
-    out property <length> trace: DS.stroke-trace;
-}
-
-// Opacities of a state, never of a colour.
-export global State {
-    // Out of reach, a control's ink: a key's legend about 3:1 on its face, a glance's step under an idle
-    // label (0.55), so a key that cannot act never reads as one merely not chosen.
-    out property <float> disabled: 0.36;
-    // A missing original, a folder away, a frame left out: faded, its name and picture still read.
-    out property <float> missing: 0.4;
-    out property <float> idle: 0.55;
+    // The system tooltip's ground, opaque enough to read over a photo: dark in dark, white in light.
+    out property <color> tip: DS.light ? #fffffff5 : #202020f2;
+    // AppKit's overlay scroller knob: white over a dark panel, black over a light one.
+    out property <color> knob: DS.light ? #00000077 : DS.palette-marker;
+    // Instrument glass, dark in both appearances: plots, the histogram, the scanner's LCD and a lamp's glass.
+    out property <color> screen: DS.palette-screen;
+    // The panel's readout, the histogram and the Details loupe: the glass in dark, the canvas's ground in light.
+    out property <color> readout: DS.light ? DS.palette-canvas : DS.palette-screen;
+    // An interface outline on a panel or the gallery, where the photo's handles would not read.
+    out property <color> outline: DS.light ? #00000040 : #ffffff8c;
+    // A sheet's ground, and the veil that dims the window behind it; the photo's own dim stays `scrim`.
+    out property <color> sheet: DS.light ? #ffffffff : #000000ff;
+    out property <color> sheet-scrim: DS.light ? #00000047 : #0000008c;
 }
 
 export global Motion {
@@ -195,18 +178,22 @@ export global ButtonStyle {
     out property <length> mini-glyph: DS.control-icon-size * 0.75;
     out property <length> tracking: Stroke.hairline;
     out property <length> lamp: 6px;
-    // A flat key's face, the keycap's grey laid flat, and the plate keycaps share as one socket.
-    out property <color> face: Colour.raised;
+    // A flat key's face, the keycap's grey laid flat, and the plate keycaps share as one socket; a very light
+    // grey in light, a flat key on the canvas keeping the keycap's white (owner's call).
+    out property <color> face: DS.light ? #ecececff : Colour.raised;
+    out property <color> face-on-canvas: Colour.raised;
     // A block of keycaps set in one black socket: its rim, a line round them (owner's call).
     out property <length> socket-rim: Stroke.line;
-    // The lit face of a key that is on, a flat key's or a cap's, lit as a selected row is, never tinted:
-    // the accent stays the view's one primary; on the bar, a step over the hand's veil, never read as it.
-    out property <color> on: Colour.raised.mix(Colour.white, 1 - Colour.row-selected.alpha / 255);
-    // A latching key's lamp once lit: the scanner screen's phosphor, a glow with no hue beside the photo.
-    out property <color> latch: DS.palette-lcd-ink;
-    // The hand's light over a face, and its press, a step brighter: on the bar, the ground a flat key shows.
+    // The face of a key that is on, never tinted, the accent staying the view's one primary: lifted as a selected
+    // row in dark, sunk toward the ink in light; on the bar, a step past the hand's press, never read as it.
+    out property <color> on: DS.light ? Colour.raised.mix(Colour.ink, 0.82) : Colour.raised.mix(Colour.white, 1 - Colour.row-selected.alpha / 255);
+    // A latching key's lamp once lit: in dark the scanner's phosphor, no hue beside the photo; in light the
+    // lamp's green, as a white light vanishes on a light face.
+    out property <color> latch: DS.light ? Colour.confirm : DS.palette-lcd-ink;
+    // The hand's veil over a face, and its press a step firmer, white in dark and black in light: on the bar,
+    // the ground a flat key shows.
     out property <color> veil: Colour.hover;
-    out property <color> veil-pressed: #ffffff26;
+    out property <color> veil-pressed: DS.light ? #00000017 : #ffffff26;
     // The keycap (`DSPanelButton`), its standard 40 pt key and its grey, kept for the few keys that
     // switch the mode, commit a screen or run an automatic action.
     out property <length> cap-height: DS.control-keycap-height;

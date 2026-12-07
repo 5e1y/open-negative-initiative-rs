@@ -31,8 +31,19 @@ pub struct Params {
     pub pad: [f32; 3],
 }
 
-/// `DS.Palette.canvas`, 27 of 255 in sRGB, as light: what `MetalImageView` composites the picture over.
+/// 27 of 255 in sRGB, as light: the ground every picture written or kept is encoded on, whatever the
+/// appearance, so a thumbnail, a preview or a print never moves; the live canvas takes its own (`ground`).
 pub const GROUND: f32 = 0.010_960_094;
+
+/// The ground of a grey given in sRGB codes, as light: its luminance, which a neutral's three channels share,
+/// so a clear texel lands on the very code the interface paints beside it.
+pub fn ground(srgb: [u8; 3]) -> f32 {
+    let linear = srgb.map(|c| {
+        let v = f32::from(c) / 255.0;
+        if v <= 0.040_45 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+    });
+    0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+}
 
 /// Where the zebra is laid: the texture's place on the canvas, in drawable pixels, and the clock.
 #[derive(Clone, Copy, Debug)]

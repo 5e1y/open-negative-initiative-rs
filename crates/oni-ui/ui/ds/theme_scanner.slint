@@ -5,7 +5,8 @@ import { DS } from "tokens.slint";
 export global ScannerStyle {
     // A fill this light in Rec. 709 luma takes the dark ink.
     out property <float> light-luma: 0.55;
-    out property <color> glass: DS.palette-canvas;
+    // Instrument glass, dark in either appearance, so its phosphor and glow read alike.
+    out property <color> glass: DS.palette-screen;
     out property <color> lcd-ink: DS.palette-lcd-ink;
     out property <length> screen-label: 12px;
     out property <length> screen-value: 30px;

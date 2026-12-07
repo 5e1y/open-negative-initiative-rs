@@ -2,6 +2,7 @@
 // the lamps, the seals, the cards, the popover, the sheet, the status bar), live beside their forced states.
 import { Slider, ScrollView } from "std-widgets.slint";
 import { DS } from "../ui/ds/tokens.slint";
+import { LabInk } from "ink.slint";
 import { SurfaceStyle } from "../ui/ds/theme_surfaces.slint";
 import { Label, TextRole, Tone, Gap, Raised, Lift, Inset, Divider, TipCard, HelpCard, Badge, BadgeTone, Metal, LcdReadout,
     Progress, StatusBar, Lamp, Popover, PopupPanel, PresetFace, PresetStyle, WrappedFrame, WrappedKind, Section, AskSheet, AskRole,
@@ -17,9 +18,9 @@ component Tune inherits Rectangle {
     height: 30px;
     HorizontalLayout {
         spacing: 8px;
-        Text { text: root.label; width: 110px; color: #ffffffcc; font-size: 11px; vertical-alignment: center; overflow: elide; }
+        Text { text: root.label; width: 110px; color: LabInk.primary; font-size: 11px; vertical-alignment: center; overflow: elide; }
         Slider { minimum: root.minimum; maximum: root.maximum; value <=> root.value; }
-        Text { text: round(root.value * 100) / 100; width: 40px; color: #ffffff8c; font-size: 11px; horizontal-alignment: right; vertical-alignment: center; }
+        Text { text: round(root.value * 100) / 100; width: 40px; color: LabInk.secondary; font-size: 11px; horizontal-alignment: right; vertical-alignment: center; }
     }
 }
 
@@ -31,14 +32,14 @@ component TuneLength inherits Rectangle {
     height: 30px;
     HorizontalLayout {
         spacing: 8px;
-        Text { text: root.label; width: 110px; color: #ffffffcc; font-size: 11px; vertical-alignment: center; overflow: elide; }
+        Text { text: root.label; width: 110px; color: LabInk.primary; font-size: 11px; vertical-alignment: center; overflow: elide; }
         Slider { minimum: 0; maximum: root.maximum; value: root.value / 1px; changed(v) => { root.value = v * 1px; } }
-        Text { text: round(root.value / 1px * 100) / 100; width: 40px; color: #ffffff8c; font-size: 11px; horizontal-alignment: right; vertical-alignment: center; }
+        Text { text: round(root.value / 1px * 100) / 100; width: 40px; color: LabInk.secondary; font-size: 11px; horizontal-alignment: right; vertical-alignment: center; }
     }
 }
 
 component Heading inherits Text {
-    color: #ffffff59;
+    color: LabInk.faint;
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 1px;
@@ -53,7 +54,7 @@ component Row inherits VerticalLayout {
     HorizontalLayout {
         spacing: 12px;
         alignment: start;
-        Text { text: root.title; color: #ffffffd9; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; }
+        Text { text: root.title; color: LabInk.strong; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; }
         Text { text: root.source; color: DS.palette-text-tertiary; font-size: 10px; vertical-alignment: center; }
     }
     HorizontalLayout {
@@ -118,11 +119,11 @@ export component Warning inherits Rectangle {
     }
 }
 
-// `dsPlotScreen` (DSPlotScreen.swift:11): a plot behind glass, the canvas's floor in a card-cornered
-// hollow, quarter lines engraved across it.
+// `dsPlotScreen` (DSPlotScreen.swift:11): a plot behind glass, dark in both appearances and its inks light, in a
+// card-cornered hollow, quarter lines engraved across it.
 export component PlotScreen inherits Inward {
     in property <bool> grid: true;
-    ground: DS.palette-canvas;
+    ground: DS.palette-screen;
     radius: DS.radius-card;
     hollow: true;
     width: 280px;
@@ -135,7 +136,7 @@ export component PlotScreen inherits Inward {
         height: parent.height;
         viewbox-width: root.w;
         viewbox-height: root.h;
-        stroke: DS.palette-separator;
+        stroke: #ffffff1a;
         stroke-width: DS.stroke-hairline;
         commands: "M \{root.w / 4} 0 L \{root.w / 4} \{root.h} M \{root.w / 2} 0 L \{root.w / 2} \{root.h} M \{root.w * 3 / 4} 0 L \{root.w * 3 / 4} \{root.h} M 0 \{root.h / 4} L \{root.w} \{root.h / 4} M 0 \{root.h / 2} L \{root.w} \{root.h / 2} M 0 \{root.h * 3 / 4} L \{root.w} \{root.h * 3 / 4}";
     }
@@ -145,13 +146,13 @@ export component PlotScreen inherits Inward {
         height: parent.height;
         viewbox-width: root.w;
         viewbox-height: root.h;
-        stroke: DS.palette-selected;
+        stroke: #ffffff;
         stroke-width: DS.stroke-trace;
         commands: "M 0 \{root.h / 2} C \{root.w / 6} \{root.h * 0.05} \{root.w / 3} \{root.h * 0.05} \{root.w / 2} \{root.h / 2} C \{root.w * 2 / 3} \{root.h * 0.95} \{root.w * 5 / 6} \{root.h * 0.95} \{root.w} \{root.h / 2}";
     }
 }
 
-// A ground to lay a specimen on: the canvas's dark, or the photo's black-to-white for what floats on it.
+// A ground to lay a specimen on: the canvas's, or the photo's black-to-white for what floats on it.
 component Ground inherits Rectangle {
     in property <bool> photo;
     background: root.photo ? @linear-gradient(90deg, #000000 0%, #ffffff 100%) : DS.palette-canvas;

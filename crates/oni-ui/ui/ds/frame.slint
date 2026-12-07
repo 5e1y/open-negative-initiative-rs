@@ -33,9 +33,15 @@ export struct SheetInks {
     logo: color,
 }
 
+// The contact sheet's inks, its file's as the screen's, the same in both appearances: the black, the white logo and
+// the numbers in a film's edge print, an amber softened to OKLab chroma 0.08 so it never competes, 9:1 on the black.
+export global SheetPrint {
+    out property <SheetInks> inks: { ground: Colour.black, number: #cba372, logo: Colour.white };
+}
+
 export component EdgePrint inherits Label {
     in property <length> size;
-    ink: Colour.edge-print;
+    ink: SheetPrint.inks.number;
     font-size: root.size;
     font-weight: Type.bold;
 }
@@ -359,7 +365,7 @@ export component DustVeil inherits Rectangle {
     }
 }
 
-// `Loupe`: the Details readout, the render at its own ratio in the middle of the canvas's dark, the
+// `Loupe`: the Details readout, the render at its own ratio in the middle of the histogram's glass, the
 // ratio's badge in the corner, which swaps rest for close; rounded as the plots.
 export component LoupeBand inherits Rectangle {
     in property <image> source;
@@ -371,7 +377,7 @@ export component LoupeBand inherits Rectangle {
     in property <bool> ratio-shown;
     in property <length> radius: PlotStyle.radius;
     callback toggled();
-    background: Colour.canvas;
+    background: Colour.readout;
     border-radius: root.radius;
     clip: true;
     Image {

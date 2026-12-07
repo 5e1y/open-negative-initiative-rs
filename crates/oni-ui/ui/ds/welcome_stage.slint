@@ -2,7 +2,7 @@
 // a screen's demo plays in, and the rail that says which screen shows. Plain type, no colour but the content's.
 import { Colour, Space, Radius, Type } from "theme.slint";
 import { Label, TextRole, Tone } from "base.slint";
-import { WelcomeStyle, Curves } from "welcome.slint";
+import { BrandColour, WelcomeStyle, Curves } from "welcome.slint";
 
 // A place on the stage, in the window's points.
 export struct StageSpot { x: length, y: length, width: length, height: length }
@@ -15,9 +15,9 @@ export global StageStyle {
     out property <float> heading-share: 0.052;
     // How far words rise as they arrive.
     out property <length> rise: 18px;
-    out property <color> ink: Colour.selected;
-    out property <color> ink-soft: Colour.selected.with-alpha(0.72);
-    out property <color> ink-faint: Colour.selected.with-alpha(0.45);
+    out property <color> ink: BrandColour.selected;
+    out property <color> ink-soft: BrandColour.selected.with-alpha(0.72);
+    out property <color> ink-faint: BrandColour.selected.with-alpha(0.45);
     out property <color> ground: Colour.black;
     // The words read over the stage: a size up from the interface's, for a column read from further back.
     out property <length> body: 15px;
@@ -28,8 +28,11 @@ export global StageStyle {
     out property <float> gift-share: 0.44;
     out property <length> gap: 56px;
     // A demo's frame, its picture's shape, and the edge that holds it on black.
-    out property <color> frame-ground: Colour.canvas;
+    out property <color> frame-ground: BrandColour.canvas;
     out property <color> frame-edge: #ffffff1f;
+    // A key on the stage, a keycap's face or a flat key's: the dark appearance's, as the stage is.
+    out property <color> key: BrandColour.keycap;
+    out property <color> accent: BrandColour.accent;
     // A gift's film, its height over its width.
     out property <float> window-shape: 0.625;
     // A film's widest: its own pixels at two a point, never stretched past them on a Retina screen.
@@ -123,9 +126,12 @@ export component StageLine inherits Rectangle {
     }
 }
 
-// A small line in the interface's face over the stage: an eyebrow, a hint, a gift's tag.
+// A small line in the interface's face over the stage: an eyebrow, a hint, a gift's tag; its tone in the dark
+// appearance's inks, as the stage is.
 export component StageNote inherits Label {
     in property <float> shown: 1;
+    ink: root.tone == Tone.secondary ? BrandColour.ink-secondary : root.tone == Tone.tertiary ? BrandColour.ink-tertiary
+        : root.tone == Tone.caution ? BrandColour.caution : BrandColour.ink;
     opacity: root.shown;
     visible: root.shown > 0;
     centred: true;

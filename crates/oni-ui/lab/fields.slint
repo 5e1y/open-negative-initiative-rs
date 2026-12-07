@@ -2,17 +2,18 @@
 // face, live beside its states forced through the DS's props.
 import { ScrollView } from "std-widgets.slint";
 import { DS } from "../ui/ds/tokens.slint";
+import { LabInk } from "ink.slint";
 import { TextField, Field, FieldLayout, SizeFields, DateFields, TextRole } from "../ui/ds/ds.slint";
 
 component Heading inherits Text {
-    color: #ffffff59;
+    color: LabInk.faint;
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 1px;
 }
 
 component Caption inherits Text {
-    color: #ffffff59;
+    color: LabInk.faint;
     font-size: 10px;
     wrap: word-wrap;
 }

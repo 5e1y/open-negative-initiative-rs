@@ -17,12 +17,13 @@ thread_local! {
 
 /// The compiled `KeycapLook`, field by field.
 pub fn look(k: &KeycapLook) -> Look {
-    let c = k.albedo;
+    let bytes = |c: slint::Color| [c.red(), c.green(), c.blue(), c.alpha()];
     Look {
         width: k.width as f64,
         height: k.height as f64,
         depth: k.depth as f64,
-        albedo: [c.red(), c.green(), c.blue(), c.alpha()],
+        albedo: bytes(k.albedo),
+        socket: bytes(k.socket),
         radius: k.radius as f64,
         face_radius: k.face_radius as f64,
         factor: k.factor as f64,

@@ -12,7 +12,7 @@ export global SliderStyle {
     in-out property <length> knob-width: 20px;
     in-out property <length> knob-height: 26px;
     out property <length> row: SliderStyle.knob-height;
-    // `Keycap.Variant.small`: the knob is a small key, its walls level, its face the keycap grey.
+    // `Keycap.Variant.small`: the knob is a small key, its walls level, its face the keycap's.
     in-out property <float> knob-factor: 0.525;
     // The knob under the hand, larger by three points across, so the hover reads at a glance.
     in-out property <float> knob-grow: 1.15;
@@ -25,15 +25,16 @@ export global SliderStyle {
     out property <color> grip-ink: DS.palette-text-on-fill;
     out property <color> grip-ink-on-light: DS.palette-text-on-light;
     out property <float> grip-turn: 0.6;
-    // The 1 pt `trackLine` edge round the knob, and round a plot screen as every well (`Depth.well-edge`),
-    // as opacities.
-    in-out property <float> edge: 1;
+    // The 1 pt `trackLine` edge round the knob, softer round a white one in light, and round a plot screen as
+    // every well (`Depth.well-edge`), as opacities.
+    in-out property <float> edge: DS.light ? 0.6 : 1;
     in-out property <float> well-edge: 0.35;
     // At rest, the knob's edge and the rail's hollow at this share of their depth under the hand, so a panel
-    // of sliders reads calm; half still sets a white knob's edge 3:1 against the lit stretch it ends.
+    // of sliders reads calm; in dark, half still sets a white knob's edge 3:1 against the lit stretch it ends.
     in-out property <float> idle-relief: 0.5;
-    // `dsRecessed`'s lit lower rim outside a plot screen, under a third of Swift's 0.4: blurred 0.7, dropped 1.
-    in-out property <float> rim: 0.12;
+    // `dsRecessed`'s lit lower rim outside a plot screen, under a third of Swift's 0.4: blurred 0.7, dropped 1;
+    // none in light, where a white rim vanishes on the panel.
+    in-out property <float> rim: DS.light ? 0 : 0.12;
     in-out property <length> rim-blur: 0.7px;
     in-out property <length> rim-drop: 1px;
     // `DS.Motion.rise`, the knob's grow, and `settle`, a value arriving from elsewhere.
@@ -41,8 +42,8 @@ export global SliderStyle {
     in-out property <duration> settle: DS.motion-settle-response * 1s;
     // A slider's rest, ticked on its rail.
     out property <color> rest-ink: DS.palette-text-secondary;
-    // The rail past what a value can reach, veiled toward the panel's black.
-    out property <color> beyond: #000000a6;
+    // The rail past what a value can reach, veiled toward the panel: black in dark, the panel's own grey in light.
+    out property <color> beyond: DS.light ? DS.palette-panel.with-alpha(0.65) : #000000a6;
     // A level's tick, fainter and shorter than rest's, which stands on one of them.
     out property <color> notch-ink: DS.palette-text-secondary.transparentize(50%);
     out property <length> notch-height: SliderStyle.knob-height / 4;
@@ -54,10 +55,10 @@ export global SliderStyle {
     // the ground's grey between: enough to tell its warm end from its cool one.
     in-out property <float> hue-rest: 0.2;
     in-out property <float> hue-reach: 0.3;
-    // The rail's bare ground, 3:1 against the panel as a control's edge asks, and its lit stretch
-    // laid over it, a step further toward white.
-    out property <color> ground: #ffffff5d;
-    out property <color> lit: #ffffff73;
+    // The rail's bare ground and its lit stretch laid over it a step further from the panel: white over dark,
+    // 3:1 against the panel; black over light, kept soft so a panel of rails reads as the site's paper.
+    out property <color> ground: DS.light ? #00000021 : #ffffff5d;
+    out property <color> lit: DS.light ? #00000047 : #ffffff73;
     out property <length> label-gap: DS.space-xs;
     // `DS.Control.grabSize`: a handle's catch on a track several handles share.
     out property <length> grab: DS.control-grab-size;
@@ -89,7 +90,8 @@ export global DialStyle {
     out property <length> whole-mark: 8px;
     out property <length> foot: 3px;
     out property <length> index: DS.stroke-emphasis;
-    // The ring where it faces the eye and where it turns away, no Swift token: metal, darker than a key.
+    // The ring where it faces the eye and where it turns away, black metal in either appearance, so its
+    // scale keeps its light inks.
     out property <color> face: #3c3c3e;
     out property <color> edge: #0b0b0c;
 }

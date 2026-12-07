@@ -1,7 +1,7 @@
 // The forms of export and colour management: a labelled field, a note, a preview slot, progress,
 // the status bar and a title typed over.
 import { DS } from "tokens.slint";
-import { Colour, Space, Radius, Motion, ButtonStyle, SectionStyle, StatusStyle, ScannerStyle, PlotStyle } from "theme.slint";
+import { Colour, Space, Radius, Motion, ButtonStyle, SectionStyle, StatusStyle, PlotStyle } from "theme.slint";
 import { Label, Icon, Picture, Ground, TextRole, Tone } from "base.slint";
 import { Badge, BadgeTone, Metal } from "badge.slint";
 import { HelpMark } from "containers.slint";
@@ -124,6 +124,8 @@ export component WarningBand inherits HorizontalLayout {
 // sweeps it, so a wait that cannot be counted still reads as moving.
 export component Progress inherits Rectangle {
     in property <float> fraction;
+    // The lit stretch's ink, over the track its `background` lays: the interface's, or a screen's of its own.
+    in property <color> fill: Colour.selected;
     property <bool> counted: root.fraction >= 0;
     // Read only while sweeping, so a counted bar asks no frame of its own.
     property <float> swing: root.counted ? 0 : Math.mod(animation-tick() / DS.motion-sweep-duration, 2);
@@ -138,14 +140,14 @@ export component Progress inherits Rectangle {
         // A fixed time on an easing that never overshoots: the bar never passes its work nor steps back.
         animate width { duration: Motion.progress; easing: ease-out; }
         border-radius: self.height / 2;
-        background: Colour.selected;
+        background: root.fill;
     }
 }
 
 // What an export preview shows: a sweep while it renders, the picture, or the word it never will.
 export enum PreviewState { rendering, shown, failed }
 
-// An export preview on the canvas's dark: the picture fitted whole, a sweep while it renders (the
+// An export preview on the canvas's ground: the picture fitted whole, a sweep while it renders (the
 // inline progress's width), a word when it never will.
 export component PreviewSlot inherits Rectangle {
     in property <image> source;
@@ -184,7 +186,7 @@ export component PreviewSlot inherits Rectangle {
 // `DSLCD`: a figure the app reports, flat on the scanner's glass at the plots' corner.
 export component LcdReadout inherits Rectangle {
     in property <string> text;
-    background: ScannerStyle.glass;
+    background: Colour.screen;
     border-radius: PlotStyle.radius;
     width: readout.preferred-width + 2 * Space.s;
     height: readout.preferred-height + 2 * Space.xxs;

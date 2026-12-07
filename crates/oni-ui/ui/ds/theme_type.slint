@@ -1,7 +1,43 @@
-// The type scale: every word on screen takes one of its six steps, each a clear step from the next,
-// so a block's title outranks the words under it and a value never outsizes its title.
+// The scales every gauge is built from: room, rounding, strokes, a state's opacities and the type, whose six
+// steps each stand a clear step from the next, so a block's title outranks the words under it.
 import { DS } from "tokens.slint";
 
+export global Space {
+    out property <length> xxs: DS.space-xxs;
+    out property <length> xs: DS.space-xs;
+    out property <length> s: DS.space-sm;
+    out property <length> m: DS.space-md;
+    out property <length> l: DS.space-lg;
+}
+
+// The radius tokens, by what they round.
+export global Radius {
+    out property <length> track: DS.radius-track;
+    out property <length> badge: DS.radius-badge;
+    out property <length> card: DS.radius-card;
+    out property <length> control: DS.radius-control;
+    // A small picture among others, so its corners never eat into what it shows.
+    out property <length> picture: 4px;
+}
+
+export global Stroke {
+    out property <length> hairline: DS.stroke-hairline;
+    out property <length> line: DS.stroke-line;
+    out property <length> emphasis: DS.stroke-emphasis;
+    out property <length> trace: DS.stroke-trace;
+}
+
+// Opacities of a state, never of a colour.
+export global State {
+    // Out of reach, a control's ink: a key's legend about 3:1 on its face, a glance's step under an idle
+    // label (0.55), so a key that cannot act never reads as one merely not chosen.
+    out property <float> disabled: 0.36;
+    // A missing original, a folder away, a frame left out: faded, its name and picture still read.
+    out property <float> missing: 0.4;
+    out property <float> idle: 0.55;
+}
+
+// Every word on screen takes one of the type's steps, and a value never outsizes its title.
 export global Type {
     // The text face: ONI Sans, Zalando Sans at its normal width, tabular figures.
     out property <string> family: DS.typo-text-family;

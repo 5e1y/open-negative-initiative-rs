@@ -3,7 +3,7 @@
 // held press pauses it, and Esc leaves: each a keycap beside the strip. Past the last scene, every card is
 // laid out to be saved and posted. Shown before its year is read, it says so on the film running unexposed.
 import { Space, Motion, Icons, WrappedStyle, WrappedGround, WrappedAmbient, WrappedProgress, WrappedFrame, WrappedLoading, WrappedPick } from "ds/ds.slint";
-import { WrappedHeading, WrappedKind, WrappedLine, WrappedSwatch, WrappedScene, Keyboard, Button, ButtonKind, Look, Label, TextRole, Tone } from "ds/ds.slint";
+import { WrappedHeading, WrappedKind, WrappedLine, WrappedSwatch, WrappedScene, Keyboard, Button, ButtonKind, Look, Label, TextRole } from "ds/ds.slint";
 
 export { WrappedKind, WrappedLine, WrappedSwatch, WrappedScene }
 
@@ -63,6 +63,10 @@ component WrappedKey inherits Button {
     has-icon: true;
     tabbed: false;
     look: root.held ? Look.pressed : Look.live;
+    // The face and the accent of the dark appearance, as the scene beside them is.
+    ground: WrappedStyle.key;
+    dark-ground: true;
+    fill: WrappedStyle.key-fill(root.kind == ButtonKind.accent);
 }
 
 export component WrappedView inherits WrappedGround {
@@ -261,6 +265,7 @@ export component WrappedView inherits WrappedGround {
             y: parent.height - self.preferred-height - Space.l;
             width: (parent.width - root.gate) / 2 - 2 * Space.l;
             role: TextRole.note;
+            ink: WrappedStyle.ink-note;
             text: Wrapped.notice;
         }
     }
@@ -281,6 +286,7 @@ export component WrappedView inherits WrappedGround {
             WrappedHeading { text: @tr("Your year, ready to share"); }
             Label {
                 role: TextRole.note;
+                ink: WrappedStyle.ink-note;
                 centred: true;
                 text: @tr("Post the cards in your story and tag {} with {}. A click on a card saves it alone.", Wrapped.account, Wrapped.hashtag);
             }
@@ -301,7 +307,7 @@ export component WrappedView inherits WrappedGround {
             y: parent.height - WrappedStyle.share-keys + Space.xs;
             width: parent.width;
             role: TextRole.caption;
-            tone: Tone.secondary;
+            ink: WrappedStyle.ink-note;
             centred: true;
             text: Wrapped.notice;
         }

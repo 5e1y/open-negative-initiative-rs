@@ -2,6 +2,7 @@
 // Tab bar, toggle, picker and medal picker are the app's own (ui/ds); the tunables move the DS live.
 import { Slider, ScrollView } from "std-widgets.slint";
 import { DS } from "../ui/ds/tokens.slint";
+import { LabInk } from "ink.slint";
 import { Tabs, Toggle, Picker, Look, MedalPicker, Medal } from "../ui/ds/ds.slint";
 import { TabsStyle, MedalStyle } from "../ui/ds/theme_tabs.slint";
 
@@ -14,9 +15,9 @@ component Tune inherits Rectangle {
     height: 34px;
     HorizontalLayout {
         spacing: 8px;
-        Text { text: root.label; width: 110px; color: #ffffffcc; font-size: 11px; vertical-alignment: center; overflow: elide; }
+        Text { text: root.label; width: 110px; color: LabInk.primary; font-size: 11px; vertical-alignment: center; overflow: elide; }
         Slider { minimum: root.minimum; maximum: root.maximum; value <=> root.value; }
-        Text { text: round(root.value * 100) / 100; width: 40px; color: #ffffff8c; font-size: 11px; horizontal-alignment: right; vertical-alignment: center; }
+        Text { text: round(root.value * 100) / 100; width: 40px; color: LabInk.secondary; font-size: 11px; horizontal-alignment: right; vertical-alignment: center; }
     }
 }
 
@@ -70,7 +71,7 @@ component LiveMedals inherits HorizontalLayout {
 }
 
 component Caption inherits Text {
-    color: #ffffff73;
+    color: LabInk.quiet;
     font-size: 10px;
 }
 
@@ -93,7 +94,7 @@ component Row inherits HorizontalLayout {
         width: 200px;
         spacing: 4px;
         alignment: start;
-        Text { text: root.name; color: #ffffffcc; font-size: 12px; font-weight: 600; }
+        Text { text: root.name; color: LabInk.primary; font-size: 12px; font-weight: 600; }
         Caption { text: root.source; wrap: word-wrap; }
     }
     VerticalLayout {
@@ -109,7 +110,7 @@ component States inherits HorizontalLayout {
 }
 
 component Heading inherits Text {
-    color: #ffffff59;
+    color: LabInk.faint;
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 1px;

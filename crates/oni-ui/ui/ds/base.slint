@@ -171,11 +171,12 @@ export component Divider inherits Rectangle {
     background: Colour.separator;
 }
 
-// A title engraved as the rule above it, a camera's marking: the groove's shade a line above its letters,
-// the lit edge a line below. The root lays the words out unseen; its three copies draw them.
+// A title engraved as the rule above it, a camera's marking: the groove's shade a line above its light letters in the
+// dark appearance (over dark ones it smudges), the lit edge a line below. The root lays the words out unseen.
 export component Engraved inherits Label {
     color: transparent;
     Label {
+        visible: !DS.light;
         y: -Stroke.line;
         width: parent.width;
         height: parent.height;
@@ -231,7 +232,7 @@ export component VStack inherits VerticalLayout {
     padding: Tones.gap(root.inset);
 }
 
-// A plain surface: the window's ground, the canvas's dark or a photo's well; `rounded` as a card, a
+// A plain surface: the window's ground, the canvas's or a photo's well; `rounded` as a card, a
 // flat block of the panel's ground set on the canvas.
 export component Surface inherits Rectangle {
     in property <Ground> ground: Ground.ground;
@@ -305,7 +306,8 @@ export component Raised inherits Rectangle {
     }
 }
 
-// A box on the panel (`dsRecessed` laid flat): the canvas's dark, rounded, its lines in a column.
+// A box on the panel (`dsRecessed` laid flat): the canvas's ground, a step under the panel's, rounded, its lines
+// in a column.
 export component Inset inherits Rectangle {
     in property <Gap> pad: Gap.m;
     in property <Gap> gap: Gap.xxs;

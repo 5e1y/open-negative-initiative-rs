@@ -2,7 +2,7 @@
 //! builds, rendered off this thread with one render in flight and the latest asked kept, then encoded
 //! for the screen by the canvas's display kernel.
 
-use super::{Ctl, with_shell};
+use super::{Ctl, canvas_ground, with_shell};
 use crate::display::{Params, Screen};
 use crate::latest::{Latest, Taken};
 use crate::viewport::Viewport;
@@ -132,7 +132,8 @@ impl Ctl {
             let mut guard = self.state.borrow_mut();
             let s = &mut *guard;
             let g = &s.gpu;
-            let (target, shown) = g.encode(s.loupe.texture.as_ref(), (w, h), view, &Params::new(key.5, w, h, 0), (w, h));
+            let k = Params { ground: canvas_ground(&win), ..Params::new(key.5, w, h, 0) };
+            let (target, shown) = g.encode(s.loupe.texture.as_ref(), (w, h), view, &k, (w, h));
             // A texture the band refuses is not kept, so the next render imports another.
             
             match shown {

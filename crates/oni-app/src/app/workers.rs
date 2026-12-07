@@ -23,9 +23,15 @@ pub(super) fn zebra(s: &State, k: Params, placed: Option<Placed>, texels: u32, c
 }
 
 /// The display kernel's block on the ground its texture's clear texels show: the sheet's black while
-/// frames show together, the gaps between them too.
-pub(super) fn grounded(s: &State, k: Params) -> Params {
-    if s.together.is_some() { Params { ground: 0.0, ..k } } else { k }
+/// frames show together, the gaps between them too; else the canvas's grey, a turned photo's corners its own.
+pub(super) fn grounded(s: &State, w: &MainWindow, k: Params) -> Params {
+    Params { ground: if s.together.is_some() { 0.0 } else { canvas_ground(w) }, ..k }
+}
+
+/// The canvas's grey in the appearance the window wears, as the display kernel's ground.
+pub(super) fn canvas_ground(w: &MainWindow) -> f32 {
+    let c = w.global::<crate::DS>().get_palette_canvas();
+    display::ground([c.red(), c.green(), c.blue()])
 }
 
 /// The stripes' clock, as Swift reads `CACurrentMediaTime`.

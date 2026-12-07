@@ -1,5 +1,6 @@
 //! `--shot`: one component rendered headless by Slint's software renderer, keycaps included, to a
-//! PNG; at 2 pixels a point unless `ONI_LAB_SCALE` says otherwise, as a Retina screen shows it.
+//! PNG; at 2 pixels a point unless `ONI_LAB_SCALE` says otherwise, as a Retina screen shows it, and in the
+//! light appearance under `ONI_APPEARANCE=light`.
 
 use std::cell::Cell;
 use std::path::Path;
@@ -11,7 +12,7 @@ use slint::platform::{Platform, WindowAdapter, WindowEvent};
 use slint_interpreter::ComponentHandle;
 
 use crate::raster::Raster;
-use crate::{compile, compile_source, pick, serve};
+use crate::{appearance, compile, compile_source, pick, serve};
 
 /// One software window and no screen; with a `clock`, time is what it says, so a film's animations
 /// land on the same frame at every run.
@@ -59,6 +60,7 @@ pub fn take(path: &Path, out: &Path, component: Option<&str>, wxh: Option<&str>)
     let instance = definition.create().map_err(|e| e.to_string())?;
     let raster = Rc::new(Raster::default());
     serve(&instance, &raster);
+    appearance(&instance);
     window.set_size(slint::LogicalSize::new(w, h));
     instance.show().map_err(|e| e.to_string())?;
     let buffer = instance.window().take_snapshot().map_err(|e| e.to_string())?;
@@ -85,11 +87,12 @@ fn page(lab: &Path, name: &str) -> Option<(String, String)> {
     })
 }
 
-/// A window holding one page on the lab's ground and font, `Raster` exported so it is answered.
+/// A window holding one page on the lab's ground and font, `Raster` exported so it is answered and `DS` so
+/// its appearance is laid.
 fn wrapper(file: &str, name: &str) -> String {
     format!(
         "import \"../fonts/ONISans-Regular.ttf\";\nimport {{ DS }} from \"../ui/ds/tokens.slint\";\n\
-         import {{ {name} }} from \"{file}\";\nexport {{ Depth, Raster }} from \"depth.slint\";\n\
+         import {{ {name} }} from \"{file}\";\nexport {{ DS }}\nexport {{ Depth, Raster }} from \"depth.slint\";\n\
          export component Shot inherits Window {{ background: DS.palette-panel; default-font-family: \"ONI Sans\"; {name} {{ }} }}\n"
     )
 }

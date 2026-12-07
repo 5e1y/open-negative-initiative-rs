@@ -1,10 +1,10 @@
 // The small raised and lit pieces: `DSLamp` on a key, and the popover's panel with its tail.
 import { DS } from "tokens.slint";
-import { Colour, Radius, Stroke, ButtonStyle, ScannerStyle, SurfaceStyle, Motion, Ease, MenuStyle } from "theme.slint";
+import { Colour, Radius, Stroke, ButtonStyle, SurfaceStyle, Motion, Ease, MenuStyle } from "theme.slint";
 import { Raised, Gap } from "base.slint";
 import { Depth } from "depth.slint";
 
-// A lamp: dark glass in a light rim at rest, so it reads as a lamp off and never as a speck; lit, glass
+// A lamp: dark glass in its rim at rest, so it reads as a lamp off and never as a speck; lit, glass
 // and rim take its colour and its light blooms on the face around it, so on reads at a glance.
 export component Lamp inherits Rectangle {
     in property <bool> lit;
@@ -21,7 +21,7 @@ export component Lamp inherits Rectangle {
     }
     Rectangle {
         border-radius: self.width / 2;
-        background: root.lit ? root.colour : ScannerStyle.glass;
+        background: root.lit ? root.colour : Colour.screen;
         border-width: Stroke.line;
         border-color: root.lit ? root.colour : SurfaceStyle.lamp-rim;
     }
@@ -62,8 +62,8 @@ export component Popover inherits Rectangle {
         height: root.drop + Stroke.line;
         viewbox-width: 14;
         viewbox-height: 8;
-        fill: (root.menu ? Colour.raised : Colour.ground).mix(#ffffff, 1 - Depth.raise-sheen);
-        stroke: rgba(255, 255, 255, Depth.raise-edge);
+        fill: Depth.sheened(root.menu ? Colour.raised : Colour.ground);
+        stroke: Depth.raise-line;
         stroke-width: Stroke.line;
         commands: "M 0 8 L 7 0 L 14 8";
     }

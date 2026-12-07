@@ -5,7 +5,7 @@ import { DS } from "tokens.slint";
 // What `Raster.keycap` draws: a key's size, depth and look, every length in points at the large size;
 // `scale` is the window's pixels per point, so a change of screen draws the keys again.
 export struct KeycapLook {
-    width: float, height: float, depth: float, albedo: color, radius: float, face-radius: float,
+    width: float, height: float, depth: float, albedo: color, socket: color, radius: float, face-radius: float,
     factor: float, margin: float, scale: float, level: bool, shadow: bool, rim: bool,
     azimuth: float, elevation: float, ambient: float, diffuse: float, midtone: float,
     wall-top: float, wall-bottom: float, wall-side: float, rise: float, dish: float, seam-blur: float,
@@ -23,13 +23,15 @@ export global Raster {
 export enum KeycapVariant { small, mini }
 
 // Swift's `KeycapStyle`, the physical subset: a lit frustum (four flat walls, a dished face) over a socket.
+// Each value the ground's lightness moves is laid by `DS.light`; the lab's hand overrides it.
 export global Depth {
     // The light: azimuth from +x counter-clockwise, elevation above the plane, in degrees; higher than
     // Swift's 33, so the walls stay near the face's shade, yet low enough to light the top wall at a glance.
     in-out property <float> azimuth: 100;
     in-out property <float> elevation: 40;
-    // Low enough that a wall's shade reads on the near-black ground, where cast shadows no longer show.
-    in-out property <float> ambient: 0.18;
+    // Low on the near-black ground, where no cast shadow shows and the walls' shade alone tells a key; higher on
+    // the light one, so a white cap's walls shade softly and its cast shadow sets it on the panel.
+    in-out property <float> ambient: DS.light ? 0.45 : dark-ambient;
     in-out property <float> diffuse: 1;
     // 1 divides every shade by the flat face's, so the face keeps the albedo and the walls move around it.
     in-out property <float> midtone: 1;
@@ -41,10 +43,11 @@ export global Depth {
     in-out property <float> dish: 3;
     in-out property <length> corner: 16px;
     in-out property <length> face-corner: 14px;
-    // The cap's cast shadow at rest, none where Swift's is 0.2 at 10 pt; a press flattens it.
-    in-out property <float> shadow-opacity: 0;
+    // The cap's cast shadow at rest, a press flattening it: none on the dark ground, where Swift's 0.2 at 10 pt
+    // vanishes; a short soft one on the light ground.
+    in-out property <float> shadow-opacity: DS.light ? 0.1 : 0;
     in-out property <length> shadow-blur: 8px;
-    in-out property <length> shadow-y: 10px;
+    in-out property <length> shadow-y: DS.light ? 3px : 10px;
     // The bottom wall's shade moved toward the face's: 0 is Swift's darker foot.
     in-out property <float> bottom-lift: 0.5;
     // How far a press sinks the cap, how much of a press a hover shows; the reference's two curves,
@@ -55,37 +58,44 @@ export global Depth {
     in-out property <duration> release-time: 20ms;
     in-out property <duration> min-hold: 140ms;
     in-out property <float> scale-pressed: 0.95;
-    // The walls' seam blur, and the socket's rim at rest and pressed with its softness.
+    // The walls' seam blur; the socket's colour, its bezel round a pressed cap and its rim, black on the dark
+    // ground and a light shade on the light one; the rim at rest and pressed, with its softness.
     in-out property <float> seam-blur: 3;
+    in-out property <color> socket: DS.light ? #00000026 : dark-socket;
     in-out property <float> socket-rest: 2;
     in-out property <float> socket-pressed: 6;
     in-out property <float> socket-softness: 0.5;
-    // `Outward`, Swift's `dsFloating` (DSPopover.swift:89) at half its strength (owner's call): a lit rim along
-    // the top, a face lighter at the top than at the foot, a hairline edge inside, a cast shadow (4, 3).
-    in-out property <float> raise-light: 0.06;
-    in-out property <float> raise-sheen: 0.02;
+    // `Outward`, Swift's `dsFloating` (DSPopover.swift:89) at half its strength (owner's call): a lit top rim and
+    // sheen, a shaded foot, a hairline inside, a cast shadow (4, 3); on the light ground no rim or sheen, the line black.
+    in-out property <float> raise-light: DS.light ? 0 : 0.06;
+    in-out property <float> raise-sheen: DS.light ? 0 : 0.02;
     in-out property <float> raise-shade: 0.05;
     in-out property <float> raise-edge: 0.08;
-    // CSS blur is twice SwiftUI's shadow radius: radius 4 is 8px here.
+    out property <color> raise-line: DS.light ? rgba(0, 0, 0, raise-edge) : rgba(255, 255, 255, raise-edge);
+    // CSS blur is twice SwiftUI's shadow radius: radius 4 is 8px here; the light ground takes a softer shade.
     in-out property <length> raise-shadow-y: 3px;
     in-out property <length> raise-shadow-blur: 8px;
-    in-out property <float> raise-shadow-opacity: 0.225;
+    in-out property <float> raise-shadow-opacity: DS.light ? 0.1 : 0.225;
     // `Inward`, Swift's `dsRecessed` (DSSlider.swift:276) at half its strength: `recess` folded inside,
     // reaching `reach` on the sides and `reach + drop` at the top; a hollow reaches further (4, 3).
-    in-out property <float> well-shade: 0.25;
+    in-out property <float> well-shade: DS.light ? 0.1 : 0.25;
     in-out property <length> well-reach: 3px;
     in-out property <length> well-drop: 1.5px;
     in-out property <length> well-hollow-reach: 8px;
     in-out property <length> well-hollow-drop: 3px;
-    // The edge one line inside (`trackLine`), and the lit lower rim outside (`rim`, radius 0.7, y 1).
-    in-out property <float> well-edge: 0.35;
-    in-out property <float> well-lip: 0.16;
+    // The edge one line inside (`trackLine`), and the lit lower rim outside (`rim`, radius 0.7, y 1); on the light
+    // ground a well reads by its darker floor, a lighter shade and edge, and no lit rim.
+    in-out property <float> well-edge: DS.light ? 0.08 : 0.35;
+    in-out property <float> well-lip: DS.light ? 0 : 0.16;
     in-out property <length> well-lip-y: 1px;
     in-out property <float> well-lip-soft: 0.4;
     // How far the lip reaches under a well's bounds: what a clipping container leaves below its last child.
     out property <length> lip-reach: well-lip-y + 1px;
+    // The dark ground's ambient and socket, which a key on a black stage keeps in either appearance.
+    out property <float> dark-ambient: 0.18;
+    out property <color> dark-socket: #000000;
     // A scale on every wall run and on the rise, so the whole relief turns up or down at once: the walls
-    // at 0.8 of Swift's, quieter than its cap yet read on the dark ground at a glance.
+    // at 0.8 of Swift's, quieter than its cap yet read at a glance.
     in-out property <float> relief: 0.8;
 
     // The light's direction, a unit vector; y grows downwards as the screen does.
@@ -119,20 +129,25 @@ export global Depth {
 
     public pure function face(albedo: color, t: float, h: float) -> color { lit(albedo, dish-shade(t, h)) }
 
+    // An `Outward` face's top, lit toward white by `raise-sheen`; the popover's tail takes it too.
+    public pure function sheened(fill: color) -> color { fill.mix(#ffffff, 1 - raise-sheen) }
+
     // The cast shadow's reach at 0.9 σ per radius, so the image holds it whole; without one, nothing
     // lies past the key, and the image is the key's size.
     public pure function margin(factor: float, shadow: bool) -> float {
         shadow && shadow-opacity > 0 ? ceil((2.7 * shadow-blur / 1px + shadow-y / 1px) * factor) + 2 : 0
     }
 
-    // One key's `KeycapLook` with every tunable; a function, so each key's code stays a call.
+    // One key's `KeycapLook` with every tunable; a function, so each key's code stays a call. `dark` lights it as the
+    // dark ground does in the light appearance too, its cast shadow left to the caller.
     public pure function look(width: length, height: length, depth: float, albedo: color, radius: length,
-        face-radius: length, factor: float, margin: float, scale: float, level: bool, shadow: bool, rim: bool) -> KeycapLook {
+        face-radius: length, factor: float, margin: float, scale: float, level: bool, shadow: bool, rim: bool, dark: bool) -> KeycapLook {
         {
             width: width / 1px, height: height / 1px, depth: depth, albedo: albedo,
-            radius: radius / 1px, face-radius: face-radius / 1px, factor: factor,
-            margin: margin, scale: scale, level: level, shadow: shadow, rim: rim,
-            azimuth: azimuth, elevation: elevation, ambient: ambient, diffuse: diffuse, midtone: midtone,
+            socket: dark && DS.light ? dark-socket : socket, radius: radius / 1px, face-radius: face-radius / 1px,
+            factor: factor, margin: margin, scale: scale, level: level, shadow: shadow, rim: rim,
+            azimuth: azimuth, elevation: elevation, ambient: dark && DS.light ? dark-ambient : ambient,
+            diffuse: diffuse, midtone: midtone,
             wall-top: wall-top * relief, wall-bottom: wall-bottom * relief, wall-side: wall-side * relief,
             rise: rise * relief, dish: dish, seam-blur: seam-blur, socket-rest: socket-rest,
             socket-pressed: socket-pressed, socket-softness: socket-softness, scale-pressed: scale-pressed,
@@ -155,6 +170,8 @@ export component Keycap inherits Rectangle {
     in property <bool> level;
     in property <bool> shadow: true;
     in property <bool> rim: true;
+    // Lit as on the dark ground whatever the appearance, as a brand screen's black stage keeps its keys.
+    in property <bool> dark-ground;
     in property <length> edge-width: 0;
     in property <color> edge-color: #000000;
     // No cap at all: the children on the whole key, unmoved, as a ghost key's glyph.
@@ -167,7 +184,8 @@ export component Keycap inherits Rectangle {
     // `faceRect`: the walls squeezed alike where they would leave the face under 40 % of the cap.
     property <float> squeeze: root.bare ? 0 : min(root.top + root.bottom > root.h * 0.6 ? root.h * 0.6 / (root.top + root.bottom) : 1,
         2 * root.side > root.w * 0.6 ? root.w * 0.6 / (2 * root.side) : 1);
-    property <float> margin: Depth.margin(root.factor, root.shadow);
+    property <bool> casts: root.shadow && !(root.dark-ground && DS.light);
+    property <float> margin: Depth.margin(root.factor, root.casts);
     property <image> none;
     image := Image {
         x: -root.margin * 1px;
@@ -176,7 +194,7 @@ export component Keycap inherits Rectangle {
         height: root.height + 2 * root.margin * 1px;
         image-fit: fill;
         source: root.bare ? root.none : Raster.keycap(Depth.look(root.width, root.height, root.depth, root.albedo,
-            root.radius, root.face-radius, root.factor, root.margin, 1px / 1phx, root.level, root.shadow, root.rim));
+            root.radius, root.face-radius, root.factor, root.margin, 1px / 1phx, root.level, root.casts, root.rim, root.dark-ground));
     }
     // slint-viewer has no `Raster`: a flat cap in its place keeps the layout readable.
     if !root.bare && image.source.width == 0: Rectangle {
@@ -209,7 +227,7 @@ export component Outward inherits Rectangle {
     in property <length> radius: 8px;
     in property <float> lift;
     border-radius: root.radius;
-    background: @linear-gradient(180deg, root.fill.mix(#ffffff, 1 - Depth.raise-sheen) 0%, root.fill 35%, root.fill.mix(#000000, 1 - Depth.raise-shade) 100%);
+    background: @linear-gradient(180deg, Depth.sheened(root.fill) 0%, root.fill 35%, root.fill.mix(#000000, 1 - Depth.raise-shade) 100%);
     drop-shadow-color: rgba(0, 0, 0, Depth.raise-shadow-opacity);
     drop-shadow-blur: Depth.raise-shadow-blur * (1 + root.lift);
     drop-shadow-offset-y: Depth.raise-shadow-y * (1 + root.lift);
@@ -217,7 +235,7 @@ export component Outward inherits Rectangle {
     Rectangle {
         border-radius: root.radius;
         border-width: 1px;
-        border-color: rgba(255, 255, 255, Depth.raise-edge);
+        border-color: Depth.raise-line;
     }
     Rectangle {
         x: root.radius * 0.6;

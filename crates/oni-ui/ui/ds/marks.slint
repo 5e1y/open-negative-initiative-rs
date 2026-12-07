@@ -165,6 +165,8 @@ export component SelectionRing inherits Rectangle {
     in property <RingPlacement> placement: RingPlacement.inset;
     in property <SelectionTone> tone: SelectionTone.selected;
     in property <length> radius: Radius.card;
+    // On a photo, the overlays' white in both appearances; else the interface's selected ink.
+    in property <bool> over-photo;
     property <length> out: root.placement == RingPlacement.outset ? Space.xs : 0px;
     if root.placement == RingPlacement.inset: Rectangle {
         x: Stroke.emphasis;
@@ -182,7 +184,9 @@ export component SelectionRing inherits Rectangle {
         height: parent.height + 2 * root.out;
         border-radius: root.radius + root.out;
         border-width: Stroke.emphasis;
-        border-color: root.tone == SelectionTone.hovered ? Colour.marker : Colour.selected;
+        // The hand's ring lies on the gallery's ground, so it takes the interface's outline on a light one.
+        border-color: root.tone == SelectionTone.hovered ? (DS.light ? Colour.outline : Colour.marker)
+            : root.over-photo ? Colour.handle-active : Colour.selected;
     }
 }
 

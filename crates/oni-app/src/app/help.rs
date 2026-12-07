@@ -297,6 +297,7 @@ impl Ctl {
             None => {
                 let Ok(console) = ConsoleWindow::new() else { return self.say(tr("The diagnostic log cannot open.")) };
                 crate::keycaps::serve(&console);
+                crate::appearance::lay(&console, crate::appearance::light());
                 let log = crate::timing::log_path(&self.state.borrow().support);
                 let copied = log.clone();
                 console.on_copy(move || system::set_text(&std::fs::read_to_string(&copied).unwrap_or_default()));

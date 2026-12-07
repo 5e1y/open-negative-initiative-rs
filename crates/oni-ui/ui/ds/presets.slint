@@ -23,11 +23,11 @@ export component PresetFace inherits Rectangle {
     if root.new: Rectangle {
         border-radius: Radius.card;
         border-width: root.lit ? Stroke.line : Stroke.hairline;
-        border-color: root.lit ? Colour.ink : Colour.handle-idle;
+        border-color: root.lit ? Colour.ink : Colour.outline;
         Label {
             text: "+";
             font-size: PresetStyle.mark;
-            ink: root.lit ? Colour.ink : Colour.handle-idle;
+            ink: root.lit ? Colour.ink : Colour.ink-secondary;
             centred: true;
         }
     }
@@ -59,7 +59,7 @@ export component PresetTab inherits Rectangle {
         height: parent.height + Radius.card;
         border-radius: Radius.card;
         border-width: root.lit ? Stroke.line : Stroke.hairline;
-        border-color: root.lit ? Colour.ink : Colour.handle-idle;
+        border-color: root.lit ? Colour.ink : Colour.outline;
     }
     Label {
         x: Space.xs;
@@ -68,6 +68,6 @@ export component PresetTab inherits Rectangle {
         role: TextRole.caption;
         centred: true;
         overflow: elide;
-        ink: root.lit ? Colour.ink : Colour.handle-idle;
+        ink: root.lit ? Colour.ink : Colour.ink-secondary;
     }
 }

@@ -1,6 +1,6 @@
 // The editors' plots: a recessed screen holding a histogram, lines and dots Rust lays out, and the
 // track whose handles a press catches; every gesture is handed to Rust with its place in points.
-import { Colour, Space, Stroke, SliderStyle, PlotStyle, ScannerStyle } from "theme.slint";
+import { Colour, Space, Stroke, SliderStyle, PlotStyle } from "theme.slint";
 import { Inward } from "depth.slint";
 import { Label, Picture, Ground, Fit, TextRole, Tone } from "base.slint";
 import { Knob } from "knob.slint";
@@ -19,22 +19,30 @@ export struct PlotDot { x: length, y: length, size: length, fill: Ink, edge: Ink
 // A track handle: its centre along the track, its tint, whether a hand holds it.
 export struct PlotKnob { x: length, ink: Ink, held: bool, label: string }
 
+// What Rust draws on a plot's glass, dark in both appearances: where the interface's inks flip, the glass
+// keeps its own, the dark appearance's rule, track, primary ink and channels.
 export global Inks {
+    out property <color> separator: #ffffff1a;
+    out property <color> track: #ffffff27;
+    out property <color> primary: #ffffffd8;
+    out property <color> red: #ff453a;
+    out property <color> green: #30d158;
+    out property <color> blue: #0a84ff;
     public pure function of(ink: Ink) -> color {
         if (ink == Ink.guide) { return Colour.guide; }
         if (ink == Ink.guide-faint) { return Colour.guide-faint; }
         if (ink == Ink.marker) { return Colour.marker; }
-        if (ink == Ink.separator) { return Colour.separator; }
+        if (ink == Ink.separator) { return Inks.separator; }
         if (ink == Ink.active) { return Colour.handle-active; }
         if (ink == Ink.idle) { return Colour.handle-idle; }
-        if (ink == Ink.track) { return Colour.track; }
-        if (ink == Ink.primary) { return Colour.ink; }
-        if (ink == Ink.canvas) { return Colour.canvas; }
+        if (ink == Ink.track) { return Inks.track; }
+        if (ink == Ink.primary) { return Inks.primary; }
+        if (ink == Ink.canvas) { return Colour.screen; }
         if (ink == Ink.black) { return Colour.black; }
         if (ink == Ink.white) { return Colour.white; }
-        if (ink == Ink.red) { return Colour.channel-red; }
-        if (ink == Ink.green) { return Colour.channel-green; }
-        if (ink == Ink.blue) { return Colour.channel-blue; }
+        if (ink == Ink.red) { return Inks.red; }
+        if (ink == Ink.green) { return Inks.green; }
+        if (ink == Ink.blue) { return Inks.blue; }
         if (ink == Ink.grey-quarter) { return PlotStyle.grey-quarter; }
         if (ink == Ink.grey-half) { return PlotStyle.grey-half; }
         if (ink == Ink.grey-three-quarters) { return PlotStyle.grey-three-quarters; }
@@ -46,11 +54,11 @@ export global Inks {
         if (ink == Ink.band-blue) { return PlotStyle.bands[5]; }
         if (ink == Ink.band-purple) { return PlotStyle.bands[6]; }
         if (ink == Ink.band-magenta) { return PlotStyle.bands[7]; }
-        Colour.ink
+        Inks.primary
     }
 }
 
-// `dsPlotScreen`: the canvas floor, quarter lines engraved, the histogram and what Rust draws, all under
+// `dsPlotScreen`: the glass floor, quarter lines engraved, the histogram and what Rust draws, all under
 // the hollow's shade (`Inward`), its lit rim below. `plot` names it in every callback; positions in points.
 export component Plot inherits Rectangle {
     in property <int> plot;
@@ -60,6 +68,8 @@ export component Plot inherits Rectangle {
     in property <bool> screen: true;
     // Out of its hollow, on the scanner screen's black glass rather than the ground beneath, at its corner.
     in property <bool> glass;
+    // The ground under a screen or a glass: the instrument glass, or the panel readout's own.
+    in property <color> ground: Colour.screen;
     in property <length> radius: PlotStyle.radius;
     in property <bool> interactive: true;
     in property <bool> focusable;
@@ -76,7 +86,7 @@ export component Plot inherits Rectangle {
     callback scrolled(int, length, length, length, bool) -> bool;
     callback key(int, string, bool, bool) -> bool;
     callback focus-changed(int, bool);
-    background: root.screen ? Colour.canvas : root.glass ? ScannerStyle.glass : transparent;
+    background: root.screen || root.glass ? root.ground : transparent;
     border-radius: root.screen || root.glass ? root.radius : 0px;
     clip: true;
     drop-shadow-color: root.screen ? Colour.white.with-alpha(SliderStyle.rim) : transparent;
@@ -249,7 +259,7 @@ export component LevelsTrack inherits Rectangle {
 // `DSHandle`: a curve point's disc, a `handleIdle` hairline at rest, grown with a white line when
 // active; it takes no hit, the plot around it catching the hand in a grab's box.
 export component CurvePoint inherits Rectangle {
-    in property <color> tint: Colour.ink;
+    in property <color> tint: Inks.primary;
     in property <bool> active;
     width: SliderStyle.grab;
     height: SliderStyle.grab;

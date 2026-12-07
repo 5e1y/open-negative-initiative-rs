@@ -9,7 +9,7 @@ import { Outside } from "outside.slint";
 import { Dial } from "dial.slint";
 import { Icons } from "icons.slint";
 
-// A slider's keycap beside its rail, the interface's grey: `SliderStyle.press` steps a press. Its glyph,
+// A slider's keycap beside its rail, the interface's face: `SliderStyle.press` steps a press. Its glyph,
 // Trinil's minus or plus, names no slider, so assistive tools read its help, which names the way and the step.
 component StepKey inherits Button {
     keycap: true;
@@ -38,7 +38,7 @@ export component Slider inherits VerticalLayout {
     in property <color> tint: SliderStyle.lit;
     in property <color> low;
     in property <color> high;
-    // `DSSlider.knob`: a cap in the colour the value carries, the chrome's grey otherwise.
+    // `DSSlider.knob`: a cap in the colour the value carries, the chrome's face otherwise.
     in property <color> knob: SliderStyle.knob;
     in property <bool> enabled: true;
     // The readout above the track; a help card's demo shows the track alone, as it shows no words.

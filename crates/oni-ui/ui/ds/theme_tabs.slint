@@ -16,19 +16,20 @@ export global TabsStyle {
     out property <length> room: DS.space-sm + DS.space-xs;
     out property <length> mark: DS.space-xs;
     out property <length> mark-inset: DS.space-xxs;
-    // An ordered bar's step disc, an icon's size, lighter than both the hollow and the pill it sits on.
+    // An ordered bar's step disc, an icon's size, a step off both the hollow and the pill it sits on.
     out property <length> step: DS.control-icon-size;
     out property <length> step-gap: DS.space-xs;
     out property <length> step-check: DS.space-sm + DS.space-xs;
     out property <color> step-disc: DS.palette-track;
     out property <length> swatch: DS.control-handle-size;
-    // The pill: `DS.Palette.track` (white 15 %) laid on the canvas, opaque so its shadow stays under it.
+    // The pill: in dark `DS.Palette.track` (white 15 %) laid on the canvas, opaque so its shadow stays under
+    // it; in light the keycap's white face, which its shadow lifts off the hollow.
     in-out property <float> pill-tone: 0.153;
-    out property <color> pill: DS.palette-canvas.mix(#ffffff, 1 - TabsStyle.pill-tone);
+    out property <color> pill: DS.light ? DS.palette-keycap : DS.palette-canvas.mix(#ffffff, 1 - TabsStyle.pill-tone);
     // The bar's hollow, lighter at its rim than a plot's.
     in-out property <float> track-shade: 0.14;
     // An unselected tab's label: 5.6:1 on the hollow, AA's 4.5:1 with a margin.
-    in-out property <float> idle: 0.62;
+    in-out property <float> idle: DS.light ? 0.69 : 0.62;
 }
 
 // The switch, a slide lever: the slider's knob travels one of `DSToggle`'s cells along a slot whose
@@ -36,8 +37,8 @@ export global TabsStyle {
 export global ToggleStyle {
     out property <length> travel: 24px;
     out property <length> slot: DS.control-track-height;
-    // The stretch the knob uncovers while on, in a lit lamp's phosphor.
-    out property <color> lit: DS.palette-lcd-ink;
+    // The stretch the knob uncovers while on, lit as a latching key's lamp: its phosphor in dark, its green in light.
+    out property <color> lit: DS.light ? #34c759ff : DS.palette-lcd-ink;
 }
 
 // `DSMedal`: a foil disc, its podium place struck at `figure` of its side; `press` is the scale a pressed one shrinks to.

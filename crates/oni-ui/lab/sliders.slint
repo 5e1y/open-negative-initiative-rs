@@ -2,6 +2,7 @@
 // in their states, driven here as Rust drives them in the app; the tunables move the DS's own styles live.
 import { Slider as Tuner, ScrollView } from "std-widgets.slint";
 import { DS } from "../ui/ds/tokens.slint";
+import { LabInk } from "ink.slint";
 import { SliderStyle, PlotStyle } from "../ui/ds/theme.slint";
 import { Look } from "../ui/ds/button.slint";
 import { Slider } from "../ui/ds/slider.slint";
@@ -28,9 +29,9 @@ component Tune inherits Rectangle {
     height: 30px;
     HorizontalLayout {
         spacing: 8px;
-        Text { text: root.label; width: 96px; color: #ffffffcc; font-size: 11px; vertical-alignment: center; overflow: elide; }
+        Text { text: root.label; width: 96px; color: LabInk.primary; font-size: 11px; vertical-alignment: center; overflow: elide; }
         Tuner { minimum: root.minimum; maximum: root.maximum; value <=> root.value; }
-        Text { text: round(root.value * 100) / 100; width: 36px; color: #ffffff8c; font-size: 11px; horizontal-alignment: right; vertical-alignment: center; }
+        Text { text: round(root.value * 100) / 100; width: 36px; color: LabInk.secondary; font-size: 11px; horizontal-alignment: right; vertical-alignment: center; }
     }
 }
 
@@ -63,14 +64,14 @@ component TimeTune inherits Rectangle {
 }
 
 component Heading inherits Text {
-    color: #ffffff59;
+    color: LabInk.faint;
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 1px;
 }
 
 component Caption inherits Text {
-    color: #ffffff59;
+    color: LabInk.faint;
     font-size: 10px;
     wrap: word-wrap;
     horizontal-alignment: center;
@@ -94,7 +95,7 @@ component Row inherits VerticalLayout {
         spacing: 12px;
         alignment: start;
         Heading { text: root.title; }
-        Text { text: root.source; color: #ffffff40; font-size: 10px; }
+        Text { text: root.source; color: LabInk.faintest; font-size: 10px; }
     }
     HorizontalLayout {
         spacing: 28px;
@@ -454,7 +455,7 @@ export component SlidersPage inherits Rectangle {
                         width: 480px;
                         height: 96px;
                         interactive: false;
-                        Path { viewbox-width: 480; viewbox-height: 96; commands: Plots.curve; stroke: DS.palette-selected; stroke-width: 1.5px; }
+                        Path { viewbox-width: 480; viewbox-height: 96; commands: Plots.curve; stroke: #ffffff; stroke-width: 1.5px; }
                     }
                 }
                 Specimen {

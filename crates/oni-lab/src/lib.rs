@@ -47,6 +47,14 @@ pub fn pick(result: &CompilationResult, name: Option<&str>) -> Option<ComponentD
     }
 }
 
+/// `ONI_APPEARANCE=light` lays the light interface on one instance's design system, as the app reads it; a file
+/// that does not export `DS` stays dark.
+pub fn appearance(instance: &ComponentInstance) {
+    if std::env::var("ONI_APPEARANCE").is_ok_and(|v| v == "light") {
+        let _ = instance.set_global_property("DS", "light", slint_interpreter::Value::Bool(true));
+    }
+}
+
 /// Answers `Raster.keycap` for one instance at its window's scale; a file without `Raster` needs none.
 pub fn serve(instance: &ComponentInstance, raster: &Rc<raster::Raster>) {
     let weak = instance.as_weak();

@@ -24,13 +24,20 @@ pub fn unified<T>(build: impl FnOnce() -> T) -> T {
     built
 }
 
-/// The backend's attributes hook: the window being built under `unified` loses its title bar's
-/// fill and title, and its content runs under it.
+/// The backend's attributes hook: every window is born in the app's appearance, and the one being built
+/// under `unified` loses its title bar's fill and title, its content running under it.
 pub fn attributes(attributes: WindowAttributes) -> WindowAttributes {
+    let attributes = platform::framed(attributes, crate::appearance::light());
     if !PENDING.with(|p| p.replace(false)) {
         return attributes;
     }
     platform::unify(attributes)
+}
+
+/// The system's parts around the app in its appearance, whatever the system's own: on macOS the
+/// application's, which its windows, menus, panels and alerts take; elsewhere `window`'s title bar.
+pub fn appearance(window: &slint::Window, light: bool) {
+    platform::appearance(window, light);
 }
 
 /// Centres the traffic lights in a bar `bar` points high and answers the room they take from the
@@ -94,6 +101,25 @@ mod platform {
 
     pub fn unify(attributes: WindowAttributes) -> WindowAttributes {
         attributes.with_titlebar_transparent(true).with_fullsize_content_view(true).with_title_hidden(true)
+    }
+
+    /// A window keeps no appearance of its own, so it follows the application's, laid by `appearance`.
+    pub fn framed(attributes: WindowAttributes, _: bool) -> WindowAttributes {
+        attributes
+    }
+
+    /// `NSApp.appearance`, Aqua or Dark Aqua, named: `NSAppearance`'s typed binding sits in an AppKit
+    /// feature the rest of the app never needs. Every window, menu, panel and alert without its own takes it.
+    pub fn appearance(_: &slint::Window, light: bool) {
+        let Some(mtm) = objc2::MainThreadMarker::new() else { return };
+        let name = NSString::from_str(if light { "NSAppearanceNameAqua" } else { "NSAppearanceNameDarkAqua" });
+        let app = objc2_app_kit::NSApplication::sharedApplication(mtm);
+        // SAFETY: AppKit's class method and NSApplication's property since macOS 10.14, on the main thread;
+        // an appearance AppKit does not know is nil, which leaves the system's.
+        unsafe {
+            let named: Option<Retained<AnyObject>> = objc2::msg_send![objc2::class!(NSAppearance), appearanceNamed: &*name];
+            let _: () = objc2::msg_send![&*app, setAppearance: named.as_deref()];
+        }
     }
 
     pub fn dock_icon(png: &[u8]) {
@@ -178,10 +204,25 @@ mod platform {
 #[cfg(not(target_os = "macos"))]
 mod platform {
     use super::Action;
-    use slint::winit_030::winit::window::{Window, WindowAttributes};
+    use slint::winit_030::WinitWindowAccessor;
+    use slint::winit_030::winit::window::{Theme, Window, WindowAttributes};
 
     pub fn unify(attributes: WindowAttributes) -> WindowAttributes {
         attributes
+    }
+
+    fn theme(light: bool) -> Theme {
+        if light { Theme::Light } else { Theme::Dark }
+    }
+
+    /// The system's title bar in the app's appearance from the window's birth.
+    pub fn framed(attributes: WindowAttributes, light: bool) -> WindowAttributes {
+        attributes.with_theme(Some(theme(light)))
+    }
+
+    /// The title bar of a window already made; one not made yet takes it at birth (`framed`).
+    pub fn appearance(window: &slint::Window, light: bool) {
+        window.with_winit_window(|w| w.set_theme(Some(theme(light))));
     }
 
     /// Windows takes the icon from the window's own `icon`.

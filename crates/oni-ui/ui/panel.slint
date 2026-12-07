@@ -1,5 +1,5 @@
 // The editor's panel: the tab bar's three panes and the canvas tools' two, each in its own file under `panel/`.
-import { Space, Motion, Sprung, Tabs, TabsStyle, Divider, Plot, PlotStyle, Surface, ShellStyle, LoupeBand, ModeHeader } from "ds/ds.slint";
+import { Space, Motion, Sprung, Tabs, TabsStyle, Divider, Plot, PlotStyle, Surface, ShellStyle, LoupeBand, ModeHeader, Colour } from "ds/ds.slint";
 import { Act } from "act.slint";
 import { KeyWords } from "key_words.slint";
 import { Plots, PanelState, PanelTab, RollState, Framing, Dedust, DetailLoupe, CorrectionRow } from "panel/state.slint";
@@ -30,6 +30,7 @@ export component Panel inherits Surface {
                         vertical-stretch: 1;
                         screen: false;
                         glass: true;
+                        ground: Colour.readout;
                         grid: false;
                         interactive: false;
                         radius: PlotStyle.readout-radius;

@@ -126,6 +126,10 @@ export component Button inherits Rectangle {
     in property <color> ground: transparent;
     // As wide as tall, a glyph alone.
     in property <bool> square;
+    // A keycap lit as on the dark ground whatever the appearance: a brand screen's, on its black stage.
+    in property <bool> dark-ground;
+    // A flat key standing on the canvas's ground, whose face stays the keycap's.
+    in property <bool> on-canvas;
     // The glyph's own ink in place of the kind's, as the favourite star's.
     in property <color> glyph-ink: transparent;
     // A key whose state shows apart from it while on, as a canvas tool's tab under its bar key: no lit face.
@@ -155,9 +159,10 @@ export component Button inherits Rectangle {
     // The primary's face only while it can act: out of reach, it is a key like any other.
     property <bool> primary: (root.kind == ButtonKind.accent || root.kind == ButtonKind.accent-orange) && root.live;
     property <color> tint: root.swatch ? root.fill : !root.primary ? transparent : root.kind == ButtonKind.accent-orange ? ButtonStyle.primary-orange : ButtonStyle.primary;
-    // The tint, the lit face while on, else the plain one: the keycap's grey or a flat key's.
+    // The tint, the lit face while on, else the plain one: the keycap's or a flat key's.
     property <bool> lit-face: root.on && !root.on-apart;
-    property <color> face: root.tint.alpha > 0 ? root.tint : root.lit-face ? ButtonStyle.on : root.keycap ? (root.ground.alpha > 0 ? root.ground : ButtonStyle.cap) : ButtonStyle.face;
+    property <color> face: root.tint.alpha > 0 ? root.tint : root.lit-face ? ButtonStyle.on : root.keycap ? (root.ground.alpha > 0 ? root.ground : ButtonStyle.cap)
+        : root.on-canvas ? ButtonStyle.face-on-canvas : ButtonStyle.face;
     // Lifted before the hold was over: the timer lifts it.
     property <bool> waiting;
     // Lifted while still hovered: going back up to the hover depth is a release, not a press.
@@ -247,9 +252,10 @@ export component Button inherits Rectangle {
         variant: root.mini ? KeycapVariant.mini : KeycapVariant.small;
         radius: root.keycap ? Depth.corner * self.factor : root.radius;
         depth: root.depth;
+        dark-ground: root.dark-ground;
         edge-width: root.swatch && root.on ? Stroke.emphasis : 0px;
         edge-color: Colour.accent;
-        // The hand's light on the face, the same on a flat key, a cap or a ghost, stronger while a key presses.
+        // The hand's veil on the face, the same on a flat key, a cap or a ghost, stronger while a key presses.
         Rectangle {
             border-radius: root.keycap ? Depth.face-corner * parent.factor : root.radius;
             background: root.pressed && !root.ghost ? ButtonStyle.veil-pressed : root.hovered ? ButtonStyle.veil : transparent;

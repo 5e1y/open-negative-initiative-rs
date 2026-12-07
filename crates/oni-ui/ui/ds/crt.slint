@@ -1,6 +1,6 @@
-// The scanner's glass the measure's bank reads on: the phosphor's ink and its glow on the dark glass, scanlines
-// over everything.
-import { Space, Stroke, ScannerStyle, CrtStyle, PlotStyle, Type } from "theme.slint";
+// The scanner's glass the measure's bank reads on, dark in both appearances: the phosphor's ink and its glow,
+// scanlines over everything.
+import { Colour, Space, Stroke, ScannerStyle, CrtStyle, PlotStyle, Type } from "theme.slint";
 import { Label, Tone } from "base.slint";
 
 // One histogram on a screen, in its points: the area under it and its edge; the roll's ends too.
@@ -11,7 +11,7 @@ export struct CrtEcho { channel: int, edge: string, fade: float }
 // The glass at the plots' corner: what it holds, then its scanlines, laid once per size in a layer of their own.
 export component CrtScreen inherits Rectangle {
     in property <length> radius: PlotStyle.radius;
-    background: ScannerStyle.glass;
+    background: Colour.screen;
     border-radius: root.radius;
     clip: true;
     @children
@@ -119,12 +119,12 @@ export component CrtTrace inherits Rectangle {
     if root.lit && root.ended: Rectangle {
         x: 0px;
         width: max(0px, root.curve.black);
-        background: ScannerStyle.glass.with-alpha(CrtStyle.clipped);
+        background: Colour.screen.with-alpha(CrtStyle.clipped);
     }
     if root.lit && root.ended: Rectangle {
         x: min(root.width, root.curve.white);
         width: max(0px, root.width - self.x);
-        background: ScannerStyle.glass.with-alpha(CrtStyle.clipped);
+        background: Colour.screen.with-alpha(CrtStyle.clipped);
     }
     if root.lit && root.ended: EndMark { x: root.curve.black; height: root.height; }
     if root.lit && root.ended: EndMark { x: root.curve.white; height: root.height; }

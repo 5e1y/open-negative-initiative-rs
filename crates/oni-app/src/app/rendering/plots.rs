@@ -81,13 +81,12 @@ pub(super) fn plot(job: impl FnOnce(&mut Plotter) + Send + 'static) {
 }
 
 impl Plotter {
-    /// `histogram` traced `w` by `h` points at `scale`, `focus` its channel in front.
-    pub(super) fn trace(&mut self, writer: &Writer, slot: Slot, histogram: &Histogram, focus: Option<usize>, (w, h): (f64, f64), scale: f32) -> Traced {
-        if w < 1.0 || h < 1.0 {
+    /// `histogram` traced on `size`, `focus` its channel in front; nothing where the plot has no room.
+    pub(super) fn trace(&mut self, writer: &Writer, slot: Slot, histogram: &Histogram, focus: Option<usize>, size: Option<PlotSize>) -> Traced {
+        let Some(size) = size else {
             self.textures[slot as usize] = None;
             return Traced::Empty;
-        }
-        let size = PlotSize::of(w as f32, h as f32, scale);
+        };
         let (width, height) = (size.width as u32, size.height as u32);
         let bytes = self.tracer.raster(histogram, focus, size);
         let Some((device, queue)) = writer else { return Traced::Pixels(SharedPixelBuffer::clone_from_slice(bytes, width, height)) };
@@ -235,8 +234,8 @@ impl Ctl {
             if !asked.current() {
                 return;
             }
-            let levels = i.levels.map(|h| p.trace(&writer, Slot::Levels, &h, focus.0, (levels.w, levels.h), scale));
-            let curves = i.curves.map(|h| p.trace(&writer, Slot::Curves, &h, focus.1, (curves.w, curves.h), scale));
+            let levels = i.levels.map(|h| p.trace(&writer, Slot::Levels, &h, focus.0, PlotSize::fitting((levels.w, levels.h), scale)));
+            let curves = i.curves.map(|h| p.trace(&writer, Slot::Curves, &h, focus.1, PlotSize::fitting((curves.w, curves.h), scale)));
             with_shell(move |c| {
                 let Some(w) = c.window() else { return };
                 if let Some(levels) = levels {

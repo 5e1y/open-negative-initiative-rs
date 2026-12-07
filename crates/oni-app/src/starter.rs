@@ -241,7 +241,7 @@ impl Launch {
 }
 
 /// `ONI_WINDOW=<width>x<height>`: the window's size in points, the one the interface evaluations look at.
-fn asked_size() -> Option<(f32, f32)> {
+pub(crate) fn asked_size() -> Option<(f32, f32)> {
     let value = std::env::var("ONI_WINDOW").ok()?;
     let (width, height) = value.split_once('x')?;
     Some((width.parse().ok()?, height.parse().ok()?))

@@ -10,7 +10,7 @@ use std::time::{Duration, SystemTime};
 use slint_interpreter::{ComponentDefinition, ComponentHandle, ComponentInstance, Value};
 
 use crate::raster::Raster;
-use crate::{compile, lab_dir, pick, serve};
+use crate::{appearance, compile, lab_dir, pick, serve};
 
 /// How often the sources are looked at: a save shows within a quarter second.
 const POLL: Duration = Duration::from_millis(250);
@@ -31,6 +31,7 @@ pub fn run(path: &Path) -> Result<(), String> {
     let definition = pick(&result, Some("Lab")).or_else(|| pick(&result, None)).ok_or("lab.slint has no component")?;
     let instance = definition.create().map_err(|e| e.to_string())?;
     serve(&instance, &raster);
+    appearance(&instance);
     instance.show().map_err(|e| e.to_string())?;
     let defaults = globals(&definition, &instance);
     let live = Rc::new(RefCell::new(Live { instance, defaults, stamps: stamps() }));
@@ -73,6 +74,11 @@ fn reload(live: &mut Live, path: &Path, raster: &Rc<Raster>) {
         Ok(instance) => instance,
         Err(e) => return eprintln!("oni-lab: {e}"),
     };
+    // The window's appearance goes on first, so the defaults are the file's in it: a `Depth` value the appearance
+    // lays is never carried as the hand's, which would hold it when the Light box changes again.
+    if let Ok(light) = live.instance.get_global_property("DS", "light") {
+        let _ = instance.set_global_property("DS", "light", light);
+    }
     let defaults = globals(&definition, &instance);
     // A value the hand moved survives the reload, unless the file changed that default itself.
     for (name, value) in globals(&definition, &live.instance) {

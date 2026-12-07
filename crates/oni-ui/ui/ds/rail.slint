@@ -7,7 +7,7 @@ import { Depth, Inward } from "depth.slint";
 export enum SliderFill { level, ramp, bipolar, metal, none }
 
 // `DSRail` in `dsRecessed`: the ground, the lit stretch from `from` to `at` (fractions of the travel),
-// then `Inward`'s shade, edge and lit lip; run past the travel by `overhang` at both ends.
+// then `Inward`'s relief over them; run past the travel by `overhang` at both ends.
 export component Rail inherits Rectangle {
     in property <SliderFill> fill: SliderFill.none;
     in property <float> at;

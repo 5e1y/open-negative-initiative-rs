@@ -34,6 +34,7 @@
 //! `ONI_BENCH=wrapped` shows the year on film, holds each scene until it is told and saves every card.
 //! `ONI_BENCH=balance` presses the open photo's Auto White Balance choices ten times, each timed to the screen.
 //! `ONI_BENCH=tldb` takes every place The Lens DB's mark or name shows, on its simulated service, into `ONI_SHOTS`.
+//! `ONI_BENCH=archive` takes the gallery's column unfolded, the Projects tab and the Gold filter into `ONI_SHOTS`.
 //! `ONI_BENCH=welcome` walks the welcome on a held clock, each gift wrapped, coming undone and told, into `ONI_SHOTS`.
 
 use crate::Store;
@@ -45,6 +46,7 @@ use std::{cell::{Cell, RefCell}, rc::Rc, time::{Duration, Instant}};
 mod balance;
 mod zoom;
 mod crop;
+mod archive;
 mod dedust;
 mod flows;
 mod presets;
@@ -180,6 +182,7 @@ pub enum Mode {
     Balance,
     Tldb,
     Welcome,
+    Archive,
     Pass,
 }
 
@@ -227,6 +230,7 @@ pub fn requested() -> Option<Mode> {
         "tldb" => Some(Mode::Tldb),
         "welcome" => Some(Mode::Welcome),
         "scroll" => Some(Mode::Scroll),
+        "archive" => Some(Mode::Archive),
         "pass" => Some(Mode::Pass),
         _ => None,
     }
@@ -263,6 +267,7 @@ pub fn start(ctl: &Rc<Ctl>, mode: Mode, done: impl FnOnce(String) + 'static) {
         Mode::Midzoom => return midzoom(ctl, done),
         Mode::Screens => return screens::screens(ctl, done),
         Mode::FilmStep => return screens::film_step(ctl, done),
+        Mode::Archive => return archive::archive(ctl, done),
         Mode::DigitalRoll => return digital_roll(ctl, done),
         Mode::Wrapped => return wrapped(ctl, done),
         Mode::Balance => return balance::presses(ctl, done),

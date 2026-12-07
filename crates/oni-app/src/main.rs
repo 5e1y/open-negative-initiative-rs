@@ -77,8 +77,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     timing::keep_panics();
     // Before anything reads a support file: those whose shape changed are brought up to date once.
     let brought = oni_app::migration::support(&support);
-    // Slint's MCP server, an evaluation's driver, sends keys no hand holds: the system cannot confirm them.
-    if std::env::var_os("SLINT_MCP_PORT").is_none() {
+    // Slint's MCP server and a bench, an evaluation's drivers, send keys no hand holds: the system cannot confirm them.
+    if std::env::var_os("SLINT_MCP_PORT").is_none() && std::env::var_os("ONI_BENCH").is_none() {
         oni_app::system::verify_held_keys();
     }
     timing::line(&format!("system: {}, ONI {}", oni_app::system::described(), env!("CARGO_PKG_VERSION")));
@@ -132,6 +132,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let window = oni_app::chrome::unified(|| {
         MainWindow::new().inspect(|w| {
             w.window();
+            oni_app::appearance::lay(w, oni_app::appearance::light());
         })
     })?;
     let built = building.elapsed();

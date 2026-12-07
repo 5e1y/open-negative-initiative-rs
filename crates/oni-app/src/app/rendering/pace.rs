@@ -2,6 +2,7 @@
 
 use super::*;
 use super::plots::Slot;
+use crate::histogram::PlotSize;
 impl Ctl {
     /// The load counter on its own pace, and the histogram should a count have waited for it.
     pub(in crate::app) fn pulse(self: &Rc<Self>) {
@@ -77,11 +78,14 @@ impl Ctl {
             // Traced off this thread, 1.5 ms a plot; a trace overtaken by a later one is dropped.
             let (asked, writer) = (self.state.borrow().asks.traces.next(), self.plot_writer());
             let since = [Slot::Output, Slot::Saturation].map(super::plots::clears);
+            // The panel's readout lies on the canvas's ground in light, the saturation plot on the glass.
+            let light = [w.global::<crate::DS>().get_light(), false];
             super::plots::plot(move |p| {
                 if !asked.current() {
                     return;
                 }
-                let traced = [Slot::Output, Slot::Saturation].map(|slot| shown[slot as usize].then(|| p.trace(&writer, slot, &h, None, sizes[slot as usize], scale)));
+                let fit = |slot: Slot| PlotSize::fitting(sizes[slot as usize], scale).map(|s| s.on_light(light[slot as usize]));
+                let traced = [Slot::Output, Slot::Saturation].map(|slot| shown[slot as usize].then(|| p.trace(&writer, slot, &h, None, fit(slot))));
                 with_shell(move |c| {
                     let Some(w) = c.window() else { return };
                     for (slot, traced) in [Slot::Output, Slot::Saturation].into_iter().zip(traced) {

@@ -2,7 +2,7 @@
 import { Colour, Space, State, ButtonStyle, TabsStyle, ToggleStyle, SliderStyle } from "theme.slint";
 import { Label, Tone, Clicks } from "base.slint";
 import { KeyScope } from "keyboard.slint";
-import { Inward } from "depth.slint";
+import { Depth, Inward } from "depth.slint";
 import { Lamp } from "surfaces.slint";
 
 import { ButtonKind, ButtonSize, Look, KeyInk, Button } from "button.slint";
@@ -20,7 +20,7 @@ export enum GroupAlign { start, end, center, fill }
 // keycaps alone, set flush on one face rounded as a key; flat keys never share one.
 export component ButtonGroup inherits HorizontalLayout {
     in property <bool> plate;
-    // A plate's keycaps set in a black socket, its rim round them and a joint between each, as a block of keys.
+    // A plate's keycaps set in one socket, a keycap's own, its rim round them and a joint between each, as a block of keys.
     in property <bool> socketed;
     property <length> rim: root.plate && root.socketed ? ButtonStyle.socket-rim : 0px;
     // The bar's flat keys touching, no face between them at rest: a group reads by the room around it.
@@ -39,7 +39,7 @@ export component ButtonGroup inherits HorizontalLayout {
         preferred-width: row.preferred-width;
         min-height: row.min-height;
         max-height: row.max-height;
-        background: root.rim > 0 ? Colour.black : root.plate ? ButtonStyle.face : transparent;
+        background: root.rim > 0 ? Depth.socket : root.plate ? ButtonStyle.face : transparent;
         border-radius: root.radius;
         row := HorizontalLayout {
             padding: root.rim;

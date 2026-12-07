@@ -2,9 +2,10 @@
 // A live key presses as `KeycapPress`: the reference's curves, held down 0.14 s however short the tap.
 import { ScrollView } from "std-widgets.slint";
 import { DS } from "../ui/ds/tokens.slint";
+import { LabInk } from "ink.slint";
 import { Icons } from "../ui/ds/icons.slint";
 import { Keycap, KeycapVariant, Depth } from "depth.slint";
-import { Button, ButtonGroup, ButtonKind, ButtonSize, GroupAlign } from "../ui/ds/controls.slint";
+import { Button, ButtonGroup, ButtonKind, ButtonSize, GroupAlign, KeyInk } from "../ui/ds/controls.slint";
 
 // `KeycapPress`: down on the press, up once `min-hold` has passed; a hover sinks it `hover-press`.
 // `force` at 0 or above pins the depth, for a still state; `enabled` false fades the legend alone.
@@ -91,14 +92,14 @@ component Glyph inherits Image {
 }
 
 component Heading inherits Text {
-    color: #ffffff59;
+    color: LabInk.faint;
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 1px;
 }
 
 component Caption inherits Text {
-    color: #ffffff73;
+    color: LabInk.quiet;
     font-size: 10px;
     horizontal-alignment: center;
 }
@@ -122,13 +123,18 @@ global States {
     ];
 }
 
-// `DSPanelButton`'s word: small variant, capitals, white on the keycap grey, dark on a pale or tinted cap.
+// `DSPanelButton`'s word: small variant, capitals, white on the keycap grey, dark on a pale or tinted cap; on the light
+// appearance's caps, dark where the app's keys read their face light.
 component PanelWord inherits LiveKey {
     in property <string> text: "AUTO";
     in property <bool> dark;
     width: 97px;
     height: DS.control-keycap-height;
-    Legend { text: root.text; color: root.dark ? DS.palette-canvas : DS.palette-text-on-fill; variant: root.variant; }
+    Legend {
+        text: root.text;
+        color: root.dark ? DS.palette-screen : DS.light && KeyInk.light(root.albedo) ? DS.palette-text-on-light : DS.palette-text-on-fill;
+        variant: root.variant;
+    }
 }
 
 // `DSPanelButton(icon:)` and `AppBar.item`: a square key, the glyph alone.
@@ -136,7 +142,11 @@ component IconKey inherits LiveKey {
     in property <image> glyph: Icons.rotate;
     width: self.height;
     height: DS.control-keycap-height;
-    Glyph { source: root.glyph; factor: root.variant == KeycapVariant.mini ? 0.38 : 0.525; }
+    Glyph {
+        source: root.glyph;
+        factor: root.variant == KeycapVariant.mini ? 0.38 : 0.525;
+        colorize: DS.light && KeyInk.light(root.albedo) ? DS.palette-text-on-light : DS.palette-text-on-fill;
+    }
 }
 
 component Section inherits VerticalLayout {
@@ -158,7 +168,7 @@ component StateRow inherits HorizontalLayout {
     in property <string> label;
     spacing: 28px;
     alignment: start;
-    Text { text: root.label; width: 120px; color: #ffffffa6; font-size: 11px; vertical-alignment: center; }
+    Text { text: root.label; width: 120px; color: LabInk.soft; font-size: 11px; vertical-alignment: center; }
     @children
 }
 

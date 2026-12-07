@@ -16,13 +16,25 @@ pub struct PlotSize {
     pub height: usize,
     /// `DS.Stroke.line` in pixels.
     pub line: f32,
+    /// The luminance backdrop's grey: white on the instrument glass, black on a light ground, where white vanishes.
+    pub backdrop: f32,
 }
 
 impl PlotSize {
     /// A plot `w` by `h` points on a screen of `scale` pixels per point.
     pub fn of(w: f32, h: f32, scale: f32) -> PlotSize {
         let px = |v: f32| (v * scale).round().max(1.0) as usize;
-        PlotSize { points: w.max(1.0), width: px(w), height: px(h), line: scale.max(1.0) }
+        PlotSize { points: w.max(1.0), width: px(w), height: px(h), line: scale.max(1.0), backdrop: 1.0 }
+    }
+
+    /// The plot a `w` by `h` room holds, none when it is under a point either way.
+    pub fn fitting((w, h): (f64, f64), scale: f32) -> Option<PlotSize> {
+        (w >= 1.0 && h >= 1.0).then(|| PlotSize::of(w as f32, h as f32, scale))
+    }
+
+    /// The same plot drawn on a light ground when `light`, its backdrop in black.
+    pub fn on_light(self, light: bool) -> PlotSize {
+        PlotSize { backdrop: if light { 0.0 } else { 1.0 }, ..self }
     }
 }
 
@@ -107,7 +119,8 @@ impl Tracer {
             trace(&mut self.cover, &histogram.luma);
             for (px, &(fill, line)) in self.out.iter_mut().zip(&self.cover) {
                 let a = line * 0.45 + fill * 0.12 * (1.0 - line * 0.45);
-                *px = [a, a, a, a];
+                let grey = a * size.backdrop;
+                *px = [grey, grey, grey, a];
             }
         }
         for (c, colour) in CHANNELS.iter().enumerate() {
@@ -179,6 +192,18 @@ mod tests {
         assert!(inside[0] > inside[1] && inside[1] > 0, "red over the grey backdrop: {inside:?}");
         // Twin: outside the counted range nothing is drawn.
         assert_eq!(at(20, 230), [0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn on_a_light_ground_the_luminance_backdrop_is_drawn_black() {
+        let h = Histogram { rgb: vec![[0.0; 3]; 64], luma: vec![5.0; 64], ends: None };
+        let size = PlotSize::of(64.0, 20.0, 1.0);
+        let (glass, light) = (raster(&h, None, size), raster(&h, None, size.on_light(true)));
+        let at = |v: &[u8]| [v[(10 * 64 + 30) * 4], v[(10 * 64 + 30) * 4 + 3]];
+        assert!(at(&light)[1] > 0 && at(&light)[0] == 0, "black backdrop: {:?}", at(&light));
+        assert_eq!(at(&light)[1], at(&glass)[1], "the same coverage on either ground");
+        // Twin: on the glass the same backdrop is white, so a light ground would lose it.
+        assert_eq!(at(&glass)[0], at(&glass)[1]);
     }
 
     #[test]

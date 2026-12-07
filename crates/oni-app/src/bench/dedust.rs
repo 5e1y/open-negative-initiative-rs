@@ -150,13 +150,19 @@ pub(super) fn dedust(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
 }
 
 /// Auto De-dust through the tab's two keys: a reading, its dust removed, every patch waited for, a second
-/// reading over the patches, then every correction taken back and the tool left.
+/// reading over the patches, then every correction taken back and the tool left. `ONI_SHOTS` takes the window
+/// off as `<language>-dedust-detect.jpg` once the reading shows, `<language>-dedust-removed.jpg` once its patches do and
+/// `<language>-dedust-tile.jpg` with the first tile under the hand; `ONI_DUST_SENSITIVITY` (0 to 1) reads that far in.
 pub(super) fn autodust(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
     let timer = Rc::new(Timer::default());
     let step = Cell::new(0usize);
     let done = RefCell::new(Some(done));
     let lines = RefCell::new(Vec::<String>::new());
     let since = Cell::new(Instant::now());
+    let shots = std::env::var_os("ONI_SHOTS").map(std::path::PathBuf::from);
+    let shown = Cell::new(None::<Instant>);
+    let removed = Cell::new(false);
+    let asked = std::env::var("ONI_DUST_SENSITIVITY").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0);
     let me = Rc::downgrade(ctl);
     let held = timer.clone();
     timer.start(TimerMode::Repeated, Duration::from_millis(100), move || {
@@ -194,6 +200,16 @@ pub(super) fn autodust(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
                     step.set(n);
                     return;
                 }
+                if n == 1 && asked > 0.0 && shown.get().is_none() {
+                    d.invoke_sensitivity_press(false);
+                    // The drag moves the knob by its share of the track, from where it stood.
+                    d.invoke_sensitivity_drag((asked - d.get_sensitivity()) * 300.0, 300.0, false);
+                    d.invoke_sensitivity_release();
+                }
+                if n == 1 && !shot(&w, shots.as_deref(), "dedust-detect", &shown) {
+                    step.set(n);
+                    return;
+                }
                 lines.borrow_mut().push(format!(
                     "reading {} ms: {} dust, {:?}, veil {}, mask {:?}, rings {}",
                     since.get().elapsed().as_millis(),
@@ -203,7 +219,7 @@ pub(super) fn autodust(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
                     (c.get_dust_mask().size().width, c.get_dust_mask().size().height),
                     c.get_dust_marks().row_count(),
                 ));
-                if n == 1 {
+                if n == 1 && shots.is_none() {
                     // The slider along its track, each step's cost on the hand's thread, then back at rest.
                     d.invoke_sensitivity_press(false);
                     for at in [0.25f32, 0.5, 0.75, 1.0, 0.0] {
@@ -239,10 +255,23 @@ pub(super) fn autodust(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
                 if waited {
                     return finish(timer, &done, &lines, "the patches never came");
                 }
-                if !corrections().iter().all(|c| crate::patches::made(&crate::patches::caches(), &settings(), c)) {
+                if !corrections().iter().all(|c| crate::patches::made(&crate::patches::caches(), &settings(), c))
+                    || (!removed.get() && !shot(&w, shots.as_deref(), "dedust-removed", &shown))
+                {
                     step.set(3);
                     return;
                 }
+                removed.set(true);
+                if shots.is_some() && d.get_hovered_row() != 0 {
+                    d.set_hovered_row(0);
+                    d.invoke_shown(0);
+                }
+                if !shot(&w, shots.as_deref(), "dedust-tile", &shown) {
+                    step.set(3);
+                    return;
+                }
+                d.set_hovered_row(-1);
+                d.invoke_shown(-1);
                 lines.borrow_mut().push(format!("{} patches {} ms after the key", corrections().len(), since.get().elapsed().as_millis()));
                 since.set(Instant::now());
                 d.invoke_detect();
@@ -251,6 +280,26 @@ pub(super) fn autodust(ctl: &Rc<Ctl>, done: impl FnOnce(String) + 'static) {
         }
     });
 }
+
+/// The window taken off into `folder` once it has shown its state for `SHOT_SETTLE`; true once taken, or with no folder.
+pub(super) fn shot(w: &crate::MainWindow, folder: Option<&std::path::Path>, name: &str, shown: &Cell<Option<Instant>>) -> bool {
+    let Some(folder) = folder else { return true };
+    let since = shown.get().unwrap_or_else(Instant::now);
+    shown.set(Some(since));
+    if since.elapsed() < SHOT_SETTLE {
+        return false;
+    }
+    shown.set(None);
+    let language = format!("{}{}", oni_i18n::current().key(), if crate::appearance::light() { "-light" } else { "" });
+    let taken = w.window().take_snapshot().ok().and_then(|s| crate::thumbnails::jpeg(s.as_bytes(), s.width() as usize, s.height() as usize));
+    if let Some(data) = taken {
+        let _ = std::fs::write(folder.join(format!("{language}-{name}.jpg")), data);
+    }
+    true
+}
+
+/// What a state is given to draw and settle before it is taken.
+const SHOT_SETTLE: Duration = Duration::from_millis(1500);
 
 pub(super) fn finish(timer: &Timer, done: &RefCell<Option<impl FnOnce(String)>>, lines: &RefCell<Vec<String>>, last: &str) {
     timer.stop();

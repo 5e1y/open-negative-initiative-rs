@@ -31,18 +31,24 @@ fn flag(look: &Struct, name: &str) -> bool {
     matches!(look.get_field(name), Some(Value::Bool(true)))
 }
 
+/// A colour field as sRGB bytes, straight alpha; `or` where the look has none.
+fn colour(look: &Struct, name: &str, or: slint::Color) -> [u8; 4] {
+    let c = match look.get_field(name) {
+        Some(Value::Brush(brush)) => brush.color(),
+        _ => or,
+    };
+    [c.red(), c.green(), c.blue(), c.alpha()]
+}
+
 /// The interpreter's `KeycapLook`, field by field.
 pub fn look(s: &Struct) -> Look {
     let n = |name| number(s, name);
-    let c = match s.get_field("albedo") {
-        Some(Value::Brush(brush)) => brush.color(),
-        _ => slint::Color::from_rgb_u8(0x31, 0x31, 0x31),
-    };
     Look {
         width: n("width"),
         height: n("height"),
         depth: n("depth"),
-        albedo: [c.red(), c.green(), c.blue(), c.alpha()],
+        albedo: colour(s, "albedo", slint::Color::from_rgb_u8(0x31, 0x31, 0x31)),
+        socket: colour(s, "socket", slint::Color::from_rgb_u8(0, 0, 0)),
         radius: n("radius"),
         face_radius: n("face-radius"),
         factor: n("factor"),

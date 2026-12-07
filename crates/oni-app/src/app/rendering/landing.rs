@@ -264,7 +264,7 @@ impl Ctl {
             let (bw, bh) = stepped((wd, ht));
             g.seed = g.seed.wrapping_add(1);
             let seed = g.seed;
-            let k = grounded(s, zebra(s, Params::new(screen, wd, ht, seed), s.placed(), wd, canvas));
+            let k = grounded(s, &w, zebra(s, Params::new(screen, wd, ht, seed), s.placed(), wd, canvas));
             let g = &mut s.gpu;
             let made = g.target.as_ref().is_none_or(|t| (t.width(), t.height()) != (bw, bh));
             let (target, encoded) = g.encode(g.target.as_ref(), (bw, bh), &source, &k, (wd, ht));

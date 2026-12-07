@@ -4,6 +4,7 @@ import { DS } from "tokens.slint";
 import { Colour, Motion } from "theme.slint";
 import { Type } from "theme_type.slint";
 import { Icons } from "icons.slint";
+import { BrandColour } from "welcome.slint";
 
 export enum WrappedKind { title, hero, print, mosaic, palette, summary }
 
@@ -120,7 +121,15 @@ export global WrappedStyle {
     out property <length> share-keys: 96px;
     out property <float> share-gap: 28;
     out property <color> share-ring: Colour.white;
+    // The keys beside the strip and the notes under them, in the dark appearance's faces and inks, as the scene is.
+    out property <color> key: BrandColour.keycap;
+    out property <color> key-accent: BrandColour.accent;
+    out property <color> ink-note: BrandColour.ink-secondary;
     out property <length> share-heading: 34px;
+    // A key's swatch: the accent on the accent key, none on the others, whose face stays `key`.
+    public pure function key-fill(accent: bool) -> color {
+        accent ? BrandColour.accent : transparent
+    }
     // How far a part has come in: `told` runs 0 to 1 as a scene tells itself, the part over `from` to `to` of it.
     public pure function rise(told: float, from: float, to: float) -> float {
         1 - Math.pow(1 - clamp((told - from) / (to - from), 0, 1), 3)

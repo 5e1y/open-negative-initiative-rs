@@ -27,6 +27,12 @@ export component SheetFooter inherits VerticalLayout {
     in property <string> remove;
     in property <bool> remove-enabled: true;
     in property <[SheetKey]> keys;
+    // Its keycaps' face beside the commit, the ground they stand on, and the commit's face, none for the accent's:
+    // a stage keeping its own colours lays both.
+    in property <color> ground: Colour.ground;
+    in property <color> commit-fill: transparent;
+    // Its keys stand on a dark stage in either appearance, lit as the dark one lights them.
+    in property <bool> dark-ground;
     callback cancelled();
     callback backed();
     callback committed();
@@ -104,9 +110,9 @@ export component SheetFooter inherits VerticalLayout {
         HorizontalLayout {
             spacing: ButtonStyle.group-gap;
             cross-axis-alignment: center;
-            if root.remove != "": Button { text: root.remove; kind: ButtonKind.destructive; keycap: root.capped; ground: Colour.ground; enabled: root.remove-enabled; clicked => { root.removed(); } }
+            if root.remove != "": Button { text: root.remove; kind: ButtonKind.destructive; keycap: root.capped; ground: root.ground; dark-ground: root.dark-ground; enabled: root.remove-enabled; clicked => { root.removed(); } }
             if root.remove != "": Rectangle { horizontal-stretch: 1; }
-            if root.cancel != "": Button { text: root.cancel; keycap: root.capped; ground: Colour.ground; clicked => { root.cancelled(); } }
+            if root.cancel != "": Button { text: root.cancel; keycap: root.capped; ground: root.ground; dark-ground: root.dark-ground; clicked => { root.cancelled(); } }
             if !root.apart: HorizontalLayout {
                 spacing: ButtonStyle.group-gap;
                 for key[i] in root.keys: Button {
@@ -119,11 +125,13 @@ export component SheetFooter inherits VerticalLayout {
             }
             // Two gaps at the least, so what leaves never reads as one group with what commits.
             Rectangle { horizontal-stretch: root.remove == "" || root.apart ? 1 : 0; }
-            if root.back != "": Button { text: root.back; keycap: root.capped; ground: Colour.ground; clicked => { root.backed(); } }
+            if root.back != "": Button { text: root.back; keycap: root.capped; ground: root.ground; dark-ground: root.dark-ground; clicked => { root.backed(); } }
             if root.commit != "" && !root.stacked: Button {
                 text: root.commit;
                 keycap: root.capped;
                 kind: root.passes ? ButtonKind.plain : ButtonKind.accent;
+                fill: root.commit-fill;
+                dark-ground: root.dark-ground;
                 fixed-width: root.commit-width;
                 enabled: root.commit-enabled;
                 default: root.default-commit;
@@ -135,6 +143,8 @@ export component SheetFooter inherits VerticalLayout {
             text: root.commit;
             keycap: root.capped;
             kind: root.passes ? ButtonKind.plain : ButtonKind.accent;
+            fill: root.commit-fill;
+            dark-ground: root.dark-ground;
             fills: true;
             enabled: root.commit-enabled;
             default: root.default-commit;

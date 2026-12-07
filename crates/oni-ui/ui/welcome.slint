@@ -1,11 +1,18 @@
 // `WelcomeSheet`: the release told once, over the whole window, one screen a gift: the gift alone in the middle,
 // opened by a click or Return, then its demo on the left and its words on the right; the message comes last.
-import { Space, Label, TextRole, Tone, Button, Sheet, SheetFooter } from "ds/ds.slint";
+import { Space, TextRole, Tone, Button, Sheet, SheetFooter } from "ds/ds.slint";
 import { WelcomeStyle, Headline } from "ds/ds.slint";
 import { Overture } from "ds/ds.slint";
 import { StageStyle, Beat, StagePicture, StageLine, StageNote, StageText, DemoFrame, DemoReel, StageRail } from "ds/ds.slint";
 import { Help } from "help.slint";
 import { Kit, KitLink } from "gear_state.slint";
+
+// A key on the black stage: a keycap's face or a flat key's held at the dark appearance's, as the stage is.
+component StageKey inherits Button {
+    ground: StageStyle.key;
+    dark-ground: true;
+    fill: root.keycap ? transparent : StageStyle.key;
+}
 
 // A gift's words, right of it: which gift it is, its name in the display face, what it holds, a key if it has one.
 component Words inherits VerticalLayout {
@@ -18,7 +25,7 @@ component Words inherits VerticalLayout {
     spacing: Space.m;
     opacity: root.shown;
     visible: root.shown > 0;
-    Label { text: root.eyebrow; role: TextRole.label; tone: Tone.secondary; }
+    StageNote { text: root.eyebrow; role: TextRole.label; tone: Tone.secondary; centred: false; }
     Headline { text: root.title; size: root.title-size; }
     StageText { text: root.lead; lead: true; }
     if root.text != "": StageText { text: root.text; }
@@ -148,11 +155,11 @@ export component WelcomeSheet inherits Sheet {
                     lead: @tr("Search The Lens DB's catalogue for your bodies and lenses and add them to your Kit: ONI writes them into every photo you export.");
                     text: "";
                     shown: told;
-                    if Kit.link == KitLink.out: HorizontalLayout { alignment: start; Button { keycap: true; text: @tr("Connect The Lens DB"); clicked => { Kit.connect(false); } } }
+                    if Kit.link == KitLink.out: HorizontalLayout { alignment: start; StageKey { keycap: true; text: @tr("Connect The Lens DB"); clicked => { Kit.connect(false); } } }
                     if Kit.link == KitLink.waiting: StageText { text: @tr("Finish in Your Browser"); }
-                    if Kit.link == KitLink.waiting: HorizontalLayout { alignment: start; Button { text: @tr("Cancel"); clicked => { Kit.cancel(); } } }
+                    if Kit.link == KitLink.waiting: HorizontalLayout { alignment: start; StageKey { text: @tr("Cancel"); clicked => { Kit.cancel(); } } }
                     // Why the sign-in stopped, as the Kit says it.
-                    if Kit.note != "": Label { role: TextRole.note; tone: Tone.caution; wrap: word-wrap; text: Kit.note; }
+                    if Kit.note != "": StageNote { role: TextRole.note; tone: Tone.caution; centred: false; wrap: word-wrap; text: Kit.note; }
                     if Kit.link == KitLink.in: StageText { text: @tr("Connected as {}", Kit.account); }
                 }
                 if page == 3: Words {
@@ -170,7 +177,7 @@ export component WelcomeSheet inherits Sheet {
                     lead: @tr("Your Wrapped tells your year in photos: your rolls, your favourite films and frames, the time you spent editing them.");
                     text: "";
                     shown: told;
-                    HorizontalLayout { alignment: start; Button { keycap: true; text: @tr("Open My Wrapped"); clicked => { Help.wrapped(); } } }
+                    HorizontalLayout { alignment: start; StageKey { keycap: true; text: @tr("Open My Wrapped"); clicked => { Help.wrapped(); } } }
                 }
             }
         }
@@ -203,9 +210,9 @@ export component WelcomeSheet inherits Sheet {
                 HorizontalLayout {
                     alignment: center;
                     spacing: Space.s;
-                    Button { keycap: true; text: @tr("Follow ONI on Instagram"); clicked => { Help.instagram(); } }
-                    Button { keycap: true; text: @tr("Support ONI on Ko-fi"); clicked => { Help.donate(); } }
-                    Button { keycap: true; text: @tr("Enter the Contest"); clicked => { Help.contest(); } }
+                    StageKey { keycap: true; text: @tr("Follow ONI on Instagram"); clicked => { Help.instagram(); } }
+                    StageKey { keycap: true; text: @tr("Support ONI on Ko-fi"); clicked => { Help.donate(); } }
+                    StageKey { keycap: true; text: @tr("Enter the Contest"); clicked => { Help.contest(); } }
                 }
             }
         }
@@ -231,6 +238,9 @@ export component WelcomeSheet inherits Sheet {
                 screen: Help.overture-time >= 0 ? -1 : root.page * 3 + (Kit.link == KitLink.out ? 0 : Kit.link == KitLink.waiting ? 1 : 2);
                 commit-words: [@tr("Open the Gift"), @tr("Next Gift"), @tr("Continue"), @tr("Enter ONI")];
                 commit-enabled: Help.overture-time < 0;
+                ground: StageStyle.key;
+                commit-fill: StageStyle.accent;
+                dark-ground: true;
                 backed => { Help.welcome-go(-1); }
                 committed => { root.onward(); }
             }

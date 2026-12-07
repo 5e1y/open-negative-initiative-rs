@@ -1,5 +1,5 @@
 // `Dial`, a value turned rather than slid: a camera's command dial seen edge on through its slot.
-import { Colour, Stroke, DialStyle } from "theme.slint";
+import { Stroke, DialStyle } from "theme.slint";
 import { Label, TextRole } from "base.slint";
 import { Inward } from "depth.slint";
 
@@ -12,7 +12,10 @@ export component Dial inherits Rectangle {
     // The hand on it: the scale in the primary ink.
     in property <bool> lit;
     property <length> radius: self.width / 2;
-    property <color> ink: root.lit ? Colour.ink : Colour.ink-secondary;
+    // The scale's inks, light on the black ring whatever the panel around it: the dark appearance's primary
+    // and secondary inks, the index in the primary.
+    property <color> primary: #ffffffd8;
+    property <color> ink: root.lit ? root.primary : #ffffff8c;
     // Where a unit's mark stands and how far the ring has turned it from the index.
     pure function turned(unit: float) -> angle { (unit - root.value) * DialStyle.turn }
     pure function at(unit: float) -> length { root.radius * (1 + sin(root.turned(unit))) }
@@ -55,7 +58,7 @@ export component Dial inherits Rectangle {
             y: parent.height - self.height;
             width: DialStyle.index;
             height: DialStyle.whole-mark + 2 * DialStyle.foot;
-            background: Colour.ink;
+            background: root.primary;
         }
     }
 }

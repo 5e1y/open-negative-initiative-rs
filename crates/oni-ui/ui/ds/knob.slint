@@ -16,8 +16,8 @@ export component Knob inherits Rectangle {
     in property <bool> slide;
     property <float> grow: root.grown ? SliderStyle.knob-grow : 1;
     animate grow { duration: SliderStyle.rise; easing: ease-out-back; }
-    // Its edge darkens as it grows, lighter at rest.
-    property <float> edge: SliderStyle.edge * (root.grown ? 1 : SliderStyle.idle-relief);
+    // Its edge darkens as it grows, lighter at rest, each a share of the edge colour's own opacity.
+    property <float> edge: SliderStyle.knob-edge.alpha / 255 * SliderStyle.edge * (root.grown ? 1 : SliderStyle.idle-relief);
     animate edge { duration: SliderStyle.rise; easing: ease-out; }
     width: SliderStyle.knob-width;
     height: SliderStyle.knob-height;

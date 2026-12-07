@@ -69,7 +69,7 @@ mod tree_clicks;
 mod state_read;
 use state_read::LoadBar;
 pub use {archive_view::ARCHIVES_LAID, gestures::{landing_awaited_here, disk_turn}, rendering::{before_frame, renders_waiting}, workers::tiles};
-use workers::{grounded, paint, prepared, prepared_timed, read_disk, zebra};
+use workers::{canvas_ground, grounded, paint, prepared, prepared_timed, read_disk, zebra};
 
 const FRAME_TICK: Duration = Duration::from_millis(16);
 /// What changes on its own rhythm, histogram and load counter, is published at this pace.

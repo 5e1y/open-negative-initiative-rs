@@ -1,6 +1,6 @@
 // The canvas's state: the photo the display kernel wrote, its overlays' places and the facts the
 // status bar carries, which Rust sets.
-import { SheetBox, EdgeNumber, SheetInks, Colour, Type, DustStyle } from "ds/ds.slint";
+import { SheetBox, EdgeNumber, SheetInks, SheetPrint, Type, DustStyle } from "ds/ds.slint";
 
 // The canvas: the photo the display kernel wrote, and the facts the status bar carries.
 // A correction's marker on the canvas: its ring's rectangle in points and its number.
@@ -53,9 +53,9 @@ export global Canvas {
     in property <[EdgeNumber]> numbers;
     in property <length> number-size;
     in property <length> number-band;
-    // A sheet's inks, black whatever its frames, and the numbers' weight, which a sheet written to a
-    // file sets too.
-    out property <SheetInks> inks: { ground: Colour.black, number: Colour.edge-print, logo: Colour.white };
+    // A sheet's inks, black whatever its frames and the appearance, and the numbers' weight, which a sheet
+    // written to a file sets too.
+    out property <SheetInks> inks: SheetPrint.inks;
     out property <int> number-weight: Type.bold;
     // The sheet's logo band, drawn by Rust at the sheet's full scale, and its place on the canvas.
     in property <image> logo;

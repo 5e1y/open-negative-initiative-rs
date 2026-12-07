@@ -27,7 +27,7 @@ impl Ctl {
             let screen = s.screen;
             let Some(view) = before.view().cloned() else { return };
             let e = before.extent();
-            let k = grounded(&s, zebra(&s, Params::new(screen, e.w, e.h, s.gpu.seed), s.placed(), e.w, canvas));
+            let k = grounded(&s, &w, zebra(&s, Params::new(screen, e.w, e.h, s.gpu.seed), s.placed(), e.w, canvas));
             let (g, size) = (&s.gpu, stepped((e.w, e.h)));
             let kept = g.before.as_ref().map(|(t, _)| t);
             let made = kept.is_none_or(|t| (t.width(), t.height()) != size);

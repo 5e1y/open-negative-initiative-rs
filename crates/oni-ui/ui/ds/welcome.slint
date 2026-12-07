@@ -3,6 +3,21 @@
 import { DS } from "tokens.slint";
 import { Colour, Motion, Space, Type } from "theme.slint";
 
+// The dark appearance's colours, held in both: the welcome, the year on film and the starter stand on black,
+// where the welcome's films and the year's shared cards are taken.
+export global BrandColour {
+    out property <color> panel: #1a1a1aff;
+    out property <color> canvas: #0d0d0dff;
+    out property <color> keycap: #252525ff;
+    out property <color> accent: #0a84ffff;
+    out property <color> track: #ffffff27;
+    out property <color> selected: #ffffffff;
+    out property <color> ink: #ffffffd8;
+    out property <color> ink-secondary: #ffffff8c;
+    out property <color> ink-tertiary: #ffffff87;
+    out property <color> caution: #e0a814ff;
+}
+
 export global WelcomeStyle {
     // The words beside a gift's film, one column for every screen: as wide as a title wants for two or three
     // lines, never more than this share of the window, its title a size down where the column narrows.
@@ -13,8 +28,8 @@ export global WelcomeStyle {
     out property <length> letter-width: 620px;
     out property <length> dot: 6px;
     out property <length> dot-shown: 16px;
-    out property <color> dot-idle: Colour.ink.with-alpha(0.3);
-    out property <color> dot-hover: Colour.ink.with-alpha(0.7);
+    out property <color> dot-idle: BrandColour.ink.with-alpha(0.3);
+    out property <color> dot-hover: BrandColour.ink.with-alpha(0.7);
     // A dot's touch, the hand's least target around a dot drawn small.
     out property <length> dot-reach: DS.control-grab-size;
     // The release's titles, in the display face: the one moment the app speaks louder than its tools.
@@ -22,12 +37,12 @@ export global WelcomeStyle {
     out property <length> headline: 34px;
     out property <length> quote: 28px;
     out property <int> headline-weight: Type.display-weight;
-    out property <color> headline-ink: Colour.selected;
+    out property <color> headline-ink: BrandColour.selected;
 }
 
-// The stage: a scene on the canvas's ground, cropped to the room the page gives it.
+// The stage: a scene on the dark canvas's ground, cropped to the room the page gives it.
 export component SceneFrame inherits Rectangle {
-    background: Colour.canvas;
+    background: BrandColour.canvas;
     clip: true;
 }
 
@@ -38,7 +53,7 @@ export component Headline inherits Text {
     font-family: WelcomeStyle.headline-family;
     font-size: root.quiet ? WelcomeStyle.quote : root.size;
     font-weight: WelcomeStyle.headline-weight;
-    color: root.quiet ? Colour.ink : WelcomeStyle.headline-ink;
+    color: root.quiet ? BrandColour.ink : WelcomeStyle.headline-ink;
     wrap: word-wrap;
     accessible-role: text;
     accessible-label: root.text;
@@ -89,7 +104,7 @@ export component PageDots inherits HorizontalLayout {
             width: page == root.at ? WelcomeStyle.dot-shown : WelcomeStyle.dot;
             height: WelcomeStyle.dot;
             border-radius: self.height / 2;
-            background: page == root.at ? Colour.ink : parent.has-hover ? WelcomeStyle.dot-hover : WelcomeStyle.dot-idle;
+            background: page == root.at ? BrandColour.ink : parent.has-hover ? WelcomeStyle.dot-hover : WelcomeStyle.dot-idle;
             animate width { duration: Motion.quick; easing: ease-out; }
             animate background { duration: Motion.quick; }
         }

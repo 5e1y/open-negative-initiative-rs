@@ -1,6 +1,8 @@
 // The design system's shared constants: each stays while two places, the lab or the Rust side name it;
 // a value one style alone reads is written on that style.
 export global DS {
+    // The interface's appearance, laid by Rust before the window first shows: every flipping colour reads it.
+    in-out property <bool> light;
     out property <length> control-app-bar-export-width: 126px;
     out property <length> control-app-bar-keycap-height: 40px;
     out property <length> control-caption-height: 14px;
@@ -52,27 +54,29 @@ export global DS {
     out property <float> motion-settle-response: 0.38;
     out property <duration> motion-sweep-duration: 1200ms;
     out property <float> motion-wrapped-reveal-response: 0.9;
-    out property <color> palette-accent: #0a84ffff;
-    out property <color> palette-accent-orange: #ff9f0aff;
-    out property <color> palette-canvas: #0d0d0dff;
-    out property <color> palette-groove: #00000073;
-    out property <color> palette-groove-light: #ffffff0f;
+    out property <color> palette-accent: DS.light ? #007affff : #0a84ffff;
+    out property <color> palette-accent-orange: DS.light ? #ff9500ff : #ff9f0aff;
+    out property <color> palette-canvas: DS.light ? #ebebebff : #0d0d0dff;
+    out property <color> palette-groove: DS.light ? #00000059 : #00000073;
+    out property <color> palette-groove-light: DS.light ? #ffffffcc : #ffffff0f;
     out property <color> palette-guide-faint: #ffffff59;
-    out property <color> palette-keycap: #252525ff;
+    out property <color> palette-keycap: DS.light ? #ffffffff : #252525ff;
     out property <color> palette-lcd-ink: #edededff;
     out property <color> palette-marker: #ffffff77;
-    out property <color> palette-panel: #1a1a1aff;
-    out property <color> palette-selected: #ffffffff;
-    out property <color> palette-separator: #ffffff1a;
+    out property <color> palette-panel: DS.light ? #f5f5f5ff : #1a1a1aff;
+    // Instrument glass (plots, histogram, scanner, LCD) stays dark in both appearances: its inks are light.
+    out property <color> palette-screen: #0d0d0dff;
+    out property <color> palette-selected: DS.light ? #1b1b1bff : #ffffffff;
+    out property <color> palette-separator: DS.light ? #00000014 : #ffffff1a;
     out property <color> palette-text-on-fill: #ffffffff;
     out property <color> palette-text-on-light: #1f1f1fff;
     out property <color> palette-text-on-warning: #000000ff;
-    out property <color> palette-text-secondary: #ffffff8c;
-    out property <color> palette-text-tertiary: #ffffff3f;
-    out property <color> palette-tile: #0c0c0cff;
-    out property <color> palette-track: #ffffff27;
+    out property <color> palette-text-secondary: DS.light ? #000000a8 : #ffffff8c;
+    out property <color> palette-text-tertiary: DS.light ? #00000091 : #ffffff3f;
+    out property <color> palette-tile: DS.light ? #e0e0e0ff : #0c0c0cff;
+    out property <color> palette-track: DS.light ? #0000001f : #ffffff27;
     out property <color> palette-warning: #ff9f0aff;
-    out property <color> palette-warning-soft: #ffad33ff;
+    out property <color> palette-warning-soft: DS.light ? #c76c00ff : #ffad33ff;
     out property <length> radius-badge: 8px;
     out property <length> radius-card: 12px;
     out property <length> radius-control: 16px;
@@ -86,11 +90,11 @@ export global DS {
     out property <length> stroke-hairline: 0.5px;
     out property <length> stroke-line: 1px;
     out property <length> stroke-trace: 1.5px;
-    out property <color> tint-chroma: #40c8e0ff;
+    out property <color> tint-chroma: DS.light ? #0a9cb5ff : #40c8e0ff;
     out property <color> tint-correction: #8a63d2ff;
     out property <color> tint-destructive: #d4333bff;
-    out property <color> tint-favourite: #f2c94cff;
-    out property <color> tint-geometry: #66d4cfff;
+    out property <color> tint-favourite: DS.light ? #d9a400ff : #f2c94cff;
+    out property <color> tint-geometry: DS.light ? #1f9e98ff : #66d4cfff;
     out property <color> tint-unaligned-balance: #1abc9cff;
     out property <color> tint-update: #ff9f0aff;
     out property <string> typo-display-family: "Zalando Sans Expanded";
@@ -110,7 +114,7 @@ export global DS {
     out property <string> typo-wrapped-title-family: "Enriqueta";
     out property <length> typo-wrapped-title-size: 56px;
     out property <int> typo-wrapped-title-weight: 400;
-    out property <color> system-primary: #ffffffd8;
-    out property <color> system-secondary: #ffffff8c;
-    out property <color> system-tertiary: #ffffff3f;
+    out property <color> system-primary: DS.light ? #1b1b1bff : #ffffffd8;
+    out property <color> system-secondary: DS.light ? #000000a8 : #ffffff8c;
+    out property <color> system-tertiary: DS.light ? #0000003f : #ffffff3f;
 }

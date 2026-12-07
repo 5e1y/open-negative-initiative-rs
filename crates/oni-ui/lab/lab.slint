@@ -1,11 +1,14 @@
 // The 2.5D lab: Slint copies of the Swift app's raised and sunken elements, shown by slint-viewer and
 // redrawn on each save, so a look is tuned in seconds before it goes into ds/.
-import { Slider, ScrollView, TabWidget } from "std-widgets.slint";
+import { Slider, ScrollView, TabWidget, CheckBox, Palette } from "std-widgets.slint";
 import "../fonts/Inter.ttf";
 import { DS } from "../ui/ds/tokens.slint";
+import { LabInk } from "ink.slint";
 import { Keycap, Outward, Inward, Depth } from "depth.slint";
 import { KeysPage, LiveKey } from "keys.slint";
-// Exported for oni-lab, which answers `Raster` and carries `Depth` across a reload.
+// Exported for oni-lab, which answers `Raster`, lays `DS.light` as `ONI_APPEARANCE` asks and carries what the hand
+// moved in `Depth` and `DS` across a reload.
+export { DS }
 export { Depth, Raster } from "depth.slint";
 import { TabsPage } from "tabs.slint";
 import { FieldsPage } from "fields.slint";
@@ -21,14 +24,14 @@ component Tune inherits Rectangle {
     height: 34px;
     HorizontalLayout {
         spacing: 8px;
-        Text { text: root.label; width: 110px; color: #ffffffcc; font-size: 11px; vertical-alignment: center; overflow: elide; }
+        Text { text: root.label; width: 110px; color: LabInk.primary; font-size: 11px; vertical-alignment: center; overflow: elide; }
         Slider { minimum: root.minimum; maximum: root.maximum; value <=> root.value; }
-        Text { text: round(root.value * 100) / 100; width: 40px; color: #ffffff8c; font-size: 11px; horizontal-alignment: right; vertical-alignment: center; }
+        Text { text: round(root.value * 100) / 100; width: 40px; color: LabInk.secondary; font-size: 11px; horizontal-alignment: right; vertical-alignment: center; }
     }
 }
 
 component Heading inherits Text {
-    color: #ffffff59;
+    color: LabInk.faint;
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 1px;
@@ -49,7 +52,7 @@ component DepthsPage inherits Rectangle {
                 width: 97px;
                 height: DS.control-keycap-height;
                 variant: small;
-                Text { text: "EXPORT"; color: DS.palette-text-on-fill; font-weight: 700; font-size: 10.5px; letter-spacing: 0.5px; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
+                Text { text: "EXPORT"; color: DS.light ? DS.palette-text-on-light : DS.palette-text-on-fill; font-weight: 700; font-size: 10.5px; letter-spacing: 0.5px; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
             }
         }
         VerticalLayout {
@@ -73,6 +76,11 @@ export component Lab inherits Window {
     preferred-height: 900px;
     background: DS.palette-panel;
     default-font-family: "Inter";
+    // The lab's own widgets turn light with the light appearance; in the dark one they follow the system's.
+    property <bool> light: DS.light;
+    init => { root.scheme(); }
+    changed light => { root.scheme(); }
+    function scheme() { Palette.color-scheme = DS.light ? ColorScheme.light : ColorScheme.unknown; }
     HorizontalLayout {
         Rectangle {
             width: 340px;
@@ -81,6 +89,8 @@ export component Lab inherits Window {
                 VerticalLayout {
                     padding: 16px;
                     spacing: 2px;
+                    Heading { text: "APPEARANCE"; }
+                    CheckBox { text: "Light"; checked <=> DS.light; }
                     Heading { text: "LIGHT"; }
                     Tune { label: "azimuth"; maximum: 360; value <=> Depth.azimuth; }
                     Tune { label: "elevation"; maximum: 90; value <=> Depth.elevation; }

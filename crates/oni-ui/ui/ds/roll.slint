@@ -91,10 +91,11 @@ export component Loupe inherits Rectangle {
     }
     if root.picked-shown: Ring { centre-x: root.picked-x; centre-y: root.picked-y; diameter: root.picked-disc; }
     Ring { centre-x: root.disc-x; centre-y: root.disc-y; diameter: root.disc; }
+    // It floats over the scan under the pointer: its rim in the overlays' white, which no appearance changes.
     Rectangle {
         border-radius: Radius.card;
         border-width: Stroke.line;
-        border-color: Colour.selected;
+        border-color: Colour.handle-active;
     }
 }
 

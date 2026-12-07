@@ -33,6 +33,19 @@ fn the_dither_breaks_a_ramp_into_noise_around_the_right_level() {
     assert!(levels.iter().any(|&v| v != first));
 }
 
+#[test]
+fn a_clear_texel_lands_on_the_code_of_the_canvas_beside_it() {
+    let clear = [[0.5, 0.5, 0.5, 0.0]];
+    for (screen, code) in [(Screen::Srgb, 13u8), (Screen::DisplayP3, 13), (Screen::Srgb, 235), (Screen::DisplayP3, 235)] {
+        let k = Params { dither: 0.0, ground: ground([code; 3]), ..Params::new(screen, 1, 1, 0) };
+        assert_eq!(encode(&clear, &k)[..3], [code; 3], "{screen:?} on the canvas's {code}");
+    }
+    // The pictures written or kept are encoded on 27 whatever the canvas; twin: not on the canvas's 13.
+    assert!((ground([27; 3]) - GROUND).abs() < 1e-7);
+    let kept = Params { dither: 0.0, ..Params::new(Screen::Srgb, 1, 1, 0) };
+    assert_eq!(encode(&clear, &kept)[..3], [27; 3]);
+}
+
 /// The kernel on the process's GPU, lavapipe included; skipped where there is none.
 #[test]
 fn the_kernel_writes_what_its_cpu_reference_writes() {

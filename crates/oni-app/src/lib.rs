@@ -6,6 +6,7 @@ pub mod anonymity;
 pub mod sound;
 pub mod stage;
 pub mod app;
+pub mod appearance;
 pub mod bench;
 pub mod chrome;
 pub mod decode_gate;
