@@ -226,7 +226,7 @@
     },
     {
       "subject": "Lens Corrections",
-      "where": "Roll tab",
+      "where": "Source tab, on a digital photo",
       "source": "crates/oni-ui/ui/panel/roll_tab.slint",
       "url": "https://open-negative-initiative.com/manual/roll#lens-corrections"
     },
@@ -250,7 +250,7 @@
     },
     {
       "subject": "White balance",
-      "where": "Save a Preset and Copy Settings",
+      "where": "Save a Preset and Edit Presets",
       "source": "crates/oni-ui/ui/presets.slint",
       "url": "https://open-negative-initiative.com/manual/presets#white-balance"
     },

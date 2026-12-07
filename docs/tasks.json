@@ -16610,5 +16610,12 @@
     "status": "done",
     "title": "The painter's engine check asks who holds the editor's engine, never how long a lock took",
     "detail": "a_thumbnail_drawn_on_the_painters_engine_leaves_the_editors_free timed the editor's lock every millisecond and failed at 6.8 ms under the full check's load (5 ms bound), its own thread preempted, not the engine held. Shared::held (test only) reads the mutex with try_lock; the check now asserts the editor's engine is never found held while thumbnails draw apart (0 of 117 to 135 looks), its twin the shared engine found held at least a quarter of its looks (48 to 52 of 114 to 122)."
+  },
+  {
+    "id": 5325,
+    "type": "docs",
+    "status": "done",
+    "title": "The app's manual table says where Lens Corrections and the presets' White balance stand, as the website's does",
+    "detail": "crates/oni-app/src/manual/anchors.json copied from the website's src/manual-anchors.json: Lens Corrections stands on the Source tab of a digital photo, the White balance field in Save a Preset and Edit Presets (never while copying). Same 48 entries and URLs; the manual unit tests pass."
   }
 ]
