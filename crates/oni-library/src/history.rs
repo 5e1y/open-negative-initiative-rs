@@ -4,9 +4,12 @@
 use crate::paths;
 use oni_settings::{Film, Id, Medal, PipelineSettings};
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::SystemTime;
 
 mod class;
+mod listing;
 pub use class::Class;
+pub use listing::{Entry, Listing};
 
 pub type Settings = BTreeMap<String, PipelineSettings>;
 
@@ -67,18 +70,6 @@ pub struct Disk {
     pub units: Vec<usize>,
 }
 
-impl Step {
-    /// Every photo the step writes, marks or moves, at either end of a move; a project's members
-    /// change no photo.
-    pub fn paths(&self) -> BTreeSet<String> {
-        let mut out: BTreeSet<String> = self.before.keys().chain(self.after.keys()).cloned().collect();
-        out.extend(self.trash.iter().flat_map(|t| t.paths.iter().cloned()));
-        out.extend(self.medals.iter().flat_map(|m| m.before.keys().cloned()));
-        out.extend(self.disk.iter().flat_map(|d| d.moves.iter().flat_map(|m| [m.from.clone(), m.to.clone()])));
-        out
-    }
-}
-
 /// Below this interval, two edits of the same setting on the same frame are one step.
 pub const COALESCE_WINDOW: f64 = 0.4;
 pub const LIMIT: usize = 200;
@@ -89,15 +80,24 @@ pub const BYTES: usize = 256 * 1024 * 1024;
 #[derive(Debug, Clone)]
 pub struct History {
     steps: Vec<Step>,
-    /// Each step's settings in bytes, as their JSON spells them.
-    sizes: Vec<usize>,
-    /// Each step's mark, which no other step of the session bears.
-    marks: Vec<u64>,
+    /// What each step weighs, the mark it bears and when it was laid, beside it.
+    kept: Vec<Kept>,
     made: u64,
     cursor: usize,
     ceiling: usize,
     /// The frame, the setting and the time of the edit on top, which an edit continuing it joins.
     last: Option<(String, Class, f64)>,
+    /// Bumped by every change of the steps or of the state shown among them, which a list of them reads again on.
+    revision: u64,
+}
+
+/// A step's settings in bytes as their JSON spells them, its mark, which no other step of the session bears, and when
+/// it was laid, which an edit joining it leaves as it was.
+#[derive(Debug, Clone, Copy)]
+struct Kept {
+    size: usize,
+    mark: u64,
+    when: SystemTime,
 }
 
 impl Default for History {
@@ -115,12 +115,12 @@ fn weight(step: &Step) -> usize {
 impl History {
     /// A history holding at most `ceiling` bytes of settings.
     pub fn bounded(ceiling: usize) -> History {
-        History { steps: Vec::new(), sizes: Vec::new(), marks: Vec::new(), made: 0, cursor: 0, ceiling, last: None }
+        History { steps: Vec::new(), kept: Vec::new(), made: 0, cursor: 0, ceiling, last: None, revision: 0 }
     }
 
     /// The bytes of settings the steps hold now.
     pub fn bytes(&self) -> usize {
-        self.sizes.iter().sum()
+        self.kept.iter().map(|k| k.size).sum()
     }
 
     pub fn can_undo(&self) -> bool {
@@ -142,7 +142,7 @@ impl History {
 
     /// The mark of the step the next undo takes back, so a host names that very step and no other.
     pub fn undo_mark(&self) -> Option<u64> {
-        self.cursor.checked_sub(1).and_then(|at| self.marks.get(at).copied())
+        self.cursor.checked_sub(1).and_then(|at| self.kept.get(at)).map(|k| k.mark)
     }
 
     /// The name of the next undo's gesture; an edit of the open frame has none.
@@ -164,22 +164,20 @@ impl History {
     fn push(&mut self, step: Step) {
         self.last = None;
         self.steps.truncate(self.cursor);
-        self.sizes.truncate(self.cursor);
-        self.marks.truncate(self.cursor);
-        self.sizes.push(weight(&step));
+        self.kept.truncate(self.cursor);
         self.made += 1;
-        self.marks.push(self.made);
+        self.kept.push(Kept { size: weight(&step), mark: self.made, when: SystemTime::now() });
         self.steps.push(step);
         let mut over = self.steps.len().saturating_sub(LIMIT);
-        let mut held: usize = self.sizes[over..].iter().sum();
+        let mut held: usize = self.kept[over..].iter().map(|k| k.size).sum();
         while held > self.ceiling && over + 1 < self.steps.len() {
-            held -= self.sizes[over];
+            held -= self.kept[over].size;
             over += 1;
         }
         self.steps.drain(..over);
-        self.sizes.drain(..over);
-        self.marks.drain(..over);
+        self.kept.drain(..over);
         self.cursor = self.steps.len();
+        self.revision += 1;
     }
 
     /// Records a gesture already applied, with what it sent to the ONI Trash; a photo it left
@@ -211,25 +209,27 @@ impl History {
                 top.before.entry(p).or_insert(was);
             }
             top.after.extend(after);
-            let at = self.sizes.len() - 1;
-            self.sizes[at] = weight(&self.steps[at]);
+            let at = self.kept.len() - 1;
+            self.kept[at].size = weight(&self.steps[at]);
+            self.revision += 1;
         } else if !self.record_with(&before, &after, "", None, None) {
             return None;
         }
         self.last = Some((path.to_owned(), class, now));
-        self.marks.last().copied()
+        self.kept.last().map(|k| k.mark)
     }
 
     /// What a step's gesture wrote after the step was laid, gathered into it while it stands under the cursor: its
     /// first before kept, its last after taken; false where it no longer stands.
     pub fn amend(&mut self, mark: u64, before: Settings, after: Settings) -> bool {
-        let Some(at) = self.marks[..self.cursor].iter().position(|m| *m == mark) else { return false };
+        let Some(at) = self.kept[..self.cursor].iter().position(|k| k.mark == mark) else { return false };
         let step = &mut self.steps[at];
         for (path, was) in before {
             step.before.entry(path).or_insert(was);
         }
         step.after.extend(after);
-        self.sizes[at] = weight(&self.steps[at]);
+        self.kept[at].size = weight(&self.steps[at]);
+        self.revision += 1;
         true
     }
 
@@ -296,6 +296,7 @@ impl History {
         use crate::project::Project;
         let at = if undone { self.cursor } else { self.cursor.wrapping_sub(1) };
         let Some(members) = self.steps.get_mut(at).and_then(|s| s.members.as_mut()) else { return };
+        self.revision += 1;
         let (end, other) = if undone { (&mut members.after, &mut members.before) } else { (&mut members.before, &mut members.after) };
         let stands = |list: &[Project], id: &Id| list.iter().find(|p| p.id == *id).cloned();
         for (id, kept) in end.iter_mut() {
@@ -317,11 +318,13 @@ impl History {
         } else if !undoing && self.can_undo() {
             self.cursor -= 1;
         }
+        self.revision += 1;
     }
 
     /// Every step names its photos and folders where `moves` sent them, so an undo after a folder
     /// is renamed reaches the files under their new name.
     pub fn follow(&mut self, moves: &[Move]) {
+        self.revision += 1;
         let moved = |path: &str| {
             moves.iter().find(|m| paths::holds(&m.from, path)).map_or_else(|| path.to_owned(), |m| paths::moved(path, &m.from, &m.to))
         };
@@ -359,6 +362,7 @@ impl History {
         }
         self.last = None;
         self.cursor -= 1;
+        self.revision += 1;
         Some(self.steps[self.cursor].clone())
     }
 
@@ -368,6 +372,7 @@ impl History {
         }
         self.last = None;
         self.cursor += 1;
+        self.revision += 1;
         Some(self.steps[self.cursor - 1].clone())
     }
 

@@ -29,6 +29,28 @@ impl EditorStore {
         }
     }
 
+    /// The state just after step `mark`, reached as the keys reach it, one undo or one redo at a time through `apply`;
+    /// the open photo's fields it moved.
+    pub fn go_to(&mut self, mark: u64) -> FieldSet {
+        // A step still waiting lands first, as before a key's undo, so the walk is counted from it.
+        self.release();
+        let mut changed = FieldSet::EMPTY;
+        while let Some(by) = self.history.walk_to(mark).filter(|by| *by != 0) {
+            changed = changed.union(self.apply(if by < 0 { Command::Undo } else { Command::Redo }).changed);
+            // A step refused, or one leaving the host its own landing to run, ends the walk: the host lays it first, as
+            // after a key, then goes on with what `walk_to` counts.
+            if self.history.walk_to(mark) == Some(by) || self.hands_over() {
+                break;
+            }
+        }
+        changed
+    }
+
+    /// A step's landing the host runs before another: a move, a rewrite off its thread, projects, a roll's marker or a failure to say.
+    fn hands_over(&self) -> bool {
+        self.walking.is_some() || self.regrouped.is_some() || self.marked.is_some() || self.failure.is_some() || self.deferring()
+    }
+
     /// A step that moved files is handed to the host as a walk, which runs it off its interface's
     /// thread, the open frame written first; the rest is laid here.
     pub(super) fn take_back(&mut self, step: Step, undoing: bool) -> FieldSet {

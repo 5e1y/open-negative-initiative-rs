@@ -16554,5 +16554,12 @@
     "title": "The benches take the website's captures: ONI_BENCH=archive, the screens in the light appearance, De-dust's reading and patches, the grid zoomed, the Details loupe at each dose",
     "status": "done",
     "detail": "bench::archive takes the gallery at a laptop's size, every folder unfolded, the Projects tab and the Gold filter; bench::screens names its shots <language>-light-<screen>.jpg in the light appearance and adds a contact sheet's export; bench::dedust takes the reading, the patches and a tile under the hand at ONI_DUST_SENSITIVITY; bench::grid drags zoomed in (ONI_GRID_ZOOM) or takes a whole roll by the Sheet key (ONI_GRID_WHOLE), then exports a contact sheet to ONI_SHEET_FILE; bench::loupe takes the Details tab at fit and at full size about ONI_AT at each dose of Sharpening and Chroma Denoise."
+  },
+  {
+    "id": 5319,
+    "type": "feature",
+    "title": "The history lays the bases of a History panel: each step's time and fields, a photo's steps with the state shown among them, a walk to any step through the keys' own undo and redo, and a signal to bind to",
+    "status": "done",
+    "detail": "History keeps beside each step what it weighs, its mark and when it was laid (Kept, one vector in place of sizes and marks), and a revision bumped by every change of the steps or of the cursor (History::revision). history::listing: Step::touches (a photo named without gathering the step's paths), Step::fields (the settings' fields it moved on any photo), History::of(path) (the steps that touched a photo in order, undone ones included, and how many stand done), History::walk_to(mark) (the undos or redos to the state just after a step). EditorStore::go_to(mark) walks there one Command::Undo or Command::Redo at a time through apply, ending at a step whose landing the host runs (a move, a rewrite off its thread, projects, a roll's marker, a failure), which the host lays as after a key before asking again. No panel, no Slint property, no new text: a gesture's step carries its translated label, an edit is named by the app's step_name as the Undo menu names it. Memory bound unchanged (LIMIT, BYTES). Checks: a_photos_steps_are_listed_in_order_across_slider_rests_and_batch_gestures, a_step_touching_two_photos_is_listed_under_both, the_state_shown_stands_among_a_photos_steps_after_undo_and_redo, going_to_a_step_is_the_walk_the_undo_and_redo_keys_take, a_walk_to_a_step_stops_where_the_host_lands_a_step_first, a_step_touches_every_photo_it_names_and_no_other."
   }
 ]
