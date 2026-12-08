@@ -3,10 +3,16 @@
 
 use std::collections::HashMap;
 
-/// Each English text and its translated forms, one unless the entry has a plural.
+/// Between a text's context and the text in a key, as gettext joins them: `@tr("context" => "text")` tells apart two
+/// texts written alike that two languages translate apart.
+pub const CONTEXT: char = '\u{4}';
+
+/// Each English text and its translated forms, one unless the entry has a plural; a text with a context is keyed
+/// `context`, `CONTEXT`, text.
 pub fn parse(text: &str) -> HashMap<String, Vec<String>> {
     let mut entries = HashMap::new();
     let (mut id, mut forms): (Option<String>, Vec<String>) = (None, Vec::new());
+    let mut context: Option<String> = None;
     // Which string a continuation line extends: the id, or a form by its index.
     let mut target: Option<Option<usize>> = None;
     let mut close = |id: &mut Option<String>, forms: &mut Vec<String>| {
@@ -19,11 +25,15 @@ pub fn parse(text: &str) -> HashMap<String, Vec<String>> {
         if line.starts_with('#') || line.is_empty() {
             continue;
         }
-        if let Some(rest) = line.strip_prefix("msgid ") {
+        if let Some(rest) = line.strip_prefix("msgctxt ") {
             close(&mut id, &mut forms);
-            id = Some(unquoted(rest));
+            context = Some(unquoted(rest));
+            target = None;
+        } else if let Some(rest) = line.strip_prefix("msgid ") {
+            close(&mut id, &mut forms);
+            id = Some(context.take().map_or_else(|| unquoted(rest), |c| format!("{c}{CONTEXT}{}", unquoted(rest))));
             target = Some(None);
-        } else if line.starts_with("msgid_plural ") || line.starts_with("msgctxt ") {
+        } else if line.starts_with("msgid_plural ") {
             target = None;
         } else if let Some(rest) = line.strip_prefix("msgstr[") {
             let (index, value) = rest.split_once(']').unwrap_or(("0", rest));

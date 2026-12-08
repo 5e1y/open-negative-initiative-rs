@@ -73,7 +73,7 @@ pub fn read_page(reply: impl Fn(String) + Send + 'static) -> bool {
 fn made(main: &MainWindow) -> Option<Rc<Manual>> {
     let made = crate::chrome::owned(main.window(), ManualWindow::new);
     let ui = made.map_err(|e| timing::line(&format!("manual: no window ({e}); the browser shows the page"))).ok()?;
-    crate::appearance::lay(&ui, crate::appearance::light());
+    crate::appearance::lay(&ui);
     place(&ui, main);
     let view: Rc<RefCell<Option<WebView>>> = Rc::default();
     let follow = view.clone();

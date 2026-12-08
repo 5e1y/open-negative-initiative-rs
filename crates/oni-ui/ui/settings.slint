@@ -14,6 +14,9 @@ export global AppSettings {
     // 0 the system's language, then English, French and Spanish, each named in its own language.
     in property <int> language;
     callback language-picked(int);
+    // Light, dark, then the system's, `oni_app::appearance::Appearance::ALL`'s order.
+    in property <int> appearance;
+    callback appearance-picked(int);
     in property <bool> keep-zoom;
     in property <bool> full-decode;
     in property <bool> screen-gamut;
@@ -74,6 +77,17 @@ component GeneralPage inherits Page {
             picked(i) => { AppSettings.language-picked(i); }
         }
         Label { role: TextRole.note; text: @tr("Automatic follows the system's language when the app speaks it, English otherwise."); }
+    }
+    Section {
+        inset: SectionStyle.flush;
+        foldable: false;
+        before: SectionStyle.sheet-before;
+        title: @tr("Appearance");
+        Tabs {
+            tabs: [@tr("appearance" => "Light"), @tr("appearance" => "Dark"), @tr("appearance" => "System")];
+            selected: AppSettings.appearance;
+            picked(i) => { AppSettings.appearance-picked(i); }
+        }
     }
     Section {
         inset: SectionStyle.flush;

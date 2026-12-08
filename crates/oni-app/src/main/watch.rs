@@ -54,6 +54,9 @@ pub(super) fn watch(window: &MainWindow, shell: &Standing, engine: &Shared) {
         {
             lifted.lifted();
         }
+        if let WindowEvent::ThemeChanged(theme) = event {
+            oni_app::appearance::system_changed(*theme == slint::winit_030::winit::window::Theme::Light);
+        }
         if let WindowEvent::Focused(focused) = event
             && let Some(focus) = ctl()
         {

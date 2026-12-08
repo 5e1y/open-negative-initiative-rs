@@ -22,6 +22,8 @@ impl Ctl {
         let p = me.clone();
         window.global::<AppSettings>().on_language_picked(move |i| p.pick_language(i));
         let p = me.clone();
+        window.global::<AppSettings>().on_appearance_picked(move |i| p.pick_appearance(i));
+        let p = me.clone();
         window.global::<AppSettings>().on_auto_balance_picked(move |i| {
             let auto = usize::try_from(i - 1).ok().and_then(|i| oni_core::balance::Auto::ALL.get(i));
             let name = auto.and_then(|a| serde_json::to_value(a).ok()).unwrap_or_else(|| crate::preferences::BALANCE_OFF.into());
@@ -71,6 +73,14 @@ impl Ctl {
         self.relocalised();
     }
 
+    /// The Settings' appearance, laid on every window at once.
+    fn pick_appearance(&self, index: i32) {
+        let Some(appearance) = usize::try_from(index).ok().and_then(|i| crate::appearance::Appearance::ALL.get(i).copied()) else { return };
+        self.remember(preferences::APPEARANCE, appearance.key().into());
+        crate::appearance::choose(appearance);
+        self.publish_settings();
+    }
+
     /// Every text the Rust side lays in the window, written again in the language now spoken.
     fn relocalised(self: &Rc<Self>) {
         self.publish_menus();
@@ -96,6 +106,8 @@ impl Ctl {
         let s = w.global::<AppSettings>();
         let chosen = crate::language::chosen(&self.state.borrow().preferences);
         s.set_language(chosen.and_then(|l| oni_i18n::Language::ALL.iter().position(|a| *a == l)).map_or(0, |i| i as i32 + 1));
+        let appearance = crate::appearance::chosen();
+        s.set_appearance(crate::appearance::Appearance::ALL.iter().position(|a| *a == appearance).unwrap_or(1) as i32);
         s.set_clicks(!self.state.borrow().muted);
         s.set_keep_zoom(crate::viewport::KEEP_ZOOM.load(Ordering::Relaxed));
         s.set_full_decode(crate::render::FULL_DECODE.load(Ordering::Relaxed));

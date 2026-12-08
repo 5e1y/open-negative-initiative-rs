@@ -33,7 +33,7 @@ pub fn unified<T>(build: impl FnOnce() -> T) -> T {
 /// The backend's attributes hook: every window is born in the app's appearance, and the one being built
 /// under `unified` loses its title bar's fill and title, its content running under it.
 pub fn attributes(attributes: WindowAttributes) -> WindowAttributes {
-    let attributes = platform::framed(attributes, crate::appearance::light());
+    let attributes = platform::framed(attributes, crate::appearance::framed());
     let attributes = platform::owned(attributes, OWNER.with(Cell::take));
     if !PENDING.with(|p| p.replace(false)) {
         return attributes;
@@ -50,10 +50,16 @@ pub fn owned<T>(owner: &slint::Window, build: impl FnOnce() -> T) -> T {
     built
 }
 
-/// The system's parts around the app in its appearance, whatever the system's own: on macOS the
+/// The system's parts around the app in its appearance, or the system's own for none: on macOS the
 /// application's, which its windows, menus, panels and alerts take; elsewhere `window`'s title bar.
-pub fn appearance(window: &slint::Window, light: bool) {
+pub fn appearance(window: &slint::Window, light: Option<bool>) {
     platform::appearance(window, light);
+}
+
+/// Whether the system's appearance, as `window` reads it while it keeps none of its own, is light.
+pub fn system_light(window: &slint::Window) -> bool {
+    use slint::winit_030::winit::window::Theme;
+    window.with_winit_window(|w| w.theme()).flatten() == Some(Theme::Light)
 }
 
 /// Centres the traffic lights in a bar `bar` points high and answers the room they take from the
@@ -120,20 +126,25 @@ mod platform {
     }
 
     /// A window keeps no appearance of its own, so it follows the application's, laid by `appearance`.
-    pub fn framed(attributes: WindowAttributes, _: bool) -> WindowAttributes {
+    pub fn framed(attributes: WindowAttributes, _: Option<bool>) -> WindowAttributes {
         attributes
     }
 
-    /// `NSApp.appearance`, Aqua or Dark Aqua, named: `NSAppearance`'s typed binding sits in an AppKit
-    /// feature the rest of the app never needs. Every window, menu, panel and alert without its own takes it.
-    pub fn appearance(_: &slint::Window, light: bool) {
+    /// `NSApp.appearance`, Aqua or Dark Aqua, named, nil for the system's: `NSAppearance`'s typed binding sits in an
+    /// AppKit feature the rest of the app never needs. Every window, menu, panel and alert without its own takes it.
+    pub fn appearance(_: &slint::Window, light: Option<bool>) {
         let Some(mtm) = objc2::MainThreadMarker::new() else { return };
-        let name = NSString::from_str(if light { "NSAppearanceNameAqua" } else { "NSAppearanceNameDarkAqua" });
         let app = objc2_app_kit::NSApplication::sharedApplication(mtm);
         // SAFETY: AppKit's class method and NSApplication's property since macOS 10.14, on the main thread;
         // an appearance AppKit does not know is nil, which leaves the system's.
         unsafe {
-            let named: Option<Retained<AnyObject>> = objc2::msg_send![objc2::class!(NSAppearance), appearanceNamed: &*name];
+            let named: Option<Retained<AnyObject>> = match light {
+                Some(light) => {
+                    let name = NSString::from_str(if light { "NSAppearanceNameAqua" } else { "NSAppearanceNameDarkAqua" });
+                    objc2::msg_send![objc2::class!(NSAppearance), appearanceNamed: &*name]
+                }
+                None => None,
+            };
             let _: () = objc2::msg_send![&*app, setAppearance: named.as_deref()];
         }
     }
@@ -246,14 +257,14 @@ mod platform {
         if light { Theme::Light } else { Theme::Dark }
     }
 
-    /// The system's title bar in the app's appearance from the window's birth.
-    pub fn framed(attributes: WindowAttributes, light: bool) -> WindowAttributes {
-        attributes.with_theme(Some(theme(light)))
+    /// The system's title bar in the app's appearance from the window's birth, the system's for none.
+    pub fn framed(attributes: WindowAttributes, light: Option<bool>) -> WindowAttributes {
+        attributes.with_theme(light.map(theme))
     }
 
     /// The title bar of a window already made; one not made yet takes it at birth (`framed`).
-    pub fn appearance(window: &slint::Window, light: bool) {
-        window.with_winit_window(|w| w.set_theme(Some(theme(light))));
+    pub fn appearance(window: &slint::Window, light: Option<bool>) {
+        window.with_winit_window(|w| w.set_theme(light.map(theme)));
     }
 
     /// Windows takes the icon from the window's own `icon`.

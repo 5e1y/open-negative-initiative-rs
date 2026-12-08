@@ -3,7 +3,7 @@
 
 use oni_app::app::{Options, Shell};
 use oni_app::preferences::{self, Preferences};
-use oni_app::{App, AppSettings, Bar, Menus};
+use oni_app::{App, AppSettings, Bar, DS, Menus};
 use oni_core::{Archive, EditorStore};
 use slint::ComponentHandle;
 use slint::platform::WindowEvent;
@@ -59,6 +59,12 @@ pub(crate) fn the_tile_size_and_the_muted_clicks_outlast_the_session() {
     sheet.invoke_language_picked(1);
     rig.pump();
     assert_eq!(first.window.global::<Menus>().get_titles().sound.as_str(), "Unmute Key Clicks", "twin: English again");
+    // The light appearance from the same page, laid at once; the dark one, ONI's own, until then.
+    assert_eq!((sheet.get_appearance(), first.window.global::<DS>().get_light()), (1, false));
+    sheet.invoke_appearance_picked(0);
+    rig.pump();
+    rig.shot("settings-general-light");
+    assert_eq!((sheet.get_appearance(), first.window.global::<DS>().get_light()), (0, true));
     sheet.set_section(1);
     assert_eq!((sheet.get_clicks(), sheet.get_keep_zoom()), (false, false), "silent and fitted by default");
     sheet.invoke_flip(oni_app::Act::ToggleSound);
@@ -71,6 +77,7 @@ pub(crate) fn the_tile_size_and_the_muted_clicks_outlast_the_session() {
     let kept = Preferences::load(&support);
     assert_eq!((kept.int(preferences::GALLERY_COLUMNS), kept.bool(preferences::SOUND_MUTED)), (Some(12), Some(false)));
     assert_eq!(kept.bool(preferences::KEEP_ZOOM), Some(true));
+    assert_eq!(kept.string(preferences::APPEARANCE), Some("light"));
     drop(first);
 
     let second = shell(&support);
@@ -79,10 +86,14 @@ pub(crate) fn the_tile_size_and_the_muted_clicks_outlast_the_session() {
     assert_eq!(menus.get_titles().sound.as_str(), "Mute Key Clicks");
     second.ctl.act(oni_app::Act::Settings);
     assert!(second.window.global::<AppSettings>().get_clicks(), "the sheet reads the kept choice");
+    assert!(second.window.global::<DS>().get_light(), "the next session opens light");
+    second.window.global::<AppSettings>().invoke_appearance_picked(1);
+    assert!(!second.window.global::<DS>().get_light(), "twin: dark again");
     drop(second);
 
     // Twin: a fresh support folder opens silent, the owner's default where Swift clicks.
     let fresh = shell(&root.join("Fresh"));
+    assert!(!fresh.window.global::<DS>().get_light(), "a fresh support folder opens dark");
     let menus = fresh.window.global::<Menus>();
     assert!(menus.get_live().smaller);
     assert_eq!(menus.get_titles().sound.as_str(), "Unmute Key Clicks");

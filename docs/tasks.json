@@ -16652,5 +16652,12 @@
     "status": "done",
     "title": "Every RAW rests in its camera's own channels, a slide's and a digital photo's as a colour negative's; Camera Matrix marks the matrix as the change",
     "detail": "PipelineSettings::rest reads every mosaic without the matrix (owner's call, 2026-12-08), so the film types differ by one thing less; a mode change carries nothing more; the block's dot and reset follow that rest. A photo already edited keeps its reading."
+  },
+  {
+    "id": 5331,
+    "type": "feature",
+    "status": "done",
+    "title": "Settings > General chooses the appearance: Light, Dark or the system's, laid on every window at once and kept",
+    "detail": "oni_app::appearance keeps the choice (preference `appearance`, dark when absent), lays each window once at its making and every window again on a change, the system's followed through winit's ThemeChanged; chrome pins or frees the system's frame (NSApp.appearance, a window's theme). The catalogues take a context, `@tr(\"appearance\" => \"Light\")`, gettext's msgctxt, as the grain's Light is another word in French. The session window check picks Light, reads it kept in the next session and Dark again (twin), a fresh support folder dark."
   }
 ]

@@ -74,7 +74,15 @@ fn texts(source: &str, call: &str, plural_bar: bool) -> Vec<Text> {
         }
         let at = skip_space(source, from);
         let Some((one, end)) = literal(source, at) else { continue };
-        let after = skip_space(source, end);
+        let mut after = skip_space(source, end);
+        // `@tr("context" => "text")`: the text keyed under its context, as the catalogue reads it.
+        let one = match source[after..].strip_prefix("=>").and_then(|_| literal(source, skip_space(source, after + 2))) {
+            Some((text, end)) if plural_bar => {
+                after = skip_space(source, end);
+                format!("{one}{}{text}", po::CONTEXT)
+            }
+            _ => one,
+        };
         let many = if plural_bar && source[after..].starts_with('|') {
             literal(source, skip_space(source, after + 1)).map(|(m, _)| m)
         } else if !plural_bar && call.starts_with("trn") && source[after..].starts_with(',') {
@@ -151,7 +159,11 @@ fn written(texts: &[(Text, BTreeSet<String>)], old: &str) -> String {
     for ((one, many), files) in texts {
         out.push('\n');
         out.push_str(&format!("#: {}\n", files.iter().cloned().collect::<Vec<_>>().join(" ")));
-        out.push_str(&format!("msgid {}\n", quoted(one)));
+        let (context, id) = one.split_once(po::CONTEXT).map_or((None, one.as_str()), |(c, t)| (Some(c), t));
+        if let Some(context) = context {
+            out.push_str(&format!("msgctxt {}\n", quoted(context)));
+        }
+        out.push_str(&format!("msgid {}\n", quoted(id)));
         let forms = kept.get(one).cloned().unwrap_or_default();
         match many {
             Some(many) => {
@@ -223,6 +235,10 @@ fn every_text_is_in_every_catalogue_and_keeps_its_places() {
 fn the_extraction_reads_slint_and_rust_calls_and_skips_longer_names() {
     let slint = r#"text: @tr("Open Folder…"); help: @tr("{n} photo" | "{n} photos" % count); x: attr("no");"#;
     assert_eq!(texts(slint, "@tr(", true), vec![("Open Folder…".to_string(), None), ("{n} photo".to_string(), Some("{n} photos".to_string()))]);
+    let told = r#"a: @tr("appearance" => "Light"); b: @tr("Light");"#;
+    assert_eq!(texts(told, "@tr(", true), vec![("appearance\u{4}Light".to_string(), None), ("Light".to_string(), None)], "a context keys its text apart");
+    let written = written(&[(("appearance\u{4}Light".to_string(), None), BTreeSet::new())], "header\n\n");
+    assert_eq!(entries(&written.replace("msgstr \"\"", "msgstr \"Clair\"")).get("appearance\u{4}Light"), Some(&vec!["Clair".to_string()]));
     let rust = r#"say(tr("Saved \u{2014} done")); let s = attr("no"); trn("{n} roll", "{n} rolls", n); x.str("no");"#;
     assert_eq!(texts(rust, "tr(", false), vec![("Saved \u{2014} done".to_string(), None)]);
     assert_eq!(texts(rust, "trn(", false), vec![("{n} roll".to_string(), Some("{n} rolls".to_string()))]);

@@ -1312,6 +1312,14 @@ msgid "Folders"
 msgstr "Carpetas"
 
 #: crates/oni-ui/ui/notice.slint
+msgid "New Colour Engine"
+msgstr "Nuevo motor de color"
+
+#: crates/oni-ui/ui/notice.slint
+msgid "ONI is reading this roll again, just once."
+msgstr "ONI vuelve a leer este rollo, solo una vez."
+
+#: crates/oni-ui/ui/notice.slint
 msgid "Your Edits, Brought Up to Date"
 msgstr "Tus ediciones, al día"
 
@@ -2368,6 +2376,25 @@ msgid "Automatic follows the system's language when the app speaks it, English o
 msgstr "Automático sigue el idioma del sistema cuando la app lo habla; si no, usa el inglés."
 
 #: crates/oni-ui/ui/settings.slint
+msgid "Appearance"
+msgstr "Apariencia"
+
+#: crates/oni-ui/ui/settings.slint
+msgctxt "appearance"
+msgid "Light"
+msgstr "Claro"
+
+#: crates/oni-ui/ui/settings.slint
+msgctxt "appearance"
+msgid "Dark"
+msgstr "Oscuro"
+
+#: crates/oni-ui/ui/settings.slint
+msgctxt "appearance"
+msgid "System"
+msgstr "Sistema"
+
+#: crates/oni-ui/ui/settings.slint
 msgid "Sound"
 msgstr "Sonido"
 
@@ -3069,7 +3096,7 @@ msgstr "No se pudo descargar Adobe DNG Converter: {error}"
 msgid "Adobe DNG Converter could not be installed: {error}"
 msgstr "No se pudo instalar Adobe DNG Converter: {error}"
 
-#: crates/oni-app/src/app/dng.rs crates/oni-app/src/app/export_card/job.rs crates/oni-app/src/starter.rs
+#: crates/oni-app/src/app/dng.rs crates/oni-app/src/app/export_card/job.rs crates/oni-app/src/app/rolls/channels.rs crates/oni-app/src/starter.rs
 msgid "{done} of {total}"
 msgstr "{done} de {total}"
 
@@ -4624,13 +4651,6 @@ msgstr "Equilibrar cada una corrige el color de las {count} fotos, cada una por 
 #: crates/oni-app/src/app/rolls/balance_words.rs
 msgid "Reading {done} of {total}…"
 msgstr "Leyendo {done} de {total}…"
-
-#: crates/oni-app/src/app/rolls/channels.rs
-msgid "New Colour Engine"
-msgstr "Nuevo motor de color"
-
-msgid "ONI is reading this roll again, just once."
-msgstr "ONI vuelve a leer este rollo, solo una vez."
 
 #: crates/oni-app/src/app/rolls/channels.rs
 msgid "Measure the Roll Again"

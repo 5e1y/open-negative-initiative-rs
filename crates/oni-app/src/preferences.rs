@@ -23,6 +23,8 @@ pub const FULL_DECODE: &str = "fullDecode";
 pub const KEEP_ZOOM: &str = "keepZoom";
 /// The language the app speaks, `en`, `fr` or `es`, a choice this build adds; the system's without it.
 pub const LANGUAGE: &str = "language";
+/// The interface's appearance: "light", "dark" or "system"; absent, the dark one.
+pub const APPEARANCE: &str = "appearance";
 /// The look's rows the last Copy Settings carried, which the next one opens on; the look whole without it.
 pub const COPY_CARRIES: &str = "copyCarries";
 /// Prepare the Roll ends on every frame together, a choice this build adds; without it, on the roll's first frame alone.

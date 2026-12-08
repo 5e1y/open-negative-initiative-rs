@@ -129,10 +129,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     });
     // The window's adapter is made here, while the hook still knows the main window is the one built.
     let building = Instant::now();
+    oni_app::appearance::choose(oni_app::appearance::Appearance::kept(&oni_app::preferences::Preferences::load(&support)));
     let window = oni_app::chrome::unified(|| {
         MainWindow::new().inspect(|w| {
             w.window();
-            oni_app::appearance::lay(w, oni_app::appearance::light());
+            oni_app::appearance::lay(w);
         })
     })?;
     let built = building.elapsed();

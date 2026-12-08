@@ -15,6 +15,8 @@ impl Shell {
 
     /// `new` on a window already built: the shell stands, then rises, its steps run in a row.
     pub fn with_window(window: MainWindow, store: EditorStore, engine: Shared, options: Options) -> Result<Shell, slint::PlatformError> {
+        crate::appearance::choose(crate::appearance::Appearance::kept(&Preferences::load(&options.support)));
+        crate::appearance::lay(&window);
         let shell = Self::standing(window, store, engine, options)?;
         for step in shell.rising() {
             step.run();

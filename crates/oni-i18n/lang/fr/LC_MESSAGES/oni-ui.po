@@ -1312,6 +1312,14 @@ msgid "Folders"
 msgstr "Dossiers"
 
 #: crates/oni-ui/ui/notice.slint
+msgid "New Colour Engine"
+msgstr "Nouveau moteur de couleurs"
+
+#: crates/oni-ui/ui/notice.slint
+msgid "ONI is reading this roll again, just once."
+msgstr "ONI relit cette pellicule, une seule fois."
+
+#: crates/oni-ui/ui/notice.slint
 msgid "Your Edits, Brought Up to Date"
 msgstr "Vos réglages mis à jour"
 
@@ -2368,6 +2376,25 @@ msgid "Automatic follows the system's language when the app speaks it, English o
 msgstr "Automatique suit la langue du système quand l’app la parle, l’anglais sinon."
 
 #: crates/oni-ui/ui/settings.slint
+msgid "Appearance"
+msgstr "Apparence"
+
+#: crates/oni-ui/ui/settings.slint
+msgctxt "appearance"
+msgid "Light"
+msgstr "Clair"
+
+#: crates/oni-ui/ui/settings.slint
+msgctxt "appearance"
+msgid "Dark"
+msgstr "Sombre"
+
+#: crates/oni-ui/ui/settings.slint
+msgctxt "appearance"
+msgid "System"
+msgstr "Système"
+
+#: crates/oni-ui/ui/settings.slint
 msgid "Sound"
 msgstr "Son"
 
@@ -3069,7 +3096,7 @@ msgstr "Adobe DNG Converter n’a pas pu être téléchargé : {error}"
 msgid "Adobe DNG Converter could not be installed: {error}"
 msgstr "Adobe DNG Converter n’a pas pu être installé : {error}"
 
-#: crates/oni-app/src/app/dng.rs crates/oni-app/src/app/export_card/job.rs crates/oni-app/src/starter.rs
+#: crates/oni-app/src/app/dng.rs crates/oni-app/src/app/export_card/job.rs crates/oni-app/src/app/rolls/channels.rs crates/oni-app/src/starter.rs
 msgid "{done} of {total}"
 msgstr "{done} sur {total}"
 
@@ -4624,13 +4651,6 @@ msgstr "Équilibrer chacune corrige la couleur des {count} photos, chacune pour 
 #: crates/oni-app/src/app/rolls/balance_words.rs
 msgid "Reading {done} of {total}…"
 msgstr "Lecture de {done} sur {total}…"
-
-#: crates/oni-app/src/app/rolls/channels.rs
-msgid "New Colour Engine"
-msgstr "Nouveau moteur de couleurs"
-
-msgid "ONI is reading this roll again, just once."
-msgstr "ONI relit cette pellicule, une seule fois."
 
 #: crates/oni-app/src/app/rolls/channels.rs
 msgid "Measure the Roll Again"
