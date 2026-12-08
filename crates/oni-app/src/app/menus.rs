@@ -186,7 +186,7 @@ impl Ctl {
 
 /// A step's name: its gesture's own, else the one slider an edit moved, as the panel names it, read on
 /// the open frame when the step wrote it; an edit that moved several values keeps none.
-fn step_name(step: &oni_library::history::Step, open: Option<&str>) -> Option<String> {
+pub(super) fn step_name(step: &oni_library::history::Step, open: Option<&str>) -> Option<String> {
     if !step.label.is_empty() {
         return Some(step.label.clone());
     }

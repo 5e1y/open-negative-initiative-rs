@@ -179,8 +179,10 @@ impl EditorStore {
         if let Some(group) = finish.joined.and_then(|key| self.measured.get_mut(&key)) {
             group.extend(step.1.keys().cloned());
         }
-        if let Some(label) = finish.label {
-            self.history.record_marked(&step.0, &step.1, &label(count), finish.marker);
+        match (finish.label, finish.back_to) {
+            (Some(label), Some(mark)) => self.history.record_back(&step.0, &step.1, &label(count), mark),
+            (Some(label), None) => self.history.record_marked(&step.0, &step.1, &label(count), finish.marker),
+            (None, _) => {}
         }
         count
     }

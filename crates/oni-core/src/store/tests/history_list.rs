@@ -140,3 +140,35 @@ fn a_walk_to_a_step_stops_where_the_host_lands_a_step_first() {
     assert_eq!((plain.walking.is_some(), plain.history().walk_to(1)), (false, Some(0)));
     let _ = (std::fs::remove_dir_all(&dir), std::fs::remove_dir_all(&plain_dir));
 }
+
+/// Each edit of `path` its history bar lists, by mark, and how many stand.
+fn shown(store: &EditorStore, path: &str) -> (Vec<u64>, usize) {
+    let shown = store.history().shown(path);
+    (shown.steps.iter().map(|e| e.mark).collect(), shown.standing)
+}
+
+#[test]
+fn a_photo_laid_back_on_its_step_stands_there_and_a_step_on_both_lays_both_back() {
+    let (mut store, dir, a, b) = five("back");
+    let vignette = |p: &str| Knob::Vignette.get(&sidecar::read(Path::new(p), false).unwrap().settings);
+    assert_eq!(shown(&store, &a), (vec![1, 4, 5], 3), "the medal is no edit");
+    assert_eq!(store.back_to(1, "Back to Vignette".into()), 1);
+    assert_eq!((Knob::Vignette.get(store.settings()), vignette(&a)), (0.5, 0.5), "a open and on disk at step 1");
+    assert_eq!((shown(&store, &a), shown(&store, &b)), ((vec![1, 4, 5], 1), (vec![3, 5], 2)), "b untouched");
+    assert_eq!(store.history().undo_label(), Some("Back to Vignette"), "one step the keys take back");
+    store.undo();
+    assert_eq!((shown(&store, &a), Knob::Vignette.get(store.settings())), ((vec![1, 4, 5], 3), Knob::Vignette.get(&PipelineSettings::default())));
+
+    // Both moved since the reset: laying it back lays both, one step, and each stands on it.
+    store.apply_at(Command::Set { knob: Knob::Vignette, value: 0.8 }, 10.0);
+    store.open(&b).unwrap();
+    store.apply_at(Command::Set { knob: Knob::Texture, value: 0.6 }, 11.0);
+    let marks = store.history().shown(&b).steps.iter().map(|e| e.mark).collect::<Vec<_>>();
+    assert_eq!(store.back_to(5, "Back to Reset".into()), 2);
+    assert_eq!((shown(&store, &a).1, shown(&store, &b)), (3, (marks, 2)), "each stands on the reset, its own edit greyed");
+    // Twins: a step laid back on its own state changes nothing and opens none; a mark gone lays nothing.
+    let revision = store.history().revision();
+    assert_eq!((store.back_to(5, "Again".into()), store.back_to(99, "Gone".into())), (0, 0));
+    assert_eq!(store.history().revision(), revision);
+    let _ = std::fs::remove_dir_all(&dir);
+}

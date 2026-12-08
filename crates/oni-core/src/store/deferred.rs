@@ -63,17 +63,19 @@ pub(super) struct Finish {
     pub(super) joined: Option<RollKey>,
     /// The medal its photos took: a step of medals, counting the photos it changed.
     pub(super) medal: Option<Medal>,
+    /// The step whose state it laid its photos back on, by its mark.
+    pub(super) back_to: Option<u64>,
 }
 
 impl Finish {
     /// A step named by `label` from the count of `targets` it changed, every frame where `targets` is empty.
     pub(super) fn named(label: impl Fn(usize) -> String + Send + 'static, targets: Vec<String>) -> Finish {
-        Finish { label: Some(Box::new(label)), targets, marker: None, when_changed: false, joined: None, medal: None }
+        Finish { label: Some(Box::new(label)), targets, marker: None, when_changed: false, joined: None, medal: None, back_to: None }
     }
 
     /// No step: an undo's or a redo's, whose step the history holds already.
     pub(super) fn silent() -> Finish {
-        Finish { label: None, targets: Vec::new(), marker: None, when_changed: false, joined: None, medal: None }
+        Finish { label: None, targets: Vec::new(), marker: None, when_changed: false, joined: None, medal: None, back_to: None }
     }
 
     pub(super) fn marked(self, marker: Option<oni_library::history::Marker>) -> Finish {

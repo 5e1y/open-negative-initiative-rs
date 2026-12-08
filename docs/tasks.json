@@ -16673,5 +16673,12 @@
     "status": "done",
     "title": "The canvas keys that fold the columns stay where they stood; a folded column slides out in 150 ms on an ease-out and peeks out of the card as the pointer nears its side",
     "detail": "canvas.slint lays the Library and Panel keys a column's width in while it is folded, so the hand finds each where it pressed it. Motion.reveal (150 ms, none under Reduce Motion) on Ease.out, cubic-bezier(0.16, 1, 0.3, 1), slides a column out; it goes back at once. The window's hook publishes the pointer (floating.slint global Pointer, from winit CursorMoved and CursorLeft); a FloatingColumn within ShellStyle.peek-zone (64 pt) of the card side it waits behind, on its rows, slides out ShellStyle.peek (16 pt, its inset included), and the pointer meeting it slides it out whole. The edge strips become floating.slint ColumnEdge. Checks: column_peek::a_folded_column_keeps_its_key_and_peeks_as_the_pointer_nears (keys kept, twin the card moved; no edge far from the side, a peek near it that reveals nothing, a reveal at the side), canvas_layout presses the key where it stood."
+  },
+  {
+    "id": 5334,
+    "type": "feature",
+    "status": "done",
+    "title": "History beside Undo and Redo opens a thin column at the window's right listing the open photo's edits newest first, one pill each with the setting's first three letters; a pill lays every photo its step wrote back on that step, opened together",
+    "detail": "oni-library History::shown(path) lists the done steps that wrote a photo, a step that laid photos back on an earlier one (Step.back_to) standing them there without a pill of its own; the pills after it stay greyed until a new edit drops them. EditorStore::back_to(mark, label) lays every photo of the step on its state then, one undoable step named Back to <setting>. The editor's bar gains History (Act.history, editor alone) after Redo; history_bar.slint lays the column (ShellStyle.history-width) beside the panel, the canvas narrower; app/gestures/back.rs publishes the pills and, a step on several photos, opens them together before laying them back. Session only, edits only. Checks: history_bar::the_history_column_lists_the_photos_edits_and_lays_it_back_on_one, oni-library back tests, oni-core history_list::a_photo_laid_back_on_its_step_stands_there_and_a_step_on_both_lays_both_back; toolbar and toolbar_fit read the editor's longer centre."
   }
 ]

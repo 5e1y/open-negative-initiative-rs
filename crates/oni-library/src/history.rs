@@ -6,9 +6,11 @@ use oni_settings::{Film, Id, Medal, PipelineSettings};
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::SystemTime;
 
+mod back;
 mod class;
 mod listing;
 pub use class::Class;
+pub use back::Shown;
 pub use listing::{Entry, Listing};
 
 pub type Settings = BTreeMap<String, PipelineSettings>;
@@ -23,6 +25,8 @@ pub struct Step {
     pub marker: Option<Marker>,
     pub medals: Option<Medals>,
     pub members: Option<Members>,
+    /// The mark of the step whose state this one laid its photos back on.
+    pub back_to: Option<u64>,
 }
 
 /// A folder's roll marker as the step found it and as it left it; `None` is a plain folder.
@@ -183,12 +187,12 @@ impl History {
     /// Records a gesture already applied, with what it sent to the ONI Trash; a photo it left
     /// unchanged is dropped, so undoing rewrites and re-thumbnails nothing already right.
     pub fn record(&mut self, before: &Settings, after: &Settings, label: &str, trash: Option<Trash>) {
-        self.record_with(before, after, label, trash, None);
+        self.record_with(before, after, label, trash, None, None);
     }
 
     /// `record`, with the roll marker the gesture wrote; a marker left as it was opens no step.
     pub fn record_marked(&mut self, before: &Settings, after: &Settings, label: &str, marker: Option<Marker>) {
-        self.record_with(before, after, label, None, marker);
+        self.record_with(before, after, label, None, marker, None);
     }
 
     /// Records an edit of the open frame `path`, with the other frames it wrote; it joins the step on
@@ -212,7 +216,7 @@ impl History {
             let at = self.kept.len() - 1;
             self.kept[at].size = weight(&self.steps[at]);
             self.revision += 1;
-        } else if !self.record_with(&before, &after, "", None, None) {
+        } else if !self.record_with(&before, &after, "", None, None, None) {
             return None;
         }
         self.last = Some((path.to_owned(), class, now));
@@ -234,7 +238,7 @@ impl History {
     }
 
     /// Whether a step was laid.
-    fn record_with(&mut self, before: &Settings, after: &Settings, label: &str, trash: Option<Trash>, marker: Option<Marker>) -> bool {
+    fn record_with(&mut self, before: &Settings, after: &Settings, label: &str, trash: Option<Trash>, marker: Option<Marker>, back_to: Option<u64>) -> bool {
         let changed: Settings = before
             .iter()
             .filter(|(path, was)| after.get(*path).is_some_and(|now| now != *was))
@@ -247,7 +251,7 @@ impl History {
         }
         let kept: Settings =
             after.iter().filter(|(p, _)| changed.contains_key(*p)).map(|(p, s)| (p.clone(), s.clone())).collect();
-        self.push(Step { before: changed, after: kept, label: label.to_owned(), trash, marker, ..Step::default() });
+        self.push(Step { before: changed, after: kept, label: label.to_owned(), trash, marker, back_to, ..Step::default() });
         true
     }
 

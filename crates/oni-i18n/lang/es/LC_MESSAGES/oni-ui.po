@@ -2655,6 +2655,14 @@ msgid "Show the Whole Roll Together ({})"
 msgstr "Mostrar todo el rollo junto ({})"
 
 #: crates/oni-ui/ui/toolbar.slint
+msgid "History"
+msgstr "Historial"
+
+#: crates/oni-ui/ui/toolbar.slint
+msgid "Edit History"
+msgstr "Historial de ediciones"
+
+#: crates/oni-ui/ui/toolbar.slint
 msgid "Feedback"
 msgstr "Comentarios"
 
@@ -3331,6 +3339,18 @@ msgstr "Para editar esta fotografía, prepara primero el rollo"
 #: crates/oni-app/src/app/gallery_view.rs crates/oni-app/src/app/gestures/busy.rs crates/oni-app/src/app/opening/missing.rs crates/oni-app/src/export.rs
 msgid "Writing…"
 msgstr "Escribiendo…"
+
+#: crates/oni-app/src/app/gestures/back.rs
+msgid "Edits"
+msgstr "Ediciones"
+
+#: crates/oni-app/src/app/gestures/back.rs
+msgid "{name}, {n} photos"
+msgstr "{name}, {n} fotos"
+
+#: crates/oni-app/src/app/gestures/back.rs
+msgid "Back to {name}"
+msgstr "Volver a {name}"
 
 #: crates/oni-app/src/app/gestures/busy.rs
 msgid "It stopped halfway: read the folder again to see where each file is."
@@ -4655,14 +4675,6 @@ msgstr "Leyendo {done} de {total}…"
 #: crates/oni-app/src/app/rolls/channels.rs
 msgid "Measure the Roll Again"
 msgstr "Medir de nuevo el rollo"
-
-#: crates/oni-app/src/app/rolls/film_base.rs
-msgid "Picked for the whole roll"
-msgstr "Elegida para todo el rollo"
-
-#: crates/oni-app/src/app/rolls/film_base.rs
-msgid "Not picked"
-msgstr "No elegida"
 
 #: crates/oni-app/src/app/rolls/film_base.rs
 msgid "Pick the Film Base"

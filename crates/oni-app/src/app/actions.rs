@@ -32,6 +32,10 @@ impl Ctl {
             Act::ToggleMode => self.toggle_mode(),
             Act::HidePanel => app.set_panel_hidden(!app.get_panel_hidden()),
             Act::HideLibrary => app.set_library_hidden(!app.get_library_hidden()),
+            Act::History => {
+                let historic = w.global::<oni_ui::Historic>();
+                historic.set_shown(!historic.get_shown());
+            }
             Act::Smaller | Act::Larger if app.get_gallery() => {
                 let by = if action == Act::Larger { 1 } else { -1 };
                 let columns = gallery::column_step(self.state.borrow().columns, by);

@@ -95,6 +95,11 @@ pub(in crate::app) struct Group {
 }
 
 impl Group {
+    /// Whether the frames shown together are `paths`, whatever their order.
+    pub(in crate::app) fn is(&self, paths: &[String]) -> bool {
+        self.paths.len() == paths.len() && paths.iter().all(|p| self.paths.contains(p))
+    }
+
     /// The frames whose sources are decoded, and how many there are.
     pub(in crate::app) fn loaded(&self) -> (usize, usize) {
         (self.negatives.iter().flatten().count(), self.paths.len())

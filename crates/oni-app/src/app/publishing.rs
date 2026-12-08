@@ -144,6 +144,7 @@ impl Ctl {
         bar.set_editing(!gallery);
         bar.set_archive(archive);
         self.publish_mode();
+        self.publish_history();
     }
 
     pub(super) fn place(&self, f: Field, at: f32) {

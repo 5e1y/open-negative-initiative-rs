@@ -107,6 +107,7 @@ mod headless;
 mod help;
 mod corners;
 mod help_card;
+mod history_bar;
 mod help_link;
 mod import_due;
 mod migration;

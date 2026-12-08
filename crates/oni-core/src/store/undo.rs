@@ -29,6 +29,15 @@ impl EditorStore {
         }
     }
 
+    /// Every photo step `mark` wrote laid back on the settings it left it with, one step named `label` that the photos'
+    /// lists read as standing there (`History::shown`); the photos it changed, none where the history no longer holds it.
+    pub fn back_to(&mut self, mark: u64, label: String) -> usize {
+        let Some(after) = self.history.step(mark).map(|step| step.after.clone()) else { return 0 };
+        let targets: Vec<String> = after.keys().cloned().collect();
+        let finish = Finish { back_to: Some(mark), ..Finish::named(move |_| label.clone(), targets.clone()) };
+        self.lay_finished(&targets, move |p, s| after.get(p).cloned().unwrap_or_else(|| s.clone()), finish)
+    }
+
     /// The state just after step `mark`, reached as the keys reach it, one undo or one redo at a time through `apply`;
     /// the open photo's fields it moved.
     pub fn go_to(&mut self, mark: u64) -> FieldSet {

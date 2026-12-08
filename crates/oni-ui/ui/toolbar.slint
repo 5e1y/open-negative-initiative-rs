@@ -12,6 +12,7 @@ import { KeyWords } from "key_words.slint";
 import { Pairing } from "pairing.slint";
 import { Menus } from "menus.slint";
 import { Library } from "library.slint";
+import { Historic } from "history_bar.slint";
 
 // The canvas's tools a bar key holds, each shown on the card while it holds.
 export enum CanvasTool { none, sheet, crop, dust, compare }
@@ -127,6 +128,8 @@ component History inherits ButtonGroup {
     joined: true;
     Key { compact: root.compact; action: Act.undo; word: @tr("Undo"); icon: Icons.undo; help: Bar.undo-title + " (" + KeyWords.command + "Z)"; enabled: Bar.can-undo; }
     Key { compact: root.compact; action: Act.redo; word: @tr("Redo"); icon: Icons.redo; help: Bar.redo-title + " (" + KeyWords.command-shift + "Z)"; enabled: Bar.can-redo; }
+    // Beside a photo alone: the column lists the open photo's edits.
+    if Bar.editing: Key { compact: root.compact; action: Act.history; word: @tr("History"); icon: Icons.list; help: @tr("Edit History"); on: Historic.shown; }
 }
 
 // The app's own keys, one group, the same in every mode.

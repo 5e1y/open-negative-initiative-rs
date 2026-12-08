@@ -11,6 +11,7 @@ import { CardStatus } from "card_status.slint";
 import { Canvas, Mark, CanvasCard } from "canvas.slint";
 import { Tree } from "library_tree.slint";
 import { FloatingColumn, ColumnEdge, Pointer } from "floating.slint";
+import { HistoryBar, Historic, HistoryPill } from "history_bar.slint";
 import { Navigator, FolderLine } from "navigator.slint";
 import { Pairing, PairingSheet } from "pairing.slint";
 import { AppSettings, SettingsSheet } from "settings.slint";
@@ -41,7 +42,7 @@ export { Gear, GearCard, GearKind, Kit, KitLink, KitPiece, KitMark } from "gear_
 export { KitPair, KitSearch } from "kit.slint";
 import { Sheets } from "sheets.slint";
 export { Flight, FlightRoute, Place, Walk, StageSpot } from "ds/ds.slint";
-export { Preparing, RollCell, Canvas, Mark, Act, KeyWords, Converting, DngStage, Menus, MenuTitles, MenuLive, Pointer }
+export { Preparing, RollCell, Canvas, Mark, Act, KeyWords, Converting, DngStage, Menus, MenuTitles, MenuLive, Pointer, Historic, HistoryPill }
 export { FieldProbe, ScrollProbe, DepthProbe, GroupProbe, OutsideProbe, SubmenuProbe, KeyboardProbe } from "ds/probes.slint";
 export { KeyProbe } from "ds/key_probe.slint";
 export { StateProbe, HueProbe, HeaderProbe, RowsProbe } from "ds/probe_states.slint";
@@ -325,6 +326,8 @@ export component MainWindow inherits AppWindow {
                     clip: root.exporting > 0;
                     Panel { x: root.exporting * self.width; y: 0; width: parent.width; height: parent.height; cache-rendering-hint: true; }
                 }
+                // The photo's edits at the window's right, the content beside it laid narrower.
+                if Historic.shown && !App.gallery && !Exporting.shown && !Preparing.shown: HistoryBar { }
                 if App.gallery && !Exporting.shown && !Preparing.shown: Info { }
                 if Preparing.shown: RollPanel { }
                 if Exporting.shown: Rectangle {

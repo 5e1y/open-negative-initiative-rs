@@ -170,6 +170,16 @@ impl EditorStore {
         transform: impl Fn(&str, &PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
         label: impl Fn(usize) -> String + Send + 'static,
     ) -> usize {
+        self.lay_finished(targets, transform, Finish::named(label, targets.to_vec()))
+    }
+
+    /// `lay_on`, its step recorded as `finish` asks.
+    pub(super) fn lay_finished(
+        &mut self,
+        targets: &[String],
+        transform: impl Fn(&str, &PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
+        finish: Finish,
+    ) -> usize {
         self.settle_under_way();
         if self.deferring() {
             return 0;
@@ -181,7 +191,7 @@ impl EditorStore {
             step = self.lay_open(next, targets);
         }
         let others: Vec<String> = targets.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        let deferred = self.deferred(step, &others, Finish::named(label, targets.to_vec()), move |p, s| Some(transform(p, s)));
+        let deferred = self.deferred(step, &others, finish, move |p, s| Some(transform(p, s)));
         self.launched(deferred)
     }
 }
