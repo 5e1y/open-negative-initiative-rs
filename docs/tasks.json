@@ -16757,5 +16757,12 @@
     "status": "done",
     "title": "ONI_BENCH=captures plays a script of steps through the app's own acts and takes its shots, for the site's and the manual's captures",
     "detail": "bench/captures.rs reads ONI_SCRIPT one step a line (a double-quoted word may hold spaces, # a comment) and plays it through the app's acts, callbacks and pointer events on a 50 ms timer, each step waiting up to 600 s on the state it names (until read, editor, landed, full, staged, window-step, prepared, base-awaited and others): size, act, tab, tile, open, nav, filter, film, capture, stock, prepare-roll, step, measure-window, base-arm, base-skip, base-pick, set, notch, fold, editor, ratio, crop, click, move, scroll, key, zoom-full, preset steps, and shot, which writes the window as it stands into ONI_SHOTS. A bench, run only under ONI_BENCH: it retakes the site's captures in any state the app reaches, a balance pressed, a format or a proof chip chosen, a block unfolded."
+  },
+  {
+    "id": 5346,
+    "type": "change",
+    "status": "done",
+    "title": "docs/parameter-map.md maps every conversion parameter, its place in the render chain, its control's typology and the anomalies a modular redesign should answer",
+    "detail": "131 conversion parameters, 121 stored in the sidecar (Look 82, Roll 28, Frame 11), placed on the 26-stage render chain and on the screens that hold them; twelve control typologies (continuous and notched sliders, linked groups, segments, toggles, live pickers, curve, equaliser, levels track, hue wheel, canvas tool, action key) with their props; twelve anomalies, among them the parameter list copied by hand about seven times, auto modes keeping one fact in three or four places, dyeSet written with no render reader, and offers_paper always true (paper().is_some() || paper().is_none())."
   }
 ]
