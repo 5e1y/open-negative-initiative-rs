@@ -152,7 +152,7 @@ pub(crate) fn a_roll_prepared_without_its_base_waits_on_its_pick_and_one_pick_la
         let r = reference_of(&path(n)).unwrap();
         assert!(r.id == open.id && r.base == open.base && r.black == open.black && !r.awaiting_base, "{n} on the same base: {r:?}");
     }
-    assert!(panel.get_base_folded() && !panel.get_base_summary().is_empty() && !canvas.get_picking_base(), "folded on its pick");
+    assert!(panel.get_base_folded() && !canvas.get_picking_base(), "folded on its pick");
     println!("shot {}", rig.shot("film-base-folded").display());
     // Twin of the lock: the same click on the colour's title folds it now, and opens it again.
     common::click(rig, w, colour_title(w).middle());
@@ -234,7 +234,6 @@ pub(crate) fn a_roll_skips_its_base_once_for_every_frame_its_pick_still_offered(
     rig.until("the base skipped", Duration::from_secs(60), || !panel.get_base_awaited() && panel.get_base_folded());
     rig.settle();
     assert!(!shown("Skip") && !panel.get_base_picked(), "no Skip once skipped, no base picked");
-    assert_eq!(panel.get_base_summary().as_str(), "Not picked");
     rig.until("the roll's frames written", Duration::from_secs(10), || ["B.tif", "C.tif"].iter().all(|n| reference_of(&path(n)).is_some_and(|r| !r.awaiting_base)));
     assert!(["A.tif", "B.tif", "C.tif"].iter().all(|n| reference_of(&path(n)).is_some_and(|r| r.base.is_none())), "the blacks as the frames read them");
     println!("shot {}", rig.shot("film-base-skipped").display());

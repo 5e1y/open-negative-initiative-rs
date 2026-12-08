@@ -1,5 +1,5 @@
 // Film Base: the roll's bare film picked on the photo, first in the Colour tab of a measured negative's roll; open
-// until it is picked, the rest of the colour waiting on it, then folded on what it holds.
+// until it is picked, the rest of the colour waiting on it, then folded on its title alone.
 import { Section, Slider, Label, TextRole, Button, ButtonKind, ButtonGroup, GroupAlign } from "../ds/ds.slint";
 import { Preparing } from "../prepare_state.slint";
 import { PanelState } from "state.slint";
@@ -12,7 +12,6 @@ export component FilmBaseBlock inherits Section {
     place: "panel/base_block.slint";
     foldable: !PanelState.base-awaited;
     folded <=> PanelState.base-folded;
-    summary: PanelState.base-summary;
     fold-toggled(f) => { PanelState.base-fold-toggled(f); }
     // The keycap arms the pick, which the card's ring and its tab show; pressed again or Escape lets it go. Skip, while
     // the roll waits, lets it go on without its bare film: a keycap on the same socket, the pick keeping the room.

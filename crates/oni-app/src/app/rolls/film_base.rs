@@ -67,7 +67,6 @@ impl Ctl {
         panel.set_base_picked(base.picked);
         panel.set_base_folded(folded);
         panel.set_base_armed(armed && base.shown && !folded);
-        panel.set_base_summary(if base.picked { tr("Picked for the whole roll") } else { tr("Not picked") }.into());
         panel.set_base_radius_fraction(fraction);
         panel.set_base_radius_readout(crate::fields::number(radius, 0, false, crate::fields::Unit::Pixels).into());
         let editing = !w.global::<App>().get_gallery() && panel.get_tab() == PanelTab::Color;
