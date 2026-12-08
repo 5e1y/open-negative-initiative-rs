@@ -46,8 +46,8 @@ pub struct PipelineSettings {
     pub capture_stops: f32,
     #[serde(rename = "primariesConverted")]
     pub primaries_converted: bool,
-    /// A RAW read in its camera's own channels, balanced at its decode's white, with no colour matrix: every RAW's rest;
-    /// false is unwritten, the camera's matrix carrying them into the working primaries.
+    /// A RAW read in its camera's own channels, balanced at its decode's white, with no colour matrix: a film's rest, a
+    /// digital photo's resting on its matrix; false is unwritten, the camera's matrix carrying them into the working primaries.
     #[serde(rename = "cameraChannels", skip_serializing_if = "std::ops::Not::not", default)]
     pub camera_channels: bool,
     #[serde(rename = "sourceEncoding", skip_serializing_if = "Option::is_none", default)]
@@ -174,9 +174,9 @@ impl PipelineSettings {
         block.print_paper = (!mode.is_slide()).then_some(PaperStock::ONI_DEFAULT);
         block.density_ceiling = density_axis::rest(mosaic, mode);
         block.levels = LevelsSet::neutral(mode, block.density_ceiling);
-        // Every RAW is read in its camera's own channels, whatever its film: a matrix no hand steers, made for a scene,
-        // sank a negative's thin blue layer under its bare film (owner's call).
-        block.camera_channels = mosaic;
+        // A film's RAW is read in its camera's own channels: a matrix made for a scene sank a negative's thin blue layer
+        // under its bare film. A digital photo's is a scene, read through its matrix, which its films were tuned on (owner's call).
+        block.camera_channels = mosaic && !mode.is_digital();
         if mode.is_digital() {
             block = block.picking(VirtualStock::NEUTRAL);
         }
@@ -294,6 +294,9 @@ impl PipelineSettings {
             }
             if self.print_paper == from.print_paper {
                 moved.print_paper = to.print_paper;
+            }
+            if self.camera_channels == from.camera_channels {
+                moved.camera_channels = to.camera_channels;
             }
         }
         moved

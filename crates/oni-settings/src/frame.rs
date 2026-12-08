@@ -331,7 +331,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_colour_negatives_raw_rests_on_its_own_channels_and_a_roll_measured_through_the_matrix_owes_them() {
+    fn a_films_raw_rests_on_its_own_channels_a_digital_photos_on_its_matrix_and_a_roll_measured_through_it_owes_them() {
         use crate::{ConversionMode, PipelineSettings};
         let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
         assert!(s.camera_channels);
@@ -342,9 +342,9 @@ mod tests {
         assert!(!read.camera_channels && serde_json::to_value(&old).unwrap().get("cameraChannels").is_none());
         s.roll_reference = Some(RollReference { camera_channels: true, ..old });
         assert!(!s.owes_channels());
-        // A slide's, a monochrome roll's and a digital photo's RAW rest on their own channels too; a scanned TIFF has none.
+        // A slide's and a monochrome roll's RAW rest on their own channels too, a digital photo's on its matrix; a TIFF has none.
         for mode in [ConversionMode::Positive, ConversionMode::Monochrome, ConversionMode::Digital] {
-            assert!(PipelineSettings::rest(mode, true).camera_channels, "{mode:?}");
+            assert_eq!(PipelineSettings::rest(mode, true).camera_channels, !mode.is_digital(), "{mode:?}");
             assert!(!PipelineSettings::rest(mode, false).camera_channels, "twin: {mode:?} from no mosaic");
         }
         assert!(!PipelineSettings::rest(ConversionMode::Negative, false).camera_channels);
