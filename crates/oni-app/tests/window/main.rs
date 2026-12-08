@@ -43,6 +43,7 @@ mod kit_failures;
 mod kit_vault;
 mod column_edges;
 mod column_menu;
+mod column_peek;
 mod crop_session;
 mod frame_gesture;
 mod frame_owner;

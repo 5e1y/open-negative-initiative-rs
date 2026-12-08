@@ -1,0 +1,67 @@
+//! A column folded leaves its key where it stood; folded, it peeks out of the card's side as the pointer nears
+//! that side, and slides out whole once the pointer meets it.
+
+use i_slint_backend_testing::{ElementHandle, ElementRoot};
+use oni_app::{MainWindow, Pointer};
+use slint::platform::WindowEvent;
+use slint::{ComponentHandle, LogicalPosition};
+
+use crate::common;
+use crate::panel_bindings::opened;
+
+/// The window's x of the first element whose accessible label starts with `prefix`.
+fn key_x(w: &MainWindow, prefix: &str) -> f32 {
+    let keys: Vec<ElementHandle> = w.root_element().query_descendants().match_descendants().find_all();
+    let key = keys.into_iter().find(|e| e.accessible_label().is_some_and(|l| l.starts_with(prefix)));
+    key.unwrap_or_else(|| panic!("a key labelled {prefix:?}")).absolute_position().x
+}
+
+fn left_of(w: &MainWindow, name: &str) -> f32 {
+    ElementHandle::find_by_element_type_name(w, name).next().unwrap_or_else(|| panic!("a {name}")).absolute_position().x
+}
+
+/// The pointer where winit would put it: the window's hook publishes it, then Slint hears the move.
+fn pointer(rig: &common::Rig, w: &MainWindow, x: f32, y: f32) {
+    w.global::<Pointer>().set_x(x);
+    w.global::<Pointer>().set_y(y);
+    rig.window.dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(x, y) });
+    rig.pump();
+}
+
+pub(crate) fn a_folded_column_keeps_its_key_and_peeks_as_the_pointer_nears() {
+    let Some(app) = opened("column-peek") else { return };
+    let common::App { rig, shell, .. } = &app;
+    let (ctl, w) = (shell.ctl.clone(), &shell.window);
+    pointer(rig, w, 700.0, 300.0);
+    let (library, panel, card) = (key_x(w, "Hide the Library"), key_x(w, "Hide the Panel"), left_of(w, "CanvasCard"));
+
+    ctl.act(oni_app::Act::HideLibrary);
+    ctl.act(oni_app::Act::HidePanel);
+    rig.settle();
+    // Twin: the card under the keys did move, by the column's width.
+    assert!(left_of(w, "CanvasCard") < card - 100.0, "the card spans the library's room");
+    assert!((key_x(w, "Show the Library") - library).abs() < 0.5, "the library's key stays where it stood");
+    assert!((key_x(w, "Show the Panel") - panel).abs() < 0.5, "the panel's key stays where it stood");
+
+    // Far from the side, the folded library waits out of sight; near it, its edge peeks out, unrevealed.
+    let side = left_of(w, "CanvasCard");
+    let out = || ElementHandle::find_by_element_type_name(w, "FloatingColumn").next().map(|e| e.absolute_position().x + e.size().width - side);
+    pointer(rig, w, 200.0, 300.0);
+    rig.settle();
+    assert_eq!(out(), None, "twin: far from the side no edge shows");
+    pointer(rig, w, 40.0, 300.0);
+    rig.settle();
+    rig.shot("column-peek");
+    let peek = out().expect("the peeking library");
+    assert!(peek > 4.0 && peek < 40.0, "near the side the column's edge peeks out, {peek} points");
+    assert!(!w.get_revealed_library(), "a peek is no reveal");
+
+    // Met by the pointer, it slides out whole; back on the card, it goes.
+    pointer(rig, w, 4.0, 300.0);
+    assert!(w.get_revealed_library(), "the pointer at the side slides it out");
+    rig.settle();
+    assert!(out().expect("the revealed library") > 200.0, "revealed, the column stands whole");
+    pointer(rig, w, 700.0, 300.0);
+    rig.settle();
+    assert!(!w.get_revealed_library() && out().is_none(), "back on the card it hides whole");
+}

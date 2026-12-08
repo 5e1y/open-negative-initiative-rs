@@ -30,6 +30,14 @@ pub(super) fn watch(window: &MainWindow, shell: &Standing, engine: &Shared) {
     window.window().on_winit_window_event(move |window, event| {
         if let WindowEvent::CursorMoved { position, .. } = event {
             cursor.set((position.x, position.y));
+            if let Some(w) = told.upgrade() {
+                let scale = window.scale_factor();
+                w.global::<oni_app::Pointer>().set_x(position.x as f32 / scale);
+                w.global::<oni_app::Pointer>().set_y(position.y as f32 / scale);
+            }
+        }
+        if let (WindowEvent::CursorLeft { .. }, Some(w)) = (event, told.upgrade()) {
+            w.global::<oni_app::Pointer>().set_x(-1.0);
         }
         if let WindowEvent::KeyboardInput { event: key, .. } = event
             && key.state == ElementState::Pressed

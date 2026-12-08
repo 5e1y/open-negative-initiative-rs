@@ -10,7 +10,7 @@ import { Info } from "info_sidebar.slint";
 import { CardStatus } from "card_status.slint";
 import { Canvas, Mark, CanvasCard } from "canvas.slint";
 import { Tree } from "library_tree.slint";
-import { FloatingColumn } from "floating.slint";
+import { FloatingColumn, ColumnEdge, Pointer } from "floating.slint";
 import { Navigator, FolderLine } from "navigator.slint";
 import { Pairing, PairingSheet } from "pairing.slint";
 import { AppSettings, SettingsSheet } from "settings.slint";
@@ -41,7 +41,7 @@ export { Gear, GearCard, GearKind, Kit, KitLink, KitPiece, KitMark } from "gear_
 export { KitPair, KitSearch } from "kit.slint";
 import { Sheets } from "sheets.slint";
 export { Flight, FlightRoute, Place, Walk, StageSpot } from "ds/ds.slint";
-export { Preparing, RollCell, Canvas, Mark, Act, KeyWords, Converting, DngStage, Menus, MenuTitles, MenuLive }
+export { Preparing, RollCell, Canvas, Mark, Act, KeyWords, Converting, DngStage, Menus, MenuTitles, MenuLive, Pointer }
 export { FieldProbe, ScrollProbe, DepthProbe, GroupProbe, OutsideProbe, SubmenuProbe, KeyboardProbe } from "ds/probes.slint";
 export { KeyProbe } from "ds/key_probe.slint";
 export { StateProbe, HueProbe, HeaderProbe, RowsProbe } from "ds/probe_states.slint";
@@ -301,30 +301,18 @@ export component MainWindow inherits AppWindow {
                         gallery: App.gallery;
                         editor-line: Canvas.status;
                     }
-                    // `floating(_:)`: a hidden column's edge strip slides it over the card while hovered.
-                    if root.library-floats: TouchArea {
-                        x: 0; y: 0;
-                        width: Space.m;
-                        height: card.height;
-                        changed has-hover => { if (self.has-hover) { root.revealed-library = true; } }
-                    }
-                    if root.panel-floats: TouchArea {
-                        y: 0;
-                        x: parent.width - self.width;
-                        width: Space.m;
-                        height: card.height;
-                        changed has-hover => { if (self.has-hover) { root.revealed-panel = true; } }
-                    }
+                    if root.library-floats: ColumnEdge { room: parent.width; height: card.height; met => { root.revealed-library = true; } }
+                    if root.panel-floats: ColumnEdge { trailing: true; room: parent.width; height: card.height; met => { root.revealed-panel = true; } }
                     if root.library-floats: FloatingColumn {
                         revealed <=> root.revealed-library;
-                        room: parent.width; card-hovered: card-area.has-hover;
+                        room: parent.width; origin: parent.absolute-position; card-hovered: card-area.has-hover;
                         width: ShellStyle.library-width + 2 * Space.s; height: card.height;
                         // Laid by the card's column, inside its inset: sized on the strip, it ran past the card.
                         Tree { beside-photo: true; floating: true; cache-rendering-hint: true; }
                     }
                     if root.panel-floats: FloatingColumn {
                         revealed <=> root.revealed-panel; trailing: true;
-                        room: parent.width; card-hovered: card-area.has-hover;
+                        room: parent.width; origin: parent.absolute-position; card-hovered: card-area.has-hover;
                         width: ShellStyle.panel-width + 2 * Space.s; height: card.height;
                         Panel { }
                     }

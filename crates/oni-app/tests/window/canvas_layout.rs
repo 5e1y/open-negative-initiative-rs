@@ -133,7 +133,7 @@ pub(crate) fn the_shell_lays_its_pieces_where_swift_does() {
     // `statusMedalTarget` beside a photo: the picker shows for the open frame.
     assert!(lib.get_editor_medal_shown(), "the editor's status bar carries the medal picker");
 
-    // The canvas's leading key hides the Library; the same key, now at the card's edge, brings it back.
+    // The canvas's leading key hides the Library; the same key, where it stood, brings it back.
     let tab_y = CARD_TOP + 8.0 + 4.0;
     click(rig, 260.0 + KEY + 12.0, CARD_TOP + 20.0);
     assert!(app.get_library_hidden(), "the column key hid the Library");
@@ -169,8 +169,8 @@ pub(crate) fn the_shell_lays_its_pieces_where_swift_does() {
     // Back beside the photo, the column key brings the Library back.
     open(rig, shell, "A00");
     rig.settle();
-    click(rig, KEY + 12.0, CARD_TOP + 20.0);
-    assert!(!app.get_library_hidden(), "the key shows the Library again");
+    click(rig, 260.0 + KEY + 12.0, CARD_TOP + 20.0);
+    assert!(!app.get_library_hidden(), "the key, where it stood, shows the Library again");
 
     // A file that never decodes says so on the canvas; a fine one says nothing.
     ctl.act(oni_app::Act::ToggleMode);

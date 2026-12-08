@@ -119,6 +119,8 @@ export global Motion {
     out property <duration> travel: Motion.reduced ? 0ms : 420ms;
     // A panel's pane taken from the tab bar sliding in from the side the tabs were crossed, at the pill's pace.
     out property <duration> pane: Motion.reduced ? 0ms : TabsStyle.slide;
+    // A hidden column sliding out over the card, or peeking from its edge as the pointer nears it, on `Ease.out`.
+    out property <duration> reveal: Motion.reduced ? 0ms : 150ms;
     // The editor walking to the next or the previous photo, quick so the arrows never wait on it, on `Ease.firm`.
     out property <duration> walk: Motion.reduced ? 0ms : 200ms;
     // How far a photo left steps aside as the editor walks to its neighbour, the next one coming from as far.
@@ -139,6 +141,8 @@ export global Ease {
     out property <easing> firm: spring(0);
     // `DS.Motion.grab`, the tab pill's and the panes' lively spring: response 0.22 s, damping 0.62.
     out property <easing> lively: spring(0.38);
+    // A move that starts at once and settles softly into place, as a column slid out from the window's edge.
+    out property <easing> out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 // The overlay scroller AppKit draws for every Swift scroll view: a knob over the edge, no gutter.
@@ -376,6 +380,10 @@ export global ShellStyle {
     // Between the bar's groups, three times a group's own gap between its keys, so they read at a glance.
     out property <length> bar-gap: Space.l;
     out property <length> bar-height: ButtonStyle.bar-key + 2 * Space.s;
+    // A hidden column's edge: the pointer within `peek-zone` of the card's side slides it out by `peek`, its own
+    // inset included, to say the edge itself brings it whole.
+    out property <length> peek-zone: 4 * Space.m;
+    out property <length> peek: 2 * Space.s;
     // The export slot a hair narrower than `AppBar`'s (owner's call).
     out property <length> export-width: DS.control-app-bar-export-width - Space.m;
     out property <length> filter-width: 92px;

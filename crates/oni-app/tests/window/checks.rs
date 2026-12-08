@@ -179,6 +179,7 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(slider_hand::a_slider_taken_away_under_the_hand_lets_go_at_the_button),
     check!(column_menu::a_revealed_column_stays_while_its_menu_holds_the_pointer),
     check!(column_menu::a_column_removed_while_revealed_comes_back_hidden),
+    check!(column_peek::a_folded_column_keeps_its_key_and_peeks_as_the_pointer_nears),
     check!(density::a_screen_of_another_density_renders_the_canvas_and_the_plots_again),
     check!(picture_plots::the_readout_is_its_plot_alone),
     check!(picture_plots::the_curves_inputs_are_read_while_their_plot_is_open_alone),

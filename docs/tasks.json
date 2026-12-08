@@ -16659,5 +16659,19 @@
     "status": "done",
     "title": "Settings > General chooses the appearance: Light, Dark or the system's, laid on every window at once and kept",
     "detail": "oni_app::appearance keeps the choice (preference `appearance`, dark when absent), lays each window once at its making and every window again on a change, the system's followed through winit's ThemeChanged; chrome pins or frees the system's frame (NSApp.appearance, a window's theme). The catalogues take a context, `@tr(\"appearance\" => \"Light\")`, gettext's msgctxt, as the grain's Light is another word in French. The session window check picks Light, reads it kept in the next session and Dark again (twin), a fresh support folder dark."
+  },
+  {
+    "id": 5332,
+    "type": "ui",
+    "status": "done",
+    "title": "A folded Film Base block says nothing beside its title: the base it read lies open in the block alone",
+    "detail": "base_block drops its summary, PanelState.base-summary and its writer in rolls::film_base go. Check: film_base (the folded title carries no summary)."
+  },
+  {
+    "id": 5333,
+    "type": "ui",
+    "status": "done",
+    "title": "The canvas keys that fold the columns stay where they stood; a folded column slides out in 150 ms on an ease-out and peeks out of the card as the pointer nears its side",
+    "detail": "canvas.slint lays the Library and Panel keys a column's width in while it is folded, so the hand finds each where it pressed it. Motion.reveal (150 ms, none under Reduce Motion) on Ease.out, cubic-bezier(0.16, 1, 0.3, 1), slides a column out; it goes back at once. The window's hook publishes the pointer (floating.slint global Pointer, from winit CursorMoved and CursorLeft); a FloatingColumn within ShellStyle.peek-zone (64 pt) of the card side it waits behind, on its rows, slides out ShellStyle.peek (16 pt, its inset included), and the pointer meeting it slides it out whole. The edge strips become floating.slint ColumnEdge. Checks: column_peek::a_folded_column_keeps_its_key_and_peeks_as_the_pointer_nears (keys kept, twin the card moved; no edge far from the side, a peek near it that reveals nothing, a reveal at the side), canvas_layout presses the key where it stood."
   }
 ]
