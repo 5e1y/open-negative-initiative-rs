@@ -16785,5 +16785,12 @@
     "status": "done",
     "title": "The captures bench's words check has a twin that fails as it should",
     "detail": "bench/captures.rs: the twin of the quoted-run check fed a line that also splits into three words, so it failed on a sound parser; it now feeds the run without its quotes, which splits."
+  },
+  {
+    "id": 5350,
+    "type": "fix",
+    "status": "done",
+    "title": "The Camera Matrix block is marked and reset against its photo's own rest",
+    "detail": "A digital RAW rests on its camera's matrix, so after a photo's Reset the block showed modified and its reset turned the matrix off. PipelineSettings::rests_in_channels holds the rest both PipelineSettings::rest and the block read (roll_tab::channels_rest); the block's mark is camera_channels off that rest and its reset lays it (PanelState.camera-matrix-modified, camera-matrix-reset)."
   }
 ]

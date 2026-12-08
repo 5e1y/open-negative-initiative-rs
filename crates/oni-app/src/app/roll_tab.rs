@@ -87,6 +87,11 @@ pub fn toggled(flat: &FlatField, on: bool) -> FlatField {
     next
 }
 
+/// Whether the photo's RAW rests in its camera's own channels: what the Camera Matrix block's reset lays and is marked against.
+pub fn channels_rest(s: &PipelineSettings) -> bool {
+    PipelineSettings::rests_in_channels(s.mode, s.decoded_from_mosaic)
+}
+
 /// The Film block's tab for a photo: its stock's place.
 /// The photo shot on `stock`: the one it stands on kept, another placed on its own reference and effects, as Prepare the
 /// Roll places a roll's; a photo shot on no film left as it is.
@@ -110,6 +115,8 @@ impl Ctl {
         panel.on_encoding_reset(move || p.write_settings(|s| s.source_encoding = None));
         let p = me.clone();
         panel.on_camera_matrix_toggled(move |on| p.write_settings(|s| s.camera_channels = !on));
+        let p = me.clone();
+        panel.on_camera_matrix_reset(move || p.write_settings(|s| s.camera_channels = channels_rest(s)));
         let p = me.clone();
         panel.on_flat_field_toggled(move |on| p.write_settings(|s| s.flat_field = toggled(&s.flat_field, on)));
         let p = me.clone();
@@ -219,6 +226,7 @@ impl Ctl {
         panel.set_encoding_modified(settings.source_encoding.is_some());
         panel.set_raw_file(settings.decoded_from_mosaic);
         panel.set_camera_matrix(!settings.camera_channels);
+        panel.set_camera_matrix_modified(settings.camera_channels != channels_rest(&settings));
     }
 }
 
@@ -234,6 +242,17 @@ mod tests {
         assert_eq!((on.temperature, on.tint), (0.3, -0.2), "the colour stays as the hand left it");
         let off = toggled(&dialled, false);
         assert_eq!(off, FlatField { mask: FlatFieldMask::None, ..dialled.clone() }, "twin: off touches nothing else");
+    }
+
+    #[test]
+    fn the_camera_matrix_block_is_marked_off_its_photos_rest_a_digital_raw_resting_on_the_matrix() {
+        let marked = |s: &PipelineSettings| s.camera_channels != channels_rest(s);
+        for mode in [ConversionMode::Negative, ConversionMode::Digital] {
+            let rest = PipelineSettings::rest(mode, true);
+            assert!(!marked(&rest), "{mode:?} at rest");
+            assert!(marked(&PipelineSettings { camera_channels: !rest.camera_channels, ..rest.clone() }), "twin: {mode:?} toggled");
+        }
+        assert!(!PipelineSettings::rest(ConversionMode::Digital, true).camera_channels, "a digital RAW rests on its matrix");
     }
 
     #[test]

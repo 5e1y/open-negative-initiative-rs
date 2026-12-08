@@ -174,13 +174,17 @@ impl PipelineSettings {
         block.print_paper = (!mode.is_slide()).then_some(PaperStock::ONI_DEFAULT);
         block.density_ceiling = density_axis::rest(mosaic, mode);
         block.levels = LevelsSet::neutral(mode, block.density_ceiling);
-        // A film's RAW is read in its camera's own channels: a matrix made for a scene sank a negative's thin blue layer
-        // under its bare film. A digital photo's is a scene, read through its matrix, which its films were tuned on (owner's call).
-        block.camera_channels = mosaic && !mode.is_digital();
+        block.camera_channels = PipelineSettings::rests_in_channels(mode, mosaic);
         if mode.is_digital() {
             block = block.picking(VirtualStock::NEUTRAL);
         }
         block
+    }
+
+    /// Whether a RAW rests in its camera's own channels: a film's does, as a matrix made for a scene sank a negative's thin
+    /// blue layer under its bare film; a digital photo's is a scene, read through the matrix its films were tuned on.
+    pub fn rests_in_channels(mode: ConversionMode, mosaic: bool) -> bool {
+        mosaic && !mode.is_digital()
     }
 
     /// A colour negative's RAW whose roll was measured through the camera's matrix: its roll is owed a measure in the
