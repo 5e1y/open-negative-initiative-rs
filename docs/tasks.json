@@ -16701,5 +16701,12 @@
     "status": "done",
     "title": "A version's key in the history lies on no face, chosen or not: its letters lit and a white tab at the column's left edge, a canvas mode's marker, show it chosen, two while two compare.",
     "detail": "history_bar.slint VersionKey: a ghost Button (tag), glyph-ink Colour.ink while chosen, a Rectangle ToolStyle.marker wide at x 0 in Colour.ink, its right corners rounded as the tabs under the bar's mode keys. ds/button.slint: a ghost reads the hand's modifier on its press (adding) before it declines to sink, so ⌘-click still adds a second version to compare. Check: window history_bar::the_pin_keeps_versions_and_two_chosen_compare_under_their_names ⌘-clicks V2 through the window (twin: without the ghost reading the modifier, Compare stays shut and it fails)."
+  },
+  {
+    "id": 5338,
+    "type": "feature",
+    "status": "done",
+    "title": "A step of the history is the same key as a version: letters on no face, the step shown lit and marked by the white tab at the column's left edge, the others grey, the dropped ones fainter.",
+    "detail": "history_bar.slint: VersionKey becomes HistoryKey (letters, help, marked, removes; clicked(adding), removed), which both the versions and the steps take; a step names no removal, so it shows no corner cross. Checks: window history_bar (both checks unchanged: the steps keyed by their letters, the versions' ⌘-click and corner cross)."
   }
 ]
