@@ -16645,5 +16645,12 @@
     "status": "done",
     "title": "ONI 2.0.4: colour negatives read in the camera's own colours, their rolls measured again once; Windows renders under DXC",
     "detail": "crates/oni-app 2.0.4 over #5326 to #5328 and the work since 2.0.3 (#5310 to #5325); notes in the releases repo's updates/OpenNegative-2.0.4.html."
+  },
+  {
+    "id": 5330,
+    "type": "change",
+    "status": "done",
+    "title": "Every RAW rests in its camera's own channels, a slide's and a digital photo's as a colour negative's; Camera Matrix marks the matrix as the change",
+    "detail": "PipelineSettings::rest reads every mosaic without the matrix (owner's call, 2026-12-08), so the film types differ by one thing less; a mode change carries nothing more; the block's dot and reset follow that rest. A photo already edited keeps its reading."
   }
 ]

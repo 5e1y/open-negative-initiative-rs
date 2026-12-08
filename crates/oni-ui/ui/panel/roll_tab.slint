@@ -146,8 +146,8 @@ export component RollPane inherits Pane {
         place: "panel/roll_tab.slint";
         // No store block: the switch writes the reading alone.
         block: 0;
-        modified: !PanelState.camera-matrix;
-        reset(b) => { PanelState.camera-matrix-toggled(true); }
+        modified: PanelState.camera-matrix;
+        reset(b) => { PanelState.camera-matrix-toggled(false); }
         folded-by-default: true;
         Toggle { label: @tr("Camera colour matrix"); on: PanelState.camera-matrix; toggled(on) => { PanelState.camera-matrix-toggled(on); } }
     }

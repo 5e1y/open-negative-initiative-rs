@@ -77,7 +77,7 @@ export global PanelState {
     callback encoding-reset();
     // A RAW, read through its camera's colour matrix or in the camera's own channels.
     in property <bool> raw-file;
-    in property <bool> camera-matrix: true;
+    in property <bool> camera-matrix: false;
     callback camera-matrix-toggled(bool);
     // `FlatFieldBlock`: its mask picker, the sliders acting once a mask is chosen.
     in property <bool> monochrome;

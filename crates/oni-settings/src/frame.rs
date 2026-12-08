@@ -342,10 +342,12 @@ mod tests {
         assert!(!read.camera_channels && serde_json::to_value(&old).unwrap().get("cameraChannels").is_none());
         s.roll_reference = Some(RollReference { camera_channels: true, ..old });
         assert!(!s.owes_channels());
-        // Twin: a slide, a monochrome roll, a digital photo and a scanned TIFF keep the matrix and owe nothing.
-        for (mode, mosaic) in [(ConversionMode::Positive, true), (ConversionMode::Monochrome, true), (ConversionMode::Digital, true), (ConversionMode::Negative, false)] {
-            assert!(!PipelineSettings::rest(mode, mosaic).camera_channels, "{mode:?} {mosaic}");
+        // A slide's, a monochrome roll's and a digital photo's RAW rest on their own channels too; a scanned TIFF has none.
+        for mode in [ConversionMode::Positive, ConversionMode::Monochrome, ConversionMode::Digital] {
+            assert!(PipelineSettings::rest(mode, true).camera_channels, "{mode:?}");
+            assert!(!PipelineSettings::rest(mode, false).camera_channels, "twin: {mode:?} from no mosaic");
         }
+        assert!(!PipelineSettings::rest(ConversionMode::Negative, false).camera_channels);
     }
 
     #[test]
