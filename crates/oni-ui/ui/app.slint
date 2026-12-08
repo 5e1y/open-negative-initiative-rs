@@ -35,7 +35,8 @@ import { Menus, MenuTitles, MenuLive } from "menus.slint";
 import { Shown } from "sheet_count.slint";
 
 export { DS, Motion, Clicks, Outside, Tip, Tips, TipBox, Icons, Store, Plots, PanelState, PanelTab, RollState, InfoKind, DetailLoupe, Framing, Dedust, CorrectionRow, Bar, Library, Tile, Heading, TreeRow, TreePin, TreeDrag, TrashLine, StockCount, MenuLine, Navigator, FolderLine, Pairing, AppSettings, Upgraded, Remeasure, Starter, Exporting, ExportLine, PaperRow, SheetTile }
-export { Editors } from "editors.slint";
+import { Editors } from "editors.slint";
+export { Editors }
 export { Presets, PresetCard, CarriesLine, Advice, Choice, Help, News, ConsoleWindow, ManualWindow, Wrapped, WrappedScene, WrappedKind, WrappedLine, WrappedSwatch }
 export { MaskDialog, Confirm, Absent, Unsaved, Told, Stocks, StockRow, StockCell, StockLine, Canister }
 export { Gear, GearCard, GearKind, Kit, KitLink, KitPiece, KitMark } from "gear_state.slint";
@@ -86,6 +87,8 @@ export component MainWindow inherits AppWindow {
     property <bool> panel-floats: root.beside-photo && App.panel-hidden;
     changed library-floats => { root.revealed-library = false; }
     changed panel-floats => { root.revealed-panel = false; }
+    property <bool> light: DS.light;
+    changed light => { Editors.relit(); }
     // `mode == .gallery`: the grid mounts afresh each time it shows, and lands on the open photo.
     out property <bool> grid-shown: App.gallery && !Exporting.shown && !Preparing.shown;
     // A new screen gives the keyboard to its photos and takes the tooltip down, a key of the last one gone

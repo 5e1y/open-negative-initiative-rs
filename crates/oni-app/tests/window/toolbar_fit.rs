@@ -199,14 +199,10 @@ pub(crate) fn undo_and_redo_head_the_centre_past_a_rule_in_the_editor_and_the_ga
     rig.settle();
     let at = |label: &str| common::the(w, Role::Button, label);
     let gap = |a: common::Placed, b: common::Placed| b.x - (a.x + a.width);
-    // The history's group ends on the editor's History key, on Redo in the gallery, which lists no photo's edits.
-    let ends = [("the editor", "BACK", "Sheet", "Paste All", "History", "Edit History"), ("the gallery", "EDIT", "ADD FOLDER…", "ADD FOLDER…", "Redo", "Redo")];
-    for (screen, mode, first, last, end_word, end_help) in ends {
-        let (undo, redo, end, first, reset) = (at("Undo"), at("Redo"), at(end_word), at(first), at("Reset"));
-        let joined = |a: common::Placed, b: common::Placed| a.x == b.x || gap(a, b).abs() < 0.5;
-        assert!(joined(undo, redo) && joined(redo, end), "{screen}: Undo, Redo and History one group: {undo:?} {redo:?} {end:?}");
-        assert!(gap(end, first) > 0.0, "{screen}: the history's group, then the centre's first key: {undo:?} {end:?} {first:?}");
-        let (history, reset_rule) = (gap(end, first), gap(at(last), reset));
+    for (screen, mode, first, last) in [("the editor", "BACK", "Sheet", "Paste All"), ("the gallery", "EDIT", "ADD FOLDER…", "ADD FOLDER…")] {
+        let (undo, redo, first, reset) = (at("Undo"), at("Redo"), at(first), at("Reset"));
+        assert!(gap(undo, redo).abs() < 0.5 && gap(redo, first) > 0.0, "{screen}: Undo, Redo, then the centre's first key: {undo:?} {redo:?} {first:?}");
+        let (history, reset_rule) = (gap(redo, first), gap(at(last), reset));
         assert!((history - reset_rule).abs() < 0.5, "{screen}: the rule after Redo, {history} pt, the one before Reset, {reset_rule} pt");
         // Twin: the mode key no longer has the history beside it, a bar's gap away.
         assert!(gap(at(mode), undo) > history, "{screen}: Undo beside the mode key, {} pt off", gap(at(mode), undo));
@@ -217,8 +213,7 @@ pub(crate) fn undo_and_redo_head_the_centre_past_a_rule_in_the_editor_and_the_ga
             rig.settle();
             let height = w.global::<Bar>().get_height();
             let key = |prefix: &str| common::keys_named(w, prefix).into_iter().filter(|k| k.y < height).fold(None, |r: Option<common::Placed>, k| Some(r.filter(|r| r.x > k.x).unwrap_or(k)));
-            // A worded key reads its word, a folded one its tooltip.
-            let (redo, reset) = (key(end_help).or_else(|| key(end_word)).expect("the history's last key"), key("Reset").expect("Reset"));
+            let (redo, reset) = (key("Redo").expect("Redo"), key("Reset").expect("Reset"));
             let mut keys: Vec<_> = common::placed_all(w, Role::Button).into_iter().filter(|k| k.y < height).collect();
             keys.sort_by(|a, b| a.x.total_cmp(&b.x));
             let next = keys.iter().find(|k| k.x > redo.x + redo.width - 0.5).copied().expect("a key after Redo");
@@ -228,7 +223,7 @@ pub(crate) fn undo_and_redo_head_the_centre_past_a_rule_in_the_editor_and_the_ga
         let folded = gaps(NARROWEST);
         println!("shot {}", rig.shot(&format!("bar-folded-{}", screen.replace(' ', "-"))).display());
         let worded = gaps(AIR_13);
-        println!("{screen}: the gaps after the history and before Reset, {folded:?} folded, {worded:?} worded");
+        println!("{screen}: the gaps after Redo and before Reset, {folded:?} folded, {worded:?} worded");
         let bar_gap = w.global::<oni_app::DS>().get_space_lg();
         assert!((folded.0 - bar_gap).abs() < 0.5 && (folded.1 - bar_gap).abs() < 0.5, "{screen}: folded, the bar's gap alone: {folded:?}");
         assert!(worded.0 > folded.0 + bar_gap - 0.5 && worded.1 > folded.1 + bar_gap - 0.5, "{screen}: worded, a rule in each gap: {worded:?}");

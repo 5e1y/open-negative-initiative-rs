@@ -29,9 +29,11 @@ export component FloatingColumn inherits TouchArea {
     in property <length> room;
     in property <Point> origin;
     in property <bool> card-hovered;
-    // The pointer nearing the card's side on the column's rows: the column's edge peeks out.
+    // The pointer on the card nearing its side on the column's rows: the column's edge peeks out. Past the side lies
+    // another column, as the history's, whose hand must not stir it.
     property <length> side: root.origin.x + (root.trailing ? root.room : 0px);
-    property <bool> peeking: Pointer.x >= 0 && abs(Pointer.x - root.side) < ShellStyle.peek-zone
+    property <length> inside: root.trailing ? root.side - Pointer.x : Pointer.x - root.side;
+    property <bool> peeking: Pointer.x >= 0 && root.inside >= 0 && root.inside < ShellStyle.peek-zone
         && Pointer.y > root.origin.y && Pointer.y < root.origin.y + root.height;
     property <int> entered-at;
     property <bool> held;

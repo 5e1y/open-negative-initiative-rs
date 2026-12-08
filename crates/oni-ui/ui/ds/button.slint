@@ -1,6 +1,6 @@
 // The key every screen presses: flat, or a `Keycap` of the Swift app where `keycap` asks for one; its
 // kinds and sizes, a glyph, a word or both, a swatch.
-import { Colour, Space, Stroke, State, ButtonStyle, ScannerStyle, Motion } from "theme.slint";
+import { Colour, Space, Stroke, State, ButtonStyle, ScannerStyle, Motion, Radius, Type } from "theme.slint";
 import { Label, Icon, Tone, Tones, Tips, Clicks } from "base.slint";
 
 import { Keycap, KeycapVariant, Depth } from "depth.slint";
@@ -126,6 +126,8 @@ export component Button inherits Rectangle {
     in property <color> ground: transparent;
     // As wide as tall, a glyph alone.
     in property <bool> square;
+    // A step's few letters, as the history lists them: a square key, its corners tighter and its word set regular.
+    in property <bool> tag;
     // A keycap lit as on the dark ground whatever the appearance: a brand screen's, on its black stage.
     in property <bool> dark-ground;
     // A flat key standing on the canvas's ground, whose face stays the keycap's.
@@ -178,14 +180,14 @@ export component Button inherits Rectangle {
         duration: root.sinking ? Depth.press-time : Depth.release-time;
         easing: root.sinking ? cubic-bezier(0, 0, 0, 1) : cubic-bezier(0.79, 0.03, 0.43, 1);
     }
-    property <length> radius: root.mini ? ButtonStyle.small-radius : ButtonStyle.radius;
+    property <length> radius: root.tag ? Radius.picture : root.mini ? ButtonStyle.small-radius : ButtonStyle.radius;
     property <length> pad: root.mini ? ButtonStyle.small-padding : root.stacked ? (root.keycap ? ButtonStyle.bar-cap-padding : ButtonStyle.bar-key-padding)
         : root.plated && root.keycap ? ButtonStyle.bar-cap-padding : ButtonStyle.padding;
     property <length> glyph: root.glyph-size > 0 ? root.glyph-size : root.mini ? ButtonStyle.mini-glyph : ButtonStyle.icon;
     property <length> legend: root.legend-size > 0 ? root.legend-size : root.keycap ? (root.mini ? ButtonStyle.mini-legend : ButtonStyle.legend)
         : root.mini ? ButtonStyle.legend : ButtonStyle.word-legend;
     // Capitals, bold and spaced, are the keycap's: a flat key or a ghost shows its word as written.
-    property <int> weight: root.keycap ? ButtonStyle.legend-weight : ButtonStyle.word-weight;
+    property <int> weight: root.keycap ? ButtonStyle.legend-weight : root.tag ? Type.regular : ButtonStyle.word-weight;
     property <length> tracking: root.keycap ? ButtonStyle.legend-tracking : 0px;
     property <bool> worded: root.text != "";
     property <string> word: root.keycap ? root.text.to-uppercase() : root.text;

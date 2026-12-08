@@ -21,6 +21,9 @@ pub fn wire(ctl: &Rc<Ctl>, window: &MainWindow) {
     });
 
     let p = ctl.clone();
+    g.on_relit(move || p.plots_relit());
+
+    let p = ctl.clone();
     g.on_placed(move |plot, x, y| {
         let Some(plot) = Plot::from_index(plot) else { return };
         p.editors.gestures.borrow_mut().origins[plot as usize] = (f64::from(x), f64::from(y));

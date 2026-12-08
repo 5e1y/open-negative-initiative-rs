@@ -948,16 +948,20 @@ msgid "Keep this open, reproduce the fault, then Copy. If the app has to be forc
 msgstr "Deja esto abierto, reproduce el fallo y pulsa Copiar. Si hay que forzar la salida de la app, el archivo de arriba lo conserva todo."
 
 #: crates/oni-ui/ui/history_bar.slint
-msgid "Forget This Version"
-msgstr "Olvidar esta versión"
-
-#: crates/oni-ui/ui/history_bar.slint
-msgid "Keep This Version"
-msgstr "Guardar esta versión"
-
-#: crates/oni-ui/ui/history_bar.slint
 msgid "{}: {}click a second version to compare them"
 msgstr "{}: {}clic en una segunda versión para compararlas"
+
+#: crates/oni-ui/ui/history_bar.slint
+msgid "Delete {}"
+msgstr "Eliminar {}"
+
+#: crates/oni-ui/ui/history_bar.slint
+msgid "Unpin This Version"
+msgstr "Desfijar esta versión"
+
+#: crates/oni-ui/ui/history_bar.slint
+msgid "Pin This Version"
+msgstr "Fijar esta versión"
 
 #: crates/oni-app/src/app/gestures/told.rs crates/oni-app/src/app/prepare/steps.rs crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/info_sidebar.slint crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Film Stock"
@@ -2207,6 +2211,14 @@ msgstr "Salir de Eliminar polvo"
 msgid "Puts back the corrections this photo had when De-dust opened, and leaves."
 msgstr "Devuelve a esta foto las correcciones que tenía al abrirse Eliminar polvo, y sale."
 
+#: crates/oni-ui/ui/panel.slint
+msgid "Hide the History"
+msgstr "Ocultar el historial"
+
+#: crates/oni-ui/ui/panel.slint
+msgid "Show the History"
+msgstr "Mostrar el historial"
+
 #: crates/oni-ui/ui/prepare.slint
 msgid "Even out the light"
 msgstr "Uniformizar la luz"
@@ -2665,14 +2677,6 @@ msgstr "Volver a una sola foto"
 #: crates/oni-ui/ui/toolbar.slint
 msgid "Show the Whole Roll Together ({})"
 msgstr "Mostrar todo el rollo junto ({})"
-
-#: crates/oni-ui/ui/toolbar.slint
-msgid "History"
-msgstr "Historial"
-
-#: crates/oni-ui/ui/toolbar.slint
-msgid "Edit History"
-msgstr "Historial de ediciones"
 
 #: crates/oni-ui/ui/toolbar.slint
 msgid "Feedback"

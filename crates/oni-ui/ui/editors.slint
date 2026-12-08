@@ -45,6 +45,8 @@ export global Editors {
     // Raised once the window is wired: every plot then reports its size and place again.
     in property <int> epoch;
     callback resized(int, length, length);
+    // The appearance turned: every plot is traced again on its new ground.
+    callback relit();
     // Where a plot sits in the window, which a pointer check aims at.
     callback placed(int, length, length);
     callback pointer(int, int, length, length, bool);
@@ -60,7 +62,9 @@ export global Editors {
     callback slider-step(int, int);
 }
 
+// On the panel readout's ground, as the histogram above them.
 component EditorPlot inherits Plot {
+    ground: Colour.readout;
     property <int> epoch: Editors.epoch;
     changed epoch => { Editors.resized(self.plot, self.width, self.height); Editors.placed(self.plot, self.window-x, self.window-y); }
     resized(p, w, h) => { Editors.resized(p, w, h); }

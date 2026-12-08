@@ -65,3 +65,31 @@ pub(crate) fn a_folded_column_keeps_its_key_and_peeks_as_the_pointer_nears() {
     rig.settle();
     assert!(!w.get_revealed_library() && out().is_none(), "back on the card it hides whole");
 }
+
+/// Past the card's right side stands the history's column: the pointer on it leaves the folded panel still, while
+/// the pointer on the card near that side peeks it out.
+pub(crate) fn the_history_beside_a_folded_panel_leaves_it_still() {
+    let Some(app) = opened("history-peek") else { return };
+    let common::App { rig, shell, .. } = &app;
+    let (ctl, w) = (shell.ctl.clone(), &shell.window);
+    pointer(rig, w, 300.0, 300.0);
+    ctl.act(oni_app::Act::HidePanel);
+    ctl.act(oni_app::Act::History);
+    rig.settle();
+    let card = ElementHandle::find_by_element_type_name(w, "CanvasCard").next().expect("the card");
+    let side = card.absolute_position().x + card.size().width;
+    let bar = ElementHandle::find_by_element_type_name(w, "HistoryBar").next().expect("the history's column");
+    let (bar_x, bar_width) = (bar.absolute_position().x, bar.size().width);
+    assert!(bar_x >= side - 0.5, "the column stands past the card's side, {bar_x} against {side}");
+    let out = || ElementHandle::find_by_element_type_name(w, "FloatingColumn").next().map(|e| side - e.absolute_position().x);
+
+    pointer(rig, w, bar_x + bar_width / 2.0, 300.0);
+    rig.settle();
+    assert_eq!(out(), None, "the hand on the history stirs no panel");
+    assert!(!w.get_revealed_panel());
+    // Twin: on the card near the same side, the panel's edge peeks out.
+    pointer(rig, w, side - 20.0, 300.0);
+    rig.settle();
+    let peek = out().expect("the peeking panel");
+    assert!(peek > 4.0 && peek < 40.0, "near the side the panel's edge peeks out, {peek} points");
+}

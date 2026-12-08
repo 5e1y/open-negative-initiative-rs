@@ -1,7 +1,8 @@
 // The badges: a short word on a capsule, a tag, a disc, a tint or a foil seal.
 import { DS } from "tokens.slint";
-import { Colour, Space, Radius, Type, SurfaceStyle, SealStyle, Foil, ButtonStyle } from "theme.slint";
-import { Label, Tips, TextRole } from "base.slint";
+import { Colour, Space, Radius, Type, SurfaceStyle, SealStyle, Foil, ButtonStyle, Stroke } from "theme.slint";
+import { Label, Tips, TextRole, Tone, Tones } from "base.slint";
+import { Icons } from "icons.slint";
 
 // `DSBadge`'s and `DSGoldSealView`'s gauges.
 export global BadgeStyle {
@@ -9,6 +10,9 @@ export global BadgeStyle {
     out property <length> seal-height: DS.control-seal-height * 1px;
     out property <length> seal-padding: DS.control-seal-padding * 1px;
     out property <length> seal-size: DS.typo-seal-size;
+    // The cross on a key's corner that removes what the key names, and its glyph.
+    out property <length> corner: 16px;
+    out property <length> corner-glyph: 8px;
 }
 
 // What a badge says by its colour: a caution on the canvas, a value over the photo, a foil seal, a
@@ -149,5 +153,32 @@ export component Badge inherits Rectangle {
                 if (self.has-hover) { root.read(); }
             }
         }
+    }
+}
+
+// A cross on a tag's corner, shown while the hand is on the tag: a disc on the key's face, its cross reddening under the
+// hand, that removes what the tag names.
+export component CornerCross inherits Rectangle {
+    in property <string> help;
+    callback clicked();
+    out property <bool> under-hand: touch.has-hover;
+    width: BadgeStyle.corner;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: ButtonStyle.face;
+    border-width: Stroke.line;
+    border-color: Colour.separator;
+    accessible-role: button;
+    accessible-label: root.help;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        width: BadgeStyle.corner-glyph;
+        height: self.width;
+        source: Icons.close;
+        colorize: touch.has-hover ? Colour.destructive-ink : Tones.ink(Tone.secondary);
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+        changed has-hover => { Tips.hover(self.has-hover, root.help, self.absolute-position.x, self.absolute-position.y + self.height); }
     }
 }

@@ -70,3 +70,42 @@ pub(crate) fn the_curves_inputs_are_read_while_their_plot_is_open_alone() {
     rig.until("a render asked anew", Duration::from_secs(60), || renders() > rendered);
     rig.until("the curves traced at once", Duration::from_secs(10), || plots.get_curves_revision() > traced);
 }
+
+/// The curves' plot's pixels, straight RGBA.
+fn curves_pixels(plots: &Plots) -> Vec<slint::Rgba8Pixel> {
+    plots.get_curves().to_rgba8().expect("the curves' plot in pixels").as_slice().to_vec()
+}
+
+/// How many of the plot's pixels went darker and how many lighter from `before` to `after`, by their least channel.
+fn darkened(before: &[slint::Rgba8Pixel], after: &[slint::Rgba8Pixel]) -> (usize, usize) {
+    let least = |p: &slint::Rgba8Pixel| p.r.min(p.g).min(p.b);
+    let moved = |darker: bool| before.iter().zip(after).filter(|(b, a)| if darker { least(a) < least(b) } else { least(a) > least(b) }).count();
+    (moved(true), moved(false))
+}
+
+/// The appearance turned, the open plots are traced again on their new ground: the luminance in white on the dark
+/// one, in black on the light one, where white vanishes.
+pub(crate) fn a_turned_appearance_traces_the_plots_again_in_its_ink() {
+    let Some(app) = opened("plots-relit") else { return };
+    let common::App { rig, shell, .. } = &app;
+    let (ctl, w) = (shell.ctl.clone(), &shell.window);
+    let (panel, plots, editors) = (w.global::<PanelState>(), w.global::<Plots>(), w.global::<Editors>());
+    panel.set_tab(PanelTab::Color);
+    panel.invoke_tab_picked(PanelTab::Color);
+    editors.set_curves_folded(false);
+    panel.invoke_fold_changed("Curves".into(), false);
+    rig.drawn();
+    rig.until("the curves' plot", Duration::from_secs(60), || plots.get_curves_revision() > 0);
+    rig.quiet(&ctl);
+    let (traced, dark) = (plots.get_curves_revision(), curves_pixels(&plots));
+
+    oni_app::appearance::choose(oni_app::appearance::Appearance::Light);
+    rig.until("the curves traced again", Duration::from_secs(10), || plots.get_curves_revision() > traced);
+    rig.settle();
+    rig.shot("plots-light");
+    let light = curves_pixels(&plots);
+    // The luminance shows where the colours leave room: black there, the colours over it unchanged.
+    let (darker, lighter) = darkened(&dark, &light);
+    assert!(darker > 50 && lighter == 0, "the backdrop turned black on the light ground: {darker} darker, {lighter} lighter");
+    oni_app::appearance::choose(oni_app::appearance::Appearance::Dark);
+}

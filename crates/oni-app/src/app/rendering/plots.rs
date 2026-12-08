@@ -230,12 +230,14 @@ impl Ctl {
         // Traced off this thread, 1.5 ms a plot, as the picture's histogram is; a slot never read keeps its plot.
         let (scale, asked, writer) = (w.window().scale_factor(), self.state.borrow().asks.input_traces.next(), self.plot_writer());
         let since = (clears(Slot::Levels), clears(Slot::Curves));
+        let light = w.global::<crate::DS>().get_light();
         plot(move |p| {
             if !asked.current() {
                 return;
             }
-            let levels = i.levels.map(|h| p.trace(&writer, Slot::Levels, &h, focus.0, PlotSize::fitting((levels.w, levels.h), scale)));
-            let curves = i.curves.map(|h| p.trace(&writer, Slot::Curves, &h, focus.1, PlotSize::fitting((curves.w, curves.h), scale)));
+            let fit = |size: (f64, f64)| PlotSize::fitting(size, scale).map(|s| s.on_light(light));
+            let levels = i.levels.map(|h| p.trace(&writer, Slot::Levels, &h, focus.0, fit((levels.w, levels.h))));
+            let curves = i.curves.map(|h| p.trace(&writer, Slot::Curves, &h, focus.1, fit((curves.w, curves.h))));
             with_shell(move |c| {
                 let Some(w) = c.window() else { return };
                 if let Some(levels) = levels {
@@ -246,6 +248,16 @@ impl Ctl {
                 }
             });
         });
+    }
+
+    /// Every plot traced again on the ground the appearance now lays under it.
+    pub(crate) fn plots_relit(&self) {
+        if let Some(f) = self.state.borrow_mut().frame.as_mut() {
+            f.requests.inputs_drawn = None;
+        }
+        self.state.borrow_mut().histogram_dirty = true;
+        self.publish_histogram();
+        self.publish_inputs();
     }
 
     /// A plot laid out at a new size is traced again at it.

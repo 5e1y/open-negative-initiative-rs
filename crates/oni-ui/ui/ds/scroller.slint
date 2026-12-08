@@ -15,16 +15,18 @@ export component ScrollKnob {
     in property <length> across;
     // The board's widened knob: the strip held as if the pointer were on it.
     in property <Look> look: Look.live;
+    // The edge strip's width; the knob never grows past it.
+    in property <length> reach: ScrollStyle.reach;
     // The offset a drag of the knob or a press on its track asks for, within the content.
     callback dragged(length);
     out property <bool> overflows: root.whole - root.page >= ScrollStyle.slack;
     out property <bool> wide: root.overflows && (strip.has-hover || strip.pressed || root.look != Look.live);
-    out property <bool> lit: root.overflows && (root.moving || root.wide || (root.hovered && root.across >= (root.horizontal ? root.height : root.width) - ScrollStyle.reach));
+    out property <bool> lit: root.overflows && (root.moving || root.wide || (root.hovered && root.across >= (root.horizontal ? root.height : root.width) - root.reach));
     property <bool> moving;
     property <length> room: root.page - 2 * ScrollStyle.inset;
     property <length> span: min(self.room, max(ScrollStyle.knob-min, self.room * root.page / root.whole));
     property <length> along: ScrollStyle.inset + (self.room - self.span) * clamp(root.offset / (root.whole - root.page), 0, 1);
-    property <length> thick: root.wide ? ScrollStyle.knob-wide : ScrollStyle.knob;
+    property <length> thick: min(root.wide ? ScrollStyle.knob-wide : ScrollStyle.knob, root.reach - ScrollStyle.inset);
     animate thick { duration: ScrollStyle.fade; }
     // The pointer along the track, where the knob is held from while dragged, and the way a held
     // press on the track pages (-1 or 1, 0 when none).
@@ -66,10 +68,10 @@ export component ScrollKnob {
         }
     }
     if root.overflows: Rectangle {
-        x: root.horizontal ? 0 : root.width - ScrollStyle.reach;
-        y: root.horizontal ? root.height - ScrollStyle.reach : 0;
-        width: root.horizontal ? root.width : ScrollStyle.reach;
-        height: root.horizontal ? ScrollStyle.reach : root.height;
+        x: root.horizontal ? 0 : root.width - root.reach;
+        y: root.horizontal ? root.height - root.reach : 0;
+        width: root.horizontal ? root.width : root.reach;
+        height: root.horizontal ? root.reach : root.height;
         background: ScrollStyle.track;
         opacity: root.wide ? 1 : 0;
         animate opacity { duration: ScrollStyle.fade; }
@@ -87,10 +89,10 @@ export component ScrollKnob {
     // AppKit's default press: on the knob it grabs it, on the track it pages toward the pointer and
     // repeats while held; with Option it jumps to the spot and grabs the knob by its middle.
     strip := TouchArea {
-        x: root.horizontal ? 0 : root.width - ScrollStyle.reach;
-        y: root.horizontal ? root.height - ScrollStyle.reach : 0;
-        width: root.horizontal ? root.width : ScrollStyle.reach;
-        height: root.horizontal ? ScrollStyle.reach : root.height;
+        x: root.horizontal ? 0 : root.width - root.reach;
+        y: root.horizontal ? root.height - root.reach : 0;
+        width: root.horizontal ? root.width : root.reach;
+        height: root.horizontal ? root.reach : root.height;
         enabled: root.overflows && root.visible;
         pointer-event(event) => {
             root.pointer = root.horizontal ? self.mouse-x : self.mouse-y;
@@ -127,6 +129,8 @@ export component ScrollKnob {
 export component Scroller {
     // Sideways, as the preset deck's roll.
     in property <bool> horizontal;
+    // The knob's edge strip, narrower where a column has no room to give it.
+    in property <length> reach: ScrollStyle.reach;
     // `.scrollIndicators(.never)`: the deck's fade stands in for the knob.
     in property <bool> knob: true;
     in-out property <length> content-x <=> flick.content-x;
@@ -160,6 +164,7 @@ export component Scroller {
         width: root.width;
         height: root.height;
         visible: root.knob;
+        reach: root.reach;
         horizontal: root.horizontal;
         page: root.horizontal ? flick.width : flick.height;
         whole: root.horizontal ? flick.content-width : flick.content-height;

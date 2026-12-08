@@ -118,9 +118,8 @@ pub(crate) fn every_mode_lays_the_bar_alike_and_the_picture_opens_its_menu() {
     println!("shot {}", rig.shot("toolbar-editor").display());
     // The mode key at the left, feedback, settings and the commit at the right; the history heads each mode's centre.
     assert_eq!((&gallery[..1], &preparing[..1]), (&editor[..1], &editor[..1]), "{gallery:?} {preparing:?} {editor:?}");
-    // The editor's centre, a key longer, folds its words at this width: its right keys end where the others' do.
-    let end = |s: &[(f32, f32)], slot: usize| s[s.len() - slot - 1].1;
-    assert_eq!((end(&gallery, 1), end(&preparing, 0)), (end(&editor, 1), end(&editor, 1)), "{gallery:?} {preparing:?} {editor:?}");
+    let ends = |s: &[(f32, f32)], slot: usize| s[s.len() - slot - 2..s.len() - slot].to_vec();
+    assert_eq!((ends(&gallery, 1), ends(&preparing, 0)), (ends(&editor, 1), ends(&editor, 1)), "{gallery:?} {preparing:?} {editor:?}");
     assert_eq!(gallery.last(), editor.last(), "EXPORT stands in one place in both screens");
     assert!(editor.last().unwrap().1 <= 1100.0 - END, "EXPORT ends inside the window: {editor:?}");
     // Twin: the keys between them are the mode's own, which a bar laid once would not show.

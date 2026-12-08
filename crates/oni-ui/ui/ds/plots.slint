@@ -19,8 +19,8 @@ export struct PlotDot { x: length, y: length, size: length, fill: Ink, edge: Ink
 // A track handle: its centre along the track, its tint, whether a hand holds it.
 export struct PlotKnob { x: length, ink: Ink, held: bool, label: string }
 
-// What Rust draws on a plot's glass, dark in both appearances: where the interface's inks flip, the glass
-// keeps its own, the dark appearance's rule, track, primary ink and channels.
+// What Rust draws on a plot's glass, the dark appearance's rule, track, primary ink and channels; on a light ground, as the
+// panel's readout in light, each white ink turns black at its own strength (`on`).
 export global Inks {
     out property <color> separator: #ffffff1a;
     out property <color> track: #ffffff27;
@@ -56,6 +56,20 @@ export global Inks {
         if (ink == Ink.band-magenta) { return PlotStyle.bands[7]; }
         Inks.primary
     }
+    public pure function light(ground: color) -> bool {
+        (0.2126 * ground.red + 0.7152 * ground.green + 0.0722 * ground.blue) / 255 > 0.5
+    }
+    // `ink` on `ground`: the plot's own ground under a hollow point.
+    public pure function on(ink: Ink, ground: color) -> color {
+        if (ink == Ink.canvas) { return ground; }
+        if (!Inks.light(ground) || ink == Ink.white || ink == Ink.black || ink == Ink.red || ink == Ink.green || ink == Ink.blue
+            || ink == Ink.grey-quarter || ink == Ink.grey-half || ink == Ink.grey-three-quarters || ink == Ink.band-red
+            || ink == Ink.band-orange || ink == Ink.band-yellow || ink == Ink.band-green || ink == Ink.band-aqua
+            || ink == Ink.band-blue || ink == Ink.band-purple || ink == Ink.band-magenta) {
+            return Inks.of(ink);
+        }
+        Colour.black.with-alpha(Inks.of(ink).alpha / 255)
+    }
 }
 
 // `dsPlotScreen`: the glass floor, quarter lines engraved, the histogram and what Rust draws, all under
@@ -87,6 +101,9 @@ export component Plot inherits Rectangle {
     callback key(int, string, bool, bool) -> bool;
     callback focus-changed(int, bool);
     background: root.screen || root.glass ? root.ground : transparent;
+    // What its inks lie on: its ground, or the panel's where it shows none.
+    property <color> beneath: root.screen || root.glass ? root.ground : Colour.ground;
+    property <color> grid-ink: Inks.light(root.beneath) ? Colour.black : Colour.white;
     border-radius: root.screen || root.glass ? root.radius : 0px;
     clip: true;
     drop-shadow-color: root.screen ? Colour.white.with-alpha(SliderStyle.rim) : transparent;
@@ -102,12 +119,12 @@ export component Plot inherits Rectangle {
         for k in 3: Rectangle {
             x: parent.width * (k + 1) / 4;
             width: Stroke.hairline;
-            background: Colour.white.with-alpha(PlotStyle.grid);
+            background: root.grid-ink.with-alpha(PlotStyle.grid);
         }
         for k in 3: Rectangle {
             y: parent.height * (k + 1) / 4;
             height: Stroke.hairline;
-            background: Colour.white.with-alpha(PlotStyle.grid);
+            background: root.grid-ink.with-alpha(PlotStyle.grid);
         }
     }
     Picture {
@@ -123,7 +140,7 @@ export component Plot inherits Rectangle {
         // One unit a point: a fitted path shrinks by its stroke's width, off the handles.
         fit: preserve;
         commands: line.commands;
-        stroke: Inks.of(line.ink);
+        stroke: Inks.on(line.ink, root.beneath);
         stroke-width: line.width;
         stroke-line-cap: round;
         stroke-line-join: round;
@@ -135,9 +152,9 @@ export component Plot inherits Rectangle {
         width: dot.size;
         height: dot.size;
         border-radius: dot.size / 2;
-        background: Inks.of(dot.fill);
+        background: Inks.on(dot.fill, root.beneath);
         border-width: dot.edge-width;
-        border-color: Inks.of(dot.edge);
+        border-color: Inks.on(dot.edge, root.beneath);
         if dot.halo > 0: Rectangle {
             x: (parent.width - dot.halo) / 2;
             y: (parent.height - dot.halo) / 2;
@@ -145,7 +162,7 @@ export component Plot inherits Rectangle {
             height: dot.halo;
             border-radius: dot.halo / 2;
             border-width: Stroke.line;
-            border-color: Colour.handle-active;
+            border-color: Inks.on(Ink.active, root.beneath);
         }
     }
     @children

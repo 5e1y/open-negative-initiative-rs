@@ -392,8 +392,8 @@ export global ShellStyle {
     out property <length> column-inset: Space.m;
     // The right column, the editor's panel as the gallery's, so the card's edge holds between them.
     out property <length> panel-width: DS.control-panel-width;
-    // The history's column at the window's right: one key's width between its insets.
-    out property <length> history-width: ButtonStyle.height + 2 * Space.s;
+    // The history's column at the window's right: its rule, then one key's width between its insets.
+    out property <length> history-width: Stroke.line + ButtonStyle.height + 2 * Space.s;
     out property <length> info-description: DS.control-project-description-height;
 }
 

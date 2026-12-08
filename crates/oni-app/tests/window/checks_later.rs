@@ -86,7 +86,7 @@ pub(crate) const LATER: &[(&str, fn())] = &[
     check!(help_card::a_help_card_opens_left_of_the_panel_and_moves_nothing),
     check!(help_card::a_help_card_closes_by_hand_and_goes_with_its_mark),
     check!(history_bar::the_history_column_lists_the_photos_edits_and_lays_it_back_on_one),
-    check!(history_bar::the_star_keeps_versions_and_two_chosen_compare_under_their_names),
+    check!(history_bar::the_pin_keeps_versions_and_two_chosen_compare_under_their_names),
     check!(help_card::a_help_card_stands_inside_a_short_window_and_beside_every_column),
     check!(help_link::a_help_card_stands_by_its_mark_and_opens_its_section_of_the_manual),
     check!(corners::the_canvas_squares_its_corner_against_a_readout_run_edge_to_edge),

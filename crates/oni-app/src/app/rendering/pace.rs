@@ -78,13 +78,13 @@ impl Ctl {
             // Traced off this thread, 1.5 ms a plot; a trace overtaken by a later one is dropped.
             let (asked, writer) = (self.state.borrow().asks.traces.next(), self.plot_writer());
             let since = [Slot::Output, Slot::Saturation].map(super::plots::clears);
-            // The panel's readout lies on the canvas's ground in light, the saturation plot on the glass.
-            let light = [w.global::<crate::DS>().get_light(), false];
+            // Both lie on the panel readout's ground, light in the light appearance.
+            let light = w.global::<crate::DS>().get_light();
             super::plots::plot(move |p| {
                 if !asked.current() {
                     return;
                 }
-                let fit = |slot: Slot| PlotSize::fitting(sizes[slot as usize], scale).map(|s| s.on_light(light[slot as usize]));
+                let fit = |slot: Slot| PlotSize::fitting(sizes[slot as usize], scale).map(|s| s.on_light(light));
                 let traced = [Slot::Output, Slot::Saturation].map(|slot| shown[slot as usize].then(|| p.trace(&writer, slot, &h, None, fit(slot))));
                 with_shell(move |c| {
                     let Some(w) = c.window() else { return };

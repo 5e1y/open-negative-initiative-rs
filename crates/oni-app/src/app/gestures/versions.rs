@@ -1,4 +1,4 @@
-//! The versions a photo keeps in its sidecar, on top of the history column: the star keeps the state shown or forgets
+//! The versions a photo keeps in its sidecar, on top of the history column: the pin keeps the state shown or forgets
 //! the version it stands on, a version pressed lays the photo on it, a second one added compares the two by name.
 
 use super::*;
@@ -26,7 +26,7 @@ fn stands_on(version: &Version, settings: &PipelineSettings) -> bool {
 }
 
 impl Ctl {
-    /// The open photo's versions on the column, the star lit where the photo stands on one, and two compared named
+    /// The open photo's versions on the column, the pin lit where the photo stands on one, and two compared named
     /// over the split; set only when they changed.
     pub(in crate::app) fn publish_versions(&self) {
         let Some(w) = self.window() else { return };
@@ -53,7 +53,7 @@ impl Ctl {
         canvas.set_versus_after(versus.1.into());
     }
 
-    /// The star: the state shown kept as a new version, the one chosen, or the version it stands on forgotten.
+    /// The pin: the state shown kept as a new version, the one chosen, or the version it stands on forgotten.
     pub(in crate::app) fn keep_version(self: &Rc<Self>) {
         let chosen = {
             let mut s = self.state.borrow_mut();
@@ -76,6 +76,21 @@ impl Ctl {
             chosen
         };
         self.choose(|c| *c = chosen);
+    }
+
+    /// A version's corner cross: it is forgotten, the others chosen staying chosen.
+    pub(in crate::app) fn forget_version(self: &Rc<Self>, at: i32) {
+        let Ok(at) = usize::try_from(at) else { return };
+        {
+            let mut s = self.state.borrow_mut();
+            let mut versions = s.store.versions().to_vec();
+            if !s.store.takes_hands() || at >= versions.len() {
+                return;
+            }
+            versions.remove(at);
+            s.store.set_versions(versions);
+        }
+        self.choose(|chosen| *chosen = chosen.iter().filter(|c| **c != at).map(|c| if *c > at { c - 1 } else { *c }).collect());
     }
 
     /// A version pressed: the photo laid on it, the one chosen; added with a modifier to the one chosen, the two compared,

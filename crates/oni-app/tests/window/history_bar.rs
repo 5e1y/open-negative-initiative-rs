@@ -1,7 +1,8 @@
-//! The History key lays the open photo's edits in a column at the window's right, the newest on top, each a key of its
-//! name's first three letters; a key pressed lays the photo back there, the edits after it greyed until a new one.
+//! The History key beside the panel's tabs lays the open photo's edits in a column at the window's right, the newest on
+//! top, each a key of its name's first three letters; a key pressed lays the photo back there, the edits after it greyed
+//! until a new one.
 
-use i_slint_backend_testing::AccessibleRole as Role;
+use i_slint_backend_testing::{AccessibleRole as Role, ElementHandle};
 use oni_app::fields::Field;
 use oni_app::{Canvas, Historic, Store};
 use slint::{ComponentHandle, Model};
@@ -19,9 +20,13 @@ pub(crate) fn the_history_column_lists_the_photos_edits_and_lays_it_back_on_one(
     let value = |f: Field| f.knob().get(ctl.state.borrow().store().settings());
     let width = w.global::<Canvas>().get_width();
 
-    ctl.act(oni_app::Act::History);
+    // The key named for what it does next, its box open while the column shows, never lit.
+    let lit = |label: &str| ElementHandle::find_by_accessible_label(w, label).find_map(|e| e.accessible_checked());
+    assert_eq!(lit("Show the History"), Some(false));
+    common::click(rig, w, common::the(w, Role::Button, "Show the History").middle());
     rig.settle();
     assert!(historic.get_shown());
+    assert_eq!(lit("Hide the History"), Some(false), "the key renamed, unlit");
     let narrower = width - w.global::<Canvas>().get_width();
     assert!(narrower > 30.0 && narrower < 60.0, "the column takes its room off the canvas, {narrower} points");
     assert!(pills().is_empty(), "a photo never edited lists nothing");
@@ -56,14 +61,15 @@ pub(crate) fn the_history_column_lists_the_photos_edits_and_lays_it_back_on_one(
     assert_eq!(pills(), [("Sat".into(), true, true), ("Exp".into(), true, false)], "the greyed Contrast dropped");
 
     // Twin: the key again folds the column, the canvas back to its width.
-    ctl.act(oni_app::Act::History);
+    common::click(rig, w, common::the(w, Role::Button, "Hide the History").middle());
     rig.settle();
     assert!(!historic.get_shown() && (w.global::<Canvas>().get_width() - width).abs() < 0.5);
 }
 
-/// The star keeps the state shown as a version on top of the column, written in the photo's sidecar; a version pressed
-/// lays the photo on it, a second one added compares the two under their names; the star on a version forgets it.
-pub(crate) fn the_star_keeps_versions_and_two_chosen_compare_under_their_names() {
+/// The pin keeps the state shown as a version on top of the column, written in the photo's sidecar; a version pressed
+/// lays the photo on it, a second one added compares the two under their names; the pin on a version unpins it, and the
+/// cross on a version's corner, shown under the hand, deletes it.
+pub(crate) fn the_pin_keeps_versions_and_two_chosen_compare_under_their_names() {
     let Some(app) = opened("history-versions") else { return };
     let common::App { rig, shell, .. } = &app;
     let (ctl, w) = (shell.ctl.clone(), &shell.window);
@@ -83,14 +89,14 @@ pub(crate) fn the_star_keeps_versions_and_two_chosen_compare_under_their_names()
     rig.settle();
 
     let first = exposure();
-    common::click(rig, w, common::the(w, Role::Button, "Keep This Version").middle());
+    common::click(rig, w, common::the(w, Role::Button, "Pin This Version").middle());
     rig.settle();
-    assert_eq!((versions(), historic.get_kept()), (vec![("V1".into(), true)], true), "kept, chosen, the star lit");
+    assert_eq!((versions(), historic.get_kept()), (vec![("V1".into(), true)], true), "kept, chosen, the pin lit");
     w.global::<Store>().invoke_step(Field::Exposure.index(), 1);
     rig.settle();
     assert!(!historic.get_kept(), "an edit leaves the version");
     let raised = exposure();
-    common::click(rig, w, common::the(w, Role::Button, "Keep This Version").middle());
+    common::click(rig, w, common::the(w, Role::Button, "Pin This Version").middle());
     rig.settle();
     rig.until("both in the sidecar", std::time::Duration::from_secs(5), || on_disk().len() == 2);
     assert_eq!(on_disk(), ["Version 1", "Version 2"]);
@@ -116,9 +122,19 @@ pub(crate) fn the_star_keeps_versions_and_two_chosen_compare_under_their_names()
     rig.settle();
     assert!(canvas.get_split() < 0.0 && names() == (String::new(), String::new()), "{:?}", names());
 
-    // The star on V1 forgets it, in the sidecar too.
-    common::click(rig, w, common::the(w, Role::Button, "Forget This Version").middle());
+    // The pin on V1 unpins it, in the sidecar too.
+    common::click(rig, w, common::the(w, Role::Button, "Unpin This Version").middle());
     rig.settle();
     rig.until("one left in the sidecar", std::time::Duration::from_secs(5), || on_disk().len() == 1);
     assert_eq!((versions(), on_disk()), (vec![("V2".into(), false)], vec!["Version 2".to_string()]));
+
+    // V2's corner cross shows under the hand alone, and deletes it.
+    assert!(common::placed(w, Role::Button, "Delete Version 2").is_empty(), "twin: no cross away from the hand");
+    let (x, y) = version("V2").middle();
+    rig.window.dispatch_event(slint::platform::WindowEvent::PointerMoved { position: slint::LogicalPosition::new(x, y) });
+    rig.settle();
+    common::click(rig, w, common::the(w, Role::Button, "Delete Version 2").middle());
+    rig.settle();
+    rig.until("none left in the sidecar", std::time::Duration::from_secs(5), || on_disk().is_empty());
+    assert!(versions().is_empty());
 }
