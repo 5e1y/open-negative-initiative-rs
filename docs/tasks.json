@@ -16799,5 +16799,12 @@
     "status": "done",
     "title": "ONI 2.0.5: the library in the sidebar, the edit history with its kept versions, Light or Dark appearance",
     "detail": "crates/oni-app 2.0.5 over #5330 to #5350; notes in the releases repo's updates/OpenNegative-2.0.5.html."
+  },
+  {
+    "id": 5352,
+    "type": "fix",
+    "status": "done",
+    "title": "The colour-space chip stands midway between the two column keys, a column folded or not",
+    "detail": "canvas.slint: the chip read the card's centre, which a folded column moves while the keys stay where they stood; it now centres on the keys' middle (library-room and panel-room), narrowed alike on both sides where the zoom's readouts leave it less room. Check: window column_peek::the_space_chip_stays_centred_between_the_column_keys (twin: the card's centre lies off that middle once the library folds)."
   }
 ]

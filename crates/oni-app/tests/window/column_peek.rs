@@ -93,3 +93,38 @@ pub(crate) fn the_history_beside_a_folded_panel_leaves_it_still() {
     let peek = out().expect("the peeking panel");
     assert!(peek > 4.0 && peek < 40.0, "near the side the panel's edge peeks out, {peek} points");
 }
+
+/// The window's centre x of the key whose accessible label starts with either of `prefixes`.
+fn key_centre(w: &MainWindow, prefixes: [&str; 2]) -> f32 {
+    let keys: Vec<ElementHandle> = w.root_element().query_descendants().match_descendants().find_all();
+    let key = keys.into_iter().find(|e| e.accessible_label().is_some_and(|l| prefixes.iter().any(|p| l.starts_with(p))));
+    let key = key.unwrap_or_else(|| panic!("a key labelled {prefixes:?}"));
+    key.absolute_position().x + key.size().width / 2.0
+}
+
+fn centre_of(w: &MainWindow, name: &str) -> f32 {
+    let e = ElementHandle::find_by_element_type_name(w, name).next().unwrap_or_else(|| panic!("a {name}"));
+    e.absolute_position().x + e.size().width / 2.0
+}
+
+/// The colour-space chip stands midway between the two column keys, a column folded or not; twin: the card's centre,
+/// which a folded library moves, lies elsewhere.
+pub(crate) fn the_space_chip_stays_centred_between_the_column_keys() {
+    let Some(app) = opened("chip-centred") else { return };
+    let common::App { rig, shell, .. } = &app;
+    let (ctl, w) = (shell.ctl.clone(), &shell.window);
+    pointer(rig, w, 700.0, 300.0);
+    let between = || (key_centre(w, ["Hide the Library", "Show the Library"]) + key_centre(w, ["Hide the Panel", "Show the Panel"])) / 2.0;
+    let off = || (centre_of(w, "SpaceChip") - between()).abs();
+    assert!(off() < 0.5, "both columns shown: {} points off", off());
+    ctl.act(oni_app::Act::HideLibrary);
+    rig.settle();
+    assert!(off() < 0.5, "the library folded: {} points off", off());
+    assert!((centre_of(w, "CanvasCard") - between()).abs() > 50.0, "twin: the card's centre moved off the keys' middle");
+    ctl.act(oni_app::Act::HidePanel);
+    rig.settle();
+    assert!(off() < 0.5, "both folded: {} points off", off());
+    ctl.act(oni_app::Act::HideLibrary);
+    rig.settle();
+    assert!(off() < 0.5, "the panel alone folded: {} points off", off());
+}
