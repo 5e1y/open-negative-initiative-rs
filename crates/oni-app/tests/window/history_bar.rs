@@ -107,8 +107,11 @@ pub(crate) fn the_pin_keeps_versions_and_two_chosen_compare_under_their_names() 
     assert_eq!((exposure(), versions()), (first, vec![("V1".into(), true), ("V2".into(), false)]));
     assert_eq!(w.global::<oni_app::Bar>().get_undo_title().as_str(), "Undo Version 1");
     assert_eq!(historic.get_pills().iter().next().map(|p| p.letters.to_string()).as_deref(), Some("V1"), "its step keyed as the version");
-    // V2 added: Compare opens, each side named by its version, the photo on the later.
-    historic.invoke_chose(1, true);
+    // V2 ⌘-clicked, a key on no face reading the hand's modifier: Compare opens, each side named by its version.
+    let meta: slint::SharedString = slint::platform::Key::Meta.into();
+    rig.window.dispatch_event(slint::platform::WindowEvent::KeyPressed { text: meta.clone() });
+    common::click(rig, w, version("V2").middle());
+    rig.window.dispatch_event(slint::platform::WindowEvent::KeyReleased { text: meta });
     rig.settle();
     rig.shot("history-versions");
     assert!(canvas.get_split() >= 0.0, "Compare on");

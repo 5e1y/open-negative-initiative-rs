@@ -1,7 +1,7 @@
 // The open photo's history in a thin column at the window's right: on top the versions it kept, a pin keeping the state
 // shown; under them its edits, the newest first, each a key holding its name's first three letters, which lays the
 // photo, and every photo the step wrote, back on the state it left.
-import { Button, Divider, Scroller, Space, Surface, State, ShellStyle, Icons, CornerCross } from "ds/ds.slint";
+import { Button, ButtonKind, Divider, Scroller, Space, Surface, State, ShellStyle, Icons, CornerCross, ToolStyle, Colour } from "ds/ds.slint";
 import { KeyWords } from "key_words.slint";
 
 // One edit: the mark the store names it by, its letters and whole name, and whether it stands or waits greyed.
@@ -38,16 +38,26 @@ export global Historic {
     callback forget(int);
 }
 
-// A version's key, its cross on its corner while the hand is on either.
+// A version's key, its letters on no face, lit and marked at the column's edge while chosen as a canvas mode's key is
+// under the bar; its cross on its corner while the hand is on either.
 component VersionKey {
     in property <VersionPill> version;
     in property <int> at;
     height: key.height;
+    if root.version.chosen: Rectangle {
+        x: 0;
+        width: ToolStyle.marker;
+        background: Colour.ink;
+        border-top-right-radius: ToolStyle.marker / 2;
+        border-bottom-right-radius: ToolStyle.marker / 2;
+    }
     key := Button {
         x: (parent.width - self.width) / 2;
         width: self.height;
+        kind: ButtonKind.ghost;
         square: true;
         tag: true;
+        glyph-ink: root.version.chosen ? Colour.ink : transparent;
         text: root.version.letters;
         help: @tr("{}: {}click a second version to compare them", root.version.name, KeyWords.command);
         on: root.version.chosen;
