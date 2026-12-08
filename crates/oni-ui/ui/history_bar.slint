@@ -91,12 +91,15 @@ export component HistoryBar inherits Surface {
                 spacing: Space.xs;
                 Rectangle {
                     height: pin.height;
+                    // On no face as the keys under it, lit while the photo stands on a version it kept.
                     pin := Button {
                         x: (parent.width - self.width) / 2;
                         width: self.height;
+                        kind: ButtonKind.ghost;
                         square: true;
                         has-icon: true;
                         icon: Icons.pin;
+                        glyph-ink: Historic.kept ? Colour.ink : transparent;
                         help: Historic.kept ? @tr("Unpin This Version") : @tr("Pin This Version");
                         on: Historic.kept;
                         enabled: Historic.keeps;

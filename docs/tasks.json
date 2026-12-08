@@ -16708,5 +16708,12 @@
     "status": "done",
     "title": "A step of the history is the same key as a version: letters on no face, the step shown lit and marked by the white tab at the column's left edge, the others grey, the dropped ones fainter.",
     "detail": "history_bar.slint: VersionKey becomes HistoryKey (letters, help, marked, removes; clicked(adding), removed), which both the versions and the steps take; a step names no removal, so it shows no corner cross. Checks: window history_bar (both checks unchanged: the steps keyed by their letters, the versions' ⌘-click and corner cross)."
+  },
+  {
+    "id": 5339,
+    "type": "feature",
+    "status": "done",
+    "title": "The history's pin lies on no face as the keys under it: grey at rest, lit while the photo stands on a version it kept.",
+    "detail": "history_bar.slint: the pin a ghost Button, glyph-ink Colour.ink while Historic.kept. Check: window history_bar::the_pin_keeps_versions_and_two_chosen_compare_under_their_names (Pin / Unpin This Version)."
   }
 ]
