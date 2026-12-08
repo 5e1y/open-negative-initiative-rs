@@ -1,4 +1,5 @@
-//! Wiring the navigator, and what it keeps across launches: the sections folded, the unfolded rows, the height.
+//! Wiring the navigator, and what it keeps across launches: the heading folded, the unfolded rows, the height;
+//! the library made once from the favourites and the folders ONI converted.
 
 use super::*;
 
@@ -15,13 +16,6 @@ impl Ctl {
         n.on_keys_taken(move || p.rows_taken());
         let p = me.clone();
         n.on_key(move |text, command| p.navigator_key(&text, command));
-        let p = me.clone();
-        n.on_star_clicked(move |i| {
-            let path = p.state.borrow().nav.rows.get(index(i)).cloned();
-            if let Some(path) = path {
-                p.toggle_favourite(&path);
-            }
-        });
         let p = me.clone();
         n.on_row_menu(move |i| p.navigator_row_menu(index(i)));
         let p = me.clone();
@@ -48,45 +42,52 @@ impl Ctl {
         me.publish_trash_rows();
     }
 
-    /// `FolderNavigation.init` and the launch's favourites: the remembered sections, rows and height;
-    /// the places file, seeded once from `roots.json`; the launch's notice.
+    /// `FolderNavigation.init` and the launch's library: the remembered heading, rows and height; the
+    /// library's file, made once where none stands, off this thread (`importing`); the launch's notice.
     pub(super) fn load_navigator(&self) {
-        let (height, failure) = {
+        let (height, import) = {
             let mut s = self.state.borrow_mut();
+            let read = (!s.nav.brought.places_due).then(|| Places::load(&s.support));
+            let making = matches!(read, Some(None));
             let prefs = &s.preferences;
             let strings = |key: &str| -> BTreeSet<String> {
                 prefs.value(key).and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect()).unwrap_or_default()
             };
-            let (folded, unfolded, favourites) = (strings(FOLDED), strings(UNFOLDED), strings(UNFOLDED_FAVOURITES));
+            let (folded, mut unfolded) = (strings(FOLDED), strings(UNFOLDED));
+            // The favourites' rows open as they were, once, as the library is made from them.
+            if making {
+                unfolded.extend(strings(UNFOLDED_FAVOURITES));
+            }
             let height = prefs.value(EDITOR_HEIGHT).and_then(Value::as_f64).unwrap_or(EDITOR_REST);
             // The home alone until the volumes' thread lists the rest: a sleeping mount never holds the launch.
             let volumes: Vec<String> = Some(s.nav.computer.home.clone()).filter(|h| !h.is_empty()).into_iter().collect();
-            s.nav.model = Navigation::new(folded, unfolded, favourites, volumes);
+            s.nav.model = Navigation::new(folded, unfolded, volumes);
             s.nav.remembered = Some(s.nav.model.remembered());
             s.org.trash_unfolded = s.nav.model.unfolded.contains(TRASH_ROW);
-            let roots = Roots::load(&s.support);
-            let failure = match Places::load(&s.support) {
+            let mut import = None;
+            match read {
                 // Their import is due: shown as the old files hold them, written over by nothing.
-                _ if s.nav.brought.places_due => {
-                    s.nav.favourites = oni_library::migrate::places_held(&s.support);
-                    None
-                }
-                Some(read) => {
-                    s.nav.favourites = read;
-                    if !s.nav.favourites.is_newer() {
+                None => s.nav.library = oni_library::migrate::places_held(&s.support),
+                Some(Some(read)) => {
+                    s.nav.library = read;
+                    if !s.nav.library.is_newer() {
                         s.record_places();
                     }
-                    None
                 }
-                None => {
-                    s.nav.favourites = Places::seeded(&roots);
-                    s.save_favourites()
+                // The favourites shown until the library made from them lands.
+                Some(None) => {
+                    s.nav.library = Places::favourites(&s.support).unwrap_or_else(|| Places::seeded(&Roots::load(&s.support)));
+                    s.nav.importing = true;
+                    import = Some(s.importing());
                 }
-            };
-            (height, failure)
+            }
+            (height, import)
         };
-        if let Some(message) = failure {
-            self.say(&message);
+        if let Some(job) = import {
+            let _ = std::thread::Builder::new().name("library".into()).spawn(move || {
+                let (favourites, made) = job();
+                with_shell(move |c| c.library_made(favourites, made));
+            });
         }
         let notice = self.state.borrow().nav.brought.notice;
         if let Some(notice) = notice {
@@ -99,15 +100,38 @@ impl Ctl {
         self.publish_navigator();
     }
 
-    /// Each favourite's volume and file id as read off the interface thread, written when one changed;
+    /// The library made lands under what the hand did meanwhile: a favourite taken off stays off, a folder
+    /// opened joins it; then it is written, unless the support folder went meanwhile, a check's own.
+    pub(super) fn library_made(&self, favourites: Places, made: Places) {
+        let failure = {
+            let mut s = self.state.borrow_mut();
+            s.nav.importing = false;
+            let shown = std::mem::take(&mut s.nav.library);
+            let mut library = made;
+            for gone in favourites.places.iter().filter(|f| !shown.places.iter().any(|p| p.path == f.path)) {
+                library.remove(&gone.path);
+            }
+            for place in shown.places {
+                library.put_back(place);
+            }
+            s.nav.library = library;
+            if s.support.is_dir() { s.save_library() } else { None }
+        };
+        if let Some(message) = failure {
+            self.say(&message);
+        }
+        self.publish_navigator();
+    }
+
+    /// Each library folder's volume and file id as read off the interface thread, written when one changed;
     /// a support folder removed meanwhile, a check's own, is not made again.
     pub(super) fn places_noted(&self, noted: Places) {
         let mut s = self.state.borrow_mut();
-        if s.nav.favourites.is_newer() || s.nav.brought.places_due || !s.support.is_dir() {
+        if s.library_held() || !s.support.is_dir() {
             return;
         }
-        if s.nav.favourites.take_identities(&noted) {
-            let _ = s.nav.favourites.save(&s.support);
+        if s.nav.library.take_identities(&noted) {
+            let _ = s.nav.library.save(&s.support);
         }
     }
 
@@ -141,7 +165,7 @@ impl Ctl {
     }
 
     /// The one answer to the disks moving: what left turns offline from its paths alone; on a volume
-    /// back, the opened folder is read again once, its favourites too, and the kept edits written.
+    /// back, the opened folder is read again once, the library's folders too, and the kept edits written.
     pub(super) fn volumes_moved(self: &Rc<Self>, now: Vec<String>, answering: Vec<String>, first: bool) {
         let (moved, left, reread, arrived) = {
             let mut s = self.state.borrow_mut();
@@ -187,6 +211,25 @@ impl Ctl {
         self.publish_navigator();
         if moved {
             self.retry_unsaved(false);
+        }
+    }
+}
+
+impl State {
+    /// The library's first list, made off the interface thread as a folder looked at may wait on its disk: the
+    /// favourites shown, then the folder last opened and those the indexes saw converted, where they still stand.
+    fn importing(&self) -> impl FnOnce() -> (Places, Places) + Send + 'static {
+        let favourites = self.nav.library.clone();
+        let opened = self.preferences.string(crate::preferences::OPENED_FOLDER).map(|p| paths::normal(p).into_owned());
+        let caches = self.index_path.parent().map(Path::to_path_buf).unwrap_or_default();
+        // ONI's own folders are none of the person's.
+        let own = [self.support.to_string_lossy(), caches.to_string_lossy()].map(|p| paths::normal(&p).into_owned());
+        let computer = self.nav.computer.clone();
+        move || {
+            let converted = oni_library::index::listed::converted(&caches);
+            let library = places::imported(&favourites, opened.as_deref(), &converted, |p| places::listable(p, &own, &computer, |q| Path::new(q).is_dir()));
+            crate::timing::line(&format!("library: made from {} favourites and {} folders converted, {} kept", favourites.places.len(), converted.len(), library.places.len()));
+            (favourites, library)
         }
     }
 }

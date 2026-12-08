@@ -275,7 +275,7 @@ static TIDIED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::ne
 
 impl Ctl {
     /// Once a launch, off this thread: the index's dead rows pruned and the thumbnails no row claims
-    /// swept (`library::tidy`); the opened folder and the favourites keep their rows for Locate and Forget.
+    /// swept (`library::tidy`); the opened folder and the library's folders keep their rows for Locate and Forget.
     pub(super) fn tidy_once(&self) {
         if TIDIED.swap(true, Ordering::Relaxed) {
             return;
@@ -283,7 +283,7 @@ impl Ctl {
         let (index_path, keeper, support, computer, kept) = {
             let s = self.state.borrow();
             let mut kept: Vec<String> = s.opened().into_iter().map(str::to_owned).collect();
-            kept.extend(s.nav.favourites.paths());
+            kept.extend(s.nav.library.paths());
             (s.index_path.clone(), s.rereads.keeper().clone(), s.support.clone(), s.nav.computer.clone(), kept)
         };
         let _ = std::thread::Builder::new().name("tidying".into()).spawn(move || {

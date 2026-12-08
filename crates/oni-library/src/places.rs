@@ -1,5 +1,5 @@
-//! The favourites and what ONI knows of each one's whereabouts, in one file, `State/places.json`, in
-//! the order the person starred them. A star reads no tree and indexes no photo.
+//! The library: the folders a person opened in ONI and what ONI knows of each one's whereabouts, in one
+//! file, `State/library.json`. None holds another; adding one reads no tree and indexes no photo.
 
 use crate::paths::{self, holds, same};
 use crate::roots::Roots;
@@ -9,8 +9,10 @@ use std::path::{Path, PathBuf};
 
 mod apart;
 mod identity;
+mod import;
 
 pub use apart::{STUCK, read_apart};
+pub use import::{imported, listable};
 pub use identity::{Identify, Lead, Volume, place, system};
 
 /// Moved at every change of the file's shape; a newer one is shown and never written.
@@ -22,7 +24,7 @@ pub struct Places {
     pub places: Vec<Place>,
 }
 
-/// A favourite: its path, the volume it was last seen on and its file id, which find it once moved.
+/// A library's folder: its path, the volume it was last seen on and its file id, which find it once moved.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Place {
     pub path: String,
@@ -46,13 +48,27 @@ impl Default for Places {
 
 impl Places {
     pub fn file_path(support: &Path) -> PathBuf {
+        state::folder(support).join("library.json")
+    }
+
+    /// The favourites builds before the library kept, which seed it once and are never written again.
+    pub fn favourites_path(support: &Path) -> PathBuf {
         state::folder(support).join("places.json")
     }
 
-    /// `None` while the file was never written or could not be read, which seeds it from the roots;
+    /// `None` while the file was never written or could not be read, which seeds it once (`library::imported`);
     /// a newer build's file as far as this one reads it, which `save` then refuses to write over.
     pub fn load(support: &Path) -> Option<Places> {
-        match state::read::<Places>(&Self::file_path(support), VERSION) {
+        Self::read(&Self::file_path(support))
+    }
+
+    /// The favourites of `State/places.json`, `None` where no build wrote them.
+    pub fn favourites(support: &Path) -> Option<Places> {
+        Self::read(&Self::favourites_path(support))
+    }
+
+    fn read(path: &Path) -> Option<Places> {
+        match state::read::<Places>(path, VERSION) {
             Read::Current(places) => Some(places.respelt()),
             Read::Newer(version, read) => Some(Places { version, ..read.unwrap_or_default() }),
             Read::Absent | Read::Unreadable => None,
@@ -97,19 +113,60 @@ impl Places {
         self.places.iter().any(|p| same(&p.path, path))
     }
 
-    /// A star off takes its own spelling, else the one a case-only rename outside ONI left behind.
-    pub fn toggle(&mut self, path: &str) {
-        let spelt = paths::normal(path).into_owned();
-        if self.places.iter().any(|p| p.path == spelt) {
-            self.places.retain(|p| p.path != spelt);
-        } else if self.contains(path) {
-            self.places.retain(|p| !same(&p.path, path));
-        } else {
-            self.places.push(Place::at(&spelt));
-        }
+    /// The library's folder at or above `path`, which shows it under its own row.
+    pub fn holding(&self, path: &str) -> Option<&str> {
+        self.places.iter().map(|p| p.path.as_str()).find(|t| same(t, path) || holds(t, path))
     }
 
-    /// A favourite moved on the disk follows it, a folder carrying those inside it, two landing as one
+    /// A folder the hand opened: kept where no folder of the library holds it, taking the place of those
+    /// it holds, which then show under it; whether the list changed.
+    pub fn admit(&mut self, path: &str) -> bool {
+        if self.holding(path).is_some() {
+            return false;
+        }
+        let spelt = paths::normal(path).into_owned();
+        self.places.retain(|p| !holds(&spelt, &p.path));
+        self.places.push(Place::at(&spelt));
+        true
+    }
+
+    /// A folder the import found: kept only where it neither lies under a folder of the library nor holds
+    /// one, so no folder a person keeps is folded under another; whether it was kept.
+    pub fn admit_beside(&mut self, path: &str) -> bool {
+        if self.holding(path).is_some() || self.places.iter().any(|p| holds(path, &p.path)) {
+            return false;
+        }
+        self.places.push(Place::at(&paths::normal(path)));
+        true
+    }
+
+    /// A library's folder taken off the list, its own spelling first, else the one a case-only rename
+    /// outside ONI left behind; nothing on the disk moves. The place as it was known, for an Undo.
+    pub fn remove(&mut self, path: &str) -> Option<Place> {
+        let spelt = paths::normal(path).into_owned();
+        let at = self.places.iter().position(|p| p.path == spelt).or_else(|| self.places.iter().position(|p| same(&p.path, path)))?;
+        Some(self.places.remove(at))
+    }
+
+    /// A place put back by the hand's rule, keeping its disk and file id; whether the list changed.
+    pub fn put_back(&mut self, place: Place) -> bool {
+        if !self.admit(&place.path) {
+            return false;
+        }
+        if let Some(last) = self.places.last_mut() {
+            *last = place;
+        }
+        true
+    }
+
+    /// The folders by their names as the Finder sorts them, as the navigator lists them.
+    pub fn by_name(&self) -> Vec<String> {
+        let mut keyed: Vec<(paths::NameKey, String)> = self.places.iter().map(|p| (paths::NameKey::new(&paths::name(&p.path)), p.path.clone())).collect();
+        keyed.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        keyed.into_iter().map(|(_, p)| p).collect()
+    }
+
+    /// A library's folder moved on the disk follows it, a folder carrying those inside it, two landing as one
     /// kept in the earlier place; one moved drops where it was, which `noted` would keep, to be read afresh.
     pub fn follow(&mut self, old: &str, new: &str) {
         let mut followed: Vec<Place> = Vec::with_capacity(self.places.len());
@@ -119,10 +176,14 @@ impl Places {
                 followed.push(if moved == place.path { place.clone() } else { Place::at(&moved) });
             }
         }
+        // A folder moved under another of the list shows under it, as one the hand opens there.
+        let nested: Vec<bool> = followed.iter().map(|p| followed.iter().any(|q| !same(&q.path, &p.path) && holds(&q.path, &p.path))).collect();
+        let mut nested = nested.into_iter();
+        followed.retain(|_| !nested.next().unwrap_or(false));
         self.places = followed;
     }
 
-    /// The favourites at `folder` or under it taken away, as forgetting a folder gone asks; how many.
+    /// The library's folders at `folder` or under it taken away, as forgetting a folder gone asks; how many.
     pub fn forget(&mut self, folder: &str) -> usize {
         let before = self.places.len();
         self.places.retain(|p| !holds(folder, &p.path));

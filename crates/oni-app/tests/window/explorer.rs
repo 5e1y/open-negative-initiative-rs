@@ -176,8 +176,11 @@ pub(crate) fn return_renames_and_double_click_does_not() {
     let ctl = shell.ctl.clone();
     let w = &shell.window;
     let n = w.global::<Navigator>();
+    // Scans in the library, so its rolls stand side by side under it.
+    shell.add(&scans);
+    rig.until("Scans read", Duration::from_secs(30), || ctl.state.borrow().read_done() && ctl.state.borrow().opened().is_some());
     shell.add(&scans.join("Roll 1"));
-    rig.until("Roll 1 read", Duration::from_secs(30), || ctl.state.borrow().read_done() && ctl.state.borrow().opened().is_some());
+    rig.until("Roll 1 read", Duration::from_secs(30), || ctl.state.borrow().read_done() && ctl.state.borrow().opened().is_some_and(|o| o.ends_with("Roll 1")));
     rig.until("Roll 1 among the rows", Duration::from_secs(10), || rows(w).iter().any(|l| l.title == "Roll 1"));
     // A double click opens and renames nothing, and gives the rows the keyboard.
     std::thread::sleep(oni_app::system::double_click() + Duration::from_millis(50));

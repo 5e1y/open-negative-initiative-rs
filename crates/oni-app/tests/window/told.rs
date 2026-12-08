@@ -226,16 +226,15 @@ fn choose(rig: &common::Rig, w: &oni_app::MainWindow, title: &str, item: &str) {
     rig.pump();
 }
 
-/// The navigator unfolded down to `Scans`, its rolls listed.
+/// The navigator unfolded down to `Scans`, a library folder, its rolls listed.
 fn navigator(rig: &common::Rig, shell: &Shell, d: &Disk) {
+    opened(rig, shell, &d.root.join("Home/Scans"));
     opened(rig, shell, &d.root.join("Home/Scans/Roll 1"));
     let w = &shell.window;
-    for folder in ["Home", "Scans"] {
-        if !w.global::<Navigator>().get_rows().iter().any(|l| l.title == folder && l.unfolded) {
-            w.global::<Navigator>().invoke_row_folded(at(w, folder) as i32);
-        }
-        rig.pump();
+    if !w.global::<Navigator>().get_rows().iter().any(|l| l.title == "Scans" && l.unfolded) {
+        w.global::<Navigator>().invoke_row_folded(at(w, "Scans") as i32);
     }
+    rig.pump();
     rig.until("Scans listed", Duration::from_secs(10), || titles(w).contains(&"Roll 1".to_string()));
 }
 

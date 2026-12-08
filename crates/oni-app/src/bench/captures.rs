@@ -85,6 +85,6 @@ mod tests {
     fn a_quoted_run_is_one_word() {
         assert_eq!(words(r#"fold "More Colour Settings" open"#), ["fold", "More Colour Settings", "open"]);
         assert_eq!(words("  click 10  20 "), ["click", "10", "20"]);
-        assert_ne!(words(r#"fold "More Colour" Settings"#).len(), 3, "twin: the quotes alone keep a run whole");
+        assert_ne!(words("fold More Colour Settings").len(), 3, "twin: without its quotes the run splits");
     }
 }

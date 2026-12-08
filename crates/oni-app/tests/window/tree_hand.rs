@@ -139,9 +139,9 @@ pub(crate) fn the_trees_pick_open_their_menus_and_rename_as_swift() {
     assert!(lib.invoke_row_menu(row(&lib, false, "Roll B")));
     assert_eq!(lines(&lib), [common::reveal()]);
     assert!(lib.invoke_row_menu(row(&lib, false, "Roll A")));
-    assert_eq!(lines(&lib), ["Open", "Add to Favourites", "Rename…", "Make a Roll", "New Folder Inside", common::reveal()], "twin: a folder outside the pick");
+    assert_eq!(lines(&lib), ["Open", "Rename…", "Make a Roll", "New Folder Inside", common::reveal()], "twin: a folder outside the pick");
     let ruled: Vec<bool> = lib.get_menu_lines().iter().map(|l| l.rule).collect();
-    assert_eq!(ruled, [false, false, true, false, false, true], "dividers before Rename… and Show in Finder, as the navigator's");
+    assert_eq!(ruled, [false, true, false, false, true], "dividers before Rename… and Show in Finder, as the navigator's");
 
     // Make a Roll writes the folder's marker, Back to a Folder takes it away.
     let roll_a = oni_library::paths::canonical(&scans.join("Roll A"));
@@ -149,7 +149,7 @@ pub(crate) fn the_trees_pick_open_their_menus_and_rename_as_swift() {
     rig.landed(&ctl);
     assert!(oni_library::folders::roll(&roll_a).is_some(), "the folder is a roll");
     assert!(lib.invoke_row_menu(row(&lib, false, "Roll A")));
-    assert_eq!(lines(&lib)[3], "Back to a Folder");
+    assert_eq!(lines(&lib)[2], "Back to a Folder");
     choose(&lib, "Back to a Folder");
     rig.landed(&ctl);
     assert!(oni_library::folders::roll(&roll_a).is_none(), "twin: the marker is gone");

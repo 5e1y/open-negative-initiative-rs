@@ -104,6 +104,9 @@ pub(crate) fn a_photo_clicked_hands_the_grid_its_keys_and_a_ring_follows_the_key
     let ctl = shell.ctl.clone();
     let w = &shell.window;
     let opened = || ctl.state.borrow().opened().map(str::to_owned);
+    // Scans in the library, so its rolls stand side by side under it.
+    shell.add(&root.join("Home/Scans"));
+    rig.until("Scans read", Duration::from_secs(30), || ctl.state.borrow().read_done() && opened().is_some_and(|o| o.ends_with("Scans")));
     shell.add(&root.join("Home/Scans/Roll 1"));
     rig.until("Roll 1 read", Duration::from_secs(30), || ctl.state.borrow().read_done() && opened().is_some_and(|o| o.ends_with("Roll 1")));
     rig.until("both rolls among the rows", Duration::from_secs(10), || {

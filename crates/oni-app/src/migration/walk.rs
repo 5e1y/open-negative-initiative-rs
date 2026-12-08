@@ -1,5 +1,5 @@
 //! Where a sweep looks for sidecars of an earlier format: the trees a person keeps (the folder last
-//! opened, the favourites, the roots) walked whole, and the folders the indexes and projects name.
+//! opened, the library, the favourites, the roots) walked whole, and the folders the indexes and projects name.
 
 use crate::preferences::{OPENED_FOLDER, Preferences};
 use oni_library::index::listed;
@@ -22,8 +22,8 @@ pub struct Plan {
 pub fn planned(support: &Path, caches: &Path, pending: &[String], alive: &dyn Fn() -> bool) -> Plan {
     let mut trees: Vec<String> = Vec::new();
     trees.extend(Preferences::load(support).string(OPENED_FOLDER).map(str::to_owned));
-    let places = Places::load(support).unwrap_or_else(|| migrate::places_held(support));
-    trees.extend(places.paths());
+    // The library once made, else the favourites it is made from: a folder taken off it is no longer kept.
+    trees.extend(Places::load(support).or_else(|| Places::favourites(support)).map(|p| p.paths()).unwrap_or_default());
     trees.extend(migrate::places_held(support).paths());
     trees.extend(Roots::load(support).paths);
     trees.extend(pending.iter().cloned());

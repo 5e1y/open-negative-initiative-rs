@@ -57,7 +57,7 @@ fn a_folder_lists_its_subfolders_alone_in_the_finders_order() {
 /// folds, and opens nothing.
 #[test]
 fn a_click_opens_and_the_chevron_folds() {
-    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::new(), BTreeSet::new(), vec![]);
+    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::new(), vec![]);
     nav.listings.insert("/r/2024".into(), strings(&["/r/2024/Roll 12"]));
     assert_eq!(nav.click("/r/2024", 1).as_deref(), Some("/r/2024"), "a folder holding others opens on the first click");
     assert!(!nav.unfolded.contains("/r/2024"), "the click folds nothing");
@@ -75,7 +75,7 @@ fn a_click_opens_and_the_chevron_folds() {
 /// its rows and opens nothing, as no click waits on it.
 #[test]
 fn a_late_listing_never_opens_over_a_newer_open() {
-    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::new(), BTreeSet::new(), vec![]);
+    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::new(), vec![]);
     assert_eq!(nav.click("/Volumes/T7/Roll 3", 1).as_deref(), Some("/Volumes/T7/Roll 3"));
     assert_eq!(nav.click("/Volumes/T7/Roll 4", 1).as_deref(), Some("/Volumes/T7/Roll 4"));
     nav.list("/Volumes/T7/Roll 3", false);
@@ -90,12 +90,13 @@ fn a_late_listing_never_opens_over_a_newer_open() {
 
 #[test]
 fn a_refused_folder_stays_unlisted_until_read_again() {
-    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::from(["/Volumes/T7".to_string()]), BTreeSet::new(), strings(&["/Volumes/T7"]));
-    nav.rows(&[]);
+    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::from(["/Volumes/T7".to_string()]), strings(&["/Volumes/T7"]));
+    let library = strings(&["/Volumes/T7"]);
+    nav.rows(&library);
     assert_eq!(nav.take_wanted(), ["/Volumes/T7"]);
     assert_eq!(nav.refused("/Volumes/T7"), Landed::Nothing);
     assert!(!nav.listings.contains_key("/Volumes/T7"), "a refusal is never an empty listing");
-    nav.rows(&[]);
+    nav.rows(&library);
     assert!(nav.take_wanted().is_empty(), "a refused folder is not asked on every publish");
     assert_eq!(nav.refused("/Volumes/T7"), Landed::Same);
     // A click on it reads it again, as does a retry.
@@ -112,71 +113,34 @@ fn a_refused_folder_stays_unlisted_until_read_again() {
 }
 
 #[test]
-fn the_rows_walk_the_unfolded_folders_and_ask_each_listing_once() {
-    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::from(["/h".to_string()]), BTreeSet::new(), strings(&["/h", "/Volumes/T7"]));
+fn the_rows_walk_the_library_s_unfolded_folders_and_ask_each_listing_once() {
+    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::from(["/h".to_string()]), strings(&["/Users/someone", "/Volumes/T7"]));
     let flat = |rows: Vec<(String, usize)>| rows.into_iter().collect::<Vec<_>>();
     let laid = |rows: &[(&str, usize)]| rows.iter().map(|(p, d)| (p.to_string(), *d)).collect::<Vec<_>>();
-    assert_eq!(flat(nav.rows(&[])), laid(&[(COMPUTER_ROW, 0), ("/h", 0), ("/Volumes/T7", 0)]), "no favourite, no section for them");
+    assert_eq!(flat(nav.rows(&[])), laid(&[(LIBRARY_ROW, 0)]), "an empty library shows its heading alone, no disk");
+    let library = strings(&["/f", "/h"]);
+    assert_eq!(flat(nav.rows(&library)), laid(&[(LIBRARY_ROW, 0), ("/f", 0), ("/h", 0)]));
     assert_eq!(nav.take_wanted(), ["/h"]);
-    nav.rows(&[]);
+    nav.rows(&library);
     assert!(nav.take_wanted().is_empty(), "a listing under way is asked once");
     nav.listed("/h", strings(&["/h/a", "/h/b"]));
-    let computer = [(COMPUTER_ROW, 0), ("/h", 0), ("/h/a", 1), ("/h/b", 1), ("/Volumes/T7", 0)];
-    assert_eq!(flat(nav.rows(&[])), laid(&computer));
-    // The favourites stand in a section of their own before Computer's, each folder in both.
-    let favourites = strings(&["/f", "/h/a"]);
-    let both = [(FAVOURITES_ROW, 0), ("/f", 0), ("/h/a", 0), (COMPUTER_ROW, 0), ("/h", 0), ("/h/a", 1), ("/h/b", 1), ("/Volumes/T7", 0)];
-    assert_eq!(flat(nav.rows(&favourites)), laid(&both));
-    // A folded section keeps its heading alone; twin: unfolded again, its rows come back.
-    nav.toggle_section(COMPUTER_ROW);
-    assert_eq!(flat(nav.rows(&favourites)), laid(&[(FAVOURITES_ROW, 0), ("/f", 0), ("/h/a", 0), (COMPUTER_ROW, 0)]));
-    nav.toggle_section(COMPUTER_ROW);
-    assert_eq!(flat(nav.rows(&favourites)), laid(&both));
-    assert!(is_heading(FAVOURITES_ROW) && is_heading(COMPUTER_ROW) && !is_heading("/f"));
-    // A folder in both sections unfolds where its chevron is; twin: Computer's row of it stays folded.
-    nav.listed("/h/a", strings(&["/h/a/x"]));
-    nav.toggle_in(FAVOURITES_ROW, "/h/a");
-    let rows = flat(nav.rows(&favourites));
-    assert_eq!(rows[..4], laid(&[(FAVOURITES_ROW, 0), ("/f", 0), ("/h/a", 0), ("/h/a/x", 1)])[..]);
-    assert_eq!(rows.iter().filter(|(p, _)| p == "/h/a/x").count(), 1, "{rows:?}");
-    let ids: Vec<String> = rows.iter().map(|(p, _)| p.clone()).collect();
-    assert_eq!((heading_above(&ids, 3), heading_above(&ids, 6)), (FAVOURITES_ROW, COMPUTER_ROW));
-}
-
-#[test]
-fn a_folder_both_sections_show_is_picked_in_one() {
-    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::from(["/h".to_string()]), BTreeSet::new(), strings(&["/h"]));
-    nav.listed("/h", strings(&["/h/a"]));
-    let favourites = strings(&["/h/a"]);
-    let rows: Vec<String> = nav.rows(&favourites).into_iter().map(|(p, _)| p).collect();
-    assert_eq!(rows, strings(&[FAVOURITES_ROW, "/h/a", COMPUTER_ROW, "/h", "/h/a"]));
-    // Picked under Computer, the pick stands on Computer's row of it alone; revealed, it stays there.
-    nav.pick(&rows, 4);
-    nav.reveal("/h/a", &favourites);
-    assert_eq!((nav.selected.as_deref(), nav.picked_row(&rows)), (Some("/h/a"), Some(4)));
-    // Twin: picked among the favourites, on the favourite's row.
-    nav.pick(&rows, 1);
-    nav.reveal("/h/a", &favourites);
-    assert_eq!(nav.picked_row(&rows), Some(1));
-    // A folder made inside it unfolds it in the pick's section alone.
-    nav.made("/h/a/New Folder");
-    assert!(nav.unfolded_favourites.contains("/h/a") && !nav.unfolded.contains("/h/a"));
-    // Its section folded away, the pick falls on the row still showing the folder.
-    nav.pick(&rows, 4);
-    nav.toggle_section(COMPUTER_ROW);
-    let folded: Vec<String> = nav.rows(&favourites).into_iter().map(|(p, _)| p).collect();
-    assert_eq!(nav.picked_row(&folded), Some(1));
+    let unfolded = [(LIBRARY_ROW, 0), ("/f", 0), ("/h", 0), ("/h/a", 1), ("/h/b", 1)];
+    assert_eq!(flat(nav.rows(&library)), laid(&unfolded));
+    // Folded, the heading stands alone; twin: unfolded again, its rows come back.
+    nav.toggle_section(LIBRARY_ROW);
+    assert_eq!(flat(nav.rows(&library)), laid(&[(LIBRARY_ROW, 0)]));
+    nav.toggle_section(LIBRARY_ROW);
+    assert_eq!(flat(nav.rows(&library)), laid(&unfolded));
+    assert!(is_heading(LIBRARY_ROW) && !is_heading("/f") && !is_heading(TRASH_ROW));
 }
 
 #[test]
 fn a_rename_carries_what_the_navigator_holds() {
-    let mut moved = Navigation::new(BTreeSet::new(), BTreeSet::from(["/r/trip/day2".to_string(), "/r/tripod".to_string()]), BTreeSet::new(), vec![]);
-    moved.beyond.insert("/r/trip".into());
+    let mut moved = Navigation::new(BTreeSet::new(), BTreeSet::from(["/r/trip/day2".to_string(), "/r/tripod".to_string()]), vec![]);
     moved.selected = Some("/r/trip/day2".into());
     moved.listings.insert("/r/trip".into(), vec![]);
     moved.listings.insert("/r/tripod".into(), vec![]);
     moved.follow("/r/trip", "/s/trip");
-    assert_eq!(moved.beyond, BTreeSet::from(["/s/trip".to_string()]));
     assert_eq!(moved.selected.as_deref(), Some("/s/trip/day2"));
     // Twin: a sibling whose name starts alike keeps its row and its listing.
     assert_eq!(moved.unfolded, BTreeSet::from(["/s/trip/day2".to_string(), "/r/tripod".to_string()]));
@@ -184,32 +148,17 @@ fn a_rename_carries_what_the_navigator_holds() {
 }
 
 #[test]
-fn the_open_photos_folder_unfolds_under_its_section() {
-    let mut nav = Navigation::new(BTreeSet::from([COMPUTER_ROW.to_string()]), BTreeSet::new(), BTreeSet::new(), strings(&["/Users/someone", "/Volumes/T7"]));
-    nav.show("/Users/someone/Scans/2026", &[]);
-    assert_eq!(nav.unfolded, BTreeSet::from(["/Users/someone".to_string(), "/Users/someone/Scans".to_string()]));
-    assert_eq!(nav.selected.as_deref(), Some("/Users/someone/Scans/2026"));
-    assert!(nav.folded.is_empty() && nav.beyond.is_empty(), "its section opens; nothing beyond Computer's rows");
-    // Under a favourite holding it, the favourite's section unfolds down to it rather than Computer's.
-    let mut starred = Navigation::new(BTreeSet::from([FAVOURITES_ROW.to_string()]), BTreeSet::new(), BTreeSet::new(), strings(&["/Volumes/T7"]));
-    starred.show("/Volumes/T7/Film/Roll 1", &strings(&["/Volumes/T7/Film"]));
-    assert_eq!(starred.unfolded_favourites, BTreeSet::from(["/Volumes/T7/Film".to_string()]));
-    assert!(starred.folded.is_empty() && starred.unfolded.is_empty(), "twin: Computer's rows stay folded");
-    // Beyond the home and the volumes, it comes under Computer as itself: nothing above it is listed.
-    nav.show("/opt/scans/2026", &[]);
-    assert_eq!(nav.beyond, BTreeSet::from(["/opt/scans/2026".to_string()]));
+fn the_open_photos_folder_unfolds_under_the_library_s_folder_holding_it() {
+    let library = strings(&["/Volumes/T7/Film", "/Users/someone/Scans"]);
+    let mut nav = Navigation::new(BTreeSet::from([LIBRARY_ROW.to_string()]), BTreeSet::new(), strings(&["/Users/someone", "/Volumes/T7"]));
+    nav.show("/Volumes/T7/Film/2026/Roll 1", &library);
+    assert_eq!(nav.unfolded, BTreeSet::from(["/Volumes/T7/Film".to_string(), "/Volumes/T7/Film/2026".to_string()]));
+    assert_eq!(nav.selected.as_deref(), Some("/Volumes/T7/Film/2026/Roll 1"));
+    assert!(nav.folded.is_empty(), "the library opens");
+    // Twin: a folder the library does not hold is picked and unfolds nothing, no disk shown above it.
+    nav.show("/opt/scans/2026", &library);
+    assert_eq!(nav.selected.as_deref(), Some("/opt/scans/2026"));
     assert!(!nav.unfolded.iter().any(|u| u.starts_with("/opt")), "{:?}", nav.unfolded);
-    assert_eq!(nav.computer_tops(), strings(&["/Users/someone", "/Volumes/T7", "/opt/scans/2026"]));
-    // A folder beyond holding it takes its place, and a folder under the home brings nothing beyond.
-    nav.show("/opt/scans", &[]);
-    nav.show("/Users/someone/Scans", &[]);
-    assert_eq!(nav.beyond, BTreeSet::from(["/opt/scans".to_string()]));
-    // Twin: once a volume listed holds a folder beyond, the folder is unfolded down to under it alone.
-    nav.show("/Volumes/T8/Film", &[]);
-    assert!(nav.beyond.contains("/Volumes/T8/Film"));
-    nav.set_volumes(strings(&["/Users/someone", "/Volumes/T7", "/Volumes/T8"]));
-    assert_eq!(nav.computer_tops(), strings(&["/Users/someone", "/Volumes/T7", "/Volumes/T8", "/opt/scans"]));
-    assert!(nav.unfolded.contains("/Volumes/T8") && nav.selected.as_deref() == Some("/Volumes/T8/Film"));
     // A folder made inside another is picked and named, its parent unfolded.
     nav.made("/Users/someone/Scans/New Folder");
     assert_eq!(nav.renaming.as_deref(), Some("/Users/someone/Scans/New Folder"));
@@ -218,15 +167,19 @@ fn the_open_photos_folder_unfolds_under_its_section() {
 
 #[test]
 fn a_folder_opened_elsewhere_is_picked_where_it_shows_else_unfolded_down_to() {
-    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::from(["/Users/someone".to_string()]), BTreeSet::new(), strings(&["/Users/someone"]));
+    let library = strings(&["/Users/someone"]);
+    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::from(["/Users/someone".to_string()]), vec![]);
     nav.listings.insert("/Users/someone".into(), strings(&["/Users/someone/Scans"]));
-    nav.reveal("/Users/someone/Scans", &[]);
+    nav.reveal("/Users/someone/Scans", &library);
     assert_eq!(nav.selected.as_deref(), Some("/Users/someone/Scans"));
     assert_eq!(nav.unfolded.len(), 1, "on screen already, nothing more unfolds");
-    // Twin: one no row shows, beyond Computer's rows, comes under them as itself, picked.
-    nav.reveal("/Volumes/T7/Film", &[]);
-    assert_eq!((nav.beyond.iter().next().map(String::as_str), nav.selected.as_deref()), (Some("/Volumes/T7/Film"), Some("/Volumes/T7/Film")));
-    assert!(!nav.unfolded.contains("/Volumes/T7"));
+    // Twin: one deeper, no row shows yet, is unfolded down to.
+    nav.reveal("/Users/someone/Scans/Roll 3", &library);
+    assert!(nav.unfolded.contains("/Users/someone/Scans") && nav.selected.as_deref() == Some("/Users/someone/Scans/Roll 3"));
+    // Twin: a folder no library folder holds unfolds nothing.
+    let before = nav.unfolded.clone();
+    nav.reveal("/Volumes/T7/Roll 9", &library);
+    assert_eq!(nav.unfolded, before);
 }
 
 /// Windows mounts no disk in one folder: each drive's root is a volume, and a drive other than the
@@ -326,20 +279,21 @@ fn an_accented_folder_on_exfat_opens_marks_and_stars() {
     let area = crate::roots::survey(std::slice::from_ref(&root), &|| true);
     assert!(area.rolls.contains_key(&row) && area.folders.contains(&ete), "the roll's icon falls on its row");
     assert!(!area.images.is_empty() && area.images.iter().all(|i| holds(&row, i)));
-    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::new(), BTreeSet::new(), vec![root.clone()]);
-    nav.show(&row, &[]);
+    let mut nav = Navigation::new(BTreeSet::new(), BTreeSet::new(), vec![root.clone()]);
+    let library = [root.clone()];
+    nav.show(&row, &library);
     let mut wanted = nav.take_wanted();
     while !wanted.is_empty() {
         for folder in wanted {
             nav.listed(&folder, children(&folder).unwrap());
         }
-        nav.rows(&[]);
+        nav.rows(&library);
         wanted = nav.take_wanted();
     }
-    assert!(nav.unfolded.contains(&ete) && nav.rows(&[]).iter().any(|(p, _)| *p == row), "the photo's folder unfolds to its row");
+    assert!(nav.unfolded.contains(&ete) && nav.rows(&library).iter().any(|(p, _)| *p == row), "the photo's folder unfolds to its row");
     let mut stars = Places::default();
-    stars.toggle(&row);
-    assert!(stars.contains(&row) && area.images.iter().all(|i| stars.places.iter().any(|p| holds(&p.path, i))), "the star holds its photos");
+    assert!(stars.admit(&row));
+    assert!(stars.contains(&row) && area.images.iter().all(|i| stars.places.iter().any(|p| holds(&p.path, i))), "the library's folder holds its photos");
     // Twin: the row the disk's listing spells, joined byte for byte, is no folder the survey knows.
     let listed = format!("{root}/{}", raw[0]);
     assert!(listed != ete && !area.folders.contains(&listed));

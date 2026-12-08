@@ -411,14 +411,6 @@ msgstr "Pas encore préparée"
 msgid "Name"
 msgstr "Nom"
 
-#: crates/oni-ui/ui/ds/row.slint
-msgid "Remove from the favourites"
-msgstr "Retirer des favoris"
-
-#: crates/oni-ui/ui/ds/row.slint
-msgid "Add to the favourites"
-msgstr "Ajouter aux favoris"
-
 #: crates/oni-ui/ui/ds/slider.slint
 msgid "Double-click to bring it back to rest"
 msgstr "Double-cliquez pour revenir au repos"
@@ -3637,14 +3629,6 @@ msgid "Show the Parent Folder"
 msgstr "Afficher le dossier parent"
 
 #: crates/oni-app/src/app/navigator/folder_menu.rs crates/oni-app/src/app/organising/reach.rs
-msgid "Remove from Favourites"
-msgstr "Retirer des favoris"
-
-#: crates/oni-app/src/app/navigator/folder_menu.rs
-msgid "Add to Favourites"
-msgstr "Ajouter aux favoris"
-
-#: crates/oni-app/src/app/navigator/folder_menu.rs crates/oni-app/src/app/organising/reach.rs
 msgid "Locate…"
 msgstr "Le retrouver…"
 
@@ -3668,9 +3652,13 @@ msgstr "Nouveau dossier à l’intérieur"
 msgid "Remove from Library…"
 msgstr "Retirer de la bibliothèque…"
 
+#: crates/oni-app/src/app/navigator/folder_menu.rs crates/oni-app/src/app/navigator/locate.rs crates/oni-app/src/app/organising/reach.rs
+msgid "Remove from Library"
+msgstr "Retirer de la bibliothèque"
+
 #: crates/oni-app/src/app/navigator/folder_menu.rs
-msgid "Removed from Favourites"
-msgstr "Retiré des favoris"
+msgid "Removed from the Library"
+msgstr "Retiré de la bibliothèque"
 
 #: crates/oni-app/src/app/navigator/folder_menu.rs
 msgid "New Folder"
@@ -3681,8 +3669,8 @@ msgid "The folder could not be renamed: {error}"
 msgstr "Le dossier n’a pas pu être renommé : {error}"
 
 #: crates/oni-app/src/app/navigator/folder_menu.rs
-msgid "“{name}” is no longer a favourite."
-msgstr "« {name} » n’est plus un favori."
+msgid "“{name}” is no longer in the library. No file was touched."
+msgstr "« {name} » n’est plus dans la bibliothèque. Aucun fichier n’a été touché."
 
 #: crates/oni-app/src/app/navigator/folder_menu.rs
 msgid "The folder was not renamed, as the open photo's settings could not be saved: {error}"
@@ -3745,10 +3733,6 @@ msgstr "Suivre quand même"
 #: crates/oni-app/src/app/navigator/locate.rs
 msgid "Located"
 msgstr "Retrouvé"
-
-#: crates/oni-app/src/app/navigator/locate.rs
-msgid "Remove from Library"
-msgstr "Retirer de la bibliothèque"
 
 #: crates/oni-app/src/app/navigator/locate.rs
 msgid "“{from}” seems to have become “{to}”."
@@ -3817,16 +3801,12 @@ msgid "Favourites and Projects"
 msgstr "Favoris et projets"
 
 #: crates/oni-app/src/app/navigator/rows.rs
-msgid "Favourites"
-msgstr "Favoris"
-
-#: crates/oni-app/src/app/navigator/rows.rs
-msgid "Computer"
-msgstr "Ordinateur"
+msgid "Library"
+msgstr "Bibliothèque"
 
 #: crates/oni-app/src/app/navigator.rs
-msgid "The favourites cannot be saved: {error}"
-msgstr "Les favoris ne peuvent pas être enregistrés : {error}"
+msgid "The library cannot be saved: {error}"
+msgstr "La bibliothèque ne peut pas être enregistrée : {error}"
 
 #: crates/oni-app/src/app/opening/answered.rs
 msgid "The disk is not answering. The settings are kept in memory and will be written as soon as it answers."

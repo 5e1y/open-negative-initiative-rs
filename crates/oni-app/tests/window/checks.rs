@@ -201,6 +201,6 @@ pub(crate) const CHECKS: &[(&str, fn())] = &[
     check!(disk_turns::a_read_asked_while_a_gesture_writes_waits_for_it),
     check!(disk_turns::the_folder_menus_writes_run_off_the_window),
     check!(disk_turns::a_marks_rows_are_read_back_off_the_window),
-    check!(disk_turns::a_favourite_in_another_spelling_opens_in_the_archives),
+    check!(disk_turns::a_library_folder_in_another_spelling_opens_in_the_archives),
     check!(presence::a_remembered_folder_on_a_disk_away_is_kept_and_reopens_on_return),
 ];

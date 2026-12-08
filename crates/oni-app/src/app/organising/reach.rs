@@ -138,7 +138,7 @@ pub(in crate::app) fn banner_words(presence: Presence, folder: &str, computer: &
 pub(in crate::app) enum BannerKey {
     Follow,
     Locate,
-    Unfavourite,
+    Unlist,
     Forget,
 }
 
@@ -183,11 +183,11 @@ impl State {
         }
         if self.opened_presence() == Presence::Missing {
             keys.push(BannerKey::Locate);
-            if self.opened().is_some_and(|o| self.nav.favourites.contains(o)) {
-                keys.push(BannerKey::Unfavourite);
-            }
+            // Forgetting its photos takes the folder off the library too: one key says either.
             if !self.rows().is_empty() {
                 keys.push(BannerKey::Forget);
+            } else if self.opened().is_some_and(|o| self.nav.library.contains(o)) {
+                keys.push(BannerKey::Unlist);
             }
         }
         keys
@@ -225,7 +225,7 @@ impl Ctl {
         let words: Vec<SharedString> = keys.iter().map(|k| match k {
             BannerKey::Follow => tr("Follow").into(),
             BannerKey::Locate => tr("Locate…").into(),
-            BannerKey::Unfavourite => tr("Remove from Favourites").into(),
+            BannerKey::Unlist => tr("Remove from Library").into(),
             BannerKey::Forget => tr("Remove from Library…").into(),
         }).collect();
         lib.set_banner_keys(ModelRc::new(VecModel::from(words)));
@@ -240,8 +240,8 @@ impl Ctl {
         match key {
             Some(BannerKey::Follow) => self.follow_lead(),
             Some(BannerKey::Locate) => self.locate(&folder),
-            Some(BannerKey::Unfavourite) => {
-                self.toggle_favourite(&folder);
+            Some(BannerKey::Unlist) => {
+                self.unlist(&folder);
                 self.publish_banner();
             }
             Some(BannerKey::Forget) => self.ask_forget(&folder),

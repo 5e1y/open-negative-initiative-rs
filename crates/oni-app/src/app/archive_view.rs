@@ -12,9 +12,14 @@ impl Ctl {
     // MARK: - The archive
 
     /// `openFolder`: the gallery on the folder, read through the index behind, its thumbnails
-    /// drawn once the read is whole; the editor keeps what it holds.
+    /// drawn once the read is whole; a folder there joins the library as one picked does.
     pub(super) fn open_folder(self: &Rc<Self>, folder: &Path) {
-        self.open_spelt(oni_library::paths::canonical(folder));
+        let folder = oni_library::paths::canonical(folder);
+        if Path::new(&folder).is_dir() {
+            self.admit(&folder);
+            self.navigator_reveal(&folder);
+        }
+        self.open_spelt(folder);
     }
 
     /// `open_folder` on a path already in the archive's spelling, which reads no disk here; the

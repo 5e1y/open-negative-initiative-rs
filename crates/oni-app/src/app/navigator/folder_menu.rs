@@ -1,5 +1,5 @@
-//! The folder menu, one for the navigator and the tree: open, favourite, rename, new folder, roll,
-//! show in Finder; out of reach, only what touches no disk under it; on a folder gone Locate and Forget.
+//! The folder menu, one for the navigator and the tree: open, rename, new folder, roll, show in Finder,
+//! a library's folder taken off it; out of reach, only what touches no disk; on a folder gone Locate and Forget.
 
 use super::*;
 use oni_library::names::Platform;
@@ -42,12 +42,12 @@ fn made_inside(folder: &str) -> std::io::Result<String> {
 }
 
 impl State {
-    /// The one folder menu, the navigator's and the tree's alike: Open, the favourite, Rename…, the
-    /// roll, New Folder Inside, Show in Finder; out of reach, only what writes nothing under it.
+    /// The one folder menu, the navigator's and the tree's alike: Open, Rename…, the roll, New Folder
+    /// Inside, Show in Finder, then a library's own folder taken off it; out of reach, only what writes nothing under it.
     pub(in crate::app) fn folder_lines(&self, path: &str, presence: Presence) -> Vec<(MenuLine, FolderAct)> {
         let present = presence.is_present();
         let gone = presence == Presence::Missing;
-        let favourite = self.nav.favourites.contains(path);
+        let listed = self.nav.library.contains(path);
         let roll = self.nav.rolls().contains(path);
         // Out of reach, Open shows its state, and the folder above it stands in for it in the Finder.
         let shown = if present {
@@ -55,10 +55,7 @@ impl State {
         } else {
             (MenuGlyph::Parent, tr("Show the Parent Folder"), FolderAct::RevealParent)
         };
-        let mut items = vec![
-            (line(MenuGlyph::Open, tr("Open"), true, false), FolderAct::Open),
-            (line(MenuGlyph::Favourite, if favourite { tr("Remove from Favourites") } else { tr("Add to Favourites") }, true, false), FolderAct::Favourite),
-        ];
+        let mut items = vec![(line(MenuGlyph::Open, tr("Open"), true, false), FolderAct::Open)];
         if gone {
             items.push((line(MenuGlyph::Reveal, tr("Locate…"), true, false), FolderAct::Locate));
         }
@@ -72,6 +69,8 @@ impl State {
         // A disk away keeps its folders whatever: only a folder gone from a disk that answers is forgotten.
         if gone {
             items.push((line(MenuGlyph::Remove, tr("Remove from Library…"), true, true), FolderAct::Forget));
+        } else if listed {
+            items.push((line(MenuGlyph::Remove, tr("Remove from Library"), true, true), FolderAct::Unlist));
         }
         items
     }
@@ -86,7 +85,7 @@ impl Ctl {
             let Some(path) = s.nav.rows.get(i).cloned().filter(|p| !walk::is_heading(p)) else { return false };
             let items = s.folder_lines(&path, s.row_presence(&path));
             s.nav.menu = items.iter().map(|(_, a)| *a).collect();
-            s.nav.menu_path = Some((path, walk::heading_above(&s.nav.rows, i)));
+            s.nav.menu_path = Some(path);
             items.into_iter().map(|(l, _)| l).collect::<Vec<_>>()
         };
         w.global::<crate::Navigator>().set_menu_lines(ModelRc::new(VecModel::from(lines)));
@@ -95,12 +94,8 @@ impl Ctl {
 
     pub(super) fn navigator_menu_chosen(self: &Rc<Self>, i: usize) {
         let (act, path) = {
-            let mut s = self.state.borrow_mut();
-            let (Some(act), Some((path, section))) = (s.nav.menu.get(i).copied(), s.nav.menu_path.clone()) else { return };
-            // Opened, renamed or filled from a row, the folder is picked or typed in that row's section.
-            if matches!(act, FolderAct::Open | FolderAct::Rename | FolderAct::NewFolder) {
-                s.nav.model.picked_in = section;
-            }
+            let s = self.state.borrow();
+            let (Some(act), Some(path)) = (s.nav.menu.get(i).copied(), s.nav.menu_path.clone()) else { return };
             (act, path)
         };
         self.folder_acted(act, &path, false);
@@ -114,7 +109,7 @@ impl Ctl {
                 self.state.borrow_mut().nav.model.selected = Some(path.to_owned());
                 self.open_asked(path);
             }
-            FolderAct::Favourite => self.toggle_favourite(path),
+            FolderAct::Unlist => self.unlist(path),
             FolderAct::Rename if tree => self.rename_in_tree(path.to_owned()),
             FolderAct::Rename => {
                 self.state.borrow_mut().nav.model.renaming = Some(path.to_owned());
@@ -129,29 +124,44 @@ impl Ctl {
         }
     }
 
-    /// `toggleFavourite`: kept in the places file, a bookmark that reads nothing more; one taken
-    /// away says so, with Undo, as its row may vanish.
-    pub(in crate::app) fn toggle_favourite(&self, path: &str) {
+    /// A library's own folder taken off it, its files left as they are; said with Undo, as its row goes.
+    pub(in crate::app) fn unlist(&self, path: &str) {
         let (failure, removed) = {
             let mut s = self.state.borrow_mut();
-            let removed = s.nav.favourites.contains(path);
-            s.nav.favourites.toggle(path);
-            let failure = s.save_favourites();
+            let removed = s.nav.library.remove(path);
+            let failure = if removed.is_some() { s.save_library() } else { None };
             (failure, removed)
         };
         if let Some(message) = failure {
             self.told(tr("Something Went Wrong"), &message);
-        } else if removed {
+        } else if let Some(place) = removed {
             let name = self.state.borrow().nav.computer.name(path);
-            self.told_undo(tr("Removed from Favourites"), &tr!("“{name}” is no longer a favourite.", name = name), path);
+            self.told_undo(tr("Removed from the Library"), &tr!("“{name}” is no longer in the library. No file was touched.", name = name), place);
         }
         self.publish_navigator();
     }
 
-    /// `Add`: the folder starred, never taken away when it is one already.
-    pub(in crate::app) fn star(&self, path: &str) {
-        if !self.state.borrow().nav.favourites.contains(path) {
-            self.toggle_favourite(path);
+    /// A folder opened from elsewhere kept in the library: under the folder holding it, or in the place
+    /// of those it holds.
+    pub(in crate::app) fn admit(&self, path: &str) {
+        self.library_grown(|library| library.admit(path));
+    }
+
+    /// A folder taken off the library put back as it was, its disk and file id kept.
+    pub(in crate::app) fn put_back(&self, place: places::Place) {
+        self.library_grown(|library| library.put_back(place));
+    }
+
+    /// Written where this run may write the library; else kept for this run alone, as opening a folder
+    /// shows it whatever file the library stands in.
+    fn library_grown(&self, grow: impl FnOnce(&mut Places) -> bool) {
+        let failure = {
+            let mut s = self.state.borrow_mut();
+            let grown = grow(&mut s.nav.library);
+            if grown && !s.library_held() { s.save_library() } else { None }
+        };
+        if let Some(message) = failure {
+            self.told(tr("Something Went Wrong"), &message);
         }
     }
 
@@ -173,7 +183,7 @@ impl Ctl {
         self.rename_folder(&path, name);
     }
 
-    /// `renameFolder`: the folder renamed on the disk; the navigator, the favourites, the opened
+    /// `renameFolder`: the folder renamed on the disk; the navigator, the library, the opened
     /// folder, a roll's name and the index rows follow it, then the folder is read again.
     pub(in crate::app) fn rename_folder(self: &Rc<Self>, path: &str, name: &str) {
         let _flow = oni_settings::waits::flow("rename");
@@ -296,8 +306,8 @@ impl Ctl {
     pub(in crate::app) fn navigator_reveal(&self, folder: &str) {
         {
             let mut s = self.state.borrow_mut();
-            let favourites = s.nav.favourites.paths();
-            s.nav.model.reveal(folder, &favourites);
+            let library = s.nav.library.by_name();
+            s.nav.model.reveal(folder, &library);
         }
         self.publish_navigator();
     }

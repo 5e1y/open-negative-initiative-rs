@@ -20,17 +20,6 @@ const MARKS_GAP: f32 = 8.0;
 const PADDING: f32 = 8.0;
 const SCALE: f32 = 2.0;
 
-/// Whether the box, in points, shows the favourite's gold (`DS.tint-favourite`) as the window's 16-bit
-/// pixels keep it.
-fn golden(px: &(usize, Vec<Rgb565Pixel>), r: Placed) -> bool {
-    const GOLD: u32 = 0xf2c94c;
-    let near = |v: u16| {
-        let (red, green, blue) = ((v >> 11) as i32, ((v >> 5) & 0x3f) as i32, (v & 0x1f) as i32);
-        (red - (GOLD >> 19 & 0x1f) as i32).abs() <= 1 && (green - (GOLD >> 10 & 0x3f) as i32).abs() <= 2 && (blue - (GOLD >> 3 & 0x1f) as i32).abs() <= 1
-    };
-    let (x0, y0, x1, y1) = ((r.x * SCALE) as usize, (r.y * SCALE) as usize, ((r.x + r.width) * SCALE) as usize, ((r.y + r.height) * SCALE) as usize);
-    (y0..y1).any(|y| (x0..x1).any(|x| near(px.1[y * px.0 + x].0)))
-}
 /// The mean gap, per channel out of 255, between an artwork and its pixels drawn: RGB565's steps.
 const DRAWN_AS: f32 = 6.0;
 
@@ -160,9 +149,6 @@ pub(crate) fn the_rows_lay_their_marks_on_one_edge_and_draw_their_rolls_canister
     rig.until("every roll listed and marked", Duration::from_secs(10), || {
         line(long).is_some_and(|l| l.unprepared && l.kind == 1) && line("Portra").is_some_and(|l| l.unprepared) && line("Fomapan").is_some_and(|l| l.kind == 1)
     });
-    n.invoke_star_clicked(at("Portra"));
-    n.invoke_star_clicked(at("Bare"));
-    rig.until("two favourites", Duration::from_secs(10), || line("Portra").is_some_and(|l| l.favourite) && line("Bare").is_some_and(|l| l.favourite));
     rig.window.dispatch_event(WindowEvent::PointerMoved { position: slint::LogicalPosition::new(1200.0, 700.0) });
     rig.settle();
 
@@ -175,47 +161,26 @@ pub(crate) fn the_rows_lay_their_marks_on_one_edge_and_draw_their_rolls_canister
     let on = |marks: &[Placed], title: &str| marks.iter().copied().filter(|m| row(title).level_with(m)).collect::<Vec<_>>();
     let centre = |m: &Placed| m.x + m.width / 2.0;
     let warnings = common::placed(w, Role::Image, "Not prepared yet");
-    let stars = common::placed(w, Role::Button, "Remove from the favourites");
     println!("shot {}", rig.shot("row-marks").display());
     let (portra_warning, long_warning) = (on(&warnings, "Portra"), on(&warnings, long));
-    let (portra_star, bare_star) = (on(&stars, "Portra"), on(&stars, "Bare"));
     assert!(portra_warning.len() == 1 && long_warning.len() == 1, "each roll to prepare shows one warning: {warnings:?}");
-    assert!(portra_star.len() == 1 && bare_star.len() == 1, "each favourite shows its star: {stars:?}");
-    // The warnings share one column, with a star beside it or none, a row deeper and its title cut.
+    // The warnings share one column, a mark wide on the row's right edge, a row deeper and its title cut.
     assert_eq!(portra_warning[0].x, long_warning[0].x, "one column of warnings: {portra_warning:?} {long_warning:?}");
     assert_eq!(portra_warning[0].width, MARK, "a warning is a mark wide");
-    // The stars share one column, a mark wide on the row's right edge, whether a warning stands beside it or not.
-    assert_eq!(centre(&portra_star[0]), centre(&bare_star[0]), "one column of stars");
     let edge = row("Portra").x + row("Portra").width - PADDING;
-    assert!((centre(&portra_star[0]) + MARK / 2.0 - edge).abs() < 0.01, "the star's column ends on the row's edge: {} {edge}", centre(&portra_star[0]));
-    assert!((centre(&portra_star[0]) - centre(&portra_warning[0]) - (MARK + MARKS_GAP)).abs() < 0.01, "the warning's column, a mark and its gap before the star's");
-    // Twins: the titles start at their own depth's indent, so the x read is each element's own, and
-    // two columns stand apart.
+    assert!((centre(&portra_warning[0]) + MARK / 2.0 - edge).abs() < 0.01, "the warnings' column ends on the row's edge: {} {edge}", centre(&portra_warning[0]));
+    // Twins: the titles start at their own depth's indent, so the x read is each element's own, and a
+    // roll measured shows no warning.
     let head = line(long).unwrap().head.to_string();
     assert!(leftmost(Role::Text, &head).x > leftmost(Role::Text, "Portra").x, "the deeper row's title starts further in");
-    assert_ne!(centre(&portra_star[0]), centre(&portra_warning[0]), "the star's column is not the warning's");
+    assert!(on(&warnings, "Bare").is_empty(), "a measured roll shows no warning");
 
-    // The hand on the long roll's row shows its bare star in the stars' column; its warning stays put.
+    // The hand on the long roll's row leaves its warning where it stood.
     let hovered = row(long).middle();
     rig.window.dispatch_event(WindowEvent::PointerMoved { position: slint::LogicalPosition::new(hovered.0 - 60.0, hovered.1) });
     rig.pump();
-    let offered = on(&common::placed(w, Role::Button, "Add to the favourites"), long);
-    assert_eq!(offered.len(), 1, "the hovered row offers its star");
-    assert_eq!(centre(&offered[0]), centre(&portra_star[0]), "the offered star stands in the stars' column");
-    assert_eq!(on(&common::placed(w, Role::Image, "Not prepared yet"), long)[0].x, long_warning[0].x, "the star never pushes the warning");
+    assert_eq!(on(&common::placed(w, Role::Image, "Not prepared yet"), long)[0].x, long_warning[0].x, "the hand never moves the warning");
     println!("shot {}", rig.shot("row-marks-hovered").display());
-    // A star under the hand shows what its press makes: the offered one lights gold, a favourite's goes out.
-    let point = |star: Placed| {
-        rig.window.dispatch_event(WindowEvent::PointerMoved { position: slint::LogicalPosition::new(star.x + star.width / 2.0, star.y + star.height / 2.0) });
-        rig.pump();
-        golden(&rig.drawn(), star)
-    };
-    assert!(!golden(&rig.drawn(), offered[0]), "twin: the offered star, the hand beside it, is not gold");
-    assert!(point(offered[0]), "under the hand, the offered star lights gold");
-    println!("shot {}", rig.shot("row-marks-star-offered").display());
-    assert!(golden(&rig.drawn(), portra_star[0]), "twin: a favourite's star, the hand away from it, is gold");
-    assert!(!point(portra_star[0]), "under the hand, a favourite's star goes out");
-    println!("shot {}", rig.shot("row-marks-star-removing").display());
     rig.window.dispatch_event(WindowEvent::PointerMoved { position: slint::LogicalPosition::new(1200.0, 700.0) });
     rig.settle();
 

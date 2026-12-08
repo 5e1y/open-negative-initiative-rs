@@ -39,7 +39,18 @@ pub struct Brought {
 }
 
 /// What a support folder holds once any build of this line or the former app ran there.
-const HELD: [&str; 9] = ["preferences.json", "roots.json", "favourites.json", "projects.json", "library.json", "Thumbnails", "Presets", "State/places.json", "State/projects.json"];
+const HELD: [&str; 10] = [
+    "preferences.json",
+    "roots.json",
+    "favourites.json",
+    "projects.json",
+    "library.json",
+    "Thumbnails",
+    "Presets",
+    "State/places.json",
+    "State/library.json",
+    "State/projects.json",
+];
 
 /// Synchronous, milliseconds; a step that fails is tried again at the next launch.
 pub fn support(support: &Path) -> Brought {

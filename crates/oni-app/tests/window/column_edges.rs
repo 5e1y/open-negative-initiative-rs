@@ -67,8 +67,8 @@ pub(crate) fn the_column_lines_up_and_its_keyboard_shows_where_it_is() {
 
     // In the gallery the tab bar, the sections' headings and the rows' bands share the column's edges.
     let edges = bar(w);
-    let heading = common::the(w, AccessibleRole::Button, "Hide Computer");
-    assert!(lines_up(&heading, edges), "Computer's heading {heading:?} on the bar's edges {edges:?}");
+    let heading = common::the(w, AccessibleRole::Button, "Hide Library");
+    assert!(lines_up(&heading, edges), "the library's heading {heading:?} on the bar's edges {edges:?}");
     let rows = listed(w);
     let span = edges.1 - edges.0;
     assert!(!rows.is_empty() && rows.iter().all(|r| lines_up(r, edges) && (r.width - span).abs() < 0.5), "every band edge to edge: {rows:?} {edges:?}");
@@ -179,9 +179,9 @@ pub(crate) fn an_empty_list_speaks_at_its_top_on_the_rows_inset() {
     };
     w.global::<Library>().invoke_surface_picked(0);
     rig.settle();
-    let (open, key) = told("Hide Computer");
-    assert_eq!(open, Some(true), "Computer's section stands open");
+    let (open, key) = told("Hide Library");
+    assert_eq!(open, Some(true), "the library stands open");
     key.invoke_accessible_default_action();
     rig.settle();
-    assert_eq!(told("Show Computer").0, Some(false), "folded, its heading says it shows them again");
+    assert_eq!(told("Show Library").0, Some(false), "folded, its heading says it shows them again");
 }

@@ -1,5 +1,5 @@
-//! The navigator on the headless window over a disk of its own: the favourites' section and Computer's,
-//! clicks, the folder menu on folders made for the check, the photo's folder revealed, a former library, a relaunch.
+//! The navigator on the headless window over a disk of its own: the library's folders under their heading,
+//! clicks, the folder menu on folders made for the check, the photo's folder revealed, a relaunch.
 
 use oni_app::app::{Options, Shell};
 use oni_app::preferences::Preferences;
@@ -26,20 +26,12 @@ fn at(w: &oni_app::MainWindow, title: &str) -> usize {
     titles(w).iter().position(|t| t == title).unwrap_or_else(|| panic!("{title} is not among {:?}", titles(w)))
 }
 
-/// The row titled so under a section's heading.
-fn under(w: &oni_app::MainWindow, heading: &str, title: &str) -> usize {
-    let (t, start) = (titles(w), at(w, heading));
-    start + t[start..].iter().position(|x| x == title).unwrap_or_else(|| panic!("{title} is not under {heading} among {t:?}"))
+/// The library's own folders, the rows at its heading's depth.
+fn listed(w: &oni_app::MainWindow) -> Vec<String> {
+    lines(w).iter().skip(1).filter(|l| l.depth == 0).map(|l| l.title.to_string()).collect()
 }
 
-/// The favourites' section: the rows between its heading and Computer's.
-fn starred(w: &oni_app::MainWindow) -> Vec<String> {
-    let t = titles(w);
-    let start = t.iter().position(|x| x == "Favourites").map_or(t.len(), |i| i + 1);
-    t[start..].iter().take_while(|x| *x != "Computer").cloned().collect()
-}
-
-/// The rows picked, which a folder both sections show never doubles.
+/// The rows picked.
 fn picked(w: &oni_app::MainWindow) -> Vec<usize> {
     lines(w).iter().enumerate().filter(|(_, l)| l.picked).map(|(i, _)| i).collect()
 }
@@ -76,7 +68,7 @@ fn choose(rig: &common::Rig, w: &oni_app::MainWindow, title: &str, item: &str) {
     rig.pump();
 }
 
-pub(crate) fn the_navigator_walks_its_disk_from_computer_and_the_next_launch_finds_it_where_it_was_left() {
+pub(crate) fn the_navigator_lists_its_library_and_the_next_launch_finds_it_where_it_was_left() {
     let gpu = match oni_app::render::Device::open() {
         Ok(gpu) => gpu,
         Err(e) => return eprintln!("{e}: the navigator is not exercised"),
@@ -96,6 +88,7 @@ pub(crate) fn the_navigator_walks_its_disk_from_computer_and_the_next_launch_fin
     // The folder picker answers Old.
     let old = home.join("Old");
     let computer = Computer { home: p(&home), volumes: p(&volumes) };
+    let library = || oni_library::places::Places::load(&support).map(|l| l.paths()).unwrap_or_default();
 
     let rig = common::rig();
     rig.window.set_size(slint::PhysicalSize::new(1280, 800));
@@ -121,59 +114,48 @@ pub(crate) fn the_navigator_walks_its_disk_from_computer_and_the_next_launch_fin
     let n = w.global::<Navigator>();
     let opened = || ctl.state.borrow().opened().map(str::to_owned);
 
-    // No favourite yet, no section for them: Computer's alone, the home then every volume.
-    rig.until("Computer's rows", Duration::from_secs(10), || titles(w) == ["Computer", "Home", "T7"]);
-    // Add Folder… stars the folder picked and opens it.
+    // An empty library shows its heading alone: no disk is shown as it is.
+    rig.until("the library's heading", Duration::from_secs(10), || titles(w) == ["Library"]);
+    rig.settle();
+    assert_eq!(titles(w), ["Library"], "twin: the home and the volumes stay out of it");
+    // Add Folder… lists the folder picked and opens it.
     ctl.act(oni_app::Act::AddFolder);
     rig.until("Old opened", Duration::from_secs(30), || ctl.state.borrow().read_done() && opened().is_some());
     assert_eq!(opened().as_deref(), Some(p(&old).as_str()));
     rig.settle();
-
-    // Added, Old stands picked in the favourites' section, above Computer's; each heading is a row.
-    assert_eq!(titles(w), ["Favourites", "Old", "Computer", "Home", "T7"]);
-    assert_eq!((row(w, "Favourites").kind, row(w, "Computer").kind, row(w, "Old").kind), (3, 3, 2));
-    assert!(row(w, "Old").picked && row(w, "Old").favourite, "Add stars the folder it opens");
-    // A heading folds its section; twin: clicked again, its rows come back.
-    click(&rig, w, "Computer");
-    assert_eq!((titles(w), row(w, "Computer").unfolded), (vec!["Favourites".to_string(), "Old".into(), "Computer".into()], false));
-    click(&rig, w, "Computer");
-    assert_eq!(titles(w), ["Favourites", "Old", "Computer", "Home", "T7"]);
-    // A click on the home asks before reading a whole disk, and unfolds it to pick a folder in.
-    let confirm = w.global::<Confirm>();
-    click(&rig, w, "Home");
-    assert!(confirm.get_shown(), "the home is asked about before it is read whole");
-    assert_eq!(confirm.get_title().as_str(), "Show Every Photo on “Home”?");
-    confirm.invoke_answered(false);
-    rig.pump();
-    rig.until("the home listed", Duration::from_secs(10), || titles(w).contains(&"Scans".to_string()));
-    assert_eq!(titles(w), ["Favourites", "Old", "Computer", "Home", "Old", "Other", "Scans", "T7"]);
-    assert!(row(w, "Home").unfolded && row(w, "Old").opened && row(w, "Old").kind == 2);
-    // Old shows in both sections and stands opened in both, picked in neither: the home is.
-    assert!(lines(w)[under(w, "Computer", "Old")].opened);
-    assert_eq!(picked(w), [at(w, "Home")]);
-    assert_eq!(opened().as_deref(), Some(p(&home.join("Old")).as_str()), "twin: the ask cancelled, nothing opens");
-    // A folder holding others opens on the first click, and folds nothing.
-    rest(&rig);
-    click(&rig, w, "Scans");
-    rig.until("Scans opened", Duration::from_secs(30), || opened().as_deref() == Some(p(&home.join("Scans")).as_str()));
-    assert!(!row(w, "Scans").unfolded && row(w, "Scans").opened, "a click opens and leaves the fold as it was");
+    assert_eq!(titles(w), ["Library", "Old"]);
+    assert_eq!((row(w, "Library").kind, row(w, "Old").kind), (3, 2));
+    assert!(row(w, "Old").picked);
+    assert_eq!(library(), [p(&old)]);
+    // The heading folds the library; twin: clicked again, its rows come back.
+    click(&rig, w, "Library");
+    assert_eq!((titles(w), row(w, "Library").unfolded), (vec!["Library".to_string()], false));
+    click(&rig, w, "Library");
+    assert_eq!(titles(w), ["Library", "Old"]);
+    // Opened, a folder joins the library, listed by name.
+    shell.add(&home.join("Scans"));
+    rig.until("Scans opened", Duration::from_secs(30), || ctl.state.borrow().read_done() && opened().as_deref() == Some(p(&home.join("Scans")).as_str()));
+    rig.until("Scans listed", Duration::from_secs(10), || listed(w) == ["Old", "Scans"]);
+    assert!(!row(w, "Scans").unfolded && row(w, "Scans").opened && row(w, "Scans").picked, "an opening folds nothing");
+    assert_eq!(library(), [p(&old), p(&home.join("Scans"))]);
     // The chevron alone unfolds it, and opens nothing.
     n.invoke_row_folded(at(w, "Scans") as i32);
-    rig.until("Scans listed", Duration::from_secs(10), || titles(w).contains(&"Roll 1".to_string()));
+    rig.until("Scans' folders", Duration::from_secs(10), || titles(w).contains(&"Roll 1".to_string()));
     let first = at(w, "Scans");
     assert_eq!(lines(w).iter().map(|l| (l.title.to_string(), l.depth)).collect::<Vec<_>>()[first..first + 4], [
-        ("Scans".to_string(), 1),
-        ("Empty".to_string(), 2),
-        ("Roll 1".to_string(), 2),
-        ("Roll 2".to_string(), 2)
+        ("Scans".to_string(), 0),
+        ("Empty".to_string(), 1),
+        ("Roll 1".to_string(), 1),
+        ("Roll 2".to_string(), 1)
     ]);
     assert_eq!(opened().as_deref(), Some(p(&home.join("Scans")).as_str()), "twin: the chevron opens nothing");
-    // A folder holding none opens on the first click too.
+    // A folder holding none opens on the first click.
     rig.until("Empty listed bare", Duration::from_secs(10), || !row(w, "Empty").chevron && !row(w, "Roll 1").chevron);
     rest(&rig);
     click(&rig, w, "Empty");
     rig.until("Empty opened", Duration::from_secs(30), || opened().as_deref() == Some(p(&home.join("Scans/Empty")).as_str()));
     assert!(row(w, "Empty").picked && !row(w, "Scans").picked);
+    assert_eq!(listed(w), ["Old", "Scans"], "a folder opened from its row is never listed twice");
     // A double click opens it as its first click does, and folds nothing.
     rest(&rig);
     click(&rig, w, "Scans");
@@ -184,69 +166,64 @@ pub(crate) fn the_navigator_walks_its_disk_from_computer_and_the_next_launch_fin
     rig.pump();
     assert!(!titles(w).contains(&"Roll 1".to_string()), "the chevron folds it again");
 
-    // A volume mounted while the app runs joins Computer's rows.
-    std::fs::create_dir_all(volumes.join("T8")).unwrap();
-    rig.until("T8 mounted", Duration::from_secs(10), || titles(w).contains(&"T8".to_string()));
-
-    // Favourites: a star keeps a folder in the places file and in its section.
-    rest(&rig);
-    n.invoke_star_clicked(at(w, "Scans") as i32);
-    rig.pump();
-    // A whole disk asks first too; its chevron alone lists it.
-    click(&rig, w, "T7");
-    assert!(confirm.get_shown() && confirm.get_title().as_str() == "Show Every Photo on “T7”?");
-    confirm.invoke_answered(false);
-    rig.pump();
-    rig.until("T7 listed", Duration::from_secs(10), || titles(w).contains(&"Film".to_string()));
-    n.invoke_star_clicked(at(w, "Film") as i32);
-    rig.pump();
-    let favourites = oni_library::places::Places::load(&support).unwrap().paths();
-    assert_eq!(favourites, [p(&home.join("Old")), p(&home.join("Scans")), p(&volumes.join("T7/Film"))]);
-    assert!(row(w, "Scans").favourite && !row(w, "Other").favourite);
-    assert_eq!(starred(w), ["Old", "Scans", "Film"]);
-    // A favourite on a volume gone fades; mounted again, it is there.
-    std::fs::rename(volumes.join("T7"), root.join("T7 away")).unwrap();
-    rig.until("T7 gone", Duration::from_secs(10), || !row(w, "Film").present);
-    assert!(row(w, "Scans").present, "twin: a favourite on the home stays");
-    std::fs::rename(root.join("T7 away"), volumes.join("T7")).unwrap();
-    rig.until("T7 back", Duration::from_secs(10), || row(w, "Film").present);
-    // Unstarred, a favourite leaves its section, and the notice's Undo brings it back.
-    n.invoke_star_clicked(at(w, "Old") as i32);
-    rig.pump();
-    assert_eq!(starred(w), ["Scans", "Film"]);
+    // Remove from Library takes a folder off the list, its files untouched, and the notice's Undo brings it back.
+    choose(&rig, w, "Old", "Remove from Library");
+    assert_eq!((listed(w), library()), (vec!["Scans".to_string()], vec![p(&home.join("Scans"))]));
+    assert!(old.is_dir(), "no file touched");
     let told = w.global::<Told>();
-    assert!(told.get_shown() && told.get_title() == "Removed from Favourites" && told.get_action() == "Undo");
-    assert_eq!(told.get_message().as_str(), "“Old” is no longer a favourite.");
+    assert!(told.get_shown() && told.get_title() == "Removed from the Library" && told.get_action() == "Undo");
+    assert_eq!(told.get_message().as_str(), "“Old” is no longer in the library. No file was touched.");
     told.invoke_acted();
     rig.pump();
-    assert_eq!(starred(w), ["Scans", "Film", "Old"], "Undo stars it again");
-    n.invoke_star_clicked(at(w, "Old") as i32);
-    rig.pump();
+    assert_eq!(listed(w), ["Old", "Scans"], "Undo lists it again");
+    choose(&rig, w, "Old", "Remove from Library");
     told.invoke_closed();
-    assert_eq!(starred(w), ["Scans", "Film"], "twin: closed without Undo, it stays out");
+    assert_eq!(listed(w), ["Scans"], "twin: closed without Undo, it stays out");
 
-    // A folder opened from elsewhere is picked where a row shows it, in the section the hand was in.
+    // A whole disk asks before it is read; twin: cancelled, it is not listed.
+    let confirm = w.global::<Confirm>();
+    shell.add(&volumes.join("T7"));
+    rig.until("the ask", Duration::from_secs(10), || confirm.get_shown());
+    assert_eq!(confirm.get_title().as_str(), "Show Every Photo on “T7”?");
+    confirm.invoke_answered(false);
+    rig.pump();
+    assert_eq!(listed(w), ["Scans"], "twin: the ask cancelled, nothing is listed");
+    shell.add(&volumes.join("T7"));
+    rig.until("the ask again", Duration::from_secs(10), || confirm.get_shown());
+    confirm.invoke_answered(true);
+    rig.until("T7 opened", Duration::from_secs(30), || ctl.state.borrow().read_done() && opened().as_deref() == Some(p(&volumes.join("T7")).as_str()));
+    rig.until("T7 listed", Duration::from_secs(10), || listed(w) == ["Scans", "T7"]);
+    // A folder inside one listed opens there, unfolded under it, never listed twice.
     shell.add(&volumes.join("T7/Film"));
     rig.until("Film opened", Duration::from_secs(30), || ctl.state.borrow().read_done() && opened().as_deref() == Some(p(&volumes.join("T7/Film")).as_str()));
-    assert_eq!(picked(w), [under(w, "Computer", "Film")], "one row picked, though both sections show Film");
-    // Shown by no row, it unfolds under the favourite holding it; Computer's Scans stays folded.
+    rig.until("Film shown", Duration::from_secs(10), || titles(w).contains(&"Film".to_string()));
+    assert_eq!(listed(w), ["Scans", "T7"]);
+    assert_eq!(library(), [p(&home.join("Scans")), p(&volumes.join("T7"))]);
+    assert!(row(w, "T7").unfolded && row(w, "Film").opened && row(w, "Film").picked);
     shell.add(&home.join("Scans/Roll 2"));
     rig.until("Roll 2 opened", Duration::from_secs(30), || opened().as_deref() == Some(p(&home.join("Scans/Roll 2")).as_str()));
     rig.until("Roll 2 shown", Duration::from_secs(10), || titles(w).contains(&"Roll 2".to_string()));
     assert_eq!(titles(w).iter().filter(|t| *t == "Roll 2").count(), 1);
-    assert!(at(w, "Roll 2") < at(w, "Computer") && row(w, "Roll 2").opened);
     assert_eq!(picked(w), [at(w, "Roll 2")]);
-    assert!(row(w, "Scans").unfolded && !lines(w)[under(w, "Computer", "Scans")].unfolded);
+    assert!(row(w, "Scans").unfolded && row(w, "Roll 2").opened);
+    // A volume gone fades; mounted again, it is there.
+    std::fs::rename(volumes.join("T7"), root.join("T7 away")).unwrap();
+    rig.until("T7 gone", Duration::from_secs(10), || !row(w, "T7").present);
+    assert!(row(w, "Scans").present, "twin: a folder on the home stays");
+    std::fs::rename(root.join("T7 away"), volumes.join("T7")).unwrap();
+    rig.until("T7 back", Duration::from_secs(10), || row(w, "T7").present);
 
-    // The folder menu, in Swift's order, its rules above Rename… and Show in Finder.
+    // The folder menu, its rules above Rename…, Show in Finder and Remove from Library; a folder
+    // inside one listed has none of the last.
     assert_eq!(menu(w, "Scans"), [
         ("Open".to_string(), true, false),
-        ("Remove from Favourites".to_string(), true, false),
         ("Rename…".to_string(), true, true),
         ("Make a Roll".to_string(), true, false),
         ("New Folder Inside".to_string(), true, false),
         (common::reveal().to_string(), true, true),
+        ("Remove from Library".to_string(), true, true),
     ]);
+    assert_eq!(menu(w, "Roll 2").last().map(|l| l.0.clone()), Some(common::reveal().to_string()), "twin: Roll 2 is no library folder");
     // New Folder Inside, numbered once taken; the new row is named at once.
     choose(&rig, w, "Scans", "New Folder Inside");
     rig.until("the new folder listed", Duration::from_secs(10), || titles(w).contains(&"New Folder".to_string()));
@@ -296,11 +273,11 @@ pub(crate) fn the_navigator_walks_its_disk_from_computer_and_the_next_launch_fin
     let roll3 = p(&home.join("Scans/Roll 3"));
     assert_eq!(oni_library::folders::roll(&roll3).map(|f| f.name), Some("Roll 3".to_string()));
     assert_eq!(row(w, "Roll 3").kind, 1);
-    assert_eq!(menu(w, "Roll 3")[3].0, "Back to a Folder");
+    assert_eq!(menu(w, "Roll 3")[2].0, "Back to a Folder");
     choose(&rig, w, "Roll 3", "Back to a Folder");
     rig.landed(&ctl);
     assert!(oni_library::folders::roll(&roll3).is_none() && row(w, "Roll 3").kind == 0);
-    assert_eq!(menu(w, "Roll 3")[3].0, "Make a Roll", "twin: a folder again");
+    assert_eq!(menu(w, "Roll 3")[2].0, "Make a Roll", "twin: a folder again");
     // A roll renamed carries its name into its marker.
     choose(&rig, w, "Roll 3", "Make a Roll");
     rig.landed(&ctl);
@@ -308,7 +285,7 @@ pub(crate) fn the_navigator_walks_its_disk_from_computer_and_the_next_launch_fin
     n.invoke_rename_committed(at(w, "Roll 3") as i32, "Roll 4".into());
     rig.until("Roll 4 listed", Duration::from_secs(10), || titles(w).contains(&"Roll 4".to_string()));
     assert_eq!(oni_library::folders::roll(&p(&home.join("Scans/Roll 4"))).map(|f| f.name), Some("Roll 4".to_string()));
-    // Renaming a favourite holding the opened folder carries both.
+    // Renaming a library folder holding the opened folder carries both.
     choose(&rig, w, "Scans", "Rename…");
     n.invoke_rename_committed(at(w, "Scans") as i32, "Scans 2026".into());
     rig.until("Scans 2026 listed", Duration::from_secs(10), || titles(w).contains(&"Scans 2026".to_string()));
@@ -334,27 +311,44 @@ pub(crate) fn the_navigator_walks_its_disk_from_computer_and_the_next_launch_fin
     w.global::<App>().set_gallery(true);
     rig.settle();
     println!("shot {}", rig.shot("navigator-gallery").display());
+    assert_eq!(listed(w), ["Scans 2026", "T7"], "a photo opened from a listed folder lists nothing");
 
-    // The next launch: the sections, the unfolded rows, the favourites and the height where they were.
-    click(&rig, w, "Computer");
+    // The next launch: the rows, the unfolded folders, the library and the height where they were.
     let rows_before = titles(w);
-    assert_eq!(rows_before.last().map(String::as_str), Some("Computer"), "Computer's section folded");
     drop(shell);
     let shell = launch();
     let w = &shell.window;
     let n = w.global::<Navigator>();
     rig.until("the rows listed again", Duration::from_secs(10), || titles(w) == rows_before);
     assert_eq!(n.get_height(), 320.0);
-    assert!(row(w, "Scans 2026").favourite);
     let prefs = Preferences::load(&support);
     assert_eq!(prefs.value("navigatorEditorHeight").and_then(|v| v.as_f64()), Some(320.0));
     let set = |key: &str| -> Vec<String> { prefs.value(key).and_then(|v| v.as_array().cloned()).unwrap_or_default().iter().filter_map(|v| v.as_str().map(str::to_owned)).collect() };
-    assert_eq!(set("navigatorFoldedSections"), ["oni-computer"]);
-    assert!(set("navigatorUnfoldedFavourites").contains(&scans), "{:?}", set("navigatorUnfoldedFavourites"));
-    assert!(set("navigatorUnfolded").contains(&p(&home)), "the home, unfolded under Computer");
-    // Twin: Computer's row of the favourite and a row never unfolded are not remembered so.
-    assert!(!set("navigatorUnfolded").contains(&scans));
-    assert!(!set("navigatorUnfoldedFavourites").contains(&paths::join(&scans, "Roll 1")));
+    assert!(set("navigatorUnfolded").contains(&scans), "{:?}", set("navigatorUnfolded"));
+    // Twin: a row never unfolded is not remembered so.
+    assert!(!set("navigatorUnfolded").contains(&paths::join(&scans, "Roll 1")));
+    // The heading folded stays folded at the next launch.
+    click(&rig, w, "Library");
+    assert_eq!(titles(w), ["Library"]);
+    drop(shell);
+    let shell = launch();
+    let w = &shell.window;
+    rig.until("the library folded again", Duration::from_secs(10), || titles(w) == ["Library"] && !row(w, "Library").unfolded);
+    assert_eq!(Preferences::load(&support).value("navigatorFoldedSections"), Some(&serde_json::json!(["oni-library"])));
+    click(&rig, w, "Library");
+    rig.until("twin: unfolded, its rows are back", Duration::from_secs(10), || titles(w) == rows_before);
+
+    // A folder holding listed ones takes their place, and they show under it.
+    let ctl = shell.ctl.clone();
+    let opened = || ctl.state.borrow().opened().map(str::to_owned);
+    let confirm = w.global::<Confirm>();
+    shell.add(&home);
+    rig.until("the home asked", Duration::from_secs(10), || confirm.get_shown());
+    confirm.invoke_answered(true);
+    rig.until("the home opened", Duration::from_secs(30), || opened().as_deref() == Some(p(&home).as_str()));
+    rig.until("the home listed", Duration::from_secs(10), || listed(w) == ["Home", "T7"]);
+    assert_eq!(library(), [p(&volumes.join("T7")), p(&home)]);
+    assert!(home.join("Scans 2026").is_dir() && home.join("Old").is_dir(), "no file touched");
     drop(shell);
     let _ = std::fs::remove_dir_all(&root);
 }

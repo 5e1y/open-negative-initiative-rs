@@ -159,7 +159,7 @@ fn a_second_launch_writes_nothing() {
     assert_eq!(brought(&support, None), Brought { tell: true, ..Brought::default() });
     told(&support);
     assert_eq!(ledger::read(&support).unwrap().support, SUPPORT);
-    let files = [ledger::path(&support), oni_library::places::Places::file_path(&support), oni_library::project::file_path(&support)];
+    let files = [ledger::path(&support), oni_library::places::Places::favourites_path(&support), oni_library::project::file_path(&support)];
     let stamps: Vec<SystemTime> = files.iter().map(|f| modified(f)).collect();
     std::thread::sleep(Duration::from_millis(20));
     assert_eq!(brought(&support, None), Brought::default());
@@ -182,7 +182,7 @@ fn a_failed_import_stays_due_writes_nothing_and_is_said() {
     assert_eq!(brought(&support, None), Brought { tell: true, ..due }, "the new format said once, to a folder holding files");
     told(&support);
     assert_eq!(ledger::read(&support).unwrap().support, 0, "the ledger holds the steps due");
-    assert!(!oni_library::places::Places::file_path(&support).exists() && !oni_library::project::file_path(&support).exists());
+    assert!(!oni_library::places::Places::favourites_path(&support).exists() && !oni_library::project::file_path(&support).exists());
     assert_eq!(brought(&support, None), due, "tried and said at each launch");
     let readable = |support: &Path| {
         std::fs::remove_dir(support.join("favourites.json")).unwrap();
@@ -192,7 +192,7 @@ fn a_failed_import_stays_due_writes_nothing_and_is_said() {
     };
     readable(&support);
     assert_eq!(brought(&support, None), Brought::default());
-    assert_eq!(oni_library::places::Places::load(&support).unwrap().paths(), ["/Volumes/T7/Scans"], "brought once it reads");
+    assert_eq!(oni_library::places::Places::favourites(&support).unwrap().paths(), ["/Volumes/T7/Scans"], "brought once it reads");
     assert_eq!(ledger::read(&support).unwrap().support, SUPPORT);
     // Twin: a ledger advanced over the failure, as when a refused file counted as none, never brings it.
     let twin = scratch.0.join("Twin");
@@ -202,7 +202,7 @@ fn a_failed_import_stays_due_writes_nothing_and_is_said() {
     ledger::write(&twin, &Ledger { support: SUPPORT, ..Ledger::default() }).unwrap();
     readable(&twin);
     brought(&twin, None);
-    assert_eq!(oni_library::places::Places::load(&twin), None);
+    assert_eq!(oni_library::places::Places::favourites(&twin), None);
 }
 
 #[test]
@@ -231,7 +231,7 @@ fn an_older_build_writing_its_files_after_the_import_is_said_once() {
     std::fs::write(&favourites, br#"{"version":1,"paths":["/Volumes/T7/Scans","/Users/a/Rolls"]}"#).unwrap();
     let said = brought(&support, None);
     assert_eq!(said, Brought { notice: Some(OLDER_SINCE), ..Brought::default() });
-    assert_eq!(oni_library::places::Places::load(&support).unwrap().paths(), ["/Volumes/T7/Scans"], "not carried over");
+    assert_eq!(oni_library::places::Places::favourites(&support).unwrap().paths(), ["/Volumes/T7/Scans"], "not carried over");
     assert_eq!(brought(&support, None), Brought::default(), "said once");
     // Twin: the ledger's mark of the old files' last write is what says it once.
     let mut ledger = ledger::read(&support).unwrap();

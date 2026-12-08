@@ -11,7 +11,7 @@ use oni_library::relink::{self, Recognised};
 pub(in crate::app) enum Asked {
     /// Follow `from` to `to` though none of its photos was recognised there.
     Follow { from: String, to: String, recognised: Recognised },
-    /// Forget the folder gone, its photos' rows and thumbnails, and the favourites under it.
+    /// Forget the folder gone, its photos' rows and thumbnails, and the library's folders under it.
     Forget(String),
 }
 
@@ -136,14 +136,14 @@ impl Ctl {
         self.follow_folder(from, to, &recognised.other);
     }
 
-    /// A folder renamed in ONI or located: the navigator, the favourites, the opened folder, the rows,
+    /// A folder renamed in ONI or located: the navigator, the library, the opened folder, the rows,
     /// picks, folds and projects follow it, but a photo in `stay`, whose place there holds another file.
     pub(in crate::app) fn follow_folder(self: &Rc<Self>, old: &str, new: &str, stay: &[String]) {
         let failure = {
             let mut s = self.state.borrow_mut();
             s.nav.model.follow(old, new);
-            s.nav.favourites.follow(old, new);
-            let failure = s.save_favourites();
+            s.nav.library.follow(old, new);
+            let failure = s.save_library();
             if let Some(opened) = s.opened().map(str::to_owned).filter(|o| holds(old, o)) {
                 let moved = paths::moved(&opened, old, new);
                 let _ = s.preferences.set(crate::preferences::OPENED_FOLDER, Value::String(moved));
@@ -206,7 +206,7 @@ impl Ctl {
     }
 
     /// The rows under `folder` out of the index, their thumbnails once no other row claims them,
-    /// the favourites and folds under it and its kept shape; never a sidecar nor an original.
+    /// the library's folders and folds under it and its kept shape; never a sidecar nor an original.
     pub(in crate::app) fn forget(self: &Rc<Self>, folder: &str, state: Presence) {
         let name = paths::name(folder);
         if state != Presence::Missing {
@@ -232,7 +232,7 @@ impl Ctl {
         self.ask_keeper(forget, |c, (folder, forgotten)| c.forgotten(&folder, forgotten));
     }
 
-    /// The rows under `folder` gone from the index: their thumbnails once no other row claims them, the favourites and
+    /// The rows under `folder` gone from the index: their thumbnails once no other row claims them, the library and
     /// folds under it and its kept shape follow.
     fn forgotten(self: &Rc<Self>, folder: &str, forgotten: Result<(Vec<String>, Vec<String>), Unforgotten>) {
         let (gone, prints) = match forgotten {
@@ -246,9 +246,8 @@ impl Ctl {
             for path in &gone {
                 s.thumbs.remove(path);
             }
-            let failure = if s.nav.favourites.forget(folder) > 0 { s.save_favourites() } else { None };
+            let failure = if s.nav.library.forget(folder) > 0 { s.save_library() } else { None };
             s.nav.model.unfolded.retain(|p| !holds(folder, p));
-            s.nav.model.unfolded_favourites.retain(|p| !holds(folder, p));
             s.remember();
             s.nav.presence.retain(|p, _| !holds(folder, p));
             s.nav.leads.looked = None;
@@ -292,16 +291,16 @@ impl Ctl {
             let dropped = s.nav.leads.lead.take().is_some();
             s.nav.leads.looks += 1;
             let job = key.filter(|(_, p, _)| matches!(p, Presence::Missing | Presence::Offline(Away::Disconnected))).map(|(opened, _, mounted)| {
-                (s.nav.leads.looks, opened, mounted, s.nav.favourites.clone(), s.nav.computer.clone(), s.nav.identify.clone())
+                (s.nav.leads.looks, opened, mounted, s.nav.library.clone(), s.nav.computer.clone(), s.nav.identify.clone())
             });
             (job, dropped)
         };
         if dropped {
             self.publish_banner();
         }
-        let Some((turn, opened, mounted, favourites, computer, identify)) = job else { return };
+        let Some((turn, opened, mounted, library, computer, identify)) = job else { return };
         let _ = std::thread::Builder::new().name("leads".into()).spawn(move || {
-            let lead = favourites.lead(&opened, &computer, &mounted, &identify);
+            let lead = library.lead(&opened, &computer, &mounted, &identify);
             with_shell(move |c| c.lead_found(turn, lead));
         });
     }

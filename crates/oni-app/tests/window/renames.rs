@@ -34,6 +34,11 @@ pub(crate) fn a_rename_changing_only_case_renames_and_a_true_collision_is_refuse
     let d = disk("case", &["Home/Scans/roll 3/A.tif", "Home/Scans/Roll 5/B.tif"]);
     let rig = rig();
     let shell = d.launch(&gpu);
+    // Scans in the library, so its rolls stand side by side under it.
+    shell.add(&d.root.join("Home/Scans"));
+    let ctl = shell.ctl.clone();
+    rig.until("Scans read", Duration::from_secs(30), || ctl.state.borrow().read_done() && ctl.state.borrow().opened().is_some_and(|o| o.ends_with("Scans")));
+    drop(ctl);
     shell.add(&d.root.join("Home/Scans/roll 3"));
     rig.until("Scans listed", Duration::from_secs(30), || row_titles(&shell).contains(&"roll 3".to_string()) && row_titles(&shell).contains(&"Roll 5".to_string()));
 

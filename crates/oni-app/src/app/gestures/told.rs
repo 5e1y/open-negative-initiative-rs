@@ -47,7 +47,7 @@ impl Ctl {
             s.org.told_folder = folder;
             s.org.told_step = None;
             s.org.told_roll = false;
-            s.nav.unstarred = None;
+            s.nav.unlisted = None;
         }
         let t = w.global::<Told>();
         t.set_title(oni_i18n::spoken(title).into());
@@ -59,10 +59,10 @@ impl Ctl {
         t.set_shown(true);
     }
 
-    /// The notice saying a favourite went, its key starring it again.
-    pub(in crate::app) fn told_undo(&self, title: &str, message: &str, favourite: &str) {
+    /// The notice saying a library's folder went, its key putting it back.
+    pub(in crate::app) fn told_undo(&self, title: &str, message: &str, place: oni_library::places::Place) {
         self.told(title, message);
-        self.state.borrow_mut().nav.unstarred = Some(favourite.to_owned());
+        self.state.borrow_mut().nav.unlisted = Some(place);
         if let Some(w) = self.window() {
             w.global::<Told>().set_action(tr("Undo").into());
         }
@@ -84,9 +84,9 @@ impl Ctl {
     }
 
     fn told_acted(self: &Rc<Self>) {
-        let (folder, unstarred, step, roll) = {
+        let (folder, unlisted, step, roll) = {
             let mut s = self.state.borrow_mut();
-            (s.org.told_folder.take(), s.nav.unstarred.take(), s.org.told_step.take(), std::mem::take(&mut s.org.told_roll))
+            (s.org.told_folder.take(), s.nav.unlisted.take(), s.org.told_step.take(), std::mem::take(&mut s.org.told_roll))
         };
         self.told_closed();
         if roll {
@@ -95,8 +95,9 @@ impl Ctl {
         if let Some(folder) = folder {
             self.reveal_folder(&folder);
         }
-        if let Some(favourite) = unstarred {
-            self.star(&favourite);
+        if let Some(place) = unlisted {
+            self.put_back(place);
+            self.publish_navigator();
         }
         if let Some(mark) = step {
             // A step taken since stands on top: Undo here would walk back that one instead.
@@ -113,7 +114,7 @@ impl Ctl {
             s.org.told_folder = None;
             s.org.told_step = None;
             s.org.told_roll = false;
-            s.nav.unstarred = None;
+            s.nav.unlisted = None;
         }
         if let Some(w) = self.window() {
             w.global::<Told>().set_shown(false);

@@ -1,5 +1,5 @@
-//! What a drop, the picker, the command line and a launch open, and what Add stars. A path handed over
-//! is looked at off this thread first: one mistyped or on a disk away opens nothing, says so, and is
+//! What a drop, the picker, the command line and a launch open, each kept in the library. A path handed
+//! over is looked at off this thread first: one mistyped or on a disk away opens nothing, says so, and is
 //! never remembered; a whole disk asks first, and items of other folders left out are counted.
 
 use super::*;
@@ -61,31 +61,31 @@ impl Ctl {
     /// `add(_:)`: the items looked at behind, then their folder opened, or why it is not said.
     /// Nothing is copied or moved.
     pub(in crate::app) fn add(self: &Rc<Self>, items: &[PathBuf]) {
-        self.add_as(items, false, false);
+        self.add_as(items, false);
     }
 
     /// `add`, a folder's first photo opened once read when no photo is named.
     pub(in crate::app) fn add_opening_first(self: &Rc<Self>, items: &[PathBuf]) {
-        self.add_as(items, false, true);
+        self.add_as(items, true);
     }
 
-    fn add_as(self: &Rc<Self>, items: &[PathBuf], star: bool, first: bool) {
+    fn add_as(self: &Rc<Self>, items: &[PathBuf], first: bool) {
         if items.is_empty() {
             return;
         }
         let (items, computer) = (items.to_vec(), self.state.borrow().nav.computer.clone());
         let _ = std::thread::Builder::new().name("adding".into()).spawn(move || {
             let added = looked(&items, &computer).map(|a| if first { a.opening_first() } else { a });
-            with_shell(move |c| c.added(added, star));
+            with_shell(move |c| c.added(added));
         });
     }
 
-    fn added(self: &Rc<Self>, added: Option<Added>, star: bool) {
+    fn added(self: &Rc<Self>, added: Option<Added>) {
         let _flow = oni_settings::waits::flow("folder added");
         match added {
             Some(Added::Open { folder, opening, left, wide }) => {
                 let name = self.state.borrow().nav.computer.name(&folder);
-                let open = move |c: &Rc<Ctl>| c.open_added(folder, opening, left, star);
+                let open = move |c: &Rc<Ctl>| c.open_added(folder, opening, left);
                 if !wide {
                     return open(self);
                 }
@@ -105,11 +105,9 @@ impl Ctl {
         }
     }
 
-    /// The folder opened, starred first for Add, and the items handed over from other folders said.
-    fn open_added(self: &Rc<Self>, folder: String, opening: Option<String>, left: usize, star: bool) {
-        if star {
-            self.star(&folder);
-        }
+    /// The folder kept in the library and opened, and the items handed over from other folders said.
+    fn open_added(self: &Rc<Self>, folder: String, opening: Option<String>, left: usize) {
+        self.admit(&folder);
         self.navigator_reveal(&folder);
         self.open_spelt(folder);
         self.state.borrow_mut().opening = opening;
@@ -138,14 +136,15 @@ impl Ctl {
         true
     }
 
-    /// The launch's folder, `openedFolder` else the current root: the one remembered opens whatever its
-    /// state, so a disk away keeps its place and nothing replaces it; nothing in it is picked.
+    /// The launch's folder, `openedFolder` else the current root, while the library holds it: the one
+    /// remembered opens whatever its state, so a disk away keeps its place; nothing in it is picked.
     pub(in crate::app) fn open_remembered(self: &Rc<Self>) -> bool {
         let (remembered, support) = {
             let s = self.state.borrow();
             (s.preferences.string(preferences::OPENED_FOLDER).map(str::to_owned), s.support.clone())
         };
         let folder = remembered.or_else(|| oni_library::roots::Roots::load(&support).current().map(str::to_owned));
+        let folder = folder.filter(|f| self.state.borrow().nav.library.holding(f).is_some());
         match folder {
             Some(folder) => {
                 let folder = paths::normal(&folder).into_owned();
@@ -166,15 +165,15 @@ impl Ctl {
         }
     }
 
-    /// `open()`: the system's folder picker, then the folder opened, starred too for Add; a cancel
+    /// `open()`: the system's folder picker, then the folder kept in the library and opened; a cancel
     /// leaves everything as it was.
-    pub(in crate::app) fn pick(self: &Rc<Self>, star: bool) {
+    pub(in crate::app) fn pick(self: &Rc<Self>) {
         // Taken out first: a modal panel runs a nested event loop, which may reach the state.
         let picker = std::mem::replace(&mut self.state.borrow_mut().picker, Box::new(|| None));
         let chosen = picker();
         self.state.borrow_mut().picker = picker;
         if let Some(folder) = chosen {
-            self.add_as(&[folder], star, false);
+            self.add_as(&[folder], false);
         } else if !system::HAS_PICKER {
             self.say(tr("This system has no folder picker: pass the folder on the command line"));
         }

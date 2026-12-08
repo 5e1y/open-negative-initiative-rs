@@ -1,4 +1,4 @@
-//! What is out of reach, drawn: a favourite gone fades with its words and a greyed menu, an opened
+//! What is out of reach, drawn: a library folder gone fades with its words and a greyed menu, an opened
 //! folder away is said by a banner and never as empty, a missing tile greys its picture alone, a
 //! triplet missing a pass says which. The disks are folders of the check's own, never `/Volumes`.
 
@@ -100,9 +100,9 @@ fn empty_title(shell: &Shell) -> String {
     shell.window.global::<Library>().get_empty_title().to_string()
 }
 
-pub(crate) fn a_favourite_moved_away_on_the_home_fades_and_its_menu_greys() {
-    let Some(gpu) = gpu("a favourite gone") else { return };
-    let d = disk("favourite", &[("Home/Scans/Roll 12/A.tif", 0.5), ("Home/Keep/B.tif", 0.7)]);
+pub(crate) fn a_library_folder_moved_away_on_the_home_fades_and_its_menu_greys() {
+    let Some(gpu) = gpu("a library folder gone") else { return };
+    let d = disk("library-gone", &[("Home/Scans/Roll 12/A.tif", 0.5), ("Home/Keep/B.tif", 0.7)]);
     let (gone, keep) = (d.path("Home/Scans/Roll 12"), d.path("Home/Keep"));
     std::fs::create_dir_all(&d.support).unwrap();
     Places { version: 1, places: vec![Place::at(&gone), Place::at(&keep)] }.save(&d.support).unwrap();
@@ -113,14 +113,13 @@ pub(crate) fn a_favourite_moved_away_on_the_home_fades_and_its_menu_greys() {
     let w = &shell.window;
     let n = w.global::<Navigator>();
     rig.pump();
-    rig.until("the favourite found gone", Duration::from_secs(10), || row(w, "Roll 12").is_some_and(|r| r.reach == Reach::Missing));
+    rig.until("the folder found gone", Duration::from_secs(10), || row(w, "Roll 12").is_some_and(|r| r.reach == Reach::Missing));
     let r = row(w, "Roll 12").unwrap();
     assert!(!r.present && !r.chevron, "faded, and it promises no folder inside");
     assert_eq!(r.caption.as_str(), "Not found");
     assert!(r.help.starts_with(&gone) && r.help.contains("moved, renamed or deleted"), "{}", r.help);
     assert_eq!(menu(w, "Roll 12"), [
         ("Open".to_string(), true),
-        ("Remove from Favourites".to_string(), true),
         ("Locate…".to_string(), true),
         ("Rename…".to_string(), false),
         ("Make a Roll".to_string(), false),
@@ -128,14 +127,15 @@ pub(crate) fn a_favourite_moved_away_on_the_home_fades_and_its_menu_greys() {
         ("Show the Parent Folder".to_string(), true),
         ("Remove from Library…".to_string(), true),
     ]);
-    // Twin: the favourite there stays whole, its menu whole.
+    // Twin: the folder there stays whole, its menu whole, ending on its own Remove from Library.
     rig.until("Keep listed", Duration::from_secs(10), || row(w, "Keep").is_some_and(|r| r.present));
     let k = row(w, "Keep").unwrap();
     assert_eq!((k.reach, k.caption.as_str(), k.help.as_str()), (Reach::Here, "", ""));
     assert!(menu(w, "Keep").iter().all(|(_, enabled)| *enabled));
-    assert_eq!(menu(w, "Keep").last().unwrap().0, common::reveal());
+    let keep: Vec<String> = menu(w, "Keep").into_iter().map(|(t, _)| t).collect();
+    assert_eq!(keep[keep.len() - 2..], [common::reveal().to_string(), "Remove from Library".to_string()]);
     rig.settle();
-    rig.shot("visible-favourite-gone");
+    rig.shot("visible-library-gone");
 
     // A click shows its state in the gallery, never nothing.
     n.invoke_row_clicked(at(w, "Roll 12"));
@@ -151,10 +151,10 @@ pub(crate) fn a_favourite_moved_away_on_the_home_fades_and_its_menu_greys() {
         let k = w.global::<Library>().get_banner_keys();
         (0..k.row_count()).filter_map(|i| k.row_data(i)).map(|k| k.to_string()).collect::<Vec<_>>()
     };
-    assert_eq!(keys(), ["Locate…", "Remove from Favourites"], "never read, it holds nothing to forget");
+    assert_eq!(keys(), ["Locate…", "Remove from Library"], "never read, it holds nothing to forget");
     rig.settle();
-    rig.shot("visible-favourite-gone-gallery");
-    // Its key takes the favourite away and leaves the banner with Locate alone.
+    rig.shot("visible-library-gone-gallery");
+    // Its key takes it off the library and leaves the banner with Locate alone.
     w.global::<Library>().invoke_banner_acted(1);
     rig.pump();
     assert!(!Places::load(&d.support).unwrap().contains(&gone));

@@ -43,8 +43,6 @@ impl Ctl {
             let at = s.nav.model.picked_row(&rows);
             let picked = at.and_then(|i| rows.get(i).cloned());
             let pick = |s: &mut State, i: usize| s.nav.model.pick(&rows, i);
-            // The picked row's section, whose chevron the keys fold.
-            let heading = at.map_or(walk::COMPUTER_ROW, |i| walk::heading_above(&rows, i));
             let folder = |i: &usize| rows.get(*i).is_some_and(|r| !walk::is_heading(r));
             let first = (0..rows.len()).find(folder);
             let mut open = None;
@@ -59,8 +57,8 @@ impl Ctl {
                         pick(&mut s, i);
                     }
                 }
-                (RowKey::Unfold, Some(p)) if !s.nav.model.is_unfolded(heading, &p) => s.nav.model.toggle_in(heading, &p),
-                (RowKey::Fold, Some(p)) if s.nav.model.is_unfolded(heading, &p) => s.nav.model.toggle_in(heading, &p),
+                (RowKey::Unfold, Some(p)) if !s.nav.model.unfolded.contains(&p) => s.nav.model.toggle(&p),
+                (RowKey::Fold, Some(p)) if s.nav.model.unfolded.contains(&p) => s.nav.model.toggle(&p),
                 // Folded already, ← climbs to the row holding it, as the Finder's outline does; ⌘↑ alike.
                 (RowKey::Fold | RowKey::Parent, Some(p)) => {
                     let up = paths::parent(&p);
@@ -69,7 +67,7 @@ impl Ctl {
                         pick(&mut s, i);
                     }
                 }
-                (RowKey::Toggle, Some(p)) => s.nav.model.toggle_in(heading, &p),
+                (RowKey::Toggle, Some(p)) => s.nav.model.toggle(&p),
                 (RowKey::Rename, Some(p)) if s.row_presence(&p).is_present() => s.nav.model.renaming = Some(p),
                 (RowKey::Open, Some(p)) => open = Some(p),
                 _ => {}

@@ -5,7 +5,7 @@ use super::*;
 
 /// One folder's listing: its subfolders (`None` while the disk refuses it), its state, whether
 /// its roll marker is there, the stock the marker names, whether its photos ask for Prepare Roll, and
-/// a favourite's spelling in the archive's when it was kept in another.
+/// a library folder's spelling in the archive's when it was kept in another.
 type Listing = (Option<Vec<String>>, Presence, bool, Option<&'static str>, bool, Option<String>);
 
 impl Ctl {
@@ -28,12 +28,12 @@ impl Ctl {
         self.fresh_read();
     }
 
-    /// The folders asked, listed apart: a favourite is a bookmark, so a row reads its own folder
+    /// The folders asked, listed apart: a library's folder is a bookmark, so a row reads its own folder
     /// and its marker, never a tree.
     pub(super) fn list_apart(&self, wanted: Vec<String>) {
-        let (computer, favourites) = {
+        let (computer, library) = {
             let s = self.state.borrow();
-            (s.nav.computer.clone(), s.nav.favourites.paths())
+            (s.nav.computer.clone(), s.nav.library.paths())
         };
         let read = move |folder: &str| -> Listing {
             let children = walk::children(folder);
@@ -49,9 +49,9 @@ impl Ctl {
                 .and_then(|film| oni_settings::film::film_stock(film.stock.as_deref()))
                 .map(|kind| kind.id);
             let unprepared = children.is_some() && super::super::organising::roll_card::unprepared(Path::new(folder));
-            // Spelt as the archive spells it here, a favourite's row opens with no look at the disk.
-            let favourite = children.is_some() && favourites.iter().any(|f| f == folder);
-            let spelt = favourite.then(|| paths::canonical(Path::new(folder))).filter(|c| c != folder);
+            // Spelt as the archive spells it here, a library's row opens with no look at the disk.
+            let kept = children.is_some() && library.iter().any(|f| f == folder);
+            let spelt = kept.then(|| paths::canonical(Path::new(folder))).filter(|c| c != folder);
             (children, state, roll, stock, unprepared, spelt)
         };
         places::read_apart(wanted, LISTERS, places::STUCK, read, |landed| with_shell(move |c| c.listed_apart(landed)));
@@ -90,24 +90,24 @@ impl Ctl {
         };
         self.listed(listed);
         if !respelt.is_empty() {
-            return self.favourites_respelt(&respelt);
+            return self.library_respelt(&respelt);
         }
         if marked {
             self.publish_navigator();
         }
     }
 
-    /// Favourites kept in another spelling, an earlier build's or a link's, take the archive's.
-    fn favourites_respelt(&self, respelt: &[(String, String)]) {
+    /// Library folders kept in another spelling, an earlier build's or a link's, take the archive's.
+    fn library_respelt(&self, respelt: &[(String, String)]) {
         let failure = {
             let mut s = self.state.borrow_mut();
             for (old, new) in respelt {
-                if s.nav.favourites.places.iter().any(|p| p.path == *old) {
+                if s.nav.library.places.iter().any(|p| p.path == *old) {
                     s.nav.model.follow(old, new);
-                    s.nav.favourites.follow(old, new);
+                    s.nav.library.follow(old, new);
                 }
             }
-            s.save_favourites()
+            s.save_library()
         };
         if let Some(message) = failure {
             self.told(tr("Something Went Wrong"), &message);
@@ -142,8 +142,8 @@ impl Ctl {
             }
             s.nav.current = current.clone();
             if let Some(folder) = current {
-                let favourites = s.nav.favourites.paths();
-                s.nav.model.show(&folder, &favourites);
+                let library = s.nav.library.paths();
+                s.nav.model.show(&folder, &library);
             }
         }
         self.publish_navigator();

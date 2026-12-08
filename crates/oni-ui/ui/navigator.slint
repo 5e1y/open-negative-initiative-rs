@@ -1,5 +1,5 @@
 // The navigator above the archive tree (`FolderNavigator`):
-// the favourites' section, then Computer's, each folding under its heading, then the ONI Trash in every view.
+// the library's folders, folding under its heading, then the ONI Trash in every view.
 import { Space, ShellStyle, RowStyle, Scroller, KeyScope, RowsDivider, RowsHeading, MenuLine, Icons, Row, RowKind, Menu, RowForm, FormStyle, Reach } from "ds/ds.slint";
 
 // A line of the ONI Trash's rows: the trash itself at depth 0, its folders under it.
@@ -18,13 +18,13 @@ export struct TrashLine {
     help: string,
 }
 
-// A folder's row: `kind` 0 a folder, 1 a roll, 2 the opened folder, 3 a section's heading.
+// A folder's row: `kind` 0 a folder, 1 a roll, 2 the opened folder, 3 the library's heading.
 export struct FolderLine {
     title: string,
     // The title cut for a narrow column: its head elides, its tail stays whole; no tail, no cut.
     head: string,
     tail: string,
-    // Before the title, the folders above a favourite whose name another shares.
+    // Before the title, the folders above a library's folder whose name another shares.
     trail: string,
     path: string,
     depth: int,
@@ -33,7 +33,6 @@ export struct FolderLine {
     kind: int,
     picked: bool,
     opened: bool,
-    favourite: bool,
     present: bool,
     // Out of reach: its state, the words saying it and the tooltip saying where.
     reach: Reach,
@@ -62,7 +61,6 @@ export global Navigator {
     callback key(string, bool) -> bool;
     // The chevron alone: the row folds or unfolds, and nothing opens.
     callback row-folded(int);
-    callback star-clicked(int);
     callback row-menu(int) -> bool;
     callback menu-chosen(int);
     callback rename-committed(int, string);
@@ -71,7 +69,7 @@ export global Navigator {
     callback mode-changed();
 }
 
-// The sections' folders, then the ONI Trash's rows; scrolled by the wheel and the knob alone.
+// The library's folders, then the ONI Trash's rows; scrolled by the wheel and the knob alone.
 component Rows inherits Scroller {
     in property <[TrashLine]> trash-rows;
     // A place in Tab's order, beside the grid, where the arrows walk the rows.
@@ -115,7 +113,6 @@ component Rows inherits Scroller {
             }
             if row.kind != 3 && !row.renaming: Row {
                 form: RowForm.navigator;
-                starrable: true;
                 title: row.title;
                 head: row.head;
                 tail: row.tail;
@@ -133,11 +130,9 @@ component Rows inherits Scroller {
                 picked: row.picked;
                 focused: keys.has-focus && !keys.pressed && row.picked;
                 selected: row.opened;
-                favourite: row.favourite;
                 present: row.present;
                 clicked => { keys.take(); Navigator.row-clicked(i); }
                 folded => { keys.take(); Navigator.row-folded(i); }
-                starred => { Navigator.star-clicked(i); }
                 menu(x, y) => { root.folder-menu(i, self.absolute-position.x + x, self.absolute-position.y + y); }
             }
             if row.renaming: Row {
@@ -148,7 +143,7 @@ component Rows inherits Scroller {
                 cancelled => { Navigator.rename-cancelled(); }
             }
         }
-        // Apart from Computer's rows, so a folded section never seems to hold it.
+        // Apart from the library's rows, so its folded heading never seems to hold it.
         VerticalLayout {
             padding-top: Space.s;
             for line[i] in root.trash-rows: Row {

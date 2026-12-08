@@ -212,6 +212,9 @@ pub(crate) fn the_navigators_rolls_draw_their_stock() {
     let n = w.global::<Navigator>();
     let lines = || -> Vec<FolderLine> { n.get_rows().iter().collect() };
     let line = |title: &str| lines().into_iter().find(|l| l.title == title);
+    // Away, a library folder of its own, holds the roll outside the folder opened.
+    shell.add(&home.join("Away"));
+    rig.until("Away read", Duration::from_secs(30), || ctl.state.borrow().read_done() && line("Away").is_some_and(|l| l.opened));
     shell.add(&home.join("Scans"));
     rig.until("Scans read", Duration::from_secs(30), || ctl.state.borrow().read_done() && line("Scans").is_some_and(|l| l.opened));
     n.invoke_row_folded(lines().iter().position(|l| l.title == "Scans").unwrap() as i32);

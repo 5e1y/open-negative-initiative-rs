@@ -1,5 +1,5 @@
-//! The navigator in the window (`FolderNavigator`): folders listed off
-//! this thread, the favourites and where each lives, the folder menu, what a launch finds.
+//! The navigator in the window (`FolderNavigator`): the library's folders listed off this thread, where
+//! each lives, the folder menu, what a launch finds.
 
 use super::{Ctl, Pending, State, with_shell};
 use super::organising::reach;
@@ -31,7 +31,7 @@ mod freshness;
 mod keys;
 
 /// `FolderNavigation`'s preference keys: the unfolded rows and the height as Swift's `UserDefaults` holds
-/// them, the sections' own beside them.
+/// them, the heading's own beside them; the favourites' unfolded rows, read once into the library's.
 pub const FOLDED: &str = "navigatorFoldedSections";
 pub const UNFOLDED: &str = "navigatorUnfolded";
 pub const UNFOLDED_FAVOURITES: &str = "navigatorUnfoldedFavourites";
@@ -47,7 +47,7 @@ const MOUNTS: Duration = Duration::from_secs(1);
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::app) enum FolderAct {
     Open,
-    Favourite,
+    Unlist,
     Rename,
     Roll(bool),
     NewFolder,
@@ -60,15 +60,15 @@ pub(in crate::app) enum FolderAct {
 pub(super) struct Nav {
     pub computer: Computer,
     pub model: Navigation,
-    pub favourites: Places,
-    remembered: Option<(Vec<String>, Vec<String>, Vec<String>)>,
+    pub library: Places,
+    remembered: Option<(Vec<String>, Vec<String>)>,
     /// The last click: its row, when, and the count it reached, as AppKit's `clickCount` keeps it.
     clicks: Option<(String, Instant, usize)>,
     /// The rows as published, each one's path.
     rows: Vec<String>,
     menu: Vec<FolderAct>,
-    /// The folder the menu was asked on, and the section of its row.
-    menu_path: Option<(String, &'static str)>,
+    /// The folder the menu was asked on.
+    menu_path: Option<String>,
     /// The open photo's folder last revealed beside it.
     current: Option<String>,
     opened_rolls: HashSet<String>,
@@ -87,12 +87,14 @@ pub(super) struct Nav {
     refused: Arc<std::sync::Mutex<Vec<String>>>,
     /// The rows' folders a listing found offline or missing, looked at off this thread.
     presence: HashMap<String, Presence>,
-    /// Names the volumes a favourite lives on, kept beside its path.
+    /// Names the volumes a library's folder lives on, kept beside its path.
     identify: places::Identify,
     leads: locate::Leads,
     fresh: freshness::Fresh,
-    /// A favourite just taken away, which the notice's Undo stars again.
-    pub unstarred: Option<String>,
+    /// A library's folder just taken off it, which the notice's Undo puts back.
+    pub unlisted: Option<places::Place>,
+    /// The library being made off the interface thread: nothing is written until it lands.
+    pub importing: bool,
     /// The launch's imports due, the projects' included, and the notice it says once.
     pub brought: crate::migration::Brought,
 }
@@ -102,7 +104,7 @@ impl Nav {
         Nav {
             computer,
             model: Navigation::default(),
-            favourites: Places::default(),
+            library: Places::default(),
             remembered: None,
             clicks: None,
             rows: Vec::new(),
@@ -121,7 +123,8 @@ impl Nav {
             identify,
             leads: locate::Leads::default(),
             fresh: Default::default(),
-            unstarred: None,
+            unlisted: None,
+            importing: false,
             brought,
         }
     }
@@ -224,35 +227,42 @@ impl State {
         if self.nav.remembered.as_ref() == Some(&now) {
             return;
         }
-        let (folded, unfolded, favourites) = now.clone();
+        let (folded, unfolded) = now.clone();
         let strings = |list: Vec<String>| Value::Array(list.into_iter().map(Value::String).collect());
         let _ = self.preferences.set(FOLDED, strings(folded));
         let _ = self.preferences.set(UNFOLDED, strings(unfolded));
-        let _ = self.preferences.set(UNFOLDED_FAVOURITES, strings(favourites));
         self.nav.remembered = Some(now);
     }
 
-    /// Written whole, this app being the file's one writer, then each favourite's volume noted beside it.
-    /// A newer build's file, or one whose import is due, is never written: the change is taken back, said.
-    fn save_favourites(&mut self) -> Option<String> {
-        if self.nav.favourites.is_newer() {
-            self.nav.favourites = Places::load(&self.support).unwrap_or_else(|| self.nav.favourites.clone());
+    /// Whether this run may not write the library: a newer build's file, an import due, or the library being made.
+    pub(in crate::app) fn library_held(&self) -> bool {
+        self.nav.library.is_newer() || self.nav.brought.places_due || self.nav.importing
+    }
+
+    /// Written whole, this app being the file's one writer, then each folder's volume noted beside it; held while
+    /// the library is made. A newer build's file, or one whose import is due, is never written: the change is taken back, said.
+    fn save_library(&mut self) -> Option<String> {
+        if self.nav.importing {
+            return None;
+        }
+        if self.nav.library.is_newer() {
+            self.nav.library = Places::load(&self.support).unwrap_or_else(|| self.nav.library.clone());
             return Some(oni_library::state::left_newer().to_string());
         }
         if self.nav.brought.places_due {
-            self.nav.favourites = oni_library::migrate::places_held(&self.support);
+            self.nav.library = oni_library::migrate::places_held(&self.support);
             return Some(tr(crate::migration::NOT_BROUGHT).to_string());
         }
-        let saved = self.nav.favourites.save(&self.support);
+        let saved = self.nav.library.save(&self.support);
         if saved.is_ok() {
             self.record_places();
         }
-        saved.err().map(|e| tr!("The favourites cannot be saved: {error}", error = e))
+        saved.err().map(|e| tr!("The library cannot be saved: {error}", error = e))
     }
 
-    /// Each favourite's volume and file id read off this thread, kept by `places_noted`.
+    /// Each library folder's volume and file id read off this thread, kept by `places_noted`.
     fn record_places(&self) {
-        places::record(self.nav.favourites.clone(), self.nav.identify.clone(), |noted| with_shell(move |c| c.places_noted(noted)));
+        places::record(self.nav.library.clone(), self.nav.identify.clone(), |noted| with_shell(move |c| c.places_noted(noted)));
     }
 }
 

@@ -101,14 +101,6 @@ fn witness(computer: &Computer, folder: &str) -> (Watch, Arc<AtomicUsize>) {
     (watch, heard)
 }
 
-/// The navigator's `title` unfolded by its chevron, until `child` shows under it: its folders are then
-/// watched a level down.
-fn unfold(rig: &common::Rig, shell: &Shell, title: &str, child: &str) {
-    let at = row_titles(shell).iter().position(|t| t == title).expect("the row");
-    shell.window.global::<Navigator>().invoke_row_folded(at as i32);
-    rig.until("the folder unfolded", Duration::from_secs(30), || row_titles(shell).iter().any(|t| t == child));
-}
-
 /// A folder made in Scans, until the app's watch lists it and the read it asked lands: the watch has
 /// then told every change made before it, Windows' polling included, which looks every 2 s.
 fn told_after(rig: &common::Rig, d: &Disk, shell: &Shell, rel: &str) {
@@ -120,12 +112,13 @@ fn told_after(rig: &common::Rig, d: &Disk, shell: &Shell, rel: &str) {
 pub(crate) fn a_file_dropped_in_the_opened_folder_appears() {
     let Some(gpu) = gpu("the watch") else { return };
     let d = disk("drop", &["Home/Scans/Roll 8/A.tif", "Home/Scans/Roll 8/B.tif", "Home/Scans/Other/C.tif"]);
+    // Scans in the library: Roll 8 opened unfolds it, its folders then watched a level down.
+    oni_library::places::Places { version: 1, places: vec![oni_library::places::Place::at(&d.path("Home/Scans"))] }.save(&d.root.join("Support")).unwrap();
     let rig = rig();
     let shell = d.launch(&gpu);
     let ctl = shell.ctl.clone();
     opened(&rig, &shell, &d.path("Home/Scans/Roll 8"), 2);
-    unfold(&rig, &shell, "Home", "Scans");
-    unfold(&rig, &shell, "Scans", "Other");
+    rig.until("Scans unfolded", Duration::from_secs(30), || row_titles(&shell).iter().any(|t| t == "Other"));
 
     // Dropped by another app: it shows with no command, as does one taken away.
     // Dropped again until the watch, started with the folder's read, is live.
@@ -178,9 +171,7 @@ pub(crate) fn a_disk_back_reopens_the_opened_folder() {
 
     // Twin: another disk arriving reads the opened folder never.
     std::fs::create_dir_all(d.root.join("Volumes/T8")).unwrap();
-    let n = shell.window.global::<Navigator>();
-    let titles = || (0..n.get_rows().row_count()).filter_map(|i| n.get_rows().row_data(i)).map(|r| r.title.to_string()).collect::<Vec<_>>();
-    rig.until("T8 mounted", Duration::from_secs(20), || titles().contains(&"T8".to_string()));
+    rig.until("T8 mounted", Duration::from_secs(20), || ctl.state.borrow().volumes().iter().any(|v| v.ends_with("/T8")));
     rig.settle();
     assert_eq!(ctl.state.borrow().reads(), reads + 1, "a folder never gone is not read again");
     drop((ctl, shell));

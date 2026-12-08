@@ -132,8 +132,7 @@ impl Ctl {
             Act::SelectAll => self.select_roll(),
             Act::ResetToDefault if app.get_gallery() => self.ask_reset_to_default(),
             Act::Ungroup => self.ungroup(),
-            Act::Open => self.pick(false),
-            Act::AddFolder => self.pick(true),
+            Act::Open | Act::AddFolder => self.pick(),
             Act::Refresh => self.refresh(),
             Act::AutoBalance => self.auto_balance(oni_core::balance::Auto::Neutral),
             // The gallery's roll: the editor's film drops its menu under its key.

@@ -265,12 +265,10 @@ fn at(w: &oni_app::MainWindow, title: &str) -> usize {
 /// `folder` renamed `to` from its navigator row's menu, as a hand renames it.
 fn rename(rig: &common::Rig, shell: &Shell, folder: &str, to: &str) {
     let w = &shell.window;
-    for up in ["Home", "Scans"] {
-        if !w.global::<Navigator>().get_rows().iter().any(|l| l.title == up && l.unfolded) {
-            w.global::<Navigator>().invoke_row_folded(at(w, up) as i32);
-        }
-        rig.pump();
+    if !w.global::<Navigator>().get_rows().iter().any(|l| l.title == "Scans" && l.unfolded) {
+        w.global::<Navigator>().invoke_row_folded(at(w, "Scans") as i32);
     }
+    rig.pump();
     rig.until("the rolls listed", Duration::from_secs(10), || titles(w).contains(&folder.to_string()));
     let n = w.global::<Navigator>();
     assert!(n.invoke_row_menu(at(w, folder) as i32));
@@ -296,9 +294,11 @@ fn unfolded(shell: &Shell, title: &str) -> bool {
 pub(crate) fn a_rename_moves_the_projects_recorded_path() {
     let Some(gpu) = gpu("a rename followed").filter(|_| cfg!(unix)) else { return };
     let d = disk("rename", &["Home/Scans/Roll 1/A.tif", "Home/Scans/Roll 1/Sub/S.tif", "Home/Scans/Roll 1/Kept/K.tif", "Home/Scans/Roll 2/B.tif"]);
+    let support = d.root.join("Support");
+    // Scans is in the library, so its rolls stand under it.
+    oni_library::places::Places { version: 1, places: vec![oni_library::places::Place::at(&d.at("Home/Scans"))] }.save(&support).unwrap();
     let rig = rig();
     let shell = d.launch(&gpu);
-    let support = d.root.join("Support");
     opened(&rig, &shell, &d.root.join("Home/Scans/Roll 1"));
     rest(&rig);
     click(&rig, &shell, "A", false);

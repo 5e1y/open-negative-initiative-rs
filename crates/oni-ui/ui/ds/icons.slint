@@ -1,5 +1,5 @@
 // What a line of a right-click menu does, drawn before its words; a select's lines wear none.
-export enum MenuGlyph { none, edit, copy, paste, reset, roll, folder, ungroup, project, add, remove, export, reveal, parent, trash, restore, open, favourite, new-folder, update, code, warning }
+export enum MenuGlyph { none, edit, copy, paste, reset, roll, folder, ungroup, project, add, remove, export, reveal, parent, trash, restore, open, new-folder, update, code, warning }
 
 // The Trinil glyphs the shell draws (MIT, its LICENSE beside them), named by what they mean here as
 // `DSIcon.Name` does; Mirror Vertically turns Trinil's mirror a quarter, the set drawing no vertical one.
@@ -37,7 +37,6 @@ export global Icons {
     out property <image> folder-open: @image-url("../icons/folder-open.svg");
     out property <image> add-folder: @image-url("../icons/folder-plus.svg");
     out property <image> favourite: @image-url("../icons/star.svg");
-    out property <image> favourite-on: @image-url("../icons/star-filled.svg");
     out property <image> close: @image-url("../icons/cross.svg");
     out property <image> pin: @image-url("../icons/pin.svg");
     out property <image> exif: @image-url("../icons/camera-rangefinder.svg");
@@ -94,7 +93,6 @@ export global Icons {
         if (glyph == MenuGlyph.trash) { return Icons.remove; }
         if (glyph == MenuGlyph.restore) { return Icons.undo; }
         if (glyph == MenuGlyph.open) { return Icons.folder-open; }
-        if (glyph == MenuGlyph.favourite) { return Icons.favourite; }
         if (glyph == MenuGlyph.new-folder) { return Icons.add-folder; }
         if (glyph == MenuGlyph.update) { return Icons.update; }
         if (glyph == MenuGlyph.code) { return Icons.list; }

@@ -53,7 +53,7 @@ fn places_import_keeps_the_favourites_order_and_lays_each_place_on_its_path() {
     let favourites = favourites_file(support, &order);
     let bookmarks = bookmarks_file(support);
     assert_eq!(places(support).unwrap(), Imported::Brought);
-    let read = Places::load(support).unwrap();
+    let read = Places::favourites(support).unwrap();
     assert_eq!(read.paths(), order, "the favourites' order");
     let t7 = Volume { uuid: Some("6C1E0D7A-1F1B-4C55-9A3E-2B0F3C7D1E11".into()), mount: "/Volumes/T7".into() };
     assert_eq!(read.places[0], Place { path: order[0].into(), volume: Some(t7), file_id: Some(2) });
@@ -69,7 +69,7 @@ fn places_import_keeps_the_favourites_order_and_lays_each_place_on_its_path() {
     assert_ne!(sorted, read.paths());
     // Twin: an import that had rewritten `favourites.json` in the new shape fails both checks above.
     read.save(support).unwrap();
-    std::fs::copy(Places::file_path(support), support.join("favourites.json")).unwrap();
+    std::fs::copy(Places::favourites_path(support), support.join("favourites.json")).unwrap();
     assert_ne!(std::fs::read(support.join("favourites.json")).unwrap(), favourites);
     assert!(serde_json::from_slice::<Shipped>(&std::fs::read(support.join("favourites.json")).unwrap()).is_err());
 }
@@ -81,17 +81,17 @@ fn a_second_import_writes_nothing_and_keeps_a_star_added_since() {
     favourites_file(support, &["/Volumes/T7/Scans"]);
     std::fs::write(support.join("projects.json"), br#"{"version":1,"projects":[]}"#).unwrap();
     assert_eq!((places(support).unwrap(), projects(support).unwrap()), (Imported::Brought, Imported::Brought));
-    let mut held = Places::load(support).unwrap();
-    held.toggle("/Users/a/Rolls");
-    held.save(support).unwrap();
-    let stamps = (modified(&Places::file_path(support)), modified(&project::file_path(support)));
+    let mut held = Places::favourites(support).unwrap();
+    assert!(held.admit("/Users/a/Rolls"));
+    state::write(&Places::favourites_path(support), &held).unwrap();
+    let stamps = (modified(&Places::favourites_path(support)), modified(&project::file_path(support)));
     std::thread::sleep(Duration::from_millis(20));
     assert_eq!((places(support).unwrap(), projects(support).unwrap()), (Imported::Nothing, Imported::Nothing), "nothing imported twice");
-    assert_eq!((modified(&Places::file_path(support)), modified(&project::file_path(support))), stamps);
-    assert_eq!(Places::load(support).unwrap().paths(), ["/Volumes/T7/Scans", "/Users/a/Rolls"]);
+    assert_eq!((modified(&Places::favourites_path(support)), modified(&project::file_path(support))), stamps);
+    assert_eq!(Places::favourites(support).unwrap().paths(), ["/Volumes/T7/Scans", "/Users/a/Rolls"]);
     // Twin: without the test of the new file, the second run writes over the star added since.
-    former_places(support).unwrap().read().unwrap().save(support).unwrap();
-    assert_eq!(Places::load(support).unwrap().paths(), ["/Volumes/T7/Scans"]);
+    state::write(&Places::favourites_path(support), &former_places(support).unwrap().read().unwrap()).unwrap();
+    assert_eq!(Places::favourites(support).unwrap().paths(), ["/Volumes/T7/Scans"]);
 }
 
 #[test]
@@ -145,14 +145,14 @@ fn projects_import_each_former_format_to_the_members_its_reader_gave() {
 fn a_newer_places_file_is_shown_and_left_as_it_is() {
     let scratch = Scratch::new("migrate-newer");
     let support = scratch.path();
-    let path = Places::file_path(support);
+    let path = Places::favourites_path(support);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let newer = br#"{"version": 2, "places": [{"path": "/Volumes/T7/Scans", "colour": "red"}]}"#;
     std::fs::write(&path, newer).unwrap();
     assert!(matches!(state::read::<Places>(&path, crate::places::VERSION), state::Read::Newer(2, Some(_))));
-    let mut held = Places::load(support).unwrap();
+    let mut held = Places::favourites(support).unwrap();
     assert_eq!(held.paths(), ["/Volumes/T7/Scans"], "shown as far as this build reads it");
-    held.toggle("/Users/a/Rolls");
+    assert!(held.admit("/Users/a/Rolls"));
     assert!(held.save(support).is_err(), "the star is refused");
     assert_eq!(std::fs::read(&path).unwrap(), newer, "untouched");
     // A newer shape this build cannot parse is read as nothing and left too.
@@ -179,12 +179,12 @@ fn read_with_retry(path: &Path) -> Option<Places> {
 fn an_unreadable_places_file_is_set_aside_at_the_first_read_with_no_wait() {
     let scratch = Scratch::new("migrate-unreadable");
     let support = scratch.path();
-    let path = Places::file_path(support);
+    let path = Places::favourites_path(support);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let torn = br#"{"version": 1, "places": [{"path": "/Volumes/T7/Sc"#;
     std::fs::write(&path, torn).unwrap();
     let began = Instant::now();
-    assert_eq!(Places::load(support), None);
+    assert_eq!(Places::favourites(support), None);
     assert!(began.elapsed() < Duration::from_millis(20), "{:?}", began.elapsed());
     let aside: Vec<_> = std::fs::read_dir(path.parent().unwrap()).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("places.json.unreadable-")).collect();
     assert_eq!((aside.len(), std::fs::read(aside[0].path()).unwrap()), (1, torn.to_vec()), "kept beside, whole");
@@ -200,7 +200,7 @@ fn starred_survives(save: impl Fn(&Places, &Path) -> std::io::Result<()>) -> boo
     let scratch = Scratch::new("migrate-starred");
     let support = scratch.path();
     let mut held = Places::load(support).unwrap_or_default();
-    held.toggle("/Volumes/T7/Scans");
+    assert!(held.admit("/Volumes/T7/Scans"));
     save(&held, support).unwrap();
     Places::load(support).is_some_and(|read| read.contains("/Volumes/T7/Scans"))
 }
@@ -218,8 +218,8 @@ fn an_import_that_does_not_read_back_is_taken_away_and_due_again() {
     let support = scratch.path();
     favourites_file(support, &["/Volumes/T7/Scans"]);
     let built = former_places(support).unwrap().read().unwrap();
-    built.save(support).unwrap();
-    let path = Places::file_path(support);
+    let path = Places::favourites_path(support);
+    state::write(&path, &built).unwrap();
     let other = Places { places: vec![Place::at("/Users/a/Rolls")], ..built.clone() };
     assert!(verified(&path, state::Read::Current(other), built.clone()).is_err());
     assert!(!path.exists(), "the file that differs is taken away");
@@ -246,9 +246,9 @@ fn an_old_file_the_disk_refuses_keeps_its_import_due_and_nothing_is_written_over
     favourites_file(support, &["/Volumes/T7/Scans"]);
     assert_eq!(places_held(support).paths(), ["/Volumes/T7/Scans"], "the old file's favourites once it reads");
     assert_eq!(places(support).unwrap(), Imported::Brought, "the next launch brings it");
-    assert_eq!(Places::load(support).unwrap().paths(), ["/Volumes/T7/Scans"]);
+    assert_eq!(Places::favourites(support).unwrap().paths(), ["/Volumes/T7/Scans"]);
     // Twin: the roots seeded and written over the pending import make the next launch import nothing.
-    std::fs::remove_file(Places::file_path(support)).unwrap();
+    std::fs::remove_file(Places::favourites_path(support)).unwrap();
     Places::seeded(&Roots::load(support)).save(support).unwrap();
     assert_eq!(places(support).unwrap(), Imported::Nothing);
     assert_eq!(Places::load(support).unwrap().paths(), ["/Users/a/Roots"], "the old favourites lost");

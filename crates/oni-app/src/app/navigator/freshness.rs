@@ -53,7 +53,7 @@ impl Ctl {
         }
         let deep: Vec<String> = s.opened().into_iter().filter(|_| !s.org.trash_open).map(str::to_owned).collect();
         let model = &s.nav.model;
-        let unfolded = |r: &String| model.unfolded.contains(r) || model.unfolded_favourites.contains(r);
+        let unfolded = |r: &String| model.unfolded.contains(r);
         let mut flat: Vec<String> = s.nav.rows.iter().filter(|r| unfolded(r)).cloned().collect();
         flat.retain(|f| !deep.iter().any(|d| holds(d, f)));
         flat.sort();
@@ -142,7 +142,7 @@ impl Ctl {
         }
     }
 
-    /// `Refresh`, ⌘R: the opened folder and every favourite read again, every listing listed again;
+    /// `Refresh`, ⌘R: the opened folder and every library folder read again, every listing listed again;
     /// once the opened folder lands, what moved is said.
     pub(in crate::app) fn refresh(self: &Rc<Self>) {
         let opened = {

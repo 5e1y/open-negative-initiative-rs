@@ -1,5 +1,5 @@
-//! The navigator's rows: the favourites' section and Computer's, each folder's state, a click opening,
-//! the chevron folding and a section's heading folding its rows.
+//! The navigator's rows: the library's folders under its heading, each folder's state, a click opening,
+//! the chevron folding and the heading folding the rows.
 
 use super::*;
 
@@ -10,8 +10,8 @@ impl Ctl {
         let Some(w) = self.window() else { return };
         let published = {
             let mut s = self.state.borrow_mut();
-            let favourites = s.nav.favourites.paths();
-            let rows = s.nav.model.rows(&favourites);
+            let library = s.nav.library.by_name();
+            let rows = s.nav.model.rows(&library);
             for (path, _) in rows.iter().filter(|(p, _)| !walk::is_heading(p)) {
                 s.nav.model.list(path, false);
             }
@@ -19,11 +19,9 @@ impl Ctl {
             let opened = if s.org.trash_open { None } else { s.opened().map(str::to_owned) };
             let model = &s.nav.model;
             let side = crate::stocks::row_side(&w);
-            // Two favourites named alike carry the folders above them, in their own section alone.
-            let trails = walk::trails(&favourites);
-            let mut section = walk::COMPUTER_ROW;
+            // Two of the library's folders named alike carry the folders above them.
+            let trails = walk::trails(&library);
             let paths: Vec<String> = rows.iter().map(|(p, _)| p.clone()).collect();
-            // A folder both sections show is picked and typed over in one row alone.
             let picked = model.picked_row(&paths);
             let typed = model.renaming.as_deref().and_then(|r| model.row_of(&paths, r));
             // Beside a photo, its folder's row, which a list made anew scrolls to as it first draws.
@@ -33,9 +31,7 @@ impl Ctl {
                 .enumerate()
                 .map(|(i, (path, depth))| {
                     if walk::is_heading(path) {
-                        section = if path == walk::FAVOURITES_ROW { walk::FAVOURITES_ROW } else { walk::COMPUTER_ROW };
-                        let title = if section == walk::FAVOURITES_ROW { tr("Favourites") } else { tr("Computer") };
-                        return FolderLine { title: title.into(), depth: 0, chevron: true, unfolded: !model.folded.contains(path), kind: 3, present: true, ..FolderLine::default() };
+                        return FolderLine { title: tr("Library").into(), depth: 0, chevron: true, unfolded: !model.folded.contains(path), kind: 3, present: true, ..FolderLine::default() };
                     }
                     let presence = s.row_presence(path);
                     let (caption, help) = reach::row_words(presence, path, &s.nav.computer);
@@ -47,12 +43,12 @@ impl Ctl {
                     title: title.into(),
                     head: head.into(),
                     tail: tail.into(),
-                    trail: trails.get(path).filter(|_| *depth == 0 && section == walk::FAVOURITES_ROW).cloned().unwrap_or_default().into(),
+                    trail: trails.get(path).filter(|_| *depth == 0).cloned().unwrap_or_default().into(),
                     path: path.clone().into(),
                     depth: *depth as i32,
                     // Out of reach, it promises no folder inside.
                     chevron: presence.is_present() && model.listings.get(path).is_none_or(|c| !c.is_empty()),
-                    unfolded: model.is_unfolded(section, path),
+                    unfolded: model.unfolded.contains(path),
                     kind: if roll {
                         1
                     } else if opened.as_deref() == Some(path.as_str()) {
@@ -62,7 +58,6 @@ impl Ctl {
                     },
                     picked: picked == Some(i),
                     opened: opened.as_deref() == Some(path.as_str()),
-                    favourite: s.nav.favourites.contains(path),
                     present: presence.is_present(),
                     reach: reach::reach(presence),
                     caption: caption.into(),
@@ -150,8 +145,7 @@ impl Ctl {
             if walk::is_heading(&path) {
                 s.nav.model.toggle_section(&path);
             } else {
-                let heading = walk::heading_above(&s.nav.rows, i);
-                s.nav.model.toggle_in(heading, &path);
+                s.nav.model.toggle(&path);
             }
         }
         self.publish_navigator();

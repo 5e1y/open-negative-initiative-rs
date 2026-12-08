@@ -4,12 +4,12 @@
 
 use oni_app::app::{self, Options, Shell};
 use oni_app::preferences::Preferences;
-use oni_app::{Canvas, Library, Navigator};
+use oni_app::{Canvas, Library};
 use oni_core::{Archive, EditorStore};
 use oni_library::navigator::Computer;
 use oni_library::paths;
 use oni_library::presence::{self, Away, Presence};
-use slint::{ComponentHandle, Model};
+use slint::ComponentHandle;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -164,9 +164,7 @@ pub(crate) fn a_remembered_folder_on_a_disk_away_is_kept_and_reopens_on_return()
 
     // Twin: a disk that comes for another folder reads the opened one again never.
     std::fs::create_dir_all(d.root.join("Volumes/T8")).unwrap();
-    let n = shell.window.global::<Navigator>();
-    let titles = || (0..n.get_rows().row_count()).filter_map(|i| n.get_rows().row_data(i)).map(|r| r.title.to_string()).collect::<Vec<_>>();
-    rig.until("T8 mounted", Duration::from_secs(10), || titles().contains(&"T8".to_string()));
+    rig.until("T8 mounted", Duration::from_secs(10), || ctl.state.borrow().volumes().iter().any(|v| v.ends_with("/T8")));
     rig.settle();
     assert_eq!(ctl.state.borrow().reads(), reads + 1, "a folder never gone is not read again");
     drop((ctl, shell));

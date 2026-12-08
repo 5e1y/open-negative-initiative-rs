@@ -1,11 +1,10 @@
-// Every line of a list or a tree, its glyph, chevron, caption, badge, star, key and states, its title
+// Every line of a list or a tree, its glyph, chevron, caption, badge, check, key and states, its title
 // typed over while renamed; and what an empty list says in place of its lines.
 import { Colour, Space, Radius, Stroke, State, RowStyle, FieldStyle, ButtonStyle, MenuStyle } from "theme.slint";
 import { Label, Icon, TextRole, Tone, Tips, Divider } from "base.slint";
 import { Badge, BadgeTone } from "badge.slint";
 import { Icons } from "icons.slint";
-import { Look, Button, ButtonKind, ButtonSize, RenameField } from "controls.slint";
-import { NavigatorStyle } from "folders.slint";
+import { Look, Button, ButtonSize, RenameField } from "controls.slint";
 import { FormStyle } from "forms.slint";
 import { StockIcon } from "stocks.slint";
 import { Reach, Reaches } from "reach.slint";
@@ -58,9 +57,6 @@ export component Row inherits Rectangle {
     in property <Reach> reach: Reach.here;
     // A roll whose photos ask for Prepare Roll: the warning mark its card shows, in the same ink.
     in property <bool> unprepared;
-    // The star: lit on a favourite, shown under the pointer on any row that can be starred.
-    in property <bool> starrable;
-    in property <bool> favourite;
     // A key the hovered row shows, as RESTORE.
     in property <string> action;
     in property <string> action-help;
@@ -81,7 +77,6 @@ export component Row inherits Rectangle {
     // A left press moved, from its press to the pointer in the row's coordinates; its release or cancel.
     callback dragged(length, length, length, length);
     callback released(bool);
-    callback starred();
     callback acted();
     callback committed(string);
     callback cancelled();
@@ -103,9 +98,9 @@ export component Row inherits Rectangle {
     property <bool> quiet: root.navigator;
     property <bool> badged: root.badge != "";
     property <bool> canister: root.has-stock || root.kind == RowKind.roll;
-    // The state's mark, a roll to prepare or a folder out of reach; the end's, a star or a check.
+    // The state's mark, a roll to prepare or a folder out of reach; the end's, a choice's check.
     property <bool> stated: root.unprepared || root.away;
-    property <bool> ended: root.starrable || root.choice;
+    property <bool> ended: root.choice;
     property <length> indent: root.depth * RowStyle.indent;
     property <length> fold-zone: root.folds ? RowStyle.chevron-zone : 0px;
     height: root.choice ? ButtonStyle.small-height : root.detail != "" || root.heading ? row.preferred-height : RowStyle.height;
@@ -182,7 +177,7 @@ export component Row inherits Rectangle {
             if (self.has-hover) { root.told = root.tip; }
             Tips.hover(self.has-hover, root.told, root.absolute-position.x, root.absolute-position.y + root.height);
         }
-        // Inside the area, so the hover holds while the hand is on the star or the row's key.
+        // Inside the area, so the hover holds while the hand is on the row's key.
         row := HorizontalLayout {
             width: parent.width;
             height: parent.height;
@@ -292,8 +287,8 @@ export component Row inherits Rectangle {
             }
                 // Last to give way: once the title is gone, the caption elides rather than push the marks out.
             if root.caption != "" && !root.renaming: Label { text: root.caption; role: TextRole.value; tone: Tone.tertiary; overflow: elide; }
-            // Each end mark in a column a mark wide, on the row's right edge: the state's before the star's
-            // or the check's, whose column a row that may show one keeps bare, so no mark moves under the hand.
+            // Each end mark in a column a mark wide, on the row's right edge: the state's before the check's,
+            // whose column a row that may show one keeps bare, so no mark moves under the hand.
             if (root.stated || root.ended) && !root.renaming: HorizontalLayout {
                 spacing: Space.s;
                 if root.stated: Rectangle {
@@ -307,29 +302,8 @@ export component Row inherits Rectangle {
                         tone: root.unprepared ? Tone.warning : Tone.tertiary;
                     }
                 }
-                // The star's catch, a small key's square, overhangs its column into the room either side.
                 if root.ended: Rectangle {
                     width: RowStyle.mark;
-                    // Filled and gold on a favourite; under the hand the star shows what its press will make,
-                    // and once pressed what it made, until the hand leaves.
-                    if root.starrable && (root.favourite || root.hovered): Button {
-                        property <bool> pressed-here;
-                        property <bool> lit: self.pressed-here ? root.favourite : root.favourite != self.under-hand;
-                        changed under-hand => { if (!self.under-hand) { self.pressed-here = false; } }
-                        kind: ButtonKind.ghost;
-                        has-icon: true;
-                        square: true;
-                        icon: self.lit ? Icons.favourite-on : Icons.favourite;
-                        width: ButtonStyle.small-height;
-                        height: ButtonStyle.small-height;
-                        glyph-size: RowStyle.mark;
-                        glyph-ink: self.lit ? NavigatorStyle.favourite : Colour.ink-tertiary;
-                        help: root.favourite ? @tr("Remove from the favourites") : @tr("Add to the favourites");
-                        clicked => {
-                            self.pressed-here = true;
-                            root.starred();
-                        }
-                    }
                     if root.choice && root.checked: Icon { source: Icons.done; width: RowStyle.mark; height: RowStyle.mark; tone: Tone.primary; }
                 }
             }

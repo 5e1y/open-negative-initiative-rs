@@ -24,6 +24,11 @@ impl State {
         }
     }
 
+    /// The volumes the last look found mounted, the home first.
+    pub fn volumes(&self) -> &[String] {
+        &self.nav.model.volumes
+    }
+
     /// The opened folder's reads started since launch.
     pub fn reads(&self) -> usize {
         self.org.reads

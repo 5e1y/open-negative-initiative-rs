@@ -68,10 +68,11 @@ pub enum Imported {
     Unparsed,
 }
 
-/// `State/places.json` from `favourites.json` and `bookmarks.json`, unless it stands already. Nothing
-/// when no favourite was ever kept: the roots seed them then, as at a first launch.
+/// `State/places.json` from `favourites.json` and `bookmarks.json`, unless it or the library stands
+/// already; the library is seeded from it. Nothing when no favourite was ever kept: the roots seed them.
 pub fn places(support: &Path) -> std::io::Result<Imported> {
-    if Places::file_path(support).exists() {
+    let path = Places::favourites_path(support);
+    if path.exists() || Places::file_path(support).exists() {
         return Ok(Imported::Nothing);
     }
     let built = match former_places(support)? {
@@ -79,8 +80,7 @@ pub fn places(support: &Path) -> std::io::Result<Imported> {
         Old::Absent => return Ok(Imported::Nothing),
         Old::Unparsed => return Ok(Imported::Unparsed),
     };
-    let path = Places::file_path(support);
-    built.save(support)?;
+    state::write(&path, &built)?;
     verified(&path, state::read(&path, crate::places::VERSION), built)
 }
 

@@ -1,4 +1,4 @@
-//! A launch whose import failed: the favourites and projects shown as the old files hold them, each
+//! A launch whose import failed: the library and projects shown as the old files hold them, each
 //! change taken back and said, nothing written under `State/`, so the next launch brings them.
 
 use crate::projects_tab::Hand;
@@ -7,10 +7,10 @@ use oni_app::{Navigator, Told};
 use oni_library::{paths, places::Places, project, state};
 use slint::{ComponentHandle, Model};
 
-/// The navigator's row titled so, and whether it is starred.
-fn starred_row(hand: &Hand, title: &str) -> Option<(usize, bool)> {
+/// The navigator's row titled so.
+fn row_at(hand: &Hand, title: &str) -> Option<usize> {
     let rows = hand.shell.window.global::<Navigator>().get_rows();
-    (0..rows.row_count()).filter_map(|i| rows.row_data(i).map(|l| (i, l))).find(|(_, l)| l.title == title).map(|(i, l)| (i, l.favourite))
+    (0..rows.row_count()).find(|&i| rows.row_data(i).is_some_and(|l| l.title == title))
 }
 
 pub(crate) fn an_import_due_is_shown_from_the_old_files_and_never_written() {
@@ -35,13 +35,16 @@ pub(crate) fn an_import_due_is_shown_from_the_old_files_and_never_written() {
     told.invoke_closed();
     hand.rig.pump();
 
-    // The old file's favourite stands; unstarred, the change is taken back and said.
-    let (scans, starred) = starred_row(&hand, "Scans").expect("the old file's favourite");
-    assert!(starred);
-    hand.shell.window.global::<Navigator>().invoke_star_clicked(scans as i32);
+    // The old file's favourite stands in the library; taken off it, the change is taken back and said.
+    let n = hand.shell.window.global::<Navigator>();
+    let scans = row_at(&hand, "Scans").expect("the old file's favourite");
+    assert!(n.invoke_row_menu(scans as i32));
+    let lines = n.get_menu_lines();
+    let remove = (0..lines.row_count()).find(|&i| lines.row_data(i).is_some_and(|l| l.text == "Remove from Library")).expect("Remove from Library");
+    n.invoke_menu_chosen(remove as i32);
     hand.rig.pump();
     assert!(told.get_shown() && told.get_message() == NOT_BROUGHT, "{}", told.get_message());
-    assert_eq!(starred_row(&hand, "Scans").map(|(_, s)| s), Some(true), "still a favourite");
+    assert!(row_at(&hand, "Scans").is_some(), "still in the library");
 
     // The old file's project holds its photos; a photo taken out comes back, said.
     let [a, b] = tones.map(|(f, _)| hand.at(f));
@@ -60,7 +63,11 @@ pub(crate) fn an_import_due_is_shown_from_the_old_files_and_never_written() {
     hand.shell.window.hide().unwrap();
     assert_eq!(oni_app::migration::brought(&support, None), Brought { tell: true, ..Brought::default() });
     hand.shell = Hand::launch(&hand.root, Brought::default());
-    assert_eq!(Places::load(&support).map(|p| p.paths()), Some(vec![paths::canonical(&hand.root.join("Scans"))]), "the favourite brought");
+    let scans = paths::canonical(&hand.root.join("Scans"));
+    assert_eq!(Places::favourites(&support).map(|p| p.paths()), Some(vec![scans.clone()]), "the favourite brought");
+    // Made off the interface thread, it is written once it lands.
+    hand.rig.until("the library made", std::time::Duration::from_secs(10), || Places::load(&support).is_some());
+    assert_eq!(Places::load(&support).map(|p| p.paths()), Some(vec![scans]), "the library made from it");
     hand.open("Roll");
     hand.lib().invoke_surface_picked(1);
     hand.rig.pump();

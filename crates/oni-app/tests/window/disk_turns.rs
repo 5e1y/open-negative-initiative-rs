@@ -146,18 +146,18 @@ pub(crate) fn a_marks_rows_are_read_back_off_the_window() {
     let _ = std::fs::remove_dir_all(&d.root);
 }
 
-/// A favourite kept in another spelling takes the archive's off the window, and its row opens there.
-pub(crate) fn a_favourite_in_another_spelling_opens_in_the_archives() {
+/// A library folder kept in another spelling takes the archive's off the window, and its row opens there.
+pub(crate) fn a_library_folder_in_another_spelling_opens_in_the_archives() {
     // Another spelling is made by a symbolic link, which Windows grants only to a privileged account.
     #[cfg(target_os = "macos")]
-    favourite_respelt();
+    library_respelt();
 }
 
 #[cfg(target_os = "macos")]
-fn favourite_respelt() {
+fn library_respelt() {
     use oni_library::paths;
     use oni_library::places::{Place, Places};
-    let Some(gpu) = gpu("a favourite's spelling") else { return };
+    let Some(gpu) = gpu("a library folder's spelling") else { return };
     let d = disk("spelt", &["Home/Scans/Roll 8/A.tif"]);
     let roll = d.path("Home/Scans/Roll 8");
     // Another spelling of the scratch, wherever it lies: a link to it, which the disk resolves.
@@ -173,10 +173,10 @@ fn favourite_respelt() {
     let shell = d.launch(&gpu);
     let ctl = shell.ctl.clone();
     let kept = || Places::load(&support).map(|f| f.paths()).unwrap_or_default();
-    rig.until("the favourite respelt", Duration::from_secs(30), || kept() == [roll.clone()]);
-    let at = row_titles(&shell).iter().position(|t| t == "Roll 8").expect("the favourite's row");
+    rig.until("the folder respelt", Duration::from_secs(30), || kept() == [roll.clone()]);
+    let at = row_titles(&shell).iter().position(|t| t == "Roll 8").expect("the folder's row");
     shell.window.global::<Navigator>().invoke_row_clicked(at as i32);
-    rig.until("the favourite read", Duration::from_secs(30), || ctl.state.borrow().read_done() && ctl.state.borrow().photos() == 1);
+    rig.until("the folder read", Duration::from_secs(30), || ctl.state.borrow().read_done() && ctl.state.borrow().photos() == 1);
     assert_eq!(ctl.state.borrow().opened(), Some(roll.as_str()));
     drop((ctl, shell));
     let _ = std::fs::remove_file(&link);

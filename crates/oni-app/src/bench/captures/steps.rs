@@ -133,16 +133,12 @@ fn act_on(s: &Step, name: &str) -> Option<()> {
         }
         "trash" => lib.invoke_trash_row_clicked(s.int(1).unwrap_or(0)),
         // The navigator's rows by their English title, as the language shown spells it.
-        "nav" | "nav-fold" | "star" => {
+        "nav" | "nav-fold" => {
             let nav = w.global::<crate::Navigator>();
             let title = s.word(1)?;
             let shown = oni_i18n::translated(oni_i18n::current(), title, None).unwrap_or(title);
             let i = i32::try_from(nav.get_rows().iter().position(|r| r.title.as_str() == shown)?).ok()?;
-            match name {
-                "nav" => nav.invoke_row_clicked(i),
-                "nav-fold" => nav.invoke_row_folded(i),
-                _ => nav.invoke_star_clicked(i),
-            }
+            if name == "nav" { nav.invoke_row_clicked(i) } else { nav.invoke_row_folded(i) }
         }
         "filter" => lib.invoke_filter_picked(s.int(1)?),
         "film" => p.invoke_film_picked(s.int(1)?),

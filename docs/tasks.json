@@ -16764,5 +16764,26 @@
     "status": "done",
     "title": "docs/parameter-map.md maps every conversion parameter, its place in the render chain, its control's typology and the anomalies a modular redesign should answer",
     "detail": "131 conversion parameters, 121 stored in the sidecar (Look 82, Roll 28, Frame 11), placed on the 26-stage render chain and on the screens that hold them; twelve control typologies (continuous and notched sliders, linked groups, segments, toggles, live pickers, curve, equaliser, levels track, hue wheel, canvas tool, action key) with their props; twelve anomalies, among them the parameter list copied by hand about seven times, auto modes keeping one fact in three or four places, dyeSet written with no render reader, and offers_paper always true (paper().is_some() || paper().is_none())."
+  },
+  {
+    "id": 5347,
+    "type": "change",
+    "status": "done",
+    "title": "The sidebar shows the library, not the disk: a folder opened joins it, Remove from Library takes one off with Undo, and the first launch makes it from the favourites, the folder last opened and the folders ONI converted",
+    "detail": "State/library.json (Places::file_path) holds the library, sorted by name under one Library heading; Computer's volumes and the home are no longer rows. Opening a folder (⌘O, a drop, the picker, Ctl::open_folder) admits it: inside a library folder it opens there, unlisted; holding library folders it takes their place and they show under it (Places::admit); a folder moved under another follows under it. Remove from Library touches no file, its notice's Undo puts the folder back with its disk and file id (Places::put_back). A folder on a disk away shows greyed. With no library file, the launch shows the favourites and makes the library off the interface thread (places::imported, places::listable): favourites first, then the folder last opened and every folder an index saw converted, a roll inside a listed folder never listed twice, ONI's own folders, the home and a disk's top left out; what the hand did meanwhile stands over it as it lands (Ctl::library_made). A newer build's file, an import due or the library still being made is never written: a folder opened then stays for the run. State/places.json stays on disk, read once, for older builds; the sweep walks the library once made, else the favourites."
+  },
+  {
+    "id": 5348,
+    "type": "change",
+    "status": "done",
+    "title": "The favourites' star leaves the navigator rows and the design system, the library replacing favourites",
+    "detail": "row.slint loses its star and its favourite tokens, glyph and states (folders.slint, tokens.slint, icons.slint, icons/star-filled.svg); the captures bench loses its star step; the folder menu offers Remove from Library on a library's own folder."
+  },
+  {
+    "id": 5349,
+    "type": "fix",
+    "status": "done",
+    "title": "The captures bench's words check has a twin that fails as it should",
+    "detail": "bench/captures.rs: the twin of the quoted-run check fed a line that also splits into three words, so it failed on a sound parser; it now feeds the run without its quotes, which splits."
   }
 ]

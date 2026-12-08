@@ -1,5 +1,5 @@
-//! The navigator's walk of the disk, folders only and one level at a time: the favourites' section,
-//! then Computer's (the home, the volumes, a folder opened beyond them), the unfolded rows and the picked one.
+//! The navigator's walk of the library, folders only and one level at a time: the library's folders
+//! under their heading, the unfolded rows and the picked one. No disk is shown beyond them.
 
 use crate::paths::{self, holds, same};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -14,21 +14,12 @@ pub use names::{split_end, trails};
 /// The ONI Trash's row in `selected` and `unfolded`: never a folder's path, which starts with `/`.
 pub const TRASH_ROW: &str = "oni-trash";
 
-/// The sections' heading rows in `rows` and `folded`, never a folder's path.
-pub const FAVOURITES_ROW: &str = "oni-favourites";
-pub const COMPUTER_ROW: &str = "oni-computer";
+/// The library's heading row in `rows` and `folded`, never a folder's path.
+pub const LIBRARY_ROW: &str = "oni-library";
 
-/// Whether a row is a section's heading rather than a folder.
+/// Whether a row is the library's heading rather than a folder.
 pub fn is_heading(row: &str) -> bool {
-    row == FAVOURITES_ROW || row == COMPUTER_ROW
-}
-
-/// The section a row of `rows` lies in: the heading above it, Computer's when none is.
-pub fn heading_above(rows: &[String], i: usize) -> &'static str {
-    match rows.iter().take(i + 1).rev().find(|r| is_heading(r)).map(String::as_str) {
-        Some(FAVOURITES_ROW) => FAVOURITES_ROW,
-        _ => COMPUTER_ROW,
-    }
+    row == LIBRARY_ROW
 }
 
 /// A folder's subfolders in the Finder's order, hidden ones and packages out, a link by the folder it
@@ -82,25 +73,19 @@ fn linked(folder: &str, path: &Path, kind: &std::fs::FileType, name: &str) -> Op
     (!holds(&real, &paths::canonical(Path::new(folder)))).then_some(real)
 }
 
-/// `FolderNavigation`: the sections, the folders unfolded and listed. A listing is asked through
+/// `FolderNavigation`: the library's folders, those unfolded and listed. A listing is asked through
 /// `wanted` and lands through `listed`, so the disk is read off the interface thread.
 #[derive(Debug, Clone, Default)]
 pub struct Navigation {
-    /// The sections folded by their heading, `FAVOURITES_ROW` or `COMPUTER_ROW`.
+    /// `LIBRARY_ROW` while its folders are folded away under it.
     pub folded: BTreeSet<String>,
-    /// Computer's unfolded rows and the ONI Trash's; a favourite's own, apart, so a folder in both
-    /// sections unfolds where the hand unfolds it alone.
+    /// The unfolded rows and the ONI Trash's.
     pub unfolded: BTreeSet<String>,
-    pub unfolded_favourites: BTreeSet<String>,
     pub selected: Option<String>,
-    /// The section the pick lies in, so a folder both sections show is picked in one alone.
-    pub picked_in: &'static str,
     pub listings: HashMap<String, Vec<String>>,
     pub renaming: Option<String>,
-    /// The home folder and the mounted volumes, Computer's rows.
+    /// The home folder and the mounted volumes, which say whether a folder's disk is there.
     pub volumes: Vec<String>,
-    /// Folders opened beyond the home and the volumes, each laid under them as itself.
-    pub beyond: BTreeSet<String>,
     listing: HashSet<String>,
     wanted: Vec<String>,
     /// Folders the disk refused, left unlisted rather than empty until `retry` or a click.
@@ -116,31 +101,21 @@ pub enum Landed {
 }
 
 impl Navigation {
-    /// The remembered sections and rows in the archive's spelling, which an earlier build kept as the disk listed them.
-    pub fn new(folded: BTreeSet<String>, unfolded: BTreeSet<String>, unfolded_favourites: BTreeSet<String>, volumes: Vec<String>) -> Navigation {
-        let normal = |set: BTreeSet<String>| set.iter().map(|p| paths::normal(p).into_owned()).collect();
-        Navigation { folded, unfolded: normal(unfolded), unfolded_favourites: normal(unfolded_favourites), volumes, ..Navigation::default() }
+    /// The remembered heading and rows in the archive's spelling, which an earlier build kept as the disk listed them.
+    pub fn new(folded: BTreeSet<String>, unfolded: BTreeSet<String>, volumes: Vec<String>) -> Navigation {
+        let unfolded = unfolded.iter().map(|p| paths::normal(p).into_owned()).collect();
+        Navigation { folded, unfolded, volumes, ..Navigation::default() }
     }
 
-    /// What `remember()` writes: the sections folded, Computer's unfolded rows and the favourites'.
-    pub fn remembered(&self) -> (Vec<String>, Vec<String>, Vec<String>) {
+    /// What `remember()` writes: the heading folded and the unfolded rows.
+    pub fn remembered(&self) -> (Vec<String>, Vec<String>) {
         let list = |set: &BTreeSet<String>| set.iter().cloned().collect();
-        (list(&self.folded), list(&self.unfolded), list(&self.unfolded_favourites))
+        (list(&self.folded), list(&self.unfolded))
     }
 
-    fn unfolded_in(&mut self, heading: &str) -> &mut BTreeSet<String> {
-        if heading == FAVOURITES_ROW { &mut self.unfolded_favourites } else { &mut self.unfolded }
-    }
-
-    /// Whether `folder` stands unfolded in the section under `heading`.
-    pub fn is_unfolded(&self, heading: &str, folder: &str) -> bool {
-        if heading == FAVOURITES_ROW { self.unfolded_favourites.contains(folder) } else { self.unfolded.contains(folder) }
-    }
-
-    /// The row `folder` stands on: in the pick's section where both sections show it, else the first.
+    /// The row `folder` stands on.
     pub fn row_of(&self, rows: &[String], folder: &str) -> Option<usize> {
-        let shown = |i: &usize| rows[*i] == folder;
-        (0..rows.len()).find(|i| shown(i) && heading_above(rows, *i) == self.picked_in).or_else(|| (0..rows.len()).find(shown))
+        rows.iter().position(|r| r == folder)
     }
 
     /// The picked row among `rows`.
@@ -148,10 +123,9 @@ impl Navigation {
         self.row_of(rows, self.selected.as_deref()?)
     }
 
-    /// Row `i` of `rows` picked, in its own section.
+    /// Row `i` of `rows` picked.
     pub fn pick(&mut self, rows: &[String], i: usize) {
         self.selected = rows.get(i).cloned();
-        self.picked_in = heading_above(rows, i);
     }
 
     /// The folders to list, each asked once until it lands.
@@ -190,41 +164,22 @@ impl Navigation {
         }
     }
 
-    /// Computer's rows: the home and the volumes, then the folders opened beyond them.
-    pub fn computer_tops(&self) -> Vec<String> {
-        self.volumes.iter().chain(self.beyond.iter()).cloned().collect()
-    }
-
-    /// The home and the volumes as the disk lists them now, the former returned: a folder beyond them
-    /// that one now holds is unfolded down to under it, so a reveal outlives the volumes listed after it.
+    /// The home and the volumes as the disk lists them now, the former returned.
     pub fn set_volumes(&mut self, volumes: Vec<String>) -> Vec<String> {
-        let before = std::mem::replace(&mut self.volumes, volumes);
-        let held: Vec<(String, String)> = self.beyond.iter().filter_map(|b| self.volumes.iter().find(|v| holds(v, b)).map(|v| (v.clone(), b.clone()))).collect();
-        for (volume, folder) in held {
-            self.beyond.remove(&folder);
-            self.unfold(COMPUTER_ROW, &volume, &folder);
-        }
-        before
+        std::mem::replace(&mut self.volumes, volumes)
     }
 
-    /// The rows laid flat with their depth, each unfolded row's children under it: the favourites'
-    /// heading and rows while there are any, then Computer's; a folded section keeps its heading alone.
-    pub fn rows(&mut self, favourites: &[String]) -> Vec<(String, usize)> {
-        let mut out = Vec::new();
-        let sections = [(FAVOURITES_ROW, favourites.to_vec()), (COMPUTER_ROW, self.computer_tops())];
-        for (heading, tops) in sections {
-            if heading == FAVOURITES_ROW && tops.is_empty() {
-                continue;
-            }
-            out.push((heading.to_owned(), 0));
-            if !self.folded.contains(heading) {
-                self.walk(heading, &tops, 0, &mut out, &mut Vec::new());
-            }
+    /// The rows laid flat with their depth, each unfolded row's children under it: the library's heading,
+    /// then its folders as `library` lists them unless the heading is folded.
+    pub fn rows(&mut self, library: &[String]) -> Vec<(String, usize)> {
+        let mut out = vec![(LIBRARY_ROW.to_owned(), 0)];
+        if !self.folded.contains(LIBRARY_ROW) {
+            self.walk(library, 0, &mut out, &mut Vec::new());
         }
         out
     }
 
-    /// A section's heading clicked: its rows fold away, or come back.
+    /// The heading clicked: the library's folders fold away, or come back.
     pub fn toggle_section(&mut self, heading: &str) {
         if !self.folded.remove(heading) {
             self.folded.insert(heading.to_owned());
@@ -232,14 +187,14 @@ impl Navigation {
     }
 
     /// `chain` holds the rows above: a link back to one of them shows, and never unfolds again.
-    fn walk(&mut self, heading: &str, folders: &[String], depth: usize, out: &mut Vec<(String, usize)>, chain: &mut Vec<String>) {
+    fn walk(&mut self, folders: &[String], depth: usize, out: &mut Vec<(String, usize)>, chain: &mut Vec<String>) {
         for path in folders {
             out.push((path.clone(), depth));
-            if self.is_unfolded(heading, path) && !chain.iter().any(|c| same(c, path)) {
+            if self.unfolded.contains(path) && !chain.iter().any(|c| same(c, path)) {
                 self.list(path, false);
                 let children = self.listings.get(path).cloned().unwrap_or_default();
                 chain.push(path.clone());
-                self.walk(heading, &children, depth + 1, out, chain);
+                self.walk(&children, depth + 1, out, chain);
                 chain.pop();
             }
         }
@@ -255,71 +210,48 @@ impl Navigation {
         (count == 1).then(|| folder.to_owned())
     }
 
-    /// A row's chevron in the section under `heading`: the row picked, folded or unfolded there alone.
-    pub fn toggle_in(&mut self, heading: &'static str, folder: &str) {
+    /// A row's chevron: the row picked, folded or unfolded.
+    pub fn toggle(&mut self, folder: &str) {
         self.selected = Some(folder.to_owned());
-        self.picked_in = heading;
-        let set = self.unfolded_in(heading);
-        if !set.remove(folder) {
-            set.insert(folder.to_owned());
+        if !self.unfolded.remove(folder) {
+            self.unfolded.insert(folder.to_owned());
             self.list(folder, true);
         }
     }
 
-    /// A Computer row's chevron.
-    pub fn toggle(&mut self, folder: &str) {
-        self.toggle_in(COMPUTER_ROW, folder);
-    }
-
-    /// A folder renamed or moved: the pick, the unfolded rows and the folders beyond follow it.
+    /// A folder renamed or moved: the pick and the unfolded rows follow it.
     pub fn follow(&mut self, old: &str, new: &str) {
         let moved = |path: &str| paths::moved(path, old, new);
-        self.beyond = self.beyond.iter().map(|p| moved(p)).collect();
         self.selected = self.selected.as_deref().map(moved);
         self.unfolded = self.unfolded.iter().map(|p| moved(p)).collect();
-        self.unfolded_favourites = self.unfolded_favourites.iter().map(|p| moved(p)).collect();
         self.listings.retain(|key, _| !holds(old, key));
         self.list(&paths::parent(new), true);
     }
 
-    /// A folder made inside another: its parent unfolds in the pick's section, and the new row is
-    /// picked and named there.
+    /// A folder made inside another: its parent unfolds, and the new row is picked and named.
     pub fn made(&mut self, folder: &str) {
         let parent = paths::parent(folder);
-        self.unfolded_in(self.picked_in).insert(parent.clone());
+        self.unfolded.insert(parent.clone());
         self.list(&parent, true);
         self.selected = Some(folder.to_owned());
         self.renaming = Some(folder.to_owned());
     }
 
-    /// The open photo's folder, or one opened from elsewhere: its section open and unfolded down to it
-    /// under a favourite holding it, else under Computer, where a folder beyond the home and the volumes
-    /// comes as itself, so nothing above it is listed.
-    pub fn show(&mut self, folder: &str, favourites: &[String]) {
-        let favourite = favourites.iter().find(|t| holds(t, folder)).cloned();
-        let (heading, top) = match favourite {
-            Some(top) => (FAVOURITES_ROW, top),
-            None => {
-                let held = self.computer_tops().into_iter().find(|t| holds(t, folder));
-                let top = held.unwrap_or_else(|| {
-                    self.beyond.retain(|b| !holds(folder, b));
-                    self.beyond.insert(folder.to_owned());
-                    folder.to_owned()
-                });
-                (COMPUTER_ROW, top)
-            }
-        };
-        self.folded.remove(heading);
-        self.unfold(heading, &top, folder);
+    /// The open photo's folder, or one opened from elsewhere: the library open and unfolded down to it
+    /// under the library's folder holding it; a folder the library does not hold is picked alone.
+    pub fn show(&mut self, folder: &str, library: &[String]) {
+        if let Some(top) = library.iter().find(|t| holds(t, folder) || same(t, folder)).cloned() {
+            self.folded.remove(LIBRARY_ROW);
+            self.unfold(&top, folder);
+        }
         self.selected = Some(folder.to_owned());
-        self.picked_in = heading;
     }
 
-    /// Every folder from `top` down to the one holding `folder` unfolded in the section under `heading`.
-    fn unfold(&mut self, heading: &str, top: &str, folder: &str) {
+    /// Every folder from `top` down to the one holding `folder` unfolded.
+    fn unfold(&mut self, top: &str, folder: &str) {
         let mut at = paths::parent(folder);
         while !same(&at, top) && holds(top, &at) {
-            self.unfolded_in(heading).insert(at.clone());
+            self.unfolded.insert(at.clone());
             self.list(&at, false);
             let up = paths::parent(&at);
             if up == at {
@@ -328,19 +260,18 @@ impl Navigation {
             at = up;
         }
         if !same(top, folder) {
-            self.unfolded_in(heading).insert(top.to_owned());
+            self.unfolded.insert(top.to_owned());
             self.list(top, false);
         }
     }
 
-    /// A folder opened from elsewhere: picked where a row shows it, in the pick's section first, else
-    /// shown as `show` lays it.
-    pub fn reveal(&mut self, folder: &str, favourites: &[String]) {
-        let rows: Vec<String> = self.rows(favourites).into_iter().map(|(p, _)| p).collect();
+    /// A folder opened from elsewhere: picked where a row shows it, else shown as `show` lays it.
+    pub fn reveal(&mut self, folder: &str, library: &[String]) {
+        let rows: Vec<String> = self.rows(library).into_iter().map(|(p, _)| p).collect();
         let shown = self.row_of(&rows, folder).or_else(|| rows.iter().position(|p| !is_heading(p) && same(p, folder)));
         match shown {
             Some(i) => self.pick(&rows, i),
-            None => self.show(folder, favourites),
+            None => self.show(folder, library),
         }
     }
 }

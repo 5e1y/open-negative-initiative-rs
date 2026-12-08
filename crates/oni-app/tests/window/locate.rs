@@ -64,7 +64,7 @@ impl Disk {
         LibraryIndex::open(&LibraryIndex::default_path(&self.root.join("Caches"))).unwrap()
     }
 
-    fn favourites(&self) -> Vec<String> {
+    fn library(&self) -> Vec<String> {
         Places::load(&self.support).map(|f| f.paths()).unwrap_or_default()
     }
 }
@@ -133,13 +133,13 @@ fn listing(root: &Path) -> BTreeMap<String, Vec<u8>> {
     out
 }
 
-pub(crate) fn locate_follows_favourite_rows_and_projects() {
+pub(crate) fn locate_follows_library_rows_and_projects() {
     let Some(gpu) = gpu("Locate…") else { return };
     let d = disk("follow", &["Home/Scans/2026-03 Lisbon/A.tif", "Home/Scans/2026-03 Lisbon/Sub/B.tif", "Home/Other/C.tif"]);
     let (old, new) = (d.path("Home/Scans/Roll 12"), d.path("Home/Scans/2026-03 Lisbon"));
     let (old_a, old_b) = (paths::join(&old, "A.tif"), paths::join(&old, "Sub/B.tif"));
     let (new_a, new_b) = (paths::join(&new, "A.tif"), paths::join(&new, "Sub/B.tif"));
-    // Renamed in the Finder while ONI was closed: its rows, its favourite, its project and its fold kept the old name.
+    // Renamed in the Finder while ONI was closed: its rows, its library entry, its project and its fold kept the old name.
     let (print_a, print_b) = (print(&new_a), print(&new_b));
     let index = d.index();
     for (path, print) in [(&old_a, &print_a), (&old_b, &print_b)] {
@@ -157,7 +157,7 @@ pub(crate) fn locate_follows_favourite_rows_and_projects() {
     let ctl = shell.ctl.clone();
     opened(&rig, &shell, &old);
     rig.until("its banner", Duration::from_secs(10), || banner(&shell).is_some_and(|b| b.0 == "Folder Not Found"));
-    assert_eq!(banner(&shell).unwrap().2, ["Locate…", "Remove from Favourites", "Remove from Library…"]);
+    assert_eq!(banner(&shell).unwrap().2, ["Locate…", "Remove from Library…"]);
 
     // Twin first: a folder sharing no photo asks before anything follows, and Cancel leaves all as it was.
     *picked.borrow_mut() = Some(d.root.join("Home/Other"));
@@ -168,7 +168,7 @@ pub(crate) fn locate_follows_favourite_rows_and_projects() {
     assert!(message.starts_with("None of the 2 photos ONI knew in “Roll 12” is in “Other”."), "{message}");
     shell.window.global::<Confirm>().invoke_answered(false);
     rig.pump();
-    assert_eq!(d.favourites(), std::slice::from_ref(&old));
+    assert_eq!(d.library(), std::slice::from_ref(&old));
     assert_eq!(d.index().under(&old).len(), 2);
     assert_eq!(ctl.state.borrow().opened(), Some(old.as_str()));
 
@@ -177,7 +177,7 @@ pub(crate) fn locate_follows_favourite_rows_and_projects() {
     rig.until("followed", Duration::from_secs(10), || ctl.state.borrow().opened() == Some(new.as_str()));
     assert!(confirm(&shell).is_none(), "photos recognised follow at once");
     assert_eq!(told(&shell).as_deref(), Some("2 photos of 2 recognised in “2026-03 Lisbon”: “Roll 12” follows it."));
-    assert_eq!(d.favourites(), std::slice::from_ref(&new));
+    assert_eq!(d.library(), std::slice::from_ref(&new));
     let rows: Vec<(String, String)> = d.index().under(&d.path("Home/Scans")).into_iter().map(|e| (e.path, e.fingerprint)).collect();
     assert_eq!(rows.len(), 2, "{rows:?}");
     assert!(rows.contains(&(new_a.clone(), print_a.clone())) && rows.contains(&(new_b.clone(), print_b.clone())), "{rows:?}");
@@ -253,10 +253,10 @@ pub(crate) fn forget_touches_no_file() {
     std::fs::rename(d.root.join("Home/Scans/Roll 12"), d.root.join("Elsewhere/Roll 12")).unwrap();
     opened(&rig, &shell, &roll);
     rig.until("its banner", Duration::from_secs(10), || banner(&shell).is_some_and(|b| b.0 == "Folder Not Found"));
-    // Its favourite's file id finds it where it went, offered beside Locate and the two that forget.
-    rig.until("the lead", Duration::from_secs(10), || banner(&shell).is_some_and(|b| b.2.len() == 4));
+    // Its library entry's file id finds it where it went, offered beside Locate and the key that forgets.
+    rig.until("the lead", Duration::from_secs(10), || banner(&shell).is_some_and(|b| b.2.len() == 3));
     let (_, message, keys) = banner(&shell).unwrap();
-    assert_eq!(keys, ["Follow", "Locate…", "Remove from Favourites", "Remove from Library…"]);
+    assert_eq!(keys, ["Follow", "Locate…", "Remove from Library…"]);
     assert!(message.ends_with("It seems to be in “Elsewhere” now."), "{message}");
     let before = listing(&d.root);
     press(&rig, &shell, "Remove from Library…");
@@ -270,7 +270,7 @@ pub(crate) fn forget_touches_no_file() {
     rig.until("B's thumbnail gone", Duration::from_secs(10), || !thumbnail(&print_b).exists());
     assert!(thumbnail(&print_a).exists(), "the copy elsewhere still claims A's thumbnail");
     assert_eq!(d.index().under(&copy).len(), 1, "the copy's row stays");
-    assert_eq!(d.favourites(), std::slice::from_ref(&away), "the favourite gone, the one away kept");
+    assert_eq!(d.library(), [away.clone(), copy.clone()], "gone from the library, the one away and the copy opened kept");
     rig.until("the banner without the key", Duration::from_secs(10), || banner(&shell).is_some_and(|b| b.2 == ["Locate…"]));
     let after = listing(&d.root);
     assert_eq!(before.keys().collect::<Vec<_>>(), after.keys().collect::<Vec<_>>());
@@ -300,7 +300,7 @@ pub(crate) fn forget_says_an_index_it_cannot_open() {
     std::fs::create_dir_all(LibraryIndex::default_path(&d.root.join("Caches"))).unwrap();
     let rig = rig();
     let shell = d.launch(&gpu, Rc::new(RefCell::new(None)), places::system());
-    // Its favourite's menu, once the folder is seen gone, offers to forget it; no read of it lays a banner.
+    // Its menu, once the folder is seen gone, offers to forget it; no read of it lays a banner.
     let (n, item) = (shell.window.global::<oni_app::Navigator>(), "Remove from Library…");
     let offered = || {
         let rows = n.get_rows();
@@ -336,7 +336,7 @@ fn fake(computer: &Computer, uuids: &'static [(&'static str, &'static str)]) -> 
     })
 }
 
-/// The T7 known by its UUID, its favourite on it, then the disk remounted as "T7 1".
+/// The T7 known by its UUID, a library folder on it, then the disk remounted as "T7 1".
 fn remounted(label: &str) -> (Disk, String) {
     let d = disk(label, &["Volumes/T7/Scans/A.tif", "Volumes/T7/Scans/B.tif"]);
     let scans = d.path("Volumes/T7/Scans");
@@ -381,7 +381,7 @@ pub(crate) fn a_t7_remounted_as_t7_1_is_offered_to_follow() {
     while start.elapsed() < Duration::from_secs(1) {
         rig.pump();
     }
-    assert_eq!(d.favourites(), std::slice::from_ref(&scans));
+    assert_eq!(d.library(), std::slice::from_ref(&scans));
     assert_eq!(ctl.state.borrow().opened(), Some(scans.as_str()));
     rig.settle();
     rig.shot("locate-t7-offered");
@@ -390,7 +390,7 @@ pub(crate) fn a_t7_remounted_as_t7_1_is_offered_to_follow() {
     let moved = d.path("Volumes/T7 1/Scans");
     rig.until("followed", Duration::from_secs(10), || ctl.state.borrow().opened() == Some(moved.as_str()));
     assert_eq!(told(&shell).as_deref(), Some("2 photos of 2 recognised in “T7 1”: “T7” follows it."));
-    assert_eq!(d.favourites(), std::slice::from_ref(&moved));
+    assert_eq!(d.library(), std::slice::from_ref(&moved));
     assert_eq!(d.index().under(&moved).len(), 2);
     assert!(d.index().under(&scans).is_empty());
     rig.until("the folder there", Duration::from_secs(20), || ctl.state.borrow().read_done() && banner(&shell).is_none());
