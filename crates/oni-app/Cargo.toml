@@ -41,17 +41,17 @@ oni-ui = { path = "../oni-ui" }
 oni-pipeline = { path = "../oni-pipeline" }
 oni-settings.workspace = true
 pollster.workspace = true
-qrcode = { version = "0.14", default-features = false }
+qrcode = { version = "0.15", default-features = false }
 flate2 = "1"
-base64 = "0.22"
+base64 = "0.23"
 # `ReportSeal`: a report's log sealed to the maintainers' X25519 key, as CryptoKit seals it.
-x25519-dalek = { version = "2", features = ["getrandom", "static_secrets"] }
-hkdf = "0.12"
-sha2 = "0.10"
-chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc", "getrandom"] }
+x25519-dalek = { version = "3", features = ["getrandom", "static_secrets"] }
+hkdf = "0.13"
+sha2 = "0.11"
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "getrandom"] }
 # The paper makers' pages and files, checked against the system's trust store.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 # A contact sheet's numbers, heading and signature set into its file, in the interface's face and the brand's.
@@ -60,9 +60,11 @@ swash = "0.2"
 roxmltree = "0.21"
 ring = "0.17"
 zip.workspace = true
-slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "renderer-software", "software-renderer-path", "backend-winit", "accessibility", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-software", "software-renderer-path", "backend-winit", "accessibility", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030"] }
 # The interface's frames, each stage timed, which the benches read (`vendor/i-slint-renderer-femtovg`).
-i-slint-renderer-femtovg = { version = "=1.18.1", default-features = false }
+i-slint-renderer-femtovg = { version = "=1.19.1", default-features = false }
+# Slint's rule for the item that keeps the keyboard, which a key reads before it reaches the window (`outside`).
+i-slint-core = { version = "=1.19.1", default-features = false }
 tiff = "0.11"
 # Prepare the Roll's tutorials, played from GIFs on every system.
 gif = "0.14"
@@ -83,20 +85,20 @@ security-framework = "3"
 block2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSEvent", "NSWorkspace", "NSPasteboard", "NSWindow", "NSView", "NSResponder", "NSButton", "NSControl", "NSSound", "NSApplication", "NSImage", "NSGraphics"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSFileManager", "NSURL", "NSString", "NSError", "NSArray", "NSData", "NSUserDefaults", "NSNotification", "NSOperation", "block2"] }
-rfd = { version = "0.17", default-features = false }
+rfd = { version = "0.18", default-features = false }
 libc = "0.2"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Security_Credentials", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Security_Credentials", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
 clipboard-win = "5.4"
-rfd = { version = "0.17", default-features = false }
+rfd = { version = "0.18", default-features = false }
 
 # The executable's icon, compiled into its resources by the Windows SDK's `rc`.
 [target.'cfg(windows)'.build-dependencies]
 winresource = { version = "0.1", default-features = false }
 
 [dev-dependencies]
-femtovg = { version = "0.27", default-features = false, features = ["swash", "wgpu"] }
+femtovg = { version = "0.28", default-features = false, features = ["swash", "wgpu"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "tiff"] }
 oni-render = { path = "../oni-render" }
 # The phone app's own side of the link, so the window check pairs as the phone does.
@@ -106,8 +108,7 @@ kamadak-exif = "0.6"
 png = "0.18"
 # The window checks aim at an element where the layout put it, found by its accessible label, and
 # read where the window shows a popup.
-i-slint-backend-testing = { version = "=1.18.1", default-features = false }
-i-slint-core = { version = "=1.18.1", default-features = false }
+i-slint-backend-testing = { version = "=1.19.1", default-features = false }
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
 
 # The takes' maker holds the stage's GPU half, and its check.

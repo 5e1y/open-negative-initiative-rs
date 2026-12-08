@@ -10,7 +10,7 @@ mod models;
 mod originals;
 
 pub(in crate::app) use dust::Dust;
-use models::{held, same_row};
+use models::held;
 
 impl Ctl {
     // MARK: - De-dust
@@ -120,7 +120,7 @@ impl Ctl {
         let text: SharedString = crate::fields::number(f64::from(radius), 0, false, crate::fields::Unit::Pixels).into();
         d.set_readout(text.clone());
         d.set_value_text(text);
-        if let Some(rows) = held(&d.get_rows(), rows, same_row) {
+        if let Some(rows) = held(&d.get_rows(), rows, PartialEq::eq) {
             d.set_rows(rows);
         }
         // No correction shown, a removal or another photo since: no tile stays under the hand.

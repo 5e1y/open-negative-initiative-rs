@@ -117,7 +117,7 @@ fn lay(exe: &Path, archive: &Path) -> Result<(), String> {
     let refused = |e: std::io::Error| e.to_string();
     let mut zip = zip::ZipArchive::new(std::fs::File::open(archive).map_err(refused)?).map_err(|_| "the archive does not unpack")?;
     // Compress-Archive on Windows PowerShell writes `\` between names.
-    let found = (0..zip.len()).find(|&i| zip.name_for_index(i).is_some_and(|n| n.rsplit(['/', '\\']).next() == Some("ONI.exe")));
+    let found = (0..zip.len()).find(|&i| zip.name_for_index(i).and_then(Result::ok).is_some_and(|n| n.rsplit(['/', '\\']).next() == Some("ONI.exe")));
     let mut entry = zip.by_index(found.ok_or("the archive holds no ONI.exe")?).map_err(|_| "the archive does not unpack")?;
     let mut next = exe.as_os_str().to_owned();
     next.push(".next");

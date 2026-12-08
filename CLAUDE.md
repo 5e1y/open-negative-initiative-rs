@@ -242,16 +242,16 @@ the code; a costly trap keeps its constraint and its number in two lines.
   photo is (`geometry::scan_from`), read ahead for the neighbours, then ONI's render dissolves over it (`Motion.dissolve-in`, 240 ms, none
   under Reduce Motion); until its first picture comes the canvas keeps the photo left, never a thumbnail between, and a file carrying no
   JPEG goes from the photo left to its render. From the gallery or zoomed, an opening lays its thumbnail as the flight lands.
-- **femtovg is vendored** (`vendor/femtovg`, 0.27.0, `[patch.crates-io]`) to keep its wgpu pipelines across
-  flushes: upstream drops them and an interface frame cost 8.7 ms instead of 1.9 ms; a frame is submitted every 16 passes, as
-  Metal holds about 2.6 MB of driver memory per pass until its command buffer completes (590 MB on a first frame). Slint's femtovg renderer is
-  vendored too (`vendor/i-slint-renderer-femtovg`, 1.18.1) for no vsync wait on present and three drawables
+- **femtovg is vendored** (`vendor/femtovg`, 0.28.0, `[patch.crates-io]`) for a glyph drawn as its image's alpha and one slice of
+  passes in flight: a frame is submitted every 16 passes, as Metal holds about 2.6 MB of driver memory per pass until its command
+  buffer completes (590 MB on a first frame). Slint's femtovg renderer is
+  vendored too (`vendor/i-slint-renderer-femtovg`, 1.19.1) for no vsync wait on present and three drawables
   (`ONI:` comments in `wgpu.rs`): the display link still paces the draws; with two, the interface waited on drawables.
-- **wgpu-hal is vendored** (`vendor/wgpu-hal`, 30.0.1, `[patch.crates-io]`) for upstream's fix, in no release yet: a window's first
+- **wgpu-hal is vendored** (`vendor/wgpu-hal`, 30.0.2, `[patch.crates-io]`) for upstream's fix, in no release yet: a window's first
   frame owes nothing to AppKit's occlusion state. Without it Slint holds a window at alpha 0 until a frame wgpu refuses until that
   state says visible: where it never does, nothing shows and nothing is logged. The copy goes at the release that carries the fix.
-- **wgpu-core is vendored** (`vendor/wgpu-core`, 30.0.1, `[patch.crates-io]`) for upstream's fix gfx-rs/wgpu#9958, on trunk for wgpu 31 and
-  in no wgpu 30 release (`ONI:` comment in `src/device/resource.rs`): a poll's wait that ran out while another thread emptied the queue
+- **wgpu-core is vendored** (`vendor/wgpu-core`, 30.0.2, `[patch.crates-io]`) for upstream's fix gfx-rs/wgpu#9958, on trunk for wgpu 31 and
+  in no wgpu 30 release (30.0.2 included) (`ONI:` comment in `src/device/resource.rs`): a poll's wait that ran out while another thread emptied the queue
   panicked on an assert, killing the render thread when the canvas waited on the GPU in slices as others submitted. The copy goes with wgpu
   31.
 - **femtovg redraws the whole window at every frame**: the columns and the bar carry `cache-rendering-hint`, or a

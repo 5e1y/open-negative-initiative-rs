@@ -10,7 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
-tiny-skia = { version = "0.11", default-features = false, features = ["std"] }
+tiny-skia = { version = "0.12", default-features = false, features = ["std"] }
 oni-hack = { version = "0.1", path = "../oni-hack" }
 
 [lib]

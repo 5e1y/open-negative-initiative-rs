@@ -38,6 +38,7 @@
 //! `ONI_BENCH=archive` takes the gallery's column unfolded, the Projects tab and the Gold filter into `ONI_SHOTS`.
 //! `ONI_BENCH=library` times the gallery's gestures to the window and to the library index, the folder renamed and back.
 //! `ONI_BENCH=welcome` walks the welcome on a held clock, each gift wrapped, coming undone and told, into `ONI_SHOTS`.
+//! `ONI_BENCH=captures` plays the script `ONI_SCRIPT` names, step by step, its shots into `ONI_SHOTS`: the manual's captures.
 
 use crate::Store;
 use crate::app::Ctl;
@@ -49,6 +50,7 @@ mod balance;
 mod zoom;
 mod crop;
 mod archive;
+mod captures;
 mod library;
 mod dedust;
 mod flows;
@@ -190,6 +192,7 @@ pub enum Mode {
     Archive,
     Library,
     Pass,
+    Captures,
 }
 
 impl Mode {
@@ -240,6 +243,7 @@ pub fn requested() -> Option<Mode> {
         "archive" => Some(Mode::Archive),
         "library" => Some(Mode::Library),
         "pass" => Some(Mode::Pass),
+        "captures" => Some(Mode::Captures),
         _ => None,
     }
 }
@@ -276,6 +280,7 @@ pub fn start(ctl: &Rc<Ctl>, mode: Mode, done: impl FnOnce(String) + 'static) {
         Mode::Screens => return screens::screens(ctl, done),
         Mode::FilmStep => return screens::film_step(ctl, done),
         Mode::Archive => return archive::archive(ctl, done),
+        Mode::Captures => return captures::captures(ctl, done),
         Mode::Library => return library::library(ctl, done),
         Mode::DigitalRoll => return digital_roll(ctl, done),
         Mode::Wrapped => return wrapped(ctl, done),

@@ -8,7 +8,8 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-heifer = { version = "=0.10.0", default-features = false }
+heifer = { version = "=1.2.0", default-features = false, features = ["heic"] }
+heifer-isobmff = "=1.2.0"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff", "gif", "bmp", "ico", "webp"] }
 oni-hack = { version = "0.1", path = "../oni-hack" }
 moxcms = "0.9.1"

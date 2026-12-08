@@ -72,10 +72,12 @@ export component MainWindow inherits AppWindow {
     // Where the shown note lands.
     out property <TipBox> tip-box: tips.box;
     // The editor panel's left edge and its tab bar's foot, where the window's checks aim and a help card tops.
-    out property <length> panel-x: root.width - ShellStyle.panel-width - (App.panel-hidden ? Space.s : 0px);
+    out property <length> panel-x: root.width - root.history-room - ShellStyle.panel-width - (App.panel-hidden ? Space.s : 0px);
     out property <length> tabs-foot: ShellStyle.bar-height + PanelState.header + (App.panel-hidden ? Space.s : 0px);
     // The column holding the help marks, at the window's right: a mark's card stands left of it.
-    property <length> column-x: root.width - ShellStyle.panel-width - (root.beside-photo && App.panel-hidden ? Space.s : 0px);
+    property <length> column-x: root.width - root.history-room - ShellStyle.panel-width - (root.beside-photo && App.panel-hidden ? Space.s : 0px);
+    // The history's column, right of the panel while it shows beside the photo.
+    property <length> history-room: Historic.shown && root.beside-photo ? ShellStyle.history-width : 0px;
     // `revealedLibrary` and `revealedPanel`: a hidden column slid over the card by the pointer, only while it floats.
     out property <bool> revealed-library;
     out property <bool> revealed-panel;

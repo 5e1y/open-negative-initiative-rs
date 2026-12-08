@@ -113,7 +113,13 @@ fn flat(drawn: &(usize, Vec<Rgb565Pixel>), row: &Placed, x: f32) -> (bool, bool,
     let beside = |y: f32| at(row.x - 4.0, y);
     let (top, middle, foot) = (at(x, row.y + 1.0), at(x, row.y + row.height / 2.0), at(x, row.y + row.height - 1.5));
     let under = row.y + row.height + 1.5;
-    (middle != beside(row.y + row.height / 2.0), top == middle && middle == foot, at(x, under) == beside(under))
+    (!alike(middle, beside(row.y + row.height / 2.0)), alike(top, middle) && alike(middle, foot), alike(at(x, under), beside(under)))
+}
+
+/// Two pixels of one ink: Slint dithers a gradient's 16-bit pixels by up to one step of each channel.
+fn alike(a: [f32; 3], b: [f32; 3]) -> bool {
+    let steps = [255.0 / 31.0, 255.0 / 63.0, 255.0 / 31.0];
+    (0..3).all(|c| (a[c] - b[c]).abs() <= steps[c] + 0.01)
 }
 
 pub(crate) fn the_rows_lay_their_marks_on_one_edge_and_draw_their_rolls_canister() {

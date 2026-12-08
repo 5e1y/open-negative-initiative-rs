@@ -1,7 +1,7 @@
 // The open photo's history in a thin column at the window's right: on top the versions it kept, a pin keeping the state
 // shown; under them its edits, the newest first, each a key holding its name's first three letters, which lays the
 // photo, and every photo the step wrote, back on the state it left.
-import { Button, ButtonKind, Divider, Scroller, Space, Surface, State, ShellStyle, Icons, CornerCross, ToolStyle, Colour } from "ds/ds.slint";
+import { Button, ButtonKind, Divider, Scroller, Space, Surface, State, ShellStyle, Icons, CornerCross, Colour, ChosenTab } from "ds/ds.slint";
 import { KeyWords } from "key_words.slint";
 
 // One edit: the mark the store names it by, its letters and whole name, whether it stands or waits greyed, and whether
@@ -52,20 +52,14 @@ component HistoryKey {
     callback clicked(bool);
     callback removed();
     height: key.height;
-    if root.marked: Rectangle {
-        x: 0;
-        width: ToolStyle.marker;
-        background: Colour.ink;
-        border-top-right-radius: ToolStyle.marker / 2;
-        border-bottom-right-radius: ToolStyle.marker / 2;
-    }
+    if root.marked: ChosenTab { x: 0; }
     key := Button {
         x: (parent.width - self.width) / 2;
         width: self.height;
         kind: ButtonKind.ghost;
         square: true;
         tag: true;
-        glyph-ink: root.marked ? Colour.ink : transparent;
+        glyph-ink: Colour.ink.with-alpha(root.marked ? 1 : 0);
         text: root.letters;
         help: root.help;
         on: root.marked;
@@ -101,7 +95,7 @@ export component HistoryBar inherits Surface {
                         square: true;
                         has-icon: true;
                         icon: Icons.pin;
-                        glyph-ink: Historic.kept ? Colour.ink : transparent;
+                        glyph-ink: Colour.ink.with-alpha(Historic.kept ? 1 : 0);
                         help: Historic.kept ? @tr("Unpin This Version") : @tr("Pin This Version");
                         on: Historic.kept;
                         enabled: Historic.keeps;

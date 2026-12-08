@@ -2,7 +2,7 @@
 //! the maintainers' X25519 key, posted to the site's `/report`, which opens a public issue.
 
 use base64::Engine;
-use chacha20poly1305::aead::{Aead, AeadCore, KeyInit, OsRng};
+use chacha20poly1305::aead::{Aead, Generate, KeyInit};
 use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 use oni_i18n::tr;
 use std::io::{Read, Write};
@@ -40,11 +40,11 @@ pub fn seal(text: &str, recipient: &PublicKey) -> Result<String, String> {
     let mut deflater = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
     deflater.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
     let packed = deflater.finish().map_err(|e| e.to_string())?;
-    let ephemeral = EphemeralSecret::random_from_rng(OsRng);
+    let ephemeral = EphemeralSecret::random();
     let sender = PublicKey::from(&ephemeral);
     let shared = ephemeral.diffie_hellman(recipient);
     let cipher = ChaCha20Poly1305::new(&derived(shared.as_bytes(), &sender, recipient).into());
-    let nonce = ChaCha20Poly1305::generate_nonce(&mut OsRng);
+    let nonce = Nonce::generate();
     let sealed = cipher.encrypt(&nonce, packed.as_slice()).map_err(|e| e.to_string())?;
     let blob = [sender.as_bytes().as_slice(), nonce.as_slice(), sealed.as_slice()].concat();
     Ok(format!("{PREFIX}{}", base64::engine::general_purpose::STANDARD.encode(blob)))
@@ -59,7 +59,7 @@ pub fn open(blob: &str, key: &StaticSecret) -> Option<String> {
     let sender = PublicKey::from(<[u8; 32]>::try_from(&raw[..32]).ok()?);
     let shared = key.diffie_hellman(&sender);
     let cipher = ChaCha20Poly1305::new(&derived(shared.as_bytes(), &sender, &PublicKey::from(key)).into());
-    let packed = cipher.decrypt(Nonce::from_slice(&raw[32..44]), &raw[44..]).ok()?;
+    let packed = cipher.decrypt(&Nonce::try_from(&raw[32..44]).ok()?, &raw[44..]).ok()?;
     let mut text = String::new();
     flate2::read::DeflateDecoder::new(packed.as_slice()).read_to_string(&mut text).ok()?;
     Some(text)
@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn a_sealed_log_opens_with_the_private_key_alone() {
-        let key = StaticSecret::random_from_rng(OsRng);
+        let key = StaticSecret::random();
         let public = PublicKey::from(&key);
         let text = "line one\nline two ✓";
         let blob = seal(text, &public).unwrap();
@@ -120,7 +120,7 @@ mod tests {
         assert_eq!(open(&blob, &key).as_deref(), Some(text));
         assert!(!blob.contains("line"), "the blob carries no readable word");
         // Twins: another key reads nothing, and a blob changed on the way fails as a whole.
-        assert_eq!(open(&blob, &StaticSecret::random_from_rng(OsRng)), None);
+        assert_eq!(open(&blob, &StaticSecret::random()), None);
         let mut bytes = blob.into_bytes();
         let last = bytes.len() - 3;
         bytes[last] = if bytes[last] == b'A' { b'B' } else { b'A' };
@@ -131,7 +131,7 @@ mod tests {
 
     #[test]
     fn a_long_log_loses_its_oldest_lines_until_it_fits() {
-        let key = StaticSecret::random_from_rng(OsRng);
+        let key = StaticSecret::random();
         // Incompressible lines, so the seal outgrows the limit.
         let lines: Vec<String> = (0..4000).map(|i| format!("{i:05} {:x}", (i as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15))).collect();
         let blob = fitted(&lines.join("\n"), &PublicKey::from(&key)).unwrap();
@@ -157,7 +157,7 @@ mod tests {
     #[test]
     fn a_seal_crosses_to_cryptokit_and_back() {
         let Some(tool) = std::env::var_os("ONI_SEAL_CROSS") else { return eprintln!("ONI_SEAL_CROSS unset: CryptoKit is not consulted") };
-        let key = StaticSecret::random_from_rng(OsRng);
+        let key = StaticSecret::random();
         let text = "Rust to CryptoKit ✓\nsecond line";
         let sealed_at = std::env::temp_dir().join(format!("oni-seal-{}.txt", std::process::id()));
         std::fs::write(&sealed_at, seal(text, &PublicKey::from(&key)).unwrap()).unwrap();
@@ -168,7 +168,7 @@ mod tests {
         assert_eq!(opened, text, "CryptoKit opens what Rust sealed");
         let sealed = out.split("SEALED:").nth(1).unwrap().trim();
         assert_eq!(open(sealed, &key).as_deref(), Some("CryptoKit to Rust"));
-        assert_eq!(open(sealed, &StaticSecret::random_from_rng(OsRng)), None, "twin: not with another key");
+        assert_eq!(open(sealed, &StaticSecret::random()), None, "twin: not with another key");
         let _ = std::fs::remove_file(sealed_at);
     }
 }

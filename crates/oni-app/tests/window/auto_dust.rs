@@ -168,13 +168,13 @@ pub(crate) fn a_reading_writes_nothing_and_its_removal_one_patch_per_speck() {
     rig.pump();
     assert_eq!((d.get_sensitivity_text().as_str(), d.get_found()), ("0%", 1), "twin: back at rest, the one speck");
     // The same through the window's pointer: down the panel until a drag moves the slider, the tab's first control.
-    let x = 1280.0 - w.global::<oni_app::DetailLoupe>().get_band_width() / 2.0 - 30.0;
+    let x = w.get_panel_x() + w.global::<oni_app::DetailLoupe>().get_band_width() / 2.0 - 30.0;
     // Past the double click the keys above made, which would read the press as a reset.
     let past_a_double = oni_app::system::double_click() + Duration::from_millis(50);
     std::thread::sleep(past_a_double);
-    // Under the bar, whose keys a blind press would open.
-    let back = common::the(w, AccessibleRole::Button, "BACK");
-    let mut y = back.y + back.height;
+    // Under the tool's header, whose CANCEL a blind press would take as the way out of De-dust.
+    let cancel = common::the(w, AccessibleRole::Button, "Cancel");
+    let mut y = cancel.y + cancel.height;
     while d.get_sensitivity() == 0.0 && y < 800.0 {
         dragged(&rig, x, y, 40.0);
         y += 4.0;

@@ -66,6 +66,14 @@ export component ModeRing {
     }
 }
 
+// The tab at a key's left while it is the one chosen, as the history's version or step shown.
+export component ChosenTab inherits Rectangle {
+    width: ToolStyle.marker;
+    background: Colour.ink;
+    border-top-right-radius: ToolStyle.marker / 2;
+    border-bottom-right-radius: ToolStyle.marker / 2;
+}
+
 // A tool of the canvas, the crop or De-dust, named where the tab bar stands beside its two ways out:
 // Cancel, Escape's, puts back what the tool changed on the photo; DONE, Return's, keeps it, as a sheet's.
 // Too narrow for its name beside the keys, as a panel's in a longer language, it lays the name over them.

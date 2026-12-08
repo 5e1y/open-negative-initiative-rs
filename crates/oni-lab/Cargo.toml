@@ -21,6 +21,6 @@ workspace = true
 [dependencies]
 oni-keycap = { path = "../oni-keycap" }
 png = "0.18"
-slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "renderer-software", "software-renderer-path", "backend-winit", "accessibility", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030"] }
-slint-interpreter = { version = "=1.18.1", default-features = false, features = ["compat-1-2", "backend-winit", "renderer-femtovg-wgpu", "renderer-software", "accessibility", "display-diagnostics", "internal"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-software", "software-renderer-path", "backend-winit", "accessibility", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030"] }
+slint-interpreter = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "backend-winit", "renderer-femtovg-wgpu", "renderer-software", "accessibility", "display-diagnostics", "internal"] }
 oni-hack = { version = "0.1", path = "../oni-hack" }

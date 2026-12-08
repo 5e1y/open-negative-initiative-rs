@@ -20,8 +20,11 @@ lcms2 = "6"
 pollster = "1.0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-wgpu = "30.0.1"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+wgpu = "30.0.2"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+# 0.23.48 deprecates ring for aws-lc-rs, a C library every build would compile; ring leaves rustls for its
+# own crate in 0.24.
+rustls = { version = "=0.23.47", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
@@ -48,6 +51,9 @@ large_enum_variant = "allow"
 should_implement_trait = "allow"
 # A test file shared by path across crates is loaded once per test target.
 duplicate_mod = "allow"
+# Pixels are walked as `chunks_exact(4)` slices in every crate, the kernels' references included; arrays would
+# change their signatures for no change in what they read.
+chunks_exact_to_as_chunks = "allow"
 
 [profile.release]
 debug = 1
@@ -96,17 +102,17 @@ opt-level = 1
 debug = false
 
 
-# femtovg 0.27.0 with its wgpu pipelines kept across flushes and a frame submitted in slices of passes
-# (vendor/femtovg, MIT OR Apache-2.0).
+# femtovg 0.28.0 (MIT OR Apache-2.0) with a glyph drawn as its image's alpha in the tint's colour and one slice
+# of a frame's passes in flight (`ONI:` comments in src/paint.rs and src/renderer/wgpu.rs).
 [patch.crates-io]
 femtovg = { path = "vendor/femtovg" }
-# notify 8.2.0 (CC0-1.0) with FSEvents kept on the Mac when Slint's live preview adds kqueue, which holds a
+# notify 8.2.2 (CC0-1.0) with FSEvents kept on the Mac when Slint's live preview adds kqueue, which holds a
 # descriptor per watched file and runs out at 256 (`ONI:` comment in src/lib.rs).
 notify = { path = "vendor/notify" }
 i-slint-renderer-femtovg = { path = "vendor/i-slint-renderer-femtovg" }
-# wgpu-hal 30.0.1 (MIT OR Apache-2.0): on the Mac a window's first frame owes nothing to AppKit's occlusion
+# wgpu-hal 30.0.2 (MIT OR Apache-2.0): on the Mac a window's first frame owes nothing to AppKit's occlusion
 # state (`ONI:` comment in src/metal/surface.rs).
 wgpu-hal = { path = "vendor/wgpu-hal" }
-# wgpu-core 30.0.1 (MIT OR Apache-2.0): a poll's wait that ran out while another thread emptied the queue is a
+# wgpu-core 30.0.2 (MIT OR Apache-2.0): a poll's wait that ran out while another thread emptied the queue is a
 # timeout, not a panic (`ONI:` comment in src/device/resource.rs).
 wgpu-core = { path = "vendor/wgpu-core" }

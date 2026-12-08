@@ -133,8 +133,9 @@ export component Entry inherits Rectangle {
         }
     }
     // Over the entry until it holds the focus: the press enters it, then the input takes the clicks.
+    // It keeps the press it entered on, or the input under it would take it and drop the selection.
     entering := TouchArea {
-        enabled: root.enabled && !input.has-focus;
+        enabled: root.enabled && (!input.has-focus || self.pressed);
         mouse-cursor: MouseCursor.text;
         pointer-event(event) => {
             if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) { root.enter(); }

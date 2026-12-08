@@ -11,7 +11,7 @@ workspace = true
 
 [dependencies]
 oni-link = { path = "../oni-link" }
-qrcode = { version = "0.14", default-features = false }
+qrcode = { version = "0.15", default-features = false }
 tokio = { version = "1", features = ["full"] }
 oni-localsend = { path = "../oni-localsend" }
 futures-util = "0.3"

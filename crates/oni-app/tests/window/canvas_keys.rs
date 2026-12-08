@@ -24,9 +24,16 @@ fn press(rig: &common::Rig, w: &oni_app::MainWindow, text: &str) {
 }
 
 /// The middle of what holds the keyboard, in window points.
-fn focused_middle(w: &oni_app::MainWindow) -> Option<(f32, f32)> {
+fn focused_middle(rig: &common::Rig, w: &oni_app::MainWindow) -> Option<(f32, f32)> {
     let inner = i_slint_core::window::WindowInner::from_pub(w.window());
     let item = inner.focus_item.borrow().upgrade()?;
+    // A Tab to a slider the panel scrolled away glides the panel to it: its place is read once shown.
+    let glide = std::time::Instant::now();
+    while !item.is_visible() {
+        assert!(glide.elapsed() < Duration::from_secs(2) * common::stretch(), "the panel never showed the keyboard's holder");
+        rig.pump();
+        std::thread::sleep(Duration::from_millis(10));
+    }
     let (at, size) = (item.map_to_window(Default::default()), item.geometry().size);
     Some((at.x + size.width / 2.0, at.y + size.height / 2.0))
 }
@@ -76,7 +83,7 @@ fn walk(rig: &common::Rig, w: &oni_app::MainWindow, back: bool) -> (Vec<&'static
     for _ in 0..160 {
         oni_app::outside::keyed(w.window(), || w.invoke_refocus());
         if back { rig.chord(Key::Shift, "\t") } else { rig.key("\t") }
-        let Some((x, y)) = focused_middle(w) else { continue };
+        let Some((x, y)) = focused_middle(rig, w) else { continue };
         read |= common::focused_label(w) == photo;
         let region = if y < canvas.y { "bar" } else if x < canvas.x { "sidebar" } else if x >= canvas.x + canvas.width { "panel" } else { "canvas" };
         if regions.last() != Some(&region) {

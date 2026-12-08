@@ -1,6 +1,6 @@
 //! De-dust's models on the window: each kept across a publish and written row by row where it changed.
 
-use slint::{Image, Model, ModelRc, VecModel};
+use slint::{Model, ModelRc, VecModel};
 
 /// `items` written into `model` row by row where they differ, a model of its own given when it has none:
 /// a repeater keeps every element whose row holds, where a new model builds them all again.
@@ -19,15 +19,9 @@ pub(super) fn held<T: Clone + 'static>(model: &ModelRc<T>, items: Vec<T>, same: 
     None
 }
 
-/// Two rows showing one tile: Slint holds no two empty images equal, and a reminder not made yet is one.
-pub(super) fn same_row(a: &crate::CorrectionRow, b: &crate::CorrectionRow) -> bool {
-    let blank = |i: &Image| i.size().width == 0;
-    (&a.label, a.number, a.pending, a.fallback) == (&b.label, b.number, b.pending, b.fallback) && (a.original == b.original || (blank(&a.original) && blank(&b.original)))
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{held, same_row};
+    use super::held;
     use slint::{Model, ModelRc};
 
     #[test]
@@ -53,12 +47,10 @@ mod tests {
     #[test]
     fn two_rows_whose_reminder_is_not_made_yet_show_one_tile() {
         let row = |number: i32| crate::CorrectionRow { number, ..Default::default() };
-        assert!(same_row(&row(1), &row(1)));
-        // Twin: Slint's own equality tells them apart, which rebuilt every tile at each notch.
-        assert!(row(1) != row(1));
-        assert!(!same_row(&row(1), &row(2)), "twin: another number is another tile");
+        assert!(row(1) == row(1), "two empty reminders are one image, or every tile is built again at each notch");
+        assert!(row(1) != row(2), "twin: another number is another tile");
         let pixels = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(2, 2);
         let made = crate::CorrectionRow { original: slint::Image::from_rgba8(pixels), ..row(1) };
-        assert!(same_row(&made, &made.clone()) && !same_row(&made, &row(1)), "a reminder landed is another row");
+        assert!(made == made.clone() && made != row(1), "a reminder landed is another row");
     }
 }

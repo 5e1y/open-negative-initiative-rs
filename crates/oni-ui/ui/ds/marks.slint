@@ -113,6 +113,8 @@ export component Medal inherits Rectangle {
         width: root.side;
         height: root.side;
         border-radius: self.width / 2;
+        // Hidden under the face, the fill casts the far shadow: a shadow takes its shape from its own fill.
+        background: root.tone(0.35 * root.light);
         drop-shadow-color: MedalStyle.far-shadow;
         drop-shadow-blur: MedalStyle.far-blur;
         drop-shadow-offset-y: MedalStyle.far-y;

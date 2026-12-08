@@ -2,8 +2,8 @@
 //! by its `irot`, `imir` and `clap`, its profile the ICC it embeds, else the one its `nclx` names.
 
 use crate::plain::{Encoded, encoded};
-use heifer::heifer_isobmff::HeifFile;
-use heifer::heifer_isobmff::boxes::{ColorInfo, Property};
+use heifer_isobmff::HeifFile;
+use heifer_isobmff::boxes::{ColorInfo, Property};
 use moxcms::{CicpColorPrimaries, CicpProfile, ColorProfile, MatrixCoefficients, TransferCharacteristics};
 use std::io::Read;
 use std::path::Path;
