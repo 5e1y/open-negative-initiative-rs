@@ -3,6 +3,14 @@
 
 use super::*;
 
+/// A state the hand chose on the history's column: a version the photo kept, by its place in the list, or a step, by its
+/// mark.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::app) enum Choice {
+    Version(usize),
+    Step(u64),
+}
+
 pub(in crate::app) struct Frame {
     pub path: String,
     /// How its preview was decoded: a sidecar naming another reading decodes it again.
@@ -35,15 +43,15 @@ pub(in crate::app) struct Frame {
     pub failed: bool,
     /// The way its walk goes, played once its first picture comes, its JPEG or its render.
     pub walk: Option<i32>,
-    /// The versions it kept that the hand chose, by their place in its list: the one shown, or two compared.
-    pub chosen: Vec<usize>,
+    /// The states the hand chose on the history's column: the one shown, or two compared.
+    pub chosen: Vec<Choice>,
 }
 
 impl Frame {
-    /// The two versions compared while Compare is on, the earlier choice on the before.
-    pub fn versus<'a>(&self, versions: &'a [oni_settings::Version]) -> Option<(&'a oni_settings::Version, &'a oni_settings::Version)> {
+    /// The two states compared while Compare is on, the earlier choice on the before.
+    pub fn versus(&self) -> Option<(Choice, Choice)> {
         let [before, after] = self.chosen[..] else { return None };
-        self.compare.split.and(versions.get(before).zip(versions.get(after)))
+        self.compare.split.map(|_| (before, after))
     }
 
     /// `path` opened under `reading`. The full resolution and its heal run stay when `previous` held the same frame.
@@ -102,6 +110,18 @@ impl State {
 
     pub fn open_path(&self) -> Option<&str> {
         self.frame.as_ref().map(|f| f.path.as_str())
+    }
+
+    /// What `choice` lays on the open photo, its name and the photo's settings there, while the photo still lists it.
+    pub(in crate::app) fn chosen_state(&self, choice: Choice) -> Option<(String, oni_settings::PipelineSettings)> {
+        match choice {
+            Choice::Version(at) => self.store.versions().get(at).map(|v| (v.name.clone(), v.settings.clone())),
+            Choice::Step(mark) => {
+                let (path, step) = (self.open_path()?, self.store.history().step(mark)?);
+                let name = super::menus::step_name(step, Some(path)).unwrap_or_else(|| tr("Edits").to_owned());
+                Some((name, step.after.get(path)?.clone()))
+            }
+        }
     }
 
     /// The two photos either side of `path` in the gallery's order, the next first: where a step goes from it.

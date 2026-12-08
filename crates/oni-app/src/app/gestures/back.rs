@@ -1,7 +1,8 @@
 //! The history column: the open photo's edits as keys, newest on top, and a press laying the photo, with every photo
-//! the step wrote, back on the state it left, those photos opened together.
+//! the step wrote, back on the state it left, those photos opened together; a second key added compares the two.
 
 use super::*;
+use crate::app::frame::Choice;
 use oni_ui::{Historic, HistoryPill};
 
 impl Ctl {
@@ -13,6 +14,8 @@ impl Ctl {
             let Some(path) = s.open_path() else { return w.global::<Historic>().set_pills(Default::default()) };
             let shown = s.store.history().shown(path);
             let current = shown.standing.checked_sub(1);
+            // Compare's before shows as the state shown does.
+            let before = s.frame.as_ref().and_then(|f| f.versus()).map(|(before, _)| before);
             let versions: Vec<&str> = s.store.versions().iter().map(|v| v.name.as_str()).collect();
             let pill = |(at, entry): (usize, &oni_library::history::Entry)| {
                 let name = super::menus::step_name(entry.step, Some(path)).unwrap_or_else(|| tr("Edits").to_owned());
@@ -23,7 +26,7 @@ impl Ctl {
                     letters: if versions.contains(&name.as_str()) { super::versions::letters(&name) } else { name.chars().take(3).collect() }.into(),
                     name: if several > 1 { tr!("{setting}, {n} photos", setting = name, n = several) } else { name }.into(),
                     standing: at < shown.standing,
-                    current: Some(at) == current,
+                    shown: Some(at) == current || before == Some(Choice::Step(entry.mark)),
                 }
             };
             shown.steps.iter().enumerate().rev().map(pill).collect()
@@ -35,8 +38,8 @@ impl Ctl {
     }
 
     /// A key of the column pressed: the photos its step wrote laid back on the state it left them in, one step the
-    /// keys take back, then opened together where it wrote several.
-    pub(in crate::app) fn history_picked(self: &Rc<Self>, mark: i32) {
+    /// keys take back, then opened together where it wrote several; chosen as a version is.
+    pub(in crate::app) fn history_picked(self: &Rc<Self>, mark: i32, adding: bool) {
         let Ok(mark) = u64::try_from(mark) else { return };
         let (paths, name) = {
             let s = self.state.borrow();
@@ -46,10 +49,12 @@ impl Ctl {
             (step.after.keys().cloned().collect::<Vec<String>>(), name)
         };
         let label = tr!("Back to {setting}", setting = name);
-        self.gesture(&paths, move |store| store.back_to(mark, label));
-        let together = self.state.borrow().together.as_ref().is_some_and(|g| g.is(&paths));
-        if paths.len() > 1 && !together {
-            self.edit_together(paths);
-        }
+        self.pressed(Choice::Step(mark), adding, || {
+            self.gesture(&paths, move |store| store.back_to(mark, label));
+            let together = self.state.borrow().together.as_ref().is_some_and(|g| g.is(&paths));
+            if paths.len() > 1 && !together {
+                self.edit_together(paths);
+            }
+        });
     }
 }

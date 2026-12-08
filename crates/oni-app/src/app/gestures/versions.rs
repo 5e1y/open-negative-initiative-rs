@@ -1,7 +1,9 @@
 //! The versions a photo keeps in its sidecar, on top of the history column: the pin keeps the state shown or forgets
-//! the version it stands on, a version pressed lays the photo on it, a second one added compares the two by name.
+//! the version it stands on, a version pressed lays the photo on it; a second key added, a version's or a step's,
+//! compares the two by name.
 
 use super::*;
+use crate::app::frame::Choice;
 use oni_core::parameters::version_on;
 use oni_settings::{Date, PipelineSettings, Version};
 use oni_ui::{Canvas, Historic, VersionPill};
@@ -20,9 +22,9 @@ fn next_name(versions: &[Version]) -> String {
     (1..).map(|n: usize| tr!("Version {n}", n = n)).find(|name| versions.iter().all(|v| &v.name != name)).unwrap_or_default()
 }
 
-/// Where the photo stands on `version`: laying it would move nothing.
-fn stands_on(version: &Version, settings: &PipelineSettings) -> bool {
-    &version_on(&version.settings, settings) == settings
+/// Where the photo stands on `kept`, a version's state or a step's: laying it would move nothing.
+fn stands_on(kept: &PipelineSettings, settings: &PipelineSettings) -> bool {
+    &version_on(kept, settings) == settings
 }
 
 impl Ctl {
@@ -33,16 +35,15 @@ impl Ctl {
         let (pills, kept, keeps, versus) = {
             let s = self.state.borrow();
             let (versions, settings) = (s.store.versions(), s.store.settings());
+            let versus = s.frame.as_ref().and_then(|f| f.versus());
             // A version shows where the photo stands on it, or on Compare's before; a choice an edit has left shows none.
-            let before = s.frame.as_ref().filter(|f| f.versus(versions).is_some()).and_then(|f| f.chosen.first().copied());
-            let shown = |at: usize, v: &Version| Some(at) == before || stands_on(v, settings);
+            let shown = |at: usize, v: &Version| versus.is_some_and(|(b, _)| b == Choice::Version(at)) || stands_on(&v.settings, settings);
             let pill = |(at, v): (usize, &Version)| VersionPill { letters: letters(&v.name).into(), name: v.name.clone().into(), shown: shown(at, v) };
             let pills: Vec<VersionPill> = versions.iter().enumerate().map(pill).collect();
-            let versus = s.frame.as_ref().and_then(|f| f.versus(versions)).map(|(before, after)| {
-                // The after is the version's while the photo stands on it; an edit since makes it the after again.
-                (before.name.clone(), if stands_on(after, settings) { after.name.clone() } else { String::new() })
-            });
-            (pills, versions.iter().any(|v| stands_on(v, settings)), s.store.takes_hands(), versus.unwrap_or_default())
+            let named = versus.and_then(|(before, after)| s.chosen_state(before).zip(s.chosen_state(after)));
+            // The after is the choice's while the photo stands on it; an edit since makes it the after again.
+            let names = named.map(|((before, _), (after, laid))| (before, if stands_on(&laid, settings) { after } else { String::new() }));
+            (pills, versions.iter().any(|v| stands_on(&v.settings, settings)), s.store.takes_hands(), names.unwrap_or_default())
         };
         let historic = w.global::<Historic>();
         if !historic.get_versions().iter().eq(pills.iter().cloned()) {
@@ -64,14 +65,14 @@ impl Ctl {
             }
             let settings = s.store.settings().clone();
             let mut versions = s.store.versions().to_vec();
-            let chosen = match versions.iter().position(|v| stands_on(v, &settings)) {
+            let chosen = match versions.iter().position(|v| stands_on(&v.settings, &settings)) {
                 Some(at) => {
                     versions.remove(at);
                     Vec::new()
                 }
                 None => {
                     versions.push(Version { name: next_name(&versions), kept_at: Date::now(), settings });
-                    vec![versions.len() - 1]
+                    vec![Choice::Version(versions.len() - 1)]
                 }
             };
             s.store.set_versions(versions);
@@ -92,29 +93,39 @@ impl Ctl {
             versions.remove(at);
             s.store.set_versions(versions);
         }
-        self.choose(|chosen| *chosen = chosen.iter().filter(|c| **c != at).map(|c| if *c > at { c - 1 } else { *c }).collect());
+        let after = |c: &Choice| match *c {
+            Choice::Version(v) if v > at => Choice::Version(v - 1),
+            c => c,
+        };
+        self.choose(|chosen| *chosen = chosen.iter().filter(|c| **c != Choice::Version(at)).map(after).collect());
     }
 
-    /// A version pressed: the photo laid on it, the one chosen; added with a modifier to the one chosen, the two compared,
-    /// the earlier choice on the before; added again, let go.
+    /// A version pressed: the photo laid on it, the one chosen.
     pub(in crate::app) fn version_chosen(self: &Rc<Self>, at: i32, adding: bool) {
         let Ok(at) = usize::try_from(at) else { return };
-        let (path, version, chosen) = {
+        let (path, version) = {
             let s = self.state.borrow();
             let (Some(version), Some(path)) = (s.store.versions().get(at).cloned(), s.store.path().map(str::to_string)) else { return };
-            (path, version, s.frame.as_ref().map(|f| f.chosen.clone()).unwrap_or_default())
+            (path, version)
         };
-        if adding && chosen.contains(&at) {
-            return self.choose(|c| c.retain(|c| *c != at));
-        }
         let (name, settings) = (version.name, version.settings);
-        self.gesture(std::slice::from_ref(&path), |store| store.lay_version(&path, settings, name));
-        let last = chosen.last().copied().filter(|_| adding);
-        self.choose(|c| *c = last.into_iter().chain([at]).collect());
+        self.pressed(Choice::Version(at), adding, || self.gesture(std::slice::from_ref(&path), |store| store.lay_version(&path, settings, name)));
     }
 
-    /// The versions chosen as `change` leaves them, Compare with them: on as two are chosen, off as two no longer are.
-    pub(in crate::app) fn choose(self: &Rc<Self>, change: impl FnOnce(&mut Vec<usize>)) {
+    /// A key of the column pressed, `lay` laying the photo on its state: the one chosen; added with a modifier to the
+    /// one chosen, the two compared, the earlier on the before; added again, let go.
+    pub(in crate::app) fn pressed(self: &Rc<Self>, choice: Choice, adding: bool, lay: impl FnOnce()) {
+        let chosen = self.state.borrow().frame.as_ref().map(|f| f.chosen.clone()).unwrap_or_default();
+        if adding && chosen.contains(&choice) {
+            return self.choose(|c| c.retain(|c| *c != choice));
+        }
+        lay();
+        let last = chosen.last().copied().filter(|_| adding);
+        self.choose(|c| *c = last.into_iter().chain([choice]).collect());
+    }
+
+    /// The states chosen as `change` leaves them, Compare with them: on as two are chosen, off as two no longer are.
+    pub(in crate::app) fn choose(self: &Rc<Self>, change: impl FnOnce(&mut Vec<Choice>)) {
         let split = {
             let mut s = self.state.borrow_mut();
             let Some(f) = s.frame.as_mut() else { return };
@@ -136,6 +147,7 @@ impl Ctl {
             self.show_split(split);
         }
         self.publish_versions();
+        self.publish_history();
         self.request_render();
     }
 }

@@ -16722,5 +16722,12 @@
     "status": "done",
     "title": "A version's mark in the history says the photo shows it: where the photo stands on it, or it lies on Compare's before; an edit, an undo or a reset leaving it takes its mark away, as the pin's light.",
     "detail": "The tab read Frame.chosen, the hand's last choice, which no edit clears. app/gestures/versions.rs publish_versions: VersionPill.shown = stands_on(version, settings) or its place is the before of the pair Frame::versus reads; Frame.chosen stays the choice Compare and ⌘-click pair. history_bar.slint VersionPill.chosen renamed shown. Check: window history_bar::the_pin_keeps_versions_and_two_chosen_compare_under_their_names (an edit after the pin unmarks V1; an edit while comparing unmarks the after, the before still marked)."
+  },
+  {
+    "id": 5341,
+    "type": "feature",
+    "status": "done",
+    "title": "Two steps of the history compare as two versions do: a step pressed is chosen, a second key ⌘-clicked, a step's or a version's, opens Compare with the earlier on the before, each side named by its step or version, both marked; a plain press lets Compare go.",
+    "detail": "frame.rs: Choice (Version(place) or Step(mark)) and Frame.chosen: Vec<Choice>; Frame::versus gives the pair while Compare is on; State::chosen_state resolves a choice to its name and the open photo's settings there (a version's, or a step's after). gestures/versions.rs: Ctl::pressed lays a key's state and chooses it, adding with a modifier, letting go one added again; version_chosen and history_picked(mark, adding) both go through it; choose publishes the history too. Compare's before (rendering/asking.rs) is the before choice's state through compare::against. The steps' HistoryPill.current is shown: the state shown or Compare's before. Help on both kinds of key: '{}: {}click another key to compare the two'. Check: window history_bar::the_history_column_lists_the_photos_edits_and_lays_it_back_on_one (Exposure chosen, Saturation ⌘-clicked: Compare on, named by the steps, both marked; twin: Saturation pressed alone closes it, Exposure unmarked)."
   }
 ]

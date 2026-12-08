@@ -1,6 +1,6 @@
 //! The History key beside the panel's tabs lays the open photo's edits in a column at the window's right, the newest on
 //! top, each a key of its name's first three letters; a key pressed lays the photo back there, the edits after it greyed
-//! until a new one.
+//! until a new one; a second key ⌘-clicked, a step's or a version's, compares the two.
 
 use i_slint_backend_testing::{AccessibleRole as Role, ElementHandle};
 use oni_app::fields::Field;
@@ -10,13 +10,22 @@ use slint::{ComponentHandle, Model};
 use crate::common;
 use crate::panel_bindings::opened;
 
+/// A click with ⌘ held, as the hand adds a second key to the one chosen.
+fn command_click(rig: &common::Rig, w: &oni_app::MainWindow, at: (f32, f32)) {
+    let meta: slint::SharedString = slint::platform::Key::Meta.into();
+    rig.window.dispatch_event(slint::platform::WindowEvent::KeyPressed { text: meta.clone() });
+    common::click(rig, w, at);
+    rig.window.dispatch_event(slint::platform::WindowEvent::KeyReleased { text: meta });
+    rig.settle();
+}
+
 pub(crate) fn the_history_column_lists_the_photos_edits_and_lays_it_back_on_one() {
     let Some(app) = opened("history-bar") else { return };
     let common::App { rig, shell, .. } = &app;
     let (ctl, w) = (shell.ctl.clone(), &shell.window);
     let historic = w.global::<Historic>();
     // Each key's letters, newest first, and which stand and which is the state shown.
-    let pills = || historic.get_pills().iter().map(|p| (p.letters.to_string(), p.standing, p.current)).collect::<Vec<_>>();
+    let pills = || historic.get_pills().iter().map(|p| (p.letters.to_string(), p.standing, p.shown)).collect::<Vec<_>>();
     let value = |f: Field| f.knob().get(ctl.state.borrow().store().settings());
     let width = w.global::<Canvas>().get_width();
 
@@ -59,6 +68,20 @@ pub(crate) fn the_history_column_lists_the_photos_edits_and_lays_it_back_on_one(
     w.global::<Store>().invoke_step(Field::ColorDensity.index(), 1);
     rig.settle();
     assert_eq!(pills(), [("Sat".into(), true, true), ("Exp".into(), true, false)], "the greyed Contrast dropped");
+
+    // Saturation ⌘-clicked, Exposure chosen: Compare opens on the two steps, each side named by its step, both marked.
+    let canvas = w.global::<Canvas>();
+    let names = || (canvas.get_versus_before().to_string(), canvas.get_versus_after().to_string());
+    let name = |letters: &str| historic.get_pills().iter().find(|p| p.letters == letters).map(|p| p.name.to_string()).unwrap_or_default();
+    command_click(rig, w, common::the(w, Role::Button, "Sat").middle());
+    assert!(canvas.get_split() >= 0.0, "Compare on two steps");
+    assert_eq!(names(), (name("Exp"), name("Sat")));
+    assert_eq!(pills(), [("Sat".into(), true, true), ("Exp".into(), true, true)], "the before and the state shown marked");
+    // Twin: Saturation pressed alone, Compare leaves, Exposure's mark with it.
+    common::click(rig, w, common::the(w, Role::Button, "Sat").middle());
+    rig.settle();
+    assert!(canvas.get_split() < 0.0 && names() == (String::new(), String::new()));
+    assert_eq!(pills(), [("Sat".into(), true, true), ("Exp".into(), true, false)]);
 
     // Twin: the key again folds the column, the canvas back to its width.
     common::click(rig, w, common::the(w, Role::Button, "Hide the History").middle());
@@ -109,11 +132,7 @@ pub(crate) fn the_pin_keeps_versions_and_two_chosen_compare_under_their_names() 
     assert_eq!(w.global::<oni_app::Bar>().get_undo_title().as_str(), "Undo Version 1");
     assert_eq!(historic.get_pills().iter().next().map(|p| p.letters.to_string()).as_deref(), Some("V1"), "its step keyed as the version");
     // V2 ⌘-clicked, a key on no face reading the hand's modifier: Compare opens, each side named by its version.
-    let meta: slint::SharedString = slint::platform::Key::Meta.into();
-    rig.window.dispatch_event(slint::platform::WindowEvent::KeyPressed { text: meta.clone() });
-    common::click(rig, w, version("V2").middle());
-    rig.window.dispatch_event(slint::platform::WindowEvent::KeyReleased { text: meta });
-    rig.settle();
+    command_click(rig, w, version("V2").middle());
     rig.shot("history-versions");
     assert!(canvas.get_split() >= 0.0, "Compare on");
     assert_eq!((names(), exposure()), (("Version 1".into(), "Version 2".into()), raised));

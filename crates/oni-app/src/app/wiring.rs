@@ -132,7 +132,7 @@ impl Ctl {
         let p = me.clone();
         window.global::<Bar>().on_act(move |a| p.act(a));
         let p = me.clone();
-        window.global::<oni_ui::Historic>().on_picked(move |mark| p.history_picked(mark));
+        window.global::<oni_ui::Historic>().on_picked(move |mark, adding| p.history_picked(mark, adding));
         let p = me.clone();
         window.global::<oni_ui::Historic>().on_keep(move || p.keep_version());
         let p = me.clone();
