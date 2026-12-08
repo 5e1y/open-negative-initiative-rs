@@ -13,11 +13,11 @@ export struct HistoryPill {
     current: bool,
 }
 
-// A version the photo kept: its letters, its name, and whether it is chosen, the one shown or one of two compared.
+// A version the photo kept: its letters, its name, and whether it shows: the photo stands on it, or it lies on Compare's before.
 export struct VersionPill {
     letters: string,
     name: string,
-    chosen: bool,
+    shown: bool,
 }
 
 export global Historic {
@@ -109,7 +109,7 @@ export component HistoryBar inherits Surface {
                 for version[at] in Historic.versions: HistoryKey {
                     letters: version.letters;
                     help: @tr("{}: {}click a second version to compare them", version.name, KeyWords.command);
-                    marked: version.chosen;
+                    marked: version.shown;
                     removes: Historic.keeps ? @tr("Delete {}", version.name) : "";
                     clicked(adding) => { Historic.chose(at, adding); }
                     removed => { Historic.forget(at); }

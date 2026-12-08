@@ -74,7 +74,7 @@ pub(crate) fn the_pin_keeps_versions_and_two_chosen_compare_under_their_names() 
     let common::App { rig, shell, .. } = &app;
     let (ctl, w) = (shell.ctl.clone(), &shell.window);
     let (historic, canvas) = (w.global::<Historic>(), w.global::<Canvas>());
-    let versions = || historic.get_versions().iter().map(|v| (v.letters.to_string(), v.chosen)).collect::<Vec<_>>();
+    let versions = || historic.get_versions().iter().map(|v| (v.letters.to_string(), v.shown)).collect::<Vec<_>>();
     let exposure = || Field::Exposure.knob().get(ctl.state.borrow().store().settings());
     let path = ctl.state.borrow().store().path().unwrap().to_string();
     // The file's own, whatever write waits: what the writer landed.
@@ -91,10 +91,11 @@ pub(crate) fn the_pin_keeps_versions_and_two_chosen_compare_under_their_names() 
     let first = exposure();
     common::click(rig, w, common::the(w, Role::Button, "Pin This Version").middle());
     rig.settle();
-    assert_eq!((versions(), historic.get_kept()), (vec![("V1".into(), true)], true), "kept, chosen, the pin lit");
+    assert_eq!((versions(), historic.get_kept()), (vec![("V1".into(), true)], true), "kept, shown, the pin lit");
     w.global::<Store>().invoke_step(Field::Exposure.index(), 1);
     rig.settle();
     assert!(!historic.get_kept(), "an edit leaves the version");
+    assert_eq!(versions(), [("V1".into(), false)], "its mark gone with it");
     let raised = exposure();
     common::click(rig, w, common::the(w, Role::Button, "Pin This Version").middle());
     rig.settle();
@@ -120,6 +121,7 @@ pub(crate) fn the_pin_keeps_versions_and_two_chosen_compare_under_their_names() 
     w.global::<Store>().invoke_step(Field::Contrast.index(), 1);
     rig.settle();
     assert_eq!(names(), ("Version 1".into(), String::new()));
+    assert_eq!(versions(), [("V1".into(), true), ("V2".into(), false)], "the before still shows, the after no longer");
     // Twin: V1 alone pressed again, Compare leaves with the second version, its names gone.
     common::click(rig, w, version("V1").middle());
     rig.settle();

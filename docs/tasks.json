@@ -16715,5 +16715,12 @@
     "status": "done",
     "title": "The history's pin lies on no face as the keys under it: grey at rest, lit while the photo stands on a version it kept.",
     "detail": "history_bar.slint: the pin a ghost Button, glyph-ink Colour.ink while Historic.kept. Check: window history_bar::the_pin_keeps_versions_and_two_chosen_compare_under_their_names (Pin / Unpin This Version)."
+  },
+  {
+    "id": 5340,
+    "type": "fix",
+    "status": "done",
+    "title": "A version's mark in the history says the photo shows it: where the photo stands on it, or it lies on Compare's before; an edit, an undo or a reset leaving it takes its mark away, as the pin's light.",
+    "detail": "The tab read Frame.chosen, the hand's last choice, which no edit clears. app/gestures/versions.rs publish_versions: VersionPill.shown = stands_on(version, settings) or its place is the before of the pair Frame::versus reads; Frame.chosen stays the choice Compare and ⌘-click pair. history_bar.slint VersionPill.chosen renamed shown. Check: window history_bar::the_pin_keeps_versions_and_two_chosen_compare_under_their_names (an edit after the pin unmarks V1; an edit while comparing unmarks the after, the before still marked)."
   }
 ]

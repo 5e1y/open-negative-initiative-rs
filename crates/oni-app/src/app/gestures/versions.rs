@@ -33,8 +33,10 @@ impl Ctl {
         let (pills, kept, keeps, versus) = {
             let s = self.state.borrow();
             let (versions, settings) = (s.store.versions(), s.store.settings());
-            let chosen = s.frame.as_ref().map(|f| f.chosen.as_slice()).unwrap_or_default();
-            let pill = |(at, v): (usize, &Version)| VersionPill { letters: letters(&v.name).into(), name: v.name.clone().into(), chosen: chosen.contains(&at) };
+            // A version shows where the photo stands on it, or on Compare's before; a choice an edit has left shows none.
+            let before = s.frame.as_ref().filter(|f| f.versus(versions).is_some()).and_then(|f| f.chosen.first().copied());
+            let shown = |at: usize, v: &Version| Some(at) == before || stands_on(v, settings);
+            let pill = |(at, v): (usize, &Version)| VersionPill { letters: letters(&v.name).into(), name: v.name.clone().into(), shown: shown(at, v) };
             let pills: Vec<VersionPill> = versions.iter().enumerate().map(pill).collect();
             let versus = s.frame.as_ref().and_then(|f| f.versus(versions)).map(|(before, after)| {
                 // The after is the version's while the photo stands on it; an edit since makes it the after again.
