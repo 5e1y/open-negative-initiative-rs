@@ -122,6 +122,8 @@ struct Open {
     refused: Option<String>,
     /// The original it opened on, its size and date: its writes land on that file alone.
     stamp: Option<Stamp>,
+    /// The versions it keeps, oldest first, as its sidecar held them and the hand changed them since.
+    versions: Vec<oni_settings::Version>,
 }
 
 pub struct EditorStore {
@@ -226,6 +228,19 @@ impl EditorStore {
 
     pub fn writable(&self) -> bool {
         self.open.as_ref().is_some_and(|o| o.writable)
+    }
+
+    /// The versions the open photo keeps, oldest first.
+    pub fn versions(&self) -> &[oni_settings::Version] {
+        self.open.as_ref().map_or(&[], |o| &o.versions)
+    }
+
+    /// The open photo's versions as the hand left them, written with its settings as they stand over the original it
+    /// opened on (`posting::post_versions`); a photo read-only keeps its own.
+    pub fn set_versions(&mut self, versions: Vec<oni_settings::Version>) {
+        if self.open.as_ref().is_some_and(|o| o.writable && !o.absent) {
+            self.post_versions(versions);
+        }
     }
 
     /// The open frame's settings are those its sidecar holds, written since or read as it opened.

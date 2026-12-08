@@ -165,6 +165,14 @@ msgstr "Mostrar mi año en película"
 msgid "Pick the film base"
 msgstr "Elige la base de la película"
 
+#: crates/oni-ui/ui/canvas.slint crates/oni-ui/ui/ds/guides.slint
+msgid "Before"
+msgstr "Antes"
+
+#: crates/oni-ui/ui/canvas.slint crates/oni-ui/ui/ds/guides.slint
+msgid "After"
+msgstr "Después"
+
 #: crates/oni-ui/ui/canvas.slint
 msgid "Read-only: settings will not be saved"
 msgstr "Solo lectura: los ajustes no se guardarán"
@@ -346,14 +354,6 @@ msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} foto"
 msgstr[1] "{n} fotos"
-
-#: crates/oni-ui/ui/ds/guides.slint
-msgid "Before"
-msgstr "Antes"
-
-#: crates/oni-ui/ui/ds/guides.slint
-msgid "After"
-msgstr "Después"
 
 #: crates/oni-ui/ui/ds/modes.slint crates/oni-ui/ui/pairing.slint
 msgid "DONE"
@@ -946,6 +946,18 @@ msgstr "Aún no hay nada registrado."
 #: crates/oni-ui/ui/help.slint
 msgid "Keep this open, reproduce the fault, then Copy. If the app has to be forced to quit, the file above still holds everything."
 msgstr "Deja esto abierto, reproduce el fallo y pulsa Copiar. Si hay que forzar la salida de la app, el archivo de arriba lo conserva todo."
+
+#: crates/oni-ui/ui/history_bar.slint
+msgid "Forget This Version"
+msgstr "Olvidar esta versión"
+
+#: crates/oni-ui/ui/history_bar.slint
+msgid "Keep This Version"
+msgstr "Guardar esta versión"
+
+#: crates/oni-ui/ui/history_bar.slint
+msgid "{}: {}click a second version to compare them"
+msgstr "{}: {}clic en una segunda versión para compararlas"
 
 #: crates/oni-app/src/app/gestures/told.rs crates/oni-app/src/app/prepare/steps.rs crates/oni-core/src/preset_parameters.rs crates/oni-ui/ui/info_sidebar.slint crates/oni-ui/ui/panel/roll_tab.slint
 msgid "Film Stock"
@@ -3345,12 +3357,12 @@ msgid "Edits"
 msgstr "Ediciones"
 
 #: crates/oni-app/src/app/gestures/back.rs
-msgid "{name}, {n} photos"
-msgstr "{name}, {n} fotos"
+msgid "{setting}, {n} photos"
+msgstr "{setting}, {n} fotos"
 
 #: crates/oni-app/src/app/gestures/back.rs
-msgid "Back to {name}"
-msgstr "Volver a {name}"
+msgid "Back to {setting}"
+msgstr "Volver a {setting}"
 
 #: crates/oni-app/src/app/gestures/busy.rs
 msgid "It stopped halfway: read the folder again to see where each file is."
@@ -3455,6 +3467,10 @@ msgstr "No se puede mostrar «{name}»: ONI no tiene acceso."
 #: crates/oni-app/src/app/gestures/told.rs
 msgid "“{name}” cannot be shown: {cause}."
 msgstr "No se puede mostrar «{name}»: {cause}."
+
+#: crates/oni-app/src/app/gestures/versions.rs
+msgid "Version {n}"
+msgstr "Versión {n}"
 
 #: crates/oni-app/src/app/gestures.rs
 msgid "Settings pasted on one photo."

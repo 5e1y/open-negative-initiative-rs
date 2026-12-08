@@ -273,6 +273,8 @@ export component CanvasCard inherits Card {
         }
         if Canvas.picking-base: BasePick { width: parent.width; height: parent.height; refocused => { root.refocused(); } }
         if Canvas.split >= 0: SplitGuide {
+            before: Canvas.versus-before != "" ? Canvas.versus-before : @tr("Before");
+            after: Canvas.versus-after != "" ? Canvas.versus-after : @tr("After");
             x: parent.width * Canvas.split - self.width / 2;
             height: parent.height;
             dragged(at) => { Canvas.split-dragged(self.x + at); }

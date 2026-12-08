@@ -35,9 +35,17 @@ pub(in crate::app) struct Frame {
     pub failed: bool,
     /// The way its walk goes, played once its first picture comes, its JPEG or its render.
     pub walk: Option<i32>,
+    /// The versions it kept that the hand chose, by their place in its list: the one shown, or two compared.
+    pub chosen: Vec<usize>,
 }
 
 impl Frame {
+    /// The two versions compared while Compare is on, the earlier choice on the before.
+    pub fn versus<'a>(&self, versions: &'a [oni_settings::Version]) -> Option<(&'a oni_settings::Version, &'a oni_settings::Version)> {
+        let [before, after] = self.chosen[..] else { return None };
+        self.compare.split.and(versions.get(before).zip(versions.get(after)))
+    }
+
     /// `path` opened under `reading`. The full resolution and its heal run stay when `previous` held the same frame.
     pub fn opened(path: &str, reading: render::Reading, previous: Option<Frame>) -> Frame {
         let (full, heal) = previous.filter(|p| p.path == path).map_or((None, None), |mut p| (p.full.take(), p.heal.take()));
@@ -60,6 +68,7 @@ impl Frame {
             decoded_at: None,
             failed: false,
             walk: None,
+            chosen: Vec::new(),
         }
     }
 

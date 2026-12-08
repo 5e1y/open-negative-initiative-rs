@@ -1,7 +1,7 @@
 //! The sidecar: one JSON per photo, next to the original, and the only source of truth. It reads
 //! and edits by hand, and survives a folder move because it travels with the original.
 
-use crate::document::{self, AutoBalance, AutoWhite, Document, Failure, Original};
+use crate::document::{self, AutoBalance, AutoWhite, Document, Failure, Original, Version};
 use crate::date::Date;
 use crate::migrate::{self, Refusal, Standing};
 use crate::modes::{ConversionMode, Medal};
@@ -48,6 +48,7 @@ pub struct Loaded {
     pub trashed_at: Option<Date>,
     pub auto_balance: Option<AutoBalance>,
     pub auto_white: Option<AutoWhite>,
+    pub versions: Vec<Version>,
     /// Why a sidecar of an earlier format could not be brought to this one; shown in memory meanwhile.
     pub held_back: Option<Refusal>,
     /// The sidecar beside it was written for another file of that name: read as none, and set aside
@@ -116,6 +117,7 @@ fn fresh(mosaic: bool, foreign: bool) -> Loaded {
         trashed_at: None,
         auto_balance: None,
         auto_white: None,
+        versions: Vec::new(),
         held_back: None,
         foreign,
     }
@@ -126,7 +128,7 @@ fn fresh(mosaic: bool, foreign: bool) -> Loaded {
 /// The settings of a write posted and not yet landed are read in place of the disk's.
 pub fn read(original: &Path, mosaic: bool) -> Result<Loaded, Error> {
     let _wait = crate::waits::wait("sidecar::read");
-    let posted = pending::served(original);
+    let posted = pending::waiting(original);
     served(read_stored(original, mosaic), original, posted)
 }
 
@@ -143,7 +145,7 @@ pub(crate) fn read_stored(original: &Path, mosaic: bool) -> Result<Loaded, Error
 /// itself is opened only where that print and the sidecar's name two photos.
 pub fn read_printed(original: &Path, mosaic: bool, print: &str) -> Result<Loaded, Error> {
     let _wait = crate::waits::wait("sidecar::read_printed");
-    let posted = pending::served(original);
+    let posted = pending::waiting(original);
     let read = match stored(original) {
         Ok(None) => Ok(fresh(mosaic, false)),
         Ok(Some(bytes)) if identity::foreign_with(&bytes, Some(print), || identity::tail(original)) => Ok(fresh(mosaic, true)),
@@ -155,14 +157,14 @@ pub fn read_printed(original: &Path, mosaic: bool, print: &str) -> Result<Loaded
 
 /// `read` with the settings of `original`'s write not yet on disk, waiting or kept, which it lays: the app reads
 /// what it wrote, whenever its disk takes it. A write landing during the read leaves its slot unseen: `posted` holds it.
-fn served(read: Result<Loaded, Error>, original: &Path, posted: Option<PipelineSettings>) -> Result<Loaded, Error> {
-    laid(read, pending::served(original).or(posted))
+fn served(read: Result<Loaded, Error>, original: &Path, posted: Option<writer::Snapshot>) -> Result<Loaded, Error> {
+    laid(read, pending::waiting(original).or(posted))
 }
 
 /// `served` for the file `now` describes, from memory alone: a read made off the interface thread takes there the
 /// writes posted since.
 pub fn served_as(read: Result<Loaded, Error>, original: &Path, now: Option<writer::Stamp>) -> Result<Loaded, Error> {
-    laid(read, pending::served_as(original, now))
+    laid(read, pending::waiting_as(original, now))
 }
 
 /// `read` under the newest write posted since `watch` began over the file `now` describes, landed or not.
@@ -170,11 +172,15 @@ pub fn since(read: Result<Loaded, Error>, watch: &pending::Watch, now: Option<wr
     laid(read, watch.posted(now))
 }
 
-fn laid(read: Result<Loaded, Error>, settings: Option<PipelineSettings>) -> Result<Loaded, Error> {
-    let Some(settings) = settings else { return read };
+fn laid(read: Result<Loaded, Error>, written: Option<writer::Snapshot>) -> Result<Loaded, Error> {
+    let Some(written) = written else { return read };
     let mut loaded = read?;
+    let settings = written.settings;
     loaded.is_new &= settings == PipelineSettings::rest(ConversionMode::Negative, settings.decoded_from_mosaic);
     loaded.settings = settings;
+    if let Some(versions) = written.versions {
+        loaded.versions = versions;
+    }
     loaded.foreign = false;
     Ok(loaded)
 }
@@ -228,6 +234,7 @@ impl Loaded {
             trashed_at: document.trashed_at,
             auto_balance: document.auto_balance,
             auto_white: document.auto_white,
+            versions: document.versions.into_iter().map(|v| Version { settings: v.settings.on_offered_film(), ..v }).collect(),
             held_back,
             foreign: false,
         }
@@ -254,6 +261,7 @@ pub struct WriteOptions {
     /// `Some(None)` drops a balance kept.
     pub auto_balance: Option<Option<AutoBalance>>,
     pub auto_white: Option<AutoWhite>,
+    pub versions: Option<Vec<Version>>,
     /// Keeps the modification date, so the thumbnail key holds.
     pub preserving_revision: bool,
 }
@@ -279,9 +287,10 @@ pub fn write(settings: &PipelineSettings, original: &Path, options: WriteOptions
 }
 
 /// `write` through the writers' one landing, no write of the sidecar on its way; edits a refused write kept go with it, as
-/// its maker read them in the settings it lays.
+/// its maker read them in the settings it lays, and the versions it kept unless `options` names others.
 fn laid_now(settings: &PipelineSettings, original: &Path, options: WriteOptions) -> Result<(), Error> {
-    let snapshot = writer::Snapshot::new(original.to_path_buf(), settings.clone()).preserving(options.preserving_revision);
+    let mut snapshot = writer::Snapshot::new(original.to_path_buf(), settings.clone()).preserving(options.preserving_revision);
+    snapshot.versions = options.versions.clone().or_else(|| pending::waiting(original).and_then(|kept| kept.versions));
     writer::lay(&snapshot, options, true)?;
     pending::written(&snapshot);
     Ok(())
@@ -339,6 +348,7 @@ pub(crate) fn write_bytes(settings: &PipelineSettings, original: &Path, options:
         exif_line: options.exif.or_else(|| existing.map(|e| e.exif.clone())).unwrap_or_default(),
         auto_balance: options.auto_balance.unwrap_or_else(|| existing.and_then(|e| e.auto_balance.clone())),
         auto_white: options.auto_white.or_else(|| existing.and_then(|e| e.auto_white.clone())),
+        versions: options.versions.unwrap_or_else(|| existing.map(|e| e.versions.clone()).unwrap_or_default()),
         ..Document::of(settings.clone())
     };
     write_atomically(&path, &document::encode(&document)?)?;

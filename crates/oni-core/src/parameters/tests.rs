@@ -100,3 +100,16 @@ fn changed_names_the_rows_off_rest() {
     s.texture.amount = 0.5;
     assert_eq!(changed(&s), BTreeSet::from(["texture"]));
 }
+
+#[test]
+fn a_version_lays_its_look_and_framing_on_the_photos_own_facts_as_they_stand() {
+    let mut kept = PipelineSettings::default();
+    (kept.print.exposure, kept.geometry.angle, kept.manual_order, kept.capture_stops) = (0.8, 2.0, Some(1.0), 0.5);
+    let mut live = PipelineSettings::default();
+    (live.manual_order, live.capture_stops, live.pass_of) = (Some(4.0), -0.3, Some("A.NEF".into()));
+    let laid = version_on(&kept, &live);
+    assert_eq!((laid.print.exposure, laid.geometry), (0.8, kept.geometry), "the look and the framing laid");
+    assert_eq!((laid.manual_order, laid.capture_stops, laid.pass_of.clone()), (Some(4.0), -0.3, Some("A.NEF".into())), "the facts kept");
+    // Twin: the version whole would move the photo among its siblings and off its pass.
+    assert_ne!((kept.manual_order, kept.pass_of), (laid.manual_order, laid.pass_of));
+}

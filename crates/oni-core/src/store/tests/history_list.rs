@@ -172,3 +172,22 @@ fn a_photo_laid_back_on_its_step_stands_there_and_a_step_on_both_lays_both_back(
     assert_eq!(store.history().revision(), revision);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_kept_version_lays_the_photo_whole_in_one_step_the_keys_take_back() {
+    let (mut store, dir, a, _) = five("version");
+    let mut kept = Knob::Vignette.set(store.settings(), 0.25);
+    kept.geometry.angle = 2.0;
+    let before = store.settings().clone();
+    assert_eq!(store.lay_version(&a, kept.clone(), "Version 1".into()), 1);
+    assert_eq!(store.settings(), &kept, "the photo stands on the version, its framing included");
+    assert_eq!(store.history().undo_label(), Some("Version 1"));
+    store.undo();
+    assert_eq!(store.settings(), &before);
+    // Twin: a version the photo already stands on writes no step.
+    store.redo();
+    let revision = store.history().revision();
+    assert_eq!(store.lay_version(&a, kept, "Again".into()), 0);
+    assert_eq!(store.history().revision(), revision);
+    let _ = std::fs::remove_dir_all(&dir);
+}

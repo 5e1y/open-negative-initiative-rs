@@ -150,6 +150,8 @@ export component Button inherits Rectangle {
     // leaves it out of Tab's walk, a key the hand alone reaches beside a control the keyboard has.
     out property <bool> focused: keys.has-focus;
     in property <bool> tabbed: true;
+    // ⌘, Ctrl or Shift held as the hand pressed: a key among others it chooses from reads it to add itself.
+    out property <bool> adding;
     callback clicked();
     property <bool> mini: root.size == ButtonSize.mini;
     property <bool> ghost: root.kind == ButtonKind.ghost;
@@ -298,6 +300,7 @@ export component Button inherits Rectangle {
             // A ghost is a mark, not a key: it neither presses nor sounds.
             if (root.ghost || event.button != PointerEventButton.left) { return; }
             if (event.kind == PointerEventKind.down) {
+                root.adding = event.modifiers.control || event.modifiers.meta || event.modifiers.shift;
                 root.sink();
             } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
                 if (hold.running) { root.waiting = true; } else { root.lift(); }
@@ -318,6 +321,7 @@ export component Button inherits Rectangle {
                 return reject;
             }
             if (!event.repeat) {
+                root.adding = event.modifiers.shift;
                 if (!root.ghost) {
                     root.sink();
                     root.waiting = true;

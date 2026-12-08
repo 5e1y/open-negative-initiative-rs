@@ -71,11 +71,16 @@ impl Ctl {
     pub(in crate::app) fn toggle_compare(self: &Rc<Self>) {
         let Some(split) = self.state.borrow_mut().frame.as_mut().map(|f| {
             f.compare.split = if f.compare.split.is_some() { None } else { Some(0.5) };
+            // Two versions compared leave with it, the photo standing on the later.
+            if f.compare.split.is_none() {
+                f.chosen.drain(..f.chosen.len().saturating_sub(1));
+            }
             f.compare.split
         }) else {
             return;
         };
         self.show_split(split);
+        self.publish_versions();
         self.request_render();
     }
 

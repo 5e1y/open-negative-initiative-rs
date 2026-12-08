@@ -16,7 +16,7 @@ use std::fmt;
 /// What a sidecar names itself, so a walk tells one from another program's JSON.
 pub const FORMAT: &str = "oni-frame";
 /// Moved at every change of the document's shape, an added field included, or of what a field keeps.
-pub const VERSION: i64 = 94;
+pub const VERSION: i64 = 95;
 
 /// Long side the fraction scale was calibrated on, hence what a stored fraction meant.
 pub const RADIUS_REFERENCE_SIDE: f64 = 8368.0;
@@ -41,6 +41,19 @@ pub struct Document {
     pub auto_balance: Option<AutoBalance>,
     #[serde(rename = "autoWhite", skip_serializing_if = "Option::is_none")]
     pub auto_white: Option<AutoWhite>,
+    pub settings: PipelineSettings,
+    /// The versions the person kept of the photo, oldest first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub versions: Vec<Version>,
+}
+
+/// A version of the photo the person kept: its name, when it was kept, and the photo's settings then, whole.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Version {
+    pub name: String,
+    #[serde(rename = "keptAt")]
+    pub kept_at: Date,
     pub settings: PipelineSettings,
 }
 
@@ -68,6 +81,7 @@ impl Document {
             auto_balance: None,
             auto_white: None,
             settings,
+            versions: Vec::new(),
         }
     }
 }

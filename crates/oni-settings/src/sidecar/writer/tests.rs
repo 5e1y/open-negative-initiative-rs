@@ -154,7 +154,7 @@ fn a_read_across_a_write_s_landing_gives_the_settings_posted_before_it() {
     writer.post(Snapshot::new(a.clone(), edited(0.5)));
     laying(&writer, None);
     // `read`'s steps, the write landing between its file and its look at the slot.
-    let posted = pending::served(&a);
+    let posted = pending::waiting(&a);
     let file = crate::sidecar::read_stored(&a, false).unwrap();
     open.send(()).unwrap();
     assert_eq!(laid.recv().unwrap(), 0.5);
@@ -182,7 +182,7 @@ fn a_write_landed_between_a_read_and_its_laying_is_laid_through_the_watch() {
     assert_eq!(laid(crate::sidecar::since(Ok(file.clone()), &watch, now)), 0.5, "the read lays the write posted since");
     assert_eq!(laid(Ok(file)), 0.3, "twin: the slot alone gives the file as it was read");
     crate::sidecar::write(&edited(0.7), &a, WriteOptions::default()).unwrap();
-    assert_eq!(watch.posted(now).map(|s| s.density), Some(0.7), "a write made on the spot since is the newest");
+    assert_eq!(watch.posted(now).map(|s| s.settings.density), Some(0.7), "a write made on the spot since is the newest");
     drop(watch);
     let late = pending::watch(&a);
     assert_eq!(late.posted(now), None, "a watch begun after the write sees none of it");
@@ -367,3 +367,5 @@ fn a_photo_moved_where_another_s_edits_are_kept_leaves_them_kept() {
     writer.discard(&gone, Some((7, None)));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+mod versions;

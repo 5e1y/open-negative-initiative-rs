@@ -102,10 +102,14 @@ impl Ctl {
             // On the Settings' choice the full resolution is built as the photo opens; every render reads it once built.
             let wants_full = full.is_none() && (unhealed || render::FULL_DECODE.load(std::sync::atomic::Ordering::Relaxed));
             // The before rests as a Reset lays it: its White point the reading kept for the photo as it rests.
+            // Two versions compared: the earlier one chosen, on the framing shown.
+            let versus = s.frame.as_ref().and_then(|f| f.versus(s.store.versions())).map(|(before, _)| oni_core::compare::against(&before.settings, &live));
             let reference = comparing.then(|| {
-                let before = oni_core::compare::reference(&live);
-                let white = crate::measuring::white::kept(&path, &before);
-                oni_core::auto::rest_white(before, white)
+                versus.unwrap_or_else(|| {
+                    let before = oni_core::compare::reference(&live);
+                    let white = crate::measuring::white::kept(&path, &before);
+                    oni_core::auto::rest_white(before, white)
+                })
             });
             // A notch is the hand at work: the input histograms read the small copy until it stops.
             let held = kind == Kind::Notch;

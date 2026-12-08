@@ -38,6 +38,12 @@ impl EditorStore {
         self.lay_finished(&targets, move |p, s| after.get(p).cloned().unwrap_or_else(|| s.clone()), finish)
     }
 
+    /// A version the photo kept laid on it as `parameters::version_on` lays it: one step named `label` the keys take back;
+    /// the photos it changed, none where the photo already stands on it.
+    pub fn lay_version(&mut self, path: &str, kept: PipelineSettings, label: String) -> usize {
+        self.lay_on(&[path.to_string()], move |_, live| crate::parameters::version_on(&kept, live), move |_| label.clone())
+    }
+
     /// The state just after step `mark`, reached as the keys reach it, one undo or one redo at a time through `apply`;
     /// the open photo's fields it moved.
     pub fn go_to(&mut self, mark: u64) -> FieldSet {

@@ -65,6 +65,29 @@ impl EditorStore {
         writer.post(Snapshot::new(original, self.settings.clone()).made_over(open.stamp));
     }
 
+    /// The open frame's `versions` kept and posted whole with its settings, its sidecar's date kept where they are those
+    /// it holds; laid on the spot without a writer, a refusal told as a flush tells it.
+    pub(super) fn post_versions(&mut self, versions: Vec<oni_settings::Version>) {
+        let Some(open) = self.open.as_mut() else { return };
+        open.versions = versions.clone();
+        let snapshot = Snapshot::new(PathBuf::from(&open.path), self.settings.clone())
+            .made_over(open.stamp)
+            .preserving(open.persisted.as_ref() == Some(&self.settings))
+            .keeping(versions);
+        match &self.writer {
+            Some(writer) => writer.post(snapshot),
+            None => {
+                let outcome = oni_settings::sidecar::writer::land(&snapshot);
+                if outcome == Outcome::Saved {
+                    (open.persisted, open.fresh) = (Some(snapshot.settings), false);
+                }
+                if let Some(message) = said(&outcome) {
+                    self.failure = Some(message);
+                }
+            }
+        }
+    }
+
     /// Whether a write of an unsaved frame's edits is still on its way.
     pub fn retrying(&self) -> bool {
         self.writer.as_ref().is_some_and(|w| w.kept().iter().any(|k| k.waits))

@@ -61,6 +61,7 @@ pub(super) fn reshaped(completed: Value) -> Result<(Document, Option<RollDraft>,
         auto_balance,
         auto_white,
         settings: stored.settings,
+        versions: Vec::new(),
     };
     Ok((document, stored.roll_draft, scanner))
 }

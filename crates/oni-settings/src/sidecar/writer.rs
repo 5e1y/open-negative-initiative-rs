@@ -2,6 +2,7 @@
 //! turn and says how it went by message; a volume that does not answer holds only its own queue.
 
 use super::pending;
+use crate::Version;
 use crate::settings::PipelineSettings;
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -34,11 +35,18 @@ pub struct Snapshot {
     pub preserving: bool,
     /// The original its edits were made over: another file at its path never takes them. None stands for any.
     pub stamp: Option<Stamp>,
+    /// The versions the photo keeps, whole; none keeps those its sidecar holds or a write not yet on disk carries.
+    pub versions: Option<Vec<Version>>,
 }
 
 impl Snapshot {
     pub fn new(original: PathBuf, settings: PipelineSettings) -> Snapshot {
-        Snapshot { original, settings, preserving: false, stamp: None }
+        Snapshot { original, settings, preserving: false, stamp: None, versions: None }
+    }
+
+    /// This snapshot, the photo keeping `versions`.
+    pub fn keeping(self, versions: Vec<Version>) -> Snapshot {
+        Snapshot { versions: Some(versions), ..self }
     }
 
     /// This snapshot, keeping the sidecar's modification date where `preserving`.

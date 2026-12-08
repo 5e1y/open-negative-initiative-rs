@@ -13,6 +13,7 @@ macro_rules! check {
 }
 
 mod checks;
+mod checks_later;
 mod one_face;
 mod common;
 mod runner;
@@ -252,5 +253,5 @@ mod watchdog;
 
 
 fn main() {
-    runner::run(checks::CHECKS);
+    runner::run(&checks::CHECKS.iter().chain(checks_later::LATER).copied().collect::<Vec<_>>());
 }

@@ -47,6 +47,9 @@ export global Canvas {
     in property <length> image-height;
     // Compare Before/After: the split as a fraction of the canvas's width, negative while off.
     in property <float> split: -1;
+    // Two versions compared: their names over the sides, none for the before and the after.
+    in property <string> versus-before;
+    in property <string> versus-after;
     // Frames shown together: the sheet's black, each frame's number at the sheet's scale in its band.
     in property <bool> together;
     in property <SheetBox> sheet;

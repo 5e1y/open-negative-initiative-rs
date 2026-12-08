@@ -1,6 +1,8 @@
-// The open photo's edits in a thin column at the window's right, the newest on top: each a key holding its name's
-// first three letters, which lays the photo, and every photo the step wrote, back on the state it left.
-import { Button, Divider, Scroller, Space, Surface, State, ShellStyle } from "ds/ds.slint";
+// The open photo's history in a thin column at the window's right: on top the versions it kept, a star keeping the state
+// shown; under them its edits, the newest first, each a key holding its name's first three letters, which lays the
+// photo, and every photo the step wrote, back on the state it left.
+import { Button, Divider, Scroller, Space, Surface, State, ShellStyle, Icons } from "ds/ds.slint";
+import { KeyWords } from "key_words.slint";
 
 // One edit: the mark the store names it by, its letters and whole name, and whether it stands or waits greyed.
 export struct HistoryPill {
@@ -11,32 +13,68 @@ export struct HistoryPill {
     current: bool,
 }
 
+// A version the photo kept: its letters, its name, and whether it is chosen, the one shown or one of two compared.
+export struct VersionPill {
+    letters: string,
+    name: string,
+    chosen: bool,
+}
+
 export global Historic {
     // The column shown beside the photo, the bar's History key lit.
     in property <bool> shown;
     in property <[HistoryPill]> pills;
     callback picked(int);
+    // The photo's versions, oldest first, and whether it stands on one of them, which the star then forgets.
+    in property <[VersionPill]> versions;
+    in property <bool> kept;
+    // The photo takes a hand: a read-only one keeps and forgets nothing.
+    in property <bool> keeps;
+    callback keep();
+    // A version pressed, and whether a modifier added it to the one chosen, two then compared.
+    callback chose(int, bool);
 }
 
 export component HistoryBar inherits Surface {
     width: ShellStyle.history-width;
     Divider { vertical: true; x: 0; height: parent.height; }
-    Scroller {
-        content-height: pills.preferred-height;
-        pills := VerticalLayout {
-            padding: Space.s;
-            spacing: Space.xs;
-            alignment: start;
-            for pill in Historic.pills: Rectangle {
-                height: key.height;
-                // Past the state shown, an edit a new one would drop: faded, still a key that brings it back.
-                opacity: pill.standing ? 1 : State.disabled;
-                key := Button {
-                    square: true;
-                    text: pill.letters;
-                    help: pill.name;
-                    on: pill.current;
-                    clicked => { Historic.picked(pill.mark); }
+    VerticalLayout {
+        padding: Space.s;
+        spacing: Space.xs;
+        Button {
+            square: true;
+            has-icon: true;
+            icon: Historic.kept ? Icons.favourite-on : Icons.favourite;
+            help: Historic.kept ? @tr("Forget This Version") : @tr("Keep This Version");
+            on: Historic.kept;
+            enabled: Historic.keeps;
+            clicked => { Historic.keep(); }
+        }
+        for version[at] in Historic.versions: Button {
+            square: true;
+            text: version.letters;
+            help: @tr("{}: {}click a second version to compare them", version.name, KeyWords.command);
+            on: version.chosen;
+            clicked => { Historic.chose(at, self.adding); }
+        }
+        Divider { }
+        Scroller {
+            vertical-stretch: 1;
+            content-height: pills.preferred-height;
+            pills := VerticalLayout {
+                spacing: Space.xs;
+                alignment: start;
+                for pill in Historic.pills: Rectangle {
+                    height: key.height;
+                    // Past the state shown, an edit a new one would drop: faded, still a key that brings it back.
+                    opacity: pill.standing ? 1 : State.disabled;
+                    key := Button {
+                        square: true;
+                        text: pill.letters;
+                        help: pill.name;
+                        on: pill.current;
+                        clicked => { Historic.picked(pill.mark); }
+                    }
                 }
             }
         }

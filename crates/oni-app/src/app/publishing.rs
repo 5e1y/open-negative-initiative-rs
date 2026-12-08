@@ -145,6 +145,7 @@ impl Ctl {
         bar.set_archive(archive);
         self.publish_mode();
         self.publish_history();
+        self.publish_versions();
     }
 
     pub(super) fn place(&self, f: Field, at: f32) {

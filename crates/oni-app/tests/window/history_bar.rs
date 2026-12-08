@@ -60,3 +60,65 @@ pub(crate) fn the_history_column_lists_the_photos_edits_and_lays_it_back_on_one(
     rig.settle();
     assert!(!historic.get_shown() && (w.global::<Canvas>().get_width() - width).abs() < 0.5);
 }
+
+/// The star keeps the state shown as a version on top of the column, written in the photo's sidecar; a version pressed
+/// lays the photo on it, a second one added compares the two under their names; the star on a version forgets it.
+pub(crate) fn the_star_keeps_versions_and_two_chosen_compare_under_their_names() {
+    let Some(app) = opened("history-versions") else { return };
+    let common::App { rig, shell, .. } = &app;
+    let (ctl, w) = (shell.ctl.clone(), &shell.window);
+    let (historic, canvas) = (w.global::<Historic>(), w.global::<Canvas>());
+    let versions = || historic.get_versions().iter().map(|v| (v.letters.to_string(), v.chosen)).collect::<Vec<_>>();
+    let exposure = || Field::Exposure.knob().get(ctl.state.borrow().store().settings());
+    let path = ctl.state.borrow().store().path().unwrap().to_string();
+    // The file's own, whatever write waits: what the writer landed.
+    let on_disk = || {
+        let bytes = std::fs::read(oni_settings::sidecar::url_for(std::path::Path::new(&path))).unwrap_or_default();
+        oni_settings::document::decode(&bytes).map(|d| d.versions.into_iter().map(|v| v.name).collect::<Vec<_>>()).unwrap_or_default()
+    };
+    let names = || (canvas.get_versus_before().to_string(), canvas.get_versus_after().to_string());
+    // A version's key, on top of the column: a step that laid it below bears the same letters.
+    let version = |letters: &str| common::keys_named(w, letters).into_iter().min_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
+    ctl.act(oni_app::Act::History);
+    rig.settle();
+
+    let first = exposure();
+    common::click(rig, w, common::the(w, Role::Button, "Keep This Version").middle());
+    rig.settle();
+    assert_eq!((versions(), historic.get_kept()), (vec![("V1".into(), true)], true), "kept, chosen, the star lit");
+    w.global::<Store>().invoke_step(Field::Exposure.index(), 1);
+    rig.settle();
+    assert!(!historic.get_kept(), "an edit leaves the version");
+    let raised = exposure();
+    common::click(rig, w, common::the(w, Role::Button, "Keep This Version").middle());
+    rig.settle();
+    rig.until("both in the sidecar", std::time::Duration::from_secs(5), || on_disk().len() == 2);
+    assert_eq!(on_disk(), ["Version 1", "Version 2"]);
+
+    // V1 pressed: the photo laid on it, one step the keys take back.
+    common::click(rig, w, version("V1").middle());
+    rig.settle();
+    assert_eq!((exposure(), versions()), (first, vec![("V1".into(), true), ("V2".into(), false)]));
+    assert_eq!(w.global::<oni_app::Bar>().get_undo_title().as_str(), "Undo Version 1");
+    assert_eq!(historic.get_pills().iter().next().map(|p| p.letters.to_string()).as_deref(), Some("V1"), "its step keyed as the version");
+    // V2 added: Compare opens, each side named by its version, the photo on the later.
+    historic.invoke_chose(1, true);
+    rig.settle();
+    rig.shot("history-versions");
+    assert!(canvas.get_split() >= 0.0, "Compare on");
+    assert_eq!((names(), exposure()), (("Version 1".into(), "Version 2".into()), raised));
+    // An edit makes the after the photo's own again; Compare stays.
+    w.global::<Store>().invoke_step(Field::Contrast.index(), 1);
+    rig.settle();
+    assert_eq!(names(), ("Version 1".into(), String::new()));
+    // Twin: V1 alone pressed again, Compare leaves with the second version, its names gone.
+    common::click(rig, w, version("V1").middle());
+    rig.settle();
+    assert!(canvas.get_split() < 0.0 && names() == (String::new(), String::new()), "{:?}", names());
+
+    // The star on V1 forgets it, in the sidecar too.
+    common::click(rig, w, common::the(w, Role::Button, "Forget This Version").middle());
+    rig.settle();
+    rig.until("one left in the sidecar", std::time::Duration::from_secs(5), || on_disk().len() == 1);
+    assert_eq!((versions(), on_disk()), (vec![("V2".into(), false)], vec!["Version 2".to_string()]));
+}

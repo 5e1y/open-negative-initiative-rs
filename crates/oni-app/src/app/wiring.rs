@@ -134,6 +134,10 @@ impl Ctl {
         let p = me.clone();
         window.global::<oni_ui::Historic>().on_picked(move |mark| p.history_picked(mark));
         let p = me.clone();
+        window.global::<oni_ui::Historic>().on_keep(move || p.keep_version());
+        let p = me.clone();
+        window.global::<oni_ui::Historic>().on_chose(move |at, adding| p.version_chosen(at, adding));
+        let p = me.clone();
         window.global::<App>().on_menu(move |a| p.act(a));
         let p = me.clone();
         window.global::<App>().on_sheet_changed(move || p.publish_menus());

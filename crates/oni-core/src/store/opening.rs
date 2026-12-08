@@ -88,17 +88,17 @@ impl EditorStore {
             None => loaded,
         };
         let absent = original.is_none();
-        let (mut settings, writable, persisted, fresh, result) = match sidecar::served_as(loaded, Path::new(path), original) {
+        let (mut settings, writable, persisted, fresh, result, versions) = match sidecar::served_as(loaded, Path::new(path), original) {
             Ok(loaded) => {
                 // Settings a write not yet on disk carries are not the disk's.
                 let on_disk = !loaded.is_new && sidecar::pending::served_as(Path::new(path), original).is_none();
                 let persisted = on_disk.then(|| loaded.settings.clone());
                 // A sidecar of an earlier format kept as it is opens read-only and says why.
                 let result = loaded.held_back.map_or(Ok(()), |why| Err(sidecar::Error::Held(why)));
-                (loaded.settings, loaded.writable, persisted, loaded.is_new, result)
+                (loaded.settings, loaded.writable, persisted, loaded.is_new, result, loaded.versions)
             }
             // A corrupt sidecar is reported and never overwritten, so it stays repairable by hand.
-            Err(e) => (PipelineSettings::rest(ConversionMode::Negative, mosaic), false, None, false, Err(e)),
+            Err(e) => (PipelineSettings::rest(ConversionMode::Negative, mosaic), false, None, false, Err(e), Vec::new()),
         };
         // Edits kept for the hand come back with their photo: a writable one takes them as its own and writes them at once,
         // one still out of sight shows them, read-only. Another file at the same path (a disk of the same name) never takes them.
@@ -109,7 +109,7 @@ impl EditorStore {
             None => adjust(&mut settings),
         }
         let shown = kept.is_some() && !taken;
-        self.open = Some(Open { path: path.to_string(), writable, persisted, absent, fresh, kept: shown, refused: None, stamp: original });
+        self.open = Some(Open { path: path.to_string(), writable, persisted, absent, fresh, kept: shown, refused: None, stamp: original, versions });
         self.recorded = settings.clone();
         self.replace(settings);
         self.pending = FieldSet::all();

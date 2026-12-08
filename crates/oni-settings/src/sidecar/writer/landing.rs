@@ -18,7 +18,7 @@ pub fn land(snapshot: &Snapshot) -> Outcome {
 
 /// `snapshot` written beside its original with `options`, the sidecar held from its read to its rename: never beside an
 /// original out of sight nor over another file at its path, a sidecar written for another file set aside; a photo at rest
-/// seeds no sidecar unless `seeds`.
+/// keeping no version seeds no sidecar unless `seeds`.
 pub(crate) fn lay(snapshot: &Snapshot, options: WriteOptions, seeds: bool) -> Result<Outcome, Error> {
     let original = &snapshot.original;
     let _held = held::hold(original);
@@ -29,11 +29,13 @@ pub(crate) fn lay(snapshot: &Snapshot, options: WriteOptions, seeds: bool) -> Re
             Some(_) => {}
         }
     }
-    if !seeds && !crate::sidecar::should_write(&snapshot.settings, original) {
+    let keeps = snapshot.versions.as_ref().is_some_and(|v| !v.is_empty());
+    if !seeds && !keeps && !crate::sidecar::should_write(&snapshot.settings, original) {
         crate::sidecar::original_present(original)?;
         return Ok(Outcome::Untouched);
     }
-    crate::sidecar::write_bytes(&snapshot.settings, original, WriteOptions { preserving_revision: snapshot.preserving, ..options })?;
+    let options = WriteOptions { preserving_revision: snapshot.preserving, versions: snapshot.versions.clone(), ..options };
+    crate::sidecar::write_bytes(&snapshot.settings, original, options)?;
     Ok(Outcome::Saved)
 }
 

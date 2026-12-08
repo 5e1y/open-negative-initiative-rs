@@ -31,6 +31,9 @@ export component GuideLine inherits Rectangle {
 // The compare split: its guide, a slider's knob on its middle that the eye finds on any photo, its before
 // and after labels, a grab the width of a handle down its whole height; moving it only recomposites.
 export component SplitGuide inherits Rectangle {
+    // The sides' names, two versions compared in place of the before and the after.
+    in property <string> before: @tr("Before");
+    in property <string> after: @tr("After");
     callback dragged(length);
     property <bool> held: grab.has-hover || grab.pressed;
     width: SplitStyle.grab;
@@ -45,13 +48,13 @@ export component SplitGuide inherits Rectangle {
         grown: root.held;
     }
     Label {
-        text: @tr("Before");
+        text: root.before;
         role: TextRole.value;
         x: (parent.width - self.width) / 2 - SplitStyle.label-inset;
         y: Space.s;
     }
     Label {
-        text: @tr("After");
+        text: root.after;
         role: TextRole.value;
         x: (parent.width - self.width) / 2 + SplitStyle.label-inset;
         y: Space.s;

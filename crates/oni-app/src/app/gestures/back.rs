@@ -13,13 +13,15 @@ impl Ctl {
             let Some(path) = s.open_path() else { return w.global::<Historic>().set_pills(Default::default()) };
             let shown = s.store.history().shown(path);
             let current = shown.standing.checked_sub(1);
+            let versions: Vec<&str> = s.store.versions().iter().map(|v| v.name.as_str()).collect();
             let pill = |(at, entry): (usize, &oni_library::history::Entry)| {
                 let name = super::menus::step_name(entry.step, Some(path)).unwrap_or_else(|| tr("Edits").to_owned());
                 let several = entry.step.after.len();
                 HistoryPill {
                     mark: entry.mark as i32,
-                    letters: name.chars().take(3).collect::<String>().into(),
-                    name: if several > 1 { tr!("{name}, {n} photos", name = name, n = several) } else { name }.into(),
+                    // A version laid reads as the version's own key does.
+                    letters: if versions.contains(&name.as_str()) { super::versions::letters(&name) } else { name.chars().take(3).collect() }.into(),
+                    name: if several > 1 { tr!("{setting}, {n} photos", setting = name, n = several) } else { name }.into(),
                     standing: at < shown.standing,
                     current: Some(at) == current,
                 }
@@ -43,7 +45,7 @@ impl Ctl {
             let name = super::menus::step_name(step, open).unwrap_or_else(|| tr("Edits").to_owned());
             (step.after.keys().cloned().collect::<Vec<String>>(), name)
         };
-        let label = tr!("Back to {name}", name = name);
+        let label = tr!("Back to {setting}", setting = name);
         self.gesture(&paths, move |store| store.back_to(mark, label));
         let together = self.state.borrow().together.as_ref().is_some_and(|g| g.is(&paths));
         if paths.len() > 1 && !together {

@@ -58,6 +58,8 @@ pub mod reversal_unshipped;
 mod checks;
 #[cfg(test)]
 mod corpus;
+#[cfg(test)]
+mod kept_versions;
 
 pub use matrices::M3;
 pub use on_disk::{Folder, Outcome, file, file_with, folder, marked, sidecar_of};
@@ -241,6 +243,7 @@ pub fn reading(bytes: &[u8], facts: &Facts, newer: bool) -> Result<(Converted, O
         return Err(Refusal::Newer(version));
     }
     let raw = stored.get("settings").cloned();
+    let versions_raw = stored.get("versions").and_then(Value::as_array).cloned().unwrap_or_default();
     let (mut converted, scanner) = if document::sniffed(bytes).is_some_and(|s| s.named) && version >= chain::NAMED_VERSION {
         let document = document::typed(bytes).map_err(Refusal::Unreadable)?;
         if version >= VERSION {
@@ -253,8 +256,28 @@ pub fn reading(bytes: &[u8], facts: &Facts, newer: bool) -> Result<(Converted, O
         let mosaic = if version < chain::PRIMARIES_HELD_VERSION { Some(facts.mosaic.get()?) } else { None };
         earlier(stored, version, mosaic).map_err(Refusal::Unreadable)?
     };
+    let (settings, mut held) = caught_up(version, std::mem::take(&mut converted.document.settings), raw.as_ref(), facts, &scanner);
+    converted.document.settings = settings;
+    // A version kept is the photo's settings of the same format: it takes every step they take.
+    for (at, kept) in converted.document.versions.iter_mut().enumerate() {
+        let raw = versions_raw.get(at).and_then(|v| v.get("settings")).cloned();
+        let scanner = one_face::Scanner::read(raw.as_ref()).map_err(Refusal::Unreadable)?;
+        let (settings, why) = caught_up(version, std::mem::take(&mut kept.settings), raw.as_ref(), facts, &scanner);
+        kept.settings = settings;
+        held = held.or(why);
+    }
+    let line = std::mem::take(&mut converted.document.exif_line);
+    converted.document.exif_line = scan_line::caught_up(version, line, facts.exif);
+    if version > VERSION {
+        converted.document.version = version;
+    }
+    Ok((converted, held))
+}
+
+/// One stored settings object brought to this format through the steps that ask the file's facts, then the typed
+/// ones; the step a missing fact stopped said apart, the settings read without it.
+fn caught_up(version: i64, settings: PipelineSettings, raw: Option<&Value>, facts: &Facts, scanner: &one_face::Scanner) -> (PipelineSettings, Option<Refusal>) {
     let mut held = None;
-    let settings = std::mem::take(&mut converted.document.settings);
     let settings = match matrices::caught_up(version, settings.clone(), facts.matrix) {
         Ok(s) => s,
         Err(why) => {
@@ -262,29 +285,22 @@ pub fn reading(bytes: &[u8], facts: &Facts, newer: bool) -> Result<(Converted, O
             settings
         }
     };
-    converted.document.settings = match strokes::caught_up(version, settings.clone(), facts.scan) {
+    let settings = match strokes::caught_up(version, settings.clone(), facts.scan) {
         Ok(s) => s,
         Err(why) => {
             held = held.or(Some(why));
             settings
         }
     };
-    let settings = std::mem::take(&mut converted.document.settings);
     // Held, the grain is read in this format's units as on a photo wider than tall, never in the former's.
-    let settings = match grain_size::caught_up(version, settings.clone(), raw.as_ref(), facts.scan) {
+    let settings = match grain_size::caught_up(version, settings.clone(), raw, facts.scan) {
         Ok(s) => s,
         Err(why) => {
             held = held.or(Some(why));
-            grain_size::unfiled(version, settings, raw.as_ref())
+            grain_size::unfiled(version, settings, raw)
         }
     };
-    converted.document.settings = typed_steps(version, settings, raw.as_ref(), raw.as_ref(), &scanner);
-    let line = std::mem::take(&mut converted.document.exif_line);
-    converted.document.exif_line = scan_line::caught_up(version, line, facts.exif);
-    if version > VERSION {
-        converted.document.version = version;
-    }
-    Ok((converted, held))
+    (typed_steps(version, settings, raw, raw, scanner), held)
 }
 
 /// A settings document outside a sidecar (a preset file, a share code, a paste): no file, no facts.
