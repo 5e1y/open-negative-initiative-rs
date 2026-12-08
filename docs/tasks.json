@@ -16792,5 +16792,12 @@
     "status": "done",
     "title": "The Camera Matrix block is marked and reset against its photo's own rest",
     "detail": "A digital RAW rests on its camera's matrix, so after a photo's Reset the block showed modified and its reset turned the matrix off. PipelineSettings::rests_in_channels holds the rest both PipelineSettings::rest and the block read (roll_tab::channels_rest); the block's mark is camera_channels off that rest and its reset lays it (PanelState.camera-matrix-modified, camera-matrix-reset)."
+  },
+  {
+    "id": 5351,
+    "type": "release",
+    "status": "done",
+    "title": "ONI 2.0.5: the library in the sidebar, the edit history with its kept versions, Light or Dark appearance",
+    "detail": "crates/oni-app 2.0.5 over #5330 to #5350; notes in the releases repo's updates/OpenNegative-2.0.5.html."
   }
 ]
