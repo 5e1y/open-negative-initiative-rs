@@ -128,26 +128,28 @@ pub fn cap(id: impl Into<SharedString>, glyph: Option<&str>, legend: &str, accen
     let face = div().flex().flex_col().items_center().gap(px(theme::SPACE_XXS)).when(!enabled, |d| d.opacity(theme::DISABLED));
     let face = face.children(glyph.map(|g| icon(g, theme::ICON, theme::SELECTED))).child(words);
     let key = key.when(enabled, |d| d.cursor_pointer().active(|s| s.opacity(0.85)));
-    key.child(relief(albedo)).child(face).child(probe(id.to_string()))
+    key.child(relief(albedo, height)).child(face).child(probe(id.to_string()))
 }
 
 /// A keycap's walls and dished face on `albedo`, filling its key inside the socket's ring.
-fn relief(albedo: u32) -> Div {
+fn relief(albedo: u32, height: f32) -> Div {
     let lit = |k: f32| -> Hsla {
         let a = gpui::rgba(albedo);
         gpui::Rgba { r: (a.r * k).min(1.0), g: (a.g * k).min(1.0), b: (a.b * k).min(1.0), a: a.a }.into()
     };
     let (ring, wall, radius) = (px(theme::KEY_RING), theme::KEY_WALL, theme::KEY_RADIUS - theme::KEY_RING);
-    let walls = div().absolute().inset(ring).rounded(px(radius)).bg(lit(theme::KEY_WALLS));
-    let light = linear_gradient(180.0, linear_color_stop(lit(theme::KEY_TOP_WALL), 0.0), linear_color_stop(lit(theme::KEY_WALLS), 1.0));
-    let top = div().absolute().top(ring).left(ring).right(ring).h(px(wall + radius)).rounded_t(px(radius)).bg(light);
+    // The top wall's light fades into the others on the walls' own surface: a band of its own, under twice its
+    // radius tall, would have its corners cut by gpui to half its height and bite into the socket's ring.
+    let reach = (wall + radius) / (height - 2.0 * theme::KEY_RING);
+    let light = linear_gradient(180.0, linear_color_stop(lit(theme::KEY_TOP_WALL), 0.0), linear_color_stop(lit(theme::KEY_WALLS), reach));
+    let walls = div().absolute().inset(ring).rounded(px(radius)).bg(light);
     let dish = linear_gradient(180.0, linear_color_stop(lit(theme::KEY_FACE.0), 0.0), linear_color_stop(lit(theme::KEY_FACE.1), 1.0));
     let inset = theme::KEY_RING + wall;
     let foot = theme::KEY_RING + theme::KEY_FOOT;
     let face = div().absolute().top(px(inset)).left(px(inset)).right(px(inset)).bottom(px(foot));
     // Concentric with the key's corners; a foot corner, inset more below than aside, takes the mean of the two.
     let face = face.rounded_t(px(theme::KEY_RADIUS - inset)).rounded_b(px(theme::KEY_RADIUS - (inset + foot) / 2.0));
-    div().absolute().inset_0().child(walls).child(top).child(face.bg(dish))
+    div().absolute().inset_0().child(walls).child(face.bg(dish))
 }
 
 /// The bar's rule between its groups.

@@ -17980,5 +17980,12 @@
     "status": "done",
     "title": "Studio: the keycap's face concentric with its key, the walls even around the corners",
     "detail": "The face took a radius of its own (6.4 pt) inside a key of 8.4 pt inset by 4, so the walls thinned and thickened around each corner. The face's radius is now the key's less its inset: 4.4 pt at its top, and at its foot, inset 5 below and 4 aside, the key's less the mean of the two."
+  },
+  {
+    "id": 5495,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: the keycap's top corners keep the socket's ring, the top wall's light laid on the walls themselves",
+    "detail": "The top wall was a band 10.4 pt tall rounded at 7.4 pt; gpui cuts a corner's radius to half the shorter side, 5.2 pt, so the band's corners bit into the socket's ring, which vanished in the top corners. The light now fades on the walls' own surface, the whole key tall, its corners at their true radius."
   }
 ]
