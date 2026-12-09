@@ -3,7 +3,7 @@
 
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{Context, Div, EdgesRefinement, FontWeight, Hsla, InteractiveElement, ParentElement, Rgba, SharedString, Styled, div, linear_color_stop, linear_gradient, px};
+use gpui::{Context, Div, EdgesRefinement, FontWeight, Hsla, InteractiveElement, MouseButton, ParentElement, Rgba, SharedString, Styled, div, linear_color_stop, linear_gradient, px};
 use oni_library::journal::{Kind, medal_detail};
 use oni_settings::Medal;
 use std::collections::{BTreeSet, HashMap};
@@ -80,16 +80,47 @@ pub fn disc(at: usize, size: f32, given: bool, group: Option<SharedString>) -> D
     div().relative().size(px(size)).flex_none().rounded_full().bg(rim).child(face).child(ruled).child(figure)
 }
 
-/// A tile's medal at its foot, none without one.
-pub fn badge(medal: Medal) -> Option<Div> {
+/// A tile's medal at its foot, none without one; it gives way to the tile's keys under the hand of `group`.
+pub fn badge(medal: Medal, group: SharedString) -> Option<Div> {
     let at = place(medal)?;
-    Some(div().absolute().left(px(theme::SPACE_SM)).bottom(px(10.0)).child(disc(at, theme::MEDAL_SIZE, true, None)))
+    let badge = div().absolute().left(px(theme::SPACE_SM)).bottom(px(10.0)).child(disc(at, theme::MEDAL_SIZE, true, None));
+    Some(badge.group_hover(group, |s| s.invisible()))
 }
+
+/// A tile's medal key: its medal and a hair round it.
+const TILE_KEY: f32 = theme::MEDAL_SIZE + theme::SPACE_XS;
 
 impl Studio {
     /// The medal on the open photo, or on every photo the gallery selects.
     pub fn lay_medal(&mut self, medal: Medal, cx: &mut Context<Self>) {
         let targets: Vec<String> = if self.editing { vec![self.path().to_string()] } else { self.selected.iter().map(|&i| self.paths[i].clone()).collect() };
+        self.lay_medal_on(targets, medal, cx);
+    }
+
+    /// A tile's own key: the medal on that photo alone, the one it wears taken off.
+    pub fn tile_medal(&mut self, i: usize, medal: Medal, cx: &mut Context<Self>) {
+        let Some(path) = self.paths.get(i).cloned() else { return };
+        let worn = self.medals.get(&path).copied().unwrap_or_default();
+        self.lay_medal_on(vec![path], if worn == medal { Medal::None } else { medal }, cx);
+    }
+
+    /// A tile's three medals, where its own lies, shown while the hand is on tile `group`; its own medal lit.
+    pub fn tile_keys(&self, i: usize, group: SharedString, cx: &Context<Self>) -> Div {
+        let worn = self.paths.get(i).and_then(|p| self.medals.get(p)).copied().unwrap_or_default();
+        let keys = [Medal::Gold, Medal::Silver, Medal::Bronze].into_iter().enumerate().map(|(k, medal)| {
+            let name = SharedString::from(format!("tile-{i}-medal-{}", k + 1));
+            let key = div().id(name.clone()).group(name.clone()).size(px(TILE_KEY)).flex().items_center().justify_center().cursor_pointer();
+            let key = key.child(disc(k + 1, theme::MEDAL_SIZE, worn == medal, Some(name.clone()))).child(crate::geom::probe(name.to_string()));
+            key.on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, _w, cx| {
+                cx.stop_propagation();
+                this.tile_medal(i, medal, cx);
+            }))
+        });
+        let at = theme::SPACE_SM - (TILE_KEY - theme::MEDAL_SIZE) / 2.0;
+        div().absolute().left(px(at)).bottom(px(10.0 - (TILE_KEY - theme::MEDAL_SIZE) / 2.0)).flex().invisible().group_hover(group, |s| s.visible()).children(keys)
+    }
+
+    fn lay_medal_on(&mut self, targets: Vec<String>, medal: Medal, cx: &mut Context<Self>) {
         let written = self.store.lay_medal(&targets, medal);
         self.notice = self.store.failure.take().or(self.notice.take());
         for path in written {

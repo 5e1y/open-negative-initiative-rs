@@ -17882,5 +17882,12 @@
     "status": "done",
     "title": "Studio: Crop's head and the Projects column as the app's",
     "detail": "Crop's title carries the app's help mark, its note saying how the frame moves and how it is kept or undone, and its canvas lays no Presets tab, as the app's Crop shows none. The Projects tab opens on the list's layout and filter, as the editor's strip does, lists its projects or, with none, the app's empty note, and holds the New Project key at its foot in place of a heading's +."
+  },
+  {
+    "id": 5481,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: a tile's medal keys under the hand, as the app's",
+    "detail": "Under the hand a gallery tile shows its three medals where its own lies, the one it wears lit; a press rates that photo alone, whatever the selection, and a second press on the medal it wears takes it off. Its medal gives way to the keys meanwhile, and the ONI Trash shows none."
   }
 ]

@@ -19,6 +19,23 @@ fn a_medal_is_laid_kept_and_filtered_on() {
 }
 
 #[test]
+fn a_tile_s_own_medal_key_rates_that_photo_alone_and_a_second_press_takes_it_off() {
+    let root = Root::new("tile-medals");
+    let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = [
+        "wait 2000", "select 0", "hover tile-2 0.5 0.5", "wait 300", "click tile-2-medal-2 0.5 0.5", "wait 800", "state silver",
+        "hover tile-2 0.5 0.5", "click tile-2-medal-2 0.5 0.5", "wait 800", "state off",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let silver = root.state("silver");
+    assert_eq!(silver["medals"]["C.tif"], "Silver", "the hovered tile takes the medal: {}", silver["medals"]);
+    assert_ne!(silver["medals"]["A.tif"], "Silver", "twin: the selected photo is not rated");
+    assert_eq!(common::loaded(&frames[2]).label, oni_settings::Medal::None, "a second press takes it off");
+    assert_eq!(root.state("off")["medals"]["C.tif"], "None", "the tile shows it off");
+}
+
+#[test]
 fn a_roll_never_prepared_is_prepared_as_digital_and_opens() {
     let root = Root::new("prepare");
     let frames: Vec<_> = ["A.tif", "B.tif"].iter().map(|n| root.scans().join(n)).collect();

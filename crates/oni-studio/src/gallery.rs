@@ -151,7 +151,10 @@ impl Studio {
             if let Some(t) = self.tiles.get(path) {
                 tile = tile.child(img(t.clone()).size_full().object_fit(ObjectFit::Contain));
             }
-            tile = tile.relative().children(self.medals.get(path).copied().and_then(crate::medals::badge));
+            let group = SharedString::from(format!("tile-group-{i}"));
+            let badge = self.medals.get(path).copied().and_then(|m| crate::medals::badge(m, group.clone()));
+            let keys = (!self.trash_open).then(|| self.tile_keys(i, group.clone(), cx));
+            tile = tile.relative().group(group).children(badge).children(keys);
             if picked {
                 let inner = div().absolute().inset(px(2.0)).rounded(px(10.0)).border_1().border_color(c(theme::SCRIM));
                 tile = tile.child(div().absolute().inset_0().rounded(theme::radius_card()).border_2().border_color(c(theme::SELECTED)).child(inner));
