@@ -146,6 +146,7 @@ impl Render for Studio {
             .child(body)
             .children(self.settings_sheet(cx))
             .children(self.export_sheet_view(cx))
+            .children(self.papers_view(cx))
     }
 }
 

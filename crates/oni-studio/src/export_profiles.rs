@@ -42,6 +42,12 @@ impl Studio {
         .detach();
     }
 
+    /// The profiles walked again, as one was installed or removed.
+    pub fn relist_profiles(&mut self, cx: &mut Context<Self>) {
+        self.export_sheet.profiles.walking = false;
+        self.list_profiles(cx);
+    }
+
     /// Custom: the last profile chosen, else the first usable one installed, else none until one is chosen or loaded.
     pub fn pick_custom(&mut self, cx: &mut Context<Self>) {
         let last = Preferences::load(&self.support).string(LAST_PROFILE).map(str::to_string);
@@ -56,7 +62,7 @@ impl Studio {
         }
     }
 
-    fn choose_profile(&mut self, p: OutputProfile, cx: &mut Context<Self>) {
+    pub fn choose_profile(&mut self, p: OutputProfile, cx: &mut Context<Self>) {
         let _ = Preferences::load(&self.support).set(LAST_PROFILE, Value::from(p.path.clone()));
         self.export_sheet.profiles.pending = false;
         let mut s = self.export_kept();
@@ -139,9 +145,12 @@ impl Studio {
         let load = div().id("load-profile").h(px(28.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
         let load = load.font_weight(FontWeight::SEMIBOLD).cursor_pointer().child(tr("Load a Profile…").to_string());
         let load = load.on_click(cx.listener(|this, _e, window, cx| this.ask_profiles(window, cx)));
+        let papers = div().id("get-papers").h(px(28.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
+        let papers = papers.font_weight(FontWeight::SEMIBOLD).cursor_pointer().child(tr("Get Paper Profiles…").to_string());
+        let papers = papers.on_click(cx.listener(|this, _e, _w, cx| this.open_papers(cx)));
         let only = Preferences::load(&self.support).bool(PROOF_COLOUR_ONLY).unwrap_or(false);
         let only = chosen.is_some().then(|| switch("colour-only", tr("Show only colour variation (not recommended)"), only, Studio::flip_colour_only, cx));
-        let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(list).child(div().flex().child(load)).children(only);
+        let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(list).child(div().flex().gap(px(theme::SPACE_SM)).child(load).child(papers)).children(only);
         Some(section(tr("Profile"), body.into_any_element(), ""))
     }
 }

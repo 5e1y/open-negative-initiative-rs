@@ -20,8 +20,9 @@
 //! from the top and `version <i> [add]`, a version, `add` comparing it with the key chosen before. `info
 //! <name|body|lens|month|day|year> <text>` types the gallery's Info field and commits it, `focus-info <which>`
 //! gives that field the keys and `stroke <key>` presses a key where the keys are. `export-sheet` opens or
-//! closes the export's sheet and `export-set <as|preset|format|space|hdr|zip|profile|colour-only> <index>` or
-//! `export-set <size|quality|artist|copyright|preset-name> <text>` sets it, `export-set
+//! closes the export's sheet and `export-set
+//! <as|preset|format|space|hdr|zip|profile|colour-only|papers|maker|install-paper|uninstall-paper> <index>` or
+//! `export-set <size|quality|artist|copyright|preset-name|paper-filter> <text>` sets it, `export-set
 //! <save-preset|rename-preset|remove-preset> 0` saves, renames or removes a preset of the person's, `export-set
 //! load <file>` loads an ICC profile as Load a Profile… does. `nav <folder name>` presses the library column's
 //! row of that name (`library` its heading) and `nav-fold <folder name>` its chevron. `mouse <x> <y> <x2> <y2>`

@@ -26,6 +26,7 @@ pub struct Sheet {
     /// The name a preset is saved or renamed under.
     pub name: Option<Entity<Field>>,
     pub profiles: crate::export_profiles::Profiles,
+    pub papers: crate::export_papers::Papers,
 }
 
 /// What a typed field writes: the size, the quality, the artist, the copyright.
@@ -70,6 +71,7 @@ impl Studio {
         }
         self.lay_preset_name(window, cx);
         self.list_profiles(cx);
+        self.lay_paper_filter(window, cx);
         let texts = self.export_texts();
         for (f, text) in self.export_sheet.fields.iter().flatten().zip(texts) {
             f.update(cx, |f, cx| f.hold(&text, window, cx));
@@ -179,9 +181,17 @@ impl Studio {
             "preset" => Studio::pick_preset,
             "profile" => Studio::pick_profile,
             "colour-only" => Studio::flip_colour_only,
+            "papers" => |s, _, cx| s.open_papers(cx),
+            "maker" => Studio::pick_paper_source,
+            "install-paper" => Studio::install_paper,
+            "uninstall-paper" => Studio::uninstall_paper,
             "save-preset" => Studio::save_export_preset,
             "rename-preset" => Studio::rename_export_preset,
             "remove-preset" => Studio::remove_export_preset,
+            "paper-filter" => {
+                let f = self.export_sheet.papers.filter.clone();
+                return f.into_iter().for_each(|f| f.update(cx, |f, cx| f.typed(value, cx)));
+            }
             "preset-name" => {
                 let f = self.export_sheet.name.clone();
                 return f.into_iter().for_each(|f| f.update(cx, |f, cx| f.typed(value, cx)));

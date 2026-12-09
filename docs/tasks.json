@@ -17268,5 +17268,12 @@
     "status": "done",
     "title": "oni-studio: the export's Custom space on an installed ICC profile, as the app's",
     "detail": "The export sheet's spaces end on Custom, as the app's: it lands on the last profile chosen, else the first usable RGB printer profile installed, else waits for one; the profiles are walked once off the interface thread (the person's folder, the system's and ColorSync's, through `OutputProfile::installed`), listed with the app's titles, the chosen one lit; Load a Profile… installs ICC files or a maker's zip into the person's profiles (`export_card::user_profiles`, now public) and chooses the first, what was left out said as the app says it; Show only colour variation proofs the canvas on the profile's colours alone. Scripted with HOME redirected: a Selphy profile loaded lands in the redirected folder and is chosen, A1 exported carries it and reads apart from its sRGB export."
+  },
+  {
+    "id": 5419,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Get Paper Profiles…, the makers' and labs' ICC profiles, as the app's sheet",
+    "detail": "Under the Custom space, Get Paper Profiles… opens the app's sheet: the sources that list their profiles here first, the others by their page; a direct source's page read off the interface thread through the app's own web reader (a later choice drops an earlier page), its profiles filtered by every word typed, each installed through `InstallRecord::adopt` into the person's profiles and chosen for the export, or put in the Trash with the export leaving it when it was in use, the app's messages said under the list. `oni_colour` re-exports `Url` so the studio names a link without a dependency of its own. Scripted with HOME redirected: WhiteWall's page lists its profiles, Pro Velvet installed lands in the redirected folder, chosen, recorded and shown Uninstall; 'crystal velvet' leaves three rows. The Trash step was not run, to keep the owner's Trash clean."
   }
 ]

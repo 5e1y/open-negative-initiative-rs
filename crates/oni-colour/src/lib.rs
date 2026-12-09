@@ -19,6 +19,8 @@ pub use gamut::Display;
 pub use legs::{Back, Leg, Legs, Quantised};
 pub use paper::PaperCorrection;
 pub use paper_source::{InstallRecord, PaperSource, Reach};
+/// A maker's link, as `PaperSource` lists them.
+pub use url::Url;
 pub use profile::OutputProfile;
 pub use proof::{Cube, Proof};
 pub use space::Space;
