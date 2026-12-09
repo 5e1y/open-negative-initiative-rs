@@ -45,6 +45,7 @@ pub struct Studio {
     /// The photos of the folder in the ONI Trash, and whether the gallery shows them alone.
     pub trashed: std::collections::BTreeSet<String>,
     pub trash_open: bool,
+    pub settings_open: bool,
     pub marking: bool,
     pub panel_hidden: bool,
     pub menus_laid: Option<crate::menus::Titles>,
@@ -331,6 +332,8 @@ impl Studio {
     pub fn key(&mut self, e: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
         let k = &e.keystroke;
         match (k.key.as_str(), k.modifiers.platform, k.modifiers.shift, self.editing) {
+            // The sheet holds the keys while it is open, Escape closing it.
+            (key, false, _, _) if self.settings_open => drop((key == "escape").then(|| self.toggle_settings(cx))),
             ("left", false, _, true) => self.walk(-1, cx),
             ("right", false, _, true) => self.walk(1, cx),
             ("escape", false, _, true) => {

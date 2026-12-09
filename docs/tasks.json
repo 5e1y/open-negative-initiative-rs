@@ -17142,5 +17142,12 @@
     "status": "done",
     "title": "oni-studio: Move to ONI Trash, Restore and the trash's view",
     "detail": "File > Move to ONI Trash (⌘⌫, Move {count} Photos to ONI Trash for several) marks the selection, or the open photo, in its sidecar and hides it, its file never touched: store.mark_begun, oni_core::store::mark_run off the interface thread, store.mark_landed as one step, the app's notice (One photo moved to the ONI Trash.); in the editor the next photo shown opens. View > Open the ONI Trash shows the folder's photos marked alone (Close the ONI Trash, new text in French and Spanish), ONI Trash Is Empty said when none; Restore (⇧⌘⌫) clears the marks of the photos it selects. The medals' read takes the marks too (medals::read gives both), and the photo shown and the selection stay among the photos shown after every read. Step `trash-view`. Seen live on two photos: ⌘⌫ empties the folder's view, the trash shows both, ⇧⌘⌫ brings one back, ⌘Z sends it back to the trash, the sidecars carrying the marks."
+  },
+  {
+    "id": 5401,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Settings (⌘,), the app's choices the studio reads",
+    "detail": "ONI > Settings… (⌘,) opens a sheet over the window, Escape or Close or a press beside it closing it, the keys held while open: Language (Automatic, English, Français, Español: oni_i18n set at once, the menus laid again), Colour Filtration (Temperature and Tint or C, M and Y, the Colour block's sliders following), Decode RAW files at full resolution (oni_app::render::FULL_DECODE, now also read at launch, from the next photo opened), Auto White Point after Prepare and Auto White Balance (Off to Cold, the modes made current so every rest lays them), each with the app's own words and preference key. Step `settings` and `setting <name> <i>`. Seen live in the editor: the sheet in French, switched to English, C, M and Y, full decode and Warm written to preferences.json, the panel showing C, M and Y once closed."
   }
 ]

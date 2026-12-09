@@ -12,7 +12,7 @@ actions!(
     studio,
     [
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
-        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, CopySettings, PasteSettings, SelectAll
+        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll
     ]
 );
 
@@ -63,6 +63,7 @@ pub fn install(cx: &mut App) {
         KeyBinding::new("cmd-shift-m", Mirror, None),
         KeyBinding::new("cmd-shift-g", NewRoll, None),
         KeyBinding::new("cmd-backspace", Remove, None),
+        KeyBinding::new("cmd-,", OpenSettings, None),
         KeyBinding::new("cmd-shift-backspace", Restore, None),
         KeyBinding::new("cmd-a", SelectAll, None),
     ]);
@@ -84,7 +85,7 @@ pub fn lay(cx: &App, t: &Titles) {
     let trash = if t.trash_open { tr("Close the ONI Trash") } else { tr("Open the ONI Trash") };
     let sep = MenuItem::separator;
     cx.set_menus([
-        Menu { name: "ONI".into(), items: vec![item(tr("Hide ONI"), Hide), sep(), item(tr("Quit ONI"), Quit)], disabled: false },
+        Menu { name: "ONI".into(), items: vec![item(tr("Settings…"), OpenSettings), sep(), item(tr("Hide ONI"), Hide), sep(), item(tr("Quit ONI"), Quit)], disabled: false },
         menu(tr("File"), vec![
             item(tr("Open Folder…"), OpenFolder),
             item(tr("Export…"), Export),
@@ -146,6 +147,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Remove, _w, cx| this.move_to_trash(cx)))
             .on_action(cx.listener(|this, _: &Restore, _w, cx| this.restore(cx)))
             .on_action(cx.listener(|this, _: &ToggleTrash, _w, cx| this.toggle_trash(cx)))
+            .on_action(cx.listener(|this, _: &OpenSettings, _w, cx| this.toggle_settings(cx)))
             .on_action(cx.listener(|this, _: &CopySettings, _w, _cx| this.copy_settings()))
             .on_action(cx.listener(|this, _: &PasteSettings, window, cx| this.paste_settings(window, cx)))
             .on_action(cx.listener(|this, _: &SelectAll, _w, cx| if !this.editing { this.select_all(cx) }))

@@ -94,6 +94,8 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::JoinRoll => drop(studio.update(cx, |s, cx| s.join_roll(cx))),
             Step::NewRoll => drop(studio.update(cx, |s, cx| s.new_roll_unasked(cx))),
             Step::TrashView => drop(studio.update(cx, |s, cx| s.toggle_trash(cx))),
+            Step::Settings => drop(studio.update(cx, |s, cx| s.toggle_settings(cx))),
+            Step::Setting(name, i) => drop(studio.update(cx, |s, cx| s.setting(&name, i, cx))),
             Step::Detect => {
                 let _ = studio.update(cx, |s, cx| {
                     if let Some(m) = oni_params::mode::all().iter().copied().find(|m| m.finder().is_some()) {

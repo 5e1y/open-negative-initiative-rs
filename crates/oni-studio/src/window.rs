@@ -127,8 +127,10 @@ impl Render for Studio {
             .text_size(px(theme::BODY_SIZE))
             .text_color(c(theme::TEXT))
             .bg(c(theme::CANVAS))
+            .relative()
             .child(self.bar(cx))
             .child(body)
+            .children(self.settings_sheet(cx))
     }
 }
 
@@ -197,6 +199,8 @@ pub fn run() {
     oni_app::measuring::set_folders(&support, Some(patches.clone()));
     let preferences = oni_app::preferences::Preferences::load(&support);
     preferences.auto_modes().make_current();
+    let whole = preferences.bool(oni_app::preferences::FULL_DECODE).unwrap_or(false);
+    oni_app::render::FULL_DECODE.store(whole, std::sync::atomic::Ordering::Relaxed);
     oni_i18n::set(oni_app::language::resolved(oni_app::language::chosen(&preferences)));
     let stored = preferences.value(oni_measure::roll::BASE_RADIUS_KEY).and_then(|v| v.as_f64());
     let base_radius = oni_measure::pipette::radius(stored.unwrap_or(oni_measure::roll::BASE_RADIUS));
@@ -297,6 +301,7 @@ pub fn run() {
                     roll: None,
                     trashed,
                     trash_open: false,
+                    settings_open: false,
                     marking: false,
                     panel_hidden: false,
                     menus_laid: None,
