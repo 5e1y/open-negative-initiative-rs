@@ -92,6 +92,9 @@ impl Studio {
             .child(div().text_size(px(theme::TITLE_SIZE)).font_weight(gpui::FontWeight::BOLD).child("ONI"))
             .child(div().flex_1().text_color(c(theme::TEXT_SECONDARY)).child(name))
             .children(self.notice.clone().map(|n| div().text_color(c(theme::TEXT_TERTIARY)).child(n)))
+            .children(self.exporting.clone().map(|stop| {
+                key("export-stop", oni_i18n::tr("Stop")).on_click(move |_e, _w, _cx| stop.store(true, std::sync::atomic::Ordering::Relaxed))
+            }))
             .child(key("export", oni_i18n::tr("Export")).on_click(cx.listener(|this, _e, window, cx| this.export(window, cx))))
             .when(!self.editing, |bar| bar.child(key("edit", oni_i18n::tr("Edit")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx)))))
             .when(self.editing, |bar| {
@@ -296,7 +299,7 @@ pub fn run() {
                     held: None,
                     support: support.clone(),
                     selected: std::collections::BTreeSet::from([0]),
-                    exporting: false,
+                    exporting: None,
                     apart: std::sync::Arc::default(),
                 };
                 // The open photo's last edits written as the window closes or the app quits.

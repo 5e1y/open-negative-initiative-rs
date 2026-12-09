@@ -16995,5 +16995,12 @@
     "status": "done",
     "title": "oni-studio: the year's journal kept as the app keeps it",
     "detail": "The studio noted nothing in the year's journal but its exports, so Wrapped missed its work and the app's launch, which prepares the photo opened last from the journal, never saw a photo the studio opened. Studio::journal_opened notes Opened and keeps the settings as the ground; each flush notes one Edited a settings row the rest moved (oni_core::parameters' carry, as the app's journal_settled); a paste notes Pasted with the photos it changed, a Prepare Measured with the frames landed, a balance segment pressed Balanced. An automation that reads nothing now says the catalogue's Nothing changed. rather than an untranslated sentence. Seen live on roll #8: Opened, Edited Exposure and Contrast, Opened, Pasted 1, Edited Exposure and Contrast, in that order."
+  },
+  {
+    "id": 5380,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the export's Stop key and the app's words for each of its states",
+    "detail": "While an export runs the bar holds a Stop key beside its line, raising the flag write_batch reads between files, as the app's export card's Stop. The line is the app's own export::subtitle in every state: Writing {progress} of {count}… as files land, Stopped after {n} files were written. once stopped. Step `stop-export`. Seen live on three NEFs of roll #8: Writing 0 of 3…, stopped after the second, two files in the folder and the bar saying so."
   }
 ]

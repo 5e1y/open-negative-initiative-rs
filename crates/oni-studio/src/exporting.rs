@@ -68,7 +68,7 @@ impl Studio {
 
     /// Its key: a save panel for one photo, a folder for several, a clash asked about, then the files written.
     pub fn export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.exporting {
+        if self.exporting.is_some() {
             return;
         }
         let b = self.prepared(cx);
@@ -114,8 +114,10 @@ impl Studio {
     /// how it ended; each file written is noted in the year's journal, as the app notes it.
     pub fn write_export(&mut self, b: Batch, destinations: Vec<PathBuf>, replacing: bool, cx: &mut Context<Self>) {
         let Some(editor) = self.renderer.engine.get().cloned() else { return };
-        self.exporting = true;
-        self.notice = Some(tr("Exporting…").to_string());
+        let stop = std::sync::Arc::new(AtomicBool::new(false));
+        self.exporting = Some(stop.clone());
+        let targets: Vec<Target> = b.photos.iter().map(|p| Target { path: p.path.clone(), settings: p.settings.clone() }).collect();
+        self.notice = Some(export::subtitle(&targets, true, 0, None));
         cx.notify();
         let (artist, copyright) = (b.artist, b.copyright);
         let jobs: Vec<batch::Job> = b
@@ -127,7 +129,7 @@ impl Studio {
                 batch::Job { target: Target { path: p.path, settings: p.settings }, destination, metadata: p.line.row.metadata, typed }
             })
             .collect();
-        let (apart, support, export, total) = (self.apart.clone(), self.support.clone(), b.export, jobs.len());
+        let (apart, support, export) = (self.apart.clone(), self.support.clone(), b.export);
         let (tx, mut rx) = futures::channel::mpsc::unbounded();
         std::thread::Builder::new()
             .name("export".into())
@@ -136,7 +138,7 @@ impl Studio {
                 let mut ledger = Ledger::in_support(&support);
                 let journal = oni_library::journal::Journal::in_support(&support);
                 let mut done = 0;
-                let (end, _) = batch::write_batch(&engine, &jobs, &export, &mut ledger, replacing, &AtomicBool::new(false), |i| {
+                let (end, _) = batch::write_batch(&engine, &jobs, &export, &mut ledger, replacing, &stop, |i| {
                     let subject = oni_library::paths::canonical(&jobs[i].target.path);
                     journal.note(oni_library::journal::Kind::Exported, Some(&subject), 0, 0, None, oni_settings::Date::now());
                     done += 1;
@@ -146,15 +148,20 @@ impl Studio {
             })
             .expect("export thread");
         cx.spawn(async move |this, cx| {
+            let mut written = 0;
             while let Some(heard) = futures::StreamExt::next(&mut rx).await {
                 let _ = this.update(cx, |this, cx| {
                     this.notice = Some(match heard {
-                        Ok(done) => format!("{} {}", tr("Exporting…"), tr!("{done} of {total}", done = done, total = total)),
+                        Ok(done) => {
+                            written = done;
+                            export::subtitle(&targets, true, done, None)
+                        }
                         Err(end) => {
-                            this.exporting = false;
+                            this.exporting = None;
                             match end {
                                 batch::End::Failed(_, e) => format!("{}: {e}", tr("Export Failed")),
-                                _ => tr("Done").to_string(),
+                                batch::End::Stopped => export::subtitle(&targets, false, written, Some(written)),
+                                batch::End::Done => tr("Done").to_string(),
                             }
                         }
                     });

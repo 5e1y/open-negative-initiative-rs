@@ -70,8 +70,8 @@ pub struct Studio {
     pub selected: std::collections::BTreeSet<usize>,
     /// The support folder, where the export settings and the ledger of earlier exports live.
     pub support: std::path::PathBuf,
-    /// An export under way, and the engine apart from the canvas's that writes them, made at the first.
-    pub exporting: bool,
+    /// An export under way, its Stop raised between files, and the engine apart from the canvas's that writes them.
+    pub exporting: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     pub apart: std::sync::Arc<std::sync::OnceLock<oni_app::render::Shared>>,
 }
 
