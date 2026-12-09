@@ -53,6 +53,7 @@ pub fn block(tab: Tab, name: &str, prefs: Prefs, eyes: &dyn Eyes, path: &str, li
     for k in params.iter().filter_map(|p| p.slider()) {
         next = k.knob.set(&next, k.rest.of(k.knob, live, modes));
     }
+    params.iter().filter_map(|p| p.clears).for_each(|clear| clear(&mut next));
     params.iter().flat_map(|p| &p.automations).fold(next, |next, a| a.rest(eyes, path, live, next))
 }
 

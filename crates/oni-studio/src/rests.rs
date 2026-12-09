@@ -41,6 +41,7 @@ fn edited() -> Vec<PipelineSettings> {
     let mut negative = PipelineSettings::rest(ConversionMode::Negative, true);
     negative.balance_filters = Some([0.05, 0.02, -0.01]);
     negative.auto_white_point = Some(0.03);
+    negative.flat_field.mask = oni_settings::frame::FlatFieldMask::ValoiEasy35V1;
     let digital = PipelineSettings::rest(ConversionMode::Digital, true).picking(VirtualStock::all()[2]);
     [negative, digital]
         .into_iter()
@@ -61,12 +62,12 @@ fn module_block(s: &PipelineSettings, b: Block) -> Option<(Tab, &'static str)> {
     oni_params::all().iter().find(|p| p.slider().is_some_and(|k| k.knob == f.knob())).map(|p| (p.tab, p.block))
 }
 
-/// Every block's reset lays what the app's lays; the flat field's alone is left out, the app's clearing the flat picked
-/// with it, a mode's state the module's sliders do not hold. Twin: eyes that keep nothing miss the Colour and Lighting.
+/// Every block's reset lays what the app's lays, the flat field's clearing the mask picked. Twin: eyes that keep nothing
+/// miss the Colour and Lighting, and a flat field's sliders rested alone keep the mask.
 #[test]
 fn a_blocks_reset_lays_what_the_apps_lays() {
     for s in edited() {
-        for b in Block::ALL.into_iter().filter(|b| *b != Block::FlatField) {
+        for b in Block::ALL {
             let Some((tab, name)) = module_block(&s, b) else { continue };
             let ours = rest::block(tab, name, Prefs::default(), &Kept(true), "photo", &s);
             assert_eq!(format!("{ours:?}"), format!("{:?}", app_block(&s, b)), "{b:?} on {:?}", s.mode);
@@ -77,6 +78,11 @@ fn a_blocks_reset_lays_what_the_apps_lays() {
         let (tab, name) = module_block(s, b).expect("shown");
         assert_ne!(rest::block(tab, name, Prefs::default(), &Kept(false), "photo", s), app_block(s, b), "{b:?}");
     }
+    let (tab, name) = module_block(s, Block::FlatField).expect("shown with its mask");
+    assert_eq!(rest::block(tab, name, Prefs::default(), &Kept(true), "photo", s), app_block(s, Block::FlatField));
+    let sliders = oni_params::in_block(tab, name).filter_map(|p| p.slider());
+    let rested = sliders.fold(s.clone(), |next, k| k.knob.set(&next, k.rest.of(k.knob, s, Modes::current())));
+    assert_ne!(rested, app_block(s, Block::FlatField), "the mask stays without the block's clearing");
 }
 
 /// The photo's reset lays what the app's Reset lays (`reset_frames_read`); twin, eyes that keep nothing miss it.

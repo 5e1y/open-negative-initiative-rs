@@ -20,7 +20,8 @@ pub(super) fn all() -> Vec<Param> {
     let gain = |id, label, knob| slider(id, label, FILTRATION, Stage::Window, gains, Slider::on(knob, Gains::RANGE, Readout::Stops)).rest(Rest::Gains);
     let range = oni_settings::axis::density_axis::mosaic_range();
     vec![
-        slider("flat.amount", "Amount", FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldAmount, FlatField::AMOUNT_RANGE, Readout::Percent)),
+        slider("flat.amount", "Amount", FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldAmount, FlatField::AMOUNT_RANGE, Readout::Percent))
+            .clears(|s| s.flat_field = FlatField::default()),
         slider("flat.temperature", "Temperature", FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTemperature, FlatField::COLOUR_RANGE, Readout::SignedPercent))
             .axis(Axis::Warmth),
         slider("flat.tint", "Tint", FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTint, FlatField::COLOUR_RANGE, Readout::SignedPercent)).axis(Axis::Tint),

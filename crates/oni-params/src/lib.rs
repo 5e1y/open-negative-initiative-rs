@@ -71,6 +71,8 @@ pub struct Param {
     pub automations: Vec<Box<dyn Automation>>,
     /// Whether the panel shows it on this photo.
     pub shown: fn(&PipelineSettings, Prefs) -> bool,
+    /// What its block's reset takes away besides its value: the texture it applies, picked elsewhere.
+    pub clears: Option<fn(&mut PipelineSettings)>,
 }
 
 impl Param {

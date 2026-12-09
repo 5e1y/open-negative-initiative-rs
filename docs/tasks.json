@@ -16946,5 +16946,12 @@
     "status": "done",
     "title": "oni-studio: Prepare's film stock and the folder marked a roll, as the app's film step",
     "detail": "The studio's Prepare column offers the film stock under its button, the stocks the film type takes under their brands (oni_app::stocks::every_by_brand filtered by prepare::prepared_on, a generic one's name translated); a film type pressed keeps the stock picked where it takes it, else its generic one. A negative, black and white or slide roll is measured on that stock and its folder marked a roll on it in the measure's own step, as the app's roll_marker_at writes it (the folder's film, else one named after the folder, its stock the one picked); a digital roll is shot on that stock's film (digital_base). Steps `stocks` and `stock <key>`. Checked live: two fresh NEFs of roll #8 prepared on Portra 800, their dye set kodak-portra-800, the folder's .oni-roll.json naming kodak-portra800."
+  },
+  {
+    "id": 5373,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-params: a parameter clears the texture it applies on its block's reset",
+    "detail": "A parameter of the master module says what its block's reset takes away besides its value (Param::clears): Flat-Field's Amount clears the flat field whole, its mask picked at Prepare included, as the app's block reset lays FlatField::default(). rest::block lays the sliders' rests, then what each parameter clears, then its automations. Check: a_blocks_reset_lays_what_the_apps_lays now covers every block, the flat field's on a photo holding a mask (twin: its sliders rested alone keep the mask)."
   }
 ]

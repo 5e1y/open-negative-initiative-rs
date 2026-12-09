@@ -29,17 +29,17 @@ fn digital(s: &PipelineSettings, _: Prefs) -> bool {
 
 /// A slider, shown on every photo.
 fn slider(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, control: Slider) -> Param {
-    Param { id, label, tab: at.0, block: at.1, formula, control: Control::Slider(control), stage, automations: Vec::new(), shown: always }
+    Param { id, label, tab: at.0, block: at.1, formula, control: Control::Slider(control), stage, automations: Vec::new(), shown: always, clears: None }
 }
 
 /// A choice laid as a menu.
 fn choice(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, choice: Choice) -> Param {
-    Param { id, label, tab: at.0, block: at.1, formula, control: Control::Choice(choice), stage, automations: Vec::new(), shown: always }
+    Param { id, label, tab: at.0, block: at.1, formula, control: Control::Choice(choice), stage, automations: Vec::new(), shown: always, clears: None }
 }
 
 /// Keys, one each of `automations`.
 fn keys(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, automations: Vec<Box<dyn Automation>>) -> Param {
-    Param { id, label, tab: at.0, block: at.1, formula, control: Control::Keys, stage, automations, shown: always }
+    Param { id, label, tab: at.0, block: at.1, formula, control: Control::Keys, stage, automations, shown: always, clears: None }
 }
 
 /// The builder's touches on a declared parameter.
@@ -52,6 +52,7 @@ trait Touch {
     fn on_scan(self, f: fn(f32, f64) -> f32) -> Self;
     fn shown(self, shown: fn(&PipelineSettings, Prefs) -> bool) -> Self;
     fn automation(self, a: Box<dyn Automation>) -> Self;
+    fn clears(self, f: fn(&mut PipelineSettings)) -> Self;
 }
 
 impl Touch for Param {
@@ -86,6 +87,11 @@ impl Touch for Param {
 
     fn automation(mut self, a: Box<dyn Automation>) -> Self {
         self.automations.push(a);
+        self
+    }
+
+    fn clears(mut self, f: fn(&mut PipelineSettings)) -> Self {
+        self.clears = Some(f);
         self
     }
 }
