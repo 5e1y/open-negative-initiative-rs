@@ -17345,5 +17345,12 @@
     "status": "done",
     "title": "oni-studio: the export's invitation and Settings' Sharing, as the app's",
     "detail": "Once an export writes photos, the bar shows the app's invitation beside its notice: post them on Instagram with #madewithoni, Copy (the tag to the clipboard, the key then reading Copied), Open Instagram and Don't Show Again; it stands while that notice does and goes with it, as the app's goes with its notice (`invite::Invite`, kept on the export sheet's state). Don't Show Again and Settings' new Sharing switch write the app's one preference (`exportInviteHidden`), the note naming the tag. Scripted on the test copy: an export of A1 writes a.jpg and shows the invitation; Don't Show Again hides it and writes the preference; a second export writes b.jpg with no invitation. Copy and Open Instagram were not pressed in the run, as they reach the clipboard and the browser."
+  },
+  {
+    "id": 5430,
+    "type": "docs",
+    "status": "done",
+    "title": "docs/research/build-speed.md: the studio's build measured, where its time goes, and the plan to cut it from oni-app and Slint",
+    "detail": "Measured on warm caches with real edits reverted: a studio edit builds in 3.2 s (dev) and 3.9 s (app profile), an oni-app edit in 14.0 s and 17.8 s, an oni-settings edit in 10.0 s and 22.7 s, oni-app alone taking 13.5 to 15.5 s of them; the pre-commit checks after a studio edit take about 33 s. The studio depends on all of oni-app and so on Slint and oni-ui, which it never uses: in the app profile an interface edit would make it wait on the compiled interface. It names 81 of oni-app's 123 modules; the engine's 22, 11,700 lines, touch Slint through the previews' buffer alone. The plan moves them into a crate without Slint in four steps, oni-app re-exporting each so the Slint app's paths hold, until oni-studio drops oni-app. The disk holds 12 GB free beside a 66 GB target whose caches were all used within a day."
   }
 ]
