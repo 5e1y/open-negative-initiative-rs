@@ -9,24 +9,6 @@ pub(in crate::app) fn reveal_word() -> &'static str {
     crate::platform::reveal(Platform::THIS)
 }
 
-/// Why a folder kept its name; Windows denies a folder holding a file another app has open.
-fn renamed_refused(e: &std::io::Error, platform: Platform) -> String {
-    if oni_library::refusal::held(e, platform) || oni_library::refusal::denied_on_windows(e, platform) {
-        return tr("The folder could not be renamed: a file in it is open in another app. Close that app, then try again.").into();
-    }
-    tr!("The folder could not be renamed: {error}", error = oni_library::refusal::cause(e))
-}
-
-/// `from` named `to` on the disk, as `moveItem` refuses an existing target: never over an item there,
-/// even one arriving after a look, as `rename(2)` replaces an empty folder; a change of case alone renames.
-fn renamed_on_disk(from: &str, to: &str) -> std::io::Result<()> {
-    if same_item(from, to) {
-        let rename = |from: &Path, to: &Path| std::fs::rename(from, to);
-        return oni_library::roll_folder::retried(Path::new(from), Path::new(to), &rename, &std::thread::sleep, Platform::THIS);
-    }
-    oni_library::roll_folder::rename_new(Path::new(from), Path::new(to))
-}
-
 /// "New Folder" made in `folder`, numbered as the Finder numbers one taken; the parent is in the
 /// archive's spelling and the name plain, so the path joined is too.
 fn made_inside(folder: &str) -> std::io::Result<String> {
@@ -215,7 +197,7 @@ impl Ctl {
             oni_settings::sidecar::pending::settle_under(&[Path::new(&from)]);
             rereads.settle_under(&[&from]);
             let _held = oni_settings::sidecar::held::hold_under(Path::new(&from));
-            renamed_on_disk(&from, &to)?;
+            oni_library::roll_folder::rename_folder(&from, &to)?;
             if let Some(mut film) = folders::roll(&to) {
                 film.name = name;
                 let _ = folders::set_roll(Some(&film), &to);
@@ -226,7 +208,7 @@ impl Ctl {
         self.moves_on_disk(tr("Rename"), vec![path.to_owned()], run, move |c, renamed: std::io::Result<()>| match renamed {
             Ok(()) => c.follow_folder(&old, &target, &[]),
             Err(e) => {
-                c.told(tr("Rename"), &renamed_refused(&e, Platform::THIS));
+                c.told(tr("Rename"), &oni_library::refusal::rename_refused(&e, Platform::THIS));
                 c.publish_navigator();
             }
         });
@@ -310,30 +292,5 @@ impl Ctl {
             s.nav.model.reveal(folder, &library);
         }
         self.publish_navigator();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_rename_never_replaces_a_folder_made_meanwhile() {
-        let root = std::env::temp_dir().join(format!("oni-rename-new-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let (from, to) = (root.join("Roll 3"), root.join("Portra"));
-        let (a, b) = (from.to_string_lossy().into_owned(), to.to_string_lossy().into_owned());
-        // Another app makes an empty folder of the name between the look and the rename.
-        std::fs::create_dir_all(&from).unwrap();
-        std::fs::create_dir_all(&to).unwrap();
-        let refused = renamed_on_disk(&a, &b).unwrap_err();
-        assert_eq!(refused.kind(), std::io::ErrorKind::AlreadyExists);
-        assert!(from.is_dir() && to.is_dir(), "both folders stay");
-        // Twin: a plain rename takes the empty folder's place, which the guard exists to refuse.
-        if cfg!(unix) {
-            std::fs::rename(&from, &to).unwrap();
-            assert!(!from.exists() && to.is_dir());
-        }
-        let _ = std::fs::remove_dir_all(&root);
     }
 }

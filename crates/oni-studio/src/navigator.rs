@@ -24,6 +24,8 @@ pub struct Nav {
     /// The folder the gallery shows, which the walk reveals.
     shown: String,
     rows: Vec<(String, usize)>,
+    /// The folder whose name is being typed, in its row.
+    pub renaming: Option<(String, gpui::Entity<crate::field::Field>)>,
 }
 
 /// The gallery's two columns: the library on the left, the roll's Info on the right.
@@ -48,7 +50,7 @@ impl Studio {
             let read = Places::load(&support);
             let kept = read.is_some() && !due;
             let library = read.unwrap_or(Places { version: VERSION, places: Vec::new() });
-            Nav { model: Navigation::default(), library, kept, shown: String::new(), rows: Vec::new() }
+            Nav { model: Navigation::default(), library, kept, shown: String::new(), rows: Vec::new(), renaming: None }
         });
         let folder = paths::parent(&self.paths[0]);
         if nav.shown != folder {
@@ -110,6 +112,12 @@ impl Studio {
         }
     }
 
+    /// The column's folders by name, as a check reads them.
+    pub fn library_rows(&self) -> Vec<String> {
+        let rows = self.sides.nav.as_ref().map(|n| n.rows.clone()).unwrap_or_default();
+        rows.into_iter().filter(|(p, _)| !is_heading(p)).map(|(p, _)| paths::name(&p)).collect()
+    }
+
     /// Whether the library lists `path` itself, which Remove from Library takes off it.
     pub fn listed(&self, path: &str) -> bool {
         self.sides.nav.as_ref().is_some_and(|n| n.library.contains(path))
@@ -136,10 +144,27 @@ impl Studio {
         cx.notify();
     }
 
+    /// A folder renamed on the disk: the library, its rows and the folder shown follow it; the library written where it
+    /// was read from a file.
+    pub fn nav_followed(&mut self, old: &str, new: &str) -> Option<String> {
+        let support = self.support.clone();
+        let nav = self.sides.nav.as_mut()?;
+        nav.model.follow(old, new);
+        nav.library.follow(old, new);
+        if paths::holds(old, &nav.shown) {
+            nav.shown = paths::moved(&nav.shown, old, new);
+        }
+        let failed = nav.kept.then(|| nav.library.save(&support).err()).flatten();
+        failed.map(|e| oni_i18n::tr!("The library cannot be saved: {error}", error = e))
+    }
+
     /// The column: the library's heading, then its folders, each under the one it lies in.
     pub fn nav_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let nav = self.sides.nav.as_ref()?;
         let rows = nav.rows.iter().enumerate().map(|(i, (path, depth))| {
+            if let Some((_, field)) = nav.renaming.as_ref().filter(|(p, _)| p == path) {
+                return div().pl(px(theme::SPACE_SM + STEP * *depth as f32)).child(field.clone()).into_any_element();
+            }
             let heading = is_heading(path);
             let open = if heading { !nav.model.folded.contains(LIBRARY_ROW) } else { nav.model.unfolded.contains(path) };
             let empty = nav.model.listings.get(path).is_some_and(Vec::is_empty);
@@ -176,6 +201,7 @@ impl Studio {
                 .when(!heading, |d| {
                     d.on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.folder_menu(asked.clone(), e.position, cx)))
                 })
+                .into_any_element()
         });
         let column = div().id("nav-column").w(px(WIDTH)).flex_none().h_full().overflow_y_scroll().flex().flex_col().p(px(theme::SPACE_SM));
         let column = column.bg(c(theme::PANEL)).border_r_1().border_color(c(theme::SEPARATOR)).children(rows);

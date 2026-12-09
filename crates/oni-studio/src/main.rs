@@ -108,7 +108,9 @@ mod settings;
 mod comparing;
 #[cfg(target_os = "macos")]
 mod field;
+mod field_events;
 mod field_lines;
+mod folder_rename;
 mod field_steps;
 #[cfg(target_os = "macos")]
 mod history;

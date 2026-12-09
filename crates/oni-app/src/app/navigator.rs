@@ -173,24 +173,6 @@ fn trim_spaces(text: &str) -> &str {
     text.trim_matches(|c: char| c.is_whitespace() && !matches!(c, '\n' | '\r' | '\u{0B}' | '\u{0C}' | '\u{85}' | '\u{2028}' | '\u{2029}'))
 }
 
-/// Whether two paths name one item, as a rename changing only a letter's case finds on macOS.
-fn same_item(a: &str, b: &str) -> bool {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        if let (Ok(x), Ok(y)) = (std::fs::metadata(a), std::fs::metadata(b)) {
-            return x.dev() == y.dev() && x.ino() == y.ino();
-        }
-    }
-    // Off Unix both paths resolve to the one spelling on disk when they name one item.
-    #[cfg(not(unix))]
-    if let (Ok(x), Ok(y)) = (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
-        return x == y;
-    }
-    let _ = (a, b);
-    false
-}
-
 impl State {
     /// Off its volumes or on one mounted, from the path alone.
     pub(in crate::app) fn present(&self, path: &str) -> bool {

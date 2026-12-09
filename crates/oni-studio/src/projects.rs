@@ -1,7 +1,7 @@
 //! Projects, as the app's: a curated selection across rolls kept in `State/projects.json` (`oni_library::project`), each
 //! member by its path and its print, resolved against the library index this studio keeps for the folders it reads.
 
-use crate::field::{Committed, Field};
+use crate::field::{Committed, Field, Reverted};
 use crate::studio::Studio;
 use gpui::{AppContext, Context, Entity, PromptLevel, SharedString, Window};
 use oni_i18n::{tr, trn};
@@ -266,6 +266,11 @@ impl Studio {
         let name = self.project_named(id);
         let field = cx.new(|cx| Field::new(&name, SharedString::from(tr("Project name")), window, cx));
         cx.subscribe(&field, move |this, _f, Committed(text), cx| this.renamed(id, text.trim().to_string(), cx)).detach();
+        cx.subscribe(&field, |this, _f, _: &Reverted, cx| {
+            this.projects.renaming = None;
+            cx.notify();
+        })
+        .detach();
         window.focus(&gpui::Focusable::focus_handle(field.read(cx), cx), cx);
         self.projects.renaming = Some((id, field));
         cx.notify();

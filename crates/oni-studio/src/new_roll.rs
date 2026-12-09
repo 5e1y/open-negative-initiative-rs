@@ -123,7 +123,7 @@ impl Studio {
 
     /// The gallery after a move: the folder the photo shown, or the first listed photo the disk moved, went to, the
     /// selection kept on the photos that moved with it.
-    fn follow(&mut self, moves: &[Move], cx: &mut Context<Self>) {
+    pub fn follow(&mut self, moves: &[Move], cx: &mut Context<Self>) {
         let moved = |p: &str| moves.iter().find(|m| paths::holds(&m.from, p)).map(|m| paths::moved(p, &m.from, &m.to));
         let went: Vec<(usize, String)> = self.paths.iter().enumerate().filter_map(|(i, p)| Some((i, moved(p)?))).collect();
         let Some((_, lead)) = went.iter().find(|(i, _)| *i == self.index).or(went.first()).cloned() else { return };

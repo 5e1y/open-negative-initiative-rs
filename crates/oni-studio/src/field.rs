@@ -4,7 +4,7 @@
 
 use crate::theme::{self, c};
 use gpui::{
-    App, Bounds, ClipboardItem, Context, CursorStyle, Element, ElementId, ElementInputHandler, Entity, EntityInputHandler, EventEmitter,
+    App, Bounds, ClipboardItem, Context, CursorStyle, Element, ElementId, ElementInputHandler, Entity, EntityInputHandler,
     FocusHandle, Focusable, GlobalElementId, KeyBinding, LayoutId, MouseButton, MouseDownEvent, PaintQuad, Pixels, Render, ShapedLine,
     SharedString, Style, UTF16Selection, Window, actions, div, fill, point, prelude::*, px, relative, size,
 };
@@ -41,13 +41,12 @@ pub fn bind(cx: &mut App) {
     ]);
 }
 
+pub use crate::field_events::{Committed, Edited, Reverted};
+
 /// Whether a field has the keys, which the studio's own shortcuts then leave alone.
 pub fn typing(window: &Window) -> bool {
     window.context_stack().iter().any(|c| c.contains("Field"))
 }
-
-/// The text a field committed, which differs from what it held.
-pub struct Committed(pub String);
 
 pub struct Field {
     pub(crate) focus: FocusHandle,
@@ -68,12 +67,7 @@ pub struct Field {
     pub(crate) line_height: Pixels,
 }
 
-impl EventEmitter<Committed> for Field {}
 
-/// The text as a hand changes it, before any commit: a search follows it as it rests.
-pub struct Edited(pub String);
-
-impl EventEmitter<Edited> for Field {}
 
 impl Field {
     pub fn new(text: &str, placeholder: SharedString, window: &mut Window, cx: &mut Context<Self>) -> Field {
@@ -323,6 +317,7 @@ impl Render for Field {
                 this.text = this.held.clone();
                 this.move_to(this.text.len(), cx);
                 window.blur(cx);
+                cx.emit(Reverted);
             }))
             .on_mouse_down(MouseButton::Left, cx.listener(Field::down))
             .w_full()

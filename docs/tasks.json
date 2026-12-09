@@ -17646,5 +17646,22 @@
       "crates/oni-studio/tests/flows/digital.rs",
       "crates/oni-studio/tests/flows/organising.rs"
     ]
+  },
+  {
+    "id": 5458,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: a library folder renamed from its menu",
+    "detail": "Rename… in a library folder's menu opens its name in its row; Enter renames the folder on the disk off the interface thread, every sidecar write settled and held under it, never over an item there (a change of case alone renames), a roll's marker taking the name; the library, its column and the gallery follow it, the open photo's edits written first. Escape, an empty, unchanged or refused name renames nothing; a name taken says why. The rename and its refusal move into oni-library (roll_folder::rename_folder, refusal::rename_refused), the former app calling them too. Escape now closes a project's name field as well (Field's Reverted).",
+    "files": [
+      "crates/oni-library/src/roll_folder/renaming.rs",
+      "crates/oni-library/src/refusal.rs",
+      "crates/oni-studio/src/folder_rename.rs",
+      "crates/oni-studio/src/field_events.rs",
+      "crates/oni-studio/src/navigator.rs",
+      "crates/oni-studio/src/popup.rs",
+      "crates/oni-app/src/app/navigator/folder_menu.rs",
+      "crates/oni-studio/tests/flows/context.rs"
+    ]
   }
 ]

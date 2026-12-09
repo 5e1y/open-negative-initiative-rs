@@ -29,13 +29,61 @@ fn a_folder_taken_off_the_library_keeps_its_files() {
         names
     };
     let before = listing(&root);
-    let steps = ["wait 2000", "context folder Scans", "state menu", "context pick 2", "wait 400", "state unlisted"];
+    let steps = ["wait 2000", "context folder Scans", "state menu", "context pick 3", "wait 400", "state unlisted"];
     common::run(&root, &steps, &[]);
 
     let lines = root.state("menu")["popup"].clone();
-    assert_eq!(lines, serde_json::json!(["Open", "Show in Finder", "Remove from Library"]), "the folder the library lists can leave it");
+    assert_eq!(lines, serde_json::json!(["Open", "Rename…", "Show in Finder", "Remove from Library"]), "the folder the library lists can leave it");
+    assert_eq!(root.state("menu")["library"], serde_json::json!(["Scans"]), "twin: its row is there before");
     let unlisted = root.state("unlisted");
     let notice = unlisted["notice"].as_str().unwrap_or_default();
     assert!(notice.contains("no longer in the library") && notice.contains("No file was touched"), "said as it goes: {notice}");
+    assert_eq!(unlisted["library"], serde_json::json!([]), "its row leaves the column");
     assert_eq!(listing(&root), before, "no file of the folder touched");
+}
+
+/// The keys typing `name` in the field that has the focus, after selecting what it holds.
+fn typed(name: &str) -> Vec<String> {
+    let keys = name.chars().map(|c| if c == ' ' { "stroke space".to_string() } else { format!("stroke {c}") });
+    ["stroke cmd-a".to_string()].into_iter().chain(keys).collect()
+}
+
+#[test]
+fn a_folder_renamed_from_the_library_carries_its_photos_and_the_edits_left_unwritten() {
+    let root = Root::new("folder-rename");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let opening = ["wait 2000", "edit", "until shown 4000", "set lighting.contrast 0.3", "back", "wait 300", "context folder Scans", "context pick 1"];
+    let closing = ["stroke enter", "wait 1500", "state after"];
+    let name = typed("Portra 400");
+    let steps: Vec<&str> = opening.into_iter().chain(name.iter().map(String::as_str)).chain(closing).collect();
+    common::run(&root, &steps, &[]);
+
+    let moved = root.scans().parent().unwrap().join("Portra 400");
+    assert!(!root.scans().exists() && moved.join("A.tif").exists() && moved.join("B.tif").exists(), "the folder renamed, its photos in it: {}", root.said());
+    assert!((common::kept(&moved.join("A.tif"), "lighting.contrast") - 0.3).abs() < 1e-6, "the edit made before is written and moved with A");
+    let after = root.state("after");
+    let folder = after["folder"].as_str().unwrap_or_default();
+    assert!(folder.ends_with("Portra 400"), "the gallery follows the folder: {folder}");
+    assert_eq!(after["library"], serde_json::json!(["Portra 400"]), "the library's row follows it");
+}
+
+#[test]
+fn a_folder_s_name_left_by_escape_or_taken_renames_nothing() {
+    let root = Root::new("folder-rename-refused");
+    common::roll(&root, &["A.tif"]);
+    std::fs::create_dir(root.scans().parent().unwrap().join("Taken")).unwrap();
+    let mut steps: Vec<String> = ["wait 2000", "context folder Scans", "context pick 1"].map(String::from).into();
+    steps.extend(typed("Kept"));
+    steps.extend(["stroke escape", "wait 300", "state escaped", "context folder Scans", "context pick 1"].map(String::from));
+    steps.extend(typed("Taken"));
+    steps.extend(["stroke enter", "wait 1200", "state taken"].map(String::from));
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    assert!(root.scans().join("A.tif").exists(), "the folder keeps its name and its photo");
+    assert!(!root.scans().parent().unwrap().join("Kept").exists(), "Escape renames nothing");
+    let taken = std::fs::read_dir(root.scans().parent().unwrap().join("Taken")).unwrap().count();
+    assert_eq!(taken, 0, "the folder already there is left as it was");
+    let notice = root.state("taken")["notice"].as_str().unwrap_or_default().to_string();
+    assert!(notice.contains("could not be renamed"), "a name taken says why: {notice}");
+    assert!(root.state("escaped")["notice"].is_null(), "twin: Escape says nothing");
 }

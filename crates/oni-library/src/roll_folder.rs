@@ -11,9 +11,11 @@ use std::io;
 use std::path::Path;
 
 mod carry;
+mod renaming;
 mod units;
 
 pub use carry::{Carried, PAUSES, Rename, carry, rename_new, retried, said};
+pub use renaming::rename_folder;
 pub use units::{Unit, files, plan_units};
 
 /// `base`, numbered past the names taken in `parent`.

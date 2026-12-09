@@ -56,6 +56,14 @@ pub fn held(error: &std::io::Error, platform: Platform) -> bool {
     error.kind() == std::io::ErrorKind::ResourceBusy || (platform == Platform::Windows && matches!(error.raw_os_error(), Some(32 | 33)))
 }
 
+/// Why a folder kept its name; Windows denies a folder holding a file another app has open.
+pub fn rename_refused(error: &std::io::Error, platform: Platform) -> String {
+    if held(error, platform) || denied_on_windows(error, platform) {
+        return tr("The folder could not be renamed: a file in it is open in another app. Close that app, then try again.").into();
+    }
+    oni_i18n::tr!("The folder could not be renamed: {error}", error = cause(error))
+}
+
 /// Windows' "access is denied" (5) on a rename: a file open inside the folder, more often than a right.
 pub fn denied_on_windows(error: &std::io::Error, platform: Platform) -> bool {
     platform == Platform::Windows && error.raw_os_error() == Some(5)
