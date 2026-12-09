@@ -25,6 +25,8 @@ mod modes;
 mod navigate;
 #[cfg(target_os = "macos")]
 mod panel;
+#[cfg(target_os = "macos")]
+mod pasting;
 #[cfg(test)]
 mod rests;
 #[cfg(target_os = "macos")]

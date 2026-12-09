@@ -288,7 +288,7 @@ impl Studio {
         .detach();
     }
 
-    pub fn key(&mut self, e: &KeyDownEvent, _window: &mut Window, cx: &mut Context<Self>) {
+    pub fn key(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let k = &e.keystroke;
         match (k.key.as_str(), k.modifiers.platform, k.modifiers.shift, self.editing) {
             ("z", true, false, true) => self.command(Command::Undo, cx),
@@ -301,6 +301,8 @@ impl Studio {
                 }
             }
             ("enter", false, _, false) => self.edit(cx),
+            ("c", true, false, _) => self.copy_settings(),
+            ("v", true, false, _) => self.paste_settings(window, cx),
             ("]", false, _, true) => self.resize_brush(BRUSH_STEP, cx),
             ("[", false, _, true) => self.resize_brush(-BRUSH_STEP, cx),
             ("left" | "right" | "up" | "down", false, _, false) => self.select_by(&k.key, cx),

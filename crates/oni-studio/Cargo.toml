@@ -23,6 +23,7 @@ oni-library = { path = "../oni-library" }
 oni-params = { path = "../oni-params" }
 oni-pipeline = { path = "../oni-pipeline" }
 oni-settings.workspace = true
+serde_json.workspace = true
 wgpu.workspace = true
 
 # The canvas lies in an IOSurface GPUI samples in place: macOS alone for now.

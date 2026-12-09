@@ -3,7 +3,7 @@
 //! `select <i>…`, `export <file or folder>` (the photo shown or the selection, no panel), `tab <name>`,
 //! `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points), `choose <label>`, `arm <mode>`,
 //! `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame shown, while a mode
-//! is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `brush <px>`, `fold <block>`, `shot <png>`,
+//! is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `shot <png>`,
 //! `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
@@ -30,6 +30,8 @@ pub enum Step {
     ResetBlock(String),
     Brush(f64),
     Fold(String),
+    Copy,
+    Paste,
     Arm(String),
     Gesture(Vec<(f64, f64)>),
     Pass,
@@ -69,6 +71,8 @@ fn read(text: &str) -> Option<Step> {
         ["reset"] => Some(Step::Reset),
         ["brush", by] => by.parse().ok().map(Step::Brush),
         ["fold", ..] => Some(Step::Fold(words[1..].join(" "))),
+        ["copy"] => Some(Step::Copy),
+        ["paste"] => Some(Step::Paste),
         ["reset-block", ..] => Some(Step::ResetBlock(words[1..].join(" "))),
         ["arm", id] => Some(Step::Arm(id.to_string())),
         ["press", _, _] => number(1).zip(number(2)).map(|(x, y)| Step::Gesture(vec![(f64::from(x), f64::from(y))])),
@@ -134,6 +138,12 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                         s.release_frame(cx);
                     }
                 });
+            }
+            Step::Copy => {
+                let _ = studio.update(cx, |s, _| s.copy_settings());
+            }
+            Step::Paste => {
+                let _ = studio.update(cx, |s, cx| s.lay_paste(&s.targets(), cx));
             }
             Step::Fold(name) => {
                 let _ = studio.update(cx, |s, cx| {
