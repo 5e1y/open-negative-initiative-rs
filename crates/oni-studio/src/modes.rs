@@ -7,15 +7,17 @@ use gpui::Context;
 use oni_core::Command;
 use oni_core::auto::Modes;
 use oni_i18n::tr;
-use oni_params::{Eyes, Gesture, Laying, Mode};
+use oni_params::{Eyes, Gesture, Hand, Laying, Mode};
 use oni_settings::PipelineSettings;
 use oni_settings::cg::Point;
 
 impl Studio {
-    /// The mode the open photo waits on, armed as it opens.
-    pub fn arm_awaited(&mut self) {
+    /// The mode the tab shown rides, else the one the open photo waits on: armed as a photo opens or a tab shows.
+    pub fn arm_for_tab(&mut self) {
         let s = self.settings();
-        self.armed = oni_params::mode::all().iter().find(|m| m.awaited(s)).map(|m| m.id());
+        let awaited = || oni_params::mode::all().iter().copied().find(|m| m.awaited(s));
+        self.armed = oni_params::mode::riding(self.tab).or_else(awaited).map(|m| m.id());
+        self.stroke.clear();
     }
 
     pub fn armed_mode(&self) -> Option<&'static dyn Mode> {
@@ -29,8 +31,11 @@ impl Studio {
         cx.notify();
     }
 
-    /// Escape while a mode is armed lets it go; whether one was.
+    /// Escape while a mode is armed from its key lets it go; whether one was. A tab's own mode stays while it shows.
     pub fn disarm(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.armed_mode().is_some_and(|m| m.hand() == Hand::Frame) {
+            return false;
+        }
         let was = self.armed.take().is_some();
         self.stroke.clear();
         if was {

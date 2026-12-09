@@ -1,17 +1,20 @@
 //! Every mode of the editor as one module: a way the canvas takes the hand for a while, armed from its key and let go
-//! by its key again or Escape. A mode holds where its key sits, when the photo offers it or waits on it, what the hand
-//! does on the photo, what that gesture reads through the host's eyes and what the reading lays.
+//! by its key again or Escape, or armed while its tab shows. A mode holds where its key sits, when the photo offers it
+//! or waits on it, what the hand does on the photo, what that gesture reads through the host's eyes and what it lays.
 
+mod crop;
 mod dedust;
 mod film_base;
 
+pub use crop::Crop;
 pub use dedust::DeDust;
 pub use film_base::FilmBase;
 
 use crate::{Eyes, Prefs, Tab};
 use oni_settings::PipelineSettings;
-use oni_settings::cg::Point;
+use oni_settings::cg::{Point, Rect};
 use oni_settings::frame::RollReference;
+use oni_settings::geometry::handles::Handle;
 
 /// What the hand does on the photo while a mode is armed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +23,15 @@ pub enum Hand {
     Press,
     /// A stroke, from the press to the release.
     Stroke,
+    /// The handles of the frame it draws, dragged; armed while its tab shows, over the photo shown whole.
+    Frame,
+}
+
+/// A choice beside a mode's frame: its label, English, which is also its key, and whether the photo holds it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Choice {
+    pub label: &'static str,
+    pub on: bool,
 }
 
 /// A gesture on the photo: its points on the scan in fractions, before any crop or turn, and the scan's size in pixels.
@@ -94,9 +106,25 @@ pub trait Mode: Sync {
     fn pass_step(&self) -> &'static str {
         "Skip"
     }
+    /// The frame it draws over the photo shown whole, in the upright photo's fractions, origin bottom left.
+    fn frame(&self, _s: &PipelineSettings) -> Option<Rect> {
+        None
+    }
+    /// The photo with its frame's `handle` dragged to `proposed`, on a scan of `scan` pixels; none when nothing moves.
+    fn framed(&self, _s: &PipelineSettings, _handle: Handle, _proposed: Rect, _scan: (f64, f64)) -> Option<PipelineSettings> {
+        None
+    }
+    /// Its choices beside the frame, row by row.
+    fn choices(&self, _s: &PipelineSettings) -> Vec<Vec<Choice>> {
+        Vec::new()
+    }
+    /// The photo with the choice labelled `label` laid, on a scan of `scan` pixels.
+    fn choose(&self, _s: &PipelineSettings, _label: &str, _scan: (f64, f64)) -> Option<PipelineSettings> {
+        None
+    }
 }
 
-static MODES: [&dyn Mode; 2] = [&FilmBase, &DeDust];
+static MODES: [&dyn Mode; 3] = [&FilmBase, &Crop, &DeDust];
 
 /// Every mode, in the panel's order.
 pub fn all() -> &'static [&'static dyn Mode] {
@@ -110,6 +138,11 @@ pub fn get(id: &str) -> Option<&'static dyn Mode> {
 /// The modes whose keys sit in `block` of `tab`.
 pub fn in_block(tab: Tab, block: &str) -> impl Iterator<Item = &'static dyn Mode> {
     all().iter().copied().filter(move |m| m.tab() == tab && m.block() == block)
+}
+
+/// The mode armed while `tab` shows.
+pub fn riding(tab: Tab) -> Option<&'static dyn Mode> {
+    all().iter().copied().find(|m| m.tab() == tab && m.hand() == Hand::Frame)
 }
 
 #[cfg(test)]

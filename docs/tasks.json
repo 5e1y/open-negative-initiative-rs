@@ -16876,5 +16876,12 @@
     "status": "done",
     "title": "oni-params: De-dust as the second mode, a stroke of the brush its gesture",
     "detail": "A mode now says what the hand does on the photo, a press or a stroke from press to release, whether it stays armed for the next, and the brush drawn under the pointer; a gesture reaches it as its points on the scan and the scan's size, and it lays on the roll or on the photo. De-dust is the second mode: its key first in the Details tab, a stroke kept on the scan in the brush's radius (Settings' correctionBrushRadius, 12 px by default), a press alone a dot, cut by Correction::split into parts a patch covers, one gesture and one step, each part healed as the app heals it. The studio draws the brush under the pointer and along the stroke under way; its steps gain tab, arm and stroke. Checked on a frame of roll #8: one stroke across the sky laid 15 corrections of one gesture, written to its sidecar, their 15 patches healed in the instance's cache. The list of strokes and the brush's size keys are not in the studio yet."
+  },
+  {
+    "id": 5363,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-params: Crop as the third mode, its frame's handles on the photo shown whole",
+    "detail": "A mode may now draw a frame whose corners, edges and body the hand drags (Hand::Frame): it is armed while its tab shows, the canvas shows the photo whole under it, each move lays the frame at once and the drag is one step, Escape putting it back where the press found it. Beside the frame it offers its choices, row by row. Crop is that mode: its frame is the photo's crop, a handle dragged held to the ratio about the point opposite the hand and fitted inside the turned photo; its choices are the ratios (Free, 3:2, 4:3, 1:1, 6:7, 5:4), Vertical where the ratio has another way up, Rotate, both mirrors and Reset. The frame's arithmetic moves from oni-app's framing module into oni_settings::geometry::handles, so the app and the studio share it. The studio veils the outside of the frame, draws its border, its thirds while held and a resize cursor at each handle; its steps gain frame and choose. Checked on a frame of roll #8: a corner dragged 200 by 120 points, then 1:1, wrote a square crop to the sidecar, and the Colour tab showed the photo cut to it; 4:3 then Vertical stood the frame upright. The kept size readout, the measuring window and the framing remembered for the next photo are not in the studio yet."
   }
 ]

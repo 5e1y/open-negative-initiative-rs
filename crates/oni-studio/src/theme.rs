@@ -29,6 +29,12 @@ pub const SELECTED: u32 = 0xffffffff;
 pub const ACCENT: u32 = 0x0a84ffff;
 /// The De-dust brush along a stroke under way.
 pub const BRUSH_FILL: u32 = 0xffffff40;
+/// Over the photo outside a crop's frame, its border and its thirds while held.
+pub const VEIL: u32 = 0x000000a0;
+pub const FRAME: u32 = 0xffffffd0;
+pub const THIRDS: u32 = 0xffffff50;
+/// A corner's knob on a frame, in points.
+pub const FRAME_KNOB: f32 = 7.0;
 
 /// The canvas's grey in sRGB codes, the display kernel's ground under a clear texel.
 pub const CANVAS_CODES: [u8; 3] = [0x0d, 0x0d, 0x0d];

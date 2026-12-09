@@ -1,0 +1,187 @@
+//! A mode's frame on the canvas: drawn over the photo shown whole, the outside veiled, its corners, edges and body taken
+//! by the hand, each move laid at once and the drag one step; Escape puts it back where the press found it.
+
+use crate::geom;
+use crate::studio::Studio;
+use crate::theme::{self, c};
+use gpui::{AnyElement, Context, CursorStyle, Pixels, Point, div, prelude::*, px};
+use oni_app::viewport::Viewport;
+use oni_core::Command;
+use oni_params::{Hand, Mode};
+use oni_settings::cg::Rect;
+use oni_settings::geometry::handles::{self, Handle};
+
+/// How near a corner or an edge a press takes it, in points.
+const REACH: f64 = 12.0;
+
+/// A frame held: its handle, the frame at the press, the photo's frame on screen in points, where the press landed,
+/// and whether Escape put it back, so the rest of the drag moves nothing.
+#[derive(Clone, Copy)]
+pub struct Held {
+    handle: Handle,
+    from: Rect,
+    size: (f64, f64),
+    at: Point<Pixels>,
+    spent: bool,
+}
+
+/// The handle under `p` on a frame shown at `(x, y, w, h)`, corners before edges and edges before the body.
+pub fn handle_at((x, y, w, h): (f64, f64, f64, f64), p: (f64, f64)) -> Option<Handle> {
+    let near = |a: f64, b: f64| (a - b).abs() <= REACH;
+    let (left, right, top, bottom) = (near(p.0, x), near(p.0, x + w), near(p.1, y), near(p.1, y + h));
+    let across = p.0 > x - REACH && p.0 < x + w + REACH;
+    let along = p.1 > y - REACH && p.1 < y + h + REACH;
+    Some(match (left, right, top, bottom) {
+        (true, _, true, _) => Handle::TopLeft,
+        (_, true, true, _) => Handle::TopRight,
+        (true, _, _, true) => Handle::BottomLeft,
+        (_, true, _, true) => Handle::BottomRight,
+        (true, ..) | (_, true, ..) if along => if left { Handle::Left } else { Handle::Right },
+        (_, _, true, _) | (.., true) if across => if top { Handle::Top } else { Handle::Bottom },
+        _ if p.0 > x && p.0 < x + w && p.1 > y && p.1 < y + h => Handle::Body,
+        _ => return None,
+    })
+}
+
+impl Studio {
+    /// The mode armed whose frame the canvas draws.
+    fn framing(&self) -> Option<&'static dyn Mode> {
+        self.armed_mode().filter(|m| m.hand() == Hand::Frame)
+    }
+
+    pub fn scan(&self, cx: &Context<Self>) -> Option<(f64, f64)> {
+        self.canvas.read(cx).shown.as_ref().map(|l| l.scan)
+    }
+
+    /// The upright photo on the canvas in points, centred where the viewport lays the render.
+    fn image_frame(&self, cx: &Context<Self>) -> Option<(f64, f64, f64, f64)> {
+        let (full, view, backing) = self.frame(cx)?;
+        let oriented = self.settings().geometry.oriented_size(self.scan(cx)?);
+        let scale = self.viewport.effective_scale(full, view) / backing;
+        let offset = (self.viewport.offset.0 / backing, self.viewport.offset.1 / backing);
+        let (x, y) = Viewport::centre((view.0 / backing, view.1 / backing), offset);
+        let (w, h) = (oriented.0 * scale, oriented.1 * scale);
+        Some((x - w / 2.0, y - h / 2.0, w, h))
+    }
+
+    /// Where `handle` of the armed frame lies on the window.
+    pub fn handle_point(&self, handle: Handle, cx: &Context<Self>) -> Option<Point<Pixels>> {
+        let rect = self.framing()?.frame(self.settings())?;
+        let (x, y, w, h) = handles::shown(rect, self.image_frame(cx)?);
+        let origin = geom::get("canvas")?.origin;
+        let (fx, fy) = match handle {
+            Handle::Body => (0.5, 0.5),
+            Handle::TopLeft => (0.0, 0.0),
+            Handle::TopRight => (1.0, 0.0),
+            Handle::BottomLeft => (0.0, 1.0),
+            Handle::BottomRight => (1.0, 1.0),
+            Handle::Left => (0.0, 0.5),
+            Handle::Right => (1.0, 0.5),
+            Handle::Top => (0.5, 0.0),
+            Handle::Bottom => (0.5, 1.0),
+        };
+        Some(gpui::point(origin.x + px((x + w * fx) as f32), origin.y + px((y + h * fy) as f32)))
+    }
+
+    /// The press takes the handle under it; whether one was.
+    pub fn grab_frame(&mut self, at: Point<Pixels>, cx: &Context<Self>) -> bool {
+        let Some(rect) = self.framing().and_then(|m| m.frame(self.settings())) else { return false };
+        let (Some(image), Some(origin)) = (self.image_frame(cx), geom::get("canvas").map(|b| b.origin)) else { return false };
+        let p = (f64::from(at.x - origin.x), f64::from(at.y - origin.y));
+        let Some(handle) = handle_at(handles::shown(rect, image), p) else { return false };
+        self.store.hold();
+        self.held = Some(Held { handle, from: rect, size: (image.2, image.3), at, spent: false });
+        true
+    }
+
+    /// The handle held moved to `at`: the frame laid there, the photo shown whole staying as it is.
+    pub fn drag_frame(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        let (Some(h), Some(m), Some(scan)) = (self.held.filter(|h| !h.spent), self.framing(), self.scan(cx)) else { return };
+        let by = (f64::from(at.x - h.at.x), f64::from(at.y - h.at.y));
+        let proposed = handles::apply(h.handle, h.from, h.size, by);
+        if let Some(next) = m.framed(self.settings(), h.handle, proposed, scan) {
+            self.store.apply(Command::Write(Box::new(next)));
+            cx.notify();
+        }
+    }
+
+    pub fn release_frame(&mut self, cx: &mut Context<Self>) {
+        if self.held.take().is_some() {
+            self.store.release();
+            self.write_at_rest(cx);
+            cx.notify();
+        }
+    }
+
+    /// Escape in a drag: the frame back where the press found it; whether a frame was held.
+    pub fn cancel_frame(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(h) = self.held.as_mut().filter(|h| !h.spent) else { return false };
+        h.spent = true;
+        let from = h.from;
+        let mut back = self.settings().clone();
+        back.geometry.crop = from;
+        self.store.apply(Command::Write(Box::new(back)));
+        cx.notify();
+        true
+    }
+
+    /// One of the mode's choices beside its frame.
+    pub fn choose_on_frame(&mut self, m: &'static dyn Mode, label: &str, cx: &mut Context<Self>) {
+        let Some(scan) = self.scan(cx) else { return };
+        if let Some(next) = m.choose(self.settings(), label, scan) {
+            self.command(Command::Write(Box::new(next)), cx);
+        }
+    }
+
+    /// The frame drawn: the outside veiled, its border, its thirds while held, a cursor at each handle.
+    pub fn frame_marks(&self, cx: &Context<Self>) -> Vec<AnyElement> {
+        let Some(rect) = self.framing().and_then(|m| m.frame(self.settings())) else { return Vec::new() };
+        let (Some(image), Some(bounds)) = (self.image_frame(cx), geom::get("canvas")) else { return Vec::new() };
+        let (x, y, w, h) = handles::shown(rect, image);
+        let (cw, ch) = (f64::from(bounds.size.width), f64::from(bounds.size.height));
+        let at = |l: f64, t: f64, wd: f64, ht: f64| div().absolute().left(px(l as f32)).top(px(t as f32)).w(px(wd.max(0.0) as f32)).h(px(ht.max(0.0) as f32));
+        let veil = |l, t, wd, ht| at(l, t, wd, ht).bg(c(theme::VEIL)).into_any_element();
+        let mut marks = vec![veil(0.0, 0.0, cw, y), veil(0.0, y + h, cw, ch - y - h), veil(0.0, y, x, h), veil(x + w, y, cw - x - w, h)];
+        if self.held.is_some() {
+            for k in [1.0, 2.0] {
+                marks.push(at(x + w * k / 3.0, y, 1.0, h).bg(c(theme::THIRDS)).into_any_element());
+                marks.push(at(x, y + h * k / 3.0, w, 1.0).bg(c(theme::THIRDS)).into_any_element());
+            }
+        }
+        marks.push(at(x, y, w, h).border_1().border_color(c(theme::FRAME)).into_any_element());
+        let r = REACH;
+        let zones = [
+            (x - r, y - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpLeftDownRight, true),
+            (x + w - r, y + h - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpLeftDownRight, true),
+            (x + w - r, y - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpRightDownLeft, true),
+            (x - r, y + h - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpRightDownLeft, true),
+            (x - r, y + r, 2.0 * r, h - 2.0 * r, CursorStyle::ResizeLeftRight, false),
+            (x + w - r, y + r, 2.0 * r, h - 2.0 * r, CursorStyle::ResizeLeftRight, false),
+            (x + r, y - r, w - 2.0 * r, 2.0 * r, CursorStyle::ResizeUpDown, false),
+            (x + r, y + h - r, w - 2.0 * r, 2.0 * r, CursorStyle::ResizeUpDown, false),
+        ];
+        for (l, t, wd, ht, cursor, corner) in zones {
+            let knob = div().size(px(theme::FRAME_KNOB)).bg(c(theme::FRAME));
+            marks.push(at(l, t, wd, ht).flex().items_center().justify_center().cursor(cursor).when(corner, |d| d.child(knob)).into_any_element());
+        }
+        marks
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_press_takes_a_corner_before_an_edge_and_an_edge_before_the_body() {
+        let frame = (100.0, 100.0, 400.0, 300.0);
+        assert_eq!(handle_at(frame, (104.0, 96.0)), Some(Handle::TopLeft));
+        assert_eq!(handle_at(frame, (505.0, 402.0)), Some(Handle::BottomRight));
+        assert_eq!(handle_at(frame, (300.0, 395.0)), Some(Handle::Bottom));
+        assert_eq!(handle_at(frame, (92.0, 250.0)), Some(Handle::Left));
+        assert_eq!(handle_at(frame, (300.0, 250.0)), Some(Handle::Body));
+        // Twin: a press past the reach outside the frame takes nothing, beside an edge but off its length too.
+        assert_eq!(handle_at(frame, (60.0, 250.0)), None);
+        assert_eq!(handle_at(frame, (92.0, 450.0)), None);
+    }
+}

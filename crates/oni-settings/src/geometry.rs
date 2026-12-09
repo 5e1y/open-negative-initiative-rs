@@ -5,6 +5,7 @@
 use crate::cg::Rect;
 use crate::frame::{AspectRatio, Geometry};
 
+pub mod handles;
 mod pixels;
 pub mod placing;
 

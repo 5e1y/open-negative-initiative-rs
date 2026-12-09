@@ -10,7 +10,7 @@ use gpui::{
 };
 use oni_core::auto::Modes;
 use oni_i18n::tr;
-use oni_params::{Axis, Control, Mode, Param, Slider, Tab};
+use oni_params::{Axis, Control, Hand, Mode, Param, Slider, Tab};
 
 fn text(s: &'static str) -> SharedString {
     SharedString::from(tr(s).to_string())
@@ -259,6 +259,16 @@ impl Studio {
                 .hover(|s| s.text_color(c(theme::TEXT)))
                 .child(label)
         };
+        if m.hand() == Hand::Frame {
+            let rows = m.choices(self.settings()).into_iter().map(|row| {
+                let keys = row.into_iter().map(|choice| {
+                    let k = key(format!("choice-{}-{}", m.id(), choice.label), tr(choice.label).to_string());
+                    k.flex_1().text_color(c(if choice.on { theme::ACCENT } else { theme::TEXT_SECONDARY })).on_click(cx.listener(move |this, _e, _w, cx| this.choose_on_frame(m, choice.label, cx)))
+                });
+                div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).children(keys)
+            });
+            return div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).children(rows).into_any_element();
+        }
         let label = if busy { "…".to_string() } else { tr(m.label()).to_string() };
         let arm = key(format!("mode-{}", m.id()), label).flex_1().text_color(c(if armed { theme::ACCENT } else { theme::TEXT_SECONDARY }));
         let mut row = div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS));

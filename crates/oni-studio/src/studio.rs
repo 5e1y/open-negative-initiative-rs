@@ -54,6 +54,8 @@ pub struct Studio {
     pub painting: bool,
     /// Where the pointer last was over the canvas, for the brush drawn under it.
     pub pointer: Option<Point<Pixels>>,
+    /// The frame a hand holds on the canvas.
+    pub held: Option<crate::cropping::Held>,
 }
 
 impl Studio {
@@ -70,9 +72,14 @@ impl Studio {
         if !self.editing {
             return;
         }
+        // A frame's mode shows the photo whole under the frame it moves.
+        let mut settings = self.settings().clone();
+        if self.armed_mode().is_some_and(|m| m.hand() == oni_params::Hand::Frame) {
+            settings.geometry = settings.geometry.without_crop();
+        }
         self.renderer.offer(Job {
             path: self.path().to_string(),
-            settings: self.settings().clone(),
+            settings,
             size: self.size.get().0,
             viewport: self.viewport,
         });
@@ -138,7 +145,7 @@ impl Studio {
             }
         });
         self.notice = opened.err().map(|e| eyes::said(&e.to_string()));
-        self.arm_awaited();
+        self.arm_for_tab();
         for a in waiting {
             self.read_for_opening(a, cx);
         }
@@ -279,7 +286,7 @@ impl Studio {
             ("left", false, _, true) => self.walk(-1, cx),
             ("right", false, _, true) => self.walk(1, cx),
             ("escape", false, _, true) => {
-                if !self.disarm(cx) {
+                if !self.cancel_frame(cx) && !self.disarm(cx) {
                     self.back(cx);
                 }
             }
@@ -304,6 +311,8 @@ impl Studio {
     pub fn tab_to(&mut self, tab: Tab, cx: &mut Context<Self>) {
         self.tab = tab;
         self.listing = None;
+        self.arm_for_tab();
+        self.offer();
         cx.notify();
     }
 

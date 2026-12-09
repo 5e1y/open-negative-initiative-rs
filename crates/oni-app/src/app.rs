@@ -9,7 +9,7 @@ use crate::preferences::{self, Preferences};
 use crate::thumbnails::{self, Memory};
 use crate::render::{self, Delivery, InputHistograms, Job, Negative, Placed, Previews, Shared, View, Worker};
 use crate::viewport::{self, Viewport};
-use crate::framing::{self as frames, Handle};
+use oni_settings::geometry::handles::{self as frames, Handle};
 use oni_settings::{cg::Rect as Fraction, frame::Geometry, geometry::{self as geom, Framing as Remembered}};
 use crate::phone::{self, Phone};
 use crate::{store, system};

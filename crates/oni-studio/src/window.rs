@@ -141,6 +141,7 @@ impl Studio {
                     .on_pinch(cx.listener(Studio::canvas_pinch))
                     .child(self.canvas.clone().cached(StyleRefinement::default().size_full()))
                     .child(geom::probe("canvas"))
+                    .children(self.frame_marks(cx))
                     .children(self.brush_marks(cx)),
             )
             .child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx)))
@@ -277,6 +278,7 @@ pub fn run() {
                     stroke: Vec::new(),
                     painting: false,
                     pointer: None,
+                    held: None,
                 };
                 // The open photo's last edits written as the window closes or the app quits.
                 let me = cx.entity().downgrade();

@@ -4,7 +4,7 @@
 
 use super::{Ctl, State, frames, position, stored_at, with_shell};
 use crate::fields::Field;
-use crate::framing::Handle;
+use oni_settings::geometry::handles::Handle;
 use crate::roll_previews::{Bitmap, Look, Out, Previews};
 use crate::{App, MenuLine, Preparing, RollCell};
 use oni_i18n::{tr, trn};

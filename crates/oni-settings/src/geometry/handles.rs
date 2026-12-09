@@ -1,10 +1,10 @@
-//! `FrameOverlay`'s arithmetic: a handle dragged moves the frame in the image's fractions, the crop
+//! A frame's handles: one dragged moves the frame in the image's fractions, the crop
 //! held to its ratio about the point opposite the hand and fitted inside the turned photo, the
 //! measuring window bounded; and where a frame lands on the canvas.
 
-use oni_settings::cg::Rect;
-use oni_settings::frame::Geometry;
-use oni_settings::geometry::{self, Driving, MIN_CROP, Size};
+use super::{Driving, MIN_CROP, Size};
+use crate::cg::Rect;
+use crate::frame::Geometry;
 
 /// 0 the body, 1 to 4 the corners top-left, top-right, bottom-left, bottom-right, 5 to 8 the edges.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -126,12 +126,12 @@ pub fn bounded(proposed: Rect) -> Rect {
 /// The window as the overlay draws it: on the upright box while framing, inside the crop otherwise.
 pub fn window_shown(g: &Geometry, framing: bool) -> Rect {
     let window = g.measure_window.unwrap_or(g.crop);
-    if framing { window } else { geometry::relative(window, g.crop) }
+    if framing { window } else { super::relative(window, g.crop) }
 }
 
 /// The window put back into the frame's fractions from where the overlay drew it.
 pub fn window_stored(g: &Geometry, drawn: Rect, framing: bool) -> Rect {
-    if framing { drawn } else { geometry::absolute(drawn, g.crop) }
+    if framing { drawn } else { super::absolute(drawn, g.crop) }
 }
 
 /// A frame's rectangle in points on the canvas, from its fractions of an image frame drawn at
@@ -184,7 +184,7 @@ mod tests {
 
     #[test]
     fn a_locked_ratio_keeps_the_corner_opposite_the_hand() {
-        let g = Geometry { ratio: Some(oni_settings::frame::AspectRatio::Square), crop: Rect { x: 0.2, y: 0.2, width: 0.4, height: 0.6 }, ..Geometry::default() };
+        let g = Geometry { ratio: Some(crate::frame::AspectRatio::Square), crop: Rect { x: 0.2, y: 0.2, width: 0.4, height: 0.6 }, ..Geometry::default() };
         let proposed = apply(Handle::BottomRight, g.crop, (600.0, 400.0), (60.0, 0.0));
         let fitted = constrained_crop(&g, Handle::BottomRight, proposed, RAW);
         // The top-left corner, opposite the bottom-right held, stays where it was.

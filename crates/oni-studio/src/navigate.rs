@@ -9,7 +9,7 @@ use oni_app::viewport::{self, Viewport};
 
 impl Studio {
     /// The canvas in drawable pixels, and the photo shown's size in full-resolution pixels; none before a render lands.
-    fn frame(&self, cx: &Context<Self>) -> Option<(viewport::Size, viewport::Size, f64)> {
+    pub(crate) fn frame(&self, cx: &Context<Self>) -> Option<(viewport::Size, viewport::Size, f64)> {
         let ((w, h), scale) = self.size.get();
         let full = self.canvas.read(cx).shown.as_ref()?.full;
         Some((full, (f64::from(w), f64::from(h)), f64::from(scale)))
@@ -47,7 +47,10 @@ impl Studio {
     }
 
     pub fn canvas_down(&mut self, e: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
-        if let Some(m) = self.armed_mode() {
+        if self.grab_frame(e.position, cx) {
+            return;
+        }
+        if let Some(m) = self.armed_mode().filter(|m| m.hand() != Hand::Frame) {
             self.painting = m.hand() == Hand::Stroke;
             self.stroke.clear();
             self.trace(e.position, cx);
@@ -100,6 +103,12 @@ impl Studio {
     }
 
     pub fn canvas_move(&mut self, e: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.held.is_some() {
+            if e.dragging() {
+                self.drag_frame(e.position, cx);
+            }
+            return;
+        }
         if self.armed_mode().is_some_and(|m| m.hand() == Hand::Stroke) {
             self.pointer = Some(e.position);
             if self.painting && e.dragging() {
@@ -115,6 +124,7 @@ impl Studio {
     }
 
     pub fn canvas_up(&mut self, _: &MouseUpEvent, _: &mut Window, cx: &mut Context<Self>) {
+        self.release_frame(cx);
         if self.painting {
             self.lay_stroke(cx);
         }

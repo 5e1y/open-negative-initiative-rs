@@ -55,8 +55,49 @@ fn every_mode_has_its_own_key_and_sits_first_in_its_tab() {
     ids.dedup();
     assert_eq!(ids.len(), n);
     assert_eq!(crate::blocks(Tab::Colour).first(), Some(&"Film Base"));
-    // Twin: the Crop tab holds no mode, so its first block is a parameter's.
-    assert_ne!(crate::blocks(Tab::Crop).first(), Some(&"Film Base"));
+    assert_eq!(crate::blocks(Tab::Crop).first(), Some(&"Crop"));
+    assert_eq!(riding(Tab::Crop).map(|m| m.id()), Some("crop.frame"));
+    // Twin: the Roll tab holds no mode, so its first block is a parameter's and nothing rides it.
+    assert!(crate::blocks(Tab::Roll).first().is_some_and(|b| all().iter().all(|m| m.block() != *b)));
+    assert!(riding(Tab::Roll).is_none() && riding(Tab::Colour).is_none());
+}
+
+#[test]
+fn a_corner_of_the_crop_dragged_holds_its_ratio_about_the_opposite_corner() {
+    use oni_settings::frame::AspectRatio;
+    use oni_settings::geometry::handles::{self, Handle};
+    let scan = (6000.0, 4000.0);
+    let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
+    s.geometry.ratio = Some(AspectRatio::Square);
+    s.geometry.crop = Rect { x: 0.2, y: 0.2, width: 0.4, height: 0.6 };
+    let proposed = handles::apply(Handle::BottomRight, s.geometry.crop, (600.0, 400.0), (60.0, 0.0));
+    let next = Crop.framed(&s, Handle::BottomRight, proposed, scan).expect("the frame moves");
+    let c = next.geometry.crop;
+    assert!((c.x - 0.2).abs() < 1e-9 && (c.y + c.height - 0.8).abs() < 1e-9, "{c:?}");
+    let px = next.geometry.cropped_pixel_size(scan);
+    assert!((px.0 - px.1).abs() < 1e-6, "square: {px:?}");
+    assert_eq!(Crop.frame(&next), Some(c));
+    // Twin: a drag that ends where it began, on a frame already square, lays nothing.
+    assert!(Crop.framed(&next, Handle::Body, c, scan).is_none());
+}
+
+#[test]
+fn a_ratio_chosen_cuts_the_frame_and_offers_its_other_way_up() {
+    let scan = (6000.0, 4000.0);
+    let s = PipelineSettings::rest(ConversionMode::Negative, true);
+    let labels = |s: &PipelineSettings| Crop.choices(s).concat().iter().map(|c| c.label).collect::<Vec<_>>();
+    assert!(Crop.choices(&s)[0].iter().any(|c| c.label == "Free" && c.on));
+    let four = Crop.choose(&s, "4:3", scan).expect("cut to 4:3");
+    let px = four.geometry.cropped_pixel_size(scan);
+    assert!((px.0 / px.1 - 4.0 / 3.0).abs() < 1e-6, "{px:?}");
+    assert!(labels(&four).contains(&"Vertical"));
+    let upright = Crop.choose(&four, "Vertical", scan).expect("stood upright");
+    let px = upright.geometry.cropped_pixel_size(scan);
+    assert!((px.1 / px.0 - 4.0 / 3.0).abs() < 1e-6, "{px:?}");
+    // Twin: a square stands no other way up, and a label no choice holds lays nothing.
+    let square = Crop.choose(&s, "1:1", scan).expect("cut square");
+    assert!(!labels(&square).contains(&"Vertical"));
+    assert!(Crop.choose(&s, "2:1", scan).is_none());
 }
 
 #[test]

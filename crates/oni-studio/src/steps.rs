@@ -1,6 +1,7 @@
 //! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is open.
 //! `wait <ms>`, `edit`, `back`, `hundred`, `walk <n>`, `set <parameter> <value>`, `sweep <parameter> <from> <to> <notches>`,
-//! `tab <name>`, `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame
+//! `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points), `choose <label>`,
+//! `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame
 //! shown, while a mode is armed), `pass` (the awaited mode's pass key), `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
@@ -19,6 +20,8 @@ pub enum Step {
     Set(String, f32),
     Sweep(String, f32, f32, u32),
     Tab(oni_params::Tab),
+    Frame(i32, f32, f32),
+    Choose(String),
     Arm(String),
     Gesture(Vec<(f64, f64)>),
     Pass,
@@ -51,6 +54,8 @@ fn read(text: &str) -> Option<Step> {
         ["set", id, _] => number(2).map(|v| Step::Set(id.to_string(), v)),
         ["sweep", id, _, _, n] => number(2).zip(number(3)).zip(n.parse().ok()).map(|((a, b), n)| Step::Sweep(id.to_string(), a, b, n)),
         ["tab", name] => oni_params::Tab::ALL.into_iter().find(|t| t.name().eq_ignore_ascii_case(name)).map(Step::Tab),
+        ["frame", h, _, _] => h.parse().ok().zip(number(2).zip(number(3))).map(|(h, (dx, dy))| Step::Frame(h, dx, dy)),
+        ["choose", ..] => Some(Step::Choose(words[1..].join(" "))),
         ["arm", id] => Some(Step::Arm(id.to_string())),
         ["press", _, _] => number(1).zip(number(2)).map(|(x, y)| Step::Gesture(vec![(f64::from(x), f64::from(y))])),
         ["stroke", _, _, _, _] => number(1).zip(number(2)).zip(number(3).zip(number(4))).map(|((x0, y0), (x1, y1))| {
@@ -92,6 +97,26 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Sweep(id, from, to, notches) => sweep(&studio, &canvas, (&id, from, to, notches), cx).await,
             Step::Tab(tab) => {
                 let _ = studio.update(cx, |s, cx| s.tab_to(tab, cx));
+            }
+            Step::Frame(h, dx, dy) => {
+                let _ = studio.update(cx, |s, cx| {
+                    let Some(at) = oni_settings::geometry::handles::Handle::from_index(h).and_then(|h| s.handle_point(h, cx)) else { return };
+                    if s.grab_frame(at, cx) {
+                        for k in 1..=10 {
+                            let t = k as f32 / 10.0;
+                            s.drag_frame(gpui::point(at.x + gpui::px(dx * t), at.y + gpui::px(dy * t)), cx);
+                        }
+                        s.release_frame(cx);
+                    }
+                });
+            }
+            Step::Choose(label) => {
+                let _ = studio.update(cx, |s, cx| {
+                    let Some(m) = s.armed_mode() else { return };
+                    if m.choices(s.settings()).concat().iter().any(|c| c.label == label) {
+                        s.choose_on_frame(m, &label, cx);
+                    }
+                });
             }
             Step::Arm(id) => {
                 let _ = studio.update(cx, |s, cx| {
