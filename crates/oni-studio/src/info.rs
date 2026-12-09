@@ -57,7 +57,7 @@ impl Studio {
     /// The fields made for the folder shown, or laid anew on what its roll holds.
     pub fn lay_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let folder = self.folder();
-        if self.info.as_ref().is_none_or(|i| i.folder != folder) {
+        if self.sides.info.as_ref().is_none_or(|i| i.folder != folder) {
             let captured = oni_library::relink::stamp(std::path::Path::new(&self.paths[0])).and_then(|s| s.captured_at);
             let mut field = |placeholder: &'static str, writes: Writes, cx: &mut Context<Self>| {
                 let made = cx.new(|cx| Field::new("", SharedString::from(tr(placeholder).to_string()), window, cx));
@@ -66,9 +66,9 @@ impl Studio {
             };
             let (name, body, lens) = (field("Roll name", Writes::Name, cx), field("e.g. Leica M6", Writes::Body, cx), field("e.g. Summicron 35mm f/2", Writes::Lens, cx));
             let date = [field("Month", Writes::Date, cx), field("Day", Writes::Date, cx), field("Year", Writes::Date, cx)];
-            self.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured });
+            self.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured });
         }
-        let Some(info) = self.info.as_ref() else { return };
+        let Some(info) = self.sides.info.as_ref() else { return };
         let film = film_of(&folder);
         let hold = |f: &Entity<Field>, text: &str, cx: &mut Context<Self>| f.update(cx, |f, cx| f.hold(text, window, cx));
         hold(&info.name, &film.name, cx);
@@ -81,7 +81,7 @@ impl Studio {
 
     /// A field committed: the roll it shows written on the folder's marker, one step, where it changes it.
     fn info_committed(&mut self, writes: Writes, text: &str, cx: &mut Context<Self>) {
-        let Some(info) = self.info.as_ref() else { return };
+        let Some(info) = self.sides.info.as_ref() else { return };
         let (folder, roll) = (info.folder.clone(), film_of(&info.folder));
         let (mut film, wanted) = (roll.clone(), text.trim().to_string());
         let label = match writes {
@@ -115,13 +115,13 @@ impl Studio {
 
     /// Whether a field of the column has the keys, which the studio's own shortcuts then leave alone.
     pub fn typing(&self, window: &Window, cx: &gpui::App) -> bool {
-        let Some(i) = self.info.as_ref() else { return false };
+        let Some(i) = self.sides.info.as_ref() else { return false };
         [&i.name, &i.body, &i.lens].into_iter().chain(&i.date).any(|f| f.read(cx).focused(window))
     }
 
     /// The field `which` names, for the scripts: name, body, lens, month, day or year.
     pub fn info_field(&self, which: &str) -> Option<Entity<Field>> {
-        let i = self.info.as_ref()?;
+        let i = self.sides.info.as_ref()?;
         Some(match which {
             "name" => &i.name,
             "body" => &i.body,
@@ -141,7 +141,7 @@ impl Studio {
 
     /// The column: the roll's name, its film stock, then its shot date, body and lens, each under its label.
     pub fn info_column(&self) -> Option<AnyElement> {
-        let info = self.info.as_ref()?;
+        let info = self.sides.info.as_ref()?;
         let film = film_of(&info.folder);
         let label = |t: &'static str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(tr(t).to_string());
         let help = |t: &'static str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(tr(t).to_string());

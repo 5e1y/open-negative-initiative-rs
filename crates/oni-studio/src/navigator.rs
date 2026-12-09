@@ -1,0 +1,154 @@
+//! The gallery's library column, as the app's navigator walks it (`oni_library::navigator`): the library's folders under
+//! their heading, each unfolded one listed off the interface thread, a click opening its folder in the gallery.
+
+use crate::studio::Studio;
+use crate::theme::{self, c};
+use gpui::{AnyElement, Context, FontWeight, SharedString, Window, div, prelude::*, px};
+use oni_i18n::tr;
+use oni_library::navigator::{LIBRARY_ROW, Navigation, children, is_heading};
+use oni_library::paths;
+use oni_library::places::{Places, VERSION};
+use std::path::Path;
+
+/// The column's width, the app's tree's at rest.
+const WIDTH: f32 = 240.0;
+/// Each level of the tree steps its row this far right.
+const STEP: f32 = 14.0;
+
+/// The library's walk, its folders, and the rows laid from them.
+pub struct Nav {
+    model: Navigation,
+    library: Places,
+    /// Whether the library was read from its file, which it is then written back to; else it lives this run alone.
+    kept: bool,
+    /// The folder the gallery shows, which the walk reveals.
+    shown: String,
+    rows: Vec<(String, usize)>,
+}
+
+/// The gallery's two columns: the library on the left, the roll's Info on the right.
+#[derive(Default)]
+pub struct Sides {
+    pub nav: Option<Nav>,
+    pub info: Option<crate::info::Info>,
+}
+
+impl Studio {
+    /// Both columns laid on the folder the gallery shows.
+    pub fn lay_columns(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.lay_info(window, cx);
+        self.lay_nav(cx);
+    }
+
+    /// The walk made once, the folder shown joining the library as one opened in the app does, the rows laid and the
+    /// folders they unfold read.
+    fn lay_nav(&mut self, cx: &mut Context<Self>) {
+        let support = self.support.clone();
+        let nav = self.sides.nav.get_or_insert_with(|| {
+            let read = Places::load(&support);
+            let kept = read.is_some();
+            let library = read.unwrap_or(Places { version: VERSION, places: Vec::new() });
+            Nav { model: Navigation::default(), library, kept, shown: String::new(), rows: Vec::new() }
+        });
+        let folder = paths::parent(&self.paths[0]);
+        if nav.shown != folder {
+            if nav.library.admit(&folder) && nav.kept {
+                let _ = nav.library.save(&support);
+            }
+            nav.model.reveal(&folder, &nav.library.by_name());
+            nav.shown = folder;
+        }
+        nav.rows = nav.model.rows(&nav.library.by_name());
+        for wanted in nav.model.take_wanted() {
+            let (tx, rx) = futures::channel::oneshot::channel();
+            // One thread a folder: a disk asleep holds its own listing, never another's.
+            let reading = wanted.clone();
+            let _ = std::thread::Builder::new().name("listing".into()).spawn(move || drop(tx.send(children(&reading))));
+            cx.spawn(async move |this, cx| {
+                let Ok(listed) = rx.await else { return };
+                let _ = this.update(cx, |this, cx| {
+                    if let Some(nav) = this.sides.nav.as_mut() {
+                        let _ = match listed {
+                            Some(found) => nav.model.listed(&wanted, found),
+                            None => nav.model.refused(&wanted),
+                        };
+                    }
+                    cx.notify();
+                });
+            })
+            .detach();
+        }
+    }
+
+    /// A row pressed: the heading folds the library, a folder opens in the gallery.
+    fn nav_clicked(&mut self, row: &str, cx: &mut Context<Self>) {
+        let Some(nav) = self.sides.nav.as_mut() else { return };
+        if is_heading(row) {
+            nav.model.toggle_section(row);
+            return cx.notify();
+        }
+        if let Some(folder) = nav.model.click(row, 1) {
+            self.open_folder(Path::new(&folder), cx);
+        }
+        cx.notify();
+    }
+
+    /// A row's chevron: its folders shown under it, or folded away.
+    fn nav_folded(&mut self, row: &str, cx: &mut Context<Self>) {
+        if let Some(nav) = self.sides.nav.as_mut() {
+            nav.model.toggle(row);
+        }
+        cx.notify();
+    }
+
+    /// A row pressed or folded by its folder's name, for a scripted step.
+    pub fn nav_step(&mut self, name: &str, fold: bool, cx: &mut Context<Self>) {
+        let rows = self.sides.nav.as_ref().map(|n| n.rows.clone()).unwrap_or_default();
+        let named = |p: &String| if is_heading(p) { name == "library" } else { paths::name(p) == name };
+        if let Some((row, _)) = rows.iter().find(|(p, _)| named(p)) {
+            if fold { self.nav_folded(row, cx) } else { self.nav_clicked(row, cx) }
+        }
+    }
+
+    /// The column: the library's heading, then its folders, each under the one it lies in.
+    pub fn nav_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let nav = self.sides.nav.as_ref()?;
+        let rows = nav.rows.iter().enumerate().map(|(i, (path, depth))| {
+            let heading = is_heading(path);
+            let open = if heading { !nav.model.folded.contains(LIBRARY_ROW) } else { nav.model.unfolded.contains(path) };
+            let empty = nav.model.listings.get(path).is_some_and(Vec::is_empty);
+            let picked = nav.model.selected.as_deref() == Some(path.as_str()) && !heading;
+            let name = if heading { tr("Library").to_string() } else { paths::name(path) };
+            let (fold, click) = (path.clone(), path.clone());
+            let chevron = div()
+                .id(SharedString::from(format!("nav-fold-{i}")))
+                .w(px(STEP))
+                .flex_none()
+                .text_color(c(theme::TEXT_TERTIARY))
+                .when(!empty, |d| d.child(if open { "▾" } else { "▸" }))
+                .on_click(cx.listener(move |this, _e, _w, cx| {
+                    cx.stop_propagation();
+                    if is_heading(&fold) { this.nav_clicked(&fold, cx) } else { this.nav_folded(&fold, cx) }
+                }));
+            div()
+                .id(SharedString::from(format!("nav-{i}")))
+                .h(px(26.0))
+                .pl(px(theme::SPACE_SM + STEP * *depth as f32))
+                .pr(px(theme::SPACE_SM))
+                .flex()
+                .items_center()
+                .gap(px(theme::SPACE_XS))
+                .rounded(theme::radius_badge())
+                .when(picked, |d| d.bg(c(theme::KEYCAP)))
+                .text_size(px(if heading { theme::CAPTION_SIZE } else { theme::LABEL_SIZE }))
+                .when(heading, |d| d.font_weight(FontWeight::SEMIBOLD))
+                .text_color(c(if heading { theme::TEXT_SECONDARY } else { theme::TEXT }))
+                .cursor_pointer()
+                .child(chevron)
+                .child(div().flex_1().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(name))
+                .on_click(cx.listener(move |this, _e, _w, cx| this.nav_clicked(&click, cx)))
+        });
+        let column = div().id("nav-column").w(px(WIDTH)).flex_none().h_full().overflow_y_scroll().flex().flex_col().p(px(theme::SPACE_SM));
+        Some(column.bg(c(theme::PANEL)).border_r_1().border_color(c(theme::SEPARATOR)).children(rows).into_any_element())
+    }
+}

@@ -68,7 +68,7 @@ pub struct Studio {
     /// Edit Together's thread and the frames it drew.
     pub sheet: crate::together::Sheet,
     pub sheet_frames: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
-    pub info: Option<crate::info::Info>,
+    pub sides: crate::navigator::Sides,
     pub drawer: crate::gallery::Drawer,
     /// The gallery's columns, a rung of `oni_app::gallery::COLUMN_STEPS`.
     pub columns: usize,

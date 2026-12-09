@@ -127,7 +127,7 @@ impl Render for Studio {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.lay_menus(cx);
         if !self.editing {
-            self.lay_info(window, cx);
+            self.lay_columns(window, cx);
         }
         self.lay_export(window, cx);
         let body = if self.editing { self.editor(cx).into_any_element() } else { self.gallery(window, cx).into_any_element() };
@@ -354,7 +354,7 @@ pub fn run() {
                     drawer,
                     sheet,
                     sheet_frames: Default::default(),
-                    info: None,
+                    sides: Default::default(),
                     columns: oni_app::gallery::kept_columns(&preferences),
                     armed: None,
                     changes: 0,

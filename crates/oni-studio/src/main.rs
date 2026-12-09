@@ -60,6 +60,8 @@ mod prepared_roll;
 #[cfg(target_os = "macos")]
 mod rolling;
 #[cfg(target_os = "macos")]
+mod navigator;
+#[cfg(target_os = "macos")]
 mod new_roll;
 #[cfg(target_os = "macos")]
 mod script;

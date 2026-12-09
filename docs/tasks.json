@@ -17219,5 +17219,12 @@
     "status": "done",
     "title": "oni-studio: the export's sheet",
     "detail": "Export (its key and ⌘E) opens a sheet as the app's card sets an export: its presets (Instagram, Display, Print, Web, the one the settings match lit), the format, the colour space every picture shown is proofed in (a new space renders the canvas again), the size's longest edge (empty is full resolution), the JPEG's quality and gain map or the TIFF's ZIP compression, the artist and the copyright, each kept in the app's own preferences; Export then writes through the app's batch. Seen live on A1: Web, quality 70 % and an artist typed wrote a 2048 × 1365 JPEG in sRGB, its EXIF naming the artist. The app's saved presets, the profiles and the per-photo EXIF lines stay the app's alone."
+  },
+  {
+    "id": 5412,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the gallery's library column",
+    "detail": "The gallery shows the library as the app's navigator walks it (`oni_library::navigator`): the library's folders under their heading, each chevron unfolding the folders inside, each listing read on a thread of its own so a disk asleep holds only its own row, a click opening the folder in the gallery. The folder shown joins the library as one opened in the app does, written back to the library's file only where one was read, and the walk reveals it. Seen live on a library of one folder holding RollA, RollB and an empty folder: the launch on RollA unfolds the library down to it, a click on RollB opens its two photos, the heading folds the rows away. Renaming, the folder menu, the ONI Trash's row and the keys stay the app's alone."
   }
 ]

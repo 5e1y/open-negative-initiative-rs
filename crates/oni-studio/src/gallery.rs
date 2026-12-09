@@ -142,7 +142,7 @@ impl Studio {
             }
         };
         let info = self.info_column().filter(|_| !column);
-        div().flex_1().min_h_0().flex().child(tiles).when(column, |d| d.child(self.prepare_column(cx))).children(info)
+        div().flex_1().min_h_0().flex().children(self.nav_column(cx)).child(tiles).when(column, |d| d.child(self.prepare_column(cx))).children(info)
     }
 
     /// A press on a tile: it alone is selected, a double click opening it; ⌘ adds or takes it away, ⇧ selects every

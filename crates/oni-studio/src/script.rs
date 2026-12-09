@@ -20,7 +20,9 @@
 //! `add` comparing it with the key chosen before. `info <name|body|lens|month|day|year> <text>` types the
 //! gallery's Info field and commits it, `focus-info <which>` gives that field the keys and `stroke <key>`
 //! presses a key where the keys are. `export-sheet` opens or closes the export's sheet and `export-set
-//! <preset|format|space|hdr|zip> <index>` or `export-set <size|quality|artist|copyright> <text>` sets it.
+//! <preset|format|space|hdr|zip> <index>` or `export-set <size|quality|artist|copyright> <text>` sets it. `nav
+//! <folder name>` presses the library column's row of that name (`library` its heading) and `nav-fold <folder
+//! name>` its chevron.
 
 use std::path::PathBuf;
 
@@ -62,6 +64,7 @@ pub enum Step {
     FocusInfo(String),
     Stroke(String),
     ExportSheet,
+    Nav(String, bool),
     ExportSet(String, String),
     Pin,
     EditKey(usize, bool),
@@ -139,6 +142,8 @@ fn read(text: &str) -> Option<Step> {
         ["compare"] => Some(Step::Compare),
         ["history-column"] => Some(Step::HistoryColumn),
         ["focus-info", which] => Some(Step::FocusInfo(which.to_string())),
+        ["nav", name @ ..] => Some(Step::Nav(name.join(" "), false)),
+        ["nav-fold", name @ ..] => Some(Step::Nav(name.join(" "), true)),
         ["export-sheet"] => Some(Step::ExportSheet),
         ["export-set", name, value @ ..] => Some(Step::ExportSet(name.to_string(), value.join(" "))),
         ["stroke", key] => Some(Step::Stroke(key.to_string())),
