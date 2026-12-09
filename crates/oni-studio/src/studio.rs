@@ -37,6 +37,7 @@ pub struct Studio {
     pub viewport: Viewport,
     /// Where a hand pressed on the canvas last, in window points, while it pans.
     pub grab: Option<Point<Pixels>>,
+    pub histogram: Entity<crate::histogram::HistogramView>,
 }
 
 impl Studio {

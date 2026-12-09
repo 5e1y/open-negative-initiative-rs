@@ -1,6 +1,7 @@
 //! The window: the bar, the canvas and the panel, and the app that opens it on a roll.
 
 use crate::canvas::{CanvasView, Renderer};
+use crate::histogram::HistogramView;
 use crate::studio::{self, Studio};
 use crate::theme::{self, c};
 use crate::{eyes, geom, steps};
@@ -141,6 +142,7 @@ pub fn run() {
     oni_app::measuring::set_folders(&support, Some(folder("ONI_CACHES", "caches")));
     let preferences = oni_app::preferences::Preferences::load(&support);
     preferences.auto_modes().make_current();
+    oni_i18n::set(oni_app::language::resolved(oni_app::language::chosen(&preferences)));
     let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy() };
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
 
@@ -175,13 +177,16 @@ pub fn run() {
                 });
                 let canvas = cx.new(|_| CanvasView { shown: None, size: size.clone(), resized, landings: Vec::new() });
                 let (shown, scripted) = (canvas.downgrade(), canvas.clone());
+                let histogram = cx.new(|_| HistogramView::default());
+                let counted = histogram.downgrade();
                 let mut steps = Some(steps::asked());
                 cx.spawn(async move |studio, cx| {
                     while let Some(l) = landed_rx.next().await {
                         match l {
                             Ok(l) => {
-                                if shown.update(cx, |c, cx| c.landed(l, cx)).is_err() {
-                                    break;
+                                let Ok(h) = shown.update(cx, |c, cx| c.landed(l, cx)) else { break };
+                                if let Some(h) = h {
+                                    let _ = counted.update(cx, |v, cx| v.counted(h, cx));
                                 }
                                 if let Some(steps) = steps.take().filter(|s| !s.is_empty()) {
                                     let (studio, canvas) = (studio.clone(), scripted.clone());
@@ -213,6 +218,7 @@ pub fn run() {
                     prefs,
                     viewport: Default::default(),
                     grab: None,
+                    histogram,
                 };
                 studio.open(cx);
                 studio

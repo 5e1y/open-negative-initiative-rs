@@ -33,6 +33,7 @@ impl Studio {
             .bg(c(theme::PANEL))
             .border_l_1()
             .border_color(c(theme::SEPARATOR))
+            .child(div().pt(px(theme::SPACE_SM)).child(self.histogram.clone()))
             .child(self.tabs(cx))
             .child(div().id("blocks").flex_1().min_h_0().overflow_y_scroll().child(list));
         if self.drag.is_some() {

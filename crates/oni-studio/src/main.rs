@@ -12,6 +12,8 @@ mod eyes;
 #[cfg(target_os = "macos")]
 mod geom;
 #[cfg(target_os = "macos")]
+mod histogram;
+#[cfg(target_os = "macos")]
 mod navigate;
 #[cfg(target_os = "macos")]
 mod panel;

@@ -39,6 +39,8 @@ pub struct Landed {
     pub buffer: Buffer,
     pub placed: (f64, f64, f64, f64),
     pub full: (f64, f64),
+    /// The picture's count, when the render holds it whole and the last count is a 30 fps frame old.
+    pub histogram: Option<oni_measure::histogram::Histogram>,
 }
 
 /// The latest job waiting, one at a time: a render in flight, the latest behind it, every older one dropped.
@@ -128,14 +130,19 @@ struct Gpu {
     ring: Vec<Target>,
     ring_size: (u32, u32),
     next: usize,
+    counted: Option<std::time::Instant>,
 }
 
 impl Gpu {
     fn open() -> Result<Gpu, String> {
         let device = Device::open()?;
         let engine = Engine::shared(&device);
+        // Every kernel compiled ahead of the hand, one variant at a time behind the renders: Metal builds a pipeline at its
+        // first dispatch, which a first notch would otherwise wait on.
+        let warm = engine.clone();
+        std::thread::Builder::new().name("prewarm".into()).spawn(move || warm.prewarm()).map_err(|e| e.to_string())?;
         let display = display::Gpu::writing(&device.device, wgpu::TextureFormat::Bgra8Unorm);
-        Ok(Gpu { device, engine, display, open: None, whole: None, ring: Vec::new(), ring_size: (0, 0), next: 0 })
+        Ok(Gpu { device, engine, display, open: None, whole: None, ring: Vec::new(), ring_size: (0, 0), next: 0, counted: None })
     }
 
     /// The photo decoded and laid on the GPU once, kept while the jobs name it under the same reading.
@@ -167,12 +174,19 @@ impl Gpu {
         let k = Params { ground: display::ground(theme::CANVAS_CODES), ..Params::new(Screen::DisplayP3, e.w, e.h, seq as u32) };
         let view = source.view().ok_or("a resident render is one texture")?;
         self.display.run(&self.device.device, &self.device.queue, view, &k, &texture);
+        // The histogram counts at 30 fps at most, on a render holding the whole picture.
+        let due = self.counted.is_none_or(|t| t.elapsed() >= std::time::Duration::from_millis(33));
+        let counting = due && placed.is_none_or(|p| p.whole) && self.display.count(&self.device.device, &self.device.queue, view, (e.w, e.h), Screen::DisplayP3, false, || {});
         let _ = self.device.device.poll(wgpu::PollType::wait_indefinitely());
+        let histogram = counting.then(|| self.display.histogram()).flatten();
+        if histogram.is_some() {
+            self.counted = Some(std::time::Instant::now());
+        }
         let (w, h) = (f64::from(e.w), f64::from(e.h));
-        let Some(p) = placed else { return Ok((Landed { buffer, placed: (0.0, 0.0, w, h), full: (w, h) }, false)) };
+        let Some(p) = placed else { return Ok((Landed { buffer, placed: (0.0, 0.0, w, h), full: (w, h), histogram }, false)) };
         let ratio = f64::from(negative.size().0) / negative.full_width;
         let short = whole.is_none() && viewport::enlarged(job.viewport.effective_scale(p.full, size), ratio, p.at_full_resolution);
-        Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full }, short))
+        Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, histogram }, short))
     }
 
     /// The job's photo decoded whole and laid on the GPU, kept while its jobs name it under the same reading.
@@ -260,10 +274,12 @@ pub struct CanvasView {
 }
 
 impl CanvasView {
-    pub fn landed(&mut self, l: Landed, cx: &mut Context<Self>) {
+    pub fn landed(&mut self, mut l: Landed, cx: &mut Context<Self>) -> Option<oni_measure::histogram::Histogram> {
+        let counted = l.histogram.take();
         self.shown = Some(l);
         self.landings.push(std::time::Instant::now());
         cx.notify();
+        counted
     }
 }
 

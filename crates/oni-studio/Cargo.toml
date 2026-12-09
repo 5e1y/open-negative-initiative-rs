@@ -25,6 +25,8 @@ wgpu.workspace = true
 # The canvas lies in an IOSurface GPUI samples in place: macOS alone for now.
 [target.'cfg(target_os = "macos")'.dependencies]
 futures = "0.3"
+image = { version = "0.25", default-features = false }
+oni-measure = { path = "../oni-measure" }
 gpui = { package = "gpui-pre", version = "=0.3.16", default-features = false, features = ["font-kit"] }
 gpui_platform = { package = "gpui-pre-platform", version = "=0.3.16", default-features = false, features = ["font-kit", "runtime_shaders"] }
 gpui_apple = { package = "gpui-pre-apple", version = "=0.3.16" }
