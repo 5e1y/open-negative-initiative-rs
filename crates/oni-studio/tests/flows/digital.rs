@@ -72,3 +72,26 @@ fn a_paste_on_the_roll_reaches_every_photo() {
         assert!((common::kept(f, "lighting.exposure") - 0.6).abs() < 1e-6, "{} takes the paste", f.display());
     }
 }
+
+#[test]
+fn a_preset_laid_on_two_photos_is_one_step_back_and_forth() {
+    let root = Root::new("preset-step");
+    let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = ["wait 2000", "edit", "until shown 4000", "set lighting.contrast 0.4", "state shelf", "preset-save", "wait 500", "state saved"];
+    common::run(&root, &steps, &[]);
+    let names = |state: &serde_json::Value| -> Vec<String> { state["presets"].as_array().unwrap().iter().filter_map(|v| v.as_str().map(str::to_string)).collect() };
+    let at = names(&root.state("saved")).iter().position(|n| !names(&root.state("shelf")).contains(n)).expect("the preset saved shows on the shelf");
+    let contrast = number(&root.state("saved")["values"]["lighting.contrast"]);
+    let rest = common::kept(&frames[1], "lighting.contrast");
+    assert!((rest - contrast).abs() > 1e-3, "twin: B rests on its own contrast");
+
+    let laid = format!("preset {at}");
+    common::run(&root, &["wait 2000", "select 1 2", &laid, "wait 300", "keys cmd-z", "wait 300"], &[]);
+    for f in &frames[1..] {
+        assert!((common::kept(f, "lighting.contrast") - rest).abs() < 1e-6, "one ⌘Z takes the preset off both photos");
+    }
+    common::run(&root, &["wait 2000", "select 1 2", &laid, "wait 300", "keys cmd-z", "wait 300", "keys cmd-shift-z", "wait 300"], &[]);
+    for f in &frames[1..] {
+        assert!((common::kept(f, "lighting.contrast") - contrast).abs() < 1e-6, "one ⇧⌘Z lays it on both again");
+    }
+}

@@ -17635,5 +17635,16 @@
       "crates/oni-studio/src/gallery.rs",
       "crates/oni-studio/tests/flows/context.rs"
     ]
+  },
+  {
+    "id": 5457,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: a preset on two photos is one step; a New Roll undone onto a name taken",
+    "detail": "A preset laid on two selected photos is taken off both by one ⌘Z and laid on both again by one ⇧⌘Z. A New Roll undone after another file took a moved photo's name leaves that file as it is, keeps the photo in its roll, brings the other back and says what stayed.",
+    "files": [
+      "crates/oni-studio/tests/flows/digital.rs",
+      "crates/oni-studio/tests/flows/organising.rs"
+    ]
   }
 ]

@@ -237,3 +237,34 @@ fn an_export_onto_a_file_oni_did_not_write_leaves_it_and_writes_beside() {
     assert_eq!(std::fs::read(&theirs).unwrap(), b"a file another app wrote", "the file ONI did not write left to the byte");
     assert_eq!(listed(&out).len(), 3, "both photos written, the clashing one beside it: {:?}", listed(&out));
 }
+
+#[test]
+fn a_new_roll_undone_onto_a_name_taken_meanwhile_leaves_that_file_and_says_so() {
+    let root = Root::new("new-roll-taken");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    let bytes = std::fs::read(&frames[1]).unwrap();
+    let (scans, foreign) = (root.scans(), b"another app's A".to_vec());
+    // A file named as A lands in the roll's former place once A has moved out, as another app could write it.
+    let watcher = {
+        let (scans, foreign) = (scans.clone(), foreign.clone());
+        std::thread::spawn(move || {
+            for _ in 0..400 {
+                let moved = std::fs::read_dir(&scans).into_iter().flatten().flatten().any(|e| e.path().join("A.tif").exists());
+                if moved {
+                    return std::fs::write(scans.join("A.tif"), &foreign).is_ok();
+                }
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+            false
+        })
+    };
+    common::run(&root, &["wait 1500", "select 0 1", "new-roll", "wait 2500", "keys cmd-z", "wait 2000", "state after"], &[]);
+    assert!(watcher.join().unwrap(), "A moved into the new roll, and a file took its name behind it");
+
+    assert_eq!(std::fs::read(scans.join("A.tif")).unwrap(), foreign, "the file written meanwhile is never replaced");
+    let roll = std::fs::read_dir(&scans).unwrap().flatten().map(|e| e.path()).find(|p| p.is_dir()).expect("the roll's folder kept, A still in it");
+    assert!(roll.join("A.tif").exists(), "A stays in the roll it was moved to");
+    assert_eq!(std::fs::read(&frames[1]).unwrap(), bytes, "twin: B, whose name is free, goes back");
+    let notice = root.state("after")["notice"].as_str().unwrap_or_default().to_string();
+    assert!(!notice.is_empty(), "the walk says what stayed: {}", root.said());
+}
