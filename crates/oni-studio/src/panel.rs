@@ -124,6 +124,7 @@ impl Studio {
             .on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
         let mut body = div().flex().flex_col().gap(px(2.0)).pb(px(theme::SPACE_MD));
         if open {
+            body = body.children(self.block_rows(tab, name, cx));
             for m in modes {
                 body = body.child(self.mode_keys(m, cx));
             }

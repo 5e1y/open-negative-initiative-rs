@@ -25,7 +25,7 @@ pub struct Digitised {
 }
 
 /// One choice of a row of segments, lit when it is the one held.
-fn segment(id: SharedString, label: String, on: bool) -> gpui::Stateful<gpui::Div> {
+pub fn segment(id: SharedString, label: String, on: bool) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
         .h(px(28.0))

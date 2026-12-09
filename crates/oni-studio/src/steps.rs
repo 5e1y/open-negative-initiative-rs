@@ -7,10 +7,11 @@
 //! `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on
 //! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
 //! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's),
-//! `filter` (⌃L), `unlay <i>` (the armed mode's entry taken away), `detect`, `remove-found`, `sensitivity <0-1>` (Auto
-//! De-dust), `flat <scanner|camera|on|off|take>` (Prepare's Digitised with and Flat-field), `preset-save`,
-//! `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
-//! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! `filter` (⌃L), `unlay <i>` (the armed mode's entry taken away), `photo-flat <on|off|take|path>` (the open photo's
+//! flat-field), `detect`, `remove-found`, `sensitivity <0-1>` (Auto De-dust), `flat <scanner|camera|on|off|take>`
+//! (Prepare's Digitised with and Flat-field), `preset-save`, `preset <i>`, `preset-hover <i or none>`,
+//! `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for
+//! `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -48,6 +49,7 @@ pub enum Step {
     WindowShow(isize),
     Filter,
     Unlay(usize),
+    PhotoFlat(String),
     Detect,
     RemoveFound,
     Sense(f32),
@@ -109,6 +111,7 @@ fn read(text: &str) -> Option<Step> {
         ["remove-found"] => Some(Step::RemoveFound),
         ["sensitivity", at] => at.parse().ok().map(Step::Sense),
         ["flat", what] => Some(Step::Flat(what.to_string())),
+        ["photo-flat", ..] => Some(Step::PhotoFlat(words[1..].join(" "))),
         ["preset-save"] => Some(Step::Preset(None, true)),
         ["preset", n] => n.parse().ok().map(|n| Step::Preset(Some(n), true)),
         ["preset-hover", n] => Some(Step::Preset(n.parse().ok(), false)),
@@ -211,6 +214,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                     _ => s.take_mask(cx),
                 });
             }
+            Step::PhotoFlat(what) => drop(studio.update(cx, |s, cx| s.photo_flat(&what, cx))),
             Step::Detect => {
                 let _ = studio.update(cx, |s, cx| {
                     if let Some(m) = oni_params::mode::all().iter().copied().find(|m| m.finder().is_some()) {

@@ -17058,5 +17058,12 @@
     "status": "done",
     "title": "oni-studio: Auto De-dust, a finder carried by the De-dust mode module",
     "detail": "A mode's module may carry a finder (Mode::finder, Mode::find, trait Found): it reads the framed frame at full resolution, answers how many it finds at a Sensitivity from 0 to 1, where each lies, and lays them as one step. De-dust's is the app's Auto De-dust reading (oni_measure::dust::read), the specks' corrections and rings now kept in oni_measure::dust (corrections, rings) and read there by the app too. The studio's De-dust block shows Sensitivity (kept in the app's preference), DETECT, which decodes the photo whole and frames it off the interface thread, and REMOVE; each find is ringed on the canvas, and a reading made on other corrections, geometry or limits no longer stands. Steps `detect`, `remove-found`, `sensitivity <v>`. Seen live on a NEF of roll #8: one speck ringed on the shutter, REMOVE heals it and lists Correction 1. The app's veil over the frame but its past pixels is not drawn."
+  },
+  {
+    "id": 5389,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the editor's Flat-Field block switches, chooses, takes and loads a mask",
+    "detail": "The editor's Flat-Field block lays, over its Amount, Temperature and Tint, what the app's lays: the Flat-field switch (roll_tab::toggled), the masks to choose among (roll_tab::mask_options, a missing one named), the note while none is kept, Use This Photo as Flat-Field and Load…, a picture decoded off the interface thread by the app's flat_fields::load and chosen on the photo still open, each laid as one step; a digital photo shows none of it. The panel reads a block's rows the parameters' modules do not hold yet from Studio::block_rows. Step `photo-flat <on|off|take|path>`. Seen live on a NEF of roll #8: on lists None selected and the note, take keeps the photo as a mask, lists it, and writes flatField Custom on the sidecar. Apply to the selection and moving the panel's picture out of the roll are not offered."
   }
 ]
