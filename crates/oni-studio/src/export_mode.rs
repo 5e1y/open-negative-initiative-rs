@@ -18,7 +18,14 @@ impl Studio {
     /// The card and the column, in the editor's place or the gallery's.
     pub fn export_mode(&self, cx: &Context<Self>) -> AnyElement {
         let card = crate::card::card().p(px(theme::SPACE_LG)).flex().items_center().gap(px(theme::SPACE_LG));
-        let card = card.children(self.export_fields()).child(self.export_picture(cx));
+        let fields = match self.export_sheet.line.line.is_some() {
+            true => self.line_card(cx).or_else(|| self.line_key(cx)),
+            false => self.export_fields(),
+        };
+        // The card's top level with the picture's, as the app lays the line's row.
+        let top = self.export_photo(cx).map_or(0.0, |(_, _, top)| top);
+        let fields = fields.map(|f| div().h_full().flex_none().pt(px(top)).child(f));
+        let card = card.children(fields).child(self.export_picture(cx));
         let left = div().flex_1().h_full().flex().flex_col().pl(px(theme::SPACE_SM)).pb(px(theme::SPACE_SM)).child(card);
         let column = div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.export_panel(cx));
         div().flex_1().min_h_0().flex().child(left).child(column).into_any_element()
@@ -39,20 +46,28 @@ impl Studio {
         let area = area.child(crate::geom::probe("export-picture"));
         if self.editing {
             let kept = self.export_kept_size(cx);
-            let room = crate::geom::get("export-picture").map(|b| (f32::from(b.size.width), f32::from(b.size.height) - CAPTION_ROOM));
-            let photo = match (kept, room) {
-                (Some((w, h)), Some((rw, rh))) if w > 0.0 && h > 0.0 && rh > 0.0 => {
-                    let scale = (rw / w as f32).min(rh / h as f32);
-                    div().w(px(w as f32 * scale)).h(px(h as f32 * scale))
-                }
-                _ => div().w_full().flex_1().min_h_0(),
+            let photo = match self.export_photo(cx) {
+                Some((w, h, _)) => div().w(px(w)).h(px(h)),
+                None => div().w_full().flex_1().min_h_0(),
             };
             let photo = photo.child(self.canvas.clone().cached(StyleRefinement::default().size_full()));
-            return area.child(photo).children(kept.map(|(w, h)| ds::caption(format!("{w:.0} × {h:.0} px"))));
+            let folded = self.export_sheet.line.folded.then(|| self.export_sheet.line.fields.as_ref().map(|f| f[0].clone())).flatten();
+            let name = folded.map(|f| div().w(px(theme::FIELDS_WIDTH)).child(self.named_field(f, cx)));
+            let caption = kept.map(|(w, h)| ds::caption(format!("{w:.0} × {h:.0} px")));
+            return area.child(photo).child(div().flex().items_center().gap(px(theme::SPACE_MD)).children(name).children(caption));
         }
         let tile = |t: std::sync::Arc<gpui::RenderImage>| div().size(px(theme::EXPORT_TILE)).child(img(t).size_full().object_fit(ObjectFit::Contain));
         let tiles = self.targets().into_iter().filter_map(|p| self.tiles.get(&p).cloned()).map(tile);
         area.child(div().id("export-tiles").max_h_full().overflow_y_scroll().flex().flex_wrap().justify_center().gap(px(theme::SPACE_MD)).children(tiles))
+    }
+
+    /// The open photo's box at its framed shape inside the room the last layout gave, and how far its top stands down.
+    fn export_photo(&self, cx: &Context<Self>) -> Option<(f32, f32, f32)> {
+        let (w, h) = self.export_kept_size(cx).filter(|(w, h)| *w > 0.0 && *h > 0.0)?;
+        let room = crate::geom::get("export-picture")?;
+        let (rw, rh) = (f32::from(room.size.width), f32::from(room.size.height));
+        let scale = (rw / w as f32).min((rh - CAPTION_ROOM) / h as f32);
+        (scale > 0.0).then(|| (w as f32 * scale, h as f32 * scale, ((rh - h as f32 * scale - CAPTION_ROOM) / 2.0).max(0.0)))
     }
 
     /// The open photo's pixels once framed: the full frame a size typed caps.

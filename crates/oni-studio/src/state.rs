@@ -84,6 +84,9 @@ impl Studio {
         let presets: Vec<String> = self.kept_presets().into_iter().map(|k| k.name).collect();
         let quality = self.export_kept().jpeg_quality;
         state["export"] = json!({ "presets": presets, "quality": quality, "weight": self.export_sheet.weight.weighed, "naming": self.export_sheet.naming.is_some() });
+        let line = self.export_sheet.line.line.as_ref().map(|l| (&l.row.name, &l.row.metadata));
+        state["export"]["line"] = line.map_or(Value::Null, |(n, m)| json!({ "name": n, "camera": m.camera, "film": m.film, "iso": m.iso, "date": m.date }));
+        state["export"]["menu"] = json!(self.popup.as_ref().map(|p| p.labels()).unwrap_or_default());
         state["library"] = json!(self.library_rows());
         state["folder"] = json!(self.paths.get(self.index).map(|p| oni_library::paths::parent(p)));
         if let Ok(text) = serde_json::to_string_pretty(&state) {

@@ -133,3 +133,43 @@ fn the_export_column_weighs_the_file_and_saves_a_preset_under_the_name_typed() {
     assert!(!low["presets"].as_array().unwrap().iter().any(|n| n == "Mine"), "no preset of that name before it is saved");
     assert!(root.state("saved")["export"]["presets"].as_array().unwrap().iter().any(|n| n == "Mine"), "the preset saved under its name");
 }
+
+#[test]
+fn the_export_card_writes_the_photo_s_line_with_the_stock_picked_and_keeps_what_was_typed() {
+    let root = Root::new("export-line");
+    let frames = common::roll(&root, &["A.tif"]);
+    let file = root.scans().join("A-out.jpg");
+    let export = format!("export {}", file.display());
+    let steps = [
+        "wait 2000",
+        "edit",
+        "until shown 4000",
+        "export-sheet",
+        "wait 600",
+        "state opened",
+        "export-set camera Leica M6",
+        "export-set name Kept frame",
+        "context line film",
+        "wait 200",
+        "state menu",
+        "context pick 0",
+        "wait 200",
+        "state picked",
+        export.as_str(),
+        "wait 300",
+        "until exported 30000",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let opened = root.state("opened")["export"]["line"].clone();
+    assert_eq!(opened["name"], "A", "the line opens on the photo's own name: {opened}\n{}", root.said());
+    assert_ne!(opened["camera"], "Leica M6", "no camera of that name before it is typed: {opened}");
+    let menu = root.state("menu")["export"]["menu"].clone();
+    assert!(menu.as_array().is_some_and(|m| m.len() > 5), "the chevron lists every film stock: {menu}");
+    let picked = root.state("picked")["export"]["line"].clone();
+    assert_eq!(picked["film"], menu[0], "the stock picked is the line's film: {picked}");
+    assert_eq!((&picked["camera"], &picked["name"]), (&"Leica M6".into(), &"Kept frame".into()), "the camera and name typed: {picked}");
+    assert!(file.exists(), "the file is written\n{}", root.said());
+    let kept = common::loaded(&frames[0]).exif;
+    assert_eq!(kept.camera.as_deref(), Some("Leica M6"), "the camera typed is kept in the photo's sidecar: {kept:?}");
+}

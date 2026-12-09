@@ -76,7 +76,11 @@ impl Studio {
         };
         let photos = if self.editing {
             self.flush(cx);
-            vec![photo(PathBuf::from(self.path()), self.settings().clone())]
+            let mut open = photo(PathBuf::from(self.path()), self.settings().clone());
+            if let Some(line) = self.export_sheet.line.line.clone().filter(|_| self.export_sheet.open) {
+                open.line = line;
+            }
+            vec![open]
         } else {
             let paths: Vec<PathBuf> = self.selected.iter().map(|&i| PathBuf::from(&self.paths[i])).collect();
             let kept = |p: &Path| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).map(|l| l.settings).unwrap_or_default();

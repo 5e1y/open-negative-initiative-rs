@@ -30,7 +30,6 @@ mod writing;
 pub mod writer;
 mod contact;
 pub use contact::{ContactSheet, Inks, Lettering, write_contact_sheet};
-mod dated;
 mod sheet_view;
 mod publishing;
 mod wiring;
@@ -263,7 +262,7 @@ impl Card {
             lens: m.lens.into(),
             film: m.film.into(),
             iso: m.iso.into(),
-            date: dated::shown(&m.date).into(),
+            date: oni_engine::export::shown_date(&m.date).into(),
             artist: m.artist.into(),
             copyright: m.copyright.into(),
             ready: row.is_some(),

@@ -13,7 +13,7 @@ fn marked(text: &str, mark: char) -> String {
 }
 
 /// An EXIF date as the field shows it; anything else as it stands.
-pub(super) fn shown(exif: &str) -> String {
+pub fn shown_date(exif: &str) -> String {
     if dated(exif, b':') { marked(exif, '-') } else { exif.to_owned() }
 }
 
@@ -23,10 +23,10 @@ mod tests {
 
     #[test]
     fn the_field_shows_a_dashed_date_and_the_file_keeps_exifs() {
-        assert_eq!(shown("2026:09:14 16:46:19"), "2026-09-14 16:46:19");
-        assert_eq!(oni_settings::exif::date_of(&shown("2026:09:14 16:46:19")).as_deref(), Some("2026:09:14 16:46:19"), "a date left as shown is written as read");
-        assert_eq!(shown("sometime in 2026"), "sometime in 2026");
-        assert_eq!(shown(""), "");
-        assert_ne!(shown("2026:09:14 16:46:19"), "2026:09:14 16:46:19", "the raw EXIF date is not what the field shows");
+        assert_eq!(shown_date("2026:09:14 16:46:19"), "2026-09-14 16:46:19");
+        assert_eq!(oni_settings::exif::date_of(&shown_date("2026:09:14 16:46:19")).as_deref(), Some("2026:09:14 16:46:19"), "a date left as shown is written as read");
+        assert_eq!(shown_date("sometime in 2026"), "sometime in 2026");
+        assert_eq!(shown_date(""), "");
+        assert_ne!(shown_date("2026:09:14 16:46:19"), "2026:09:14 16:46:19", "the raw EXIF date is not what the field shows");
     }
 }

@@ -12,9 +12,11 @@ pub use oni_export::PREVIEW_SIDE;
 
 pub mod batch;
 pub mod clash;
+mod dated;
 mod line;
 mod renders;
 
+pub use dated::shown_date;
 pub use line::*;
 pub use renders::*;
 

@@ -21,6 +21,7 @@ mod stripes;
 mod equivalence;
 #[cfg(target_os = "macos")]
 mod export_mode;
+mod export_line;
 mod export_rows;
 mod export_weight;
 mod export_sheet;

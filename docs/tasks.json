@@ -17868,5 +17868,12 @@
     "status": "done",
     "title": "Studio: Crop's frame and Straighten's dial as the app's",
     "detail": "The crop's frame draws the app's marks: its thirds always shown, each guide on a dark edge, a bracket in each corner and a bar across each edge's middle, where it showed square knobs and its thirds only under the hand; the measuring window keeps the same handles without thirds. Straighten turns a dial: a ring of degrees under a fixed index, a mark each half degree and a figure every two, which the hand turns from where it holds it, so a press never jumps the angle. A move with no button down now ends a slider's drag, as a press and release within one frame laid no listener to hear the release and left the next move dragging."
+  },
+  {
+    "id": 5479,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: the export's EXIF card as the app's",
+    "detail": "The export of an open photo lays the app's card left of the picture, its top level with the picture's: the file's name with the format's extension after it, the camera, lens, film stock, speed and date its line carries, the artist and copyright, each a well; the camera's, lens's, stock's and speed's chevrons list the Kit's bodies and lenses, every film stock and every film speed. What the card holds is what the file writes and what its sidecar keeps; its cross folds it to a key, the name then standing under the picture. The date's shown form, dashed where the file keeps EXIF's colons, moves into the engine so the app and the studio show it by one rule."
   }
 ]

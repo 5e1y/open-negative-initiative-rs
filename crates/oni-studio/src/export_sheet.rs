@@ -32,6 +32,7 @@ pub struct Sheet {
     pub weight: crate::export_weight::Weight,
     /// The name sheet while open: a new preset's, or the saved one's renamed.
     pub naming: Option<Option<usize>>,
+    pub line: crate::export_line::LineCard,
 }
 
 /// What a typed field writes: the file's width or height, the artist, the copyright.
@@ -45,6 +46,7 @@ impl Studio {
     pub fn toggle_export_sheet(&mut self, cx: &mut Context<Self>) {
         self.export_sheet.open = !self.export_sheet.open;
         self.export_sheet.edited_in = self.export_sheet.open.then(|| self.export_kept().space().clone());
+        self.read_line();
         cx.notify();
     }
 
@@ -94,14 +96,14 @@ impl Studio {
             let holders = ["", "", tr("e.g. Jane Doe"), tr("e.g. © 2026 Jane Doe")];
             self.export_sheet.fields = Some(std::array::from_fn(|i| {
                 let made = cx.new(|cx| Field::new("", SharedString::from(holders[i].to_string()), window, cx));
-                if i < 2 {
-                    made.update(cx, |f, _| f.look = crate::field_lines::Look::Bare);
-                }
+                let look = if i < 2 { crate::field_lines::Look::Bare } else { crate::field_lines::Look::Well };
+                made.update(cx, |f, _| f.look = look);
                 cx.subscribe(&made, move |this, _f, Committed(text), cx| this.export_typed(i, text, cx)).detach();
                 made
             }));
         }
         self.weigh_export(cx);
+        self.lay_line(window, cx);
         self.lay_preset_name(window, cx);
         self.list_profiles(cx);
         self.lay_paper_filter(window, cx);
@@ -212,6 +214,9 @@ impl Studio {
         }
         if let Some(i) = TYPED.iter().position(|t| *t == name) {
             return self.export_typed(i, value, cx);
+        }
+        if let Some(i) = crate::export_line::LINE.iter().position(|t| *t == name) {
+            return self.line_typed(i, value, cx);
         }
         // A script's long edge, which the gallery's selection takes before any photo's pixels are known.
         if name == "size" {

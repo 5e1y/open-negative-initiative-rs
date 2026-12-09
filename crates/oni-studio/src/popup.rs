@@ -8,6 +8,9 @@ use oni_engine::platform::{self, Platform};
 use oni_i18n::tr;
 use std::path::{Path, PathBuf};
 
+/// The tallest a menu stands, a longer list scrolling inside it.
+const POPUP_HEIGHT: f32 = 420.0;
+
 /// What a line does.
 #[derive(Clone)]
 enum Act {
@@ -25,6 +28,7 @@ enum Act {
     Preset(usize),
     NamePreset(Option<usize>),
     RemovePreset(usize),
+    Line(usize, String),
 }
 
 pub struct Popup {
@@ -86,6 +90,13 @@ impl Studio {
         cx.notify();
     }
 
+    /// A line field's list under its chevron, its choice written as if typed.
+    pub fn line_menu(&mut self, i: usize, at: Point<Pixels>, cx: &mut Context<Self>) {
+        let lines = self.line_choices(i).into_iter().map(|choice| (choice.clone().into(), Act::Line(i, choice))).collect();
+        self.popup = Some(Popup { at, lines });
+        cx.notify();
+    }
+
     pub fn close_popup(&mut self, cx: &mut Context<Self>) {
         if self.popup.take().is_some() {
             cx.notify();
@@ -110,6 +121,7 @@ impl Studio {
             Act::Preset(i) => self.pick_preset(i, cx),
             Act::NamePreset(rename) => self.name_preset(rename, window, cx),
             Act::RemovePreset(i) => self.remove_export_preset(i, cx),
+            Act::Line(i, choice) => self.line_typed(i, &choice, cx),
         }
         cx.notify();
     }
@@ -121,6 +133,7 @@ impl Studio {
             "tile" => arg.parse().into_iter().for_each(|i| self.tile_menu(i, at, cx)),
             "folder" => self.folder_named(arg).into_iter().for_each(|p| self.folder_menu(p, at, cx)),
             "presets" => self.preset_menu(at, cx),
+            "line" => crate::export_line::LINE.iter().position(|l| *l == arg).into_iter().for_each(|i| self.line_menu(i, at, cx)),
             "pick" => arg.parse().into_iter().for_each(|n| self.popup_chosen(n, window, cx)),
             _ => {}
         }
@@ -142,7 +155,7 @@ impl Studio {
                 .child(label.clone())
                 .on_click(cx.listener(move |this, _e, window, cx| this.popup_chosen(n, window, cx)))
         });
-        let list = div().id("popup").min_w(px(200.0)).p(px(theme::SPACE_XS)).flex().flex_col().bg(c(theme::PANEL)).rounded(theme::radius_badge());
+        let list = div().id("popup").min_w(px(200.0)).max_h(px(POPUP_HEIGHT)).overflow_y_scroll().p(px(theme::SPACE_XS)).flex().flex_col().bg(c(theme::PANEL)).rounded(theme::radius_badge());
         let list = list.border_1().border_color(c(theme::SEPARATOR)).text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).children(lines);
         let list = list.on_mouse_down_out(cx.listener(|this, _e, _w, cx| this.close_popup(cx)));
         Some(deferred(anchored().position(p.at).snap_to_window().child(list)).with_priority(1).into_any_element())
