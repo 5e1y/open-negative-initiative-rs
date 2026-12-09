@@ -138,8 +138,7 @@ impl Paint {
 
 type Painter = Arc<(Mutex<Paint>, Condvar)>;
 
-/// `pasteSettings`'s dialog when a look crosses rolls.
-pub const ANOTHER_ROLL: (&str, &str) = (oni_i18n::marked("Another Roll"), oni_i18n::marked("You are trying to apply settings from one roll to another: results may vary."));
+pub use oni_engine::sheets::ANOTHER_ROLL;
 
 /// A gesture held until the confirm sheet's key answers.
 enum Pending {

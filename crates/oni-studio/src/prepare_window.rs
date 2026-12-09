@@ -9,7 +9,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit, ParentElement, Pixels, Point,
     SharedString, StatefulInteractiveElement, Styled, StyledImage, div, img, px, relative,
 };
-use oni_app::app::prepare::Step;
+use oni_engine::prepare::Step;
 use oni_i18n::tr;
 use oni_settings::cg::Rect;
 use oni_settings::geometry::handles::{self, Handle};

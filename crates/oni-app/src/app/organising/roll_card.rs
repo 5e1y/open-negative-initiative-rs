@@ -3,6 +3,7 @@
 
 use super::*;
 use oni_settings::dyes::dye_set;
+pub(crate) use oni_engine::prepare::{dyed, measured_or_slide, prepared};
 use oni_settings::PipelineSettings;
 
 /// What the roll card reads off its frames: whether one is measured.
@@ -31,13 +32,6 @@ impl State {
             .filter(|e| e.pass_of.is_none() && e.trashed_at.is_none() && oni_library::paths::same(&oni_library::paths::parent(&e.path), folder))
             .map(|e| e.path.clone())
             .collect()
-    }
-}
-
-/// The scanned stock a roll's stock names written on a frame; a black-and-white stock and a slide's leave it alone.
-pub(in crate::app) fn dyed(settings: &mut PipelineSettings, stock: Option<&str>) {
-    if let Some(set) = stock.and_then(dye_set) {
-        settings.dye_set = set;
     }
 }
 
@@ -117,17 +111,6 @@ impl Ctl {
         }
         self.publish_info();
     }
-}
-
-/// A frame the roll card counts as needing no measure: measured with its roll, a slide or a digital photo.
-pub(crate) fn measured_or_slide(s: &oni_settings::PipelineSettings) -> bool {
-    s.roll_reference.is_some() || !s.mode.is_measured()
-}
-
-/// Whether the frame at `path` needs no Prepare as the roll card counts it, read from its sidecar; an unread one does.
-pub(in crate::app) fn prepared(path: &str) -> bool {
-    let path = std::path::Path::new(path);
-    oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path)).is_ok_and(|l| measured_or_slide(&l.settings))
 }
 
 /// Whether the photo whose sidecar `read` gave opens in the editor: its roll prepared as the card counts it, a contact

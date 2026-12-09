@@ -5,7 +5,7 @@ use crate::studio::Studio;
 use crate::theme::{self, c};
 use futures::StreamExt;
 use gpui::{Context, IntoElement, SharedString, div, prelude::*, px};
-use oni_app::app::prepare::{digital_base, prepared_on, roll_measure};
+use oni_engine::prepare::{digital_base, prepared_on, roll_measure};
 use oni_i18n::tr;
 use oni_settings::ConversionMode;
 use std::collections::BTreeSet;
@@ -55,7 +55,7 @@ fn named(k: &oni_settings::film::FilmStockKind) -> String {
 fn offered(film: ConversionMode) -> Vec<(&'static str, Vec<(&'static str, String)>)> {
     let all = oni_settings::film::stocks();
     let takes = |i: &usize| all.get(*i).filter(|k| prepared_on(k.id, film) == k.id).map(|k| (k.id, named(k)));
-    let by_brand = oni_app::stocks::every_by_brand(None).into_iter().map(|(brand, list)| (brand, list.iter().filter_map(takes).collect::<Vec<_>>()));
+    let by_brand = oni_engine::stocks::every_by_brand(None).into_iter().map(|(brand, list)| (brand, list.iter().filter_map(takes).collect::<Vec<_>>()));
     by_brand.filter(|(_, list)| !list.is_empty()).collect()
 }
 

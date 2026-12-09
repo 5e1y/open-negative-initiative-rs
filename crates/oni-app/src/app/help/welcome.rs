@@ -2,9 +2,9 @@
 //! the screens and plays each gift's take, the GPU handed nothing; a check holds the clock and steps it.
 
 mod picture;
-pub mod screens;
 
 use super::reels;
+pub use oni_engine::welcome::{PROGRESS_KEY, screens};
 use super::{EDITION, KIT_GIFT, WELCOME_KEY};
 use crate::Help;
 use crate::app::{Ctl, SHELL};
@@ -18,8 +18,6 @@ pub use screens::progress;
 
 /// A picture every 8 ms at the most: the pace of a 120 Hz screen.
 const PACE: Duration = Duration::from_millis(8);
-/// Where the gifts opened on this computer are kept, so a welcome closed midway resumes where it was.
-pub const PROGRESS_KEY: &str = "welcomeProgress";
 
 impl Ctl {
     pub(super) fn wire_welcome(me: &std::rc::Rc<Ctl>, help: &Help) {
@@ -165,7 +163,7 @@ impl Ctl {
                 wrapped: false,
                 overture: !w.global::<crate::Motion>().get_reduced(),
                 reels: reels::reels(),
-                _timer: timer,
+                kept: Some(Box::new(timer)),
             });
         }
         h.set_welcome_unwrapped(i32::from(bits));

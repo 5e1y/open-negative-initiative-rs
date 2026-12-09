@@ -1,0 +1,74 @@
+//! Prepare the Roll without its window: its model, the roll's measure and what it lays, the same in every shell.
+
+pub mod autos;
+pub mod model;
+pub mod negative;
+pub mod passes;
+pub mod roll_measure;
+pub mod slides;
+pub mod trace;
+
+pub use model::*;
+
+use oni_i18n::{tr, trn};
+use oni_library::capture::CaptureExposure;
+use oni_library::rgb_passes;
+use oni_measure::{key, roll};
+use oni_settings::cg::Rect;
+use oni_settings::dyes::dye_set;
+use oni_settings::frame::{FlatField, Geometry, RgbPasses};
+use oni_settings::sidecar;
+use oni_settings::{ConversionMode, Id, PipelineSettings};
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
+
+/// What a Prepare writes: each frame's path, its settings before and after.
+pub type Written = Vec<oni_core::store::roll::WrittenFrame>;
+
+/// A frame as Prepare the Roll shows and measures it: its whole scan, whatever its crop.
+pub fn uncropped(s: &PipelineSettings) -> PipelineSettings {
+    let mut out = s.clone();
+    out.geometry.crop = Rect::UNIT;
+    out.geometry.angle = 0.0;
+    out
+}
+
+pub fn mosaic(path: &str) -> bool {
+    oni_decode::decodes_via_mosaic(Path::new(path))
+}
+
+/// The settings a frame of a negative's roll is read from, its RGB passes aside: on the roll's film, window and mask,
+/// read through its stock's curve, as the base picked on it in the editor later is.
+pub fn measuring_start(
+    before: &PipelineSettings,
+    film: ConversionMode,
+    window: Rect,
+    mask: Option<&FlatField>,
+    stops: f32,
+    stock: Option<&str>,
+) -> PipelineSettings {
+    let mut start = roll::start(before, film, window, mask, stops);
+    start.inverted_source = false;
+    dyed(&mut start, stock);
+    start
+}
+
+/// A frame the roll card counts as needing no measure: measured with its roll, a slide or a digital photo.
+pub fn measured_or_slide(s: &oni_settings::PipelineSettings) -> bool {
+    s.roll_reference.is_some() || !s.mode.is_measured()
+}
+
+/// Whether the frame at `path` needs no Prepare as the roll card counts it, read from its sidecar; an unread one does.
+pub fn prepared(path: &str) -> bool {
+    let path = std::path::Path::new(path);
+    oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path)).is_ok_and(|l| measured_or_slide(&l.settings))
+}
+
+/// The scanned stock a roll's stock names written on a frame; a black-and-white stock and a slide's leave it alone.
+pub fn dyed(settings: &mut PipelineSettings, stock: Option<&str>) {
+    if let Some(set) = stock.and_then(dye_set) {
+        settings.dye_set = set;
+    }
+}

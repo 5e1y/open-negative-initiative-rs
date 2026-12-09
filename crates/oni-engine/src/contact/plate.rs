@@ -7,14 +7,14 @@ use swash::zeno::Format as Mask;
 
 /// The interface's text face, which the numbers are set in on screen: its four weights, the lightest first.
 const FACES: [(f32, &[u8]); 4] = [
-    (400.0, include_bytes!("../../../../oni-ui/fonts/ONISans-Regular.ttf")),
-    (500.0, include_bytes!("../../../../oni-ui/fonts/ONISans-Medium.ttf")),
-    (600.0, include_bytes!("../../../../oni-ui/fonts/ONISans-SemiBold.ttf")),
-    (700.0, include_bytes!("../../../../oni-ui/fonts/ONISans-Bold.ttf")),
+    (400.0, include_bytes!("../../../oni-ui/fonts/ONISans-Regular.ttf")),
+    (500.0, include_bytes!("../../../oni-ui/fonts/ONISans-Medium.ttf")),
+    (600.0, include_bytes!("../../../oni-ui/fonts/ONISans-SemiBold.ttf")),
+    (700.0, include_bytes!("../../../oni-ui/fonts/ONISans-Bold.ttf")),
 ];
 
 /// The brand's display face, which the sheet's signature is set in.
-const DISPLAY: &[u8] = include_bytes!("../../../../oni-ui/fonts/ZalandoSans_Expanded-Black.ttf");
+const DISPLAY: &[u8] = include_bytes!("../../../oni-ui/fonts/ZalandoSans_Expanded-Black.ttf");
 
 /// The numbers' ink as the design system states it, in sRGB, and their weight.
 #[derive(Clone, Copy, Debug)]
@@ -32,7 +32,7 @@ pub struct Inks {
 }
 
 /// An sRGB colour in the working space's light.
-pub(super) fn linear(srgb: [f32; 3]) -> [f32; 3] {
+pub fn linear(srgb: [f32; 3]) -> [f32; 3] {
     let mut pixel = [[srgb[0], srgb[1], srgb[2], 1.0]];
     oni_colour::source::Source::of(None, None, false).linearise(&mut pixel, false);
     [pixel[0][0], pixel[0][1], pixel[0][2]]
@@ -40,7 +40,7 @@ pub(super) fn linear(srgb: [f32; 3]) -> [f32; 3] {
 
 /// A clear plate: each pixel's ink in sRGB times its coverage, and the coverage.
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct Plate {
+pub struct Plate {
     pub width: usize,
     pub height: usize,
     pub pixels: Vec<[f32; 4]>,
@@ -115,7 +115,7 @@ impl Plate {
 }
 
 /// The interface's face at the weight nearest the one asked, and its measures.
-pub(super) struct Face {
+pub struct Face {
     bytes: &'static [u8],
     coords: Vec<i16>,
 }
@@ -154,7 +154,7 @@ impl Face {
 
 /// A bold lettering in a saturated orange, whose channels the checks tell apart.
 #[cfg(test)]
-pub(super) const ORANGE: Lettering = Lettering { ink: [1.0, 159.0 / 255.0, 10.0 / 255.0], weight: 700.0 };
+pub const ORANGE: Lettering = Lettering { ink: [1.0, 159.0 / 255.0, 10.0 / 255.0], weight: 700.0 };
 
 #[cfg(test)]
 mod tests {

@@ -1,11 +1,10 @@
 //! The welcome's screens: which gift each shows, the scroll's places, the gifts kept opened, and the state the clock
 //! moves through them, one screen a gift, the message last.
 
-use super::super::reels::Reel;
-use super::super::{EDITION, KIT_GIFT};
+use super::reels::Reel;
+use super::{EDITION, KIT_GIFT};
 use crate::stage::direction::{self, Cue};
 use crate::stage::glide;
-use slint::Timer;
 use std::time::Instant;
 
 /// How long one screen takes to give way to the next, in seconds.
@@ -75,8 +74,8 @@ pub struct Playing {
     pub overture: bool,
     /// The screens' demos, each decoded as it plays off this thread.
     pub reels: Vec<Reel>,
-    /// Kept so its frames keep coming; dropped with the welcome.
-    pub _timer: Timer,
+    /// What keeps its frames coming, the window's timer; dropped with the welcome.
+    pub kept: Option<Box<dyn std::any::Any>>,
 }
 
 impl Playing {
@@ -200,7 +199,7 @@ mod tests {
         let (takes, reels, began) = (Vec::new(), Vec::new(), Instant::now());
         let (page, from, moved, origin, opened) = (1, 1, 0.0, 0.0, [None; 4]);
         let (size, middle, told, left_turn) = ((1440.0, 900.0), 0.5, None, 0.0);
-        Playing { takes, filmed: None, began, held: None, page, from, moved, origin, opened, size, middle, told, left_turn, wrapped: false, overture: false, reels, _timer: Timer::default() }
+        Playing { takes, filmed: None, began, held: None, page, from, moved, origin, opened, size, middle, told, left_turn, wrapped: false, overture: false, reels, kept: None }
     }
 
     #[test]

@@ -4,7 +4,7 @@
 use crate::studio::Studio;
 use crate::wrapped_view::frame_laid;
 use gpui::{Context, Pixels, Size, Window};
-use oni_app::wrapped::share;
+use oni_engine::wrapped::share;
 use oni_i18n::{tr, trn};
 use std::path::{Path, PathBuf};
 use std::time::Duration;

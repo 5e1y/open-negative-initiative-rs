@@ -5,7 +5,7 @@ use crate::prepare_flat::segment;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, IntoElement, PathPromptOptions, SharedString, div, prelude::*, px};
-use oni_app::app::roll_tab::{self, MaskLine};
+use oni_engine::masks::{self, MaskLine};
 use oni_engine::flat_fields;
 use oni_core::Command;
 use oni_i18n::tr;
@@ -28,14 +28,14 @@ impl Studio {
         cx.notify();
         let (tx, rx) = futures::channel::oneshot::channel();
         let _ = std::thread::Builder::new().name("mask".into()).spawn(move || {
-            drop(tx.send(flat_fields::load(&support, &file, |p| oni_app::app::masks::picture(&engine, p))));
+            drop(tx.send(flat_fields::load(&support, &file, |p| oni_engine::masks::picture(&engine, p))));
         });
         cx.spawn(async move |this, cx| {
             let Ok(read) = rx.await else { return };
             let _ = this.update(cx, |this, cx| {
                 this.prepare.digitised.taking = false;
                 match read {
-                    Ok(entry) if this.path() == path => this.lay_photo_flat(roll_tab::chose(&this.settings().flat_field, MaskLine::Custom(entry.id)), cx),
+                    Ok(entry) if this.path() == path => this.lay_photo_flat(masks::chose(&this.settings().flat_field, MaskLine::Custom(entry.id)), cx),
                     Ok(_) => {}
                     Err(failure) => this.notice = Some(format!("{} {}", tr("No Mask Loaded"), tr(failure.message()))),
                 }
@@ -65,15 +65,15 @@ impl Studio {
         let on = flat.mask != FlatFieldMask::None;
         let toggled = flat.clone();
         let switch = segment("photo-flat-on".into(), tr("Flat-field").to_string(), on)
-            .on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(roll_tab::toggled(&toggled, !on), cx)));
+            .on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(masks::toggled(&toggled, !on), cx)));
         let mut rows = vec![div().flex().child(switch.flex_1()).into_any_element()];
         if on {
             let entries = flat_fields::entries(&self.support);
-            let chosen = roll_tab::chosen(&flat);
-            for (i, (line, title)) in roll_tab::mask_options(&flat, &entries).into_iter().enumerate() {
+            let chosen = masks::chosen(&flat);
+            for (i, (line, title)) in masks::mask_options(&flat, &entries).into_iter().enumerate() {
                 let (from, lit) = (flat.clone(), line == chosen);
                 let row = segment(SharedString::from(format!("photo-mask-{i}")), title, lit).justify_start().px(px(theme::SPACE_SM));
-                rows.push(row.on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(roll_tab::chose(&from, line.clone()), cx))).into_any_element());
+                rows.push(row.on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(masks::chose(&from, line.clone()), cx))).into_any_element());
             }
             if entries.is_empty() {
                 let note = tr("No mask yet: take a frame of the empty light panel, shot on this rig.");
@@ -112,7 +112,7 @@ impl Studio {
     /// A script's word on the open photo's flat-field: `on`, `off`, `take`, or a picture's path to load.
     pub fn photo_flat(&mut self, what: &str, cx: &mut Context<Self>) {
         match what {
-            "on" | "off" => self.lay_photo_flat(roll_tab::toggled(&self.settings().flat_field, what == "on"), cx),
+            "on" | "off" => self.lay_photo_flat(masks::toggled(&self.settings().flat_field, what == "on"), cx),
             "take" => self.read_mask(PathBuf::from(self.path()), cx),
             file => self.read_mask(Path::new(file).to_path_buf(), cx),
         }

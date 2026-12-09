@@ -201,7 +201,7 @@ impl Ctl {
         Ctl::wire_help(me, window);
         Ctl::wire_told(me, window);
         Ctl::wire_migration(me, window);
-        crate::platform::publish_keys(window);
+        publish_keys(window);
         Ctl::wire_stock_picker(me, window);
         Ctl::wire_wrapped(me, window);
         Ctl::wire_loupe(me, window);
@@ -347,4 +347,18 @@ impl Ctl {
         let p = me.clone();
         c.on_menu(move || p.canvas_menu());
     }
+}
+
+/// The window's labels take this system's keys.
+fn publish_keys(window: &crate::MainWindow) {
+    use slint::ComponentHandle;
+    use crate::platform::{Platform, keys};
+    let k = keys(Platform::THIS);
+    let words = window.global::<crate::KeyWords>();
+    words.set_command(k.command.into());
+    words.set_command_shift(k.command_shift.into());
+    words.set_option_command(k.option_command.into());
+    words.set_shift(k.shift.into());
+    words.set_option(k.option.into());
+    words.set_delete(k.delete.into());
 }

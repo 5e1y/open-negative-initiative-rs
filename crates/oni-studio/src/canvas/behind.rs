@@ -2,7 +2,7 @@
 //! so no render waits on a decode, then the latest render asked again.
 
 use super::{Gpu, Job, Slot};
-use oni_app::render::{self, Reading};
+use oni_engine::render::{self, Reading};
 use oni_pipeline::corrections::PatchKey;
 use std::collections::HashSet;
 use std::path::Path;
@@ -30,7 +30,7 @@ impl Behind {
         let latest = self.latest.lock().ok()?;
         let l = latest.as_ref()?;
         let skip = self.skip.lock().ok()?;
-        let unhealed = !oni_app::heal::pending(patches, &l.job.settings, &skip).is_empty();
+        let unhealed = !oni_engine::heal::pending(patches, &l.job.settings, &skip).is_empty();
         let built = whole_of(whole, &l.job.path, &Reading::of(&l.job.settings)).is_some();
         (unhealed || (l.short && !built)).then(|| Latest { seq: l.seq, job: l.job.clone(), short: l.short })
     }
@@ -39,7 +39,7 @@ impl Behind {
     fn heal(&self, engine: &render::Shared, full: &oni_graph::Source, patches: &Path, path: &str) {
         let latest = || self.latest.lock().ok().and_then(|l| l.as_ref().filter(|l| l.job.path == path).map(|l| l.job.settings.clone()));
         let mut skip = self.skip.lock().map(|s| s.clone()).unwrap_or_default();
-        oni_app::heal::ensure(engine, full, patches, &mut skip, latest, |_| ());
+        oni_engine::heal::ensure(engine, full, patches, &mut skip, latest, |_| ());
         if let Ok(mut s) = self.skip.lock() {
             *s = skip;
         }

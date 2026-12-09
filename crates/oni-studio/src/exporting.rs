@@ -3,7 +3,8 @@
 
 use crate::studio::Studio;
 use gpui::{AsyncWindowContext, Context, PathPromptOptions, PromptLevel, Window};
-use oni_app::app::export_card::{ARTIST, COPYRIGHT, ContactSheet, Inks, Lettering, write_contact_sheet};
+use oni_engine::contact::{ContactSheet, Inks, Lettering, write_contact_sheet};
+use oni_engine::export_card::{ARTIST, COPYRIGHT};
 use oni_engine::export::{self, Line, Target, batch, clash};
 use oni_engine::preferences::Preferences;
 use oni_export::file::Ledger;
@@ -58,7 +59,7 @@ pub fn kept(support: &Path) -> oni_export::Settings {
 
 /// The proof the person's export settings ask: their space, its colours alone where they chose so.
 pub fn proof(support: &Path) -> oni_engine::proof::Wanted {
-    let colour_only = Preferences::load(support).bool(oni_app::app::export_card::PROOF_COLOUR_ONLY).unwrap_or(false);
+    let colour_only = Preferences::load(support).bool(oni_engine::export_card::PROOF_COLOUR_ONLY).unwrap_or(false);
     oni_engine::proof::wanted(kept(support).space().clone(), colour_only)
 }
 

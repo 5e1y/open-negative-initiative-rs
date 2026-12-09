@@ -5,6 +5,17 @@ use std::path::{Path, PathBuf};
 use std::sync::Once;
 use std::time::Duration;
 
+/// `CFBundleShortVersionString`, what the dialogs name: the release stamps it, else the crate's.
+pub fn version() -> &'static str {
+    option_env!("ONI_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
+}
+
+/// What every request names itself: the app and its version alone, as Sparkle's agent reads, so
+/// the recorder counts a running copy and learns nothing of the Mac.
+pub fn user_agent() -> String {
+    format!("OpenNegative/{} Sparkle-compatible", version())
+}
+
 /// Long enough for a 44 MB archive on a slow line, short enough that a dead host gives up.
 const TIMEOUT: Duration = Duration::from_secs(300);
 
@@ -16,7 +27,7 @@ fn builder() -> reqwest::ClientBuilder {
     PROVIDER.call_once(|| {
         let _ = rustls::crypto::ring::default_provider().install_default();
     });
-    reqwest::Client::builder().user_agent(crate::updates::user_agent())
+    reqwest::Client::builder().user_agent(user_agent())
 }
 
 fn client() -> Result<reqwest::Client, String> {

@@ -56,19 +56,6 @@ pub fn keys(platform: Platform) -> Keys {
     }
 }
 
-/// The window's labels take this system's keys.
-pub fn publish_keys(window: &crate::MainWindow) {
-    use slint::ComponentHandle;
-    let k = keys(Platform::THIS);
-    let words = window.global::<crate::KeyWords>();
-    words.set_command(k.command.into());
-    words.set_command_shift(k.command_shift.into());
-    words.set_option_command(k.option_command.into());
-    words.set_shift(k.shift.into());
-    words.set_option(k.option.into());
-    words.set_delete(k.delete.into());
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,7 +100,7 @@ mod tests {
     fn label_sources() -> Vec<PathBuf> {
         let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut out = Vec::new();
-        let mut stack: Vec<PathBuf> = ["oni-app/src", "oni-core/src", "oni-library/src", "oni-export/src", "oni-ui/ui"].iter().map(|r| crates.join(r)).collect();
+        let mut stack: Vec<PathBuf> = ["oni-app/src", "oni-engine/src", "oni-studio/src", "oni-core/src", "oni-library/src", "oni-export/src", "oni-ui/ui"].iter().map(|r| crates.join(r)).collect();
         while let Some(dir) = stack.pop() {
             for entry in std::fs::read_dir(&dir).unwrap().flatten() {
                 let path = entry.path();
@@ -122,7 +109,7 @@ mod tests {
                     if name != "tests" {
                         stack.push(path);
                     }
-                } else if (name.ends_with(".rs") || name.ends_with(".slint")) && name != "tests.rs" && !path.ends_with("oni-app/src/platform.rs") {
+                } else if (name.ends_with(".rs") || name.ends_with(".slint")) && name != "tests.rs" && !path.ends_with("oni-engine/src/platform.rs") {
                     out.push(path);
                 }
             }

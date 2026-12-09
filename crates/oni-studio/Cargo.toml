@@ -13,7 +13,6 @@ name = "oni-studio"
 path = "src/main.rs"
 
 [dependencies]
-oni-app = { path = "../oni-app" }
 oni-engine = { path = "../oni-engine" }
 oni-colour.workspace = true
 oni-core = { path = "../oni-core" }

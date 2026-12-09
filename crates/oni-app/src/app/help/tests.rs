@@ -145,7 +145,7 @@ fn the_welcome_hands_the_gpu_nothing() {
     let (src, engine) = (root.join("src"), root.join("../oni-engine/src"));
     let names_gpu = |p: &Path| std::fs::read_to_string(p).unwrap().contains("wgpu");
     let mut welcome = Vec::new();
-    for (folder, own) in [(&src, ["app/help/welcome.rs", "app/help/welcome", "app/help/reels.rs", "app/help/reels"].as_slice()), (&engine, ["stage.rs", "stage"].as_slice())] {
+    for (folder, own) in [(&src, ["app/help/welcome.rs", "app/help/welcome"].as_slice()), (&engine, ["stage.rs", "stage", "welcome.rs", "welcome"].as_slice())] {
         let mut sources = Vec::new();
         walk(folder, &mut sources);
         welcome.extend(sources.into_iter().filter(|p| p.strip_prefix(folder).is_ok_and(|within| own.iter().any(|o| within.starts_with(o)))));

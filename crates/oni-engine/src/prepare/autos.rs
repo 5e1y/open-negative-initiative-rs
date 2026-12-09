@@ -1,0 +1,64 @@
+//! Auto White Point as Settings lays it on a roll: each photo read, counted as it goes, laid on what the Prepare wrote.
+
+use super::*;
+use oni_core::auto::{Found, Modes, Reads};
+use oni_measure::key::Measurer;
+
+/// Each frame's reading kept from the roll's measure, by path, which Auto White Point reads instead of the frame.
+pub type Readings = HashMap<String, oni_measure::lighting_kept::Kept>;
+
+/// Every frame `written` read for the modes and laid on what the Prepare wrote, until Stop is pressed; Auto White Point
+/// on the `readings` the measure kept, `progress` hearing photos done of photos.
+pub fn laid_with(written: &mut Written, modes: Modes, readings: &Readings, stop: &AtomicBool, progress: &(dyn Fn(usize, usize) + Sync)) {
+    let frames = written.iter().map(|(path, _, now)| (path.clone(), now.clone())).collect();
+    let found = found_on(frames, modes, Some(readings), stop, progress);
+    for (path, _, now) in written.iter_mut() {
+        if let Some(f) = found.get(path) {
+            *now = f.laid(now);
+        }
+    }
+}
+
+/// Auto White Point read on the reading the roll's measure kept.
+struct Carried<'a> {
+    m: &'a Measurer,
+    readings: &'a Readings,
+}
+
+impl Reads for Carried<'_> {
+    fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32> {
+        let kept = self.readings.get(path)?;
+        self.m.bare(|r| oni_measure::lighting_kept::white_point(r, kept, s))
+    }
+}
+
+/// What the modes find on each of `frames`, read on the settings given; none with the modes off or no reader. The
+/// white reads the `readings` kept where there are, the frame's copy elsewhere; a frame whose copy is read has the
+/// next one's decoded meanwhile, as a decode costs about what a reading does. `progress` hears photos done of photos.
+pub fn found_on(frames: Vec<(String, PipelineSettings)>, modes: Modes, readings: Option<&Readings>, stop: &AtomicBool, progress: &(dyn Fn(usize, usize) + Sync)) -> HashMap<String, Found> {
+    let mut out = HashMap::new();
+    let Some(m) = crate::measuring::measurer().filter(|_| modes.white && !frames.is_empty()) else { return out };
+    let carried = readings.map(|readings| Carried { m, readings });
+    let reads: &dyn Reads = match &carried {
+        Some(c) => c,
+        None => m,
+    };
+    let copies = readings.is_none();
+    let (total, started) = (frames.len(), Instant::now());
+    progress(0, total);
+    std::thread::scope(|scope| {
+        for (i, (path, s)) in frames.iter().enumerate() {
+            if stop.load(Ordering::Relaxed) {
+                break;
+            }
+            let ahead = frames.get(i + 1).filter(|_| copies).map(|(next, s)| scope.spawn(move || m.prepare(next, s)));
+            out.insert(path.clone(), Found::read(path, s, modes, reads));
+            if let Some(ahead) = ahead {
+                let _ = ahead.join();
+            }
+            progress(i + 1, total);
+        }
+    });
+    crate::timing::line(&format!("automatic modes: {} of {total} photos read in {:.1} s", out.len(), started.elapsed().as_secs_f64()));
+    out
+}

@@ -14,7 +14,7 @@ const BLOOM_SIGMA: f32 = 3.0;
 const BLOOM: f32 = 0.6;
 
 /// The tile as the negative's screen shows it: reduced, on sRGB, its lights blooming into the glass.
-pub(in crate::app) fn of(tile: &oni_measure::tiles::Picture) -> Option<Bitmap> {
+pub fn of(tile: &oni_measure::tiles::Picture) -> Option<Bitmap> {
     let (w, h) = (tile.width, tile.height);
     if w == 0 || h == 0 {
         return None;

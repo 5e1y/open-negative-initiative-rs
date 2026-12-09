@@ -42,7 +42,7 @@ impl Studio {
             return None;
         }
         let prefs = Preferences::load(&self.support);
-        let spoken = oni_app::language::chosen(&prefs).and_then(|l| Language::ALL.iter().position(|x| *x == l)).map_or(0, |i| i + 1);
+        let spoken = oni_engine::language::chosen(&prefs).and_then(|l| Language::ALL.iter().position(|x| *x == l)).map_or(0, |i| i + 1);
         let modes = Modes::current();
         let balance = modes.balance.and_then(|a| Auto::ALL.iter().position(|x| *x == a)).map_or(0, |i| i + 1);
         let whole = oni_engine::render::FULL_DECODE.load(Ordering::Relaxed);
@@ -142,7 +142,7 @@ impl Studio {
     fn pick_language(&mut self, i: usize, cx: &mut Context<Self>) {
         let language = i.checked_sub(1).and_then(|i| Language::ALL.get(i).copied());
         self.remember(keys::LANGUAGE, language.map_or(Value::Null, |l| l.key().into()));
-        oni_i18n::set(oni_app::language::resolved(language));
+        oni_i18n::set(oni_engine::language::resolved(language));
         self.menus_laid = None;
         cx.notify();
     }
@@ -163,7 +163,7 @@ impl Studio {
     /// Sharing's one choice, the export's invitation.
     fn sharing(&self, cx: &Context<Self>) -> AnyElement {
         let shown = Preferences::load(&self.support).export_invite();
-        let said = tr("A quiet line under an export's notice: post your photos on Instagram with {}.").replace("{}", oni_app::app::help::MADE_WITH);
+        let said = tr("A quiet line under an export's notice: post your photos on Instagram with {}.").replace("{}", oni_engine::welcome::MADE_WITH);
         let note = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(said);
         let switch = switch("invite", tr("Invite me to share my exports"), shown, Studio::flip_invite, cx);
         div().flex().flex_col().gap(px(theme::SPACE_XS)).child(switch).child(note).into_any_element()
@@ -224,7 +224,7 @@ impl Studio {
 fn credits() -> AnyElement {
     let note = |t: &str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(t.to_string());
     let names = ["spektrafilm", "vkdt", "Cube++", "Heifer"];
-    let keys = names.iter().zip(oni_app::app::settings_sheet::CREDITS).enumerate().map(|(i, (name, url))| {
+    let keys = names.iter().zip(oni_engine::sheets::CREDITS).enumerate().map(|(i, (name, url))| {
         let key = div().id(SharedString::from(format!("credit-{i}"))).h(px(24.0)).px(px(theme::SPACE_SM)).flex().items_center();
         let key = key.rounded(theme::radius_badge()).bg(c(theme::KEYCAP)).text_size(px(theme::LABEL_SIZE)).cursor_pointer().child(tr(name).to_string());
         key.on_click(move |_e, _w, _cx| oni_engine::system::open_url(url))

@@ -388,7 +388,7 @@ impl Studio {
         }
         let folded = !self.folded.remove(block) && self.folded.insert(block);
         let value = if folded { "folded" } else { "open" };
-        let key = format!("{}{block}", oni_app::app::folds::PREFIX);
+        let key = format!("{}{block}", oni_engine::folds::PREFIX);
         let _ = oni_engine::preferences::Preferences::load(&self.support).set(&key, value.into());
         cx.notify();
     }

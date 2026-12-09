@@ -1,23 +1,29 @@
 //! The welcome's films (`scripts/welcome-assets`): each gift's take and each screen's demo, a file of WebP frames end
 //! to end and a list of each one's hold and bytes, decoded as it plays, a few frames ahead, off the interface's thread.
 
-use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
+/// A film's frame, eight bits a channel in red, green, blue and alpha order, rows top down.
+pub struct Frame {
+    pub rgba: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+}
+
 /// The films, by the gift they show: their frames, then their holds and lengths.
 const FILMS: [(usize, &[u8], &str); 4] = [
-    (0, include_bytes!("../../../../oni-ui/ui/welcome/film-interface.webps"), include_str!("../../../../oni-ui/ui/welcome/film-interface.txt")),
-    (1, include_bytes!("../../../../oni-ui/ui/welcome/film-collection.webps"), include_str!("../../../../oni-ui/ui/welcome/film-collection.txt")),
-    (2, include_bytes!("../../../../oni-ui/ui/welcome/film-huge.webps"), include_str!("../../../../oni-ui/ui/welcome/film-huge.txt")),
-    (3, include_bytes!("../../../../oni-ui/ui/welcome/film-wrapped.webps"), include_str!("../../../../oni-ui/ui/welcome/film-wrapped.txt")),
+    (0, include_bytes!("../../../oni-ui/ui/welcome/film-interface.webps"), include_str!("../../../oni-ui/ui/welcome/film-interface.txt")),
+    (1, include_bytes!("../../../oni-ui/ui/welcome/film-collection.webps"), include_str!("../../../oni-ui/ui/welcome/film-collection.txt")),
+    (2, include_bytes!("../../../oni-ui/ui/welcome/film-huge.webps"), include_str!("../../../oni-ui/ui/welcome/film-huge.txt")),
+    (3, include_bytes!("../../../oni-ui/ui/welcome/film-wrapped.webps"), include_str!("../../../oni-ui/ui/welcome/film-wrapped.txt")),
 ];
 /// Each gift's take, the stage filmed from the gift's opening until it has faded, by the gift it shows.
 const TAKES: [(usize, &[u8], &str); 4] = [
-    (0, include_bytes!("../../../../oni-ui/ui/welcome/gift-0.webps"), include_str!("../../../../oni-ui/ui/welcome/gift-0.txt")),
-    (1, include_bytes!("../../../../oni-ui/ui/welcome/gift-1.webps"), include_str!("../../../../oni-ui/ui/welcome/gift-1.txt")),
-    (2, include_bytes!("../../../../oni-ui/ui/welcome/gift-2.webps"), include_str!("../../../../oni-ui/ui/welcome/gift-2.txt")),
-    (3, include_bytes!("../../../../oni-ui/ui/welcome/gift-3.webps"), include_str!("../../../../oni-ui/ui/welcome/gift-3.txt")),
+    (0, include_bytes!("../../../oni-ui/ui/welcome/gift-0.webps"), include_str!("../../../oni-ui/ui/welcome/gift-0.txt")),
+    (1, include_bytes!("../../../oni-ui/ui/welcome/gift-1.webps"), include_str!("../../../oni-ui/ui/welcome/gift-1.txt")),
+    (2, include_bytes!("../../../oni-ui/ui/welcome/gift-2.webps"), include_str!("../../../oni-ui/ui/welcome/gift-2.txt")),
+    (3, include_bytes!("../../../oni-ui/ui/welcome/gift-3.webps"), include_str!("../../../oni-ui/ui/welcome/gift-3.txt")),
 ];
 /// How many frames are kept decoded from the one aimed at: a sixth of a second of a demo, a twelfth of a take.
 const AHEAD: usize = 4;
@@ -73,7 +79,7 @@ impl Cut {
 }
 
 /// Frame `i` of `cut`, decoded; none if its bytes are not a WebP of the film's size.
-fn decode(cut: &Cut, bytes: &[u8], i: usize) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+fn decode(cut: &Cut, bytes: &[u8], i: usize) -> Option<Arc<Frame>> {
     let (at, take) = cut.frames[i];
     let mut decoder = image_webp::WebPDecoder::new(std::io::Cursor::new(bytes.get(at..at + take)?)).ok()?;
     let (width, height) = decoder.dimensions();
@@ -82,11 +88,8 @@ fn decode(cut: &Cut, bytes: &[u8], i: usize) -> Option<SharedPixelBuffer<Rgba8Pi
     }
     let mut rgb = vec![0; decoder.output_buffer_size()?];
     decoder.read_image(&mut rgb).ok()?;
-    let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(width, height);
-    for (to, from) in buffer.make_mut_slice().iter_mut().zip(rgb.chunks_exact(3)) {
-        *to = Rgba8Pixel { r: from[0], g: from[1], b: from[2], a: 255 };
-    }
-    Some(buffer)
+    let rgba = rgb.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect();
+    Some(Arc::new(Frame { rgba, width, height }))
 }
 
 /// The frames worth decoding when the film stands at `t` and a frame takes `cost` to decode: the one that will be
@@ -119,7 +122,7 @@ enum Ask {
 /// What the interface asks and what the decoders have ready; none asked while the film is off screen.
 struct Slots {
     ask: Option<Ask>,
-    decoded: Vec<(usize, SharedPixelBuffer<Rgba8Pixel>)>,
+    decoded: Vec<(usize, Arc<Frame>)>,
     /// The frames being decoded, and what one has lately cost, in seconds.
     busy: Vec<usize>,
     cost: f32,
@@ -223,13 +226,13 @@ impl Reel {
 
     /// The frame to show at `t` seconds into the film when it differs from the one last given: the frame due if it is
     /// decoded, else the latest one past; none while nothing newer is ready. It never waits on a decoder.
-    pub fn at(&mut self, t: f32, still: bool) -> Option<Image> {
+    pub fn at(&mut self, t: f32, still: bool) -> Option<Arc<Frame>> {
         let due = self.cut.index(t, still);
         self.asked(due, if still { Ask::Still(due) } else { Ask::Playing(t, Instant::now()) })
     }
 
     /// The frame due at `t` on a clock that stands, as a check holds it: that frame alone is decoded, then given.
-    pub fn held(&mut self, t: f32) -> Option<Image> {
+    pub fn held(&mut self, t: f32) -> Option<Arc<Frame>> {
         let due = self.cut.index(t, false);
         self.asked(due, Ask::Still(due))
     }
@@ -239,7 +242,7 @@ impl Reel {
         self.begun
     }
 
-    fn asked(&mut self, due: usize, ask: Ask) -> Option<Image> {
+    fn asked(&mut self, due: usize, ask: Ask) -> Option<Arc<Frame>> {
         self.resting = false;
         let (lock, wake) = &*self.slots;
         let mut s = lock.lock().ok()?;
@@ -253,7 +256,7 @@ impl Reel {
         };
         let frame = s.decoded.iter().find(|(i, _)| *i == chosen)?.1.clone();
         (self.shown, self.begun) = (Some(chosen), true);
-        Some(Image::from_rgba8(frame))
+        Some(frame)
     }
 
     /// The next `at` gives its frame even if it is the one last given, which another film has since replaced.

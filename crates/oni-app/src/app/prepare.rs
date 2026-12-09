@@ -10,9 +10,9 @@ use crate::{App, MenuLine, Preparing, RollCell};
 use oni_i18n::{tr, trn};
 use oni_library::capture::CaptureExposure;
 use oni_library::{rgb_passes, roll_membership};
-use oni_measure::{key, pipette, roll};
+use oni_measure::{pipette, roll};
 use oni_settings::cg::Rect;
-use oni_settings::frame::{FlatField, Geometry, PassOrder, RgbPasses};
+use oni_settings::frame::{FlatField, PassOrder};
 use oni_settings::sidecar;
 use oni_settings::{ConversionMode, Id, PipelineSettings};
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel};
@@ -39,16 +39,17 @@ mod flat_masks;
 mod tutorial;
 mod draft;
 mod trace;
-mod negative;
+use oni_engine::prepare::negative;
+pub(in crate::app) use oni_engine::prepare::{mosaic, uncropped};
 mod slides;
 mod digital;
 mod landing;
 pub(in crate::app) mod autos;
-pub mod roll_measure;
+pub use oni_engine::prepare::roll_measure;
 pub use model::*;
 
 /// What the measure's thread hands back.
-type Written = Vec<oni_core::store::roll::WrittenFrame>;
+use oni_engine::prepare::Written;
 
 type Job = Box<dyn FnOnce() + Send>;
 
@@ -291,18 +292,6 @@ impl Roll {
             let _ = s.send(job);
         }
     }
-}
-
-/// A frame as Prepare the Roll shows and measures it: its whole scan, whatever its crop.
-pub(in crate::app) fn uncropped(s: &PipelineSettings) -> PipelineSettings {
-    let mut out = s.clone();
-    out.geometry.crop = Rect::UNIT;
-    out.geometry.angle = 0.0;
-    out
-}
-
-pub(in crate::app) fn mosaic(path: &str) -> bool {
-    oni_decode::decodes_via_mosaic(Path::new(path))
 }
 
 fn picture(b: &Bitmap) -> Image {

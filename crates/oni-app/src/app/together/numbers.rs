@@ -4,7 +4,6 @@
 use super::*;
 use crate::{EdgeNumber, SheetBox};
 use super::plate::{Inks, Lettering};
-use super::sheet::Area;
 
 impl Ctl {
     /// Each frame's place on its roll, read off this thread.
@@ -113,27 +112,6 @@ impl Ctl {
     }
 }
 
-/// Each frame's place on its roll from 1, its rank in its folder's shooting order; a frame its
-/// folder does not list has none.
-pub(in crate::app) fn ranks(paths: &[String], folders: &HashMap<String, Vec<String>>) -> Vec<Option<usize>> {
-    let rolls: HashMap<&str, HashMap<&str, usize>> = folders
-        .iter()
-        .map(|(folder, photos)| {
-            let frames = photos.iter().enumerate().map(|(i, p)| (p.as_str(), i + 1)).collect();
-            (folder.as_str(), frames)
-        })
-        .collect();
-    paths
-        .iter()
-        .map(|p| rolls.get(oni_library::paths::parent(p).as_str()).and_then(|roll| roll.get(p.as_str()).copied()))
-        .collect()
-}
-
-/// Where each numbered frame's number band starts on the full sheet: at its picture's bottom left.
-pub(super) fn under(numbers: &[Option<usize>], pictures: &[Area]) -> Vec<(f64, f64, usize)> {
-    numbers.iter().zip(pictures).filter_map(|(n, &(x, y, _, h))| Some((x, y + h, (*n)?))).collect()
-}
-
 /// The model rewritten in place when it holds as many numbers, so a pan keeps every label; else a new one.
 fn moved_to(model: &ModelRc<EdgeNumber>, numbers: Vec<EdgeNumber>) -> Option<ModelRc<EdgeNumber>> {
     match model.as_any().downcast_ref::<VecModel<EdgeNumber>>() {
@@ -146,34 +124,5 @@ fn moved_to(model: &ModelRc<EdgeNumber>, numbers: Vec<EdgeNumber>) -> Option<Mod
             None
         }
         _ => Some(ModelRc::new(VecModel::from(numbers))),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_frame_is_numbered_by_its_place_in_its_folder() {
-        let roll: Vec<String> = ["/R/a.RW2", "/R/b.RW2", "/R/c.RW2"].map(String::from).to_vec();
-        let folders = HashMap::from([("/R".to_string(), roll.clone())]);
-        let paths: Vec<String> = ["/R/c.RW2", "/R/a.RW2", "/S/x.RW2"].map(String::from).to_vec();
-        assert_eq!(ranks(&paths, &folders), vec![Some(3), Some(1), None]);
-        // Twin: the folder listed the other way round, the same pick reads the other numbers.
-        let reversed = HashMap::from([("/R".to_string(), roll.into_iter().rev().collect())]);
-        assert_eq!(ranks(&paths, &reversed), vec![Some(1), Some(3), None]);
-    }
-
-    #[test]
-    fn a_number_lies_under_its_picture_whatever_its_side() {
-        let sheet = laid(&[(3.0, 2.0), (2.0, 3.0), (3.0, 2.0)]);
-        let laid = under(&[Some(1), Some(2), None], &sheet.pictures);
-        let (x, y, _, h) = sheet.pictures[0];
-        assert_eq!(laid[0], (x, y + h, 1), "at a landscape picture's bottom, inside its row");
-        let (x, y, _, h) = sheet.pictures[1];
-        assert_eq!(laid[1], (x, y + h, 2), "at a portrait one's, the row's own");
-        assert!(laid[0].1 < laid[1].1, "twin: the landscape's band is not left at the row's bottom");
-        // A frame with no number has no label.
-        assert_eq!(laid.len(), 2);
     }
 }

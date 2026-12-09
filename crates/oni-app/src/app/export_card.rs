@@ -11,7 +11,7 @@ use crate::ticket::{Asked, Ticket};
 use crate::track::{self, DOUBLE_CLICK};
 use crate::{App, ExportLine, Exporting, MainWindow};
 use oni_colour::{OutputProfile, Proof, Space};
-use oni_export::{ExifMetadata, Format, PREVIEW_SIDE, Preset, Resize, Settings};
+use oni_export::{Format, PREVIEW_SIDE, Preset, Resize, Settings};
 use oni_library::journal::Kind as Gesture;
 use oni_settings::film::stocks;
 use serde_json::Value;
@@ -41,11 +41,7 @@ pub mod job;
 pub mod paper_sheet;
 pub use kept::{Kept, kept};
 
-pub const PROOF_COLOUR_ONLY: &str = "proofColourOnly";
-pub const SCREEN_GAMUT: &str = "screenGamutWarning";
-pub const ARTIST: &str = "exportArtist";
-pub const COPYRIGHT: &str = "exportCopyright";
-pub const LAST_PROFILE: &str = "exportLastProfile";
+pub use oni_engine::export_card::{ARTIST, COPYRIGHT, LAST_PROFILE, PROOF_COLOUR_ONLY, SCREEN_GAMUT, user_profiles};
 
 /// `DSSlider`'s range and rest for the JPEG quality.
 const QUALITY: (f64, f64) = (0.3, 1.0);
@@ -141,16 +137,6 @@ pub struct Card {
     apart: std::sync::Arc<std::sync::OnceLock<Shared>>,
     model: Rc<VecModel<ExportLine>>,
     pub papers: paper_sheet::Sheet,
-}
-
-/// The person's own profile folder, where a profile loaded is installed.
-pub fn user_profiles(support: &Path) -> PathBuf {
-    if cfg!(target_os = "macos")
-        && let Some(home) = std::env::var_os("HOME")
-    {
-        return PathBuf::from(home).join("Library/ColorSync/Profiles");
-    }
-    support.join("Profiles")
 }
 
 impl Card {

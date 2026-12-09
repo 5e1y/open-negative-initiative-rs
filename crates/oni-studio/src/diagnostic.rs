@@ -93,7 +93,7 @@ impl Studio {
         let log = timing::log_path(&self.support);
         let (copied, revealed) = (log.clone(), log);
         let copy = key("log-copy", tr("Copy").to_string()).on_click(move |_e, _w, _cx| oni_engine::system::set_text(&std::fs::read_to_string(&copied).unwrap_or_default()));
-        let reveal = key("log-reveal", oni_app::platform::reveal_log(oni_app::platform::Platform::THIS).to_string());
+        let reveal = key("log-reveal", oni_engine::platform::reveal_log(oni_engine::platform::Platform::THIS).to_string());
         let reveal = reveal.on_click(move |_e, _w, _cx| oni_engine::system::reveal(&revealed));
         let done = key("log-done", tr("Done").to_string()).on_click(cx.listener(|this, _e, _w, cx| this.close_log(cx)));
         let head = div()
@@ -140,7 +140,7 @@ impl Studio {
     /// Show What's New Again, as the app's: the notes marked unseen, the welcome from its overture.
     pub fn whats_new_again(&mut self, cx: &mut Context<Self>) {
         let mut prefs = oni_engine::preferences::Preferences::load(&self.support);
-        if let Err(e) = prefs.set(oni_app::app::help::SEEN_KEY, serde_json::Value::Array(Vec::new())) {
+        if let Err(e) = prefs.set(oni_engine::welcome::SEEN_KEY, serde_json::Value::Array(Vec::new())) {
             self.notice = Some(oni_i18n::tr!("The notes cannot be shown again: {error}", error = e));
         }
         self.open_welcome(true, cx);

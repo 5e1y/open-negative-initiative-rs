@@ -13,17 +13,17 @@ fn gift_takes() -> Vec<(Cut, &'static [u8])> {
 
 /// Each gift's still, as the sheet shows it wrapped.
 const STILLS: [&[u8]; 4] = [
-    include_bytes!("../../../../../oni-ui/ui/welcome/gift-0-closed.jpg"),
-    include_bytes!("../../../../../oni-ui/ui/welcome/gift-1-closed.jpg"),
-    include_bytes!("../../../../../oni-ui/ui/welcome/gift-2-closed.jpg"),
-    include_bytes!("../../../../../oni-ui/ui/welcome/gift-3-closed.jpg"),
+    include_bytes!("../../../../oni-ui/ui/welcome/gift-0-closed.jpg"),
+    include_bytes!("../../../../oni-ui/ui/welcome/gift-1-closed.jpg"),
+    include_bytes!("../../../../oni-ui/ui/welcome/gift-2-closed.jpg"),
+    include_bytes!("../../../../oni-ui/ui/welcome/gift-3-closed.jpg"),
 ];
 
 /// The brightest channel of frame `i` in its columns `across`, 0 to 255.
 fn lit(cut: &Cut, bytes: &[u8], i: usize, across: std::ops::Range<usize>) -> u8 {
     let frame = decode(cut, bytes, i).expect("a frame");
-    let columns = frame.as_slice().iter().enumerate().filter(|(at, _)| across.contains(&(at % cut.size.0)));
-    columns.map(|(_, p)| p.r.max(p.g).max(p.b)).max().unwrap_or(0)
+    let columns = frame.rgba.chunks_exact(4).enumerate().filter(|(at, _)| across.contains(&(at % cut.size.0)));
+    columns.map(|(_, p)| p[0].max(p[1]).max(p[2])).max().unwrap_or(0)
 }
 
 fn brightest(cut: &Cut, bytes: &[u8], i: usize) -> u8 {
@@ -60,7 +60,7 @@ fn a_gifts_still_is_its_takes_first_frame() {
         // How far a frame lies from the still, in levels a channel: the tap swaps one for the other in place.
         let apart = |i: usize| {
             let frame = decode(&cut, bytes, i).expect("a frame");
-            let levels = frame.as_slice().iter().zip(still.chunks_exact(3)).map(|(p, s)| u32::from(p.r.abs_diff(s[0])) + u32::from(p.g.abs_diff(s[1])) + u32::from(p.b.abs_diff(s[2])));
+            let levels = frame.rgba.chunks_exact(4).zip(still.chunks_exact(3)).map(|(p, s)| (0..3).map(|c| u32::from(p[c].abs_diff(s[c]))).sum::<u32>());
             levels.sum::<u32>() as f32 / still.len() as f32
         };
         assert!(apart(0) < 2.0, "gift {}: its still {} levels from its take's first frame", cut.gift, apart(0));

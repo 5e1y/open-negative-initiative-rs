@@ -3,10 +3,10 @@
 
 use crate::studio::Studio;
 use gpui::{Context, RenderImage};
-use oni_app::app::year::{season, told_year};
+use oni_engine::year::{season, told_year};
 use oni_engine::display::Screen;
-use oni_app::wrapped::gather::Gathered;
-use oni_app::wrapped::{SWATCHES, Scene, scenes};
+use oni_engine::wrapped::gather::Gathered;
+use oni_engine::wrapped::{SWATCHES, Scene, scenes};
 use oni_library::index::{self, LibraryIndex};
 use oni_library::journal::Journal;
 use oni_library::wrapped::{Darkroom, Frames, Moment, Palette, Year, today};

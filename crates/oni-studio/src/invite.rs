@@ -2,7 +2,7 @@
 //! ONI's Instagram, or to hide it for good, which Settings' Sharing brings back.
 
 use gpui::{AnyElement, Context, FontWeight, div, prelude::*, px};
-use oni_app::app::help::{INSTAGRAM, MADE_WITH};
+use oni_engine::welcome::{INSTAGRAM, MADE_WITH};
 use oni_engine::preferences::{self as keys, Preferences};
 use oni_i18n::tr;
 

@@ -9,8 +9,8 @@ use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels, ScrollEvent, Size, StatefulInteractiveElement,
     Styled, StyledImage, div, img, linear_color_stop, linear_gradient, prelude::FluentBuilder, px, rgb, rgba,
 };
-use oni_app::app::help::welcome::screens::{MESSAGE, gift_of, slot};
-use oni_app::app::help::{CONTEST, DONATE, INSTAGRAM, KIT_GIFT, MADE_WITH};
+use oni_engine::welcome::screens::{MESSAGE, gift_of, slot};
+use oni_engine::welcome::{CONTEST, DONATE, INSTAGRAM, KIT_GIFT, MADE_WITH};
 use oni_engine::stage::{direction, glide, unwrap};
 use oni_i18n::tr;
 

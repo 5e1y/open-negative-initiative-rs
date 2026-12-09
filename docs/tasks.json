@@ -17359,5 +17359,12 @@
     "status": "done",
     "title": "oni-engine: the engine leaves oni-app for a crate without Slint, oni-app re-exporting each module",
     "detail": "The 26 modules of the engine (render, display, viewport, export, heal, patches, measuring, passes, thumbnails, preferences, store, system, timing, fields, loupe and their closure, 108 files) move from oni-app to crates/oni-engine, which depends on no toolkit; oni-app keeps every path through `pub use oni_engine::<module>`, and the studio reads them from oni-engine. A RAW's stand-in is held as plain RGBA rows, made a Slint image where the canvas lays it. The app's version moves to the workspace so the thumbnails' keys keep reading it. Five tests that reach the window's code (the slider tracks, the library's counts, the launch options) move to oni-app; the checks that read the app's sources read both crates; the store's test store and the engine's held check are reachable from oni-app's checks. oni-measure's reading print names the engine's files."
+  },
+  {
+    "id": 5432,
+    "type": "refactor",
+    "status": "done",
+    "title": "oni-studio leaves oni-app: what the studio shared with the Slint app moves to oni-engine",
+    "detail": "Every piece the GPUI studio still took from oni-app moves into oni-engine, toolkit-free, oni-app re-exporting it: platform words, language, folds, the manual's links, medals, history step names, About's credits, the year's calendar, WRAPPED, the stocks' names and lists, the welcome's keys, screens and films (frames now plain RGBA, the window's timer held as an opaque keep), the contact sheet's layout and print, tickets, the web reach with the version and user agent, the export card's keys, presets and papers' world, the flat-field mask lines and picture, and Prepare the Roll's model, roll measure, slide roll, readings and histogram. oni-studio no longer depends on oni-app, so an app edit never rebuilds the studio; Slint stays in its tree only through oni-hack until oni-ui goes. The Mac-words check walks oni-engine and oni-studio too; the welcome's GPU check reads the engine's welcome."
   }
 ]

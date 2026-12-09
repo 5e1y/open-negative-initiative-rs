@@ -7,38 +7,22 @@ use oni_settings::PipelineSettings;
 use std::sync::atomic::AtomicUsize;
 use crate::latest::Latest;
 use crate::ticket::Asked;
+pub(in crate::app) use oni_engine::contact::*;
+use oni_engine::contact::sheet::{Area, Sheet, Window, laid, scale_for, source_side};
+use oni_engine::contact::tiles::tile_source;
 
-#[path = "together/sheet.rs"]
-mod sheet;
 #[path = "together/drawing.rs"]
 mod drawing;
 #[path = "together/numbers.rs"]
 mod numbers;
-#[path = "together/print.rs"]
-mod print;
-#[path = "together/plate.rs"]
-mod plate;
-#[path = "together/logo.rs"]
-mod logo;
 #[path = "together/sources.rs"]
 mod sources;
 #[path = "together/spans.rs"]
 mod spans;
 #[path = "together/beside.rs"]
 mod beside;
-use drawing::{draw_grids, tile_source};
-use sheet::{Sheet, Window, laid, reduced, scale_for, source_side};
-pub(in crate::app) use numbers::ranks;
-pub(in crate::app) use print::{Captions, printed};
-pub use plate::{Inks, Lettering};
+use drawing::draw_grids;
 pub(crate) use beside::Beside;
-
-/// Where frames of these sizes lie on their contact sheet, one still unmeasured on 3:2, the logo's
-/// band from a full row on and the sheet's size, in the full sheet's pixels.
-pub(in crate::app) fn sheet_places(sizes: &[Option<(f64, f64)>]) -> (Vec<(f64, f64, f64, f64)>, Option<(f64, f64, f64, f64)>, (f64, f64)) {
-    let s = laid(&sizes.iter().map(|s| s.unwrap_or(UNKNOWN)).collect::<Vec<_>>());
-    (s.pictures, s.band, s.size)
-}
 
 /// The logo's band for a sheet `width` wide, in `ink`, as the canvas shows it.
 pub(in crate::app) fn logo_image(width: usize, ink: [f32; 3]) -> slint::Image {
@@ -46,27 +30,6 @@ pub(in crate::app) fn logo_image(width: usize, ink: [f32; 3]) -> slint::Image {
     image(&plate.rgba8(), plate.width, plate.height)
 }
 
-/// The full sheet's size in whole pixels for frames of these sizes, as their contact sheet is drawn.
-pub(in crate::app) fn sheet_size(sizes: &[(f64, f64)]) -> (f64, f64) {
-    let (w, h) = laid(sizes).drawn(1.0);
-    (f64::from(w), f64::from(h))
-}
-
-/// Tiles a row, each tile's longest side and the gap between them, in pixels.
-const COLUMNS: usize = 5;
-const TILE: usize = 1024;
-const GAP: usize = 30;
-/// The sheet's margin and the band under each picture where its number lies, the rows' spacing,
-/// the margin under the last row, and the numbers' size.
-pub(in crate::app) const MARGIN: usize = 2 * GAP;
-const ROWS_APART: usize = 4 * GAP;
-const FOOT: usize = 4 * MARGIN;
-pub(in crate::app) const NUMBER: usize = 56;
-/// The logo's band across the sheet's bottom, under the foot and inside the margin: the logo a tile
-/// wide, 246 by 64, stands 266 px tall.
-const BAND: usize = 270;
-/// A frame's proportions until its thumbnail or its source lands: 35 mm's.
-const UNKNOWN: (f64, f64) = (3.0, 2.0);
 /// The share of the full sheet the histogram counts, an eighth: 128 px a tile.
 const COUNTED_SCALE: f64 = 0.125;
 /// Decodes at once while a group opens: a half-size RAW holds about 100 MB until it is reduced.

@@ -2,8 +2,7 @@
 //! Rename, Folder, the offer to move a photo out of the library, and the sliders remembered.
 
 use super::{Ctl, Picker, Shower, with_shell};
-use crate::flat_fields::{self, Entry, Failure, Picture};
-use crate::render::{self, Shared};
+use crate::flat_fields::{self, Entry, Failure};
 use crate::{MaskDialog, PanelState};
 use oni_core::Command;
 use oni_settings::frame::{FlatField, FlatFieldMask};
@@ -11,6 +10,8 @@ use oni_i18n::{marked, tr};
 use slint::ComponentHandle;
 use std::path::Path;
 use std::rc::Rc;
+
+pub use oni_engine::masks::picture;
 
 /// `FlatFieldBlock.load`'s open panel message.
 pub const LOAD_MESSAGE: &str = marked("Choose a picture of the empty light panel, shot as the negatives are.");
@@ -40,13 +41,6 @@ impl Masking {
     pub(super) fn new(chooser: Picker, show: Shower) -> Masking {
         Masking { setting: false, loading: false, asked: None, chooser, show }
     }
-}
-
-/// The mask's decode, through the photographs' own path and the reading its sidecar asks for.
-pub fn picture(engine: &Shared, path: &Path) -> Option<Picture> {
-    let decoded = render::decode(path, render::sidecar_reading(path)).ok()?;
-    let linear = engine.lock().ok()?.preview_pixels(decoded).ok()?;
-    Some((linear.width, linear.height, linear.pixels))
 }
 
 impl Ctl {

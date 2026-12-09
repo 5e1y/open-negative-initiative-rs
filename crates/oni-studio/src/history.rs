@@ -20,7 +20,7 @@ const WIDTH: f32 = 52.0;
 
 /// A step's name as the menus and the column read it.
 fn step_name(step: &oni_library::history::Step, path: &str) -> String {
-    oni_app::app::menus::step_name(step, Some(path)).unwrap_or_else(|| tr("Edits").to_owned())
+    oni_engine::history::step_name(step, Some(path)).unwrap_or_else(|| tr("Edits").to_owned())
 }
 
 /// A key's name under the pointer.

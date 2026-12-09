@@ -204,9 +204,9 @@ impl Studio {
 
 /// The blocks folded as the app keeps them, those folded by default unless the hand opened them.
 fn folds(preferences: &oni_engine::preferences::Preferences) -> std::collections::HashSet<&'static str> {
-    let kept = |b: &str| preferences.string(&format!("{}{b}", oni_app::app::folds::PREFIX));
+    let kept = |b: &str| preferences.string(&format!("{}{b}", oni_engine::folds::PREFIX));
     let all = oni_params::Tab::ALL.into_iter().flat_map(oni_params::blocks);
-    all.filter(|b| oni_app::app::folds::folded(kept(b), oni_params::FOLDED.contains(b))).collect()
+    all.filter(|b| oni_engine::folds::folded(kept(b), oni_params::FOLDED.contains(b))).collect()
 }
 
 pub fn run() {
@@ -222,7 +222,7 @@ pub fn run() {
     preferences.auto_modes().make_current();
     let whole = preferences.bool(oni_engine::preferences::FULL_DECODE).unwrap_or(false);
     oni_engine::render::FULL_DECODE.store(whole, std::sync::atomic::Ordering::Relaxed);
-    oni_i18n::set(oni_app::language::resolved(oni_app::language::chosen(&preferences)));
+    oni_i18n::set(oni_engine::language::resolved(oni_engine::language::chosen(&preferences)));
     let stored = preferences.value(oni_measure::roll::BASE_RADIUS_KEY).and_then(|v| v.as_f64());
     let base_radius = oni_measure::pipette::radius(stored.unwrap_or(oni_measure::roll::BASE_RADIUS));
     let brush = preferences.value(oni_engine::preferences::BRUSH_RADIUS).and_then(|v| v.as_f64()).unwrap_or(oni_settings::frame::Correction::DEFAULT_RADIUS);

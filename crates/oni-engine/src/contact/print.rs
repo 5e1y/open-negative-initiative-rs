@@ -2,7 +2,6 @@
 //! as the canvas lays it, on the sheet's ground above its logo, each number set as `EdgePrint` sets it.
 
 use super::*;
-use super::numbers::under;
 use crate::export::Target;
 use crate::render::Laid;
 use oni_colour::{PaperCorrection, Space};
@@ -13,7 +12,7 @@ use super::plate::{Face, Inks, Lettering, Plate, linear};
 use swash::scale::ScaleContext;
 
 /// What a sheet shows beside its frames: each one's number, and the sheet's inks.
-pub(in crate::app) struct Captions {
+pub struct Captions {
     pub numbers: Vec<Option<usize>>,
     pub inks: Inks,
 }
@@ -21,7 +20,7 @@ pub(in crate::app) struct Captions {
 /// The sheet of `targets` at full scale in the working space, laid on `sizes` (each frame's cropped
 /// size, else its tile's) with its `captions`; on a paper each tile takes its frame's Paper Correction
 /// as the panel shows it, the gaps and inks none. `None` once `stop` is raised.
-pub(in crate::app) fn printed(engine: &Shared, targets: &[Target], sizes: Option<Vec<(f64, f64)>>, captions: &Captions, space: &Space, stop: &AtomicBool) -> Result<Option<Picture>, Failure> {
+pub fn printed(engine: &Shared, targets: &[Target], sizes: Option<Vec<(f64, f64)>>, captions: &Captions, space: &Space, stop: &AtomicBool) -> Result<Option<Picture>, Failure> {
     let stopped = || stop.load(Ordering::Relaxed);
     // A tile reads a reduced decode: a stroke with no patch on disk is healed on the whole frame first.
     for t in targets {
@@ -86,7 +85,7 @@ fn decoded(engine: &Shared, targets: &[Target], stopped: &(dyn Fn() -> bool + Sy
                     let i = next.fetch_add(1, Ordering::Relaxed);
                     let Some(t) = targets.get(i).filter(|_| !stopped()) else { return };
                     let path = oni_library::paths::normal(&t.path.to_string_lossy()).into_owned();
-                    let made = drawing::tile_decoded(engine, &path, &t.settings, || !stopped());
+                    let made = tiles::tile_decoded(engine, &path, &t.settings, || !stopped());
                     if let Ok(mut slot) = slots[i].lock() {
                         *slot = Some(made);
                     }

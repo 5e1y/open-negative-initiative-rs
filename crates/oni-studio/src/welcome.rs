@@ -3,10 +3,10 @@
 
 use crate::studio::Studio;
 use gpui::{Context, RenderImage};
-use oni_app::app::help::reels::{self, Reel};
-use oni_app::app::help::welcome::screens::{MESSAGE, On, Playing, gift_of, slot};
-use oni_app::app::help::welcome::{PROGRESS_KEY, progress};
-use oni_app::app::help::{EDITION, KIT_GIFT, WELCOME_KEY, welcome_due};
+use oni_engine::welcome::reels::{self, Frame, Reel};
+use oni_engine::welcome::screens::{MESSAGE, On, Playing, gift_of, slot};
+use oni_engine::welcome::{PROGRESS_KEY, screens::progress};
+use oni_engine::welcome::{EDITION, KIT_GIFT, WELCOME_KEY, welcome_due};
 use oni_engine::preferences::Preferences;
 use oni_engine::stage::unwrap;
 use std::sync::Arc;
@@ -37,9 +37,8 @@ pub struct Welcome {
 }
 
 /// A film's frame as GPUI's picture.
-fn picture(frame: oni_app::slint::Image) -> Option<Arc<RenderImage>> {
-    let buffer = frame.to_rgba8()?;
-    crate::gallery::picture(buffer.as_bytes().to_vec(), buffer.width() as usize, buffer.height() as usize)
+fn picture(frame: Arc<Frame>) -> Option<Arc<RenderImage>> {
+    crate::gallery::picture(frame.rgba.clone(), frame.width as usize, frame.height as usize)
 }
 
 impl Studio {
@@ -81,7 +80,7 @@ impl Studio {
             wrapped: false,
             overture: true,
             reels: reels::reels(),
-            _timer: oni_app::slint::Timer::default(),
+            kept: None,
         };
         self.close_welcome_pictures(cx);
         self.welcome = Some(Welcome { play, stills: STILLS.iter().map(|b| still(b)).collect(), stage: None, demo: None, demo_from: None, still: None });

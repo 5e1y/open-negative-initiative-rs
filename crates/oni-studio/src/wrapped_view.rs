@@ -4,8 +4,8 @@
 use crate::studio::Studio;
 use gpui::{AnyElement, Context, FontWeight, ObjectFit, Pixels, Size, div, img, linear_color_stop, linear_gradient, prelude::*, px, rgb, rgba};
 use crate::wrapped::{HOLD, TELL};
-use oni_app::wrapped::{Kind, Scene, figure};
-use oni_app::app::year::{ACCOUNT, HASHTAG};
+use oni_engine::wrapped::{Kind, Scene, figure};
+use oni_engine::year::{ACCOUNT, HASHTAG};
 use oni_i18n::tr;
 
 /// The frame's units in points and its corner in the window `room` large: the frame and its keys centred.
@@ -120,7 +120,7 @@ fn words(s: &Scene, told: f32, u: f32) -> gpui::Div {
     if !s.note.is_empty() {
         block = block.child(div().text_size(px(14.0 * u)).font_weight(FontWeight::MEDIUM).text_color(rgba(0xfffffff2)).child(s.note.clone()));
     }
-    let line = |l: &oni_app::wrapped::Line| {
+    let line = |l: &oni_engine::wrapped::Line| {
         let label = div().flex_1().text_color(rgba(0xffffffb3)).child(l.label.to_uppercase());
         div().flex().text_size(px(12.0 * u)).font_family(DISPLAY).font_weight(FontWeight::BLACK).child(label).child(l.value.to_uppercase())
     };

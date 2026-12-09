@@ -6,7 +6,7 @@ use crate::settings::{Pick, section, segments, switch};
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, Entity, FontWeight, SharedString, Window, div, prelude::*, px};
-use oni_app::app::export_card::{ARTIST, COPYRIGHT};
+use oni_engine::export_card::{ARTIST, COPYRIGHT};
 use oni_engine::fields::{Unit, number};
 use oni_engine::preferences::Preferences;
 use oni_colour::{Proof, Space};

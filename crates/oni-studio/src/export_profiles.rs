@@ -6,7 +6,7 @@ use crate::settings::{section, switch};
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, FontWeight, PathPromptOptions, SharedString, Window, div, prelude::*, px};
-use oni_app::app::export_card::{LAST_PROFILE, PROOF_COLOUR_ONLY, user_profiles};
+use oni_engine::export_card::{LAST_PROFILE, PROOF_COLOUR_ONLY, user_profiles};
 use oni_engine::export::{import_report, listed_profiles, profile_titles};
 use oni_engine::preferences::Preferences;
 use oni_colour::{OutputProfile, Space};

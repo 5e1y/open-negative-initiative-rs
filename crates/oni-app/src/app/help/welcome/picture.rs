@@ -39,7 +39,7 @@ impl Ctl {
             };
             let frame = if held { reel.held(since) } else { reel.at(since, false) };
             if let Some(frame) = frame.filter(|_| Some(reel.gift) == playing) {
-                help.set_stage(frame);
+                help.set_stage(shown(&frame));
                 play.filmed = playing;
             }
         }
@@ -82,10 +82,15 @@ impl Ctl {
             let words = if still { 0.0 } else { unwrap::title(i) };
             let at = since - words - 0.4;
             if let Some(frame) = if held && !still { reel.held(at) } else { reel.at(at, still) } {
-                help.set_reel(frame);
+                help.set_reel(shown(&frame));
             }
         }
         let spot = direction::gift_spot(&direction::frame(&cue), cue.aspect).unwrap_or_default();
         help.set_gift_spot(StageSpot { x: spot[0] * play.size.0, y: spot[1] * play.size.1, width: spot[2] * play.size.0, height: spot[3] * play.size.1 });
     }
+}
+
+/// A film's frame as Slint's picture.
+fn shown(frame: &oni_engine::welcome::reels::Frame) -> Image {
+    Image::from_rgba8(slint::SharedPixelBuffer::clone_from_slice(&frame.rgba, frame.width, frame.height))
 }

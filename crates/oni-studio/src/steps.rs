@@ -75,14 +75,14 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             }
             Step::Flat(what) => {
                 let _ = studio.update(cx, |s, cx| match what.as_str() {
-                    "scanner" => s.prepare.digitised.capture = Some(oni_app::app::prepare::Capture::Scanner),
-                    "camera" => s.prepare.digitised.capture = Some(oni_app::app::prepare::Capture::Camera),
+                    "scanner" => s.prepare.digitised.capture = Some(oni_engine::prepare::Capture::Scanner),
+                    "camera" => s.prepare.digitised.capture = Some(oni_engine::prepare::Capture::Camera),
                     "passes" | "shift" => {
-                        s.prepare.digitised.capture = Some(oni_app::app::prepare::Capture::RgbPasses);
+                        s.prepare.digitised.capture = Some(oni_engine::prepare::Capture::RgbPasses);
                         s.prepare.digitised.offset = (s.prepare.digitised.offset + usize::from(what == "shift")) % 3;
                         s.read_pass_order(cx);
                     }
-                    "on" | "off" => s.prepare.digitised.flat = Some(oni_app::app::roll_tab::toggled(&s.flat(), what == "on")),
+                    "on" | "off" => s.prepare.digitised.flat = Some(oni_engine::masks::toggled(&s.flat(), what == "on")),
                     _ => s.take_mask(cx),
                 });
             }

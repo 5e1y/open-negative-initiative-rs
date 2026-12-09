@@ -6,18 +6,10 @@ use crate::{Editors, PanelState};
 use slint::ComponentHandle;
 use std::rc::Rc;
 
-pub const PREFIX: &str = "sectionFold.";
+pub use oni_engine::folds::{PREFIX, folded};
 
 /// The editors' blocks, which hold their fold in `Editors`; each opens folded by default.
 const EDITORS: [&str; 4] = ["Curves", "Per-Channel Levels", "Colour Mixer", "Saturation Curve"];
-
-/// An empty or absent value is the default; any other but "folded" is open.
-pub fn folded(stored: Option<&str>, by_default: bool) -> bool {
-    match stored {
-        None | Some("") => by_default,
-        Some(value) => value == "folded",
-    }
-}
 
 impl Ctl {
     pub(super) fn wire_folds(me: &Rc<Ctl>, window: &crate::MainWindow) {
@@ -47,19 +39,5 @@ impl Ctl {
         editors.set_levels_folded(stored[1]);
         editors.set_spectrogram_folded(stored[2]);
         editors.set_saturation_folded(stored[3]);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_stored_fold_wins_over_the_default_and_an_empty_one_leaves_it() {
-        assert!(folded(None, true) && !folded(None, false));
-        assert!(folded(Some(""), true), "empty is the default");
-        assert!(folded(Some("folded"), false));
-        assert!(!folded(Some("open"), true));
-        assert!(!folded(Some("anything"), true), "twin: only \"folded\" folds");
     }
 }

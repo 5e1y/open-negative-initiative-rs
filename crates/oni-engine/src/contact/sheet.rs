@@ -4,7 +4,7 @@
 use super::*;
 
 /// `linear` averaged down to `side` on its longest side, each output pixel the mean of its footprint.
-pub(super) fn reduced(linear: render::Linear, side: usize) -> render::Linear {
+pub fn reduced(linear: render::Linear, side: usize) -> render::Linear {
     let (w, h) = (linear.width, linear.height);
     let long = w.max(h);
     if long <= side {
@@ -31,17 +31,17 @@ pub(super) fn reduced(linear: render::Linear, side: usize) -> render::Linear {
 
 /// The longest side a frame's source is reduced to, so that its crop still spans `TILE` pixels: a
 /// frame cropped to half its width keeps twice as many.
-pub(super) fn source_side(settings: &PipelineSettings, size: (usize, usize)) -> usize {
+pub fn source_side(settings: &PipelineSettings, size: (usize, usize)) -> usize {
     let (w, h) = (size.0 as f64, size.1 as f64);
     let (cw, ch) = crate::export::cropped_size((w, h), settings);
     (TILE as f64 * w.max(h) / cw.max(ch).max(1.0)).ceil() as usize
 }
 
 /// A rectangle on the full sheet: x, y, width, height.
-pub(super) type Area = (f64, f64, f64, f64);
+pub type Area = (f64, f64, f64, f64);
 
 /// A sheet's rectangle in its drawn pixels: x, y, width, height.
-pub(super) type Window = (u32, u32, u32, u32);
+pub type Window = (u32, u32, u32, u32);
 
 /// Pixels a drawn box leaves around its tiles: the pipeline rounds a crop's edges outward, and a
 /// tile one pixel past its place would not be drawn.
@@ -50,7 +50,7 @@ const SLACK: f64 = 2.0;
 /// A sheet laid at full scale: each picture's place and its size, the logo's band from a full row
 /// on, and the sheet's size, margin included.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(super) struct Sheet {
+pub struct Sheet {
     pub pictures: Vec<Area>,
     pub band: Option<Area>,
     pub size: (f64, f64),
@@ -60,7 +60,7 @@ pub(super) struct Sheet {
 /// a row as tall as its tallest picture and each picture centred in both, `GAP` between columns,
 /// `ROWS_APART` between rows, `MARGIN` around the sheet. From five frames the `BAND` lies `FOOT` under
 /// the last row; fewer end a row's spacing under it, which holds their numbers and the margin.
-pub(super) fn laid(proportions: &[(f64, f64)]) -> Sheet {
+pub fn laid(proportions: &[(f64, f64)]) -> Sheet {
     let (tile, gap, apart, margin) = (TILE as f64, GAP as f64, ROWS_APART as f64, MARGIN as f64);
     let fitted: Vec<(f64, f64)> = proportions.iter().map(|&(w, h)| (tile * w / w.max(h).max(1e-9), tile * h / w.max(h).max(1e-9))).collect();
     let columns = fitted.len().clamp(1, COLUMNS) as f64;
@@ -124,7 +124,7 @@ impl Sheet {
 
 /// The share of the full sheet worth drawing for a view showing it `shown` wide in screen pixels:
 /// never past the full sheet, in steps of an eighth so a zoom redraws only when it crosses one.
-pub(super) fn scale_for(shown: f64, full: f64) -> f64 {
+pub fn scale_for(shown: f64, full: f64) -> f64 {
     ((shown / full.max(1.0) * 8.0).ceil() / 8.0).clamp(0.125, 1.0)
 }
 

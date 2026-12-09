@@ -1,22 +1,7 @@
 //! The measure: off this thread with its progress and Stop, then landed as one gallery step.
 
 use super::*;
-
-/// The settings a frame of a negative's roll is read from, its RGB passes aside: on the roll's film, window and mask,
-/// read through its stock's curve, as the base picked on it in the editor later is.
-pub(in crate::app) fn measuring_start(
-    before: &PipelineSettings,
-    film: ConversionMode,
-    window: Rect,
-    mask: Option<&FlatField>,
-    stops: f32,
-    stock: Option<&str>,
-) -> PipelineSettings {
-    let mut start = roll::start(before, film, window, mask, stops);
-    start.inverted_source = false;
-    crate::app::organising::roll_card::dyed(&mut start, stock);
-    start
-}
+pub(in crate::app) use oni_engine::prepare::measuring_start;
 
 impl Ctl {
     // MARK: - The measure

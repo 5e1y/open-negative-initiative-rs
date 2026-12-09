@@ -9,7 +9,7 @@ const SIGNATURE: &str = "#madewithoni";
 
 /// The band on a clear plate `width` wide and `BAND` tall: the signature a tile wide, no wider than
 /// the plate, against its left edge and centred in its height, in `ink`.
-pub(in crate::app) fn drawn(width: usize, ink: [f32; 3]) -> Plate {
+pub fn drawn(width: usize, ink: [f32; 3]) -> Plate {
     let mut plate = Plate::clear(width, BAND);
     let Some(face) = Face::display() else { return plate };
     let wide = face.advance(SIGNATURE, 1.0);

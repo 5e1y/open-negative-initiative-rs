@@ -1,6 +1,7 @@
 //! `Updates`: the feed Sparkle reads, its items compared with this build and each archive checked
 //! against the EdDSA key before it is kept. It looks on its own; an update installs once asked for.
 
+pub use oni_engine::web::{user_agent, version};
 use base64::Engine as _;
 use oni_i18n::{marked, tr};
 
@@ -36,17 +37,6 @@ pub const CHECKS_AUTOMATICALLY: bool = true;
 pub const INSTALLS_AUTOMATICALLY: bool = false;
 const SPARKLE: &str = "http://www.andymatuschak.org/xml-namespaces/sparkle";
 const APP: &str = "Open Negative Initiative";
-
-/// `CFBundleShortVersionString`, what the dialogs name: the release stamps it, else the crate's.
-pub fn version() -> &'static str {
-    option_env!("ONI_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
-}
-
-/// What every request names itself: the app and its version alone, as Sparkle's agent reads, so
-/// the recorder counts a running copy and learns nothing of the Mac.
-pub fn user_agent() -> String {
-    format!("OpenNegative/{} Sparkle-compatible", version())
-}
 
 /// `Updates.reportInstall`'s address on the feed's host, and the version last reported from here.
 pub const INSTALLED: &str = "https://open-negative-initiative.com/installed";

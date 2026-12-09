@@ -75,7 +75,7 @@ pub fn install(cx: &mut App) {
 
 /// The menus laid again, each title naming what its item does now, as the app's do.
 pub fn lay(cx: &App, t: &Titles) {
-    let filtered = t.filter.map_or(tr("Filter: All Photos").to_string(), |m| tr!("Filter: {medal}", medal = oni_app::library::medal(m)));
+    let filtered = t.filter.map_or(tr("Filter: All Photos").to_string(), |m| tr!("Filter: {medal}", medal = oni_engine::medals::medal(m)));
     let undo = t.undo.as_ref().map_or(tr("Undo").to_string(), |l| tr!("Undo {action}", action = l));
     let redo = t.redo.as_ref().map_or(tr("Redo").to_string(), |l| tr!("Redo {action}", action = l));
     let (smaller, larger) = if t.editing { (tr("Zoom Out"), tr("Zoom In")) } else { (tr("Smaller Thumbnails"), tr("Larger Thumbnails")) };
@@ -150,7 +150,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Compare, _w, cx| this.toggle_compare(cx)))
             .on_action(cx.listener(|this, _: &History, _w, cx| this.toggle_history(cx)))
             .on_action(cx.listener(|this, _: &Welcome, _w, cx| this.whats_new_again(cx)))
-            .on_action(cx.listener(|_this, _: &Manual, _w, _cx| oni_engine::system::open_url(&oni_app::manual::home())))
+            .on_action(cx.listener(|_this, _: &Manual, _w, _cx| oni_engine::system::open_url(&oni_engine::manual::home())))
             .on_action(cx.listener(|this, _: &DiagnosticLog, _w, cx| this.show_log(cx)))
             .on_action(cx.listener(|this, _: &Stripes, _w, cx| this.toggle_stripes(cx)))
             .on_action(cx.listener(|this, _: &Year, _w, cx| if !this.wrapped.shown { this.show_wrapped(cx) }))
@@ -193,7 +193,7 @@ impl Studio {
     pub fn lay_menus(&mut self, cx: &mut Context<Self>) {
         let open = self.editing.then(|| self.path().to_string());
         let h = self.store.history();
-        let name = |step| oni_app::app::menus::step_name(step, open.as_deref());
+        let name = |step| oni_engine::history::step_name(step, open.as_deref());
         let (undo, redo) = (h.next_undo().and_then(name), h.next_redo().and_then(name));
         let mirrored = self.editing && self.settings().geometry.mirrored;
         let pasting = self.targets().len();

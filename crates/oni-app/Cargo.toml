@@ -20,7 +20,6 @@ bytemuck.workspace = true
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 jpeg-decoder = "0.3"
 # The welcome's films, a WebP a frame, decoded in pure Rust on both systems.
-image-webp = "0.2"
 lcms2.workspace = true
 jpeg-encoder = "0.7"
 oni-colour.workspace = true
@@ -99,6 +98,7 @@ rfd = { version = "0.18", default-features = false }
 winresource = { version = "0.1", default-features = false }
 
 [dev-dependencies]
+image-webp = "0.2"
 femtovg = { version = "0.28", default-features = false, features = ["swash", "wgpu"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "tiff"] }
 oni-render = { path = "../oni-render" }

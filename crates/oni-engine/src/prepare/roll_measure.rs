@@ -79,7 +79,7 @@ fn negatives(asked: Asked, stop: &AtomicBool, mut landed: impl FnMut(Landed), la
             Some((p, live)) if p == path => (live.clone(), true),
             _ => sidecar::read(Path::new(path), mosaic(path)).map(|l| (l.settings, l.writable)).unwrap_or_default(),
         };
-        let mut start = measure::measuring_start(&before, film, window, mask.as_ref(), stops(path), stock.as_deref());
+        let mut start = measuring_start(&before, film, window, mask.as_ref(), stops(path), stock.as_deref());
         if let Some(passes) = rgb_passes::named_by(path) {
             let passes = registrar.registered(path, passes);
             rgb_passes::hold_one(path, passes.clone());
@@ -200,5 +200,5 @@ fn slides(asked: Asked, stop: &AtomicBool, mut landed: impl FnMut(Landed), layin
 
 /// Whether the photo at `path` needs no Prepare as the gallery counts it: measured with its roll, a slide or a digital photo.
 pub fn prepared(path: &str) -> bool {
-    crate::app::organising::roll_card::prepared(path)
+    super::prepared(path)
 }

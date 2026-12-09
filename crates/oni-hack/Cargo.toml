@@ -70,6 +70,7 @@ serde = { version = "1", features = ["alloc", "derive"] }
 serde_core = { version = "1", features = ["alloc"] }
 serde_json = { version = "1", features = ["float_roundtrip", "raw_value", "unbounded_depth"] }
 simd-adler32 = { version = "0.3" }
+skrifa = { version = "0.44" }
 slab = { version = "0.4", default-features = false, features = ["std"] }
 slint = { version = "1", default-features = false, features = ["accessibility", "compat-1-2", "live-preview", "renderer-femtovg-wgpu", "renderer-software", "software-renderer-path", "unstable-wgpu-30", "unstable-winit-030"] }
 slint-interpreter = { version = "1", default-features = false, features = ["accessibility", "backend-winit", "bundle-translations", "compat-1-2", "display-diagnostics", "internal", "renderer-femtovg-wgpu", "renderer-software"] }
@@ -139,6 +140,7 @@ serde = { version = "1", features = ["alloc", "derive"] }
 serde_core = { version = "1", features = ["alloc"] }
 serde_json = { version = "1", features = ["float_roundtrip", "raw_value", "unbounded_depth"] }
 simd-adler32 = { version = "0.3" }
+skrifa = { version = "0.44" }
 slotmap = { version = "1" }
 smallvec = { version = "1", default-features = false, features = ["const_new"] }
 stable_deref_trait = { version = "1", default-features = false, features = ["alloc"] }

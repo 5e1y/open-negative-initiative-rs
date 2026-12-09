@@ -4,8 +4,8 @@
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, IntoElement, SharedString, div, prelude::*, px};
-use oni_app::app::prepare::Capture;
-use oni_app::app::roll_tab::{self, MaskLine};
+use oni_engine::prepare::Capture;
+use oni_engine::masks::{self, MaskLine};
 use oni_engine::flat_fields;
 use oni_i18n::tr;
 use oni_settings::ConversionMode;
@@ -90,7 +90,7 @@ impl Studio {
         let (tx, rx) = futures::channel::oneshot::channel();
         let read = path.clone();
         let _ = std::thread::Builder::new().name("mask".into()).spawn(move || {
-            drop(tx.send(flat_fields::load(&support, Path::new(&read), |p| oni_app::app::masks::picture(&engine, p))));
+            drop(tx.send(flat_fields::load(&support, Path::new(&read), |p| oni_engine::masks::picture(&engine, p))));
         });
         cx.spawn(async move |this, cx| {
             let Ok(taken) = rx.await else { return };
@@ -98,7 +98,7 @@ impl Studio {
                 this.prepare.digitised.taking = false;
                 match taken {
                     Ok(entry) => {
-                        let flat = roll_tab::chose(&this.flat(), MaskLine::Custom(entry.id));
+                        let flat = masks::chose(&this.flat(), MaskLine::Custom(entry.id));
                         this.prepare.digitised.mask_frame = Some(path);
                         this.lay_flat(FlatField { amount: FlatField::default().amount, ..flat }, cx);
                     }
@@ -138,18 +138,18 @@ impl Studio {
         out.push(heading("Flat-field").into_any_element());
         let toggled = flat.clone();
         let switch = segment("flat-on".into(), tr("Even out the light").to_string(), on)
-            .on_click(cx.listener(move |this, _e, _w, cx| this.lay_flat(roll_tab::toggled(&toggled, !on), cx)));
+            .on_click(cx.listener(move |this, _e, _w, cx| this.lay_flat(masks::toggled(&toggled, !on), cx)));
         out.push(div().flex().child(switch.flex_1()).into_any_element());
         if on {
             let entries = flat_fields::entries(&self.support);
-            let chosen = roll_tab::chosen(&flat);
-            for (i, (line, title)) in roll_tab::mask_options(&flat, &entries).into_iter().enumerate() {
+            let chosen = masks::chosen(&flat);
+            for (i, (line, title)) in masks::mask_options(&flat, &entries).into_iter().enumerate() {
                 let (from, lit) = (flat.clone(), line == chosen);
                 out.push(
                     segment(SharedString::from(format!("mask-{i}")), title, lit)
                         .justify_start()
                         .px(px(theme::SPACE_SM))
-                        .on_click(cx.listener(move |this, _e, _w, cx| this.lay_flat(roll_tab::chose(&from, line.clone()), cx)))
+                        .on_click(cx.listener(move |this, _e, _w, cx| this.lay_flat(masks::chose(&from, line.clone()), cx)))
                         .into_any_element(),
                 );
             }

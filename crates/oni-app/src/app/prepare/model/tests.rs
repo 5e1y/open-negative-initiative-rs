@@ -1,6 +1,7 @@
 //! The model's checks, each against Swift's self-check where one exists.
 
 use super::*;
+use oni_settings::frame::Geometry;
 use oni_settings::prepare::{Draft, Mark};
 use std::sync::{Mutex, MutexGuard};
 

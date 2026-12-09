@@ -99,7 +99,7 @@ impl Studio {
 
 /// One roll's look about to be laid on another, asked first in the app's words; `then` once the key is pressed.
 fn another_roll(key: &str, window: &mut Window, cx: &mut Context<Studio>, then: impl FnOnce(&mut Studio, &mut Context<Studio>) + 'static) {
-    let (title, message) = oni_app::app::ANOTHER_ROLL;
+    let (title, message) = oni_engine::sheets::ANOTHER_ROLL;
     let answers = [key, tr("Cancel")];
     let answer = window.prompt(PromptLevel::Warning, tr(title), Some(tr(message)), &answers, cx);
     cx.spawn(async move |this, cx| {
