@@ -17966,5 +17966,12 @@
     "status": "done",
     "title": "Studio: the keycap lit as the app's, its top wall bright, its dished face lighter at its foot, in a socket's ring",
     "detail": "The studio's keycap was a flat gradient in a one-point border. It is drawn in the DS from layers alone, no rasteriser: a socket's ring, walls at 0.77 of the cap's colour, a top wall at 1.27 fading into them, a face dished from 0.89 to 1.11, the shares read on the app's Edit key; the legend sits on the face, three points under its top and four over its foot."
+  },
+  {
+    "id": 5493,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the taken tab's pill raised as the app's, a sheen at its top, a shade at its foot, a lit edge",
+    "detail": "ds::raised lays the design system's raised surface on any fill: 2 % toward white at its top, 5 % toward black at its foot, a 1 pt edge of white at 8 %; the taken tab's pill takes it."
   }
 ]

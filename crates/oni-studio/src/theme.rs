@@ -160,6 +160,10 @@ pub const KEY_RING: f32 = 1.0;
 pub const KEY_WALL: f32 = 3.0;
 pub const KEY_FOOT: f32 = 4.0;
 pub const KEY_RADIUS: f32 = 8.4;
+/// A raised surface's sheen toward white at its top, its shade toward black at its foot, and its lit edge.
+pub const RAISE_SHEEN: f32 = 0.02;
+pub const RAISE_SHADE: f32 = 0.05;
+pub const RAISE_EDGE: u32 = 0xffffff14;
 pub const PILL: u32 = 0x323232ff;
 /// What cannot act keeps its face and fades its ink; a tab not taken fades less.
 pub const DISABLED: f32 = 0.36;

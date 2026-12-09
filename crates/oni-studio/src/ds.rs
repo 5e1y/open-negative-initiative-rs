@@ -79,10 +79,21 @@ pub fn segment(id: impl Into<SharedString>, label: impl Into<SharedString>, on: 
     let item = div().id(id.clone()).relative().flex_grow(1.0).h_full().px(px(theme::SPACE_SM)).flex().items_center().justify_center();
     let item = item.rounded_full().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).cursor_pointer().whitespace_nowrap();
     let item = match on {
-        true => item.bg(c(theme::PILL)),
+        true => raised(item, theme::PILL),
         false => item.opacity(theme::IDLE).hover(|s| s.opacity(1.0)),
     };
     item.child(label.into()).child(probe(id.to_string()))
+}
+
+/// A surface standing out on `fill`: a sheen at its top, a shade at its foot, a lit edge around it.
+pub fn raised(surface: Stateful<Div>, fill: u32) -> Stateful<Div> {
+    let mix = |toward: f32, share: f32| -> Hsla {
+        let a = gpui::rgba(fill);
+        let m = |v: f32| v + (toward - v) * share;
+        gpui::Rgba { r: m(a.r), g: m(a.g), b: m(a.b), a: a.a }.into()
+    };
+    let (sheen, shade) = (mix(1.0, theme::RAISE_SHEEN), mix(0.0, theme::RAISE_SHADE));
+    surface.bg(linear_gradient(180.0, linear_color_stop(sheen, 0.0), linear_color_stop(shade, 1.0))).border_1().border_color(c(theme::RAISE_EDGE))
 }
 
 /// A key of the window's bar: its glyph over its word on no face, the hand's veil under the pointer, lit while on.
