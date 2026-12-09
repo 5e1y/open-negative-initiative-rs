@@ -33,6 +33,10 @@ impl Studio {
             "filter": self.filter.map(|m| format!("{m:?}")),
             "failure": self.converting.failure.as_ref().map(|f| f.0.clone()),
             "project": self.projects.showing.is_some(),
+            "window_step": self.prepare.placing.is_some(),
+            "split": self.split,
+            "history_shown": self.history_shown,
+            "presets": self.shelf.held.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
             "kit": {
                 "linked": self.kit.linked(),
                 "waiting": self.kit.waiting(),

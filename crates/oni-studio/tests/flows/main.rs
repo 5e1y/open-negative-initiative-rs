@@ -4,7 +4,10 @@
 #![cfg(target_os = "macos")]
 
 mod common;
+mod digital;
 mod editing;
 mod gallery;
 mod kit;
 mod organising;
+mod preparing;
+mod tools;

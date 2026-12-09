@@ -1,0 +1,78 @@
+//! A digital roll: its photo shot on the neutral film, its grain moved a notch and kept; the gallery walked with the
+//! arrows, ⇧ widening the selection; a preset saved from one photo and laid on another; a paste laid on the roll.
+
+use crate::common::{self, Root, number};
+
+fn digital_roll(root: &Root, names: &[&str]) -> Vec<std::path::PathBuf> {
+    let frames: Vec<_> = names.iter().map(|n| root.scans().join(n)).collect();
+    for (i, f) in frames.iter().enumerate() {
+        oni_fixtures::tiff::plain_tiff(f, 96, 64, 0.9 - 0.1 * i as f32);
+    }
+    frames
+}
+
+fn knob(id: &str, photo: &std::path::Path) -> f64 {
+    oni_params::get(id).and_then(|p| p.slider()).expect("a slider").knob.get(&common::sidecar(photo)) as f64
+}
+
+#[test]
+fn a_digital_photo_takes_more_grain_and_keeps_it() {
+    let root = Root::new("digital");
+    let frames = digital_roll(&root, &["A.tif"]);
+    let steps = ["wait 2000", "prepare digital", "wait 1500", "edit", "wait 3000", "state opened", "set film.grain 0.6", "wait 2500", "state grained", "back", "wait 1500"];
+    common::run(&root, &steps, &[]);
+
+    let opened = root.state("opened");
+    let rest = number(&opened["values"]["film.grain"]);
+    assert!(number(&opened["renders"]) >= 1.0, "the digital photo renders");
+    let grained = root.state("grained");
+    let grain = number(&grained["values"]["film.grain"]);
+    assert!(grain > rest, "the grain moved up a notch or more: {rest} → {grain}");
+    assert!(number(&grained["renders"]) > number(&opened["renders"]), "the film shot again renders");
+    assert!((knob("film.grain", &frames[0]) - grain).abs() < 1e-6, "the sidecar keeps the grain laid");
+}
+
+#[test]
+fn the_arrows_walk_the_gallery_and_shift_widens_the_selection() {
+    let root = Root::new("arrows");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = ["wait 2000", "state first", "keys right", "wait 200", "state right", "keys shift-right", "wait 200", "state widened", "keys left", "wait 200", "state back"];
+    common::run(&root, &steps, &[]);
+
+    assert_eq!(root.state("first")["index"], 0);
+    let right = root.state("right");
+    assert_eq!((right["index"].clone(), right["selected"].clone()), (1.into(), serde_json::json!([1])), "→ selects the next photo alone");
+    assert_eq!(root.state("widened")["selected"], serde_json::json!([1, 2]), "⇧→ widens the selection");
+    assert_eq!(root.state("back")["selected"], serde_json::json!([1]), "← alone selects one photo again");
+}
+
+#[test]
+fn a_preset_saved_on_one_photo_lays_its_look_on_another() {
+    let root = Root::new("presets");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    let steps = ["wait 2000", "edit", "wait 2500", "set lighting.contrast 0.4", "wait 800", "state shelf", "preset-save", "wait 800", "state saved"];
+    common::run(&root, &steps, &[]);
+    let names = |state: &serde_json::Value| -> Vec<String> { state["presets"].as_array().unwrap().iter().filter_map(|v| v.as_str().map(str::to_string)).collect() };
+    let (before, saved) = (names(&root.state("shelf")), root.state("saved"));
+    let at = names(&saved).iter().position(|n| !before.contains(n)).expect("the preset saved shows on the shelf");
+    let files = std::fs::read_dir(oni_core::presets::directory(&root.support())).map_or(0, |d| d.count());
+    assert!(files >= 1, "the preset written in the support folder");
+
+    let contrast = number(&saved["values"]["lighting.contrast"]);
+    common::run(&root, &["wait 2000", "select 1", "edit", "wait 2500", "state before", &format!("preset {at}"), "wait 1500", "state laid", "back", "wait 1500"], &[]);
+    assert!((number(&root.state("before")["values"]["lighting.contrast"]) - contrast).abs() > 1e-3, "twin: B opens on its own contrast");
+    assert!((number(&root.state("laid")["values"]["lighting.contrast"]) - contrast).abs() < 1e-6, "the preset lays A's contrast on B");
+    assert!((knob("lighting.contrast", &frames[1]) - contrast).abs() < 1e-6, "and B's sidecar keeps it");
+}
+
+#[test]
+fn a_paste_on_the_roll_reaches_every_photo() {
+    let root = Root::new("paste-roll");
+    let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = ["wait 2000", "edit", "wait 2500", "set lighting.exposure 0.6", "wait 800", "copy", "keys cmd-alt-v", "wait 1500", "back", "wait 1500"];
+    common::run(&root, &steps, &[]);
+
+    for f in &frames {
+        assert!((knob("lighting.exposure", f) - 0.6).abs() < 1e-6, "{} takes the paste", f.display());
+    }
+}

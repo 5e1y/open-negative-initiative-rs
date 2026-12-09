@@ -17436,5 +17436,16 @@
       "crates/oni-studio/src/state.rs",
       "crates/oni-studio/tests/flows"
     ]
+  },
+  {
+    "id": 5441,
+    "type": "test",
+    "status": "done",
+    "title": "oni-studio: flow checks of Prepare, the editor's tools, digital photos, presets and the gallery's keys",
+    "detail": "Six more flows: a roll of negatives never prepared refuses the editor, goes through the window step, is measured and written, its first photo waits on its film base and Skip lets it go, a second launch opening another photo with no base asked; a corner dragged crops the frame, a dust stroke is kept on the scan, a version is kept and Compare splits; a digital photo's grain moved a notch renders again and is kept; the arrows walk the gallery and ⇧ widens the selection; a preset saved on one photo lays its contrast on another; a paste on the roll reaches every photo. The state the studio writes gains the window step, Compare's split, the history column and the presets shelf. Fifteen flows run in 26 s.",
+    "files": [
+      "crates/oni-studio/src/state.rs",
+      "crates/oni-studio/tests/flows"
+    ]
   }
 ]
