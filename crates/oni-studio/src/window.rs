@@ -106,6 +106,11 @@ impl Studio {
                 bar.child(key("gallery", oni_i18n::tr("Gallery")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))))
                     .child(key("reset", oni_i18n::tr("Reset")).on_click(cx.listener(|this, _e, _w, cx| this.reset_photo(cx))))
                     .child(
+                        key("history", oni_i18n::tr("Edits"))
+                            .when(self.history_shown, |k| k.text_color(c(theme::ACCENT)))
+                            .on_click(cx.listener(|this, _e, _w, cx| this.toggle_history(cx))),
+                    )
+                    .child(
                         key("compare", oni_i18n::tr("Compare"))
                             .when(self.split.is_some(), |k| k.text_color(c(theme::ACCENT)))
                             .on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx))),
@@ -171,6 +176,7 @@ impl Studio {
             .flex()
             .child(div().flex_1().h_full().flex().flex_col().child(canvas).children(self.shelf_strip(cx)))
             .when(!self.panel_hidden, |d| d.child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx))))
+            .children(self.history_column(cx))
     }
 }
 
@@ -311,6 +317,8 @@ pub fn run() {
                     panel_hidden: false,
                     split: None,
                     splitting: false,
+                    history_shown: false,
+                    chosen: Vec::new(),
                     menus_laid: None,
                     year_last: Default::default(),
                     drag: None,

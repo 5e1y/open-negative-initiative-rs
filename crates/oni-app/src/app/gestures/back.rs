@@ -23,7 +23,7 @@ impl Ctl {
                 HistoryPill {
                     mark: entry.mark as i32,
                     // A version laid reads as the version's own key does.
-                    letters: if versions.contains(&name.as_str()) { super::versions::letters(&name) } else { name.chars().take(3).collect() }.into(),
+                    letters: if versions.contains(&name.as_str()) { oni_core::versions::letters(&name) } else { name.chars().take(3).collect() }.into(),
                     name: if several > 1 { tr!("{setting}, {n} photos", setting = name, n = several) } else { name }.into(),
                     standing: at < shown.standing,
                     shown: Some(at) == current || before == Some(Choice::Step(entry.mark)),

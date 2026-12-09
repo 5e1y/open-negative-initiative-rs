@@ -11,6 +11,7 @@ pub mod parameters;
 pub mod preset_parameters;
 pub mod presets;
 pub mod store;
+pub mod versions;
 
 pub use command::{Command, Each};
 pub use fields::{Family, Field, FieldSet};

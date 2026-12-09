@@ -11,6 +11,10 @@ impl Studio {
     /// Compare on and off in the editor, the split at half the canvas.
     pub fn toggle_compare(&mut self, cx: &mut Context<Self>) {
         if self.editing {
+            // Two states compared leave with it, the photo standing on the later.
+            if self.split.is_some() {
+                self.chosen.drain(..self.chosen.len().saturating_sub(1));
+            }
             self.lay_split(if self.split.is_some() { None } else { Some(0.5) }, cx);
             self.offer();
         }
@@ -29,6 +33,9 @@ impl Studio {
     /// The before while Compare is on: the photo as a Reset lays it, its White point the reading kept for it at rest.
     pub fn compared(&self, live: &PipelineSettings) -> Option<PipelineSettings> {
         self.split?;
+        if let Some(before) = self.versus(live) {
+            return Some(before);
+        }
         let before = oni_core::compare::reference(live);
         let white = oni_app::measuring::white::kept(self.path(), &before);
         Some(oni_core::auto::rest_white(before, white))

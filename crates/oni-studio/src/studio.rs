@@ -29,6 +29,9 @@ pub struct Studio {
     /// Compare's split, a fraction of the canvas's width, none while Compare is off; whether the hand holds it.
     pub split: Option<f32>,
     pub splitting: bool,
+    /// The history column shown, and the states its keys chose, two of them compared.
+    pub history_shown: bool,
+    pub chosen: Vec<crate::history::Choice>,
     pub folded: HashSet<&'static str>,
     /// The open photo's folds of blocks its state decides, as the hand or a mode's step left them.
     pub photo_folds: std::collections::HashMap<&'static str, bool>,
@@ -176,6 +179,7 @@ impl Studio {
     /// waiting on a reading read off the interface thread and laid as they land.
     pub fn open(&mut self, cx: &mut Context<Self>) {
         self.photo_folds.clear();
+        self.chosen.clear();
         self.lay_split(None, cx);
         let path = self.path().to_string();
         let mut waiting = Vec::new();
