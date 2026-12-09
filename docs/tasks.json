@@ -17520,5 +17520,15 @@
       "crates/oni-studio/tests/flows/organising.rs",
       "crates/oni-studio/tests/flows/tools.rs"
     ]
+  },
+  {
+    "id": 5448,
+    "type": "test",
+    "status": "done",
+    "title": "oni-studio: flow check of the body typed in Info written in the export's EXIF",
+    "detail": "A photo exported, its body typed in Info, then exported again: only the second file names the body. The export reads its roll off the disk when the photo stores none. Forty-one flows.",
+    "files": [
+      "crates/oni-studio/tests/flows/selection.rs"
+    ]
   }
 ]

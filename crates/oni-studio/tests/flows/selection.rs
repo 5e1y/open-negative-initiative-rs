@@ -66,3 +66,17 @@ fn the_roll_is_named_and_its_body_kept() {
     let again = root.state("again");
     assert_eq!((again["roll"]["name"].clone(), again["roll"]["body"].clone()), ("Summer".into(), "Nikon FM2".into()), "kept for the next launch: {}", again["roll"]);
 }
+
+#[test]
+fn the_body_typed_in_info_is_written_in_the_export() {
+    let root = Root::new("info-export");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let (with, without) = (root.scans().parent().unwrap().join("With.jpg"), root.scans().parent().unwrap().join("Without.jpg"));
+    let (first, second) = (format!("export {}", without.display()), format!("export {}", with.display()));
+    let steps = ["wait 2000", "select 0", &first, "wait 300", "until exported 30000", "info body Nikon FM2", "wait 800", &second, "wait 300", "until exported 30000"];
+    common::run(&root, &steps, &[]);
+
+    let holds = |file: &std::path::Path| std::fs::read(file).unwrap_or_else(|e| panic!("{}: {e}\n{}", file.display(), root.said())).windows(9).any(|w| w == b"Nikon FM2");
+    assert!(holds(&with), "the export names the roll's body in its EXIF");
+    assert!(!holds(&without), "twin: the export before it was typed names none");
+}
