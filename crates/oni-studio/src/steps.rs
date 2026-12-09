@@ -5,8 +5,9 @@
 //! points), `choose <label>`, `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in
 //! fractions of the frame shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`,
 //! `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on
-//! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`, `undo`, `redo` (the
-//! gallery's), `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for
+//! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
+//! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's),
+//! `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for
 //! `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
@@ -41,6 +42,8 @@ pub enum Step {
     Stocks,
     StopExport,
     Medal(String),
+    WindowDrag(i32, f32, f32),
+    WindowShow(isize),
     History(bool),
     Arm(String),
     Gesture(Vec<(f64, f64)>),
@@ -89,6 +92,8 @@ fn read(text: &str) -> Option<Step> {
         ["stocks"] => Some(Step::Stocks),
         ["stop-export"] => Some(Step::StopExport),
         ["medal", n] => Some(Step::Medal(n.to_string())),
+        ["window-drag", h, _, _] => h.parse().ok().zip(number(2).zip(number(3))).map(|(h, (dx, dy))| Step::WindowDrag(h, dx, dy)),
+        ["window-show", n] => n.parse().ok().map(Step::WindowShow),
         ["undo"] => Some(Step::History(true)),
         ["redo"] => Some(Step::History(false)),
         ["prepare", film] => {
@@ -161,6 +166,20 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                         s.release_frame(cx);
                     }
                 });
+            }
+            Step::WindowDrag(h, dx, dy) => {
+                let _ = studio.update(cx, |s, cx| {
+                    let Some(at) = oni_settings::geometry::handles::Handle::from_index(h).and_then(|h| s.window_handle_point(h)) else { return };
+                    s.grab_window(at);
+                    for k in 1..=10 {
+                        let t = k as f32 / 10.0;
+                        s.drag_window(gpui::point(at.x + gpui::px(dx * t), at.y + gpui::px(dy * t)), cx);
+                    }
+                    s.release_window();
+                });
+            }
+            Step::WindowShow(by) => {
+                let _ = studio.update(cx, |s, cx| s.show_frame(by, cx));
             }
             Step::Medal(n) => {
                 let _ = studio.update(cx, |s, cx| crate::medals::of_key(&n).map(|m| s.lay_medal(m, cx)));

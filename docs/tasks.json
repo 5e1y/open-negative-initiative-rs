@@ -17009,5 +17009,12 @@
     "status": "done",
     "title": "oni-studio: the podium, keys 0 to 3 and each tile's medal, the gallery's Undo",
     "detail": "Keys 0 to 3 lay no medal, gold, silver or bronze, as the app's Labels menu, on the open photo or every photo the gallery selects, one step of the store's history (EditorStore::lay_medal), each noted in the year's journal; each tile wears its medal at its foot, a disc in the design system's podium colour with its place struck in its ink. ⌘Z and ⇧⌘Z in the gallery step the shared history as the app's history_step, the tiles reached drawn again and the medals read back from their sidecars; an Undo in the editor reads the open photo's back. The journal's medal detail moves from the app's year.rs into oni_library::journal::medal_detail, which the app, the studio and Wrapped's GOLD share. Steps `medal <0-3>`, `undo`, `redo`. Seen live on three NEFs of roll #8: gold on the first and third, bronze on the second, Undo taking the bronze off, Redo then 0 leaving it bare, the sidecars agreeing."
+  },
+  {
+    "id": 5382,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Prepare's window step, the measuring window placed on each frame before the measure",
+    "detail": "A film roll's PREPARE ROLL now goes to the app's second step, Place the Measuring Window, rather than measuring at once on the proposal: the gallery gives way to a card laying the frame shown whole, the window over it veiled outside with the crop's own marks (cropping::marks, shared), taken by its corners, edges and body or moved by the arrows (⌥ its right and bottom edges, ⇧ ten points), kept inside the scan and never under 5 % (handles::apply, handles::bounded, as the app's card). A notched slider in the column walks the roll's frames, the step's title and text the app's (prepare::Step::Window); Back returns to the film step, PREPARE ROLL measures every frame inside the window. A digital roll is still written at once. Steps `window-drag <handle> <dx> <dy>` and `window-show <±n>`. Seen live on three NEFs of roll #8 copied unprepared: the top-left corner and the body dragged, the third frame shown, the measure writing measureWindow (0.141, 0.1, 0.735, 0.727) into each sidecar, the editor opening on the film base pick."
   }
 ]

@@ -137,35 +137,40 @@ impl Studio {
     pub fn frame_marks(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let Some(rect) = self.framing().and_then(|m| m.frame(self.settings())) else { return Vec::new() };
         let (Some(image), Some(bounds)) = (self.image_frame(cx), geom::get("canvas")) else { return Vec::new() };
-        let (x, y, w, h) = handles::shown(rect, image);
-        let (cw, ch) = (f64::from(bounds.size.width), f64::from(bounds.size.height));
-        let at = |l: f64, t: f64, wd: f64, ht: f64| div().absolute().left(px(l as f32)).top(px(t as f32)).w(px(wd.max(0.0) as f32)).h(px(ht.max(0.0) as f32));
-        let veil = |l, t, wd, ht| at(l, t, wd, ht).bg(c(theme::VEIL)).into_any_element();
-        let mut marks = vec![veil(0.0, 0.0, cw, y), veil(0.0, y + h, cw, ch - y - h), veil(0.0, y, x, h), veil(x + w, y, cw - x - w, h)];
-        if self.held.is_some() {
-            for k in [1.0, 2.0] {
-                marks.push(at(x + w * k / 3.0, y, 1.0, h).bg(c(theme::THIRDS)).into_any_element());
-                marks.push(at(x, y + h * k / 3.0, w, 1.0).bg(c(theme::THIRDS)).into_any_element());
-            }
-        }
-        marks.push(at(x, y, w, h).border_1().border_color(c(theme::FRAME)).into_any_element());
-        let r = REACH;
-        let zones = [
-            (x - r, y - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpLeftDownRight, true),
-            (x + w - r, y + h - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpLeftDownRight, true),
-            (x + w - r, y - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpRightDownLeft, true),
-            (x - r, y + h - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpRightDownLeft, true),
-            (x - r, y + r, 2.0 * r, h - 2.0 * r, CursorStyle::ResizeLeftRight, false),
-            (x + w - r, y + r, 2.0 * r, h - 2.0 * r, CursorStyle::ResizeLeftRight, false),
-            (x + r, y - r, w - 2.0 * r, 2.0 * r, CursorStyle::ResizeUpDown, false),
-            (x + r, y + h - r, w - 2.0 * r, 2.0 * r, CursorStyle::ResizeUpDown, false),
-        ];
-        for (l, t, wd, ht, cursor, corner) in zones {
-            let knob = div().size(px(theme::FRAME_KNOB)).bg(c(theme::FRAME));
-            marks.push(at(l, t, wd, ht).flex().items_center().justify_center().cursor(cursor).when(corner, |d| d.child(knob)).into_any_element());
-        }
-        marks
+        let shown = handles::shown(rect, image);
+        marks(shown, (f64::from(bounds.size.width), f64::from(bounds.size.height)), self.held.is_some())
     }
+}
+
+/// A frame shown at `(x, y, w, h)` in a box `(cw, ch)`: the outside veiled, its border, its thirds while `held`, a
+/// cursor and a knob at each handle.
+pub fn marks((x, y, w, h): (f64, f64, f64, f64), (cw, ch): (f64, f64), held: bool) -> Vec<AnyElement> {
+    let at = |l: f64, t: f64, wd: f64, ht: f64| div().absolute().left(px(l as f32)).top(px(t as f32)).w(px(wd.max(0.0) as f32)).h(px(ht.max(0.0) as f32));
+    let veil = |l, t, wd, ht| at(l, t, wd, ht).bg(c(theme::VEIL)).into_any_element();
+    let mut marks = vec![veil(0.0, 0.0, cw, y), veil(0.0, y + h, cw, ch - y - h), veil(0.0, y, x, h), veil(x + w, y, cw - x - w, h)];
+    if held {
+        for k in [1.0, 2.0] {
+            marks.push(at(x + w * k / 3.0, y, 1.0, h).bg(c(theme::THIRDS)).into_any_element());
+            marks.push(at(x, y + h * k / 3.0, w, 1.0).bg(c(theme::THIRDS)).into_any_element());
+        }
+    }
+    marks.push(at(x, y, w, h).border_1().border_color(c(theme::FRAME)).into_any_element());
+    let r = REACH;
+    let zones = [
+        (x - r, y - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpLeftDownRight, true),
+        (x + w - r, y + h - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpLeftDownRight, true),
+        (x + w - r, y - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpRightDownLeft, true),
+        (x - r, y + h - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpRightDownLeft, true),
+        (x - r, y + r, 2.0 * r, h - 2.0 * r, CursorStyle::ResizeLeftRight, false),
+        (x + w - r, y + r, 2.0 * r, h - 2.0 * r, CursorStyle::ResizeLeftRight, false),
+        (x + r, y - r, w - 2.0 * r, 2.0 * r, CursorStyle::ResizeUpDown, false),
+        (x + r, y + h - r, w - 2.0 * r, 2.0 * r, CursorStyle::ResizeUpDown, false),
+    ];
+    for (l, t, wd, ht, cursor, corner) in zones {
+        let knob = div().size(px(theme::FRAME_KNOB)).bg(c(theme::FRAME));
+        marks.push(at(l, t, wd, ht).flex().items_center().justify_center().cursor(cursor).when(corner, |d| d.child(knob)).into_any_element());
+    }
+    marks
 }
 
 #[cfg(test)]

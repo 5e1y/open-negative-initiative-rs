@@ -332,6 +332,7 @@ impl Studio {
             ("v", true, false, _) => self.paste_settings(window, cx),
             ("]", false, _, true) => self.resize_brush(BRUSH_STEP, cx),
             ("[", false, _, true) => self.resize_brush(-BRUSH_STEP, cx),
+            ("left" | "right" | "up" | "down", false, shift, false) if self.prepare.placing.is_some() => drop(self.window_key(&k.key, shift, k.modifiers.alt, cx)),
             ("left" | "right" | "up" | "down", false, shift, false) => self.select_by(&k.key, shift, cx),
             ("a", true, false, false) => {
                 self.selected = (0..self.paths.len()).collect();

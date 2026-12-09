@@ -133,7 +133,10 @@ impl Studio {
             tile = tile.relative().children(self.medals.get(path).copied().and_then(crate::medals::badge));
             grid = grid.child(tile);
         }
-        let tiles = div().id("gallery").flex_1().h_full().overflow_y_scroll().child(grid);
+        let tiles = match self.prepare.placing {
+            Some(_) => self.window_card(cx),
+            None => div().id("gallery").flex_1().h_full().overflow_y_scroll().child(grid).into_any_element(),
+        };
         div().flex_1().min_h_0().flex().child(tiles).when(column, |d| d.child(self.prepare_column(cx)))
     }
 

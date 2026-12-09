@@ -30,6 +30,8 @@ mod panel;
 #[cfg(target_os = "macos")]
 mod pasting;
 #[cfg(target_os = "macos")]
+mod prepare_window;
+#[cfg(target_os = "macos")]
 mod preparing;
 #[cfg(test)]
 mod rests;

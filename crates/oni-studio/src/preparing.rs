@@ -22,11 +22,13 @@ pub struct Prepare {
     pub stock: Option<String>,
     pub progress: Option<(usize, usize)>,
     pub stop: Arc<AtomicBool>,
+    /// The window step, a film roll's second.
+    pub placing: Option<crate::prepare_window::Placing>,
 }
 
 impl Default for Prepare {
     fn default() -> Self {
-        Prepare { film: ConversionMode::Negative, stock: None, progress: None, stop: Arc::default() }
+        Prepare { film: ConversionMode::Negative, stock: None, progress: None, stop: Arc::default(), placing: None }
     }
 }
 
@@ -124,9 +126,11 @@ impl Studio {
             .border_l_1()
             .border_color(c(theme::SEPARATOR))
             .child(div().text_size(px(theme::TITLE_SIZE)).font_weight(gpui::FontWeight::SEMIBOLD).child(tr("Prepare the Roll").to_string()))
-            .child(tabs)
-            .child(stock)
-            .child(foot)
+            .children(match (self.prepare.placing.is_some(), self.prepare.progress.is_some()) {
+                (_, true) => vec![foot.into_any_element()],
+                (true, false) => self.window_column(key, cx),
+                _ => vec![tabs.into_any_element(), stock.into_any_element(), foot.into_any_element()],
+            })
     }
 
     /// The stock's button, and the stocks the film type takes under it while it is open.
@@ -209,13 +213,17 @@ impl Studio {
             let _ = self.store.make_digital(&frames, digital_base(self.prepare.stock.as_deref()));
             return self.roll_landed(cx);
         }
+        let Some(placing) = self.prepare.placing else {
+            self.prepare.placing = Some(crate::prepare_window::Placing::default());
+            return cx.notify();
+        };
         let stop = Arc::new(AtomicBool::new(false));
         self.prepare.stop = stop.clone();
         self.prepare.progress = Some((0, frames.len()));
         let asked = roll_measure::Asked {
             frames,
             film,
-            window: oni_settings::geometry::proposal(oni_settings::cg::Rect::UNIT, false),
+            window: placing.window,
             mask: None,
             stock: self.prepare.stock_or_default(),
             modes: oni_core::auto::Modes::current(),
@@ -247,6 +255,7 @@ impl Studio {
                 self.prepare.progress = None;
                 match ended.written.filter(|w| !w.is_empty()) {
                     Some(written) => {
+                        self.prepare.placing = None;
                         let landed = self.store.land_roll(&written, self.marker(), None).unwrap_or(0);
                         self.journal_note(oni_library::journal::Kind::Measured, None, 0, landed as u32);
                         self.roll_landed(cx);
