@@ -209,6 +209,10 @@ impl EditorStore {
         self.board.settings.is_some()
     }
 
+    pub fn has_copied_framing(&self) -> bool {
+        self.board.framing.is_some()
+    }
+
     /// The frames on roll `key` beside the open frame, scanned once per roll: a copy of the roll
     /// elsewhere is not reached. The open frame counts by its settings in memory.
     pub fn measured_with(&mut self, key: impl Into<RollKey>) -> BTreeSet<String> {

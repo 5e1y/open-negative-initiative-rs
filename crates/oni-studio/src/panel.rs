@@ -22,6 +22,9 @@ impl Studio {
         if self.tab == Tab::Roll {
             list = list.children(self.prepared_block(cx));
         }
+        if self.tab == Tab::Crop {
+            list = list.child(self.crop_board(cx));
+        }
         for block in oni_params::blocks(self.tab) {
             if let Some(b) = self.block(self.tab, block, cx) {
                 list = list.child(b);
