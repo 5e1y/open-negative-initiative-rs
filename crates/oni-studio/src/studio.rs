@@ -108,7 +108,8 @@ pub struct Studio {
 impl Studio {
     /// A sheet holds the keys while it is open, Escape closing it.
     pub fn sheet_up(&self) -> bool {
-        self.settings_open || self.export_sheet.open || self.shelf.editor.is_some() || self.kit.picking || crate::diagnostic::shown()
+        let (settings, export, presets) = (self.settings_open, self.export_sheet.open, self.shelf.editor.is_some());
+        settings || export || presets || self.kit.picking || crate::diagnostic::shown() || self.report_open()
     }
 
     pub fn path(&self) -> &str {

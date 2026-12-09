@@ -9,6 +9,7 @@ mod editing;
 mod gallery;
 mod kit;
 mod organising;
+mod overlays;
 mod preparing;
 mod selection;
 mod tools;

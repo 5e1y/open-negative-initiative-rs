@@ -55,9 +55,9 @@ fn a_file_that_cannot_be_decoded_shows_a_card() {
 fn the_gallery_zooms_by_columns() {
     let root = Root::new("zoom");
     common::roll(&root, &["A.tif", "B.tif"]);
-    common::run(&root, &["wait 2000", "state first", "zoom 1", "wait 300", "state larger", "zoom -1", "wait 300", "state again"], &[]);
+    common::run(&root, &["wait 2000", "state first", "zoom -1", "wait 300", "state smaller", "zoom 1", "wait 300", "state again"], &[]);
 
-    let (first, larger, again) = (number(&root.state("first")["columns"]), number(&root.state("larger")["columns"]), number(&root.state("again")["columns"]));
-    assert!(larger < first, "a zoom in lays fewer, larger tiles: {first} → {larger}");
-    assert_eq!(again, first, "a zoom out lays the columns back");
+    let (first, smaller, again) = (number(&root.state("first")["columns"]), number(&root.state("smaller")["columns"]), number(&root.state("again")["columns"]));
+    assert!(smaller > first, "a zoom out lays more, smaller tiles: {first} → {smaller}");
+    assert_eq!(again, first, "a zoom in lays the columns back");
 }

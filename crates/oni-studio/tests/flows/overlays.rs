@@ -1,0 +1,91 @@
+//! The screens laid over the studio, each opened and closed without leaving a trace: WRAPPED, the Diagnostic Log, the
+//! report's sheet, the presets' editor, then the welcome, which Escape only hurries past its overture; and the export's
+//! sheet, whose format and size the next export writes.
+
+use crate::common::{self, Root};
+
+#[test]
+fn every_overlay_opens_and_closes() {
+    let root = Root::new("overlays");
+    common::roll(&root, &["A.tif"]);
+    let steps = [
+        "wait 2000",
+        "state bare",
+        "wrapped 0",
+        "wait 600",
+        "state wrapped",
+        "keys escape",
+        "wait 600",
+        "log",
+        "wait 400",
+        "state log",
+        "keys escape",
+        "wait 400",
+        "menu ReportProblem",
+        "wait 400",
+        "state report",
+        "keys escape",
+        "wait 400",
+        "edit",
+        "wait 2500",
+        "presets",
+        "wait 400",
+        "state presets",
+        "keys escape",
+        "wait 400",
+        "state closed",
+        "welcome",
+        "wait 600",
+        "state welcome",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let bare = root.state("bare");
+    assert!(bare["overlays"].as_object().unwrap().values().all(|v| v == false), "twin: nothing laid at first: {}", bare["overlays"]);
+    assert_eq!(root.state("wrapped")["overlays"]["wrapped"], true, "WRAPPED opens");
+    let log = root.state("log");
+    assert!(log["overlays"]["log"] == true && log["overlays"]["wrapped"] == false, "Escape closed WRAPPED, the log shows: {}", log["overlays"]);
+    let report = root.state("report");
+    assert!(report["sheets"]["report"] == true && report["overlays"]["log"] == false, "the report's sheet opens: {report}");
+    assert_eq!(root.state("presets")["overlays"]["presets_editor"], true, "the presets' editor opens");
+    let closed = root.state("closed");
+    assert!(closed["overlays"].as_object().unwrap().values().all(|v| v == false), "each closed: {}", closed["overlays"]);
+    assert!(closed["sheets"].as_object().unwrap().values().all(|v| v == false), "and no sheet left: {}", closed["sheets"]);
+    assert_eq!(closed["editing"], true, "Escape on the editor's sheet leaves the editor shown");
+    assert_eq!(root.state("welcome")["overlays"]["welcome"], true, "the welcome opens");
+}
+
+#[test]
+fn the_export_sheet_s_format_and_size_are_what_the_export_writes() {
+    let root = Root::new("export-sheet");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let out = root.scans().parent().unwrap().join("Out");
+    std::fs::create_dir_all(&out).unwrap();
+    let steps = [
+        "wait 2000",
+        "export-sheet",
+        "wait 300",
+        "state open",
+        "export-set format 0",
+        "export-set size 48",
+        "export-sheet",
+        "wait 300",
+        "select 0 1",
+        &format!("export {}", out.display()),
+        "wait 300",
+        "until exported 30000",
+        "state done",
+    ];
+    common::run(&root, &steps, &[]);
+
+    assert_eq!(root.state("open")["sheets"]["export"], true, "the sheet opens");
+    let written: Vec<_> = std::fs::read_dir(&out).unwrap().flatten().map(|e| e.path()).collect();
+    assert_eq!(written.len(), 2, "{written:?}\n{}", root.said());
+    for file in &written {
+        let ext = file.extension().and_then(|e| e.to_str()).unwrap_or_default().to_lowercase();
+        assert!(ext == "tif" || ext == "tiff", "TIFF picked, TIFF written: {}", file.display());
+        let image = image::open(file).unwrap();
+        assert_eq!(image.width().max(image.height()), 48, "the long edge at the size typed: {}x{}", image.width(), image.height());
+        assert!(matches!(image.color(), image::ColorType::Rgb16 | image::ColorType::Rgba16), "16 bits a channel: {:?}", image.color());
+    }
+}

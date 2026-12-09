@@ -17460,5 +17460,19 @@
       "crates/oni-studio/src/steps.rs",
       "crates/oni-studio/tests/flows"
     ]
+  },
+  {
+    "id": 5443,
+    "type": "fix",
+    "status": "done",
+    "title": "oni-studio: Escape closes the report's sheet; flow checks of the overlays and the export's sheet, each run on a home of its own",
+    "detail": "The report's sheet was missing from the sheets Escape closes and from those that hold the keys, so Escape left it open and, in the editor, went back to the gallery under it. Two flows: WRAPPED, the Diagnostic Log, the report's sheet and the presets' editor each open and close on Escape, the welcome opens; the export's sheet picks TIFF and a 48 px long edge, and the two files written are 16-bit TIFFs 48 px on their long edge. Each studio a flow runs gets a home of its own, so the launch no longer takes in the machine's former app preferences (an export size on the short edge had leaked in). The gallery's zoom flow starts from the largest tiles a fresh launch lays. Twenty-four flows run in 28 s.",
+    "files": [
+      "crates/oni-studio/src/studio.rs",
+      "crates/oni-studio/src/settings.rs",
+      "crates/oni-studio/src/reporting.rs",
+      "crates/oni-studio/src/state.rs",
+      "crates/oni-studio/tests/flows"
+    ]
   }
 ]

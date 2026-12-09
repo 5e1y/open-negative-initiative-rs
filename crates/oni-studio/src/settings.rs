@@ -30,6 +30,9 @@ impl Studio {
             self.close_presets_editor(cx);
         }
         self.close_log(cx);
+        if self.report_open() {
+            self.close_report(cx);
+        }
         cx.notify();
     }
 

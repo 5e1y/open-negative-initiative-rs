@@ -26,7 +26,7 @@ impl Studio {
         cx.notify();
     }
 
-    fn close_report(&mut self, cx: &mut Context<Self>) {
+    pub fn close_report(&mut self, cx: &mut Context<Self>) {
         self.report = Report::default();
         cx.notify();
     }
@@ -63,6 +63,11 @@ impl Studio {
     }
 
     /// The sheet while it is open: the message and the log's switch, or the thanks once sent.
+    /// Whether the report's sheet is open.
+    pub fn report_open(&self) -> bool {
+        self.report.message.is_some()
+    }
+
     pub fn report_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let field = self.report.message.clone()?;
         let r = &self.report;
