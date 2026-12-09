@@ -17973,5 +17973,12 @@
     "status": "done",
     "title": "Studio: the taken tab's pill raised as the app's, a sheen at its top, a shade at its foot, a lit edge",
     "detail": "ds::raised lays the design system's raised surface on any fill: 2 % toward white at its top, 5 % toward black at its foot, a 1 pt edge of white at 8 %; the taken tab's pill takes it."
+  },
+  {
+    "id": 5494,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: the keycap's face concentric with its key, the walls even around the corners",
+    "detail": "The face took a radius of its own (6.4 pt) inside a key of 8.4 pt inset by 4, so the walls thinned and thickened around each corner. The face's radius is now the key's less its inset: 4.4 pt at its top, and at its foot, inset 5 below and 4 aside, the key's less the mean of the two."
   }
 ]

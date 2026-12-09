@@ -143,8 +143,11 @@ fn relief(albedo: u32) -> Div {
     let top = div().absolute().top(ring).left(ring).right(ring).h(px(wall + radius)).rounded_t(px(radius)).bg(light);
     let dish = linear_gradient(180.0, linear_color_stop(lit(theme::KEY_FACE.0), 0.0), linear_color_stop(lit(theme::KEY_FACE.1), 1.0));
     let inset = theme::KEY_RING + wall;
-    let face = div().absolute().top(px(inset)).left(px(inset)).right(px(inset)).bottom(px(theme::KEY_RING + theme::KEY_FOOT));
-    div().absolute().inset_0().child(walls).child(top).child(face.rounded(px(radius - wall + 2.0)).bg(dish))
+    let foot = theme::KEY_RING + theme::KEY_FOOT;
+    let face = div().absolute().top(px(inset)).left(px(inset)).right(px(inset)).bottom(px(foot));
+    // Concentric with the key's corners; a foot corner, inset more below than aside, takes the mean of the two.
+    let face = face.rounded_t(px(theme::KEY_RADIUS - inset)).rounded_b(px(theme::KEY_RADIUS - (inset + foot) / 2.0));
+    div().absolute().inset_0().child(walls).child(top).child(face.bg(dish))
 }
 
 /// The bar's rule between its groups.
