@@ -17289,5 +17289,12 @@
     "status": "done",
     "title": "oni-studio: WRAPPED tells each scene as the app does, its figure counted up, held, then on",
     "detail": "A scene tells itself over 1.5 s, its counted figure rising on an ease-out cube, then holds until 6 s have passed and the story goes on, past the last closing it, the app's `tell` and `hold`; the story looks every 50 ms, the app's tick, so the window is drawn 20 times a second while it plays and never more. The shown scene's segment fills as it holds. The space bar pauses and resumes it where it was. Scripted on the owner's cloned year: 3,986 then 7,834 at 0.3 s and 1.8 s, paused 7 s on the same scene with its segment part filled, resumed and gone on to October after the hold."
+  },
+  {
+    "id": 5422,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: WRAPPED's cards saved, the scene shown or every scene, as the app's",
+    "detail": "Under the story, Save Card and Save All, as the app's: each scene is laid under the brand's band (#madewithoni, @open.negative.initiative), its figure whole, the progress and the close key gone, the window's next picture taken (`shot::grab`, which `shot::take` now writes from), its frame cut out and laid at a story's size, 1080 by 1920, and written as a JPEG at the app's quality into the year's folder in Downloads under the app's names, a card saved again replaced; the story comes back to its scene, paused still if it was, the Finder shows what was written and the app's words say it under the keys. A new scripted step, `click <probe> <x> <y>`, clicks any element probed by `geom::probe` through the system's own mouse events (`menus::drag_on`). Scripted with HOME redirected: Save All clicked writes 15 cards, 1080 by 1920, in 'ONI Wrapped 2026', and says '15 cartes enregistrées dans Téléchargements, dans ONI Wrapped 2026'. The app lays its card at full size tile by tile; this one scales the frame drawn on screen, about 1,800 pixels tall on a Retina window."
   }
 ]

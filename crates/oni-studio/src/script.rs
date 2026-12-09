@@ -25,10 +25,10 @@
 //! `export-set <size|quality|artist|copyright|preset-name|paper-filter> <text>` sets it, `export-set
 //! <save-preset|rename-preset|remove-preset> 0` saves, renames or removes a preset of the person's, `export-set
 //! load <file>` loads an ICC profile as Load a Profile… does. `wrapped 0` opens WRAPPED, `wrapped <n>` moves it
-//! n scenes. `nav <folder name>` presses the library column's row of that name (`library` its heading) and
-//! `nav-fold <folder name>` its chevron. `mouse <x> <y> <x2> <y2>` drags a press across the canvas, in
-//! fractions of it, through the system's own mouse events, and `viewport` writes the canvas's viewport to
-//! stderr.
+//! n scenes. `click <probe> <x> <y>` clicks the element probed under that name, at fractions of it. `nav
+//! <folder name>` presses the library column's row of that name (`library` its heading) and `nav-fold <folder
+//! name>` its chevron. `mouse <x> <y> <x2> <y2>` drags a press across the canvas, in fractions of it, through
+//! the system's own mouse events, and `viewport` writes the canvas's viewport to stderr.
 
 use std::path::PathBuf;
 
@@ -72,6 +72,7 @@ pub enum Step {
     ExportSheet,
     /// WRAPPED opened at 0, else moved that many scenes.
     Wrapped(isize),
+    Click(String, (f32, f32)),
     Nav(String, bool),
     Mouse((f32, f32), (f32, f32)),
     Viewport,
@@ -158,6 +159,7 @@ fn read(text: &str) -> Option<Step> {
         ["nav-fold", name @ ..] => Some(Step::Nav(name.join(" "), true)),
         ["export-sheet"] => Some(Step::ExportSheet),
         ["wrapped", by] => by.parse().ok().map(Step::Wrapped),
+        ["click", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Click(name.to_string(), at)),
         ["export-set", name, value @ ..] => Some(Step::ExportSet(name.to_string(), value.join(" "))),
         ["stroke", key] => Some(Step::Stroke(key.to_string())),
         ["info", which, text @ ..] => Some(Step::Info(which.to_string(), text.join(" "))),

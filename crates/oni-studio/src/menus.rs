@@ -243,8 +243,13 @@ pub fn stroke(keys: &str, focus: Option<gpui::FocusHandle>, cx: &mut AsyncApp) {
 /// A press dragged across the canvas as the system sends it, from and to fractions of the canvas: each event is
 /// dispatched where the pointer is, so what lies over the canvas takes it first.
 pub fn drag(from: (f32, f32), to: (f32, f32), cx: &mut AsyncApp) {
+    drag_on("canvas", from, to, cx);
+}
+
+/// The press dragged across the element probed as `name`, in fractions of it: a click where `from` is `to`.
+pub fn drag_on(name: &str, from: (f32, f32), to: (f32, f32), cx: &mut AsyncApp) {
     use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
-    let Some(b) = crate::geom::get("canvas") else { return };
+    let Some(b) = crate::geom::get(name) else { return };
     let at = |(x, y): (f32, f32)| gpui::point(b.origin.x + b.size.width * x, b.origin.y + b.size.height * y);
     let (button, modifiers) = (MouseButton::Left, Modifiers::default());
     let moved = |p, pressed| PlatformInput::MouseMove(MouseMoveEvent { position: at(p), pressed_button: pressed, modifiers });

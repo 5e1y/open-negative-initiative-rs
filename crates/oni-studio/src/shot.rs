@@ -3,10 +3,14 @@
 
 use std::path::PathBuf;
 
-/// The next frame drawn written to `path`, BGRA turned to RGBA; the process ends once written when `quit`.
+/// The next frame drawn handed to `done` as RGBA, its width and height in pixels.
+pub fn grab(done: impl FnOnce(u32, u32, Vec<u8>) + Send + 'static) {
+    gpui_apple::metal_renderer::request_snapshot(Box::new(move |w, h, bgra| done(w, h, bgra.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0], p[3]]).collect())));
+}
+
+/// The next frame drawn written to `path`; the process ends once written when `quit`.
 pub fn take(path: PathBuf, done: impl FnOnce() + Send + 'static) {
-    gpui_apple::metal_renderer::request_snapshot(Box::new(move |w, h, bgra| {
-        let rgba: Vec<u8> = bgra.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0], p[3]]).collect();
+    grab(move |w, h, rgba| {
         let written = std::fs::File::create(&path).map_err(|e| e.to_string()).and_then(|f| {
             let mut e = png::Encoder::new(std::io::BufWriter::new(f), w, h);
             e.set_color(png::ColorType::Rgba);
@@ -17,5 +21,5 @@ pub fn take(path: PathBuf, done: impl FnOnce() + Send + 'static) {
             eprintln!("shot: {e}");
         }
         done();
-    }));
+    });
 }

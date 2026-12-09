@@ -33,12 +33,27 @@ pub struct Wrapped {
     /// When the scene shown began, and how long it had shown when paused.
     since: Option<Instant>,
     paused: Option<Duration>,
+    /// The cards being taken, the brand's band laid and the keys gone; what was done, said under the keys.
+    pub sharing: bool,
+    pub said: Option<String>,
 }
 
 impl Wrapped {
     /// How long the scene shown has told itself, a pause holding it.
     pub fn shown_for(&self) -> Duration {
         self.paused.or_else(|| self.since.map(|s| s.elapsed())).unwrap_or_default()
+    }
+
+    /// The story held while its cards are taken, whether it was paused given back to `resume`.
+    pub fn hold(&mut self) -> Option<Duration> {
+        let was = self.paused;
+        self.paused = Some(self.shown_for());
+        was
+    }
+
+    /// The scene told again from its start, paused still when it was.
+    pub fn resume(&mut self, was: Option<Duration>) {
+        (self.since, self.paused) = (Some(Instant::now()), was.map(|_| Duration::ZERO));
     }
 }
 

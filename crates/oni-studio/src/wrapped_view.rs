@@ -5,11 +5,22 @@ use crate::studio::Studio;
 use gpui::{AnyElement, Context, FontWeight, ObjectFit, Pixels, Size, div, img, linear_color_stop, linear_gradient, prelude::*, px, rgb, rgba};
 use crate::wrapped::{HOLD, TELL};
 use oni_app::wrapped::{Kind, Scene, figure};
+use oni_app::app::year::{ACCOUNT, HASHTAG};
 use oni_i18n::tr;
+
+/// The frame's units in points and its corner in the window `room` large: the frame and its keys centred.
+pub fn frame_laid(room: Size<Pixels>) -> (f32, (f32, f32)) {
+    let (width, height) = (f32::from(room.width), f32::from(room.height));
+    let u = (height - 24.0 - KEYS - GAP).min(width * FRAME.1 / FRAME.0) / FRAME.1;
+    (u, ((width - FRAME.0 * u) / 2.0, (height - FRAME.1 * u - KEYS - GAP) / 2.0))
+}
 
 /// A frame's units, 360 by 640, a phone's story; a story's players cover what lies above `SAFE_TOP` and under
 /// `SAFE_BOTTOM`.
-const FRAME: (f32, f32) = (360.0, 640.0);
+pub const FRAME: (f32, f32) = (360.0, 640.0);
+/// The keys' row under the frame, and the room between them.
+const KEYS: f32 = 36.0;
+const GAP: f32 = 12.0;
 const SAFE_TOP: f32 = 100.0;
 const SAFE_BOTTOM: f32 = 512.0;
 const PAD: f32 = 24.0;
@@ -21,9 +32,10 @@ impl Studio {
     /// The story over the whole window while it is shown, the year's reading said until it is read.
     pub fn wrapped_view(&self, room: Size<Pixels>, cx: &Context<Self>) -> Option<AnyElement> {
         let w = self.wrapped.shown.then_some(&self.wrapped)?;
-        let u = (f32::from(room.height) - 48.0).min(f32::from(room.width) * FRAME.1 / FRAME.0) / FRAME.1;
+        let (u, _) = frame_laid(room);
         let frame = div().relative().w(px(FRAME.0 * u)).h(px(FRAME.1 * u)).overflow_hidden().bg(rgb(0x000000)).text_color(rgb(0xffffff));
         let frame = match w.scenes.get(w.at) {
+            Some(scene) if w.sharing => frame.child(self.scene(scene, u)).child(band(u)),
             Some(scene) => frame.child(self.scene(scene, u)).child(progress(w.scenes.len(), w.at, w.shown_for().as_secs_f32() / HOLD.as_secs_f32(), u)),
             None => frame.flex().items_center().justify_center().child(div().text_size(px(15.0 * u)).child(tr("Developing your year").to_string())),
         };
@@ -33,8 +45,16 @@ impl Studio {
         }));
         let close = div().id("wrapped-close").absolute().top(px(16.0)).right(px(20.0)).text_size(px(22.0)).cursor_pointer().text_color(rgb(0xffffff)).child("×");
         let close = close.on_click(cx.listener(|this, _e, _w, cx| this.close_wrapped(cx)));
-        let veil = div().id("wrapped").absolute().inset_0().occlude().bg(rgb(0x000000)).flex().items_center().justify_center();
-        Some(veil.child(frame).child(close).into_any_element())
+        let key = |id: &'static str, label: &str| div().id(id).h(px(28.0)).px(px(14.0)).flex().items_center().rounded(px(14.0)).bg(rgba(0xffffff1f)).cursor_pointer().child(label.to_string());
+        let keys = div().h(px(KEYS)).flex().items_center().gap(px(10.0)).text_size(px(13.0)).text_color(rgb(0xffffff));
+        let keys = keys.when(!w.sharing && !w.scenes.is_empty(), |k| {
+            k.child(key("save-card", tr("Save Card")).on_click(cx.listener(|this, _e, window, cx| this.save_wrapped(false, window, cx))))
+                .child(key("save-all", tr("Save All")).relative().child(crate::geom::probe("save-all")).on_click(cx.listener(|this, _e, window, cx| this.save_wrapped(true, window, cx))))
+        });
+        let keys = keys.children(w.said.clone().map(|s| div().text_color(rgba(0xffffffb3)).child(s)));
+        let veil = div().id("wrapped").absolute().inset_0().occlude().bg(rgb(0x000000)).flex().flex_col().gap(px(GAP)).items_center().justify_center();
+        let close = close.when(w.sharing, |c| c.invisible());
+        Some(veil.child(frame).child(keys).child(close).into_any_element())
     }
 
     /// One scene: its pictures laid by its kind, its words over or under them.
@@ -68,7 +88,8 @@ impl Studio {
             Kind::Summary => photo(0).map(|p| img(p).w_full().h(px(150.0 * u)).object_fit(ObjectFit::Cover).into_any_element()),
             _ => None,
         };
-        let told = (self.wrapped.shown_for().as_secs_f32() / TELL.as_secs_f32()).min(1.0);
+        let w = &self.wrapped;
+        let told = if w.sharing { 1.0 } else { (w.shown_for().as_secs_f32() / TELL.as_secs_f32()).min(1.0) };
         let words = words(s, told, u);
         let room = match laid {
             Some(laid) => room.child(laid).child(words),
@@ -104,6 +125,13 @@ fn words(s: &Scene, told: f32, u: f32) -> gpui::Div {
         div().flex().text_size(px(12.0 * u)).font_family(DISPLAY).font_weight(FontWeight::BLACK).child(label).child(l.value.to_uppercase())
     };
     block.children(s.lines.iter().map(line))
+}
+
+/// The brand's band a card carries at its foot, where a story's player leaves room.
+fn band(u: f32) -> gpui::Div {
+    let tag = |t: &'static str| div().font_family(DISPLAY).font_weight(FontWeight::BLACK).text_size(px(11.0 * u)).child(t);
+    let band = div().absolute().left(px(PAD * u)).right(px(PAD * u)).bottom(px(28.0 * u)).flex().justify_between();
+    band.text_color(rgba(0xffffffd9)).child(tag(HASHTAG)).child(tag(ACCOUNT))
 }
 
 /// The story's place: a segment a scene, those told lit, the one shown filling as it holds.
