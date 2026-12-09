@@ -27,6 +27,7 @@ pub struct Sheet {
     pub name: Option<Entity<Field>>,
     pub profiles: crate::export_profiles::Profiles,
     pub papers: crate::export_papers::Papers,
+    pub invite: crate::invite::Invite,
 }
 
 /// What a typed field writes: the size, the quality, the artist, the copyright.

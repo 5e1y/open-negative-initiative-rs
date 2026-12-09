@@ -17338,5 +17338,12 @@
     "status": "done",
     "title": "oni-studio: Show What This Screen Cannot Show, the app's stripes on the canvas",
     "detail": "The canvas stripes the colours the screen cannot show, as the app's: the display kernel's block takes `Params::striped` at the texture's place on the canvas, in drawable pixels, for the photo and Compare's before alike (`stripes::laid`), and while the stripes show the open view is offered again at the kernel's 30 frames a second so their phase walks, the engine reusing the pixels its last render kept for the same region. Settings' Viewing holds the switch and its note, the View menu its item, named Show or Hide as it stands; it is not kept, as in the app. A GPU check runs the studio's kernel on a grey the screen shows beside a white past its range: the grey keeps its bytes, the white is striped, and the switch off lays the plain block (its twin). On the test copy's A3, contrast and saturation raised, nothing passes Display P3 and no stripe shows, the canvas bytes equal with the switch on and off."
+  },
+  {
+    "id": 5429,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the export's invitation and Settings' Sharing, as the app's",
+    "detail": "Once an export writes photos, the bar shows the app's invitation beside its notice: post them on Instagram with #madewithoni, Copy (the tag to the clipboard, the key then reading Copied), Open Instagram and Don't Show Again; it stands while that notice does and goes with it, as the app's goes with its notice (`invite::Invite`, kept on the export sheet's state). Don't Show Again and Settings' new Sharing switch write the app's one preference (`exportInviteHidden`), the note naming the tag. Scripted on the test copy: an export of A1 writes a.jpg and shows the invitation; Don't Show Again hides it and writes the preference; a second export writes b.jpg with no invitation. Copy and Open Instagram were not pressed in the run, as they reach the clipboard and the browser."
   }
 ]

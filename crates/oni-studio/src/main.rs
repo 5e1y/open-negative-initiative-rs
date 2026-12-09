@@ -9,6 +9,7 @@ mod canvas_tests;
 mod cropping;
 mod crop_board;
 mod diagnostic;
+mod invite;
 mod stripes;
 #[cfg(test)]
 mod equivalence;

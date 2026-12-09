@@ -92,6 +92,7 @@ impl Studio {
             .child(div().text_size(px(theme::TITLE_SIZE)).font_weight(gpui::FontWeight::BOLD).child("ONI"))
             .child(div().flex_1().text_color(c(theme::TEXT_SECONDARY)).child(name))
             .children(self.notice.clone().map(|n| div().text_color(c(theme::TEXT_TERTIARY)).child(n)))
+            .children(self.invite_view(cx))
             .children(self.exporting.clone().map(|stop| {
                 key("export-stop", oni_i18n::tr("Stop")).on_click(move |_e, _w, _cx| stop.store(true, std::sync::atomic::Ordering::Relaxed))
             }))

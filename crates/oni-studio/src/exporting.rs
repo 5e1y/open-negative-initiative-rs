@@ -172,6 +172,7 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             let mut written = 0;
             while let Some(heard) = futures::StreamExt::next(&mut rx).await {
+                let finished = matches!(heard, Err(batch::End::Done));
                 let _ = this.update(cx, |this, cx| {
                     this.notice = Some(match heard {
                         Ok(done) => {
@@ -187,6 +188,9 @@ impl Studio {
                             }
                         }
                     });
+                    if finished && written > 0 {
+                        this.invite();
+                    }
                     cx.notify();
                 });
             }

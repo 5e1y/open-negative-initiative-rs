@@ -51,6 +51,7 @@ impl Studio {
         let balances = [tr("Off"), tr("Original"), tr("Neutral"), tr("Soft"), tr("Warm"), tr("Cold")].map(str::to_string);
         let sections = [
             section(tr("Language"), segments("language", &languages, spoken, Studio::pick_language, cx), tr("Automatic follows the system's language when the app speaks it, English otherwise.")),
+            section(tr("Sharing"), self.sharing(cx), ""),
             section(tr("Viewing"), self.viewing(cx), ""),
             section(
                 tr("Colour Filtration"),
@@ -132,6 +133,7 @@ impl Studio {
             "keep-zoom" => Studio::flip_keep_zoom,
             "whole-roll" => Studio::flip_whole_roll,
             "gamut" => Studio::flip_stripes,
+            "invite" => Studio::flip_invite,
             _ => return,
         };
         pick(self, i, cx);
@@ -158,7 +160,16 @@ impl Studio {
         cx.notify();
     }
 
-    /// Viewing's two choices, each said under its switch.
+    /// Sharing's one choice, the export's invitation.
+    fn sharing(&self, cx: &Context<Self>) -> AnyElement {
+        let shown = Preferences::load(&self.support).export_invite();
+        let said = tr("A quiet line under an export's notice: post your photos on Instagram with {}.").replace("{}", oni_app::app::help::MADE_WITH);
+        let note = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(said);
+        let switch = switch("invite", tr("Invite me to share my exports"), shown, Studio::flip_invite, cx);
+        div().flex().flex_col().gap(px(theme::SPACE_XS)).child(switch).child(note).into_any_element()
+    }
+
+    /// Viewing's choices, each said under its switch.
     fn viewing(&self, cx: &Context<Self>) -> AnyElement {
         let said = |t: &str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(t.to_string());
         let whole = Preferences::load(&self.support).whole_roll_after_prepare();
