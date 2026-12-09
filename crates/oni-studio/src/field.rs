@@ -113,12 +113,19 @@ impl Field {
     }
 
     fn commit(&mut self, cx: &mut Context<Self>) {
-        self.marked = None;
-        if self.text != self.held {
-            self.held = self.text.clone();
-            cx.emit(Committed(self.text.clone()));
+        if let Some(text) = self.take_typed() {
+            cx.emit(Committed(text));
         }
         cx.notify();
+    }
+
+    /// The text typed since the last commit, now held as committed: what a quit writes before the field could.
+    pub fn take_typed(&mut self) -> Option<String> {
+        self.marked = None;
+        (self.text != self.held).then(|| {
+            self.held = self.text.clone();
+            self.text.clone()
+        })
     }
 
     pub(crate) fn caret(&self) -> usize {

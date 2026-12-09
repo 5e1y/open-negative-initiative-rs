@@ -360,13 +360,17 @@ pub fn run() {
                     converting: Default::default(),
                     kit: crate::kit::Kit::load(&support),
                 };
-                // The open photo's last edits written as the window closes or the app quits.
+                // The open photo's last edits and the text typed in a field written as the window closes or the app quits.
                 let me = cx.entity().downgrade();
                 window.on_window_should_close(cx, move |_, cx| {
-                    let _ = me.update(cx, |s, _| s.store.flush());
+                    let _ = me.update(cx, |s, cx| {
+                        s.commit_typing(cx);
+                        s.store.flush();
+                    });
                     true
                 });
-                cx.on_app_quit(|s, _| {
+                cx.on_app_quit(|s, cx| {
+                    s.commit_typing(cx);
                     s.store.flush();
                     async {}
                 })

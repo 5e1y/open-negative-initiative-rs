@@ -17561,5 +17561,19 @@
       "crates/oni-studio/src/studio.rs",
       "crates/oni-studio/tests/flows/organising.rs"
     ]
+  },
+  {
+    "id": 5451,
+    "type": "bug",
+    "status": "done",
+    "title": "oni-studio: the text typed in a field is written as the app quits or its window closes",
+    "detail": "A field commits on Return or when it loses the focus, which a quit never gives it: a roll's body, name, lens or date typed in Info, or a project's name, was lost when the app quit with the field still open. The quit and the close now take every field's text not yet committed and write it as its commit would, before the store's last writes. Two flows: an edit set the instant before a quit reaches the sidecar, and a body typed and never committed reaches the roll.",
+    "files": [
+      "crates/oni-studio/src/field.rs",
+      "crates/oni-studio/src/info.rs",
+      "crates/oni-studio/src/window.rs",
+      "crates/oni-studio/tests/flows/main.rs",
+      "crates/oni-studio/tests/flows/quitting.rs"
+    ]
   }
 ]

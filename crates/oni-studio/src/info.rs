@@ -110,6 +110,25 @@ impl Studio {
         }
     }
 
+    /// The fields' text typed and not yet committed, written as their commits would, before a quit or a close.
+    pub fn commit_typing(&mut self, cx: &mut Context<Self>) {
+        let taken = |f: &Entity<Field>, cx: &mut Context<Self>| f.update(cx, |f, _| f.take_typed());
+        if let Some(i) = self.sides.info.as_ref() {
+            let fields = [(i.name.clone(), Writes::Name), (i.body.clone(), Writes::Body), (i.lens.clone(), Writes::Lens)];
+            let date = i.date.clone();
+            for (f, writes) in fields {
+                taken(&f, cx).inspect(|text| self.info_committed(writes, text, cx));
+            }
+            let dated: Vec<_> = date.iter().map(|f| taken(f, cx)).collect();
+            if dated.iter().any(Option::is_some) {
+                self.info_committed(Writes::Date, "", cx);
+            }
+        }
+        if let Some((id, f)) = self.projects.renaming.clone() {
+            taken(&f, cx).inspect(|text| self.renamed(id, text.trim().to_string(), cx));
+        }
+    }
+
     /// A field committed: the roll it shows written, one step where it changes it, on the folder's marker, or on every
     /// photo where they alone name it.
     fn info_committed(&mut self, writes: Writes, text: &str, cx: &mut Context<Self>) {
