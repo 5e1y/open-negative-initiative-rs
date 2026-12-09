@@ -1,10 +1,10 @@
-//! Settings (⌘,), the app's sheet as far as the studio reads it: the language, how the filters show, the RAW's decode
-//! and the automatic modes; each choice the app's own preference, laid at once.
+//! Settings (⌘,), the app's sheet of pages: its title beside DONE over a rule, then the rail of pages and the one shown, each
+//! choice the app's own preference, laid at once.
 
 use crate::ds::self;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, px};
+use gpui::{AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px};
 use oni_engine::preferences::{self as keys, Preferences};
 use oni_core::auto::Modes;
 use oni_core::balance::Auto;
@@ -13,6 +13,20 @@ use serde_json::Value;
 use std::sync::atomic::Ordering;
 
 pub type Pick = fn(&mut Studio, usize, &mut Context<Studio>);
+
+/// The sheet's pages on its rail, the app's order; the Colour block's key for the default balance opens Automatic Modes.
+const PAGES: [&str; 5] = [
+    oni_i18n::marked("General"),
+    oni_i18n::marked("Editor"),
+    oni_i18n::marked("Automatic Modes"),
+    oni_i18n::marked("Connected Apps"),
+    oni_i18n::marked("About"),
+];
+pub const AUTOMATIC_MODES: usize = 2;
+/// The sheet's card and its rail of pages, the app's; the card stands at its tallest page's height whichever is shown.
+const WIDTH: f32 = 640.0;
+const HEIGHT: f32 = 720.0;
+const RAIL: f32 = 160.0;
 
 impl Studio {
     pub fn toggle_settings(&mut self, cx: &mut Context<Self>) {
@@ -58,56 +72,65 @@ impl Studio {
         let balances = [tr("Off"), tr("Original"), tr("Neutral"), tr("Soft"), tr("Warm"), tr("Cold")].map(str::to_string);
         let looks = [trc("appearance", "Light"), trc("appearance", "Dark"), trc("appearance", "System")].map(str::to_string);
         let look = oni_engine::appearance::Appearance::ALL.iter().position(|a| *a == crate::appearance::chosen()).unwrap_or(1);
-        let sections = [
-            ds::field(tr("Appearance"), segments("appearance", &looks, look, Studio::pick_appearance, cx), "").into_any_element(),
-            ds::field(tr("Language"), segments("language", &languages, spoken, Studio::pick_language, cx),
+        let general = vec![
+            part(tr("Language"), segments("language", &languages, spoken, Studio::pick_language, cx),
                 tr("Automatic follows the system's language when the app speaks it, English otherwise.")).into_any_element(),
-            ds::field(tr("Sharing"), self.sharing(cx), "").into_any_element(),
-            ds::field(tr("The Lens DB"), self.lens_db(cx), "").into_any_element(),
-            ds::field(tr("Viewing"), self.viewing(cx), "").into_any_element(),
-            ds::field(tr("Colour Filtration"), segments("filtration", &filters, usize::from(self.prefs.enlarger), Studio::pick_filtration, cx),
+            part(tr("Appearance"), segments("appearance", &looks, look, Studio::pick_appearance, cx), "").into_any_element(),
+            part(tr("Sharing"), self.sharing(cx), "").into_any_element(),
+        ];
+        let editor = || vec![
+            part(tr("Viewing"), self.viewing(cx), "").into_any_element(),
+            part(tr("Colour Filtration"), segments("filtration", &filters, usize::from(self.prefs.enlarger), Studio::pick_filtration, cx),
                 tr("How the Colour block shows each photo's filters: as Temperature and Tint, or as an enlarger's cyan, magenta and yellow in CC, \
                     a stop thirty CC, the least at none. Either writes the same values: switching moves no photo.")).into_any_element(),
-            ds::field(tr("RAW Files"), switch("whole", tr("Decode RAW files at full resolution"), whole, Studio::flip_whole, cx),
+            part(tr("RAW Files"), switch("whole", tr("Decode RAW files at full resolution"), whole, Studio::flip_whole, cx),
                 tr("Off, a RAW is read at half its size, 3 to 5 times faster, and every zoom shows it. On, it is read whole, for the finest grain \
                     past 50%. Details, De-dust and every export always read the whole RAW. Takes effect on the next photo opened.")).into_any_element(),
-            ds::field(tr("Auto White Point"), switch("white", tr("Auto White Point after Prepare"), modes.white, Studio::flip_white, cx),
+        ];
+        let automatic = || vec![
+            part(tr("Auto White Point"), switch("white", tr("Auto White Point after Prepare"), modes.white, Studio::flip_white, cx),
                 tr("Sets each photo's White point on its own lights when you prepare a roll, as Lighting's Auto does. It stays on the White point \
                     slider, and a photo's Reset and Compare's before return to it.")).into_any_element(),
-            ds::field(tr("Auto White Balance"), segments("balance", &balances, balance, Studio::pick_balance, cx),
+            part(tr("Auto White Balance"), segments("balance", &balances, balance, Studio::pick_balance, cx),
                 tr("Each colour photo opens on this balance, read on its own light, unless you set its balance yourself; a photo's Reset and \
                     Compare's before return to it. Off leaves every balance to you.")).into_any_element(),
-            ds::field(tr("Credits"), credits(), "").into_any_element(),
         ];
-        let close = div()
-            .id("settings-close")
-            .h(px(28.0))
-            .px(px(theme::SPACE_MD))
-            .flex()
-            .items_center()
-            .rounded(theme::radius_badge())
-            .bg(c(theme::KEYCAP))
-            .font_weight(FontWeight::SEMIBOLD)
-            .cursor_pointer()
-            .child(tr("Close").to_string())
-            .on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)));
-        let head = div().flex().items_center().justify_between().child(div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).child(tr("Settings").to_string())).child(close);
+        let page = match self.settings_page {
+            0 => general,
+            1 => editor(),
+            AUTOMATIC_MODES => automatic(),
+            3 => vec![part(tr("The Lens DB"), self.lens_db(cx), "").into_any_element()],
+            _ => vec![part(tr("Credits"), credits(), "").into_any_element(), part(tr("Help"), help(cx), "").into_any_element()],
+        };
+        let done = ds::cap("settings-done", None, tr("Done"), true, true).on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)));
+        let head = div().flex().items_center().justify_between().px(px(theme::SPACE_LG)).py(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
+        let head = head.child(ds::title(tr("Settings"))).child(done);
+        let rows = PAGES.iter().enumerate().map(|(i, name)| {
+            let row = crate::library_column::row(SharedString::from(format!("settings-page-{i}")), 0, i == self.settings_page).child(tr(name).to_string());
+            row.child(crate::geom::probe(format!("settings-page-{i}"))).on_click(cx.listener(move |this, _e, _w, cx| {
+                this.settings_page = i;
+                cx.notify();
+            }))
+        });
+        let rail = div().w(px(RAIL + theme::SPACE_LG + theme::SPACE_MD)).flex_none().flex().flex_col().p(px(theme::SPACE_LG)).pr(px(theme::SPACE_MD)).children(rows);
+        let shown = div().id("settings-page").flex_1().min_w_0().overflow_y_scroll().p(px(theme::SPACE_LG)).pl(px(theme::SPACE_MD)).flex().flex_col();
+        let page = page.into_iter().enumerate().map(|(i, part)| div().when(i > 0, |d| d.mt(px(theme::SPACE_MD)).pt(px(theme::SPACE_MD)).border_t_1()).border_color(c(theme::SEPARATOR)).child(part));
+        let shown = shown.children(page);
+        let body = div().flex_1().min_h_0().flex().child(rail.border_r_1().border_color(c(theme::SEPARATOR))).child(shown);
         let card = div()
             .id("settings-card")
-            .w(px(560.0))
+            .w(px(WIDTH))
+            .h(px(HEIGHT))
             .max_h_full()
-            .overflow_y_scroll()
             .flex()
             .flex_col()
-            .gap(px(theme::SPACE_MD))
-            .p(px(theme::SPACE_MD))
             .rounded(theme::radius_card())
             .bg(c(theme::PANEL))
             .border_1()
             .border_color(c(theme::SEPARATOR))
             .on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation())
             .child(head)
-            .children(sections);
+            .child(body);
         let veil = div()
             .id("settings-veil")
             .absolute()
@@ -242,6 +265,30 @@ fn credits() -> AnyElement {
         .child(note(tr("HEIC and HEIF photos are read by Heifer, by the Heifer contributors, under the MIT licence.")))
         .child(div().flex().flex_wrap().gap(px(theme::SPACE_XS)).children(keys))
         .into_any_element()
+}
+
+/// A section of a page, as the app's: its title at a section's size, its control, then what it does.
+fn part(title: &str, control: impl IntoElement, said: &str) -> gpui::Div {
+    let title = div().text_size(px(theme::TITLE_SIZE)).line_height(px(theme::TITLE_LINE)).font_weight(gpui::FontWeight::SEMIBOLD).child(title.to_string());
+    let said = (!said.is_empty()).then(|| ds::caption(said.to_string()));
+    div().flex().flex_col().gap(px(theme::SPACE_SM)).child(title).child(control).children(said)
+}
+
+/// Help's keys, each closing the sheet for its own: the welcome, a report, the diagnostic log.
+fn help(cx: &Context<Studio>) -> AnyElement {
+    let welcome = ds::key("settings-welcome", tr("Welcome")).on_click(cx.listener(|this, _e, _w, cx| {
+        this.settings_open = false;
+        this.open_welcome(true, cx);
+    }));
+    let report = ds::key("settings-report", tr("Report a Problem…")).on_click(cx.listener(|this, _e, window, cx| {
+        this.settings_open = false;
+        this.open_report(window, cx);
+    }));
+    let log = ds::key("settings-log", tr("Diagnostic Log")).on_click(cx.listener(|this, _e, _w, cx| {
+        this.settings_open = false;
+        this.show_log(cx);
+    }));
+    div().flex().flex_wrap().gap(px(theme::SPACE_XS)).child(welcome).child(report).child(log).into_any_element()
 }
 
 /// Segments, the one `on` lit; a press picks its index.

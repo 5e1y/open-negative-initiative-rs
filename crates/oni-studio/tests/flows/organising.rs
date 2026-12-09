@@ -58,10 +58,16 @@ fn a_project_is_made_of_the_selection_renamed_and_deleted() {
 fn settings_open_keep_a_choice_and_close_on_escape() {
     let root = Root::new("settings");
     common::roll(&root, &["A.tif"]);
-    let steps = ["wait 2000", "settings", "wait 400", "state open", "setting keep-zoom 0", "wait 300", "keys escape", "wait 400", "state closed"];
+    let steps = [
+        "wait 2000", "settings", "wait 400", "state open", "click settings-page-4 0.5 0.5", "wait 300", "state about", "setting keep-zoom 0", "wait 300",
+        "keys escape", "wait 400", "state closed", "settings", "wait 300", "state again",
+    ];
     common::run(&root, &steps, &[]);
 
     assert_eq!(root.state("open")["sheets"]["settings"], true, "Settings open");
+    assert_eq!(root.state("open")["settings_page"], 0, "twin: on General first");
+    assert_eq!(root.state("about")["settings_page"], 4, "the rail's row shows About");
+    assert_eq!(root.state("again")["settings_page"], 4, "the sheet opens again where it was left");
     assert_eq!(root.state("closed")["sheets"]["settings"], false, "Escape closes it");
     let prefs: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.support().join("preferences.json")).unwrap()).unwrap();
     assert_eq!(prefs[oni_engine::preferences::KEEP_ZOOM], true, "the choice kept: {prefs}");

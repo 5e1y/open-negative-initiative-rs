@@ -257,6 +257,7 @@ pub fn run() {
                     trashed,
                     trash_open: false,
                     settings_open: false,
+                    settings_page: 0,
                     export_sheet: Default::default(),
                     wrapped: Default::default(),
                     welcome: None,

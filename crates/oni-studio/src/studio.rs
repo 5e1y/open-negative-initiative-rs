@@ -64,6 +64,8 @@ pub struct Studio {
     pub trashed: std::collections::BTreeSet<String>,
     pub trash_open: bool,
     pub settings_open: bool,
+    /// The page Settings shows, kept while the app runs so the sheet opens where it was left.
+    pub settings_page: usize,
     pub marking: bool,
     pub panel_hidden: bool,
     /// The Kit asked by a press on the gallery's ground, in the roll's column until a photo is picked.

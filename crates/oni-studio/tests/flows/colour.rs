@@ -83,11 +83,18 @@ fn settings_default_balance_is_what_a_new_photo_opens_on() {
         "until shown 20000",
         "wait 2500",
         "state open",
+        "click default-balance 0.5 0.5",
+        "wait 400",
+        "state keyed",
+        "settings",
         "back",
         "wait 600",
     ];
     common::run(&root, &steps, &[]);
 
+    assert_eq!(root.state("open")["sheets"]["settings"], false, "twin: Settings closed while editing");
+    let keyed = root.state("keyed");
+    assert!(keyed["sheets"]["settings"] == true && keyed["settings_page"] == 2, "Change default balance opens Settings on Automatic Modes: {keyed}");
     let temperature = common::number(&root.state("open")["values"]["colour.temperature"]);
     assert!(temperature < -1.2, "Neutral laid whole, not Soft's half (−0.75 on this photo): {temperature}");
     assert_eq!(common::sidecar(&photo).balance_mode, Some(oni_settings::blocks::filter_balance::Auto::Neutral), "the photo keeps Settings' choice");

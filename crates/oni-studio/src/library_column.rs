@@ -18,7 +18,7 @@ const EDITOR_ROWS: f32 = 200.0;
 const INNER: f32 = theme::LIBRARY_WIDTH - 2.0 * theme::SPACE_MD;
 
 /// A row's ground: its fold's room, its glyph's slot and its words, lit while picked.
-fn row(id: SharedString, depth: usize, picked: bool) -> gpui::Stateful<Div> {
+pub(crate) fn row(id: SharedString, depth: usize, picked: bool) -> gpui::Stateful<Div> {
     let row = div().id(id).h(px(theme::ROW)).flex_none().pl(px(theme::SPACE_XS + STEP * depth as f32)).pr(px(theme::SPACE_SM)).flex().items_center();
     let row = row.gap(px(theme::SPACE_XS)).rounded(theme::radius_badge()).text_size(px(theme::LABEL_SIZE)).cursor_pointer();
     row.when(picked, |d| d.bg(c(theme::TRACK)).text_color(c(theme::TEXT))).when(!picked, |d| d.text_color(c(theme::TEXT_SECONDARY)).hover(|s| s.bg(c(theme::HAND))))

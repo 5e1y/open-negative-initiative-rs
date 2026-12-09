@@ -17889,5 +17889,12 @@
     "status": "done",
     "title": "Studio: a tile's medal keys under the hand, as the app's",
     "detail": "Under the hand a gallery tile shows its three medals where its own lies, the one it wears lit; a press rates that photo alone, whatever the selection, and a second press on the medal it wears takes it off. Its medal gives way to the keys meanwhile, and the ONI Trash shows none."
+  },
+  {
+    "id": 5482,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: Settings as the app's sheet of pages",
+    "detail": "Settings is the app's sheet: its title in the display face beside DONE over a rule, then a rail of pages (General, Editor, Automatic Modes, Connected Apps, About) and the page shown, each section its title at a section's size and a rule between sections; it opens on the page it was left on, and Colour's Change default balance opens it on Automatic Modes. About carries the credits and Help's keys (Welcome, Report a Problem, Diagnostic Log), each closing the sheet for its own."
   }
 ]

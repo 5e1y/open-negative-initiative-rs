@@ -80,6 +80,7 @@ impl Studio {
                 "picks": self.kit.picks.len(),
             },
         });
+        state["settings_page"] = self.settings_page.into();
         state["loupe"] = loupe;
         let presets: Vec<String> = self.kept_presets().into_iter().map(|k| k.name).collect();
         let quality = self.export_kept().jpeg_quality;

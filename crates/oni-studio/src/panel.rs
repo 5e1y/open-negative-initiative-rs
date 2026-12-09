@@ -218,7 +218,10 @@ impl Studio {
         let label = div().flex_1().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(text(p.label));
         let default = (p.id == "colour.auto-balance").then(|| {
             let key = ds::mini("default-balance", None, Some(tr("Change default balance").into()), true);
-            key.on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)))
+            key.on_click(cx.listener(|this, _e, _w, cx| {
+                this.settings_page = crate::settings::AUTOMATIC_MODES;
+                this.toggle_settings(cx);
+            }))
         });
         let head = div().flex().items_center().child(label).children(default);
         div().flex().flex_col().gap(px(theme::SPACE_XS)).child(head).child(row).into_any_element()
