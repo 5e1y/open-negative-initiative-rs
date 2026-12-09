@@ -17093,5 +17093,12 @@
     "status": "done",
     "title": "oni-studio: Reset the Roll's confirm text on two lines, its message passed as it is",
     "detail": "The confirm's message, one literal past 200 characters, is continued on a second line so the architecture check's count of long lines holds; the string read is unchanged, so its translation still matches. The message is handed to the prompt without a borrow clippy refused. #5392 went in before both checks ran."
+  },
+  {
+    "id": 5394,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the Roll tab's Prepared Roll block, its photos left out included",
+    "detail": "The Roll tab opens on Prepared Roll, as the app's does: the photos the open photo's roll reaches (Store::measured_with, read on each opening), those of its folder left out of its Prepare in the warning's tone with Include It or Include Them (Store::join_roll, one step, their tiles drawn again), a photo standing on no roll told so with Prepare the Roll… back to the gallery; a digital photo shows none. Step `join-roll`. Seen live on two NEFs of roll #8 prepared, a third copied in after: the block says one photo was left out, Include It gives it the roll's reference and the block then reads three photos, its tile positive in the gallery. Move into a New Roll… is not there yet."
   }
 ]

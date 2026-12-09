@@ -19,6 +19,9 @@ fn text(s: &'static str) -> SharedString {
 impl Studio {
     pub fn panel(&self, cx: &Context<Self>) -> impl IntoElement {
         let mut list = div().flex().flex_col();
+        if self.tab == Tab::Roll {
+            list = list.children(self.prepared_block(cx));
+        }
         for block in oni_params::blocks(self.tab) {
             if let Some(b) = self.block(self.tab, block, cx) {
                 list = list.child(b);

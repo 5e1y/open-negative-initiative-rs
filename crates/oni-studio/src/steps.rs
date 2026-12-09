@@ -8,7 +8,7 @@
 //! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
 //! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's),
 //! `filter` (⌃L), `unlay <i>` (the armed mode's entry taken away), `photo-flat <on|off|take|path>` (the open photo's
-//! flat-field), `reset-roll` (unasked), `detect`, `remove-found`, `sensitivity <0-1>` (Auto De-dust),
+//! flat-field), `reset-roll` (unasked), `join-roll`, `detect`, `remove-found`, `sensitivity <0-1>` (Auto De-dust),
 //! `flat <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and Flat-field), `preset-save`,
 //! `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
 //! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
@@ -50,6 +50,7 @@ pub enum Step {
     Filter,
     Unlay(usize),
     ResetRoll,
+    JoinRoll,
     PhotoFlat(String),
     Detect,
     RemoveFound,
@@ -110,6 +111,7 @@ fn read(text: &str) -> Option<Step> {
         ["unlay", i] => i.parse().ok().map(Step::Unlay),
         ["detect"] => Some(Step::Detect),
         ["reset-roll"] => Some(Step::ResetRoll),
+        ["join-roll"] => Some(Step::JoinRoll),
         ["remove-found"] => Some(Step::RemoveFound),
         ["sensitivity", at] => at.parse().ok().map(Step::Sense),
         ["flat", what] => Some(Step::Flat(what.to_string())),
@@ -226,6 +228,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let reach = oni_library::roll_membership::reset_reach(&s.targets(), &s.paths);
                 s.reset_roll(&reach, cx);
             })),
+            Step::JoinRoll => drop(studio.update(cx, |s, cx| s.join_roll(cx))),
             Step::Detect => {
                 let _ = studio.update(cx, |s, cx| {
                     if let Some(m) = oni_params::mode::all().iter().copied().find(|m| m.finder().is_some()) {

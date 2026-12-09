@@ -41,6 +41,7 @@ pub struct Studio {
     /// The photos waiting on a Prepare, by index, and the roll's Prepare.
     pub unprepared: std::collections::BTreeSet<usize>,
     pub prepare: crate::preparing::Prepare,
+    pub roll: Option<crate::prepared_roll::Scope>,
     /// The choices Settings holds that a parameter's showing reads.
     pub prefs: Prefs,
     /// The part of the photo the canvas shows.
@@ -185,6 +186,7 @@ impl Studio {
             self.journal_opened();
         }
         self.arm_for_tab();
+        self.read_scope();
         for a in waiting {
             self.read_for_opening(a, cx);
         }

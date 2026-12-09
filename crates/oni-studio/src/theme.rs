@@ -27,6 +27,7 @@ pub const TEXT_SECONDARY: u32 = 0xffffff8c;
 pub const TEXT_TERTIARY: u32 = 0xffffff3f;
 pub const SELECTED: u32 = 0xffffffff;
 pub const ACCENT: u32 = 0x0a84ffff;
+pub const WARNING: u32 = 0xff9f0aff;
 /// The De-dust brush along a stroke under way.
 pub const BRUSH_FILL: u32 = 0xffffff40;
 /// Over the photo outside a crop's frame, its border and its thirds while held.
