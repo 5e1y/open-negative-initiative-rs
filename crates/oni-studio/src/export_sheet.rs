@@ -1,8 +1,9 @@
 //! The export's sheet, as the app's card sets an export: a preset, the format, the colour space every picture is proofed
 //! in, the size, the JPEG's quality and gain map or the TIFF's compression, the artist and the copyright; Export writes.
 
+use crate::ds::self;
 use crate::field::{Committed, Field};
-use crate::settings::{Pick, section, segments, switch};
+use crate::settings::{Pick, segments, switch};
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, Entity, FontWeight, SharedString, Window, div, prelude::*, px};
@@ -220,28 +221,28 @@ impl Studio {
         let space = Space::BUILT_IN.iter().position(|x| x == s.space()).unwrap_or(if custom { Space::BUILT_IN.len() } else { usize::MAX });
         let field = |i: usize| fields[i].clone().into_any_element();
         let jpeg = s.format() == Format::Jpeg;
-        let size = section(tr("Size"), field(0), "");
+        let size = ds::field(tr("Size"), field(0), "").into_any_element();
         let finish = if jpeg {
             let quality = div().w(px(120.0)).child(fields[1].clone()).into_any_element();
             let hdr = switch("hdr", tr("Brighter on HDR screens"), s.hdr, Studio::flip_hdr, cx);
             let said = tr("A gain map lets HDR screens show the lights up to two stops brighter; other screens see this picture. JPEG only; post it uncropped.");
-            [section(tr("Quality"), quality, ""), section(tr("HDR"), hdr, said)]
+            [ds::field(tr("Quality"), quality, "").into_any_element(), ds::field(tr("HDR"), hdr, said.to_string()).into_any_element()]
         } else {
-            [section(tr("Compression"), switch("zip", tr("ZIP, lossless"), s.compress_tiff, Studio::flip_zip, cx), ""), div().into_any_element()]
+            [ds::field(tr("Compression"), switch("zip", tr("ZIP, lossless"), s.compress_tiff, Studio::flip_zip, cx), "").into_any_element(), div().into_any_element()]
         };
         let several = (!self.editing && self.selected.len() > 1).then(|| {
             let ways = [tr("Separate Photos"), tr("Contact Sheet")].map(str::to_string);
             let said = tr("Separate Photos writes a file each; Contact Sheet writes one sheet, five photos a row on black, numbered by their place on the roll.");
-            section(tr("Export as"), segments("as", &ways, usize::from(self.export_sheet.contact), Studio::pick_as, cx), said)
+            ds::field(tr("Export as"), segments("as", &ways, usize::from(self.export_sheet.contact), Studio::pick_as, cx), said.to_string()).into_any_element()
         });
         let presets_shelf = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(segments("preset", &presets, lit, Studio::pick_preset, cx));
         let presets_shelf = presets_shelf.children(self.kept_row(cx)).into_any_element();
         let sections = [
-            section(tr("Presets"), presets_shelf, ""),
-            section(tr("Format"), segments("format", &formats, format, Studio::pick_format, cx), ""),
-            section(tr("Colour space"), segments("space", &spaces, space, Studio::pick_space, cx), tr("Shared by the canvas and the export.")),
+            ds::field(tr("Presets"), presets_shelf, "").into_any_element(),
+            ds::field(tr("Format"), segments("format", &formats, format, Studio::pick_format, cx), "").into_any_element(),
+            ds::field(tr("Colour space"), segments("space", &spaces, space, Studio::pick_space, cx), tr("Shared by the canvas and the export.")).into_any_element(),
         ];
-        let people = div().flex().gap(px(theme::SPACE_SM)).child(div().flex_1().child(section(tr("Artist"), field(2), ""))).child(div().flex_1().child(section(tr("Copyright"), field(3), "")));
+        let people = div().flex().gap(px(theme::SPACE_SM)).child(div().flex_1().child(ds::field(tr("Artist"), field(2), ""))).child(div().flex_1().child(ds::field(tr("Copyright"), field(3), "")));
         let key = |id: &'static str, label: &str, lit: bool| {
             let d = div().id(id).h(px(28.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).font_weight(FontWeight::SEMIBOLD).cursor_pointer();
             d.bg(c(if lit { theme::ACCENT } else { theme::KEYCAP })).child(label.to_string())

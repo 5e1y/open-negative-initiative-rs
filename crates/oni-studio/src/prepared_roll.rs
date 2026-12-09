@@ -1,7 +1,7 @@
 //! The Roll tab's Prepared Roll block, as the app shows it: how many photos the open photo's roll reaches, those of its
 //! folder left out of its Prepare, and the key that gives them the roll's preparation and settings.
 
-use crate::prepare_flat::segment;
+use crate::ds::self;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px};
@@ -12,11 +12,6 @@ use oni_i18n::tr;
 pub struct Scope {
     pub measured: usize,
     pub unmeasured: Vec<String>,
-}
-
-fn note(text: String, warning: bool) -> AnyElement {
-    let ink = if warning { theme::WARNING } else { theme::TEXT_SECONDARY };
-    div().text_size(px(theme::CAPTION_SIZE)).text_color(c(ink)).child(text).into_any_element()
 }
 
 impl Studio {
@@ -49,9 +44,9 @@ impl Studio {
         match &self.roll {
             None => {
                 if !s.mode.is_slide() {
-                    body = body.child(note(tr("This photo was never prepared with its roll, so these settings act on it alone.").to_string(), false));
+                    body = body.child(ds::note(tr("This photo was never prepared with its roll, so these settings act on it alone.").to_string(), false).into_any_element());
                 }
-                let key = segment("prepare-alone".into(), tr("Prepare the Roll…").to_string(), true);
+                let key = ds::segment("prepare-alone", tr("Prepare the Roll…"), true);
                 body = body.child(key.on_click(cx.listener(|this, _e, _w, cx| this.ask_prepare(cx))));
             }
             Some(scope) if scope.unmeasured.is_empty() => {
@@ -59,7 +54,7 @@ impl Studio {
                     1 => tr("Acts on this photo, the only one of its roll.").to_string(),
                     n => tr("Acts on the {} photos of this roll.").replace("{}", &n.to_string()),
                 };
-                body = body.child(note(said, false));
+                body = body.child(ds::note(said, false).into_any_element());
             }
             Some(scope) => {
                 let n = scope.unmeasured.len();
@@ -67,8 +62,8 @@ impl Studio {
                     1 => tr("1 photo of this roll was left out when it was prepared, so these settings do not reach it.").to_string(),
                     n => tr("{} photos of this roll were left out when it was prepared, so these settings do not reach them.").replace("{}", &n.to_string()),
                 };
-                let key = segment("join-roll".into(), tr(if n == 1 { "Include It" } else { "Include Them" }).to_string(), true);
-                body = body.child(note(said, true)).child(key.on_click(cx.listener(|this, _e, _w, cx| this.join_roll(cx))));
+                let key = ds::segment("join-roll", tr(if n == 1 { "Include It" } else { "Include Them" }), true);
+                body = body.child(ds::note(said, true).into_any_element()).child(key.on_click(cx.listener(|this, _e, _w, cx| this.join_roll(cx))));
             }
         }
         let block = div().flex().flex_col().px(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));

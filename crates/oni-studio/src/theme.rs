@@ -75,6 +75,16 @@ pub const CAPTION_SIZE: f32 = 11.0;
 pub const SLIDER_HEIGHT: f32 = 22.0;
 pub const TRACK_HEIGHT: f32 = 4.0;
 pub const KNOB: f32 = 14.0;
+/// A key's height: within a line of words, regular, and on a brand screen.
+pub const KEY_SMALL: f32 = 22.0;
+pub const KEY: f32 = 28.0;
+pub const KEY_LARGE: f32 = 32.0;
+/// The gap a row of segments keeps around its keys.
+pub const INSET: f32 = 2.0;
+pub const SWITCH_WIDTH: f32 = 32.0;
+pub const SWITCH_KNOB: f32 = 14.0;
+/// A step's key in the history column, as wide as its letters.
+pub const STEP_KEY: f32 = 34.0;
 
 /// ONI Sans for every word read, Zalando Sans Expanded Black for the brand's screens.
 pub fn fonts() -> Vec<std::borrow::Cow<'static, [u8]>> {

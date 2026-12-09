@@ -1,6 +1,7 @@
 //! The panel, laid from the parameters' registry: the tabs, each tab's blocks, and in each block one control per
 //! parameter shown on this photo, drawn from what its module says of it.
 
+use crate::ds::{self, Height, Tone};
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use crate::geom;
@@ -71,28 +72,11 @@ impl Studio {
     }
 
     fn tabs(&self, cx: &Context<Self>) -> impl IntoElement {
-        let mut row = div().flex().gap(px(2.0)).p(px(2.0)).m(px(theme::SPACE_SM)).rounded(theme::radius_card()).bg(c(theme::CANVAS));
-        for tab in Tab::ALL {
-            let on = self.tab == tab;
-            let item = div()
-                .id(SharedString::from(format!("tab-{}", tab.name())))
-                .flex_1()
-                .h(px(28.0))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::radius_badge())
-                .text_size(px(theme::LABEL_SIZE))
-                .cursor_pointer()
-                .child(text(tab.name()))
-                .on_click(cx.listener(move |this, _e, _w, cx| this.tab_to(tab, cx)));
-            row = row.child(if on {
-                item.bg(c(theme::KEYCAP)).text_color(c(theme::TEXT)).font_weight(gpui::FontWeight::SEMIBOLD)
-            } else {
-                item.text_color(c(theme::TEXT_SECONDARY)).hover(|s| s.text_color(c(theme::TEXT)))
-            });
-        }
-        row
+        let tabs = Tab::ALL.into_iter().map(|tab| {
+            let item = ds::segment(format!("tab-{}", tab.name()), tr(tab.name()), self.tab == tab).flex_1();
+            item.on_click(cx.listener(move |this, _e, _w, cx| this.tab_to(tab, cx)))
+        });
+        ds::segmented().m(px(theme::SPACE_SM)).children(tabs)
     }
 
     fn block(&self, tab: Tab, name: &'static str, cx: &Context<Self>) -> Option<AnyElement> {
@@ -201,20 +185,8 @@ impl Studio {
     }
 
     fn nudge_key(&self, glyph: &'static str, id: &'static str, up: bool, cx: &Context<Self>) -> impl IntoElement {
-        div()
-            .id(SharedString::from(format!("key-{id}-{glyph}")))
-            .size(px(22.0))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(theme::radius_badge())
-            .bg(c(theme::KEYCAP))
-            .text_color(c(theme::TEXT_SECONDARY))
-            .text_size(px(theme::BODY_SIZE))
-            .cursor_pointer()
-            .hover(|s| s.text_color(c(theme::TEXT)))
-            .on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx)))
-            .child(glyph)
+        let key = ds::key_as(format!("key-{id}-{glyph}"), glyph, Tone::Keycap, Height::Small).w(px(theme::KEY_SMALL)).px_0();
+        key.text_size(px(theme::BODY_SIZE)).on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx)))
     }
 
     /// One automation's key: pressed while the photo stands on what it laid, busy while it reads.
@@ -223,26 +195,11 @@ impl Studio {
         let busy = self.reading == Some(a.id());
         let on = a.shown(s);
         let enabled = a.serves(s);
-        let label = if busy { "…".to_string() } else { tr(a.label()).to_string() };
-        let key = div()
-            .id(SharedString::from(format!("auto-{}", a.id())))
-            .h(px(if small { 20.0 } else { 28.0 }))
-            .px(px(if small { 6.0 } else { 4.0 }))
-            .when(!small, |d| d.flex_1())
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(theme::radius_badge())
-            .text_size(px(if small { theme::CAPTION_SIZE } else { theme::LABEL_SIZE }))
-            .font_weight(gpui::FontWeight::SEMIBOLD)
-            .child(label);
-        let key = if on {
-            key.bg(c(theme::KEYCAP)).text_color(c(theme::ACCENT))
-        } else if enabled {
-            key.bg(c(theme::KEYCAP)).text_color(c(theme::TEXT_SECONDARY)).cursor_pointer().hover(|s| s.text_color(c(theme::TEXT)))
-        } else {
-            key.text_color(c(theme::TEXT_TERTIARY))
-        };
+        let label = if busy { "…" } else { tr(a.label()) };
+        let tone = if on { Tone::On } else if enabled { Tone::Keycap } else { Tone::Bare };
+        let key = ds::key_as(format!("auto-{}", a.id()), label, tone, if small { Height::Small } else { Height::Regular });
+        let key = key.px(px(theme::SPACE_XS)).when(!small, |d| d.flex_1());
+        let key = if on || enabled { key } else { key.text_color(c(theme::TEXT_TERTIARY)).cursor_default() };
         key.on_click(cx.listener(move |this, _e, window, cx| {
             if !this.balance_several(a.id(), window, cx) {
                 this.automate(a, cx);
@@ -265,44 +222,31 @@ impl Studio {
     fn mode_keys(&self, m: &'static dyn Mode, cx: &Context<Self>) -> AnyElement {
         let armed = self.armed == Some(m.id());
         let busy = self.reading == Some(m.id());
-        let key = |id: String, label: String| {
-            div()
-                .id(SharedString::from(id))
-                .h(px(28.0))
-                .px(px(theme::SPACE_SM))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::radius_badge())
-                .bg(c(theme::KEYCAP))
-                .text_size(px(theme::LABEL_SIZE))
-                .font_weight(gpui::FontWeight::SEMIBOLD)
-                .cursor_pointer()
-                .hover(|s| s.text_color(c(theme::TEXT)))
-                .child(label)
+        let key = |id: String, label: &'static str, on: bool| {
+            ds::key_as(id, label, if on { Tone::On } else { Tone::Keycap }, Height::Regular).px(px(theme::SPACE_SM))
         };
         if m.hand() == Hand::Frame {
             let rows = m.choices(self.settings()).into_iter().map(|row| {
                 let keys = row.into_iter().map(|choice| {
-                    let k = key(format!("choice-{}-{}", m.id(), choice.label), tr(choice.label).to_string());
-                    k.flex_1().text_color(c(if choice.on { theme::ACCENT } else { theme::TEXT_SECONDARY })).on_click(cx.listener(move |this, _e, _w, cx| this.choose_on_frame(m, choice.label, cx)))
+                    let k = key(format!("choice-{}-{}", m.id(), choice.label), tr(choice.label), choice.on);
+                    k.flex_1().on_click(cx.listener(move |this, _e, _w, cx| this.choose_on_frame(m, choice.label, cx)))
                 });
-                div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).children(keys)
+                ds::segmented().children(keys)
             });
             return div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).children(rows).into_any_element();
         }
-        let label = if busy { "…".to_string() } else { tr(m.label()).to_string() };
-        let arm = key(format!("mode-{}", m.id()), label).flex_1().text_color(c(if armed { theme::ACCENT } else { theme::TEXT_SECONDARY }));
-        let mut row = div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS));
-        row = row.child(arm.on_click(cx.listener(move |this, _e, _w, cx| this.arm(m, cx))));
+        let label = if busy { "…" } else { tr(m.label()) };
+        let arm = key(format!("mode-{}", m.id()), label, armed).flex_1();
+        let mut row = ds::segmented().child(arm.on_click(cx.listener(move |this, _e, _w, cx| this.arm(m, cx))));
         if m.awaited(self.settings()) {
-            let pass = key(format!("pass-{}", m.id()), tr(m.pass_label()).to_string()).flex_none().text_color(c(theme::TEXT_SECONDARY));
+            let pass = key(format!("pass-{}", m.id()), tr(m.pass_label()), false).flex_none();
             row = row.child(pass.on_click(cx.listener(move |this, _e, _w, cx| this.pass(m, cx))));
         }
-        let hint = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(text(m.hint()));
+        let hint = ds::caption(tr(m.hint()));
         let brush = m.brush_sizes().map(|_| {
             let size = |glyph: &'static str, by: f64| {
-                key(format!("brush-{glyph}"), glyph.to_string()).w(px(22.0)).h(px(22.0)).on_click(cx.listener(move |this, _e, _w, cx| this.resize_brush(by, cx)))
+                let key = ds::key_as(format!("brush-{glyph}"), glyph, Tone::Keycap, Height::Small).w(px(theme::KEY_SMALL)).px_0();
+                key.on_click(cx.listener(move |this, _e, _w, cx| this.resize_brush(by, cx)))
             };
             let readout = div().text_color(c(theme::TEXT_SECONDARY)).child(format!("{:.0} px", self.prefs.brush));
             div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE))

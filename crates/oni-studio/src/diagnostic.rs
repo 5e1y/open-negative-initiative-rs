@@ -1,6 +1,7 @@
 //! The Help menu's Diagnostic Log, as the app's console: the last lines of the log every run appends to, read again
 //! each second while it shows, with Copy and Reveal; and the launch's opening of that log, as the app's.
 
+use crate::ds::key;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, px};
@@ -47,11 +48,6 @@ fn tail(log: &Path) -> String {
     lines[lines.len().saturating_sub(KEPT)..].join("\n")
 }
 
-fn key(id: &'static str, label: String) -> gpui::Stateful<gpui::Div> {
-    let key = div().id(id).h(px(28.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
-    key.font_weight(FontWeight::SEMIBOLD).cursor_pointer().child(label)
-}
-
 impl Studio {
     /// Show Diagnostic Log: the sheet up, its lines read off the interface thread until it closes.
     pub fn show_log(&mut self, cx: &mut Context<Self>) {
@@ -92,10 +88,10 @@ impl Studio {
         let text = SHOWN.lock().ok()?.clone()?;
         let log = timing::log_path(&self.support);
         let (copied, revealed) = (log.clone(), log);
-        let copy = key("log-copy", tr("Copy").to_string()).on_click(move |_e, _w, _cx| oni_engine::system::set_text(&std::fs::read_to_string(&copied).unwrap_or_default()));
+        let copy = key("log-copy", tr("Copy")).on_click(move |_e, _w, _cx| oni_engine::system::set_text(&std::fs::read_to_string(&copied).unwrap_or_default()));
         let reveal = key("log-reveal", oni_engine::platform::reveal_log(oni_engine::platform::Platform::THIS).to_string());
         let reveal = reveal.on_click(move |_e, _w, _cx| oni_engine::system::reveal(&revealed));
-        let done = key("log-done", tr("Done").to_string()).on_click(cx.listener(|this, _e, _w, cx| this.close_log(cx)));
+        let done = key("log-done", tr("Done")).on_click(cx.listener(|this, _e, _w, cx| this.close_log(cx)));
         let head = div()
             .flex()
             .items_center()

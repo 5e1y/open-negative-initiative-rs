@@ -1,6 +1,7 @@
 //! The paper profiles sheet, as the app's: the makers and labs that publish ICC profiles, those listed here first; a
 //! maker's page read off the interface thread, each profile it offers installed or put in the Trash, any other opened.
 
+use crate::ds::self;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use crate::field::Field;
@@ -180,7 +181,7 @@ impl Studio {
         let p = self.export_sheet.papers.shown.then_some(&self.export_sheet.papers)?;
         let all = PaperSource::all();
         let source = &all[p.source];
-        let heading = |t: &'static str| div().pt(px(theme::SPACE_SM)).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(tr(t).to_string());
+        let heading = |t: &'static str| ds::caption(tr(t)).pt(px(theme::SPACE_SM));
         let maker = |(i, s): (usize, &PaperSource)| {
             let d = div().id(SharedString::from(format!("maker-{i}"))).px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).rounded(theme::radius_badge());
             d.when(i == p.source, |d| d.bg(c(theme::KEYCAP)).font_weight(FontWeight::SEMIBOLD)).cursor_pointer().child(s.name)
@@ -193,7 +194,7 @@ impl Studio {
             let d = div().id(id).h(px(26.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
             d.font_weight(FontWeight::SEMIBOLD).cursor_pointer().child(label)
         };
-        let note = |t: String| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(t);
+        let note = |t: String| ds::caption(t);
         let mut body = div().flex_1().flex().flex_col().gap(px(theme::SPACE_SM)).child(div().font_weight(FontWeight::SEMIBOLD).child(source.name)).child(note(tr(source.note).to_string()));
         if !direct(source) {
             let page = source.page;

@@ -1,11 +1,12 @@
 //! The export's invitation, as the app's: once photos are written, a quiet line beside the notice offers the hashtag,
 //! ONI's Instagram, or to hide it for good, which Settings' Sharing brings back.
 
-use gpui::{AnyElement, Context, FontWeight, div, prelude::*, px};
+use gpui::{AnyElement, Context, div, prelude::*, px};
 use oni_engine::welcome::{INSTAGRAM, MADE_WITH};
 use oni_engine::preferences::{self as keys, Preferences};
 use oni_i18n::tr;
 
+use crate::ds::{Height, Tone, key_as};
 use crate::studio::Studio;
 use crate::theme::{self, c};
 
@@ -14,12 +15,6 @@ use crate::theme::{self, c};
 pub struct Invite {
     under: Option<String>,
     copied: bool,
-}
-
-fn key(id: &'static str, label: &str) -> gpui::Stateful<gpui::Div> {
-    let key = div().id(id).h(px(22.0)).px(px(theme::SPACE_SM)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
-    let key = key.text_size(px(theme::CAPTION_SIZE)).font_weight(FontWeight::SEMIBOLD).cursor_pointer().child(label.to_string());
-    key.child(crate::geom::probe(id))
 }
 
 impl Studio {
@@ -36,13 +31,13 @@ impl Studio {
             return None;
         }
         let line = tr("Post your photos on Instagram with {}, we'd love to see them.").replace("{}", MADE_WITH);
-        let copy = key("invite-copy", if invite.copied { tr("Copied") } else { tr("Copy") }).on_click(cx.listener(|this, _e, _w, cx| {
+        let copy = key_as("invite-copy", if invite.copied { tr("Copied") } else { tr("Copy") }, Tone::Keycap, Height::Small).on_click(cx.listener(|this, _e, _w, cx| {
             oni_engine::system::set_text(MADE_WITH);
             this.export_sheet.invite.copied = true;
             cx.notify();
         }));
-        let instagram = key("invite-instagram", tr("Open Instagram")).on_click(|_e, _w, _cx| oni_engine::system::open_url(INSTAGRAM));
-        let hide = key("invite-hide", tr("Don't Show Again")).on_click(cx.listener(|this, _e, _w, cx| this.flip_invite(0, cx)));
+        let instagram = key_as("invite-instagram", tr("Open Instagram"), Tone::Keycap, Height::Small).on_click(|_e, _w, _cx| oni_engine::system::open_url(INSTAGRAM));
+        let hide = key_as("invite-hide", tr("Don't Show Again"), Tone::Keycap, Height::Small).on_click(cx.listener(|this, _e, _w, cx| this.flip_invite(0, cx)));
         let row = div().flex().items_center().gap(px(theme::SPACE_XS)).child(div().text_color(c(theme::TEXT_TERTIARY)).child(line));
         Some(row.child(copy).child(instagram).child(hide).into_any_element())
     }

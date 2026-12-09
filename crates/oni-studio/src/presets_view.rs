@@ -1,6 +1,7 @@
 //! The presets' editor as the app's sheet: the shelf's presets listed on the left, the one picked edited on the right
 //! (name, colour, description, white balance and the rows it carries), Delete and the keys that keep it along the foot.
 
+use crate::ds::{self, Height, Tone, key_as};
 use crate::shelf::tinted;
 use crate::studio::Studio;
 use crate::theme::{self, c};
@@ -9,30 +10,6 @@ use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, Par
 use oni_core::preset_parameters::{self as carries, WhiteBalance};
 use oni_core::presets::{Preset, Tint};
 use oni_i18n::tr;
-
-/// A key of the foot, lit when it commits.
-fn key(id: &'static str, label: String, lit: bool) -> gpui::Stateful<gpui::Div> {
-    let ink = if lit { theme::CANVAS } else { theme::TEXT };
-    let face = if lit { theme::SELECTED } else { theme::KEYCAP };
-    div()
-        .id(id)
-        .h(px(28.0))
-        .px(px(theme::SPACE_MD))
-        .flex()
-        .items_center()
-        .rounded(theme::radius_badge())
-        .bg(c(face))
-        .text_color(c(ink))
-        .font_weight(FontWeight::SEMIBOLD)
-        .cursor_pointer()
-        .child(label)
-        .relative()
-        .child(crate::geom::probe(id))
-}
-
-fn caption(text: &str, tone: u32) -> gpui::Div {
-    div().text_size(px(theme::CAPTION_SIZE)).text_color(c(tone)).child(text.to_string())
-}
 
 impl Studio {
     pub fn presets_editor_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -43,7 +20,8 @@ impl Studio {
             let (face, ink) = tinted(p.tint);
             let badge = div().size(px(28.0)).flex_none().flex().items_center().justify_center().rounded(theme::radius_badge()).bg(face).text_color(c(ink));
             let badge = badge.text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::BOLD).child(p.abbreviation());
-            let words = div().flex().flex_col().min_w_0().child(div().truncate().child(p.name.clone())).child(caption(&carries::label(&p.parameters), theme::TEXT_TERTIARY).truncate());
+            let carried = ds::caption(carries::label(&p.parameters)).text_color(c(theme::TEXT_TERTIARY)).truncate();
+            let words = div().flex().flex_col().min_w_0().child(div().truncate().child(p.name.clone())).child(carried);
             div()
                 .id(SharedString::from(format!("preset-row-{i}")))
                 .flex()
@@ -70,7 +48,7 @@ impl Studio {
                 .justify_center()
                 .gap(px(theme::SPACE_XS))
                 .child(div().font_weight(FontWeight::SEMIBOLD).child(tr("No preset selected").to_string()))
-                .child(caption(tr("Save a photo's settings to create your first preset."), theme::TEXT_SECONDARY))
+                .child(ds::caption(tr("Save a photo's settings to create your first preset.")))
                 .into_any_element(),
         };
         let shown = self.picked_preset().is_some();
@@ -82,12 +60,12 @@ impl Studio {
                 .flex()
                 .items_center()
                 .gap(px(theme::SPACE_SM))
-                .child(div().flex_1().flex().flex_col().child(div().font_weight(FontWeight::SEMIBOLD).child(question)).child(caption(said, theme::TEXT_SECONDARY)))
-                .child(key("preset-cancel", tr("Cancel").to_string(), false).on_click(cx.listener(|this, _e, _w, cx| this.ask_delete_preset(false, cx))))
-                .child(key("preset-delete-now", tr("Delete").to_string(), true).on_click(cx.listener(|this, _e, _w, cx| this.delete_preset(cx))))
+                .child(div().flex_1().flex().flex_col().child(div().font_weight(FontWeight::SEMIBOLD).child(question)).child(ds::caption(said.to_string())))
+                .child(key_as("preset-cancel", tr("Cancel"), Tone::Keycap, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.ask_delete_preset(false, cx))))
+                .child(key_as("preset-delete-now", tr("Delete"), Tone::Lit, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.delete_preset(cx))))
         } else {
             let act = |id: &'static str, label: &'static str, f: fn(&mut Studio, &mut Context<Studio>)| {
-                key(id, tr(label).to_string(), false).when(!shown, |k| k.opacity(0.4)).when(shown, |k| k.on_click(cx.listener(move |this, _e, _w, cx| f(this, cx))))
+                key_as(id, tr(label), Tone::Keycap, Height::Regular).when(!shown, |k| k.opacity(0.4)).when(shown, |k| k.on_click(cx.listener(move |this, _e, _w, cx| f(this, cx))))
             };
             div()
                 .flex()
@@ -98,7 +76,7 @@ impl Studio {
                 .child(act("preset-duplicate", "Duplicate", Studio::duplicate_preset))
                 .child(act("preset-share", "Share…", Studio::share_preset))
                 .child(act("preset-code", "Copy Preset Code", Studio::copy_preset_code))
-                .child(key("preset-done", tr("Done").to_string(), true).on_click(cx.listener(|this, _e, _w, cx| this.close_presets_editor(cx))))
+                .child(key_as("preset-done", tr("Done"), Tone::Lit, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.close_presets_editor(cx))))
         };
         let body = div().flex().flex_1().min_h_0().child(list).child(div().w(px(1.0)).h_full().bg(c(theme::SEPARATOR))).child(form);
         let card = div()
@@ -123,7 +101,7 @@ impl Studio {
 
     /// The picked preset's form: its name and colour side by side, its description, then what it carries.
     fn preset_form(&self, p: &Preset, name: gpui::Entity<crate::field::Field>, note: gpui::Entity<crate::field::Field>, cx: &Context<Self>) -> AnyElement {
-        let label = |t: &'static str| caption(tr(t), theme::TEXT_SECONDARY);
+        let label = |t: &'static str| ds::caption(tr(t));
         let swatches = Tint::ALL.iter().enumerate().map(|(i, &t)| {
             let (face, _) = tinted(t);
             div()
@@ -178,19 +156,15 @@ impl Studio {
             });
             div().flex_1().flex().flex_col().gap(px(theme::SPACE_XS)).children(blocks)
         };
-        let carried = crate::settings::section(
-            tr("Carries"),
-            div()
+        let carried = ds::field(tr("Carries"), div()
                 .flex()
                 .flex_col()
                 .gap(px(theme::SPACE_SM))
                 .child(label("White balance"))
                 .child(div().flex().flex_col().gap(px(4.0)).children(balances))
-                .child(caption(tr(carries::WHITE_BALANCE_HELP), theme::TEXT_TERTIARY))
+                .child(ds::caption(tr(carries::WHITE_BALANCE_HELP)).text_color(c(theme::TEXT_TERTIARY)))
                 .child(div().flex().gap(px(theme::SPACE_MD)).child(column(true)).child(column(false)))
-                .into_any_element(),
-            tr(carries::CARRIES_HELP),
-        );
+                .into_any_element(), tr(carries::CARRIES_HELP)).into_any_element();
         div()
             .id("preset-form")
             .flex_1()

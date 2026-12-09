@@ -1,6 +1,7 @@
 //! The history column beside the panel: the pin keeping the state shown as a version, the photo's versions, then its
 //! edits newest on top; a key pressed lays the photo on its state, ⌘ added compares the two, as the app's column does.
 
+use crate::ds::{Height, Tone, key_as};
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, App, ClickEvent, Context, IntoElement, Render, SharedString, Window, div, prelude::*, px};
@@ -36,12 +37,8 @@ impl Render for Tip {
 /// One key of the column: its letters, lit when its state is shown, greyed when an undo left it.
 fn key(id: SharedString, letters: String, name: String, marked: bool, standing: bool) -> gpui::Stateful<gpui::Div> {
     let name = SharedString::from(name);
-    let key = div().id(id).w(px(34.0)).h(px(24.0)).flex().items_center().justify_center().rounded(theme::radius_badge()).cursor_pointer();
-    let key = key.text_size(px(theme::CAPTION_SIZE)).child(letters).tooltip(move |_w, cx: &mut App| cx.new(|_| Tip(name.clone())).into());
-    let key = match marked {
-        true => key.bg(c(theme::KEYCAP)).text_color(c(theme::ACCENT)),
-        false => key.text_color(c(theme::TEXT_SECONDARY)).hover(|s| s.text_color(c(theme::TEXT))),
-    };
+    let key = key_as(id, letters, if marked { Tone::On } else { Tone::Bare }, Height::Small).w(px(theme::STEP_KEY)).px_0();
+    let key = key.tooltip(move |_w, cx: &mut App| cx.new(|_| Tip(name.clone())).into());
     if standing { key } else { key.opacity(0.4) }
 }
 

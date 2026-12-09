@@ -17366,5 +17366,12 @@
     "status": "done",
     "title": "oni-studio leaves oni-app: what the studio shared with the Slint app moves to oni-engine",
     "detail": "Every piece the GPUI studio still took from oni-app moves into oni-engine, toolkit-free, oni-app re-exporting it: platform words, language, folds, the manual's links, medals, history step names, About's credits, the year's calendar, WRAPPED, the stocks' names and lists, the welcome's keys, screens and films (frames now plain RGBA, the window's timer held as an opaque keep), the contact sheet's layout and print, tickets, the web reach with the version and user agent, the export card's keys, presets and papers' world, the flat-field mask lines and picture, and Prepare the Roll's model, roll measure, slide roll, readings and histogram. oni-studio no longer depends on oni-app, so an app edit never rebuilds the studio; Slint stays in its tree only through oni-hack until oni-ui goes. The Mac-words check walks oni-engine and oni-studio too; the welcome's GPU check reads the engine's welcome."
+  },
+  {
+    "id": 5433,
+    "type": "refactor",
+    "status": "done",
+    "title": "oni-studio: a design system of a few parts, every screen's keys, segments, switches and captions built from it",
+    "detail": "crates/oni-studio/src/ds.rs holds the studio's parts on theme's tokens: a key in five tones (keycap, on, lit, accent, bare) and three heights, a row of segments, a switch, a setting's field, a heading, a caption and a note, each carrying the probe a script clicks by name. The five keys each screen drew its own way (diagnostic, invite, presets, welcome, history), the two segment builders, the panel's tabs, Auto, ± and mode keys, Settings' sections, switches and segments, and the captions and notes copied as closures move onto it; theme gains the keys' heights, the segments' inset, the switch's size and a step key's width. The Slint design system's 72 files and 250 components are not carried over."
   }
 ]

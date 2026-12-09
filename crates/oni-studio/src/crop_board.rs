@@ -1,7 +1,7 @@
 //! Copy Crop, Paste Crop and Paste Crop to Roll, atop the Crop tab as the app's: the framing whole (frame, ratio, angle,
 //! turns, mirrors and measuring window) carried, the open photo's fitted inside its own scan.
 
-use crate::prepare_flat::segment;
+use crate::ds::self;
 use crate::studio::Studio;
 use crate::theme;
 use gpui::{Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px};
@@ -10,7 +10,7 @@ use oni_i18n::{tr, trn};
 impl Studio {
     pub fn crop_board(&self, cx: &Context<Self>) -> impl IntoElement {
         let can = self.store.has_copied_framing();
-        let key = |id: &'static str, label: String, on: bool| segment(id.into(), label, false).flex_1().relative().child(crate::geom::probe(id)).when(!on, |k| k.opacity(0.4));
+        let key = |id: &'static str, label: String, on: bool| ds::segment(id, label, false).flex_1().when(!on, |k| k.opacity(0.4));
         let copy = key("copy-crop", tr("Copy Crop").to_string(), true).on_click(cx.listener(|this, _e, _w, cx| {
             this.store.copy_framing();
             cx.notify();

@@ -1,6 +1,7 @@
 //! Prepare's Digitised with and Flat-field, as the app's film step lays them: a scanner's light is even, so only a
 //! camera's roll takes a mask, one kept chosen, or the photo selected taken as one and left out of the measure.
 
+use crate::ds::self;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, IntoElement, SharedString, div, prelude::*, px};
@@ -27,27 +28,6 @@ pub struct Digitised {
     pub offset: usize,
     /// Each roll file's capture time once read, which says a triplet whose passes lie further apart than the frames.
     pub captured: std::collections::HashMap<String, Option<oni_settings::Date>>,
-}
-
-/// One choice of a row of segments, lit when it is the one held.
-pub fn segment(id: SharedString, label: String, on: bool) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id)
-        .h(px(28.0))
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(theme::radius_badge())
-        .when(on, |d| d.bg(c(theme::KEYCAP)))
-        .text_size(px(theme::LABEL_SIZE))
-        .font_weight(gpui::FontWeight::SEMIBOLD)
-        .text_color(c(if on { theme::TEXT } else { theme::TEXT_SECONDARY }))
-        .cursor_pointer()
-        .child(label)
-}
-
-pub fn heading(text: &'static str) -> gpui::Div {
-    div().pt(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).font_weight(gpui::FontWeight::SEMIBOLD).child(tr(text).to_string())
 }
 
 impl Studio {
@@ -119,14 +99,14 @@ impl Studio {
         }
         let held = self.capture();
         let captures = CAPTURES.iter().map(|&(capture, label)| {
-            segment(SharedString::from(format!("capture-{label}")), tr(label).to_string(), held == capture).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
+            ds::segment(SharedString::from(format!("capture-{label}")), tr(label), held == capture).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
                 this.prepare.digitised.capture = Some(capture);
                 this.read_pass_order(cx);
                 cx.notify();
             }))
         });
         let mut out = vec![
-            heading("Digitised with").into_any_element(),
+            ds::heading(tr("Digitised with")).into_any_element(),
             div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).children(captures).into_any_element(),
         ];
         out.extend(self.passes_section(cx));
@@ -135,9 +115,9 @@ impl Studio {
         }
         let flat = self.flat();
         let on = flat.mask != oni_settings::frame::FlatFieldMask::None;
-        out.push(heading("Flat-field").into_any_element());
+        out.push(ds::heading(tr("Flat-field")).into_any_element());
         let toggled = flat.clone();
-        let switch = segment("flat-on".into(), tr("Even out the light").to_string(), on)
+        let switch = ds::segment("flat-on", tr("Even out the light"), on)
             .on_click(cx.listener(move |this, _e, _w, cx| this.lay_flat(masks::toggled(&toggled, !on), cx)));
         out.push(div().flex().child(switch.flex_1()).into_any_element());
         if on {
@@ -146,7 +126,7 @@ impl Studio {
             for (i, (line, title)) in masks::mask_options(&flat, &entries).into_iter().enumerate() {
                 let (from, lit) = (flat.clone(), line == chosen);
                 out.push(
-                    segment(SharedString::from(format!("mask-{i}")), title, lit)
+                    ds::segment(SharedString::from(format!("mask-{i}")), title, lit)
                         .justify_start()
                         .px(px(theme::SPACE_SM))
                         .on_click(cx.listener(move |this, _e, _w, cx| this.lay_flat(masks::chose(&from, line.clone()), cx)))
@@ -159,7 +139,7 @@ impl Studio {
             }
         }
         let label = if self.prepare.digitised.taking { tr("Setting…") } else { tr("Use This Frame as Flat-Field") };
-        let take = segment("flat-take".into(), label.to_string(), true).on_click(cx.listener(|this, _e, _w, cx| this.take_mask(cx)));
+        let take = ds::segment("flat-take", label.to_string(), true).on_click(cx.listener(|this, _e, _w, cx| this.take_mask(cx)));
         out.push(take.into_any_element());
         out
     }

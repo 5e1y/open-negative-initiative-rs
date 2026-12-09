@@ -1,7 +1,7 @@
 //! Prepare's RGB Passes, as the app's film step lays them: the roll's files grouped by threes in their pass order from
 //! an offset, each triplet's lead the frame measured, its passes joined to it as the roll lands and kept off the gallery.
 
-use crate::prepare_flat::{heading, segment};
+use crate::ds::self;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, IntoElement, SharedString, div, prelude::*, px};
@@ -109,26 +109,25 @@ impl Studio {
         let held = self.pass_order();
         let orders = PassOrder::ALL.into_iter().map(|order| {
             let id = SharedString::from(format!("pass-order-{}", order.label()));
-            segment(id, order.label(), order == held).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
+            ds::segment(id, order.label(), order == held).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
                 this.prepare.digitised.order = Some(order);
                 cx.notify();
             }))
         });
-        let shift = segment("pass-shift".into(), tr("Shift by One File").to_string(), true).on_click(cx.listener(|this, _e, _w, cx| {
+        let shift = ds::segment("pass-shift", tr("Shift by One File"), true).on_click(cx.listener(|this, _e, _w, cx| {
             this.prepare.digitised.offset = (this.prepare.digitised.offset + 1) % 3;
             this.read_pass_order(cx);
             cx.notify();
         }));
-        let note = |text: String| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(text).into_any_element();
         let mut out = vec![
-            heading("Pass order").into_any_element(),
+            ds::heading(tr("Pass order")).into_any_element(),
             div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).children(orders).into_any_element(),
             shift.into_any_element(),
-            note(grouping_note(&g)),
+            ds::caption(grouping_note(&g)).into_any_element(),
         ];
         let remark = grouping_remark(&g);
         if !remark.is_empty() {
-            out.push(note(remark));
+            out.push(ds::caption(remark).into_any_element());
         }
         out
     }

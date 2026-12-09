@@ -1,8 +1,9 @@
 //! The welcome over the whole window, laid as the app's sheet: the stage's picture, the screens one under the other,
 //! each gift's words right of its film, the message last, the rail, the keys' band and the overture over them all.
 
+use crate::ds::{Height, Tone, key_as};
 use crate::studio::Studio;
-use crate::theme::{FAMILY, c, radius_card};
+use crate::theme::{FAMILY, radius_card};
 use crate::welcome::OVERTURE_END;
 use crate::wrapped_view::DISPLAY;
 use gpui::{
@@ -58,13 +59,6 @@ fn says(text: impl Into<gpui::SharedString>, size: f32, hook: bool) -> gpui::Div
 
 fn headline(text: impl Into<gpui::SharedString>, size: f32) -> gpui::Div {
     div().font_family(DISPLAY).font_weight(FontWeight::BLACK).text_size(px(size)).line_height(px(size * 1.05)).text_color(rgb(0xffffff)).child(text.into())
-}
-
-/// A key on the black stage, its face the accent when it is the one that goes on.
-fn key(id: &'static str, label: String, accent: bool) -> gpui::Stateful<gpui::Div> {
-    let face = if accent { crate::theme::ACCENT } else { crate::theme::KEYCAP };
-    let key = div().id(id).h(px(32.0)).px(px(16.0)).flex().items_center().rounded(px(8.0)).bg(c(face)).cursor_pointer();
-    key.font_family(FAMILY).text_size(px(13.0)).font_weight(FontWeight::MEDIUM).text_color(rgb(0xffffff)).child(label)
 }
 
 impl Studio {
@@ -148,7 +142,7 @@ impl Studio {
                 .child(says(lead, 17.0, false))
                 .when(!text.is_empty(), |d| d.child(says(text, 15.0, false)));
             if p == 4 {
-                let open = key("open-wrapped", tr("Open My Wrapped").to_string(), false).on_click(cx.listener(|this, _e, _w, cx| {
+                let open = key_as("open-wrapped", tr("Open My Wrapped"), Tone::Keycap, Height::Large).on_click(cx.listener(|this, _e, _w, cx| {
                     if let Some(w) = this.welcome.as_mut() {
                         w.play.wrapped = true;
                     }
@@ -167,7 +161,7 @@ impl Studio {
             let mut letter = div().absolute().left(px((width - letter_w) / 2.0)).w(px(letter_w)).top(px(FOOT + (1.0 - turn) * RISE)).h(px(height - 2.0 * FOOT));
             letter = letter.flex().flex_col().justify_center().items_center().gap(px(24.0)).opacity(turn).text_center();
             let link = |id: &'static str, label: String, url: &'static str| {
-                key(id, label, false).on_click(cx.listener(move |this, _e, _w, _cx| {
+                key_as(id, label, Tone::Keycap, Height::Large).on_click(cx.listener(move |this, _e, _w, _cx| {
                     if this.welcome.as_ref().is_some_and(|_| told_all) {
                         oni_engine::system::open_url(url);
                     }
@@ -210,9 +204,9 @@ impl Studio {
         };
         let mut foot = div().absolute().left(px(24.0)).right(px(24.0)).bottom(px(24.0)).flex().items_center();
         if slot(page) > 0.0 {
-            foot = foot.child(key("welcome-back", tr("Back").to_string(), false).on_click(cx.listener(|this, _e, _w, cx| this.welcome_go(-1, false, cx))));
+            foot = foot.child(key_as("welcome-back", tr("Back"), Tone::Keycap, Height::Large).on_click(cx.listener(|this, _e, _w, cx| this.welcome_go(-1, false, cx))));
         }
-        let on = key("welcome-on", commit.to_string(), true).relative().child(crate::geom::probe("welcome-on"));
+        let on = key_as("welcome-on", commit.to_string(), Tone::Accent, Height::Large);
         foot = foot.child(div().flex_1()).child(on.on_click(cx.listener(|this, _e, _w, cx| this.welcome_on(cx))));
         sheet = sheet.child(foot);
         if let Some(t) = overture {

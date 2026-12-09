@@ -1,7 +1,7 @@
 //! The editor's Flat-Field block over its sliders, as the app's: the switch, the masks to choose among, the open photo
 //! taken as a mask or a picture of the empty panel loaded, each laid on the photo as one step.
 
-use crate::prepare_flat::segment;
+use crate::ds::self;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, IntoElement, PathPromptOptions, SharedString, div, prelude::*, px};
@@ -64,7 +64,7 @@ impl Studio {
         let flat = self.settings().flat_field.clone();
         let on = flat.mask != FlatFieldMask::None;
         let toggled = flat.clone();
-        let switch = segment("photo-flat-on".into(), tr("Flat-field").to_string(), on)
+        let switch = ds::segment("photo-flat-on", tr("Flat-field"), on)
             .on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(masks::toggled(&toggled, !on), cx)));
         let mut rows = vec![div().flex().child(switch.flex_1()).into_any_element()];
         if on {
@@ -72,7 +72,7 @@ impl Studio {
             let chosen = masks::chosen(&flat);
             for (i, (line, title)) in masks::mask_options(&flat, &entries).into_iter().enumerate() {
                 let (from, lit) = (flat.clone(), line == chosen);
-                let row = segment(SharedString::from(format!("photo-mask-{i}")), title, lit).justify_start().px(px(theme::SPACE_SM));
+                let row = ds::segment(SharedString::from(format!("photo-mask-{i}")), title, lit).justify_start().px(px(theme::SPACE_SM));
                 rows.push(row.on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(masks::chose(&from, line.clone()), cx))).into_any_element());
             }
             if entries.is_empty() {
@@ -81,15 +81,15 @@ impl Studio {
             }
         }
         let busy = self.prepare.digitised.taking;
-        let take = segment("photo-flat-take".into(), tr(if busy { "Setting…" } else { "Use This Photo as Flat-Field" }).to_string(), true)
+        let take = ds::segment("photo-flat-take", tr(if busy { "Setting…" } else { "Use This Photo as Flat-Field" }), true)
             .flex_1()
             .on_click(cx.listener(|this, _e, _w, cx| this.read_mask(PathBuf::from(this.path()), cx)));
-        let load = segment("photo-flat-load".into(), tr(if busy { "Loading…" } else { "Load…" }).to_string(), true)
+        let load = ds::segment("photo-flat-load", tr(if busy { "Loading…" } else { "Load…" }), true)
             .on_click(cx.listener(|this, _e, _w, cx| this.load_mask(cx)))
             .px(px(theme::SPACE_SM));
         rows.push(div().flex().gap(px(theme::SPACE_XS)).child(take).child(load).into_any_element());
         if on && !self.flat_picked().is_empty() {
-            let apply = segment("photo-flat-apply".into(), tr("Apply to Selection").to_string(), true);
+            let apply = ds::segment("photo-flat-apply", tr("Apply to Selection"), true);
             rows.push(apply.on_click(cx.listener(|this, _e, _w, cx| this.apply_flat(cx))).into_any_element());
         }
         rows

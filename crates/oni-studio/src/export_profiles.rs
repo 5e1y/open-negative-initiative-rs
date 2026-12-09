@@ -2,7 +2,8 @@
 //! time, files loaded into the person's profiles; the canvas proofs in it as the file is written, its colours alone
 //! where asked.
 
-use crate::settings::{section, switch};
+use crate::ds::self;
+use crate::settings::switch;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, FontWeight, PathPromptOptions, SharedString, Window, div, prelude::*, px};
@@ -151,6 +152,6 @@ impl Studio {
         let only = Preferences::load(&self.support).bool(PROOF_COLOUR_ONLY).unwrap_or(false);
         let only = chosen.is_some().then(|| switch("colour-only", tr("Show only colour variation (not recommended)"), only, Studio::flip_colour_only, cx));
         let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(list).child(div().flex().gap(px(theme::SPACE_SM)).child(load).child(papers)).children(only);
-        Some(section(tr("Profile"), body.into_any_element(), ""))
+        Some(ds::field(tr("Profile"), body.into_any_element(), "").into_any_element())
     }
 }

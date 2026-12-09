@@ -1,9 +1,9 @@
 //! Settings (⌘,), the app's sheet as far as the studio reads it: the language, how the filters show, the RAW's decode
 //! and the automatic modes; each choice the app's own preference, laid at once.
 
+use crate::ds::self;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::prelude::FluentBuilder;
 use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, px};
 use oni_engine::preferences::{self as keys, Preferences};
 use oni_core::auto::Modes;
@@ -50,34 +50,23 @@ impl Studio {
         let filters = [tr("Temperature and Tint").to_string(), tr("C, M and Y").to_string()];
         let balances = [tr("Off"), tr("Original"), tr("Neutral"), tr("Soft"), tr("Warm"), tr("Cold")].map(str::to_string);
         let sections = [
-            section(tr("Language"), segments("language", &languages, spoken, Studio::pick_language, cx), tr("Automatic follows the system's language when the app speaks it, English otherwise.")),
-            section(tr("Sharing"), self.sharing(cx), ""),
-            section(tr("Viewing"), self.viewing(cx), ""),
-            section(
-                tr("Colour Filtration"),
-                segments("filtration", &filters, usize::from(self.prefs.enlarger), Studio::pick_filtration, cx),
+            ds::field(tr("Language"), segments("language", &languages, spoken, Studio::pick_language, cx),
+                tr("Automatic follows the system's language when the app speaks it, English otherwise.")).into_any_element(),
+            ds::field(tr("Sharing"), self.sharing(cx), "").into_any_element(),
+            ds::field(tr("Viewing"), self.viewing(cx), "").into_any_element(),
+            ds::field(tr("Colour Filtration"), segments("filtration", &filters, usize::from(self.prefs.enlarger), Studio::pick_filtration, cx),
                 tr("How the Colour block shows each photo's filters: as Temperature and Tint, or as an enlarger's cyan, magenta and yellow in CC, \
-                    a stop thirty CC, the least at none. Either writes the same values: switching moves no photo."),
-            ),
-            section(
-                tr("RAW Files"),
-                switch("whole", tr("Decode RAW files at full resolution"), whole, Studio::flip_whole, cx),
+                    a stop thirty CC, the least at none. Either writes the same values: switching moves no photo.")).into_any_element(),
+            ds::field(tr("RAW Files"), switch("whole", tr("Decode RAW files at full resolution"), whole, Studio::flip_whole, cx),
                 tr("Off, a RAW is read at half its size, 3 to 5 times faster, and every zoom shows it. On, it is read whole, for the finest grain \
-                    past 50%. Details, De-dust and every export always read the whole RAW. Takes effect on the next photo opened."),
-            ),
-            section(
-                tr("Auto White Point"),
-                switch("white", tr("Auto White Point after Prepare"), modes.white, Studio::flip_white, cx),
+                    past 50%. Details, De-dust and every export always read the whole RAW. Takes effect on the next photo opened.")).into_any_element(),
+            ds::field(tr("Auto White Point"), switch("white", tr("Auto White Point after Prepare"), modes.white, Studio::flip_white, cx),
                 tr("Sets each photo's White point on its own lights when you prepare a roll, as Lighting's Auto does. It stays on the White point \
-                    slider, and a photo's Reset and Compare's before return to it."),
-            ),
-            section(
-                tr("Auto White Balance"),
-                segments("balance", &balances, balance, Studio::pick_balance, cx),
+                    slider, and a photo's Reset and Compare's before return to it.")).into_any_element(),
+            ds::field(tr("Auto White Balance"), segments("balance", &balances, balance, Studio::pick_balance, cx),
                 tr("Each colour photo opens on this balance, read on its own light, unless you set its balance yourself; a photo's Reset and \
-                    Compare's before return to it. Off leaves every balance to you."),
-            ),
-            section(tr("Credits"), credits(), ""),
+                    Compare's before return to it. Off leaves every balance to you.")).into_any_element(),
+            ds::field(tr("Credits"), credits(), "").into_any_element(),
         ];
         let close = div()
             .id("settings-close")
@@ -243,62 +232,15 @@ fn credits() -> AnyElement {
         .into_any_element()
 }
 
-/// A section: its heading, its control and what the choice does.
-pub fn section(title: &str, control: AnyElement, said: &str) -> AnyElement {
-    let said = (!said.is_empty()).then(|| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(said.to_string()));
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(theme::SPACE_XS))
-        .child(div().font_weight(FontWeight::SEMIBOLD).child(title.to_string()))
-        .child(control)
-        .children(said)
-        .into_any_element()
-}
-
 /// Segments, the one `on` lit; a press picks its index.
 pub fn segments(id: &'static str, labels: &[String], on: usize, pick: Pick, cx: &Context<Studio>) -> AnyElement {
     let keys = labels.iter().enumerate().map(|(i, label)| {
-        div()
-            .id(SharedString::from(format!("{id}-{i}")))
-            .flex_1()
-            .h(px(28.0))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(theme::radius_badge())
-            .when(i == on, |d| d.bg(c(theme::KEYCAP)))
-            .text_size(px(theme::LABEL_SIZE))
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(c(if i == on { theme::TEXT } else { theme::TEXT_SECONDARY }))
-            .cursor_pointer()
-            .child(label.clone())
-            .on_click(cx.listener(move |this, _e, _w, cx| pick(this, i, cx)))
+        ds::segment(format!("{id}-{i}"), label.clone(), i == on).flex_1().on_click(cx.listener(move |this, _e, _w, cx| pick(this, i, cx)))
     });
-    div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).children(keys).into_any_element()
+    ds::segmented().children(keys).into_any_element()
 }
 
-/// A switch beside its label, lit while on; a press flips it.
+/// A switch beside its label; a press flips it.
 pub fn switch(id: &'static str, label: &str, on: bool, flip: Pick, cx: &Context<Studio>) -> AnyElement {
-    let knob = div().size(px(14.0)).rounded_full().bg(c(theme::SELECTED));
-    let track = div()
-        .w(px(32.0))
-        .h(px(18.0))
-        .p(px(2.0))
-        .flex()
-        .items_center()
-        .when(on, |d| d.justify_end())
-        .rounded_full()
-        .bg(c(if on { theme::ACCENT } else { theme::TRACK }))
-        .child(knob);
-    div()
-        .id(id)
-        .flex()
-        .items_center()
-        .justify_between()
-        .cursor_pointer()
-        .child(label.to_string())
-        .child(track)
-        .on_click(cx.listener(move |this, _e, _w, cx| flip(this, 0, cx)))
-        .into_any_element()
+    ds::switch(id, label.to_string(), on).on_click(cx.listener(move |this, _e, _w, cx| flip(this, 0, cx))).into_any_element()
 }
