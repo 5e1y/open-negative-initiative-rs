@@ -109,6 +109,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Wrapped(by) => drop(studio.update(cx, |s, cx| s.wrapped_step(by, cx))),
             Step::Welcome => drop(studio.update(cx, |s, cx| s.open_welcome(true, cx))),
             Step::Presets => drop(studio.update(cx, |s, cx| s.open_presets_editor(cx))),
+            Step::Log => drop(studio.update(cx, |s, cx| s.show_log(cx))),
             Step::PresetName(name) => drop(studio.update(cx, |s, cx| s.type_preset_name(&name, cx))),
             Step::ExportSet(name, value) => drop(studio.update(cx, |s, cx| s.export_setting(&name, &value, cx))),
             Step::Stroke(key) => crate::menus::stroke(&key, None, cx),

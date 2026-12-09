@@ -27,10 +27,10 @@
 //! load <file>` loads an ICC profile as Load a Profile… does. `wrapped 0` opens WRAPPED, `wrapped <n>` moves it
 //! n scenes. `click <probe> <x> <y>` clicks the element probed under that name, at fractions of it. `welcome`
 //! opens the welcome, its gifts wrapped. `presets` opens Edit Presets…, `preset-name <name>` names the preset
-//! picked. `nav <folder name>` presses the library column's row of that name (`library` its heading) and
-//! `nav-fold <folder name>` its chevron. `mouse <x> <y> <x2> <y2>` drags a press across the canvas, in
-//! fractions of it, through the system's own mouse events, and `viewport` writes the canvas's viewport to
-//! stderr.
+//! picked, `log` shows the Diagnostic Log. `nav <folder name>` presses the library column's row of that name
+//! (`library` its heading) and `nav-fold <folder name>` its chevron. `mouse <x> <y> <x2> <y2>` drags a press
+//! across the canvas, in fractions of it, through the system's own mouse events, and `viewport` writes the
+//! canvas's viewport to stderr.
 
 use std::path::PathBuf;
 
@@ -76,6 +76,7 @@ pub enum Step {
     Wrapped(isize),
     Welcome,
     Presets,
+    Log,
     PresetName(String),
     Click(String, (f32, f32)),
     Nav(String, bool),
@@ -166,6 +167,7 @@ fn read(text: &str) -> Option<Step> {
         ["wrapped", by] => by.parse().ok().map(Step::Wrapped),
         ["welcome"] => Some(Step::Welcome),
         ["presets"] => Some(Step::Presets),
+        ["log"] => Some(Step::Log),
         ["preset-name", name @ ..] => Some(Step::PresetName(name.join(" "))),
         ["click", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Click(name.to_string(), at)),
         ["export-set", name, value @ ..] => Some(Step::ExportSet(name.to_string(), value.join(" "))),

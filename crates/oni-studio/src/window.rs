@@ -144,10 +144,7 @@ impl Render for Studio {
             .relative()
             .child(self.bar(cx))
             .child(body)
-            .children(self.settings_sheet(cx))
-            .children(self.export_sheet_view(cx))
-            .children(self.papers_view(cx))
-            .children(self.presets_editor_view(window, cx))
+            .children(self.sheets(window, cx))
             .children(self.welcome_view(window.viewport_size(), cx))
             .children(self.wrapped_view(window.viewport_size(), cx))
     }
@@ -216,7 +213,7 @@ pub fn run() {
     let paths = photos(&roll);
     let unprepared = crate::preparing::unprepared(&paths);
     assert!(!paths.is_empty(), "the folder holds no photo");
-    let support = folder("ONI_SUPPORT", "support");
+    let support = crate::diagnostic::logged(folder("ONI_SUPPORT", "support"));
     let patches = oni_app::patches::instance(&folder("ONI_CACHES", "caches"), &support);
     oni_app::measuring::set_folders(&support, Some(patches.clone()));
     let preferences = oni_app::preferences::Preferences::load(&support);

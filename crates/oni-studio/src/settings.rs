@@ -26,7 +26,14 @@ impl Studio {
         if self.shelf.editor.is_some() {
             self.close_presets_editor(cx);
         }
+        self.close_log(cx);
         cx.notify();
+    }
+
+    /// Every sheet over the window, those open drawn.
+    pub fn sheets(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let laid = [self.settings_sheet(cx), self.export_sheet_view(cx), self.papers_view(cx), self.presets_editor_view(window, cx), self.log_view(cx)];
+        laid.into_iter().flatten().collect()
     }
 
     /// The sheet over the window while it is open.

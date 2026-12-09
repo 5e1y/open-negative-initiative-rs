@@ -346,7 +346,7 @@ impl Studio {
             // A field typed in keeps its keys.
             _ if self.typing(window, cx) => {}
             // The sheet holds the keys while it is open, Escape closing it.
-            (key, false, _, _) if self.settings_open || self.export_sheet.open => drop((key == "escape").then(|| self.close_sheets(cx))),
+            (key, false, _, _) if self.settings_open || self.export_sheet.open || self.shelf.editor.is_some() || crate::diagnostic::shown() => drop((key == "escape").then(|| self.close_sheets(cx))),
             (key, false, _, _) if self.wrapped.shown || self.welcome.is_some() => self.overlay_key(key, cx),
             ("left", false, _, true) => self.walk(-1, cx),
             ("right", false, _, true) => self.walk(1, cx),

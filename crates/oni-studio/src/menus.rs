@@ -13,7 +13,7 @@ actions!(
     [
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
         Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare, History, Welcome,
-        SavePreset, EditPresets, ImportPresets, PastePresetCode, ShowPresetsFolder
+        SavePreset, EditPresets, ImportPresets, PastePresetCode, ShowPresetsFolder, Manual, DiagnosticLog, Year
     ]
 );
 
@@ -126,7 +126,13 @@ pub fn lay(cx: &App, t: &Titles) {
             item(tr("Paste Preset Code"), PastePresetCode),
             item(tr("Show Presets Folder"), ShowPresetsFolder),
         ]),
-        menu(tr("Help"), vec![item(tr("Welcome"), Welcome)]),
+        menu(tr("Help"), vec![
+            item(tr("ONI Manual"), Manual),
+            item(tr("Show Diagnostic Log"), DiagnosticLog),
+            sep(),
+            item(tr("Show What's New Again"), Welcome),
+            item(tr("Show My Year on Film"), Year),
+        ]),
     ]);
 }
 
@@ -140,7 +146,10 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Reveal, _w, _cx| this.reveal_selected()))
             .on_action(cx.listener(|this, _: &Compare, _w, cx| this.toggle_compare(cx)))
             .on_action(cx.listener(|this, _: &History, _w, cx| this.toggle_history(cx)))
-            .on_action(cx.listener(|this, _: &Welcome, _w, cx| this.open_welcome(true, cx)))
+            .on_action(cx.listener(|this, _: &Welcome, _w, cx| this.whats_new_again(cx)))
+            .on_action(cx.listener(|_this, _: &Manual, _w, _cx| oni_app::system::open_url(&oni_app::manual::home())))
+            .on_action(cx.listener(|this, _: &DiagnosticLog, _w, cx| this.show_log(cx)))
+            .on_action(cx.listener(|this, _: &Year, _w, cx| if !this.wrapped.shown { this.show_wrapped(cx) }))
             .on_action(cx.listener(|this, _: &Export, _w, cx| this.toggle_export_sheet(cx)))
             .on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx)))
             .on_action(cx.listener(|this, _: &Mirror, _w, cx| this.mirror(cx)))
