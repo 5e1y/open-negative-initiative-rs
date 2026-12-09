@@ -51,6 +51,7 @@ impl Studio {
         let balances = [tr("Off"), tr("Original"), tr("Neutral"), tr("Soft"), tr("Warm"), tr("Cold")].map(str::to_string);
         let sections = [
             section(tr("Language"), segments("language", &languages, spoken, Studio::pick_language, cx), tr("Automatic follows the system's language when the app speaks it, English otherwise.")),
+            section(tr("Viewing"), self.viewing(cx), ""),
             section(
                 tr("Colour Filtration"),
                 segments("filtration", &filters, usize::from(self.prefs.enlarger), Studio::pick_filtration, cx),
@@ -75,6 +76,7 @@ impl Studio {
                 tr("Each colour photo opens on this balance, read on its own light, unless you set its balance yourself; a photo's Reset and \
                     Compare's before return to it. Off leaves every balance to you."),
             ),
+            section(tr("Credits"), credits(), ""),
         ];
         let close = div()
             .id("settings-close")
@@ -127,6 +129,8 @@ impl Studio {
             "whole" => Studio::flip_whole,
             "white" => Studio::flip_white,
             "balance" => Studio::pick_balance,
+            "keep-zoom" => Studio::flip_keep_zoom,
+            "whole-roll" => Studio::flip_whole_roll,
             _ => return,
         };
         pick(self, i, cx);
@@ -153,6 +157,33 @@ impl Studio {
         cx.notify();
     }
 
+    /// Viewing's two choices, each said under its switch.
+    fn viewing(&self, cx: &Context<Self>) -> AnyElement {
+        let said = |t: &str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(t.to_string());
+        let whole = Preferences::load(&self.support).whole_roll_after_prepare();
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(theme::SPACE_XS))
+            .child(switch("keep-zoom", tr("Keep the zoom from one photo to the next"), oni_app::viewport::KEEP_ZOOM.load(Ordering::Relaxed), Studio::flip_keep_zoom, cx))
+            .child(said(tr("Off, each photo opens fitted to the canvas. On, it opens at the zoom of the last one, centred, to compare grain across a roll.")))
+            .child(switch("whole-roll", tr("After Prepare, open the whole roll"), whole, Studio::flip_whole_roll, cx))
+            .child(said(tr("Off, a prepared roll opens on its first frame alone. On, it opens with every frame together, each edit reaching them all.")))
+            .into_any_element()
+    }
+
+    fn flip_keep_zoom(&mut self, _: usize, cx: &mut Context<Self>) {
+        let keep = !oni_app::viewport::KEEP_ZOOM.load(Ordering::Relaxed);
+        oni_app::viewport::KEEP_ZOOM.store(keep, Ordering::Relaxed);
+        self.remember(keys::KEEP_ZOOM, keep.into());
+        cx.notify();
+    }
+
+    fn flip_whole_roll(&mut self, _: usize, cx: &mut Context<Self>) {
+        self.remember(keys::WHOLE_ROLL_AFTER_PREPARE, (!Preferences::load(&self.support).whole_roll_after_prepare()).into());
+        cx.notify();
+    }
+
     fn flip_white(&mut self, _: usize, cx: &mut Context<Self>) {
         self.remember(keys::AUTO_WHITE_POINT, (!Modes::current().white).into());
         self.modes_read(cx);
@@ -173,6 +204,29 @@ impl Studio {
     fn remember(&self, key: &str, value: Value) {
         let _ = Preferences::load(&self.support).set(key, value);
     }
+}
+
+/// About's credits, as the app's: what each borrowed work gives, then a key to each one's page.
+fn credits() -> AnyElement {
+    let note = |t: &str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(t.to_string());
+    let names = ["spektrafilm", "vkdt", "Cube++", "Heifer"];
+    let keys = names.iter().zip(oni_app::app::settings_sheet::CREDITS).enumerate().map(|(i, (name, url))| {
+        let key = div().id(SharedString::from(format!("credit-{i}"))).h(px(24.0)).px(px(theme::SPACE_SM)).flex().items_center();
+        let key = key.rounded(theme::radius_badge()).bg(c(theme::KEYCAP)).text_size(px(theme::LABEL_SIZE)).cursor_pointer().child(tr(name).to_string());
+        key.on_click(move |_e, _w, _cx| oni_app::system::open_url(url))
+    });
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(theme::SPACE_XS))
+        .child(note(tr("The virtual films and the papers are made from each film's and paper's data sheet, which ONI develops and prints its own way after \
+            spektrafilm's model by Andrea Volpato, and from the spectra of Wenzel Jakob and Johannes Hanika's spectral upsampling, under the BSD 2-clause \
+            licence, shipped unchanged with its licence.")))
+        .child(note(tr("Auto White Balance reads the light with Fast Fourier Color Constancy, after Jonathan T. Barron and Yun-Ta Tsai, its model learned on \
+            the Cube++ dataset by Egor Ershov and his co-authors, under the Creative Commons Attribution 4.0 licence.")))
+        .child(note(tr("HEIC and HEIF photos are read by Heifer, by the Heifer contributors, under the MIT licence.")))
+        .child(div().flex().flex_wrap().gap(px(theme::SPACE_XS)).children(keys))
+        .into_any_element()
 }
 
 /// A section: its heading, its control and what the choice does.

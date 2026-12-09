@@ -42,7 +42,7 @@ mod filter_menu;
 mod gallery_view;
 mod flight;
 mod phone_link;
-mod settings_sheet;
+pub mod settings_sheet;
 mod actions;
 mod keys;
 mod gestures;

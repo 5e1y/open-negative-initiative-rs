@@ -17324,5 +17324,12 @@
     "status": "done",
     "title": "oni-studio: the app's Help menu (ONI Manual, Show Diagnostic Log, Show What's New Again, Show My Year on Film), its log opened at launch, Escape closing the presets' editor",
     "detail": "The studio opens the app's log at launch as the app does (`timing::open_file` on the support folder's `Logs/oni.log`, `keep_panics`, the system's line), so the render thread's lines and a panic reach the file a fault report reads; before, they reached stderr alone. Help holds the app's items: ONI Manual opens `manual::home()` in the browser, as the app does where no webview stands; Show Diagnostic Log opens the app's console as a sheet (its title, Copy taking the whole file, Reveal Log in Finder, Done, the note), its last 400 lines read off the interface thread each second while it shows; Show What's New Again marks the notes unseen (`whatsNewSeen`) and replays the welcome; Show My Year on Film opens WRAPPED. Check for Updates and Report a Bug stay the app's. The window's sheets are laid by one call (`Studio::sheets`), and Escape now closes Edit Presets… (#5425 said it did; the key branch tested Settings and Export alone) and the log. Scripted: the presets' editor opened then closed by Escape, the log shown with this run's lines, closed by Escape. A new step, `log`, opens it."
+  },
+  {
+    "id": 5427,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Settings' Viewing (keep the zoom, the whole roll after Prepare) and Credits, as the app's",
+    "detail": "Settings gains the app's Viewing section and its Credits. Keep the zoom from one photo to the next lays `viewport::KEEP_ZOOM`, read from the preferences at launch and written as the app writes it; every opening, a walk or an edit from the gallery, now keeps the zoom centred when it is on and fits when off, as the app's `next_photo`. After Prepare, open the whole roll ends a Prepare as the app's landing does: every prepared frame selected and edited together, led by the photo shown when it was prepared, else the first; off, the first frame alone, as before. Credits say the app's three paragraphs and open each work's page (`settings_sheet::CREDITS`, made public in oni-app so one list serves both). Scripted: keep-zoom on, 100 % kept across a walk (scale 1.0 before and after); whole-roll on, a reset roll prepared from A2 opens A1, A2 and A3 together on A2; the preferences file holds both keys. Appearance, Sound, Sharing, the gamut stripes, Phone Remote and The Lens DB stay the app's."
   }
 ]

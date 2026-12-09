@@ -176,7 +176,7 @@ impl Studio {
             return cx.notify();
         }
         self.editing = true;
-        self.viewport.next_photo(false);
+        self.viewport.next_photo(oni_app::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
         self.open(cx);
         self.join_selection(cx);
     }

@@ -284,14 +284,19 @@ impl Studio {
         Some(oni_library::history::Marker { folder, before, after: Some(film) })
     }
 
-    /// The roll landed: the tiles drawn again, and the editor on its first frame, whose film base it waits on.
+    /// The roll landed: the tiles drawn again, and the editor on its first frame, whose film base it waits on; Settings
+    /// may ask for every frame together instead, led by the photo shown when it was prepared, as the app's.
     fn roll_landed(&mut self, cx: &mut Context<Self>) {
         self.notice = self.store.failure.take().map(|f| crate::eyes::said(&f));
         self.unprepared = unprepared(&self.paths);
         self.prepare.asked = false;
         self.paths.iter().for_each(|p| self.drawer.ask_first(p));
-        self.index = 0;
-        self.selected = BTreeSet::from([0]);
+        let whole = oni_app::preferences::Preferences::load(&self.support).whole_roll_after_prepare();
+        let prepared: BTreeSet<usize> = (0..self.paths.len()).filter(|i| !self.unprepared.contains(i)).collect();
+        if !whole || !prepared.contains(&self.index) {
+            self.index = prepared.first().copied().unwrap_or(0);
+        }
+        self.selected = if whole { prepared } else { BTreeSet::from([self.index]) };
         self.edit(cx);
     }
 }

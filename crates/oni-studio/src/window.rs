@@ -217,6 +217,7 @@ pub fn run() {
     let patches = oni_app::patches::instance(&folder("ONI_CACHES", "caches"), &support);
     oni_app::measuring::set_folders(&support, Some(patches.clone()));
     let preferences = oni_app::preferences::Preferences::load(&support);
+    oni_app::viewport::KEEP_ZOOM.store(preferences.bool(oni_app::preferences::KEEP_ZOOM).unwrap_or(false), std::sync::atomic::Ordering::Relaxed);
     preferences.auto_modes().make_current();
     let whole = preferences.bool(oni_app::preferences::FULL_DECODE).unwrap_or(false);
     oni_app::render::FULL_DECODE.store(whole, std::sync::atomic::Ordering::Relaxed);

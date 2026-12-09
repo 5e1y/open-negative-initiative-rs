@@ -178,7 +178,7 @@ impl Studio {
             self.notice = Some(oni_i18n::tr("To edit this photograph, prepare the roll first").to_string());
             return;
         }
-        self.viewport.next_photo(false);
+        self.viewport.next_photo(oni_app::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
         self.open(cx);
     }
 

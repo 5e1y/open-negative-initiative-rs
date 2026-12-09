@@ -6,7 +6,8 @@ use crate::AppSettings;
 use std::sync::atomic::Ordering;
 
 /// The projects the About page credits, in its keys' order.
-const CREDITS: [&str; 4] = ["https://github.com/andreavolpato/spektrafilm", "https://github.com/hanatos/vkdt", "https://github.com/Visillect/CubePlusPlus", "https://github.com/HarpeLm/Heifer"];
+/// The credited works' pages, in the order About names them.
+pub const CREDITS: [&str; 4] = ["https://github.com/andreavolpato/spektrafilm", "https://github.com/hanatos/vkdt", "https://github.com/Visillect/CubePlusPlus", "https://github.com/HarpeLm/Heifer"];
 
 impl Ctl {
     /// Settings' automatic modes made the ones every rest lays, the panel's rests and resets shown on them.
