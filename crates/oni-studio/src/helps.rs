@@ -13,6 +13,9 @@ pub fn note(title: &str) -> Option<&'static str> {
             "The space the canvas shows and the export writes. Pick the one your lab or printer asks for; Custom converts into an installed ICC \
                 profile.",
         ),
+        "Size" => tr(
+            "The first photo's pixels; the edge you type caps the same edge, long or short, on every photo. Empty is full resolution; nothing is enlarged.",
+        ),
         "HDR" => tr(
             "A gain map lets HDR screens show the lights up to two stops brighter; other screens see this picture. JPEG only; post it uncropped.",
         ),

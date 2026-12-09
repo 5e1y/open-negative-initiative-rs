@@ -29,13 +29,6 @@ fn glyph(name: &str) -> Div {
     div().w(px(22.0)).flex_none().flex().items_center().justify_center().child(icon(name, theme::ICON, theme::TEXT_SECONDARY))
 }
 
-/// A pill that drops a choice: its words and its chevron on the canvas's grey.
-fn pill(id: &'static str, words: impl Into<SharedString>) -> gpui::Stateful<Div> {
-    let pill = div().id(id).h(px(theme::MINI_KEY)).px(px(theme::SPACE_SM)).flex().items_center().gap(px(theme::SPACE_SM)).rounded(theme::radius_badge());
-    let pill = pill.bg(c(theme::CANVAS)).hover(|s| s.bg(c(theme::HAND))).cursor_pointer().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT));
-    pill.child(div().flex_1().whitespace_nowrap().child(words.into())).child(icon("chevron-down", 11.2, theme::TEXT_SECONDARY)).child(crate::geom::probe(id))
-}
-
 impl Studio {
     /// The column: its tabs, then the archive's or the projects'.
     pub fn nav_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
@@ -54,7 +47,7 @@ impl Studio {
             return Some(column.child(div().px(px(theme::SPACE_MD)).child(self.projects_section(cx))).into_any_element());
         }
         let filter = (!self.editing).then(|| {
-            let pill = pill("filter", crate::filtering::face(self.filter)).on_click(cx.listener(|this, _e, _w, cx| this.cycle_filter(cx)));
+            let pill = ds::pill("filter", crate::filtering::face(self.filter)).on_click(cx.listener(|this, _e, _w, cx| this.cycle_filter(cx)));
             div().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_SM)).child(pill)
         });
         let rows = div().id("nav-rows").px(px(theme::SPACE_MD)).flex().flex_col().overflow_y_scroll().children(self.nav_rows(nav, cx)).child(self.trash_row(cx));
@@ -113,12 +106,12 @@ impl Studio {
     /// The roll's film strip in the editor: its layout and its filter, the roll's heading, then its photos two a row.
     fn strip(&self, cx: &Context<Self>) -> impl IntoElement {
         let columns = if self.strip_singles { 1 } else { 2 };
-        let layout = pill("strip-layout", tr(if self.strip_singles { "One per row" } else { "Two per row" })).flex_1();
+        let layout = ds::pill("strip-layout", tr(if self.strip_singles { "One per row" } else { "Two per row" })).flex_1();
         let layout = layout.on_click(cx.listener(|this, _e, _w, cx| {
             this.strip_singles = !this.strip_singles;
             cx.notify();
         }));
-        let kept = pill("strip-filter", if self.filter.is_some() { crate::filtering::face(self.filter) } else { tr("All") });
+        let kept = ds::pill("strip-filter", if self.filter.is_some() { crate::filtering::face(self.filter) } else { tr("All") });
         let head = div().px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).flex().gap(px(theme::SPACE_SM)).child(layout);
         let head = head.child(kept.on_click(cx.listener(|this, _e, _w, cx| this.cycle_filter(cx))));
         let shown = self.shown();

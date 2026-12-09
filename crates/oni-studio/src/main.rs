@@ -20,6 +20,7 @@ mod stripes;
 #[cfg(test)]
 mod equivalence;
 #[cfg(target_os = "macos")]
+mod export_mode;
 mod export_sheet;
 #[cfg(target_os = "macos")]
 mod export_presets;

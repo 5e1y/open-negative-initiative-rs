@@ -17777,5 +17777,12 @@
       "crates/oni-studio/src/cropping.rs",
       "crates/oni-studio/src/ds.rs"
     ]
+  },
+  {
+    "id": 5466,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the export as the app lays it, a mode of the window",
+    "detail": "Export no longer opens a sheet over the window: the bar steps away, the card shows the open photo at its framed shape with its pixels under it (or the selection's tiles), the artist and copyright on a card beside it, and the export's column on the right: its title and the file's name, Presets as a picker whose menu lists the built-in and saved ones, Format, Colour space, Compression, Size, HDR, the facts (pixels, bit depth), then Cancel and Export. The design system shares one picker pill, one pane section and one facts list; tabs sit tighter so five fit the column."
   }
 ]

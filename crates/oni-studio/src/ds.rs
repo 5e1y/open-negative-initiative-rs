@@ -64,7 +64,7 @@ pub fn segmented() -> Div {
 /// One tab: the one taken raised on its pill, the others' words faded until the hand comes.
 pub fn segment(id: impl Into<SharedString>, label: impl Into<SharedString>, on: bool) -> Stateful<Div> {
     let id = id.into();
-    let item = div().id(id.clone()).relative().flex_grow(1.0).h_full().px(px(theme::SPACE_MD - theme::SPACE_XS)).flex().items_center().justify_center();
+    let item = div().id(id.clone()).relative().flex_grow(1.0).h_full().px(px(theme::SPACE_SM)).flex().items_center().justify_center();
     let item = item.rounded_full().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).cursor_pointer().whitespace_nowrap();
     let item = match on {
         true => item.bg(c(theme::PILL)),
@@ -211,4 +211,30 @@ pub fn progress(fraction: f32) -> Div {
 pub fn sheet() -> Div {
     let card = div().w(px(theme::SHEET_WIDTH)).max_h_full().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD));
     card.rounded(theme::radius_card()).bg(c(theme::PANEL)).border_1().border_color(c(theme::SEPARATOR))
+}
+
+/// A pill that drops a choice: its words and its chevron on the canvas's grey.
+pub fn pill(id: impl Into<SharedString>, words: impl Into<SharedString>) -> Stateful<Div> {
+    let id = id.into();
+    let pill = div().id(id.clone()).h(px(theme::MINI_KEY)).px(px(theme::SPACE_SM)).flex().items_center().gap(px(theme::SPACE_SM)).rounded(theme::radius_badge());
+    let pill = pill.bg(c(theme::CANVAS)).hover(|s| s.bg(c(theme::HAND))).cursor_pointer().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT));
+    pill.child(div().flex_1().whitespace_nowrap().child(words.into())).child(icon("chevron-down", 11.2, theme::TEXT_SECONDARY)).child(probe(id.to_string()))
+}
+
+/// A section of a pane: its title with its help mark, no fold, a rule under it.
+pub fn section(title: &'static str) -> Div {
+    let words = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(oni_i18n::tr(title));
+    let help = crate::helps::note(title).map(|n| help_mark(format!("help-{title}"), n.into()));
+    let head = div().flex().items_center().gap(px(theme::SPACE_SM)).min_h(px(theme::MINI_KEY)).child(words).children(help);
+    div().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head)
+}
+
+/// Facts in a framed list, each its words left and its value right, a rule between them.
+pub fn facts(rows: impl IntoIterator<Item = (SharedString, SharedString)>) -> Div {
+    let line = |(i, (words, value)): (usize, (SharedString, SharedString))| {
+        let line = div().flex().justify_between().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).when(i > 0, |d| d.border_t_1().border_color(c(theme::SEPARATOR)));
+        line.child(div().text_color(c(theme::TEXT_TERTIARY)).child(words)).child(div().text_color(c(theme::TEXT_SECONDARY)).child(value))
+    };
+    let frame = div().flex().flex_col().text_size(px(theme::CAPTION_SIZE)).rounded(theme::radius_badge()).border_1().border_color(c(theme::SEPARATOR));
+    frame.children(rows.into_iter().enumerate().map(line))
 }

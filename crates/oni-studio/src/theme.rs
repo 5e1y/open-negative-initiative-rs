@@ -138,6 +138,9 @@ pub const ROW: f32 = 32.0;
 pub const MINI_KEY: f32 = 24.0;
 /// The photo's room inside its card, and the status line under it.
 pub const CARD_PAD: f32 = 40.0;
+/// The export's card of fields left of the picture, and a selection's tile beside it.
+pub const FIELDS_WIDTH: f32 = 260.0;
+pub const EXPORT_TILE: f32 = 200.0;
 pub const STATUS_HEIGHT: f32 = 18.0;
 /// A slider's rail and its fill up to the value.
 pub const RAIL: u32 = 0xffffff5d;

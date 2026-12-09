@@ -22,6 +22,7 @@ enum Act {
     Unlist(String),
     Rename(String),
     NewFolder(String),
+    Preset(usize),
 }
 
 pub struct Popup {
@@ -73,6 +74,14 @@ impl Studio {
         cx.notify();
     }
 
+    /// The export's presets under their picker, the built-in ones then those saved.
+    pub fn preset_menu(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        let built = oni_export::presets::Preset::ALL.iter().map(|p| tr(p.raw_value()).to_string());
+        let lines = built.chain(self.kept_presets().into_iter().map(|k| k.name)).enumerate().map(|(i, name)| (name.into(), Act::Preset(i))).collect();
+        self.popup = Some(Popup { at, lines });
+        cx.notify();
+    }
+
     pub fn close_popup(&mut self, cx: &mut Context<Self>) {
         if self.popup.take().is_some() {
             cx.notify();
@@ -94,6 +103,7 @@ impl Studio {
             Act::Unlist(folder) => self.unlist(&folder, cx),
             Act::Rename(folder) => self.rename_folder(folder, window, cx),
             Act::NewFolder(folder) => self.new_folder(folder, window, cx),
+            Act::Preset(i) => self.pick_preset(i, cx),
         }
         cx.notify();
     }
@@ -104,6 +114,7 @@ impl Studio {
         match what {
             "tile" => arg.parse().into_iter().for_each(|i| self.tile_menu(i, at, cx)),
             "folder" => self.folder_named(arg).into_iter().for_each(|p| self.folder_menu(p, at, cx)),
+            "presets" => self.preset_menu(at, cx),
             "pick" => arg.parse().into_iter().for_each(|n| self.popup_chosen(n, window, cx)),
             _ => {}
         }

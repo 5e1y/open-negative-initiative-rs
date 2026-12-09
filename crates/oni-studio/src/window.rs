@@ -36,7 +36,12 @@ impl Render for Studio {
         self.lay_menus(cx);
         self.lay_columns(window, cx);
         self.lay_export(window, cx);
-        let body = if self.editing { self.editor(cx).into_any_element() } else { self.gallery(window, cx).into_any_element() };
+        let exporting = self.export_sheet.open;
+        let body = match (exporting, self.editing) {
+            (true, _) => self.export_mode(cx),
+            (false, true) => self.editor(cx).into_any_element(),
+            (false, false) => self.gallery(window, cx).into_any_element(),
+        };
         let root = self.menu_actions(div(), cx);
         root.size_full()
             .flex()
@@ -48,7 +53,8 @@ impl Render for Studio {
             .text_color(c(theme::TEXT))
             .bg(c(theme::PANEL))
             .relative()
-            .child(self.bar(cx))
+            .when(!exporting, |d| d.child(self.bar(cx)))
+            .when(exporting, |d| d.child(div().h(px(theme::BAR_HEIGHT)).flex_none()))
             .child(body)
             .children(self.notice_view(cx))
             .children(self.sheets(window, cx))
