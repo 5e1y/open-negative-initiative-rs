@@ -29,6 +29,8 @@ impl Studio {
         let medals: Map<String, Value> = self.medals.iter().map(|(p, m)| (name(p), json!(format!("{m:?}")))).collect();
         let canvas = self.canvas.read(cx);
         let pieces = |kind| self.kit.kept.of(kind).map(|p| p.name.clone()).collect::<Vec<_>>();
+        let shown = self.details.shown.as_ref().map(|(_, size, m)| json!({ "size": size, "ratio": m }));
+        let loupe = json!({ "ratio": self.details.ratio, "shown": shown });
         let mut state = json!({
             "editing": self.editing,
             "photos": self.paths.iter().map(|p| name(p)).collect::<Vec<_>>(),
@@ -78,6 +80,7 @@ impl Studio {
                 "picks": self.kit.picks.len(),
             },
         });
+        state["loupe"] = loupe;
         state["library"] = json!(self.library_rows());
         state["folder"] = json!(self.paths.get(self.index).map(|p| oni_library::paths::parent(p)));
         if let Ok(text) = serde_json::to_string_pretty(&state) {

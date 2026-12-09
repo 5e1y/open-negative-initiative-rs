@@ -18,6 +18,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 
 mod behind;
+mod loupe;
+pub use loupe::Band;
 use behind::{Behind, Latest, Whole, whole_of};
 
 /// A CoreVideo buffer handed between the render thread and the interface; CoreVideo's retains are thread-safe.
@@ -38,6 +40,8 @@ pub struct Job {
     pub reference: Option<PipelineSettings>,
     /// The Per-Channel Levels block is open: each render reads its input's histogram too.
     pub levels: bool,
+    /// The Details loupe's band in drawable pixels and its ratio, while Details shows it.
+    pub loupe: Option<((f64, f64), f64)>,
 }
 
 /// A render landed: where it lies on the canvas, in drawable pixels, the buffer holding it, and the shown image's size
@@ -54,6 +58,7 @@ pub struct Landed {
     pub before: Option<Buffer>,
     /// The Per-Channel Levels' input, when its block asks it.
     pub levels: Option<oni_measure::histogram::Histogram>,
+    pub loupe: Option<Band>,
 }
 
 /// Where the engine reads the custom flat-field masks and the dust patches: the instance's own, as the app's.
@@ -166,6 +171,7 @@ struct Gpu {
     behind: Behind,
     ring: Ring,
     befores: Ring,
+    loupes: Ring,
     counted: Option<std::time::Instant>,
 }
 
@@ -185,7 +191,7 @@ impl Gpu {
         std::thread::Builder::new().name("prewarm".into()).spawn(move || warm.prewarm()).map_err(|e| e.to_string())?;
         let display = display::Gpu::writing(&device.device, wgpu::TextureFormat::Bgra8Unorm);
         let (whole, behind) = (Arc::default(), Behind::default());
-        Ok(Gpu { device, engine, display, open: None, whole, patches: folders.patches, behind, ring: Ring::default(), befores: Ring::default(), counted: None })
+        Ok(Gpu { device, engine, display, open: None, whole, patches: folders.patches, behind, ring: Ring::default(), befores: Ring::default(), loupes: Ring::default(), counted: None })
     }
 
     /// The photo decoded and laid on the GPU once, kept while the jobs name it under the same reading.
@@ -228,11 +234,12 @@ impl Gpu {
             self.counted = Some(std::time::Instant::now());
         }
         let levels = if job.levels { self.engine.lock()?.inputs(&negative, &job.settings, false, [true, false]).and_then(|i| i.levels) } else { None };
+        let loupe = self.loupe(&negative, whole.as_ref(), job, seq)?;
         let (w, h) = (f64::from(e.w), f64::from(e.h));
-        let Some(p) = placed else { return Ok((Landed { buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan: negative.full(), histogram, before, levels }, false)) };
+        let Some(p) = placed else { return Ok((Landed { buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan: negative.full(), histogram, before, levels, loupe }, false)) };
         let ratio = f64::from(negative.size().0) / negative.full_width;
         let short = whole.is_none() && viewport::enlarged(job.viewport.effective_scale(p.full, size), ratio, p.at_full_resolution);
-        Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan: negative.full(), histogram, before, levels }, short))
+        Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan: negative.full(), histogram, before, levels, loupe }, short))
     }
 
     /// Compare's before on the after's view, encoded beside it; none drops the one the engine keeps.

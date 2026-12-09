@@ -186,3 +186,32 @@ fn a_levels_handle_moves_its_channel_alone_and_rests_on_a_double_click() {
     // Twin: the blue window, never touched, is not where the green white was laid.
     assert!((kept.levels.get(LevelsChannel::Blue).white - white).abs() > 1e-3, "blue keeps its own window");
 }
+
+#[test]
+fn details_shows_the_full_resolution_at_its_ratio_and_the_badge_switches_it() {
+    let root = Root::new("loupe");
+    warm(&root);
+    let steps = [
+        "wait 1500",
+        "prepare digital",
+        "wait 300",
+        "prepare digital",
+        "until prepared 20000",
+        "edit",
+        "until shown 20000",
+        "state colour",
+        "tab details",
+        "wait 3000",
+        "state rest",
+        "click loupe-ratio 0.5 0.5",
+        "wait 2000",
+        "state close",
+        "back",
+        "wait 600",
+    ];
+    common::run(&root, &steps, &[]);
+    let loupe = |n: &str| root.state(n)["loupe"].clone();
+    assert!(loupe("colour")["shown"].is_null(), "twin: the Colour tab asks no loupe: {}", loupe("colour"));
+    assert_eq!(common::number(&loupe("rest")["shown"]["ratio"]), 1.5, "Details lays the loupe at 150 %: {}", loupe("rest"));
+    assert_eq!(common::number(&loupe("close")["shown"]["ratio"]), 2.0, "the badge switches it to 200 %: {}", loupe("close"));
+}

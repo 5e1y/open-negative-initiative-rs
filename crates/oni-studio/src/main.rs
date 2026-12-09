@@ -116,6 +116,7 @@ mod field;
 mod disk_gate;
 mod bar;
 mod card;
+mod details_band;
 mod levels_block;
 mod rail;
 mod value_face;

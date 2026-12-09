@@ -45,6 +45,8 @@ pub struct Studio {
     pub year_last: std::collections::HashMap<String, PipelineSettings>,
     /// The slider a hand holds.
     pub drag: Option<&'static str>,
+    /// The Details tab's loupe: its ratio and the picture last landed.
+    pub details: crate::details_band::DetailsBand,
     /// The Per-Channel Levels block's channel, handle held and plot.
     pub levels: crate::levels_block::LevelsState,
     /// The choice whose list is open.
@@ -156,7 +158,7 @@ impl Studio {
             settings.geometry = settings.geometry.without_crop();
         }
         let reference = self.compared(&settings);
-        self.renderer.offer(Job { path: self.path().to_string(), settings, size: self.size.get().0, viewport: self.viewport, reference, levels: self.levels_wanted() });
+        self.renderer.offer(Job { path: self.path().to_string(), settings, size: self.size.get().0, viewport: self.viewport, reference, levels: self.levels_wanted(), loupe: self.loupe_wanted() });
     }
 
     pub fn command(&mut self, c: Command, cx: &mut Context<Self>) {

@@ -195,6 +195,9 @@ pub fn run() {
                     while let Some(l) = landed_rx.next().await {
                         match l {
                             Ok(mut l) => {
+                                if let Some(band) = l.loupe.take() {
+                                    let _ = failed.update(cx, |s, cx| s.loupe_landed(band, cx));
+                                }
                                 if let Some(h) = l.levels.take() {
                                     let _ = failed.update(cx, |s, cx| s.levels_counted(h, cx));
                                 }
@@ -267,6 +270,7 @@ pub fn run() {
                     channel_tab: 0,
                     window_board: None,
                     typing: None,
+                    details: crate::details_band::DetailsBand::default(),
                     levels: crate::levels_block::LevelsState::new(cx),
                     chosen: Vec::new(),
                     menus_laid: None,

@@ -49,7 +49,10 @@ impl Studio {
             .flex()
             .flex_col()
             .bg(c(theme::PANEL))
-            .child(self.histogram.clone())
+            .child(match self.tab {
+                Tab::Details => self.details_band(cx),
+                _ => self.histogram.clone().into_any_element(),
+            })
             .child(self.tabs(cx))
             .child(div().id("blocks").flex_1().min_h_0().overflow_y_scroll().child(list));
         if self.drag.is_some() {

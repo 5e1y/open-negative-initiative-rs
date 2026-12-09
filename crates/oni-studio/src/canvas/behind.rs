@@ -32,7 +32,7 @@ impl Behind {
         let skip = self.skip.lock().ok()?;
         let unhealed = !oni_engine::heal::pending(patches, &l.job.settings, &skip).is_empty();
         let built = whole_of(whole, &l.job.path, &Reading::of(&l.job.settings)).is_some();
-        (unhealed || (l.short && !built)).then(|| Latest { seq: l.seq, job: l.job.clone(), short: l.short })
+        (unhealed || ((l.short || l.job.loupe.is_some()) && !built)).then(|| Latest { seq: l.seq, job: l.job.clone(), short: l.short })
     }
 
     /// Each stroke of the photo at `path` without a patch given one on `full`, under the settings it holds before each.
