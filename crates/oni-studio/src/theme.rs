@@ -159,6 +159,8 @@ pub const IDLE: f32 = 0.62;
 pub const LIBRARY_WIDTH: f32 = 260.0;
 pub const ROW: f32 = 32.0;
 pub const MINI_KEY: f32 = 24.0;
+/// The "?" beside a title, as it is laid in its row; the hand reaches it on a mini key's square.
+pub const HELP_MARK: f32 = 14.0;
 /// The photo's room inside its card, and the status line under it.
 pub const CARD_PAD: f32 = 40.0;
 /// The export's card of fields left of the picture, and a selection's tile beside it.

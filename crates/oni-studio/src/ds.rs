@@ -161,9 +161,11 @@ pub fn section_head(id: impl Into<SharedString>, title: impl Into<SharedString>,
 }
 
 /// The "?" beside a title: its note shown while the hand rests on it.
-pub fn help_mark(id: impl Into<SharedString>, note: SharedString) -> Stateful<Div> {
-    let mark = div().id(id.into()).size(px(theme::MINI_KEY)).flex().items_center().justify_center().flex_none();
-    mark.child(icon("question", 14.0, theme::TEXT_SECONDARY)).told(note)
+pub fn help_mark(id: impl Into<SharedString>, note: SharedString) -> Div {
+    let reach = (theme::HELP_MARK - theme::MINI_KEY) / 2.0;
+    let key = div().id(id.into()).absolute().left(px(reach)).top(px(reach)).size(px(theme::MINI_KEY)).flex().items_center().justify_center();
+    let key = key.child(icon("question", theme::HELP_MARK, theme::TEXT_SECONDARY)).told(note);
+    div().relative().flex_none().size(px(theme::HELP_MARK)).child(key)
 }
 
 /// Words shown while the hand rests on an element: a help mark's note, a key's name and chord.

@@ -236,8 +236,8 @@ impl PlatformTextSystem for AppleTextSystem {
 
     #[cfg(target_os = "macos")]
     fn glyph_dilation_for_color(&self, _color: Hsla) -> u8 {
-        // ONI: glyphs keep their face's own weight, never thickened by CoreGraphics' font smoothing:
-        // ONI's faces were set on undilated text, which light words on its dark panels would lose a weight to.
+        // ONI: glyphs keep their face's own weight, never thickened by CoreGraphics' font smoothing
+        // (`rasterize_glyph` turns it off): a SemiBold word stays a SemiBold.
         0
     }
 }
@@ -490,6 +490,8 @@ impl AppleTextSystemState {
                 cx.set_should_smooth_fonts(true);
                 cx.set_gray_fill_color(luminance, 1.0);
             } else {
+                // ONI: smoothing is on by default in a bitmap context and thickens every glyph a weight.
+                cx.set_should_smooth_fonts(false);
                 cx.set_gray_fill_color(0.0, 1.0);
             }
             self.fonts[params.font_id.0]
