@@ -104,6 +104,8 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Viewport => drop(studio.update(cx, |s, _| eprintln!("viewport {:?}", s.viewport))),
             Step::Nav(name, fold) => drop(studio.update(cx, |s, cx| s.nav_step(&name, fold, cx))),
             Step::ExportSheet => drop(studio.update(cx, |s, cx| s.toggle_export_sheet(cx))),
+            Step::Wrapped(0) => drop(studio.update(cx, |s, cx| s.show_wrapped(cx))),
+            Step::Wrapped(by) => drop(studio.update(cx, |s, cx| s.wrapped_step(by, cx))),
             Step::ExportSet(name, value) => drop(studio.update(cx, |s, cx| s.export_setting(&name, &value, cx))),
             Step::Stroke(key) => crate::menus::stroke(&key, None, cx),
             Step::Info(which, text) => drop(studio.update(cx, |s, cx| s.type_info(&which, &text, cx))),

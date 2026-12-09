@@ -12,7 +12,6 @@ use gpui::{
     WindowBounds, WindowOptions, div, point, prelude::*, px, size,
 };
 use oni_core::{Archive, Command, EditorStore};
-use std::borrow::Cow;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -101,6 +100,7 @@ impl Studio {
                 bar.child(key("reset-roll", oni_i18n::tr("Reset the Roll…")).on_click(cx.listener(|this, _e, window, cx| this.ask_reset_roll(window, cx))))
                     .child(self.filter_key(cx))
                     .child(key("edit", oni_i18n::tr("Edit")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx))))
+                    .children(Studio::wrapped_title().map(|t| key("wrapped", t).on_click(cx.listener(|this, _e, _w, cx| this.show_wrapped(cx)))))
             })
             .when(self.editing, |bar| {
                 bar.child(key("gallery", oni_i18n::tr("Gallery")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))))
@@ -147,6 +147,7 @@ impl Render for Studio {
             .children(self.settings_sheet(cx))
             .children(self.export_sheet_view(cx))
             .children(self.papers_view(cx))
+            .children(self.wrapped_view(window.viewport_size(), cx))
     }
 }
 
@@ -229,13 +230,7 @@ pub fn run() {
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
 
     gpui_platform::application().run(move |cx: &mut App| {
-        let fonts: Vec<Cow<'static, [u8]>> = vec![
-            Cow::Borrowed(include_bytes!("../../oni-ui/fonts/ONISans-Regular.ttf")),
-            Cow::Borrowed(include_bytes!("../../oni-ui/fonts/ONISans-Medium.ttf")),
-            Cow::Borrowed(include_bytes!("../../oni-ui/fonts/ONISans-SemiBold.ttf")),
-            Cow::Borrowed(include_bytes!("../../oni-ui/fonts/ONISans-Bold.ttf")),
-        ];
-        cx.text_system().add_fonts(fonts).expect("ONI Sans");
+        cx.text_system().add_fonts(crate::theme::fonts()).expect("ONI's faces");
         crate::menus::install(cx);
         crate::field::bind(cx);
         // One window: closing it ends the app.
@@ -333,6 +328,7 @@ pub fn run() {
                     trash_open: false,
                     settings_open: false,
                     export_sheet: Default::default(),
+                    wrapped: Default::default(),
                     marking: false,
                     panel_hidden: false,
                     split: None,

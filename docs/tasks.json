@@ -17275,5 +17275,12 @@
     "status": "done",
     "title": "oni-studio: Get Paper Profiles…, the makers' and labs' ICC profiles, as the app's sheet",
     "detail": "Under the Custom space, Get Paper Profiles… opens the app's sheet: the sources that list their profiles here first, the others by their page; a direct source's page read off the interface thread through the app's own web reader (a later choice drops an earlier page), its profiles filtered by every word typed, each installed through `InstallRecord::adopt` into the person's profiles and chosen for the export, or put in the Trash with the export leaving it when it was in use, the app's messages said under the list. `oni_colour` re-exports `Url` so the studio names a link without a dependency of its own. Scripted with HOME redirected: WhiteWall's page lists its profiles, Pro Velvet installed lands in the redirected folder, chosen, recorded and shown Uninstall; 'crystal velvet' leaves three rows. The Trash step was not run, to keep the owner's Trash clean."
+  },
+  {
+    "id": 5420,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: WRAPPED 26, the year on film told scene by scene, as the app's",
+    "detail": "Through December and the January after, the gallery's bar holds WRAPPED 26 right of Edit, as the app's: it reads the year off the interface thread as the app reads it (the library index the app keeps, its trashed rows counting for nothing, the rolls and sidecars through `wrapped::gather`, the thumbnails' colours, the journal's gestures), tells it through `wrapped::scenes` and lays each scene on a 9 by 16 frame on black: a photo filling the frame under its words, a print on its paper, a wall, the year's colours or its summary, in Zalando Sans Expanded Black, now loaded with ONI Sans (`theme::fonts`). Each photo's thumbnail lands as read, one never drawn asked of the gallery's drawer in the story's order. A click on the right half or an arrow moves a scene, Escape or the last scene closes. `oni_app::app::year` is public for `season` and `told_year`. Scripted on clones of the owner's index, journal and thumbnails: twelve scenes from 2026 (7,834 frames, October, Kodak Gold, 36 rolls, Leica M6, 27 golds, 182 specks, 5 exports), every photo landing; right twice, left once and Escape land where they should. The app's counting, glows, film strip and share cards are not ported."
   }
 ]

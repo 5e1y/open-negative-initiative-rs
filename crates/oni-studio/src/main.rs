@@ -18,6 +18,10 @@ mod export_profiles;
 #[cfg(target_os = "macos")]
 mod export_papers;
 #[cfg(target_os = "macos")]
+mod wrapped;
+#[cfg(target_os = "macos")]
+mod wrapped_view;
+#[cfg(target_os = "macos")]
 mod exporting;
 #[cfg(target_os = "macos")]
 mod eyes;

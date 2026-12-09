@@ -94,6 +94,7 @@ pub struct Studio {
     pub medals: std::collections::HashMap<String, oni_settings::Medal>,
     pub filter: Option<oni_settings::Medal>,
     pub export_sheet: crate::export_sheet::Sheet,
+    pub wrapped: crate::wrapped::Wrapped,
     pub shelf: crate::shelf::Shelf,
     pub finder: crate::finding::Finder,
     pub apart: std::sync::Arc<std::sync::OnceLock<oni_app::render::Shared>>,
@@ -138,8 +139,7 @@ impl Studio {
         cx.notify();
     }
 
-    /// The open photo's sidecar written once the hand has rested `WRITE_DELAY`, a hand still on a slider putting it off
-    /// until its release.
+    /// The open photo's sidecar written once the hand has rested `WRITE_DELAY`, a hand still on a slider putting it off until its release.
     pub fn write_at_rest(&mut self, cx: &mut Context<Self>) {
         self.changes += 1;
         let due = self.changes;
@@ -301,8 +301,7 @@ impl Studio {
         self.command(Command::Write(Box::new(next)), cx);
     }
 
-    /// An automation pressed: it reads the photo off the interface thread, then lays what it found on the photo
-    /// as it stands then, unless another photo opened meanwhile.
+    /// An automation pressed: the photo read off the interface thread, what it found laid unless another photo opened since.
     pub fn automate(&mut self, a: &'static dyn Automation, cx: &mut Context<Self>) {
         if self.reading.is_some() || !a.serves(self.settings()) {
             return;
@@ -348,6 +347,7 @@ impl Studio {
             _ if self.typing(window, cx) => {}
             // The sheet holds the keys while it is open, Escape closing it.
             (key, false, _, _) if self.settings_open || self.export_sheet.open => drop((key == "escape").then(|| self.close_sheets(cx))),
+            (key, false, _, _) if self.wrapped.shown => self.wrapped_key(key, cx),
             ("left", false, _, true) => self.walk(-1, cx),
             ("right", false, _, true) => self.walk(1, cx),
             ("escape", false, _, true) => {

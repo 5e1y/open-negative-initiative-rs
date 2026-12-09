@@ -99,7 +99,7 @@ pub(crate) mod stock_files;
 mod stock_picker;
 pub(crate) use stock_picker::offers_paper;
 mod updates;
-mod year;
+pub mod year;
 mod scroll;
 mod tree_rename;
 /// The folder picker `Open Folder…` shows; a check hands its own.
