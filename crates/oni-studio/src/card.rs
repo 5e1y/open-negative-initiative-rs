@@ -108,8 +108,8 @@ impl Studio {
         }));
         let right = div().flex().items_center().gap(px(theme::SPACE_SM)).child(small(zoom, theme::TEXT)).child(out).child(into);
         let chip = self.renderer.proof.lock().ok().map(|p| p.space.clone()).map(|space| {
-            let chip = div().id("profile-chip").flex().items_center().gap(px(theme::SPACE_XS)).cursor_pointer().child(small(space.title(), theme::TEXT));
-            let chip = chip.child(small(format!("· {}", hint(&space)), theme::TEXT_SECONDARY)).child(crate::icons::icon("chevron-down", 10.0, theme::TEXT_SECONDARY));
+            let chip = div().id("profile-chip").flex().items_center().gap(px(theme::SPACE_XS)).cursor_pointer().child(small(space.title(), theme::TEXT).text_size(px(theme::LABEL_SIZE)));
+            let chip = chip.child(small(format!("· {}", hint(&space)), theme::TEXT_SECONDARY).text_size(px(theme::LABEL_SIZE))).child(crate::icons::icon("chevron-down", 10.0, theme::TEXT_SECONDARY));
             let chip = chip.on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx)));
             div().absolute().inset_0().flex().items_center().justify_center().child(chip)
         });

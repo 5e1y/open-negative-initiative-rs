@@ -3,12 +3,13 @@
 
 use crate::ds::{self, Height, Tone};
 use crate::icons::icon;
+use crate::rail;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use crate::geom;
 use gpui::{
     AnyElement, Context, DispatchPhase, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, SharedString,
-    canvas, div, linear_color_stop, linear_gradient, prelude::*, px, relative,
+    canvas, div, prelude::*, px,
 };
 use oni_core::auto::Modes;
 use oni_i18n::tr;
@@ -147,56 +148,18 @@ impl Studio {
         }
     }
 
-    /// Label and readout over the rail between `−` and `+`: the rail lit from its left end to the knob, a tick at the
-    /// rest and one at each level, the knob a keycap with its grip.
+    /// The parameter's slider: its rest and levels ticked, a double click on the rail laying the rest.
     fn slider(&self, p: &'static Param, k: &'static Slider, cx: &Context<Self>) -> AnyElement {
-        const TRAVEL: f32 = 10.0;
         let s = self.settings();
         let id = p.id;
         let v = k.knob.get(s);
-        let at = k.position(s, v);
-        let rest = p.rest(s, Modes::current()).map(|r| k.position(s, r));
         let readout = k.level_name(s, v).map(|n| tr(n).to_string()).unwrap_or_else(|| k.readout(v, None));
-        let (height, rail) = (theme::SLIDER_HEIGHT, theme::TRACK_HEIGHT);
-        let top = (height - rail) / 2.0;
-        let ground = div().absolute().left_0().right_0().top(px(top)).h(px(rail)).rounded(px(rail / 2.0));
-        let ground = match k.axis {
-            Some(axis) => {
-                let (a, b) = ends(axis);
-                ground.bg(linear_gradient(90., linear_color_stop(a, 0.), linear_color_stop(b, 1.)))
-            }
-            None => ground.bg(c(theme::RAIL)),
-        };
-        let mut travel = div().absolute().top_0().bottom_0().left(px(TRAVEL)).right(px(TRAVEL)).child(geom::probe(format!("track:{id}")));
-        if k.axis.is_none() {
-            let lit = |d: gpui::Div| d.absolute().top(px(top)).h(px(rail)).bg(c(theme::RAIL_LIT));
-            travel = travel.child(lit(div()).left(px(-TRAVEL)).w(px(TRAVEL)).rounded_l(px(rail / 2.0))).child(lit(div()).left_0().w(relative(at)));
-        }
-        if let Some(r) = rest {
-            travel = travel.child(div().absolute().top(px((height - 13.0) / 2.0)).h(px(13.0)).w(px(1.0)).left(relative(r)).bg(c(theme::TEXT_SECONDARY)));
-        }
-        for level in k.levels(s).unwrap_or_default() {
-            let x = k.position(s, level);
-            travel = travel.child(div().absolute().top(px((height - 6.5) / 2.0)).h(px(6.5)).w(px(1.0)).left(relative(x)).bg(c(theme::TEXT_TERTIARY)));
-        }
-        let grip = || div().w(px(1.0)).h(px(12.0)).bg(c(theme::SELECTED));
-        let knob = div().ml(px(-TRAVEL)).w(px(20.0)).h(px(26.0)).rounded(px(5.0)).bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SOCKET));
-        travel = travel.child(div().absolute().top_0().left(relative(at)).child(knob.flex().items_center().justify_center().gap(px(theme::SPACE_XS)).child(grip()).child(grip())));
-        let area = div().id(SharedString::from(format!("track-{id}"))).relative().flex_1().h(px(height)).cursor_pointer().child(ground).child(travel);
+        let r = rail::Rail { at: k.position(s, v), rest: p.rest(s, Modes::current()).map(|r| k.position(s, r)), levels: Vec::new(), ground: k.axis.map(ends) };
+        let levels = k.levels(s).unwrap_or_default().into_iter().map(|l| k.position(s, l)).collect();
+        let area = rail::rail(id, rail::Rail { levels, ..r });
         let area = area.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)));
-        let head = div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).line_height(px(theme::LABEL_LINE));
-        let head = head.child(div().flex_1().text_color(c(theme::TEXT)).child(text(p.label)));
-        let head = head.child(div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(readout));
-        let line = div().flex().items_center().gap(px(theme::SPACE_SM)).mt(px(theme::SPACE_XS));
-        let line = line.child(self.nudge_key("−", id, false, cx)).child(area).child(self.nudge_key("+", id, true, cx));
-        div().flex().flex_col().child(head).child(line).into_any_element()
-    }
-
-    fn nudge_key(&self, glyph: &'static str, id: &'static str, up: bool, cx: &Context<Self>) -> impl IntoElement {
-        let key = div().id(SharedString::from(format!("key-{id}-{glyph}"))).relative().size(px(theme::SLIDER_HEIGHT)).flex_none().flex().items_center().justify_center();
-        let key = key.rounded(px(6.0)).bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SOCKET)).cursor_pointer().active(|s| s.opacity(0.85));
-        let key = key.child(icon(if up { "plus" } else { "minus" }, 12.0, theme::SELECTED)).child(geom::probe(format!("key-{id}-{glyph}")));
-        key.on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx)))
+        let key = |up: bool| rail::nudge(id, up).on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx)));
+        rail::row(text(p.label), readout.into(), key(false), area, key(true)).into_any_element()
     }
 
     /// One automation's key: lit while the photo stands on what it laid, busy while it reads; a block head's mini key,

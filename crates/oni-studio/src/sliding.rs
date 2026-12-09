@@ -20,7 +20,10 @@ impl Studio {
 
     /// A press on a track: a double click lays the rest, a single one takes the knob where it lands.
     pub fn press_track(&mut self, id: &'static str, e: &MouseDownEvent, cx: &mut Context<Self>) {
-        let Some(p) = oni_params::get(id) else { return };
+        let Some(p) = oni_params::get(id) else {
+            self.drag = Some(id);
+            return self.drag_to(e.position.x, cx);
+        };
         if e.click_count >= 2 {
             self.drag = None;
             if let Some(rest) = p.rest(self.settings(), Modes::current()) {
@@ -35,14 +38,18 @@ impl Studio {
 
     pub fn drag_to(&mut self, x: Pixels, cx: &mut Context<Self>) {
         let Some(id) = self.drag else { return };
-        let (Some(k), Some(b)) = (Self::slider_of(id), geom::get(&format!("track:{id}"))) else { return };
+        let Some(b) = geom::get(&format!("track:{id}")) else { return };
         let at = ((x - b.origin.x) / b.size.width).clamp(0.0, 1.0);
-        let v = k.at(self.settings(), at);
-        self.set(id, v, cx);
+        match Self::slider_of(id) {
+            Some(k) => self.set(id, k.at(self.settings(), at), cx),
+            None => self.slide_pane(id, at, cx),
+        }
     }
 
     pub fn release(&mut self, cx: &mut Context<Self>) {
-        self.drag = None;
+        if self.drag.take().is_some_and(|id| oni_params::get(id).is_none()) {
+            return cx.notify();
+        }
         self.store.release();
         self.write_at_rest(cx);
         cx.notify();

@@ -3,7 +3,7 @@
 
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, ObjectFit, RenderImage, SharedString, div, img, prelude::*, px};
+use gpui::{AnyElement, Context, ObjectFit, RenderImage, div, img, prelude::*, px};
 use std::sync::Arc;
 use oni_engine::preferences::{DUST_SENSITIVITY, Preferences};
 use oni_core::Command;
@@ -17,6 +17,8 @@ use std::path::Path;
 
 /// The Sensitivity's step on its keys.
 const STEP: f32 = 0.1;
+/// The Sensitivity's rail, the studio's own value.
+pub const SENSITIVITY: &str = "dedust.sensitivity";
 
 /// What a reading was made on: a change to any of it leaves its finds no longer standing.
 #[derive(PartialEq)]
@@ -131,19 +133,13 @@ impl Studio {
         let detect = if self.finder.busy { "…" } else { tr(label) };
         let detect = key("detect", detect, !self.finder.busy && count.is_none()).on_click(cx.listener(move |this, _e, _w, cx| this.detect(m, cx)));
         let remove = key("remove-found", tr("REMOVE"), count.is_some_and(|n| n > 0)).on_click(cx.listener(|this, _e, _w, cx| this.remove_found(cx)));
-        let step = |glyph: &'static str, by: f32| {
-            let id = SharedString::from(format!("sense-{glyph}"));
-            let k = div().id(id).w(px(22.0)).h(px(22.0)).flex().items_center().justify_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
-            k.cursor_pointer().child(glyph).on_click(cx.listener(move |this, _e, _w, cx| this.sense(this.finder.sensitivity + by, cx)))
+        let key = |up: bool| {
+            let by = if up { STEP } else { -STEP };
+            crate::rail::nudge(SENSITIVITY, up).on_click(cx.listener(move |this, _e, _w, cx| this.sense(this.finder.sensitivity + by, cx)))
         };
-        let sensitivity = div()
-            .flex()
-            .items_center()
-            .gap(px(theme::SPACE_SM))
-            .child(div().flex_1().text_color(c(theme::TEXT)).child(tr("Sensitivity").to_string()))
-            .child(div().text_color(c(theme::TEXT_SECONDARY)).child(format!("{:.0}%", at * 100.0)))
-            .child(step("−", -STEP))
-            .child(step("+", STEP));
+        let rail = crate::rail::rail(SENSITIVITY, crate::rail::Rail { at, rest: None, levels: Vec::new(), ground: None });
+        let rail = rail.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, e: &gpui::MouseDownEvent, _w, cx| this.press_track(SENSITIVITY, e, cx)));
+        let sensitivity = crate::rail::row(tr("Sensitivity").into(), format!("{:.0}%", at * 100.0).into(), key(false), rail, key(true));
         let note = count.map(|n| match n {
             0 if at >= 1.0 => tr("No dust found, even at full Sensitivity").to_string(),
             0 => tr("No dust found: raise Sensitivity to catch fainter specks").to_string(),
@@ -151,7 +147,7 @@ impl Studio {
         });
         let keys = div().flex().gap(px(theme::SPACE_SM)).child(detect).child(remove);
         let note = note.map(|n| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(n));
-        Some(div().flex().flex_col().gap(px(theme::SPACE_XS)).text_size(px(theme::LABEL_SIZE)).child(sensitivity).child(keys).children(note))
+        Some(div().flex().flex_col().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).child(sensitivity).child(keys).children(note))
     }
 
     /// The frame under the veil but for what the reading standing reads, laid over the framed frame.

@@ -29,8 +29,11 @@ impl Studio {
             let key = cap("wrapped", Some("film"), t, false, true).on_click(cx.listener(|this, _e, _w, cx| this.show_wrapped(cx)));
             div().flex().child(gap()).child(key)
         });
-        let left = div().flex_1().flex().items_center().pl(px(theme::BAR_LEAD)).child(mode.w(px(57.0))).children(year);
-        let right = div().flex_1().flex().items_center().justify_end().pr(px(theme::SPACE_MD)).child(self.app_keys(cx)).child(gap()).child(self.export_key(cx));
+        // The sides' paddings sit inside them: a flex side's own padding counts in its share, which would push the
+        // centre keys off the window's middle by half their difference.
+        let left = div().flex().items_center().pl(px(theme::BAR_LEAD)).child(mode.w(px(57.0))).children(year);
+        let right = div().flex().items_center().pr(px(theme::SPACE_MD)).child(self.app_keys(cx)).child(gap()).child(self.export_key(cx));
+        let (left, right) = (div().flex_1().flex().child(left), div().flex_1().flex().justify_end().child(right));
         div()
             .id("bar")
             .h(px(theme::BAR_HEIGHT))

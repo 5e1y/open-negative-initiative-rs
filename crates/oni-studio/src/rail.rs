@@ -1,0 +1,61 @@
+//! A slider's parts, shared by every slider of the panel and the panes: the rail with its knob, the `−` and `+` keys
+//! beside it, and the row laying the label and readout over them.
+
+use crate::geom;
+use crate::icons::icon;
+use crate::theme::{self, c};
+use gpui::{Div, ElementId, Hsla, IntoElement, ParentElement, SharedString, Stateful, Styled, div, linear_color_stop, linear_gradient, prelude::*, px, relative};
+
+/// How far the knob's centre stands in from each end of the rail, in points.
+const TRAVEL: f32 = 10.0;
+
+/// What a rail shows: where its knob stands, its rest's tick, its levels' ticks, and its ground, two inks' gradient or
+/// the rail lit from its left end to the knob.
+pub struct Rail {
+    pub at: f32,
+    pub rest: Option<f32>,
+    pub levels: Vec<f32>,
+    pub ground: Option<(Hsla, Hsla)>,
+}
+
+/// The rail of slider `id`, its travel probed as `track:{id}` for the hand that drags it.
+pub fn rail(id: &str, r: Rail) -> Stateful<Div> {
+    let (height, thick) = (theme::SLIDER_HEIGHT, theme::TRACK_HEIGHT);
+    let top = (height - thick) / 2.0;
+    let ground = div().absolute().left_0().right_0().top(px(top)).h(px(thick)).rounded(px(thick / 2.0));
+    let ground = match r.ground {
+        Some((a, b)) => ground.bg(linear_gradient(90., linear_color_stop(a, 0.), linear_color_stop(b, 1.))),
+        None => ground.bg(c(theme::RAIL)),
+    };
+    let mut travel = div().absolute().top_0().bottom_0().left(px(TRAVEL)).right(px(TRAVEL)).child(geom::probe(format!("track:{id}")));
+    if r.ground.is_none() {
+        let lit = |d: Div| d.absolute().top(px(top)).h(px(thick)).bg(c(theme::RAIL_LIT));
+        travel = travel.child(lit(div()).left(px(-TRAVEL)).w(px(TRAVEL)).rounded_l(px(thick / 2.0))).child(lit(div()).left_0().w(relative(r.at)));
+    }
+    let tick = |x: f32, tall: f32, ink: u32| div().absolute().top(px((height - tall) / 2.0)).h(px(tall)).w(px(1.0)).left(relative(x)).bg(c(ink));
+    travel = travel.children(r.rest.map(|x| tick(x, 13.0, theme::TEXT_SECONDARY)));
+    travel = travel.children(r.levels.into_iter().map(|x| tick(x, 6.5, theme::TEXT_TERTIARY)));
+    let grip = || div().w(px(1.0)).h(px(12.0)).bg(c(theme::SELECTED));
+    let knob = div().ml(px(-TRAVEL)).w(px(20.0)).h(px(26.0)).rounded(px(5.0)).bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SOCKET));
+    let knob = knob.flex().items_center().justify_center().gap(px(theme::SPACE_XS)).child(grip()).child(grip());
+    travel = travel.child(div().absolute().top_0().left(relative(r.at)).child(knob));
+    div().id(SharedString::from(format!("track-{id}"))).relative().flex_1().h(px(height)).cursor_pointer().child(ground).child(travel)
+}
+
+/// The `−` or `+` key beside rail `id`, probed for the scripts that press it.
+pub fn nudge(id: &str, up: bool) -> Stateful<Div> {
+    let glyph = if up { "+" } else { "−" };
+    let key = div().id(ElementId::Name(format!("key-{id}-{glyph}").into())).relative().size(px(theme::SLIDER_HEIGHT)).flex_none();
+    let key = key.flex().items_center().justify_center().rounded(px(6.0)).bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SOCKET));
+    let key = key.cursor_pointer().active(|s| s.opacity(0.85));
+    key.child(icon(if up { "plus" } else { "minus" }, 12.0, theme::SELECTED)).child(geom::probe(format!("key-{id}-{glyph}")))
+}
+
+/// A slider's row: its label and readout over the rail between its `−` and `+`.
+pub fn row(label: SharedString, readout: SharedString, minus: impl IntoElement, rail: impl IntoElement, plus: impl IntoElement) -> Div {
+    let head = div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).line_height(px(theme::LABEL_LINE));
+    let head = head.child(div().flex_1().text_color(c(theme::TEXT)).child(label));
+    let head = head.child(div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(readout));
+    let line = div().flex().items_center().gap(px(theme::SPACE_SM)).mt(px(theme::SPACE_XS)).child(minus).child(rail).child(plus);
+    div().flex().flex_col().child(head).child(line)
+}

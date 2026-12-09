@@ -1,31 +1,58 @@
 //! De-dust's pane, as the app lays it: Automatic, the Sensitivity with DETECT and REMOVE, then Dust & Scratches, the
-//! brush and the patches laid.
+//! brush and the patches laid, each block folding under its title.
 
-use crate::ds::{self, Height, Tone};
+use crate::ds;
+use crate::finding::SENSITIVITY;
+use crate::rail::{self, Rail};
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{Context, Div, ParentElement, StatefulInteractiveElement, Styled, div, px};
+use gpui::{AnyElement, Context, Div, IntoElement, MouseButton, MouseDownEvent, SharedString, div, prelude::*, px};
 use oni_i18n::tr;
 use oni_params::{Mode, Tab};
+
+/// The brush's rail, the studio's own value.
+const BRUSH: &str = "dedust.brush";
 
 impl Studio {
     pub fn dedust_pane(&self, cx: &Context<Self>) -> Div {
         let Some(m) = oni_params::mode::riding(Tab::Dedust) else { return div() };
-        let auto = ds::section("Automatic").children(self.finder_block(m, cx));
-        let dust = ds::section("Dust & Scratches").children(self.brush_row(m, cx)).children(self.laid_list(m, cx));
-        div().flex().flex_col().child(auto).child(dust)
+        let auto = self.folding("Automatic", self.finder_block(m, cx).into_iter().map(IntoElement::into_any_element).collect(), cx);
+        let dust = self.brush_row(m, cx).map(IntoElement::into_any_element).into_iter().chain(self.laid_list(m, cx).map(IntoElement::into_any_element));
+        div().flex().flex_col().child(auto).child(self.folding("Dust & Scratches", dust.collect(), cx))
     }
 
-    /// The brush's size between `−` and `+`, for a mode that paints.
+    /// A block of a pane: its title folding it, its help beside, its body while open.
+    fn folding(&self, name: &'static str, body: Vec<AnyElement>, cx: &Context<Self>) -> Div {
+        let open = !self.block_folded(name);
+        let help = crate::helps::note(name).map(|n| ds::help_mark(format!("help-{name}"), n.into()));
+        let head = ds::section_head(format!("block-{name}"), SharedString::from(tr(name).to_string()), open).children(help);
+        let head = head.on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
+        let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).children(body);
+        div().flex().flex_col().p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head).when(open, |d| d.child(body))
+    }
+
+    /// The brush's size on its rail, for a mode that paints.
     pub fn brush_row(&self, m: &'static dyn Mode, cx: &Context<Self>) -> Option<Div> {
-        m.brush_sizes()?;
-        let size = |glyph: &'static str, by: f64| {
-            let key = ds::key_as(format!("brush-{glyph}"), glyph, Tone::Keycap, Height::Small).w(px(theme::KEY_SMALL)).px_0();
-            key.on_click(cx.listener(move |this, _e, _w, cx| this.resize_brush(by, cx)))
+        let (least, most, _) = m.brush_sizes()?;
+        let at = ((self.prefs.brush - least) / (most - least)).clamp(0.0, 1.0) as f32;
+        let key = |up: bool| {
+            let by = if up { crate::studio::BRUSH_STEP } else { -crate::studio::BRUSH_STEP };
+            rail::nudge(BRUSH, up).on_click(cx.listener(move |this, _e, _w, cx| this.resize_brush(by, cx)))
         };
-        let readout = div().text_color(c(theme::TEXT_SECONDARY)).child(format!("{:.0} px", self.prefs.brush));
-        let row = div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE));
-        let row = row.child(div().flex_1().text_color(c(theme::TEXT)).child(tr("Brush size"))).child(readout);
-        Some(row.child(size("−", -crate::studio::BRUSH_STEP)).child(size("+", crate::studio::BRUSH_STEP)))
+        let area = rail::rail(BRUSH, Rail { at, rest: None, levels: Vec::new(), ground: None });
+        let area = area.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.press_track(BRUSH, e, cx)));
+        Some(rail::row(tr("Brush size").into(), format!("{:.0} px", self.prefs.brush).into(), key(false), area, key(true)))
+    }
+
+    /// A pane's own slider dragged to `at` of its rail.
+    pub fn slide_pane(&mut self, id: &str, at: f32, cx: &mut Context<Self>) {
+        match id {
+            SENSITIVITY => self.sense(at, cx),
+            BRUSH => {
+                let Some((least, most, _)) = self.armed_mode().and_then(|m| m.brush_sizes()) else { return };
+                self.resize_brush(least + f64::from(at) * (most - least) - self.prefs.brush, cx);
+            }
+            _ => {}
+        }
     }
 }
