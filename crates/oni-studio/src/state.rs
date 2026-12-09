@@ -1,0 +1,49 @@
+//! The studio's state as a check reads it: what shows, the photo open and its values, the sheets, the Kit, written as
+//! JSON by a script's `state <file>` so a flow check asserts on the studio as the hand left it.
+
+use crate::studio::Studio;
+use gpui::Context;
+use serde_json::{Map, Value, json};
+use std::path::Path;
+
+impl Studio {
+    /// The state written to `to`; a file a check reads, never the log.
+    pub fn write_state(&self, to: &Path, cx: &Context<Self>) {
+        let name = |p: &str| Path::new(p).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let values: Map<String, Value> = oni_params::all().iter().filter_map(|p| p.slider().map(|s| (p.id.to_string(), json!(s.knob.get(self.settings()))))).collect();
+        let medals: Map<String, Value> = self.medals.iter().map(|(p, m)| (name(p), json!(format!("{m:?}")))).collect();
+        let canvas = self.canvas.read(cx);
+        let pieces = |kind| self.kit.kept.of(kind).map(|p| p.name.clone()).collect::<Vec<_>>();
+        let state = json!({
+            "editing": self.editing,
+            "photos": self.paths.iter().map(|p| name(p)).collect::<Vec<_>>(),
+            "index": self.index,
+            "photo": self.paths.get(self.index).map(|p| name(p)),
+            "selected": self.selected,
+            "tab": format!("{:?}", self.tab),
+            "notice": self.notice,
+            "sheets": { "settings": self.settings_open, "export": self.export_sheet.open, "kit": self.kit.picking },
+            "renders": canvas.landings.len(),
+            "shown": canvas.shown.is_some(),
+            "can_undo": self.store.can_undo(),
+            "values": values,
+            "armed": self.armed,
+            "unprepared": self.unprepared,
+            "medals": medals,
+            "filter": self.filter.map(|m| format!("{m:?}")),
+            "failure": self.converting.failure.as_ref().map(|f| f.0.clone()),
+            "project": self.projects.showing.is_some(),
+            "kit": {
+                "linked": self.kit.linked(),
+                "waiting": self.kit.waiting(),
+                "bodies": pieces(oni_tldb::Kind::Camera),
+                "lenses": pieces(oni_tldb::Kind::Lens),
+                "found": self.kit.found.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
+                "picks": self.kit.picks.len(),
+            },
+        });
+        if let Ok(text) = serde_json::to_string_pretty(&state) {
+            let _ = std::fs::write(to, text);
+        }
+    }
+}

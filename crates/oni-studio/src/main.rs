@@ -52,6 +52,7 @@ mod kit;
 mod kit_search;
 mod kit_view;
 mod launch;
+mod state;
 mod medals;
 #[cfg(target_os = "macos")]
 mod modes;

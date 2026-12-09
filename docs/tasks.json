@@ -17425,5 +17425,16 @@
       "crates/oni-studio/src/exporting.rs",
       "crates/oni-studio/src/settings.rs"
     ]
+  },
+  {
+    "id": 5440,
+    "type": "test",
+    "status": "done",
+    "title": "oni-studio: flow checks driven through the studio's script",
+    "detail": "`cargo test -p oni-studio --test flows` launches the studio binary on a roll of synthetic TIFFs, in support and caches folders of its own, through ONI_STUDIO_STEPS, and asserts on the states its new `state <file>` step writes (what shows, the photo open, every slider's value, sheets, renders landed, the Kit) and the files it leaves: a photo opened renders, a move is kept in its sidecar, undone and redone; settings copied land on the next photo and Reset takes them away; a medal is laid and kept; a roll never prepared is prepared as digital and opens; an undecodable file shows its card; the Kit signs in, searches, adds and prefers on the simulated The Lens DB; two photos export with their edits, the edited one brighter than its twin at rest; a project made of the selection is renamed and deleted; Settings keep a choice and close on Escape. Each check carries its twin; the nine run in 17 s on the Mac.",
+    "files": [
+      "crates/oni-studio/src/state.rs",
+      "crates/oni-studio/tests/flows"
+    ]
   }
 ]

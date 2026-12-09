@@ -6611,6 +6611,7 @@ dependencies = [
  "oni-decode",
  "oni-engine",
  "oni-export",
+ "oni-fixtures",
  "oni-graph",
  "oni-i18n",
  "oni-library",

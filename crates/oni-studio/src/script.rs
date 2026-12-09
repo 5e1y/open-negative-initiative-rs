@@ -10,7 +10,7 @@
 //! gallery's), `filter` (⌃L), `unlay <i>` (the armed mode's entry taken away), `photo-flat <on|off|take|path>`
 //! (the open photo's flat-field), `reset-roll` and `new-roll` (unasked), `join-roll`, `keys <stroke>`, `menu <action>`
 //! (a menu item by its action's name), `project <verb> [arg]` (`Studio::project_step`), `dng <verb>`, `kit <verb> [arg]`,
-//! `folder <path>`, `detect`, `remove-found`, `sensitivity <0-1>` (Auto De-dust), `flat
+//! `state <file>` (the studio's state as JSON, for a check), `folder <path>`, `detect`, `remove-found`, `sensitivity <0-1>` (Auto De-dust), `flat
 //! <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and Flat-field), `preset-save`, `preset
 //! <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
 //! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`. `compare`
@@ -98,6 +98,8 @@ pub enum Step {
     Project(String, String),
     /// The conversion of Nikon High Efficiency RAW: `offer`, `folder`, `install`, `keep-dngs`, `keep-both`, `close`.
     Dng(String),
+    /// The studio's state written for a check (`Studio::write_state`).
+    State(PathBuf),
     /// The Kit on The Lens DB (`Studio::kit_step`).
     Kit(String, String),
     Folder(String),
@@ -193,6 +195,7 @@ fn read(text: &str) -> Option<Step> {
         ["menu", name] => Some(Step::Menu(name.to_string())),
         ["project", verb, arg @ ..] => Some(Step::Project(verb.to_string(), arg.join(" "))),
         ["dng", verb] => Some(Step::Dng(verb.to_string())),
+        ["state", file] => Some(Step::State(PathBuf::from(file))),
         ["kit", verb, arg @ ..] => Some(Step::Kit(verb.to_string(), arg.join(" "))),
         ["folder", path] => Some(Step::Folder(path.to_string())),
         ["remove-found"] => Some(Step::RemoveFound),

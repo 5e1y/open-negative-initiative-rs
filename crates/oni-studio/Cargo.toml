@@ -44,3 +44,8 @@ objc2-core-foundation = { version = "0.3", features = ["CFDictionary", "CFNumber
 objc2-core-video = { version = "0.3", features = ["CVPixelBuffer", "CVImageBuffer", "CVBuffer", "CVReturn", "objc2-io-surface"] }
 objc2-io-surface = { version = "0.3", features = ["IOSurfaceRef", "objc2-core-foundation"] }
 objc2-metal = { version = "0.3", features = ["MTLDevice", "MTLTexture", "MTLResource", "MTLPixelFormat", "MTLTypes", "objc2-io-surface"] }
+
+[dev-dependencies]
+oni-fixtures = { path = "../oni-fixtures" }
+# The flow checks read back the files an export writes.
+image = { version = "0.25", default-features = false, features = ["jpeg", "tiff"] }

@@ -1,0 +1,52 @@
+//! The gallery's flows: a medal laid on a photo and the filter showing it, a roll never prepared prepared as a
+//! digital one, and a file that cannot be decoded said on a card rather than a crash.
+
+use crate::common::{self, Root, number};
+
+#[test]
+fn a_medal_is_laid_kept_and_filtered_on() {
+    let root = Root::new("medals");
+    let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = ["wait 2000", "state before", "select 1", "medal 1", "wait 800", "state medalled", "filter", "wait 500", "state filtered"];
+    common::run(&root, &steps, &[]);
+
+    assert!(root.state("before")["medals"].as_object().is_none_or(|m| m.values().all(|v| v == "None")), "twin: no medal at first");
+    let medalled = root.state("medalled");
+    assert_eq!(medalled["medals"]["B.tif"], "Gold", "{}", medalled["medals"]);
+    assert_ne!(medalled["medals"]["A.tif"], "Gold", "twin: the photo not selected keeps none");
+    assert!(root.state("filtered")["filter"].is_string(), "⌃L filters on the medal");
+    assert_eq!(common::loaded(&frames[1]).label, oni_settings::Medal::Gold, "the sidecar keeps the medal");
+}
+
+#[test]
+fn a_roll_never_prepared_is_prepared_as_digital_and_opens() {
+    let root = Root::new("prepare");
+    let frames: Vec<_> = ["A.tif", "B.tif"].iter().map(|n| root.scans().join(n)).collect();
+    for f in &frames {
+        oni_fixtures::tiff::plain_tiff(f, 96, 64, 0.8);
+    }
+    let steps = ["wait 2000", "state unprepared", "prepare digital", "wait 2500", "state prepared", "edit", "wait 3000", "state opened"];
+    common::run(&root, &steps, &[]);
+
+    assert!(oni_settings::sidecar::read(&frames[0], false).map_or(true, |l| l.settings.roll_reference.is_none()), "twin: unprepared");
+    let opened = root.state("opened");
+    assert_eq!(opened["editing"], true, "the prepared photo opens: {opened}");
+    assert!(number(&opened["renders"]) >= 1.0, "and renders");
+    for f in &frames {
+        assert!(common::sidecar(f).mode.is_digital(), "{} prepared as a digital photo", f.display());
+    }
+}
+
+#[test]
+fn a_file_that_cannot_be_decoded_shows_a_card() {
+    let root = Root::new("undecodable");
+    let broken = root.scans().join("X.tif");
+    std::fs::write(&broken, b"II*\0not a tiff at all").unwrap();
+    common::prepared(&[&broken]);
+    let steps = ["wait 2000", "edit", "wait 3000", "state failed"];
+    common::run(&root, &steps, &[]);
+
+    let failed = root.state("failed");
+    assert!(failed["failure"].is_string(), "the card names the failure: {failed}");
+    assert_eq!(failed["shown"], false, "no picture stands for it");
+}

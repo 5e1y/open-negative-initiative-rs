@@ -1,0 +1,10 @@
+//! The studio's flows driven as a hand drives them, through its script: each check launches the studio on a roll of
+//! its own, in support and caches folders of its own, then asserts on the states it wrote and the files it left.
+//! The studio's window needs a screen and a GPU: the checks run on the Mac, where the studio is built and judged.
+#![cfg(target_os = "macos")]
+
+mod common;
+mod editing;
+mod gallery;
+mod kit;
+mod organising;
