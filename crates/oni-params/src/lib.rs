@@ -123,6 +123,9 @@ pub fn get(id: &str) -> Option<&'static Param> {
     all().iter().find(|p| p.id == id)
 }
 
+/// The blocks that open folded, their settings one disclosure deeper until the hand opens them.
+pub const FOLDED: [&str; 4] = ["More Colour Settings", "Flat-Field", "Lens Corrections", "Filtration"];
+
 /// The blocks of `tab`, in the panel's order: a mode's first, as the photo may wait on it.
 pub fn blocks(tab: Tab) -> Vec<&'static str> {
     let mut out: Vec<&'static str> = Vec::new();

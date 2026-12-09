@@ -135,3 +135,11 @@ fn a_photo_opens_reading_its_white_point_and_lays_none() {
     oni_core::auto::Modes { white: false, balance: None }.make_current();
     assert_eq!(white.opening(&White(None), "photo", &negative), Opening::Stays);
 }
+
+/// Every block opening folded is one the panel lays; twin, a name no block carries is none of them.
+#[test]
+fn every_block_opening_folded_is_laid() {
+    let laid: Vec<&str> = Tab::ALL.into_iter().flat_map(blocks).collect();
+    assert!(FOLDED.iter().all(|b| laid.contains(b)), "{FOLDED:?} against {laid:?}");
+    assert!(!laid.contains(&"More Colour Setting"));
+}

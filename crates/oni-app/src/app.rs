@@ -85,7 +85,7 @@ const STRAIGHTEN_IDLE: Duration = Duration::from_millis(160);
 pub const WRITE_DELAY: Duration = oni_settings::sidecar::WRITE_DELAY;
 
 mod board;
-mod folds;
+pub mod folds;
 mod loupe;
 mod masks;
 mod navigator;

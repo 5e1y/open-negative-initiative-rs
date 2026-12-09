@@ -163,6 +163,13 @@ impl Studio {
     }
 }
 
+/// The blocks folded as the app keeps them, those folded by default unless the hand opened them.
+fn folds(preferences: &oni_app::preferences::Preferences) -> std::collections::HashSet<&'static str> {
+    let kept = |b: &str| preferences.string(&format!("{}{b}", oni_app::app::folds::PREFIX));
+    let all = oni_params::Tab::ALL.into_iter().flat_map(oni_params::blocks);
+    all.filter(|b| oni_app::app::folds::folded(kept(b), oni_params::FOLDED.contains(b))).collect()
+}
+
 pub fn run() {
     let roll = std::env::args_os().nth(1).map(PathBuf::from).expect("oni-studio <roll folder>");
     let paths = photos(&roll);
@@ -177,6 +184,7 @@ pub fn run() {
     let base_radius = oni_measure::pipette::radius(stored.unwrap_or(oni_measure::roll::BASE_RADIUS));
     let brush = preferences.value(oni_app::preferences::BRUSH_RADIUS).and_then(|v| v.as_f64()).unwrap_or(oni_settings::frame::Correction::DEFAULT_RADIUS);
     let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius, brush };
+    let folded = folds(&preferences);
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
 
     gpui_platform::application().run(move |cx: &mut App| {
@@ -262,7 +270,7 @@ pub fn run() {
                     size,
                     focus,
                     tab: oni_params::Tab::Colour,
-                    folded: Default::default(),
+                    folded: folded.clone(),
                     drag: None,
                     listing: None,
                     reading: None,

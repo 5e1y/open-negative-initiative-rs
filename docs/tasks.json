@@ -16911,5 +16911,12 @@
     "status": "done",
     "title": "oni-params: a mode carries its brush's sizes; the studio's brush size keys",
     "detail": "The Mode trait gains brush_sizes, the radii the hand picks among and the one a double click lays; De-dust's are Correction::RADIUS_RANGE and DEFAULT_RADIUS. The studio shows a Brush size row under a brushed mode's key, its readout in pixels and − and + keys, and ] and [ grow and shrink the armed brush, 4 px a press as the app's Bigger Brush; the size is kept under correctionBrushRadius, the app's own key, for every photo and launch. A step `brush <px>` moves it. Checked live: two presses of 8 took the brush from 12 to 28 px, written to the preferences."
+  },
+  {
+    "id": 5368,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the panel's folds kept as the app keeps them",
+    "detail": "oni_params::FOLDED names the blocks that open folded as the app's do, their settings one disclosure deeper: More Colour Settings, Flat-Field, Lens Corrections and Filtration (the app's Scan Profile and Camera Matrix are no block of the module yet). The studio reads each block's fold at launch under sectionFold.<title>, the app's own key, through oni_app::app::folds::folded (now public), and a title pressed writes folded or open there. A step `fold <block>` presses one. Check: every_block_opening_folded_is_laid (twin: a name no block carries). Checked live: Colour folded and More Colour Settings opened stayed so at the next launch."
   }
 ]

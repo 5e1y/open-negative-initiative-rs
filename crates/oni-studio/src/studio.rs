@@ -328,10 +328,12 @@ impl Studio {
         cx.notify();
     }
 
+    /// A block's title pressed: it folds or opens, kept under the app's own key for every launch.
     pub fn fold(&mut self, block: &'static str, cx: &mut Context<Self>) {
-        if !self.folded.remove(block) {
-            self.folded.insert(block);
-        }
+        let folded = !self.folded.remove(block) && self.folded.insert(block);
+        let value = if folded { "folded" } else { "open" };
+        let key = format!("{}{block}", oni_app::app::folds::PREFIX);
+        let _ = oni_app::preferences::Preferences::load(&self.support).set(&key, value.into());
         cx.notify();
     }
 }

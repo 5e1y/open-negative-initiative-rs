@@ -3,7 +3,7 @@
 //! `select <i>…`, `export <file or folder>` (the photo shown or the selection, no panel), `tab <name>`,
 //! `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points), `choose <label>`, `arm <mode>`,
 //! `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame shown, while a mode
-//! is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `brush <px>`, `shot <png>`,
+//! is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `brush <px>`, `fold <block>`, `shot <png>`,
 //! `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
@@ -29,6 +29,7 @@ pub enum Step {
     Reset,
     ResetBlock(String),
     Brush(f64),
+    Fold(String),
     Arm(String),
     Gesture(Vec<(f64, f64)>),
     Pass,
@@ -67,6 +68,7 @@ fn read(text: &str) -> Option<Step> {
         ["choose", ..] => Some(Step::Choose(words[1..].join(" "))),
         ["reset"] => Some(Step::Reset),
         ["brush", by] => by.parse().ok().map(Step::Brush),
+        ["fold", ..] => Some(Step::Fold(words[1..].join(" "))),
         ["reset-block", ..] => Some(Step::ResetBlock(words[1..].join(" "))),
         ["arm", id] => Some(Step::Arm(id.to_string())),
         ["press", _, _] => number(1).zip(number(2)).map(|(x, y)| Step::Gesture(vec![(f64::from(x), f64::from(y))])),
@@ -130,6 +132,13 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                             s.drag_frame(gpui::point(at.x + gpui::px(dx * t), at.y + gpui::px(dy * t)), cx);
                         }
                         s.release_frame(cx);
+                    }
+                });
+            }
+            Step::Fold(name) => {
+                let _ = studio.update(cx, |s, cx| {
+                    if let Some(block) = oni_params::blocks(s.tab).into_iter().find(|b| *b == name) {
+                        s.fold(block, cx);
                     }
                 });
             }
