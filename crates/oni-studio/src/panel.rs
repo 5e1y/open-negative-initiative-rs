@@ -98,6 +98,17 @@ impl Studio {
             return None;
         }
         let open = !self.folded.contains(name);
+        let resets = shown.iter().any(|p| p.slider().is_some() || !p.automations.is_empty());
+        let reset = div()
+            .id(SharedString::from(format!("reset-{name}")))
+            .px(px(theme::SPACE_SM))
+            .text_color(c(theme::TEXT_TERTIARY))
+            .hover(|s| s.text_color(c(theme::TEXT)))
+            .child("↺")
+            .on_click(cx.listener(move |this, _e, _w, cx| {
+                cx.stop_propagation();
+                this.reset_block(tab, name, cx);
+            }));
         let title = div()
             .id(SharedString::from(format!("block-{name}")))
             .flex()
@@ -109,7 +120,7 @@ impl Studio {
             .font_weight(gpui::FontWeight::SEMIBOLD)
             .text_color(c(theme::TEXT))
             .child(text(name))
-            .child(div().text_color(c(theme::TEXT_TERTIARY)).child(if open { "−" } else { "+" }))
+            .child(div().flex().items_center().when(resets, |d| d.child(reset)).child(div().text_color(c(theme::TEXT_TERTIARY)).child(if open { "−" } else { "+" })))
             .on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
         let mut body = div().flex().flex_col().gap(px(2.0)).pb(px(theme::SPACE_MD));
         if open {

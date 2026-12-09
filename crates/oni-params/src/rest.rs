@@ -1,5 +1,7 @@
-//! Where a parameter rests: the value its track's tick marks, a double click lays and its block's reset writes.
+//! Where a parameter rests: the value its track's tick marks, a double click lays and its block's reset writes; a
+//! block's reset and the photo's lay their parameters' rests, then what each automation keeps for the photo.
 
+use crate::{Eyes, Prefs, Tab};
 use oni_core::auto::{Found, Modes};
 use oni_core::knob::Knob;
 use oni_settings::PipelineSettings;
@@ -41,4 +43,21 @@ impl Rest {
         }
         knob.get(&rest)
     }
+}
+
+/// The photo `live` at `path` with the block's sliders shown at their rests, then what its automations keep for it.
+pub fn block(tab: Tab, name: &str, prefs: Prefs, eyes: &dyn Eyes, path: &str, live: &PipelineSettings) -> PipelineSettings {
+    let modes = Modes::current();
+    let params: Vec<_> = crate::in_block(tab, name).filter(|p| (p.shown)(live, prefs)).collect();
+    let mut next = live.clone();
+    for k in params.iter().filter_map(|p| p.slider()) {
+        next = k.knob.set(&next, k.rest.of(k.knob, live, modes));
+    }
+    params.iter().flat_map(|p| &p.automations).fold(next, |next, a| a.rest(eyes, path, live, next))
+}
+
+/// The photo `live` at `path` back to its imported state, each automation laying what it keeps on the state so far.
+pub fn photo(eyes: &dyn Eyes, path: &str, live: &PipelineSettings) -> PipelineSettings {
+    let blank = oni_core::parameters::reset_blank(live);
+    crate::all().iter().flat_map(|p| &p.automations).fold(blank, |next, a| a.rest(eyes, path, &next.clone(), next))
 }

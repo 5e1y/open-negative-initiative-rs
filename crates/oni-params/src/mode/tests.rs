@@ -23,6 +23,10 @@ impl Eyes for Bare {
         None
     }
 
+    fn kept_white(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
+        None
+    }
+
     fn base(&self, _: &str, start: &PipelineSettings, _: Point, _: f64) -> Option<[f32; 3]> {
         // The base is read on the roll's measure, never on the photo's own levels.
         assert!(start.geometry.measure_window.is_some() && !start.inverted_source);

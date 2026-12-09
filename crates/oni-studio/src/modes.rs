@@ -12,6 +12,18 @@ use oni_settings::PipelineSettings;
 use oni_settings::cg::Point;
 
 impl Studio {
+    /// Reset: the photo back to its imported state, each automation laying what it keeps for the photo, one step.
+    pub fn reset_photo(&mut self, cx: &mut Context<Self>) {
+        let next = oni_params::rest::photo(&Reader, self.path(), self.settings());
+        self.command(Command::Write(Box::new(next)), cx);
+    }
+
+    /// A block's reset key: its sliders shown at their rests, then what its automations keep for the photo, one step.
+    pub fn reset_block(&mut self, tab: oni_params::Tab, name: &str, cx: &mut Context<Self>) {
+        let next = oni_params::rest::block(tab, name, self.prefs, &Reader, self.path(), self.settings());
+        self.command(Command::Write(Box::new(next)), cx);
+    }
+
     /// The mode the tab shown rides, else the one the open photo waits on: armed as a photo opens or a tab shows.
     pub fn arm_for_tab(&mut self) {
         let s = self.settings();

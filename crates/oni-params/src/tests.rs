@@ -56,14 +56,22 @@ impl Eyes for Held {
         None
     }
 
+    fn kept_white(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
+        None
+    }
+
     fn base(&self, _: &str, _: &PipelineSettings, _: oni_settings::cg::Point, _: f64) -> Option<[f32; 3]> {
         None
     }
 }
 
+/// Settings' modes are one for the process: a check that lays them holds this while it reads them.
+static MODES: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[test]
 fn a_photo_never_balanced_opens_on_settings_choice_laid_by_that_choice_alone() {
     use oni_core::balance::{Auto, Outcome};
+    let _modes = MODES.lock().unwrap_or_else(|e| e.into_inner());
     Modes { white: false, balance: Some(Auto::Soft) }.make_current();
     let s = PipelineSettings::rest(ConversionMode::Negative, true);
     let read = Held(Some(Outcome { reference: None, filters: [0.2, 0.0, -0.3] }));
@@ -86,4 +94,44 @@ fn a_photo_never_balanced_opens_on_settings_choice_laid_by_that_choice_alone() {
     let mut hand = s.clone();
     hand.print.set_filters([0.1, 0.0, 0.0]);
     assert!(balances.iter().all(|a| a.opening(&read, "photo", &hand) == Opening::Stays));
+}
+
+/// Eyes that keep one White point for every photo, or none.
+struct White(Option<f32>);
+
+impl Eyes for White {
+    fn balance(&self, _: &str, _: &PipelineSettings) -> Option<oni_core::balance::Outcome> {
+        None
+    }
+
+    fn kept_balance(&self, _: &str, _: &PipelineSettings) -> Option<oni_core::balance::Outcome> {
+        None
+    }
+
+    fn white_point(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
+        self.0
+    }
+
+    fn kept_white(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
+        self.0
+    }
+
+    fn base(&self, _: &str, _: &PipelineSettings, _: oni_settings::cg::Point, _: f64) -> Option<[f32; 3]> {
+        None
+    }
+}
+
+/// A negative opens waiting on its White point while none is kept, then stays as it is, the reading laid by no opening;
+/// twins, a digital photo and Auto White Point off wait on none.
+#[test]
+fn a_photo_opens_reading_its_white_point_and_lays_none() {
+    let white = crate::automation::WhitePoint;
+    let negative = PipelineSettings::rest(ConversionMode::Negative, true);
+    let _modes = MODES.lock().unwrap_or_else(|e| e.into_inner());
+    oni_core::auto::Modes { white: true, balance: None }.make_current();
+    assert_eq!(white.opening(&White(None), "photo", &negative), Opening::Reads);
+    assert_eq!(white.opening(&White(Some(0.2)), "photo", &negative), Opening::Stays);
+    assert_eq!(white.opening(&White(None), "photo", &PipelineSettings::rest(ConversionMode::Digital, true)), Opening::Stays);
+    oni_core::auto::Modes { white: false, balance: None }.make_current();
+    assert_eq!(white.opening(&White(None), "photo", &negative), Opening::Stays);
 }

@@ -2,7 +2,7 @@
 //! only what it shows. Each is its own algorithm, and any number may hang on one parameter.
 
 use crate::stage::Stage;
-use oni_core::auto::Modes;
+use oni_core::auto::{Found, Modes};
 use oni_core::balance::{self, Auto, Outcome};
 use oni_settings::PipelineSettings;
 
@@ -14,6 +14,8 @@ pub trait Eyes {
     fn kept_balance(&self, path: &str, s: &PipelineSettings) -> Option<Outcome>;
     /// The White point that lays the photo's lights on white.
     fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32>;
+    /// The White point kept for the photo as it reads now, read nothing.
+    fn kept_white(&self, path: &str, s: &PipelineSettings) -> Option<f32>;
     /// The bare film read in a disc of `radius` about `unit` on the scan, decoded and read on `start`.
     fn base(&self, path: &str, start: &PipelineSettings, unit: oni_settings::cg::Point, radius: f64) -> Option<[f32; 3]>;
 }
@@ -57,6 +59,10 @@ pub trait Automation: Send + Sync {
     /// What it lays as the photo at `path` opens, on what is kept for it; most lay only on a press.
     fn opening(&self, _eyes: &dyn Eyes, _path: &str, _s: &PipelineSettings) -> Opening {
         Opening::Stays
+    }
+    /// What it lays as its block or the photo rests on `rested`: what it keeps for the photo as `read_on` renders it.
+    fn rest(&self, _eyes: &dyn Eyes, _path: &str, _read_on: &PipelineSettings, rested: PipelineSettings) -> PipelineSettings {
+        rested
     }
 }
 
@@ -125,6 +131,19 @@ impl Automation for Balance {
             None => Opening::Stays,
         }
     }
+
+    /// A rest lays Settings' choice on the filters the photo keeps, then on the reading kept for it, as a press lays it;
+    /// the key of the choice laid lays it all, the others nothing.
+    fn rest(&self, eyes: &dyn Eyes, path: &str, read_on: &PipelineSettings, rested: PipelineSettings) -> PipelineSettings {
+        let next = match Found::kept(read_on, Modes::current()).balance {
+            Some((outcome, auto)) => balance::pressed(&outcome, &rested, auto),
+            None => rested.clone(),
+        };
+        if balance::rest_choice(&next) != Some(self.0) {
+            return rested;
+        }
+        balance::rest_read(next, eyes.kept_balance(path, read_on).as_ref())
+    }
 }
 
 /// Auto White Point: the photo's lights laid on white, read before any Lighting move.
@@ -160,5 +179,22 @@ impl Automation for WhitePoint {
 
     fn shown(&self, _: &PipelineSettings) -> bool {
         false
+    }
+
+    /// A photo it serves with no reading kept waits on one, kept for its rests while Settings keeps the mode on; none lays it.
+    fn opening(&self, eyes: &dyn Eyes, path: &str, s: &PipelineSettings) -> Opening {
+        match Modes::current().white && self.serves(s) && eyes.kept_white(path, s).is_none() {
+            true => Opening::Reads,
+            false => Opening::Stays,
+        }
+    }
+
+    /// A rest lays the White point the photo keeps, then the reading kept for it, while Settings keeps the mode on.
+    fn rest(&self, eyes: &dyn Eyes, path: &str, read_on: &PipelineSettings, rested: PipelineSettings) -> PipelineSettings {
+        let next = match Found::kept(read_on, Modes::current()).white {
+            Some(white) => oni_core::auto::whitened(&rested, white),
+            None => rested,
+        };
+        oni_core::auto::rest_white(next, eyes.kept_white(path, read_on))
     }
 }

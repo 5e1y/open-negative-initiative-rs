@@ -204,11 +204,15 @@ pub fn original(s: &PipelineSettings) -> PipelineSettings {
 /// A rest's balance laid as a press lays it: the choice the rest laid, or Settings' where it laid none, on `read`, the
 /// reading kept for the photo as it rests, so a Reset and a press on one choice lay one picture; with none, the rest.
 pub fn rest_read(rested: PipelineSettings, read: Option<&Outcome>) -> PipelineSettings {
-    let auto = rested.auto_balance_mode().or(crate::auto::Modes::current().balance.filter(|_| automatic(&rested)));
-    match (auto, read) {
+    match (rest_choice(&rested), read) {
         (Some(auto), Some(read)) => pressed(read, &rested, auto),
         _ => rested,
     }
+}
+
+/// The choice a rest lays its balance with: the one the rest laid, or Settings' where it laid none.
+pub fn rest_choice(rested: &PipelineSettings) -> Option<Auto> {
+    rested.auto_balance_mode().or(crate::auto::Modes::current().balance.filter(|_| automatic(rested)))
 }
 
 /// Whether Settings' automatic balance lays itself on the photo: a slide and a monochrome photo keep theirs.

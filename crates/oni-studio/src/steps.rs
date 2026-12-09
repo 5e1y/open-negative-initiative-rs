@@ -2,7 +2,8 @@
 //! `wait <ms>`, `edit`, `back`, `hundred`, `walk <n>`, `set <parameter> <value>`, `sweep <parameter> <from> <to> <notches>`,
 //! `export <file>` (the photo shown written there, no panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points), `choose <label>`,
 //! `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame
-//! shown, while a mode is armed), `pass` (the awaited mode's pass key), `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `shot <png>`,
+//! `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -23,6 +24,8 @@ pub enum Step {
     Tab(oni_params::Tab),
     Frame(i32, f32, f32),
     Choose(String),
+    Reset,
+    ResetBlock(String),
     Arm(String),
     Gesture(Vec<(f64, f64)>),
     Pass,
@@ -58,6 +61,8 @@ fn read(text: &str) -> Option<Step> {
         ["tab", name] => oni_params::Tab::ALL.into_iter().find(|t| t.name().eq_ignore_ascii_case(name)).map(Step::Tab),
         ["frame", h, _, _] => h.parse().ok().zip(number(2).zip(number(3))).map(|(h, (dx, dy))| Step::Frame(h, dx, dy)),
         ["choose", ..] => Some(Step::Choose(words[1..].join(" "))),
+        ["reset"] => Some(Step::Reset),
+        ["reset-block", ..] => Some(Step::ResetBlock(words[1..].join(" "))),
         ["arm", id] => Some(Step::Arm(id.to_string())),
         ["press", _, _] => number(1).zip(number(2)).map(|(x, y)| Step::Gesture(vec![(f64::from(x), f64::from(y))])),
         ["stroke", _, _, _, _] => number(1).zip(number(2)).zip(number(3).zip(number(4))).map(|((x0, y0), (x1, y1))| {
@@ -115,6 +120,17 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                             s.drag_frame(gpui::point(at.x + gpui::px(dx * t), at.y + gpui::px(dy * t)), cx);
                         }
                         s.release_frame(cx);
+                    }
+                });
+            }
+            Step::Reset => {
+                let _ = studio.update(cx, |s, cx| s.reset_photo(cx));
+            }
+            Step::ResetBlock(name) => {
+                let _ = studio.update(cx, |s, cx| {
+                    let block = oni_params::all().iter().find(|p| p.tab == s.tab && p.block == name).map(|p| p.block);
+                    if let Some(block) = block {
+                        s.reset_block(s.tab, block, cx);
                     }
                 });
             }

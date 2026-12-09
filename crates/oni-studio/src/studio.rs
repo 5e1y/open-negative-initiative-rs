@@ -174,7 +174,7 @@ impl Studio {
                 if this.path() != path || *this.settings() != read_on {
                     return;
                 }
-                // The balance is the one automation whose opening waits on a reading; its laying is no step.
+                // What an opening lays is no step; a White point read is only kept, for the rests.
                 if let Opening::Lays(next) = a.opening(&Reader, &path, &read_on) {
                     this.store.lay_read_balance(&path, &next);
                     this.offer();
