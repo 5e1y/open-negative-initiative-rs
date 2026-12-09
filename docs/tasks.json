@@ -17331,5 +17331,12 @@
     "status": "done",
     "title": "oni-studio: Settings' Viewing (keep the zoom, the whole roll after Prepare) and Credits, as the app's",
     "detail": "Settings gains the app's Viewing section and its Credits. Keep the zoom from one photo to the next lays `viewport::KEEP_ZOOM`, read from the preferences at launch and written as the app writes it; every opening, a walk or an edit from the gallery, now keeps the zoom centred when it is on and fits when off, as the app's `next_photo`. After Prepare, open the whole roll ends a Prepare as the app's landing does: every prepared frame selected and edited together, led by the photo shown when it was prepared, else the first; off, the first frame alone, as before. Credits say the app's three paragraphs and open each work's page (`settings_sheet::CREDITS`, made public in oni-app so one list serves both). Scripted: keep-zoom on, 100 % kept across a walk (scale 1.0 before and after); whole-roll on, a reset roll prepared from A2 opens A1, A2 and A3 together on A2; the preferences file holds both keys. Appearance, Sound, Sharing, the gamut stripes, Phone Remote and The Lens DB stay the app's."
+  },
+  {
+    "id": 5428,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Show What This Screen Cannot Show, the app's stripes on the canvas",
+    "detail": "The canvas stripes the colours the screen cannot show, as the app's: the display kernel's block takes `Params::striped` at the texture's place on the canvas, in drawable pixels, for the photo and Compare's before alike (`stripes::laid`), and while the stripes show the open view is offered again at the kernel's 30 frames a second so their phase walks, the engine reusing the pixels its last render kept for the same region. Settings' Viewing holds the switch and its note, the View menu its item, named Show or Hide as it stands; it is not kept, as in the app. A GPU check runs the studio's kernel on a grey the screen shows beside a white past its range: the grey keeps its bytes, the white is striped, and the switch off lays the plain block (its twin). On the test copy's A3, contrast and saturation raised, nothing passes Display P3 and no stripe shows, the canvas bytes equal with the switch on and off."
   }
 ]

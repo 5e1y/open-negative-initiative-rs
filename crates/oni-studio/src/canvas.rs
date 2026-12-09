@@ -141,6 +141,9 @@ impl Renderer {
     }
 }
 
+/// A render's sequence, its corner and width on the canvas and the canvas's height, in drawable pixels.
+type Lay = (u64, Option<(f64, f64, f64)>, u32);
+
 /// A texture the display kernel writes and GPUI samples, on one IOSurface.
 pub(crate) struct Target {
     pub(crate) buffer: Buffer,
@@ -208,9 +211,10 @@ impl Gpu {
         let e = source.extent();
         let (buffer, texture) = self.ring.next(&self.device.device, (e.w, e.h))?;
         let k = Params { ground: display::ground(theme::CANVAS_CODES), ..Params::new(Screen::DisplayP3, e.w, e.h, seq as u32) };
+        let k = crate::stripes::laid(k, placed.as_ref().map(|p| (p.x, p.y, p.width)), e.w, job.size.1);
         let view = source.view().ok_or("a resident render is one texture")?;
         self.display.run(&self.device.device, &self.device.queue, view, &k, &texture);
-        let before = self.before(&negative, job.reference.as_ref(), &laid, seq)?;
+        let before = self.before(&negative, job.reference.as_ref(), &laid, (seq, placed.as_ref().map(|p| (p.x, p.y, p.width)), job.size.1))?;
         // The histogram counts at 30 fps at most, on a render holding the whole picture.
         let due = self.counted.is_none_or(|t| t.elapsed() >= std::time::Duration::from_millis(33));
         let counting = due && placed.is_none_or(|p| p.whole) && self.display.count(&self.device.device, &self.device.queue, view, (e.w, e.h), Screen::DisplayP3, false, || {});
@@ -227,11 +231,14 @@ impl Gpu {
     }
 
     /// Compare's before on the after's view, encoded beside it; none drops the one the engine keeps.
-    fn before(&mut self, negative: &Negative, reference: Option<&PipelineSettings>, laid: &View, seq: u64) -> Result<Option<Buffer>, String> {
+    /// `at` is the after's sequence, place and canvas height, which the before's stripes lie on.
+    fn before(&mut self, negative: &Negative, reference: Option<&PipelineSettings>, laid: &View, at: Lay) -> Result<Option<Buffer>, String> {
+        let (seq, placed, height) = at;
         let Some(source) = self.engine.lock()?.before(negative, reference, Some(laid))? else { return Ok(None) };
         let e = source.extent();
         let (buffer, texture) = self.befores.next(&self.device.device, (e.w, e.h))?;
         let k = Params { ground: display::ground(theme::CANVAS_CODES), ..Params::new(Screen::DisplayP3, e.w, e.h, seq as u32) };
+        let k = crate::stripes::laid(k, placed, e.w, height);
         let view = source.view().ok_or("a before is one texture")?;
         self.display.run(&self.device.device, &self.device.queue, view, &k, &texture);
         Ok(Some(buffer))

@@ -19,7 +19,7 @@ fn lying(buffer: &Buffer, w: u32, h: u32) -> Vec<u8> {
     }
 }
 
-fn upload(device: &wgpu::Device, queue: &wgpu::Queue, pixels: &[[f32; 4]], w: u32, h: u32) -> wgpu::Texture {
+pub(crate) fn upload(device: &wgpu::Device, queue: &wgpu::Queue, pixels: &[[f32; 4]], w: u32, h: u32) -> wgpu::Texture {
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("linear"),
         size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },

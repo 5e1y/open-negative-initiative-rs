@@ -9,6 +9,7 @@ mod canvas_tests;
 mod cropping;
 mod crop_board;
 mod diagnostic;
+mod stripes;
 #[cfg(test)]
 mod equivalence;
 #[cfg(target_os = "macos")]

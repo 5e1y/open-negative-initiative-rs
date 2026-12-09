@@ -131,6 +131,7 @@ impl Studio {
             "balance" => Studio::pick_balance,
             "keep-zoom" => Studio::flip_keep_zoom,
             "whole-roll" => Studio::flip_whole_roll,
+            "gamut" => Studio::flip_stripes,
             _ => return,
         };
         pick(self, i, cx);
@@ -169,6 +170,8 @@ impl Studio {
             .child(said(tr("Off, each photo opens fitted to the canvas. On, it opens at the zoom of the last one, centred, to compare grain across a roll.")))
             .child(switch("whole-roll", tr("After Prepare, open the whole roll"), whole, Studio::flip_whole_roll, cx))
             .child(said(tr("Off, a prepared roll opens on its first frame alone. On, it opens with every frame together, each edit reaching them all.")))
+            .child(switch("gamut", tr("Show what this screen cannot show"), crate::stripes::on(), Studio::flip_stripes, cx))
+            .child(said(tr("Stripes over the colours this screen cannot show.")))
             .into_any_element()
     }
 

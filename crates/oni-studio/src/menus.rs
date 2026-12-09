@@ -13,7 +13,7 @@ actions!(
     [
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
         Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare, History, Welcome,
-        SavePreset, EditPresets, ImportPresets, PastePresetCode, ShowPresetsFolder, Manual, DiagnosticLog, Year
+        SavePreset, EditPresets, ImportPresets, PastePresetCode, ShowPresetsFolder, Manual, DiagnosticLog, Year, Stripes
     ]
 );
 
@@ -38,6 +38,7 @@ pub struct Titles {
     trash_open: bool,
     comparing: bool,
     history: bool,
+    stripes: bool,
 }
 
 /// The menus and their shortcuts, laid once the app runs.
@@ -87,6 +88,7 @@ pub fn lay(cx: &App, t: &Titles) {
     let restore = if n > 1 && t.trash_open { tr!("Restore {count} Photos", count = n) } else { tr("Restore").to_string() };
     let history = if t.history { tr("Hide the History") } else { tr("Show the History") };
     let compare = if t.comparing { tr("Close Comparison") } else { tr("Compare Before/After") };
+    let stripes = if t.stripes { tr("Hide What This Screen Cannot Show") } else { tr("Show What This Screen Cannot Show") };
     let trash = if t.trash_open { tr("Close the ONI Trash") } else { tr("Open the ONI Trash") };
     let sep = MenuItem::separator;
     cx.set_menus([
@@ -109,6 +111,7 @@ pub fn lay(cx: &App, t: &Titles) {
             sep(),
             item(compare, Compare),
             item(history, History),
+            item(stripes, Stripes),
             item(panel, TogglePanel),
             item(trash, ToggleTrash),
             item(tr("Crop and Straighten"), Crop),
@@ -149,6 +152,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Welcome, _w, cx| this.whats_new_again(cx)))
             .on_action(cx.listener(|_this, _: &Manual, _w, _cx| oni_app::system::open_url(&oni_app::manual::home())))
             .on_action(cx.listener(|this, _: &DiagnosticLog, _w, cx| this.show_log(cx)))
+            .on_action(cx.listener(|this, _: &Stripes, _w, cx| this.toggle_stripes(cx)))
             .on_action(cx.listener(|this, _: &Year, _w, cx| if !this.wrapped.shown { this.show_wrapped(cx) }))
             .on_action(cx.listener(|this, _: &Export, _w, cx| this.toggle_export_sheet(cx)))
             .on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx)))
@@ -195,7 +199,7 @@ impl Studio {
         let pasting = self.targets().len();
         let (panel_hidden, trash_open) = (self.panel_hidden, self.trash_open);
         let comparing = self.split.is_some();
-        let t = Titles { filter: self.filter, editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing, history: self.history_shown };
+        let t = Titles { filter: self.filter, editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing, history: self.history_shown, stripes: crate::stripes::on() };
         if self.menus_laid.as_ref() != Some(&t) {
             lay(cx, &t);
             self.menus_laid = Some(t);
