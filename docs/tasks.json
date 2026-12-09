@@ -17163,5 +17163,12 @@
     "status": "done",
     "title": "oni-studio: Auto White Balance over the selection, Each or Average",
     "detail": "A balance segment pressed in the editor while the gallery's selection holds the open photo and others asks Each or Average in the app's words (Original lays at once, reading nothing); every target is read off the interface thread, the reading kept for it or `measuring::measured`, the open photo on its live settings and the others on their sidecars, then `EditorStore::lay_balance` lays it as one step, the other photos rewritten off the thread and landed as a paste to roll is. Step `balance <choice> <0|1>`. Seen live on A1 to A3: Average Warm gave the three the same filters, Each Neutral three of their own, and ⌘Z from the gallery took an Average Cold back to them."
+  },
+  {
+    "id": 5404,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Flat-field Apply to Selection",
+    "detail": "The Film tab's Flat-field block gains Apply to Selection while the flat-field is on and the gallery's selection holds other photos than the open one: `EditorStore::apply_flat_field` writes the open photo's flat-field on them as one step, rewritten off the interface thread; the parked rewrites of a gesture on several photos now run through one `parked_off`, the balance's included. Step `flat-apply`. Seen live: A1's flat-field turned on and applied, A2 and A3 carry it."
   }
 ]

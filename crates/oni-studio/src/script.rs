@@ -13,7 +13,8 @@
 //! save`, `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
 //! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`. `compare` turns
 //! Compare Before/After on and off, `split <fraction>` lays its split. `balance <choice> <0 Each|1 Average>`
-//! balances the selection the editor opened from, unasked.
+//! balances the selection the editor opened from, unasked. `flat-apply` writes the open photo's flat-field on the
+//! rest of the selection.
 
 use std::path::PathBuf;
 
@@ -50,6 +51,7 @@ pub enum Step {
     NewRoll,
     TrashView,
     Compare,
+    FlatApply,
     Balance(String, usize),
     Split(f32),
     Setting(String, usize),
@@ -120,6 +122,7 @@ fn read(text: &str) -> Option<Step> {
         ["new-roll"] => Some(Step::NewRoll),
         ["trash-view"] => Some(Step::TrashView),
         ["compare"] => Some(Step::Compare),
+        ["flat-apply"] => Some(Step::FlatApply),
         ["balance", auto, strategy] => Some(Step::Balance(auto.to_string(), strategy.parse().ok()?)),
         ["split", f] => f.parse().ok().map(Step::Split),
         ["settings"] => Some(Step::Settings),

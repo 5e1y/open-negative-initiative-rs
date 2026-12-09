@@ -88,7 +88,25 @@ impl Studio {
             .on_click(cx.listener(|this, _e, _w, cx| this.load_mask(cx)))
             .px(px(theme::SPACE_SM));
         rows.push(div().flex().gap(px(theme::SPACE_XS)).child(take).child(load).into_any_element());
+        if on && !self.flat_picked().is_empty() {
+            let apply = segment("photo-flat-apply".into(), tr("Apply to Selection").to_string(), true);
+            rows.push(apply.on_click(cx.listener(|this, _e, _w, cx| this.apply_flat(cx))).into_any_element());
+        }
         rows
+    }
+
+    /// The gallery's selection but the open photo, which Apply to Selection writes the flat-field on.
+    fn flat_picked(&self) -> Vec<String> {
+        self.selected.iter().filter(|&&i| i != self.index).map(|&i| self.paths[i].clone()).collect()
+    }
+
+    /// The open photo's flat-field written on the rest of the selection as one step, off the interface thread.
+    pub fn apply_flat(&mut self, cx: &mut Context<Self>) {
+        let picked = self.flat_picked();
+        self.store.defer_rewrites(true);
+        self.store.apply_flat_field(&picked);
+        self.store.defer_rewrites(false);
+        self.parked_off(cx);
     }
 
     /// A script's word on the open photo's flat-field: `on`, `off`, `take`, or a picture's path to load.

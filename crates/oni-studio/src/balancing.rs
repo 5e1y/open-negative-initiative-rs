@@ -87,6 +87,11 @@ impl Studio {
         if let Ok(Some(failure)) = &laid {
             self.notice = Some(crate::eyes::said(failure));
         }
+        self.parked_off(cx);
+    }
+
+    /// The rewrites a gesture on several photos parked, run off the interface thread and landed as a paste's.
+    pub fn parked_off(&mut self, cx: &mut Context<Self>) {
         let Some(deferred) = self.store.parked() else { return self.pasted(cx) };
         let (tx, rx) = futures::channel::oneshot::channel();
         let _ = std::thread::Builder::new().name("balance writes".into()).spawn(move || drop(tx.send(deferred.run())));
