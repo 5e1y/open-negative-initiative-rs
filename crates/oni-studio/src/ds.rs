@@ -108,18 +108,32 @@ pub fn bar_key_inked(id: impl Into<SharedString>, glyph: &str, word: impl Into<S
 /// its glyph where it has one; out of reach it keeps its face and fades its legend.
 pub fn cap(id: impl Into<SharedString>, glyph: Option<&str>, legend: &str, accent: bool, enabled: bool) -> Stateful<Div> {
     let id = id.into();
-    let face = c(if accent && enabled { theme::ACCENT } else { theme::KEYCAP });
-    let shade = |by: f32| Hsla { l: (face.l + by).clamp(0.0, 1.0), ..face };
-    let ground = linear_gradient(180.0, linear_color_stop(shade(-0.015), 0.0), linear_color_stop(shade(0.02), 1.0));
-    let lip = div().absolute().top_0().left(px(3.0)).right(px(3.0)).h(px(1.0)).bg(shade(0.06));
+    let albedo = if accent && enabled { theme::ACCENT } else { theme::KEYCAP };
     let height = if glyph.is_some() { theme::BAR_KEY } else { theme::TABS_HEIGHT };
     let key = div().id(id.clone()).relative().h(px(height)).min_w(px(height)).px(px(theme::SPACE_SM)).flex().flex_col().items_center().justify_center();
-    let key = key.rounded(px(8.4)).bg(ground).border_1().border_color(c(theme::SOCKET)).text_color(c(theme::SELECTED));
+    let (top, foot) = (theme::KEY_RING + theme::KEY_WALL, theme::KEY_RING + theme::KEY_FOOT);
+    let key = key.pt(px(top)).pb(px(foot)).rounded(px(theme::KEY_RADIUS)).bg(c(theme::SOCKET)).text_color(c(theme::SELECTED));
     let words = div().text_size(px(theme::CAPTION_SIZE)).font_weight(FontWeight::BOLD).whitespace_nowrap().child(legend.to_uppercase());
     let face = div().flex().flex_col().items_center().gap(px(theme::SPACE_XXS)).when(!enabled, |d| d.opacity(theme::DISABLED));
     let face = face.children(glyph.map(|g| icon(g, theme::ICON, theme::SELECTED))).child(words);
     let key = key.when(enabled, |d| d.cursor_pointer().active(|s| s.opacity(0.85)));
-    key.child(lip).child(face).child(probe(id.to_string()))
+    key.child(relief(albedo)).child(face).child(probe(id.to_string()))
+}
+
+/// A keycap's walls and dished face on `albedo`, filling its key inside the socket's ring.
+fn relief(albedo: u32) -> Div {
+    let lit = |k: f32| -> Hsla {
+        let a = gpui::rgba(albedo);
+        gpui::Rgba { r: (a.r * k).min(1.0), g: (a.g * k).min(1.0), b: (a.b * k).min(1.0), a: a.a }.into()
+    };
+    let (ring, wall, radius) = (px(theme::KEY_RING), theme::KEY_WALL, theme::KEY_RADIUS - theme::KEY_RING);
+    let walls = div().absolute().inset(ring).rounded(px(radius)).bg(lit(theme::KEY_WALLS));
+    let light = linear_gradient(180.0, linear_color_stop(lit(theme::KEY_TOP_WALL), 0.0), linear_color_stop(lit(theme::KEY_WALLS), 1.0));
+    let top = div().absolute().top(ring).left(ring).right(ring).h(px(wall + radius)).rounded_t(px(radius)).bg(light);
+    let dish = linear_gradient(180.0, linear_color_stop(lit(theme::KEY_FACE.0), 0.0), linear_color_stop(lit(theme::KEY_FACE.1), 1.0));
+    let inset = theme::KEY_RING + wall;
+    let face = div().absolute().top(px(inset)).left(px(inset)).right(px(inset)).bottom(px(theme::KEY_RING + theme::KEY_FOOT));
+    div().absolute().inset_0().child(walls).child(top).child(face.rounded(px(radius - wall + 2.0)).bg(dish))
 }
 
 /// The bar's rule between its groups.

@@ -151,6 +151,15 @@ pub const SOCKET: u32 = 0x070707ff;
 pub const DESTRUCTIVE: u32 = 0xff6961ff;
 /// Tabs: their hollow's height and the pill raised under the one taken.
 pub const TABS_HEIGHT: f32 = 40.0;
+/// A keycap lit from above: its top wall, its dished face from top to foot and its other walls, each a share of
+/// the cap's colour; the walls take the face in by their widths, past a ring of the socket.
+pub const KEY_TOP_WALL: f32 = 1.27;
+pub const KEY_FACE: (f32, f32) = (0.89, 1.11);
+pub const KEY_WALLS: f32 = 0.77;
+pub const KEY_RING: f32 = 1.0;
+pub const KEY_WALL: f32 = 3.0;
+pub const KEY_FOOT: f32 = 4.0;
+pub const KEY_RADIUS: f32 = 8.4;
 pub const PILL: u32 = 0x323232ff;
 /// What cannot act keeps its face and fades its ink; a tab not taken fades less.
 pub const DISABLED: f32 = 0.36;

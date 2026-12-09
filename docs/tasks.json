@@ -17959,5 +17959,12 @@
     "status": "done",
     "title": "Studio: words keep their face's weight, CoreGraphics' font smoothing off; the help mark laid at 14 pt as the app's",
     "detail": "The studio asked ONI Sans SemiBold and got it (a 302 px title, the SemiBold's width, 312 for the Bold), but CoreGraphics rasterised every glyph with font smoothing, on by default in a bitmap context, thickening it about a weight: a bar word held 1067 of ink, the SemiBold's smoothed coverage, where the app's holds 964. The vendored gpui turns smoothing off where it lays no dilation (951 now). The help mark took a 24 pt square in its row, 5 pt further from its title than the app's 14 pt mark; it is laid at 14 pt, the hand still reaching it on 24."
+  },
+  {
+    "id": 5492,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the keycap lit as the app's, its top wall bright, its dished face lighter at its foot, in a socket's ring",
+    "detail": "The studio's keycap was a flat gradient in a one-point border. It is drawn in the DS from layers alone, no rasteriser: a socket's ring, walls at 0.77 of the cap's colour, a top wall at 1.27 fading into them, a face dished from 0.89 to 1.11, the shares read on the app's Edit key; the legend sits on the face, three points under its top and four over its foot."
   }
 ]
