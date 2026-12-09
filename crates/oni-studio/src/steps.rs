@@ -7,7 +7,7 @@
 //! `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on
 //! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
 //! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's),
-//! `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for
+//! `filter` (⌃L), `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for
 //! `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
@@ -44,6 +44,7 @@ pub enum Step {
     Medal(String),
     WindowDrag(i32, f32, f32),
     WindowShow(isize),
+    Filter,
     History(bool),
     Arm(String),
     Gesture(Vec<(f64, f64)>),
@@ -94,6 +95,7 @@ fn read(text: &str) -> Option<Step> {
         ["medal", n] => Some(Step::Medal(n.to_string())),
         ["window-drag", h, _, _] => h.parse().ok().zip(number(2).zip(number(3))).map(|(h, (dx, dy))| Step::WindowDrag(h, dx, dy)),
         ["window-show", n] => n.parse().ok().map(Step::WindowShow),
+        ["filter"] => Some(Step::Filter),
         ["undo"] => Some(Step::History(true)),
         ["redo"] => Some(Step::History(false)),
         ["prepare", film] => {
@@ -177,6 +179,9 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                     }
                     s.release_window();
                 });
+            }
+            Step::Filter => {
+                let _ = studio.update(cx, |s, cx| s.cycle_filter(cx));
             }
             Step::WindowShow(by) => {
                 let _ = studio.update(cx, |s, cx| s.show_frame(by, cx));

@@ -96,7 +96,7 @@ impl Studio {
                 key("export-stop", oni_i18n::tr("Stop")).on_click(move |_e, _w, _cx| stop.store(true, std::sync::atomic::Ordering::Relaxed))
             }))
             .child(key("export", oni_i18n::tr("Export")).on_click(cx.listener(|this, _e, window, cx| this.export(window, cx))))
-            .when(!self.editing, |bar| bar.child(key("edit", oni_i18n::tr("Edit")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx)))))
+            .when(!self.editing, |bar| bar.child(self.filter_key(cx)).child(key("edit", oni_i18n::tr("Edit")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx)))))
             .when(self.editing, |bar| {
                 bar.child(key("gallery", oni_i18n::tr("Gallery")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))))
                     .child(key("reset", oni_i18n::tr("Reset")).on_click(cx.listener(|this, _e, _w, cx| this.reset_photo(cx))))
@@ -302,6 +302,7 @@ pub fn run() {
                     selected: std::collections::BTreeSet::from([0]),
                     exporting: None,
                     medals,
+                    filter: None,
                     apart: std::sync::Arc::default(),
                 };
                 // The open photo's last edits written as the window closes or the app quits.

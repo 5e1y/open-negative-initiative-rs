@@ -113,7 +113,8 @@ impl Studio {
         let width = f32::from(window.viewport_size().width) - if column { theme::PANEL_WIDTH } else { 0.0 };
         let side = ((width - 2.0 * m.margin - m.gutter * (columns - 1.0)) / columns).floor().max(m.least);
         let mut grid = div().flex().flex_wrap().gap(px(m.gutter)).p(px(m.margin));
-        for (i, path) in self.paths.iter().enumerate() {
+        for i in self.shown() {
+            let path = &self.paths[i];
             let mut tile = div()
                 .id(SharedString::from(format!("tile-{i}")))
                 .size(px(side))
@@ -144,7 +145,7 @@ impl Studio {
     /// tile from the photo at `index` to it, as the Finder does.
     pub fn pick(&mut self, i: usize, clicks: usize, m: Modifiers, cx: &mut Context<Self>) {
         if m.shift {
-            self.selected = (self.index.min(i)..=self.index.max(i)).collect();
+            self.selected = self.shown().into_iter().filter(|&j| j >= self.index.min(i) && j <= self.index.max(i)).collect();
         } else if m.platform && self.selected.contains(&i) && self.selected.len() > 1 {
             self.selected.remove(&i);
             self.index = if self.index == i { self.selected.first().copied().unwrap_or(i) } else { self.index };

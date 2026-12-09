@@ -72,8 +72,9 @@ pub struct Studio {
     pub support: std::path::PathBuf,
     /// An export under way, its Stop raised between files, and the engine apart from the canvas's that writes them.
     pub exporting: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
-    /// Each photo's medal, as the tiles wear it.
+    /// Each photo's medal, as the tiles wear it, and the medal the gallery keeps, none for every photo.
     pub medals: std::collections::HashMap<String, oni_settings::Medal>,
+    pub filter: Option<oni_settings::Medal>,
     pub apart: std::sync::Arc<std::sync::OnceLock<oni_app::render::Shared>>,
 }
 
@@ -142,7 +143,7 @@ impl Studio {
 
     /// The photo `by` places along the roll, the open one's step recorded and its sidecar written first.
     pub fn walk(&mut self, by: isize, cx: &mut Context<Self>) {
-        let next = (self.index as isize + by).clamp(0, self.paths.len() as isize - 1) as usize;
+        let next = self.shown_from(self.index, by).unwrap_or(self.index);
         if next == self.index {
             return;
         }
@@ -335,9 +336,10 @@ impl Studio {
             ("left" | "right" | "up" | "down", false, shift, false) if self.prepare.placing.is_some() => drop(self.window_key(&k.key, shift, k.modifiers.alt, cx)),
             ("left" | "right" | "up" | "down", false, shift, false) => self.select_by(&k.key, shift, cx),
             ("a", true, false, false) => {
-                self.selected = (0..self.paths.len()).collect();
+                self.selected = self.shown().into_iter().collect();
                 cx.notify();
             }
+            ("l", false, _, false) if k.modifiers.control => self.cycle_filter(cx),
             ("=" | "+", true, _, false) => self.zoom_gallery(1, cx),
             ("-", true, _, false) => self.zoom_gallery(-1, cx),
             _ => {}
@@ -352,7 +354,8 @@ impl Studio {
             "up" => -(self.columns as isize),
             _ => self.columns as isize,
         };
-        self.index = (self.index as isize + by).clamp(0, self.paths.len() as isize - 1) as usize;
+        let Some(next) = self.shown_from(self.index, by) else { return };
+        self.index = next;
         if !shift {
             self.selected.clear();
         }

@@ -16,6 +16,8 @@ mod eyes;
 #[cfg(target_os = "macos")]
 mod geom;
 #[cfg(target_os = "macos")]
+mod filtering;
+#[cfg(target_os = "macos")]
 mod gallery;
 #[cfg(target_os = "macos")]
 mod histogram;
