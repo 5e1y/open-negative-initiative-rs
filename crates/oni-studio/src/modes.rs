@@ -55,8 +55,12 @@ impl Studio {
         self.armed.and_then(oni_params::mode::get)
     }
 
-    /// Its key: armed, the hand's next gesture on the photo serves it; pressed again, it lets go.
+    /// Its key: armed, the hand's next gesture on the photo serves it, a frame's own on its frame; pressed again, it lets go.
     pub fn arm(&mut self, m: &'static dyn Mode, cx: &mut Context<Self>) {
+        let arming = m.choices(self.settings()).into_iter().flatten().find(|c| c.arms.is_some());
+        if let Some(c) = arming.filter(|_| m.hand() == Hand::Frame) {
+            return self.arm_on_frame(m, c.label, cx);
+        }
         if m.tab().is_tool() {
             return if self.tab == m.tab() { self.leave_tool(false, cx) } else { self.tab_to(m.tab(), cx) };
         }
@@ -71,8 +75,13 @@ impl Studio {
             self.leave_tool(false, cx);
             return true;
         }
-        if self.armed_mode().is_some_and(|m| m.hand() == Hand::Frame) {
-            return false;
+        if let Some(m) = self.armed_mode().filter(|m| m.hand() == Hand::Frame) {
+            if oni_params::mode::riding(self.tab).is_some_and(|r| r.id() == m.id()) {
+                return false;
+            }
+            self.arm_for_tab();
+            cx.notify();
+            return true;
         }
         let was = self.armed.take().is_some();
         self.stroke.clear();

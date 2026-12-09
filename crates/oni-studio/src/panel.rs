@@ -108,7 +108,7 @@ impl Studio {
             return None;
         }
         let open = !self.block_folded(name);
-        let moved = shown.iter().any(|p| moved(p, s));
+        let moved = shown.iter().any(|p| moved(p, s)) || modes.iter().chain(&sectioned).any(|m| m.rest(s, name).is_some());
         let reset = ds::mini(format!("reset-{name}"), None, Some(text("Reset")), true).on_click(cx.listener(move |this, _e, _w, cx| {
             cx.stop_propagation();
             this.reset_block(tab, name, cx);
@@ -125,6 +125,9 @@ impl Studio {
             }
             for m in sectioned {
                 body = body.child(self.mode_keys(m, Some(name), cx));
+            }
+            if name == oni_params::mode::WINDOW {
+                body = body.child(self.window_board(cx));
             }
             let (tabs, laid) = self.channel_split(&shown, cx);
             body = body.children(tabs);
@@ -242,6 +245,11 @@ impl Studio {
                 let id = |c: &oni_params::mode::Choice| format!("choice-{}-{}", m.id(), c.label);
                 let press = |label: &'static str| cx.listener(move |this, _e, _w, cx| this.choose_on_frame(m, label, cx));
                 if let [one] = row[..] {
+                    if let Some(armed_label) = one.arms {
+                        let armed = self.armed == Some(m.id());
+                        let key = ds::flat(id(&one), None, tr(if armed { armed_label } else { one.label }), armed, true);
+                        return key.on_click(cx.listener(move |this, _e, _w, cx| this.arm(m, cx))).into_any_element();
+                    }
                     let glyph = match one.label {
                         "Rotate" => Some("rotate-90"),
                         "Mirror Horizontally" => Some("mirror"),
@@ -253,7 +261,9 @@ impl Studio {
                 let tabs = row.iter().map(|c| ds::segment(id(c), tr(c.label), c.on).on_click(press(c.label)));
                 ds::segmented().children(tabs).into_any_element()
             });
-            return div().flex().flex_col().gap(px(theme::SPACE_SM)).children(rows).into_any_element();
+            let rows: Vec<AnyElement> = rows.collect();
+            let hint = (!m.hint().is_empty() && !rows.is_empty()).then(|| ds::caption(tr(m.hint())));
+            return div().flex().flex_col().gap(px(theme::SPACE_SM)).children(hint).children(rows).into_any_element();
         }
         let label = if busy { "…" } else { tr(m.label()) };
         let arm = key(format!("mode-{}", m.id()), label, armed).flex_1();

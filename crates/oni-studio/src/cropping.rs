@@ -152,6 +152,18 @@ impl Studio {
         self.tab_to(entry.map_or(Tab::Colour, |(from, _, _)| from), cx);
     }
 
+    /// A frame's own key: armed, its frame on the photo, laid by its choice where none is placed; pressed again, the
+    /// tab's own frame back.
+    pub fn arm_on_frame(&mut self, m: &'static dyn Mode, label: &str, cx: &mut Context<Self>) {
+        if self.armed == Some(m.id()) {
+            self.arm_for_tab();
+            return cx.notify();
+        }
+        self.choose_on_frame(m, label, cx);
+        self.armed = Some(m.id());
+        cx.notify();
+    }
+
     pub fn choose_on_frame(&mut self, m: &'static dyn Mode, label: &str, cx: &mut Context<Self>) {
         let Some(scan) = self.scan(cx) else { return };
         if let Some(next) = m.choose(self.settings(), label, scan) {

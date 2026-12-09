@@ -5,10 +5,12 @@
 mod crop;
 mod dedust;
 mod film_base;
+mod window;
 
 pub use crop::Crop;
 pub use dedust::DeDust;
 pub use film_base::FilmBase;
+pub use window::{WINDOW, Window};
 
 use crate::{Eyes, Prefs, Tab};
 use oni_settings::PipelineSettings;
@@ -28,13 +30,15 @@ pub enum Hand {
     Frame,
 }
 
-/// A choice beside a mode's frame: its label, English, which is also its key, whether the photo holds it, and the
-/// block it stands in, none for the mode's own.
+/// A choice beside a mode's frame: its label, English, which is also its key, whether the photo holds it, the block
+/// it stands in, none for the mode's own, and whether it arms the mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Choice {
     pub label: &'static str,
     pub on: bool,
     pub section: Option<&'static str>,
+    /// Pressed, it arms its mode, laying what `choose` lays, or lets it go; its label while the mode is armed.
+    pub arms: Option<&'static str>,
 }
 
 /// A gesture on the photo: its points on the scan in fractions, before any crop or turn, and the scan's size in pixels.
@@ -161,6 +165,11 @@ pub trait Mode: Sync {
     fn choose(&self, _s: &PipelineSettings, _label: &str, _scan: (f64, f64)) -> Option<PipelineSettings> {
         None
     }
+
+    /// What a Reset of `block` lays of this mode's own, none while the photo stands at its rest there.
+    fn rest(&self, _s: &PipelineSettings, _block: &str) -> Option<PipelineSettings> {
+        None
+    }
 }
 
 /// What a finder read on a photo: its finds at each Sensitivity, from 0 to 1, and the photo with them laid.
@@ -184,7 +193,7 @@ pub struct Veil<'a> {
     pub notch: u32,
 }
 
-static MODES: [&dyn Mode; 3] = [&FilmBase, &Crop, &DeDust];
+static MODES: [&dyn Mode; 4] = [&FilmBase, &Crop, &Window, &DeDust];
 
 /// Every mode, in the panel's order.
 pub fn all() -> &'static [&'static dyn Mode] {

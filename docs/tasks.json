@@ -17791,5 +17791,12 @@
     "status": "done",
     "title": "Studio: the gallery opens on no selection, More Colour Settings one channel at a time, slider rows as tight as the app's",
     "detail": "The gallery starts with nothing selected, as the app does, so Add Folder takes the accent and Export, Reset and Trash wait for a photo; the project flow picks its first photo itself. More Colour Settings lays R, G and B tabs over one channel's four sliders, a dot on a channel moved; a slider's label line is 16 points, so its rows step 54 points as the app's."
+  },
+  {
+    "id": 5468,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the Crop tab's Measuring Window, a mode of the parameters' module",
+    "detail": "The measuring window is a frame mode of oni-params (crop.window): Set Window arms it, proposing a window inside the crop where none is placed, its frame dragged on the photo shown whole and held on it, Apply Window or Escape giving the hand back to the crop; its block's Reset lets it follow the crop again. A choice may arm its mode (Choice::arms, the label it reads while armed) and a mode may lay its own rest on a block's Reset (Mode::rest). The studio lays the block as the app does, the note, the key, Copy Window and Paste Window."
   }
 ]

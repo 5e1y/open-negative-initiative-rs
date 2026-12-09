@@ -1,4 +1,4 @@
-//! The editor's tools on a photo: a frame's corner dragged into a crop, a dust stroke kept on the scan, a version
+//! The editor's tools on a photo: a frame's corner dragged into a crop, the measuring window set and dragged, a dust stroke kept on the scan, a version
 //! kept, Compare split, a speck found and removed by Auto De-dust, and Escape stepping back one layer at a time (a
 //! tab's own mode, as Crop's frame, staying while its tab shows).
 
@@ -18,6 +18,14 @@ fn a_crop_a_dust_stroke_and_a_version_are_kept() {
         "state cropping",
         "frame 1 60 40",
         "wait 600",
+        "arm crop.window",
+        "wait 400",
+        "state window",
+        "frame 1 30 20",
+        "wait 600",
+        "keys escape",
+        "wait 400",
+        "state unwindowed",
         "arm crop.frame",
         "wait 400",
         "arm dedust.paint",
@@ -36,9 +44,13 @@ fn a_crop_a_dust_stroke_and_a_version_are_kept() {
     common::run(&root, &steps, &[]);
 
     assert_eq!(root.state("cropping")["armed"], "crop.frame", "Crop armed");
+    assert_eq!(root.state("window")["armed"], "crop.window", "Set Window arms the measuring window");
+    assert_eq!(root.state("unwindowed")["armed"], "crop.frame", "Escape gives the hand back to the crop");
     let loaded = common::loaded(&frames[0]);
     let after = loaded.settings;
     assert_ne!(after.geometry.crop, before.geometry.crop, "the corner dragged crops the frame: {:?}", after.geometry.crop);
+    let window = after.geometry.measure_window;
+    assert!(window.is_some_and(|w| Some(w) != before.geometry.measure_window), "the window's corner dragged moves it: {window:?}");
     assert!(before.corrections.is_empty(), "twin: no stroke at first");
     assert!(!after.corrections.is_empty(), "the dust stroke kept on the scan");
     assert_eq!(loaded.versions.len(), 1, "one version kept");

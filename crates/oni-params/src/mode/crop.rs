@@ -87,11 +87,11 @@ impl Mode for Crop {
 
     fn choices(&self, s: &PipelineSettings) -> Vec<Vec<Choice>> {
         let g = &s.geometry;
-        let ratios = RATIOS.iter().map(|(label, r)| Choice { label, on: g.ratio == *r, section: None }).collect();
+        let ratios = RATIOS.iter().map(|(label, r)| Choice { label, on: g.ratio == *r, section: None, arms: None }).collect();
         // A square stands no other way up.
         let orientable = g.ratio.is_some_and(|r| r != AspectRatio::Square);
-        let vertical = orientable.then(|| vec![Choice { label: VERTICAL, on: g.portrait, section: None }]);
-        let turning = |label, on| vec![Choice { label, on, section: Some(TURNS) }];
+        let vertical = orientable.then(|| vec![Choice { label: VERTICAL, on: g.portrait, section: None, arms: None }]);
+        let turning = |label, on| vec![Choice { label, on, section: Some(TURNS), arms: None }];
         // Each turn on a row of its own: their names run long in French and Spanish.
         let turns = [turning(ROTATE, false), turning(MIRROR, g.mirrored), turning(MIRROR_VERTICALLY, g.mirrored_vertically)];
         [ratios].into_iter().chain(vertical).chain(turns).collect()

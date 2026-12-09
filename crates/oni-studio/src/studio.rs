@@ -30,6 +30,8 @@ pub struct Studio {
     pub history_shown: bool,
     /// The tab a canvas tool opened from, with the open photo and its settings then, whose part the tool moves Cancel
     /// puts back.
+    /// The measuring window Copy Window took, for Paste Window.
+    pub window_board: Option<oni_settings::cg::Rect>,
     /// The channel More Colour Settings shows, 0 for red.
     pub channel_tab: usize,
     pub tool_entry: Option<(Tab, usize, oni_settings::PipelineSettings)>,

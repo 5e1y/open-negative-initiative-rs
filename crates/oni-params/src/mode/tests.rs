@@ -59,7 +59,7 @@ fn every_mode_has_its_own_key_and_sits_first_in_its_tab() {
     ids.dedup();
     assert_eq!(ids.len(), n);
     assert_eq!(crate::blocks(Tab::Colour).first(), Some(&"Film Base"));
-    assert_eq!(crate::blocks(Tab::Crop), ["Aspect Ratio", "Straighten", "Rotate & Mirror"]);
+    assert_eq!(crate::blocks(Tab::Crop), ["Aspect Ratio", "Straighten", "Rotate & Mirror", "Measuring Window"]);
     assert_eq!(riding(Tab::Crop).map(|m| m.id()), Some("crop.frame"));
     assert_eq!(riding(Tab::Dedust).map(|m| m.id()), Some("dedust.paint"));
     // Twin: the Roll tab holds no mode, so its first block is a parameter's and nothing rides it.
@@ -184,4 +184,20 @@ fn the_film_base_block_rests_folded_once_its_base_is_picked() {
     // Twin: a slide's roll offers no pick, so the person's folds decide its blocks.
     assert_eq!(FilmBase.folds(&on(ConversionMode::Positive, reference(false))), None);
     assert_eq!(DeDust.folds(&on(ConversionMode::Negative, reference(false))), None);
+}
+
+#[test]
+fn the_window_is_proposed_inside_the_crop_held_on_the_photo_and_reset_to_follow_it() {
+    let start = PipelineSettings::default();
+    assert!(start.geometry.measure_window.is_none(), "twin: no window at first");
+    let set = Window.choose(&start, "Set Window", (6000.0, 4000.0)).expect("Set Window proposes a window");
+    let proposed = set.geometry.measure_window.expect("a window placed");
+    let crop = set.geometry.crop;
+    assert!(proposed.x >= crop.x && proposed.x + proposed.width <= crop.x + crop.width + 1e-9, "inside the crop: {proposed:?}");
+    assert!(Window.choose(&set, "Set Window", (6000.0, 4000.0)).is_none(), "a placed window is left alone");
+    let past = Rect { x: 0.9, y: 0.9, width: 0.5, height: 0.5 };
+    let held = Window.framed(&set, Handle::Body, past, (6000.0, 4000.0)).expect("dragged").geometry.measure_window.unwrap();
+    assert!(held.x + held.width <= 1.0 && held.y + held.height <= 1.0, "held on the photo: {held:?}");
+    assert!(Window.rest(&set, "Aspect Ratio").is_none(), "twin: another block's reset leaves it");
+    assert!(Window.rest(&set, WINDOW).expect("its block's reset").geometry.measure_window.is_none(), "its reset lets it follow the crop");
 }
