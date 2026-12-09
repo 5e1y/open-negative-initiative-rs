@@ -44,6 +44,7 @@ mod slides;
 mod digital;
 mod landing;
 pub(in crate::app) mod autos;
+pub mod roll_measure;
 pub use model::*;
 
 /// What the measure's thread hands back.

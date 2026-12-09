@@ -46,89 +46,21 @@ impl Ctl {
             let stock = r.stock_or_default();
             let screen = s.screen;
             let aloft = s.org.after_disk.take_off();
+            let paths: Vec<String> = picked.iter().map(|f| f.path.clone()).collect();
+            let asked = roll_measure::Asked { frames: paths.clone(), film, window, mask, stock, modes, open: open.zip(Some(live)) };
             let job: Job = Box::new(move || {
-                let paths: Vec<String> = picked.iter().map(|f| f.path.clone()).collect();
-                let common = CaptureExposure::common(&paths.iter().map(|p| CaptureExposure::read(Path::new(p))).collect::<Vec<_>>());
-                let stops = |path: &str| match (common, CaptureExposure::read(Path::new(path))) {
-                    (Some(c), Some(own)) => own.stops() - c.stops(),
-                    _ => 0.0,
-                };
-                let m = crate::measuring::measurer();
-                // RGB passes: each band's magnification read once on the first frames, then each frame's shifts on its own preview.
-                let triplets: Vec<(String, RgbPasses)> = picked.iter().filter_map(|f| rgb_passes::named_by(&f.path).map(|p| (f.path.clone(), p))).collect();
-                let registrar = crate::passes::Registrar::new(&triplets);
-                let mut jobs: Vec<roll::Job> = Vec::new();
-                let mut frames = Vec::new();
-                let side = oni_measure::tiles::roll_tile();
-                let mut blank = Vec::new();
-                let mut readings = autos::Readings::new();
-                // What a frame is measured from: its sidecar, whether the measure may write it, and its start on the
-                // roll's film, window, mask and passes.
-                let measured_from = |path: &str| {
-                    let (before, writable) = if Some(path) == open.as_deref() {
-                        (live.clone(), true)
-                    } else {
-                        sidecar::read(Path::new(path), mosaic(path)).map(|l| (l.settings, l.writable)).unwrap_or_default()
-                    };
-                    let mut start = measuring_start(&before, film, window, mask.as_ref(), stops(path), stock.as_deref());
-                    if let Some(passes) = rgb_passes::named_by(path) {
-                        let passes = registrar.registered(path, passes);
-                        rgb_passes::hold_one(path, passes.clone());
-                        start.rgb_passes = Some(passes);
-                    }
-                    (before, writable, start)
-                };
-                for f in &picked {
-                    if stop.load(Ordering::Relaxed) {
-                        break;
-                    }
-                    let (before, writable, start) = measured_from(&f.path);
-                    if !writable {
-                        continue;
-                    }
-                    let job = roll::Job { path: f.path.clone(), before, start };
-                    // Every frame of the measure draws its tile on the measuring copy, uncropped.
-                    let start = uncropped(&job.start);
-                    let mut drawn = None;
-                    let voted = frames.len();
-                    if let Some((frame, tile, kept)) = m.and_then(|m| {
-                        m.with(&f.path, &start, |r, copy| {
-                            // Auto White Point's reading made now on the copy in hand, the frame's own framing, for the roll's end.
-                            let kept = modes.white.then(|| oni_measure::lighting_kept::kept(r, copy, &job.start)).flatten();
-                            Some((key::roll_measured(r, copy, &f.path, &start), oni_measure::tiles::tile(r, copy, &start, side), kept))
-                        })
-                    }) {
-                        if let Some(kept) = kept {
-                            readings.insert(f.path.clone(), kept);
-                        }
-                        // A frame holding nothing to place an end on, a blank one, rides on the roll without a vote.
-                        match frame {
-                            Some(frame) => frames.push(frame),
-                            None => blank.push(f.path.clone()),
-                        }
-                        jobs.push(job);
-                        if let Some(tile) = tile {
-                            drawn = trace::Drawn::of(&tile, screen).zip(negative::of(&tile));
-                        }
-                    }
+                let landed = |l: roll_measure::Landed| {
+                    let drawn = l.tile.and_then(|tile| trace::Drawn::of(tile, screen).zip(negative::of(tile)));
                     // The roll as it would combine now, sent once per frame that voted.
-                    let roll = (frames.len() > voted).then(|| roll::combined(&frames, film, None)).flatten().map(|r| (trace::Drawn::roll(&frames, &r, film), frames.len()));
-                    let landed = trace::Landed { name: oni_library::paths::name(&f.path), frame: drawn, roll };
+                    let roll = match l.roll {
+                        roll_measure::SoFar::Frames(frames, true) => roll::combined(frames, film, None).map(|r| (trace::Drawn::roll(frames, &r, film), frames.len())),
+                        _ => None,
+                    };
+                    let landed = trace::Landed { name: oni_library::paths::name(l.path), frame: drawn, roll };
                     with_shell(move |c| c.measure_progressed(session, landed));
-                }
-                let stopped = stop.load(Ordering::Relaxed);
-                // The bare film is picked in the editor, on the roll measured: until then its colour waits on it.
-                let channels = jobs.first().is_some_and(|j| j.start.camera_channels);
-                let awaiting = |r| oni_settings::frame::RollReference { awaiting_base: true, camera_channels: channels, ..r };
-                let reference = if stopped { None } else { roll::combined(&frames, film, None).map(awaiting) };
-                let mut written: Option<Written> =
-                    reference.map(|reference| jobs.iter().map(|j| (j.path.clone(), j.before.clone(), oni_core::balance::written(&reference, &j.start))).collect());
-                // The white stands on the window's white, there without the base; the balance waits on the base's pick.
-                if let Some(written) = written.as_mut() {
-                    autos::laid_on(written, oni_core::auto::Modes { balance: None, ..modes }, &readings, &stop, session);
-                }
-                let stopped = stop.load(Ordering::Relaxed);
-                let written = written.filter(|_| !stopped);
+                };
+                let laying = |done, total| with_shell(move |c| c.autos_progressed(session, done, total));
+                let roll_measure::Ended { written, blank, stopped } = roll_measure::measure(asked, &stop, landed, &laying);
                 with_shell(move |c| c.land_measure(aloft, session, written, stopped, &paths, &blank));
             });
             (job, session)

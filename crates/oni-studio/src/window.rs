@@ -173,6 +173,7 @@ fn folds(preferences: &oni_app::preferences::Preferences) -> std::collections::H
 pub fn run() {
     let roll = std::env::args_os().nth(1).map(PathBuf::from).expect("oni-studio <roll folder>");
     let paths = photos(&roll);
+    let unprepared = crate::preparing::unprepared(&paths);
     assert!(!paths.is_empty(), "the folder holds no photo");
     let support = folder("ONI_SUPPORT", "support");
     let patches = oni_app::patches::instance(&folder("ONI_CACHES", "caches"), &support);
@@ -275,6 +276,8 @@ pub fn run() {
                     listing: None,
                     reading: None,
                     notice: None,
+                    unprepared: unprepared.clone(),
+                    prepare: Default::default(),
                     prefs,
                     viewport: Default::default(),
                     grab: None,

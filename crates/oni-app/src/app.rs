@@ -91,7 +91,7 @@ mod masks;
 mod navigator;
 mod organising;
 mod help;
-pub(crate) mod prepare;
+pub mod prepare;
 mod presets;
 mod roll_tab;
 mod rolls;

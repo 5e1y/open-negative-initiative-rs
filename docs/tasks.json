@@ -16932,5 +16932,12 @@
     "status": "done",
     "title": "oni-studio: the gallery's keys, select all, a range by arrows and the tiles' rungs",
     "detail": "In the gallery ⌘A selects every photo, an arrow moves the selection to the tile it reaches and ⇧ with it adds that tile, ⌘+ and ⌘− step the tiles through the app's column rungs (oni_app::gallery::column_step, 12, 6 and 4). Step `zoom <±1>`. Checked live: 4, 6 then 12 columns."
+  },
+  {
+    "id": 5371,
+    "type": "feature",
+    "status": "done",
+    "title": "Prepare the Roll's measure shared by both shells, and the studio's Prepare",
+    "detail": "oni_app::app::prepare::roll_measure::measure reads a negative, black and white or slide roll off the interface thread, as the app's measure_roll and prepare_slides did inside their jobs: each frame on the roll's film, window, mask and stock, a negative's roll combined and every frame written on it (balance::written), a slide roll's windows from its black, Auto White Point laid on the readings the measure kept; the app's two jobs now call it and draw their trace from what it hears (SoFar), so one measure serves both shells. The studio's gallery shows a Prepare the Roll column while a photo of the folder waits on one (roll_measure::prepared, the roll card's own rule): Negative, Positive, B&W or Digital, then PREPARE ROLL measures every photo of the folder on its film type's default stock and the default window, with its progress and Stop, or writes them digital at once (EditorStore::make_digital on digital_base), landed as one step (EditorStore::land_roll), then the editor on the first frame, its film base awaited. Such a photo opens nothing: from the gallery the app's notice, from the editor's arrows the gallery comes back on it. Not yet in the studio: the window step, the stock, Digitised with and flat-field choices, the RGB passes' grouping and the folder's roll marker. Checks: a_photo_waits_on_a_prepare_until_its_roll_is_measured_or_digital (twin: a negative never measured still waits); the app's 32 Prepare, slide and new-roll window checks pass on the shared measure. Checked live in the studio on three fresh NEFs of roll #8 (measured in 4 s, the editor on the first frame, PICK FILM BASE armed, Auto White Point laid), two RW2 written digital (Neutral, Auto Soft read on opening) and three slides (positive, ONI Flat, no roll reference)."
   }
 ]

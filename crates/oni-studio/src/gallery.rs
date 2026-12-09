@@ -112,7 +112,8 @@ impl Studio {
     pub fn gallery(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement {
         let m = Metrics::GALLERY;
         let columns = self.columns as f32;
-        let width = f32::from(window.viewport_size().width);
+        let column = !self.unprepared.is_empty();
+        let width = f32::from(window.viewport_size().width) - if column { theme::PANEL_WIDTH } else { 0.0 };
         let side = ((width - 2.0 * m.margin - m.gutter * (columns - 1.0)) / columns).floor().max(m.least);
         let mut grid = div().flex().flex_wrap().gap(px(m.gutter)).p(px(m.margin));
         for (i, path) in self.paths.iter().enumerate() {
@@ -134,7 +135,8 @@ impl Studio {
             }
             grid = grid.child(tile);
         }
-        div().id("gallery").flex_1().min_h_0().overflow_y_scroll().child(grid)
+        let tiles = div().id("gallery").flex_1().h_full().overflow_y_scroll().child(grid);
+        div().flex_1().min_h_0().flex().child(tiles).when(column, |d| d.child(self.prepare_column(cx)))
     }
 
     /// A press on a tile: it alone is selected, a double click opening it; ⌘ adds or takes it away, ⇧ selects every
@@ -162,6 +164,10 @@ impl Studio {
     pub fn edit(&mut self, cx: &mut Context<Self>) {
         if self.editing {
             return;
+        }
+        if self.unprepared.contains(&self.index) {
+            self.notice = Some(oni_i18n::tr("To edit this photograph, prepare the roll first").to_string());
+            return cx.notify();
         }
         self.editing = true;
         self.viewport.next_photo(false);

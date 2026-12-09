@@ -34,6 +34,9 @@ pub struct Studio {
     /// The automation reading the photo, its key shown busy.
     pub reading: Option<&'static str>,
     pub notice: Option<String>,
+    /// The photos waiting on a Prepare, by index, and the roll's Prepare.
+    pub unprepared: std::collections::BTreeSet<usize>,
+    pub prepare: crate::preparing::Prepare,
     /// The choices Settings holds that a parameter's showing reads.
     pub prefs: Prefs,
     /// The part of the photo the canvas shows.
@@ -136,6 +139,12 @@ impl Studio {
         }
         self.index = next;
         self.reading = None;
+        if self.unprepared.contains(&next) {
+            // A photo whose roll waits on a Prepare opens nothing: the gallery comes back on it, its column on the film.
+            self.back(cx);
+            self.notice = Some(oni_i18n::tr("To edit this photograph, prepare the roll first").to_string());
+            return;
+        }
         self.viewport.next_photo(false);
         self.open(cx);
     }

@@ -3,14 +3,13 @@
 
 use super::*;
 use super::trace::{BINS, Drawn};
-use oni_settings::blocks::Gains;
 
 /// The share of a slide roll's pixels under its black: the densest its scan still resolves, under it the sensor's noise.
 const RESOLVED: f32 = 0.02;
 
 /// A slide roll's screen so far: its slides' readings summed on the window's axis, a positive's.
 #[derive(Default)]
-pub(in crate::app) struct SlideRoll {
+pub struct SlideRoll {
     sum: Vec<[f32; 3]>,
     slides: usize,
 }
@@ -42,7 +41,7 @@ impl SlideRoll {
         (0..3).filter_map(at).max().map(|i| (i as f32 + 0.5) / BINS as f32)
     }
 
-    pub fn drawn(&self) -> Option<(Drawn, usize)> {
+    pub(in crate::app) fn drawn(&self) -> Option<(Drawn, usize)> {
         (self.slides > 0).then(|| (Drawn::stacked((0..3).map(|c| self.sum.iter().map(|b| b[c]).collect()).collect(), None), self.slides))
     }
 }
@@ -76,73 +75,21 @@ impl Ctl {
             r.progress = Some((0, picked.len()));
             let (window, mask, stop, session) = (r.window, r.mask(), r.stop.clone(), r.session);
             let aloft = s.org.after_disk.take_off();
+            let paths: Vec<String> = picked.iter().map(|f| f.path.clone()).collect();
+            let film = ConversionMode::Positive;
+            let asked = roll_measure::Asked { frames: paths.clone(), film, window, mask, stock: None, modes, open: open.zip(Some(live)) };
             let job: Job = Box::new(move || {
-                let paths: Vec<String> = picked.iter().map(|f| f.path.clone()).collect();
-                let common = CaptureExposure::common(&paths.iter().map(|p| CaptureExposure::read(Path::new(p))).collect::<Vec<_>>());
-                let stops = |path: &str| match (common, CaptureExposure::read(Path::new(path))) {
-                    (Some(c), Some(own)) => own.stops() - c.stops(),
-                    _ => 0.0,
-                };
-                let m = crate::measuring::measurer();
-                let film = ConversionMode::Positive;
-                let side = oni_measure::tiles::roll_tile();
-                let mut written: Written = Vec::new();
-                let mut blank = Vec::new();
-                let mut roll = SlideRoll::default();
-                let mut readings = autos::Readings::new();
-                for f in &picked {
-                    let path = &f.path;
-                    if stop.load(Ordering::Relaxed) {
-                        break;
-                    }
-                    let before = if Some(path) == open.as_ref() {
-                        Some(live.clone())
-                    } else {
-                        sidecar::read(Path::new(path), mosaic(path)).ok().filter(|l| l.writable).map(|l| l.settings)
+                let landed = |l: roll_measure::Landed| {
+                    let drawn = l.tile.and_then(|t| Drawn::of(t, screen).zip(negative::of(t)));
+                    let shown = match l.roll {
+                        roll_measure::SoFar::Slides(roll, true) => roll.drawn(),
+                        _ => None,
                     };
-                    let mut drawn = None;
-                    let mut read_one = false;
-                    if let Some(before) = before {
-                        let start = roll::slide(&before, window, mask.as_ref(), stops(path));
-                        let seen = uncropped(&start);
-                        let read = m.and_then(|m| {
-                            m.with(path, &seen, |r, copy| {
-                                let kept = modes.white.then(|| oni_measure::lighting_kept::kept(r, copy, &start)).flatten();
-                                Some((key::slide_read(r, copy, &seen), oni_measure::tiles::tile(r, copy, &seen, side), kept))
-                            })
-                        });
-                        if let Some((read, tile, kept)) = read {
-                            if let Some(kept) = kept {
-                                readings.insert(path.clone(), kept);
-                            }
-                            drawn = tile.as_ref().and_then(|t| Drawn::of(t, screen).zip(negative::of(t)));
-                            match read {
-                                Some(read) => {
-                                    roll.add(&read.rgb);
-                                    read_one = true;
-                                }
-                                None => blank.push(path.clone()),
-                            }
-                            written.push((path.clone(), before, start));
-                        }
-                    }
-                    let shown = read_one.then(|| roll.drawn()).flatten();
-                    let landed = trace::Landed { name: oni_library::paths::name(path), frame: drawn, roll: shown };
+                    let landed = trace::Landed { name: oni_library::paths::name(l.path), frame: drawn, roll: shown };
                     with_shell(move |c| c.measure_progressed(session, landed));
-                }
-                // The decode's white at rest, the base each Source Balance rests on; the windows from the roll's black to the
-                // backlight there.
-                for (_, _, s) in &mut written {
-                    let rest = oni_measure::auto_levels::resting(film, s.density_ceiling);
-                    let levels = rest.map(|w| oni_core::balance::Suggestion { black: roll.black().unwrap_or(w.black), ..w });
-                    *s = oni_core::balance::levelled(&oni_core::balance::Balance { stops: [Gains::BASE; 3], levels }, s);
-                    s.measured_gains = None;
-                }
-                if !stop.load(Ordering::Relaxed) {
-                    autos::laid_on(&mut written, modes, &readings, &stop, session);
-                }
-                let stopped = stop.load(Ordering::Relaxed);
-                let written = (!stopped).then_some(written);
+                };
+                let laying = |done, total| with_shell(move |c| c.autos_progressed(session, done, total));
+                let roll_measure::Ended { written, blank, stopped } = roll_measure::measure(asked, &stop, landed, &laying);
                 with_shell(move |c| c.land_measure(aloft, session, written, stopped, &paths, &blank));
             });
             job

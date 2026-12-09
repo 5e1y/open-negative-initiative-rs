@@ -9,10 +9,10 @@ use oni_measure::key::Measurer;
 pub(super) type Readings = HashMap<String, oni_measure::lighting_kept::Kept>;
 
 /// Every frame `written` read for the modes and laid on what the Prepare wrote, until Stop is pressed; Auto White Point
-/// on the `readings` the measure kept.
-pub(super) fn laid_on(written: &mut Written, modes: Modes, readings: &Readings, stop: &AtomicBool, session: u64) {
+/// on the `readings` the measure kept, `progress` hearing photos done of photos.
+pub(super) fn laid_with(written: &mut Written, modes: Modes, readings: &Readings, stop: &AtomicBool, progress: &(dyn Fn(usize, usize) + Sync)) {
     let frames = written.iter().map(|(path, _, now)| (path.clone(), now.clone())).collect();
-    let found = found_on(frames, modes, Some(readings), stop, &|done, total| with_shell(move |c| c.autos_progressed(session, done, total)));
+    let found = found_on(frames, modes, Some(readings), stop, progress);
     for (path, _, now) in written.iter_mut() {
         if let Some(f) = found.get(path) {
             *now = f.laid(now);
