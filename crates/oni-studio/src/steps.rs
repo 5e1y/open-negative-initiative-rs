@@ -3,8 +3,8 @@
 //! `select <i>…`, `export <file or folder>` (the photo shown or the selection, no panel), `tab <name>`,
 //! `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points), `choose <label>`, `arm <mode>`,
 //! `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame shown, while a mode
-//! is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `shot <png>`, `quit`.
-//! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `brush <px>`, `shot <png>`,
+//! `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -28,6 +28,7 @@ pub enum Step {
     Choose(String),
     Reset,
     ResetBlock(String),
+    Brush(f64),
     Arm(String),
     Gesture(Vec<(f64, f64)>),
     Pass,
@@ -65,6 +66,7 @@ fn read(text: &str) -> Option<Step> {
         ["frame", h, _, _] => h.parse().ok().zip(number(2).zip(number(3))).map(|(h, (dx, dy))| Step::Frame(h, dx, dy)),
         ["choose", ..] => Some(Step::Choose(words[1..].join(" "))),
         ["reset"] => Some(Step::Reset),
+        ["brush", by] => by.parse().ok().map(Step::Brush),
         ["reset-block", ..] => Some(Step::ResetBlock(words[1..].join(" "))),
         ["arm", id] => Some(Step::Arm(id.to_string())),
         ["press", _, _] => number(1).zip(number(2)).map(|(x, y)| Step::Gesture(vec![(f64::from(x), f64::from(y))])),
@@ -130,6 +132,9 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                         s.release_frame(cx);
                     }
                 });
+            }
+            Step::Brush(by) => {
+                let _ = studio.update(cx, |s, cx| s.resize_brush(by, cx));
             }
             Step::Reset => {
                 let _ = studio.update(cx, |s, cx| s.reset_photo(cx));

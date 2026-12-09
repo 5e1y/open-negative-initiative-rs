@@ -289,7 +289,19 @@ impl Studio {
             row = row.child(pass.on_click(cx.listener(move |this, _e, _w, cx| this.pass(m, cx))));
         }
         let hint = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(text(m.hint()));
-        div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(row).when(armed, |d| d.child(hint)).into_any_element()
+        let brush = m.brush_sizes().map(|_| {
+            let size = |glyph: &'static str, by: f64| {
+                key(format!("brush-{glyph}"), glyph.to_string()).w(px(22.0)).h(px(22.0)).on_click(cx.listener(move |this, _e, _w, cx| this.resize_brush(by, cx)))
+            };
+            let readout = div().text_color(c(theme::TEXT_SECONDARY)).child(format!("{:.0} px", self.prefs.brush));
+            div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE))
+                .child(div().flex_1().text_color(c(theme::TEXT)).child(text("Brush size")))
+                .child(readout)
+                .child(size("−", -crate::studio::BRUSH_STEP))
+                .child(size("+", crate::studio::BRUSH_STEP))
+        });
+        let col = div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(row).children(brush);
+        col.when(armed, |d| d.child(hint)).into_any_element()
     }
 
     /// The chosen entry on a key; pressed, the list of every entry, by group.

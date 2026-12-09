@@ -90,6 +90,10 @@ pub trait Mode: Sync {
     fn brush(&self, _prefs: Prefs) -> Option<f64> {
         None
     }
+    /// The brush's radii the hand picks among, least and most, and the one a double click lays.
+    fn brush_sizes(&self) -> Option<(f64, f64, f64)> {
+        None
+    }
     /// A gesture on the photo, read off the interface thread.
     fn read(&self, eyes: &dyn Eyes, path: &str, s: &PipelineSettings, gesture: &Gesture, prefs: Prefs) -> Option<Picked>;
     /// What a reading lays on the photo as it stands.

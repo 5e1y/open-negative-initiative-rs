@@ -16904,5 +16904,12 @@
     "status": "done",
     "title": "oni-studio: the gallery selects several photos and exports them into a folder",
     "detail": "The gallery keeps a selection, the photo at its index always in it: a press selects one tile, a double click opening it; ⌘ adds a tile or takes it away, ⇧ selects every tile from the index to it, as the Finder does; going back from the editor selects the photo left. Export writes the editor's photo, or the gallery's selection as their sidecars keep them: one photo through the save panel, several into a folder macOS's panel picks, each under its line's name (export::clash::destinations). A clash is asked about through the system's alert with the app's own words (clash::notice): Replace when every clash is an earlier export of ONI's, Rename the Finder's way as soon as another file stands there; one file's earlier export is replaced unasked, the save panel having asked. The step `export` takes a folder for a selection, `select <i>…` lays one. Checked on two frames of roll #8: two JPEGs, a second export replacing them, a stranger's file at one name renaming both as the app does."
+  },
+  {
+    "id": 5367,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-params: a mode carries its brush's sizes; the studio's brush size keys",
+    "detail": "The Mode trait gains brush_sizes, the radii the hand picks among and the one a double click lays; De-dust's are Correction::RADIUS_RANGE and DEFAULT_RADIUS. The studio shows a Brush size row under a brushed mode's key, its readout in pixels and − and + keys, and ] and [ grow and shrink the armed brush, 4 px a press as the app's Bigger Brush; the size is kept under correctionBrushRadius, the app's own key, for every photo and launch. A step `brush <px>` moves it. Checked live: two presses of 8 took the brush from 12 to 28 px, written to the preferences."
   }
 ]

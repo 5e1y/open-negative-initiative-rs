@@ -58,6 +58,11 @@ impl Mode for DeDust {
         Some(prefs.brush)
     }
 
+    fn brush_sizes(&self) -> Option<(f64, f64, f64)> {
+        let (least, most) = oni_settings::frame::Correction::RADIUS_RANGE;
+        Some((least, most, oni_settings::frame::Correction::DEFAULT_RADIUS))
+    }
+
     fn read(&self, _eyes: &dyn Eyes, _path: &str, _s: &PipelineSettings, gesture: &Gesture, prefs: Prefs) -> Option<Picked> {
         let mut g = gesture.clone();
         let last = *g.points.last()?;

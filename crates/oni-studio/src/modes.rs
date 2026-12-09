@@ -24,6 +24,14 @@ impl Studio {
         self.command(Command::Write(Box::new(next)), cx);
     }
 
+    /// The armed mode's brush grown or shrunk by `by` pixels within its sizes, kept for every photo and launch.
+    pub fn resize_brush(&mut self, by: f64, cx: &mut Context<Self>) {
+        let Some((least, most, _)) = self.armed_mode().and_then(|m| m.brush_sizes()) else { return };
+        self.prefs.brush = (self.prefs.brush + by).clamp(least, most);
+        let _ = oni_app::preferences::Preferences::load(&self.support).set(oni_app::preferences::BRUSH_RADIUS, self.prefs.brush.into());
+        cx.notify();
+    }
+
     /// The mode the tab shown rides, else the one the open photo waits on: armed as a photo opens or a tab shows.
     pub fn arm_for_tab(&mut self) {
         let s = self.settings();

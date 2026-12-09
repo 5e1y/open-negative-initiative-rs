@@ -14,6 +14,9 @@ use std::cell::Cell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
+/// What a bracket key or a brush key moves the brush by, in pixels of the scan, as the app's Bigger Brush does.
+pub const BRUSH_STEP: f64 = 4.0;
+
 pub struct Studio {
     pub store: EditorStore,
     pub paths: Vec<String>,
@@ -298,6 +301,8 @@ impl Studio {
                 }
             }
             ("enter", false, _, false) => self.edit(cx),
+            ("]", false, _, true) => self.resize_brush(BRUSH_STEP, cx),
+            ("[", false, _, true) => self.resize_brush(-BRUSH_STEP, cx),
             ("left" | "right" | "up" | "down", false, _, false) => self.select_by(&k.key, cx),
             _ => {}
         }
