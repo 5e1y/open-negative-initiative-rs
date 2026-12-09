@@ -17938,5 +17938,12 @@
     "status": "done",
     "title": "Studio: Set Window carries its latch's lamp, one lamp for every latch",
     "detail": "The measuring window's key shows the lamp after its word that the app's latching key carries, dark at rest and lit while the window is armed; the Settings switch lays the same design-system lamp (ds::lamp) instead of its own."
+  },
+  {
+    "id": 5489,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a scripted shot of a window others hide is taken, not awaited for ever",
+    "detail": "gpui presents a window only from its display link, which it stops while others hide the window, or when AppKit displays its layer: a shot asked of a hidden window waited for a frame that never came. The shot step asks AppKit to display the layer, the size moved by a point and back, so the frame is presented and taken at the window's own size."
   }
 ]

@@ -286,6 +286,16 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 shot::take(path, move || {
                     let _ = tx.send(());
                 });
+                // gpui presents a window others hide only when AppKit displays its layer, which a resize asks for.
+                cx.update(|cx| {
+                    if let Some(w) = cx.windows().first().copied() {
+                        let _ = w.update(cx, |_, window, _| {
+                            let size = window.viewport_size();
+                            window.resize(gpui::size(size.width, size.height + gpui::px(1.0)));
+                            window.resize(size);
+                        });
+                    }
+                });
                 let _ = studio.update(cx, |_, cx| cx.notify());
                 let _ = rx.await;
             }
