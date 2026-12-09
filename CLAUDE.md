@@ -277,6 +277,8 @@ arrives by updating that copy, never from the system.
 - **The loop stays under a minute, build and checks included.** The dev profile is incremental, the
   workspace at opt-level 1 and every dependency at 3. The Slint interface is its own crate (`oni-ui`),
   so a Rust change never rebuilds it.
+- **The engine is its own crate** (`oni-engine`, no toolkit): the GPUI studio builds on it and never on oni-app, so a Slint or
+  oni-app edit never rebuilds the studio (`docs/research/build-speed.md`).
 - **One feature set for every command**: every crate depends on `oni-hack` (cargo-hakari), so `cargo run`,
   `scripts/check` and a one-crate test never rebuild Slint for another feature set. After any dependency
   change, run `cargo hakari generate && cargo hakari manage-deps`. The phone-link crates stay outside it.
