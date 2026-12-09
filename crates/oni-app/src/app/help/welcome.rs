@@ -2,7 +2,7 @@
 //! the screens and plays each gift's take, the GPU handed nothing; a check holds the clock and steps it.
 
 mod picture;
-mod screens;
+pub mod screens;
 
 use super::reels;
 use super::{EDITION, KIT_GIFT, WELCOME_KEY};

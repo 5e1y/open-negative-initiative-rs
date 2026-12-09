@@ -350,7 +350,7 @@ impl Ctl {
 
 mod clip;
 pub(super) mod player;
-mod reels;
-mod welcome;
+pub mod reels;
+pub mod welcome;
 #[cfg(test)]
 mod tests;

@@ -25,7 +25,7 @@ const SAFE_TOP: f32 = 100.0;
 const SAFE_BOTTOM: f32 = 512.0;
 const PAD: f32 = 24.0;
 /// The display face, for every figure, headline and label; the edge of a print.
-const DISPLAY: &str = "Zalando Sans Expanded";
+pub const DISPLAY: &str = "Zalando Sans Expanded";
 const PAPER: u32 = 0xf4f1ea;
 
 impl Studio {

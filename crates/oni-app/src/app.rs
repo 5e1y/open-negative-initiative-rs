@@ -90,7 +90,7 @@ mod loupe;
 pub mod masks;
 mod navigator;
 mod organising;
-mod help;
+pub mod help;
 pub mod prepare;
 mod presets;
 pub mod roll_tab;

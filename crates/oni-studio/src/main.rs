@@ -24,6 +24,10 @@ mod wrapped_view;
 #[cfg(target_os = "macos")]
 mod wrapped_cards;
 #[cfg(target_os = "macos")]
+mod welcome;
+#[cfg(target_os = "macos")]
+mod welcome_view;
+#[cfg(target_os = "macos")]
 mod exporting;
 #[cfg(target_os = "macos")]
 mod eyes;

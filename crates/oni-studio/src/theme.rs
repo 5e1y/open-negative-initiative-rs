@@ -78,12 +78,13 @@ pub const KNOB: f32 = 14.0;
 
 /// ONI Sans for every word read, Zalando Sans Expanded Black for the brand's screens.
 pub fn fonts() -> Vec<std::borrow::Cow<'static, [u8]>> {
-    let faces: [&'static [u8]; 5] = [
+    let faces: [&'static [u8]; 6] = [
         include_bytes!("../../oni-ui/fonts/ONISans-Regular.ttf"),
         include_bytes!("../../oni-ui/fonts/ONISans-Medium.ttf"),
         include_bytes!("../../oni-ui/fonts/ONISans-SemiBold.ttf"),
         include_bytes!("../../oni-ui/fonts/ONISans-Bold.ttf"),
         include_bytes!("../../oni-ui/fonts/ZalandoSans_Expanded-Black.ttf"),
+        include_bytes!("../../oni-ui/fonts/ONI16Mark.ttf"),
     ];
     faces.into_iter().map(std::borrow::Cow::Borrowed).collect()
 }

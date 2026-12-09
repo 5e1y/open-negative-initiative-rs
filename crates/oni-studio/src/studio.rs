@@ -1,5 +1,4 @@
-//! The editor: the store holding the open photo and its history, the canvas showing it, the panel laid from the
-//! parameters' registry, and the keys that walk the roll and the history.
+//! The editor: the open photo's store and history, its canvas, the panel laid from the parameters' registry, and the keys that walk them.
 
 use crate::canvas::{CanvasView, Job, Renderer};
 use crate::eyes::{self, Reader};
@@ -95,6 +94,7 @@ pub struct Studio {
     pub filter: Option<oni_settings::Medal>,
     pub export_sheet: crate::export_sheet::Sheet,
     pub wrapped: crate::wrapped::Wrapped,
+    pub welcome: Option<crate::welcome::Welcome>,
     pub shelf: crate::shelf::Shelf,
     pub finder: crate::finding::Finder,
     pub apart: std::sync::Arc<std::sync::OnceLock<oni_app::render::Shared>>,
@@ -347,7 +347,7 @@ impl Studio {
             _ if self.typing(window, cx) => {}
             // The sheet holds the keys while it is open, Escape closing it.
             (key, false, _, _) if self.settings_open || self.export_sheet.open => drop((key == "escape").then(|| self.close_sheets(cx))),
-            (key, false, _, _) if self.wrapped.shown => self.wrapped_key(key, cx),
+            (key, false, _, _) if self.wrapped.shown || self.welcome.is_some() => self.overlay_key(key, cx),
             ("left", false, _, true) => self.walk(-1, cx),
             ("right", false, _, true) => self.walk(1, cx),
             ("escape", false, _, true) => {

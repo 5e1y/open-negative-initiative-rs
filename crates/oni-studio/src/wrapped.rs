@@ -184,6 +184,7 @@ impl Studio {
         for (_, picture) in std::mem::take(&mut self.wrapped).pictures {
             cx.drop_image(picture, None);
         }
+        self.welcome_after_wrapped(cx);
         cx.notify();
     }
 }

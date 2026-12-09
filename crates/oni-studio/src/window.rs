@@ -147,6 +147,7 @@ impl Render for Studio {
             .children(self.settings_sheet(cx))
             .children(self.export_sheet_view(cx))
             .children(self.papers_view(cx))
+            .children(self.welcome_view(window.viewport_size(), cx))
             .children(self.wrapped_view(window.viewport_size(), cx))
     }
 }
@@ -329,6 +330,7 @@ pub fn run() {
                     settings_open: false,
                     export_sheet: Default::default(),
                     wrapped: Default::default(),
+                    welcome: None,
                     marking: false,
                     panel_hidden: false,
                     split: None,
@@ -380,6 +382,7 @@ pub fn run() {
                     async {}
                 })
                 .detach();
+                studio.welcome_at_launch(cx);
                 if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
                     studio.edit(cx);
                 }

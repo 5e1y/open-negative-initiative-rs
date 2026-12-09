@@ -12,7 +12,7 @@ actions!(
     studio,
     [
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
-        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare, History
+        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare, History, Welcome
     ]
 );
 
@@ -118,6 +118,7 @@ pub fn lay(cx: &App, t: &Titles) {
         menu(tr("Labels"), vec![item(tr("None"), NoMedal), item(tr("Gold"), Gold), item(tr("Silver"), Silver), item(tr("Bronze"), Bronze), sep(), MenuItem::action(filtered, Filter)]),
         menu(tr("Rolls"), vec![item(tr("Prepare the Roll…"), PrepareRoll), item(tr("Reset the Roll…"), ResetRoll), item(roll, NewRoll)]),
         menu(tr("Settings"), vec![item(tr("Copy Settings…"), CopySettings), item(paste, PasteSettings), item(tr("Paste to Roll"), PasteToRoll)]),
+        menu(tr("Help"), vec![item(tr("Welcome"), Welcome)]),
     ]);
 }
 
@@ -131,6 +132,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Reveal, _w, _cx| this.reveal_selected()))
             .on_action(cx.listener(|this, _: &Compare, _w, cx| this.toggle_compare(cx)))
             .on_action(cx.listener(|this, _: &History, _w, cx| this.toggle_history(cx)))
+            .on_action(cx.listener(|this, _: &Welcome, _w, cx| this.open_welcome(true, cx)))
             .on_action(cx.listener(|this, _: &Export, _w, cx| this.toggle_export_sheet(cx)))
             .on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx)))
             .on_action(cx.listener(|this, _: &Mirror, _w, cx| this.mirror(cx)))

@@ -14,11 +14,11 @@ const TRAVEL: f32 = 0.7;
 const ANNOUNCED: f32 = 2.2;
 const TURN: f32 = 0.8;
 /// The message's screen, after the four gifts'.
-pub(super) const MESSAGE: i32 = 5;
+pub const MESSAGE: i32 = 5;
 
 /// What Continue did.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(in crate::app) enum On {
+pub enum On {
     Skipped,
     Opened,
     Moved,
@@ -26,7 +26,7 @@ pub(in crate::app) enum On {
 }
 
 /// The gift a screen shows, none on the message's.
-pub(super) fn gift_of(page: i32) -> Option<usize> {
+pub fn gift_of(page: i32) -> Option<usize> {
     (1..=4).contains(&page).then(|| page as usize - 1)
 }
 
@@ -37,7 +37,7 @@ fn step(page: i32, by: i32) -> i32 {
 }
 
 /// A screen's place in the list of screens, one under the other, the Collection's taking none without its gift.
-pub(super) fn slot(page: i32) -> f32 {
+pub fn slot(page: i32) -> f32 {
     (if !KIT_GIFT && page > 2 { page - 2 } else { page - 1 }) as f32
 }
 
@@ -47,49 +47,49 @@ pub fn progress(kept: Option<&str>) -> u8 {
 }
 
 /// The welcome while it shows: its clock, its screens, its films.
-pub(in crate::app) struct Playing {
+pub struct Playing {
     /// The gifts' takes, each decoded as it plays off this thread, and the gift whose take the sheet holds a frame of.
-    pub(super) takes: Vec<Reel>,
-    pub(super) filmed: Option<usize>,
-    pub(super) began: Instant,
+    pub takes: Vec<Reel>,
+    pub filmed: Option<usize>,
+    pub began: Instant,
     /// A check's clock, in seconds, in place of the time since the welcome opened.
-    pub(super) held: Option<f32>,
+    pub held: Option<f32>,
     /// The screen shown, the one it came from, when it left it and where the list of screens stood then.
-    pub(super) page: i32,
-    pub(super) from: i32,
-    pub(super) moved: f32,
-    pub(super) origin: f32,
+    pub page: i32,
+    pub from: i32,
+    pub moved: f32,
+    pub origin: f32,
     /// When each gift was opened, on the welcome's clock; one opened on an earlier launch long before.
-    pub(super) opened: [Option<f32>; 4],
+    pub opened: [Option<f32>; 4],
     /// The sheet's size, in the window's points.
-    pub(super) size: (f32, f32),
+    pub size: (f32, f32),
     /// Where the film stands across the sheet, as a share of its width: the wrapped gift stands there.
-    pub(super) middle: f32,
+    pub middle: f32,
     /// When the message was asked past its announcement, on the welcome's clock; how far it had turned when the
     /// screens last left it, kept on it as it glides away.
-    pub(super) told: Option<f32>,
-    pub(super) left_turn: f32,
+    pub told: Option<f32>,
+    pub left_turn: f32,
     /// Whether the Wrapped over the welcome was opened from the mystery gift's key.
-    pub(super) wrapped: bool,
+    pub wrapped: bool,
     /// Whether the overture, 1.6 turning into 2.0, still plays over the first screen.
-    pub(super) overture: bool,
+    pub overture: bool,
     /// The screens' demos, each decoded as it plays off this thread.
-    pub(super) reels: Vec<Reel>,
+    pub reels: Vec<Reel>,
     /// Kept so its frames keep coming; dropped with the welcome.
-    pub(super) _timer: Timer,
+    pub _timer: Timer,
 }
 
 impl Playing {
-    pub(super) fn now(&self) -> f32 {
+    pub fn now(&self) -> f32 {
         self.held.unwrap_or_else(|| self.began.elapsed().as_secs_f32())
     }
 
-    pub(super) fn bits(&self) -> u8 {
+    pub fn bits(&self) -> u8 {
         self.opened.iter().enumerate().fold(0, |bits, (i, o)| bits | (u8::from(o.is_some()) << i))
     }
 
     /// Opens the screen's gift if it is still wrapped, at once, as it comes too; whether it did.
-    pub(super) fn open(&mut self, now: f32, still: bool) -> bool {
+    pub fn open(&mut self, now: f32, still: bool) -> bool {
         let Some(i) = gift_of(self.page).filter(|i| self.opened[*i].is_none()) else { return false };
         // With nothing moving it lies open at once.
         self.opened[i] = Some(if still { now - 1000.0 } else { now });
@@ -98,7 +98,7 @@ impl Playing {
 
     /// Continue on the screen shown, at once whatever still moves, so presses in a row run out of the welcome: the
     /// gift opened, else the next screen; on the message, its announcement turned, else the welcome left.
-    pub(super) fn on(&mut self, now: f32, still: bool) -> On {
+    pub fn on(&mut self, now: f32, still: bool) -> On {
         if std::mem::take(&mut self.overture) {
             return On::Skipped;
         }
@@ -117,25 +117,25 @@ impl Playing {
     }
 
     /// Whether the message is asked past its announcement or has turned by itself: Continue then leaves the welcome.
-    pub(super) fn said(&self, now: f32, still: bool) -> bool {
+    pub fn said(&self, now: f32, still: bool) -> bool {
         self.page == MESSAGE && (self.told.is_some() || self.turned(now, still) >= 1.0)
     }
 
     /// Whether the screen shown has come and stands still: a flick of the wheel moves one screen, and the message's
     /// keys act only on what it says once it stands. It takes its travel with nothing moving too.
-    pub(super) fn come(&self, now: f32, still: bool) -> bool {
+    pub fn come(&self, now: f32, still: bool) -> bool {
         let turn = self.turned(now, still);
         let turning = self.page == MESSAGE && turn > 0.0 && turn < 1.0;
         now - self.moved >= TRAVEL && !turning
     }
 
     /// Whether the message says what it has to say, standing still: its keys act only then.
-    pub(super) fn told_all(&self, now: f32, still: bool) -> bool {
+    pub fn told_all(&self, now: f32, still: bool) -> bool {
         self.page == MESSAGE && self.come(now, still) && self.turned(now, still) >= 1.0
     }
 
     /// Goes `by` screens, at once, the screens setting off from where they stand: on only past an opened gift.
-    pub(super) fn go(&mut self, by: i32, now: f32, still: bool) {
+    pub fn go(&mut self, by: i32, now: f32, still: bool) {
         if by > 0 && !gift_of(self.page).is_some_and(|i| self.opened[i].is_some()) {
             return;
         }
@@ -148,20 +148,20 @@ impl Playing {
     }
 
     /// Where the list of screens stands, in screens: gliding from where it stood to the screen shown.
-    pub(super) fn scroll(&self, now: f32, still: bool) -> f32 {
+    pub fn scroll(&self, now: f32, still: bool) -> f32 {
         self.origin + (slot(self.page) - self.origin) * self.travelled(now, still)
     }
 
     /// The screen whose gift the stage shows: the one shown, or while the screens glide the one they leave if its gift
     /// is still wrapped and the one shown has none to show.
-    pub(super) fn staged(&self, now: f32) -> i32 {
+    pub fn staged(&self, now: f32) -> i32 {
         let showing = |page: i32| gift_of(page).is_some_and(|i| direction::kept(i, self.opened[i].map(|o| now - o)) > 0.0);
         if !showing(self.page) && showing(self.from) { self.from } else { self.page }
     }
 
     /// How far the message has turned from its announcement to what it says: by itself once the announcement has
     /// held, at once when asked; as it was on the message the screens leave; 0 on any other screen.
-    pub(super) fn turned(&self, now: f32, still: bool) -> f32 {
+    pub fn turned(&self, now: f32, still: bool) -> f32 {
         if self.page != MESSAGE {
             return if self.from == MESSAGE { self.left_turn } else { 0.0 };
         }
@@ -173,16 +173,16 @@ impl Playing {
     }
 
     /// How far the screens have travelled from the last to this one, 0 to 1.
-    pub(super) fn travelled(&self, now: f32, still: bool) -> f32 {
+    pub fn travelled(&self, now: f32, still: bool) -> f32 {
         if still { 1.0 } else { glide(((now - self.moved) / TRAVEL).clamp(0.0, 1.0)) }
     }
 
     /// How far into its take gift `i` is while it runs, from its opening until it has faded, whichever screen shows.
-    pub(super) fn running(&self, i: usize, now: f32) -> Option<f32> {
+    pub fn running(&self, i: usize, now: f32) -> Option<f32> {
         self.opened[i].map(|opened| now - opened).filter(|since| *since < direction::take(i))
     }
 
-    pub(super) fn cue(&self, now: f32) -> Cue {
+    pub fn cue(&self, now: f32) -> Cue {
         let (page, shown) = (self.staged(now), 1.0);
         let gift = gift_of(page);
         let since = gift.and_then(|i| self.opened[i]).map(|o| now - o);
