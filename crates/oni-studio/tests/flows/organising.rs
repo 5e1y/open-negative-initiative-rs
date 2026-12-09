@@ -60,7 +60,8 @@ fn settings_open_keep_a_choice_and_close_on_escape() {
     common::roll(&root, &["A.tif"]);
     let steps = [
         "wait 2000", "settings", "wait 400", "state open", "click settings-page-4 0.5 0.5", "wait 300", "state about", "setting keep-zoom 0", "setting clicks 0", "wait 300",
-        "keys escape", "wait 400", "state closed", "settings", "wait 300", "state again",
+        "keys escape", "wait 400", "state closed", "settings", "wait 300", "state again", "click settings-whats-new 0.5 0.5", "wait 400",
+        "state news",
     ];
     common::run(&root, &steps, &[]);
 
@@ -69,6 +70,9 @@ fn settings_open_keep_a_choice_and_close_on_escape() {
     assert_eq!(root.state("about")["settings_page"], 4, "the rail's row shows About");
     assert_eq!(root.state("again")["settings_page"], 4, "the sheet opens again where it was left");
     assert_eq!(root.state("closed")["sheets"]["settings"], false, "Escape closes it");
+    let news = root.state("news");
+    assert!(news["overlays"]["welcome"] == true && news["sheets"]["settings"] == false, "About's What's New replays the welcome: {news}");
+    assert_eq!(root.state("again")["overlays"]["welcome"], false, "twin: no welcome before it");
     let prefs: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.support().join("preferences.json")).unwrap()).unwrap();
     assert_eq!(prefs[oni_engine::preferences::KEEP_ZOOM], true, "the choice kept: {prefs}");
     assert_eq!(prefs[oni_engine::preferences::SOUND_MUTED], false, "Sound's key clicks turned on: {prefs}");

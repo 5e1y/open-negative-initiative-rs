@@ -102,7 +102,11 @@ impl Studio {
             1 => editor(),
             AUTOMATIC_MODES => automatic(),
             3 => vec![part(tr("The Lens DB"), self.lens_db(cx), "").into_any_element()],
-            _ => vec![part(tr("Credits"), credits(), "").into_any_element(), part(tr("Help"), help(cx), "").into_any_element()],
+            _ => vec![
+                part(tr("Open Negative Initiative"), about(cx), "").into_any_element(),
+                part(tr("Credits"), credits(), "").into_any_element(),
+                part(tr("Help"), help(cx), "").into_any_element(),
+            ],
         };
         let done = ds::cap("settings-done", None, tr("Done"), true, true).on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)));
         let head = div().flex().items_center().justify_between().px(px(theme::SPACE_LG)).py(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
@@ -251,14 +255,24 @@ impl Studio {
     }
 }
 
+/// The version the app reports of itself on its glass, then the keys that look for a newer one and replay its notes.
+fn about(cx: &Context<Studio>) -> AnyElement {
+    let version = ds::readout(oni_engine::updates::version());
+    let check = ds::key("settings-updates", tr("Check for Updates")).on_click(cx.listener(|this, _e, window, cx| this.check_for_updates(true, window, cx)));
+    let news = ds::key("settings-whats-new", tr("What's New")).on_click(cx.listener(|this, _e, _w, cx| {
+        this.settings_open = false;
+        this.whats_new_again(cx);
+    }));
+    let keys = div().flex().flex_wrap().gap(px(theme::SPACE_XS)).child(check).child(news);
+    div().flex().flex_col().items_start().gap(px(theme::SPACE_SM)).child(version).child(keys).into_any_element()
+}
+
 /// About's credits, as the app's: what each borrowed work gives, then a key to each one's page.
 fn credits() -> AnyElement {
     let note = |t: &str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(t.to_string());
     let names = ["spektrafilm", "vkdt", "Cube++", "Heifer"];
     let keys = names.iter().zip(oni_engine::sheets::CREDITS).enumerate().map(|(i, (name, url))| {
-        let key = div().id(SharedString::from(format!("credit-{i}"))).h(px(24.0)).px(px(theme::SPACE_SM)).flex().items_center();
-        let key = key.rounded(theme::radius_badge()).bg(c(theme::KEYCAP)).text_size(px(theme::LABEL_SIZE)).cursor_pointer().child(tr(name).to_string());
-        key.on_click(move |_e, _w, _cx| oni_engine::system::open_url(url))
+        ds::key(format!("credit-{i}"), tr(name).to_string()).on_click(move |_e, _w, _cx| oni_engine::system::open_url(url))
     });
     div()
         .flex()

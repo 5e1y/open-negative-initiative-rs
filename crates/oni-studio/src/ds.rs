@@ -20,6 +20,12 @@ pub enum Tone {
     Bare,
 }
 
+/// A figure the app reports of itself, on the glass every reported figure reads on.
+pub fn readout(text: impl Into<SharedString>) -> Div {
+    let glass = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XXS)).rounded(theme::radius_badge()).bg(c(theme::CANVAS));
+    glass.font_family(theme::FAMILY).text_size(px(theme::LABEL_SIZE)).text_color(c(theme::LCD_INK)).child(text.into())
+}
+
 /// A key's height: within a line of words, regular, or on a brand screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Height {

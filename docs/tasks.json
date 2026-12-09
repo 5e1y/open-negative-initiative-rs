@@ -17924,5 +17924,12 @@
     "status": "done",
     "title": "A folder made shows its row at once; the studio's scripted steps act on the window as drawn",
     "detail": "New Folder Inside opened its name on a row that existed only once its parent was read again off the thread: a name typed before that read landed went to the window, not the row. The navigation now lays the folder it made in its parent's listing at once, in the Finder's order, the read still asked (oni_library::navigator::made, shared with the app). The studio's scripted steps draw the window before each step, as gpui draws before a key: gpui stops drawing a window others hide, so a step pressed or read a frame never drawn. The flows wait for the name's row (until renaming) instead of a fixed second."
+  },
+  {
+    "id": 5487,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: About opens on the app's version, Check for Updates and What's New, as the app's",
+    "detail": "Settings' About page begins as the app's does: the version the app reports on its glass (ds::readout), then Check for Updates and What's New, the latter closing the sheet for the welcome; the credits' keys are the design system's key rather than a key of their own."
   }
 ]
