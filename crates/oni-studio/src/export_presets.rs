@@ -6,7 +6,7 @@ use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, Entity, FontWeight, SharedString, Window, div, prelude::*, px};
 use oni_app::app::export_card::kept::{self, KEPT, Kept};
-use oni_app::preferences::Preferences;
+use oni_engine::preferences::Preferences;
 use oni_export::presets::Preset;
 use oni_export::settings::Settings;
 use oni_i18n::tr;

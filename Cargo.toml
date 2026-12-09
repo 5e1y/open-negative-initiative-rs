@@ -6,6 +6,8 @@ members = ["crates/*","crates/oni-hack"]
 exclude = ["vendor"]
 
 [workspace.package]
+# The app's version, which its caches and its about read.
+version = "2.0.5"
 edition = "2024"
 license = "GPL-3.0-or-later"
 

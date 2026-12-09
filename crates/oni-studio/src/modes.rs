@@ -28,7 +28,7 @@ impl Studio {
     pub fn resize_brush(&mut self, by: f64, cx: &mut Context<Self>) {
         let Some((least, most, _)) = self.armed_mode().and_then(|m| m.brush_sizes()) else { return };
         self.prefs.brush = (self.prefs.brush + by).clamp(least, most);
-        let _ = oni_app::preferences::Preferences::load(&self.support).set(oni_app::preferences::BRUSH_RADIUS, self.prefs.brush.into());
+        let _ = oni_engine::preferences::Preferences::load(&self.support).set(oni_engine::preferences::BRUSH_RADIUS, self.prefs.brush.into());
         cx.notify();
     }
 

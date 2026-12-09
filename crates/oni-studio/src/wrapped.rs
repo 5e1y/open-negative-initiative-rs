@@ -4,7 +4,7 @@
 use crate::studio::Studio;
 use gpui::{Context, RenderImage};
 use oni_app::app::year::{season, told_year};
-use oni_app::display::Screen;
+use oni_engine::display::Screen;
 use oni_app::wrapped::gather::Gathered;
 use oni_app::wrapped::{SWATCHES, Scene, scenes};
 use oni_library::index::{self, LibraryIndex};
@@ -60,7 +60,7 @@ impl Wrapped {
 /// `year` read as the app reads it: the library's shown rows, the trashed ones counting for nothing, their rolls and
 /// sidecars, the thumbnails' colours and the journal's gestures.
 fn read_year(support: &Path, year: i32) -> Year {
-    let at = LibraryIndex::default_path(&oni_app::system::caches());
+    let at = LibraryIndex::default_path(&oni_engine::system::caches());
     let rows = LibraryIndex::open(&at).map(|i| i.all()).unwrap_or_default();
     let hidden: HashSet<String> = index::trashed(&rows).into_iter().map(|e| e.path).collect();
     let shown = index::shown(&rows);
@@ -100,7 +100,7 @@ impl Studio {
                     continue;
                 }
                 let print = prints.get(path).cloned().or_else(|| oni_library::relink::fingerprint(Path::new(path)));
-                let read = print.and_then(|f| oni_app::thumbnails::load(&support, &f, Screen::DisplayP3));
+                let read = print.and_then(|f| oni_engine::thumbnails::load(&support, &f, Screen::DisplayP3));
                 pictures.extend(read.and_then(|(rgba, w, h)| crate::gallery::picture(rgba, w, h)).map(|p| (path.clone(), p)));
             }
             drop(tx.send((story, pictures)));

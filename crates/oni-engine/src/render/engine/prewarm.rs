@@ -5,12 +5,12 @@ use super::*;
 use oni_settings::ConversionMode;
 
 /// An edit with every finishing kernel on, the set a busy notch takes.
-pub(crate) fn busy() -> PipelineSettings {
+pub fn busy() -> PipelineSettings {
     busied(PipelineSettings::rest(ConversionMode::Negative, true))
 }
 
 /// A digital photo's busy edit: its film's effects and its virtual negative on top of every finishing kernel.
-pub(crate) fn digital_busy() -> PipelineSettings {
+pub fn digital_busy() -> PipelineSettings {
     let mut busy = busied(PipelineSettings::rest(ConversionMode::Digital, true));
     busy.grain.amount = 0.5;
     busy.halation.amount = 0.5;
@@ -136,7 +136,7 @@ impl Engine {
     }
 
     /// `prewarm` on the variants `keep` takes.
-    pub(crate) fn prewarm_where(&mut self, keep: &dyn Fn(&PipelineSettings) -> bool) {
+    pub fn prewarm_where(&mut self, keep: &dyn Fn(&PipelineSettings) -> bool) {
         for (width, height) in SIZES {
             self.prewarm_at(width, height, keep);
         }
@@ -149,7 +149,7 @@ impl Engine {
         self.graph.stats().pipelines
     }
 
-    pub(crate) fn prewarm_at(&mut self, width: usize, height: usize, keep: &dyn Fn(&PipelineSettings) -> bool) {
+    pub fn prewarm_at(&mut self, width: usize, height: usize, keep: &dyn Fn(&PipelineSettings) -> bool) {
         let Some(negative) = self.prewarm_frame(width, height) else { return };
         for s in variants().iter().filter(|s| keep(s)) {
             self.prewarm_variant(&negative, s);

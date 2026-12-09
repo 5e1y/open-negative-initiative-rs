@@ -145,7 +145,7 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub(crate) fn word(self) -> &'static str {
+    pub fn word(self) -> &'static str {
         match self {
             Kind::Notch => "notch",
             Kind::Thumbnail => "thumbnail",

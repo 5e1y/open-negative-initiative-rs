@@ -5,7 +5,7 @@ use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::prelude::FluentBuilder;
 use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, px};
-use oni_app::preferences::{self as keys, Preferences};
+use oni_engine::preferences::{self as keys, Preferences};
 use oni_core::auto::Modes;
 use oni_core::balance::Auto;
 use oni_i18n::{Language, tr};
@@ -45,7 +45,7 @@ impl Studio {
         let spoken = oni_app::language::chosen(&prefs).and_then(|l| Language::ALL.iter().position(|x| *x == l)).map_or(0, |i| i + 1);
         let modes = Modes::current();
         let balance = modes.balance.and_then(|a| Auto::ALL.iter().position(|x| *x == a)).map_or(0, |i| i + 1);
-        let whole = oni_app::render::FULL_DECODE.load(Ordering::Relaxed);
+        let whole = oni_engine::render::FULL_DECODE.load(Ordering::Relaxed);
         let languages = [tr("Automatic").to_string(), "English".into(), "Français".into(), "Español".into()];
         let filters = [tr("Temperature and Tint").to_string(), tr("C, M and Y").to_string()];
         let balances = [tr("Off"), tr("Original"), tr("Neutral"), tr("Soft"), tr("Warm"), tr("Cold")].map(str::to_string);
@@ -154,8 +154,8 @@ impl Studio {
     }
 
     fn flip_whole(&mut self, _: usize, cx: &mut Context<Self>) {
-        let whole = !oni_app::render::FULL_DECODE.load(Ordering::Relaxed);
-        oni_app::render::FULL_DECODE.store(whole, Ordering::Relaxed);
+        let whole = !oni_engine::render::FULL_DECODE.load(Ordering::Relaxed);
+        oni_engine::render::FULL_DECODE.store(whole, Ordering::Relaxed);
         self.remember(keys::FULL_DECODE, whole.into());
         cx.notify();
     }
@@ -177,7 +177,7 @@ impl Studio {
             .flex()
             .flex_col()
             .gap(px(theme::SPACE_XS))
-            .child(switch("keep-zoom", tr("Keep the zoom from one photo to the next"), oni_app::viewport::KEEP_ZOOM.load(Ordering::Relaxed), Studio::flip_keep_zoom, cx))
+            .child(switch("keep-zoom", tr("Keep the zoom from one photo to the next"), oni_engine::viewport::KEEP_ZOOM.load(Ordering::Relaxed), Studio::flip_keep_zoom, cx))
             .child(said(tr("Off, each photo opens fitted to the canvas. On, it opens at the zoom of the last one, centred, to compare grain across a roll.")))
             .child(switch("whole-roll", tr("After Prepare, open the whole roll"), whole, Studio::flip_whole_roll, cx))
             .child(said(tr("Off, a prepared roll opens on its first frame alone. On, it opens with every frame together, each edit reaching them all.")))
@@ -187,8 +187,8 @@ impl Studio {
     }
 
     fn flip_keep_zoom(&mut self, _: usize, cx: &mut Context<Self>) {
-        let keep = !oni_app::viewport::KEEP_ZOOM.load(Ordering::Relaxed);
-        oni_app::viewport::KEEP_ZOOM.store(keep, Ordering::Relaxed);
+        let keep = !oni_engine::viewport::KEEP_ZOOM.load(Ordering::Relaxed);
+        oni_engine::viewport::KEEP_ZOOM.store(keep, Ordering::Relaxed);
         self.remember(keys::KEEP_ZOOM, keep.into());
         cx.notify();
     }
@@ -227,7 +227,7 @@ fn credits() -> AnyElement {
     let keys = names.iter().zip(oni_app::app::settings_sheet::CREDITS).enumerate().map(|(i, (name, url))| {
         let key = div().id(SharedString::from(format!("credit-{i}"))).h(px(24.0)).px(px(theme::SPACE_SM)).flex().items_center();
         let key = key.rounded(theme::radius_badge()).bg(c(theme::KEYCAP)).text_size(px(theme::LABEL_SIZE)).cursor_pointer().child(tr(name).to_string());
-        key.on_click(move |_e, _w, _cx| oni_app::system::open_url(url))
+        key.on_click(move |_e, _w, _cx| oni_engine::system::open_url(url))
     });
     div()
         .flex()

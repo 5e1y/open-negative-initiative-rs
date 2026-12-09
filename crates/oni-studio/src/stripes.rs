@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use gpui::Context;
-use oni_app::display::{Params, Zebra};
+use oni_engine::display::{Params, Zebra};
 
 use crate::studio::Studio;
 
@@ -62,8 +62,8 @@ impl Studio {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oni_app::display::{self, Screen};
-    use oni_app::render::Device;
+    use oni_engine::display::{self, Screen};
+    use oni_engine::render::Device;
 
     #[test]
     fn the_stripes_lie_on_what_the_screen_cannot_show_alone() {

@@ -6,7 +6,7 @@ use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, IntoElement, PathPromptOptions, SharedString, div, prelude::*, px};
 use oni_app::app::roll_tab::{self, MaskLine};
-use oni_app::flat_fields;
+use oni_engine::flat_fields;
 use oni_core::Command;
 use oni_i18n::tr;
 use oni_params::Tab;

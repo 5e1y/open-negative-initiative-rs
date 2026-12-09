@@ -6,7 +6,7 @@ use crate::theme::{self, c};
 use gpui::{AnyElement, Context, IntoElement, SharedString, div, prelude::*, px};
 use oni_app::app::prepare::Capture;
 use oni_app::app::roll_tab::{self, MaskLine};
-use oni_app::flat_fields;
+use oni_engine::flat_fields;
 use oni_i18n::tr;
 use oni_settings::ConversionMode;
 use oni_settings::frame::FlatField;
@@ -61,7 +61,7 @@ impl Studio {
     pub fn flat(&self) -> FlatField {
         self.prepare.digitised.flat.clone().unwrap_or_else(|| {
             let read = self.paths.first().map(Path::new).and_then(|p| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).ok());
-            let kept = flat_fields::remembered(&oni_app::preferences::Preferences::load(&self.support));
+            let kept = flat_fields::remembered(&oni_engine::preferences::Preferences::load(&self.support));
             flat_fields::with_remembered(&read.map(|l| l.settings.flat_field).unwrap_or_default(), kept)
         })
     }

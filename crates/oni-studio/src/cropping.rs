@@ -5,7 +5,7 @@ use crate::geom;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, CursorStyle, Pixels, Point, div, prelude::*, px};
-use oni_app::viewport::Viewport;
+use oni_engine::viewport::Viewport;
 use oni_core::Command;
 use oni_params::{Hand, Mode};
 use oni_settings::cg::Rect;

@@ -135,10 +135,16 @@ mod tests {
         found
     }
 
+    /// The app's source folders: its engine's and its window's.
+    fn app_sources() -> Vec<std::path::PathBuf> {
+        let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        ["oni-engine", "oni-app"].iter().map(|c| crates.join(c).join("src")).collect()
+    }
+
     /// Every Rust source of the app but the files named, as (path, text).
     fn sources_but(skipped: &[&str]) -> Vec<(std::path::PathBuf, String)> {
         let mut found = Vec::new();
-        let mut dirs = vec![std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))];
+        let mut dirs = app_sources();
         while let Some(dir) = dirs.pop() {
             for entry in std::fs::read_dir(&dir).unwrap().flatten() {
                 let path = entry.path();
@@ -168,7 +174,7 @@ mod tests {
     #[test]
     fn no_line_of_the_log_names_a_file() {
         let mut found = Vec::new();
-        let mut dirs = vec![std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))];
+        let mut dirs = app_sources();
         while let Some(dir) = dirs.pop() {
             for entry in std::fs::read_dir(&dir).unwrap().flatten() {
                 let path = entry.path();

@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// Each crate the reading runs through, from the decode to the means, and the app's decode branch.
+/// Each crate the reading runs through, from the decode to the means, and the engine's decode branch.
 const READ: [&str; 13] = [
     "src",
     "../oni-pipeline/src",
@@ -14,9 +14,9 @@ const READ: [&str; 13] = [
     "../oni-decode/src",
     "../oni-libraw/csrc",
     "../oni-libraw/LIBRAW_VERSION",
-    "../oni-app/src/render/decode.rs",
-    "../oni-app/src/flat_fields.rs",
-    "../oni-app/src/patches.rs",
+    "../oni-engine/src/render/decode.rs",
+    "../oni-engine/src/flat_fields.rs",
+    "../oni-engine/src/patches.rs",
     "../../Cargo.lock",
 ];
 

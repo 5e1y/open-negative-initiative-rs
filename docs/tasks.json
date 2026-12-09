@@ -17352,5 +17352,12 @@
     "status": "done",
     "title": "docs/research/build-speed.md: the studio's build measured, where its time goes, and the plan to cut it from oni-app and Slint",
     "detail": "Measured on warm caches with real edits reverted: a studio edit builds in 3.2 s (dev) and 3.9 s (app profile), an oni-app edit in 14.0 s and 17.8 s, an oni-settings edit in 10.0 s and 22.7 s, oni-app alone taking 13.5 to 15.5 s of them; the pre-commit checks after a studio edit take about 33 s. The studio depends on all of oni-app and so on Slint and oni-ui, which it never uses: in the app profile an interface edit would make it wait on the compiled interface. It names 81 of oni-app's 123 modules; the engine's 22, 11,700 lines, touch Slint through the previews' buffer alone. The plan moves them into a crate without Slint in four steps, oni-app re-exporting each so the Slint app's paths hold, until oni-studio drops oni-app. The disk holds 12 GB free beside a 66 GB target whose caches were all used within a day."
+  },
+  {
+    "id": 5431,
+    "type": "refactor",
+    "status": "done",
+    "title": "oni-engine: the engine leaves oni-app for a crate without Slint, oni-app re-exporting each module",
+    "detail": "The 26 modules of the engine (render, display, viewport, export, heal, patches, measuring, passes, thumbnails, preferences, store, system, timing, fields, loupe and their closure, 108 files) move from oni-app to crates/oni-engine, which depends on no toolkit; oni-app keeps every path through `pub use oni_engine::<module>`, and the studio reads them from oni-engine. A RAW's stand-in is held as plain RGBA rows, made a Slint image where the canvas lays it. The app's version moves to the workspace so the thumbnails' keys keep reading it. Five tests that reach the window's code (the slider tracks, the library's counts, the launch options) move to oni-app; the checks that read the app's sources read both crates; the store's test store and the engine's held check are reachable from oni-app's checks. oni-measure's reading print names the engine's files."
   }
 ]

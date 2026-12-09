@@ -39,7 +39,7 @@ impl Studio {
         let gone: Vec<PatchKey> =
             before.corrections.iter().filter(|c| !next.corrections.iter().any(|n| n.id == c.id)).map(|c| PatchKey::of(&next, c)).collect();
         for key in &gone {
-            let _ = std::fs::remove_file(oni_app::patches::file(&oni_app::patches::caches(), *key));
+            let _ = std::fs::remove_file(oni_engine::patches::file(&oni_engine::patches::caches(), *key));
         }
         if let Some(engine) = self.renderer.engine.get().cloned().filter(|_| !gone.is_empty()) {
             // A render may hold the engine a while: it forgets off this thread.

@@ -52,7 +52,7 @@ pub fn decode(path: &Path, reading: Reading) -> Result<Decoded, String> {
 
 /// `RawDecode.alone` on its preview: the branch the bytes claim, the preview side asked of it; a RAW
 /// at LibRaw's half size, or whole when the Settings ask it, so the full resolution costs no second decode.
-pub(crate) fn alone(path: &Path, reading: Reading) -> Result<Decoded, String> {
+pub fn alone(path: &Path, reading: Reading) -> Result<Decoded, String> {
     match oni_decode::route(path) {
         oni_decode::Branch::Mosaic => mosaic(path, opening_side(), &reading),
         oni_decode::Branch::LinearRgb => {
@@ -194,7 +194,7 @@ pub fn shrunk(l: &Linear, side: f64) -> Linear {
 
 /// Red from the red pass, green from the green, blue from the blue, on the
 /// green pass's extent, the red and blue laid by their registration; a missing pass fails the frame.
-pub(crate) fn composed(lead: &Path, passes: &oni_settings::frame::RgbPasses, decode: impl Fn(&Path) -> Result<Decoded, String>) -> Result<Decoded, String> {
+pub fn composed(lead: &Path, passes: &oni_settings::frame::RgbPasses, decode: impl Fn(&Path) -> Result<Decoded, String>) -> Result<Decoded, String> {
     let beside = |name: &str| beside(lead, name);
     // A pass gone is named, never left to a decoder that would only say it cannot read it.
     let missing = [&passes.red, &passes.green, &passes.blue].map(|n| !beside(n).exists());
@@ -222,7 +222,7 @@ fn beside(lead: &Path, name: &str) -> PathBuf {
 
 /// One channel of a pass on a `w` × `h` frame through its fit, sampled bilinearly with the pass's
 /// edge held past it, as `clampedToExtent().transformed(by:)` reads it; y up as Core Image counts.
-pub(crate) fn laid(pass: &Linear, fit: &oni_settings::frame::Fit, w: usize, h: usize, channel: usize) -> Vec<f32> {
+pub fn laid(pass: &Linear, fit: &oni_settings::frame::Fit, w: usize, h: usize, channel: usize) -> Vec<f32> {
     let identity = *fit == oni_settings::frame::Fit::default();
     if identity && (pass.width, pass.height) == (w, h) {
         return pass.pixels.iter().map(|p| p[channel]).collect();
@@ -259,7 +259,7 @@ pub(crate) fn laid(pass: &Linear, fit: &oni_settings::frame::Fit, w: usize, h: u
 
 /// The container's own channels, or converted from its ColorMatrix1 when the windows were measured
 /// so; a file naming no matrix is in the working space already. `full` 0 reads the decode's width.
-pub(crate) fn linear_scan(path: &Path, side: Option<f64>, reading: Reading, full: usize) -> Result<Decoded, String> {
+pub fn linear_scan(path: &Path, side: Option<f64>, reading: Reading, full: usize) -> Result<Decoded, String> {
     let _slot = place()?;
     let mut d = oni_decode::container::linear(path, side).ok_or(tr("its samples are unreadable"))?;
     if reading.primaries_converted {
@@ -276,7 +276,7 @@ pub(crate) fn linear_scan(path: &Path, side: Option<f64>, reading: Reading, full
 }
 
 /// `plainLinear`: the file's curve undone in its profile, else the chosen encoding, else sRGB.
-pub(crate) fn plain(path: &Path, side: Option<f64>, reading: Reading) -> Result<Decoded, String> {
+pub fn plain(path: &Path, side: Option<f64>, reading: Reading) -> Result<Decoded, String> {
     let _slot = place()?;
     let mut e = oni_decode::plain::read(path, side).ok_or(tr("no image reader takes it"))?;
     if e.gain_map {

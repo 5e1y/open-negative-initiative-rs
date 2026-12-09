@@ -1,14 +1,14 @@
 //! The gallery: the roll's photos as tiles, each its sidecar developed as every gallery of ONI draws it
-//! (`oni_app::thumbnails::drawn`), on an engine apart from the canvas's and kept in the support folder.
+//! (`oni_engine::thumbnails::drawn`), on an engine apart from the canvas's and kept in the support folder.
 
 use crate::eyes;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{Context, IntoElement, Modifiers, MouseButton, MouseDownEvent, ObjectFit, ParentElement, RenderImage, SharedString, Styled, StyledImage, Window, div, img, prelude::*, px};
-use oni_app::display::Screen;
-use oni_app::gallery::Metrics;
-use oni_app::render::{self, Previews};
-use oni_app::thumbnails;
+use oni_engine::display::Screen;
+use oni_engine::gallery::Metrics;
+use oni_engine::render::{self, Previews};
+use oni_engine::thumbnails;
 use std::collections::{BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
@@ -176,7 +176,7 @@ impl Studio {
             return cx.notify();
         }
         self.editing = true;
-        self.viewport.next_photo(oni_app::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
+        self.viewport.next_photo(oni_engine::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
         self.open(cx);
         self.join_selection(cx);
     }
@@ -225,8 +225,8 @@ impl Studio {
 
     /// ⌘+ and ⌘−: the gallery's tiles one rung larger or smaller, as the app's column steps go.
     pub fn zoom_gallery(&mut self, by: i32, cx: &mut Context<Self>) {
-        self.columns = oni_app::gallery::column_step(self.columns, by);
-        let _ = oni_app::preferences::Preferences::load(&self.support).set(oni_app::preferences::GALLERY_COLUMNS, self.columns.into());
+        self.columns = oni_engine::gallery::column_step(self.columns, by);
+        let _ = oni_engine::preferences::Preferences::load(&self.support).set(oni_engine::preferences::GALLERY_COLUMNS, self.columns.into());
         cx.notify();
     }
 }

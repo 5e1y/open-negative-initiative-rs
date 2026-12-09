@@ -236,10 +236,10 @@ mod tests {
     #[test]
     fn the_redraw_waits_past_the_sidecars_write() {
         // A redraw sooner than the write renders settings the disk does not hold yet.
-        assert!(REFRESH_DELAY > crate::app::WRITE_DELAY, "{REFRESH_DELAY:?} against {:?}", crate::app::WRITE_DELAY);
-        assert_eq!((SIDE, REFRESH_DELAY, crate::app::WRITE_DELAY), (320, Duration::from_millis(2000), Duration::from_millis(400)));
+        assert!(REFRESH_DELAY > oni_settings::sidecar::WRITE_DELAY, "{REFRESH_DELAY:?} against {:?}", oni_settings::sidecar::WRITE_DELAY);
+        assert_eq!((SIDE, REFRESH_DELAY, oni_settings::sidecar::WRITE_DELAY), (320, Duration::from_millis(2000), Duration::from_millis(400)));
         // Twin: a refresh shorter than the write is refused by the same comparison.
-        assert!(!(Duration::from_millis(300) > crate::app::WRITE_DELAY));
+        assert!(!(Duration::from_millis(300) > oni_settings::sidecar::WRITE_DELAY));
     }
 
     #[test]

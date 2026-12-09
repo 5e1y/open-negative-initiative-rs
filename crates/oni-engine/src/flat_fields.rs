@@ -44,11 +44,11 @@ pub fn folder(support: &Path) -> PathBuf {
     support.join("FlatFields")
 }
 
-pub(crate) fn index(support: &Path) -> PathBuf {
+pub fn index(support: &Path) -> PathBuf {
     folder(support).join("masks.json")
 }
 
-pub(crate) fn file(support: &Path, id: &str) -> PathBuf {
+pub fn file(support: &Path, id: &str) -> PathBuf {
     folder(support).join(format!("{id}.tiff"))
 }
 

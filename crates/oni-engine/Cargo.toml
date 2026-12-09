@@ -1,0 +1,55 @@
+[package]
+name = "oni-engine"
+description = "The engine of Open Negative Initiative without its interface: render thread, view, export, measures, healing, thumbnails"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+arboard = { version = "3.6", default-features = false }
+bytemuck.workspace = true
+jpeg-decoder = "0.3"
+jpeg-encoder = "0.7"
+lcms2.workspace = true
+oni-colour.workspace = true
+oni-core = { path = "../oni-core" }
+oni-decode.workspace = true
+oni-export = { path = "../oni-export" }
+oni-fixtures.workspace = true
+oni-graph = { path = "../oni-graph" }
+oni-i18n = { path = "../oni-i18n" }
+oni-library = { path = "../oni-library" }
+oni-measure = { path = "../oni-measure" }
+oni-pipeline = { path = "../oni-pipeline" }
+oni-settings.workspace = true
+pollster.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+sha2 = "0.11"
+tiff = "0.11"
+wgpu.workspace = true
+oni-hack = { version = "0.1", path = "../oni-hack" }
+
+# The dialogs, the Trash and the pasteboard are the system's own; Linux runs the checks only.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSEvent", "NSWorkspace", "NSPasteboard", "NSWindow", "NSView", "NSResponder", "NSButton", "NSControl", "NSSound", "NSApplication", "NSImage", "NSGraphics"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSFileManager", "NSURL", "NSString", "NSError", "NSArray", "NSData", "NSUserDefaults", "NSNotification", "NSOperation", "block2"] }
+rfd = { version = "0.18", default-features = false }
+libc = "0.2"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Security_Credentials", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+rfd = { version = "0.18", default-features = false }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg", "tiff"] }
+oni-render = { path = "../oni-render" }
+png = "0.18"
+
+[lib]
+doctest = false

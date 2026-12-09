@@ -203,7 +203,7 @@ impl Studio {
 }
 
 /// The blocks folded as the app keeps them, those folded by default unless the hand opened them.
-fn folds(preferences: &oni_app::preferences::Preferences) -> std::collections::HashSet<&'static str> {
+fn folds(preferences: &oni_engine::preferences::Preferences) -> std::collections::HashSet<&'static str> {
     let kept = |b: &str| preferences.string(&format!("{}{b}", oni_app::app::folds::PREFIX));
     let all = oni_params::Tab::ALL.into_iter().flat_map(oni_params::blocks);
     all.filter(|b| oni_app::app::folds::folded(kept(b), oni_params::FOLDED.contains(b))).collect()
@@ -215,17 +215,17 @@ pub fn run() {
     let unprepared = crate::preparing::unprepared(&paths);
     assert!(!paths.is_empty(), "the folder holds no photo");
     let support = crate::diagnostic::logged(folder("ONI_SUPPORT", "support"));
-    let patches = oni_app::patches::instance(&folder("ONI_CACHES", "caches"), &support);
-    oni_app::measuring::set_folders(&support, Some(patches.clone()));
-    let preferences = oni_app::preferences::Preferences::load(&support);
-    oni_app::viewport::KEEP_ZOOM.store(preferences.bool(oni_app::preferences::KEEP_ZOOM).unwrap_or(false), std::sync::atomic::Ordering::Relaxed);
+    let patches = oni_engine::patches::instance(&folder("ONI_CACHES", "caches"), &support);
+    oni_engine::measuring::set_folders(&support, Some(patches.clone()));
+    let preferences = oni_engine::preferences::Preferences::load(&support);
+    oni_engine::viewport::KEEP_ZOOM.store(preferences.bool(oni_engine::preferences::KEEP_ZOOM).unwrap_or(false), std::sync::atomic::Ordering::Relaxed);
     preferences.auto_modes().make_current();
-    let whole = preferences.bool(oni_app::preferences::FULL_DECODE).unwrap_or(false);
-    oni_app::render::FULL_DECODE.store(whole, std::sync::atomic::Ordering::Relaxed);
+    let whole = preferences.bool(oni_engine::preferences::FULL_DECODE).unwrap_or(false);
+    oni_engine::render::FULL_DECODE.store(whole, std::sync::atomic::Ordering::Relaxed);
     oni_i18n::set(oni_app::language::resolved(oni_app::language::chosen(&preferences)));
     let stored = preferences.value(oni_measure::roll::BASE_RADIUS_KEY).and_then(|v| v.as_f64());
     let base_radius = oni_measure::pipette::radius(stored.unwrap_or(oni_measure::roll::BASE_RADIUS));
-    let brush = preferences.value(oni_app::preferences::BRUSH_RADIUS).and_then(|v| v.as_f64()).unwrap_or(oni_settings::frame::Correction::DEFAULT_RADIUS);
+    let brush = preferences.value(oni_engine::preferences::BRUSH_RADIUS).and_then(|v| v.as_f64()).unwrap_or(oni_settings::frame::Correction::DEFAULT_RADIUS);
     let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius, brush };
     let folded = folds(&preferences);
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
@@ -355,7 +355,7 @@ pub fn run() {
                     sheet,
                     sheet_frames: Default::default(),
                     sides: Default::default(),
-                    columns: oni_app::gallery::kept_columns(&preferences),
+                    columns: oni_engine::gallery::kept_columns(&preferences),
                     armed: None,
                     changes: 0,
                     stroke: Vec::new(),

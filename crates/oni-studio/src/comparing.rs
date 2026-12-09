@@ -37,7 +37,7 @@ impl Studio {
             return Some(before);
         }
         let before = oni_core::compare::reference(live);
-        let white = oni_app::measuring::white::kept(self.path(), &before);
+        let white = oni_engine::measuring::white::kept(self.path(), &before);
         Some(oni_core::auto::rest_white(before, white))
     }
 

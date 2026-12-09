@@ -6,14 +6,14 @@ use oni_i18n::tr;
 
 mod inputs;
 mod kept;
-pub(crate) use kept::{inputs_of, patches_for};
+pub use kept::{inputs_of, patches_for};
 #[cfg(test)]
 mod dedust_inquiry;
 #[cfg(test)]
-pub(crate) use kept::INPUTS_KEPT;
+pub use kept::INPUTS_KEPT;
 use kept::Kept;
 use oni_pipeline::corrections::PatchKey;
-pub(crate) mod prewarm;
+pub mod prewarm;
 pub use prewarm::Kernels;
 mod originals;
 mod tiles;
@@ -21,8 +21,8 @@ pub use tiles::Laid;
 mod view;
 mod scans;
 mod edge;
-pub(crate) use edge::rebuilt_edge;
-pub(crate) use view::{AHEAD, FULL_SCANS};
+pub use edge::rebuilt_edge;
+pub use view::{AHEAD, FULL_SCANS};
 
 /// A frame's preview, resident on the GPU, and the full frame it was reduced from.
 pub struct Negative {
@@ -95,7 +95,7 @@ pub struct Engine {
 #[derive(Clone)]
 pub struct Shared(Arc<Gated>);
 
-pub(crate) struct Gated {
+pub struct Gated {
     engine: Mutex<Engine>,
     /// The threads waiting for the engine, which a background job gives way to between its steps.
     wanted: std::sync::atomic::AtomicUsize,
@@ -131,14 +131,13 @@ impl Shared {
 
     /// Whether another thread holds the engine now, read without waiting: a check of who holds it, which no
     /// scheduling delay can blur as a timed lock can.
-    #[cfg(test)]
-    pub(crate) fn held(&self) -> bool {
+    pub fn held(&self) -> bool {
         matches!(self.0.engine.try_lock(), Err(std::sync::TryLockError::WouldBlock))
     }
 
     /// Waits until no other thread waits for the engine: the mutex is not fair, and a job relocking at
     /// once would keep the window waiting for all its steps.
-    pub(crate) fn give_way(&self) {
+    pub fn give_way(&self) {
         while self.0.wanted.load(std::sync::atomic::Ordering::SeqCst) > 0 {
             std::thread::sleep(Duration::from_millis(1));
         }
@@ -201,7 +200,7 @@ impl Shared {
     }
 
     #[cfg(test)]
-    pub(crate) fn door(&self) -> Arc<Door> {
+    pub fn door(&self) -> Arc<Door> {
         self.0.door.clone()
     }
 }

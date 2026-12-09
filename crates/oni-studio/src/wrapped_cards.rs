@@ -46,7 +46,7 @@ impl Studio {
         w.said = Some(tr("Saving your cards…").into());
         let held = w.hold();
         cx.notify();
-        let folder = share::folder(&oni_app::system::downloads(), year);
+        let folder = share::folder(&oni_engine::system::downloads(), year);
         cx.spawn_in(window, async move |this, cx| {
             let mut saved: Result<Vec<PathBuf>, String> = Ok(Vec::new());
             for i in scenes {
@@ -75,8 +75,8 @@ impl Studio {
                     Ok(saved) => {
                         if std::env::var_os("ONI_STUDIO_STEPS").is_none() {
                             match saved.as_slice() {
-                                [one] => oni_app::system::reveal(one),
-                                _ => oni_app::system::show_folder(&folder),
+                                [one] => oni_engine::system::reveal(one),
+                                _ => oni_engine::system::show_folder(&folder),
                             }
                         }
                         let cards = trn("{n} card saved", "{n} cards saved", saved.len() as u64);

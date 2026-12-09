@@ -11,14 +11,16 @@ pub struct Previews {
     stand_ins: VecDeque<(String, Arc<StandIn>)>,
 }
 
-pub(crate) const KEPT_PREVIEWS: usize = 4;
+pub const KEPT_PREVIEWS: usize = 4;
 /// The JPEGs kept: the open photo's, two either side and the one picked; about 18 MB each at 2560 px.
-pub(crate) const KEPT_STAND_INS: usize = 6;
+pub const KEPT_STAND_INS: usize = 6;
 
-/// A RAW's own JPEG framed under `geometry`, as RGBA on the screen's primaries.
+/// A RAW's own JPEG framed under `geometry`, as RGBA rows on the screen's primaries.
 pub struct StandIn {
     pub geometry: oni_settings::frame::Geometry,
-    pub pixels: slint::SharedPixelBuffer<slint::Rgba8Pixel>,
+    pub pixels: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
 }
 
 impl Default for Previews {

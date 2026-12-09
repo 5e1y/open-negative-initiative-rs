@@ -1,8 +1,8 @@
 //! The canvas GPUI samples holds the very bytes the app's display kernel writes, read where GPUI reads them.
 
 use crate::canvas::{self, Buffer};
-use oni_app::display::{self, Params, Screen};
-use oni_app::render::Device;
+use oni_engine::display::{self, Params, Screen};
+use oni_engine::render::Device;
 use objc2_core_video::{CVPixelBufferGetBaseAddress, CVPixelBufferGetBytesPerRow, CVPixelBufferLockBaseAddress, CVPixelBufferLockFlags, CVPixelBufferUnlockBaseAddress};
 
 /// The buffer's bytes as they lie in memory, row by row, its padding left out.

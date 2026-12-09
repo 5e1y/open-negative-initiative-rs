@@ -26,8 +26,8 @@ impl Ctl {
         if let Some(kept) = previews.lock().ok().and_then(|p| p.stand_in(path, &geometry)) {
             self.walk_now(path);
             self.blank_canvas();
-            self.stand(Image::from_rgba8(kept.pixels.clone()), path);
-            self.lay(None, (kept.pixels.width() as usize, kept.pixels.height() as usize));
+            self.stand(picture(&kept), path);
+            self.lay(None, (kept.width as usize, kept.height as usize));
             return true;
         }
         canvas.set_stand_in(Image::default());
@@ -72,8 +72,8 @@ impl Ctl {
     /// no render of its own.
     fn stand_in_read(&self, path: &str, made: Option<render::StandIn>) {
         let Some(made) = made else { return };
-        let (width, height) = (made.pixels.width() as usize, made.pixels.height() as usize);
-        let image = Image::from_rgba8(made.pixels.clone());
+        let (width, height) = (made.width as usize, made.height as usize);
+        let image = picture(&made);
         let previews = self.state.borrow().previews.clone();
         if let Ok(mut p) = previews.lock() {
             p.keep_stand_in(path.to_string(), made);
@@ -115,8 +115,12 @@ const DISSOLVED: std::time::Duration = std::time::Duration::from_millis(400);
 pub(in crate::app) fn framed_stand_in(path: &str, side: usize, screen: crate::display::Screen, geometry: &oni_settings::frame::Geometry) -> Option<render::StandIn> {
     let at = std::time::Instant::now();
     let (rgba, w, h) = crate::scans::stand_in(Path::new(path), side, screen, geometry)?;
-    let pixels = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&rgba, w as u32, h as u32);
     let ms = at.elapsed().as_secs_f64() * 1000.0;
     crate::timing::line(&format!("the JPEG of {} read and framed in {ms:.0} ms, {w} px wide", crate::anonymity::token(path)));
-    Some(render::StandIn { geometry: *geometry, pixels })
+    Some(render::StandIn { geometry: *geometry, pixels: rgba, width: w as u32, height: h as u32 })
+}
+
+/// A stand-in as the canvas lays it.
+fn picture(s: &render::StandIn) -> Image {
+    Image::from_rgba8(slint::SharedPixelBuffer::clone_from_slice(&s.pixels, s.width, s.height))
 }

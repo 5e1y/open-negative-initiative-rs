@@ -142,17 +142,20 @@ fn the_welcome_hands_the_gpu_nothing() {
         }
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let (src, mut sources) = (root.join("src"), Vec::new());
-    walk(&src, &mut sources);
+    let (src, engine) = (root.join("src"), root.join("../oni-engine/src"));
     let names_gpu = |p: &Path| std::fs::read_to_string(p).unwrap().contains("wgpu");
-    let own = ["app/help/welcome.rs", "app/help/welcome", "app/help/reels.rs", "app/help/reels", "stage.rs", "stage"];
-    let welcome: Vec<_> = sources.iter().filter(|p| p.strip_prefix(&src).is_ok_and(|within| own.iter().any(|o| within.starts_with(o)))).collect();
+    let mut welcome = Vec::new();
+    for (folder, own) in [(&src, ["app/help/welcome.rs", "app/help/welcome", "app/help/reels.rs", "app/help/reels"].as_slice()), (&engine, ["stage.rs", "stage"].as_slice())] {
+        let mut sources = Vec::new();
+        walk(folder, &mut sources);
+        welcome.extend(sources.into_iter().filter(|p| p.strip_prefix(folder).is_ok_and(|within| own.iter().any(|o| within.starts_with(o)))));
+    }
     assert!(welcome.len() >= 10, "the welcome's sources and the direction's are read: {welcome:?}");
-    for path in welcome {
+    for path in &welcome {
         assert!(!names_gpu(path), "{} names the GPU", path.display());
     }
     // Twin: the takes' maker does, and the app's own canvas.
-    assert!(names_gpu(&root.join("examples/welcome_stage/stage.rs")) && names_gpu(&src.join("display/gpu.rs")));
+    assert!(names_gpu(&root.join("examples/welcome_stage/stage.rs")) && names_gpu(&engine.join("display/gpu.rs")));
 }
 
 #[test]

@@ -26,8 +26,8 @@ mod busy;
 mod ahead;
 mod histogram;
 pub use door::graph;
-pub(crate) use door::app_gpu;
-pub(crate) use door::Door;
+pub use door::app_gpu;
+pub use door::Door;
 pub use {decode::*, engine::*, view::*, previews::*, worker::*, histogram::*};
 
 #[cfg(test)]

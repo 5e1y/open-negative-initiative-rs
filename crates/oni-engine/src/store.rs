@@ -86,12 +86,32 @@ pub fn rested_under(settings: &PipelineSettings, block: Block, modes: oni_core::
     }
 }
 
+/// What the checks of every window build a store on.
+pub mod testing {
+    use super::*;
+    use oni_core::Archive;
+    use std::path::{Path, PathBuf};
+
+    /// A store opened on a frame with no sidecar in a fresh folder, read as a RAW mosaic.
+    pub fn fresh(label: &str) -> (EditorStore, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("oni-app-store-{label}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let frame = dir.join("frame.NEF").to_string_lossy().into_owned();
+        std::fs::write(&frame, b"").unwrap();
+        let mut store = EditorStore::new(Archive::new(vec![frame.clone()], |_: &Path| true));
+        store.open(&frame).unwrap();
+        (store, dir)
+    }
+}
+
 #[cfg(test)]
-pub(crate) mod tests {
+mod tests {
+    use super::testing::fresh;
     use super::*;
     use oni_core::Archive;
     use oni_settings::{ConversionMode, DyeSet};
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
 
     /// A double click centres White point, Temperature and Tint whatever the automatic modes laid; twin, the photo's
     /// Reset and a block's reset lay the modes' Warm balance and White point again.
@@ -115,18 +135,6 @@ pub(crate) mod tests {
         assert_eq!(colour.print.filters(), prepared.print.filters(), "twin: the colour block's reset lays Warm again");
         let white = Block::ALL.into_iter().find(|b| b.fields().contains(&Field::WhitePoint)).expect("White point's block");
         assert_eq!(rested_under(&prepared, white, modes).print.white_point, 0.07, "twin: its block's reset the White point found");
-    }
-
-    /// A store opened on a frame with no sidecar in a fresh folder, read as a RAW mosaic.
-    pub(crate) fn fresh(label: &str) -> (EditorStore, PathBuf) {
-        let dir = std::env::temp_dir().join(format!("oni-app-store-{label}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let frame = dir.join("frame.NEF").to_string_lossy().into_owned();
-        std::fs::write(&frame, b"").unwrap();
-        let mut store = EditorStore::new(Archive::new(vec![frame.clone()], |_: &Path| true));
-        store.open(&frame).unwrap();
-        (store, dir)
     }
 
     #[test]

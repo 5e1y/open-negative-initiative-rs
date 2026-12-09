@@ -15,14 +15,14 @@ struct Gate {
 
 /// Threads pass through it for each submission or upload band; the interface thread holds it while it reconfigures.
 #[derive(Default)]
-pub(crate) struct Door {
+pub struct Door {
     gate: Mutex<Gate>,
     turn: Condvar,
 }
 
 impl Door {
     /// Waits while another thread holds the door, then counts the caller inside.
-    pub(crate) fn enter(&self) -> Result<(), String> {
+    pub fn enter(&self) -> Result<(), String> {
         let me = Some(std::thread::current().id());
         let mut g = self.gate.lock().map_err(|_| tr("the render gate failed earlier"))?;
         while g.held && g.holder != me {
@@ -32,7 +32,7 @@ impl Door {
         Ok(())
     }
 
-    pub(crate) fn leave(&self) {
+    pub fn leave(&self) {
         if let Ok(mut g) = self.gate.lock() {
             g.inside -= 1;
         }
@@ -40,7 +40,7 @@ impl Door {
     }
 
     /// Closes the door and waits for the threads inside to leave.
-    pub(crate) fn hold(&self) {
+    pub fn hold(&self) {
         let _wait = oni_settings::waits::wait("Door::hold");
         let Ok(mut g) = self.gate.lock() else { return };
         g.held = true;
@@ -53,7 +53,7 @@ impl Door {
         }
     }
 
-    pub(crate) fn release(&self) {
+    pub fn release(&self) {
         if let Ok(mut g) = self.gate.lock() {
             g.held = false;
             g.holder = None;
@@ -69,12 +69,12 @@ const READER_IDLE: u64 = 64 << 20;
 static APP: OnceLock<(wgpu::Device, wgpu::Queue, Arc<Door>)> = OnceLock::new();
 
 /// Makes `device` and `door` the ones every other graph of the app records on and passes through.
-pub(crate) fn adopt(device: (wgpu::Device, wgpu::Queue), door: Arc<Door>) {
+pub fn adopt(device: (wgpu::Device, wgpu::Queue), door: Arc<Door>) {
     let _ = APP.set((device.0, device.1, door));
 }
 
 /// The app's device, queue and door once a window made them, for a kernel run beside the graphs.
-pub(crate) fn app_gpu() -> Option<(wgpu::Device, wgpu::Queue, Arc<Door>)> {
+pub fn app_gpu() -> Option<(wgpu::Device, wgpu::Queue, Arc<Door>)> {
     APP.get().cloned()
 }
 

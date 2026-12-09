@@ -1,7 +1,7 @@
 //! The module's resets against the app's, a block's and the photo's, on photos every slider of which a hand moved and
 //! whose balance and White point were read and kept, so each automation's rest is reached.
 
-use oni_app::fields::{Block, Field};
+use oni_engine::fields::{Block, Field};
 use oni_core::auto::Modes;
 use oni_core::balance::{Auto, Outcome};
 use oni_params::{Eyes, Prefs, Tab, rest};
@@ -51,7 +51,7 @@ fn edited() -> Vec<PipelineSettings> {
 
 /// The app's block reset on one photo, as its reset key lays it (`reset_block`).
 fn app_block(s: &PipelineSettings, b: Block) -> PipelineSettings {
-    let rested = oni_app::store::rested(s, b);
+    let rested = oni_engine::store::rested(s, b);
     let rested = if b == Block::Color { oni_core::balance::rest_read(rested, Some(&Outcome { reference: None, filters: READ })) } else { rested };
     if b.fields().contains(&Field::WhitePoint) { oni_core::auto::rest_white(rested, Some(WHITE)) } else { rested }
 }

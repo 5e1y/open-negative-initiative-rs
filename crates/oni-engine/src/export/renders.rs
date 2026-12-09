@@ -17,7 +17,7 @@ pub fn full_decode(path: &Path, reading: crate::render::Reading) -> Result<Decod
 /// `Pipeline.apply` at full resolution and unproofed on an engine already held, with the masks and the
 /// patches on disk alone, read back in bands of rows; the decode held in half floats, as the canvas holds it.
 #[cfg(test)]
-pub(crate) fn render_full(engine: &mut Engine, decoded: Decoded, settings: &PipelineSettings) -> Result<Image, Failure> {
+pub fn render_full(engine: &mut Engine, decoded: Decoded, settings: &PipelineSettings) -> Result<Image, Failure> {
     let l = decoded.linear;
     let source = engine.parts().0.upload_half(l.width as u32, l.height as u32, &l.pixels).map_err(|_| Failure::Render)?;
     drop(l.pixels);

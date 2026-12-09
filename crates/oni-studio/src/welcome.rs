@@ -7,8 +7,8 @@ use oni_app::app::help::reels::{self, Reel};
 use oni_app::app::help::welcome::screens::{MESSAGE, On, Playing, gift_of, slot};
 use oni_app::app::help::welcome::{PROGRESS_KEY, progress};
 use oni_app::app::help::{EDITION, KIT_GIFT, WELCOME_KEY, welcome_due};
-use oni_app::preferences::Preferences;
-use oni_app::stage::unwrap;
+use oni_engine::preferences::Preferences;
+use oni_engine::stage::unwrap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 

@@ -1,7 +1,7 @@
-//! The registry against the panel it stands in for: every slider of `oni_app::fields` is one parameter here, with
+//! The registry against the panel it stands in for: every slider of `oni_engine::fields` is one parameter here, with
 //! the same knob, travel, readout, axis, sense, notches, rest and showing, on a negative and on a digital photo.
 
-use oni_app::fields::Field;
+use oni_engine::fields::Field;
 use oni_core::auto::Modes;
 use oni_params::{Param, Prefs};
 use oni_settings::{ConversionMode, PipelineSettings, VirtualStock};

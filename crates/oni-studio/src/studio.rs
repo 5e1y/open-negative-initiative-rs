@@ -4,7 +4,7 @@ use crate::canvas::{CanvasView, Job, Renderer};
 use crate::eyes::{self, Reader};
 use crate::geom;
 use gpui::{Context, Entity, FocusHandle, KeyDownEvent, MouseDownEvent, Pixels, Point, Window};
-use oni_app::viewport::Viewport;
+use oni_engine::viewport::Viewport;
 use oni_core::auto::Modes;
 use oni_core::{Command, EditorStore};
 use oni_params::{Automation, Opening, Prefs, Tab};
@@ -69,7 +69,7 @@ pub struct Studio {
     pub sheet_frames: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
     pub sides: crate::navigator::Sides,
     pub drawer: crate::gallery::Drawer,
-    /// The gallery's columns, a rung of `oni_app::gallery::COLUMN_STEPS`.
+    /// The gallery's columns, a rung of `oni_engine::gallery::COLUMN_STEPS`.
     pub columns: usize,
     /// The mode a press on the photo serves.
     pub armed: Option<&'static str>,
@@ -97,7 +97,7 @@ pub struct Studio {
     pub welcome: Option<crate::welcome::Welcome>,
     pub shelf: crate::shelf::Shelf,
     pub finder: crate::finding::Finder,
-    pub apart: std::sync::Arc<std::sync::OnceLock<oni_app::render::Shared>>,
+    pub apart: std::sync::Arc<std::sync::OnceLock<oni_engine::render::Shared>>,
 }
 
 impl Studio {
@@ -178,7 +178,7 @@ impl Studio {
             self.notice = Some(oni_i18n::tr("To edit this photograph, prepare the roll first").to_string());
             return;
         }
-        self.viewport.next_photo(oni_app::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
+        self.viewport.next_photo(oni_engine::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
         self.open(cx);
     }
 
@@ -389,7 +389,7 @@ impl Studio {
         let folded = !self.folded.remove(block) && self.folded.insert(block);
         let value = if folded { "folded" } else { "open" };
         let key = format!("{}{block}", oni_app::app::folds::PREFIX);
-        let _ = oni_app::preferences::Preferences::load(&self.support).set(&key, value.into());
+        let _ = oni_engine::preferences::Preferences::load(&self.support).set(&key, value.into());
         cx.notify();
     }
 }

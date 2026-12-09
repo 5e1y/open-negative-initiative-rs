@@ -10,9 +10,9 @@ use objc2_core_video::{
     CVPixelBuffer, CVPixelBufferCreate, CVPixelBufferGetIOSurface, kCVPixelBufferIOSurfacePropertiesKey, kCVPixelFormatType_32BGRA, kCVReturnSuccess,
 };
 use objc2_metal::{MTLDevice, MTLPixelFormat, MTLStorageMode, MTLTextureDescriptor, MTLTextureType, MTLTextureUsage};
-use oni_app::display::{self, Params, Screen};
-use oni_app::render::{self, Device, Engine, Negative, Reading, View};
-use oni_app::viewport::{self, Viewport};
+use oni_engine::display::{self, Params, Screen};
+use oni_engine::render::{self, Device, Engine, Negative, Reading, View};
+use oni_engine::viewport::{self, Viewport};
 use oni_settings::PipelineSettings;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
@@ -58,7 +58,7 @@ pub struct Folders {
     pub support: PathBuf,
     pub patches: PathBuf,
     /// The export's space, every picture shown proofed in it as the export writes it.
-    pub proof: oni_app::proof::Wanted,
+    pub proof: oni_engine::proof::Wanted,
 }
 
 /// An engine apart on the canvas's device, laying the canvas's proof, so a tile or a frame shows as the canvas does.
@@ -85,7 +85,7 @@ pub struct Renderer {
     seq: Arc<Mutex<u64>>,
     /// The engine, once the render thread has made it, which the tiles' engine is made beside.
     pub engine: Arc<std::sync::OnceLock<render::Shared>>,
-    pub proof: oni_app::proof::Wanted,
+    pub proof: oni_engine::proof::Wanted,
 }
 
 impl Renderer {

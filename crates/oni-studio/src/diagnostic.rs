@@ -4,7 +4,7 @@
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, px};
-use oni_app::timing;
+use oni_engine::timing;
 use oni_i18n::tr;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -25,7 +25,7 @@ pub fn logged(support: PathBuf) -> PathBuf {
         Err(e) => timing::line(&format!("no log file ({e}); stderr only")),
     }
     timing::keep_panics();
-    timing::line(&format!("system: {}, ONI Studio {}", oni_app::system::described(), env!("CARGO_PKG_VERSION")));
+    timing::line(&format!("system: {}, ONI Studio {}", oni_engine::system::described(), env!("CARGO_PKG_VERSION")));
     support
 }
 
@@ -92,9 +92,9 @@ impl Studio {
         let text = SHOWN.lock().ok()?.clone()?;
         let log = timing::log_path(&self.support);
         let (copied, revealed) = (log.clone(), log);
-        let copy = key("log-copy", tr("Copy").to_string()).on_click(move |_e, _w, _cx| oni_app::system::set_text(&std::fs::read_to_string(&copied).unwrap_or_default()));
+        let copy = key("log-copy", tr("Copy").to_string()).on_click(move |_e, _w, _cx| oni_engine::system::set_text(&std::fs::read_to_string(&copied).unwrap_or_default()));
         let reveal = key("log-reveal", oni_app::platform::reveal_log(oni_app::platform::Platform::THIS).to_string());
-        let reveal = reveal.on_click(move |_e, _w, _cx| oni_app::system::reveal(&revealed));
+        let reveal = reveal.on_click(move |_e, _w, _cx| oni_engine::system::reveal(&revealed));
         let done = key("log-done", tr("Done").to_string()).on_click(cx.listener(|this, _e, _w, cx| this.close_log(cx)));
         let head = div()
             .flex()
@@ -139,7 +139,7 @@ impl Studio {
 
     /// Show What's New Again, as the app's: the notes marked unseen, the welcome from its overture.
     pub fn whats_new_again(&mut self, cx: &mut Context<Self>) {
-        let mut prefs = oni_app::preferences::Preferences::load(&self.support);
+        let mut prefs = oni_engine::preferences::Preferences::load(&self.support);
         if let Err(e) = prefs.set(oni_app::app::help::SEEN_KEY, serde_json::Value::Array(Vec::new())) {
             self.notice = Some(oni_i18n::tr!("The notes cannot be shown again: {error}", error = e));
         }

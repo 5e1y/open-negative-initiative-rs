@@ -3,7 +3,7 @@
 
 use super::geometry::Size;
 use super::*;
-use crate::store::tests::fresh;
+use crate::store::testing::fresh;
 use oni_core::EditorStore;
 use oni_settings::cg::Point;
 use oni_settings::levels::{LevelsChannel, LevelsSet};

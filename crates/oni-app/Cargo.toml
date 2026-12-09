@@ -1,7 +1,7 @@
 [package]
 name = "oni-app"
 description = "The desktop app shell of Open Negative Initiative in Slint: window, toolbar, panel, canvas and gallery"
-version = "2.0.5"
+version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
@@ -38,6 +38,7 @@ oni-tldb = { path = "../oni-tldb" }
 oni-link = { path = "../oni-link" }
 oni-measure = { path = "../oni-measure" }
 oni-ui = { path = "../oni-ui" }
+oni-engine = { path = "../oni-engine" }
 oni-pipeline = { path = "../oni-pipeline" }
 oni-settings.workspace = true
 pollster.workspace = true

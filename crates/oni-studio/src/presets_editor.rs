@@ -174,7 +174,7 @@ impl Studio {
     pub fn copy_preset_code(&mut self, cx: &mut Context<Self>) {
         self.settle_preset(cx);
         match self.picked_preset().map(presets::share_code) {
-            Some(Ok(code)) => oni_app::system::set_text(&code),
+            Some(Ok(code)) => oni_engine::system::set_text(&code),
             Some(Err(e)) => self.advise(&e, "", cx),
             None => {}
         }
@@ -190,7 +190,7 @@ impl Studio {
     /// Delete confirmed: every file of the preset to the trash, its neighbour picked.
     pub fn delete_preset(&mut self, cx: &mut Context<Self>) {
         let Some((p, at)) = self.picked_preset().cloned().zip(self.shelf.editor.as_ref().and_then(|e| e.selected)) else { return };
-        presets::delete(&p, &self.presets_folder(), &mut |f: &Path| oni_app::system::trash(f));
+        presets::delete(&p, &self.presets_folder(), &mut |f: &Path| oni_engine::system::trash(f));
         self.shelf.held = presets::load_shelf(&self.support);
         let left = self.shelf.held.len();
         if let Some(e) = self.shelf.editor.as_mut() {
@@ -201,7 +201,7 @@ impl Studio {
 
     /// Paste Preset Code: a code adopted as an import is, or a notice saying why not.
     pub fn paste_preset_code(&mut self, cx: &mut Context<Self>) {
-        let text = oni_app::system::get_text().unwrap_or_default();
+        let text = oni_engine::system::get_text().unwrap_or_default();
         let Some(incoming) = presets::from_share_code(&text) else {
             let message = if text.contains(presets::SHARE_CODE_PREFIX) || text.contains(presets::EARLIER_PREFIX) {
                 tr("The code is incomplete or was changed on the way. Ask for it to be copied again.").to_string()
@@ -254,7 +254,7 @@ impl Studio {
     pub fn show_presets_folder(&self) {
         let folder = self.presets_folder();
         let _ = std::fs::create_dir_all(&folder);
-        oni_app::system::reveal(&folder);
+        oni_engine::system::reveal(&folder);
     }
 
     /// A title and what it means, said in the bar as the app's alert says it.

@@ -4,10 +4,10 @@ use super::*;
 
 /// What the masks and patches read from their files hold on the GPU past the renders naming them,
 /// about three masks at the preview's side; one let go is read again from its file.
-pub(crate) const INPUTS_KEPT: u64 = 128 << 20;
+pub const INPUTS_KEPT: u64 = 128 << 20;
 
 /// A mask or a patch on the GPU, its bytes there and the read that last named it.
-pub(crate) struct Kept<T> {
+pub struct Kept<T> {
     value: T,
     bytes: u64,
     used: u64,
@@ -79,30 +79,30 @@ impl Engine {
     }
 
     #[cfg(test)]
-    pub(crate) fn keeps_patch(&self, key: PatchKey) -> bool {
+    pub fn keeps_patch(&self, key: PatchKey) -> bool {
         self.patches.contains_key(&key)
     }
 
     /// The masks and patches held on the GPU, in bytes.
-    pub(crate) fn inputs_kept(&self) -> u64 {
+    pub fn inputs_kept(&self) -> u64 {
         self.custom.values().map(|k| k.bytes).sum::<u64>() + self.patches.values().map(|k| k.bytes).sum::<u64>()
     }
 }
 
 /// The patches of the settings' own corrections cut on the decode the settings read.
-pub(crate) fn patches_for<'a>(kept: &'a HashMap<PatchKey, Kept<Source>>, settings: &PipelineSettings) -> HashMap<Id, &'a Source> {
+pub fn patches_for<'a>(kept: &'a HashMap<PatchKey, Kept<Source>>, settings: &PipelineSettings) -> HashMap<Id, &'a Source> {
     let key = PatchKey::under(settings);
     settings.corrections.iter().filter_map(|c| Some((c.id, &kept.get(&key(c))?.value))).collect()
 }
 
 /// The custom mask read for the settings' own id, which the pipeline lays only when the ids match.
-pub(crate) fn custom_for<'a>(kept: &'a HashMap<String, Kept<CustomFlatField>>, settings: &PipelineSettings) -> Option<&'a CustomFlatField> {
+pub fn custom_for<'a>(kept: &'a HashMap<String, Kept<CustomFlatField>>, settings: &PipelineSettings) -> Option<&'a CustomFlatField> {
     kept.get(settings.flat_field.custom.as_deref()?).map(|k| &k.value)
 }
 
 /// What a render of `settings` reads beside its scan: the patches and the mask kept for it, the film's plate and the
 /// grain seed of its photo.
-pub(crate) fn inputs_of<'a>(
+pub fn inputs_of<'a>(
     patches: &'a HashMap<PatchKey, Kept<Source>>,
     custom: &'a HashMap<String, Kept<CustomFlatField>>,
     settings: &PipelineSettings,

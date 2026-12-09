@@ -5,7 +5,7 @@ use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, ObjectFit, RenderImage, SharedString, div, img, prelude::*, px};
 use std::sync::Arc;
-use oni_app::preferences::{DUST_SENSITIVITY, Preferences};
+use oni_engine::preferences::{DUST_SENSITIVITY, Preferences};
 use oni_core::Command;
 use oni_i18n::{tr, trn};
 use oni_measure::dust::Limits;
@@ -65,7 +65,7 @@ impl Studio {
         let (path, s) = (self.path().to_string(), self.settings().clone());
         let (tx, rx) = futures::channel::oneshot::channel();
         let read = move || {
-            let decoded = oni_app::render::decode_full(Path::new(&path), oni_app::render::Reading::of(&s)).ok()?;
+            let decoded = oni_engine::render::decode_full(Path::new(&path), oni_engine::render::Reading::of(&s)).ok()?;
             let full = engine.full(decoded).ok()?;
             let scan = full.extent();
             let (width, framed) = engine.lock().and_then(|mut e| e.framed_whole(&full, &s)).ok()?;
@@ -107,7 +107,7 @@ impl Studio {
         if fresh || veil.as_ref().map(|v| v.notch) != self.finder.veil.as_ref().map(|(n, _)| *n) {
             let colour = crate::theme::hex(theme::SCRIM);
             let drawn = veil.and_then(|v| {
-                let mask = oni_app::display::dust_mask(v.texels, v.notch, [colour.r, colour.g, colour.b, colour.a]);
+                let mask = oni_engine::display::dust_mask(v.texels, v.notch, [colour.r, colour.g, colour.b, colour.a]);
                 crate::gallery::picture(mask, v.width as usize, v.height as usize).map(|p| (v.notch, p))
             });
             if let Some((_, old)) = std::mem::replace(&mut self.finder.veil, drawn) {

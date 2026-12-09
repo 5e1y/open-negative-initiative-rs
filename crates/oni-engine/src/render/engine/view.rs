@@ -254,7 +254,7 @@ const SHOWN: usize = 2;
 
 /// The halvings of the bases the canvas reads, and the last whole reduction made from one.
 #[derive(Default)]
-pub(crate) struct Fitting {
+pub struct Fitting {
     pub(super) halves: Vec<(u64, Vec<Source>)>,
     pub(super) kept: Option<((u64, u64), Source)>,
     /// The histogram's picture and Compare's before, each with the recipe it was made from.
@@ -283,9 +283,9 @@ pub(crate) struct Fitting {
 }
 
 /// The preview scans kept ahead, a notch either side of each scanned field: twelve hold about 255 MB on a 47 Mpx photo.
-pub(crate) const AHEAD: usize = 12;
+pub const AHEAD: usize = 12;
 /// The full scans kept, the after's and Compare's before's: about 376 MB each on a 47 Mpx photo.
-pub(crate) const FULL_SCANS: usize = 2;
+pub const FULL_SCANS: usize = 2;
 
 impl Fitting {
     /// Another photo's scans dropped as `photo` renders: those made ahead, the full ones kept and the one under way.

@@ -202,7 +202,7 @@ fn the_readouts_are_densities_to_three_decimals() {
 #[test]
 fn a_digital_photos_windows_rest_on_its_films_reference() {
     use super::super::{Gestures, Reset};
-    let (mut store, dir) = crate::store::tests::fresh("editors-digital-levels");
+    let (mut store, dir) = crate::store::testing::fresh("editors-digital-levels");
     store.apply(Command::Write(Box::new(store.settings().carried(ConversionMode::Digital))));
     let digital = store.settings().clone();
     let reference = oni_settings::VirtualStock::NEUTRAL.reference().levels();

@@ -66,7 +66,7 @@ pub struct InputHistograms {
 const REST: Duration = Duration::from_millis(150);
 
 /// `Negative.measureSmall`'s scale of the measuring copy.
-pub(crate) const MEASURE_SMALL: f64 = 0.35;
+pub const MEASURE_SMALL: f64 = 0.35;
 
 pub struct Worker {
     slot: Arc<Latest<Job>>,

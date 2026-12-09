@@ -4,6 +4,7 @@ use oni_library::{library, roots};
 use oni_settings::Date;
 use std::sync::Arc;
 
+mod export_line;
 mod tree;
 
 /// Roll #8's folder, when this machine has it.

@@ -291,7 +291,7 @@ impl Studio {
         self.unprepared = unprepared(&self.paths);
         self.prepare.asked = false;
         self.paths.iter().for_each(|p| self.drawer.ask_first(p));
-        let whole = oni_app::preferences::Preferences::load(&self.support).whole_roll_after_prepare();
+        let whole = oni_engine::preferences::Preferences::load(&self.support).whole_roll_after_prepare();
         let prepared: BTreeSet<usize> = (0..self.paths.len()).filter(|i| !self.unprepared.contains(i)).collect();
         if !whole || !prepared.contains(&self.index) {
             self.index = prepared.first().copied().unwrap_or(0);

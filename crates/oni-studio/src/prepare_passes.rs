@@ -67,7 +67,7 @@ impl Studio {
         let asked = self.pass_order();
         let files: Vec<String> = asked.channels().iter().map(|c| oni_library::paths::join(&folder, first.passes.name(*c))).collect();
         let (tx, rx) = futures::channel::oneshot::channel();
-        let read = move || files.iter().map(|f| oni_app::passes::read(f).map(|r| r.share)).collect::<Option<Vec<_>>>();
+        let read = move || files.iter().map(|f| oni_engine::passes::read(f).map(|r| r.share)).collect::<Option<Vec<_>>>();
         let _ = std::thread::Builder::new().name("passes".into()).spawn(move || drop(tx.send(read())));
         cx.spawn(async move |this, cx| {
             let Ok(Some(shares)) = rx.await else { return };

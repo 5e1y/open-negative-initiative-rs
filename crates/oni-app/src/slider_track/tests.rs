@@ -200,3 +200,43 @@ fn a_monochrome_frame_spans_the_one_contrast_track_and_a_value_round_trips() {
     let black = track_on(Field::BlackPoint, &colour);
     assert!((stored_on(Field::BlackPoint, position_on(Field::BlackPoint, -0.1, &black), &black) + 0.1).abs() < 1e-5);
 }
+
+#[test]
+fn each_slider_spans_its_knobs_range_on_a_mosaic_negative() {
+    let s = oni_settings::PipelineSettings::rest(oni_settings::ConversionMode::Negative, true);
+    for f in Field::ALL {
+        assert_eq!(f.knob().range(&s), Some(f.spec().range), "{f:?}");
+    }
+    // The finish's rails are the same with a paper or none: compression rests on its paper's own, the lifts at none.
+    let royal = oni_settings::PipelineSettings { print_paper: Some(oni_settings::PaperStock::of("kodak-royal-digital")), ..s.clone() };
+    for f in [Field::ColourCompression, Field::BlackLift, Field::WhiteLift] {
+        assert_eq!(f.knob().range(&royal), f.knob().range(&s), "{f:?}");
+        assert!(f.base(&s) == 0.0 && f.mark(&s).is_none(), "{f:?}");
+    }
+    assert!(Field::ColourCompression.base(&royal) > 0.0 && Field::ColourCompression.mark(&royal).is_none());
+    let own = oni_settings::PaperStock::of("kodak-royal-digital").rests().unwrap().lifts();
+    assert_eq!((Field::BlackLift.base(&royal), Field::BlackLift.mark(&royal), Field::WhiteLift.mark(&royal)), (0.0, Some(own.0), Some(own.1)));
+    // Twin: a drag onto the mark's place lands on the mark itself, one a hair off it does not.
+    let track = crate::slider_track::track_on(Field::WhiteLift, &royal);
+    let at = crate::slider_track::position_on(Field::WhiteLift, own.1, &track);
+    assert_eq!(crate::slider_track::landed(Field::WhiteLift, at, &track, 0.0, Some(own.1)), own.1);
+    assert_ne!(crate::slider_track::landed(Field::WhiteLift, at + 0.01, &track, 0.0, Some(own.1)), own.1);
+    // Twin: on a plain file the ceiling's axis is another, which the spec does not claim to follow.
+    let plain = oni_settings::PipelineSettings::rest(oni_settings::ConversionMode::Negative, false);
+    assert_ne!(Field::DensityCeiling.knob().range(&plain), Some(Field::DensityCeiling.spec().range));
+}
+
+#[test]
+fn grain_size_reads_in_the_photo_s_own_pixels_and_steps_by_them() {
+    let f = Field::GrainSize;
+    // 20 µm of a 36 mm frame: 3.4 px on a 24 Mpx scan, 4.6 px on a 47 Mpx one, on the film while none is known.
+    assert_eq!((f.readout_on(20.0, Some(6048.0)), f.readout_on(20.0, Some(8368.0)), f.readout(20.0)), ("3.4 px".into(), "4.6 px".into(), "20 µm".into()));
+    let track = crate::slider_track::track_range(f);
+    let pressed = crate::slider_track::stepped_on(f, 20.0, 3, &track, Some(6048.0));
+    assert_eq!(f.readout_on(pressed, Some(6048.0)), "3.7 px", "a key's three steps of the readout's last digit");
+    assert_eq!(f.readout_on(crate::slider_track::stepped_on(f, pressed, -3, &track, Some(6048.0)), Some(6048.0)), "3.4 px");
+    // The track's ends in pixels follow the scan: 10 to 60 µm.
+    assert_eq!((f.readout_on(track.start().to_owned(), Some(6048.0)), f.readout_on(*track.end(), Some(6048.0))), ("1.7 px".into(), "10.1 px".into()));
+    // Twin: a step on the film's micrometres, blind to the scan, moves three of them, half a pixel here.
+    assert_eq!(f.readout_on(crate::slider_track::stepped(f, 20.0, 3, &track), Some(6048.0)), "3.9 px");
+}

@@ -5,7 +5,7 @@ use crate::geom;
 use crate::studio::Studio;
 use gpui::{Context, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PinchEvent, Point, ScrollDelta, ScrollEvent, Window, px};
 use oni_params::Hand;
-use oni_app::viewport::{self, Viewport};
+use oni_engine::viewport::{self, Viewport};
 
 impl Studio {
     /// The canvas in drawable pixels, and the photo shown's size in full-resolution pixels; none before a render lands.

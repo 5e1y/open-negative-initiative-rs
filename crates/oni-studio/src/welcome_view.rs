@@ -11,7 +11,7 @@ use gpui::{
 };
 use oni_app::app::help::welcome::screens::{MESSAGE, gift_of, slot};
 use oni_app::app::help::{CONTEST, DONATE, INSTAGRAM, KIT_GIFT, MADE_WITH};
-use oni_app::stage::{direction, glide, unwrap};
+use oni_engine::stage::{direction, glide, unwrap};
 use oni_i18n::tr;
 
 /// The keys' band at the foot, the words' room kept clear of it above and below; `StageStyle` and `WelcomeStyle`.
@@ -169,7 +169,7 @@ impl Studio {
             let link = |id: &'static str, label: String, url: &'static str| {
                 key(id, label, false).on_click(cx.listener(move |this, _e, _w, _cx| {
                     if this.welcome.as_ref().is_some_and(|_| told_all) {
-                        oni_app::system::open_url(url);
+                        oni_engine::system::open_url(url);
                     }
                 }))
             };

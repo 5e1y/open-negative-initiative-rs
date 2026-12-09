@@ -3,7 +3,7 @@
 
 use gpui::{AnyElement, Context, FontWeight, div, prelude::*, px};
 use oni_app::app::help::{INSTAGRAM, MADE_WITH};
-use oni_app::preferences::{self as keys, Preferences};
+use oni_engine::preferences::{self as keys, Preferences};
 use oni_i18n::tr;
 
 use crate::studio::Studio;
@@ -37,11 +37,11 @@ impl Studio {
         }
         let line = tr("Post your photos on Instagram with {}, we'd love to see them.").replace("{}", MADE_WITH);
         let copy = key("invite-copy", if invite.copied { tr("Copied") } else { tr("Copy") }).on_click(cx.listener(|this, _e, _w, cx| {
-            oni_app::system::set_text(MADE_WITH);
+            oni_engine::system::set_text(MADE_WITH);
             this.export_sheet.invite.copied = true;
             cx.notify();
         }));
-        let instagram = key("invite-instagram", tr("Open Instagram")).on_click(|_e, _w, _cx| oni_app::system::open_url(INSTAGRAM));
+        let instagram = key("invite-instagram", tr("Open Instagram")).on_click(|_e, _w, _cx| oni_engine::system::open_url(INSTAGRAM));
         let hide = key("invite-hide", tr("Don't Show Again")).on_click(cx.listener(|this, _e, _w, cx| this.flip_invite(0, cx)));
         let row = div().flex().items_center().gap(px(theme::SPACE_XS)).child(div().text_color(c(theme::TEXT_TERTIARY)).child(line));
         Some(row.child(copy).child(instagram).child(hide).into_any_element())

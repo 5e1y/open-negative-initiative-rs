@@ -150,7 +150,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Compare, _w, cx| this.toggle_compare(cx)))
             .on_action(cx.listener(|this, _: &History, _w, cx| this.toggle_history(cx)))
             .on_action(cx.listener(|this, _: &Welcome, _w, cx| this.whats_new_again(cx)))
-            .on_action(cx.listener(|_this, _: &Manual, _w, _cx| oni_app::system::open_url(&oni_app::manual::home())))
+            .on_action(cx.listener(|_this, _: &Manual, _w, _cx| oni_engine::system::open_url(&oni_app::manual::home())))
             .on_action(cx.listener(|this, _: &DiagnosticLog, _w, cx| this.show_log(cx)))
             .on_action(cx.listener(|this, _: &Stripes, _w, cx| this.toggle_stripes(cx)))
             .on_action(cx.listener(|this, _: &Year, _w, cx| if !this.wrapped.shown { this.show_wrapped(cx) }))

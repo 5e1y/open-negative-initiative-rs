@@ -104,7 +104,7 @@ const MEMBER_NAMES: [&str; 25] = [
 const SCRATCH: [&str; 3] = [
     "oni-localsend/src/inbox.rs: &self.path",
     "oni-settings/src/waits/tests.rs: photo.parent().unwrap()",
-    "oni-app/src/export/line/iso_tests.rs: path.parent().unwrap()",
+    "oni-engine/src/export/line/iso_tests.rs: path.parent().unwrap()",
 ];
 
 const DELETIONS: [&str; 4] = ["remove_file(", "remove_dir_all(", "remove_dir(", "trash::delete("];

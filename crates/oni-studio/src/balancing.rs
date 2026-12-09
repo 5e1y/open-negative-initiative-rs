@@ -120,7 +120,7 @@ fn found(targets: &[String], (open, live): &(String, oni_settings::PipelineSetti
                 oni_settings::sidecar::read(Path::new(path), mosaic).map(|l| l.settings).unwrap_or_default()
             }
         };
-        oni_app::measuring::kept(path, &s).or_else(|| oni_app::measuring::measured(path, &s))
+        oni_engine::measuring::kept(path, &s).or_else(|| oni_engine::measuring::measured(path, &s))
     };
     targets.iter().filter_map(|p| read(p).map(|o| (p.clone(), o))).collect()
 }

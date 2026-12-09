@@ -3,7 +3,7 @@
 
 use crate::studio::Studio;
 use gpui::{Context, PromptLevel, Window};
-use oni_app::preferences::{COPY_CARRIES, Preferences};
+use oni_engine::preferences::{COPY_CARRIES, Preferences};
 use oni_core::store::{PasteCheck, RollPaste};
 use oni_i18n::tr;
 use serde_json::Value;

@@ -4,8 +4,8 @@
 use crate::studio::Studio;
 use gpui::{AsyncWindowContext, Context, PathPromptOptions, PromptLevel, Window};
 use oni_app::app::export_card::{ARTIST, COPYRIGHT, ContactSheet, Inks, Lettering, write_contact_sheet};
-use oni_app::export::{self, Line, Target, batch, clash};
-use oni_app::preferences::Preferences;
+use oni_engine::export::{self, Line, Target, batch, clash};
+use oni_engine::preferences::Preferences;
 use oni_export::file::Ledger;
 use oni_i18n::tr;
 use oni_settings::PipelineSettings;
@@ -57,9 +57,9 @@ pub fn kept(support: &Path) -> oni_export::Settings {
 }
 
 /// The proof the person's export settings ask: their space, its colours alone where they chose so.
-pub fn proof(support: &Path) -> oni_app::proof::Wanted {
+pub fn proof(support: &Path) -> oni_engine::proof::Wanted {
     let colour_only = Preferences::load(support).bool(oni_app::app::export_card::PROOF_COLOUR_ONLY).unwrap_or(false);
-    oni_app::proof::wanted(kept(support).space().clone(), colour_only)
+    oni_engine::proof::wanted(kept(support).space().clone(), colour_only)
 }
 
 impl Studio {

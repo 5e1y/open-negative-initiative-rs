@@ -50,7 +50,7 @@ fn the_neighbours_jpegs_are_framed_ahead_and_kept() {
     let kept = previews.lock().unwrap();
     for p in &near {
         let stand_in = kept.stand_in(p, &geometry(p)).expect("its JPEG framed ahead");
-        assert!(stand_in.pixels.width().max(stand_in.pixels.height()) >= 800, "at the canvas's side");
+        assert!(stand_in.width.max(stand_in.height) >= 800, "at the canvas's side");
     }
     drop(kept);
     // Twin: an ask superseded frames nothing.

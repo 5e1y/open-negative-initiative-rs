@@ -60,7 +60,7 @@ impl Studio {
     /// The Finder opened on the photo open, else the first selected.
     pub fn reveal_selected(&self) {
         if let Some(path) = self.targets().first() {
-            oni_app::system::reveal(Path::new(path));
+            oni_engine::system::reveal(Path::new(path));
         }
     }
 }

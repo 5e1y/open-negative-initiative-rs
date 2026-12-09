@@ -7,7 +7,7 @@ use crate::field::Field;
 use gpui::{AnyElement, Context, Entity, FontWeight, SharedString, Window, div, prelude::*, px};
 use oni_app::app::export_card::paper_sheet::Web;
 use oni_app::app::export_card::{LAST_PROFILE, user_profiles};
-use oni_app::preferences::Preferences;
+use oni_engine::preferences::Preferences;
 use oni_colour::{InstallRecord, PaperSource, Reach, Space, Url};
 use oni_i18n::{tr, trn};
 use std::collections::HashSet;

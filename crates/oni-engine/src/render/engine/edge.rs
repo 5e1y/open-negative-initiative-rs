@@ -4,7 +4,7 @@ use super::*;
 
 /// A reduced decode's two outer rows and columns taken from the third,
 /// because scaling darkens the border. Follows a crop to `inner`, and reads only inside it.
-pub(crate) struct Edge {
+pub struct Edge {
     extent: Rect,
     inner: Rect,
 }
@@ -35,7 +35,7 @@ impl Stage for Edge {
     }
 }
 
-pub(crate) fn rebuilt_edge(image: Image) -> Image {
+pub fn rebuilt_edge(image: Image) -> Image {
     let e = image.extent();
     if e.w <= 5 || e.h <= 5 {
         return image;

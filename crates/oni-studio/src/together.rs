@@ -6,8 +6,8 @@ use crate::gallery::picture;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, ObjectFit, RenderImage, StyledImage, div, img, prelude::*, px, relative};
-use oni_app::display::{Params, Screen};
-use oni_app::render::{self, Previews, Shared};
+use oni_engine::display::{Params, Screen};
+use oni_engine::render::{self, Previews, Shared};
 use oni_measure::histogram::Histogram;
 use oni_settings::PipelineSettings;
 use std::collections::HashMap;
@@ -120,7 +120,7 @@ fn frame(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, settings:
     };
     let linear = engine.lock().map_err(|e| e.to_string())?.render(&negative, settings, Some(SIDE))?;
     let (w, h) = (linear.width, linear.height);
-    let count = oni_app::histogram::measure(&linear.pixels, w, h, Screen::DisplayP3);
+    let count = oni_engine::histogram::measure(&linear.pixels, w, h, Screen::DisplayP3);
     let rgba = render::encoded(&linear, &Params::new(Screen::DisplayP3, w as u32, h as u32, 1), 1);
     Ok((picture(rgba, w, h).ok_or_else(|| "a frame not laid".to_string())?, count))
 }

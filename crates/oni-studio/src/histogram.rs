@@ -2,7 +2,7 @@
 
 use crate::theme::{self, c};
 use gpui::{Context, IntoElement, ParentElement, Render, RenderImage, Styled, Window, div, img, px};
-use oni_app::histogram::{PlotSize, Tracer, straighten};
+use oni_engine::histogram::{PlotSize, Tracer, straighten};
 use oni_measure::histogram::Histogram;
 use std::sync::Arc;
 

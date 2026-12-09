@@ -6067,6 +6067,7 @@ dependencies = [
  "oni-colour",
  "oni-core",
  "oni-decode",
+ "oni-engine",
  "oni-export",
  "oni-fixtures",
  "oni-graph",
@@ -6181,6 +6182,44 @@ dependencies = [
  "slint",
  "slint-interpreter",
  "weezl 0.2.1",
+]
+
+[[package]]
+name = "oni-engine"
+version = "2.0.5"
+dependencies = [
+ "arboard",
+ "bytemuck",
+ "image",
+ "jpeg-decoder",
+ "jpeg-encoder",
+ "lcms2",
+ "libc",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "oni-colour",
+ "oni-core",
+ "oni-decode",
+ "oni-export",
+ "oni-fixtures",
+ "oni-graph",
+ "oni-hack",
+ "oni-i18n",
+ "oni-library",
+ "oni-measure",
+ "oni-pipeline",
+ "oni-render",
+ "oni-settings",
+ "png",
+ "pollster 1.0.3",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tiff",
+ "wgpu",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -6553,6 +6592,7 @@ dependencies = [
  "oni-colour",
  "oni-core",
  "oni-decode",
+ "oni-engine",
  "oni-export",
  "oni-graph",
  "oni-i18n",
