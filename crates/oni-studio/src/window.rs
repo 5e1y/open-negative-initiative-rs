@@ -27,6 +27,7 @@ fn photos(roll: &Path) -> Vec<String> {
         .filter(|p| p.file_name().is_some_and(|n| !n.to_string_lossy().starts_with('.')))
         .filter(|p| p.extension().is_some_and(|e| !matches!(e.to_ascii_lowercase().to_str(), Some("json" | "log" | "xmp"))))
         .map(|p| p.to_string_lossy().into_owned())
+        .filter(|p| !crate::prepare_passes::is_pass(p))
         .collect();
     out.sort();
     out

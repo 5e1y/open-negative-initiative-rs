@@ -48,6 +48,8 @@ mod loupe;
 #[cfg(target_os = "macos")]
 mod prepare_flat;
 #[cfg(target_os = "macos")]
+mod prepare_passes;
+#[cfg(target_os = "macos")]
 mod shelf;
 #[cfg(target_os = "macos")]
 mod shot;

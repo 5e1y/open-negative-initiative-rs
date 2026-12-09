@@ -24,7 +24,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::Instant;
 
-mod passes;
+pub mod passes;
 mod model;
 mod wiring;
 mod entering;

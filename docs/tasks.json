@@ -17065,5 +17065,12 @@
     "status": "done",
     "title": "oni-studio: the editor's Flat-Field block switches, chooses, takes and loads a mask",
     "detail": "The editor's Flat-Field block lays, over its Amount, Temperature and Tint, what the app's lays: the Flat-field switch (roll_tab::toggled), the masks to choose among (roll_tab::mask_options, a missing one named), the note while none is kept, Use This Photo as Flat-Field and Load…, a picture decoded off the interface thread by the app's flat_fields::load and chosen on the photo still open, each laid as one step; a digital photo shows none of it. The panel reads a block's rows the parameters' modules do not hold yet from Studio::block_rows. Step `photo-flat <on|off|take|path>`. Seen live on a NEF of roll #8: on lists None selected and the note, take keeps the photo as a mask, lists it, and writes flatField Custom on the sidecar. Apply to the selection and moving the panel's picture out of the roll are not offered."
+  },
+  {
+    "id": 5390,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Prepare groups RGB passes by threes, the passes joined to their lead and kept off the gallery",
+    "detail": "Prepare's Digitised with offers RGB Passes beside Scanner and DSLR Scan: the roll's files grouped by threes from an offset in a pass order (oni_library::rgb_passes::grouped), the six orders as segments, B G R first as the app's, Shift by One File, and the app's count and remark of what the grouping leaves out (oni_app::app::prepare::passes, now public). The measure reads each triplet's lead, held with its passes, so its decode composes the three planes; the store's landing joins the passes to their lead, the hold is released, and a pass leaves the studio's photos and its archive, at landing as at launch. Steps `flat passes`, `flat shift`. Seen live on six files: two frames from six files, P001 and P004 written with rgbPasses (B G R), their passes with passOf, the gallery showing two photos composed from their three planes. The capture times that flag a stretched triplet are not read, and the order is not read off the first triplet's files."
   }
 ]

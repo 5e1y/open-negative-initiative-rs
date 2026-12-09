@@ -12,8 +12,8 @@ use oni_settings::ConversionMode;
 use oni_settings::frame::FlatField;
 use std::path::Path;
 
-/// The captures offered, with their labels; RGB passes, three files a photo, wait on their grouping.
-const CAPTURES: [(Capture, &str); 2] = [(Capture::Scanner, "Scanner"), (Capture::Camera, "DSLR Scan")];
+/// The captures offered, with their labels.
+const CAPTURES: [(Capture, &str); 3] = [(Capture::Scanner, "Scanner"), (Capture::Camera, "DSLR Scan"), (Capture::RgbPasses, "RGB Passes")];
 
 /// The roll's capture and flat-field, read off its first photo until the hand picks, and the photo taken as its mask.
 #[derive(Default)]
@@ -22,6 +22,9 @@ pub struct Digitised {
     pub flat: Option<FlatField>,
     pub mask_frame: Option<String>,
     pub taking: bool,
+    /// RGB Passes' order and the files skipped before the first triplet, from 0 to 2.
+    pub order: Option<oni_settings::frame::PassOrder>,
+    pub offset: usize,
 }
 
 /// One choice of a row of segments, lit when it is the one held.
@@ -41,7 +44,7 @@ pub fn segment(id: SharedString, label: String, on: bool) -> gpui::Stateful<gpui
         .child(label)
 }
 
-fn heading(text: &'static str) -> gpui::Div {
+pub fn heading(text: &'static str) -> gpui::Div {
     div().pt(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).font_weight(gpui::FontWeight::SEMIBOLD).child(tr(text).to_string())
 }
 
@@ -123,6 +126,7 @@ impl Studio {
             heading("Digitised with").into_any_element(),
             div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).children(captures).into_any_element(),
         ];
+        out.extend(self.passes_section(cx));
         if held == Capture::Scanner {
             return out;
         }

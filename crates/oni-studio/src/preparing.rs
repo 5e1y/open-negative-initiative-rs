@@ -208,8 +208,7 @@ impl Studio {
         if self.prepare.progress.is_some() {
             return;
         }
-        let mask_frame = self.prepare.digitised.mask_frame.clone();
-        let frames: Vec<String> = self.paths.iter().filter(|p| Some(*p) != mask_frame.as_ref()).cloned().collect();
+        let frames = self.roll_frames();
         let film = self.prepare.film;
         if film == ConversionMode::Digital {
             // The studio never defers its writes, so no landing waits on one.
@@ -260,6 +259,7 @@ impl Studio {
                     Some(written) => {
                         self.prepare.placing = None;
                         let landed = self.store.land_roll(&written, self.marker(), None).unwrap_or(0);
+                        self.passes_landed();
                         self.journal_note(oni_library::journal::Kind::Measured, None, 0, landed as u32);
                         self.roll_landed(cx);
                     }
