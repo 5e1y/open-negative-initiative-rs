@@ -40,6 +40,17 @@ impl Studio {
         self.stroke.clear();
     }
 
+    /// A block's fold: the photo's where a mode's state decides it, open while the photo waits on that mode, as the app
+    /// folds the film base; else the person's.
+    pub fn block_folded(&self, block: &str) -> bool {
+        let s = self.settings();
+        let decided = oni_params::mode::all().iter().find(|m| m.block() == block).and_then(|m| m.folds(s).map(|rest| (*m, rest)));
+        match decided {
+            Some((m, rest)) => !m.awaited(s) && self.photo_folds.get(block).copied().unwrap_or(rest),
+            None => self.folded.contains(block),
+        }
+    }
+
     pub fn armed_mode(&self) -> Option<&'static dyn Mode> {
         self.armed.and_then(oni_params::mode::get)
     }
@@ -78,13 +89,13 @@ impl Studio {
             self.armed = None;
         }
         let (gesture, prefs) = (Gesture { points, scan }, self.prefs);
-        self.settle(m, m.step(), move |path, s| m.read(&Reader, path, s, &gesture, prefs).and_then(|p| m.lay(&p, s)), cx);
+        self.settle(m, m.step(), None, move |path, s| m.read(&Reader, path, s, &gesture, prefs).and_then(|p| m.lay(&p, s)), cx);
     }
 
     /// Its pass key: the photo goes on without it.
     pub fn pass(&mut self, m: &'static dyn Mode, cx: &mut Context<Self>) {
         self.armed = None;
-        self.settle(m, m.pass_step(), move |_, s| m.passed(s), cx);
+        self.settle(m, m.pass_step(), Some(true), move |_, s| m.passed(s), cx);
     }
 
     /// `make`'s laying found off the interface thread, a roll's with the open photo's balance read on it, then laid as
@@ -93,6 +104,7 @@ impl Studio {
         &mut self,
         m: &'static dyn Mode,
         step: &'static str,
+        folds: Option<bool>,
         make: impl FnOnce(&str, &PipelineSettings) -> Option<Laying> + Send + 'static,
         cx: &mut Context<Self>,
     ) {
@@ -121,7 +133,13 @@ impl Studio {
             let _ = this.update(cx, |this, cx| {
                 this.reading = None;
                 match laid {
-                    Some((laying, outcome)) if this.path() == path => this.lay(laying, outcome, step, cx),
+                    Some((laying, outcome)) if this.path() == path => {
+                        match folds {
+                            Some(folded) => this.photo_folds.insert(m.block(), folded),
+                            None => this.photo_folds.remove(m.block()),
+                        };
+                        this.lay(laying, outcome, step, cx)
+                    }
                     Some(_) => {}
                     None => this.notice = Some(eyes::said(tr(m.missed()))),
                 }

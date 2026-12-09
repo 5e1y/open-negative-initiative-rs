@@ -27,6 +27,8 @@ pub struct Studio {
     pub focus: FocusHandle,
     pub tab: Tab,
     pub folded: HashSet<&'static str>,
+    /// The open photo's folds of blocks its state decides, as the hand or a mode's step left them.
+    pub photo_folds: std::collections::HashMap<&'static str, bool>,
     /// The slider a hand holds.
     pub drag: Option<&'static str>,
     /// The choice whose list is open.
@@ -152,6 +154,7 @@ impl Studio {
     /// The photo at `index` opened, each automation laying what it lays as a photo opens on what is kept for it, those
     /// waiting on a reading read off the interface thread and laid as they land.
     pub fn open(&mut self, cx: &mut Context<Self>) {
+        self.photo_folds.clear();
         let path = self.path().to_string();
         let mut waiting = Vec::new();
         let opened = self.store.open_adjusted(&path, |s| {
@@ -357,6 +360,11 @@ impl Studio {
 
     /// A block's title pressed: it folds or opens, kept under the app's own key for every launch.
     pub fn fold(&mut self, block: &'static str, cx: &mut Context<Self>) {
+        if oni_params::mode::all().iter().any(|m| m.block() == block && m.folds(self.settings()).is_some()) {
+            let folded = !self.block_folded(block);
+            self.photo_folds.insert(block, folded);
+            return cx.notify();
+        }
         let folded = !self.folded.remove(block) && self.folded.insert(block);
         let value = if folded { "folded" } else { "open" };
         let key = format!("{}{block}", oni_app::app::folds::PREFIX);

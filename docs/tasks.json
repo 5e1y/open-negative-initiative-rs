@@ -16967,5 +16967,12 @@
     "status": "done",
     "title": "oni-studio: the canvas is clipped to its bounds, so a view past fit never lies over the bar or the panel",
     "detail": "At 100 % the render holds its filters' margin beyond the view, and gpui laid the surface where it lies: the photo covered the top bar and the panel's top. The canvas's root now masks its content (overflow_hidden), which the vendored surface shader clips to (clip_to_mask). Seen live: at 100 % the bar and the histogram stay whole."
+  },
+  {
+    "id": 5376,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-params: a mode says where its block rests on the photo; the film base's folds once picked or passed",
+    "detail": "Mode::folds: where a mode's block rests when the photo decides it rather than the person's folds. The film base's rests folded once its base is picked, as the app's base_folded; the studio keeps it open while the photo waits on the pick, folds it once Skip lands (the app's base_fold = Some(true)), returns it to the photo's rest once a pick lands, and keeps a hand's fold for the open photo only (Studio::photo_folds, cleared on each opening); every other block keeps the person's folds. Check: the_film_base_block_rests_folded_once_its_base_is_picked (twin: a slide's roll and De-dust decide nothing). Seen live on two fresh NEFs of roll #8: open while awaited, folded after Skip, opened by hand, open on the next photo."
   }
 ]

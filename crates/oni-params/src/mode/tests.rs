@@ -173,3 +173,14 @@ fn the_film_base_disc_is_drawn_as_wide_as_the_measuring_copy_reads_it() {
     // Twin: the radius read as scan pixels draws a disc far narrower than the one the pick averages.
     assert!((wide - prefs.base_radius).abs() > 10.0);
 }
+
+#[test]
+fn the_film_base_block_rests_folded_once_its_base_is_picked() {
+    assert_eq!(FilmBase.folds(&on(ConversionMode::Negative, reference(false))), Some(true));
+    assert_eq!(FilmBase.folds(&on(ConversionMode::Negative, reference(true))), Some(false));
+    let passed = RollReference { awaiting_base: false, base: None, ..reference(true) };
+    assert_eq!(FilmBase.folds(&on(ConversionMode::Negative, passed)), Some(false));
+    // Twin: a slide's roll offers no pick, so the person's folds decide its blocks.
+    assert_eq!(FilmBase.folds(&on(ConversionMode::Positive, reference(false))), None);
+    assert_eq!(DeDust.folds(&on(ConversionMode::Negative, reference(false))), None);
+}

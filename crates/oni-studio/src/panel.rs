@@ -97,7 +97,7 @@ impl Studio {
         if shown.is_empty() && modes.is_empty() {
             return None;
         }
-        let open = !self.folded.contains(name);
+        let open = !self.block_folded(name);
         let resets = shown.iter().any(|p| p.slider().is_some() || !p.automations.is_empty());
         let reset = div()
             .id(SharedString::from(format!("reset-{name}")))

@@ -48,6 +48,11 @@ impl Mode for FilmBase {
         FilmBase::reference(s).is_some()
     }
 
+    /// Its block rests folded once the base is picked; the studio keeps it open while the photo waits on it.
+    fn folds(&self, s: &PipelineSettings) -> Option<bool> {
+        FilmBase::reference(s).map(|r| r.base.is_some())
+    }
+
     /// The disc the pick reads: its radius is in pixels of the measuring copy, the scan's long side read at `MEASURE_SIDE`.
     fn brush(&self, prefs: Prefs, scan: (f64, f64)) -> Option<f64> {
         let side = scan.0.max(scan.1);

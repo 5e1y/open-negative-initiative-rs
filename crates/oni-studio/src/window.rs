@@ -272,6 +272,7 @@ pub fn run() {
                     focus,
                     tab: oni_params::Tab::Colour,
                     folded: folded.clone(),
+                    photo_folds: Default::default(),
                     drag: None,
                     listing: None,
                     reading: None,
