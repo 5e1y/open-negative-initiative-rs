@@ -177,7 +177,7 @@ impl Studio {
         let mut frames: Vec<&String> = self.store.together().iter().chain([&self.paths[self.index]]).collect();
         frames.sort_by_key(|p| self.paths.iter().position(|q| q == *p));
         let columns = frames.len().min(COLUMNS);
-        let sheet = div().id("sheet").absolute().inset_0().overflow_y_scroll().bg(c(theme::CANVAS)).p(px(theme::SPACE_MD));
+        let sheet = div().id("sheet").absolute().inset_0().occlude().overflow_y_scroll().bg(c(theme::CANVAS)).p(px(theme::SPACE_MD));
         let mut sheet = sheet.flex().flex_wrap().content_center().items_center();
         for path in frames {
             let name = Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();

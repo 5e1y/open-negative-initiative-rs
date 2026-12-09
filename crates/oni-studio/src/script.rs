@@ -22,7 +22,8 @@
 //! presses a key where the keys are. `export-sheet` opens or closes the export's sheet and `export-set
 //! <preset|format|space|hdr|zip> <index>` or `export-set <size|quality|artist|copyright> <text>` sets it. `nav
 //! <folder name>` presses the library column's row of that name (`library` its heading) and `nav-fold <folder
-//! name>` its chevron.
+//! name>` its chevron. `mouse <x> <y> <x2> <y2>` drags a press across the canvas, in fractions of it, through
+//! the system's own mouse events, and `viewport` writes the canvas's viewport to stderr.
 
 use std::path::PathBuf;
 
@@ -65,6 +66,8 @@ pub enum Step {
     Stroke(String),
     ExportSheet,
     Nav(String, bool),
+    Mouse((f32, f32), (f32, f32)),
+    Viewport,
     ExportSet(String, String),
     Pin,
     EditKey(usize, bool),
@@ -142,6 +145,8 @@ fn read(text: &str) -> Option<Step> {
         ["compare"] => Some(Step::Compare),
         ["history-column"] => Some(Step::HistoryColumn),
         ["focus-info", which] => Some(Step::FocusInfo(which.to_string())),
+        ["mouse", _, _, _, _] => (1..5).map(|i| words[i].parse().ok()).collect::<Option<Vec<f32>>>().map(|n| Step::Mouse((n[0], n[1]), (n[2], n[3]))),
+        ["viewport"] => Some(Step::Viewport),
         ["nav", name @ ..] => Some(Step::Nav(name.join(" "), false)),
         ["nav-fold", name @ ..] => Some(Step::Nav(name.join(" "), true)),
         ["export-sheet"] => Some(Step::ExportSheet),

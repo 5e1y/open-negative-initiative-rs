@@ -239,3 +239,29 @@ pub fn stroke(keys: &str, focus: Option<gpui::FocusHandle>, cx: &mut AsyncApp) {
         });
     });
 }
+
+/// A press dragged across the canvas as the system sends it, from and to fractions of the canvas: each event is
+/// dispatched where the pointer is, so what lies over the canvas takes it first.
+pub fn drag(from: (f32, f32), to: (f32, f32), cx: &mut AsyncApp) {
+    use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
+    let Some(b) = crate::geom::get("canvas") else { return };
+    let at = |(x, y): (f32, f32)| gpui::point(b.origin.x + b.size.width * x, b.origin.y + b.size.height * y);
+    let (button, modifiers) = (MouseButton::Left, Modifiers::default());
+    let moved = |p, pressed| PlatformInput::MouseMove(MouseMoveEvent { position: at(p), pressed_button: pressed, modifiers });
+    let middle = ((from.0 + to.0) / 2.0, (from.1 + to.1) / 2.0);
+    let events = [
+        moved(from, None),
+        PlatformInput::MouseDown(MouseDownEvent { button, position: at(from), modifiers, click_count: 1, first_mouse: false }),
+        moved(middle, Some(button)),
+        moved(to, Some(button)),
+        PlatformInput::MouseUp(MouseUpEvent { button, position: at(to), modifiers, click_count: 1 }),
+    ];
+    cx.update(|cx| {
+        let Some(w) = cx.windows().first().copied() else { return };
+        let _ = w.update(cx, |_, window, cx| {
+            for e in events {
+                window.dispatch_event(e, cx);
+            }
+        });
+    });
+}

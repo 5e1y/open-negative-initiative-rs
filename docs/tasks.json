@@ -17226,5 +17226,12 @@
     "status": "done",
     "title": "oni-studio: the gallery's library column",
     "detail": "The gallery shows the library as the app's navigator walks it (`oni_library::navigator`): the library's folders under their heading, each chevron unfolding the folders inside, each listing read on a thread of its own so a disk asleep holds only its own row, a click opening the folder in the gallery. The folder shown joins the library as one opened in the app does, written back to the library's file only where one was read, and the walk reveals it. Seen live on a library of one folder holding RollA, RollB and an empty folder: the launch on RollA unfolds the library down to it, a click on RollB opens its two photos, the heading folds the rows away. Renaming, the folder menu, the ONI Trash's row and the keys stay the app's alone."
+  },
+  {
+    "id": 5413,
+    "type": "fix",
+    "status": "done",
+    "title": "oni-studio: Edit Together's sheet takes the presses meant for it",
+    "detail": "The sheet of frames lay over the canvas without occluding it, so a press through it reached the canvas's handlers: with the film base pick armed, a click on the sheet picked the base of the open photo. The sheet now occludes what lies under it. A new `mouse` step drags through the system's own mouse events: on A1 to A3 with the pick armed, a press on the canvas alone writes the base on the three sidecars, the same press on the sheet writes nothing but the white point's reading A1's opening makes."
   }
 ]
