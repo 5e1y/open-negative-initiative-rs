@@ -38,6 +38,8 @@ mod preparing;
 #[cfg(test)]
 mod rests;
 #[cfg(target_os = "macos")]
+mod laid;
+#[cfg(target_os = "macos")]
 mod loupe;
 #[cfg(target_os = "macos")]
 mod prepare_flat;

@@ -58,6 +58,21 @@ impl Mode for DeDust {
         Some(prefs.brush)
     }
 
+    /// Each part of a stroke a patch covers, one correction.
+    fn laid(&self, s: &PipelineSettings) -> usize {
+        s.corrections.len()
+    }
+
+    fn laid_label(&self) -> &'static str {
+        "Correction {n}"
+    }
+
+    fn unlay(&self, s: &PipelineSettings, i: usize) -> Option<PipelineSettings> {
+        let mut next = s.clone();
+        (i < next.corrections.len()).then(|| drop(next.corrections.remove(i)))?;
+        Some(next)
+    }
+
     fn brush_sizes(&self) -> Option<(f64, f64, f64)> {
         let (least, most) = oni_settings::frame::Correction::RADIUS_RANGE;
         Some((least, most, oni_settings::frame::Correction::DEFAULT_RADIUS))

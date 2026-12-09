@@ -17044,5 +17044,12 @@
     "status": "done",
     "title": "oni-studio: Prepare's Digitised with and Flat-field",
     "detail": "The film step's column gains Digitised with (Scanner, DSLR Scan), read off the roll's first photo until the hand picks (a RAW a camera's, any other file a scanner's), and on a camera roll the Flat-field: Even out the light, the masks kept in the support folder as the app's list them (roll_tab::mask_options, chosen, chose, now public with masks::picture), the no-mask note, and Use This Frame as Flat-Field decoding the selected photo off the interface thread through the canvas's engine (flat_fields::load), the mask laid at the whole amount and that photo left out of the measure. The measure takes the mask as the app's does: none while neutral, on a scanner or digital. RGB passes, three files a photo, wait on their grouping. Step `flat <scanner|camera|on|off|take>`. Seen live on three NEFs of roll #8 never prepared: the third taken as the mask, the roll measured on it, the two others' sidecars carrying it, the third left unprepared."
+  },
+  {
+    "id": 5387,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the corrections listed under De-dust, each removable, a property of the mode module",
+    "detail": "A mode's module now says how many entries it laid on the photo, how each is labelled and how one is taken away (Mode::laid, laid_label, unlay); De-dust lists its corrections, one a part of a stroke a patch covers, as the app's Correction n. The studio lists them under the mode's key with a Remove key each: one store step, and a correction gone takes its patch out of the cache and the engine off the interface thread, as the app's remove_correction. Step `unlay <i>`. Seen live on a NEF of roll #8: two strokes lay six corrections, Remove on the first leaves five in the sidecar."
   }
 ]

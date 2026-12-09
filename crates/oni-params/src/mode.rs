@@ -98,6 +98,18 @@ pub trait Mode: Sync {
     fn loupe(&self) -> Option<&'static str> {
         None
     }
+    /// How many entries it laid on the photo, listed under its key.
+    fn laid(&self, _s: &PipelineSettings) -> usize {
+        0
+    }
+    /// An entry's label in that list, English, `{n}` its number from one.
+    fn laid_label(&self) -> &'static str {
+        ""
+    }
+    /// The photo with its entry `i` taken away.
+    fn unlay(&self, _s: &PipelineSettings, _i: usize) -> Option<PipelineSettings> {
+        None
+    }
     /// The brush's radii the hand picks among, least and most, and the one a double click lays.
     fn brush_sizes(&self) -> Option<(f64, f64, f64)> {
         None
