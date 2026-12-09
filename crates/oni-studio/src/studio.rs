@@ -114,6 +114,9 @@ impl Studio {
         if !applied.changed.is_empty() {
             self.offer();
             self.write_at_rest(cx);
+            if !self.editing {
+                self.relist();
+            }
         }
         cx.notify();
     }

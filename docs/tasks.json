@@ -17079,5 +17079,12 @@
     "status": "done",
     "title": "oni-studio: RGB Passes reads its order off the roll's first triplet",
     "detail": "Choosing RGB Passes or shifting the grouping reads the first triplet's three files alone off the interface thread (oni_app::passes::read) and lays the order their light fits (PassOrder::fitting) while the hand moved none meanwhile, as the app's read_passes. Seen live on six files: the order goes from B G R to the one the three files' shares fit."
+  },
+  {
+    "id": 5392,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Reset the Roll… in the gallery, the passes listed again as a roll splits or joins",
+    "detail": "The gallery's bar holds Reset the Roll…: the reach of the selection's rolls read off the interface thread (roll_membership::reset_reach), the app's confirm naming what goes, then the store's reset_to_default as one step, a triplet split back into its three shots. The studio lists its folder again after it and after a gallery undo or redo (Studio::relist), a pass its lead stands for left out, the photo shown kept where it still is, the open photo's step written first since the listing and the tiles read the disk; the open photo's tile is asked again with the paths the history names, as the store keeps its step apart. Step `reset-roll`. Seen live on six distinct NEFs of roll #8 prepared as RGB passes: two frames, Reset the Roll gives six unprepared photos, undo gives the two frames back composed, redo the six again."
   }
 ]

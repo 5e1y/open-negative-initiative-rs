@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 /// The roll's photos, by name: every file but sidecars and hidden ones.
-fn photos(roll: &Path) -> Vec<String> {
+pub fn photos(roll: &Path) -> Vec<String> {
     let mut out: Vec<String> = std::fs::read_dir(roll)
         .map(|d| d.filter_map(Result::ok).map(|e| e.path()).collect::<Vec<_>>())
         .unwrap_or_default()
@@ -97,7 +97,11 @@ impl Studio {
                 key("export-stop", oni_i18n::tr("Stop")).on_click(move |_e, _w, _cx| stop.store(true, std::sync::atomic::Ordering::Relaxed))
             }))
             .child(key("export", oni_i18n::tr("Export")).on_click(cx.listener(|this, _e, window, cx| this.export(window, cx))))
-            .when(!self.editing, |bar| bar.child(self.filter_key(cx)).child(key("edit", oni_i18n::tr("Edit")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx)))))
+            .when(!self.editing, |bar| {
+                bar.child(key("reset-roll", oni_i18n::tr("Reset the Roll…")).on_click(cx.listener(|this, _e, window, cx| this.ask_reset_roll(window, cx))))
+                    .child(self.filter_key(cx))
+                    .child(key("edit", oni_i18n::tr("Edit")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx))))
+            })
             .when(self.editing, |bar| {
                 bar.child(key("gallery", oni_i18n::tr("Gallery")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))))
                     .child(key("reset", oni_i18n::tr("Reset")).on_click(cx.listener(|this, _e, _w, cx| this.reset_photo(cx))))

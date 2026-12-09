@@ -71,7 +71,11 @@ impl Studio {
         self.notice = self.store.failure.take().or(self.notice.take());
         let history = self.store.history();
         let touched = if undo { history.redo_paths() } else { history.undo_paths() };
-        for path in touched {
+        // The open photo's step lies in memory until written, and the listing and the tiles read the disk.
+        self.flush(cx);
+        self.relist();
+        // The open photo's step is kept apart from the paths the history names.
+        for path in touched.into_iter().chain([self.path().to_string()]) {
             self.drawer.ask_first(&path);
         }
         self.medals = read(&self.paths);
