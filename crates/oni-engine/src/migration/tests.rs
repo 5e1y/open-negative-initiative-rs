@@ -99,9 +99,9 @@ fn the_former_preferences_land_once_and_only_where_this_line_never_ran() {
     let read = Preferences::load(&support);
     let settings = read.string(oni_export::settings::PREFERENCE_KEY).and_then(oni_export::Settings::from_raw_value).unwrap();
     assert_eq!(settings.format(), oni_export::Format::Tiff16);
-    assert_eq!(read.string(crate::app::export_card::ARTIST), Some("Ada Lovelace"));
-    assert_eq!(read.string(crate::app::export_card::COPYRIGHT), Some("© Ada Lovelace"));
-    assert_eq!(read.string(crate::app::export_card::LAST_PROFILE), Some("/Library/ColorSync/Profiles/Paper.icc"));
+    assert_eq!(read.string(crate::export_card::ARTIST), Some("Ada Lovelace"));
+    assert_eq!(read.string(crate::export_card::COPYRIGHT), Some("© Ada Lovelace"));
+    assert_eq!(read.string(crate::export_card::LAST_PROFILE), Some("/Library/ColorSync/Profiles/Paper.icc"));
     assert_eq!(read.value(preferences::BRUSH_RADIUS).and_then(Value::as_f64), Some(11.6409));
     assert_eq!((read.bool(preferences::SOUND_MUTED), read.string(crate::updates::LAST_LAUNCHED_KEY)), (Some(false), Some("1.3.1")));
     assert_eq!(read.int(preferences::GALLERY_COLUMNS), Some(4));

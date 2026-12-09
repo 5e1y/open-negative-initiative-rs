@@ -7,7 +7,7 @@ use oni_pipeline::stocks::{Loader, Reloaded, Told};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 
 /// The folder's name inside the support folder.
-pub const FOLDER: &str = "Stocks";
+pub use oni_engine::stocks::FOLDER;
 
 /// How long the folder stays quiet before it is read again: a file saved in several writes is read once, whole.
 const QUIET: Duration = Duration::from_millis(250);

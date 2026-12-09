@@ -138,7 +138,7 @@ fn a_rolls_row_shows_the_stock_picked_else_its_modes_generic_one() {
     film.stock = Some("kodak-portra".into());
     group.film = Some(film);
     assert_eq!(default_stock(&group), "kodak-portra");
-    assert!(crate::stocks::icon(default_stock(&group)).is_some(), "the picked stock has artwork");
+    assert!(oni_settings::stocks::current().film(default_stock(&group)).and_then(|k| k.canister).is_some(), "the picked stock has artwork");
     // Twin: an unknown key falls back on the mode's generic stock, never on a name nobody can draw.
     group.film.as_mut().unwrap().stock = Some("nobody-film".into());
     group.entries[0].mode = Some(ConversionMode::Monochrome);

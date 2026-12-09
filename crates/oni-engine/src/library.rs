@@ -265,7 +265,7 @@ fn roll_stocks(nodes: &[Node], out: &mut HashMap<String, &'static str>) {
 
 mod filter;
 mod folding;
-pub use oni_engine::medals::{medal, medal_index, medal_of};
+pub use crate::medals::{medal, medal_index, medal_of};
 mod reading;
 mod relaid;
 mod rereads;

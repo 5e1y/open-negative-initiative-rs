@@ -182,6 +182,9 @@ pub fn support() -> PathBuf {
 
 /// `AppFolders.caches`, which the system may purge and the index rebuilds from; `ONI_CACHES` gives
 /// a check its own.
+/// The disk the kept decodes may take, a roll's worth.
+pub const DECODES_KEPT: u64 = 4 << 30;
+
 pub fn caches() -> PathBuf {
     if let Some(dir) = std::env::var_os("ONI_CACHES") {
         return PathBuf::from(dir);

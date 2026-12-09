@@ -20,9 +20,20 @@ pub struct Projects {
     /// The project the gallery shows, none on a folder.
     pub showing: Option<Id>,
     pub renaming: Option<(Id, Entity<Field>)>,
+    /// The former projects' import the launch could not finish: their file is never written until it is.
+    pub due: bool,
 }
 
 impl Studio {
+    /// What the launch's migration left: a notice to say, and the files it could not bring, never written this run.
+    pub fn brought(&mut self, brought: oni_engine::migration::Brought) {
+        self.projects.due = brought.projects_due;
+        self.places_due = brought.places_due;
+        if let Some(notice) = brought.notice {
+            self.notice = Some(tr(notice).to_string());
+        }
+    }
+
     /// The projects read, then the shown folder's photos indexed off this thread so members resolve against them.
     pub fn load_projects(&mut self, cx: &mut Context<Self>) {
         self.projects.file = project::load(&self.support);
@@ -69,8 +80,9 @@ impl Studio {
 
     /// A gesture on the projects written at once; a file a newer ONI wrote is shown and never changed.
     fn regroup(&mut self, change: impl FnOnce(&mut Vec<Project>, &Reach) -> bool, cx: &mut Context<Self>) -> bool {
-        if self.projects.file.is_newer() {
-            self.notice = Some(oni_library::state::left_newer().to_string());
+        if self.projects.due || self.projects.file.is_newer() {
+            let refused = if self.projects.due { tr(oni_engine::migration::NOT_BROUGHT).to_string() } else { oni_library::state::left_newer().to_string() };
+            self.notice = Some(refused);
             cx.notify();
             return false;
         }

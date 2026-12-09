@@ -17394,5 +17394,12 @@
     "status": "done",
     "title": "oni-studio: Projects, the curated selections across rolls",
     "detail": "The library column lists the projects of `State/projects.json` under their heading, each with the photos it shows; `+` and File > New Project make one of the photos picked (each leaving the project it sat in) or an empty one, its name open to type; a click shows a project in the gallery, a double click renames it. File > Add to Project lists every project and asks first when photos leave another one, File > Remove from Project and Delete Project (asked, counting what it shows) act on the project the column picks. Every gesture is oni_library::project's, saved at once, a file a newer ONI wrote shown and never changed. The studio reads each folder it shows into the library index as the app does (`library::indexed`), which the members resolve against. While a project shows, no roll's gesture (Prepare, Reset the Roll, a new roll, Paste to Roll) runs and the roll's Info and film columns stay away, as a project mixes rolls. A script step `project <verb> [arg]` drives them."
+  },
+  {
+    "id": 5437,
+    "type": "refactor",
+    "status": "done",
+    "title": "The support folder's migration, the library's reading and the Adobe DNG Converter's flow move to oni-engine; the studio launches as the app does",
+    "detail": "migration (the support folder brought up to date, the facts and the sweep of sidecars of an earlier format), library (a folder's rows read into the index) and adobe_dng move from oni-app to oni-engine, oni-app re-exporting them; the person's stock folder's name and the decodes' disk budget move with them. The studio's launch (`launch::folders`) names its own support and caches folders back in the environment, so every engine call reading `system::support` or `system::caches` reaches them and none reaches the app's; it brings the support folder up to date before anything reads it, keeps decodes on disk and sweeps older sidecars off the interface thread, says the migration's notice, and writes no places or projects the migration could not bring."
   }
 ]

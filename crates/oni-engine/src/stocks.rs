@@ -3,6 +3,9 @@
 use oni_settings::film::{FilmStockKind, film_stock};
 use oni_settings::stocks;
 
+/// The support folder's own stock files, which add stocks or stand in for one by key.
+pub const FOLDER: &str = "Stocks";
+
 /// The stock's name as the screen shows it: a trade name as its file writes it, a generic stock's description
 /// translated where the catalogue holds it.
 pub fn shown_name(kind: &FilmStockKind) -> &'static str {

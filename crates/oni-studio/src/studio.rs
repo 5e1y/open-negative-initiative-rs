@@ -99,6 +99,8 @@ pub struct Studio {
     pub updates: crate::updating::Updates,
     pub report: crate::reporting::Report,
     pub projects: crate::projects::Projects,
+    /// The library's places the launch could not bring from the former app, never written this run.
+    pub places_due: bool,
 }
 
 impl Studio {

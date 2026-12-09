@@ -43,10 +43,10 @@ impl Studio {
     /// The walk made once, the folder shown joining the library as one opened in the app does, the rows laid and the
     /// folders they unfold read.
     fn lay_nav(&mut self, cx: &mut Context<Self>) {
-        let support = self.support.clone();
+        let (support, due) = (self.support.clone(), self.places_due);
         let nav = self.sides.nav.get_or_insert_with(|| {
             let read = Places::load(&support);
-            let kept = read.is_some();
+            let kept = read.is_some() && !due;
             let library = read.unwrap_or(Places { version: VERSION, places: Vec::new() });
             Nav { model: Navigation::default(), library, kept, shown: String::new(), rows: Vec::new() }
         });

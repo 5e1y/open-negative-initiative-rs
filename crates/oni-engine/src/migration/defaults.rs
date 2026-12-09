@@ -14,9 +14,9 @@ pub fn plist() -> Option<PathBuf> {
 /// The keys taken, each with the type `plutil` must find.
 const KEYS: [(&str, &str); 8] = [
     (oni_export::settings::PREFERENCE_KEY, "string"),
-    (crate::app::export_card::ARTIST, "string"),
-    (crate::app::export_card::COPYRIGHT, "string"),
-    (crate::app::export_card::LAST_PROFILE, "string"),
+    (crate::export_card::ARTIST, "string"),
+    (crate::export_card::COPYRIGHT, "string"),
+    (crate::export_card::LAST_PROFILE, "string"),
     (preferences::GALLERY_COLUMNS, "integer"),
     (preferences::BRUSH_RADIUS, "float"),
     (preferences::SOUND_MUTED, "bool"),

@@ -146,7 +146,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let support = support.clone();
             move || {
                 // Whole decodes kept for the next opening, about 145 MB a 24 Mpx frame.
-                oni_decode::cache::keep_in(oni_app::system::caches().join("Decodes"), DECODES_KEPT);
+                oni_decode::cache::keep_in(oni_app::system::caches().join("Decodes"), oni_app::system::DECODES_KEPT);
                 // A sidecar of an earlier format asks its original for the camera matrix and the scan size.
                 oni_app::migration::facts::install(&support);
                 if !oni_app::wrapped::alone() {
@@ -377,5 +377,3 @@ fn say_waits() {
     SAID.call_once(|| oni_settings::waits::said().iter().for_each(|line| timing::line(line)));
 }
 
-/// The disk the kept decodes may take, a roll's worth.
-const DECODES_KEPT: u64 = 4 << 30;

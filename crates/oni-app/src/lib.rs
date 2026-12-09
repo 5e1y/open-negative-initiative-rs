@@ -3,7 +3,7 @@
 
 /// The interface's toolkit, for the studio reading the app's state that holds its types.
 pub use slint;
-pub mod adobe_dng;
+pub use oni_engine::adobe_dng;
 pub use oni_engine::anonymity;
 pub use oni_engine::sound;
 pub use oni_engine::stage;
@@ -30,14 +30,14 @@ mod interface_drawing;
 mod system_tests;
 pub mod language;
 pub use oni_engine::latest;
-pub mod library;
+pub use oni_engine::library;
 pub mod link;
 pub use oni_engine::loupe;
 pub mod manual;
 #[cfg(target_os = "macos")]
 pub mod mapped;
 pub use oni_engine::measuring;
-pub mod migration;
+pub use oni_engine::migration;
 pub mod motion;
 pub mod on_screen;
 pub mod organise;

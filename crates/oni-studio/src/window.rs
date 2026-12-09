@@ -16,14 +16,6 @@ use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-/// A folder the environment names, else one of the editor's own under the system's temporary folder, so a run
-/// never writes into the support or caches folders of the app a person uses.
-fn folder(var: &str, own: &str) -> PathBuf {
-    let dir = std::env::var_os(var).map(PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join("oni-studio").join(own));
-    let _ = std::fs::create_dir_all(&dir);
-    dir
-}
-
 /// GPUI's layer waits for the display on each present, so its main thread blocks in `nextDrawable` once the
 /// compositor lags the display link; presented unsynced, the compositor takes the latest frame.
 fn unsync_layer(window: &Window) {
@@ -201,8 +193,8 @@ pub fn run() {
     let paths = crate::folder::photos(&roll);
     let unprepared = crate::preparing::unprepared(&paths);
     assert!(!paths.is_empty(), "the folder holds no photo");
-    let support = crate::diagnostic::logged(folder("ONI_SUPPORT", "support"));
-    let patches = oni_engine::patches::instance(&folder("ONI_CACHES", "caches"), &support);
+    let (support, caches, brought) = crate::launch::folders();
+    let patches = oni_engine::patches::instance(&caches, &support);
     oni_engine::measuring::set_folders(&support, Some(patches.clone()));
     let preferences = oni_engine::preferences::Preferences::load(&support);
     oni_engine::viewport::KEEP_ZOOM.store(preferences.bool(oni_engine::preferences::KEEP_ZOOM).unwrap_or(false), std::sync::atomic::Ordering::Relaxed);
@@ -360,6 +352,7 @@ pub fn run() {
                     updates: Default::default(),
                     report: Default::default(),
                     projects: Default::default(),
+                    places_due: false,
                 };
                 // The open photo's last edits written as the window closes or the app quits.
                 let me = cx.entity().downgrade();
@@ -376,6 +369,7 @@ pub fn run() {
                 crate::clicks::load(&preferences);
                 studio.lay_appearance(&preferences, window, cx);
                 studio.start_updates(window, cx);
+                studio.brought(brought);
                 studio.load_projects(cx);
                 if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
                     studio.edit(cx);
