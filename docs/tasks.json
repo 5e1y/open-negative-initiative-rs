@@ -16981,5 +16981,12 @@
     "status": "done",
     "title": "oni-studio: the gallery opens on the columns kept, as the app's",
     "detail": "oni_app::gallery::kept_columns is the app's launch rule, now one function both read: the count Preferences keep under galleryColumns on its nearest rung, else the largest tiles (4 columns). The studio opened on 6 and forgot ⌘+ and ⌘−; it now opens on the kept count and writes each step. Check: a_launch_opens_on_the_columns_kept_on_their_nearest_rung (twin: a count off the ladder is not laid as it is). Seen live: 4 at first, ⌘− to 6, 6 at the next launch."
+  },
+  {
+    "id": 5378,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the export counts its files and notes each in the year's journal, as the app's",
+    "detail": "The studio's export read nothing of write_batch's landings: the bar said Exporting… until Done, and the year's journal (Wrapped's counts) never heard of a file it wrote. Each file landed is now noted Exported in the journal under its canonical path, as the app's write_export notes it, and the bar reads Exporting… {done} of {total} (existing catalogue texts). Seen live: three NEFs of roll #8 exported, the bar at 1 of 3 then 2 of 3 then Done, two events in the journal of a two-photo export. Still the app's alone: the Stop key and the index's reread of the lines kept."
   }
 ]

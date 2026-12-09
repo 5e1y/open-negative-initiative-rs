@@ -110,7 +110,8 @@ impl Studio {
         self.write_export(b, destinations, replacing, cx);
     }
 
-    /// The files written off the interface thread on an engine apart from the canvas's, the bar saying how it ended.
+    /// The files written off the interface thread on an engine apart from the canvas's, the bar counting them and saying
+    /// how it ended; each file written is noted in the year's journal, as the app notes it.
     pub fn write_export(&mut self, b: Batch, destinations: Vec<PathBuf>, replacing: bool, cx: &mut Context<Self>) {
         let Some(editor) = self.renderer.engine.get().cloned() else { return };
         self.exporting = true;
@@ -126,27 +127,40 @@ impl Studio {
                 batch::Job { target: Target { path: p.path, settings: p.settings }, destination, metadata: p.line.row.metadata, typed }
             })
             .collect();
-        let (apart, support, export) = (self.apart.clone(), self.support.clone(), b.export);
-        let (tx, rx) = futures::channel::oneshot::channel();
+        let (apart, support, export, total) = (self.apart.clone(), self.support.clone(), b.export, jobs.len());
+        let (tx, mut rx) = futures::channel::mpsc::unbounded();
         std::thread::Builder::new()
             .name("export".into())
             .spawn(move || {
                 let engine = apart.get_or_init(|| editor.apart().unwrap_or_else(|_| editor.clone())).clone();
                 let mut ledger = Ledger::in_support(&support);
-                let (end, _) = batch::write_batch(&engine, &jobs, &export, &mut ledger, replacing, &AtomicBool::new(false), |_| {});
-                let _ = tx.send(end);
+                let journal = oni_library::journal::Journal::in_support(&support);
+                let mut done = 0;
+                let (end, _) = batch::write_batch(&engine, &jobs, &export, &mut ledger, replacing, &AtomicBool::new(false), |i| {
+                    let subject = oni_library::paths::canonical(&jobs[i].target.path);
+                    journal.note(oni_library::journal::Kind::Exported, Some(&subject), 0, 0, None, oni_settings::Date::now());
+                    done += 1;
+                    let _ = tx.unbounded_send(Ok(done));
+                });
+                let _ = tx.unbounded_send(Err(end));
             })
             .expect("export thread");
         cx.spawn(async move |this, cx| {
-            let Ok(end) = rx.await else { return };
-            let _ = this.update(cx, |this, cx| {
-                this.exporting = false;
-                this.notice = Some(match end {
-                    batch::End::Failed(_, e) => format!("{}: {e}", tr("Export Failed")),
-                    _ => tr("Done").to_string(),
+            while let Some(heard) = futures::StreamExt::next(&mut rx).await {
+                let _ = this.update(cx, |this, cx| {
+                    this.notice = Some(match heard {
+                        Ok(done) => format!("{} {}", tr("Exporting…"), tr!("{done} of {total}", done = done, total = total)),
+                        Err(end) => {
+                            this.exporting = false;
+                            match end {
+                                batch::End::Failed(_, e) => format!("{}: {e}", tr("Export Failed")),
+                                _ => tr("Done").to_string(),
+                            }
+                        }
+                    });
+                    cx.notify();
                 });
-                cx.notify();
-            });
+            }
         })
         .detach();
     }
