@@ -54,6 +54,10 @@ impl Studio {
             nav.shown = folder;
         }
         nav.rows = nav.model.rows(&nav.library.by_name());
+        // Each row shown is read ahead, so a folder holding none shows no chevron.
+        for (path, _) in nav.rows.iter().filter(|(p, _)| !is_heading(p)) {
+            nav.model.list(path, false);
+        }
         for wanted in nav.model.take_wanted() {
             let (tx, rx) = futures::channel::oneshot::channel();
             // One thread a folder: a disk asleep holds its own listing, never another's.

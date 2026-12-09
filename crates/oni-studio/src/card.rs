@@ -81,7 +81,7 @@ impl Studio {
         let keys = PODIUM.into_iter().enumerate().map(|(i, medal)| {
             let lit = current == Some(medal);
             let name = SharedString::from(format!("medal-{}", i + 1));
-            let disc = crate::medals::disc(i + 1, 20.0).when(!lit, |d| d.opacity(theme::IDLE).group_hover(name.clone(), |s| s.opacity(1.0)));
+            let disc = crate::medals::disc(i + 1, 20.0, lit, Some(name.clone()));
             let key = div().id(name.clone()).group(name).size(px(theme::MINI_KEY)).flex().items_center().justify_center();
             let key = key.when(!targets.is_empty(), |d| d.cursor_pointer()).child(disc).child(crate::geom::probe(format!("medal-{}", i + 1)));
             key.on_click(cx.listener(move |this, _e, _w, cx| {

@@ -87,7 +87,7 @@ impl Studio {
             let name = div().flex_1().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(paths::name(path));
             row(id, *depth, picked)
                 .child(chevron)
-                .child(glyph(if picked || open { "folder-open" } else { "folder" }))
+                .child(glyph(if picked { "folder-open" } else { "folder" }))
                 .child(name)
                 .on_click(cx.listener(move |this, _e, _w, cx| this.nav_clicked(&click, cx)))
                 .on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.folder_menu(asked.clone(), e.position, cx)))

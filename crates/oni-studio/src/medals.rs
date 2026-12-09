@@ -3,7 +3,7 @@
 
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, px};
+use gpui::{Context, Div, EdgesRefinement, FontWeight, Hsla, InteractiveElement, ParentElement, Rgba, SharedString, Styled, div, linear_color_stop, linear_gradient, px};
 use oni_library::journal::{Kind, medal_detail};
 use oni_settings::Medal;
 use std::collections::{BTreeSet, HashMap};
@@ -43,17 +43,47 @@ fn place(medal: Medal) -> Option<usize> {
     }
 }
 
-/// A medal's disc by its place on the podium, `size` across, its figure struck on it.
-pub fn disc(at: usize, size: f32) -> Div {
-    let face = div().size(px(size)).flex_none().rounded_full().bg(c(theme::MEDALS[at])).flex().items_center().justify_center();
-    let figure = div().text_size(px(size * theme::MEDAL_FIGURE)).font_weight(FontWeight::BOLD).text_color(c(theme::MEDAL_INK));
-    face.child(figure.child(at.to_string()))
+/// A medal not given lies in the shade, its face at this share of a given one's light, more under the hand; its figure
+/// and its bevel's top are lit at `LIP` on its ramp, where gold's figure reads at 4.5:1 on its shaded face.
+const SHADE: f32 = 0.18;
+const REACHED: f32 = 0.3;
+const LIP: f32 = 1.5;
+
+/// The medal's metal at `t`: deep to body over 0 to 1, body to bright over 1 to 1.6, through the foil's 1/1.15 gamma.
+fn tone(at: usize, t: f32) -> Hsla {
+    let [deep, body, bright] = theme::MEDAL_RAMPS[at];
+    let ch = |i: u32| {
+        let of = |v: u32| ((v >> (24 - 8 * i)) & 0xff) as f32;
+        let (d, b, l) = (of(deep), of(body), of(bright));
+        let v = if t < 1.0 { d + (b - d) * t } else { b + (l - b) * (t - 1.0) / 0.6 };
+        (v / 255.0).clamp(0.0, 1.0).powf(1.0 / 1.15)
+    };
+    Rgba { r: ch(0), g: ch(1), b: ch(2), a: 1.0 }.into()
+}
+
+/// A medal by its place on the podium, `size` across: its bevel lit on top, its face, a ruled ring and its figure
+/// struck, lit while given, in the shade otherwise, lifted under the hand of `group`.
+pub fn disc(at: usize, size: f32, given: bool, group: Option<SharedString>) -> Div {
+    let light = if given { 1.0 } else { SHADE };
+    let (bevel, ring, rule) = (size * 0.6 / 12.0, size * 1.5 / 12.0, size * 0.4 / 12.0);
+    let rim = linear_gradient(180.0, linear_color_stop(tone(at, LIP), 0.0), linear_color_stop(tone(at, 0.35 * light), 1.0));
+    let face = div().absolute().inset(px(bevel)).rounded_full().bg(tone(at, 0.7 * light));
+    let face = match group.filter(|_| !given) {
+        Some(g) => face.group_hover(g, move |s| s.bg(tone(at, 0.7 * REACHED))),
+        None => face,
+    };
+    let mut ruled = div().absolute().inset(px(ring)).rounded_full().border_color(c(theme::MEDAL_INK));
+    ruled.style().border_widths = EdgesRefinement { top: Some(px(rule).into()), right: Some(px(rule).into()), bottom: Some(px(rule).into()), left: Some(px(rule).into()) };
+    let ink = if given { c(theme::MEDAL_INK) } else { tone(at, LIP) };
+    let figure = div().absolute().inset_0().flex().items_center().justify_center().text_size(px(size * theme::MEDAL_FIGURE));
+    let figure = figure.font_weight(FontWeight::BOLD).text_color(ink).child(at.to_string());
+    div().relative().size(px(size)).flex_none().rounded_full().bg(rim).child(face).child(ruled).child(figure)
 }
 
 /// A tile's medal at its foot, none without one.
 pub fn badge(medal: Medal) -> Option<Div> {
     let at = place(medal)?;
-    Some(div().absolute().left(px(theme::SPACE_SM)).bottom(px(10.0)).child(disc(at, theme::MEDAL_SIZE)))
+    Some(div().absolute().left(px(theme::SPACE_SM)).bottom(px(10.0)).child(disc(at, theme::MEDAL_SIZE, true, None)))
 }
 
 impl Studio {

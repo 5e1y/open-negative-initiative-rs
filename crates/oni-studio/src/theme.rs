@@ -60,7 +60,8 @@ pub const SEPARATOR: u32 = 0xffffff1a;
 pub const TRACK: u32 = 0xffffff27;
 pub const TEXT: u32 = 0xffffffd8;
 pub const TEXT_SECONDARY: u32 = 0xffffff8c;
-pub const TEXT_TERTIARY: u32 = 0xffffff3f;
+/// The quietest words, white at 53 %: AA's 4.5:1 on the panel, small type's edges included.
+pub const TEXT_TERTIARY: u32 = 0xffffff87;
 pub const SELECTED: u32 = 0xffffffff;
 pub const ACCENT: u32 = 0x0a84ffff;
 /// A field's selected text, behind it.
@@ -100,8 +101,14 @@ pub fn radius_track() -> Pixels {
 
 pub const SPACE_XXS: f32 = 2.0;
 pub const SPACE_XS: f32 = 4.0;
-/// A medal's face by podium place, none, gold, silver and bronze, its figure struck in `MEDAL_INK` at `MEDAL_FIGURE`.
-pub const MEDALS: [u32; 4] = [0x00000000, 0xdba640ff, 0xb3b8bfff, 0xb36630ff];
+/// A medal's metal by podium place, none, gold, silver and bronze: its deep, body and bright; what is struck on it in
+/// `MEDAL_INK`, its figure at `MEDAL_FIGURE` of its side.
+pub const MEDAL_RAMPS: [[u32; 3]; 4] = [
+    [0x000000ff, 0x000000ff, 0x000000ff],
+    [0x5c380dff, 0xdba640ff, 0xffe699ff],
+    [0x3d4045ff, 0xb3b8bfff, 0xf7faffff],
+    [0x451f0aff, 0xb36630ff, 0xffc285ff],
+];
 pub const MEDAL_INK: u32 = 0x1a1206ff;
 pub const MEDAL_SIZE: f32 = 16.0;
 pub const MEDAL_FIGURE: f32 = 0.6;

@@ -17847,5 +17847,12 @@
     "status": "done",
     "title": "Studio: the info column's title, date and note laid as the app's",
     "detail": "The roll's title sits on the column's edge with the app's inset above and below, its field's own inset taken off the side; the shot date's three boxes sit 4 pt apart with their figures centred, as every bare field inside another face now is (a value's typed figure included); the note under the date takes the label's line height. Measured on the separators, every section of the column lies within 2.5 pt of the app's."
+  },
+  {
+    "id": 5476,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: the library tree, the quietest words and the medals as the app's",
+    "detail": "Every folder the tree shows is listed ahead, as the app's are, so a folder holding none shows no chevron, and only the opened folder wears the open glyph. The quietest words take the app's white at 53 % (AA's 4.5:1 on the panel), where the studio's 25 % read half as bright. A medal is the app's: a bevel lit on top, its face at its metal's light, a ruled ring and its figure struck; one not given lies in the shade with its figure lit and lifts under the hand, where it was a flat disc dimmed."
   }
 ]
