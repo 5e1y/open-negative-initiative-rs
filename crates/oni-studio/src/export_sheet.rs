@@ -25,6 +25,7 @@ pub struct Sheet {
     fields: Option<[Entity<Field>; 4]>,
     /// The name a preset is saved or renamed under.
     pub name: Option<Entity<Field>>,
+    pub profiles: crate::export_profiles::Profiles,
 }
 
 /// What a typed field writes: the size, the quality, the artist, the copyright.
@@ -68,6 +69,7 @@ impl Studio {
             }));
         }
         self.lay_preset_name(window, cx);
+        self.list_profiles(cx);
         let texts = self.export_texts();
         for (f, text) in self.export_sheet.fields.iter().flatten().zip(texts) {
             f.update(cx, |f, cx| f.hold(&text, window, cx));
@@ -100,7 +102,7 @@ impl Studio {
     }
 
     /// The settings kept as the person's, a new space laid on every picture shown and the canvas rendered in it.
-    fn export_saved(&mut self, s: oni_export::Settings, cx: &mut Context<Self>) {
+    pub fn export_saved(&mut self, s: oni_export::Settings, cx: &mut Context<Self>) {
         let _ = Preferences::load(&self.support).set(PREFERENCE_KEY, Value::from(s.raw_value()));
         let moved = self.renderer.proof.lock().is_ok_and(|mut p| {
             let moved = p.space != *s.space();
@@ -133,9 +135,12 @@ impl Studio {
         self.export_saved(s, cx);
     }
 
+    /// A built-in space, or Custom on a profile.
     fn pick_space(&mut self, i: usize, cx: &mut Context<Self>) {
+        let Some(space) = Space::BUILT_IN.get(i) else { return self.pick_custom(cx) };
         let mut s = self.export_kept();
-        s.set_space(Space::BUILT_IN[i].clone());
+        s.set_space(space.clone());
+        self.export_sheet.profiles.pending = false;
         self.export_saved(s, cx);
     }
 
@@ -163,12 +168,17 @@ impl Studio {
 
     /// A choice made by its section's name, or a field typed, for a scripted step.
     pub fn export_setting(&mut self, name: &str, value: &str, cx: &mut Context<Self>) {
+        if name == "load" {
+            return self.load_profiles(&[std::path::PathBuf::from(value)], cx);
+        }
         if let Some(i) = TYPED.iter().position(|t| *t == name) {
             return self.export_typed(i, value, cx);
         }
         let pick: Pick = match name {
             "as" => Studio::pick_as,
             "preset" => Studio::pick_preset,
+            "profile" => Studio::pick_profile,
+            "colour-only" => Studio::flip_colour_only,
             "save-preset" => Studio::save_export_preset,
             "rename-preset" => Studio::rename_export_preset,
             "remove-preset" => Studio::remove_export_preset,
@@ -193,9 +203,10 @@ impl Studio {
         let lit = Studio::lit_preset(&kept, &s).unwrap_or(usize::MAX);
         let presets: Vec<String> = Preset::ALL.iter().map(|p| tr(p.raw_value()).to_string()).chain(kept.into_iter().map(|k| k.name)).collect();
         let formats = Format::ALL.map(|f| tr(f.raw_value()).to_string());
-        let spaces = [tr("sRGB"), tr("P3"), tr("Adobe RGB"), tr("ProPhoto")].map(str::to_string);
+        let spaces = [tr("sRGB"), tr("P3"), tr("Adobe RGB"), tr("ProPhoto"), tr("Custom")].map(str::to_string);
         let format = Format::ALL.iter().position(|f| *f == s.format()).unwrap_or(0);
-        let space = Space::BUILT_IN.iter().position(|x| x == s.space()).unwrap_or(usize::MAX);
+        let custom = matches!(s.space(), Space::Profile(_)) || self.export_sheet.profiles.pending;
+        let space = Space::BUILT_IN.iter().position(|x| x == s.space()).unwrap_or(if custom { Space::BUILT_IN.len() } else { usize::MAX });
         let field = |i: usize| fields[i].clone().into_any_element();
         let jpeg = s.format() == Format::Jpeg;
         let size = section(tr("Size"), field(0), "");
@@ -218,7 +229,6 @@ impl Studio {
             section(tr("Presets"), presets_shelf, ""),
             section(tr("Format"), segments("format", &formats, format, Studio::pick_format, cx), ""),
             section(tr("Colour space"), segments("space", &spaces, space, Studio::pick_space, cx), tr("Shared by the canvas and the export.")),
-            size,
         ];
         let people = div().flex().gap(px(theme::SPACE_SM)).child(div().flex_1().child(section(tr("Artist"), field(2), ""))).child(div().flex_1().child(section(tr("Copyright"), field(3), "")));
         let key = |id: &'static str, label: &str, lit: bool| {
@@ -234,7 +244,8 @@ impl Studio {
         let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).child(tr("Export").to_string());
         let card = div().id("export-card").w(px(560.0)).max_h_full().overflow_y_scroll().flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_MD));
         let card = card.rounded(theme::radius_card()).bg(c(theme::PANEL)).border_1().border_color(c(theme::SEPARATOR));
-        let card = card.on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation()).child(title).children(several).children(sections).children(finish).child(people).child(foot);
+        let card = card.on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation()).child(title).children(several).children(sections);
+        let card = card.children(self.profile_section(cx)).child(size).children(finish).child(people).child(foot);
         let veil = div().id("export-veil").absolute().inset_0().flex().items_center().justify_center().p(px(theme::SPACE_MD)).bg(c(theme::VEIL));
         Some(veil.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx))).child(card).into_any_element())
     }

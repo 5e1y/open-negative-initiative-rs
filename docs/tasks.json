@@ -17261,5 +17261,12 @@
     "status": "done",
     "title": "oni-studio: the person's own export presets, as the app keeps them",
     "detail": "The export sheet lists the presets the person saved after the built-in ones, on the app's own preference (`exportPresets`, through `export_card::kept`, now public), lit as the app lights them, a saved one before a built-in one. Under them a name field saves the settings as they stand while no preset is lit, or renames the saved one lit, which Remove takes away. Scripted on a copy of the support folder: saved at 1500 px, recalled whole after Instagram, renamed, then removed, the settings left as they stood."
+  },
+  {
+    "id": 5418,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the export's Custom space on an installed ICC profile, as the app's",
+    "detail": "The export sheet's spaces end on Custom, as the app's: it lands on the last profile chosen, else the first usable RGB printer profile installed, else waits for one; the profiles are walked once off the interface thread (the person's folder, the system's and ColorSync's, through `OutputProfile::installed`), listed with the app's titles, the chosen one lit; Load a Profile… installs ICC files or a maker's zip into the person's profiles (`export_card::user_profiles`, now public) and chooses the first, what was left out said as the app says it; Show only colour variation proofs the canvas on the profile's colours alone. Scripted with HOME redirected: a Selphy profile loaded lands in the redirected folder and is chosen, A1 exported carries it and reads apart from its sRGB export."
   }
 ]

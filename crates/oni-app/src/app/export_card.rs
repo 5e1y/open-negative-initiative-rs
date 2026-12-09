@@ -143,8 +143,8 @@ pub struct Card {
     pub papers: paper_sheet::Sheet,
 }
 
-/// The user's own profile folder.
-fn user_profiles(support: &Path) -> PathBuf {
+/// The person's own profile folder, where a profile loaded is installed.
+pub fn user_profiles(support: &Path) -> PathBuf {
     if cfg!(target_os = "macos")
         && let Some(home) = std::env::var_os("HOME")
     {
