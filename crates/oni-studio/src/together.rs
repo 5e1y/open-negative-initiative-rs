@@ -8,13 +8,14 @@ use crate::theme::{self, c};
 use gpui::{AnyElement, Context, ObjectFit, RenderImage, StyledImage, div, img, prelude::*, px, relative};
 use oni_app::display::{Params, Screen};
 use oni_app::render::{self, Previews, Shared};
+use oni_measure::histogram::Histogram;
 use oni_settings::PipelineSettings;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
-/// A frame drawn: its photo and its picture.
-pub type Drawn = (String, Arc<RenderImage>);
+/// A frame drawn: its photo, its picture and the sheet's count, every frame of the ask drawn so far.
+pub type Drawn = (String, Arc<RenderImage>, Histogram);
 
 /// The frames to draw, each on its settings.
 type Ask = Vec<(String, PipelineSettings)>;
@@ -44,7 +45,7 @@ impl Sheet {
             // Its own engine on the canvas's device, as the tiles have.
             let engine = editor.apart().unwrap_or(editor);
             let previews = Arc::new(Mutex::new(Previews::default()));
-            let mut drawn: HashMap<String, PipelineSettings> = HashMap::new();
+            let mut drawn: HashMap<String, (PipelineSettings, Histogram)> = HashMap::new();
             loop {
                 let ask = {
                     let (held, ready) = &*slot;
@@ -54,18 +55,20 @@ impl Sheet {
                     }
                     held.take().expect("an ask")
                 };
+                let paths: Vec<String> = ask.iter().map(|(p, _)| p.clone()).collect();
                 for (path, settings) in ask {
                     // A newer ask replaces what is left of this one.
                     if slot.0.lock().is_ok_and(|s| s.is_some()) {
                         break;
                     }
-                    if drawn.get(&path) == Some(&settings) {
+                    if drawn.get(&path).is_some_and(|(s, _)| *s == settings) {
                         continue;
                     }
                     match frame(&engine, &previews, &path, &settings) {
-                        Ok(pic) => {
-                            drawn.insert(path.clone(), settings);
-                            if landed.unbounded_send((path, pic)).is_err() {
+                        Ok((pic, count)) => {
+                            drawn.insert(path.clone(), (settings, count));
+                            let sheet = summed(paths.iter().filter_map(|p| drawn.get(p).map(|(_, h)| h)));
+                            if landed.unbounded_send((path, pic, sheet)).is_err() {
                                 return;
                             }
                         }
@@ -89,8 +92,22 @@ impl Sheet {
     }
 }
 
-/// One frame through the whole pipeline at `SIDE`, its decode kept for the next ask.
-fn frame(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, settings: &PipelineSettings) -> Result<Arc<RenderImage>, String> {
+/// The frames' counts added, as one sheet holding them all.
+fn summed<'a>(counts: impl Iterator<Item = &'a Histogram>) -> Histogram {
+    let mut sum = Histogram::default();
+    for h in counts {
+        sum.rgb.resize(h.rgb.len().max(sum.rgb.len()), [0.0; 3]);
+        sum.luma.resize(h.luma.len().max(sum.luma.len()), 0.0);
+        for (s, b) in sum.rgb.iter_mut().zip(&h.rgb) {
+            *s = [s[0] + b[0], s[1] + b[1], s[2] + b[2]];
+        }
+        sum.luma.iter_mut().zip(&h.luma).for_each(|(s, b)| *s += b);
+    }
+    sum
+}
+
+/// One frame through the whole pipeline at `SIDE` and its count, its decode kept for the next ask.
+fn frame(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, settings: &PipelineSettings) -> Result<(Arc<RenderImage>, Histogram), String> {
     let reading = render::Reading::of(settings);
     let known = previews.lock().map_err(|e| e.to_string())?.get(path, &reading);
     let negative = match known {
@@ -103,8 +120,9 @@ fn frame(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, settings:
     };
     let linear = engine.lock().map_err(|e| e.to_string())?.render(&negative, settings, Some(SIDE))?;
     let (w, h) = (linear.width, linear.height);
+    let count = oni_app::histogram::measure(&linear.pixels, w, h, Screen::DisplayP3);
     let rgba = render::encoded(&linear, &Params::new(Screen::DisplayP3, w as u32, h as u32, 1), 1);
-    picture(rgba, w, h).ok_or_else(|| "a frame not laid".to_string())
+    Ok((picture(rgba, w, h).ok_or_else(|| "a frame not laid".to_string())?, count))
 }
 
 impl Studio {
@@ -141,11 +159,12 @@ impl Studio {
         self.sheet.ask(frames);
     }
 
-    /// A frame drawn, laid on the sheet, the picture it replaces let go.
-    pub fn frame_landed(&mut self, (path, pic): Drawn, cx: &mut Context<Self>) {
+    /// A frame drawn, laid on the sheet, the picture it replaces let go, and the sheet's count shown.
+    pub fn frame_landed(&mut self, (path, pic, sheet): Drawn, cx: &mut Context<Self>) {
         if let Some(old) = self.sheet_frames.insert(path, pic) {
             cx.drop_image(old, None);
         }
+        self.histogram.update(cx, |v, cx| v.counted(sheet, cx));
         cx.notify();
     }
 
