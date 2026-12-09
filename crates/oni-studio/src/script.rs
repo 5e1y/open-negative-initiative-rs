@@ -17,7 +17,9 @@
 //! from, unasked. `flat-apply` writes the open photo's flat-field on the rest of the selection. `history-
 //! column` shows or hides the history column, `pin` keeps the state shown as a version or forgets the one it
 //! stands on, `step <i> [add]` presses the column's i-th edit from the top and `version <i> [add]`, a version,
-//! `add` comparing it with the key chosen before.
+//! `add` comparing it with the key chosen before. `info <name|body|lens|month|day|year> <text>` types the
+//! gallery's Info field and commits it, `focus-info <which>` gives that field the keys and `stroke <key>`
+//! presses a key where the keys are.
 
 use std::path::PathBuf;
 
@@ -55,6 +57,9 @@ pub enum Step {
     TrashView,
     Compare,
     HistoryColumn,
+    Info(String, String),
+    FocusInfo(String),
+    Stroke(String),
     Pin,
     EditKey(usize, bool),
     VersionKey(usize, bool),
@@ -130,6 +135,9 @@ fn read(text: &str) -> Option<Step> {
         ["trash-view"] => Some(Step::TrashView),
         ["compare"] => Some(Step::Compare),
         ["history-column"] => Some(Step::HistoryColumn),
+        ["focus-info", which] => Some(Step::FocusInfo(which.to_string())),
+        ["stroke", key] => Some(Step::Stroke(key.to_string())),
+        ["info", which, text @ ..] => Some(Step::Info(which.to_string(), text.join(" "))),
         ["pin"] => Some(Step::Pin),
         ["step", i, rest @ ..] => Some(Step::EditKey(i.parse().ok()?, rest == ["add"])),
         ["version", i, rest @ ..] => Some(Step::VersionKey(i.parse().ok()?, rest == ["add"])),

@@ -126,6 +126,9 @@ impl Studio {
 impl Render for Studio {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.lay_menus(cx);
+        if !self.editing {
+            self.lay_info(window, cx);
+        }
         let body = if self.editing { self.editor(cx).into_any_element() } else { self.gallery(window, cx).into_any_element() };
         let root = self.menu_actions(div(), cx);
         root.size_full()
@@ -230,6 +233,7 @@ pub fn run() {
         ];
         cx.text_system().add_fonts(fonts).expect("ONI Sans");
         crate::menus::install(cx);
+        crate::field::bind(cx);
         // One window: closing it ends the app.
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
@@ -347,6 +351,7 @@ pub fn run() {
                     drawer,
                     sheet,
                     sheet_frames: Default::default(),
+                    info: None,
                     columns: oni_app::gallery::kept_columns(&preferences),
                     armed: None,
                     changes: 0,

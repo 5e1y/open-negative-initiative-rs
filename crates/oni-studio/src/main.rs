@@ -68,7 +68,11 @@ mod settings;
 #[cfg(target_os = "macos")]
 mod comparing;
 #[cfg(target_os = "macos")]
+mod field;
+#[cfg(target_os = "macos")]
 mod history;
+#[cfg(target_os = "macos")]
+mod info;
 #[cfg(target_os = "macos")]
 mod together;
 #[cfg(target_os = "macos")]

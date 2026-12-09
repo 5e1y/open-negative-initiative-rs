@@ -17198,5 +17198,12 @@
     "status": "done",
     "title": "oni-studio: Edit Together's histogram counts the sheet",
     "detail": "While photos are edited together the canvas renders nothing, so the histogram stood empty: each frame drawn on the sheet is now counted on the CPU as the display kernel counts (`histogram::measure`), and the counts of every frame of the ask drawn so far are added and shown, as the app's histogram counts its whole sheet. Seen live on A1 to A3: the curves move right as Exposure rises on the three."
+  },
+  {
+    "id": 5409,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: a text field, and the gallery's Info column writing the roll",
+    "detail": "GPUI offers no text field, so the studio draws its own (`field`): a line typed through the system's input method, marked text included, its caret and selection drawn, the arrows, Home, End, copy, cut and paste held while it has the keys, Return or the focus leaving committing it and Escape giving back what it held; the studio's own shortcuts stay silent while one is typed in. On it the gallery shows the roll's Info column, as the app's sidebar: its name, film stock, shot date (the first photo's capture until one is typed), camera body and lens, each commit written on the folder's roll marker as one step the keys take back. Seen live on a copy of A1 to A3: keystrokes typed `Leicax`, a Backspace and ` M6`, Return wrote `cameraBody: Leica M6` in `.oni-roll.json`; name, lens and year written by script, an undo taking the name back."
   }
 ]

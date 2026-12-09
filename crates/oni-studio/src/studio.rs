@@ -68,6 +68,7 @@ pub struct Studio {
     /// Edit Together's thread and the frames it drew.
     pub sheet: crate::together::Sheet,
     pub sheet_frames: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
+    pub info: Option<crate::info::Info>,
     pub drawer: crate::gallery::Drawer,
     /// The gallery's columns, a rung of `oni_app::gallery::COLUMN_STEPS`.
     pub columns: usize,
@@ -340,9 +341,11 @@ impl Studio {
         .detach();
     }
 
-    pub fn key(&mut self, e: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+    pub fn key(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let k = &e.keystroke;
         match (k.key.as_str(), k.modifiers.platform, k.modifiers.shift, self.editing) {
+            // A field typed in keeps its keys.
+            _ if self.typing(window, cx) => {}
             // The sheet holds the keys while it is open, Escape closing it.
             (key, false, _, _) if self.settings_open => drop((key == "escape").then(|| self.toggle_settings(cx))),
             ("left", false, _, true) => self.walk(-1, cx),

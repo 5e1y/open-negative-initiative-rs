@@ -217,14 +217,25 @@ impl Studio {
 
 /// A step's shortcut, pressed as a hand would: on the studio's focus, through the bindings and then the window's keys.
 pub fn press(keys: &str, studio: &WeakEntity<Studio>, cx: &mut AsyncApp) {
+    if let Ok(focus) = studio.update(cx, |s, _| s.focus.clone()) {
+        stroke(keys, Some(focus), cx);
+    }
+}
+
+/// `keys` pressed where `focus` lies, else where the focus already is.
+pub fn stroke(keys: &str, focus: Option<gpui::FocusHandle>, cx: &mut AsyncApp) {
     // GPUI's parser holds its source for good; a run's few strokes live as long as the run.
     let keys: &'static str = Box::leak(keys.to_string().into_boxed_str());
-    let (Ok(focus), Some(stroke)) = (studio.update(cx, |s, _| s.focus.clone()), Keystroke::parse(keys).ok()) else { return };
+    let stroke = Keystroke::parse(keys).ok();
     cx.update(|cx| {
         let Some(w) = cx.windows().first().copied() else { return };
         let _ = w.update(cx, |_, window, cx| {
-            window.focus(&focus, cx);
-            window.dispatch_keystroke(stroke, cx);
+            if let Some(focus) = focus {
+                window.focus(&focus, cx);
+            }
+            if let Some(stroke) = stroke {
+                window.dispatch_keystroke(stroke, cx);
+            }
         });
     });
 }

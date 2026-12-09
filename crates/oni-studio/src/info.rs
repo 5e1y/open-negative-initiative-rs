@@ -1,0 +1,164 @@
+//! The gallery's Info column, as the app's sidebar shows a roll: its name, film stock, shot date, camera body and lens,
+//! each written on the folder's roll marker as one step the keys take back, as Return or the focus leaving commits it.
+
+use crate::field::{Committed, Field};
+use crate::studio::Studio;
+use crate::theme::{self, c};
+use gpui::{AnyElement, Context, Entity, SharedString, Window, div, prelude::*, px};
+use oni_i18n::tr;
+use oni_library::folders;
+use oni_library::history::Marker;
+use oni_settings::{Date, Film};
+
+/// What a field of the column writes on the roll.
+#[derive(Clone, Copy)]
+enum Writes {
+    Name,
+    Body,
+    Lens,
+    Date,
+}
+
+/// The column's fields, made once a window holds them, for the folder they show.
+pub struct Info {
+    folder: String,
+    name: Entity<Field>,
+    body: Entity<Field>,
+    lens: Entity<Field>,
+    date: [Entity<Field>; 3],
+    /// The first photo's capture, shown while the roll has no date of its own.
+    captured: Option<Date>,
+}
+
+/// The roll a folder holds: its marker's, else one named after the folder.
+fn film_of(folder: &str) -> Film {
+    folders::roll(folder).unwrap_or_else(|| Film::new(&folders::name(folder)))
+}
+
+/// The month, day and year the date fields show.
+fn shown_date(film: &Film, captured: Option<Date>) -> [String; 3] {
+    let (y, m, d) = oni_library::info::ymd(film.shot_date.or(captured).unwrap_or_else(Date::now));
+    [m.to_string(), d.to_string(), y.to_string()]
+}
+
+/// The date the fields spell: month and year must read as numbers, the day falls back on the first.
+fn spelled([month, day, year]: [&str; 3]) -> Option<Date> {
+    match (month.trim().parse::<u32>(), year.trim().parse::<i32>()) {
+        (Ok(m), Ok(y)) => oni_library::info::made(y, m, day.trim().parse().unwrap_or(1)),
+        _ => None,
+    }
+}
+
+impl Studio {
+    fn folder(&self) -> String {
+        folders::parent(&self.paths[0])
+    }
+
+    /// The fields made for the folder shown, or laid anew on what its roll holds.
+    pub fn lay_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let folder = self.folder();
+        if self.info.as_ref().is_none_or(|i| i.folder != folder) {
+            let captured = oni_library::relink::stamp(std::path::Path::new(&self.paths[0])).and_then(|s| s.captured_at);
+            let mut field = |placeholder: &'static str, writes: Writes, cx: &mut Context<Self>| {
+                let made = cx.new(|cx| Field::new("", SharedString::from(tr(placeholder).to_string()), window, cx));
+                cx.subscribe(&made, move |this, _f, Committed(text), cx| this.info_committed(writes, text, cx)).detach();
+                made
+            };
+            let (name, body, lens) = (field("Roll name", Writes::Name, cx), field("e.g. Leica M6", Writes::Body, cx), field("e.g. Summicron 35mm f/2", Writes::Lens, cx));
+            let date = [field("Month", Writes::Date, cx), field("Day", Writes::Date, cx), field("Year", Writes::Date, cx)];
+            self.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured });
+        }
+        let Some(info) = self.info.as_ref() else { return };
+        let film = film_of(&folder);
+        let hold = |f: &Entity<Field>, text: &str, cx: &mut Context<Self>| f.update(cx, |f, cx| f.hold(text, window, cx));
+        hold(&info.name, &film.name, cx);
+        hold(&info.body, film.camera_body.as_deref().unwrap_or_default(), cx);
+        hold(&info.lens, film.lens.as_deref().unwrap_or_default(), cx);
+        for (f, text) in info.date.iter().zip(shown_date(&film, info.captured)) {
+            hold(f, &text, cx);
+        }
+    }
+
+    /// A field committed: the roll it shows written on the folder's marker, one step, where it changes it.
+    fn info_committed(&mut self, writes: Writes, text: &str, cx: &mut Context<Self>) {
+        let Some(info) = self.info.as_ref() else { return };
+        let (folder, roll) = (info.folder.clone(), film_of(&info.folder));
+        let (mut film, wanted) = (roll.clone(), text.trim().to_string());
+        let label = match writes {
+            Writes::Name => {
+                // An empty name keeps the one the roll has.
+                if !wanted.is_empty() {
+                    film.name = wanted;
+                }
+                tr("Rename Roll")
+            }
+            Writes::Body => {
+                film.camera_body = (!wanted.is_empty()).then_some(wanted);
+                tr("Set Camera Body")
+            }
+            Writes::Lens => {
+                film.lens = (!wanted.is_empty()).then_some(wanted);
+                tr("Set Lens")
+            }
+            Writes::Date => {
+                let typed = info.date.each_ref().map(|f| f.read(cx).text().to_string());
+                film.shot_date = spelled(typed.each_ref().map(String::as_str)).or(roll.shot_date);
+                tr("Set Shot Date")
+            }
+        };
+        if film != roll {
+            let marker = Marker { before: folders::roll(&folder), folder, after: Some(film) };
+            self.store.lay_roll(&[], Some(marker), |_| {}, label);
+        }
+        cx.notify();
+    }
+
+    /// Whether a field of the column has the keys, which the studio's own shortcuts then leave alone.
+    pub fn typing(&self, window: &Window, cx: &gpui::App) -> bool {
+        let Some(i) = self.info.as_ref() else { return false };
+        [&i.name, &i.body, &i.lens].into_iter().chain(&i.date).any(|f| f.read(cx).focused(window))
+    }
+
+    /// The field `which` names, for the scripts: name, body, lens, month, day or year.
+    pub fn info_field(&self, which: &str) -> Option<Entity<Field>> {
+        let i = self.info.as_ref()?;
+        Some(match which {
+            "name" => &i.name,
+            "body" => &i.body,
+            "lens" => &i.lens,
+            "month" => &i.date[0],
+            "day" => &i.date[1],
+            _ => &i.date[2],
+        }.clone())
+    }
+
+    /// A field typed and committed by a script.
+    pub fn type_info(&mut self, which: &str, text: &str, cx: &mut Context<Self>) {
+        if let Some(field) = self.info_field(which) {
+            field.update(cx, |f, cx| f.typed(text, cx));
+        }
+    }
+
+    /// The column: the roll's name, its film stock, then its shot date, body and lens, each under its label.
+    pub fn info_column(&self) -> Option<AnyElement> {
+        let info = self.info.as_ref()?;
+        let film = film_of(&info.folder);
+        let label = |t: &'static str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(tr(t).to_string());
+        let help = |t: &'static str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(tr(t).to_string());
+        let stock = oni_settings::film::film_stock(film.stock.as_deref()).map(|k| if k.generic { tr(k.display_name).to_string() } else { k.display_name.to_string() });
+        let stock = stock.unwrap_or_else(|| tr("No film stock set").to_string());
+        let block = |d: gpui::Div| d.flex().flex_col().gap(px(theme::SPACE_XS));
+        let date = div().flex().gap(px(theme::SPACE_XS)).children(info.date.iter().map(|f| div().flex_1().child(f.clone())));
+        let column = div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_MD));
+        let column = column.bg(c(theme::PANEL)).border_l_1().border_color(c(theme::SEPARATOR));
+        Some(
+            column
+                .child(block(div()).child(label("Roll name")).child(info.name.clone()))
+                .child(block(div()).child(label("Film Stock")).child(div().text_size(px(theme::BODY_SIZE)).text_color(c(theme::TEXT)).child(stock)))
+                .child(block(div()).child(label("Shot Date")).child(date).child(help("When the roll was shot, for your archive. A photo's own capture date never changes.")))
+                .child(block(div()).child(label("Camera Body")).child(info.body.clone()))
+                .child(block(div()).child(label("Lens")).child(info.lens.clone()))
+                .into_any_element(),
+        )
+    }
+}

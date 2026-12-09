@@ -4,7 +4,7 @@ use crate::canvas::CanvasView;
 use crate::shot;
 use crate::studio::Studio;
 pub use crate::script::{Step, asked};
-use gpui::{AsyncApp, Entity, WeakEntity};
+use gpui::{AsyncApp, Entity, Focusable, WeakEntity};
 use std::time::{Duration, Instant};
 
 /// The steps run in turn on the window's studio and canvas.
@@ -96,6 +96,12 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::TrashView => drop(studio.update(cx, |s, cx| s.toggle_trash(cx))),
             Step::Compare => drop(studio.update(cx, |s, cx| s.toggle_compare(cx))),
             Step::HistoryColumn => drop(studio.update(cx, |s, cx| s.toggle_history(cx))),
+            Step::FocusInfo(which) => {
+                let focus = studio.update(cx, |s, cx| s.info_field(&which).map(|f| f.read(cx).focus_handle(cx))).ok().flatten();
+                crate::menus::stroke("", focus, cx);
+            }
+            Step::Stroke(key) => crate::menus::stroke(&key, None, cx),
+            Step::Info(which, text) => drop(studio.update(cx, |s, cx| s.type_info(&which, &text, cx))),
             Step::Pin => drop(studio.update(cx, |s, cx| s.keep_version(cx))),
             Step::VersionKey(i, add) => drop(studio.update(cx, |s, cx| s.version_chosen(i, add, cx))),
             Step::EditKey(i, add) => drop(studio.update(cx, |s, cx| s.step_key(i, add, cx))),

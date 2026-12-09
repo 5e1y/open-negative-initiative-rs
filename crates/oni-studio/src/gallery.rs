@@ -141,7 +141,8 @@ impl Studio {
                 div().flex_1().h_full().flex().flex_col().child(scroll).children(self.shelf_strip(cx)).into_any_element()
             }
         };
-        div().flex_1().min_h_0().flex().child(tiles).when(column, |d| d.child(self.prepare_column(cx)))
+        let info = self.info_column().filter(|_| !column);
+        div().flex_1().min_h_0().flex().child(tiles).when(column, |d| d.child(self.prepare_column(cx))).children(info)
     }
 
     /// A press on a tile: it alone is selected, a double click opening it; ⌘ adds or takes it away, ⇧ selects every
