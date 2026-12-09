@@ -87,6 +87,11 @@ impl Studio {
         root
     }
 
+    /// Crop's note on its title, as the app writes it.
+    const CROP_NOTE: &str = oni_i18n::marked(
+        "Drag the frame's corners or edges, or move it with the arrow keys ({} and an arrow moves its right or bottom edge, \
+         Shift ten times as far). Return or DONE keeps the crop; Escape or Cancel undoes it.");
+
     /// Roll, Colour and Details with the History's key beside them; a canvas tool's title and DONE in their place.
     fn tabs(&self, cx: &Context<Self>) -> impl IntoElement {
         let row = div().flex().items_center().gap(px(theme::SPACE_SM)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).border_b_1().border_color(c(theme::SEPARATOR));
@@ -98,8 +103,12 @@ impl Studio {
             let id = if self.tab == Tab::Crop { "crop" } else { "dedust" };
             let done = ds::cap(format!("{id}-done"), None, tr("Done"), true, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_tool(false, cx)));
             let cancel = ds::cap(format!("{id}-cancel"), None, tr("Cancel"), false, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_tool(true, cx)));
-            let title = div().flex_1().child(ds::title(tr(self.tab.name())));
-            return row.child(title).child(cancel).child(done).child(history);
+            let title = div().flex_1().flex().items_center().gap(px(theme::SPACE_SM)).child(ds::title(tr(self.tab.name())));
+            let note = (self.tab == Tab::Crop).then(|| {
+                let option = oni_engine::platform::keys(oni_engine::platform::Platform::THIS).option;
+                ds::help_mark("crop-help", tr(Self::CROP_NOTE).replacen("{}", option, 1).into())
+            });
+            return row.child(title.children(note)).child(cancel).child(done).child(history);
         }
         let tabs = [Tab::Roll, Tab::Colour, Tab::Details].into_iter().map(|tab| {
             let item = ds::segment(format!("tab-{}", tab.name()), tr(tab.name()), self.tab == tab);

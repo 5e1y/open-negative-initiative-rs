@@ -44,7 +44,7 @@ impl Studio {
         let column = div().id("nav-column").w(px(theme::LIBRARY_WIDTH)).flex_none().h_full().flex().flex_col().bg(c(theme::PANEL));
         let column = column.child(div().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_SM)).child(tabs));
         if on_projects {
-            return Some(column.child(div().px(px(theme::SPACE_MD)).child(self.projects_section(cx))).into_any_element());
+            return Some(column.child(self.projects_section(cx)).into_any_element());
         }
         let filter = (!self.editing).then(|| {
             let pill = ds::pill("filter", crate::filtering::face(self.filter)).on_click(cx.listener(|this, _e, _w, cx| this.cycle_filter(cx)));
@@ -103,9 +103,8 @@ impl Studio {
         row.on_click(cx.listener(|this, _e, _w, cx| this.toggle_trash(cx)))
     }
 
-    /// The roll's film strip in the editor: its layout and its filter, the roll's heading, then its photos two a row.
-    fn strip(&self, cx: &Context<Self>) -> impl IntoElement {
-        let columns = if self.strip_singles { 1 } else { 2 };
+    /// A list's layout and its filter, over the editor's strip and the projects alike.
+    pub(crate) fn list_head(&self, cx: &Context<Self>) -> Div {
         let layout = ds::pill("strip-layout", tr(if self.strip_singles { "One per row" } else { "Two per row" })).flex_1();
         let layout = layout.on_click(cx.listener(|this, _e, _w, cx| {
             this.strip_singles = !this.strip_singles;
@@ -113,7 +112,13 @@ impl Studio {
         }));
         let kept = ds::pill("strip-filter", if self.filter.is_some() { crate::filtering::face(self.filter) } else { tr("All") });
         let head = div().px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).flex().gap(px(theme::SPACE_SM)).child(layout);
-        let head = head.child(kept.on_click(cx.listener(|this, _e, _w, cx| this.cycle_filter(cx))));
+        head.child(kept.on_click(cx.listener(|this, _e, _w, cx| this.cycle_filter(cx))))
+    }
+
+    /// The roll's film strip in the editor: its layout and its filter, the roll's heading, then its photos two a row.
+    fn strip(&self, cx: &Context<Self>) -> impl IntoElement {
+        let columns = if self.strip_singles { 1 } else { 2 };
+        let head = self.list_head(cx);
         let shown = self.shown();
         let folder = std::path::Path::new(self.path()).parent().map(|p| paths::name(&p.to_string_lossy())).unwrap_or_default();
         let count = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(shown.len().to_string());

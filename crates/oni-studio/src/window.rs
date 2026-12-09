@@ -93,7 +93,9 @@ impl Studio {
                     cx.notify();
                 }
             }));
-        let card = crate::card::card().rounded_tr(px(0.0)).p(px(theme::CARD_PAD)).flex().child(canvas).child(self.canvas_band(cx)).children(self.presets_tab(cx));
+        // Crop lays no presets on its canvas, as the app's.
+        let presets = (self.tab != oni_params::Tab::Crop).then(|| self.presets_tab(cx)).into_iter().flatten();
+        let card = crate::card::card().rounded_tr(px(0.0)).p(px(theme::CARD_PAD)).flex().child(canvas).child(self.canvas_band(cx)).children(presets);
         let card = card.when_some(self.ring(), |d, ink| d.border_2().border_color(c(ink)));
         div()
             .flex_1()

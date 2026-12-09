@@ -1,28 +1,16 @@
 //! The library column's projects, as the app's Projects tab lists them: each by name with the photos it shows, a click
 //! showing it in the gallery, a double click its name open to type, `+` a New Project of the photos picked.
 
-use crate::ds::{self, Height, Tone};
+use crate::ds;
 use crate::geom::probe;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, ClickEvent, Context, FontWeight, SharedString, Window, div, prelude::*, px};
+use gpui::{AnyElement, ClickEvent, Context, SharedString, Window, div, prelude::*, px};
 use oni_i18n::tr;
 
 impl Studio {
-    /// The projects' heading, its New Project key, then a row a project.
+    /// The projects' layout and filter, a row a project or the empty list's note, then the New Project key at the foot.
     pub fn projects_section(&self, cx: &Context<Self>) -> AnyElement {
-        let new = ds::key_as("project-new", "+", Tone::Bare, Height::Small).on_click(cx.listener(|this, _e, window, cx| this.new_project_named(window, cx)));
-        let heading = div()
-            .mt(px(theme::SPACE_MD))
-            .h(px(26.0))
-            .px(px(theme::SPACE_SM))
-            .flex()
-            .items_center()
-            .text_size(px(theme::CAPTION_SIZE))
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(c(theme::TEXT_SECONDARY))
-            .child(div().flex_1().child(tr("Projects")))
-            .child(new);
         let projects = &self.projects.file.projects;
         let rows = projects.iter().enumerate().map(|(i, p)| {
             if let Some((_, field)) = self.projects.renaming.as_ref().filter(|(id, _)| *id == p.id) {
@@ -55,8 +43,15 @@ impl Studio {
                 }))
                 .into_any_element()
         });
-        let empty = projects.is_empty().then(|| div().px(px(theme::SPACE_SM)).child(ds::caption(tr("No Projects"))));
-        div().flex().flex_col().child(heading).children(empty).children(rows).into_any_element()
+        let empty = projects.is_empty().then(|| {
+            let note = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(tr("Select photos in the Archive, then choose New Project."));
+            let title = div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(tr("No Projects"));
+            div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_SM)).flex().flex_col().gap(px(2.0)).child(title).child(note)
+        });
+        let list = div().id("project-rows").flex_1().min_h_0().px(px(theme::SPACE_MD)).overflow_y_scroll().children(empty).children(rows);
+        let new = ds::mini("project-new", None, Some(tr("New Project").into()), true).on_click(cx.listener(|this, _e, window, cx| this.new_project_named(window, cx)));
+        let foot = div().px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).flex().child(new);
+        div().flex_1().min_h_0().flex().flex_col().child(self.list_head(cx)).child(list).child(foot).into_any_element()
     }
 
     /// How many photos a project shows.

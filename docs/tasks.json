@@ -17875,5 +17875,12 @@
     "status": "done",
     "title": "Studio: the export's EXIF card as the app's",
     "detail": "The export of an open photo lays the app's card left of the picture, its top level with the picture's: the file's name with the format's extension after it, the camera, lens, film stock, speed and date its line carries, the artist and copyright, each a well; the camera's, lens's, stock's and speed's chevrons list the Kit's bodies and lenses, every film stock and every film speed. What the card holds is what the file writes and what its sidecar keeps; its cross folds it to a key, the name then standing under the picture. The date's shown form, dashed where the file keeps EXIF's colons, moves into the engine so the app and the studio show it by one rule."
+  },
+  {
+    "id": 5480,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: Crop's head and the Projects column as the app's",
+    "detail": "Crop's title carries the app's help mark, its note saying how the frame moves and how it is kept or undone, and its canvas lays no Presets tab, as the app's Crop shows none. The Projects tab opens on the list's layout and filter, as the editor's strip does, lists its projects or, with none, the app's empty note, and holds the New Project key at its foot in place of a heading's +."
   }
 ]
