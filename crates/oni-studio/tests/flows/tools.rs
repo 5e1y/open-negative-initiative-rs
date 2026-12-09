@@ -115,3 +115,50 @@ fn escape_closes_compare_then_disarms_then_goes_back() {
     assert!(two["armed"].is_null() && two["editing"] == true, "the second disarms De-dust's brush: {two}");
     assert_eq!(root.state("three")["editing"], false, "the third goes back to the gallery");
 }
+
+#[test]
+fn a_flat_field_taken_evens_the_light_a_lamp_left() {
+    let root = Root::new("flat-field");
+    let (w, h) = (240usize, 160usize);
+    let light = move |x: usize, y: usize| {
+        let (dx, dy) = ((x as f32 - w as f32 / 2.0) / w as f32, (y as f32 - h as f32 / 2.0) / h as f32);
+        1.0 - 1.2 * (dx * dx + dy * dy)
+    };
+    let flat = root.scans().parent().unwrap().join("Flat.tif");
+    oni_fixtures::tiff::pixels_tiff(&flat, w, h, |x, y| [0.9 * light(x, y); 3]);
+    let photo = root.scans().join("A.tif");
+    oni_fixtures::tiff::pixels_tiff(&photo, w, h, |x, y| {
+        let c = (0.35 + 0.4 * x as f32 / w as f32) * light(x, y);
+        [c, 0.8 * c, 0.6 * c]
+    });
+    common::prepared(&[&photo]);
+    let out = |n: &str| root.scans().parent().unwrap().join(format!("{n}.tif"));
+    let steps = [
+        "wait 1500".to_string(),
+        "edit".into(),
+        "until shown 20000".into(),
+        "export-set format 0".into(),
+        format!("photo-flat {}", flat.display()),
+        "wait 2500".into(),
+        format!("export {}", out("Even").display()),
+        "wait 300".into(),
+        "until exported 30000".into(),
+        "photo-flat off".into(),
+        "wait 1500".into(),
+        format!("export {}", out("Uneven").display()),
+        "wait 300".into(),
+        "until exported 30000".into(),
+    ];
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    // The photo's tone depends on x alone once the lamp's light is taken away: its corner and the middle of its edge agree.
+    let gap = |n: &str| {
+        let image = image::open(out(n)).unwrap_or_else(|e| panic!("{n} not exported: {e}\n{}", root.said())).to_rgb32f();
+        let at = |x: u32, y: u32| image.get_pixel(x, y).0[1];
+        let x = image.width() / 8;
+        (at(x, image.height() / 10) - at(x, image.height() / 2)).abs()
+    };
+    let (even, uneven) = (gap("Even"), gap("Uneven"));
+    assert!(even < 0.02, "the flat-field evens the edge: {even} (without it {uneven})");
+    assert!(uneven > 3.0 * even.max(0.005), "twin: without it the lamp's fall-off shows: {uneven}");
+}

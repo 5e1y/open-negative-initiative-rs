@@ -110,3 +110,79 @@ fn a_block_s_reset_lays_its_sliders_at_rest_and_leaves_the_others() {
     assert!(common::kept(&frames[0], "lighting.contrast").abs() < 1e-6, "Contrast back at rest");
     assert!((common::kept(&frames[0], "colour.temperature") - 0.4).abs() < 1e-6, "twin: Temperature, in another block, kept");
 }
+
+#[test]
+fn photos_added_to_a_project_show_in_it_and_one_taken_out_leaves() {
+    let root = Root::new("project-add");
+    let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = [
+        "wait 2000",
+        "select 0",
+        "project new",
+        "wait 600",
+        "project rename One",
+        "wait 400",
+        "select 1 2",
+        "project add 0",
+        "wait 600",
+        "project open 0",
+        "wait 800",
+        "state opened",
+        "select 1",
+        "project remove",
+        "wait 800",
+        "state removed",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let names = |n: &str| -> Vec<String> { root.state(n)["shown_photos"].as_array().unwrap().iter().filter_map(|v| v.as_str().map(String::from)).collect() };
+    let opened = root.state("opened");
+    assert_eq!(opened["project"], true, "the project shows: {opened}");
+    assert_eq!(names("opened"), ["A.tif", "B.tif", "C.tif"], "the photo it was made of and the two added");
+    assert_eq!(names("removed"), ["A.tif", "C.tif"], "B taken out of it");
+    let file = oni_library::project::load(&root.support());
+    let one = file.projects.iter().find(|p| p.name == "One").expect("the project kept");
+    assert_eq!(one.members.len(), 2, "the file holds two photos: {:?}", one.members);
+    assert!(frames.iter().all(|f| f.exists()), "twin: taking a photo out of a project leaves the photo itself");
+}
+
+#[test]
+fn a_contact_sheet_lays_the_selection_on_one_page() {
+    let root = Root::new("contact");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let out = root.scans().parent().unwrap().join("Sheet");
+    std::fs::create_dir_all(&out).unwrap();
+    let export = format!("export {}", out.display());
+    let steps = ["wait 2000", "select 0 1 2", "export-set as 1", &export, "wait 300", "until exported 30000"];
+    common::run(&root, &steps, &[]);
+
+    let written: Vec<_> = std::fs::read_dir(&out).unwrap().flatten().map(|e| e.path()).collect();
+    assert_eq!(written.len(), 1, "one page for three photos: {written:?}\n{}", root.said());
+    let page = image::open(&written[0]).unwrap();
+    assert!(page.width() > 96 && page.height() > 64, "a page larger than one photo: {}x{}", page.width(), page.height());
+}
+
+#[test]
+fn an_export_stopped_writes_whole_files_only() {
+    let root = Root::new("stop-export");
+    let names: Vec<String> = (0..8).map(|i| format!("{i}.tif")).collect();
+    let frames: Vec<_> = names.iter().map(|n| root.scans().join(n)).collect();
+    for (i, f) in frames.iter().enumerate() {
+        oni_fixtures::tiff::graded_tiff(f, 1200, 800, 1.0 - 0.05 * i as f32);
+    }
+    common::prepared(&frames);
+    let (stopped, whole) = (root.scans().parent().unwrap().join("Stopped"), root.scans().parent().unwrap().join("Whole"));
+    for d in [&stopped, &whole] {
+        std::fs::create_dir_all(d).unwrap();
+    }
+    let all = format!("select {}", (0..8).map(|i| i.to_string()).collect::<Vec<_>>().join(" "));
+    let (first, second) = (format!("export {}", stopped.display()), format!("export {}", whole.display()));
+    let steps = ["wait 2500", &all, &first, "stop-export", "until exported 30000", &second, "wait 300", "until exported 60000"];
+    common::run(&root, &steps, &[]);
+
+    let files = |d: &std::path::Path| -> Vec<std::path::PathBuf> { std::fs::read_dir(d).unwrap().flatten().map(|e| e.path()).collect() };
+    let (cut, full) = (files(&stopped), files(&whole));
+    assert!(cut.len() < 8, "a stop writes fewer than the eight: {}", cut.len());
+    assert!(cut.iter().all(|f| image::open(f).is_ok()), "and every file it left decodes: {cut:?}");
+    assert_eq!(full.len(), 8, "twin: the same export left to run writes the eight\n{}", root.said());
+}

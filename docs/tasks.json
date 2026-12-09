@@ -17509,5 +17509,16 @@
       "crates/oni-studio/tests/flows/colour.rs",
       "crates/oni-studio/tests/flows/kit.rs"
     ]
+  },
+  {
+    "id": 5447,
+    "type": "test",
+    "status": "done",
+    "title": "oni-studio: flow checks of a project's members, a contact sheet, a stopped export and a flat-field",
+    "detail": "Four flows: two photos added to a project show in it beside the one it was made of, one taken out leaves it and the file, the photo itself staying; three photos exported as a contact sheet make one page larger than a photo; an export of eight photos stopped at once writes fewer, every file it left decoding, while the same export left to run writes the eight; a flat-field read from a blank frame evens the lamp's fall-off on the export, which shows again once it is off. Forty flows.",
+    "files": [
+      "crates/oni-studio/tests/flows/organising.rs",
+      "crates/oni-studio/tests/flows/tools.rs"
+    ]
   }
 ]
