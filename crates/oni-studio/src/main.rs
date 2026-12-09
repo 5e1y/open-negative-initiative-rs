@@ -68,6 +68,8 @@ mod settings;
 #[cfg(target_os = "macos")]
 mod comparing;
 #[cfg(target_os = "macos")]
+mod balancing;
+#[cfg(target_os = "macos")]
 mod shelf;
 #[cfg(target_os = "macos")]
 mod shot;

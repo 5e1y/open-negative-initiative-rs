@@ -17156,5 +17156,12 @@
     "status": "done",
     "title": "oni-studio: Compare Before/After, the split on the canvas",
     "detail": "The editor's bar gains Compare (lit while on) and View > Compare Before/After / Close Comparison: the render thread renders the before beside the photo on the same view, `Engine::before` on the reference the app lays (`compare::reference`, its White point the reading kept at rest), into a ring of its own, and the canvas paints the before left of the split and the photo right of it, each clipped by GPUI's content mask, one hairline between. A press near the split holds it and a drag moves it; Escape leaves Compare first; opening another photo or the gallery lays it off. Steps `compare` and `split <fraction>`. Seen live on A1: the split at half then at 0.3, Escape back to the photo alone."
+  },
+  {
+    "id": 5403,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Auto White Balance over the selection, Each or Average",
+    "detail": "A balance segment pressed in the editor while the gallery's selection holds the open photo and others asks Each or Average in the app's words (Original lays at once, reading nothing); every target is read off the interface thread, the reading kept for it or `measuring::measured`, the open photo on its live settings and the others on their sidecars, then `EditorStore::lay_balance` lays it as one step, the other photos rewritten off the thread and landed as a paste to roll is. Step `balance <choice> <0|1>`. Seen live on A1 to A3: Average Warm gave the three the same filters, Each Neutral three of their own, and ⌘Z from the gallery took an Average Cold back to them."
   }
 ]

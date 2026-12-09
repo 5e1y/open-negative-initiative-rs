@@ -12,7 +12,8 @@
 //! De-dust), `flat <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and Flat-field), `preset-
 //! save`, `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
 //! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`. `compare` turns
-//! Compare Before/After on and off, `split <fraction>` lays its split.
+//! Compare Before/After on and off, `split <fraction>` lays its split. `balance <choice> <0 Each|1 Average>`
+//! balances the selection the editor opened from, unasked.
 
 use std::path::PathBuf;
 
@@ -49,6 +50,7 @@ pub enum Step {
     NewRoll,
     TrashView,
     Compare,
+    Balance(String, usize),
     Split(f32),
     Setting(String, usize),
     Settings,
@@ -118,6 +120,7 @@ fn read(text: &str) -> Option<Step> {
         ["new-roll"] => Some(Step::NewRoll),
         ["trash-view"] => Some(Step::TrashView),
         ["compare"] => Some(Step::Compare),
+        ["balance", auto, strategy] => Some(Step::Balance(auto.to_string(), strategy.parse().ok()?)),
         ["split", f] => f.parse().ok().map(Step::Split),
         ["settings"] => Some(Step::Settings),
         ["setting", name, i] => Some(Step::Setting(name.to_string(), i.parse().ok()?)),

@@ -240,7 +240,11 @@ impl Studio {
         } else {
             key.text_color(c(theme::TEXT_TERTIARY))
         };
-        key.on_click(cx.listener(move |this, _e, _w, cx| this.automate(a, cx)))
+        key.on_click(cx.listener(move |this, _e, window, cx| {
+            if !this.balance_several(a.id(), window, cx) {
+                this.automate(a, cx);
+            }
+        }))
     }
 
     /// A row of keys, one per automation the parameter carries.
