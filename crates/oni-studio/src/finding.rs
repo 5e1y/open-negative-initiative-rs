@@ -44,6 +44,11 @@ pub struct Finder {
 }
 
 impl Finder {
+    /// Whether a reading runs.
+    pub fn busy(&self) -> bool {
+        self.busy
+    }
+
     pub fn load(support: &Path) -> Finder {
         let kept = Preferences::load(support).value(DUST_SENSITIVITY).and_then(serde_json::Value::as_f64);
         Finder { sensitivity: kept.map_or(0.0, |v| v as f32), ..Finder::default() }
@@ -52,7 +57,7 @@ impl Finder {
 
 impl Studio {
     /// The finds standing on the photo as it reads now.
-    fn standing(&self) -> Option<&dyn Found> {
+    pub fn standing(&self) -> Option<&dyn Found> {
         let (read, found) = self.finder.found.as_ref()?;
         (*read == Read::of(self.path(), self.settings())).then_some(found.as_ref())
     }

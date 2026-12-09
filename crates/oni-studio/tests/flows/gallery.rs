@@ -50,3 +50,14 @@ fn a_file_that_cannot_be_decoded_shows_a_card() {
     assert!(failed["failure"].is_string(), "the card names the failure: {failed}");
     assert_eq!(failed["shown"], false, "no picture stands for it");
 }
+
+#[test]
+fn the_gallery_zooms_by_columns() {
+    let root = Root::new("zoom");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    common::run(&root, &["wait 2000", "state first", "zoom 1", "wait 300", "state larger", "zoom -1", "wait 300", "state again"], &[]);
+
+    let (first, larger, again) = (number(&root.state("first")["columns"]), number(&root.state("larger")["columns"]), number(&root.state("again")["columns"]));
+    assert!(larger < first, "a zoom in lays fewer, larger tiles: {first} → {larger}");
+    assert_eq!(again, first, "a zoom out lays the columns back");
+}

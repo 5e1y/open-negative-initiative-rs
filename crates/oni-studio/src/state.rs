@@ -7,8 +7,23 @@ use serde_json::{Map, Value, json};
 use std::path::Path;
 
 impl Studio {
+    /// Whether what a script's `until` waits on is reached: `prepared` (no Prepare under way or awaited), `shown` (a
+    /// picture on the canvas), `dust` (no De-dust reading), `kit` (no call to The Lens DB), `exported`, `editing`.
+    pub fn reached(&self, what: &str, cx: &Context<Self>) -> bool {
+        match what {
+            "prepared" => self.unprepared.is_empty() && self.prepare.progress.is_none() && self.prepare.placing.is_none(),
+            "shown" => self.canvas.read(cx).shown.is_some(),
+            "dust" => !self.finder.busy(),
+            "kit" => !self.kit.sending && !self.kit.searching,
+            "exported" => self.exporting.is_none(),
+            "editing" => self.editing,
+            _ => true,
+        }
+    }
+
     /// The state written to `to`; a file a check reads, never the log.
-    pub fn write_state(&self, to: &Path, cx: &Context<Self>) {
+    pub fn write_state(&mut self, to: &Path, cx: &Context<Self>) {
+        let roll = self.roll_shown().map(|(film, _)| json!({ "name": film.name, "body": film.camera_body, "lens": film.lens }));
         let name = |p: &str| Path::new(p).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let values: Map<String, Value> = oni_params::all().iter().filter_map(|p| p.slider().map(|s| (p.id.to_string(), json!(s.knob.get(self.settings()))))).collect();
         let medals: Map<String, Value> = self.medals.iter().map(|(p, m)| (name(p), json!(format!("{m:?}")))).collect();
@@ -34,9 +49,17 @@ impl Studio {
             "failure": self.converting.failure.as_ref().map(|f| f.0.clone()),
             "project": self.projects.showing.is_some(),
             "window_step": self.prepare.placing.is_some(),
+            "preparing": self.prepare.progress,
             "split": self.split,
             "history_shown": self.history_shown,
             "presets": self.shelf.held.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
+            "together": self.together(),
+            "trash_open": self.trash_open,
+            "trashed": self.trashed.iter().map(|p| name(p)).collect::<Vec<_>>(),
+            "shown_photos": self.shown().iter().map(|&i| name(&self.paths[i])).collect::<Vec<_>>(),
+            "roll": roll,
+            "columns": self.columns,
+            "dust_found": self.standing().map(|f| f.count(self.finder.sensitivity)),
             "kit": {
                 "linked": self.kit.linked(),
                 "waiting": self.kit.waiting(),

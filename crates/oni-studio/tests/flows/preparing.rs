@@ -52,3 +52,14 @@ fn a_negative_roll_is_prepared_its_base_skipped_and_edited() {
     assert_eq!((again["editing"].clone(), again["photo"].clone()), (true.into(), "B.tif".into()), "B opens: {again}");
     assert!(again["armed"].is_null(), "no photo of the roll asks for its base again: {}", again["armed"]);
 }
+
+#[test]
+fn a_roll_reset_is_unprepared_again() {
+    let root = Root::new("reset-roll");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    common::run(&root, &["wait 2000", "select 0 1", "reset-roll", "wait 1500", "state reset", "edit", "wait 800", "state refused"], &[]);
+
+    assert!(frames.iter().all(|f| oni_settings::sidecar::read(f, false).map_or(true, |l| l.settings.roll_reference.is_none())), "no frame keeps its reference");
+    let refused = root.state("refused");
+    assert!(refused["editing"] == false && refused["notice"].is_string(), "a photo of the reset roll asks for a Prepare: {refused}");
+}

@@ -67,7 +67,7 @@ impl Studio {
 
     /// The roll the column shows, as the app reads it: the folder's marker, else the film its photos all name, else
     /// one named after the folder; true where a marker holds it or will.
-    fn roll_shown(&mut self) -> Option<(Film, bool)> {
+    pub fn roll_shown(&mut self) -> Option<(Film, bool)> {
         let folder = self.sides.info.as_ref()?.folder.clone();
         if let Some(film) = folders::roll(&folder) {
             return Some((film, true));

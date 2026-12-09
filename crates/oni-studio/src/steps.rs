@@ -13,6 +13,16 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
     for step in steps {
         match step {
             Step::Wait(ms) => pause(ms, cx).await,
+            Step::Until(what, ms) => {
+                let start = std::time::Instant::now();
+                while !studio.update(cx, |s, cx| s.reached(&what, cx)).unwrap_or(true) {
+                    if start.elapsed() > Duration::from_millis(ms) {
+                        eprintln!("until {what}: not reached in {ms} ms");
+                        break;
+                    }
+                    pause(50, cx).await;
+                }
+            }
             Step::Edit => {
                 let _ = studio.update(cx, |s, cx| s.edit(cx));
             }

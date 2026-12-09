@@ -10,4 +10,5 @@ mod gallery;
 mod kit;
 mod organising;
 mod preparing;
+mod selection;
 mod tools;

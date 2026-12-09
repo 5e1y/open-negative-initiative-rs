@@ -17447,5 +17447,18 @@
       "crates/oni-studio/src/state.rs",
       "crates/oni-studio/tests/flows"
     ]
+  },
+  {
+    "id": 5442,
+    "type": "test",
+    "status": "done",
+    "title": "oni-studio: flow checks of Edit Together, the ONI Trash, Info, Auto De-dust, Escape, the gallery's zoom and a roll reset",
+    "detail": "Seven more flows: two photos edited together both take a move, the photo left out keeping its own; a photo moved to the ONI Trash leaves the gallery, shows alone in the trash and is restored, its original never touched; the roll named and its body typed in Info are kept for the next launch; a roll prepared in the studio, its base skipped, has a speck found by Auto De-dust and removed in one correction; Escape closes Compare, then disarms the brush, then goes back (a tab's own mode, as Crop's frame, stays while its tab shows); the gallery's zoom lays fewer columns and back; a roll reset asks for a Prepare again. The script gains `until <prepared|shown|dust|kit|exported|editing> <ms>`, which waits on the studio rather than the clock and says when it gives up; the state written gains the roll's Info, the trash, Edit Together, the columns, the Prepare under way and the specks found. Twenty-two flows run in 26 s.",
+    "files": [
+      "crates/oni-studio/src/state.rs",
+      "crates/oni-studio/src/script.rs",
+      "crates/oni-studio/src/steps.rs",
+      "crates/oni-studio/tests/flows"
+    ]
   }
 ]
