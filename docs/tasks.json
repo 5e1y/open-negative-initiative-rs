@@ -17149,5 +17149,12 @@
     "status": "done",
     "title": "oni-studio: Settings (⌘,), the app's choices the studio reads",
     "detail": "ONI > Settings… (⌘,) opens a sheet over the window, Escape or Close or a press beside it closing it, the keys held while open: Language (Automatic, English, Français, Español: oni_i18n set at once, the menus laid again), Colour Filtration (Temperature and Tint or C, M and Y, the Colour block's sliders following), Decode RAW files at full resolution (oni_app::render::FULL_DECODE, now also read at launch, from the next photo opened), Auto White Point after Prepare and Auto White Balance (Off to Cold, the modes made current so every rest lays them), each with the app's own words and preference key. Step `settings` and `setting <name> <i>`. Seen live in the editor: the sheet in French, switched to English, C, M and Y, full decode and Warm written to preferences.json, the panel showing C, M and Y once closed."
+  },
+  {
+    "id": 5402,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Compare Before/After, the split on the canvas",
+    "detail": "The editor's bar gains Compare (lit while on) and View > Compare Before/After / Close Comparison: the render thread renders the before beside the photo on the same view, `Engine::before` on the reference the app lays (`compare::reference`, its White point the reading kept at rest), into a ring of its own, and the canvas paints the before left of the split and the photo right of it, each clipped by GPUI's content mask, one hairline between. A press near the split holds it and a drag moves it; Escape leaves Compare first; opening another photo or the gallery lays it off. Steps `compare` and `split <fraction>`. Seen live on A1: the split at half then at 0.3, Escape back to the photo alone."
   }
 ]

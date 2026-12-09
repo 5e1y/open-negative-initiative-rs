@@ -94,6 +94,8 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::JoinRoll => drop(studio.update(cx, |s, cx| s.join_roll(cx))),
             Step::NewRoll => drop(studio.update(cx, |s, cx| s.new_roll_unasked(cx))),
             Step::TrashView => drop(studio.update(cx, |s, cx| s.toggle_trash(cx))),
+            Step::Compare => drop(studio.update(cx, |s, cx| s.toggle_compare(cx))),
+            Step::Split(f) => drop(studio.update(cx, |s, cx| s.lay_split(Some(f), cx))),
             Step::Settings => drop(studio.update(cx, |s, cx| s.toggle_settings(cx))),
             Step::Setting(name, i) => drop(studio.update(cx, |s, cx| s.setting(&name, i, cx))),
             Step::Detect => {

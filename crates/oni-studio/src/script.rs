@@ -5,14 +5,14 @@
 //! <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame
 //! shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `brush
 //! <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on the canvas, in fractions of
-//! it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`, `window-drag <handle 0-8> <dx> <dy>` and
-//! `window-show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's), `filter` (⌃L), `unlay <i>` (the
-//! armed mode's entry taken away), `photo-flat <on|off|take|path>` (the open photo's flat-field), `reset-roll` and
-//! `new-roll` (unasked), `join-roll`, `keys <stroke>`, `folder <path>`, `detect`, `remove-found`, `sensitivity
-//! <0-1>` (Auto De-dust), `flat <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and
-//! Flat-field), `preset-save`, `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`,
-//! `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding
-//! `quit`.
+//! it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`, `window-drag <handle 0-8> <dx> <dy>` and `window-
+//! show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's), `filter` (⌃L), `unlay <i>` (the armed mode's
+//! entry taken away), `photo-flat <on|off|take|path>` (the open photo's flat-field), `reset-roll` and `new-roll`
+//! (unasked), `join-roll`, `keys <stroke>`, `folder <path>`, `detect`, `remove-found`, `sensitivity <0-1>` (Auto
+//! De-dust), `flat <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and Flat-field), `preset-
+//! save`, `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
+//! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`. `compare` turns
+//! Compare Before/After on and off, `split <fraction>` lays its split.
 
 use std::path::PathBuf;
 
@@ -48,6 +48,8 @@ pub enum Step {
     ResetRoll,
     NewRoll,
     TrashView,
+    Compare,
+    Split(f32),
     Setting(String, usize),
     Settings,
     JoinRoll,
@@ -115,6 +117,8 @@ fn read(text: &str) -> Option<Step> {
         ["reset-roll"] => Some(Step::ResetRoll),
         ["new-roll"] => Some(Step::NewRoll),
         ["trash-view"] => Some(Step::TrashView),
+        ["compare"] => Some(Step::Compare),
+        ["split", f] => f.parse().ok().map(Step::Split),
         ["settings"] => Some(Step::Settings),
         ["setting", name, i] => Some(Step::Setting(name.to_string(), i.parse().ok()?)),
         ["join-roll"] => Some(Step::JoinRoll),

@@ -26,6 +26,9 @@ pub struct Studio {
     pub size: Rc<Cell<((u32, u32), f32)>>,
     pub focus: FocusHandle,
     pub tab: Tab,
+    /// Compare's split, a fraction of the canvas's width, none while Compare is off; whether the hand holds it.
+    pub split: Option<f32>,
+    pub splitting: bool,
     pub folded: HashSet<&'static str>,
     /// The open photo's folds of blocks its state decides, as the hand or a mode's step left them.
     pub photo_folds: std::collections::HashMap<&'static str, bool>,
@@ -108,12 +111,8 @@ impl Studio {
         if self.armed_mode().is_some_and(|m| m.hand() == oni_params::Hand::Frame) {
             settings.geometry = settings.geometry.without_crop();
         }
-        self.renderer.offer(Job {
-            path: self.path().to_string(),
-            settings,
-            size: self.size.get().0,
-            viewport: self.viewport,
-        });
+        let reference = self.compared(&settings);
+        self.renderer.offer(Job { path: self.path().to_string(), settings, size: self.size.get().0, viewport: self.viewport, reference });
     }
 
     pub fn command(&mut self, c: Command, cx: &mut Context<Self>) {
@@ -177,6 +176,7 @@ impl Studio {
     /// waiting on a reading read off the interface thread and laid as they land.
     pub fn open(&mut self, cx: &mut Context<Self>) {
         self.photo_folds.clear();
+        self.lay_split(None, cx);
         let path = self.path().to_string();
         let mut waiting = Vec::new();
         let opened = self.store.open_adjusted(&path, |s| {
@@ -337,7 +337,9 @@ impl Studio {
             ("left", false, _, true) => self.walk(-1, cx),
             ("right", false, _, true) => self.walk(1, cx),
             ("escape", false, _, true) => {
-                if !self.cancel_frame(cx) && !self.disarm(cx) {
+                if self.split.is_some() {
+                    self.toggle_compare(cx);
+                } else if !self.cancel_frame(cx) && !self.disarm(cx) {
                     self.back(cx);
                 }
             }

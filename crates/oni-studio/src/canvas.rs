@@ -2,7 +2,7 @@
 //! IOSurface-backed texture, and GPUI's surface element samples it where it lies, no copy between the two.
 
 use crate::theme;
-use gpui::{Bounds, Context, IntoElement, Pixels, Render, Window, canvas, div, point, prelude::*, px, size};
+use gpui::{Bounds, ContentMask, Context, IntoElement, Pixels, Render, Window, canvas, div, fill, point, prelude::*, px, size};
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_core_foundation::{CFDictionary, CFRetained, CFString};
@@ -34,6 +34,8 @@ pub struct Job {
     pub settings: PipelineSettings,
     pub size: (u32, u32),
     pub viewport: Viewport,
+    /// Compare's before, rendered beside the photo while Compare is on.
+    pub reference: Option<PipelineSettings>,
 }
 
 /// A render landed: where it lies on the canvas, in drawable pixels, the buffer holding it, and the shown image's size
@@ -46,6 +48,8 @@ pub struct Landed {
     pub scan: (f64, f64),
     /// The picture's count, when the render holds it whole and the last count is a 30 fps frame old.
     pub histogram: Option<oni_measure::histogram::Histogram>,
+    /// Compare's before over the same region, laid at the same place.
+    pub before: Option<Buffer>,
 }
 
 /// Where the engine reads the custom flat-field masks and the dust patches: the instance's own, as the app's.
@@ -140,9 +144,8 @@ struct Gpu {
     whole: Whole,
     patches: PathBuf,
     behind: Behind,
-    ring: Vec<Target>,
-    ring_size: (u32, u32),
-    next: usize,
+    ring: Ring,
+    befores: Ring,
     counted: Option<std::time::Instant>,
 }
 
@@ -161,7 +164,7 @@ impl Gpu {
         std::thread::Builder::new().name("prewarm".into()).spawn(move || warm.prewarm()).map_err(|e| e.to_string())?;
         let display = display::Gpu::writing(&device.device, wgpu::TextureFormat::Bgra8Unorm);
         let (whole, behind) = (Arc::default(), Behind::default());
-        Ok(Gpu { device, engine, display, open: None, whole, patches: folders.patches, behind, ring: Vec::new(), ring_size: (0, 0), next: 0, counted: None })
+        Ok(Gpu { device, engine, display, open: None, whole, patches: folders.patches, behind, ring: Ring::default(), befores: Ring::default(), counted: None })
     }
 
     /// The photo decoded and laid on the GPU once, kept while the jobs name it under the same reading.
@@ -186,13 +189,14 @@ impl Gpu {
         let reading = Reading::of(&job.settings);
         let whole = whole_of(&self.whole, &job.path, &reading);
         let size = (f64::from(job.size.0), f64::from(job.size.1));
-        let view = View { viewport: job.viewport, size, full: whole.clone(), coarse: false };
-        let (source, placed) = self.engine.lock()?.resident(&negative, &job.settings, Some(&view))?;
+        let laid = View { viewport: job.viewport, size, full: whole.clone(), coarse: false };
+        let (source, placed) = self.engine.lock()?.resident(&negative, &job.settings, Some(&laid))?;
         let e = source.extent();
-        let (buffer, texture) = self.target((e.w, e.h))?;
+        let (buffer, texture) = self.ring.next(&self.device.device, (e.w, e.h))?;
         let k = Params { ground: display::ground(theme::CANVAS_CODES), ..Params::new(Screen::DisplayP3, e.w, e.h, seq as u32) };
         let view = source.view().ok_or("a resident render is one texture")?;
         self.display.run(&self.device.device, &self.device.queue, view, &k, &texture);
+        let before = self.before(&negative, job.reference.as_ref(), &laid, seq)?;
         // The histogram counts at 30 fps at most, on a render holding the whole picture.
         let due = self.counted.is_none_or(|t| t.elapsed() >= std::time::Duration::from_millis(33));
         let counting = due && placed.is_none_or(|p| p.whole) && self.display.count(&self.device.device, &self.device.queue, view, (e.w, e.h), Screen::DisplayP3, false, || {});
@@ -202,22 +206,42 @@ impl Gpu {
             self.counted = Some(std::time::Instant::now());
         }
         let (w, h) = (f64::from(e.w), f64::from(e.h));
-        let Some(p) = placed else { return Ok((Landed { buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan: negative.full(), histogram }, false)) };
+        let Some(p) = placed else { return Ok((Landed { buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan: negative.full(), histogram, before }, false)) };
         let ratio = f64::from(negative.size().0) / negative.full_width;
         let short = whole.is_none() && viewport::enlarged(job.viewport.effective_scale(p.full, size), ratio, p.at_full_resolution);
-        Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan: negative.full(), histogram }, short))
+        Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan: negative.full(), histogram, before }, short))
     }
 
-    /// The next of three targets of `size`: one shown, one perhaps still read by a frame in flight, one written.
-    fn target(&mut self, size: (u32, u32)) -> Result<(Buffer, wgpu::Texture), String> {
-        if self.ring_size != size || self.ring.is_empty() {
-            // SAFETY: the device is wgpu's Metal device, alive as long as `self.device`.
-            let raw = unsafe { self.device.device.as_hal::<wgpu::hal::api::Metal>() }.ok_or("a Metal device")?.raw_device().clone();
-            self.ring = (0..3).map(|_| target(&self.device.device, &raw, size)).collect::<Result<_, _>>()?;
-            self.ring_size = size;
+    /// Compare's before on the after's view, encoded beside it; none drops the one the engine keeps.
+    fn before(&mut self, negative: &Negative, reference: Option<&PipelineSettings>, laid: &View, seq: u64) -> Result<Option<Buffer>, String> {
+        let Some(source) = self.engine.lock()?.before(negative, reference, Some(laid))? else { return Ok(None) };
+        let e = source.extent();
+        let (buffer, texture) = self.befores.next(&self.device.device, (e.w, e.h))?;
+        let k = Params { ground: display::ground(theme::CANVAS_CODES), ..Params::new(Screen::DisplayP3, e.w, e.h, seq as u32) };
+        let view = source.view().ok_or("a before is one texture")?;
+        self.display.run(&self.device.device, &self.device.queue, view, &k, &texture);
+        Ok(Some(buffer))
+    }
+}
+
+/// Three targets of one size: one shown, one perhaps still read by a frame in flight, one written.
+#[derive(Default)]
+struct Ring {
+    targets: Vec<Target>,
+    size: (u32, u32),
+    next: usize,
+}
+
+impl Ring {
+    fn next(&mut self, device: &wgpu::Device, size: (u32, u32)) -> Result<(Buffer, wgpu::Texture), String> {
+        if self.size != size || self.targets.is_empty() {
+            // SAFETY: the device is wgpu's Metal device, alive as long as `device`.
+            let raw = unsafe { device.as_hal::<wgpu::hal::api::Metal>() }.ok_or("a Metal device")?.raw_device().clone();
+            self.targets = (0..3).map(|_| target(device, &raw, size)).collect::<Result<_, _>>()?;
+            self.size = size;
         }
-        let t = &self.ring[self.next];
-        self.next = (self.next + 1) % self.ring.len();
+        let t = &self.targets[self.next];
+        self.next = (self.next + 1) % self.targets.len();
         Ok((t.buffer.clone(), t.texture.clone()))
     }
 }
@@ -281,6 +305,8 @@ pub struct CanvasView {
     pub resized: std::rc::Rc<dyn Fn((u32, u32), &mut gpui::App)>,
     /// When each render landed, which the benches read.
     pub landings: Vec<std::time::Instant>,
+    /// Compare's split, a fraction of the canvas's width, none while Compare is off.
+    pub split: Option<f32>,
 }
 
 impl CanvasView {
@@ -295,7 +321,8 @@ impl CanvasView {
 
 impl Render for CanvasView {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        let shown = self.shown.as_ref().map(|l| (l.buffer.clone(), l.placed));
+        let shown = self.shown.as_ref().map(|l| (l.buffer.clone(), l.placed, l.before.clone()));
+        let split = self.split;
         let laid = self.size.clone();
         let resized = self.resized.clone();
         // A view past fit renders its filters' margin beyond the canvas: clipped here, it never lies over the bar or panel.
@@ -310,10 +337,19 @@ impl Render for CanvasView {
                     }
                 },
                 move |bounds, (), window, _cx| {
-                    let Some((buffer, (x, y, w, h))) = shown else { return };
+                    let Some((buffer, (x, y, w, h), before)) = shown else { return };
                     let s = f64::from(window.scale_factor());
                     let at = point(bounds.origin.x + px((x / s) as f32), bounds.origin.y + px((y / s) as f32));
-                    window.paint_surface(Bounds { origin: at, size: size(px((w / s) as f32), px((h / s) as f32)) }, buffer.0);
+                    let laid = Bounds { origin: at, size: size(px((w / s) as f32), px((h / s) as f32)) };
+                    let Some((before, split)) = before.zip(split) else { return window.paint_surface(laid, buffer.0) };
+                    // The before left of the split, the photo as it stands right of it, one hairline between.
+                    let cut = bounds.origin.x + bounds.size.width * split;
+                    let left = Bounds::from_corners(bounds.origin, point(cut, bounds.bottom()));
+                    let right = Bounds::from_corners(point(cut, bounds.origin.y), bounds.bottom_right());
+                    window.with_content_mask(Some(ContentMask { bounds: left }), |w| w.paint_surface(laid, before.0));
+                    window.with_content_mask(Some(ContentMask { bounds: right }), |w| w.paint_surface(laid, buffer.0));
+                    let line = Bounds { origin: point(cut - px(0.5), bounds.origin.y), size: size(px(1.0), bounds.size.height) };
+                    window.paint_quad(fill(line, theme::c(theme::TEXT)));
                 },
             )
             .size_full(),

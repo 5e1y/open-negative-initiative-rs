@@ -66,6 +66,8 @@ mod trashing;
 #[cfg(target_os = "macos")]
 mod settings;
 #[cfg(target_os = "macos")]
+mod comparing;
+#[cfg(target_os = "macos")]
 mod shelf;
 #[cfg(target_os = "macos")]
 mod shot;

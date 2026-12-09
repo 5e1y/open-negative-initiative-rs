@@ -16,7 +16,7 @@ impl Studio {
     }
 
     /// A point of the window as drawable pixels of the canvas.
-    fn on_canvas(&self, at: Point<Pixels>, backing: f64) -> (f64, f64) {
+    pub(crate) fn on_canvas(&self, at: Point<Pixels>, backing: f64) -> (f64, f64) {
         let origin = geom::get("canvas").map_or(Point::default(), |b| b.origin);
         (f64::from(at.x - origin.x) * backing, f64::from(at.y - origin.y) * backing)
     }
@@ -60,8 +60,8 @@ impl Studio {
         self.navigate(|v, full, view| v.toggle_hundred(full, view), cx);
     }
 
-    pub fn canvas_down(&mut self, e: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
-        if self.grab_frame(e.position, cx) {
+    pub fn canvas_down(&mut self, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.grab_split(e.position, window) || self.grab_frame(e.position, cx) {
             return;
         }
         if let Some(m) = self.armed_mode().filter(|m| m.hand() != Hand::Frame) {
@@ -118,6 +118,12 @@ impl Studio {
     }
 
     pub fn canvas_move(&mut self, e: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.splitting {
+            if e.dragging() {
+                self.move_split(e.position, window, cx);
+            }
+            return;
+        }
         if self.held.is_some() {
             if e.dragging() {
                 self.drag_frame(e.position, cx);
@@ -142,6 +148,7 @@ impl Studio {
     }
 
     pub fn canvas_up(&mut self, _: &MouseUpEvent, _: &mut Window, cx: &mut Context<Self>) {
+        self.splitting = false;
         self.release_frame(cx);
         if self.painting {
             self.lay_stroke(cx);

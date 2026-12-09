@@ -12,7 +12,7 @@ actions!(
     studio,
     [
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
-        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll
+        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare
     ]
 );
 
@@ -35,6 +35,7 @@ pub struct Titles {
     panel_hidden: bool,
     pasting: usize,
     trash_open: bool,
+    comparing: bool,
 }
 
 /// The menus and their shortcuts, laid once the app runs.
@@ -82,6 +83,7 @@ pub fn lay(cx: &App, t: &Titles) {
     let n = t.pasting;
     let remove = if n > 1 { tr!("Move {count} Photos to ONI Trash", count = n) } else { tr("Move to ONI Trash").to_string() };
     let restore = if n > 1 && t.trash_open { tr!("Restore {count} Photos", count = n) } else { tr("Restore").to_string() };
+    let compare = if t.comparing { tr("Close Comparison") } else { tr("Compare Before/After") };
     let trash = if t.trash_open { tr("Close the ONI Trash") } else { tr("Open the ONI Trash") };
     let sep = MenuItem::separator;
     cx.set_menus([
@@ -102,6 +104,7 @@ pub fn lay(cx: &App, t: &Titles) {
             item(larger, ZoomIn),
             item(tr("Zoom to Fit"), ZoomToFit),
             sep(),
+            item(compare, Compare),
             item(panel, TogglePanel),
             item(trash, ToggleTrash),
             item(tr("Crop and Straighten"), Crop),
@@ -123,6 +126,7 @@ impl Studio {
         root.on_action(cx.listener(|this, _: &OpenFolder, _w, cx| this.ask_folder(cx)))
             .on_action(cx.listener(|this, _: &Refresh, _w, cx| this.refresh(cx)))
             .on_action(cx.listener(|this, _: &Reveal, _w, _cx| this.reveal_selected()))
+            .on_action(cx.listener(|this, _: &Compare, _w, cx| this.toggle_compare(cx)))
             .on_action(cx.listener(|this, _: &Export, window, cx| this.export(window, cx)))
             .on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx)))
             .on_action(cx.listener(|this, _: &Mirror, _w, cx| this.mirror(cx)))
@@ -162,7 +166,8 @@ impl Studio {
         let mirrored = self.editing && self.settings().geometry.mirrored;
         let pasting = self.targets().len();
         let (panel_hidden, trash_open) = (self.panel_hidden, self.trash_open);
-        let t = Titles { filter: self.filter, editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open };
+        let comparing = self.split.is_some();
+        let t = Titles { filter: self.filter, editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing };
         if self.menus_laid.as_ref() != Some(&t) {
             lay(cx, &t);
             self.menus_laid = Some(t);

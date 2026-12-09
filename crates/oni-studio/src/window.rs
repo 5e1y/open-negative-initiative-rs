@@ -105,6 +105,11 @@ impl Studio {
             .when(self.editing, |bar| {
                 bar.child(key("gallery", oni_i18n::tr("Gallery")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))))
                     .child(key("reset", oni_i18n::tr("Reset")).on_click(cx.listener(|this, _e, _w, cx| this.reset_photo(cx))))
+                    .child(
+                        key("compare", oni_i18n::tr("Compare"))
+                            .when(self.split.is_some(), |k| k.text_color(c(theme::ACCENT)))
+                            .on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx))),
+                    )
                     .child(key("undo", "↶").on_click(cx.listener(|this, _e, _w, cx| this.command(Command::Undo, cx))))
                     .child(key("redo", "↷").on_click(cx.listener(|this, _e, _w, cx| this.command(Command::Redo, cx))))
                     .child(key("before", "←").on_click(cx.listener(|this, _e, _w, cx| this.walk(-1, cx))))
@@ -251,7 +256,7 @@ pub fn run() {
                 let resized: Rc<dyn Fn((u32, u32), &mut App)> = Rc::new(move |_, cx| {
                     let _ = weak.update(cx, |s, _| s.offer());
                 });
-                let canvas = cx.new(|_| CanvasView { shown: None, size: size.clone(), resized, landings: Vec::new() });
+                let canvas = cx.new(|_| CanvasView { shown: None, size: size.clone(), resized, landings: Vec::new(), split: None });
                 let (shown, scripted) = (canvas.downgrade(), canvas.clone());
                 let histogram = cx.new(|_| HistogramView::default());
                 let counted = histogram.downgrade();
@@ -304,6 +309,8 @@ pub fn run() {
                     settings_open: false,
                     marking: false,
                     panel_hidden: false,
+                    split: None,
+                    splitting: false,
                     menus_laid: None,
                     year_last: Default::default(),
                     drag: None,

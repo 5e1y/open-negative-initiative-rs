@@ -185,6 +185,7 @@ impl Studio {
             return;
         }
         self.store.close();
+        self.lay_split(None, cx);
         self.editing = false;
         self.selected = BTreeSet::from([self.index]);
         self.drag = None;
