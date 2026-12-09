@@ -133,6 +133,7 @@ impl Studio {
                     .relative()
                     .flex_1()
                     .h_full()
+                    .when(self.armed.is_some(), |d| d.cursor_crosshair())
                     .on_mouse_down(MouseButton::Left, cx.listener(Studio::canvas_down))
                     .on_mouse_move(cx.listener(Studio::canvas_move))
                     .on_mouse_up(MouseButton::Left, cx.listener(Studio::canvas_up))
@@ -155,7 +156,8 @@ pub fn run() {
     let preferences = oni_app::preferences::Preferences::load(&support);
     preferences.auto_modes().make_current();
     oni_i18n::set(oni_app::language::resolved(oni_app::language::chosen(&preferences)));
-    let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy() };
+    let stored = preferences.value(oni_measure::roll::BASE_RADIUS_KEY).and_then(|v| v.as_f64());
+    let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius: oni_measure::pipette::radius(stored.unwrap_or(oni_measure::roll::BASE_RADIUS)) };
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
 
     gpui_platform::application().run(move |cx: &mut App| {
@@ -166,6 +168,13 @@ pub fn run() {
             Cow::Borrowed(include_bytes!("../../oni-ui/fonts/ONISans-Bold.ttf")),
         ];
         cx.text_system().add_fonts(fonts).expect("ONI Sans");
+        // One window: closing it ends the app.
+        cx.on_window_closed(|cx, _| {
+            if cx.windows().is_empty() {
+                cx.quit();
+            }
+        })
+        .detach();
         let (landed_tx, mut landed_rx) = futures::channel::mpsc::unbounded();
         let renderer = Renderer::start(Folders { support: support.clone(), patches }, landed_tx);
         let (tiles_tx, mut tiles_rx) = futures::channel::mpsc::unbounded();
@@ -247,7 +256,20 @@ pub fn run() {
                     tiles: Default::default(),
                     drawer,
                     columns: COLUMNS[1],
+                    armed: None,
+                    changes: 0,
                 };
+                // The open photo's last edits written as the window closes or the app quits.
+                let me = cx.entity().downgrade();
+                window.on_window_should_close(cx, move |_, cx| {
+                    let _ = me.update(cx, |s, _| s.store.flush());
+                    true
+                });
+                cx.on_app_quit(|s, _| {
+                    s.store.flush();
+                    async {}
+                })
+                .detach();
                 if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
                     studio.edit(cx);
                 }

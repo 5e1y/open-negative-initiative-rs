@@ -10,7 +10,7 @@ use gpui::{
 };
 use oni_core::auto::Modes;
 use oni_i18n::tr;
-use oni_params::{Axis, Control, Param, Slider, Tab};
+use oni_params::{Axis, Control, Mode, Param, Slider, Tab};
 
 fn text(s: &'static str) -> SharedString {
     SharedString::from(tr(s).to_string())
@@ -93,7 +93,8 @@ impl Studio {
         let s = self.settings();
         let prefs = self.prefs;
         let shown: Vec<&'static Param> = oni_params::in_block(tab, name).filter(|p| (p.shown)(s, prefs)).collect();
-        if shown.is_empty() {
+        let modes: Vec<&'static dyn Mode> = oni_params::mode::in_block(tab, name).filter(|m| m.offered(s)).collect();
+        if shown.is_empty() && modes.is_empty() {
             return None;
         }
         let open = !self.folded.contains(name);
@@ -112,6 +113,9 @@ impl Studio {
             .on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
         let mut body = div().flex().flex_col().gap(px(2.0)).pb(px(theme::SPACE_MD));
         if open {
+            for m in modes {
+                body = body.child(self.mode_keys(m, cx));
+            }
             for p in shown {
                 body = body.child(self.param(p, cx));
             }
@@ -233,6 +237,38 @@ impl Studio {
         div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(
             div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).child(text(p.label)),
         ).child(row).into_any_element()
+    }
+
+    /// A mode's key, lit while armed, its pass key beside it while the photo waits on it, and what to do while armed.
+    fn mode_keys(&self, m: &'static dyn Mode, cx: &Context<Self>) -> AnyElement {
+        let armed = self.armed == Some(m.id());
+        let busy = self.reading == Some(m.id());
+        let key = |id: String, label: String| {
+            div()
+                .id(SharedString::from(id))
+                .h(px(28.0))
+                .px(px(theme::SPACE_SM))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(theme::radius_badge())
+                .bg(c(theme::KEYCAP))
+                .text_size(px(theme::LABEL_SIZE))
+                .font_weight(gpui::FontWeight::SEMIBOLD)
+                .cursor_pointer()
+                .hover(|s| s.text_color(c(theme::TEXT)))
+                .child(label)
+        };
+        let label = if busy { "…".to_string() } else { tr(m.label()).to_string() };
+        let arm = key(format!("mode-{}", m.id()), label).flex_1().text_color(c(if armed { theme::ACCENT } else { theme::TEXT_SECONDARY }));
+        let mut row = div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS));
+        row = row.child(arm.on_click(cx.listener(move |this, _e, _w, cx| this.arm(m, cx))));
+        if m.awaited(self.settings()) {
+            let pass = key(format!("pass-{}", m.id()), tr(m.pass_label()).to_string()).flex_none().text_color(c(theme::TEXT_SECONDARY));
+            row = row.child(pass.on_click(cx.listener(move |this, _e, _w, cx| this.pass(m, cx))));
+        }
+        let hint = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(text(m.hint()));
+        div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(row).when(armed, |d| d.child(hint)).into_any_element()
     }
 
     /// The chosen entry on a key; pressed, the list of every entry, by group.

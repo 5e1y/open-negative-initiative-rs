@@ -14,6 +14,8 @@ pub trait Eyes {
     fn kept_balance(&self, path: &str, s: &PipelineSettings) -> Option<Outcome>;
     /// The White point that lays the photo's lights on white.
     fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32>;
+    /// The bare film read in a disc of `radius` about `unit` on the scan, decoded and read on `start`.
+    fn base(&self, path: &str, start: &PipelineSettings, unit: oni_settings::cg::Point, radius: f64) -> Option<[f32; 3]>;
 }
 
 /// What an automation does as a photo opens.

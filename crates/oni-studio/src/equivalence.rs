@@ -42,7 +42,7 @@ fn differences(f: Field, p: &Param) -> Vec<String> {
     }
     for s in photos() {
         // The panel's showing knows no Settings: the registry shows it under one choice of them or the other.
-        let shown = [false, true].into_iter().any(|enlarger| (p.shown)(&s, Prefs { enlarger }));
+        let shown = [false, true].into_iter().any(|enlarger| (p.shown)(&s, Prefs { enlarger, ..Prefs::default() }));
         differ("shown", f.shown_in(&s).to_string(), shown.to_string());
         differ("travel", format!("{:?}", f.travel(&s)), format!("{:?}", k.travel(&s)));
         differ("levels", format!("{:?}", f.levels(&s)), format!("{:?}", k.levels(&s)));

@@ -46,10 +46,22 @@ impl Studio {
     }
 
     pub fn canvas_down(&mut self, e: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.armed.is_some() {
+            return self.press_photo(e.position, cx);
+        }
         if e.click_count == 2 {
             return self.hundred(cx);
         }
         self.grab = Some(e.position);
+    }
+
+    /// A press while a mode is armed, as a fraction of the frame shown.
+    fn press_photo(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        let Some((full, view, backing)) = self.frame(cx) else { return };
+        let Some(scan) = self.canvas.read(cx).shown.as_ref().map(|l| l.scan) else { return };
+        let (x, y, w, h) = self.viewport.placement(full, view).image;
+        let (px, py) = self.on_canvas(at, backing);
+        self.mode_pressed(((px - x) / w, (py - y) / h), scan, cx);
     }
 
     pub fn canvas_move(&mut self, e: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {

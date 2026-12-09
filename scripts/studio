@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# The GPUI editor on a roll folder (`scripts/studio <folder>`), in the app profile and behind the window in front. Its
+# support and caches folders are its own under the temporary folder unless ONI_SUPPORT and ONI_CACHES name others.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+cargo build --profile app -p oni-studio
+ONI_BACKGROUND="${ONI_BACKGROUND:-1}" exec target/app/oni-studio "$@"

@@ -1,6 +1,7 @@
 //! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is open.
 //! `wait <ms>`, `edit`, `back`, `hundred`, `walk <n>`, `set <parameter> <value>`, `sweep <parameter> <from> <to> <notches>`,
-//! `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! `press <x> <y>` (a press on the photo, in fractions of the frame shown, while a mode is armed), `pass` (the awaited
+//! mode's pass key), `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -17,6 +18,8 @@ pub enum Step {
     Walk(isize),
     Set(String, f32),
     Sweep(String, f32, f32, u32),
+    Press(f64, f64),
+    Pass,
     Shot(PathBuf),
     Quit,
 }
@@ -45,6 +48,8 @@ fn read(text: &str) -> Option<Step> {
         ["walk", n] => n.parse().ok().map(Step::Walk),
         ["set", id, _] => number(2).map(|v| Step::Set(id.to_string(), v)),
         ["sweep", id, _, _, n] => number(2).zip(number(3)).zip(n.parse().ok()).map(|((a, b), n)| Step::Sweep(id.to_string(), a, b, n)),
+        ["press", _, _] => number(1).zip(number(2)).map(|(x, y)| Step::Press(f64::from(x), f64::from(y))),
+        ["pass"] => Some(Step::Pass),
         ["shot", path] => Some(Step::Shot(PathBuf::from(path))),
         ["quit"] => Some(Step::Quit),
         _ => None,
@@ -77,6 +82,18 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = studio.update(cx, |s, cx| s.set(&id, v, cx));
             }
             Step::Sweep(id, from, to, notches) => sweep(&studio, &canvas, (&id, from, to, notches), cx).await,
+            Step::Press(x, y) => {
+                if let Some(scan) = canvas.read_with(cx, |c, _| c.shown.as_ref().map(|l| l.scan)) {
+                    let _ = studio.update(cx, |s, cx| s.mode_pressed((x, y), scan, cx));
+                }
+            }
+            Step::Pass => {
+                let _ = studio.update(cx, |s, cx| {
+                    if let Some(m) = oni_params::mode::all().iter().copied().find(|m| m.awaited(s.settings())) {
+                        s.pass(m, cx);
+                    }
+                });
+            }
             Step::Shot(path) => {
                 let (tx, rx) = futures::channel::oneshot::channel();
                 shot::take(path, move || {

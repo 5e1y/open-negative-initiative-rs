@@ -6493,6 +6493,7 @@ dependencies = [
  "oni-core",
  "oni-hack",
  "oni-i18n",
+ "oni-measure",
  "oni-settings",
 ]
 

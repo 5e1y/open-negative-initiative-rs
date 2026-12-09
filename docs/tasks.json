@@ -16855,5 +16855,19 @@
     "status": "done",
     "title": "oni-studio: the gallery, its tiles drawn as every gallery of ONI draws them",
     "detail": "The studio opens on the roll's gallery: its photos as tiles in rows of six, the selected one ringed, the arrows moving the selection, a double click or Return opening the editor, Escape or the Gallery key going back with the photo's sidecar written and its tile drawn again first. Each tile is the photo's own sidecar developed at the thumbnails' side by oni_app::thumbnails::drawn, moved there from the app's tile worker so both front ends draw one tile, on an engine apart from the canvas's (render::Shared::apart) and kept in the support folder under its fingerprint, so a tile already depicting the photo is read, never drawn again. ONI_STUDIO_EDIT=1 opens on the editor; the steps gain edit and back and start once the window is open. Checked on roll #8: six tiles in 2.5 s, 400 ms each, the edited photo's tile brighter after +0.8 EV, its neighbours untouched."
+  },
+  {
+    "id": 5360,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-params: the modes as one module, the film base pick the first",
+    "detail": "A mode is a way the canvas takes the hand for a while: oni_params::mode holds each as one module saying where its key sits, when the photo offers it or waits on it, what a press reads on the scan through the host's eyes and what that reading lays, and what its pass key lays. The film base is the first: offered on a measured negative's roll, black and white included, armed as a photo of a roll prepared without its bare film opens, read on the settings the roll was measured from (oni_measure::roll::start) and laid on the whole roll rebased on it, the open photo's balance read on the roll it leaves, one step; Skip lets the roll go on with the blacks its frames read. A tab lays its modes' blocks first. The studio shows the key lit while armed, Skip beside it while the photo waits, the hint under them, a crosshair on the canvas; Escape lets the mode go before it leaves the editor. Its steps gain press and pass; scripts/studio launches it in the app profile. Checked on three frames of roll #8 copied with their base taken away: armed at opening, a press on the rebate laid [0.344, 0.347, 0.299] on all three, Skip their blacks with nothing awaited."
+  },
+  {
+    "id": 5361,
+    "type": "fix",
+    "status": "done",
+    "title": "oni-studio: the open photo written at rest, as its window closes and as the app quits",
+    "detail": "The studio wrote the open photo's sidecar only when another photo opened or the gallery came back, so quitting lost its last edits and its readings. It now writes it WRITE_DELAY after the last change, a hand on a slider putting it off until its release, and as its window closes or the app quits; closing its one window ends the app."
   }
 ]

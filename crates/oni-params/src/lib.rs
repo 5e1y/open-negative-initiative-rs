@@ -4,6 +4,7 @@
 pub mod automation;
 pub mod control;
 pub mod formula;
+pub mod mode;
 pub mod readout;
 mod registry;
 pub mod rest;
@@ -12,6 +13,7 @@ pub mod stage;
 pub use automation::{Automation, Eyes, Finding, Opening};
 pub use control::{Bend, Choice, Control, Entry, Notches, Slider};
 pub use formula::Formula;
+pub use mode::{Laying, Mode, Picked};
 pub use readout::{Axis, Readout, Unit, number};
 pub use rest::Rest;
 pub use stage::Stage;
@@ -43,10 +45,12 @@ impl Tab {
 }
 
 /// What a parameter's showing reads beside the photo: the choices Settings holds.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Prefs {
     /// Temperature and Tint read as an enlarger's C, M and Y.
     pub enlarger: bool,
+    /// The film base picker's radius, in pixels of the measuring copy's long side.
+    pub base_radius: f64,
 }
 
 /// One parameter, whole.
@@ -117,9 +121,14 @@ pub fn get(id: &str) -> Option<&'static Param> {
     all().iter().find(|p| p.id == id)
 }
 
-/// The blocks of `tab`, in the panel's order.
+/// The blocks of `tab`, in the panel's order: a mode's first, as the photo may wait on it.
 pub fn blocks(tab: Tab) -> Vec<&'static str> {
     let mut out: Vec<&'static str> = Vec::new();
+    for m in mode::all().iter().filter(|m| m.tab() == tab) {
+        if !out.contains(&m.block()) {
+            out.push(m.block());
+        }
+    }
     for p in all().iter().filter(|p| p.tab == tab) {
         if !out.contains(&p.block) {
             out.push(p.block);

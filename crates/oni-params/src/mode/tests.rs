@@ -1,0 +1,93 @@
+use super::*;
+use oni_core::balance::Outcome;
+use oni_settings::id::Id;
+
+/// Eyes that see one bare film wherever they read, and nothing else.
+struct Bare(Option<[f32; 3]>);
+
+impl Eyes for Bare {
+    fn balance(&self, _: &str, _: &PipelineSettings) -> Option<Outcome> {
+        None
+    }
+
+    fn kept_balance(&self, _: &str, _: &PipelineSettings) -> Option<Outcome> {
+        None
+    }
+
+    fn white_point(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
+        None
+    }
+
+    fn base(&self, _: &str, start: &PipelineSettings, _: Point, _: f64) -> Option<[f32; 3]> {
+        // The base is read on the roll's measure, never on the photo's own levels.
+        assert!(start.geometry.measure_window.is_some() && !start.inverted_source);
+        self.0
+    }
+}
+
+fn reference(awaiting: bool) -> RollReference {
+    RollReference {
+        id: Id::new(),
+        stops: [-1.05, -0.05, 1.09],
+        black: [0.36, 0.35, 0.32],
+        white: [0.72, 0.75, 0.85],
+        base: (!awaiting).then_some([0.36, 0.35, 0.32]),
+        median: None,
+        awaiting_base: awaiting,
+        camera_channels: false,
+    }
+}
+
+fn on(mode: ConversionMode, reference: RollReference) -> PipelineSettings {
+    PipelineSettings { roll_reference: Some(reference), ..PipelineSettings::rest(mode, true) }
+}
+
+#[test]
+fn every_mode_has_its_own_key_and_sits_first_in_its_tab() {
+    let mut ids: Vec<&str> = all().iter().map(|m| m.id()).collect();
+    let n = ids.len();
+    ids.sort();
+    ids.dedup();
+    assert_eq!(ids.len(), n);
+    assert_eq!(crate::blocks(Tab::Colour).first(), Some(&"Film Base"));
+    // Twin: the Crop tab holds no mode, so its first block is a parameter's.
+    assert_ne!(crate::blocks(Tab::Crop).first(), Some(&"Film Base"));
+}
+
+#[test]
+fn a_negative_roll_prepared_without_its_base_waits_on_the_pick() {
+    let waiting = on(ConversionMode::Negative, reference(true));
+    assert!(FilmBase.offered(&waiting) && FilmBase.awaited(&waiting));
+    let picked = on(ConversionMode::Negative, reference(false));
+    assert!(FilmBase.offered(&picked) && !FilmBase.awaited(&picked));
+    // Twin: a slide's roll reads its white, not a bare film.
+    assert!(!FilmBase.offered(&on(ConversionMode::Positive, reference(true))));
+    assert!(FilmBase.offered(&on(ConversionMode::Monochrome, reference(true))));
+}
+
+#[test]
+fn a_base_read_lays_its_roll_rebased_on_it() {
+    let s = on(ConversionMode::Negative, reference(true));
+    let bare = [0.34, 0.35, 0.30];
+    let picked = FilmBase.read(&Bare(Some(bare)), "photo", &s, Point::new(0.5, 0.99), Prefs::default()).expect("a reading");
+    let Some(Laying::Roll(r)) = FilmBase.lay(&picked, &s) else { panic!("a roll laid") };
+    assert!(!r.awaiting_base);
+    let shifted = [0, 1, 2].map(|c| bare[c] + oni_measure::auto_levels::shift(r.stops[c], s.mode));
+    assert_eq!(r.base, Some(shifted));
+    assert_eq!(r.black.map(|b| (b * 1e4).round()), shifted.map(|b| (b * 1e4).round()));
+    // Twin: another bare film lays another black.
+    let other = FilmBase.read(&Bare(Some([0.40, 0.35, 0.30])), "photo", &s, Point::new(0.5, 0.99), Prefs::default()).expect("a reading");
+    let Some(Laying::Roll(o)) = FilmBase.lay(&other, &s) else { panic!("a roll laid") };
+    assert!((o.black[0] - r.black[0]).abs() > 0.05);
+    assert_eq!(FilmBase.read(&Bare(None), "photo", &s, Point::new(0.5, 0.5), Prefs::default()), None);
+}
+
+#[test]
+fn the_pass_key_lets_the_roll_go_on_with_the_blacks_its_frames_read() {
+    let s = on(ConversionMode::Negative, reference(true));
+    let Some(Laying::Roll(r)) = FilmBase.passed(&s) else { panic!("a roll laid") };
+    assert!(!r.awaiting_base && r.base.is_none());
+    assert_eq!(r.black, reference(true).black);
+    // Twin: a roll whose base is picked has nothing to pass.
+    assert_eq!(FilmBase.passed(&on(ConversionMode::Negative, reference(false))), None);
+}

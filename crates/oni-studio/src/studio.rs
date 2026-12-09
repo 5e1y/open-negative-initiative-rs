@@ -44,6 +44,10 @@ pub struct Studio {
     pub drawer: crate::gallery::Drawer,
     /// The gallery's columns, one of `gallery::COLUMNS`.
     pub columns: usize,
+    /// The mode a press on the photo serves.
+    pub armed: Option<&'static str>,
+    /// Counts the changes, so a write waits `WRITE_DELAY` past the last.
+    pub changes: u64,
 }
 
 impl Studio {
@@ -72,8 +76,33 @@ impl Studio {
         let applied = self.store.apply(c);
         if !applied.changed.is_empty() {
             self.offer();
+            self.write_at_rest(cx);
         }
         cx.notify();
+    }
+
+    /// The open photo's sidecar written once the hand has rested `WRITE_DELAY`, a hand still on a slider putting it off
+    /// until its release.
+    pub fn write_at_rest(&mut self, cx: &mut Context<Self>) {
+        self.changes += 1;
+        let due = self.changes;
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(oni_settings::sidecar::WRITE_DELAY).await;
+            let _ = this.update(cx, |this, cx| {
+                if this.changes == due && this.drag.is_none() {
+                    this.flush(cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// The open photo's sidecar written now where the disk differs, a refusal told.
+    pub fn flush(&mut self, cx: &mut Context<Self>) {
+        if let Some(failure) = self.store.flush() {
+            self.notice = Some(eyes::said(&failure));
+            cx.notify();
+        }
     }
 
     /// The photo `by` places along the roll, the open one's step recorded and its sidecar written first.
@@ -103,6 +132,7 @@ impl Studio {
             }
         });
         self.notice = opened.err().map(|e| eyes::said(&e.to_string()));
+        self.arm_awaited();
         for a in waiting {
             self.read_for_opening(a, cx);
         }
@@ -130,6 +160,7 @@ impl Studio {
                 if let Opening::Lays(next) = a.opening(&Reader, &path, &read_on) {
                     this.store.lay_read_balance(&path, &next);
                     this.offer();
+                    this.write_at_rest(cx);
                     cx.notify();
                 }
             });
@@ -174,6 +205,7 @@ impl Studio {
     pub fn release(&mut self, cx: &mut Context<Self>) {
         self.drag = None;
         self.store.release();
+        self.write_at_rest(cx);
         cx.notify();
     }
 
@@ -240,7 +272,11 @@ impl Studio {
             ("z", true, true, true) => self.command(Command::Redo, cx),
             ("left", false, _, true) => self.walk(-1, cx),
             ("right", false, _, true) => self.walk(1, cx),
-            ("escape", false, _, true) => self.back(cx),
+            ("escape", false, _, true) => {
+                if !self.disarm(cx) {
+                    self.back(cx);
+                }
+            }
             ("enter", false, _, false) => self.edit(cx),
             ("left" | "right" | "up" | "down", false, _, false) => self.select_by(&k.key, cx),
             _ => {}

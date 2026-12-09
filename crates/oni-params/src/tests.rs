@@ -55,6 +55,10 @@ impl Eyes for Held {
     fn white_point(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
         None
     }
+
+    fn base(&self, _: &str, _: &PipelineSettings, _: oni_settings::cg::Point, _: f64) -> Option<[f32; 3]> {
+        None
+    }
 }
 
 #[test]

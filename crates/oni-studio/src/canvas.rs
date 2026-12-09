@@ -42,6 +42,8 @@ pub struct Landed {
     pub buffer: Buffer,
     pub placed: (f64, f64, f64, f64),
     pub full: (f64, f64),
+    /// The scan's own size in full-resolution pixels, before any crop or turn.
+    pub scan: (f64, f64),
     /// The picture's count, when the render holds it whole and the last count is a 30 fps frame old.
     pub histogram: Option<oni_measure::histogram::Histogram>,
 }
@@ -200,10 +202,10 @@ impl Gpu {
             self.counted = Some(std::time::Instant::now());
         }
         let (w, h) = (f64::from(e.w), f64::from(e.h));
-        let Some(p) = placed else { return Ok((Landed { buffer, placed: (0.0, 0.0, w, h), full: (w, h), histogram }, false)) };
+        let Some(p) = placed else { return Ok((Landed { buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan: negative.full(), histogram }, false)) };
         let ratio = f64::from(negative.size().0) / negative.full_width;
         let short = whole.is_none() && viewport::enlarged(job.viewport.effective_scale(p.full, size), ratio, p.at_full_resolution);
-        Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, histogram }, short))
+        Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan: negative.full(), histogram }, short))
     }
 
     /// The next of three targets of `size`: one shown, one perhaps still read by a frame in flight, one written.

@@ -18,6 +18,10 @@ impl Eyes for Reader {
     fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32> {
         oni_app::measuring::white_point(path, s)
     }
+
+    fn base(&self, path: &str, start: &PipelineSettings, unit: oni_settings::cg::Point, radius: f64) -> Option<[f32; 3]> {
+        oni_app::measuring::measurer()?.base(path, start, unit, radius)
+    }
 }
 
 /// `text` with the home folder and every name the log must not carry masked.
