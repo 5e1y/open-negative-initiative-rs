@@ -49,6 +49,7 @@ impl Studio {
     /// The folder listed and every tile and medal read again, as files another app wrote may have changed.
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
         self.flush(cx);
+        self.info_stale();
         self.relist();
         self.read_folder();
         cx.notify();

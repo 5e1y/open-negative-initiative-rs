@@ -17709,5 +17709,17 @@
       "crates/oni-library/src/roll_folder/renaming.rs",
       "crates/oni-studio/tests/flows/context.rs"
     ]
+  },
+  {
+    "id": 5462,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: the roll's marker read once a folder, kept as the store writes it, read again on Refresh",
+    "detail": "The Info column read the folder's roll marker off the disk on every frame the gallery drew, on the interface thread: a slow or sleeping disk would hold the window. Info keeps the marker read once for its folder; the store's written marker (store.marked, which the studio never took, so a walk through the history would stop at every step once one was written) lays it there; a step of the history or Refresh reads it again.",
+    "files": [
+      "crates/oni-studio/src/info.rs",
+      "crates/oni-studio/src/folder.rs",
+      "crates/oni-studio/tests/flows/selection.rs"
+    ]
   }
 ]

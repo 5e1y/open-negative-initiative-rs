@@ -96,3 +96,37 @@ fn an_export_carries_the_display_p3_profile_it_was_edited_in() {
     assert!(holds(b"Display P3") || holds(&wide), "the profile is Display P3, the space the canvas is proofed in");
     assert!(!holds(b"sRGB IEC61966"), "twin: not the sRGB profile");
 }
+
+#[test]
+fn the_roll_s_marker_is_read_once_then_kept_as_written_and_again_on_refresh() {
+    let root = Root::new("info-marker");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let (scans, flag) = (root.scans(), root.state_file("redone"));
+    // Another app names the roll once the studio has written Summer, as a sync could.
+    let watcher = {
+        let (scans, flag) = (scans.clone(), flag.clone());
+        std::thread::spawn(move || {
+            for _ in 0..400 {
+                if flag.exists() {
+                    let mut film = oni_library::folders::roll(&scans.to_string_lossy()).expect("the marker Summer wrote");
+                    film.name = "Winter".into();
+                    return oni_library::folders::set_roll(Some(&film), &scans.to_string_lossy()).is_ok();
+                }
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+            false
+        })
+    };
+    let steps = [
+        "wait 2000", "select 0", "info name Summer", "wait 400", "keys cmd-z", "wait 400", "state undone", "keys shift-cmd-z", "wait 400",
+        "state redone", "wait 800", "state kept", "keys cmd-r", "wait 800", "state refreshed",
+    ];
+    common::run(&root, &steps, &[]);
+    assert!(watcher.join().unwrap(), "the marker renamed behind the studio");
+
+    let name = |s: &str| root.state(s)["roll"]["name"].as_str().unwrap_or_default().to_string();
+    assert_ne!(name("undone"), "Summer", "⌘Z takes the name back off the marker");
+    assert_eq!(name("redone"), "Summer", "⇧⌘Z lays it again");
+    assert_eq!(name("kept"), "Summer", "the column reads the marker it wrote, not the disk on every frame");
+    assert_eq!(name("refreshed"), "Winter", "twin: ⌘R reads the disk again and finds the name another app wrote");
+}

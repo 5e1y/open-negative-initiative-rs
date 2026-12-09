@@ -31,6 +31,8 @@ pub struct Info {
     captured: Option<Date>,
     /// The film the folder's photos all name, read again after every step of the gallery's history.
     named: Option<Option<Film>>,
+    /// The folder's marker, read off the disk once and kept as the store writes it, never on every frame.
+    marker: Option<Option<Film>>,
 }
 
 /// The film `photos` all name, as their sidecars keep it; none where one names none or another.
@@ -68,8 +70,13 @@ impl Studio {
     /// The roll the column shows, as the app reads it: the folder's marker, else the film its photos all name, else
     /// one named after the folder; true where a marker holds it or will.
     pub fn roll_shown(&mut self) -> Option<(Film, bool)> {
-        let folder = self.sides.info.as_ref()?.folder.clone();
-        if let Some(film) = folders::roll(&folder) {
+        let written = self.store.marked.take();
+        let info = self.sides.info.as_mut()?;
+        let folder = info.folder.clone();
+        if let Some((_, film)) = written.filter(|(at, _)| *at == folder) {
+            info.marker = Some(film);
+        }
+        if let Some(film) = info.marker.get_or_insert_with(|| folders::roll(&folder)).clone() {
             return Some((film, true));
         }
         let members = self.members(&folder);
@@ -78,10 +85,10 @@ impl Studio {
         Some(named.map_or_else(|| (Film::new(&folders::name(&folder)), true), |film| (film, false)))
     }
 
-    /// The film the photos name read again, as a step of the history may have moved it.
+    /// The film the photos name and the folder's marker read again, as a step or another app may have moved them.
     pub fn info_stale(&mut self) {
         if let Some(info) = self.sides.info.as_mut() {
-            info.named = None;
+            (info.named, info.marker) = (None, None);
         }
     }
 
@@ -97,7 +104,7 @@ impl Studio {
             };
             let (name, body, lens) = (field("Roll name", Writes::Name, cx), field("e.g. Leica M6", Writes::Body, cx), field("e.g. Summicron 35mm f/2", Writes::Lens, cx));
             let date = [field("Month", Writes::Date, cx), field("Day", Writes::Date, cx), field("Year", Writes::Date, cx)];
-            self.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured, named: None });
+            self.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured, named: None, marker: None });
         }
         let Some((film, _)) = self.roll_shown() else { return };
         let Some(info) = self.sides.info.as_ref() else { return };
