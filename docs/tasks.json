@@ -16883,5 +16883,12 @@
     "status": "done",
     "title": "oni-params: Crop as the third mode, its frame's handles on the photo shown whole",
     "detail": "A mode may now draw a frame whose corners, edges and body the hand drags (Hand::Frame): it is armed while its tab shows, the canvas shows the photo whole under it, each move lays the frame at once and the drag is one step, Escape putting it back where the press found it. Beside the frame it offers its choices, row by row. Crop is that mode: its frame is the photo's crop, a handle dragged held to the ratio about the point opposite the hand and fitted inside the turned photo; its choices are the ratios (Free, 3:2, 4:3, 1:1, 6:7, 5:4), Vertical where the ratio has another way up, Rotate, both mirrors and Reset. The frame's arithmetic moves from oni-app's framing module into oni_settings::geometry::handles, so the app and the studio share it. The studio veils the outside of the frame, draws its border, its thirds while held and a resize cursor at each handle; its steps gain frame and choose. Checked on a frame of roll #8: a corner dragged 200 by 120 points, then 1:1, wrote a square crop to the sidecar, and the Colour tab showed the photo cut to it; 4:3 then Vertical stood the frame upright. The kept size readout, the measuring window and the framing remembered for the next photo are not in the studio yet."
+  },
+  {
+    "id": 5364,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: export the photo shown through the app's own batch",
+    "detail": "The studio's bar gains Export, in the gallery and the editor: the photo shown, the open one written to its sidecar first, is exported with the export settings the person keeps (exportSettings, exportArtist, exportCopyright), its line opened as the app opens it, and written by oni_app::export::batch::write_batch on an engine apart from the canvas's, made at the first export and kept, so the file is the app's to the byte. macOS's save panel names the file in the photo's folder; a file of another app in its way is asked about through the system's alert, Rename or Cancel, and an earlier export of ONI's is replaced as the panel already asked. The bar says Exporting… then Done, or why it failed. A step `export <file>` writes without the panel. Checked on a frame of roll #8 cropped 4:3 upright: a 3024 × 4032 JPEG, framed as the canvas showed it. Several photos at once, the presets' picker, the journal Wrapped reads and the contact sheet are not in the studio yet."
   }
 ]

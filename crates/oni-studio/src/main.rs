@@ -10,6 +10,8 @@ mod cropping;
 #[cfg(test)]
 mod equivalence;
 #[cfg(target_os = "macos")]
+mod exporting;
+#[cfg(target_os = "macos")]
 mod eyes;
 #[cfg(target_os = "macos")]
 mod geom;

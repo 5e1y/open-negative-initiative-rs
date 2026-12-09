@@ -56,6 +56,11 @@ pub struct Studio {
     pub pointer: Option<Point<Pixels>>,
     /// The frame a hand holds on the canvas.
     pub held: Option<crate::cropping::Held>,
+    /// The support folder, where the export settings and the ledger of earlier exports live.
+    pub support: std::path::PathBuf,
+    /// An export under way, and the engine apart from the canvas's that writes them, made at the first.
+    pub exporting: bool,
+    pub apart: std::sync::Arc<std::sync::OnceLock<oni_app::render::Shared>>,
 }
 
 impl Studio {
