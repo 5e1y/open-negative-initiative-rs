@@ -50,6 +50,8 @@ mod prepare_flat;
 #[cfg(target_os = "macos")]
 mod prepare_passes;
 #[cfg(target_os = "macos")]
+mod menus;
+#[cfg(target_os = "macos")]
 mod prepared_roll;
 #[cfg(target_os = "macos")]
 mod rolling;

@@ -116,8 +116,8 @@ impl Studio {
 impl Render for Studio {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let body = if self.editing { self.editor(cx).into_any_element() } else { self.gallery(window, cx).into_any_element() };
-        div()
-            .size_full()
+        let root = self.menu_actions(div(), cx);
+        root.size_full()
             .flex()
             .flex_col()
             .track_focus(&self.focus)
@@ -212,6 +212,7 @@ pub fn run() {
             Cow::Borrowed(include_bytes!("../../oni-ui/fonts/ONISans-Bold.ttf")),
         ];
         cx.text_system().add_fonts(fonts).expect("ONI Sans");
+        crate::menus::install(cx);
         // One window: closing it ends the app.
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {

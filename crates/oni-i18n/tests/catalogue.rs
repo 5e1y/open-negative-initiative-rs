@@ -37,6 +37,12 @@ fn literal(source: &str, at: usize) -> Option<(String, usize)> {
             '\\' => match chars.next()?.1 {
                 'n' => out.push('\n'),
                 't' => out.push('\t'),
+                // A line's end escaped, as Rust reads it: the next line's leading spaces go with it.
+                '\n' => {
+                    while chars.clone().next().is_some_and(|(_, c)| c.is_whitespace()) {
+                        chars.next();
+                    }
+                }
                 'u' => {
                     let hex: String = chars.by_ref().map(|(_, c)| c).skip(1).take_while(|c| *c != '}').collect();
                     out.push(char::from_u32(u32::from_str_radix(&hex, 16).ok()?)?);
@@ -115,7 +121,7 @@ fn sources() -> Vec<(Text, BTreeSet<String>)> {
         texts(&source, "@tr(", true).into_iter().for_each(|t| add(t, file));
     }
     let mut rust = Vec::new();
-    for dir in ["crates/oni-app/src", "crates/oni-core/src", "crates/oni-library/src", "crates/oni-export/src"] {
+    for dir in ["crates/oni-app/src", "crates/oni-core/src", "crates/oni-library/src", "crates/oni-export/src", "crates/oni-studio/src"] {
         files(&root.join(dir), "rs", &mut rust);
     }
     for file in &rust {

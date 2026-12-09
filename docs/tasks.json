@@ -17100,5 +17100,12 @@
     "status": "done",
     "title": "oni-studio: the Roll tab's Prepared Roll block, its photos left out included",
     "detail": "The Roll tab opens on Prepared Roll, as the app's does: the photos the open photo's roll reaches (Store::measured_with, read on each opening), those of its folder left out of its Prepare in the warning's tone with Include It or Include Them (Store::join_roll, one step, their tiles drawn again), a photo standing on no roll told so with Prepare the Roll… back to the gallery; a digital photo shows none. Step `join-roll`. Seen live on two NEFs of roll #8 prepared, a third copied in after: the block says one photo was left out, Include It gives it the roll's reference and the block then reads three photos, its tile positive in the gallery. Move into a New Roll… is not there yet."
+  },
+  {
+    "id": 5395,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the menu bar, its shortcuts bound to the same actions; the catalogue check reads the studio",
+    "detail": "The studio lays the app's menus (ONI, File, Edit, View, Labels, Rolls, Settings), each item a gesture it already had: Export, Undo and Redo (the open photo's step in the editor, the gallery's in the gallery), Select All, Reset Settings, Zoom Out, Zoom In and Zoom to Fit (the editor's rungs of the viewport, the gallery's columns), Crop and Straighten, the brush, the medals, the filter's item named after what it keeps and laid again as it turns, Prepare the Roll… (the gallery's column shown again on a roll already prepared, until it lands or Escape) and Reset the Roll…, Copy Settings… and Paste Settings. ⌘ shortcuts are GPUI bindings to the same actions, so key and item take one path and the window's own keys keep those with no modifier. The catalogue check now reads crates/oni-studio/src, and its scanner reads an escaped line end as Rust does (the next line's leading spaces skipped), which #5393's message uses; Hide ONI, Quit ONI and Select All join the French and Spanish catalogues. Step `keys <stroke>` presses a shortcut through the bindings. Seen live: ⌘A selects every photo, ⌘− and ⌘= change the columns, ⌘L the filter, ⌘= zooms the editor two rungs, ⌘0 fits, ⌘K opens Crop."
   }
 ]

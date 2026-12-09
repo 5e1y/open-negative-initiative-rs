@@ -322,11 +322,9 @@ impl Studio {
         .detach();
     }
 
-    pub fn key(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn key(&mut self, e: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
         let k = &e.keystroke;
         match (k.key.as_str(), k.modifiers.platform, k.modifiers.shift, self.editing) {
-            ("z", true, false, true) => self.command(Command::Undo, cx),
-            ("z", true, true, true) => self.command(Command::Redo, cx),
             ("left", false, _, true) => self.walk(-1, cx),
             ("right", false, _, true) => self.walk(1, cx),
             ("escape", false, _, true) => {
@@ -335,21 +333,15 @@ impl Studio {
                 }
             }
             ("enter", false, _, false) => self.edit(cx),
-            ("z", true, shift, false) => self.gallery_step(!shift, cx),
             (n, false, false, _) if crate::medals::of_key(n).is_some() => self.lay_medal(crate::medals::of_key(n).unwrap_or_default(), cx),
-            ("c", true, false, _) => self.copy_settings(),
-            ("v", true, false, _) => self.paste_settings(window, cx),
             ("]", false, _, true) => self.resize_brush(BRUSH_STEP, cx),
             ("[", false, _, true) => self.resize_brush(-BRUSH_STEP, cx),
             ("left" | "right" | "up" | "down", false, shift, false) if self.prepare.placing.is_some() => drop(self.window_key(&k.key, shift, k.modifiers.alt, cx)),
             ("left" | "right" | "up" | "down", false, shift, false) => self.select_by(&k.key, shift, cx),
-            ("a", true, false, false) => {
-                self.selected = self.shown().into_iter().collect();
+            ("escape", false, _, false) if self.prepare.asked && self.unprepared.is_empty() => {
+                self.prepare.asked = false;
                 cx.notify();
             }
-            ("l", false, _, false) if k.modifiers.control => self.cycle_filter(cx),
-            ("=" | "+", true, _, false) => self.zoom_gallery(1, cx),
-            ("-", true, _, false) => self.zoom_gallery(-1, cx),
             _ => {}
         }
     }

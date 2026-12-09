@@ -26,11 +26,13 @@ pub struct Prepare {
     pub placing: Option<crate::prepare_window::Placing>,
     /// What the roll was digitised with and its flat-field.
     pub digitised: crate::prepare_flat::Digitised,
+    /// Prepare the Roll… asked on a roll already prepared: its column shown again until it lands or Escape.
+    pub asked: bool,
 }
 
 impl Default for Prepare {
     fn default() -> Self {
-        Prepare { film: ConversionMode::Negative, stock: None, progress: None, stop: Arc::default(), placing: None, digitised: Default::default() }
+        Prepare { film: ConversionMode::Negative, stock: None, progress: None, stop: Arc::default(), placing: None, digitised: Default::default(), asked: false }
     }
 }
 
@@ -286,6 +288,7 @@ impl Studio {
     fn roll_landed(&mut self, cx: &mut Context<Self>) {
         self.notice = self.store.failure.take().map(|f| crate::eyes::said(&f));
         self.unprepared = unprepared(&self.paths);
+        self.prepare.asked = false;
         self.paths.iter().for_each(|p| self.drawer.ask_first(p));
         self.index = 0;
         self.selected = BTreeSet::from([0]);

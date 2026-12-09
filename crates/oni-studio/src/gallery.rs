@@ -109,7 +109,7 @@ impl Studio {
     pub fn gallery(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement {
         let m = Metrics::GALLERY;
         let columns = self.columns as f32;
-        let column = !self.unprepared.is_empty();
+        let column = !self.unprepared.is_empty() || self.prepare.asked;
         let width = f32::from(window.viewport_size().width) - if column { theme::PANEL_WIDTH } else { 0.0 };
         let side = ((width - 2.0 * m.margin - m.gutter * (columns - 1.0)) / columns).floor().max(m.least);
         let mut grid = div().flex().flex_wrap().gap(px(m.gutter)).p(px(m.margin));

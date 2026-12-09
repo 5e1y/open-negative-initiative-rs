@@ -6439,3 +6439,15 @@ msgstr "Demasiado grande para un JPEG, que admite como máximo 65.535 píxeles p
 #: crates/oni-export/src/lib.rs
 msgid "A file ONI did not export already has that name, an original perhaps: it is left as it was. Pick another folder or another name."
 msgstr "Un archivo que ONI no exportó ya tiene ese nombre, quizá un original: se deja como estaba. Elige otra carpeta u otro nombre."
+
+#: crates/oni-studio/src/menus.rs
+msgid "Hide ONI"
+msgstr "Ocultar ONI"
+
+#: crates/oni-studio/src/menus.rs
+msgid "Quit ONI"
+msgstr "Salir de ONI"
+
+#: crates/oni-studio/src/menus.rs
+msgid "Select All"
+msgstr "Seleccionar todo"

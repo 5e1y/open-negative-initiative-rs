@@ -52,7 +52,7 @@ impl Studio {
                     body = body.child(note(tr("This photo was never prepared with its roll, so these settings act on it alone.").to_string(), false));
                 }
                 let key = segment("prepare-alone".into(), tr("Prepare the Roll…").to_string(), true);
-                body = body.child(key.on_click(cx.listener(|this, _e, _w, cx| this.back(cx))));
+                body = body.child(key.on_click(cx.listener(|this, _e, _w, cx| this.ask_prepare(cx))));
             }
             Some(scope) if scope.unmeasured.is_empty() => {
                 let said = match scope.measured {

@@ -41,6 +41,20 @@ impl Studio {
         self.offer();
     }
 
+    /// ⌘+ and ⌘−: the editor's next rung of the zoom, the gallery's next number of columns.
+    pub fn zoom_step(&mut self, by: i32, cx: &mut Context<Self>) {
+        if !self.editing {
+            return self.zoom_gallery(by, cx);
+        }
+        self.navigate(|v, full, view| _ = v.rung(by, full, view).map(|r| v.step(r, full, view)), cx);
+    }
+
+    pub fn zoom_fit(&mut self, cx: &mut Context<Self>) {
+        if self.editing {
+            self.navigate(|v, _, _| v.fit(), cx);
+        }
+    }
+
     /// 100 % and back on fit, as a double click lays them.
     pub fn hundred(&mut self, cx: &mut Context<Self>) {
         self.navigate(|v, full, view| v.toggle_hundred(full, view), cx);
