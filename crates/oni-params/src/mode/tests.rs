@@ -161,3 +161,15 @@ fn a_stroke_lays_its_corrections_on_the_scan_and_a_press_a_dot() {
     // Twin: the film base's reading lays nothing on the photo's strokes.
     assert_eq!(DeDust.lay(&Picked::Base([0.3; 3]), &s), None);
 }
+
+#[test]
+fn the_film_base_disc_is_drawn_as_wide_as_the_measuring_copy_reads_it() {
+    let prefs = Prefs { base_radius: 4.0, brush: 12.0, ..Prefs::default() };
+    let side = oni_measure::reader::MEASURE_SIDE;
+    let wide = FilmBase.brush(prefs, (6000.0, 4000.0)).expect("a disc");
+    assert!((wide - 4.0 * 6000.0 / side).abs() < 1e-9, "{wide}");
+    assert_eq!(FilmBase.brush(prefs, (1000.0, 700.0)), Some(4.0));
+    assert_eq!(DeDust.brush(prefs, (6000.0, 4000.0)), Some(12.0));
+    // Twin: the radius read as scan pixels draws a disc far narrower than the one the pick averages.
+    assert!((wide - prefs.base_radius).abs() > 10.0);
+}

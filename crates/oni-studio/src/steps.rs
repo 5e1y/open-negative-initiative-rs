@@ -1,10 +1,12 @@
 //! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is open.
-//! `wait <ms>`, `edit`, `back`, `hundred`, `walk <n>`, `set <parameter> <value>`, `sweep <parameter> <from> <to> <notches>`,
-//! `select <i>…`, `export <file or folder>` (the photo shown or the selection, no panel), `tab <name>`,
-//! `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points), `choose <label>`, `arm <mode>`,
-//! `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame shown, while a mode
-//! is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`,
-//! `zoom <±1>`, `stocks`, `stock <key>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! `wait <ms>`, `edit`, `back`, `hundred`, `walk <n>`, `set <parameter> <value>`,
+//! `sweep <parameter> <from> <to> <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the
+//! selection, no panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many
+//! points), `choose <label>`, `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in
+//! fractions of the frame shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`,
+//! `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on
+//! the canvas, in fractions of it), `stocks`, `stock <key>`, `prepare <negative|positive|bw|digital>`, `shot <png>`,
+//! `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -38,6 +40,7 @@ pub enum Step {
     Stocks,
     Arm(String),
     Gesture(Vec<(f64, f64)>),
+    Point(f32, f32),
     Pass,
     Shot(PathBuf),
     Quit,
@@ -86,6 +89,7 @@ fn read(text: &str) -> Option<Step> {
         }
         ["reset-block", ..] => Some(Step::ResetBlock(words[1..].join(" "))),
         ["arm", id] => Some(Step::Arm(id.to_string())),
+        ["point", _, _] => number(1).zip(number(2)).map(|(x, y)| Step::Point(x, y)),
         ["press", _, _] => number(1).zip(number(2)).map(|(x, y)| Step::Gesture(vec![(f64::from(x), f64::from(y))])),
         ["stroke", _, _, _, _] => number(1).zip(number(2)).zip(number(3).zip(number(4))).map(|((x0, y0), (x1, y1))| {
             let at = |t: f32| (f64::from(x0 + (x1 - x0) * t), f64::from(y0 + (y1 - y0) * t));
@@ -214,6 +218,13 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 if let Some(scan) = canvas.read_with(cx, |c, _| c.shown.as_ref().map(|l| l.scan)) {
                     let _ = studio.update(cx, |s, cx| s.gestured(&points, scan, cx));
                 }
+            }
+            Step::Point(x, y) => {
+                let _ = studio.update(cx, |s, cx| {
+                    let b = crate::geom::get("canvas");
+                    s.pointer = b.map(|b| gpui::point(b.origin.x + b.size.width * x, b.origin.y + b.size.height * y));
+                    cx.notify();
+                });
             }
             Step::Pass => {
                 let _ = studio.update(cx, |s, cx| {

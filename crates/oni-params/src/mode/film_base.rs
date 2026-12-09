@@ -48,6 +48,12 @@ impl Mode for FilmBase {
         FilmBase::reference(s).is_some()
     }
 
+    /// The disc the pick reads: its radius is in pixels of the measuring copy, the scan's long side read at `MEASURE_SIDE`.
+    fn brush(&self, prefs: Prefs, scan: (f64, f64)) -> Option<f64> {
+        let side = scan.0.max(scan.1);
+        Some(prefs.base_radius * side / side.min(oni_measure::reader::MEASURE_SIDE).max(1.0))
+    }
+
     fn awaited(&self, s: &PipelineSettings) -> bool {
         FilmBase::reference(s).is_some_and(|r| r.awaiting_base)
     }

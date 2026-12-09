@@ -298,7 +298,8 @@ impl Render for CanvasView {
         let shown = self.shown.as_ref().map(|l| (l.buffer.clone(), l.placed));
         let laid = self.size.clone();
         let resized = self.resized.clone();
-        div().size_full().bg(theme::c(theme::CANVAS)).child(
+        // A view past fit renders its filters' margin beyond the canvas: clipped here, it never lies over the bar or panel.
+        div().size_full().overflow_hidden().bg(theme::c(theme::CANVAS)).child(
             canvas(
                 move |bounds: Bounds<Pixels>, window, cx| {
                     let s = window.scale_factor();

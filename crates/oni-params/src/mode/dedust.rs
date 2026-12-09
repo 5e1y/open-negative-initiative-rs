@@ -54,7 +54,7 @@ impl Mode for DeDust {
         true
     }
 
-    fn brush(&self, prefs: Prefs) -> Option<f64> {
+    fn brush(&self, prefs: Prefs, _scan: (f64, f64)) -> Option<f64> {
         Some(prefs.brush)
     }
 

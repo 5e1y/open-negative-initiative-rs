@@ -16953,5 +16953,19 @@
     "status": "done",
     "title": "oni-params: a parameter clears the texture it applies on its block's reset",
     "detail": "A parameter of the master module says what its block's reset takes away besides its value (Param::clears): Flat-Field's Amount clears the flat field whole, its mask picked at Prepare included, as the app's block reset lays FlatField::default(). rest::block lays the sliders' rests, then what each parameter clears, then its automations. Check: a_blocks_reset_lays_what_the_apps_lays now covers every block, the flat field's on a photo holding a mask (twin: its sliders rested alone keep the mask)."
+  },
+  {
+    "id": 5374,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the film base pick's disc under the pointer, as wide as the pick reads",
+    "detail": "A mode's brush takes the scan's size (Mode::brush(prefs, scan)): the film base's is its Picker Size, in pixels of the measuring copy, carried onto the scan as the app's base_diameter does (radius × the scan's long side over min(long side, MEASURE_SIDE)); De-dust's stays its brush in scan pixels. The studio tracks the pointer while any mode is armed and draws the disc there. Step `point <x> <y>`. Check: the_film_base_disc_is_drawn_as_wide_as_the_measuring_copy_reads_it (twin: the radius read as scan pixels is far narrower). Seen live on roll #8 at fit and at 100 %."
+  },
+  {
+    "id": 5375,
+    "type": "bug",
+    "status": "done",
+    "title": "oni-studio: the canvas is clipped to its bounds, so a view past fit never lies over the bar or the panel",
+    "detail": "At 100 % the render holds its filters' margin beyond the view, and gpui laid the surface where it lies: the photo covered the top bar and the panel's top. The canvas's root now masks its content (overflow_hidden), which the vendored surface shader clips to (clip_to_mask). Seen live: at 100 % the bar and the histogram stay whole."
   }
 ]

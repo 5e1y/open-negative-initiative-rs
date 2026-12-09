@@ -96,7 +96,8 @@ impl Studio {
 
     /// The brush's radius on the window, when the armed mode draws one.
     pub fn brush_shown(&self, cx: &Context<Self>) -> Option<Pixels> {
-        let radius = self.armed_mode()?.brush(self.prefs)?;
+        let scan = self.canvas.read(cx).shown.as_ref()?.scan;
+        let radius = self.armed_mode()?.brush(self.prefs, scan)?;
         let (full, view, backing) = self.frame(cx)?;
         let w = self.viewport.placement(full, view).image.2;
         Some(px((radius * w / full.0 / backing) as f32))
@@ -109,12 +110,15 @@ impl Studio {
             }
             return;
         }
-        if self.armed_mode().is_some_and(|m| m.hand() == Hand::Stroke) {
+        if let Some(m) = self.armed_mode() {
             self.pointer = Some(e.position);
-            if self.painting && e.dragging() {
-                self.trace(e.position, cx);
+            cx.notify();
+            if m.hand() == Hand::Stroke {
+                if self.painting && e.dragging() {
+                    self.trace(e.position, cx);
+                }
+                return;
             }
-            return cx.notify();
         }
         let Some(from) = self.grab.filter(|_| e.dragging()) else { return };
         self.grab = Some(e.position);

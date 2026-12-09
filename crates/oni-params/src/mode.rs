@@ -86,8 +86,8 @@ pub trait Mode: Sync {
     fn stays(&self) -> bool {
         false
     }
-    /// The brush drawn under the pointer, its radius in full-resolution pixels of the scan.
-    fn brush(&self, _prefs: Prefs) -> Option<f64> {
+    /// The brush drawn under the pointer, its radius in full-resolution pixels of the scan, whose size is `scan`.
+    fn brush(&self, _prefs: Prefs, _scan: (f64, f64)) -> Option<f64> {
         None
     }
     /// The brush's radii the hand picks among, least and most, and the one a double click lays.
