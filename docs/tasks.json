@@ -17545,5 +17545,21 @@
       "crates/oni-studio/src/state.rs",
       "crates/oni-studio/tests/flows/overlays.rs"
     ]
+  },
+  {
+    "id": 5450,
+    "type": "bug",
+    "status": "done",
+    "title": "oni-studio: a text field keeps its keys from the studio's shortcuts",
+    "detail": "The studio left its keys alone only while one of Info's fields had the focus: a digit typed in a project's name laid a medal on the selected photo, and ⌘⌫, ⌘Z or ⌘⇧Z typed in any field sent the photo to the ONI Trash or stepped its history. A field now holds the keys wherever it lies, and owns ⌘⌫ (to the line's start), ⌘Z and ⌘⇧Z (its own typing, a run of keys one step), as a system field does. A flow types a project's name through them.",
+    "files": [
+      "crates/oni-studio/src/field.rs",
+      "crates/oni-studio/src/field_lines.rs",
+      "crates/oni-studio/src/field_steps.rs",
+      "crates/oni-studio/src/info.rs",
+      "crates/oni-studio/src/main.rs",
+      "crates/oni-studio/src/studio.rs",
+      "crates/oni-studio/tests/flows/organising.rs"
+    ]
   }
 ]

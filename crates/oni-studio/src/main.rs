@@ -108,6 +108,7 @@ mod comparing;
 #[cfg(target_os = "macos")]
 mod field;
 mod field_lines;
+mod field_steps;
 #[cfg(target_os = "macos")]
 mod history;
 #[cfg(target_os = "macos")]

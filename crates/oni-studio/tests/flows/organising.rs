@@ -186,3 +186,19 @@ fn an_export_stopped_writes_whole_files_only() {
     assert!(cut.iter().all(|f| image::open(f).is_ok()), "and every file it left decodes: {cut:?}");
     assert_eq!(full.len(), 8, "twin: the same export left to run writes the eight\n{}", root.said());
 }
+
+#[test]
+fn a_project_s_name_typed_keeps_its_keys_from_the_studio() {
+    let root = Root::new("project-typed");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let typed = ["stroke cmd-a", "stroke R", "stroke 1", "stroke cmd-backspace", "stroke H", "wait 200", "stroke cmd-z", "stroke cmd-z", "wait 200", "stroke enter"];
+    let steps: Vec<&str> = ["wait 2500", "select 0", "menu NewProject", "wait 400"].into_iter().chain(typed).chain(["wait 600", "state typed"]).collect();
+    common::run(&root, &steps, &[]);
+
+    let state = root.state("typed");
+    let medals = state["medals"].as_object().cloned().unwrap_or_default();
+    assert!(medals.values().all(|m| m == "None"), "a digit typed in the name lays no medal: {medals:?}");
+    assert_eq!(state["trashed"], serde_json::json!([]), "⌘⌫ in the name deletes the text, never the photo: {}", state["trashed"]);
+    let names: Vec<_> = oni_library::project::load(&root.support()).projects.into_iter().map(|p| p.name).collect();
+    assert_eq!(names, ["R1"], "⌘⌫ cleared the name, ⌘Z took the H typed then gave the name back");
+}

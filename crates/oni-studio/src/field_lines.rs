@@ -5,7 +5,7 @@ use crate::field::Field;
 use crate::theme::{self, c};
 use gpui::{
     App, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity, GlobalElementId, LayoutId, PaintQuad, Pixels, Point, Style,
-    TextAlign, WrappedLine, Window, fill, point, px, relative, size,
+    TextAlign, TextRun, TextStyle, UnderlineStyle, WrappedLine, Window, fill, point, px, relative, size,
 };
 
 /// One line between two breaks, wrapped: where it starts in the text and how far down it lies.
@@ -38,6 +38,23 @@ impl Field {
             1 => Some(self.line.as_ref()?.closest_index_for_x(at.x - b.left())),
             _ => Some(index_at(&self.wrapped, point(at.x - b.left(), at.y - b.top() + self.scroll), self.line_height)),
         }
+    }
+
+    /// What the field shows, its placeholder while empty, and its runs, the input method's marked text underlined.
+    pub(crate) fn shown(&self, style: &TextStyle) -> (String, Vec<TextRun>) {
+        let (shown, ink) = if self.text.is_empty() { (self.placeholder.to_string(), c(theme::TEXT_TERTIARY)) } else { (self.text.clone(), style.color) };
+        let run = TextRun { len: shown.len(), font: style.font(), color: ink, background_color: None, underline: None, strikethrough: None };
+        let runs = match self.marked.clone().filter(|_| !self.text.is_empty()) {
+            Some(m) => {
+                let underline = Some(UnderlineStyle { color: Some(ink), thickness: px(1.0), wavy: false });
+                let parts = [run.len.min(m.start), m.end - m.start, shown.len() - m.end];
+                let mut runs = vec![TextRun { len: parts[0], ..run.clone() }, TextRun { len: parts[1], underline, ..run.clone() }, TextRun { len: parts[2], ..run }];
+                runs.retain(|r| r.len > 0);
+                runs
+            }
+            None => vec![run],
+        };
+        (shown, runs)
     }
 
     /// Where the text's index `at` lies in the window, at the top of its row.

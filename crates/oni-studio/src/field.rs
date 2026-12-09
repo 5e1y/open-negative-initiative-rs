@@ -6,11 +6,12 @@ use crate::theme::{self, c};
 use gpui::{
     App, Bounds, ClipboardItem, Context, CursorStyle, Element, ElementId, ElementInputHandler, Entity, EntityInputHandler, EventEmitter,
     FocusHandle, Focusable, GlobalElementId, KeyBinding, LayoutId, MouseButton, MouseDownEvent, PaintQuad, Pixels, Render, ShapedLine,
-    SharedString, Style, TextRun, TextStyle, UTF16Selection, UnderlineStyle, Window, actions, div, fill, point, prelude::*, px, relative, size,
+    SharedString, Style, UTF16Selection, Window, actions, div, fill, point, prelude::*, px, relative, size,
 };
 use std::ops::Range;
 
-actions!(field, [Backspace, Delete, Left, Right, Up, Down, SelectLeft, SelectRight, SelectAll, Home, End, Paste, Copy, Cut, Commit, Revert]);
+actions!(field, [Backspace, Delete, DeleteToStart, Left, Right, Up, Down, SelectLeft, SelectRight, SelectAll, Home, End, Paste, Copy, Cut, Commit, Revert]);
+actions!(field, [UndoText, RedoText]);
 
 /// The field's keys, held while one has the focus, over the studio's own.
 pub fn bind(cx: &mut App) {
@@ -18,6 +19,9 @@ pub fn bind(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("backspace", Backspace, on),
         KeyBinding::new("delete", Delete, on),
+        KeyBinding::new("cmd-backspace", DeleteToStart, on),
+        KeyBinding::new("cmd-z", UndoText, on),
+        KeyBinding::new("cmd-shift-z", RedoText, on),
         KeyBinding::new("left", Left, on),
         KeyBinding::new("right", Right, on),
         KeyBinding::new("up", Up, on),
@@ -37,6 +41,11 @@ pub fn bind(cx: &mut App) {
     ]);
 }
 
+/// Whether a field has the keys, which the studio's own shortcuts then leave alone.
+pub fn typing(window: &Window) -> bool {
+    window.context_stack().iter().any(|c| c.contains("Field"))
+}
+
 /// The text a field committed, which differs from what it held.
 pub struct Committed(pub String);
 
@@ -45,10 +54,11 @@ pub struct Field {
     pub(crate) text: String,
     /// What the field holds as committed: Escape gives it back, a commit equal to it says nothing.
     held: String,
-    placeholder: SharedString,
+    pub(crate) placeholder: SharedString,
     pub(crate) selected: Range<usize>,
     reversed: bool,
-    marked: Option<Range<usize>>,
+    pub(crate) marked: Option<Range<usize>>,
+    steps: crate::field_steps::Steps,
     pub(crate) line: Option<ShapedLine>,
     pub(crate) bounds: Option<Bounds<Pixels>>,
     /// The rows shown, one for a line; past one the text wraps, laid in `wrapped` and scrolled by `scroll`.
@@ -72,7 +82,8 @@ impl Field {
         let at = text.len();
         let (wrapped, scroll, line_height) = (Vec::new(), px(0.0), px(0.0));
         let (selected, reversed, marked, line, bounds) = (at..at, false, None, None, None);
-        Field { focus, text: text.into(), held: text.into(), placeholder, selected, reversed, marked, line, bounds, rows: 1, wrapped, scroll, line_height }
+        let steps = Default::default();
+        Field { focus, text: text.into(), held: text.into(), placeholder, selected, reversed, marked, steps, line, bounds, rows: 1, wrapped, scroll, line_height }
     }
 
     /// A field of `rows` rows, its text wrapped.
@@ -92,10 +103,6 @@ impl Field {
         (self.text, self.held) = (text.into(), text.into());
         self.selected = text.len()..text.len();
         cx.notify();
-    }
-
-    pub fn focused(&self, window: &Window) -> bool {
-        self.focus.is_focused(window)
     }
 
     /// The whole text replaced and committed, as a script types it.
@@ -142,9 +149,18 @@ impl Field {
     }
 
     fn replace(&mut self, range: Range<usize>, new: &str, cx: &mut Context<Self>) {
+        self.steps.record(&self.text, &self.selected, &range, new);
         self.text.replace_range(range.clone(), new);
         self.move_to(range.start + new.len(), cx);
         cx.emit(Edited(self.text.clone()));
+    }
+
+    /// The text as it was before the last step (`back`) or after the step undone (`!back`).
+    fn step(&mut self, back: bool, cx: &mut Context<Self>) {
+        let Some((text, selected)) = self.steps.take(back, self.text.clone(), self.selected.clone()) else { return };
+        (self.text, self.selected, self.reversed) = (text, selected, false);
+        cx.emit(Edited(self.text.clone()));
+        cx.notify();
     }
 
     fn byte_at(&self, at: usize) -> usize {
@@ -182,23 +198,6 @@ impl Field {
         let lh = self.line_height;
         let to = self.point_for(self.caret()).filter(|_| self.rows > 1).and_then(|p| self.index_for(point(p.x, p.y + lh * (by + 0.5))));
         self.move_to(to.unwrap_or(edge), cx);
-    }
-
-    /// What the field shows, its placeholder while empty, and its runs, the input method's marked text underlined.
-    pub(crate) fn shown(&self, style: &TextStyle) -> (String, Vec<TextRun>) {
-        let (shown, ink) = if self.text.is_empty() { (self.placeholder.to_string(), c(theme::TEXT_TERTIARY)) } else { (self.text.clone(), style.color) };
-        let run = TextRun { len: shown.len(), font: style.font(), color: ink, background_color: None, underline: None, strikethrough: None };
-        let runs = match self.marked.clone().filter(|_| !self.text.is_empty()) {
-            Some(m) => {
-                let underline = Some(UnderlineStyle { color: Some(ink), thickness: px(1.0), wavy: false });
-                let parts = [run.len.min(m.start), m.end - m.start, shown.len() - m.end];
-                let mut runs = vec![TextRun { len: parts[0], ..run.clone() }, TextRun { len: parts[1], underline, ..run.clone() }, TextRun { len: parts[2], ..run }];
-                runs.retain(|r| r.len > 0);
-                runs
-            }
-            None => vec![run],
-        };
-        (shown, runs)
     }
 }
 
@@ -276,6 +275,13 @@ impl Render for Field {
                 let range = if this.selected.is_empty() { at..this.after(at) } else { this.selected.clone() };
                 this.replace(range, "", cx);
             }))
+            .on_action(cx.listener(|this, _: &DeleteToStart, _w, cx| {
+                let at = this.caret();
+                let start = this.text[..at].rfind('\n').map_or(0, |i| i + 1);
+                this.replace(if this.selected.is_empty() { start..at } else { this.selected.clone() }, "", cx);
+            }))
+            .on_action(cx.listener(|this, _: &UndoText, _w, cx| this.step(true, cx)))
+            .on_action(cx.listener(|this, _: &RedoText, _w, cx| this.step(false, cx)))
             .on_action(cx.listener(|this, _: &Left, _w, cx| this.move_to(if this.selected.is_empty() { this.before(this.caret()) } else { this.selected.start }, cx)))
             .on_action(cx.listener(|this, _: &Right, _w, cx| this.move_to(if this.selected.is_empty() { this.after(this.caret()) } else { this.selected.end }, cx)))
             .on_action(cx.listener(|this, _: &Up, _w, cx| this.row(-1.0, cx)))

@@ -296,7 +296,7 @@ impl Studio {
         let k = &e.keystroke;
         match (k.key.as_str(), k.modifiers.platform, k.modifiers.shift, self.editing) {
             // A field typed in keeps its keys.
-            _ if self.typing(window, cx) => {}
+            _ if crate::field::typing(window) => {}
             // The sheet holds the keys while it is open, Escape closing it.
             (key, false, _, _) if self.sheet_up() => drop((key == "escape").then(|| self.close_sheets(cx))),
             (key, false, _, _) if self.wrapped.shown || self.welcome.is_some() => self.overlay_key(key, cx),

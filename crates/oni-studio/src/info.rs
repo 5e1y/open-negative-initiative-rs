@@ -150,12 +150,6 @@ impl Studio {
         cx.notify();
     }
 
-    /// Whether a field of the column has the keys, which the studio's own shortcuts then leave alone.
-    pub fn typing(&self, window: &Window, cx: &gpui::App) -> bool {
-        let Some(i) = self.sides.info.as_ref() else { return false };
-        [&i.name, &i.body, &i.lens].into_iter().chain(&i.date).any(|f| f.read(cx).focused(window))
-    }
-
     /// The field `which` names, for the scripts: name, body, lens, month, day or year.
     pub fn info_field(&self, which: &str) -> Option<Entity<Field>> {
         let i = self.sides.info.as_ref()?;
