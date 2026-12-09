@@ -17826,5 +17826,12 @@
     "status": "done",
     "title": "Studio: Per-Channel Levels, the Roll tab's last block",
     "detail": "As the app lays it: R, G and B over the channel's input histogram, which a render reads while the block is open (Engine::inputs), its five handles on one track under it, a dashed mark over each and their values in a row; a press catches the handle under it, the front one first, a drag moves it as one step of the history, a double click lays its rest alone, and the block's Reset lays every channel's window where the roll's measure, the digital film or the bare axis rests it. The handles' places, moves and rests are oni-params' (levels.rs), so every face reads them alike; the panel's histogram view draws any plot, one channel in focus."
+  },
+  {
+    "id": 5473,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: the film stock card at the app's height",
+    "detail": "Its name and its line under it took GPUI's default line height, a golden ratio of their size, so the card stood eight points taller than the app's; they now set the label's and the caption's lines (CAPTION_LINE), and the Roll tab's Film Stock block keeps the app's room under its card, every block under it back on the app's places."
   }
 ]

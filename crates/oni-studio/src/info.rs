@@ -273,8 +273,8 @@ impl Studio {
             _ => (None, tr("No film stock set").to_string()),
         };
         let canister = div().size(px(32.0)).flex_none().children(kind.and_then(|k| crate::canisters::of(k.id)).map(|a| img(a).size_full()));
-        let name = div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).truncate().child(kind.as_ref().map(crate::preparing::named).unwrap_or_default());
-        let said = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).truncate().child(said);
+        let name = div().text_size(px(theme::LABEL_SIZE)).line_height(px(theme::LABEL_LINE)).text_color(c(theme::TEXT)).truncate().child(kind.as_ref().map(crate::preparing::named).unwrap_or_default());
+        let said = div().text_size(px(theme::CAPTION_SIZE)).line_height(px(theme::CAPTION_LINE)).text_color(c(theme::TEXT_TERTIARY)).truncate().child(said);
         let change = ds::mini("info-stock-change", None, Some(tr("Change").into()), true).h(px(32.0)).px(px(theme::SPACE_MD)).text_size(px(theme::LABEL_SIZE));
         let change = change.on_click(cx.listener(|this, _e, _w, cx| {
             this.listing = if this.listing == Some(ROLL_STOCKS) { None } else { Some(ROLL_STOCKS) };

@@ -25,7 +25,8 @@ impl Studio {
         let types = ds::segmented().children(ConversionMode::ALL.map(picked));
         let mut out = vec![self.own_block("Film Type", None, types, cx)];
         let film = self.info_film().filter(|_| !s.mode.is_digital());
-        out.extend(film.map(|f| self.own_block("Film Stock", None, self.roll_stock(&f, Some(s.mode), cx), cx)));
+        let stock = |f| div().pb(px(theme::SPACE_XS)).child(self.roll_stock(&f, Some(s.mode), cx));
+        out.extend(film.map(|f| self.own_block("Film Stock", None, stock(f), cx)));
         out
     }
 
