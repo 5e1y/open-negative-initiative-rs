@@ -16,6 +16,8 @@ impl Studio {
         if self.sides.nav.is_none() {
             return;
         }
+        // The row typed in stands in the Archive's tab, which a field must be drawn in to hold the focus.
+        self.projects.tab = false;
         let field = cx.new(|cx| Field::new(&paths::name(&folder), SharedString::from(tr("Name")), window, cx));
         let (asked, left) = (folder.clone(), folder.clone());
         cx.subscribe(&field, move |this, _f, Committed(text), cx| this.folder_renamed(&asked, text, cx)).detach();

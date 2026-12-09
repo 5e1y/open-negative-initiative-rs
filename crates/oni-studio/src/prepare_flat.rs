@@ -28,6 +28,8 @@ pub struct Digitised {
     pub offset: usize,
     /// Each roll file's capture time once read, which says a triplet whose passes lie further apart than the frames.
     pub captured: std::collections::HashMap<String, Option<oni_settings::Date>>,
+    /// The flat-field read off the first photo and the colour last dialled, once a Prepare, never on every frame.
+    pub read: std::cell::OnceCell<FlatField>,
 }
 
 impl Studio {
@@ -39,11 +41,12 @@ impl Studio {
 
     /// The roll's flat-field: its first photo's, the colour last dialled where it was never moved.
     pub fn flat(&self) -> FlatField {
-        self.prepare.digitised.flat.clone().unwrap_or_else(|| {
+        let read = || {
             let read = self.paths.first().map(Path::new).and_then(|p| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).ok());
             let kept = flat_fields::remembered(&oni_engine::preferences::Preferences::load(&self.support));
             flat_fields::with_remembered(&read.map(|l| l.settings.flat_field).unwrap_or_default(), kept)
-        })
+        };
+        self.prepare.digitised.flat.clone().unwrap_or_else(|| self.prepare.digitised.read.get_or_init(read).clone())
     }
 
     /// The mask the roll is measured through: none while neutral, on a scanner or digital.

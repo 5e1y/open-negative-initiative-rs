@@ -2,8 +2,7 @@
 //! and the editor's walk follow the photos it keeps.
 
 use crate::studio::Studio;
-use crate::theme::{self, c};
-use gpui::{Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px};
+use gpui::Context;
 use oni_i18n::tr;
 use oni_settings::Medal;
 
@@ -18,7 +17,7 @@ pub fn next(filter: Option<Medal>) -> Option<Medal> {
 }
 
 /// What the filter keeps, as the app's face says it.
-fn face(filter: Option<Medal>) -> &'static str {
+pub(crate) fn face(filter: Option<Medal>) -> &'static str {
     match filter {
         None | Some(Medal::None) => tr("All Photos"),
         Some(Medal::Gold) => tr("Gold"),
@@ -54,20 +53,6 @@ impl Studio {
             self.selected.insert(self.index);
         }
         cx.notify();
-    }
-
-    /// The bar's filter key, its face what the filter keeps.
-    pub fn filter_key(&self, cx: &Context<Self>) -> impl IntoElement {
-        div()
-            .id("filter")
-            .px(px(theme::SPACE_SM))
-            .py(px(theme::SPACE_XS))
-            .rounded(theme::radius_badge())
-            .bg(c(theme::KEYCAP))
-            .text_color(c(if self.filter.is_some() { theme::TEXT } else { theme::TEXT_SECONDARY }))
-            .cursor_pointer()
-            .child(face(self.filter))
-            .on_click(cx.listener(|this, _e, _w, cx| this.cycle_filter(cx)))
     }
 }
 

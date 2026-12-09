@@ -7,7 +7,7 @@ use oni_measure::histogram::Histogram;
 use std::sync::Arc;
 
 /// The plot's height in points; its width is the panel's less its margins.
-pub const HEIGHT: f32 = 96.0;
+pub const HEIGHT: f32 = 150.0;
 
 #[derive(Default)]
 pub struct HistogramView {
@@ -26,7 +26,7 @@ impl HistogramView {
 
 impl Render for HistogramView {
     fn render(&mut self, window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        let width = theme::PANEL_WIDTH - 2.0 * theme::SPACE_SM;
+        let width = theme::PANEL_WIDTH;
         let scale = window.scale_factor();
         if self.traced.as_ref().is_none_or(|(s, _)| *s != scale)
             && let Some(h) = &self.counted
@@ -40,7 +40,7 @@ impl Render for HistogramView {
             let plot = image::RgbaImage::from_raw(size.width as u32, size.height as u32, bytes).map(|b| Arc::new(RenderImage::new(vec![image::Frame::new(b)])));
             self.traced = plot.map(|p| (scale, p));
         }
-        let glass = div().mx(px(theme::SPACE_SM)).h(px(HEIGHT)).rounded(theme::radius_card()).bg(theme::glass()).overflow_hidden();
+        let glass = div().h(px(HEIGHT)).flex_none().bg(theme::glass()).overflow_hidden();
         match &self.traced {
             Some((_, plot)) => glass.child(img(plot.clone()).w(px(width)).h(px(HEIGHT))),
             None => glass,

@@ -1,7 +1,7 @@
 //! The gallery: the roll's photos as tiles, each its sidecar developed as every gallery of ONI draws it
 //! (`oni_engine::thumbnails::drawn`), on an engine apart from the canvas's and kept in the support folder.
 
-use crate::eyes;
+use crate::{ds, eyes};
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{Context, IntoElement, Modifiers, MouseButton, MouseDownEvent, ObjectFit, ParentElement, RenderImage, SharedString, Styled, StyledImage, Window, div, img, prelude::*, px};
@@ -108,24 +108,28 @@ impl Studio {
     /// The tiles in rows of `columns`, the selected ones ringed; a double click opens one.
     pub fn gallery(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement {
         let m = Metrics::GALLERY;
-        let columns = self.columns as f32;
         let column = (!self.unprepared.is_empty() || self.prepare.asked) && self.projects.showing.is_none();
-        let width = f32::from(window.viewport_size().width) - if column { theme::PANEL_WIDTH } else { 0.0 };
-        let side = ((width - 2.0 * m.margin - m.gutter * (columns - 1.0)) / columns).floor().max(m.least);
-        let mut grid = div().flex().flex_wrap().gap(px(m.gutter)).p(px(m.margin));
-        for i in self.shown() {
+        let kit = self.selected.is_empty() && !column && (self.kit_asked || self.paths.is_empty());
+        let info = if kit { Some(self.kit_column(cx)) } else { self.info_column(cx).filter(|_| !column && self.projects.showing.is_none()) };
+        let right = if column || info.is_some() { theme::PANEL_WIDTH } else { 0.0 };
+        let width = f32::from(window.viewport_size().width) - theme::LIBRARY_WIDTH - right;
+        let shown = self.shown();
+        let layout = oni_engine::gallery::Layout::new(&[(String::new(), String::new(), shown.len())], self.columns, width, m);
+        let (w, h) = layout.tile;
+        let mut grid = div().flex().flex_wrap().gap(px(m.gutter)).px(px(m.margin)).pb(px(m.padding));
+        for i in shown {
             let path = &self.paths[i];
             let carried = self.carried(i);
+            let picked = self.selected.contains(&i);
             let mut tile = div()
                 .id(SharedString::from(format!("tile-{i}")))
-                .size(px(side))
+                .w(px(w))
+                .h(px(h))
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded(theme::radius_badge())
+                .rounded(theme::radius_card())
                 .bg(c(theme::TILE))
-                .border_2()
-                .border_color(c(if self.selected.contains(&i) { theme::SELECTED } else { theme::TILE }))
                 .overflow_hidden()
                 .cursor_pointer()
                 .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
@@ -148,28 +152,33 @@ impl Studio {
                 tile = tile.child(img(t.clone()).size_full().object_fit(ObjectFit::Contain));
             }
             tile = tile.relative().children(self.medals.get(path).copied().and_then(crate::medals::badge));
+            if picked {
+                let inner = div().absolute().inset(px(2.0)).rounded(px(10.0)).border_1().border_color(c(theme::SCRIM));
+                tile = tile.child(div().absolute().inset_0().rounded(theme::radius_card()).border_2().border_color(c(theme::SELECTED)).child(inner));
+            }
             grid = grid.child(tile);
         }
         let tiles = match self.prepare.placing {
             Some(_) => self.window_card(cx),
             None => {
                 // A press on the ground between the tiles picks none, and the Kit takes the roll's column.
-                let scroll = div().id("gallery").relative().flex_1().min_h_0().overflow_y_scroll().child(crate::geom::probe("gallery")).child(grid);
+                let heading = div().h(px(m.header)).mb(px(m.gutter)).mx(px(m.margin)).flex().items_end().child(ds::title(self.gallery_title()));
+                let scroll = div().id("gallery").relative().size_full().pt(px(m.padding)).overflow_y_scroll().child(crate::geom::probe("gallery")).child(heading).child(grid);
                 let scroll = scroll.on_mouse_down(MouseButton::Left, cx.listener(|this, _e, _w, cx| {
                     this.selected.clear();
+                    this.kit_asked = true;
                     cx.notify();
                 }));
-                div().flex_1().h_full().flex().flex_col().child(scroll).children(self.shelf_strip(cx)).into_any_element()
+                div().flex_1().h_full().flex().flex_col().child(crate::card::card().child(scroll)).child(self.status_line(cx)).into_any_element()
             }
         };
-        let kit = self.selected.is_empty() && !column;
-        let info = if kit { Some(self.kit_column(cx)) } else { self.info_column().filter(|_| !column && self.projects.showing.is_none()) };
         div().flex_1().min_h_0().flex().children(self.nav_column(cx)).child(tiles).when(column, |d| d.child(self.prepare_column(cx))).children(info)
     }
 
     /// A press on a tile: it alone is selected, a double click opening it; ⌘ adds or takes it away, ⇧ selects every
     /// tile from the photo at `index` to it, as the Finder does.
     pub fn pick(&mut self, i: usize, clicks: usize, m: Modifiers, cx: &mut Context<Self>) {
+        self.kit_asked = false;
         if m.shift {
             self.selected = self.shown().into_iter().filter(|&j| j >= self.index.min(i) && j <= self.index.max(i)).collect();
         } else if m.platform && self.selected.contains(&i) && self.selected.len() > 1 {

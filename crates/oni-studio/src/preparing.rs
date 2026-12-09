@@ -46,13 +46,22 @@ impl Prepare {
     }
 }
 
+/// Stocks under their brands, and what a press on one does.
+pub(crate) type Offered = Vec<(&'static str, Vec<(&'static str, String)>)>;
+pub(crate) type Pick = fn(&mut Studio, &'static str, &mut Context<Studio>);
+
+/// A film type's name, as Prepare's tabs say it.
+pub(crate) fn mode_name(mode: ConversionMode) -> &'static str {
+    FILMS.iter().find(|(m, _)| *m == mode).map_or("", |(_, n)| tr(n))
+}
+
 /// A stock as the screen names it, a generic one translated.
-fn named(k: &oni_settings::film::FilmStockKind) -> String {
+pub(crate) fn named(k: &oni_settings::film::FilmStockKind) -> String {
     if k.generic { tr(k.display_name).to_string() } else { k.display_name.to_string() }
 }
 
 /// The stocks `film` takes, under their brands, as the app's film step offers a roll never prepared.
-fn offered(film: ConversionMode) -> Vec<(&'static str, Vec<(&'static str, String)>)> {
+pub(crate) fn offered(film: ConversionMode) -> Offered {
     let all = oni_settings::film::stocks();
     let takes = |i: &usize| all.get(*i).filter(|k| prepared_on(k.id, film) == k.id).map(|k| (k.id, named(k)));
     let by_brand = oni_engine::stocks::every_by_brand(None).into_iter().map(|(brand, list)| (brand, list.iter().filter_map(takes).collect::<Vec<_>>()));
@@ -162,30 +171,24 @@ impl Studio {
             }));
         let mut col = div().flex().flex_col().gap(px(theme::SPACE_XS)).child(div().text_size(px(theme::LABEL_SIZE)).child(tr("Film Stock").to_string())).child(button);
         if open {
-            let mut list = div().id("prepare-stocks").max_h(px(360.0)).overflow_y_scroll().flex().flex_col();
-            for (brand, stocks) in offered(self.prepare.film) {
-                list = list.child(div().pt(px(theme::SPACE_SM)).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(brand.to_string()));
-                for (id, name) in stocks {
-                    let on = Some(id) == chosen.as_deref();
-                    let row = div()
-                        .id(SharedString::from(format!("prepare-stock-{id}")))
-                        .h(px(26.0))
-                        .px(px(theme::SPACE_SM))
-                        .flex()
-                        .items_center()
-                        .rounded(theme::radius_badge())
-                        .text_size(px(theme::LABEL_SIZE))
-                        .cursor_pointer()
-                        .text_color(c(if on { theme::ACCENT } else { theme::TEXT }))
-                        .hover(|s| s.bg(c(theme::KEYCAP)))
-                        .child(name)
-                        .on_click(cx.listener(move |this, _e, _w, cx| this.pick_stock(id, cx)));
-                    list = list.child(row);
-                }
-            }
-            col = col.child(list);
+            col = col.child(self.stock_rows("prepare-stock", offered(self.prepare.film), chosen.as_deref(), Studio::pick_stock, cx));
         }
         col
+    }
+
+    /// The stocks of `groups` under their brands, the chosen one lit, a press handing its key to `pick`.
+    pub(crate) fn stock_rows(&self, prefix: &str, groups: Offered, chosen: Option<&str>, pick: Pick, cx: &Context<Self>) -> impl IntoElement {
+        let mut list = div().id(SharedString::from(format!("{prefix}s"))).max_h(px(360.0)).overflow_y_scroll().flex().flex_col();
+        for (brand, stocks) in groups {
+            list = list.child(div().pt(px(theme::SPACE_SM)).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(brand.to_string()));
+            for (id, name) in stocks {
+                let row = div().id(SharedString::from(format!("{prefix}-{id}"))).h(px(26.0)).px(px(theme::SPACE_SM)).flex().items_center();
+                let row = row.rounded(theme::radius_badge()).text_size(px(theme::LABEL_SIZE)).cursor_pointer().hover(|s| s.bg(c(theme::KEYCAP)));
+                let row = row.text_color(c(if Some(id) == chosen { theme::ACCENT } else { theme::TEXT })).child(name);
+                list = list.child(row.on_click(cx.listener(move |this, _e, _w, cx| pick(this, id, cx))));
+            }
+        }
+        list
     }
 
     pub fn pick_stock(&mut self, id: &str, cx: &mut Context<Self>) {

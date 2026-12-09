@@ -65,6 +65,7 @@ pub struct Field {
     pub(crate) wrapped: Vec<crate::field_lines::Row>,
     pub(crate) scroll: Pixels,
     pub(crate) line_height: Pixels,
+    pub(crate) look: crate::field_lines::Look,
 }
 
 
@@ -77,7 +78,7 @@ impl Field {
         let (wrapped, scroll, line_height) = (Vec::new(), px(0.0), px(0.0));
         let (selected, reversed, marked, line, bounds) = (at..at, false, None, None, None);
         let steps = Default::default();
-        Field { focus, text: text.into(), held: text.into(), placeholder, selected, reversed, marked, steps, line, bounds, rows: 1, wrapped, scroll, line_height }
+        Field { focus, text: text.into(), held: text.into(), placeholder, selected, reversed, marked, steps, line, bounds, rows: 1, wrapped, scroll, line_height, look: crate::field_lines::Look::Box }
     }
 
     /// A field of `rows` rows, its text wrapped.
@@ -261,7 +262,6 @@ impl EntityInputHandler for Field {
 impl Render for Field {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let focused = self.focus.is_focused(window);
-        let edge = if focused { theme::ACCENT } else { theme::SEPARATOR };
         div()
             .key_context("Field")
             .track_focus(&self.focus)
@@ -321,16 +321,7 @@ impl Render for Field {
             }))
             .on_mouse_down(MouseButton::Left, cx.listener(Field::down))
             .w_full()
-            .map(|d| if self.rows > 1 { d.py(px(theme::SPACE_XS)) } else { d.h(px(26.0)) })
-            .px(px(theme::SPACE_SM))
-            .flex()
-            .items_center()
-            .rounded(theme::radius_badge())
-            .bg(c(theme::KEYCAP))
-            .border_1()
-            .border_color(c(edge))
-            .text_size(px(theme::LABEL_SIZE))
-            .text_color(c(theme::TEXT))
+            .map(|d| crate::field_lines::dressed(d, self.look, focused, self.rows))
             .map(|d| match self.rows {
                 1 => d.child(Line { field: cx.entity() }),
                 _ => d.child(crate::field_lines::Lines { field: cx.entity() }),

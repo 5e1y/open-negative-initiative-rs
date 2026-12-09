@@ -43,12 +43,17 @@ fn place(medal: Medal) -> Option<usize> {
     }
 }
 
+/// A medal's disc by its place on the podium, `size` across, its figure struck on it.
+pub fn disc(at: usize, size: f32) -> Div {
+    let face = div().size(px(size)).flex_none().rounded_full().bg(c(theme::MEDALS[at])).flex().items_center().justify_center();
+    let figure = div().text_size(px(size * theme::MEDAL_FIGURE)).font_weight(FontWeight::BOLD).text_color(c(theme::MEDAL_INK));
+    face.child(figure.child(at.to_string()))
+}
+
 /// A tile's medal at its foot, none without one.
 pub fn badge(medal: Medal) -> Option<Div> {
     let at = place(medal)?;
-    let face = div().size(px(theme::MEDAL_SIZE)).rounded_full().bg(c(theme::MEDALS[at])).flex().items_center().justify_center();
-    let figure = div().text_size(px(theme::MEDAL_SIZE * theme::MEDAL_FIGURE)).font_weight(FontWeight::BOLD).text_color(c(theme::MEDAL_INK));
-    Some(div().absolute().left(px(theme::SPACE_SM)).bottom(px(theme::SPACE_SM)).child(face.child(figure.child(at.to_string()))))
+    Some(div().absolute().left(px(theme::SPACE_SM)).bottom(px(10.0)).child(disc(at, theme::MEDAL_SIZE)))
 }
 
 impl Studio {

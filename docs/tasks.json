@@ -17721,5 +17721,41 @@
       "crates/oni-studio/src/folder.rs",
       "crates/oni-studio/tests/flows/selection.rs"
     ]
+  },
+  {
+    "id": 5463,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the window laid out as the app's, its design system merged",
+    "detail": "The GPUI studio now places every element where the Slint app does: the 64-high bar (EDIT/BACK keycap, WRAPPED 26, Undo and Redo, Add Folder or the editor's Sheet, Crop, De-dust, Compare, Copy, Paste, Paste All, Reset and Trash, Feedback, Settings, EXPORT), the 260-wide library column (Archive and Projects tabs, the filter pill, the tree, ONI Trash, the editor's film strip of one or two a row), the centre card with its heading, 3:2 tiles and status line (Rating, the line, the thumbnails' progress), the editor's band (library toggle, the export space's chip, zoom, panel toggle) and Presets tab, the panel (150-high histogram, Roll/Colour/Details with the History key, blocks with a fold, a help note, Auto and Reset, sliders as - rail + with the knob's grip) and the Info column (the roll's name typed as its title, Film Stock on its card with its canister and Change, Shot Date in one face, Camera Body and Lens in wells). The design system loses its duplicates: one tabs control serves the panel's tabs, Archive/Projects, Auto White Balance and the export's choices; one keycap, one bar key, one mini key, one section head, one stock list shared by Prepare and Info; fields take a look (box, title, well, bare). Icons are the app's SVGs, embedded. EXPORT and its accent follow what can be exported, Undo and Redo the store's history in both modes; the Kit takes the roll's column only after a press on the gallery's ground; a folder's rename shows the Archive tab, where its row is typed in.",
+    "files": [
+      "crates/oni-studio/src/bar.rs",
+      "crates/oni-studio/src/card.rs",
+      "crates/oni-studio/src/library_column.rs",
+      "crates/oni-studio/src/icons.rs",
+      "crates/oni-studio/src/helps.rs",
+      "crates/oni-studio/src/canisters.rs",
+      "crates/oni-studio/src/ds.rs",
+      "crates/oni-studio/src/theme.rs",
+      "crates/oni-studio/src/panel.rs",
+      "crates/oni-studio/src/info.rs",
+      "crates/oni-studio/src/field.rs",
+      "crates/oni-studio/src/field_lines.rs",
+      "crates/oni-studio/src/gallery.rs",
+      "crates/oni-studio/src/window.rs",
+      "crates/oni-studio/src/preparing.rs",
+      "crates/oni-studio/src/folder_rename.rs",
+      "crates/oni-studio/src/histogram.rs"
+    ]
+  },
+  {
+    "id": 5464,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: the flat-field read once a Prepare, never on every frame",
+    "detail": "The roll's flat-field read the first photo's sidecar and the preferences each time the film column drew. Digitised keeps what it read for the folder's Prepare, laid anew when another folder opens.",
+    "files": [
+      "crates/oni-studio/src/prepare_flat.rs"
+    ]
   }
 ]

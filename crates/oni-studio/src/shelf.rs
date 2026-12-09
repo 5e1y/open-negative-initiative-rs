@@ -20,11 +20,13 @@ pub struct Shelf {
     pub hovered: Option<usize>,
     /// Edit Presets… while it is open.
     pub editor: Option<crate::presets_editor::Editor>,
+    /// The deck over the card's foot, opened by its Presets tab.
+    pub deck: bool,
 }
 
 impl Shelf {
     pub fn load(support: &Path) -> Shelf {
-        Shelf { held: presets::load_shelf(support), hovered: None, editor: None }
+        Shelf { held: presets::load_shelf(support), hovered: None, editor: None, deck: false }
     }
 }
 

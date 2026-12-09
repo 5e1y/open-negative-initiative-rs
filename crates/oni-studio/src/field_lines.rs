@@ -42,7 +42,7 @@ impl Field {
 
     /// What the field shows, its placeholder while empty, and its runs, the input method's marked text underlined.
     pub(crate) fn shown(&self, style: &TextStyle) -> (String, Vec<TextRun>) {
-        let (shown, ink) = if self.text.is_empty() { (self.placeholder.to_string(), c(theme::TEXT_TERTIARY)) } else { (self.text.clone(), style.color) };
+        let (shown, ink) = if self.text.is_empty() { (self.placeholder.to_string(), c(theme::TEXT_SECONDARY)) } else { (self.text.clone(), style.color) };
         let run = TextRun { len: shown.len(), font: style.font(), color: ink, background_color: None, underline: None, strikethrough: None };
         let runs = match self.marked.clone().filter(|_| !self.text.is_empty()) {
             Some(m) => {
@@ -147,5 +147,31 @@ impl Element for Lines {
         self.field.update(cx, |f, _| {
             (f.wrapped, f.scroll, f.line_height, f.bounds) = (rows, scroll, lh, Some(b));
         });
+    }
+}
+
+/// How a field sits: boxed on a key's face, a title typed over, a column's well, or bare inside another face.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Look {
+    Box,
+    Title,
+    Well,
+    Bare,
+}
+
+/// The field's frame for its look, its edge lit by the focus.
+pub fn dressed(d: gpui::Div, look: Look, focused: bool, rows: usize) -> gpui::Div {
+    use gpui::{FontWeight, Styled, px, transparent_black};
+    let edge = if focused { c(theme::ACCENT) } else { transparent_black() };
+    let d = if rows > 1 { d.py(px(theme::SPACE_XS)) } else { d.h(px(26.0)) };
+    let d = d.flex().items_center().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).border_1();
+    match look {
+        Look::Box => d.px(px(theme::SPACE_SM)).rounded(theme::radius_badge()).bg(c(theme::KEYCAP)).border_color(c(if focused { theme::ACCENT } else { theme::SEPARATOR })),
+        Look::Well => d.h(px(32.0)).px(px(theme::SPACE_MD)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).border_color(edge),
+        Look::Title => {
+            let d = d.h(px(28.0)).px(px(theme::SPACE_XS)).rounded(theme::radius_badge()).border_color(edge).font_family(crate::wrapped_view::DISPLAY);
+            d.font_weight(FontWeight::BLACK).text_size(px(theme::HEADING_SIZE))
+        }
+        Look::Bare => d.h(px(28.0)).border_color(transparent_black()),
     }
 }

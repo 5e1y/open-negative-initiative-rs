@@ -1,0 +1,158 @@
+//! The library's column, as the app lays it: Archive and Projects as tabs, the gallery's filter, the library's folders
+//! under their heading and the ONI Trash; in the editor the folders over the roll's film strip, a rule between them.
+
+use crate::ds;
+use crate::icons::icon;
+use crate::studio::{self, Studio};
+use crate::theme::{self, c};
+use gpui::{AnyElement, Context, Div, FontWeight, MouseButton, MouseDownEvent, ObjectFit, SharedString, div, img, prelude::*, px};
+use oni_i18n::tr;
+use oni_library::navigator::{LIBRARY_ROW, is_heading};
+use oni_library::paths;
+
+/// Each level of the tree steps its row this far right.
+const STEP: f32 = 16.0;
+/// The editor's folders over the film strip, the app's rest.
+const EDITOR_ROWS: f32 = 200.0;
+/// The column's room inside its edges.
+const INNER: f32 = theme::LIBRARY_WIDTH - 2.0 * theme::SPACE_MD;
+
+/// A row's ground: its fold's room, its glyph's slot and its words, lit while picked.
+fn row(id: SharedString, depth: usize, picked: bool) -> gpui::Stateful<Div> {
+    let row = div().id(id).h(px(theme::ROW)).flex_none().pl(px(theme::SPACE_XS + STEP * depth as f32)).pr(px(theme::SPACE_SM)).flex().items_center();
+    let row = row.gap(px(theme::SPACE_XS)).rounded(theme::radius_badge()).text_size(px(theme::LABEL_SIZE)).cursor_pointer();
+    row.when(picked, |d| d.bg(c(theme::TRACK)).text_color(c(theme::TEXT))).when(!picked, |d| d.text_color(c(theme::TEXT_SECONDARY)).hover(|s| s.bg(c(theme::HAND))))
+}
+
+/// A row's glyph in its slot.
+fn glyph(name: &str) -> Div {
+    div().w(px(22.0)).flex_none().flex().items_center().justify_center().child(icon(name, theme::ICON, theme::TEXT_SECONDARY))
+}
+
+/// A pill that drops a choice: its words and its chevron on the canvas's grey.
+fn pill(id: &'static str, words: impl Into<SharedString>) -> gpui::Stateful<Div> {
+    let pill = div().id(id).h(px(theme::MINI_KEY)).px(px(theme::SPACE_SM)).flex().items_center().gap(px(theme::SPACE_SM)).rounded(theme::radius_badge());
+    let pill = pill.bg(c(theme::CANVAS)).hover(|s| s.bg(c(theme::HAND))).cursor_pointer().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT));
+    pill.child(div().flex_1().whitespace_nowrap().child(words.into())).child(icon("chevron-down", 11.2, theme::TEXT_SECONDARY)).child(crate::geom::probe(id))
+}
+
+impl Studio {
+    /// The column: its tabs, then the archive's or the projects'.
+    pub fn nav_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let nav = self.sides.nav.as_ref()?;
+        let on_projects = self.projects.tab;
+        let tab = |id: &'static str, words: &'static str, on: bool| {
+            ds::segment(id, tr(words), on).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
+                this.projects.tab = id == "projects-tab";
+                cx.notify();
+            }))
+        };
+        let tabs = ds::segmented().child(tab("archive-tab", "Archive", !on_projects)).child(tab("projects-tab", "Projects", on_projects));
+        let column = div().id("nav-column").w(px(theme::LIBRARY_WIDTH)).flex_none().h_full().flex().flex_col().bg(c(theme::PANEL));
+        let column = column.child(div().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_SM)).child(tabs));
+        if on_projects {
+            return Some(column.child(div().px(px(theme::SPACE_MD)).child(self.projects_section(cx))).into_any_element());
+        }
+        let filter = (!self.editing).then(|| {
+            let pill = pill("filter", crate::filtering::face(self.filter)).on_click(cx.listener(|this, _e, _w, cx| this.cycle_filter(cx)));
+            div().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_SM)).child(pill)
+        });
+        let rows = div().id("nav-rows").px(px(theme::SPACE_MD)).flex().flex_col().overflow_y_scroll().children(self.nav_rows(nav, cx)).child(self.trash_row(cx));
+        let rows = match self.editing {
+            true => rows.h(px(EDITOR_ROWS)).flex_none(),
+            false => rows.flex_1().min_h_0(),
+        };
+        let strip = self.editing.then(|| {
+            let rule = div().h(px(9.0)).flex_none().flex().items_center().child(div().w_full().h(px(1.0)).bg(c(theme::SEPARATOR)));
+            div().flex_1().min_h_0().flex().flex_col().child(rule).child(self.strip(cx))
+        });
+        Some(column.children(filter).child(rows).children(strip).into_any_element())
+    }
+
+    /// The library's heading, then its folders, each under the one it lies in.
+    fn nav_rows(&self, nav: &crate::navigator::Nav, cx: &Context<Self>) -> Vec<AnyElement> {
+        nav.rows.iter().enumerate().map(|(i, (path, depth))| {
+            if let Some((_, field)) = nav.renaming.as_ref().filter(|(p, _)| p == path) {
+                return div().pl(px(theme::SPACE_XS + STEP * *depth as f32)).child(field.clone()).into_any_element();
+            }
+            let heading = is_heading(path);
+            let open = if heading { !nav.model.folded.contains(LIBRARY_ROW) } else { nav.model.unfolded.contains(path) };
+            let empty = nav.model.listings.get(path).is_some_and(Vec::is_empty);
+            let picked = nav.model.selected.as_deref() == Some(path.as_str()) && !heading && self.on_a_roll();
+            let (fold, click, asked) = (path.clone(), path.clone(), path.clone());
+            let chevron = div().id(SharedString::from(format!("nav-fold-{i}"))).w(px(10.0)).flex_none().when(!empty, |d| d.child(ds::fold_mark(open)));
+            let chevron = chevron.on_click(cx.listener(move |this, _e, _w, cx| {
+                cx.stop_propagation();
+                if is_heading(&fold) { this.nav_clicked(&fold, cx) } else { this.nav_folded(&fold, cx) }
+            }));
+            let id = SharedString::from(format!("nav-{i}"));
+            if heading {
+                let words = div().text_size(px(theme::CAPTION_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT_TERTIARY)).child(tr("Library"));
+                let row = div().id(id).h(px(theme::ROW)).pl(px(theme::SPACE_XS)).flex().items_center().gap(px(theme::SPACE_XS)).cursor_pointer();
+                return row.child(chevron).child(words).on_click(cx.listener(move |this, _e, _w, cx| this.nav_clicked(&click, cx))).into_any_element();
+            }
+            let name = div().flex_1().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(paths::name(path));
+            row(id, *depth, picked)
+                .child(chevron)
+                .child(glyph(if picked || open { "folder-open" } else { "folder" }))
+                .child(name)
+                .on_click(cx.listener(move |this, _e, _w, cx| this.nav_clicked(&click, cx)))
+                .on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.folder_menu(asked.clone(), e.position, cx)))
+                .into_any_element()
+        }).collect()
+    }
+
+    /// The ONI Trash, its count while it holds photos.
+    fn trash_row(&self, cx: &Context<Self>) -> impl IntoElement {
+        let count = (!self.trashed.is_empty()).then(|| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(self.trashed.len().to_string()));
+        let row = row(SharedString::from("oni-trash"), 0, self.trash_open).mt(px(theme::SPACE_SM)).child(div().w(px(10.0)).flex_none()).child(glyph("trash"));
+        let row = row.child(div().flex_1().child(tr("ONI Trash"))).children(count);
+        row.on_click(cx.listener(|this, _e, _w, cx| this.toggle_trash(cx)))
+    }
+
+    /// The roll's film strip in the editor: its layout and its filter, the roll's heading, then its photos two a row.
+    fn strip(&self, cx: &Context<Self>) -> impl IntoElement {
+        let columns = if self.strip_singles { 1 } else { 2 };
+        let layout = pill("strip-layout", tr(if self.strip_singles { "One per row" } else { "Two per row" })).flex_1();
+        let layout = layout.on_click(cx.listener(|this, _e, _w, cx| {
+            this.strip_singles = !this.strip_singles;
+            cx.notify();
+        }));
+        let kept = pill("strip-filter", if self.filter.is_some() { crate::filtering::face(self.filter) } else { tr("All") });
+        let head = div().px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).flex().gap(px(theme::SPACE_SM)).child(layout);
+        let head = head.child(kept.on_click(cx.listener(|this, _e, _w, cx| this.cycle_filter(cx))));
+        let shown = self.shown();
+        let folder = std::path::Path::new(self.path()).parent().map(|p| paths::name(&p.to_string_lossy())).unwrap_or_default();
+        let count = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(shown.len().to_string());
+        let roll = row(SharedString::from("strip-roll"), 0, false).text_color(c(theme::TEXT)).child(div().w(px(10.0)).child(ds::fold_mark(true)));
+        let roll = roll.child(glyph("folder-open")).child(div().flex_1().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(folder)).child(count);
+        let cell = (INNER - (columns - 1) as f32 * theme::SPACE_SM) / columns as f32;
+        let cells = shown.into_iter().map(|i| self.strip_cell(i, cell, cx));
+        let grid = div().flex().flex_wrap().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).pb(px(theme::SPACE_SM)).children(cells);
+        let list = div().id("strip").flex_1().min_h_0().px(px(theme::SPACE_MD)).overflow_y_scroll().child(roll).child(grid);
+        div().flex_1().min_h_0().flex().flex_col().child(head).child(list)
+    }
+
+    /// One photo of the strip: its picture three by two, ringed while open, its place and name under it.
+    fn strip_cell(&self, i: usize, width: f32, cx: &Context<Self>) -> AnyElement {
+        let path = &self.paths[i];
+        let open = i == self.index;
+        let picture = div().relative().w(px(width)).h(px(width * 2.0 / 3.0)).rounded(theme::radius_card()).bg(c(theme::TILE)).overflow_hidden();
+        let picture = picture.children(self.tiles.get(path).map(|t| img(t.clone()).size_full().object_fit(ObjectFit::Contain)));
+        let picture = picture.when(open, |d| d.border_2().border_color(c(theme::SELECTED)));
+        let full = studio::name_of(path).to_string();
+        let stem = full.rsplit_once('.').map_or(full.as_str(), |(s, _)| s).to_string();
+        let name = div().text_color(c(if open { theme::TEXT } else { theme::TEXT_SECONDARY })).child(stem);
+        let caption = div().h(px(14.0)).mt(px(theme::SPACE_XXS)).flex().justify_center().gap(px(theme::SPACE_XS)).text_size(px(theme::CAPTION_SIZE)).whitespace_nowrap();
+        let caption = caption.child(div().text_color(c(theme::TEXT_TERTIARY)).child((i + 1).to_string())).child(name);
+        let cell = div().id(SharedString::from(format!("strip-{i}"))).w(px(width)).flex().flex_col().cursor_pointer().child(picture).child(caption);
+        cell.on_click(cx.listener(move |this, _e, _w, cx| {
+            let shown = this.shown();
+            let at = |k: usize| shown.iter().position(|&j| j == k);
+            if let (Some(from), Some(to)) = (at(this.index), at(i)) {
+                this.walk(to as isize - from as isize, cx);
+            }
+        }))
+        .into_any_element()
+    }
+}

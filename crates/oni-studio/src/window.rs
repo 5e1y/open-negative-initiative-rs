@@ -3,7 +3,7 @@
 use crate::canvas::{CanvasView, Folders, Renderer};
 use crate::gallery::Drawer;
 use crate::histogram::HistogramView;
-use crate::studio::{self, Studio};
+use crate::studio::Studio;
 use crate::theme::{self, c};
 use crate::{eyes, geom, steps};
 use futures::StreamExt;
@@ -11,7 +11,7 @@ use gpui::{
     App, AppContext, Bounds, MouseButton, Context, IntoElement, Render, SharedString, StyleRefinement, TitlebarOptions, Window, WindowBackgroundAppearance,
     WindowBounds, WindowOptions, div, point, prelude::*, px, size,
 };
-use oni_core::{Archive, Command, EditorStore};
+use oni_core::{Archive, EditorStore};
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -31,84 +31,10 @@ fn unsync_layer(window: &Window) {
     }
 }
 
-impl Studio {
-    fn bar(&self, cx: &Context<Self>) -> impl IntoElement {
-        let key = |id: &'static str, glyph: &'static str| {
-            div()
-                .id(id)
-                .h(px(26.0))
-                .px(px(theme::SPACE_SM))
-                .flex()
-                .items_center()
-                .rounded(theme::radius_badge())
-                .bg(c(theme::KEYCAP))
-                .text_color(c(theme::TEXT_SECONDARY))
-                .cursor_pointer()
-                .hover(|s| s.text_color(c(theme::TEXT)))
-                .child(glyph)
-        };
-        let name = format!("{}   {} / {}", studio::name_of(self.path()), self.index + 1, self.paths.len());
-        div()
-            .id("bar")
-            .h(px(44.0))
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap(px(theme::SPACE_SM))
-            .pl(px(84.0))
-            .pr(px(theme::SPACE_MD))
-            .bg(c(theme::PANEL))
-            .border_b_1()
-            .border_color(c(theme::SEPARATOR))
-            .on_mouse_down(gpui::MouseButton::Left, |e, window, _| {
-                if e.click_count == 1 {
-                    window.start_window_move();
-                }
-            })
-            .child(div().text_size(px(theme::TITLE_SIZE)).font_weight(gpui::FontWeight::BOLD).child("ONI"))
-            .child(div().flex_1().text_color(c(theme::TEXT_SECONDARY)).child(name))
-            .children(self.notice.clone().map(|n| div().text_color(c(theme::TEXT_TERTIARY)).child(n)))
-            .children(self.invite_view(cx))
-            .children(self.exporting.clone().map(|stop| {
-                key("export-stop", oni_i18n::tr("Stop")).on_click(move |_e, _w, _cx| stop.store(true, std::sync::atomic::Ordering::Relaxed))
-            }))
-            .children(self.update_key(cx))
-            .child(key("export", oni_i18n::tr("Export")).on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx))))
-            .when(!self.editing, |bar| {
-                bar.when(self.on_a_roll(), |bar| {
-                    bar.child(key("reset-roll", oni_i18n::tr("Reset the Roll…")).on_click(cx.listener(|this, _e, window, cx| this.ask_reset_roll(window, cx))))
-                })
-                    .child(self.filter_key(cx))
-                    .child(key("edit", oni_i18n::tr("Edit")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx))))
-                    .children(Studio::wrapped_title().map(|t| key("wrapped", t).on_click(cx.listener(|this, _e, _w, cx| this.show_wrapped(cx)))))
-            })
-            .when(self.editing, |bar| {
-                bar.child(key("gallery", oni_i18n::tr("Gallery")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))))
-                    .child(key("reset", oni_i18n::tr("Reset")).on_click(cx.listener(|this, _e, _w, cx| this.reset_photo(cx))))
-                    .child(
-                        key("history", oni_i18n::tr("Edits"))
-                            .when(self.history_shown, |k| k.text_color(c(theme::ACCENT)))
-                            .on_click(cx.listener(|this, _e, _w, cx| this.toggle_history(cx))),
-                    )
-                    .child(
-                        key("compare", oni_i18n::tr("Compare"))
-                            .when(self.split.is_some(), |k| k.text_color(c(theme::ACCENT)))
-                            .on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx))),
-                    )
-                    .child(key("undo", "↶").on_click(cx.listener(|this, _e, _w, cx| this.command(Command::Undo, cx))))
-                    .child(key("redo", "↷").on_click(cx.listener(|this, _e, _w, cx| this.command(Command::Redo, cx))))
-                    .child(key("before", "←").on_click(cx.listener(|this, _e, _w, cx| this.walk(-1, cx))))
-                    .child(key("after", "→").on_click(cx.listener(|this, _e, _w, cx| this.walk(1, cx))))
-            })
-    }
-}
-
 impl Render for Studio {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.lay_menus(cx);
-        if !self.editing {
-            self.lay_columns(window, cx);
-        }
+        self.lay_columns(window, cx);
         self.lay_export(window, cx);
         let body = if self.editing { self.editor(cx).into_any_element() } else { self.gallery(window, cx).into_any_element() };
         let root = self.menu_actions(div(), cx);
@@ -120,10 +46,11 @@ impl Render for Studio {
             .font_family(SharedString::from(theme::FAMILY))
             .text_size(px(theme::BODY_SIZE))
             .text_color(c(theme::TEXT))
-            .bg(c(theme::CANVAS))
+            .bg(c(theme::PANEL))
             .relative()
             .child(self.bar(cx))
             .child(body)
+            .children(self.notice_view(cx))
             .children(self.sheets(window, cx))
             .children(self.welcome_view(window.viewport_size(), cx))
             .children(self.wrapped_view(window.viewport_size(), cx))
@@ -160,11 +87,13 @@ impl Studio {
                     cx.notify();
                 }
             }));
+        let card = crate::card::card().rounded_tr(px(0.0)).p(px(theme::CARD_PAD)).flex().child(canvas).child(self.canvas_band(cx)).children(self.presets_tab(cx));
         div()
             .flex_1()
             .min_h_0()
             .flex()
-            .child(div().flex_1().h_full().flex().flex_col().child(canvas).children(self.shelf_strip(cx)))
+            .when(!self.library_hidden, |d| d.children(self.nav_column(cx)))
+            .child(div().flex_1().h_full().flex().flex_col().child(card).child(self.status_line(cx)))
             .when(!self.panel_hidden, |d| d.child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx))))
             .children(self.history_column(cx))
     }
@@ -211,7 +140,7 @@ pub fn run() {
     let folded = folds(&preferences);
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
 
-    gpui_platform::application().run(move |cx: &mut App| {
+    gpui_platform::application().with_assets(crate::icons::Icons).run(move |cx: &mut App| {
         cx.text_system().add_fonts(crate::theme::fonts()).expect("ONI's faces");
         crate::menus::install(cx);
         crate::field::bind(cx);
@@ -317,6 +246,9 @@ pub fn run() {
                     welcome: None,
                     marking: false,
                     panel_hidden: false,
+                    kit_asked: false,
+            library_hidden: false,
+                    strip_singles: false,
                     split: None,
                     splitting: false,
                     history_shown: false,

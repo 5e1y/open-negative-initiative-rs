@@ -20,6 +20,8 @@ pub struct Projects {
     pub open: Option<Id>,
     /// The project the gallery shows, none on a folder.
     pub showing: Option<Id>,
+    /// The library's column on its Projects tab.
+    pub tab: bool,
     pub renaming: Option<(Id, Entity<Field>)>,
     /// The former projects' import the launch could not finish: their file is never written until it is.
     pub due: bool,
@@ -143,6 +145,7 @@ impl Studio {
 
     /// New Project: the photos picked, each leaving the project it sat in, else an empty one.
     pub fn new_project(&mut self, cx: &mut Context<Self>) -> Option<Id> {
+        self.projects.tab = true;
         let picked = if self.editing || self.selected.len() > 1 || self.projects.showing.is_none() { self.picked_set() } else { HashSet::new() };
         let mut made = None;
         self.regroup(

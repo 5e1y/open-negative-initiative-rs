@@ -49,6 +49,12 @@ impl Studio {
         self.navigate(|v, full, view| _ = v.rung(by, full, view).map(|r| v.step(r, full, view)), cx);
     }
 
+    /// The zoom the canvas shows, as its readout says it; none before a render lands.
+    pub fn zoom_shown(&self, cx: &Context<Self>) -> Option<String> {
+        let (full, view, _) = self.frame(cx)?;
+        Some(viewport::zoom_label(self.viewport.effective_scale(full, view)))
+    }
+
     pub fn zoom_fit(&mut self, cx: &mut Context<Self>) {
         if self.editing {
             self.navigate(|v, _, _| v.fit(), cx);

@@ -3,6 +3,7 @@
 
 mod appearance;
 #[cfg(target_os = "macos")]
+mod canisters;
 mod canvas;
 #[cfg(all(test, target_os = "macos"))]
 mod canvas_tests;
@@ -110,7 +111,12 @@ mod comparing;
 #[cfg(target_os = "macos")]
 mod field;
 mod disk_gate;
+mod bar;
+mod card;
+mod library_column;
 mod field_events;
+mod helps;
+mod icons;
 mod field_lines;
 mod folder_rename;
 mod field_steps;

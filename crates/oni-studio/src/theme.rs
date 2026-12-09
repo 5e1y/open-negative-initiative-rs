@@ -37,6 +37,14 @@ fn lit(v: u32) -> u32 {
         ACCENT => 0x007affff,
         SELECTION => 0x007aff59,
         WARNING => 0xff9500ff,
+        HAND => 0x0000000d,
+        PRESSED => 0x0000001f,
+        ON_FACE => 0xd9d9d9ff,
+        PILL => 0xfafafaff,
+        SOCKET => 0x0000002e,
+        RAIL => 0x0000002e,
+        RAIL_LIT => 0x00000052,
+        DESTRUCTIVE => 0xff3b30ff,
         v => v,
     }
 }
@@ -87,6 +95,7 @@ pub fn radius_track() -> Pixels {
     px(6.0)
 }
 
+pub const SPACE_XXS: f32 = 2.0;
 pub const SPACE_XS: f32 = 4.0;
 /// A medal's face by podium place, none, gold, silver and bronze, its figure struck in `MEDAL_INK` at `MEDAL_FIGURE`.
 pub const MEDALS: [u32; 4] = [0x00000000, 0xdba640ff, 0xb3b8bfff, 0xb36630ff];
@@ -95,6 +104,38 @@ pub const MEDAL_SIZE: f32 = 16.0;
 pub const MEDAL_FIGURE: f32 = 0.6;
 pub const SPACE_SM: f32 = 8.0;
 pub const SPACE_MD: f32 = 16.0;
+pub const SPACE_LG: f32 = 24.0;
+/// The window's bar: its height, its keys' height, the gap between its groups and the room the traffic lights take.
+pub const BAR_HEIGHT: f32 = 64.0;
+pub const BAR_KEY: f32 = 48.0;
+pub const BAR_LEAD: f32 = 100.0;
+pub const EXPORT_WIDTH: f32 = 110.0;
+pub const ICON: f32 = 16.0;
+/// The hand's veil over a flat key, a step more pressed, and the lit face of a key that is on.
+pub const HAND: u32 = 0xffffff11;
+pub const PRESSED: u32 = 0xffffff26;
+pub const ON_FACE: u32 = 0x464646ff;
+/// A keycap's socket line round its face.
+pub const SOCKET: u32 = 0x070707ff;
+pub const DESTRUCTIVE: u32 = 0xff6961ff;
+/// Tabs: their hollow's height and the pill raised under the one taken.
+pub const TABS_HEIGHT: f32 = 40.0;
+pub const PILL: u32 = 0x323232ff;
+/// What cannot act keeps its face and fades its ink; a tab not taken fades less.
+pub const DISABLED: f32 = 0.36;
+pub const IDLE: f32 = 0.62;
+/// The library's column, its rows and a mini key: a row's, a block head's or the canvas's.
+pub const LIBRARY_WIDTH: f32 = 260.0;
+pub const ROW: f32 = 32.0;
+pub const MINI_KEY: f32 = 24.0;
+/// The photo's room inside its card, and the status line under it.
+pub const CARD_PAD: f32 = 40.0;
+pub const STATUS_HEIGHT: f32 = 18.0;
+/// A slider's rail and its fill up to the value.
+pub const RAIL: u32 = 0xffffff5d;
+pub const RAIL_LIT: u32 = 0xffffff73;
+/// A mode's or a sheet's title, in the display face.
+pub const HEADING_SIZE: f32 = 17.0;
 pub const PANEL_WIDTH: f32 = 340.0;
 /// A sheet's width over the window.
 pub const SHEET_WIDTH: f32 = 560.0;
@@ -102,8 +143,8 @@ pub const LABEL_SIZE: f32 = 13.0;
 pub const BODY_SIZE: f32 = 13.0;
 pub const TITLE_SIZE: f32 = 15.0;
 pub const CAPTION_SIZE: f32 = 11.0;
-pub const SLIDER_HEIGHT: f32 = 22.0;
-pub const TRACK_HEIGHT: f32 = 4.0;
+pub const SLIDER_HEIGHT: f32 = 26.0;
+pub const TRACK_HEIGHT: f32 = 8.0;
 pub const KNOB: f32 = 14.0;
 /// A switch's knob, white in both appearances.
 pub const KNOB_FACE: u32 = 0xffffffff;
@@ -137,7 +178,8 @@ mod tests {
 
     #[test]
     fn every_surface_and_ink_turns_light() {
-        for t in [CANVAS, PANEL, KEYCAP, TILE, SEPARATOR, TRACK, TEXT, TEXT_SECONDARY, TEXT_TERTIARY, SELECTED, ACCENT, SELECTION, WARNING] {
+        let surfaces = [HAND, PRESSED, ON_FACE, PILL, SOCKET, RAIL, RAIL_LIT, DESTRUCTIVE];
+        for t in [CANVAS, PANEL, KEYCAP, TILE, SEPARATOR, TRACK, TEXT, TEXT_SECONDARY, TEXT_TERTIARY, SELECTED, ACCENT, SELECTION, WARNING].into_iter().chain(surfaces) {
             assert_ne!(lit(t), t, "{t:08x} keeps its dark value in the light appearance");
         }
         // The twin: what lies over a photo keeps its value.

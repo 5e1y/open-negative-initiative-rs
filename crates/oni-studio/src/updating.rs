@@ -157,7 +157,7 @@ impl Studio {
     pub fn update_key(&self, cx: &Context<Self>) -> Option<Stateful<Div>> {
         self.updates.available.as_ref()?;
         let label = if self.updates.downloading { "…".to_string() } else { feed::key_title() };
-        Some(ds::key_as("update", label, ds::Tone::Accent, ds::Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.download_update(cx))))
+        Some(ds::cap("update", Some("download"), &label, true, true).on_click(cx.listener(|this, _e, _w, cx| this.download_update(cx))))
     }
 }
 

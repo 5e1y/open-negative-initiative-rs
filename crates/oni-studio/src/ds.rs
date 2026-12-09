@@ -2,8 +2,12 @@
 //! segments, a switch, a setting and its words; anything else is laid from them.
 
 use crate::geom::probe;
+use crate::icons::icon;
 use crate::theme::{self, c};
-use gpui::{Div, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString, Stateful, Styled, div, prelude::FluentBuilder, px};
+use gpui::{
+    AppContext, Div, FontWeight, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement, Render, SharedString, Stateful, StatefulInteractiveElement,
+    Styled, div, linear_color_stop, linear_gradient, prelude::FluentBuilder, px,
+};
 
 /// How a key reads: on the keycap, its ink the accent while it is on, lit white where it commits, the accent's face
 /// where it goes on, or bare, its ink lifted under the pointer.
@@ -52,21 +56,100 @@ pub fn key_as(id: impl Into<SharedString>, label: impl Into<SharedString>, tone:
     key.cursor_pointer().child(label.into()).child(probe(id.to_string()))
 }
 
-/// A row of segments sunk in its track, each a `segment`.
+/// Tabs, every choice among a few: a hollow on the canvas's grey, each a `segment`.
 pub fn segmented() -> Div {
-    div().flex().gap(px(theme::INSET)).p(px(theme::INSET)).rounded(theme::radius_card()).bg(c(theme::CANVAS))
+    div().flex().h(px(theme::TABS_HEIGHT)).gap(px(1.0)).p(px(theme::SPACE_XS)).rounded_full().bg(c(theme::CANVAS))
 }
 
-/// One choice of a row of segments, raised on the keycap while it is the one held.
+/// One tab: the one taken raised on its pill, the others' words faded until the hand comes.
 pub fn segment(id: impl Into<SharedString>, label: impl Into<SharedString>, on: bool) -> Stateful<Div> {
     let id = id.into();
-    let item = div().id(id.clone()).relative().h(px(theme::KEY)).px(px(theme::SPACE_XS)).flex().items_center().justify_center();
-    let item = item.rounded(theme::radius_badge()).text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::SEMIBOLD).cursor_pointer();
+    let item = div().id(id.clone()).relative().flex_grow(1.0).h_full().px(px(theme::SPACE_MD - theme::SPACE_XS)).flex().items_center().justify_center();
+    let item = item.rounded_full().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).cursor_pointer().whitespace_nowrap();
     let item = match on {
-        true => item.bg(c(theme::KEYCAP)).text_color(c(theme::TEXT)),
-        false => item.text_color(c(theme::TEXT_SECONDARY)).hover(|s| s.text_color(c(theme::TEXT))),
+        true => item.bg(c(theme::PILL)),
+        false => item.opacity(theme::IDLE).hover(|s| s.opacity(1.0)),
     };
     item.child(label.into()).child(probe(id.to_string()))
+}
+
+/// A key of the window's bar: its glyph over its word on no face, the hand's veil under the pointer, lit while on.
+pub fn bar_key(id: impl Into<SharedString>, glyph: &str, word: impl Into<SharedString>, enabled: bool, on: bool) -> Stateful<Div> {
+    bar_key_inked(id, glyph, word, enabled, on, theme::SELECTED)
+}
+
+/// A bar key whose glyph and word take `ink` under the hand, a light red for one that removes.
+pub fn bar_key_inked(id: impl Into<SharedString>, glyph: &str, word: impl Into<SharedString>, enabled: bool, on: bool, ink: u32) -> Stateful<Div> {
+    let id = id.into();
+    let key = div().id(id.clone()).relative().h(px(theme::BAR_KEY)).min_w(px(theme::BAR_KEY)).px(px(6.0)).flex().flex_col().items_center().justify_center();
+    let face = div().flex().flex_col().items_center().gap(px(theme::SPACE_XXS)).when(!enabled, |d| d.opacity(theme::DISABLED));
+    let glyph = icon(glyph, theme::ICON, theme::SELECTED).when(enabled, |g| g.group_hover(id.clone(), move |s| s.text_color(c(ink))));
+    let face = face.child(glyph).child(div().text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::SEMIBOLD).child(word.into()));
+    let key = key.group(id.clone()).rounded(theme::radius_badge()).text_color(c(theme::SELECTED)).when(on, |d| d.bg(c(theme::ON_FACE)));
+    let key = key.when(enabled && !on, |d| d.cursor_pointer().hover(move |s| s.bg(c(theme::HAND)).text_color(c(ink))).active(|s| s.bg(c(theme::PRESSED))));
+    key.child(face).child(probe(id.to_string()))
+}
+
+/// A keycap, a commit or a mode's key: raised on the keycap's face or the accent's, its legend in capitals under
+/// its glyph where it has one; out of reach it keeps its face and fades its legend.
+pub fn cap(id: impl Into<SharedString>, glyph: Option<&str>, legend: &str, accent: bool, enabled: bool) -> Stateful<Div> {
+    let id = id.into();
+    let face = c(if accent && enabled { theme::ACCENT } else { theme::KEYCAP });
+    let shade = |by: f32| Hsla { l: (face.l + by).clamp(0.0, 1.0), ..face };
+    let ground = linear_gradient(180.0, linear_color_stop(shade(-0.015), 0.0), linear_color_stop(shade(0.02), 1.0));
+    let lip = div().absolute().top_0().left(px(3.0)).right(px(3.0)).h(px(1.0)).bg(shade(0.06));
+    let height = if glyph.is_some() { theme::BAR_KEY } else { theme::TABS_HEIGHT };
+    let key = div().id(id.clone()).relative().h(px(height)).min_w(px(height)).px(px(theme::SPACE_SM)).flex().flex_col().items_center().justify_center();
+    let key = key.rounded(px(8.4)).bg(ground).border_1().border_color(c(theme::SOCKET)).text_color(c(theme::SELECTED));
+    let words = div().text_size(px(theme::CAPTION_SIZE)).font_weight(FontWeight::BOLD).whitespace_nowrap().child(legend.to_uppercase());
+    let face = div().flex().flex_col().items_center().gap(px(theme::SPACE_XXS)).when(!enabled, |d| d.opacity(theme::DISABLED));
+    let face = face.children(glyph.map(|g| icon(g, theme::ICON, theme::SELECTED))).child(words);
+    let key = key.when(enabled, |d| d.cursor_pointer().active(|s| s.opacity(0.85)));
+    key.child(lip).child(face).child(probe(id.to_string()))
+}
+
+/// The bar's rule between its groups.
+pub fn rule() -> Div {
+    div().w(px(1.0)).h(px(32.0)).flex_none().bg(c(theme::SEPARATOR))
+}
+
+/// A mini key, a row's, a block head's or the canvas's: its glyph or its word on the keycap's face.
+pub fn mini(id: impl Into<SharedString>, glyph: Option<&str>, word: Option<SharedString>, enabled: bool) -> Stateful<Div> {
+    let id = id.into();
+    let key = div().id(id.clone()).relative().h(px(theme::MINI_KEY)).min_w(px(theme::MINI_KEY)).flex().items_center().justify_center().flex_none();
+    let key = key.when(word.is_some(), |d| d.px(px(theme::SPACE_SM))).rounded(theme::radius_track()).bg(c(theme::KEYCAP)).text_color(c(theme::SELECTED));
+    let key = key.text_size(px(theme::CAPTION_SIZE)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap();
+    let face = div().flex().items_center().when(!enabled, |d| d.opacity(theme::DISABLED));
+    let face = face.children(glyph.map(|g| icon(g, 12.0, theme::SELECTED)));
+    let face = face.children(word);
+    key.when(enabled, |d| d.cursor_pointer().hover(|s| s.bg(c(theme::ON_FACE)))).child(face).child(probe(id.to_string()))
+}
+
+/// A fold's chevron, turned down while what it governs stands open.
+pub fn fold_mark(open: bool) -> gpui::Svg {
+    icon(if open { "chevron-down" } else { "chevron-right" }, 10.0, theme::TEXT)
+}
+
+/// A block's head: its fold's chevron and its title, the help mark and what it holds at its right laid by its owner.
+pub fn section_head(id: impl Into<SharedString>, title: impl Into<SharedString>, open: bool) -> Stateful<Div> {
+    let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(title.into());
+    div().id(id.into()).flex().items_center().gap(px(theme::SPACE_SM)).min_h(px(theme::MINI_KEY)).cursor_pointer().child(fold_mark(open)).child(title)
+}
+
+/// The "?" beside a title: its note shown while the hand rests on it.
+pub fn help_mark(id: impl Into<SharedString>, note: SharedString) -> Stateful<Div> {
+    let mark = div().id(id.into()).size(px(theme::MINI_KEY)).flex().items_center().justify_center().flex_none();
+    mark.child(icon("question", 14.0, theme::TEXT_SECONDARY)).tooltip(move |_w, cx| cx.new(|_| Tip(note.clone())).into())
+}
+
+/// A note shown by a help mark.
+struct Tip(SharedString);
+
+impl Render for Tip {
+    fn render(&mut self, _w: &mut gpui::Window, _cx: &mut gpui::Context<Self>) -> impl IntoElement {
+        let card = div().max_w(px(280.0)).p(px(theme::SPACE_SM)).rounded(theme::radius_badge()).bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SEPARATOR));
+        card.font_family(theme::FAMILY).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT)).child(self.0.clone())
+    }
 }
 
 /// A switch beside its label, the accent while on.
@@ -89,7 +172,13 @@ pub fn field(title: impl Into<SharedString>, control: impl IntoElement, said: im
 
 /// A block's heading within a column.
 pub fn heading(words: impl Into<SharedString>) -> Div {
-    div().pt(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::SEMIBOLD).child(words.into())
+    div().pt(px(theme::SPACE_SM)).text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).child(words.into())
+}
+
+/// A mode's or a column's title, in the display face.
+pub fn title(words: impl Into<SharedString>) -> Div {
+    let face = div().font_family(crate::wrapped_view::DISPLAY).font_weight(FontWeight::BLACK);
+    face.text_size(px(theme::HEADING_SIZE)).text_color(c(theme::TEXT)).child(words.into())
 }
 
 /// Words under a control, in the secondary ink.
@@ -104,8 +193,8 @@ pub fn note(words: impl Into<SharedString>, warning: bool) -> Div {
 
 /// A job's progress on a track: the share done, or the bare track while no count is known.
 pub fn progress(fraction: f32) -> Div {
-    let track = div().w_full().h(px(theme::TRACK_HEIGHT)).rounded_full().bg(c(theme::TRACK));
-    track.when(fraction >= 0.0, |t| t.child(div().h_full().w(gpui::relative(fraction.min(1.0))).rounded_full().bg(c(theme::ACCENT))))
+    let track = div().w_full().h(px(3.0)).rounded_full().bg(c(theme::TRACK));
+    track.when(fraction >= 0.0, |t| t.child(div().h_full().w(gpui::relative(fraction.min(1.0))).rounded_full().bg(c(theme::SELECTED))))
 }
 
 /// A sheet's card over the veil: the panel's grey, its parts in a column.

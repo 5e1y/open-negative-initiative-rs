@@ -51,6 +51,12 @@ pub struct Studio {
     pub settings_open: bool,
     pub marking: bool,
     pub panel_hidden: bool,
+    /// The Kit asked by a press on the gallery's ground, in the roll's column until a photo is picked.
+    pub kit_asked: bool,
+    /// The editor's library column folded away by the canvas's toggle.
+    pub library_hidden: bool,
+    /// The editor's film strip one photo a row, else two.
+    pub strip_singles: bool,
     pub menus_laid: Option<crate::menus::Titles>,
     /// The choices Settings holds that a parameter's showing reads.
     pub prefs: Prefs,

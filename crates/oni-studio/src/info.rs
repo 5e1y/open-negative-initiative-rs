@@ -1,14 +1,17 @@
 //! The gallery's Info column, as the app's sidebar shows a roll: its name, film stock, shot date, camera body and lens,
 //! each written on the roll as one step the keys take back, as Return or the focus leaving commits it.
 
+use crate::ds;
 use crate::field::{Committed, Field};
+use crate::field_lines::Look;
+use crate::icons::icon;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, Entity, SharedString, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, Entity, SharedString, Window, div, img, prelude::*, px};
 use oni_i18n::tr;
 use oni_library::folders;
 use oni_library::history::Marker;
-use oni_settings::{Date, Film};
+use oni_settings::{ConversionMode, Date, Film};
 use std::path::Path;
 
 /// What a field of the column writes on the roll.
@@ -18,7 +21,11 @@ enum Writes {
     Body,
     Lens,
     Date,
+    Stock,
 }
+
+/// The listing the roll's Change key opens.
+const ROLL_STOCKS: &str = "info.stocks";
 
 /// The column's fields, made once a window holds them, for the folder they show.
 pub struct Info {
@@ -33,6 +40,8 @@ pub struct Info {
     named: Option<Option<Film>>,
     /// The folder's marker, read off the disk once and kept as the store writes it, never on every frame.
     marker: Option<Option<Film>>,
+    /// The first photo's film type, which names the stock a roll without one of its own takes.
+    mode: Option<ConversionMode>,
 }
 
 /// The film `photos` all name, as their sidecars keep it; none where one names none or another.
@@ -96,7 +105,9 @@ impl Studio {
     pub fn lay_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let folder = self.folder();
         if self.sides.info.as_ref().is_none_or(|i| i.folder != folder) {
-            let captured = oni_library::relink::stamp(std::path::Path::new(&self.paths[0])).and_then(|s| s.captured_at);
+            let first = Path::new(&self.paths[0]);
+            let captured = oni_library::relink::stamp(first).and_then(|s| s.captured_at);
+            let mode = oni_settings::sidecar::read(first, oni_decode::decodes_via_mosaic(first)).ok().map(|l| l.settings.mode);
             let mut field = |placeholder: &'static str, writes: Writes, cx: &mut Context<Self>| {
                 let made = cx.new(|cx| Field::new("", SharedString::from(tr(placeholder).to_string()), window, cx));
                 cx.subscribe(&made, move |this, _f, Committed(text), cx| this.info_committed(writes, text, cx)).detach();
@@ -104,7 +115,12 @@ impl Studio {
             };
             let (name, body, lens) = (field("Roll name", Writes::Name, cx), field("e.g. Leica M6", Writes::Body, cx), field("e.g. Summicron 35mm f/2", Writes::Lens, cx));
             let date = [field("Month", Writes::Date, cx), field("Day", Writes::Date, cx), field("Year", Writes::Date, cx)];
-            self.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured, named: None, marker: None });
+            let look = |f: &Entity<Field>, look: Look, cx: &mut Context<Self>| f.update(cx, |f, _| f.look = look);
+            look(&name, Look::Title, cx);
+            for (f, l) in [(&body, Look::Well), (&lens, Look::Well), (&date[0], Look::Bare), (&date[1], Look::Bare), (&date[2], Look::Bare)] {
+                look(f, l, cx);
+            }
+            self.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured, named: None, marker: None, mode });
         }
         let Some((film, _)) = self.roll_shown() else { return };
         let Some(info) = self.sides.info.as_ref() else { return };
@@ -165,6 +181,10 @@ impl Studio {
                 film.lens = (!wanted.is_empty()).then_some(wanted);
                 tr("Set Lens")
             }
+            Writes::Stock => {
+                film.stock = Some(wanted);
+                tr("Set Film Stock")
+            }
             Writes::Date => {
                 let typed = info.date.each_ref().map(|f| f.read(cx).text().to_string());
                 film.shot_date = spelled(typed.each_ref().map(String::as_str)).or(roll.shot_date);
@@ -202,27 +222,65 @@ impl Studio {
         }
     }
 
-    /// The column: the roll's name, its film stock, then its shot date, body and lens, each under its label.
-    pub fn info_column(&self) -> Option<AnyElement> {
+    /// The column: the roll's name as its title, then its film stock, shot date, body and lens, each a section that folds.
+    pub fn info_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let info = self.sides.info.as_ref()?;
-        // `lay_info` has read the photos' film before any frame draws the column.
-        let film = folders::roll(&info.folder).or_else(|| info.named.clone().flatten()).unwrap_or_else(|| Film::new(&folders::name(&info.folder)));
-        let label = |t: &'static str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(tr(t).to_string());
-        let help = |t: &'static str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(tr(t).to_string());
-        let stock = oni_settings::film::film_stock(film.stock.as_deref()).map(|k| if k.generic { tr(k.display_name).to_string() } else { k.display_name.to_string() });
-        let stock = stock.unwrap_or_else(|| tr("No film stock set").to_string());
-        let block = |d: gpui::Div| d.flex().flex_col().gap(px(theme::SPACE_XS));
-        let date = div().flex().gap(px(theme::SPACE_XS)).children(info.date.iter().map(|f| div().flex_1().child(f.clone())));
-        let column = div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_MD));
-        let column = column.bg(c(theme::PANEL)).border_l_1().border_color(c(theme::SEPARATOR));
-        Some(
-            column
-                .child(block(div()).child(label("Roll name")).child(info.name.clone()))
-                .child(block(div()).child(label("Film Stock")).child(div().text_size(px(theme::BODY_SIZE)).text_color(c(theme::TEXT)).child(stock)))
-                .child(block(div()).child(label("Shot Date")).child(date).child(help("When the roll was shot, for your archive. A photo's own capture date never changes.")))
-                .child(block(div()).child(label("Camera Body")).child(info.body.clone()))
-                .child(block(div()).child(label("Lens")).child(info.lens.clone()))
-                .into_any_element(),
-        )
+        // `lay_info` has read the marker and the photos' film before any frame draws the column.
+        let marked = info.marker.clone().flatten();
+        let film = marked.or_else(|| info.named.clone().flatten()).unwrap_or_else(|| Film::new(&folders::name(&info.folder)));
+        let [month, day, year] = info.date.clone();
+        let slash = || div().text_color(c(theme::TEXT_TERTIARY)).child("/");
+        let date = div().h(px(32.0)).px(px(theme::SPACE_MD)).flex().items_center().gap(px(theme::SPACE_SM)).rounded(theme::radius_card()).bg(c(theme::CANVAS));
+        let date = date.child(div().w(px(28.0)).child(month)).child(slash()).child(div().w(px(28.0)).child(day)).child(slash()).child(div().w(px(46.0)).child(year));
+        let first = film.shot_date.is_none() && info.captured.is_some();
+        let note = div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(tr("Default, from this roll's first photo"));
+        let date = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(div().flex().child(date)).when(first, |d| d.child(note));
+        let chevron = || div().absolute().right(px(theme::SPACE_MD)).top(px(10.0)).child(icon("chevron-down", 12.0, theme::TEXT_TERTIARY));
+        let well = |f: &Entity<Field>| div().relative().child(f.clone()).child(chevron());
+        let column = div().id("info").w(px(theme::PANEL_WIDTH)).flex_none().h_full().overflow_y_scroll().flex().flex_col().bg(c(theme::PANEL));
+        let column = column.child(div().px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).child(info.name.clone()));
+        let sections = [
+            ("Film Stock", "info.stock", self.roll_stock(&film, info.mode, cx).into_any_element()),
+            ("Shot Date", "info.date", date.into_any_element()),
+            ("Camera Body", "info.body", well(&info.body).into_any_element()),
+            ("Lens", "info.lens", well(&info.lens).into_any_element()),
+        ];
+        Some(column.children(sections.into_iter().map(|(name, key, body)| self.info_section(name, key, body, cx))).into_any_element())
+    }
+
+    /// A section of the column: its head folds it, its "?" tells what it is for.
+    fn info_section(&self, name: &'static str, key: &'static str, body: AnyElement, cx: &Context<Self>) -> AnyElement {
+        let open = !self.block_folded(key);
+        let help = crate::helps::note(name).map(|n| ds::help_mark(format!("help-{key}"), n.into()));
+        let head = ds::section_head(key, tr(name), open).children(help).on_click(cx.listener(move |this, _e, _w, cx| this.fold(key, cx)));
+        let section = div().flex().flex_col().p(px(theme::SPACE_MD)).border_t_1().border_color(c(theme::SEPARATOR)).child(head);
+        section.when(open, |d| d.child(div().pt(px(theme::SPACE_SM)).child(body))).into_any_element()
+    }
+
+    /// The roll's stock on its card: the one a hand picked, else its first photo's film type's default, said so;
+    /// Change lists the stocks that type takes.
+    fn roll_stock(&self, film: &Film, mode: Option<ConversionMode>, cx: &Context<Self>) -> impl IntoElement {
+        use oni_settings::film::{default_stock_id, film_stock};
+        let fallback = mode.and_then(|m| film_stock(default_stock_id(m)));
+        let (kind, said) = match (film_stock(film.stock.as_deref()), fallback, mode) {
+            (Some(k), _, _) => (Some(k), k.brand.to_string()),
+            (None, Some(k), Some(m)) => (Some(k), oni_i18n::tr!("Default, from this roll's {mode} mode", mode = crate::preparing::mode_name(m))),
+            _ => (None, tr("No film stock set").to_string()),
+        };
+        let canister = div().size(px(32.0)).flex_none().children(kind.and_then(|k| crate::canisters::of(k.id)).map(|a| img(a).size_full()));
+        let name = div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).truncate().child(kind.as_ref().map(crate::preparing::named).unwrap_or_default());
+        let said = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).truncate().child(said);
+        let change = ds::mini("info-stock-change", None, Some(tr("Change").into()), true).h(px(32.0)).px(px(theme::SPACE_MD)).text_size(px(theme::LABEL_SIZE));
+        let change = change.on_click(cx.listener(|this, _e, _w, cx| {
+            this.listing = if this.listing == Some(ROLL_STOCKS) { None } else { Some(ROLL_STOCKS) };
+            cx.notify();
+        }));
+        let words = div().flex_1().min_w_0().flex().flex_col().child(name).child(said);
+        let card = div().flex().items_center().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_SM)).rounded(theme::radius_card()).border_1().border_color(c(theme::SEPARATOR));
+        let listed = (self.listing == Some(ROLL_STOCKS)).then(|| {
+            let offered = crate::preparing::offered(mode.unwrap_or(ConversionMode::Negative));
+            self.stock_rows("info-stock", offered, kind.map(|k| k.id), |this, id, cx| this.info_committed(Writes::Stock, id, cx), cx)
+        });
+        div().flex().flex_col().gap(px(theme::SPACE_SM)).child(card.child(canister).child(words).child(change)).children(listed)
     }
 }

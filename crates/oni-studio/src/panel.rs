@@ -2,12 +2,13 @@
 //! parameter shown on this photo, drawn from what its module says of it.
 
 use crate::ds::{self, Height, Tone};
+use crate::icons::icon;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use crate::geom;
 use gpui::{
     AnyElement, Context, DispatchPhase, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, SharedString,
-    canvas, div, hsla, linear_color_stop, linear_gradient, prelude::*, px, relative,
+    canvas, div, linear_color_stop, linear_gradient, prelude::*, px, relative,
 };
 use oni_core::auto::Modes;
 use oni_i18n::tr;
@@ -38,9 +39,7 @@ impl Studio {
             .flex()
             .flex_col()
             .bg(c(theme::PANEL))
-            .border_l_1()
-            .border_color(c(theme::SEPARATOR))
-            .child(div().pt(px(theme::SPACE_SM)).child(self.histogram.clone()))
+            .child(self.histogram.clone())
             .child(self.tabs(cx))
             .child(div().id("blocks").flex_1().min_h_0().overflow_y_scroll().child(list));
         if self.drag.is_some() {
@@ -71,12 +70,21 @@ impl Studio {
         root
     }
 
+    /// Roll, Colour and Details with the History's key beside them; a canvas tool's title and DONE in their place.
     fn tabs(&self, cx: &Context<Self>) -> impl IntoElement {
-        let tabs = Tab::ALL.into_iter().map(|tab| {
-            let item = ds::segment(format!("tab-{}", tab.name()), tr(tab.name()), self.tab == tab).flex_1();
+        let row = div().flex().items_center().gap(px(theme::SPACE_SM)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).border_b_1().border_color(c(theme::SEPARATOR));
+        if self.tab == Tab::Crop {
+            let done = ds::cap("crop-done", None, tr("Done"), true, true).on_click(cx.listener(|this, _e, _w, cx| this.tab_to(Tab::Colour, cx)));
+            return row.child(div().flex_1().child(ds::title(tr("Crop")))).child(done);
+        }
+        let tabs = [Tab::Roll, Tab::Colour, Tab::Details].into_iter().map(|tab| {
+            let item = ds::segment(format!("tab-{}", tab.name()), tr(tab.name()), self.tab == tab);
             item.on_click(cx.listener(move |this, _e, _w, cx| this.tab_to(tab, cx)))
         });
-        ds::segmented().m(px(theme::SPACE_SM)).children(tabs)
+        let glyph = if self.history_shown { "archive-open" } else { "archive" };
+        let history = div().id("history").size(px(32.0)).flex_none().flex().items_center().justify_center().rounded(theme::radius_badge()).cursor_pointer();
+        let history = history.hover(|s| s.bg(c(theme::HAND))).child(icon(glyph, theme::ICON, theme::TEXT_SECONDARY)).child(geom::probe("history"));
+        row.child(ds::segmented().flex_1().children(tabs)).child(history.on_click(cx.listener(|this, _e, _w, cx| this.toggle_history(cx))))
     }
 
     fn block(&self, tab: Tab, name: &'static str, cx: &Context<Self>) -> Option<AnyElement> {
@@ -88,31 +96,16 @@ impl Studio {
             return None;
         }
         let open = !self.block_folded(name);
-        let resets = shown.iter().any(|p| p.slider().is_some() || !p.automations.is_empty());
-        let reset = div()
-            .id(SharedString::from(format!("reset-{name}")))
-            .px(px(theme::SPACE_SM))
-            .text_color(c(theme::TEXT_TERTIARY))
-            .hover(|s| s.text_color(c(theme::TEXT)))
-            .child("↺")
-            .on_click(cx.listener(move |this, _e, _w, cx| {
-                cx.stop_propagation();
-                this.reset_block(tab, name, cx);
-            }));
-        let title = div()
-            .id(SharedString::from(format!("block-{name}")))
-            .flex()
-            .items_center()
-            .justify_between()
-            .h(px(40.0))
-            .cursor_pointer()
-            .text_size(px(theme::TITLE_SIZE))
-            .font_weight(gpui::FontWeight::SEMIBOLD)
-            .text_color(c(theme::TEXT))
-            .child(text(name))
-            .child(div().flex().items_center().when(resets, |d| d.child(reset)).child(div().text_color(c(theme::TEXT_TERTIARY)).child(if open { "−" } else { "+" })))
-            .on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
-        let mut body = div().flex().flex_col().gap(px(2.0)).pb(px(theme::SPACE_MD));
+        let moved = shown.iter().any(|p| p.slider().is_some_and(|k| p.rest(s, Modes::current()).is_some_and(|r| (k.knob.get(s) - r).abs() > 1e-6)));
+        let reset = ds::mini(format!("reset-{name}"), None, Some(text("Reset")), true).on_click(cx.listener(move |this, _e, _w, cx| {
+            cx.stop_propagation();
+            this.reset_block(tab, name, cx);
+        }));
+        let autos = shown.iter().filter(|p| p.slider().is_some()).flat_map(|p| p.automations.iter()).map(|a| self.auto_key(&**a, true, cx));
+        let help = crate::helps::note(name).map(|n| ds::help_mark(format!("help-{name}"), n.into()));
+        let head = ds::section_head(format!("block-{name}"), text(name), open).children(help).child(div().flex_1()).children(autos);
+        let head = head.when(moved, |d| d.child(reset)).on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
+        let mut body = div().flex().flex_col().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM));
         if open {
             body = body.children(self.block_rows(tab, name, cx));
             for m in modes {
@@ -122,7 +115,8 @@ impl Studio {
                 body = body.child(self.param(p, cx));
             }
         }
-        Some(div().flex().flex_col().px(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(title).when(open, |d| d.child(body)).into_any_element())
+        let block = div().flex().flex_col().p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head);
+        Some(block.when(open, |d| d.child(body)).into_any_element())
     }
 
     fn param(&self, p: &'static Param, cx: &Context<Self>) -> AnyElement {
@@ -133,89 +127,89 @@ impl Studio {
         }
     }
 
-    /// Label and readout, the track with its fill from the rest, its notches and its knob, then `−` and `+`.
+    /// Label and readout over the rail between `−` and `+`: the rail lit from its left end to the knob, a tick at the
+    /// rest and one at each level, the knob a keycap with its grip.
     fn slider(&self, p: &'static Param, k: &'static Slider, cx: &Context<Self>) -> AnyElement {
+        const TRAVEL: f32 = 10.0;
         let s = self.settings();
         let id = p.id;
         let v = k.knob.get(s);
         let at = k.position(s, v);
         let rest = p.rest(s, Modes::current()).map(|r| k.position(s, r));
         let readout = k.level_name(s, v).map(|n| tr(n).to_string()).unwrap_or_else(|| k.readout(v, None));
-        let (height, track, knob) = (theme::SLIDER_HEIGHT, theme::TRACK_HEIGHT, theme::KNOB);
-        let top = (height - track) / 2.0;
-        let bar = div().absolute().left_0().right_0().top(px(top)).h(px(track)).rounded(theme::radius_track());
-        let bar = match k.axis {
+        let (height, rail) = (theme::SLIDER_HEIGHT, theme::TRACK_HEIGHT);
+        let top = (height - rail) / 2.0;
+        let ground = div().absolute().left_0().right_0().top(px(top)).h(px(rail)).rounded(px(rail / 2.0));
+        let ground = match k.axis {
             Some(axis) => {
                 let (a, b) = ends(axis);
-                bar.bg(linear_gradient(90., linear_color_stop(a, 0.), linear_color_stop(b, 1.)))
+                ground.bg(linear_gradient(90., linear_color_stop(a, 0.), linear_color_stop(b, 1.)))
             }
-            None => bar.bg(c(theme::TRACK)),
+            None => ground.bg(c(theme::RAIL)),
         };
-        let mut area = div()
-            .id(SharedString::from(format!("track-{id}")))
-            .relative()
-            .flex_1()
-            .h(px(height))
-            .cursor_pointer()
-            .child(bar)
-            .child(geom::probe(format!("track:{id}")));
-        if let (None, Some(r)) = (k.axis, rest)
-            && (at - r).abs() > 1e-4
-        {
-            let fill = div().absolute().top(px(top)).h(px(track)).left(relative(at.min(r))).w(relative((at - r).abs()));
-            area = area.child(fill.rounded(theme::radius_track()).bg(c(theme::SELECTED)));
+        let mut travel = div().absolute().top_0().bottom_0().left(px(TRAVEL)).right(px(TRAVEL)).child(geom::probe(format!("track:{id}")));
+        if k.axis.is_none() {
+            let lit = |d: gpui::Div| d.absolute().top(px(top)).h(px(rail)).bg(c(theme::RAIL_LIT));
+            travel = travel.child(lit(div()).left(px(-TRAVEL)).w(px(TRAVEL)).rounded_l(px(rail / 2.0))).child(lit(div()).left_0().w(relative(at)));
+        }
+        if let Some(r) = rest {
+            travel = travel.child(div().absolute().top(px((height - 13.0) / 2.0)).h(px(13.0)).w(px(1.0)).left(relative(r)).bg(c(theme::TEXT_SECONDARY)));
         }
         for level in k.levels(s).unwrap_or_default() {
             let x = k.position(s, level);
-            area = area.child(div().absolute().top(px(top + track + 3.0)).h(px(4.0)).w(px(1.0)).left(relative(x)).bg(c(theme::TEXT_TERTIARY)));
+            travel = travel.child(div().absolute().top(px((height - 6.5) / 2.0)).h(px(6.5)).w(px(1.0)).left(relative(x)).bg(c(theme::TEXT_TERTIARY)));
         }
-        let ring = if k.axis.is_some() { theme::PANEL } else { theme::CANVAS };
-        area = area.child(div().absolute().top(px((height - knob) / 2.0)).left(relative(at)).child(
-            div().ml(px(-knob / 2.0)).size(px(knob)).rounded_full().bg(c(theme::SELECTED)).border_2().border_color(c(ring)),
-        ));
+        let grip = || div().w(px(1.0)).h(px(12.0)).bg(c(theme::SELECTED));
+        let knob = div().ml(px(-TRAVEL)).w(px(20.0)).h(px(26.0)).rounded(px(5.0)).bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SOCKET));
+        travel = travel.child(div().absolute().top_0().left(relative(at)).child(knob.flex().items_center().justify_center().gap(px(theme::SPACE_XS)).child(grip()).child(grip())));
+        let area = div().id(SharedString::from(format!("track-{id}"))).relative().flex_1().h(px(height)).cursor_pointer().child(ground).child(travel);
         let area = area.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)));
-        let keys = div().flex().gap(px(theme::SPACE_XS)).child(self.nudge_key("−", id, false, cx)).child(self.nudge_key("+", id, true, cx));
-        let mut head = div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE));
-        head = head.child(div().flex_1().text_color(c(theme::TEXT)).child(text(p.label)));
-        for a in p.automations.iter() {
-            head = head.child(self.auto_key(&**a, true, cx));
-        }
-        head = head.child(div().text_color(c(theme::TEXT_SECONDARY)).child(readout));
-        div().flex().flex_col().py(px(theme::SPACE_XS)).child(head).child(div().flex().items_center().gap(px(theme::SPACE_SM)).child(area).child(keys)).into_any_element()
+        let head = div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE));
+        let head = head.child(div().flex_1().text_color(c(theme::TEXT)).child(text(p.label)));
+        let head = head.child(div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(readout));
+        let line = div().flex().items_center().gap(px(theme::SPACE_SM)).mt(px(theme::SPACE_XS));
+        let line = line.child(self.nudge_key("−", id, false, cx)).child(area).child(self.nudge_key("+", id, true, cx));
+        div().flex().flex_col().child(head).child(line).into_any_element()
     }
 
     fn nudge_key(&self, glyph: &'static str, id: &'static str, up: bool, cx: &Context<Self>) -> impl IntoElement {
-        let key = ds::key_as(format!("key-{id}-{glyph}"), glyph, Tone::Keycap, Height::Small).w(px(theme::KEY_SMALL)).px_0();
-        key.text_size(px(theme::BODY_SIZE)).on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx)))
+        let key = div().id(SharedString::from(format!("key-{id}-{glyph}"))).relative().size(px(theme::SLIDER_HEIGHT)).flex_none().flex().items_center().justify_center();
+        let key = key.rounded(px(6.0)).bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SOCKET)).cursor_pointer().active(|s| s.opacity(0.85));
+        let key = key.child(icon(if up { "plus" } else { "minus" }, 12.0, theme::SELECTED)).child(geom::probe(format!("key-{id}-{glyph}")));
+        key.on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx)))
     }
 
-    /// One automation's key: pressed while the photo stands on what it laid, busy while it reads.
-    fn auto_key(&self, a: &'static dyn oni_params::Automation, small: bool, cx: &Context<Self>) -> impl IntoElement {
+    /// One automation's key: lit while the photo stands on what it laid, busy while it reads; a block head's mini key,
+    /// or one tab of a row of them.
+    fn auto_key(&self, a: &'static dyn oni_params::Automation, small: bool, cx: &Context<Self>) -> AnyElement {
         let s = self.settings();
         let busy = self.reading == Some(a.id());
         let on = a.shown(s);
-        let enabled = a.serves(s);
         let label = if busy { "…" } else { tr(a.label()) };
-        let tone = if on { Tone::On } else if enabled { Tone::Keycap } else { Tone::Bare };
-        let key = ds::key_as(format!("auto-{}", a.id()), label, tone, if small { Height::Small } else { Height::Regular });
-        let key = key.px(px(theme::SPACE_XS)).when(!small, |d| d.flex_1());
-        let key = if on || enabled { key } else { key.text_color(c(theme::TEXT_TERTIARY)).cursor_default() };
-        key.on_click(cx.listener(move |this, _e, window, cx| {
+        let id = format!("auto-{}", a.id());
+        let key = match small {
+            true => ds::mini(id, None, Some(label.into()), a.serves(s) || on).when(on, |d| d.bg(c(theme::ON_FACE))),
+            false => ds::segment(id, label, on),
+        };
+        let key = key.on_click(cx.listener(move |this, _e, window, cx| {
+            cx.stop_propagation();
             if !this.balance_several(a.id(), window, cx) {
                 this.automate(a, cx);
             }
-        }))
+        }));
+        key.into_any_element()
     }
 
-    /// A row of keys, one per automation the parameter carries.
+    /// A row of keys, one per automation the parameter carries, as tabs under its label.
     fn keys(&self, p: &'static Param, cx: &Context<Self>) -> AnyElement {
-        let mut row = div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS));
-        for a in p.automations.iter() {
-            row = row.child(self.auto_key(&**a, false, cx));
-        }
-        div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(
-            div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).child(text(p.label)),
-        ).child(row).into_any_element()
+        let row = ds::segmented().children(p.automations.iter().map(|a| self.auto_key(&**a, false, cx)));
+        let label = div().flex_1().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(text(p.label));
+        let default = (p.id == "colour.auto-balance").then(|| {
+            let key = ds::mini("default-balance", None, Some(tr("Change default balance").into()), true);
+            key.on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)))
+        });
+        let head = div().flex().items_center().child(label).children(default);
+        div().flex().flex_col().gap(px(theme::SPACE_XS)).child(head).child(row).into_any_element()
     }
 
     /// A mode's key, lit while armed, its pass key beside it while the photo waits on it, and what to do while armed.
@@ -320,10 +314,11 @@ impl Studio {
     }
 }
 
-/// The two ends of an axis's track: cool to warm, green to magenta.
+/// The two ends of an axis's rail, blue to yellow, green to magenta, softened so the rail stays calm beside the photo.
 fn ends(axis: Axis) -> (Hsla, Hsla) {
+    let soft = |v: u32| Hsla { a: 0.55, ..theme::hex(v).into() };
     match axis {
-        Axis::Warmth => (hsla(215. / 360., 0.75, 0.55, 1.), hsla(42. / 360., 0.85, 0.55, 1.)),
-        Axis::Tint => (hsla(130. / 360., 0.6, 0.5, 1.), hsla(315. / 360., 0.65, 0.55, 1.)),
+        Axis::Warmth => (soft(0x0a84ffff), soft(0xffd60aff)),
+        Axis::Tint => (soft(0x30d158ff), soft(0xff00ffff)),
     }
 }

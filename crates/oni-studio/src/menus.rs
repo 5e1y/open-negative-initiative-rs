@@ -249,7 +249,7 @@ impl Studio {
     }
 
     /// ⌘Z and ⇧⌘Z: the open photo's step in the editor, the gallery's in the gallery.
-    fn history_step(&mut self, undo: bool, cx: &mut Context<Self>) {
+    pub(crate) fn history_step(&mut self, undo: bool, cx: &mut Context<Self>) {
         if let Some(running) = self.disk_busy.clone() {
             self.notice = Some(oni_i18n::tr!("“{gesture}” is still under way: try again once it is done.", gesture = running));
             return cx.notify();
