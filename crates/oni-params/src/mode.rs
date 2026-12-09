@@ -94,6 +94,10 @@ pub trait Mode: Sync {
     fn brush(&self, _prefs: Prefs, _scan: (f64, f64)) -> Option<f64> {
         None
     }
+    /// The loupe shown under the pointer while it is armed, the canvas's own pixels about it, and what it asks above it.
+    fn loupe(&self) -> Option<&'static str> {
+        None
+    }
     /// The brush's radii the hand picks among, least and most, and the one a double click lays.
     fn brush_sizes(&self) -> Option<(f64, f64, f64)> {
         None

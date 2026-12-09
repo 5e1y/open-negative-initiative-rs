@@ -130,6 +130,7 @@ impl Studio {
     /// The canvas and the panel.
     fn editor(&self, cx: &Context<Self>) -> impl IntoElement {
         let canvas = div()
+            .id("canvas-area")
             .relative()
             .flex_1()
             .min_h_0()
@@ -142,7 +143,14 @@ impl Studio {
             .child(self.canvas.clone().cached(StyleRefinement::default().size_full()))
             .child(geom::probe("canvas"))
             .children(self.frame_marks(cx))
-            .children(self.brush_marks(cx));
+            .children(self.brush_marks(cx))
+            .children(self.loupe(cx))
+            .on_hover(cx.listener(|this, over: &bool, _w, cx| {
+                if !*over {
+                    this.pointer = None;
+                    cx.notify();
+                }
+            }));
         div()
             .flex_1()
             .min_h_0()

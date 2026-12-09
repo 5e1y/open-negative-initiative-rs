@@ -17030,5 +17030,12 @@
     "status": "done",
     "title": "oni-studio: the presets' shelf, a hover previewing, a press laying, Save as Preset",
     "detail": "The support folder's presets as a row of cards at the foot of the canvas and of the gallery, each in its tint: a hover previews it on the open photo through the render alone (presets::previewed, nothing written), a press lays it on the open photo or the gallery's selection as one store step (Store::apply_preset), one naming the balance key reading each target's Auto White Balance off the interface thread and laying it as Neutral, the app's batch Each; the journal keeps a Preset note a photo. In the editor Save as Preset keeps the open photo's look under the next free name with the rows its settings propose (preset_parameters::proposed). The gallery's selection moves and zoom go to gallery.rs. Steps `preset-save`, `preset <i>`, `preset-hover <i or none>`. Seen live on three NEFs of roll #8: a preset saved at Exposure 1.2, hovered on the second photo brightens it, pressed on the third from the gallery writes 1.2 in its sidecar."
+  },
+  {
+    "id": 5385,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the film base pick's loupe, a property of the mode module",
+    "detail": "A mode's module now says whether it shows a loupe while armed and what it asks above it (Mode::loupe, the film base's \"Pick the film base\"). The studio paints the canvas's own surface a second time, enlarged about the pointer and clipped to a 160-point square, nearest neighbour as the canvas's BGRA surface is sampled, 64 of its pixels across at least or twice the disc (loupe::magnification, tested with its twin), the disc's ring at its centre, a white rim, the ask in a tip above; the pointer leaving the canvas hides it. Seen live on a NEF of roll #8 armed on its bare film: at the film's edge and over the sky."
   }
 ]

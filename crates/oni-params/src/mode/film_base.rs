@@ -59,6 +59,10 @@ impl Mode for FilmBase {
         Some(prefs.base_radius * side / side.min(oni_measure::reader::MEASURE_SIDE).max(1.0))
     }
 
+    fn loupe(&self) -> Option<&'static str> {
+        Some("Pick the film base")
+    }
+
     fn awaited(&self, s: &PipelineSettings) -> bool {
         FilmBase::reference(s).is_some_and(|r| r.awaiting_base)
     }
