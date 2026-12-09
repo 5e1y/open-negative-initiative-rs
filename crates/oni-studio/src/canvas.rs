@@ -36,6 +36,8 @@ pub struct Job {
     pub viewport: Viewport,
     /// Compare's before, rendered beside the photo while Compare is on.
     pub reference: Option<PipelineSettings>,
+    /// The Per-Channel Levels block is open: each render reads its input's histogram too.
+    pub levels: bool,
 }
 
 /// A render landed: where it lies on the canvas, in drawable pixels, the buffer holding it, and the shown image's size
@@ -50,6 +52,8 @@ pub struct Landed {
     pub histogram: Option<oni_measure::histogram::Histogram>,
     /// Compare's before over the same region, laid at the same place.
     pub before: Option<Buffer>,
+    /// The Per-Channel Levels' input, when its block asks it.
+    pub levels: Option<oni_measure::histogram::Histogram>,
 }
 
 /// Where the engine reads the custom flat-field masks and the dust patches: the instance's own, as the app's.
@@ -223,11 +227,12 @@ impl Gpu {
         if histogram.is_some() {
             self.counted = Some(std::time::Instant::now());
         }
+        let levels = if job.levels { self.engine.lock()?.inputs(&negative, &job.settings, false, [true, false]).and_then(|i| i.levels) } else { None };
         let (w, h) = (f64::from(e.w), f64::from(e.h));
-        let Some(p) = placed else { return Ok((Landed { buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan: negative.full(), histogram, before }, false)) };
+        let Some(p) = placed else { return Ok((Landed { buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan: negative.full(), histogram, before, levels }, false)) };
         let ratio = f64::from(negative.size().0) / negative.full_width;
         let short = whole.is_none() && viewport::enlarged(job.viewport.effective_scale(p.full, size), ratio, p.at_full_resolution);
-        Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan: negative.full(), histogram, before }, short))
+        Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan: negative.full(), histogram, before, levels }, short))
     }
 
     /// Compare's before on the after's view, encoded beside it; none drops the one the engine keeps.

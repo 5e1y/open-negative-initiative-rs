@@ -17819,5 +17819,12 @@
     "status": "done",
     "title": "Studio: a slider's value opens under the hand, − figure +, typed over on a click",
     "detail": "As the app's readout: the hand on a slider's value opens it on one face, its figure between − and +, each a step of the readout's last shown digit (a notch on a notched slider); a click on the figure types over it, Return or a press elsewhere laying the number where the readout would write it, Escape leaving it. The value turns to the primary ink while the hand is on its slider, and a double click on the label lays the rest as one on the track does. The number typed is read in oni-params (typed.rs, Slider::typed and shown_steps), so every face reads it alike."
+  },
+  {
+    "id": 5472,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: Per-Channel Levels, the Roll tab's last block",
+    "detail": "As the app lays it: R, G and B over the channel's input histogram, which a render reads while the block is open (Engine::inputs), its five handles on one track under it, a dashed mark over each and their values in a row; a press catches the handle under it, the front one first, a drag moves it as one step of the history, a double click lays its rest alone, and the block's Reset lays every channel's window where the roll's measure, the digital film or the bare axis rests it. The handles' places, moves and rests are oni-params' (levels.rs), so every face reads them alike; the panel's histogram view draws any plot, one channel in focus."
   }
 ]

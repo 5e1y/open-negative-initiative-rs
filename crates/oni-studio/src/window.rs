@@ -189,12 +189,15 @@ pub fn run() {
                 });
                 let canvas = cx.new(|_| CanvasView { shown: None, size: size.clone(), resized, landings: Vec::new(), split: None });
                 let (shown, scripted) = (canvas.downgrade(), canvas.clone());
-                let histogram = cx.new(|_| HistogramView::default());
+                let histogram = cx.new(|_| HistogramView::new(crate::theme::PANEL_WIDTH, crate::histogram::HEIGHT));
                 let counted = histogram.downgrade();
                 cx.spawn(async move |failed, cx| {
                     while let Some(l) = landed_rx.next().await {
                         match l {
-                            Ok(l) => {
+                            Ok(mut l) => {
+                                if let Some(h) = l.levels.take() {
+                                    let _ = failed.update(cx, |s, cx| s.levels_counted(h, cx));
+                                }
                                 let Ok(h) = shown.update(cx, |c, cx| c.landed(l, cx)) else { break };
                                 if let Some(h) = h {
                                     let _ = counted.update(cx, |v, cx| v.counted(h, cx));
@@ -264,6 +267,7 @@ pub fn run() {
                     channel_tab: 0,
                     window_board: None,
                     typing: None,
+                    levels: crate::levels_block::LevelsState::new(cx),
                     chosen: Vec::new(),
                     menus_laid: None,
                     year_last: Default::default(),

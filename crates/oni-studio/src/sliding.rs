@@ -54,6 +54,7 @@ impl Studio {
 
     pub fn release(&mut self, cx: &mut Context<Self>) {
         if self.drag.take().is_some_and(|id| oni_params::get(id).is_none()) {
+            self.levels_release();
             return cx.notify();
         }
         self.store.release();

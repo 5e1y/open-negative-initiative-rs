@@ -148,6 +148,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Project(verb, arg) => drop(studio.update(cx, |s, cx| s.project_step(&verb, &arg, cx))),
             Step::Dng(verb) => drop(studio.update(cx, |s, cx| s.dng_step(&verb, cx))),
             Step::State(file) => drop(studio.update(cx, |s, cx| s.write_state(&file, cx))),
+            Step::Levels(tab, grip, at) => drop(studio.update(cx, |s, cx| s.levels_step(tab, &grip, at, cx))),
             Step::Value(id, text) => cx.update(|cx| {
                 let Some(w) = cx.windows().first().copied() else { return };
                 let _ = w.update(cx, |_, window, cx| studio.update(cx, |s, cx| s.value_step(&id, &text, window, cx)));
@@ -210,7 +211,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             }
             Step::Fold(name) => {
                 let _ = studio.update(cx, |s, cx| {
-                    if let Some(block) = oni_params::blocks(s.tab).into_iter().find(|b| *b == name) {
+                    if let Some(block) = oni_params::blocks(s.tab).into_iter().chain(crate::roll_blocks::OWN).find(|b| *b == name) {
                         s.fold(block, cx);
                     }
                 });

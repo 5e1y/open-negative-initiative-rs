@@ -76,6 +76,8 @@ pub enum Step {
     Info(String, String),
     /// A number typed over a slider's value, as a click on its figure opens it.
     Value(String, String),
+    /// A Per-Channel Levels handle of a channel laid at a share of its track, or at its rest.
+    Levels(usize, String, Option<f32>),
     FocusInfo(String),
     Stroke(String),
     /// A press dragged from one probed element to another and released there.
@@ -196,6 +198,7 @@ fn read(text: &str) -> Option<Step> {
         ["hover", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Hover(name.to_string(), at)),
         ["export-set", name, value @ ..] => Some(Step::ExportSet(name.to_string(), value.join(" "))),
         ["stroke", key] => Some(Step::Stroke(key.to_string())),
+        ["levels", tab, grip, at] => tab.parse().ok().map(|t| Step::Levels(t, grip.to_string(), at.parse().ok())),
         ["value", id, text @ ..] => Some(Step::Value(id.to_string(), text.join(" "))),
         ["info", which, text @ ..] => Some(Step::Info(which.to_string(), text.join(" "))),
         ["pin"] => Some(Step::Pin),

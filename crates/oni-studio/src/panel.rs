@@ -39,6 +39,9 @@ impl Studio {
                 list = list.children(self.camera_matrix_block(cx));
             }
         }
+        if self.tab == Tab::Roll {
+            list = list.child(self.levels_block(cx));
+        }
         let mut root = div()
             .id("panel")
             .relative()

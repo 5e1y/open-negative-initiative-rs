@@ -150,3 +150,39 @@ fn a_photo_keeps_the_balance_it_took_when_settings_change() {
     assert_eq!(std::fs::read(first.with_extension("tif.json")).unwrap(), before, "the photo keeps the balance it took, to the byte");
     assert_eq!(common::sidecar(&second).balance_mode, Some(Auto::Cold), "twin: a photo opened since takes Settings' new Auto Cold");
 }
+
+#[test]
+fn a_levels_handle_moves_its_channel_alone_and_rests_on_a_double_click() {
+    use oni_settings::levels::{LevelsChannel, LevelsSet};
+    let root = Root::new("levels");
+    let photo = warm(&root);
+    let steps = [
+        "wait 1500",
+        "prepare digital",
+        "wait 300",
+        "prepare digital",
+        "until prepared 20000",
+        "edit",
+        "until shown 20000",
+        "tab roll",
+        "fold Per-Channel Levels",
+        "wait 1500",
+        "levels 0 black 0.3",
+        "wait 300",
+        "levels 1 white 0.7",
+        "wait 300",
+        "levels 0 black rest",
+        "wait 600",
+        "back",
+        "wait 600",
+    ];
+    common::run(&root, &steps, &[]);
+    let kept = common::sidecar(&photo);
+    let bare = |c: LevelsChannel| LevelsSet::resting(c, kept.mode, kept.density_ceiling);
+    let (red, green) = (kept.levels.get(LevelsChannel::Red), kept.levels.get(LevelsChannel::Green));
+    assert!((red.black - bare(LevelsChannel::Red).black).abs() < 1e-6, "a handle rested lies on its rest: {red:?}");
+    let white = LevelsChannel::Green.value_at_position(0.7, kept.mode);
+    assert!((green.white - white).abs() < 1e-4, "the green white lies where it was laid: {} {white}", green.white);
+    // Twin: the blue window, never touched, is not where the green white was laid.
+    assert!((kept.levels.get(LevelsChannel::Blue).white - white).abs() > 1e-3, "blue keeps its own window");
+}

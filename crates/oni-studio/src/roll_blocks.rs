@@ -10,7 +10,9 @@ use oni_i18n::tr;
 use oni_settings::{ConversionMode, PipelineSettings};
 
 /// The Roll tab's own blocks that open folded.
-pub const FOLDED: [&str; 1] = ["Camera Matrix"];
+pub const FOLDED: [&str; 2] = ["Camera Matrix", crate::levels_block::LEVELS];
+/// The blocks the panel lays itself, past the parameters'.
+pub const OWN: [&str; 4] = ["Film Type", "Film Stock", "Camera Matrix", crate::levels_block::LEVELS];
 
 impl Studio {
     /// Film Type, then Film Stock but on a digital photo, between Prepared Roll and the parameters.

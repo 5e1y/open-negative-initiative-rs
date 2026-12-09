@@ -45,6 +45,8 @@ pub struct Studio {
     pub year_last: std::collections::HashMap<String, PipelineSettings>,
     /// The slider a hand holds.
     pub drag: Option<&'static str>,
+    /// The Per-Channel Levels block's channel, handle held and plot.
+    pub levels: crate::levels_block::LevelsState,
     /// The choice whose list is open.
     pub listing: Option<&'static str>,
     /// The automation reading the photo, its key shown busy.
@@ -154,7 +156,7 @@ impl Studio {
             settings.geometry = settings.geometry.without_crop();
         }
         let reference = self.compared(&settings);
-        self.renderer.offer(Job { path: self.path().to_string(), settings, size: self.size.get().0, viewport: self.viewport, reference });
+        self.renderer.offer(Job { path: self.path().to_string(), settings, size: self.size.get().0, viewport: self.viewport, reference, levels: self.levels_wanted() });
     }
 
     pub fn command(&mut self, c: Command, cx: &mut Context<Self>) {
@@ -361,6 +363,9 @@ impl Studio {
             return cx.notify();
         }
         let folded = !self.folded.remove(block) && self.folded.insert(block);
+        if block == crate::levels_block::LEVELS && !folded {
+            self.offer();
+        }
         let value = if folded { "folded" } else { "open" };
         let key = format!("{}{block}", oni_engine::folds::PREFIX);
         let _ = oni_engine::preferences::Preferences::load(&self.support).set(&key, value.into());

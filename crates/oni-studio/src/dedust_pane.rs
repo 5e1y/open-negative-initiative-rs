@@ -49,6 +49,7 @@ impl Studio {
     pub fn slide_pane(&mut self, id: &str, at: f32, cx: &mut Context<Self>) {
         match id {
             SENSITIVITY => self.sense(at, cx),
+            crate::levels_block::TRACK => self.levels_slide(at, cx),
             BRUSH => {
                 let Some((least, most, _)) = self.armed_mode().and_then(|m| m.brush_sizes()) else { return };
                 self.resize_brush(least + f64::from(at) * (most - least) - self.prefs.brush, cx);
