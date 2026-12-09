@@ -58,6 +58,27 @@ impl Studio {
         }
     }
 
+    /// The first triplet's files read alone off this thread; the order their light fits is laid while the hand moved none.
+    pub fn read_pass_order(&mut self, cx: &mut Context<Self>) {
+        let Some(first) = self.grouping().and_then(|g| g.frames.into_iter().next()) else { return };
+        let folder = oni_library::paths::parent(&first.lead);
+        let asked = self.pass_order();
+        let files: Vec<String> = asked.channels().iter().map(|c| oni_library::paths::join(&folder, first.passes.name(*c))).collect();
+        let (tx, rx) = futures::channel::oneshot::channel();
+        let read = move || files.iter().map(|f| oni_app::passes::read(f).map(|r| r.share)).collect::<Option<Vec<_>>>();
+        let _ = std::thread::Builder::new().name("passes".into()).spawn(move || drop(tx.send(read())));
+        cx.spawn(async move |this, cx| {
+            let Ok(Some(shares)) = rx.await else { return };
+            let _ = this.update(cx, |this, cx| {
+                if let Some(order) = PassOrder::fitting(&shares).filter(|_| this.pass_order() == asked) {
+                    this.prepare.digitised.order = Some(order);
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
     /// RGB Passes' pass order and Shift by One File, the count of frames and what the grouping leaves out.
     pub fn passes_section(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let Some(g) = self.grouping() else { return Vec::new() };
@@ -71,6 +92,7 @@ impl Studio {
         });
         let shift = segment("pass-shift".into(), tr("Shift by One File").to_string(), true).on_click(cx.listener(|this, _e, _w, cx| {
             this.prepare.digitised.offset = (this.prepare.digitised.offset + 1) % 3;
+            this.read_pass_order(cx);
             cx.notify();
         }));
         let note = |text: String| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(text).into_any_element();

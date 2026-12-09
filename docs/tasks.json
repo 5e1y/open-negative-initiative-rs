@@ -17072,5 +17072,12 @@
     "status": "done",
     "title": "oni-studio: Prepare groups RGB passes by threes, the passes joined to their lead and kept off the gallery",
     "detail": "Prepare's Digitised with offers RGB Passes beside Scanner and DSLR Scan: the roll's files grouped by threes from an offset in a pass order (oni_library::rgb_passes::grouped), the six orders as segments, B G R first as the app's, Shift by One File, and the app's count and remark of what the grouping leaves out (oni_app::app::prepare::passes, now public). The measure reads each triplet's lead, held with its passes, so its decode composes the three planes; the store's landing joins the passes to their lead, the hold is released, and a pass leaves the studio's photos and its archive, at landing as at launch. Steps `flat passes`, `flat shift`. Seen live on six files: two frames from six files, P001 and P004 written with rgbPasses (B G R), their passes with passOf, the gallery showing two photos composed from their three planes. The capture times that flag a stretched triplet are not read, and the order is not read off the first triplet's files."
+  },
+  {
+    "id": 5391,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: RGB Passes reads its order off the roll's first triplet",
+    "detail": "Choosing RGB Passes or shifting the grouping reads the first triplet's three files alone off the interface thread (oni_app::passes::read) and lays the order their light fits (PassOrder::fitting) while the hand moved none meanwhile, as the app's read_passes. Seen live on six files: the order goes from B G R to the one the three files' shares fit."
   }
 ]

@@ -119,6 +119,7 @@ impl Studio {
         let captures = CAPTURES.iter().map(|&(capture, label)| {
             segment(SharedString::from(format!("capture-{label}")), tr(label).to_string(), held == capture).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
                 this.prepare.digitised.capture = Some(capture);
+                this.read_pass_order(cx);
                 cx.notify();
             }))
         });
