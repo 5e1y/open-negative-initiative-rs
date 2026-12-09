@@ -17757,5 +17757,25 @@
     "files": [
       "crates/oni-studio/src/prepare_flat.rs"
     ]
+  },
+  {
+    "id": 5465,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: Crop, De-dust and the Roll tab laid as the app lays them",
+    "detail": "Crop's pane holds the kept size with its Reset, Copy and Paste Crop as flat buttons, then Aspect Ratio, Straighten and Rotate & Mirror, each a block; Cancel puts back the framing Crop opened on. De-dust is a canvas tool of its own, its pane Automatic then Dust & Scratches, Cancel putting back its corrections; the card takes the held tool's ring and its bar key a tab. The Roll tab gains Film Type, Film Stock (the Info column's card) and Camera Matrix, and Prepared Roll folds as every block does.",
+    "files": [
+      "crates/oni-params/src/lib.rs",
+      "crates/oni-params/src/mode.rs",
+      "crates/oni-params/src/mode/crop.rs",
+      "crates/oni-params/src/mode/dedust.rs",
+      "crates/oni-studio/src/crop_board.rs",
+      "crates/oni-studio/src/dedust_pane.rs",
+      "crates/oni-studio/src/roll_blocks.rs",
+      "crates/oni-studio/src/panel.rs",
+      "crates/oni-studio/src/bar.rs",
+      "crates/oni-studio/src/cropping.rs",
+      "crates/oni-studio/src/ds.rs"
+    ]
   }
 ]

@@ -125,6 +125,16 @@ pub fn mini(id: impl Into<SharedString>, glyph: Option<&str>, word: Option<Share
     key.when(enabled, |d| d.cursor_pointer().hover(|s| s.bg(c(theme::ON_FACE)))).child(face).child(probe(id.to_string()))
 }
 
+/// A flat button, a few words on a quiet face the width of its row, lit while what it says holds.
+pub fn flat(id: impl Into<SharedString>, glyph: Option<&str>, word: impl Into<SharedString>, on: bool, enabled: bool) -> Stateful<Div> {
+    let id = id.into();
+    let key = div().id(id.clone()).relative().h(px(32.0)).px(px(theme::SPACE_SM)).flex().items_center().justify_center().gap(px(theme::SPACE_XS));
+    let key = key.rounded(theme::radius_badge()).children(glyph.map(|g| icon(g, theme::ICON, theme::TEXT)));
+    let key = key.bg(c(if on { theme::ON_FACE } else { theme::FLAT })).text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT));
+    let key = key.when(!enabled, |d| d.opacity(theme::DISABLED)).when(enabled, |d| d.cursor_pointer().hover(|s| s.bg(c(theme::HAND))));
+    key.whitespace_nowrap().child(word.into()).child(probe(id.to_string()))
+}
+
 /// A fold's chevron, turned down while what it governs stands open.
 pub fn fold_mark(open: bool) -> gpui::Svg {
     icon(if open { "chevron-down" } else { "chevron-right" }, 10.0, theme::TEXT)

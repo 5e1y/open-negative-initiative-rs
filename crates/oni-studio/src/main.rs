@@ -5,6 +5,7 @@ mod appearance;
 #[cfg(target_os = "macos")]
 mod canisters;
 mod canvas;
+mod dedust_pane;
 #[cfg(all(test, target_os = "macos"))]
 mod canvas_tests;
 mod clicks;
@@ -71,6 +72,7 @@ mod prepare_window;
 mod preparing;
 #[cfg(test)]
 mod rests;
+mod roll_blocks;
 #[cfg(target_os = "macos")]
 mod editor_flat;
 #[cfg(target_os = "macos")]

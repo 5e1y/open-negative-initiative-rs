@@ -29,10 +29,11 @@ pub enum Tab {
     Crop,
     Colour,
     Details,
+    Dedust,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 4] = [Tab::Roll, Tab::Crop, Tab::Colour, Tab::Details];
+    pub const ALL: [Tab; 5] = [Tab::Roll, Tab::Crop, Tab::Colour, Tab::Details, Tab::Dedust];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -40,7 +41,13 @@ impl Tab {
             Tab::Crop => "Crop",
             Tab::Colour => "Colour",
             Tab::Details => "Details",
+            Tab::Dedust => "De-dust",
         }
+    }
+
+    /// A canvas tool's pane, opened from its key in the bar and left by Done or Cancel, its mode held while it shows.
+    pub fn is_tool(self) -> bool {
+        matches!(self, Tab::Crop | Tab::Dedust)
     }
 }
 
@@ -126,7 +133,7 @@ pub fn get(id: &str) -> Option<&'static Param> {
 }
 
 /// The blocks that open folded, their settings one disclosure deeper until the hand opens them.
-pub const FOLDED: [&str; 4] = ["More Colour Settings", "Flat-Field", "Lens Corrections", "Filtration"];
+pub const FOLDED: [&str; 5] = ["More Colour Settings", "Flat-Field", "Lens Corrections", "Filtration", "Highlight Detail"];
 
 /// The blocks of `tab`, in the panel's order: a mode's first, as the photo may wait on it.
 pub fn blocks(tab: Tab) -> Vec<&'static str> {
@@ -139,6 +146,11 @@ pub fn blocks(tab: Tab) -> Vec<&'static str> {
     for p in all().iter().filter(|p| p.tab == tab) {
         if !out.contains(&p.block) {
             out.push(p.block);
+        }
+    }
+    for section in mode::all().iter().filter(|m| m.tab() == tab).flat_map(|m| m.sections()) {
+        if !out.contains(section) {
+            out.push(section);
         }
     }
     out

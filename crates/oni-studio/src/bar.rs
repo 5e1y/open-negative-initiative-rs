@@ -71,22 +71,19 @@ impl Studio {
         div().flex().items_center().flex_none().child(history).child(gap()).child(rule()).child(gap()).child(tools).child(gap()).child(rule()).child(gap()).child(ends)
     }
 
+    /// A canvas tool's key: its pane opened, or left as Done leaves it; its tab hanging toward the card while it shows.
+    fn tool_key(&self, id: &'static str, glyph: &str, tab: Tab, ink: u32, cx: &Context<Self>) -> gpui::Stateful<Div> {
+        let key = held(bar_key(id, glyph, tr(tab.name()), true, false), self.tab == tab, ink);
+        key.on_click(cx.listener(move |this, _e, _w, cx| if this.tab == tab { this.leave_tool(false, cx) } else { this.tab_to(tab, cx) }))
+    }
+
     /// The editor's tools on the canvas, then what passes a photo's look to others.
     fn editor_tools(&self, cx: &Context<Self>) -> Div {
         let pastes = self.store.has_copied_settings();
-        let dust = oni_params::mode::all().iter().copied().find(|m| m.id() == "dedust.paint");
         let canvas = group()
             .child(bar_key("sheet", "orthographic-view", tr("Sheet"), self.paths.len() > 1, false).on_click(cx.listener(|this, _e, _w, cx| this.show_sheet(cx))))
-            .child(bar_key("crop", "crop", tr("Crop"), true, false).on_click(cx.listener(|this, _e, _w, cx| {
-                let tab = if this.tab == Tab::Crop { Tab::Colour } else { Tab::Crop };
-                this.tab_to(tab, cx);
-            })))
-            .children(dust.map(|m| {
-                bar_key("dedust", "bandage", tr("De-dust"), true, false).on_click(cx.listener(move |this, _e, _w, cx| {
-                    this.tab_to(Tab::Details, cx);
-                    this.arm(m, cx);
-                }))
-            }))
+            .child(self.tool_key("crop", "crop", Tab::Crop, theme::CROP, cx))
+            .child(self.tool_key("dedust", "bandage", Tab::Dedust, theme::DUST, cx))
             .child(bar_key("compare", "arrow-expand-vertical", tr("Compare"), true, false).on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx))));
         let looks = group()
             .child(bar_key("copy", "copy", tr("Copy"), true, false).on_click(cx.listener(|this, _e, _w, cx| {
@@ -115,7 +112,7 @@ impl Studio {
         if let Some(update) = self.update_key(cx) {
             return update.w(px(theme::EXPORT_WIDTH)).into_any_element();
         }
-        let tool = self.editing && (self.tab == Tab::Crop || self.armed == Some("dedust.paint"));
+        let tool = self.editing && self.tab.is_tool();
         let accent = !tool && !self.unprepared.contains(&self.index);
         let key = cap("export", Some("share-ios"), tr("Export"), accent, self.exportable()).w(px(theme::EXPORT_WIDTH));
         key.when(self.exportable(), |k| k.on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx)))).into_any_element()
@@ -150,4 +147,10 @@ impl Studio {
         let card = card.bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SEPARATOR)).text_color(c(theme::TEXT)).child(words).children(self.invite_view(cx));
         Some(div().absolute().bottom(px(theme::SPACE_LG + theme::STATUS_HEIGHT)).left_0().right_0().flex().justify_center().child(card).into_any_element())
     }
+}
+
+/// A canvas tool's key while it is held: its tab, in the ring's ink, hanging from the key toward the card.
+fn held(key: gpui::Stateful<gpui::Div>, on: bool, ink: u32) -> gpui::Stateful<gpui::Div> {
+    let tab = div().absolute().bottom(px(-theme::SPACE_SM)).left(px(theme::SPACE_SM)).right(px(theme::SPACE_SM)).h(px(3.0)).rounded_t(px(2.0)).bg(c(ink));
+    key.when(on, |k| k.child(tab))
 }

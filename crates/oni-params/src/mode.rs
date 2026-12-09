@@ -28,11 +28,13 @@ pub enum Hand {
     Frame,
 }
 
-/// A choice beside a mode's frame: its label, English, which is also its key, and whether the photo holds it.
+/// A choice beside a mode's frame: its label, English, which is also its key, whether the photo holds it, and the
+/// block it stands in, none for the mode's own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Choice {
     pub label: &'static str,
     pub on: bool,
+    pub section: Option<&'static str>,
 }
 
 /// A gesture on the photo: its points on the scan in fractions, before any crop or turn, and the scan's size in pixels.
@@ -151,6 +153,10 @@ pub trait Mode: Sync {
     fn choices(&self, _s: &PipelineSettings) -> Vec<Vec<Choice>> {
         Vec::new()
     }
+    /// The blocks of its tab past its own that some of its choices stand in, laid after the parameters' blocks.
+    fn sections(&self) -> &'static [&'static str] {
+        &[]
+    }
     /// The photo with the choice labelled `label` laid, on a scan of `scan` pixels.
     fn choose(&self, _s: &PipelineSettings, _label: &str, _scan: (f64, f64)) -> Option<PipelineSettings> {
         None
@@ -196,7 +202,7 @@ pub fn in_block(tab: Tab, block: &str) -> impl Iterator<Item = &'static dyn Mode
 
 /// The mode armed while `tab` shows.
 pub fn riding(tab: Tab) -> Option<&'static dyn Mode> {
-    all().iter().copied().find(|m| m.tab() == tab && m.hand() == Hand::Frame)
+    all().iter().copied().find(|m| tab.is_tool() && m.tab() == tab)
 }
 
 #[cfg(test)]

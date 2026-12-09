@@ -127,24 +127,10 @@ impl Studio {
         let label = m.finder()?;
         let at = self.finder.sensitivity;
         let count = self.standing().map(|f| f.count(at));
-        let key = |id: &str, text: String, on: bool| {
-            div()
-                .id(SharedString::from(format!("{id}-{}", m.id())))
-                .flex_1()
-                .h(px(28.0))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::radius_badge())
-                .bg(c(theme::KEYCAP))
-                .font_weight(gpui::FontWeight::SEMIBOLD)
-                .text_color(c(if on { theme::TEXT } else { theme::TEXT_TERTIARY }))
-                .when(on, |k| k.cursor_pointer())
-                .child(text)
-        };
-        let detect = if self.finder.busy { "…".to_string() } else { tr(label).to_string() };
+        let key = |id: &str, text: &str, on: bool| crate::ds::cap(format!("{id}-{}", m.id()), None, text, false, on).flex_1();
+        let detect = if self.finder.busy { "…" } else { tr(label) };
         let detect = key("detect", detect, !self.finder.busy && count.is_none()).on_click(cx.listener(move |this, _e, _w, cx| this.detect(m, cx)));
-        let remove = key("remove-found", tr("REMOVE").to_string(), count.is_some_and(|n| n > 0)).on_click(cx.listener(|this, _e, _w, cx| this.remove_found(cx)));
+        let remove = key("remove-found", tr("REMOVE"), count.is_some_and(|n| n > 0)).on_click(cx.listener(|this, _e, _w, cx| this.remove_found(cx)));
         let step = |glyph: &'static str, by: f32| {
             let id = SharedString::from(format!("sense-{glyph}"));
             let k = div().id(id).w(px(22.0)).h(px(22.0)).flex().items_center().justify_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
@@ -163,7 +149,7 @@ impl Studio {
             0 => tr("No dust found: raise Sensitivity to catch fainter specks").to_string(),
             n => trn("{n} speck of dust ringed", "{n} specks of dust ringed", n as u64),
         });
-        let keys = div().flex().gap(px(theme::SPACE_XS)).child(detect).child(remove);
+        let keys = div().flex().gap(px(theme::SPACE_SM)).child(detect).child(remove);
         let note = note.map(|n| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(n));
         Some(div().flex().flex_col().gap(px(theme::SPACE_XS)).text_size(px(theme::LABEL_SIZE)).child(sensitivity).child(keys).children(note))
     }

@@ -71,6 +71,8 @@ pub fn note(title: &str) -> Option<&'static str> {
         ),
         "Automatic" => tr("DETECT rings the specks of dust it finds, REMOVE patches each one. More Sensitivity finds fainter specks."),
         "Dust & Scratches" => tr("Paint over a speck or a scratch: a matching patch of the same photo covers it."),
+        "Sharpening" => tr("Sharpens edges without colour fringes. Halo suppression keeps a bright or dark rim from forming along them."),
+        "Chroma Denoise" => tr("Smooths the scan's colour noise; the film grain stays."),
         "Texture" => tr("Contrast at the scale of hair and fabric; the grain and the overall tone stay."),
         "Film" => tr(
             "Shoots the photo on a film: its colours, grain, halation and bloom; Shooting exposure gives it more light or less. A tungsten film \

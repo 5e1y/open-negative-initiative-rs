@@ -7,7 +7,7 @@ use crate::theme::{self, c};
 use gpui::{AnyElement, Context, CursorStyle, Pixels, Point, div, prelude::*, px};
 use oni_engine::viewport::Viewport;
 use oni_core::Command;
-use oni_params::{Hand, Mode};
+use oni_params::{Hand, Mode, Tab};
 use oni_settings::cg::Rect;
 use oni_settings::geometry::handles::{self, Handle};
 
@@ -47,6 +47,15 @@ impl Studio {
     /// The mode armed whose frame the canvas draws.
     fn framing(&self) -> Option<&'static dyn Mode> {
         self.armed_mode().filter(|m| m.hand() == Hand::Frame)
+    }
+
+    /// The ink of the canvas tool whose pane shows, ringing the card.
+    pub fn ring(&self) -> Option<u32> {
+        match self.tab {
+            Tab::Crop => Some(crate::theme::CROP),
+            Tab::Dedust => Some(crate::theme::DUST),
+            _ => None,
+        }
     }
 
     pub fn scan(&self, cx: &Context<Self>) -> Option<(f64, f64)> {
@@ -126,6 +135,23 @@ impl Studio {
     }
 
     /// One of the mode's choices beside its frame.
+    /// A canvas tool left by Done, or by Cancel with what it moves on the open photo put back as it opened: Crop's
+    /// framing, De-dust's corrections; then the tab it opened from.
+    pub fn leave_tool(&mut self, cancel: bool, cx: &mut Context<Self>) {
+        let entry = self.tool_entry.take();
+        if let Some((_, _, kept)) = entry.as_ref().filter(|(_, i, _)| cancel && *i == self.index) {
+            let mut next = self.settings().clone();
+            match self.tab {
+                Tab::Crop => next.geometry = kept.geometry,
+                _ => next.corrections = kept.corrections.clone(),
+            }
+            if next != *self.settings() {
+                self.command(Command::Write(Box::new(next)), cx);
+            }
+        }
+        self.tab_to(entry.map_or(Tab::Colour, |(from, _, _)| from), cx);
+    }
+
     pub fn choose_on_frame(&mut self, m: &'static dyn Mode, label: &str, cx: &mut Context<Self>) {
         let Some(scan) = self.scan(cx) else { return };
         if let Some(next) = m.choose(self.settings(), label, scan) {

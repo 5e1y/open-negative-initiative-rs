@@ -28,6 +28,9 @@ pub struct Studio {
     pub splitting: bool,
     /// The history column shown, and the states its keys chose, two of them compared.
     pub history_shown: bool,
+    /// The tab a canvas tool opened from, with the open photo and its settings then, whose part the tool moves Cancel
+    /// puts back.
+    pub tool_entry: Option<(Tab, usize, oni_settings::PipelineSettings)>,
     pub chosen: Vec<crate::history::Choice>,
     pub folded: HashSet<&'static str>,
     /// The open photo's folds of blocks its state decides, as the hand or a mode's step left them.
@@ -334,6 +337,9 @@ impl Studio {
     }
 
     pub fn tab_to(&mut self, tab: Tab, cx: &mut Context<Self>) {
+        if tab.is_tool() && !self.tab.is_tool() {
+            self.tool_entry = self.editing.then(|| (self.tab, self.index, self.settings().clone()));
+        }
         self.tab = tab;
         self.listing = None;
         self.arm_for_tab();

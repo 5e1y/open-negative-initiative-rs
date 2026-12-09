@@ -21,7 +21,10 @@ const VERTICAL: &str = "Vertical";
 const ROTATE: &str = "Rotate";
 const MIRROR: &str = "Mirror Horizontally";
 const MIRROR_VERTICALLY: &str = "Mirror Vertically";
+/// Laid by the Reset beside the kept size, shown while the frame is off its rest.
 const RESET: &str = "Reset";
+/// The block the turns and mirrors stand in, after Straighten.
+const TURNS: &str = "Rotate & Mirror";
 
 pub struct Crop;
 
@@ -51,7 +54,7 @@ impl Mode for Crop {
     }
 
     fn block(&self) -> &'static str {
-        "Crop"
+        "Aspect Ratio"
     }
 
     fn offered(&self, _s: &PipelineSettings) -> bool {
@@ -84,15 +87,18 @@ impl Mode for Crop {
 
     fn choices(&self, s: &PipelineSettings) -> Vec<Vec<Choice>> {
         let g = &s.geometry;
-        let ratios = RATIOS.iter().map(|(label, r)| Choice { label, on: g.ratio == *r }).collect();
+        let ratios = RATIOS.iter().map(|(label, r)| Choice { label, on: g.ratio == *r, section: None }).collect();
         // A square stands no other way up.
         let orientable = g.ratio.is_some_and(|r| r != AspectRatio::Square);
-        let vertical = orientable.then_some(Choice { label: VERTICAL, on: g.portrait });
-        let turns = vertical.into_iter().chain([Choice { label: ROTATE, on: false }]).collect();
-        // Each mirror on a row of its own: their names run long in French and Spanish.
-        let mirror = vec![Choice { label: MIRROR, on: g.mirrored }];
-        let mirror_vertically = vec![Choice { label: MIRROR_VERTICALLY, on: g.mirrored_vertically }];
-        vec![ratios, turns, mirror, mirror_vertically, vec![Choice { label: RESET, on: false }]]
+        let vertical = orientable.then(|| vec![Choice { label: VERTICAL, on: g.portrait, section: None }]);
+        let turning = |label, on| vec![Choice { label, on, section: Some(TURNS) }];
+        // Each turn on a row of its own: their names run long in French and Spanish.
+        let turns = [turning(ROTATE, false), turning(MIRROR, g.mirrored), turning(MIRROR_VERTICALLY, g.mirrored_vertically)];
+        [ratios].into_iter().chain(vertical).chain(turns).collect()
+    }
+
+    fn sections(&self) -> &'static [&'static str] {
+        &[TURNS]
     }
 
     fn choose(&self, s: &PipelineSettings, label: &str, scan: (f64, f64)) -> Option<PipelineSettings> {

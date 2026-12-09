@@ -57,6 +57,9 @@ impl Studio {
 
     /// Its key: armed, the hand's next gesture on the photo serves it; pressed again, it lets go.
     pub fn arm(&mut self, m: &'static dyn Mode, cx: &mut Context<Self>) {
+        if m.tab().is_tool() {
+            return if self.tab == m.tab() { self.leave_tool(false, cx) } else { self.tab_to(m.tab(), cx) };
+        }
         self.armed = if self.armed == Some(m.id()) { None } else { Some(m.id()) };
         self.stroke.clear();
         cx.notify();
@@ -64,6 +67,10 @@ impl Studio {
 
     /// Escape while a mode is armed from its key lets it go; whether one was. A tab's own mode stays while it shows.
     pub fn disarm(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.tab == oni_params::Tab::Dedust {
+            self.leave_tool(false, cx);
+            return true;
+        }
         if self.armed_mode().is_some_and(|m| m.hand() == Hand::Frame) {
             return false;
         }

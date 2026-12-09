@@ -59,8 +59,9 @@ fn every_mode_has_its_own_key_and_sits_first_in_its_tab() {
     ids.dedup();
     assert_eq!(ids.len(), n);
     assert_eq!(crate::blocks(Tab::Colour).first(), Some(&"Film Base"));
-    assert_eq!(crate::blocks(Tab::Crop).first(), Some(&"Crop"));
+    assert_eq!(crate::blocks(Tab::Crop), ["Aspect Ratio", "Straighten", "Rotate & Mirror"]);
     assert_eq!(riding(Tab::Crop).map(|m| m.id()), Some("crop.frame"));
+    assert_eq!(riding(Tab::Dedust).map(|m| m.id()), Some("dedust.paint"));
     // Twin: the Roll tab holds no mode, so its first block is a parameter's and nothing rides it.
     assert!(crate::blocks(Tab::Roll).first().is_some_and(|b| all().iter().all(|m| m.block() != *b)));
     assert!(riding(Tab::Roll).is_none() && riding(Tab::Colour).is_none());

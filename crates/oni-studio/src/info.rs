@@ -94,6 +94,13 @@ impl Studio {
         Some(named.map_or_else(|| (Film::new(&folders::name(&folder)), true), |film| (film, false)))
     }
 
+    /// The roll `roll_shown` last read: `lay_info` reads the marker and the photos' film before any frame draws it.
+    pub(crate) fn info_film(&self) -> Option<Film> {
+        let info = self.sides.info.as_ref()?;
+        let marked = info.marker.clone().flatten();
+        Some(marked.or_else(|| info.named.clone().flatten()).unwrap_or_else(|| Film::new(&folders::name(&info.folder))))
+    }
+
     /// The film the photos name and the folder's marker read again, as a step or another app may have moved them.
     pub fn info_stale(&mut self) {
         if let Some(info) = self.sides.info.as_mut() {
@@ -225,9 +232,7 @@ impl Studio {
     /// The column: the roll's name as its title, then its film stock, shot date, body and lens, each a section that folds.
     pub fn info_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let info = self.sides.info.as_ref()?;
-        // `lay_info` has read the marker and the photos' film before any frame draws the column.
-        let marked = info.marker.clone().flatten();
-        let film = marked.or_else(|| info.named.clone().flatten()).unwrap_or_else(|| Film::new(&folders::name(&info.folder)));
+        let film = self.info_film()?;
         let [month, day, year] = info.date.clone();
         let slash = || div().text_color(c(theme::TEXT_TERTIARY)).child("/");
         let date = div().h(px(32.0)).px(px(theme::SPACE_MD)).flex().items_center().gap(px(theme::SPACE_SM)).rounded(theme::radius_card()).bg(c(theme::CANVAS));
@@ -259,7 +264,7 @@ impl Studio {
 
     /// The roll's stock on its card: the one a hand picked, else its first photo's film type's default, said so;
     /// Change lists the stocks that type takes.
-    fn roll_stock(&self, film: &Film, mode: Option<ConversionMode>, cx: &Context<Self>) -> impl IntoElement {
+    pub(crate) fn roll_stock(&self, film: &Film, mode: Option<ConversionMode>, cx: &Context<Self>) -> impl IntoElement {
         use oni_settings::film::{default_stock_id, film_stock};
         let fallback = mode.and_then(|m| film_stock(default_stock_id(m)));
         let (kind, said) = match (film_stock(film.stock.as_deref()), fallback, mode) {

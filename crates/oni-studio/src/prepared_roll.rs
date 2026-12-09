@@ -3,8 +3,8 @@
 
 use crate::ds::self;
 use crate::studio::Studio;
-use crate::theme::{self, c};
-use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, prelude::*, px};
+use crate::theme;
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, prelude::*, px};
 use oni_i18n::tr;
 
 /// The open photo's roll: the photos prepared with it, and those of its folder that were not.
@@ -39,8 +39,7 @@ impl Studio {
         if s.mode.is_digital() {
             return None;
         }
-        let title = div().h(px(40.0)).flex().items_center().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD);
-        let mut body = div().flex().flex_col().gap(px(theme::SPACE_SM)).pb(px(theme::SPACE_MD));
+        let mut body = div().flex().flex_col().gap(px(theme::SPACE_SM));
         match &self.roll {
             None => {
                 if !s.mode.is_slide() {
@@ -66,7 +65,6 @@ impl Studio {
                 body = body.child(ds::note(said, true).into_any_element()).child(key.on_click(cx.listener(|this, _e, _w, cx| this.join_roll(cx))));
             }
         }
-        let block = div().flex().flex_col().px(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
-        Some(block.child(title.child(tr("Prepared Roll").to_string())).child(body).into_any_element())
+        Some(self.own_block("Prepared Roll", None, body, cx))
     }
 }

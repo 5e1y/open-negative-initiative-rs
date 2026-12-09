@@ -38,6 +38,9 @@ fn lit(v: u32) -> u32 {
         SELECTION => 0x007aff59,
         WARNING => 0xff9500ff,
         HAND => 0x0000000d,
+        FLAT => 0x00000008,
+        CROP => 0x17937cff,
+        DUST => 0x8e6fdfff,
         PRESSED => 0x0000001f,
         ON_FACE => 0xd9d9d9ff,
         PILL => 0xfafafaff,
@@ -115,6 +118,11 @@ pub const ICON: f32 = 16.0;
 pub const HAND: u32 = 0xffffff11;
 pub const PRESSED: u32 = 0xffffff26;
 pub const ON_FACE: u32 = 0x464646ff;
+/// A flat button's quiet face, a shade off the panel.
+pub const FLAT: u32 = 0xffffff0a;
+/// Each canvas tool's ring round the card while it is held.
+pub const CROP: u32 = 0x3fae96ff;
+pub const DUST: u32 = 0x9d7ff0ff;
 /// A keycap's socket line round its face.
 pub const SOCKET: u32 = 0x070707ff;
 pub const DESTRUCTIVE: u32 = 0xff6961ff;
@@ -178,7 +186,7 @@ mod tests {
 
     #[test]
     fn every_surface_and_ink_turns_light() {
-        let surfaces = [HAND, PRESSED, ON_FACE, PILL, SOCKET, RAIL, RAIL_LIT, DESTRUCTIVE];
+        let surfaces = [HAND, FLAT, PRESSED, ON_FACE, PILL, SOCKET, RAIL, RAIL_LIT, DESTRUCTIVE, CROP, DUST];
         for t in [CANVAS, PANEL, KEYCAP, TILE, SEPARATOR, TRACK, TEXT, TEXT_SECONDARY, TEXT_TERTIARY, SELECTED, ACCENT, SELECTION, WARNING].into_iter().chain(surfaces) {
             assert_ne!(lit(t), t, "{t:08x} keeps its dark value in the light appearance");
         }

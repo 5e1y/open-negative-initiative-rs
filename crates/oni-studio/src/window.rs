@@ -88,6 +88,7 @@ impl Studio {
                 }
             }));
         let card = crate::card::card().rounded_tr(px(0.0)).p(px(theme::CARD_PAD)).flex().child(canvas).child(self.canvas_band(cx)).children(self.presets_tab(cx));
+        let card = card.when_some(self.ring(), |d, ink| d.border_2().border_color(c(ink)));
         div()
             .flex_1()
             .min_h_0()
@@ -116,7 +117,8 @@ impl Studio {
 fn folds(preferences: &oni_engine::preferences::Preferences) -> std::collections::HashSet<&'static str> {
     let kept = |b: &str| preferences.string(&format!("{}{b}", oni_engine::folds::PREFIX));
     let all = oni_params::Tab::ALL.into_iter().flat_map(oni_params::blocks);
-    all.filter(|b| oni_engine::folds::folded(kept(b), oni_params::FOLDED.contains(b))).collect()
+    let folded = all.filter(|b| oni_engine::folds::folded(kept(b), oni_params::FOLDED.contains(b)));
+    folded.chain(crate::roll_blocks::FOLDED.into_iter().filter(|b| oni_engine::folds::folded(kept(b), true))).collect()
 }
 
 pub fn run() {
@@ -252,6 +254,7 @@ pub fn run() {
                     split: None,
                     splitting: false,
                     history_shown: false,
+                    tool_entry: None,
                     chosen: Vec::new(),
                     menus_laid: None,
                     year_last: Default::default(),

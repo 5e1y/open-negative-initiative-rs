@@ -22,14 +22,20 @@ impl Studio {
     pub fn panel(&self, cx: &Context<Self>) -> impl IntoElement {
         let mut list = div().flex().flex_col();
         if self.tab == Tab::Roll {
-            list = list.children(self.prepared_block(cx));
+            list = list.children(self.prepared_block(cx)).children(self.roll_blocks(cx));
         }
         if self.tab == Tab::Crop {
             list = list.child(self.crop_board(cx));
         }
-        for block in oni_params::blocks(self.tab) {
+        if self.tab == Tab::Dedust {
+            list = list.child(self.dedust_pane(cx));
+        }
+        for block in oni_params::blocks(self.tab).into_iter().filter(|_| self.tab != Tab::Dedust) {
             if let Some(b) = self.block(self.tab, block, cx) {
                 list = list.child(b);
+            }
+            if block == "Flat-Field" {
+                list = list.children(self.camera_matrix_block(cx));
             }
         }
         let mut root = div()
@@ -73,18 +79,22 @@ impl Studio {
     /// Roll, Colour and Details with the History's key beside them; a canvas tool's title and DONE in their place.
     fn tabs(&self, cx: &Context<Self>) -> impl IntoElement {
         let row = div().flex().items_center().gap(px(theme::SPACE_SM)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).border_b_1().border_color(c(theme::SEPARATOR));
-        if self.tab == Tab::Crop {
-            let done = ds::cap("crop-done", None, tr("Done"), true, true).on_click(cx.listener(|this, _e, _w, cx| this.tab_to(Tab::Colour, cx)));
-            return row.child(div().flex_1().child(ds::title(tr("Crop")))).child(done);
+        let glyph = if self.history_shown { "archive-open" } else { "archive" };
+        let history = div().id("history").size(px(32.0)).flex_none().flex().items_center().justify_center().rounded(theme::radius_badge()).cursor_pointer();
+        let history = history.hover(|s| s.bg(c(theme::HAND))).child(icon(glyph, theme::ICON, theme::TEXT_SECONDARY)).child(geom::probe("history"));
+        let history = history.on_click(cx.listener(|this, _e, _w, cx| this.toggle_history(cx)));
+        if self.tab.is_tool() {
+            let id = if self.tab == Tab::Crop { "crop" } else { "dedust" };
+            let done = ds::cap(format!("{id}-done"), None, tr("Done"), true, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_tool(false, cx)));
+            let cancel = ds::cap(format!("{id}-cancel"), None, tr("Cancel"), false, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_tool(true, cx)));
+            let title = div().flex_1().child(ds::title(tr(self.tab.name())));
+            return row.child(title).child(cancel).child(done).child(history);
         }
         let tabs = [Tab::Roll, Tab::Colour, Tab::Details].into_iter().map(|tab| {
             let item = ds::segment(format!("tab-{}", tab.name()), tr(tab.name()), self.tab == tab);
             item.on_click(cx.listener(move |this, _e, _w, cx| this.tab_to(tab, cx)))
         });
-        let glyph = if self.history_shown { "archive-open" } else { "archive" };
-        let history = div().id("history").size(px(32.0)).flex_none().flex().items_center().justify_center().rounded(theme::radius_badge()).cursor_pointer();
-        let history = history.hover(|s| s.bg(c(theme::HAND))).child(icon(glyph, theme::ICON, theme::TEXT_SECONDARY)).child(geom::probe("history"));
-        row.child(ds::segmented().flex_1().children(tabs)).child(history.on_click(cx.listener(|this, _e, _w, cx| this.toggle_history(cx))))
+        row.child(ds::segmented().flex_1().children(tabs)).child(history)
     }
 
     fn block(&self, tab: Tab, name: &'static str, cx: &Context<Self>) -> Option<AnyElement> {
@@ -92,7 +102,9 @@ impl Studio {
         let prefs = self.prefs;
         let shown: Vec<&'static Param> = oni_params::in_block(tab, name).filter(|p| (p.shown)(s, prefs)).collect();
         let modes: Vec<&'static dyn Mode> = oni_params::mode::in_block(tab, name).filter(|m| m.offered(s)).collect();
-        if shown.is_empty() && modes.is_empty() {
+        let sectioned = oni_params::mode::all().iter().copied().filter(|m| m.tab() == tab && m.sections().contains(&name) && m.offered(s));
+        let sectioned: Vec<&'static dyn Mode> = sectioned.collect();
+        if shown.is_empty() && modes.is_empty() && sectioned.is_empty() {
             return None;
         }
         let open = !self.block_folded(name);
@@ -109,7 +121,10 @@ impl Studio {
         if open {
             body = body.children(self.block_rows(tab, name, cx));
             for m in modes {
-                body = body.child(self.mode_keys(m, cx));
+                body = body.child(self.mode_keys(m, None, cx));
+            }
+            for m in sectioned {
+                body = body.child(self.mode_keys(m, Some(name), cx));
             }
             for p in shown {
                 body = body.child(self.param(p, cx));
@@ -213,21 +228,30 @@ impl Studio {
     }
 
     /// A mode's key, lit while armed, its pass key beside it while the photo waits on it, and what to do while armed.
-    fn mode_keys(&self, m: &'static dyn Mode, cx: &Context<Self>) -> AnyElement {
+    fn mode_keys(&self, m: &'static dyn Mode, section: Option<&'static str>, cx: &Context<Self>) -> AnyElement {
         let armed = self.armed == Some(m.id());
         let busy = self.reading == Some(m.id());
         let key = |id: String, label: &'static str, on: bool| {
             ds::key_as(id, label, if on { Tone::On } else { Tone::Keycap }, Height::Regular).px(px(theme::SPACE_SM))
         };
         if m.hand() == Hand::Frame {
-            let rows = m.choices(self.settings()).into_iter().map(|row| {
-                let keys = row.into_iter().map(|choice| {
-                    let k = key(format!("choice-{}-{}", m.id(), choice.label), tr(choice.label), choice.on);
-                    k.flex_1().on_click(cx.listener(move |this, _e, _w, cx| this.choose_on_frame(m, choice.label, cx)))
-                });
-                ds::segmented().children(keys)
+            // A row of several choices is tabs; a choice alone is a flat button the row's width.
+            let rows = m.choices(self.settings()).into_iter().filter(|row| row.first().is_some_and(|c| c.section == section)).map(|row| {
+                let id = |c: &oni_params::mode::Choice| format!("choice-{}-{}", m.id(), c.label);
+                let press = |label: &'static str| cx.listener(move |this, _e, _w, cx| this.choose_on_frame(m, label, cx));
+                if let [one] = row[..] {
+                    let glyph = match one.label {
+                        "Rotate" => Some("rotate-90"),
+                        "Mirror Horizontally" => Some("mirror"),
+                        "Mirror Vertically" => Some("mirror-vertical"),
+                        _ => None,
+                    };
+                    return ds::flat(id(&one), glyph, tr(one.label), one.on, true).on_click(press(one.label)).into_any_element();
+                }
+                let tabs = row.iter().map(|c| ds::segment(id(c), tr(c.label), c.on).on_click(press(c.label)));
+                ds::segmented().children(tabs).into_any_element()
             });
-            return div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).children(rows).into_any_element();
+            return div().flex().flex_col().gap(px(theme::SPACE_SM)).children(rows).into_any_element();
         }
         let label = if busy { "…" } else { tr(m.label()) };
         let arm = key(format!("mode-{}", m.id()), label, armed).flex_1();
@@ -237,19 +261,8 @@ impl Studio {
             row = row.child(pass.on_click(cx.listener(move |this, _e, _w, cx| this.pass(m, cx))));
         }
         let hint = ds::caption(tr(m.hint()));
-        let brush = m.brush_sizes().map(|_| {
-            let size = |glyph: &'static str, by: f64| {
-                let key = ds::key_as(format!("brush-{glyph}"), glyph, Tone::Keycap, Height::Small).w(px(theme::KEY_SMALL)).px_0();
-                key.on_click(cx.listener(move |this, _e, _w, cx| this.resize_brush(by, cx)))
-            };
-            let readout = div().text_color(c(theme::TEXT_SECONDARY)).child(format!("{:.0} px", self.prefs.brush));
-            div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE))
-                .child(div().flex_1().text_color(c(theme::TEXT)).child(text("Brush size")))
-                .child(readout)
-                .child(size("−", -crate::studio::BRUSH_STEP))
-                .child(size("+", crate::studio::BRUSH_STEP))
-        });
-        let col = div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(row).children(brush).children(self.finder_block(m, cx)).children(self.laid_list(m, cx));
+        let col = div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(row).children(self.brush_row(m, cx));
+        let col = col.children(self.finder_block(m, cx)).children(self.laid_list(m, cx));
         col.when(armed, |d| d.child(hint)).into_any_element()
     }
 

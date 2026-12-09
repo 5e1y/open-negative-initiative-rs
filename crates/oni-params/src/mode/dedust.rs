@@ -37,7 +37,7 @@ impl Mode for DeDust {
     }
 
     fn tab(&self) -> Tab {
-        Tab::Details
+        Tab::Dedust
     }
 
     fn block(&self) -> &'static str {
