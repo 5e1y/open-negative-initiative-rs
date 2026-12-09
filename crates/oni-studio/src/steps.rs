@@ -3,8 +3,8 @@
 //! `select <i>…`, `export <file or folder>` (the photo shown or the selection, no panel), `tab <name>`,
 //! `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points), `choose <label>`, `arm <mode>`,
 //! `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame shown, while a mode
-//! is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `prepare <negative|positive|bw|digital>`, `shot <png>`,
-//! `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`,
+//! `zoom <±1>`, `stocks`, `stock <key>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -34,6 +34,8 @@ pub enum Step {
     Paste,
     Zoom(i32),
     Prepare(oni_settings::ConversionMode),
+    Stock(String),
+    Stocks,
     Arm(String),
     Gesture(Vec<(f64, f64)>),
     Pass,
@@ -76,6 +78,8 @@ fn read(text: &str) -> Option<Step> {
         ["copy"] => Some(Step::Copy),
         ["paste"] => Some(Step::Paste),
         ["zoom", by] => by.parse().ok().map(Step::Zoom),
+        ["stock", id] => Some(Step::Stock(id.to_string())),
+        ["stocks"] => Some(Step::Stocks),
         ["prepare", film] => {
             use oni_settings::ConversionMode::*;
             [("negative", Negative), ("positive", Positive), ("bw", Monochrome), ("digital", Digital)].into_iter().find(|(n, _)| n == film).map(|(_, f)| Step::Prepare(f))
@@ -145,6 +149,15 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                         s.release_frame(cx);
                     }
                 });
+            }
+            Step::Stocks => {
+                let _ = studio.update(cx, |s, cx| {
+                    s.listing = Some(crate::preparing::STOCKS);
+                    cx.notify();
+                });
+            }
+            Step::Stock(id) => {
+                let _ = studio.update(cx, |s, cx| s.pick_stock(&id, cx));
             }
             Step::Prepare(film) => {
                 let _ = studio.update(cx, |s, cx| {

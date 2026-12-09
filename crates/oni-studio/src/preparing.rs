@@ -5,7 +5,7 @@ use crate::studio::Studio;
 use crate::theme::{self, c};
 use futures::StreamExt;
 use gpui::{Context, IntoElement, SharedString, div, prelude::*, px};
-use oni_app::app::prepare::{digital_base, roll_measure};
+use oni_app::app::prepare::{digital_base, prepared_on, roll_measure};
 use oni_i18n::tr;
 use oni_settings::ConversionMode;
 use std::collections::BTreeSet;
@@ -16,17 +16,41 @@ use std::sync::atomic::{AtomicBool, Ordering};
 const FILMS: [(ConversionMode, &str); 4] =
     [(ConversionMode::Negative, "Negative"), (ConversionMode::Positive, "Positive"), (ConversionMode::Monochrome, "B&W"), (ConversionMode::Digital, "Digital")];
 
-/// The roll's Prepare: the film type picked, and while a measure runs, frames read of frames and its Stop.
+/// The roll's Prepare: the film type and the stock picked, and while a measure runs, frames read of frames and its Stop.
 pub struct Prepare {
     pub film: ConversionMode,
+    pub stock: Option<String>,
     pub progress: Option<(usize, usize)>,
     pub stop: Arc<AtomicBool>,
 }
 
 impl Default for Prepare {
     fn default() -> Self {
-        Prepare { film: ConversionMode::Negative, progress: None, stop: Arc::default() }
+        Prepare { film: ConversionMode::Negative, stock: None, progress: None, stop: Arc::default() }
     }
+}
+
+/// The listing the stock's button opens.
+pub const STOCKS: &str = "prepare.stock";
+
+impl Prepare {
+    /// The stock the roll is prepared on: the one picked, else its film type's generic one.
+    pub fn stock_or_default(&self) -> Option<String> {
+        self.stock.clone().or_else(|| oni_settings::film::default_stock_id(self.film).map(str::to_string))
+    }
+}
+
+/// A stock as the screen names it, a generic one translated.
+fn named(k: &oni_settings::film::FilmStockKind) -> String {
+    if k.generic { tr(k.display_name).to_string() } else { k.display_name.to_string() }
+}
+
+/// The stocks `film` takes, under their brands, as the app's film step offers a roll never prepared.
+fn offered(film: ConversionMode) -> Vec<(&'static str, Vec<(&'static str, String)>)> {
+    let all = oni_settings::film::stocks();
+    let takes = |i: &usize| all.get(*i).filter(|k| prepared_on(k.id, film) == k.id).map(|k| (k.id, named(k)));
+    let by_brand = oni_app::stocks::every_by_brand(None).into_iter().map(|(brand, list)| (brand, list.iter().filter_map(takes).collect::<Vec<_>>()));
+    by_brand.filter(|(_, list)| !list.is_empty()).collect()
 }
 
 /// What the measure's thread says: a frame read, or the measure ended.
@@ -78,6 +102,7 @@ impl Studio {
                 .on_click(cx.listener(move |this, _e, _w, cx| this.pick_film(film, cx)))
         });
         let tabs = div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).children(films);
+        let stock = self.stock_choice(cx);
         let foot = match self.prepare.progress {
             Some((done, total)) => div()
                 .flex()
@@ -100,12 +125,74 @@ impl Studio {
             .border_color(c(theme::SEPARATOR))
             .child(div().text_size(px(theme::TITLE_SIZE)).font_weight(gpui::FontWeight::SEMIBOLD).child(tr("Prepare the Roll").to_string()))
             .child(tabs)
+            .child(stock)
             .child(foot)
     }
 
+    /// The stock's button, and the stocks the film type takes under it while it is open.
+    fn stock_choice(&self, cx: &Context<Self>) -> impl IntoElement {
+        let chosen = self.prepare.stock_or_default();
+        let all = oni_settings::film::stocks();
+        let name = all.iter().find(|k| Some(k.id) == chosen.as_deref()).map_or_else(|| "—".to_string(), named);
+        let open = self.listing == Some(STOCKS);
+        let button = div()
+            .id("prepare-stock")
+            .flex()
+            .items_center()
+            .justify_between()
+            .h(px(30.0))
+            .px(px(theme::SPACE_SM))
+            .rounded(theme::radius_badge())
+            .bg(c(theme::KEYCAP))
+            .text_size(px(theme::LABEL_SIZE))
+            .cursor_pointer()
+            .child(name)
+            .child(div().text_color(c(theme::TEXT_TERTIARY)).child(if open { "▴" } else { "▾" }))
+            .on_click(cx.listener(|this, _e, _w, cx| {
+                this.listing = if this.listing == Some(STOCKS) { None } else { Some(STOCKS) };
+                cx.notify();
+            }));
+        let mut col = div().flex().flex_col().gap(px(theme::SPACE_XS)).child(div().text_size(px(theme::LABEL_SIZE)).child(tr("Film Stock").to_string())).child(button);
+        if open {
+            let mut list = div().id("prepare-stocks").max_h(px(360.0)).overflow_y_scroll().flex().flex_col();
+            for (brand, stocks) in offered(self.prepare.film) {
+                list = list.child(div().pt(px(theme::SPACE_SM)).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(brand.to_string()));
+                for (id, name) in stocks {
+                    let on = Some(id) == chosen.as_deref();
+                    let row = div()
+                        .id(SharedString::from(format!("prepare-stock-{id}")))
+                        .h(px(26.0))
+                        .px(px(theme::SPACE_SM))
+                        .flex()
+                        .items_center()
+                        .rounded(theme::radius_badge())
+                        .text_size(px(theme::LABEL_SIZE))
+                        .cursor_pointer()
+                        .text_color(c(if on { theme::ACCENT } else { theme::TEXT }))
+                        .hover(|s| s.bg(c(theme::KEYCAP)))
+                        .child(name)
+                        .on_click(cx.listener(move |this, _e, _w, cx| this.pick_stock(id, cx)));
+                    list = list.child(row);
+                }
+            }
+            col = col.child(list);
+        }
+        col
+    }
+
+    pub fn pick_stock(&mut self, id: &str, cx: &mut Context<Self>) {
+        if self.prepare.progress.is_none() {
+            self.prepare.stock = Some(id.to_string());
+            self.listing = None;
+            cx.notify();
+        }
+    }
+
+    /// A film type pressed: the stock picked kept where that type takes it, else its generic one.
     pub fn pick_film(&mut self, film: ConversionMode, cx: &mut Context<Self>) {
         if self.prepare.progress.is_none() {
             self.prepare.film = film;
+            self.prepare.stock = self.prepare.stock.take().filter(|s| prepared_on(s, film) == s);
             cx.notify();
         }
     }
@@ -119,7 +206,7 @@ impl Studio {
         let film = self.prepare.film;
         if film == ConversionMode::Digital {
             // The studio never defers its writes, so no landing waits on one.
-            let _ = self.store.make_digital(&frames, digital_base(None));
+            let _ = self.store.make_digital(&frames, digital_base(self.prepare.stock.as_deref()));
             return self.roll_landed(cx);
         }
         let stop = Arc::new(AtomicBool::new(false));
@@ -130,7 +217,7 @@ impl Studio {
             film,
             window: oni_settings::geometry::proposal(oni_settings::cg::Rect::UNIT, false),
             mask: None,
-            stock: oni_settings::film::default_stock_id(film).map(str::to_string),
+            stock: self.prepare.stock_or_default(),
             modes: oni_core::auto::Modes::current(),
             open: None,
         };
@@ -160,7 +247,7 @@ impl Studio {
                 self.prepare.progress = None;
                 match ended.written.filter(|w| !w.is_empty()) {
                     Some(written) => {
-                        let _ = self.store.land_roll(&written, None, None);
+                        let _ = self.store.land_roll(&written, self.marker(), None);
                         self.roll_landed(cx);
                     }
                     None if !ended.stopped => {
@@ -171,6 +258,15 @@ impl Studio {
                 }
             }
         }
+    }
+
+    /// The folder marked a roll on the stock picked, as the app marks a folder it measures.
+    fn marker(&self) -> Option<oni_library::history::Marker> {
+        let folder = self.paths.first().map(|p| oni_library::paths::parent(p))?;
+        let before = oni_library::folders::roll(&folder);
+        let mut film = before.clone().unwrap_or_else(|| oni_settings::Film::new(&oni_library::paths::name(&folder)));
+        film.stock = self.prepare.stock_or_default().or(film.stock);
+        Some(oni_library::history::Marker { folder, before, after: Some(film) })
     }
 
     /// The roll landed: the tiles drawn again, and the editor on its first frame, whose film base it waits on.
