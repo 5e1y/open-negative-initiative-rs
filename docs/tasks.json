@@ -17128,5 +17128,12 @@
     "status": "done",
     "title": "oni-studio: the menus' titles follow the studio as the app's do; Hide the Panel, Mirror Horizontally, Paste to Roll",
     "detail": "The menus are laid again whenever what their titles name moves, read at each frame and compared: Undo and Redo name their step (oni_app::app::menus::step_name, now public, shared with the app), Smaller and Larger Thumbnails in the gallery and Zoom Out and In in the editor, Hide or Show the Panel, Mirror Horizontally or Unmirror, Paste Settings or Paste Settings to {count} Photos, the filter's item. New items: Hide the Panel (⌥⌘], the editor's canvas taking the whole width), Mirror Horizontally (⇧⌘M, the crop's own key) and Paste to Roll (⌥⌘V: the copy on the open photo and every photo of its roll as one step, the others rewritten off the interface thread through the store's Deferred and land_rewrite; another roll's look asked first in the app's words, the same confirm Paste Settings now shares). Seen live on three NEFs of one roll: an exposure of 1.5 copied from the first lands on all three sidecars and their tiles, the first mirrored, the panel hidden and shown again."
+  },
+  {
+    "id": 5399,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Move into a New Roll…, its undo walking the files back",
+    "detail": "Rolls > Move into a New Roll… (⇧⌘G), titled Move {count} Photos into a New Roll… for several, as the app's: the selection, or the open photo, of one folder planned off the interface thread under its earliest EXIF capture date (oni_library::relink::stamp), the app's confirm naming the folder and counting the files, then the open photo's edits written and roll_folder::carry_out run off the thread, recorded as the store's disk step (record_disk, New Roll). Photos of several folders, a photo whose original is gone or a name taken are said in the app's words. An undo or a redo whose step moved files (store.walking) runs roll_folder::walk off the thread, from the gallery or the editor, a refused walk giving its step back. The gallery follows the photos the disk moved: it lists the folder the photo shown, else the first listed photo moved, went to, the moved selection kept. Step `new-roll` (unasked). Seen live on four NEFs: two moved into 2026-12-09 and the gallery on them (1/2), ⌘Z puts them back (2/4, both still selected), ⇧⌘Z moves them again."
   }
 ]

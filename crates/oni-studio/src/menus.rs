@@ -12,7 +12,7 @@ actions!(
     studio,
     [
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
-        Silver, Bronze, Filter, PrepareRoll, ResetRoll, CopySettings, PasteSettings, SelectAll
+        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, CopySettings, PasteSettings, SelectAll
     ]
 );
 
@@ -60,6 +60,7 @@ pub fn install(cx: &mut App) {
         KeyBinding::new("cmd-alt-v", PasteToRoll, None),
         KeyBinding::new("cmd-alt-]", TogglePanel, None),
         KeyBinding::new("cmd-shift-m", Mirror, None),
+        KeyBinding::new("cmd-shift-g", NewRoll, None),
         KeyBinding::new("cmd-a", SelectAll, None),
     ]);
 }
@@ -72,6 +73,7 @@ pub fn lay(cx: &App, t: &Titles) {
     let (smaller, larger) = if t.editing { (tr("Zoom Out"), tr("Zoom In")) } else { (tr("Smaller Thumbnails"), tr("Larger Thumbnails")) };
     let panel = if t.panel_hidden { tr("Show the Panel") } else { tr("Hide the Panel") };
     let mirror = if t.mirrored { tr("Unmirror") } else { tr("Mirror Horizontally") };
+    let roll = if t.pasting > 1 { tr!("Move {count} Photos into a New Roll…", count = t.pasting) } else { tr("Move into a New Roll…").to_string() };
     let paste = if t.pasting > 1 { tr!("Paste Settings to {count} Photos", count = t.pasting) } else { tr("Paste Settings").to_string() };
     let sep = MenuItem::separator;
     cx.set_menus([
@@ -96,7 +98,7 @@ pub fn lay(cx: &App, t: &Titles) {
             item(mirror, Mirror),
         ]),
         menu(tr("Labels"), vec![item(tr("None"), NoMedal), item(tr("Gold"), Gold), item(tr("Silver"), Silver), item(tr("Bronze"), Bronze), sep(), MenuItem::action(filtered, Filter)]),
-        menu(tr("Rolls"), vec![item(tr("Prepare the Roll…"), PrepareRoll), item(tr("Reset the Roll…"), ResetRoll)]),
+        menu(tr("Rolls"), vec![item(tr("Prepare the Roll…"), PrepareRoll), item(tr("Reset the Roll…"), ResetRoll), item(roll, NewRoll)]),
         menu(tr("Settings"), vec![item(tr("Copy Settings…"), CopySettings), item(paste, PasteSettings), item(tr("Paste to Roll"), PasteToRoll)]),
     ]);
 }
@@ -129,6 +131,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Filter, _w, cx| if !this.editing { this.cycle_filter(cx) }))
             .on_action(cx.listener(|this, _: &PrepareRoll, _w, cx| this.ask_prepare(cx)))
             .on_action(cx.listener(|this, _: &ResetRoll, window, cx| this.ask_reset_roll(window, cx)))
+            .on_action(cx.listener(|this, _: &NewRoll, window, cx| this.ask_new_roll(window, cx)))
             .on_action(cx.listener(|this, _: &CopySettings, _w, _cx| this.copy_settings()))
             .on_action(cx.listener(|this, _: &PasteSettings, window, cx| this.paste_settings(window, cx)))
             .on_action(cx.listener(|this, _: &SelectAll, _w, cx| if !this.editing { this.select_all(cx) }))
@@ -165,7 +168,10 @@ impl Studio {
     /// ⌘Z and ⇧⌘Z: the open photo's step in the editor, the gallery's in the gallery.
     fn history_step(&mut self, undo: bool, cx: &mut Context<Self>) {
         match self.editing {
-            true => self.command(if undo { Command::Undo } else { Command::Redo }, cx),
+            true => {
+                self.command(if undo { Command::Undo } else { Command::Redo }, cx);
+                self.walk_handed(cx);
+            }
             false => self.gallery_step(undo, cx),
         }
     }

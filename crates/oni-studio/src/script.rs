@@ -1,17 +1,18 @@
 //! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is open.
-//! `wait <ms>`, `edit`, `back`, `hundred`, `walk <n>`, `set <parameter> <value>`,
-//! `sweep <parameter> <from> <to> <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the
-//! selection, no panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many
-//! points), `choose <label>`, `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in
-//! fractions of the frame shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`,
-//! `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on
-//! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
-//! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's),
-//! `filter` (⌃L), `unlay <i>` (the armed mode's entry taken away), `photo-flat <on|off|take|path>` (the open photo's
-//! flat-field), `reset-roll` (unasked), `join-roll`, `keys <stroke>`, `folder <path>`, `detect`, `remove-found`,
-//! `sensitivity <0-1>` (Auto De-dust), `flat <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and
+//! `wait <ms>`, `edit`, `back`, `hundred`, `walk <n>`, `set <parameter> <value>`, `sweep <parameter> <from> <to>
+//! <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the selection, no panel), `tab <name>`,
+//! `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points), `choose <label>`, `arm
+//! <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame
+//! shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `brush
+//! <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on the canvas, in fractions of
+//! it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`, `window-drag <handle 0-8> <dx> <dy>` and
+//! `window-show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's), `filter` (⌃L), `unlay <i>` (the
+//! armed mode's entry taken away), `photo-flat <on|off|take|path>` (the open photo's flat-field), `reset-roll` and
+//! `new-roll` (unasked), `join-roll`, `keys <stroke>`, `folder <path>`, `detect`, `remove-found`, `sensitivity
+//! <0-1>` (Auto De-dust), `flat <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and
 //! Flat-field), `preset-save`, `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`,
-//! `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding
+//! `quit`.
 
 use std::path::PathBuf;
 
@@ -45,6 +46,7 @@ pub enum Step {
     Filter,
     Unlay(usize),
     ResetRoll,
+    NewRoll,
     JoinRoll,
     Keys(String),
     Folder(String),
@@ -108,6 +110,7 @@ fn read(text: &str) -> Option<Step> {
         ["unlay", i] => i.parse().ok().map(Step::Unlay),
         ["detect"] => Some(Step::Detect),
         ["reset-roll"] => Some(Step::ResetRoll),
+        ["new-roll"] => Some(Step::NewRoll),
         ["join-roll"] => Some(Step::JoinRoll),
         ["keys", keys] => Some(Step::Keys(keys.to_string())),
         ["folder", path] => Some(Step::Folder(path.to_string())),

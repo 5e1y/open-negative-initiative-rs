@@ -68,6 +68,9 @@ impl Studio {
     /// drawn again.
     pub fn gallery_step(&mut self, undo: bool, cx: &mut Context<Self>) {
         if undo { self.store.undo() } else { self.store.redo() };
+        if self.walk_handed(cx) {
+            return;
+        }
         self.notice = self.store.failure.take().or(self.notice.take());
         let history = self.store.history();
         let touched = if undo { history.redo_paths() } else { history.undo_paths() };
