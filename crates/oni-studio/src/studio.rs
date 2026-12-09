@@ -30,6 +30,8 @@ pub struct Studio {
     pub history_shown: bool,
     /// The tab a canvas tool opened from, with the open photo and its settings then, whose part the tool moves Cancel
     /// puts back.
+    /// The channel More Colour Settings shows, 0 for red.
+    pub channel_tab: usize,
     pub tool_entry: Option<(Tab, usize, oni_settings::PipelineSettings)>,
     pub chosen: Vec<crate::history::Choice>,
     pub folded: HashSet<&'static str>,

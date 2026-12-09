@@ -108,7 +108,7 @@ impl Studio {
             return None;
         }
         let open = !self.block_folded(name);
-        let moved = shown.iter().any(|p| p.slider().is_some_and(|k| p.rest(s, Modes::current()).is_some_and(|r| (k.knob.get(s) - r).abs() > 1e-6)));
+        let moved = shown.iter().any(|p| moved(p, s));
         let reset = ds::mini(format!("reset-{name}"), None, Some(text("Reset")), true).on_click(cx.listener(move |this, _e, _w, cx| {
             cx.stop_propagation();
             this.reset_block(tab, name, cx);
@@ -126,7 +126,9 @@ impl Studio {
             for m in sectioned {
                 body = body.child(self.mode_keys(m, Some(name), cx));
             }
-            for p in shown {
+            let (tabs, laid) = self.channel_split(&shown, cx);
+            body = body.children(tabs);
+            for p in laid {
                 body = body.child(self.param(p, cx));
             }
         }
@@ -179,7 +181,7 @@ impl Studio {
         travel = travel.child(div().absolute().top_0().left(relative(at)).child(knob.flex().items_center().justify_center().gap(px(theme::SPACE_XS)).child(grip()).child(grip())));
         let area = div().id(SharedString::from(format!("track-{id}"))).relative().flex_1().h(px(height)).cursor_pointer().child(ground).child(travel);
         let area = area.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)));
-        let head = div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE));
+        let head = div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).line_height(px(theme::LABEL_LINE));
         let head = head.child(div().flex_1().text_color(c(theme::TEXT)).child(text(p.label)));
         let head = head.child(div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(readout));
         let line = div().flex().items_center().gap(px(theme::SPACE_SM)).mt(px(theme::SPACE_XS));
@@ -334,4 +336,9 @@ fn ends(axis: Axis) -> (Hsla, Hsla) {
         Axis::Warmth => (soft(0x0a84ffff), soft(0xffd60aff)),
         Axis::Tint => (soft(0x30d158ff), soft(0xff00ffff)),
     }
+}
+
+/// Whether a slider stands off its rest on the photo.
+pub fn moved(p: &Param, s: &oni_settings::PipelineSettings) -> bool {
+    p.slider().is_some_and(|k| p.rest(s, Modes::current()).is_some_and(|r| (k.knob.get(s) - r).abs() > 1e-6))
 }

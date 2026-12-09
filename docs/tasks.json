@@ -17784,5 +17784,12 @@
     "status": "done",
     "title": "Studio: the export as the app lays it, a mode of the window",
     "detail": "Export no longer opens a sheet over the window: the bar steps away, the card shows the open photo at its framed shape with its pixels under it (or the selection's tiles), the artist and copyright on a card beside it, and the export's column on the right: its title and the file's name, Presets as a picker whose menu lists the built-in and saved ones, Format, Colour space, Compression, Size, HDR, the facts (pixels, bit depth), then Cancel and Export. The design system shares one picker pill, one pane section and one facts list; tabs sit tighter so five fit the column."
+  },
+  {
+    "id": 5467,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the gallery opens on no selection, More Colour Settings one channel at a time, slider rows as tight as the app's",
+    "detail": "The gallery starts with nothing selected, as the app does, so Add Folder takes the accent and Export, Reset and Trash wait for a photo; the project flow picks its first photo itself. More Colour Settings lays R, G and B tabs over one channel's four sliders, a dot on a channel moved; a slider's label line is 16 points, so its rows step 54 points as the app's."
   }
 ]

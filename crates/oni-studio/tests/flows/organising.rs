@@ -275,6 +275,7 @@ fn photos_dragged_onto_a_project_join_it_and_a_press_alone_narrows_the_selection
     common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
     let steps = [
         "wait 2500",
+        "select 0",
         "project new",
         "wait 300",
         "select 1 2",
