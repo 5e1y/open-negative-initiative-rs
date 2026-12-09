@@ -3,10 +3,10 @@
 use crate::canvas::{CanvasView, Renderer};
 use crate::studio::{self, Studio};
 use crate::theme::{self, c};
-use crate::{eyes, shot};
+use crate::{eyes, geom, steps};
 use futures::StreamExt;
 use gpui::{
-    App, AppContext, Bounds, Context, IntoElement, Render, SharedString, StyleRefinement, TitlebarOptions, Window, WindowBackgroundAppearance,
+    App, AppContext, Bounds, MouseButton, Context, IntoElement, Render, SharedString, StyleRefinement, TitlebarOptions, Window, WindowBackgroundAppearance,
     WindowBounds, WindowOptions, div, point, prelude::*, px, size,
 };
 use oni_core::{Archive, Command, EditorStore};
@@ -115,7 +115,19 @@ impl Render for Studio {
                     .flex_1()
                     .min_h_0()
                     .flex()
-                    .child(self.canvas.clone().cached(StyleRefinement::default().flex_1().h_full()))
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .h_full()
+                            .on_mouse_down(MouseButton::Left, cx.listener(Studio::canvas_down))
+                            .on_mouse_move(cx.listener(Studio::canvas_move))
+                            .on_mouse_up(MouseButton::Left, cx.listener(Studio::canvas_up))
+                            .on_scroll(cx.listener(Studio::canvas_scroll))
+                            .on_pinch(cx.listener(Studio::canvas_pinch))
+                            .child(self.canvas.clone().cached(StyleRefinement::default().size_full()))
+                            .child(geom::probe("canvas")),
+                    )
                     .child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx))),
             )
     }
@@ -161,21 +173,19 @@ pub fn run() {
                 let resized: Rc<dyn Fn((u32, u32), &mut App)> = Rc::new(move |_, cx| {
                     let _ = weak.update(cx, |s, _| s.offer());
                 });
-                let canvas = cx.new(|_| CanvasView { shown: None, size: size.clone(), resized });
-                let shown = canvas.downgrade();
-                // `ONI_STUDIO_SHOT` names a PNG the window is written to once its first render has settled.
-                let mut shot = std::env::var_os("ONI_STUDIO_SHOT").map(PathBuf::from);
-                cx.spawn(async move |_, cx| {
+                let canvas = cx.new(|_| CanvasView { shown: None, size: size.clone(), resized, landings: Vec::new() });
+                let (shown, scripted) = (canvas.downgrade(), canvas.clone());
+                let mut steps = Some(steps::asked());
+                cx.spawn(async move |studio, cx| {
                     while let Some(l) = landed_rx.next().await {
                         match l {
                             Ok(l) => {
                                 if shown.update(cx, |c, cx| c.landed(l, cx)).is_err() {
                                     break;
                                 }
-                                if let Some(path) = shot.take() {
-                                    cx.background_executor().timer(std::time::Duration::from_millis(800)).await;
-                                    shot::take(path, std::env::var("ONI_STUDIO_QUIT").is_ok_and(|v| v == "1"));
-                                    let _ = shown.update(cx, |_, cx| cx.notify());
+                                if let Some(steps) = steps.take().filter(|s| !s.is_empty()) {
+                                    let (studio, canvas) = (studio.clone(), scripted.clone());
+                                    cx.spawn(async move |cx| steps::run(steps, studio, canvas, cx).await).detach();
                                 }
                             }
                             Err(e) => eprintln!("render: {}", eyes::said(&e)),
@@ -201,6 +211,8 @@ pub fn run() {
                     reading: None,
                     notice: None,
                     prefs,
+                    viewport: Default::default(),
+                    grab: None,
                 };
                 studio.open(cx);
                 studio

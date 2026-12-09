@@ -16827,5 +16827,12 @@
     "status": "done",
     "title": "An automation lays its own opening: the balance's moves into its parameter",
     "detail": "oni_params::Automation gains opening(eyes, path, settings) -> Opening (Stays, Lays, Reads): what it lays as a photo opens, on what is kept for it, or that it waits on a reading. Auto White Balance's five choices answer it with oni_core::balance::opened, the choice a photo opens on split out as balance::opening_choice (behaviour unchanged), so a photo never balanced opens on Settings' choice, Auto Soft by default, its reading laid unrecorded as it lands. oni-studio opens every photo through the registry's automations, reads Settings' automatic modes and the enlarger's C, M, Y choice from its support folder's preferences. Check: oni-params a_photo_never_balanced_opens_on_settings_choice_laid_by_that_choice_alone (one choice lays, Soft waits on a reading when none is kept; twin: a photo the hand balanced stays)."
+  },
+  {
+    "id": 5356,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: zoom, pan and the full resolution; scripted runs and a slider sweep bench",
+    "detail": "The canvas pans under a drag or a trackpad, zooms under a wheel, ⌘ with a trackpad or a pinch about the pointer, and a double click lands on 100 % and back on fit (oni_app::viewport, the app's own rules); the picture shown moves at once, its render following. A view reading past the preview's pixels shows it stretched, then the render thread decodes the full resolution (render::decode_full, Engine::full), keeps it under its reading and renders again. The open photo's decode is kept by path and reading, so a reading changed decodes again. ONI_STUDIO_STEPS scripts a run (wait, hundred, walk, set, sweep, shot, quit) for checks and benches; sweep moves a slider at 120 Hz and says how many renders landed, how far apart and how long after the last step. Measured on roll #8 at 100 % on a 3200 × 2000 canvas, dev profile: 117 to 120 renders for 121 steps, 10 ms apart, worst 20 ms."
   }
 ]

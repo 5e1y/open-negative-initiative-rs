@@ -12,7 +12,7 @@ use objc2_core_video::{
 use objc2_metal::{MTLDevice, MTLPixelFormat, MTLStorageMode, MTLTextureDescriptor, MTLTextureType, MTLTextureUsage};
 use oni_app::display::{self, Params, Screen};
 use oni_app::render::{self, Device, Engine, Negative, Reading, View};
-use oni_app::viewport::Viewport;
+use oni_app::viewport::{self, Viewport};
 use oni_settings::PipelineSettings;
 use std::path::Path;
 use std::sync::{Arc, Condvar, Mutex};
@@ -33,10 +33,12 @@ pub struct Job {
     pub viewport: Viewport,
 }
 
-/// A render landed: where it lies on the canvas, in drawable pixels, and the buffer holding it.
+/// A render landed: where it lies on the canvas, in drawable pixels, the buffer holding it, and the shown image's size
+/// in full-resolution pixels, which the viewport reasons on.
 pub struct Landed {
     pub buffer: Buffer,
     pub placed: (f64, f64, f64, f64),
+    pub full: (f64, f64),
 }
 
 /// The latest job waiting, one at a time: a render in flight, the latest behind it, every older one dropped.
@@ -76,8 +78,17 @@ impl Renderer {
                         }
                         held.take().expect("a job")
                     };
-                    if landed.unbounded_send(gpu.render(seq, &job)).is_err() {
+                    let rendered = gpu.render(seq, &job);
+                    let short = matches!(rendered, Ok((_, true)));
+                    if landed.unbounded_send(rendered.map(|(l, _)| l)).is_err() {
                         return;
+                    }
+                    // A view past the preview's pixels shows it stretched until the full resolution is built, then again.
+                    if short && thread_slot.job.lock().expect("slot").is_none() {
+                        let again = gpu.build_whole(&job).and_then(|()| gpu.render(seq, &job)).map(|(l, _)| l);
+                        if landed.unbounded_send(again).is_err() {
+                            return;
+                        }
                     }
                 }
             })
@@ -111,7 +122,9 @@ struct Gpu {
     device: Device,
     engine: render::Shared,
     display: display::Gpu,
-    open: Option<(String, Arc<Negative>)>,
+    open: Option<(String, Reading, Arc<Negative>)>,
+    /// The open photo's full resolution once a view reads past its preview, by the reading it was decoded under.
+    whole: Option<(String, Reading, oni_graph::Source)>,
     ring: Vec<Target>,
     ring_size: (u32, u32),
     next: usize,
@@ -122,25 +135,32 @@ impl Gpu {
         let device = Device::open()?;
         let engine = Engine::shared(&device);
         let display = display::Gpu::writing(&device.device, wgpu::TextureFormat::Bgra8Unorm);
-        Ok(Gpu { device, engine, display, open: None, ring: Vec::new(), ring_size: (0, 0), next: 0 })
+        Ok(Gpu { device, engine, display, open: None, whole: None, ring: Vec::new(), ring_size: (0, 0), next: 0 })
     }
 
-    /// The photo decoded and laid on the GPU once, kept while the jobs name it.
+    /// The photo decoded and laid on the GPU once, kept while the jobs name it under the same reading.
     fn negative(&mut self, job: &Job) -> Result<Arc<Negative>, String> {
-        if let Some((path, n)) = &self.open
+        let reading = Reading::of(&job.settings);
+        if let Some((path, read, n)) = &self.open
             && *path == job.path
+            && *read == reading
         {
             return Ok(n.clone());
         }
-        let decoded = render::decode(Path::new(&job.path), Reading::of(&job.settings))?;
+        let decoded = render::decode(Path::new(&job.path), reading.clone())?;
         let negative = Arc::new(self.engine.prepare(decoded)?);
-        self.open = Some((job.path.clone(), negative.clone()));
+        self.open = Some((job.path.clone(), reading, negative.clone()));
         Ok(negative)
     }
 
-    fn render(&mut self, seq: u64, job: &Job) -> Result<Landed, String> {
+    /// The job rendered and encoded, and whether it shows the preview stretched past its pixels for want of the full
+    /// resolution.
+    fn render(&mut self, seq: u64, job: &Job) -> Result<(Landed, bool), String> {
         let negative = self.negative(job)?;
-        let view = View { viewport: job.viewport, size: (f64::from(job.size.0), f64::from(job.size.1)), full: None, coarse: false };
+        let reading = Reading::of(&job.settings);
+        let whole = self.whole.as_ref().filter(|(p, r, _)| *p == job.path && *r == reading).map(|(.., w)| w.clone());
+        let size = (f64::from(job.size.0), f64::from(job.size.1));
+        let view = View { viewport: job.viewport, size, full: whole.clone(), coarse: false };
         let (source, placed) = self.engine.lock()?.resident(&negative, &job.settings, Some(&view))?;
         let e = source.extent();
         let (buffer, texture) = self.target((e.w, e.h))?;
@@ -148,8 +168,20 @@ impl Gpu {
         let view = source.view().ok_or("a resident render is one texture")?;
         self.display.run(&self.device.device, &self.device.queue, view, &k, &texture);
         let _ = self.device.device.poll(wgpu::PollType::wait_indefinitely());
-        let placed = placed.map_or((0.0, 0.0, f64::from(e.w), f64::from(e.h)), |p| (p.x, p.y, p.width, p.height));
-        Ok(Landed { buffer, placed })
+        let (w, h) = (f64::from(e.w), f64::from(e.h));
+        let Some(p) = placed else { return Ok((Landed { buffer, placed: (0.0, 0.0, w, h), full: (w, h) }, false)) };
+        let ratio = f64::from(negative.size().0) / negative.full_width;
+        let short = whole.is_none() && viewport::enlarged(job.viewport.effective_scale(p.full, size), ratio, p.at_full_resolution);
+        Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full }, short))
+    }
+
+    /// The job's photo decoded whole and laid on the GPU, kept while its jobs name it under the same reading.
+    fn build_whole(&mut self, job: &Job) -> Result<(), String> {
+        let reading = Reading::of(&job.settings);
+        let decoded = render::decode_full(Path::new(&job.path), reading.clone())?;
+        let whole = self.engine.lock()?.full(decoded)?;
+        self.whole = Some((job.path.clone(), reading, whole));
+        Ok(())
     }
 
     /// The next of three targets of `size`: one shown, one perhaps still read by a frame in flight, one written.
@@ -223,11 +255,14 @@ pub struct CanvasView {
     pub size: std::rc::Rc<std::cell::Cell<((u32, u32), f32)>>,
     /// Called on the interface thread when the canvas's size changes.
     pub resized: std::rc::Rc<dyn Fn((u32, u32), &mut gpui::App)>,
+    /// When each render landed, which the benches read.
+    pub landings: Vec<std::time::Instant>,
 }
 
 impl CanvasView {
     pub fn landed(&mut self, l: Landed, cx: &mut Context<Self>) {
         self.shown = Some(l);
+        self.landings.push(std::time::Instant::now());
         cx.notify();
     }
 }

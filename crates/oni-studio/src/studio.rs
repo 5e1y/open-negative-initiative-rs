@@ -4,7 +4,8 @@
 use crate::canvas::{CanvasView, Job, Renderer};
 use crate::eyes::{self, Reader};
 use crate::geom;
-use gpui::{Context, Entity, FocusHandle, KeyDownEvent, MouseDownEvent, Pixels, Window};
+use gpui::{Context, Entity, FocusHandle, KeyDownEvent, MouseDownEvent, Pixels, Point, Window};
+use oni_app::viewport::Viewport;
 use oni_core::auto::Modes;
 use oni_core::{Command, EditorStore};
 use oni_params::{Automation, Opening, Prefs, Tab};
@@ -32,6 +33,10 @@ pub struct Studio {
     pub notice: Option<String>,
     /// The choices Settings holds that a parameter's showing reads.
     pub prefs: Prefs,
+    /// The part of the photo the canvas shows.
+    pub viewport: Viewport,
+    /// Where a hand pressed on the canvas last, in window points, while it pans.
+    pub grab: Option<Point<Pixels>>,
 }
 
 impl Studio {
@@ -49,7 +54,7 @@ impl Studio {
             path: self.path().to_string(),
             settings: self.settings().clone(),
             size: self.size.get().0,
-            viewport: oni_app::viewport::Viewport::default(),
+            viewport: self.viewport,
         });
     }
 
@@ -69,6 +74,7 @@ impl Studio {
         }
         self.index = next;
         self.reading = None;
+        self.viewport.next_photo(false);
         self.open(cx);
     }
 

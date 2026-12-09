@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 /// The next frame drawn written to `path`, BGRA turned to RGBA; the process ends once written when `quit`.
-pub fn take(path: PathBuf, quit: bool) {
+pub fn take(path: PathBuf, done: impl FnOnce() + Send + 'static) {
     gpui_apple::metal_renderer::request_snapshot(Box::new(move |w, h, bgra| {
         let rgba: Vec<u8> = bgra.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0], p[3]]).collect();
         let written = std::fs::File::create(&path).map_err(|e| e.to_string()).and_then(|f| {
@@ -16,8 +16,6 @@ pub fn take(path: PathBuf, quit: bool) {
         if let Err(e) = written {
             eprintln!("shot: {e}");
         }
-        if quit {
-            std::process::exit(0);
-        }
+        done();
     }));
 }

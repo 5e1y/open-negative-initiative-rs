@@ -6550,6 +6550,7 @@ dependencies = [
  "oni-app",
  "oni-core",
  "oni-decode",
+ "oni-graph",
  "oni-i18n",
  "oni-params",
  "oni-settings",

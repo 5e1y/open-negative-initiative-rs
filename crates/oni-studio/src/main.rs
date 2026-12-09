@@ -12,9 +12,13 @@ mod eyes;
 #[cfg(target_os = "macos")]
 mod geom;
 #[cfg(target_os = "macos")]
+mod navigate;
+#[cfg(target_os = "macos")]
 mod panel;
 #[cfg(target_os = "macos")]
 mod shot;
+#[cfg(target_os = "macos")]
+mod steps;
 #[cfg(target_os = "macos")]
 mod studio;
 #[cfg(target_os = "macos")]

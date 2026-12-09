@@ -1,0 +1,120 @@
+//! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the first render lands.
+//! `wait <ms>`, `hundred`, `walk <n>`, `set <parameter> <value>`, `sweep <parameter> <from> <to> <notches>`, `shot <png>`,
+//! `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+
+use crate::canvas::CanvasView;
+use crate::shot;
+use crate::studio::Studio;
+use gpui::{AsyncApp, Entity, WeakEntity};
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+pub enum Step {
+    Wait(u64),
+    Hundred,
+    Walk(isize),
+    Set(String, f32),
+    Sweep(String, f32, f32, u32),
+    Shot(PathBuf),
+    Quit,
+}
+
+/// The steps the environment asks for; a step it cannot read is said and left out.
+pub fn asked() -> Vec<Step> {
+    let mut steps: Vec<Step> = std::env::var("ONI_STUDIO_STEPS").unwrap_or_default().split(';').filter_map(read).collect();
+    if let Some(path) = std::env::var_os("ONI_STUDIO_SHOT") {
+        steps.extend([Step::Wait(800), Step::Shot(path.into())]);
+    }
+    if std::env::var("ONI_STUDIO_QUIT").is_ok_and(|v| v == "1") {
+        steps.push(Step::Quit);
+    }
+    steps
+}
+
+fn read(text: &str) -> Option<Step> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let number = |i: usize| words.get(i).and_then(|w| w.parse::<f32>().ok());
+    let step = match words.as_slice() {
+        [] => return None,
+        ["wait", ms] => ms.parse().ok().map(Step::Wait),
+        ["hundred"] => Some(Step::Hundred),
+        ["walk", n] => n.parse().ok().map(Step::Walk),
+        ["set", id, _] => number(2).map(|v| Step::Set(id.to_string(), v)),
+        ["sweep", id, _, _, n] => number(2).zip(number(3)).zip(n.parse().ok()).map(|((a, b), n)| Step::Sweep(id.to_string(), a, b, n)),
+        ["shot", path] => Some(Step::Shot(PathBuf::from(path))),
+        ["quit"] => Some(Step::Quit),
+        _ => None,
+    };
+    if step.is_none() {
+        eprintln!("steps: “{}” is not a step", text.trim());
+    }
+    step
+}
+
+/// The steps run in turn on the window's studio and canvas.
+pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<CanvasView>, cx: &mut AsyncApp) {
+    let pause = |ms: u64, cx: &mut AsyncApp| cx.background_executor().timer(Duration::from_millis(ms));
+    for step in steps {
+        match step {
+            Step::Wait(ms) => pause(ms, cx).await,
+            Step::Hundred => {
+                let _ = studio.update(cx, |s, cx| s.hundred(cx));
+            }
+            Step::Walk(n) => {
+                let _ = studio.update(cx, |s, cx| s.walk(n, cx));
+            }
+            Step::Set(id, v) => {
+                let _ = studio.update(cx, |s, cx| s.set(&id, v, cx));
+            }
+            Step::Sweep(id, from, to, notches) => sweep(&studio, &canvas, (&id, from, to, notches), cx).await,
+            Step::Shot(path) => {
+                let (tx, rx) = futures::channel::oneshot::channel();
+                shot::take(path, move || {
+                    let _ = tx.send(());
+                });
+                let _ = studio.update(cx, |_, cx| cx.notify());
+                let _ = rx.await;
+            }
+            Step::Quit => {
+                cx.update(|cx| cx.quit());
+                return;
+            }
+        }
+    }
+}
+
+/// A hand moving `id` from `from` to `to` over `notches` steps, one a 120 Hz frame, then the renders it landed: how many,
+/// how far apart, and the time from the last step to its picture.
+async fn sweep(studio: &WeakEntity<Studio>, canvas: &Entity<CanvasView>, (id, from, to, notches): (&str, f32, f32, u32), cx: &mut AsyncApp) {
+    let landings = |cx: &mut AsyncApp| canvas.read_with(cx, |c, _| c.landings.clone());
+    let before = landings(cx);
+    let (started, mut last) = (Instant::now(), Instant::now());
+    for i in 0..=notches {
+        let v = from + (to - from) * i as f32 / notches.max(1) as f32;
+        let _ = studio.update(cx, |s, cx| s.set(id, v, cx));
+        last = Instant::now();
+        cx.background_executor().timer(Duration::from_micros(8_333)).await;
+    }
+    // The renders still in flight land; the sweep is over once none has landed for half a second.
+    let mut seen = before.len();
+    loop {
+        cx.background_executor().timer(Duration::from_millis(500)).await;
+        let now = landings(cx);
+        if now.len() == seen {
+            break;
+        }
+        seen = now.len();
+    }
+    let all = landings(cx);
+    let landed: Vec<Instant> = all[before.len()..].to_vec();
+    let gaps: Vec<f64> = landed.windows(2).map(|w| (w[1] - w[0]).as_secs_f64() * 1000.0).collect();
+    let mean = gaps.iter().sum::<f64>() / gaps.len().max(1) as f64;
+    let worst = gaps.iter().copied().fold(0.0, f64::max);
+    let tail = landed.last().map_or(f64::NAN, |l| l.saturating_duration_since(last).as_secs_f64() * 1000.0);
+    eprintln!(
+        "sweep {id}: {} steps in {:.0} ms, {} renders landed, {mean:.1} ms apart (worst {worst:.1}), the last {tail:.1} ms after the last step",
+        notches + 1,
+        (last - started).as_secs_f64() * 1000.0,
+        landed.len()
+    );
+}

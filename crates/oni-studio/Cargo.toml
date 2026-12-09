@@ -16,6 +16,7 @@ path = "src/main.rs"
 oni-app = { path = "../oni-app" }
 oni-core = { path = "../oni-core" }
 oni-decode = { path = "../oni-decode" }
+oni-graph = { path = "../oni-graph" }
 oni-i18n = { path = "../oni-i18n" }
 oni-params = { path = "../oni-params" }
 oni-settings.workspace = true
