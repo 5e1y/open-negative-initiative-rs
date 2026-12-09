@@ -9,7 +9,7 @@ mod registry;
 pub mod rest;
 pub mod stage;
 
-pub use automation::{Automation, Eyes, Finding};
+pub use automation::{Automation, Eyes, Finding, Opening};
 pub use control::{Bend, Choice, Control, Entry, Notches, Slider};
 pub use formula::Formula;
 pub use readout::{Axis, Readout, Unit, number};
@@ -106,6 +106,11 @@ static PARAMS: LazyLock<Vec<Param>> = LazyLock::new(registry::all);
 /// Every parameter, in the panel's order.
 pub fn all() -> &'static [Param] {
     &PARAMS
+}
+
+/// Every automation of every parameter, in the registry's order.
+pub fn automations() -> impl Iterator<Item = &'static dyn Automation> {
+    all().iter().flat_map(|p| p.automations.iter().map(|a| a.as_ref()))
 }
 
 pub fn get(id: &str) -> Option<&'static Param> {

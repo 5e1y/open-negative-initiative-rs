@@ -16820,5 +16820,12 @@
     "status": "done",
     "title": "The editor on GPUI: oni-studio, its canvas in place, its panel laid from oni-params",
     "detail": "crates/oni-studio: a GPUI window (gpui-pre 0.3.16) whose canvas is rendered by ONI's own engine (oni_app::render, the same resident render and display kernel as the app) on a thread of its own, one job in flight and the latest waiting, and encoded straight into an IOSurface GPUI samples where it lies, no copy; its panel is laid from the registry: tabs, folding blocks, sliders with fill from the rest, notches, double click to the rest, − and + keys, choices listed by group, automation keys read off the interface thread through the app's reader. The store is oni_core's EditorStore (undo, redo, sidecars written as the app writes them); ← and → walk the roll. Core Video lays a pixel buffer on an IOSurface in BGRA alone, so oni_app::display::Gpu::writing writes Bgra8Unorm and oni-graph asks BGRA8UNORM_STORAGE where the adapter has it; the app's own canvas is unchanged. vendor/gpui-pre-apple samples a BGRA surface and hands a drawn frame back as bytes (ONI_STUDIO_SHOT). oni-studio stays out of oni-hack (hakari traversal and final excludes). Check: canvas_tests::the_canvas_holds_the_bytes_the_app_s_display_kernel_writes (byte for byte, on a ramp past both ends and clear texels; twin: the bytes read as they lie differ)."
+  },
+  {
+    "id": 5355,
+    "type": "feature",
+    "status": "done",
+    "title": "An automation lays its own opening: the balance's moves into its parameter",
+    "detail": "oni_params::Automation gains opening(eyes, path, settings) -> Opening (Stays, Lays, Reads): what it lays as a photo opens, on what is kept for it, or that it waits on a reading. Auto White Balance's five choices answer it with oni_core::balance::opened, the choice a photo opens on split out as balance::opening_choice (behaviour unchanged), so a photo never balanced opens on Settings' choice, Auto Soft by default, its reading laid unrecorded as it lands. oni-studio opens every photo through the registry's automations, reads Settings' automatic modes and the enlarger's C, M, Y choice from its support folder's preferences. Check: oni-params a_photo_never_balanced_opens_on_settings_choice_laid_by_that_choice_alone (one choice lays, Soft waits on a reading when none is kept; twin: a photo the hand balanced stays)."
   }
 ]

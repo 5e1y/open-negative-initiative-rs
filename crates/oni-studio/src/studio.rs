@@ -7,7 +7,7 @@ use crate::geom;
 use gpui::{Context, Entity, FocusHandle, KeyDownEvent, MouseDownEvent, Pixels, Window};
 use oni_core::auto::Modes;
 use oni_core::{Command, EditorStore};
-use oni_params::{Automation, Tab};
+use oni_params::{Automation, Opening, Prefs, Tab};
 use oni_settings::PipelineSettings;
 use std::cell::Cell;
 use std::collections::HashSet;
@@ -30,6 +30,8 @@ pub struct Studio {
     /// The automation reading the photo, its key shown busy.
     pub reading: Option<&'static str>,
     pub notice: Option<String>,
+    /// The choices Settings holds that a parameter's showing reads.
+    pub prefs: Prefs,
 }
 
 impl Studio {
@@ -67,12 +69,56 @@ impl Studio {
         }
         self.index = next;
         self.reading = None;
+        self.open(cx);
+    }
+
+    /// The photo at `index` opened, each automation laying what it lays as a photo opens on what is kept for it, those
+    /// waiting on a reading read off the interface thread and laid as they land.
+    pub fn open(&mut self, cx: &mut Context<Self>) {
         let path = self.path().to_string();
-        if let Err(e) = self.store.open(&path) {
-            self.notice = Some(eyes::said(&e.to_string()));
+        let mut waiting = Vec::new();
+        let opened = self.store.open_adjusted(&path, |s| {
+            for a in oni_params::automations() {
+                match a.opening(&Reader, &path, s) {
+                    Opening::Lays(next) => *s = next,
+                    Opening::Reads => waiting.push(a),
+                    Opening::Stays => {}
+                }
+            }
+        });
+        self.notice = opened.err().map(|e| eyes::said(&e.to_string()));
+        for a in waiting {
+            self.read_for_opening(a, cx);
         }
         self.offer();
         cx.notify();
+    }
+
+    /// `a`'s reading for the photo just opened, laid unrecorded once it lands on the photo still open as it was read.
+    fn read_for_opening(&mut self, a: &'static dyn Automation, cx: &mut Context<Self>) {
+        let (path, s) = (self.path().to_string(), self.settings().clone());
+        let (tx, rx) = futures::channel::oneshot::channel();
+        std::thread::Builder::new()
+            .name("opening".into())
+            .spawn(move || {
+                let _ = tx.send(a.read(&Reader, &path, &s).map(|_| (path, s)));
+            })
+            .expect("opening thread");
+        cx.spawn(async move |this, cx| {
+            let Ok(Some((path, read_on))) = rx.await else { return };
+            let _ = this.update(cx, |this, cx| {
+                if this.path() != path || *this.settings() != read_on {
+                    return;
+                }
+                // The balance is the one automation whose opening waits on a reading; its laying is no step.
+                if let Opening::Lays(next) = a.opening(&Reader, &path, &read_on) {
+                    this.store.lay_read_balance(&path, &next);
+                    this.offer();
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     fn slider_of(id: &str) -> Option<&'static oni_params::Slider> {

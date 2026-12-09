@@ -11,6 +11,10 @@ impl Eyes for Reader {
         oni_app::measuring::measured(path, s)
     }
 
+    fn kept_balance(&self, path: &str, s: &PipelineSettings) -> Option<Outcome> {
+        oni_app::measuring::kept(path, s)
+    }
+
     fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32> {
         oni_app::measuring::white_point(path, s)
     }

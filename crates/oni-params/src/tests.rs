@@ -39,3 +39,47 @@ fn a_track_lays_back_the_value_it_shows() {
     let s2 = black.knob.set(&s, 0.1);
     assert!((black.at(&s2, 1.0 - black.position(&s2, 0.1)) - 0.1).abs() > 1e-3);
 }
+
+/// Eyes that see one balance kept for every photo, or none.
+struct Held(Option<oni_core::balance::Outcome>);
+
+impl Eyes for Held {
+    fn balance(&self, _: &str, _: &PipelineSettings) -> Option<oni_core::balance::Outcome> {
+        self.0.clone()
+    }
+
+    fn kept_balance(&self, _: &str, _: &PipelineSettings) -> Option<oni_core::balance::Outcome> {
+        self.0.clone()
+    }
+
+    fn white_point(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
+        None
+    }
+}
+
+#[test]
+fn a_photo_never_balanced_opens_on_settings_choice_laid_by_that_choice_alone() {
+    use oni_core::balance::{Auto, Outcome};
+    Modes { white: false, balance: Some(Auto::Soft) }.make_current();
+    let s = PipelineSettings::rest(ConversionMode::Negative, true);
+    let read = Held(Some(Outcome { reference: None, filters: [0.2, 0.0, -0.3] }));
+    let balances: Vec<&dyn Automation> = automations().filter(|a| a.id().starts_with("balance.")).collect();
+    assert_eq!(balances.len(), 5);
+    let laid: Vec<(&str, PipelineSettings)> = balances
+        .iter()
+        .filter_map(|a| match a.opening(&read, "photo", &s) {
+            Opening::Lays(next) => Some((a.id(), next)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(laid.len(), 1, "one choice opens the photo");
+    assert_eq!(laid[0].0, "balance.soft");
+    assert_eq!(laid[0].1.auto_balance_mode(), Some(Auto::Soft));
+    assert_ne!(laid[0].1.print.filters(), [0.0; 3], "the reading kept is laid");
+    let soft = balances.iter().find(|a| a.id() == "balance.soft").expect("Soft");
+    assert_eq!(soft.opening(&Held(None), "photo", &s), Opening::Reads, "nothing kept: it waits on a reading");
+    // Twin: a photo the hand balanced opens as it is kept.
+    let mut hand = s.clone();
+    hand.print.set_filters([0.1, 0.0, 0.0]);
+    assert!(balances.iter().all(|a| a.opening(&read, "photo", &hand) == Opening::Stays));
+}

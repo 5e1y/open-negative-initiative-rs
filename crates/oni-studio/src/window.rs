@@ -125,7 +125,11 @@ pub fn run() {
     let roll = std::env::args_os().nth(1).map(PathBuf::from).expect("oni-studio <roll folder>");
     let paths = photos(&roll);
     assert!(!paths.is_empty(), "the folder holds no photo");
-    oni_app::measuring::set_folders(&folder("ONI_SUPPORT", "support"), Some(folder("ONI_CACHES", "caches")));
+    let support = folder("ONI_SUPPORT", "support");
+    oni_app::measuring::set_folders(&support, Some(folder("ONI_CACHES", "caches")));
+    let preferences = oni_app::preferences::Preferences::load(&support);
+    preferences.auto_modes().make_current();
+    let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy() };
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
 
     gpui_platform::application().run(move |cx: &mut App| {
@@ -181,9 +185,8 @@ pub fn run() {
                 .detach();
                 let focus = cx.focus_handle();
                 window.focus(&focus, cx);
-                let mut store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
-                let notice = store.open(&paths[0]).err().map(|e| eyes::said(&e.to_string()));
-                Studio {
+                let store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
+                let mut studio = Studio {
                     store,
                     paths,
                     index: 0,
@@ -196,8 +199,11 @@ pub fn run() {
                     drag: None,
                     listing: None,
                     reading: None,
-                    notice,
-                }
+                    notice: None,
+                    prefs,
+                };
+                studio.open(cx);
+                studio
             })
         });
         cx.spawn(async move |cx| {

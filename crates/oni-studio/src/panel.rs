@@ -10,7 +10,7 @@ use gpui::{
 };
 use oni_core::auto::Modes;
 use oni_i18n::tr;
-use oni_params::{Axis, Control, Param, Prefs, Slider, Tab};
+use oni_params::{Axis, Control, Param, Slider, Tab};
 
 fn text(s: &'static str) -> SharedString {
     SharedString::from(tr(s).to_string())
@@ -90,7 +90,7 @@ impl Studio {
 
     fn block(&self, tab: Tab, name: &'static str, cx: &Context<Self>) -> Option<AnyElement> {
         let s = self.settings();
-        let prefs = Prefs::default();
+        let prefs = self.prefs;
         let shown: Vec<&'static Param> = oni_params::in_block(tab, name).filter(|p| (p.shown)(s, prefs)).collect();
         if shown.is_empty() {
             return None;

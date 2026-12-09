@@ -216,20 +216,25 @@ pub fn automatic(s: &PipelineSettings) -> bool {
     !s.mode.is_slide() && !s.is_monochrome()
 }
 
-/// The photo on its balance's reading as it opens: one showing a choice follows the correction read, one never balanced
-/// takes `default`; one the hand balanced, a slide, a monochrome photo or a frame still waiting on its roll stays.
-/// Original reads nothing, so it lays with no reading kept; the other choices wait on one.
-pub fn opened(s: &PipelineSettings, outcome: Option<&Outcome>, default: Option<Auto>) -> Option<PipelineSettings> {
+/// The choice a photo opens on: the one it shows, else `default` for one never balanced; none for one the hand balanced,
+/// a slide, a monochrome photo or a frame still waiting on its roll.
+pub fn opening_choice(s: &PipelineSettings, outcome: Option<&Outcome>, default: Option<Auto>) -> Option<Auto> {
     let unbalanced = s.balance_filters.is_none() && s.balance_mode.is_none() && s.print.filters() == [0.0; 3];
     let on_roll = match &s.roll_reference {
         Some(r) => !r.awaiting_base,
         None => outcome.is_none_or(|o| o.reference.is_none()),
     };
-    let auto = match s.auto_balance_mode() {
-        Some(own) => own,
-        None if unbalanced && on_roll && automatic(s) => default?,
-        None => return None,
-    };
+    match s.auto_balance_mode() {
+        Some(own) => Some(own),
+        None if unbalanced && on_roll && automatic(s) => default,
+        None => None,
+    }
+}
+
+/// The photo on its balance's reading as it opens, on `opening_choice`. Original reads nothing, so it lays with no reading
+/// kept; the other choices wait on one.
+pub fn opened(s: &PipelineSettings, outcome: Option<&Outcome>, default: Option<Auto>) -> Option<PipelineSettings> {
+    let auto = opening_choice(s, outcome, default)?;
     let next = match outcome {
         _ if auto == Auto::Original => original(s),
         Some(o) => pressed(o, s, auto),

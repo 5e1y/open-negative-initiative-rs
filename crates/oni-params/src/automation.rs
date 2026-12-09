@@ -2,6 +2,7 @@
 //! only what it shows. Each is its own algorithm, and any number may hang on one parameter.
 
 use crate::stage::Stage;
+use oni_core::auto::Modes;
 use oni_core::balance::{self, Auto, Outcome};
 use oni_settings::PipelineSettings;
 
@@ -9,8 +10,21 @@ use oni_settings::PipelineSettings;
 pub trait Eyes {
     /// The balance key's reading: the walk to where the frame reads nearest grey (`oni_measure::key`).
     fn balance(&self, path: &str, s: &PipelineSettings) -> Option<Outcome>;
+    /// The balance reading kept for the photo as it reads now, read nothing: what an opening may lay at once.
+    fn kept_balance(&self, path: &str, s: &PipelineSettings) -> Option<Outcome>;
     /// The White point that lays the photo's lights on white.
     fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32>;
+}
+
+/// What an automation does as a photo opens.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Opening {
+    /// Nothing: the photo opens as it is kept.
+    Stays,
+    /// The photo opens on these settings, its step left unrecorded.
+    Lays(PipelineSettings),
+    /// It waits on a reading: `read` makes it, then the opening is asked again.
+    Reads,
 }
 
 /// What an automation read on a photo.
@@ -38,6 +52,10 @@ pub trait Automation: Send + Sync {
     fn lay(&self, found: &Finding, s: &PipelineSettings) -> PipelineSettings;
     /// Whether the photo stands on what it laid, so its key shows pressed.
     fn shown(&self, s: &PipelineSettings) -> bool;
+    /// What it lays as the photo at `path` opens, on what is kept for it; most lay only on a press.
+    fn opening(&self, _eyes: &dyn Eyes, _path: &str, _s: &PipelineSettings) -> Opening {
+        Opening::Stays
+    }
 }
 
 /// Auto White Balance: FFCC's reading of the print's light, laid as one of its choices.
@@ -90,6 +108,20 @@ impl Automation for Balance {
 
     fn shown(&self, s: &PipelineSettings) -> bool {
         s.auto_balance_mode() == Some(self.0)
+    }
+
+    /// A photo opens on the choice it shows, or Settings' if never balanced, laid on the reading kept for it.
+    fn opening(&self, eyes: &dyn Eyes, path: &str, s: &PipelineSettings) -> Opening {
+        let default = Modes::current().balance;
+        let kept = eyes.kept_balance(path, s);
+        if balance::opening_choice(s, kept.as_ref(), default) != Some(self.0) {
+            return Opening::Stays;
+        }
+        match balance::opened(s, kept.as_ref(), default) {
+            Some(next) => Opening::Lays(next),
+            None if kept.is_none() && self.0 != Auto::Original => Opening::Reads,
+            None => Opening::Stays,
+        }
     }
 }
 
