@@ -119,5 +119,6 @@ wgpu-hal = { path = "vendor/wgpu-hal" }
 # timeout, not a panic (`ONI:` comment in src/device/resource.rs).
 wgpu-core = { path = "vendor/wgpu-core" }
 # gpui-pre-apple 0.3.16 (Apache-2.0): the surface element samples a BGRA IOSurface where it lies, the canvas's
-# format, and a frame drawn can be handed back as bytes for a check (`ONI:` comments in src/metal_renderer.rs).
+# format, and a frame drawn can be handed back as bytes for a check (`ONI:` comments in src/metal_renderer.rs); its
+# glyphs take no font smoothing, so a face keeps its own weight (`ONI:` comments in src/text_system.rs).
 gpui-pre-apple = { path = "vendor/gpui-pre-apple" }

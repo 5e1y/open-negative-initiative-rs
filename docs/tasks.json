@@ -17805,5 +17805,19 @@
     "status": "done",
     "title": "Studio: the bar's middle keys centred on the window, De-dust's sliders on rails, one slider primitive",
     "detail": "A flex side's own padding counts in its share, so the bar's paddings moved inside its sides and the centre keys stand on the window's middle as the app's. The slider's rail, its − and + keys and its row are one primitive (rail.rs), laid by every parameter and by De-dust's Sensitivity and Brush size, whose blocks fold under their titles; the canvas's space chip reads at the label size."
+  },
+  {
+    "id": 5470,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: glyphs at their face's own weight, no font smoothing",
+    "detail": "GPUI dilated every glyph lighter than its ground by CoreGraphics' font smoothing, so the studio's words read a weight heavier than the app's. The vendored gpui-pre-apple returns no dilation: ONI Sans and Zalando Sans Expanded Black keep the weights their faces were set at, as in the app."
+  },
+  {
+    "id": 5471,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: a slider's value opens under the hand, − figure +, typed over on a click",
+    "detail": "As the app's readout: the hand on a slider's value opens it on one face, its figure between − and +, each a step of the readout's last shown digit (a notch on a notched slider); a click on the figure types over it, Return or a press elsewhere laying the number where the readout would write it, Escape leaving it. The value turns to the primary ink while the hand is on its slider, and a double click on the label lays the rest as one on the track does. The number typed is read in oni-params (typed.rs, Slider::typed and shown_steps), so every face reads it alike."
   }
 ]
