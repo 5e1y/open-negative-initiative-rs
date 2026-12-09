@@ -47,7 +47,7 @@ mod actions;
 mod keys;
 mod gestures;
 mod route;
-mod menus;
+pub mod menus;
 mod wiring;
 mod workers;
 mod shell;

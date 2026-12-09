@@ -17121,5 +17121,12 @@
     "status": "done",
     "title": "oni-studio: the scripted steps' reading apart from their run",
     "detail": "steps.rs reached 398 of its 400 lines: the steps' list and their reading from ONI_STUDIO_STEPS move to script.rs (Step, asked, read), steps.rs keeping the run alone and re-exporting both, so a new step has room. No behaviour moves; a short script still runs."
+  },
+  {
+    "id": 5398,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the menus' titles follow the studio as the app's do; Hide the Panel, Mirror Horizontally, Paste to Roll",
+    "detail": "The menus are laid again whenever what their titles name moves, read at each frame and compared: Undo and Redo name their step (oni_app::app::menus::step_name, now public, shared with the app), Smaller and Larger Thumbnails in the gallery and Zoom Out and In in the editor, Hide or Show the Panel, Mirror Horizontally or Unmirror, Paste Settings or Paste Settings to {count} Photos, the filter's item. New items: Hide the Panel (⌥⌘], the editor's canvas taking the whole width), Mirror Horizontally (⇧⌘M, the crop's own key) and Paste to Roll (⌥⌘V: the copy on the open photo and every photo of its roll as one step, the others rewritten off the interface thread through the store's Deferred and land_rewrite; another roll's look asked first in the app's words, the same confirm Paste Settings now shares). Seen live on three NEFs of one roll: an exposure of 1.5 copied from the first lands on all three sidecars and their tiles, the first mirrored, the panel hidden and shown again."
   }
 ]

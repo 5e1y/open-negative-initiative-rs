@@ -6,11 +6,12 @@ use gpui::{App, AsyncApp, Context, Div, InteractiveElement, KeyBinding, Keystrok
 use oni_core::Command;
 use oni_i18n::tr;
 use oni_params::Tab;
+use oni_settings::Medal;
 
 actions!(
     studio,
     [
-        Quit, Hide, OpenFolder, Refresh, Reveal, Export, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
+        Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
         Silver, Bronze, Filter, PrepareRoll, ResetRoll, CopySettings, PasteSettings, SelectAll
     ]
 );
@@ -23,9 +24,21 @@ fn menu(title: impl ToString, items: Vec<MenuItem>) -> Menu {
     Menu { name: title.to_string().into(), items, disabled: false }
 }
 
+/// What the menus' titles name, laid again whenever it moves.
+#[derive(Clone, Default, PartialEq)]
+pub struct Titles {
+    filter: Option<Medal>,
+    editing: bool,
+    undo: Option<String>,
+    redo: Option<String>,
+    mirrored: bool,
+    panel_hidden: bool,
+    pasting: usize,
+}
+
 /// The menus and their shortcuts, laid once the app runs.
 pub fn install(cx: &mut App) {
-    lay(cx, None);
+    lay(cx, &Titles::default());
     cx.on_action(|_: &Quit, cx| cx.quit());
     cx.on_action(|_: &Hide, cx| cx.hide());
     cx.bind_keys([
@@ -44,13 +57,22 @@ pub fn install(cx: &mut App) {
         KeyBinding::new("cmd-l", Filter, None),
         KeyBinding::new("cmd-c", CopySettings, None),
         KeyBinding::new("cmd-v", PasteSettings, None),
+        KeyBinding::new("cmd-alt-v", PasteToRoll, None),
+        KeyBinding::new("cmd-alt-]", TogglePanel, None),
+        KeyBinding::new("cmd-shift-m", Mirror, None),
         KeyBinding::new("cmd-a", SelectAll, None),
     ]);
 }
 
-/// The menus laid again, the filter's item naming what the gallery keeps.
-pub fn lay(cx: &App, filter: Option<oni_settings::Medal>) {
-    let filtered = filter.map_or(tr("Filter: All Photos").to_string(), |m| oni_i18n::tr!("Filter: {medal}", medal = oni_app::library::medal(m)));
+/// The menus laid again, each title naming what its item does now, as the app's do.
+pub fn lay(cx: &App, t: &Titles) {
+    let filtered = t.filter.map_or(tr("Filter: All Photos").to_string(), |m| tr!("Filter: {medal}", medal = oni_app::library::medal(m)));
+    let undo = t.undo.as_ref().map_or(tr("Undo").to_string(), |l| tr!("Undo {action}", action = l));
+    let redo = t.redo.as_ref().map_or(tr("Redo").to_string(), |l| tr!("Redo {action}", action = l));
+    let (smaller, larger) = if t.editing { (tr("Zoom Out"), tr("Zoom In")) } else { (tr("Smaller Thumbnails"), tr("Larger Thumbnails")) };
+    let panel = if t.panel_hidden { tr("Show the Panel") } else { tr("Hide the Panel") };
+    let mirror = if t.mirrored { tr("Unmirror") } else { tr("Mirror Horizontally") };
+    let paste = if t.pasting > 1 { tr!("Paste Settings to {count} Photos", count = t.pasting) } else { tr("Paste Settings").to_string() };
     let sep = MenuItem::separator;
     cx.set_menus([
         Menu { name: "ONI".into(), items: vec![item(tr("Hide ONI"), Hide), sep(), item(tr("Quit ONI"), Quit)], disabled: false },
@@ -61,19 +83,21 @@ pub fn lay(cx: &App, filter: Option<oni_settings::Medal>) {
             item(tr("Refresh"), Refresh),
             item(tr("Show the Selected Photo"), Reveal),
         ]),
-        menu(tr("Edit"), vec![item(tr("Undo"), Undo), item(tr("Redo"), Redo), sep(), item(tr("Select All"), SelectAll), sep(), item(tr("Reset Settings"), ResetSettings)]),
+        menu(tr("Edit"), vec![item(undo, Undo), item(redo, Redo), sep(), item(tr("Select All"), SelectAll), sep(), item(tr("Reset Settings"), ResetSettings)]),
         menu(tr("View"), vec![
-            item(tr("Zoom Out"), ZoomOut),
-            item(tr("Zoom In"), ZoomIn),
+            item(smaller, ZoomOut),
+            item(larger, ZoomIn),
             item(tr("Zoom to Fit"), ZoomToFit),
             sep(),
+            item(panel, TogglePanel),
             item(tr("Crop and Straighten"), Crop),
             item(tr("Bigger Brush"), BiggerBrush),
             item(tr("Smaller Brush"), SmallerBrush),
+            item(mirror, Mirror),
         ]),
         menu(tr("Labels"), vec![item(tr("None"), NoMedal), item(tr("Gold"), Gold), item(tr("Silver"), Silver), item(tr("Bronze"), Bronze), sep(), MenuItem::action(filtered, Filter)]),
         menu(tr("Rolls"), vec![item(tr("Prepare the Roll…"), PrepareRoll), item(tr("Reset the Roll…"), ResetRoll)]),
-        menu(tr("Settings"), vec![item(tr("Copy Settings…"), CopySettings), item(tr("Paste Settings"), PasteSettings)]),
+        menu(tr("Settings"), vec![item(tr("Copy Settings…"), CopySettings), item(paste, PasteSettings), item(tr("Paste to Roll"), PasteToRoll)]),
     ]);
 }
 
@@ -86,6 +110,9 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Refresh, _w, cx| this.refresh(cx)))
             .on_action(cx.listener(|this, _: &Reveal, _w, _cx| this.reveal_selected()))
             .on_action(cx.listener(|this, _: &Export, window, cx| this.export(window, cx)))
+            .on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx)))
+            .on_action(cx.listener(|this, _: &Mirror, _w, cx| this.mirror(cx)))
+            .on_action(cx.listener(|this, _: &PasteToRoll, window, cx| this.paste_to_roll(window, cx)))
             .on_action(cx.listener(|this, _: &Undo, _w, cx| this.history_step(true, cx)))
             .on_action(cx.listener(|this, _: &Redo, _w, cx| this.history_step(false, cx)))
             .on_action(cx.listener(|this, _: &ResetSettings, _w, cx| if this.editing { this.reset_photo(cx) }))
@@ -105,6 +132,34 @@ impl Studio {
             .on_action(cx.listener(|this, _: &CopySettings, _w, _cx| this.copy_settings()))
             .on_action(cx.listener(|this, _: &PasteSettings, window, cx| this.paste_settings(window, cx)))
             .on_action(cx.listener(|this, _: &SelectAll, _w, cx| if !this.editing { this.select_all(cx) }))
+    }
+
+    /// The titles as the studio stands, laid on the menus when they moved; read at each frame, as the app's are.
+    pub fn lay_menus(&mut self, cx: &mut Context<Self>) {
+        let open = self.editing.then(|| self.path().to_string());
+        let h = self.store.history();
+        let name = |step| oni_app::app::menus::step_name(step, open.as_deref());
+        let (undo, redo) = (h.next_undo().and_then(name), h.next_redo().and_then(name));
+        let mirrored = self.editing && self.settings().geometry.mirrored;
+        let pasting = self.targets().len();
+        let t = Titles { filter: self.filter, editing: self.editing, undo, redo, mirrored, panel_hidden: self.panel_hidden, pasting };
+        if self.menus_laid.as_ref() != Some(&t) {
+            lay(cx, &t);
+            self.menus_laid = Some(t);
+        }
+    }
+
+    fn toggle_panel(&mut self, cx: &mut Context<Self>) {
+        self.panel_hidden = !self.panel_hidden;
+        cx.notify();
+    }
+
+    /// Mirror Horizontally and Unmirror, the crop's own key.
+    fn mirror(&mut self, cx: &mut Context<Self>) {
+        let crop = oni_params::mode::all().iter().copied().find(|m| m.id() == "crop.frame");
+        if let (true, Some(m)) = (self.editing, crop) {
+            self.choose_on_frame(m, "Mirror Horizontally", cx);
+        }
     }
 
     /// ⌘Z and ⇧⌘Z: the open photo's step in the editor, the gallery's in the gallery.

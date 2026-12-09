@@ -40,7 +40,6 @@ impl Studio {
         (self.prepare, self.roll) = (Default::default(), None);
         self.tiles.clear();
         self.read_folder();
-        crate::menus::lay(cx, None);
         cx.notify();
     }
 

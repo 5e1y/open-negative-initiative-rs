@@ -4,7 +4,7 @@
 use crate::studio::Studio;
 use gpui::{Context, PromptLevel, Window};
 use oni_app::preferences::{COPY_CARRIES, Preferences};
-use oni_core::store::PasteCheck;
+use oni_core::store::{PasteCheck, RollPaste};
 use oni_i18n::tr;
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -30,18 +30,49 @@ impl Studio {
         match self.store.paste_check(&targets) {
             PasteCheck::Nothing => {}
             PasteCheck::Ready => self.lay_paste(&targets, cx),
-            PasteCheck::AnotherRoll => {
-                let (title, message) = oni_app::app::ANOTHER_ROLL;
-                let answers = [tr("Paste Settings"), tr("Cancel")];
-                let answer = window.prompt(PromptLevel::Warning, tr(title), Some(tr(message)), &answers, cx);
-                cx.spawn(async move |this, cx| {
-                    if answer.await == Ok(0) {
-                        let _ = this.update(cx, |this, cx| this.lay_paste(&targets, cx));
-                    }
-                })
-                .detach();
-            }
+            PasteCheck::AnotherRoll => another_roll(tr("Paste Settings"), window, cx, move |this, cx| this.lay_paste(&targets, cx)),
         }
+    }
+
+    /// ⌥⌘V: the copy on the open photo and on every photo of its roll as one step, the others rewritten off this
+    /// thread; another roll's look asked first.
+    pub fn paste_to_roll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.editing || !self.store.has_copied_settings() {
+            return;
+        }
+        let on_roll = self.settings().roll_reference.is_some();
+        match if on_roll { self.store.paste_check(&[self.path().to_string()]) } else { PasteCheck::Ready } {
+            PasteCheck::Nothing => {}
+            PasteCheck::Ready => self.lay_paste_to_roll(cx),
+            PasteCheck::AnotherRoll => another_roll(tr("Paste to Roll"), window, cx, |this, cx| this.lay_paste_to_roll(cx)),
+        }
+    }
+
+    fn lay_paste_to_roll(&mut self, cx: &mut Context<Self>) {
+        let deferred = match self.store.paste_to_roll_begun() {
+            RollPaste::Off(deferred) => deferred,
+            RollPaste::Laid => return self.pasted(cx),
+            RollPaste::Refused => return,
+        };
+        let (tx, rx) = futures::channel::oneshot::channel();
+        let _ = std::thread::Builder::new().name("paste to roll".into()).spawn(move || drop(tx.send(deferred.run())));
+        cx.spawn(async move |this, cx| {
+            let Ok(done) = rx.await else { return };
+            let _ = this.update(cx, |this, cx| {
+                this.store.land_rewrite(done);
+                this.pasted(cx);
+            });
+        })
+        .detach();
+    }
+
+    /// A paste landed: the open photo rendered and written at rest, each photo its step reached drawn again.
+    fn pasted(&mut self, cx: &mut Context<Self>) {
+        self.notice = self.store.failure.take().map(|f| crate::eyes::said(&f));
+        self.store.history().undo_paths().iter().for_each(|p| self.drawer.ask(p));
+        self.offer();
+        self.write_at_rest(cx);
+        cx.notify();
     }
 
     /// The photos a paste reaches: the open one, or the gallery's selection.
@@ -64,4 +95,17 @@ impl Studio {
         }
         cx.notify();
     }
+}
+
+/// One roll's look about to be laid on another, asked first in the app's words; `then` once the key is pressed.
+fn another_roll(key: &str, window: &mut Window, cx: &mut Context<Studio>, then: impl FnOnce(&mut Studio, &mut Context<Studio>) + 'static) {
+    let (title, message) = oni_app::app::ANOTHER_ROLL;
+    let answers = [key, tr("Cancel")];
+    let answer = window.prompt(PromptLevel::Warning, tr(title), Some(tr(message)), &answers, cx);
+    cx.spawn(async move |this, cx| {
+        if answer.await == Ok(0) {
+            let _ = this.update(cx, then);
+        }
+    })
+    .detach();
 }

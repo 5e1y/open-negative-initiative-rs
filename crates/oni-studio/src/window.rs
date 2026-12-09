@@ -115,6 +115,7 @@ impl Studio {
 
 impl Render for Studio {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.lay_menus(cx);
         let body = if self.editing { self.editor(cx).into_any_element() } else { self.gallery(window, cx).into_any_element() };
         let root = self.menu_actions(div(), cx);
         root.size_full()
@@ -162,7 +163,7 @@ impl Studio {
             .min_h_0()
             .flex()
             .child(div().flex_1().h_full().flex().flex_col().child(canvas).children(self.shelf_strip(cx)))
-            .child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx)))
+            .when(!self.panel_hidden, |d| d.child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx))))
     }
 }
 
@@ -294,6 +295,8 @@ pub fn run() {
                     folded: folded.clone(),
                     photo_folds: Default::default(),
                     roll: None,
+                    panel_hidden: false,
+                    menus_laid: None,
                     year_last: Default::default(),
                     drag: None,
                     listing: None,

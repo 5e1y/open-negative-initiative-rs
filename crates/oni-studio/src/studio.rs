@@ -42,6 +42,8 @@ pub struct Studio {
     pub unprepared: std::collections::BTreeSet<usize>,
     pub prepare: crate::preparing::Prepare,
     pub roll: Option<crate::prepared_roll::Scope>,
+    pub panel_hidden: bool,
+    pub menus_laid: Option<crate::menus::Titles>,
     /// The choices Settings holds that a parameter's showing reads.
     pub prefs: Prefs,
     /// The part of the photo the canvas shows.

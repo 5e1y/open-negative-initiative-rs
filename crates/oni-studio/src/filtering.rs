@@ -52,7 +52,6 @@ impl Studio {
         if self.selected.is_empty() && !shown.is_empty() {
             self.selected.insert(self.index);
         }
-        crate::menus::lay(cx, self.filter);
         cx.notify();
     }
 
