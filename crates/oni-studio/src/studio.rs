@@ -184,10 +184,9 @@ impl Studio {
         self.index = next;
         self.reading = None;
         if self.unprepared.contains(&next) {
-            // A photo whose roll waits on a Prepare opens nothing: the gallery comes back on it, its column on the film.
-            self.back(cx);
-            self.notice = Some(oni_i18n::tr("To edit this photograph, prepare the roll first").to_string());
-            return;
+            // A photo whose roll waits on a Prepare opens nothing: the gallery comes back on it, its column on the film
+            // saying what to do, so no notice says it twice.
+            return self.back(cx);
         }
         self.viewport.next_photo(oni_engine::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
         self.open(cx);

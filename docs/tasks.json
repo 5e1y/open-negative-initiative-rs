@@ -17600,5 +17600,27 @@
       "crates/oni-studio/src/state.rs",
       "crates/oni-studio/tests/flows/organising.rs"
     ]
+  },
+  {
+    "id": 5454,
+    "type": "test",
+    "status": "done",
+    "title": "oni-studio: flow checks of an export onto a file ONI did not write and of the export's profile",
+    "detail": "Two photos exported into a folder holding a file another app wrote under one of their names leave it to the byte and write beside it; a JPEG exported carries the Display P3 profile the canvas is proofed in, not sRGB's.",
+    "files": [
+      "crates/oni-studio/tests/flows/organising.rs",
+      "crates/oni-studio/tests/flows/selection.rs"
+    ]
+  },
+  {
+    "id": 5455,
+    "type": "bug",
+    "status": "done",
+    "title": "oni-studio: a photo never prepared walked onto from the editor says nothing twice",
+    "detail": "Walking onto a photo whose roll waits on a Prepare returns to the gallery on it, its column on the film saying what to do; the studio also laid the gallery's notice, which only an opening from the gallery says. A flow walks onto it from the editor and opens it from the gallery.",
+    "files": [
+      "crates/oni-studio/src/studio.rs",
+      "crates/oni-studio/tests/flows/preparing.rs"
+    ]
   }
 ]

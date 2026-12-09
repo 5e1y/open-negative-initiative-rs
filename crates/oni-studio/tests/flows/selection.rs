@@ -80,3 +80,19 @@ fn the_body_typed_in_info_is_written_in_the_export() {
     assert!(holds(&with), "the export names the roll's body in its EXIF");
     assert!(!holds(&without), "twin: the export before it was typed names none");
 }
+
+#[test]
+fn an_export_carries_the_display_p3_profile_it_was_edited_in() {
+    let root = Root::new("export-icc");
+    common::roll(&root, &["A.tif"]);
+    let out = root.scans().parent().unwrap().join("A.jpg");
+    let steps = ["wait 2000".to_string(), "select 0".into(), format!("export {}", out.display()), "wait 300".into(), "until exported 30000".into()];
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    let bytes = std::fs::read(&out).unwrap();
+    let holds = |needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
+    let wide: Vec<u8> = "Display P3".encode_utf16().flat_map(u16::to_be_bytes).collect();
+    assert!(holds(b"ICC_PROFILE\0"), "the JPEG carries an ICC profile");
+    assert!(holds(b"Display P3") || holds(&wide), "the profile is Display P3, the space the canvas is proofed in");
+    assert!(!holds(b"sRGB IEC61966"), "twin: not the sRGB profile");
+}

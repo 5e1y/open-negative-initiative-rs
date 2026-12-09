@@ -213,3 +213,27 @@ fn a_new_project_is_undone_and_redone() {
     assert_eq!(root.state("undone")["projects"], serde_json::json!([]), "⌘Z leaves no project");
     assert_eq!(oni_library::project::load(&root.support()).projects.len(), 1, "the redo makes the project again");
 }
+
+#[test]
+fn an_export_onto_a_file_oni_did_not_write_leaves_it_and_writes_beside() {
+    let root = Root::new("export-clash");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    let (probe, out) = (root.scans().parent().unwrap().join("Probe"), root.scans().parent().unwrap().join("Out"));
+    let export = |to: &std::path::Path| ["wait 2000".to_string(), "select 0 1".into(), format!("export {}", to.display()), "wait 300".into(), "until exported 30000".into()];
+    let listed = |d: &std::path::Path| {
+        let mut names: Vec<String> = std::fs::read_dir(d).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        names.sort();
+        names
+    };
+    std::fs::create_dir_all(&probe).unwrap();
+    common::run(&root, &export(&probe).iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+    let names = listed(&probe);
+    assert_eq!(names.len(), frames.len(), "twin: one file a photo in an empty folder: {names:?}");
+    std::fs::create_dir_all(&out).unwrap();
+    let theirs = out.join(&names[0]);
+    std::fs::write(&theirs, b"a file another app wrote").unwrap();
+    common::run(&root, &export(&out).iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    assert_eq!(std::fs::read(&theirs).unwrap(), b"a file another app wrote", "the file ONI did not write left to the byte");
+    assert_eq!(listed(&out).len(), 3, "both photos written, the clashing one beside it: {:?}", listed(&out));
+}

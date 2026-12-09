@@ -157,3 +157,20 @@ fn a_black_and_white_roll_exports_grey() {
     let (low, high) = image.pixels().fold((255, 0), |(l, h), p| (l.min(p.0[1]), h.max(p.0[1])));
     assert!(high - low > 60, "twin: a print, not a flat grey: {low} to {high}");
 }
+
+#[test]
+fn a_photo_never_prepared_reached_from_the_editor_returns_to_the_gallery() {
+    let root = Root::new("walk-unprepared");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    std::fs::remove_file(root.scans().join("B.tif.json")).unwrap();
+    let steps = ["wait 2000", "select 0", "edit", "until shown 20000", "walk 1", "wait 800", "state walked", "edit", "wait 800", "state asked"];
+    common::run(&root, &steps, &[]);
+
+    let walked = root.state("walked");
+    assert_eq!(walked["editing"], false, "the editor gives way to the gallery");
+    assert_eq!(walked["selected"], serde_json::json!([1]), "the photo reached is the one selected: {}", walked["selected"]);
+    assert!(walked["notice"].is_null(), "the gallery's column says what to do, no notice: {}", walked["notice"]);
+    let asked = root.state("asked");
+    assert_eq!(asked["editing"], false, "twin: opened from the gallery, it opens nothing either");
+    assert!(asked["notice"].is_string(), "and a notice says to prepare the roll first: {}", asked["notice"]);
+}
