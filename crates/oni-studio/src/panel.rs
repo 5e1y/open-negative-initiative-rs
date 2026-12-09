@@ -159,7 +159,11 @@ impl Studio {
         let area = rail::rail(id, rail::Rail { levels, ..r });
         let area = area.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)));
         let key = |up: bool| rail::nudge(id, up).on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx)));
-        rail::row(text(p.label), readout.into(), key(false), area, key(true)).into_any_element()
+        let label = div().id(SharedString::from(format!("label-{id}"))).child(text(p.label));
+        let label = label.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
+            this.rest_on_double(id, e, cx);
+        }));
+        rail::row(id, label, self.value_zone(id, readout, cx), key(false), area, key(true)).into_any_element()
     }
 
     /// One automation's key: lit while the photo stands on what it laid, busy while it reads; a block head's mini key,

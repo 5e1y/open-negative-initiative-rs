@@ -117,6 +117,7 @@ mod disk_gate;
 mod bar;
 mod card;
 mod rail;
+mod value_face;
 mod channel_tabs;
 mod library_column;
 mod field_events;

@@ -39,6 +39,12 @@ fn a_balance_segment_lays_its_share_and_a_hand_takes_it_away() {
         "set colour.temperature 0.3",
         "wait 600",
         "state hand",
+        "value colour.temperature −.12",
+        "wait 600",
+        "state typed",
+        "value colour.temperature warm",
+        "wait 600",
+        "state worded",
         "back",
         "wait 600",
     ];
@@ -56,6 +62,8 @@ fn a_balance_segment_lays_its_share_and_a_hand_takes_it_away() {
     let kept = common::sidecar(&photo);
     assert!(kept.balance_mode.is_none(), "a hand on Temperature takes the choice away: {:?}", kept.balance_mode);
     assert!((read("hand").0 - 0.3).abs() < 1e-6, "and keeps the hand's value: {:?}", read("hand"));
+    assert!((read("typed").0 + 0.12).abs() < 1e-4, "a number typed over the value lays it: {:?}", read("typed"));
+    assert_eq!(read("worded"), read("typed"), "twin: a word typed moves nothing");
 }
 
 #[test]

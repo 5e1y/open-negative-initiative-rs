@@ -41,7 +41,8 @@ impl Studio {
         };
         let area = rail::rail(BRUSH, Rail { at, rest: None, levels: Vec::new(), ground: None });
         let area = area.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.press_track(BRUSH, e, cx)));
-        Some(rail::row(tr("Brush size").into(), format!("{:.0} px", self.prefs.brush).into(), key(false), area, key(true)))
+        let value = rail::value(BRUSH, format!("{:.0} px", self.prefs.brush).into());
+        Some(rail::row(BRUSH, SharedString::from(tr("Brush size")), value, key(false), area, key(true)))
     }
 
     /// A pane's own slider dragged to `at` of its rail.

@@ -263,6 +263,7 @@ pub fn run() {
                     tool_entry: None,
                     channel_tab: 0,
                     window_board: None,
+                    typing: None,
                     chosen: Vec::new(),
                     menus_laid: None,
                     year_last: Default::default(),

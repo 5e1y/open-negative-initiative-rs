@@ -139,7 +139,8 @@ impl Studio {
         };
         let rail = crate::rail::rail(SENSITIVITY, crate::rail::Rail { at, rest: None, levels: Vec::new(), ground: None });
         let rail = rail.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, e: &gpui::MouseDownEvent, _w, cx| this.press_track(SENSITIVITY, e, cx)));
-        let sensitivity = crate::rail::row(tr("Sensitivity").into(), format!("{:.0}%", at * 100.0).into(), key(false), rail, key(true));
+        let value = crate::rail::value(SENSITIVITY, format!("{:.0}%", at * 100.0).into());
+        let sensitivity = crate::rail::row(SENSITIVITY, gpui::SharedString::from(tr("Sensitivity")), value, key(false), rail, key(true));
         let note = count.map(|n| match n {
             0 if at >= 1.0 => tr("No dust found, even at full Sensitivity").to_string(),
             0 => tr("No dust found: raise Sensitivity to catch fainter specks").to_string(),

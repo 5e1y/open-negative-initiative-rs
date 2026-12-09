@@ -20,20 +20,26 @@ impl Studio {
 
     /// A press on a track: a double click lays the rest, a single one takes the knob where it lands.
     pub fn press_track(&mut self, id: &'static str, e: &MouseDownEvent, cx: &mut Context<Self>) {
-        let Some(p) = oni_params::get(id) else {
+        if oni_params::get(id).is_none() {
             self.drag = Some(id);
             return self.drag_to(e.position.x, cx);
-        };
-        if e.click_count >= 2 {
-            self.drag = None;
-            if let Some(rest) = p.rest(self.settings(), Modes::current()) {
-                self.set(id, rest, cx);
-            }
+        }
+        if self.rest_on_double(id, e, cx) {
             return;
         }
         self.store.hold();
         self.drag = Some(id);
         self.drag_to(e.position.x, cx);
+    }
+
+    /// A double click on a slider's track or label lays its rest; whether it was one.
+    pub fn rest_on_double(&mut self, id: &'static str, e: &MouseDownEvent, cx: &mut Context<Self>) -> bool {
+        let Some(p) = oni_params::get(id).filter(|_| e.click_count >= 2) else { return false };
+        self.drag = None;
+        if let Some(rest) = p.rest(self.settings(), Modes::current()) {
+            self.set(id, rest, cx);
+        }
+        true
     }
 
     pub fn drag_to(&mut self, x: Pixels, cx: &mut Context<Self>) {

@@ -315,6 +315,19 @@ pub fn drag_on(name: &str, from: (f32, f32), to: (f32, f32), cx: &mut AsyncApp) 
     pressed_across(at(from), at(to), cx);
 }
 
+/// The pointer moved onto the element probed as `name`, at fractions of its size, and left there.
+pub fn hover_on(name: &str, (x, y): (f32, f32), cx: &mut AsyncApp) {
+    let Some(b) = crate::geom::get(name) else { return };
+    let position = gpui::point(b.origin.x + b.size.width * x, b.origin.y + b.size.height * y);
+    let moved = gpui::PlatformInput::MouseMove(gpui::MouseMoveEvent { position, pressed_button: None, modifiers: gpui::Modifiers::default() });
+    cx.update(|cx| {
+        let Some(w) = cx.windows().first().copied() else { return };
+        let _ = w.update(cx, |_, window, cx| {
+            window.dispatch_event(moved, cx);
+        });
+    });
+}
+
 /// The press dragged from the middle of the element probed as `from` to the middle of `to`.
 pub fn drag_between(from: &str, to: &str, cx: &mut AsyncApp) {
     if let (Some(a), Some(b)) = (crate::geom::get(from), crate::geom::get(to)) {

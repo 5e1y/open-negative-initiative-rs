@@ -51,11 +51,16 @@ pub fn nudge(id: &str, up: bool) -> Stateful<Div> {
     key.child(icon(if up { "plus" } else { "minus" }, 12.0, theme::SELECTED)).child(geom::probe(format!("key-{id}-{glyph}")))
 }
 
-/// A slider's row: its label and readout over the rail between its `−` and `+`.
-pub fn row(label: SharedString, readout: SharedString, minus: impl IntoElement, rail: impl IntoElement, plus: impl IntoElement) -> Div {
+/// Slider `id`'s value, in the secondary ink until the hand is on its slider.
+pub fn value(id: &str, readout: SharedString) -> Div {
+    let value = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).whitespace_nowrap();
+    value.group_hover(format!("slider-{id}"), |s| s.text_color(c(theme::TEXT))).child(readout)
+}
+
+/// Slider `id`'s row: its label and value over the rail between its `−` and `+`.
+pub fn row(id: &str, label: impl IntoElement, value: impl IntoElement, minus: impl IntoElement, rail: impl IntoElement, plus: impl IntoElement) -> Div {
     let head = div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).line_height(px(theme::LABEL_LINE));
-    let head = head.child(div().flex_1().text_color(c(theme::TEXT)).child(label));
-    let head = head.child(div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(readout));
+    let head = head.child(div().flex_1().text_color(c(theme::TEXT)).child(label)).child(value);
     let line = div().flex().items_center().gap(px(theme::SPACE_SM)).mt(px(theme::SPACE_XS)).child(minus).child(rail).child(plus);
-    div().flex().flex_col().child(head).child(line)
+    div().group(SharedString::from(format!("slider-{id}"))).flex().flex_col().child(head).child(line)
 }

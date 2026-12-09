@@ -74,6 +74,8 @@ pub enum Step {
     Compare,
     HistoryColumn,
     Info(String, String),
+    /// A number typed over a slider's value, as a click on its figure opens it.
+    Value(String, String),
     FocusInfo(String),
     Stroke(String),
     /// A press dragged from one probed element to another and released there.
@@ -88,6 +90,8 @@ pub enum Step {
     Log,
     PresetName(String),
     Click(String, (f32, f32)),
+    /// The pointer resting on the element probed as its name, at fractions of its size.
+    Hover(String, (f32, f32)),
     Nav(String, bool),
     Mouse((f32, f32), (f32, f32)),
     Viewport,
@@ -189,8 +193,10 @@ fn read(text: &str) -> Option<Step> {
         ["log"] => Some(Step::Log),
         ["preset-name", name @ ..] => Some(Step::PresetName(name.join(" "))),
         ["click", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Click(name.to_string(), at)),
+        ["hover", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Hover(name.to_string(), at)),
         ["export-set", name, value @ ..] => Some(Step::ExportSet(name.to_string(), value.join(" "))),
         ["stroke", key] => Some(Step::Stroke(key.to_string())),
+        ["value", id, text @ ..] => Some(Step::Value(id.to_string(), text.join(" "))),
         ["info", which, text @ ..] => Some(Step::Info(which.to_string(), text.join(" "))),
         ["pin"] => Some(Step::Pin),
         ["step", i, rest @ ..] => Some(Step::EditKey(i.parse().ok()?, rest == ["add"])),

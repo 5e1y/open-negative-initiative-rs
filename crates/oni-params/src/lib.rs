@@ -9,6 +9,7 @@ pub mod readout;
 mod registry;
 pub mod rest;
 pub mod stage;
+pub mod typed;
 
 pub use automation::{Automation, Eyes, Finding, Opening};
 pub use control::{Bend, Choice, Control, Entry, Notches, Slider};

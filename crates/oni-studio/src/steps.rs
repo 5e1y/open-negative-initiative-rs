@@ -113,6 +113,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             }
             Step::Mouse(from, to) => crate::menus::drag(from, to, cx),
             Step::Click(name, at) => crate::menus::drag_on(&name, at, at, cx),
+            Step::Hover(name, at) => crate::menus::hover_on(&name, at, cx),
             Step::Viewport => drop(studio.update(cx, |s, _| eprintln!("viewport {:?}", s.viewport))),
             Step::Nav(name, fold) => drop(studio.update(cx, |s, cx| s.nav_step(&name, fold, cx))),
             Step::ExportSheet => drop(studio.update(cx, |s, cx| s.toggle_export_sheet(cx))),
@@ -147,6 +148,10 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Project(verb, arg) => drop(studio.update(cx, |s, cx| s.project_step(&verb, &arg, cx))),
             Step::Dng(verb) => drop(studio.update(cx, |s, cx| s.dng_step(&verb, cx))),
             Step::State(file) => drop(studio.update(cx, |s, cx| s.write_state(&file, cx))),
+            Step::Value(id, text) => cx.update(|cx| {
+                let Some(w) = cx.windows().first().copied() else { return };
+                let _ = w.update(cx, |_, window, cx| studio.update(cx, |s, cx| s.value_step(&id, &text, window, cx)));
+            }),
             Step::Kit(verb, arg) => cx.update(|cx| {
                 let Some(w) = cx.windows().first().copied() else { return };
                 let _ = w.update(cx, |_, window, cx| studio.update(cx, |s, cx| s.kit_step(&verb, &arg, window, cx)));

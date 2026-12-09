@@ -30,6 +30,8 @@ pub struct Studio {
     pub history_shown: bool,
     /// The tab a canvas tool opened from, with the open photo and its settings then, whose part the tool moves Cancel
     /// puts back.
+    /// The slider whose value is typed over, and its field.
+    pub typing: Option<(&'static str, gpui::Entity<crate::field::Field>)>,
     /// The measuring window Copy Window took, for Paste Window.
     pub window_board: Option<oni_settings::cg::Rect>,
     /// The channel More Colour Settings shows, 0 for red.

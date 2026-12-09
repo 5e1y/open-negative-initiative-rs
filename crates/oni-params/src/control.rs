@@ -105,6 +105,30 @@ impl Slider {
         (stored + if self.inverted { -step } else { step }).clamp(low, high)
     }
 
+    /// `by` units of the readout's last shown digit from `stored`, counted as the readout rounds it and held on the
+    /// travel; on a notched slider, a notch its way.
+    pub fn shown_steps(&self, s: &PipelineSettings, stored: f32, by: i32) -> f32 {
+        match by {
+            0 => stored,
+            _ if self.levels(s).is_some() => self.stepped(s, stored, by > 0),
+            _ => self.digits(s, stored, by),
+        }
+    }
+
+    /// A number typed over the readout `readout` of `stored`: where the readout would write it, on a notched slider
+    /// the notch nearest it.
+    pub fn typed(&self, s: &PipelineSettings, stored: f32, readout: &str, typed: &str) -> f32 {
+        let free = self.digits(s, stored, crate::typed::steps(readout, typed));
+        self.levels(s).map_or(free, |levels| nearest(&levels, free))
+    }
+
+    fn digits(&self, s: &PipelineSettings, stored: f32, by: i32) -> f32 {
+        let per_unit = self.readout.scaled(1.0) * 10f64.powi(self.readout.places() as i32);
+        let digit = (f64::from(self.shown(stored)) * per_unit).round_ties_even();
+        let (low, high) = self.track(s);
+        self.shown((((digit + f64::from(by)) / per_unit) as f32).clamp(low, high))
+    }
+
     /// The readout of a stored value, after its axis's end; a grain's width in the scan's pixels once `long` is known.
     pub fn readout(&self, stored: f32, long: Option<f64>) -> String {
         match (self.on_scan, long) {
