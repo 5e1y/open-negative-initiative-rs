@@ -43,9 +43,17 @@ impl Studio {
 
     /// The gallery's photos read into the library index as the app reads a folder, then every row read back.
     pub fn index_shown(&mut self, cx: &mut Context<Self>) {
+        self.index_shown_after(Vec::new(), cx);
+    }
+
+    /// `index_shown`, the index's rows first carried where the disk moved them, `from` to `to`.
+    pub fn index_shown_after(&mut self, moves: Vec<(String, String)>, cx: &mut Context<Self>) {
         let paths = self.paths.clone();
         let read = cx.background_executor().spawn(async move {
             let index = LibraryIndex::open(&LibraryIndex::default_path(&oni_engine::system::caches()))?;
+            if !moves.is_empty() {
+                let _ = index.moved(&moves);
+            }
             let rows: Vec<Entry> = paths.iter().filter_map(|p| oni_library::library::indexed(p)).collect();
             let _ = index.upsert_all(&rows);
             Some(index.all())
@@ -58,6 +66,19 @@ impl Studio {
             });
         })
         .detach();
+    }
+
+    /// The projects' members found at their new paths, their prints kept, and the file written; a file a newer ONI
+    /// wrote, or one not brought yet, is left as it is.
+    pub fn projects_follow(&mut self, moves: &[(String, String)]) {
+        let carried = project::moved(&self.projects.file.projects, moves);
+        if carried == self.projects.file.projects || self.projects.due || self.projects.file.is_newer() {
+            return;
+        }
+        self.projects.file.projects = carried;
+        if let Err(e) = project::save(&self.support, &self.projects.file) {
+            self.notice = Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e));
+        }
     }
 
     fn reach(&self) -> Reach<'_> {

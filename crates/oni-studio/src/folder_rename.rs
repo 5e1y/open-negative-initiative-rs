@@ -11,15 +11,26 @@ use oni_library::{folders, paths, refusal, roll_folder};
 use std::path::Path;
 
 impl Studio {
-    /// The folder's name open to type in its row; Escape leaves it as it is.
+    /// The folder's name open to type in its row: Enter or a press elsewhere names it, Escape leaves it as it is.
     pub fn rename_folder(&mut self, folder: String, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(nav) = self.sides.nav.as_mut() else { return };
+        if self.sides.nav.is_none() {
+            return;
+        }
         let field = cx.new(|cx| Field::new(&paths::name(&folder), SharedString::from(tr("Name")), window, cx));
-        let asked = folder.clone();
+        let (asked, left) = (folder.clone(), folder.clone());
         cx.subscribe(&field, move |this, _f, Committed(text), cx| this.folder_renamed(&asked, text, cx)).detach();
         cx.subscribe(&field, |this, _f, _: &Reverted, cx| this.folder_renamed("", "", cx)).detach();
-        window.focus(&gpui::Focusable::focus_handle(field.read(cx), cx), cx);
-        nav.renaming = Some((folder, field));
+        let focus = gpui::Focusable::focus_handle(field.read(cx), cx);
+        let typed = field.clone();
+        cx.on_focus_out(&focus, window, move |this, _e, _w, cx| {
+            let text = typed.read(cx).text().to_string();
+            this.folder_renamed(&left, &text, cx);
+        })
+        .detach();
+        window.focus(&focus, cx);
+        if let Some(nav) = self.sides.nav.as_mut() {
+            nav.renaming = Some((folder, field));
+        }
         cx.notify();
     }
 
@@ -45,14 +56,13 @@ impl Studio {
         .detach();
     }
 
-    /// The name committed for `from`: an empty or unchanged one, or one a disk refuses, renames nothing.
+    /// The name committed for `from` while its row is open, once: an empty or unchanged one, or one a disk refuses,
+    /// renames nothing; another gesture on the disk under way refuses it, said so.
     pub fn folder_renamed(&mut self, from: &str, typed: &str, cx: &mut Context<Self>) {
-        if let Some(nav) = self.sides.nav.as_mut() {
-            nav.renaming = None;
-        }
+        let open = self.sides.nav.as_mut().and_then(|n| n.renaming.take()).map(|(p, _)| p);
         cx.notify();
         let name = typed.trim();
-        if from.is_empty() || name.is_empty() || name == paths::name(from) || self.prepare.progress.is_some() || self.exporting.is_some() {
+        if open.as_deref() != Some(from) || name.is_empty() || name == paths::name(from) || self.busy_said() {
             return;
         }
         // A separator would move the folder rather than name it, a leading dot would hide it.
@@ -69,13 +79,13 @@ impl Studio {
         }
         let (old, new) = (from.to_string(), paths::join(&paths::parent(from), name));
         let (at, to, named) = (old.clone(), new.clone(), name.to_string());
+        self.disk_busy = Some(tr("Rename").to_string());
         let (tx, rx) = futures::channel::oneshot::channel();
         let _ = std::thread::Builder::new().name("renaming a folder".into()).spawn(move || {
             // Every sidecar write posted under the folder lands before it moves, none while it moves.
             oni_settings::sidecar::pending::settle_under(&[Path::new(&at)]);
-            let held = oni_settings::sidecar::held::hold_under(Path::new(&at));
+            let _held = oni_settings::sidecar::held::hold_under(Path::new(&at));
             let renamed = roll_folder::rename_folder(&at, &to);
-            drop(held);
             if renamed.is_ok()
                 && let Some(mut film) = folders::roll(&to)
             {
@@ -86,12 +96,18 @@ impl Studio {
         });
         cx.spawn(async move |this, cx| {
             let Ok(renamed) = rx.await else { return };
-            let _ = this.update(cx, |this, cx| match renamed {
-                Err(e) => this.notice = Some(refusal::rename_refused(&e, Platform::THIS)),
-                Ok(()) => {
-                    this.notice = this.nav_followed(&old, &new);
-                    this.store.forget_measured();
-                    this.follow(&[Move { from: old.clone(), to: new.clone() }], cx);
+            let _ = this.update(cx, |this, cx| {
+                this.disk_busy = None;
+                match renamed {
+                    Err(e) => this.notice = Some(refusal::rename_refused(&e, Platform::THIS)),
+                    Ok(()) => {
+                        let moves = [Move { from: old.clone(), to: new.clone() }];
+                        this.notice = this.nav_followed(&old, &new);
+                        // A move made outside the history: its steps follow, so an undo reaches the files where they are.
+                        this.store.follow_history(&moves);
+                        this.store.forget_measured();
+                        this.follow(&moves, cx);
+                    }
                 }
             });
             let _ = this.update(cx, |_, cx| cx.notify());

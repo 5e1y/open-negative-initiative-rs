@@ -109,6 +109,7 @@ mod settings;
 mod comparing;
 #[cfg(target_os = "macos")]
 mod field;
+mod disk_gate;
 mod field_events;
 mod field_lines;
 mod folder_rename;

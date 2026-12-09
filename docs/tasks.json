@@ -17692,5 +17692,22 @@
       "crates/oni-app/src/app/navigator/folder_menu.rs",
       "crates/oni-studio/tests/flows/context.rs"
     ]
+  },
+  {
+    "id": 5461,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a move or a rename carries the history, the kept edits, the index and the projects, one disk gesture at a time",
+    "detail": "An adversarial review of #5458 found the studio's follow after a New Roll, an undo walk or a folder rename left the store, the library index and the projects on the old paths: an undo after a rename wrote to the folder gone, a project showed a photo where it no longer lies. Studio::follow now carries the store's open frame, kept edits and writer (store.follow), the index's rows (index.moved) and the projects' members (project::moved, saved), keeps a project shown on its photos, and never leaves the gallery empty; a rename, made outside the history, carries its steps too (follow_history). One gesture on the disk at a time (disk_gate): New Roll, an undo or redo that moves files and a rename refuse while another runs, a reading, the roll's rewrites, Prepare or an export, said so. The preset's balance counts as a reading. A link named as the target is never taken for a change of case (symlink_metadata), and a press elsewhere names the folder typed.",
+    "files": [
+      "crates/oni-studio/src/disk_gate.rs",
+      "crates/oni-studio/src/new_roll.rs",
+      "crates/oni-studio/src/folder_rename.rs",
+      "crates/oni-studio/src/projects.rs",
+      "crates/oni-studio/src/menus.rs",
+      "crates/oni-studio/src/shelf.rs",
+      "crates/oni-library/src/roll_folder/renaming.rs",
+      "crates/oni-studio/tests/flows/context.rs"
+    ]
   }
 ]

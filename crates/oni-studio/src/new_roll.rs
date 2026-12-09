@@ -14,8 +14,8 @@ impl Studio {
     /// The selection's folder laid out off the interface thread, then the confirm naming the folder made and counting
     /// the files moved; photos of several folders are refused, with the reason.
     pub fn ask_new_roll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.prepare.progress.is_some() || self.exporting.is_some() {
-            return;
+        if self.busy_said() {
+            return cx.notify();
         }
         let ordered = self.targets();
         let parent = match roll_folder::one_folder(&ordered) {
@@ -66,10 +66,14 @@ impl Studio {
 
     /// The confirmed roll: the open photo's edits written, its folder made and each frame moved whole off this thread.
     pub fn lay_new_roll(&mut self, plan: Plan, cx: &mut Context<Self>) {
+        if self.busy_said() {
+            return cx.notify();
+        }
         self.back(cx);
         if let Some(error) = self.store.flush() {
             return self.say(oni_i18n::tr!("Nothing was moved, as the open photo's settings could not be saved: {error}", error = error), cx);
         }
+        self.disk_busy = Some(tr("New Roll").to_string());
         let (tx, rx) = futures::channel::oneshot::channel();
         let _ = std::thread::Builder::new().name("new roll".into()).spawn(move || {
             let moving: Vec<&Path> = plan.units.iter().flat_map(|u| u.moves.iter().map(|m| Path::new(&m.from))).collect();
@@ -78,6 +82,7 @@ impl Studio {
         });
         cx.spawn(async move |this, cx| {
             let Ok(made) = rx.await else { return };
+            let _ = this.update(cx, |this, _| this.disk_busy = None);
             let _ = this.update(cx, |this, cx| match made {
                 Err(e) => this.say(oni_i18n::tr!("The roll's folder could not be made: {e}", e = e), cx),
                 Ok(made) => {
@@ -98,6 +103,7 @@ impl Studio {
         let Some(walk) = self.store.walking.take() else { return false };
         self.back(cx);
         let undoing = walk.undoing;
+        self.disk_busy = Some(if undoing { tr("Undo") } else { tr("Redo") }.to_string());
         let (tx, rx) = futures::channel::oneshot::channel();
         let _ = std::thread::Builder::new().name("walk".into()).spawn(move || {
             let moved: Vec<&Path> = walk.disk.moves.iter().flat_map(|m| [Path::new(&m.from), Path::new(&m.to)]).collect();
@@ -113,6 +119,7 @@ impl Studio {
     }
 
     fn walked(&mut self, undoing: bool, walked: Walked, cx: &mut Context<Self>) {
+        self.disk_busy = None;
         if walked.refused {
             self.store.walk_refused(undoing);
         }
@@ -124,17 +131,29 @@ impl Studio {
     /// The gallery after a move: the folder the photo shown, or the first listed photo the disk moved, went to, the
     /// selection kept on the photos that moved with it.
     pub fn follow(&mut self, moves: &[Move], cx: &mut Context<Self>) {
+        // The store first: the open frame's next write and the edits kept unsaved go to the new paths.
+        self.store.follow(moves);
+        let pairs: Vec<(String, String)> = moves.iter().map(|m| (m.from.clone(), m.to.clone())).collect();
+        self.projects_follow(&pairs);
+        self.index_shown_after(pairs, cx);
         let moved = |p: &str| moves.iter().find(|m| paths::holds(&m.from, p)).map(|m| paths::moved(p, &m.from, &m.to));
         let went: Vec<(usize, String)> = self.paths.iter().enumerate().filter_map(|(i, p)| Some((i, moved(p)?))).collect();
         let Some((_, lead)) = went.iter().find(|(i, _)| *i == self.index).or(went.first()).cloned() else { return };
-        let listed = crate::folder::photos(Path::new(&paths::parent(&lead)));
+        // A project shown stays shown, its photos where they went; a folder is listed again, never left empty.
+        let carried: Vec<String> = self.paths.iter().map(|p| moved(p).unwrap_or_else(|| p.clone())).collect();
+        let listed = match self.projects.showing {
+            Some(_) => carried,
+            None => Some(crate::folder::photos(Path::new(&paths::parent(&lead)))).filter(|l| !l.is_empty()).unwrap_or(carried),
+        };
         let picked: BTreeSet<String> = went.iter().filter(|(i, _)| self.selected.contains(i)).map(|(_, to)| to.clone()).collect();
         self.paths = listed;
         self.store.set_archive_paths(self.paths.clone());
         self.index = self.paths.iter().position(|p| *p == lead).unwrap_or(0);
         self.selected = self.paths.iter().enumerate().filter(|(_, p)| picked.contains(*p)).map(|(i, _)| i).collect();
         self.selected.insert(self.index);
-        (self.filter, self.roll) = (None, None);
+        if self.projects.showing.is_none() {
+            (self.filter, self.roll) = (None, None);
+        }
         self.tiles.retain(|p, _| self.paths.contains(p));
         self.unprepared = crate::preparing::unprepared(&self.paths);
         (self.medals, self.trashed) = crate::medals::read(&self.paths);

@@ -350,6 +350,7 @@ pub fn run() {
                     selected: std::collections::BTreeSet::from([0]),
                     popup: None,
                     kept_press: None,
+                    disk_busy: None,
                     exporting: None,
                     medals,
                     filter: None,

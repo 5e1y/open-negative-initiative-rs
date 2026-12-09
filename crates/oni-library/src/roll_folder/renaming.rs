@@ -15,12 +15,13 @@ pub fn rename_folder(from: &str, to: &str) -> io::Result<()> {
     rename_new(Path::new(from), Path::new(to))
 }
 
-/// Whether two paths name one item, as a rename changing only a letter's case finds on macOS.
+/// Whether two paths name one item, as a rename changing only a letter's case finds on macOS; a link at `b` pointing
+/// to `a` is an item of its own, never replaced.
 fn same_item(a: &str, b: &str) -> bool {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        if let (Ok(x), Ok(y)) = (std::fs::metadata(a), std::fs::metadata(b)) {
+        if let (Ok(x), Ok(y)) = (std::fs::symlink_metadata(a), std::fs::symlink_metadata(b)) {
             return x.dev() == y.dev() && x.ino() == y.ino();
         }
     }
@@ -53,6 +54,23 @@ mod tests {
             std::fs::rename(&from, &to).unwrap();
             assert!(!from.exists() && to.is_dir());
         }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_named_as_the_target_is_never_replaced() {
+        let root = std::env::temp_dir().join(format!("oni-rename-link-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (from, link) = (root.join("Scans"), root.join("Portra"));
+        std::fs::create_dir_all(&from).unwrap();
+        std::os::unix::fs::symlink(&from, &link).unwrap();
+        let (a, b) = (from.to_string_lossy().into_owned(), link.to_string_lossy().into_owned());
+        assert_eq!(rename_folder(&a, &b).unwrap_err().kind(), std::io::ErrorKind::AlreadyExists);
+        assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink() && from.is_dir(), "the link and the folder stay");
+        // Twin: followed, the link reads as the folder's own inode, which took it for a change of case and replaced it.
+        use std::os::unix::fs::MetadataExt;
+        assert_eq!(std::fs::metadata(&a).unwrap().ino(), std::fs::metadata(&b).unwrap().ino());
         let _ = std::fs::remove_dir_all(&root);
     }
 }

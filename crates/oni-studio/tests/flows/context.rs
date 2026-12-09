@@ -102,3 +102,28 @@ fn a_new_folder_is_made_inside_and_named_as_typed() {
     assert!(root.state("made")["library"].as_array().is_some_and(|r| r.iter().any(|n| n == "New Folder")), "twin: its row shows as it is made");
     assert!(root.scans().join("A.tif").exists(), "the photo beside it untouched");
 }
+
+#[test]
+fn a_folder_renamed_keeps_its_photos_history_and_projects() {
+    let root = Root::new("folder-rename-follows");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let rest = common::kept(&root.scans().join("A.tif"), "lighting.contrast");
+    // The project made first, so the one ⌘Z after the rename reaches the edit.
+    let mut steps: Vec<String> = ["wait 2000", "select 0", "project new", "wait 300", "edit", "until shown 4000", "set lighting.contrast 0.3", "back"]
+        .map(String::from)
+        .into();
+    steps.extend(["wait 300", "context folder Scans", "context pick 1"].map(String::from));
+    steps.extend(typed("Portra"));
+    steps.extend(["stroke enter", "wait 1500", "keys cmd-z", "wait 800", "project open 0", "wait 800", "state shown"].map(String::from));
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    let moved = root.scans().parent().unwrap().join("Portra");
+    assert!(moved.join("A.tif").exists(), "the folder renamed: {}", root.said());
+    let contrast = common::kept(&moved.join("A.tif"), "lighting.contrast");
+    assert!((contrast - rest).abs() < 1e-6, "⌘Z after the rename takes the edit back off A where it now lies: {contrast}");
+    let shown = root.state("shown");
+    assert_eq!(shown["photos"], serde_json::json!(["A.tif"]), "the project still shows A");
+    assert!(shown["folder"].as_str().unwrap_or_default().ends_with("Portra"), "found in its new folder: {}", shown["folder"]);
+    let members = format!("{:?}", oni_library::project::load(&root.support()).projects);
+    assert!(members.contains("Portra/A.tif") && !members.contains("Scans/A.tif"), "the projects file follows: {members}");
+}

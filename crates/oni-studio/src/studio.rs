@@ -86,6 +86,8 @@ pub struct Studio {
     pub popup: Option<crate::popup::Popup>,
     /// The tile a plain press left in a wider selection, narrowed to it on a release with no drag.
     pub kept_press: Option<usize>,
+    /// The gesture moving or renaming files off the interface thread, which every other gesture on the disk waits for.
+    pub disk_busy: Option<String>,
     /// The support folder, where the export settings and the ledger of earlier exports live.
     pub support: std::path::PathBuf,
     /// An export under way, its Stop raised between files, and the engine apart from the canvas's that writes them.
