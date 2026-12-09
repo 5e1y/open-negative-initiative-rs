@@ -273,6 +273,7 @@ pub fn run() {
                     tab: oni_params::Tab::Colour,
                     folded: folded.clone(),
                     photo_folds: Default::default(),
+                    year_last: Default::default(),
                     drag: None,
                     listing: None,
                     reading: None,

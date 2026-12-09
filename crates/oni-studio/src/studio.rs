@@ -29,6 +29,8 @@ pub struct Studio {
     pub folded: HashSet<&'static str>,
     /// The open photo's folds of blocks its state decides, as the hand or a mode's step left them.
     pub photo_folds: std::collections::HashMap<&'static str, bool>,
+    /// Each photo's settings as the journal last read them, so a rest notes the rows it moved.
+    pub year_last: std::collections::HashMap<String, PipelineSettings>,
     /// The slider a hand holds.
     pub drag: Option<&'static str>,
     /// The choice whose list is open.
@@ -127,7 +129,9 @@ impl Studio {
 
     /// The open photo's sidecar written now where the disk differs, a refusal told.
     pub fn flush(&mut self, cx: &mut Context<Self>) {
-        if let Some(failure) = self.store.flush() {
+        let failure = self.store.flush();
+        self.journal_settled();
+        if let Some(failure) = failure {
             self.notice = Some(eyes::said(&failure));
             cx.notify();
         }
@@ -166,7 +170,10 @@ impl Studio {
                 }
             }
         });
-        self.notice = opened.err().map(|e| eyes::said(&e.to_string()));
+        self.notice = opened.as_ref().err().map(|e| eyes::said(&e.to_string()));
+        if opened.is_ok() {
+            self.journal_opened();
+        }
         self.arm_for_tab();
         for a in waiting {
             self.read_for_opening(a, cx);
@@ -269,6 +276,9 @@ impl Studio {
         if self.reading.is_some() || !a.serves(self.settings()) {
             return;
         }
+        if a.id().starts_with("balance.") {
+            self.journal_note(oni_library::journal::Kind::Balanced, None, 0, 0);
+        }
         self.reading = Some(a.id());
         cx.notify();
         let (path, s) = (self.path().to_string(), self.settings().clone());
@@ -291,7 +301,7 @@ impl Studio {
                     }
                     Some(_) => cx.notify(),
                     None => {
-                        this.notice = Some(format!("{} read nothing on this photo.", a.label()));
+                        this.notice = Some(oni_i18n::tr("Nothing changed.").to_string());
                         cx.notify();
                     }
                 }

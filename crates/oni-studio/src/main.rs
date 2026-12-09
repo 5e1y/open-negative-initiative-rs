@@ -41,6 +41,8 @@ mod studio;
 mod theme;
 #[cfg(target_os = "macos")]
 mod window;
+#[cfg(target_os = "macos")]
+mod year;
 
 #[cfg(target_os = "macos")]
 fn main() {

@@ -54,7 +54,8 @@ impl Studio {
 
     /// The copy laid on `targets`, the open photo rendered again and each tile in the gallery drawn again.
     pub fn lay_paste(&mut self, targets: &[String], cx: &mut Context<Self>) {
-        self.store.paste_settings(targets);
+        let changed = self.store.paste_settings(targets);
+        self.journal_note(oni_library::journal::Kind::Pasted, None, 0, changed as u32);
         if self.editing {
             self.offer();
             self.write_at_rest(cx);

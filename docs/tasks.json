@@ -16988,5 +16988,12 @@
     "status": "done",
     "title": "oni-studio: the export counts its files and notes each in the year's journal, as the app's",
     "detail": "The studio's export read nothing of write_batch's landings: the bar said Exporting… until Done, and the year's journal (Wrapped's counts) never heard of a file it wrote. Each file landed is now noted Exported in the journal under its canonical path, as the app's write_export notes it, and the bar reads Exporting… {done} of {total} (existing catalogue texts). Seen live: three NEFs of roll #8 exported, the bar at 1 of 3 then 2 of 3 then Done, two events in the journal of a two-photo export. Still the app's alone: the Stop key and the index's reread of the lines kept."
+  },
+  {
+    "id": 5379,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the year's journal kept as the app keeps it",
+    "detail": "The studio noted nothing in the year's journal but its exports, so Wrapped missed its work and the app's launch, which prepares the photo opened last from the journal, never saw a photo the studio opened. Studio::journal_opened notes Opened and keeps the settings as the ground; each flush notes one Edited a settings row the rest moved (oni_core::parameters' carry, as the app's journal_settled); a paste notes Pasted with the photos it changed, a Prepare Measured with the frames landed, a balance segment pressed Balanced. An automation that reads nothing now says the catalogue's Nothing changed. rather than an untranslated sentence. Seen live on roll #8: Opened, Edited Exposure and Contrast, Opened, Pasted 1, Edited Exposure and Contrast, in that order."
   }
 ]

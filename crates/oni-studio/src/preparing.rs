@@ -247,7 +247,8 @@ impl Studio {
                 self.prepare.progress = None;
                 match ended.written.filter(|w| !w.is_empty()) {
                     Some(written) => {
-                        let _ = self.store.land_roll(&written, self.marker(), None);
+                        let landed = self.store.land_roll(&written, self.marker(), None).unwrap_or(0);
+                        self.journal_note(oni_library::journal::Kind::Measured, None, 0, landed as u32);
                         self.roll_landed(cx);
                     }
                     None if !ended.stopped => {
