@@ -29,11 +29,11 @@ fn a_folder_taken_off_the_library_keeps_its_files() {
         names
     };
     let before = listing(&root);
-    let steps = ["wait 2000", "context folder Scans", "state menu", "context pick 3", "wait 400", "state unlisted"];
+    let steps = ["wait 2000", "context folder Scans", "state menu", "context pick 4", "wait 400", "state unlisted"];
     common::run(&root, &steps, &[]);
 
     let lines = root.state("menu")["popup"].clone();
-    assert_eq!(lines, serde_json::json!(["Open", "Rename…", "Show in Finder", "Remove from Library"]), "the folder the library lists can leave it");
+    assert_eq!(lines, serde_json::json!(["Open", "Rename…", "New Folder Inside", "Show in Finder", "Remove from Library"]), "the folder the library lists can leave it");
     assert_eq!(root.state("menu")["library"], serde_json::json!(["Scans"]), "twin: its row is there before");
     let unlisted = root.state("unlisted");
     let notice = unlisted["notice"].as_str().unwrap_or_default();
@@ -86,4 +86,19 @@ fn a_folder_s_name_left_by_escape_or_taken_renames_nothing() {
     let notice = root.state("taken")["notice"].as_str().unwrap_or_default().to_string();
     assert!(notice.contains("could not be renamed"), "a name taken says why: {notice}");
     assert!(root.state("escaped")["notice"].is_null(), "twin: Escape says nothing");
+}
+
+#[test]
+fn a_new_folder_is_made_inside_and_named_as_typed() {
+    let root = Root::new("new-folder");
+    common::roll(&root, &["A.tif"]);
+    let mut steps: Vec<String> = ["wait 2000", "context folder Scans", "context pick 2", "wait 1000", "state made"].map(String::from).into();
+    steps.extend(typed("Contact"));
+    steps.extend(["stroke enter", "wait 1200", "state named"].map(String::from));
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    let folders: Vec<String> = std::fs::read_dir(root.scans()).unwrap().flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    assert_eq!(folders, ["Contact"], "the folder made, then named as typed: {}", root.said());
+    assert!(root.state("made")["library"].as_array().is_some_and(|r| r.iter().any(|n| n == "New Folder")), "twin: its row shows as it is made");
+    assert!(root.scans().join("A.tif").exists(), "the photo beside it untouched");
 }

@@ -26,6 +26,20 @@ pub fn set_roll(film: Option<&Film>, folder: &str) -> std::io::Result<()> {
     roll_folder::set_roll(film, Path::new(folder))
 }
 
+/// "New Folder" made in `folder`, numbered as the Finder numbers one taken; the parent is in the archive's spelling and
+/// the name plain, so the path joined is too.
+pub fn made_inside(folder: &str) -> std::io::Result<String> {
+    let mut name = "New Folder".to_string();
+    let mut rank = 2;
+    while Path::new(&paths::join(folder, &name)).exists() {
+        name = format!("New Folder {rank}");
+        rank += 1;
+    }
+    let path = paths::join(folder, &name);
+    std::fs::create_dir(&path)?;
+    Ok(path)
+}
+
 /// The roll each folder holding one of `paths` carries. Reads the disk.
 pub fn rolls(holding: &[String]) -> HashMap<String, Film> {
     let folders: HashSet<String> = holding.iter().map(|p| paths::parent(p)).collect();

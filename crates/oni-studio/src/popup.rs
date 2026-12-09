@@ -21,6 +21,7 @@ enum Act {
     RevealFolder(String),
     Unlist(String),
     Rename(String),
+    NewFolder(String),
 }
 
 pub struct Popup {
@@ -63,6 +64,7 @@ impl Studio {
     pub fn folder_menu(&mut self, path: String, at: Point<Pixels>, cx: &mut Context<Self>) {
         let reveal = platform::reveal(Platform::THIS);
         let mut lines = vec![(tr("Open").into(), Act::Open(path.clone())), (tr("Rename…").into(), Act::Rename(path.clone()))];
+        lines.push((tr("New Folder Inside").into(), Act::NewFolder(path.clone())));
         lines.push((reveal.into(), Act::RevealFolder(path.clone())));
         if self.listed(&path) {
             lines.push((tr("Remove from Library").into(), Act::Unlist(path)));
@@ -91,6 +93,7 @@ impl Studio {
             Act::RevealFolder(folder) => oni_engine::system::reveal(Path::new(&folder)),
             Act::Unlist(folder) => self.unlist(&folder, cx),
             Act::Rename(folder) => self.rename_folder(folder, window, cx),
+            Act::NewFolder(folder) => self.new_folder(folder, window, cx),
         }
         cx.notify();
     }

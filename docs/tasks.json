@@ -17677,5 +17677,20 @@
       "crates/oni-studio/src/menus.rs",
       "crates/oni-studio/tests/flows/organising.rs"
     ]
+  },
+  {
+    "id": 5460,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: New Folder Inside a library folder",
+    "detail": "A library folder's menu makes a New Folder inside it off the interface thread, numbered as the Finder numbers a name taken, its parent unfolding to show it and its name open to type in its row. made_inside moves into oni-library (folders::made_inside), the former app calling it too. One flow.",
+    "files": [
+      "crates/oni-library/src/folders.rs",
+      "crates/oni-studio/src/folder_rename.rs",
+      "crates/oni-studio/src/popup.rs",
+      "crates/oni-studio/src/navigator.rs",
+      "crates/oni-app/src/app/navigator/folder_menu.rs",
+      "crates/oni-studio/tests/flows/context.rs"
+    ]
   }
 ]

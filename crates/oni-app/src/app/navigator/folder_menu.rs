@@ -9,20 +9,6 @@ pub(in crate::app) fn reveal_word() -> &'static str {
     crate::platform::reveal(Platform::THIS)
 }
 
-/// "New Folder" made in `folder`, numbered as the Finder numbers one taken; the parent is in the
-/// archive's spelling and the name plain, so the path joined is too.
-fn made_inside(folder: &str) -> std::io::Result<String> {
-    let mut name = "New Folder".to_string();
-    let mut rank = 2;
-    while Path::new(&paths::join(folder, &name)).exists() {
-        name = format!("New Folder {rank}");
-        rank += 1;
-    }
-    let path = paths::join(folder, &name);
-    std::fs::create_dir(&path)?;
-    Ok(path)
-}
-
 impl State {
     /// The one folder menu, the navigator's and the tree's alike: Open, Rename…, the roll, New Folder
     /// Inside, Show in Finder, then a library's own folder taken off it; out of reach, only what writes nothing under it.
@@ -222,7 +208,7 @@ impl Ctl {
             return;
         }
         let (inside, folder) = (folder.to_owned(), folder.to_owned());
-        self.on_disk(tr("New Folder"), vec![folder.clone()], move || made_inside(&inside), move |c, made| c.new_folder_landed(&folder, made, tree));
+        self.on_disk(tr("New Folder"), vec![folder.clone()], move || oni_library::folders::made_inside(&inside), move |c, made| c.new_folder_landed(&folder, made, tree));
     }
 
     fn new_folder_landed(self: &Rc<Self>, folder: &str, made: std::io::Result<String>, tree: bool) {

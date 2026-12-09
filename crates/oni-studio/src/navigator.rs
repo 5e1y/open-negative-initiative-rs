@@ -112,6 +112,14 @@ impl Studio {
         }
     }
 
+    /// A folder made inside another: its parent unfolds and lists it again, the new row picked.
+    pub fn nav_made(&mut self, folder: &str) {
+        if let Some(nav) = self.sides.nav.as_mut() {
+            nav.model.made(folder);
+            nav.model.renaming = None;
+        }
+    }
+
     /// The column's folders by name, as a check reads them.
     pub fn library_rows(&self) -> Vec<String> {
         let rows = self.sides.nav.as_ref().map(|n| n.rows.clone()).unwrap_or_default();

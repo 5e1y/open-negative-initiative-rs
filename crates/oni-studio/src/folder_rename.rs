@@ -23,6 +23,28 @@ impl Studio {
         cx.notify();
     }
 
+    /// New Folder Inside: the folder made off the interface thread, its name open to type in its row.
+    pub fn new_folder(&mut self, inside: String, window: &mut Window, cx: &mut Context<Self>) {
+        let (tx, rx) = futures::channel::oneshot::channel();
+        let at = inside.clone();
+        let _ = std::thread::Builder::new().name("new folder".into()).spawn(move || drop(tx.send(folders::made_inside(&at))));
+        cx.spawn_in(window, async move |this, cx| {
+            let Ok(made) = rx.await else { return };
+            let _ = this.update_in(cx, |this, window, cx| match made {
+                Ok(made) => {
+                    this.nav_made(&made);
+                    this.rename_folder(made, window, cx);
+                }
+                Err(e) => {
+                    let (folder, cause) = (paths::name(&inside), refusal::cause(&e));
+                    this.notice = Some(oni_i18n::tr!("The folder could not be made inside “{folder}”: {cause}.", folder = folder, cause = cause));
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
     /// The name committed for `from`: an empty or unchanged one, or one a disk refuses, renames nothing.
     pub fn folder_renamed(&mut self, from: &str, typed: &str, cx: &mut Context<Self>) {
         if let Some(nav) = self.sides.nav.as_mut() {
