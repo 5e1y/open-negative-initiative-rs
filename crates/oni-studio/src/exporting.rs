@@ -1,91 +1,139 @@
-//! Export: the photo shown, written with the export settings the person keeps, through the app's own batch, so the file
-//! is the app's to the byte; a save panel names it, and a file of another app in its way is asked about before it lands.
+//! Export: the photo shown or the gallery's selection, written with the export settings the person keeps, through the
+//! app's own batch, so each file is the app's to the byte; a save panel names one file, a folder takes several.
 
 use crate::studio::Studio;
-use gpui::{Context, PromptLevel, Window};
+use gpui::{AsyncWindowContext, Context, PathPromptOptions, PromptLevel, Window};
 use oni_app::app::export_card::{ARTIST, COPYRIGHT};
-use oni_app::export::{self, Line, Target, batch};
+use oni_app::export::{self, Line, Target, batch, clash};
 use oni_app::preferences::Preferences;
 use oni_export::file::Ledger;
 use oni_i18n::tr;
 use oni_settings::PipelineSettings;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-/// What an export writes, read as its key is pressed.
-pub struct Prepared {
+/// One photo an export writes, read as its key is pressed.
+pub struct Photo {
     path: PathBuf,
     settings: PipelineSettings,
-    export: oni_export::Settings,
     line: Line,
+}
+
+/// What an export writes: its photos and the person's export settings, artist and copyright.
+pub struct Batch {
+    photos: Vec<Photo>,
+    export: oni_export::Settings,
     artist: String,
     copyright: String,
 }
 
+impl Batch {
+    fn targets(&self) -> Vec<Target> {
+        self.photos.iter().map(|p| Target { path: p.path.clone(), settings: p.settings.clone() }).collect()
+    }
+
+    /// The files in `folder`, each under its line's name.
+    fn in_folder(&self, folder: &Path) -> Vec<PathBuf> {
+        let rows: Vec<Option<Line>> = self.photos.iter().map(|p| Some(p.line.clone())).collect();
+        clash::destinations(folder, &self.targets(), &rows, self.export.format())
+    }
+
+    /// What stands in the way of `named`, none where nothing does.
+    fn clash(&self, named: &[PathBuf], ledger: &Ledger) -> Option<clash::Notice> {
+        let sources: Vec<PathBuf> = self.photos.iter().map(|p| p.path.clone()).collect();
+        clash::notice(&oni_export::landing::plan(named, &sources, ledger))
+    }
+}
+
 impl Studio {
-    /// The photo shown as it stands, the open one written to its sidecar first, with the person's export settings.
-    pub fn prepared(&mut self, cx: &mut Context<Self>) -> Prepared {
-        let path = PathBuf::from(self.path());
-        let settings = if self.editing {
-            self.flush(cx);
-            self.settings().clone()
-        } else {
-            oni_settings::sidecar::read(&path, oni_decode::decodes_via_mosaic(&path)).map(|l| l.settings).unwrap_or_default()
-        };
+    /// The photo open, written to its sidecar first, or the gallery's selection as their sidecars keep them.
+    pub fn prepared(&mut self, cx: &mut Context<Self>) -> Batch {
         let prefs = Preferences::load(&self.support);
         let export = prefs.string(oni_export::settings::PREFERENCE_KEY).and_then(oni_export::Settings::from_raw_value).unwrap_or_default();
         let (artist, copyright) = (prefs.string(ARTIST).unwrap_or_default().to_string(), prefs.string(COPYRIGHT).unwrap_or_default().to_string());
-        let line = export::opening_line(&path, None, &artist, &copyright, &Default::default());
-        Prepared { path, settings, export, line, artist, copyright }
+        let photo = |path: PathBuf, settings: PipelineSettings| {
+            let line = export::opening_line(&path, None, &artist, &copyright, &Default::default());
+            Photo { path, settings, line }
+        };
+        let photos = if self.editing {
+            self.flush(cx);
+            vec![photo(PathBuf::from(self.path()), self.settings().clone())]
+        } else {
+            let paths: Vec<PathBuf> = self.selected.iter().map(|&i| PathBuf::from(&self.paths[i])).collect();
+            let kept = |p: &Path| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).map(|l| l.settings).unwrap_or_default();
+            paths.into_iter().map(|p| (kept(&p), p)).map(|(s, p)| photo(p, s)).collect()
+        };
+        Batch { photos, export, artist, copyright }
     }
 
-    /// Its key: the save panel, then a clash with a file ONI did not write asked about, then the file written.
+    /// Its key: a save panel for one photo, a folder for several, a clash asked about, then the files written.
     pub fn export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.exporting {
             return;
         }
-        let p = self.prepared(cx);
-        let name = oni_export::name(&p.path, &p.line.row.name, p.export.format());
-        let folder = p.path.parent().map(PathBuf::from).unwrap_or_default();
-        let asked = cx.prompt_for_new_path(&folder, Some(&name));
+        let b = self.prepared(cx);
         let ledger = Ledger::in_support(&self.support);
+        let one = b.photos.len() == 1;
+        let (panel, folder) = match b.photos.first() {
+            Some(p) if one => (Some(oni_export::name(&p.path, &p.line.row.name, b.export.format())), p.path.parent().map(PathBuf::from)),
+            _ => (None, None),
+        };
+        let file = panel.map(|name| cx.prompt_for_new_path(&folder.unwrap_or_default(), Some(&name)));
+        let options = PathPromptOptions { files: false, directories: true, multiple: false, prompt: Some(tr("Export").into()) };
+        let folder = file.is_none().then(|| cx.prompt_for_paths(options));
         cx.spawn_in(window, async move |this, cx| {
-            let Ok(Ok(Some(destination))) = asked.await else { return };
-            let plan = oni_export::landing::plan(std::slice::from_ref(&destination), std::slice::from_ref(&p.path), &ledger);
-            // The save panel has asked already before an earlier export is replaced; another file keeps its name.
-            let (destination, replacing) = match export::clash::notice(&plan) {
-                Some(n) if n.replaces => (destination, true),
-                Some(n) => {
-                    let answers = [tr("Rename"), tr("Cancel")];
-                    let Ok(answer) = cx.update(|window, cx| window.prompt(PromptLevel::Warning, &n.title, Some(&n.message), &answers, cx)) else { return };
-                    match (answer.await, n.destinations.into_iter().next()) {
-                        (Ok(0), Some(renamed)) => (renamed, false),
-                        _ => return,
-                    }
-                }
-                None => (destination, false),
+            let named = match (file, folder) {
+                (Some(file), _) => match file.await {
+                    Ok(Ok(Some(path))) => vec![path],
+                    _ => return,
+                },
+                (_, Some(folder)) => match folder.await {
+                    Ok(Ok(Some(paths))) if !paths.is_empty() => b.in_folder(&paths[0]),
+                    _ => return,
+                },
+                _ => return,
             };
-            let _ = this.update(cx, |this, cx| this.write_export(p, destination, replacing, cx));
+            let Some((destinations, replacing)) = landed(&b, named, one, &ledger, cx).await else { return };
+            let _ = this.update(cx, |this, cx| this.write_export(b, destinations, replacing, cx));
         })
         .detach();
     }
 
-    /// The file written off the interface thread on an engine apart from the canvas's, the bar saying how it ended.
-    pub fn write_export(&mut self, p: Prepared, destination: PathBuf, replacing: bool, cx: &mut Context<Self>) {
+    /// The batch written into `folder` with no panel, a clash answered by its key: for checks and benches.
+    pub fn export_to(&mut self, folder: &Path, cx: &mut Context<Self>) {
+        let b = self.prepared(cx);
+        let named = if b.photos.len() == 1 { vec![folder.to_path_buf()] } else { b.in_folder(folder) };
+        let (destinations, replacing) = match b.clash(&named, &Ledger::in_support(&self.support)) {
+            Some(n) => (n.destinations, n.replaces),
+            None => (named, false),
+        };
+        self.write_export(b, destinations, replacing, cx);
+    }
+
+    /// The files written off the interface thread on an engine apart from the canvas's, the bar saying how it ended.
+    pub fn write_export(&mut self, b: Batch, destinations: Vec<PathBuf>, replacing: bool, cx: &mut Context<Self>) {
         let Some(editor) = self.renderer.engine.get().cloned() else { return };
         self.exporting = true;
         self.notice = Some(tr("Exporting…").to_string());
         cx.notify();
-        let typed = p.line.typed(&p.artist, &p.copyright, false);
-        let job = batch::Job { target: Target { path: p.path, settings: p.settings }, destination, metadata: p.line.row.metadata, typed };
-        let (apart, support, export) = (self.apart.clone(), self.support.clone(), p.export);
+        let (artist, copyright) = (b.artist, b.copyright);
+        let jobs: Vec<batch::Job> = b
+            .photos
+            .into_iter()
+            .zip(destinations)
+            .map(|(p, destination)| {
+                let typed = p.line.typed(&artist, &copyright, false);
+                batch::Job { target: Target { path: p.path, settings: p.settings }, destination, metadata: p.line.row.metadata, typed }
+            })
+            .collect();
+        let (apart, support, export) = (self.apart.clone(), self.support.clone(), b.export);
         let (tx, rx) = futures::channel::oneshot::channel();
         std::thread::Builder::new()
             .name("export".into())
             .spawn(move || {
                 let engine = apart.get_or_init(|| editor.apart().unwrap_or_else(|_| editor.clone())).clone();
                 let mut ledger = Ledger::in_support(&support);
-                let (end, _) = batch::write_batch(&engine, &[job], &export, &mut ledger, replacing, &AtomicBool::new(false), |_| {});
+                let (end, _) = batch::write_batch(&engine, &jobs, &export, &mut ledger, replacing, &AtomicBool::new(false), |_| {});
                 let _ = tx.send(end);
             })
             .expect("export thread");
@@ -102,4 +150,16 @@ impl Studio {
         })
         .detach();
     }
+}
+
+/// Where the batch lands: as named where nothing stands in the way, else as the person answers the clash; an earlier
+/// export of ONI's replaced unasked once a save panel asked.
+async fn landed(b: &Batch, named: Vec<PathBuf>, asked: bool, ledger: &Ledger, cx: &mut AsyncWindowContext) -> Option<(Vec<PathBuf>, bool)> {
+    let Some(n) = b.clash(&named, ledger) else { return Some((named, false)) };
+    if n.replaces && asked {
+        return Some((named, true));
+    }
+    let answers = [if n.replaces { tr("Replace") } else { tr("Rename") }, tr("Cancel")];
+    let answer = cx.update(|window, cx| window.prompt(PromptLevel::Warning, &n.title, Some(&n.message), &answers, cx)).ok()?;
+    (answer.await == Ok(0)).then_some((n.destinations, n.replaces))
 }

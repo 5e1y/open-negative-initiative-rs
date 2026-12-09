@@ -1,9 +1,10 @@
 //! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is open.
 //! `wait <ms>`, `edit`, `back`, `hundred`, `walk <n>`, `set <parameter> <value>`, `sweep <parameter> <from> <to> <notches>`,
-//! `export <file>` (the photo shown written there, no panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points), `choose <label>`,
-//! `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame
-//! shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `shot <png>`,
-//! `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! `select <i>…`, `export <file or folder>` (the photo shown or the selection, no panel), `tab <name>`,
+//! `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points), `choose <label>`, `arm <mode>`,
+//! `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame shown, while a mode
+//! is armed), `pass` (the awaited mode's pass key), `reset`, `reset-block <block>`, `shot <png>`, `quit`.
+//! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -21,6 +22,7 @@ pub enum Step {
     Set(String, f32),
     Sweep(String, f32, f32, u32),
     Export(PathBuf),
+    Select(Vec<usize>),
     Tab(oni_params::Tab),
     Frame(i32, f32, f32),
     Choose(String),
@@ -57,7 +59,8 @@ fn read(text: &str) -> Option<Step> {
         ["walk", n] => n.parse().ok().map(Step::Walk),
         ["set", id, _] => number(2).map(|v| Step::Set(id.to_string(), v)),
         ["sweep", id, _, _, n] => number(2).zip(number(3)).zip(n.parse().ok()).map(|((a, b), n)| Step::Sweep(id.to_string(), a, b, n)),
-        ["export", file] => Some(Step::Export(PathBuf::from(file))),
+        ["export", to] => Some(Step::Export(PathBuf::from(to))),
+        ["select", ..] => Some(Step::Select(words[1..].iter().filter_map(|w| w.parse().ok()).collect())),
         ["tab", name] => oni_params::Tab::ALL.into_iter().find(|t| t.name().eq_ignore_ascii_case(name)).map(Step::Tab),
         ["frame", h, _, _] => h.parse().ok().zip(number(2).zip(number(3))).map(|(h, (dx, dy))| Step::Frame(h, dx, dy)),
         ["choose", ..] => Some(Step::Choose(words[1..].join(" "))),
@@ -102,10 +105,15 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = studio.update(cx, |s, cx| s.set(&id, v, cx));
             }
             Step::Sweep(id, from, to, notches) => sweep(&studio, &canvas, (&id, from, to, notches), cx).await,
-            Step::Export(file) => {
+            Step::Export(to) => {
+                let _ = studio.update(cx, |s, cx| s.export_to(&to, cx));
+            }
+            Step::Select(picked) => {
                 let _ = studio.update(cx, |s, cx| {
-                    let p = s.prepared(cx);
-                    s.write_export(p, file, false, cx);
+                    s.selected = picked.iter().copied().filter(|&i| i < s.paths.len()).collect();
+                    s.index = s.selected.first().copied().unwrap_or(s.index);
+                    s.selected.insert(s.index);
+                    cx.notify();
                 });
             }
             Step::Tab(tab) => {

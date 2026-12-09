@@ -282,6 +282,7 @@ pub fn run() {
                     pointer: None,
                     held: None,
                     support: support.clone(),
+                    selected: std::collections::BTreeSet::from([0]),
                     exporting: false,
                     apart: std::sync::Arc::default(),
                 };

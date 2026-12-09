@@ -4,12 +4,12 @@
 use crate::eyes;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{Context, IntoElement, MouseButton, MouseDownEvent, ObjectFit, ParentElement, RenderImage, SharedString, Styled, StyledImage, Window, div, img, prelude::*, px};
+use gpui::{Context, IntoElement, Modifiers, MouseButton, MouseDownEvent, ObjectFit, ParentElement, RenderImage, SharedString, Styled, StyledImage, Window, div, img, prelude::*, px};
 use oni_app::display::Screen;
 use oni_app::gallery::Metrics;
 use oni_app::render::{self, Previews};
 use oni_app::thumbnails;
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
@@ -108,7 +108,7 @@ fn picture(mut rgba: Vec<u8>, w: usize, h: usize) -> Option<Arc<RenderImage>> {
 pub const COLUMNS: [usize; 3] = oni_app::gallery::COLUMN_STEPS;
 
 impl Studio {
-    /// The tiles in rows of `columns`, the selected one ringed; a double click opens it.
+    /// The tiles in rows of `columns`, the selected ones ringed; a double click opens one.
     pub fn gallery(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement {
         let m = Metrics::GALLERY;
         let columns = self.columns as f32;
@@ -125,10 +125,10 @@ impl Studio {
                 .rounded(theme::radius_badge())
                 .bg(c(theme::TILE))
                 .border_2()
-                .border_color(c(if i == self.index { theme::SELECTED } else { theme::TILE }))
+                .border_color(c(if self.selected.contains(&i) { theme::SELECTED } else { theme::TILE }))
                 .overflow_hidden()
                 .cursor_pointer()
-                .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.pick(i, e.click_count, cx)));
+                .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.pick(i, e.click_count, e.modifiers, cx)));
             if let Some(t) = self.tiles.get(path) {
                 tile = tile.child(img(t.clone()).size_full().object_fit(ObjectFit::Contain));
             }
@@ -137,11 +137,23 @@ impl Studio {
         div().id("gallery").flex_1().min_h_0().overflow_y_scroll().child(grid)
     }
 
-    /// A press on a tile: it is selected, and a double click opens it.
-    pub fn pick(&mut self, i: usize, clicks: usize, cx: &mut Context<Self>) {
-        self.index = i;
-        if clicks >= 2 {
-            self.edit(cx);
+    /// A press on a tile: it alone is selected, a double click opening it; ⌘ adds or takes it away, ⇧ selects every
+    /// tile from the photo at `index` to it, as the Finder does.
+    pub fn pick(&mut self, i: usize, clicks: usize, m: Modifiers, cx: &mut Context<Self>) {
+        if m.shift {
+            self.selected = (self.index.min(i)..=self.index.max(i)).collect();
+        } else if m.platform && self.selected.contains(&i) && self.selected.len() > 1 {
+            self.selected.remove(&i);
+            self.index = if self.index == i { self.selected.first().copied().unwrap_or(i) } else { self.index };
+        } else if m.platform {
+            self.selected.insert(i);
+            self.index = i;
+        } else {
+            self.selected = BTreeSet::from([i]);
+            self.index = i;
+            if clicks >= 2 {
+                self.edit(cx);
+            }
         }
         cx.notify();
     }
@@ -163,6 +175,7 @@ impl Studio {
         }
         self.store.close();
         self.editing = false;
+        self.selected = BTreeSet::from([self.index]);
         self.drag = None;
         self.listing = None;
         self.drawer.ask_first(self.path());

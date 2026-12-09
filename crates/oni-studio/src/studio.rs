@@ -56,6 +56,8 @@ pub struct Studio {
     pub pointer: Option<Point<Pixels>>,
     /// The frame a hand holds on the canvas.
     pub held: Option<crate::cropping::Held>,
+    /// The gallery's selection, the photo at `index` always in it.
+    pub selected: std::collections::BTreeSet<usize>,
     /// The support folder, where the export settings and the ledger of earlier exports live.
     pub support: std::path::PathBuf,
     /// An export under way, and the engine apart from the canvas's that writes them, made at the first.
