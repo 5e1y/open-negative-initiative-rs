@@ -48,6 +48,8 @@ impl Studio {
                 .child(name)
                 .child(div().text_color(c(theme::TEXT_TERTIARY)).child(count.to_string()))
                 .child(probe(format!("project-{i}")))
+                .drag_over::<crate::tile_drag::Dragged>(|s, _, _, _| s.bg(c(theme::SELECTION)))
+                .on_drop(cx.listener(move |this, d: &crate::tile_drag::Dragged, window, cx| this.dropped_on_project(i, d, window, cx)))
                 .on_click(cx.listener(move |this, e: &ClickEvent, window, cx| {
                     if e.click_count() > 1 { this.rename_project(id, window, cx) } else { this.open_project(id, cx) }
                 }))

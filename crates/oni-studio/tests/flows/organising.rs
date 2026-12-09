@@ -268,3 +268,33 @@ fn a_new_roll_undone_onto_a_name_taken_meanwhile_leaves_that_file_and_says_so() 
     let notice = root.state("after")["notice"].as_str().unwrap_or_default().to_string();
     assert!(!notice.is_empty(), "the walk says what stayed: {}", root.said());
 }
+
+#[test]
+fn photos_dragged_onto_a_project_join_it_and_a_press_alone_narrows_the_selection() {
+    let root = Root::new("project-drop");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = [
+        "wait 2500",
+        "project new",
+        "wait 300",
+        "select 1 2",
+        "wait 300",
+        "drop tile-1 project-0",
+        "wait 600",
+        "state dropped",
+        "click tile-2 0.5 0.5",
+        "wait 300",
+        "select 0 2",
+        "wait 300",
+        "click tile-0 0.5 0.5",
+        "wait 300",
+        "state pressed",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let dropped = root.state("dropped");
+    assert_eq!(dropped["selected"], serde_json::json!([1, 2]), "the press that starts a drag keeps the selection");
+    let members = oni_library::project::load(&root.support()).projects.first().map(|p| p.members.len()).unwrap_or(0);
+    assert_eq!(members, 3, "A, made the project with, then B and C dragged onto it: {}", root.said());
+    assert_eq!(root.state("pressed")["selected"], serde_json::json!([0]), "twin: a press and release with no drag selects the tile alone");
+}

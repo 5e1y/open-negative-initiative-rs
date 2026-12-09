@@ -17663,5 +17663,19 @@
       "crates/oni-app/src/app/navigator/folder_menu.rs",
       "crates/oni-studio/tests/flows/context.rs"
     ]
+  },
+  {
+    "id": 5459,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: photos dragged from the gallery onto a project",
+    "detail": "A tile dragged onto a project's row carries the selection, a badge counting its photos following the pointer, and joins it as Add to Project does (asked first when it takes photos from another project); the row lights while a drag is over it. As in the Finder, a plain press on a tile of a wider selection keeps the selection for the drag, a release with no drag narrowing it to that tile. A scripted `drop <probe> <probe>` drives it through the window's own mouse events. One flow.",
+    "files": [
+      "crates/oni-studio/src/tile_drag.rs",
+      "crates/oni-studio/src/gallery.rs",
+      "crates/oni-studio/src/projects_view.rs",
+      "crates/oni-studio/src/menus.rs",
+      "crates/oni-studio/tests/flows/organising.rs"
+    ]
   }
 ]

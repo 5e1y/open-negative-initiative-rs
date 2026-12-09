@@ -76,6 +76,8 @@ pub enum Step {
     Info(String, String),
     FocusInfo(String),
     Stroke(String),
+    /// A press dragged from one probed element to another and released there.
+    Drop(String, String),
     /// A menu asked by a right click: `tile <i>`, `folder <name>`, or `pick <n>`.
     Context(String, String),
     ExportSheet,
@@ -201,6 +203,7 @@ fn read(text: &str) -> Option<Step> {
         ["join-roll"] => Some(Step::JoinRoll),
         ["keys", keys] => Some(Step::Keys(keys.to_string())),
         ["menu", name] => Some(Step::Menu(name.to_string())),
+        ["drop", from, to] => Some(Step::Drop(from.to_string(), to.to_string())),
         ["context", what, arg @ ..] => Some(Step::Context(what.to_string(), arg.join(" "))),
         ["project", verb, arg @ ..] => Some(Step::Project(verb.to_string(), arg.join(" "))),
         ["dng", verb] => Some(Step::Dng(verb.to_string())),

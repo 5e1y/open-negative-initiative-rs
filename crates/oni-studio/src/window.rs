@@ -349,6 +349,7 @@ pub fn run() {
                     support: support.clone(),
                     selected: std::collections::BTreeSet::from([0]),
                     popup: None,
+                    kept_press: None,
                     exporting: None,
                     medals,
                     filter: None,

@@ -151,6 +151,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let Some(w) = cx.windows().first().copied() else { return };
                 let _ = w.update(cx, |_, window, cx| studio.update(cx, |s, cx| s.kit_step(&verb, &arg, window, cx)));
             }),
+            Step::Drop(from, to) => crate::menus::drag_between(&from, &to, cx),
             Step::Context(what, arg) => cx.update(|cx| {
                 let Some(w) = cx.windows().first().copied() else { return };
                 let _ = w.update(cx, |_, window, cx| studio.update(cx, |s, cx| s.context_step(&what, &arg, window, cx)));

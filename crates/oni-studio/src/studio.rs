@@ -84,6 +84,8 @@ pub struct Studio {
     /// The gallery's selection, the photo at `index` always in it.
     pub selected: std::collections::BTreeSet<usize>,
     pub popup: Option<crate::popup::Popup>,
+    /// The tile a plain press left in a wider selection, narrowed to it on a release with no drag.
+    pub kept_press: Option<usize>,
     /// The support folder, where the export settings and the ledger of earlier exports live.
     pub support: std::path::PathBuf,
     /// An export under way, its Stop raised between files, and the engine apart from the canvas's that writes them.

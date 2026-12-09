@@ -63,6 +63,7 @@ mod panel;
 #[cfg(target_os = "macos")]
 mod pasting;
 mod popup;
+mod tile_drag;
 #[cfg(target_os = "macos")]
 mod prepare_window;
 #[cfg(target_os = "macos")]

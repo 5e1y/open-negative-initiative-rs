@@ -306,18 +306,30 @@ pub fn drag(from: (f32, f32), to: (f32, f32), cx: &mut AsyncApp) {
 
 /// The press dragged across the element probed as `name`, in fractions of it: a click where `from` is `to`.
 pub fn drag_on(name: &str, from: (f32, f32), to: (f32, f32), cx: &mut AsyncApp) {
-    use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
     let Some(b) = crate::geom::get(name) else { return };
     let at = |(x, y): (f32, f32)| gpui::point(b.origin.x + b.size.width * x, b.origin.y + b.size.height * y);
+    pressed_across(at(from), at(to), cx);
+}
+
+/// The press dragged from the middle of the element probed as `from` to the middle of `to`.
+pub fn drag_between(from: &str, to: &str, cx: &mut AsyncApp) {
+    if let (Some(a), Some(b)) = (crate::geom::get(from), crate::geom::get(to)) {
+        pressed_across(a.center(), b.center(), cx);
+    }
+}
+
+/// A press at `from`, moved through the middle to `to` and released there, each event where the pointer is.
+fn pressed_across(from: gpui::Point<gpui::Pixels>, to: gpui::Point<gpui::Pixels>, cx: &mut AsyncApp) {
+    use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
     let (button, modifiers) = (MouseButton::Left, Modifiers::default());
-    let moved = |p, pressed| PlatformInput::MouseMove(MouseMoveEvent { position: at(p), pressed_button: pressed, modifiers });
-    let middle = ((from.0 + to.0) / 2.0, (from.1 + to.1) / 2.0);
+    let moved = |position, pressed| PlatformInput::MouseMove(MouseMoveEvent { position, pressed_button: pressed, modifiers });
+    let middle = gpui::point((from.x + to.x) / 2.0, (from.y + to.y) / 2.0);
     let events = [
         moved(from, None),
-        PlatformInput::MouseDown(MouseDownEvent { button, position: at(from), modifiers, click_count: 1, first_mouse: false }),
+        PlatformInput::MouseDown(MouseDownEvent { button, position: from, modifiers, click_count: 1, first_mouse: false }),
         moved(middle, Some(button)),
         moved(to, Some(button)),
-        PlatformInput::MouseUp(MouseUpEvent { button, position: at(to), modifiers, click_count: 1 }),
+        PlatformInput::MouseUp(MouseUpEvent { button, position: to, modifiers, click_count: 1 }),
     ];
     cx.update(|cx| {
         let Some(w) = cx.windows().first().copied() else { return };

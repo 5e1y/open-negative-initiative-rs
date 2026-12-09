@@ -115,6 +115,7 @@ impl Studio {
         let mut grid = div().flex().flex_wrap().gap(px(m.gutter)).p(px(m.margin));
         for i in self.shown() {
             let path = &self.paths[i];
+            let carried = self.carried(i);
             let mut tile = div()
                 .id(SharedString::from(format!("tile-{i}")))
                 .size(px(side))
@@ -129,8 +130,16 @@ impl Studio {
                 .cursor_pointer()
                 .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
                     cx.stop_propagation();
-                    if e.modifiers.control { this.tile_menu(i, e.position, cx) } else { this.pick(i, e.click_count, e.modifiers, cx) }
+                    let plain = e.modifiers == Modifiers::default();
+                    if e.modifiers.control {
+                        this.tile_menu(i, e.position, cx)
+                    } else if !this.press_kept(i, e.click_count, plain) {
+                        this.pick(i, e.click_count, e.modifiers, cx)
+                    }
                 }))
+                .on_mouse_up(MouseButton::Left, cx.listener(move |this, _e, _w, cx| this.released(i, cx)))
+                .on_drag(crate::tile_drag::Dragged(i), move |_d, _at, _w, cx| cx.new(|_| crate::tile_drag::Badge(carried)))
+                .child(crate::geom::probe(format!("tile-{i}")))
                 .on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
                     cx.stop_propagation();
                     this.tile_menu(i, e.position, cx);
