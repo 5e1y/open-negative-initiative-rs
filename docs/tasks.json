@@ -16925,5 +16925,12 @@
     "status": "done",
     "title": "oni-studio: copy and paste of settings, the store's own",
     "detail": "⌘C copies the open photo's settings, or the one photo the gallery selects, through EditorStore::copy_settings, carrying the rows the last copy chose (copyCarries, the app's key) or every pasted row; ⌘V lays the copy on the open photo or the gallery's selection through paste_check and paste_settings, one step, one roll's look laid on another asked first with the app's own words (oni_app::app::ANOTHER_ROLL, now public) through the system's alert. The open photo renders again, a gallery tile is drawn again. Steps `copy` and `paste`. The app's sheet choosing the rows, Paste to Roll and the system pasteboard are not in the studio yet. Checked live on two frames of roll #8: Exposure 0.7 and Contrast 0.3 of one pasted on the other in the gallery, its crop kept, its tile redrawn."
+  },
+  {
+    "id": 5370,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the gallery's keys, select all, a range by arrows and the tiles' rungs",
+    "detail": "In the gallery ⌘A selects every photo, an arrow moves the selection to the tile it reaches and ⇧ with it adds that tile, ⌘+ and ⌘− step the tiles through the app's column rungs (oni_app::gallery::column_step, 12, 6 and 4). Step `zoom <±1>`. Checked live: 4, 6 then 12 columns."
   }
 ]

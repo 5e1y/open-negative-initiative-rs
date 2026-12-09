@@ -305,13 +305,19 @@ impl Studio {
             ("v", true, false, _) => self.paste_settings(window, cx),
             ("]", false, _, true) => self.resize_brush(BRUSH_STEP, cx),
             ("[", false, _, true) => self.resize_brush(-BRUSH_STEP, cx),
-            ("left" | "right" | "up" | "down", false, _, false) => self.select_by(&k.key, cx),
+            ("left" | "right" | "up" | "down", false, shift, false) => self.select_by(&k.key, shift, cx),
+            ("a", true, false, false) => {
+                self.selected = (0..self.paths.len()).collect();
+                cx.notify();
+            }
+            ("=" | "+", true, _, false) => self.zoom_gallery(1, cx),
+            ("-", true, _, false) => self.zoom_gallery(-1, cx),
             _ => {}
         }
     }
 
-    /// The selection moved one tile, or one row up or down.
-    fn select_by(&mut self, key: &str, cx: &mut Context<Self>) {
+    /// The photo selected moved one tile, or one row up or down; with ⇧ the tile reached joins the selection.
+    fn select_by(&mut self, key: &str, shift: bool, cx: &mut Context<Self>) {
         let by = match key {
             "left" => -1,
             "right" => 1,
@@ -319,6 +325,16 @@ impl Studio {
             _ => self.columns as isize,
         };
         self.index = (self.index as isize + by).clamp(0, self.paths.len() as isize - 1) as usize;
+        if !shift {
+            self.selected.clear();
+        }
+        self.selected.insert(self.index);
+        cx.notify();
+    }
+
+    /// ⌘+ and ⌘−: the gallery's tiles one rung larger or smaller, as the app's column steps go.
+    pub fn zoom_gallery(&mut self, by: i32, cx: &mut Context<Self>) {
+        self.columns = oni_app::gallery::column_step(self.columns, by);
         cx.notify();
     }
 
