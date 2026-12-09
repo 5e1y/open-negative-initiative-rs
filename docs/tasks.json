@@ -17486,5 +17486,16 @@
       "crates/oni-studio/src/steps.rs",
       "crates/oni-studio/tests/flows"
     ]
+  },
+  {
+    "id": 5445,
+    "type": "test",
+    "status": "done",
+    "title": "oni-studio: flow checks of slide and black and white rolls, New Roll and a block's reset",
+    "detail": "Four flows: a slide roll prepared in the studio opens on no film base and no paper, keeping no roll reference; a black and white roll prepared, its base passed, exports grey, every pixel's channels at most 2 levels apart over a print's range; New Roll on two of three frames moves them whole with their sidecars into one folder beside, the third left as it was; the Lighting block's reset lays Exposure and Contrast at rest and keeps Temperature. Thirty-two flows run in 33 s.",
+    "files": [
+      "crates/oni-studio/tests/flows/preparing.rs",
+      "crates/oni-studio/tests/flows/organising.rs"
+    ]
   }
 ]

@@ -66,3 +66,47 @@ fn settings_open_keep_a_choice_and_close_on_escape() {
     let prefs: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.support().join("preferences.json")).unwrap()).unwrap();
     assert_eq!(prefs[oni_engine::preferences::KEEP_ZOOM], true, "the choice kept: {prefs}");
 }
+
+#[test]
+fn a_new_roll_moves_the_frames_chosen_with_their_sidecars() {
+    let root = Root::new("new-roll");
+    let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let bytes: Vec<Vec<u8>> = frames.iter().map(|f| std::fs::read(f).unwrap()).collect();
+    common::run(&root, &["wait 1500", "select 0 1", "new-roll", "wait 2500", "state after"], &[]);
+
+    let made: Vec<_> = std::fs::read_dir(root.scans()).unwrap().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    assert_eq!(made.len(), 1, "one roll folder made beside: {made:?}\n{}", root.said());
+    for (k, name) in ["A.tif", "B.tif"].iter().enumerate() {
+        let moved = made[0].join(name);
+        assert_eq!(std::fs::read(&moved).ok().as_ref(), Some(&bytes[k]), "{name} moved whole");
+        assert!(common::sidecar(&moved).roll_reference.is_some(), "{name}'s sidecar moved with it");
+        assert!(!frames[k].exists(), "{name} left the roll");
+    }
+    assert_eq!(std::fs::read(&frames[2]).unwrap(), bytes[2], "twin: C stays where it was");
+}
+
+#[test]
+fn a_block_s_reset_lays_its_sliders_at_rest_and_leaves_the_others() {
+    let root = Root::new("reset-block");
+    let frames = common::roll(&root, &["A.tif"]);
+    let steps = [
+        "wait 1500",
+        "edit",
+        "until shown 20000",
+        "set lighting.exposure 1",
+        "wait 600",
+        "set lighting.contrast 0.3",
+        "wait 600",
+        "set colour.temperature 0.4",
+        "wait 600",
+        "reset-block Lighting",
+        "wait 800",
+        "back",
+        "wait 600",
+    ];
+    common::run(&root, &steps, &[]);
+
+    assert!(common::kept(&frames[0], "lighting.exposure").abs() < 1e-6, "Exposure back at rest");
+    assert!(common::kept(&frames[0], "lighting.contrast").abs() < 1e-6, "Contrast back at rest");
+    assert!((common::kept(&frames[0], "colour.temperature") - 0.4).abs() < 1e-6, "twin: Temperature, in another block, kept");
+}

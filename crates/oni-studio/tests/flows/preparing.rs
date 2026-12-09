@@ -104,3 +104,56 @@ fn the_film_base_picked_on_the_bare_film_is_kept_for_the_roll() {
         assert!(reference.base.is_some() && !reference.awaiting_base, "{} keeps the roll's base: {:?}", f.display(), reference.base);
     }
 }
+
+/// A roll of `kind` prepared in the studio and its first photo opened, the state read once it shows; a slide roll
+/// keeps no roll reference, its gains read photo by photo.
+fn prepared_as(root: &Root, kind: &str, mode: oni_settings::ConversionMode, frames: &[std::path::PathBuf], tail: &[&str]) {
+    let prepare = format!("prepare {kind}");
+    let mut steps = vec!["wait 1500", &prepare, "wait 300", &prepare, "until prepared 30000", "edit", "until shown 20000", "wait 800", "state open"];
+    steps.extend_from_slice(tail);
+    common::run(root, &steps, &[]);
+    let open = root.state("open");
+    assert!(open["editing"] == true && open["unprepared"].as_array().is_some_and(Vec::is_empty), "the roll prepared opens: {open}");
+    assert!(frames.iter().all(|f| common::sidecar(f).mode == mode), "every frame prepared as {mode:?}");
+}
+
+#[test]
+fn a_slide_roll_opens_on_no_film_base_and_no_paper() {
+    let root = Root::new("slides");
+    let frames: Vec<_> = ["A.tif", "B.tif"].iter().map(|n| root.scans().join(n)).collect();
+    for (k, f) in frames.iter().enumerate() {
+        oni_fixtures::tiff::pixels_tiff(f, 160, 120, |x, y| {
+            let v = 0.05 + 0.8 * (x as f32 / 160.0) * (0.6 + 0.4 * y as f32 / 120.0) + 0.02 * k as f32;
+            [v, 0.9 * v, 0.8 * v]
+        });
+    }
+    prepared_as(&root, "positive", oni_settings::ConversionMode::Positive, &frames, &[]);
+
+    let open = root.state("open");
+    assert!(open["armed"].is_null() && open["editing"] == true, "a slide waits on no bare film: {open}");
+    let kept = common::sidecar(&frames[0]);
+    assert!(kept.print_paper.is_none(), "a slide rests on ONI Flat: {:?}", kept.print_paper);
+}
+
+#[test]
+fn a_black_and_white_roll_exports_grey() {
+    let root = Root::new("monochrome");
+    let frames: Vec<_> = ["A.tif", "B.tif"].iter().map(|n| root.scans().join(n)).collect();
+    for f in &frames {
+        oni_fixtures::tiff::pixels_tiff(f, 160, 120, |x, y| {
+            let v = 0.15 + 0.7 * (x as f32 / 160.0) * (0.7 + 0.3 * y as f32 / 120.0);
+            [v, 0.8 * v, 0.55 * v]
+        });
+    }
+    let out = root.scans().parent().unwrap().join("A.jpg");
+    let export = format!("export {}", out.display());
+    prepared_as(&root, "bw", oni_settings::ConversionMode::Monochrome, &frames, &["pass", "wait 600", &export, "wait 300", "until exported 30000"]);
+
+    let kept = common::sidecar(&frames[0]);
+    assert!(kept.roll_reference.is_some(), "a black and white roll keeps its reference");
+    let image = image::open(&out).unwrap_or_else(|e| panic!("not exported: {e}\n{}", root.said())).to_rgb8();
+    let spread = image.pixels().map(|p| p.0.iter().max().unwrap() - p.0.iter().min().unwrap()).max().unwrap();
+    assert!(spread <= 2, "every pixel grey, its channels at most {spread} apart");
+    let (low, high) = image.pixels().fold((255, 0), |(l, h), p| (l.min(p.0[1]), h.max(p.0[1])));
+    assert!(high - low > 60, "twin: a print, not a flat grey: {low} to {high}");
+}
