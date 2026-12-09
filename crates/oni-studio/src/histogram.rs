@@ -2,7 +2,8 @@
 //! block, one channel in focus; traced as the app traces it.
 
 use crate::theme;
-use gpui::{Context, IntoElement, ParentElement, Render, RenderImage, Styled, Window, div, img, px};
+use gpui::{Context, IntoElement, ParentElement, Render, RenderImage, Styled, Window, div, img};
+use crate::theme::px;
 use oni_engine::histogram::{PlotSize, Tracer, straighten};
 use oni_measure::histogram::Histogram;
 use std::sync::Arc;

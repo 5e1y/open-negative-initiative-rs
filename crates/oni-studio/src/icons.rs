@@ -1,7 +1,8 @@
 //! The interface's icons, the Slint app's own SVGs built into the binary, served to GPUI's `svg()` under `icons/`.
 
 use crate::theme;
-use gpui::{AssetSource, SharedString, Styled, Svg, px, svg};
+use gpui::{AssetSource, SharedString, Styled, Svg, svg};
+use crate::theme::px;
 use std::borrow::Cow;
 
 macro_rules! icons {

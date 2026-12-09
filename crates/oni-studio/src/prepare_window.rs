@@ -6,9 +6,10 @@ use crate::geom;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit, ParentElement, Pixels, Point,
-    SharedString, StatefulInteractiveElement, Styled, StyledImage, div, img, px, relative,
+    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit,
+    ParentElement, Pixels, Point, SharedString, StatefulInteractiveElement, Styled, StyledImage, div, img, relative,
 };
+use crate::theme::px;
 use oni_engine::prepare::Step;
 use oni_i18n::tr;
 use oni_settings::cg::Rect;
@@ -31,7 +32,8 @@ impl Default for Placing {
 /// A picture of `aspect` laid whole inside `(w, h)`, centred, as `(x, y, w, h)`.
 pub fn fitted(aspect: f64, (w, h): (f64, f64)) -> (f64, f64, f64, f64) {
     let (fw, fh) = if w / h > aspect { (h * aspect, h) } else { (w, w / aspect) };
-    ((w - fw) / 2.0, (h - fh) / 2.0, fw, fh)
+    let (fw, fh) = (fw.floor(), fh.floor());
+    (((w - fw) / 2.0).round(), ((h - fh) / 2.0).round(), fw, fh)
 }
 
 /// GPUI's arrow keys as the AppKit characters `handles::arrow` reads.

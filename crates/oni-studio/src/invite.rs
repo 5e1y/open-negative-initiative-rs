@@ -1,7 +1,8 @@
 //! The export's invitation, as the app's: once photos are written, a quiet line beside the notice offers the hashtag,
 //! ONI's Instagram, or to hide it for good, which Settings' Sharing brings back.
 
-use gpui::{AnyElement, Context, div, prelude::*, px};
+use gpui::{AnyElement, Context, div, prelude::*};
+use crate::theme::px;
 use oni_engine::welcome::{INSTAGRAM, MADE_WITH};
 use oni_engine::preferences::{self as keys, Preferences};
 use oni_i18n::tr;

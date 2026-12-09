@@ -3,7 +3,8 @@
 
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, Pixels, Point, SharedString, Window, anchored, deferred, div, point, prelude::*, px};
+use gpui::{AnyElement, Context, Pixels, Point, SharedString, Window, anchored, deferred, div, point, prelude::*};
+use crate::theme::px;
 use oni_engine::platform::{self, Platform};
 use oni_i18n::tr;
 use std::path::{Path, PathBuf};

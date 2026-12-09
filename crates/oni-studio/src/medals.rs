@@ -3,7 +3,8 @@
 
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{Context, Div, EdgesRefinement, FontWeight, Hsla, InteractiveElement, MouseButton, ParentElement, Rgba, SharedString, Styled, div, linear_color_stop, linear_gradient, px};
+use gpui::{Context, Div, EdgesRefinement, FontWeight, Hsla, InteractiveElement, MouseButton, ParentElement, Rgba, SharedString, Styled, div, linear_color_stop, linear_gradient};
+use crate::theme::px;
 use oni_library::journal::{Kind, medal_detail};
 use oni_settings::Medal;
 use std::collections::{BTreeSet, HashMap};
@@ -65,7 +66,7 @@ fn tone(at: usize, t: f32) -> Hsla {
 /// struck, lit while given, in the shade otherwise, lifted under the hand of `group`.
 pub fn disc(at: usize, size: f32, given: bool, group: Option<SharedString>) -> Div {
     let light = if given { 1.0 } else { SHADE };
-    let (bevel, ring, rule) = (size * 0.6 / 12.0, size * 1.5 / 12.0, size * 0.4 / 12.0);
+    let (bevel, ring, rule) = (theme::MEDAL_BEVEL, theme::MEDAL_RING, theme::MEDAL_RULE);
     let rim = linear_gradient(180.0, linear_color_stop(tone(at, LIP), 0.0), linear_color_stop(tone(at, 0.35 * light), 1.0));
     let face = div().absolute().inset(px(bevel)).rounded_full().bg(tone(at, 0.7 * light));
     let face = match group.filter(|_| !given) {
@@ -75,7 +76,7 @@ pub fn disc(at: usize, size: f32, given: bool, group: Option<SharedString>) -> D
     let mut ruled = div().absolute().inset(px(ring)).rounded_full().border_color(c(theme::MEDAL_INK));
     ruled.style().border_widths = EdgesRefinement { top: Some(px(rule).into()), right: Some(px(rule).into()), bottom: Some(px(rule).into()), left: Some(px(rule).into()) };
     let ink = if given { c(theme::MEDAL_INK) } else { tone(at, LIP) };
-    let figure = div().absolute().inset_0().flex().items_center().justify_center().text_size(px(size * theme::MEDAL_FIGURE));
+    let figure = div().absolute().inset_0().flex().items_center().justify_center().text_size(px((size * theme::MEDAL_FIGURE).round()));
     let figure = figure.font_weight(FontWeight::BOLD).text_color(ink).child(at.to_string());
     div().relative().size(px(size)).flex_none().rounded_full().bg(rim).child(face).child(ruled).child(figure)
 }

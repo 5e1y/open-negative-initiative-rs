@@ -6,7 +6,8 @@ use crate::finding::SENSITIVITY;
 use crate::rail::{self, Rail};
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, Div, IntoElement, MouseButton, MouseDownEvent, SharedString, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, IntoElement, MouseButton, MouseDownEvent, SharedString, div, prelude::*};
+use crate::theme::px;
 use oni_i18n::tr;
 use oni_params::{Mode, Tab};
 

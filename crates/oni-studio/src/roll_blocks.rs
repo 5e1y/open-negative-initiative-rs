@@ -4,7 +4,8 @@
 use crate::ds;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Stateful, Styled, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Stateful, Styled, div, prelude::*};
+use crate::theme::px;
 use oni_core::Command;
 use oni_i18n::tr;
 use oni_settings::{ConversionMode, PipelineSettings};

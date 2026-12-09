@@ -5,7 +5,8 @@ use crate::ds;
 use crate::icons::icon;
 use crate::studio::{self, Studio};
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, Div, FontWeight, MouseButton, MouseDownEvent, ObjectFit, SharedString, div, img, prelude::*, px};
+use gpui::{AnyElement, Context, Div, FontWeight, MouseButton, MouseDownEvent, ObjectFit, SharedString, div, img, prelude::*};
+use crate::theme::px;
 use oni_i18n::tr;
 use oni_library::navigator::{LIBRARY_ROW, is_heading};
 use oni_library::paths;
@@ -135,7 +136,7 @@ impl Studio {
     fn strip_cell(&self, i: usize, width: f32, cx: &Context<Self>) -> AnyElement {
         let path = &self.paths[i];
         let open = i == self.index;
-        let picture = div().relative().w(px(width)).h(px(width * 2.0 / 3.0)).rounded(theme::radius_card()).bg(c(theme::TILE)).overflow_hidden();
+        let picture = div().relative().w(px(width)).h(px((width * 2.0 / 3.0).round())).rounded(theme::radius_card()).bg(c(theme::TILE)).overflow_hidden();
         let picture = picture.children(self.tiles.get(path).map(|t| img(t.clone()).size_full().object_fit(ObjectFit::Contain)));
         let picture = picture.when(open, |d| d.border_2().border_color(c(theme::SELECTED)));
         let full = studio::name_of(path).to_string();

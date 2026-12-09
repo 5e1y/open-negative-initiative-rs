@@ -3,7 +3,8 @@
 
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{Context, IntoElement, Render, Window, div, prelude::*, px};
+use gpui::{Context, IntoElement, Render, Window, div, prelude::*};
+use crate::theme::px;
 use oni_i18n::trn;
 
 /// The tile a drag started on; the photos it carries are the selection it holds.

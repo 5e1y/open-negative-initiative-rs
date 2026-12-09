@@ -3,7 +3,8 @@
 
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, ObjectFit, RenderImage, div, img, prelude::*, px};
+use gpui::{AnyElement, Context, ObjectFit, RenderImage, div, img, prelude::*};
+use crate::theme::px;
 use std::sync::Arc;
 use oni_engine::preferences::{DUST_SENSITIVITY, Preferences};
 use oni_core::Command;
@@ -167,6 +168,7 @@ impl Studio {
         let ring = |r: [f64; 4]| {
             let (left, top) = ((x + r[0] * w) / backing - clear, (y + r[1] * h) / backing - clear);
             let (wide, tall) = (r[2] * w / backing + 2.0 * clear, r[3] * h / backing + 2.0 * clear);
+            let (left, top, wide, tall) = (left.round(), top.round(), wide.round(), tall.round());
             let d = div().absolute().left(px(left as f32)).top(px(top as f32)).w(px(wide as f32)).h(px(tall as f32));
             d.rounded_full().border_1().border_color(c(theme::SELECTED)).into_any_element()
         };

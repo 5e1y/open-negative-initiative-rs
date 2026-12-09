@@ -4,7 +4,8 @@
 use crate::{ds, eyes};
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{Context, IntoElement, Modifiers, MouseButton, MouseDownEvent, ObjectFit, ParentElement, RenderImage, SharedString, Styled, StyledImage, Window, div, img, prelude::*, px};
+use gpui::{Context, IntoElement, Modifiers, MouseButton, MouseDownEvent, ObjectFit, ParentElement, RenderImage, SharedString, Styled, StyledImage, Window, div, img, prelude::*};
+use crate::theme::px;
 use oni_engine::display::Screen;
 use oni_engine::gallery::Metrics;
 use oni_engine::render::{self, Previews};
@@ -115,7 +116,8 @@ impl Studio {
         let width = f32::from(window.viewport_size().width) - theme::LIBRARY_WIDTH - right;
         let shown = self.shown();
         let layout = oni_engine::gallery::Layout::new(&[(String::new(), String::new(), shown.len())], self.columns, width, m);
-        let (w, h) = layout.tile;
+        // Whole points, rounded down so a row never passes the width the layout shared out.
+        let (w, h) = (layout.tile.0.floor(), layout.tile.1.round());
         let mut grid = div().flex().flex_wrap().gap(px(m.gutter)).px(px(m.margin)).pb(px(m.padding));
         for i in shown {
             let path = &self.paths[i];

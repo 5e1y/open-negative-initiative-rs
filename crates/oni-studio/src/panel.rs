@@ -7,10 +7,8 @@ use crate::rail;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use crate::geom;
-use gpui::{
-    AnyElement, Context, DispatchPhase, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, SharedString,
-    canvas, div, prelude::*, px,
-};
+use gpui::{AnyElement, Context, DispatchPhase, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, SharedString, canvas, div, prelude::*};
+use crate::theme::px;
 use oni_core::auto::Modes;
 use oni_i18n::tr;
 use oni_params::{Axis, Control, Hand, Mode, Param, Slider, Tab};

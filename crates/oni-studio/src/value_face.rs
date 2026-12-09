@@ -7,7 +7,8 @@ use crate::icons::icon;
 use crate::rail;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, AppContext, Context, Focusable, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*, px};
+use gpui::{AnyElement, AppContext, Context, Focusable, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*};
+use crate::theme::px;
 
 /// The face's width: a key either side of room for the widest figure, as −100.0.
 const FACE: f32 = 2.0 * theme::MINI_KEY + 52.0;

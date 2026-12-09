@@ -8,9 +8,10 @@ use crate::theme::{self, c};
 use crate::{eyes, geom, steps};
 use futures::StreamExt;
 use gpui::{
-    App, AppContext, Bounds, MouseButton, Context, IntoElement, Render, SharedString, StyleRefinement, TitlebarOptions, Window, WindowBackgroundAppearance,
-    WindowBounds, WindowOptions, div, point, prelude::*, px, size,
+    App, AppContext, Bounds, MouseButton, Context, IntoElement, Render, SharedString, StyleRefinement,
+    TitlebarOptions, Window, WindowBackgroundAppearance, WindowBounds, WindowOptions, div, point, prelude::*, size,
 };
+use crate::theme::px;
 use oni_core::{Archive, EditorStore};
 use std::cell::Cell;
 use std::path::PathBuf;

@@ -4,7 +4,8 @@
 use crate::ds;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, div, prelude::*, px};
+use gpui::{AnyElement, Context, div, prelude::*};
+use crate::theme::px;
 use oni_core::knob::{Channel, Knob};
 use oni_i18n::tr;
 use oni_params::Param;

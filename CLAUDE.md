@@ -351,6 +351,9 @@ passes it only on the hand's word.
 - **Every screen is built from the design system** (`crates/oni-ui/ui/ds/`): no literal size, colour or
   radius outside it, so a change of look is one edit. The design system is ONI's own, its tokens kept by
   hand; its look follows the art direction and the UI bench.
+- **Every length is a whole point** (owner's call, 2026-12-09): no size, radius, gap, stroke or font size with a fraction; a length
+  computed from a photo's fit or a scene's scale is rounded where it is laid. The studio lays every length through `theme::px`, which names
+  in a debug build's log any other, and every flow fails on it; a photo alone lies on the screen's own pixels.
 - **ONI's faces are ONI Sans and Zalando Sans Expanded Black**: ONI Sans, Zalando Sans's normal width at 400 to 700 with tabular
   figures and the eight signs it lacks drawn from Inter (`scripts/oni-fonts.py`, renamed as the OFL requires of a modified face), sets
   every word read (`Type.family`); Expanded Black sets titles and headings (`Type.display`). A borrowed sign carries its vertical

@@ -4,10 +4,12 @@
 
 use crate::theme::{self, c};
 use gpui::{
-    App, Bounds, ClipboardItem, Context, CursorStyle, Element, ElementId, ElementInputHandler, Entity, EntityInputHandler,
-    FocusHandle, Focusable, GlobalElementId, KeyBinding, LayoutId, MouseButton, MouseDownEvent, PaintQuad, Pixels, Render, ShapedLine,
-    SharedString, Style, UTF16Selection, Window, actions, div, fill, point, prelude::*, px, relative, size,
+    App, Bounds, ClipboardItem, Context, CursorStyle, Element, ElementId, ElementInputHandler, Entity,
+    EntityInputHandler, FocusHandle, Focusable, GlobalElementId, KeyBinding, LayoutId, MouseButton, MouseDownEvent,
+    PaintQuad, Pixels, Render, ShapedLine, SharedString, Style, UTF16Selection, Window, actions, div, fill, point,
+    prelude::*, relative, size,
 };
+use crate::theme::px;
 use std::ops::Range;
 
 actions!(field, [Backspace, Delete, DeleteToStart, Left, Right, Up, Down, SelectLeft, SelectRight, SelectAll, Home, End, Paste, Copy, Cut, Commit, Revert]);
@@ -363,7 +365,7 @@ impl Element for Line {
         let b = Bounds { origin: point(b.left() + lead, b.top()), size: size(b.size.width - lead, b.size.height) };
         let x = |i: usize| b.left() + if field.text.is_empty() { px(0.0) } else { line.x_for_index(i) };
         let mark = if field.selected.is_empty() {
-            fill(Bounds::new(point(x(field.caret()), b.top()), size(px(1.5), b.size.height)), c(theme::ACCENT))
+            fill(Bounds::new(point(x(field.caret()), b.top()), size(px(2.0), b.size.height)), c(theme::ACCENT))
         } else {
             fill(Bounds::from_corners(point(x(field.selected.start), b.top()), point(x(field.selected.end), b.bottom())), c(theme::SELECTION))
         };

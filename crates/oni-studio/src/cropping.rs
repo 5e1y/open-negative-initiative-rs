@@ -4,7 +4,8 @@
 use crate::geom;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, CursorStyle, Pixels, Point, div, prelude::*, px};
+use gpui::{AnyElement, Context, CursorStyle, Pixels, Point, div, prelude::*};
+use crate::theme::px;
 use oni_engine::viewport::Viewport;
 use oni_core::Command;
 use oni_params::{Hand, Mode, Tab};
@@ -89,7 +90,7 @@ impl Studio {
             Handle::Top => (0.5, 0.0),
             Handle::Bottom => (0.5, 1.0),
         };
-        Some(gpui::point(origin.x + px((x + w * fx) as f32), origin.y + px((y + h * fy) as f32)))
+        Some(gpui::point(origin.x + gpui::px((x + w * fx) as f32), origin.y + gpui::px((y + h * fy) as f32)))
     }
 
     /// The press takes the handle under it; whether one was.
@@ -183,7 +184,11 @@ impl Studio {
 /// A frame shown at `(x, y, w, h)` in a box `(cw, ch)`: the outside veiled, the crop's thirds, its border, a bracket in
 /// each corner and a bar across each edge's middle, each on a dark edge so it reads over any photo, and a cursor at each.
 pub fn marks((x, y, w, h): (f64, f64, f64, f64), (cw, ch): (f64, f64), crop: bool) -> Vec<AnyElement> {
-    let at = |l: f64, t: f64, wd: f64, ht: f64| div().absolute().left(px(l as f32)).top(px(t as f32)).w(px(wd.max(0.0) as f32)).h(px(ht.max(0.0) as f32));
+    // Each edge on a whole point, so the veils and marks laid side by side still meet.
+    let at = |l: f64, t: f64, wd: f64, ht: f64| {
+        let (l0, t0, r, b) = (l.round(), t.round(), (l + wd.max(0.0)).round(), (t + ht.max(0.0)).round());
+        div().absolute().left(px(l0 as f32)).top(px(t0 as f32)).w(px((r - l0) as f32)).h(px((b - t0) as f32))
+    };
     let veil = |l, t, wd, ht| at(l, t, wd, ht).bg(c(theme::VEIL)).into_any_element();
     let mut marks = vec![veil(0.0, 0.0, cw, y), veil(0.0, y + h, cw, ch - y - h), veil(0.0, y, x, h), veil(x + w, y, cw - x - w, h)];
     let (line, edge) = (f64::from(theme::GUIDE_LINE), c(theme::CONTRAST_EDGE));

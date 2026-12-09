@@ -4,7 +4,8 @@
 use crate::ds::{Told, bar_key, bar_key_inked, cap, rule};
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*};
+use crate::theme::px;
 use oni_i18n::tr;
 use oni_params::Tab;
 

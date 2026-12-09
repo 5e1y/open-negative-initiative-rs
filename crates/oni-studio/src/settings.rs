@@ -4,7 +4,8 @@
 use crate::ds::self;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px};
+use gpui::{AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder};
+use crate::theme::px;
 use oni_engine::preferences::{self as keys, Preferences};
 use oni_core::auto::Modes;
 use oni_core::balance::Auto;

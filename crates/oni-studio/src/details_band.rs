@@ -4,7 +4,8 @@
 use crate::canvas::Band;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Bounds, Context, div, point, prelude::*, px, size};
+use gpui::{AnyElement, Bounds, Context, div, point, prelude::*, size};
+use crate::theme::px;
 use oni_engine::loupe;
 
 pub struct DetailsBand {

@@ -1,9 +1,32 @@
 //! The design system's tokens as GPUI reads them, named in the dark appearance's values and laid in the light one's
 //! where the interface is light (`crates/oni-ui/ui/ds/tokens.slint`).
 
-use gpui::{Hsla, Pixels, Rgba, px};
+use gpui::{Hsla, Pixels, Rgba};
 
 pub const FAMILY: &str = "ONI Sans";
+
+/// Every length the studio lays, in whole points so each edge lands on the screen's grid; a debug build names in its
+/// log each place that lays any other, once, and the flows fail on it.
+#[track_caller]
+pub fn px(v: f32) -> Pixels {
+    #[cfg(debug_assertions)]
+    if v.fract() != 0.0 {
+        off_grid(std::panic::Location::caller(), v);
+    }
+    gpui::px(v)
+}
+
+#[cfg(debug_assertions)]
+static OFF_GRID: std::sync::Mutex<Vec<(&str, u32)>> = std::sync::Mutex::new(Vec::new());
+
+#[cfg(debug_assertions)]
+fn off_grid(at: &'static std::panic::Location<'static>, v: f32) {
+    let mut seen = OFF_GRID.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !seen.contains(&(at.file(), at.line())) {
+        seen.push((at.file(), at.line()));
+        eprintln!("whole points: {}:{} lays {v}", at.file(), at.line());
+    }
+}
 
 /// A colour token from its `#rrggbbaa`.
 pub const fn hex(v: u32) -> Rgba {
@@ -128,6 +151,10 @@ pub const MEDAL_RAMPS: [[u32; 3]; 4] = [
 pub const MEDAL_INK: u32 = 0x1a1206ff;
 pub const MEDAL_SIZE: f32 = 16.0;
 pub const MEDAL_FIGURE: f32 = 0.6;
+/// A medal's bevel, its ring's inset and the ring's rule.
+pub const MEDAL_BEVEL: f32 = 1.0;
+pub const MEDAL_RING: f32 = 2.0;
+pub const MEDAL_RULE: f32 = 1.0;
 pub const SPACE_SM: f32 = 8.0;
 pub const SPACE_MD: f32 = 16.0;
 pub const SPACE_LG: f32 = 24.0;
@@ -159,7 +186,7 @@ pub const KEY_WALLS: f32 = 0.77;
 pub const KEY_RING: f32 = 1.0;
 pub const KEY_WALL: f32 = 3.0;
 pub const KEY_FOOT: f32 = 4.0;
-pub const KEY_RADIUS: f32 = 8.4;
+pub const KEY_RADIUS: f32 = 8.0;
 /// A raised surface's sheen toward white at its top, its shade toward black at its foot, and its lit edge.
 pub const RAISE_SHEEN: f32 = 0.02;
 pub const RAISE_SHADE: f32 = 0.05;
@@ -243,5 +270,21 @@ mod tests {
         for t in [VEIL, SCRIM, FRAME, GUIDE, CONTRAST_EDGE, BRUSH_FILL] {
             assert_eq!(lit(t), t, "{t:08x} lies over a photo and keeps its value");
         }
+    }
+}
+
+#[cfg(test)]
+mod whole_points {
+    fn named() -> usize {
+        super::OFF_GRID.lock().unwrap().len()
+    }
+
+    #[test]
+    fn a_length_off_the_whole_points_is_named() {
+        let before = named();
+        let _ = super::px(8.0);
+        assert_eq!(named(), before, "a whole point passes");
+        let _ = super::px(8.4);
+        assert_eq!(named(), before + 1, "a point and a fraction is named");
     }
 }

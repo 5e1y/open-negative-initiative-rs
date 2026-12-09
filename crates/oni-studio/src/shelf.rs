@@ -4,7 +4,8 @@
 
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{Context, InteractiveElement, IntoElement, ParentElement, Rgba, SharedString, StatefulInteractiveElement, Styled, div, px};
+use gpui::{Context, InteractiveElement, IntoElement, ParentElement, Rgba, SharedString, StatefulInteractiveElement, Styled, div};
+use crate::theme::px;
 use oni_core::balance::{Auto, Strategy};
 use oni_core::presets::{self, Preset, Tint};
 use oni_i18n::tr;

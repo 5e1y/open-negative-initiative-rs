@@ -5,7 +5,8 @@ use crate::histogram::HistogramView;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use crate::{ds, geom};
-use gpui::{AnyElement, Context, Entity, MouseButton, MouseDownEvent, div, hsla, prelude::*, px};
+use gpui::{AnyElement, Context, Entity, MouseButton, MouseDownEvent, div, hsla, prelude::*};
+use crate::theme::px;
 use oni_core::Command;
 use oni_i18n::tr;
 use oni_params::levels::{self, CHANNELS, Grip};
@@ -61,7 +62,7 @@ impl Studio {
             let tab = ds::segment(format!("levels-{letter}"), tr(letter), i == self.levels.tab).flex_1().when(marked[i], |d| d.child(dot));
             tab.on_click(cx.listener(move |this, _e, _w, cx| this.levels_tab(i, cx)))
         });
-        let at = |g: Grip| levels::place(s, channel, g) * width();
+        let at = |g: Grip| (levels::place(s, channel, g) * width()).round();
         let dashes = |x: f32| div().absolute().top_0().left(px(x)).h_full().w(px(1.0)).flex().flex_col().gap(px(3.0)).children((0..14).map(|_| div().h(px(4.0)).bg(c(theme::TEXT_TERTIARY))));
         let plot = div().relative().rounded(theme::radius_card()).overflow_hidden().child(self.levels.plot.clone()).children(Grip::ALL.map(|g| dashes(at(g))));
         let knob = |g: Grip| {

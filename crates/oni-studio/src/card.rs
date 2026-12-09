@@ -4,7 +4,8 @@
 use crate::ds::{self, mini};
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
+use crate::theme::px;
 use oni_i18n::{tr, trn};
 use oni_settings::Medal;
 

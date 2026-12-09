@@ -4,7 +4,8 @@
 use crate::ds::self;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, IntoElement, SharedString, div, prelude::*, px};
+use gpui::{AnyElement, Context, IntoElement, SharedString, div, prelude::*};
+use crate::theme::px;
 use oni_engine::prepare::Capture;
 use oni_engine::masks::{self, MaskLine};
 use oni_engine::flat_fields;

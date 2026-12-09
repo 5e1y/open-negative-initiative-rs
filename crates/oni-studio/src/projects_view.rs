@@ -5,7 +5,8 @@ use crate::ds;
 use crate::geom::probe;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, ClickEvent, Context, SharedString, Window, div, prelude::*, px};
+use gpui::{AnyElement, ClickEvent, Context, SharedString, Window, div, prelude::*};
+use crate::theme::px;
 use oni_i18n::tr;
 
 impl Studio {

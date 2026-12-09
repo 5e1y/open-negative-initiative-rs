@@ -17987,5 +17987,12 @@
     "status": "done",
     "title": "Studio: the keycap's top corners keep the socket's ring, the top wall's light laid on the walls themselves",
     "detail": "The top wall was a band 10.4 pt tall rounded at 7.4 pt; gpui cuts a corner's radius to half the shorter side, 5.2 pt, so the band's corners bit into the socket's ring, which vanished in the top corners. The light now fades on the walls' own surface, the whole key tall, its corners at their true radius."
+  },
+  {
+    "id": 5496,
+    "type": "refactor",
+    "status": "done",
+    "title": "Studio: every length a whole point, the flows failing on any other",
+    "detail": "The studio's lengths reach gpui through theme::px, which names in a debug build's log every place laying a fraction; each flow fails on such a line, and a twin test proves a fraction is named. The keycap's radius is 8 pt (its face 4), the select's chevron 12, the caret 2, the rail's ticks 12 and 6, a medal's bevel, ring and rule 1, 2 and 1; the gallery's tiles, the strip, the export picture, the Prepare window's picture, the crop marks, de-dust rings, the levels' knobs and the welcome and Wrapped scenes round their computed lengths where they are laid. The photo alone keeps the screen's own pixels."
   }
 ]

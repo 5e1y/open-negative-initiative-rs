@@ -3,7 +3,8 @@
 
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{Context, SharedString, div, prelude::*, px};
+use gpui::{Context, SharedString, div, prelude::*};
+use crate::theme::px;
 use oni_core::Command;
 use oni_params::Mode;
 use oni_pipeline::corrections::PatchKey;

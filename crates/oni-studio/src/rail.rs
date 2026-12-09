@@ -4,7 +4,8 @@
 use crate::geom;
 use crate::icons::icon;
 use crate::theme::{self, c};
-use gpui::{Div, ElementId, Hsla, IntoElement, ParentElement, SharedString, Stateful, Styled, div, linear_color_stop, linear_gradient, prelude::*, px, relative};
+use gpui::{Div, ElementId, Hsla, IntoElement, ParentElement, SharedString, Stateful, Styled, div, linear_color_stop, linear_gradient, prelude::*, relative};
+use crate::theme::px;
 
 /// How far the knob's centre stands in from each end of the rail, in points.
 const TRAVEL: f32 = 10.0;
@@ -33,8 +34,8 @@ pub fn rail(id: &str, r: Rail) -> Stateful<Div> {
         travel = travel.child(lit(div()).left(px(-TRAVEL)).w(px(TRAVEL)).rounded_l(px(thick / 2.0))).child(lit(div()).left_0().w(relative(r.at)));
     }
     let tick = |x: f32, tall: f32, ink: u32| div().absolute().top(px((height - tall) / 2.0)).h(px(tall)).w(px(1.0)).left(relative(x)).bg(c(ink));
-    travel = travel.children(r.rest.map(|x| tick(x, 13.0, theme::TEXT_SECONDARY)));
-    travel = travel.children(r.levels.into_iter().map(|x| tick(x, 6.5, theme::TEXT_TERTIARY)));
+    travel = travel.children(r.rest.map(|x| tick(x, 12.0, theme::TEXT_SECONDARY)));
+    travel = travel.children(r.levels.into_iter().map(|x| tick(x, 6.0, theme::TEXT_TERTIARY)));
     travel = travel.child(div().absolute().top_0().left(relative(r.at)).child(knob().ml(px(-TRAVEL))));
     div().id(SharedString::from(format!("track-{id}"))).relative().flex_1().h(px(height)).cursor_pointer().child(ground).child(travel)
 }

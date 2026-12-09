@@ -4,7 +4,8 @@
 use crate::ds::{Height, Tone, key_as};
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, ClickEvent, Context, IntoElement, SharedString, div, prelude::*, px};
+use gpui::{AnyElement, ClickEvent, Context, IntoElement, SharedString, div, prelude::*};
+use crate::theme::px;
 use oni_core::versions::{letters, next_name, stands_on};
 use oni_i18n::tr;
 use oni_settings::{Date, PipelineSettings, Version};

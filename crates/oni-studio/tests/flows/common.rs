@@ -107,6 +107,9 @@ pub fn run(root: &Root, steps: &[&str], env: &[(&str, &str)]) {
         std::thread::sleep(Duration::from_millis(100));
     };
     assert!(status.success(), "the studio ended on {status}\n{}", root.said());
+    let text = std::fs::read_to_string(root.0.join("stderr.txt")).unwrap_or_default();
+    let off: Vec<&str> = text.lines().filter(|l| l.starts_with("whole points:")).collect();
+    assert!(off.is_empty(), "lengths off the whole points\n{}", off.join("\n"));
 }
 
 /// A photo's settings as its sidecar holds them.

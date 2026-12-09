@@ -5,7 +5,8 @@ use crate::ds::{self, Height, Tone};
 use crate::field::Field;
 use crate::studio::Studio;
 use crate::theme;
-use gpui::{AnyElement, AppContext, Context, Entity, Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div, px};
+use gpui::{AnyElement, AppContext, Context, Entity, Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div};
+use crate::theme::px;
 use oni_engine::{report, system, timing, web};
 use oni_i18n::tr;
 

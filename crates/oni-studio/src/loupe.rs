@@ -4,7 +4,8 @@
 use crate::geom;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Bounds, Context, IntoElement, ParentElement, Styled, canvas, div, point, px, size};
+use gpui::{AnyElement, Bounds, Context, IntoElement, ParentElement, Styled, canvas, div, point, size};
+use crate::theme::px;
 
 /// The loupe's side, in points.
 pub const SIDE: f64 = 160.0;

@@ -5,14 +5,15 @@ use crate::ds;
 use crate::settings::{segments, switch};
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, Div, ObjectFit, SharedString, StyleRefinement, div, img, point, prelude::*, px};
+use gpui::{AnyElement, Context, Div, ObjectFit, SharedString, StyleRefinement, div, img, point, prelude::*};
+use crate::theme::px;
 use oni_colour::Space;
 use oni_export::presets::Preset;
 use oni_export::settings::Format;
 use oni_i18n::tr;
 
 /// The caption's room under the picture, its gap included.
-const CAPTION_ROOM: f32 = theme::CAPTION_SIZE * 1.5 + theme::SPACE_SM;
+const CAPTION_ROOM: f32 = theme::LABEL_LINE + theme::SPACE_SM;
 
 impl Studio {
     /// The card and the column, in the editor's place or the gallery's.
@@ -67,7 +68,7 @@ impl Studio {
         let room = crate::geom::get("export-picture")?;
         let (rw, rh) = (f32::from(room.size.width), f32::from(room.size.height));
         let scale = (rw / w as f32).min((rh - CAPTION_ROOM) / h as f32);
-        (scale > 0.0).then(|| (w as f32 * scale, h as f32 * scale, ((rh - h as f32 * scale - CAPTION_ROOM) / 2.0).max(0.0)))
+        (scale > 0.0).then(|| ((w as f32 * scale).floor(), (h as f32 * scale).floor(), ((rh - h as f32 * scale - CAPTION_ROOM) / 2.0).max(0.0).round()))
     }
 
     /// The open photo's pixels once framed: the full frame a size typed caps.

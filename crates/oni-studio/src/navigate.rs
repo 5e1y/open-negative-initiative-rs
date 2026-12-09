@@ -3,7 +3,8 @@
 
 use crate::geom;
 use crate::studio::Studio;
-use gpui::{Context, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PinchEvent, Point, ScrollDelta, ScrollEvent, Window, px};
+use gpui::{Context, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PinchEvent, Point, ScrollDelta, ScrollEvent, Window};
+use crate::theme::px;
 use oni_params::Hand;
 use oni_engine::viewport::{self, Viewport};
 
@@ -120,7 +121,7 @@ impl Studio {
         let radius = self.armed_mode()?.brush(self.prefs, scan)?;
         let (full, view, backing) = self.frame(cx)?;
         let w = self.viewport.placement(full, view).image.2;
-        Some(px((radius * w / full.0 / backing) as f32))
+        Some(px((radius * w / full.0 / backing).round() as f32))
     }
 
     pub fn canvas_move(&mut self, e: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {

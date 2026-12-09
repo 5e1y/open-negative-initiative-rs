@@ -4,7 +4,8 @@
 use crate::ds::key;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, px};
+use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div};
+use crate::theme::px;
 use oni_engine::timing;
 use oni_i18n::tr;
 use std::io::{Read, Seek, SeekFrom};

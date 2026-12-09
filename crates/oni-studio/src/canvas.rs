@@ -2,7 +2,8 @@
 //! IOSurface-backed texture, and GPUI's surface element samples it where it lies, no copy between the two.
 
 use crate::theme;
-use gpui::{Bounds, ContentMask, Context, IntoElement, Pixels, Render, Window, canvas, div, fill, point, prelude::*, px, size};
+use gpui::{Bounds, ContentMask, Context, IntoElement, Pixels, Render, Window, canvas, div, fill, point, prelude::*, size};
+use crate::theme::px;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_core_foundation::{CFDictionary, CFRetained, CFString};
@@ -372,8 +373,9 @@ impl Render for CanvasView {
                 move |bounds, (), window, _cx| {
                     let Some((buffer, (x, y, w, h), before)) = shown else { return };
                     let s = f64::from(window.scale_factor());
-                    let at = point(bounds.origin.x + px((x / s) as f32), bounds.origin.y + px((y / s) as f32));
-                    let laid = Bounds { origin: at, size: size(px((w / s) as f32), px((h / s) as f32)) };
+                    // The photo lies on the screen's own pixels, finer than the points every other length keeps to.
+                    let at = point(bounds.origin.x + gpui::px((x / s) as f32), bounds.origin.y + gpui::px((y / s) as f32));
+                    let laid = Bounds { origin: at, size: size(gpui::px((w / s) as f32), gpui::px((h / s) as f32)) };
                     let Some((before, split)) = before.zip(split) else { return window.paint_surface(laid, buffer.0) };
                     // The before left of the split, the photo as it stands right of it, one hairline between.
                     let cut = bounds.origin.x + bounds.size.width * split;
@@ -381,7 +383,7 @@ impl Render for CanvasView {
                     let right = Bounds::from_corners(point(cut, bounds.origin.y), bounds.bottom_right());
                     window.with_content_mask(Some(ContentMask { bounds: left }), |w| w.paint_surface(laid, before.0));
                     window.with_content_mask(Some(ContentMask { bounds: right }), |w| w.paint_surface(laid, buffer.0));
-                    let line = Bounds { origin: point(cut - px(0.5), bounds.origin.y), size: size(px(1.0), bounds.size.height) };
+                    let line = Bounds { origin: point(cut.floor(), bounds.origin.y), size: size(px(1.0), bounds.size.height) };
                     window.paint_quad(fill(line, theme::c(theme::TEXT)));
                 },
             )

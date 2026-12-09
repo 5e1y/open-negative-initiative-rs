@@ -4,7 +4,8 @@
 use crate::ds::self;
 use crate::studio::Studio;
 use crate::theme;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, prelude::*, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, prelude::*};
+use crate::theme::px;
 use oni_i18n::tr;
 
 /// The open photo's roll: the photos prepared with it, and those of its folder that were not.

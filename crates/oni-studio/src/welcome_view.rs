@@ -7,9 +7,11 @@ use crate::theme::{FAMILY, radius_card};
 use crate::welcome::OVERTURE_END;
 use crate::wrapped_view::DISPLAY;
 use gpui::{
-    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels, ScrollEvent, Size, StatefulInteractiveElement,
-    Styled, StyledImage, div, img, linear_color_stop, linear_gradient, prelude::FluentBuilder, px, rgb, rgba,
+    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels, ScrollEvent,
+    Size, StatefulInteractiveElement, Styled, StyledImage, div, img, linear_color_stop, linear_gradient,
+    prelude::FluentBuilder, rgb, rgba,
 };
+use crate::theme::px;
 use oni_engine::welcome::screens::{MESSAGE, gift_of, slot};
 use oni_engine::welcome::{CONTEST, DONATE, INSTAGRAM, KIT_GIFT, MADE_WITH};
 use oni_engine::stage::{direction, glide, unwrap};
@@ -54,11 +56,11 @@ fn beat(t: f32, from: f32, length: f32) -> f32 {
 /// A line of the stage's words: the body, a lead, or a hook.
 fn says(text: impl Into<gpui::SharedString>, size: f32, hook: bool) -> gpui::Div {
     let ink = if hook { 0xffffffff } else { 0xffffffb8 };
-    div().font_family(FAMILY).text_size(px(size)).text_color(rgba(ink)).when(hook, |d| d.font_weight(FontWeight::SEMIBOLD)).child(text.into())
+    div().font_family(FAMILY).text_size(px(size.round())).text_color(rgba(ink)).when(hook, |d| d.font_weight(FontWeight::SEMIBOLD)).child(text.into())
 }
 
 fn headline(text: impl Into<gpui::SharedString>, size: f32) -> gpui::Div {
-    div().font_family(DISPLAY).font_weight(FontWeight::BLACK).text_size(px(size)).line_height(px(size * 1.05)).text_color(rgb(0xffffff)).child(text.into())
+    div().font_family(DISPLAY).font_weight(FontWeight::BLACK).text_size(px(size.round())).line_height(px((size * 1.05).round())).text_color(rgb(0xffffff)).child(text.into())
 }
 
 impl Studio {
@@ -105,16 +107,16 @@ impl Studio {
             let size = picture.size(0);
             let across = height * size.width.0 as f32 / (size.height.0 as f32).max(1.0);
             let x = w.play.middle * width - across / 2.0;
-            sheet = sheet.child(img(picture).absolute().left(px(x)).top(px(offset)).w(px(across)).h(px(height)).object_fit(ObjectFit::Fill));
+            sheet = sheet.child(img(picture).absolute().left(px(x.round())).top(px(offset.round())).w(px(across.round())).h(px(height.round())).object_fit(ObjectFit::Fill));
         }
         let dark = |a: f32| gpui::hsla(0.0, 0.0, 0.0, a * FOOT_DARK);
         let fade = linear_gradient(180.0, linear_color_stop(dark(0.0), 0.0), linear_color_stop(dark(1.0), 1.0));
         sheet = sheet
-            .child(div().absolute().left_0().right_0().top(px(offset + height - FOOT - FOOT_ABOVE * height)).h(px((FOOT_ABOVE + FOOT_INTO) * height)).bg(fade))
-            .child(div().absolute().left_0().right_0().top(px(offset + height - FOOT + FOOT_INTO * height)).h(px(FOOT - FOOT_INTO * height)).bg(dark(1.0)));
+            .child(div().absolute().left_0().right_0().top(px((offset + height - FOOT - FOOT_ABOVE * height).round())).h(px(((FOOT_ABOVE + FOOT_INTO) * height).round())).bg(fade))
+            .child(div().absolute().left_0().right_0().top(px((offset + height - FOOT + FOOT_INTO * height).round())).h(px((FOOT - FOOT_INTO * height).round())).bg(dark(1.0)));
         if !opened && !last && spot[2] > 0.0 {
             let (x, y, w, h) = (spot[0] * width, spot[1] * height, spot[2] * width, spot[3] * height);
-            let gift = div().id("gift").absolute().left(px(x)).top(px(y)).w(px(w)).h(px(h)).cursor_pointer();
+            let gift = div().id("gift").absolute().left(px(x.round())).top(px(y.round())).w(px(w.round())).h(px(h.round())).cursor_pointer();
             sheet = sheet.child(gift.child(crate::geom::probe("gift")).on_click(cx.listener(|this, _e, _w, cx| this.welcome_open(cx))));
         }
         let welcome = self.welcome.as_ref()?;
@@ -126,12 +128,13 @@ impl Studio {
             let i = p as usize - 1;
             let told = if here { words } else if leaving && from_opened { 1.0 } else { 0.0 };
             let wrapped = if here { !opened } else { leaving && !from_opened };
-            let screen = div().absolute().left_0().right_0().top(px((slot(p) - scroll) * height)).h(px(height));
-            let block = |rise: f32| div().absolute().left(px(right)).w(px(column)).top(px(FOOT + rise)).h(px(height - 2.0 * FOOT)).flex().flex_col().justify_center();
+            let screen = div().absolute().left_0().right_0().top(px(((slot(p) - scroll) * height).round())).h(px(height.round()));
+            let block = |rise: f32| div().absolute().left(px(right.round())).w(px(column.round())).top(px((FOOT + rise).round()))
+                .h(px((height - 2.0 * FOOT).round())).flex().flex_col().justify_center();
             let screen = screen.when(wrapped, |s| s.child(block(0.0).gap(px(8.0)).child(headline(tags[i], title)).child(says(tr("Click the gift or press Return to open it."), 15.0, false))));
             let film = welcome.demo.iter().chain(welcome.demo_from.iter()).find(|(g, _)| *g == i).map(|(_, p)| p.clone());
             let frame_h = demo * WINDOW_SHAPE;
-            let frame = div().absolute().left(px(left)).w(px(demo)).h(px(frame_h)).top(px((height - frame_h) / 2.0 + (1.0 - told) * RISE)).opacity(told);
+            let frame = div().absolute().left(px(left.round())).w(px(demo.round())).h(px(frame_h.round())).top(px(((height - frame_h) / 2.0 + (1.0 - told) * RISE).round())).opacity(told);
             let frame = frame.rounded(radius_card()).bg(rgb(0x0d0d0d)).border_1().border_color(rgba(0xffffff1f)).overflow_hidden();
             let frame = frame.children(film.map(|f| img(f).size_full().object_fit(ObjectFit::Cover)));
             let (lead, text) = leads[i].clone();
@@ -154,11 +157,11 @@ impl Studio {
         }
         // The message, in two screens: its announcement alone on black, then why ONI is free, its tag and three keys.
         if last || from == MESSAGE {
-            let screen = div().absolute().left_0().right_0().top(px((slot(MESSAGE) - scroll) * height)).h(px(height));
+            let screen = div().absolute().left_0().right_0().top(px(((slot(MESSAGE) - scroll) * height).round())).h(px(height.round()));
             let announce = div().absolute().left(px(EDGE)).right(px(EDGE)).top_0().bottom_0().flex().items_center().justify_center().opacity(1.0 - turn);
             let announce = announce.child(says(tr("I have a message for you"), 28.0, true).text_center());
             let letter_w = LETTER_WIDTH.min(width - 2.0 * EDGE);
-            let mut letter = div().absolute().left(px((width - letter_w) / 2.0)).w(px(letter_w)).top(px(FOOT + (1.0 - turn) * RISE)).h(px(height - 2.0 * FOOT));
+            let mut letter = div().absolute().left(px(((width - letter_w) / 2.0).round())).w(px(letter_w.round())).top(px((FOOT + (1.0 - turn) * RISE).round())).h(px((height - 2.0 * FOOT).round()));
             letter = letter.flex().flex_col().justify_center().items_center().gap(px(24.0)).opacity(turn).text_center();
             let link = |id: &'static str, label: String, url: &'static str| {
                 key_as(id, label, Tone::Keycap, Height::Large).on_click(cx.listener(move |this, _e, _w, _cx| {
@@ -188,7 +191,7 @@ impl Studio {
         if !last {
             let count = if KIT_GIFT { 4 } else { 3 };
             let at = slot(page) as usize;
-            let marks = (0..count).map(|s| div().w(px(3.0)).h(px(if s == at { 18.0 } else { 8.0 })).rounded(px(1.5)).bg(rgba(if s == at { 0xffffffff } else { 0xffffff73 })));
+            let marks = (0..count).map(|s| div().w(px(3.0)).h(px(if s == at { 18.0 } else { 8.0 })).rounded_full().bg(rgba(if s == at { 0xffffffff } else { 0xffffff73 })));
             sheet = sheet.child(div().absolute().right(px(24.0)).top_0().bottom_0().flex().flex_col().justify_center().gap(px(4.0)).children(marks));
         }
         let commit = if last && !said {
@@ -234,13 +237,13 @@ impl Studio {
         let ground = gpui::rgba((grey << 24 | grey << 16 | grey << 8) | (come * 255.0) as u32);
         let face = |d: gpui::Div| if new_face { d.font_family(DISPLAY).font_weight(FontWeight::BLACK) } else { d.font_family(OLD_FACE) };
         let line = MARK * 1.2;
-        let figures = |text: &'static str, y: f32, a: f32| face(div().absolute().left_0().top(px(y)).opacity(a).child(text));
-        let roller = div().relative().w(px(MARK * 1.9)).h(px(line)).overflow_hidden()
+        let figures = |text: &'static str, y: f32, a: f32| face(div().absolute().left_0().top(px(y.round())).opacity(a).child(text));
+        let roller = div().relative().w(px((MARK * 1.9).round())).h(px(line.round())).overflow_hidden()
             .child(figures("1.6", -roll * line, 1.0 - roll))
             .child(figures("2.0", (1.0 - roll) * line, roll));
-        let mark = div().flex().gap(px(MARK * 0.3)).text_size(px(MARK)).line_height(px(line)).text_color(rgb(0xffffff)).opacity(come);
+        let mark = div().flex().gap(px((MARK * 0.3).round())).text_size(px(MARK)).line_height(px(line.round())).text_color(rgb(0xffffff)).opacity(come);
         let mark = mark.child(face(div().child("ONI"))).child(roller);
-        let veil = div().id("overture").absolute().left_0().right_0().top(px(-gone * height)).h(px(height)).bg(ground).flex().items_center().justify_center();
+        let veil = div().id("overture").absolute().left_0().right_0().top(px((-gone * height).round())).h(px(height.round())).bg(ground).flex().items_center().justify_center();
         veil.on_click(cx.listener(|this, _e, _w, cx| this.welcome_key("escape", cx))).child(mark)
     }
 }

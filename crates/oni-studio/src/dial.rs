@@ -4,7 +4,8 @@
 use crate::geom;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{Context, CursorStyle, Div, MouseDownEvent, Pixels, SharedString, Stateful, div, linear_color_stop, linear_gradient, prelude::*, px, relative};
+use gpui::{Context, CursorStyle, Div, MouseDownEvent, Pixels, SharedString, Stateful, div, linear_color_stop, linear_gradient, prelude::*, relative};
+use crate::theme::px;
 
 /// The parameter the dial turns.
 pub const ANGLE: &str = "crop.angle";
@@ -34,7 +35,7 @@ pub fn dial(id: &str, value: f32, (lowest, highest): (i32, i32), lit: bool) -> S
     let units = (0..=(highest - lowest) * 2).map(|i| lowest as f32 + i as f32 / 2.0).filter(|u| turned(*u).abs() < 90.0);
     let marks = units.map(|u| {
         let tall = if u.fract() == 0.0 { WHOLE_MARK } else { MARK };
-        let mark = div().absolute().bottom(px(FOOT)).left(at(u)).ml(px(-0.5)).w(px(1.0)).h(px(tall)).bg(ink);
+        let mark = div().absolute().bottom(px(FOOT)).left(at(u)).w(px(1.0)).h(px(tall)).bg(ink);
         mark.opacity(turned(u).to_radians().cos())
     });
     let figures = (lowest..=highest).filter(|u| u % 2 == 0 && turned(*u as f32).abs() < FIGURES).map(|u| {

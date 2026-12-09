@@ -5,9 +5,11 @@ use crate::geom::probe;
 use crate::icons::icon;
 use crate::theme::{self, c};
 use gpui::{
-    AppContext, Div, FontWeight, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement, Render, SharedString, Stateful, StatefulInteractiveElement,
-    Styled, div, linear_color_stop, linear_gradient, prelude::FluentBuilder, px,
+    AppContext, Div, FontWeight, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement, Render,
+    SharedString, Stateful, StatefulInteractiveElement, Styled, div, linear_color_stop, linear_gradient,
+    prelude::FluentBuilder,
 };
+use crate::theme::px;
 
 /// How a key reads: on the keycap, its ink the accent while it is on, lit white where it commits, the accent's face
 /// where it goes on, or bare, its ink lifted under the pointer.
@@ -147,8 +149,8 @@ fn relief(albedo: u32, height: f32) -> Div {
     let inset = theme::KEY_RING + wall;
     let foot = theme::KEY_RING + theme::KEY_FOOT;
     let face = div().absolute().top(px(inset)).left(px(inset)).right(px(inset)).bottom(px(foot));
-    // Concentric with the key's corners; a foot corner, inset more below than aside, takes the mean of the two.
-    let face = face.rounded_t(px(theme::KEY_RADIUS - inset)).rounded_b(px(theme::KEY_RADIUS - (inset + foot) / 2.0));
+    // Concentric with the key's corners, whose radius less the face's inset aside it takes.
+    let face = face.rounded(px(theme::KEY_RADIUS - inset));
     div().absolute().inset_0().child(walls).child(face.bg(dish))
 }
 
@@ -293,7 +295,7 @@ pub fn pill(id: impl Into<SharedString>, words: impl Into<SharedString>) -> Stat
     let id = id.into();
     let pill = div().id(id.clone()).h(px(theme::MINI_KEY)).px(px(theme::SPACE_SM)).flex().items_center().gap(px(theme::SPACE_SM)).rounded(theme::radius_badge());
     let pill = pill.bg(c(theme::CANVAS)).hover(|s| s.bg(c(theme::HAND))).cursor_pointer().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT));
-    pill.child(div().flex_1().whitespace_nowrap().child(words.into())).child(icon("chevron-down", 11.2, theme::TEXT_SECONDARY)).child(probe(id.to_string()))
+    pill.child(div().flex_1().whitespace_nowrap().child(words.into())).child(icon("chevron-down", 12.0, theme::TEXT_SECONDARY)).child(probe(id.to_string()))
 }
 
 /// A section of a pane: its title with its help mark, no fold, a rule under it.

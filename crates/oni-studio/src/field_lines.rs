@@ -4,9 +4,11 @@
 use crate::field::Field;
 use crate::theme::{self, c};
 use gpui::{
-    App, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity, GlobalElementId, LayoutId, PaintQuad, Pixels, Point, Style,
-    TextAlign, TextRun, TextStyle, UnderlineStyle, WrappedLine, Window, fill, point, px, relative, size,
+    App, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity, GlobalElementId, LayoutId, PaintQuad,
+    Pixels, Point, Style, TextAlign, TextRun, TextStyle, UnderlineStyle, WrappedLine, Window, fill, point, relative,
+    size,
 };
+use crate::theme::px;
 
 /// One line between two breaks, wrapped: where it starts in the text and how far down it lies.
 pub struct Row {
@@ -26,7 +28,7 @@ pub fn spot(rows: &[Row], at: usize, lh: Pixels) -> Point<Pixels> {
 pub fn index_at(rows: &[Row], p: Point<Pixels>, lh: Pixels) -> usize {
     let Some(r) = rows.iter().rev().find(|r| r.top <= p.y).or(rows.first()) else { return 0 };
     let height = f32::from(r.line.size(lh).height);
-    let local = point(p.x, px(f32::from(p.y - r.top).clamp(0.0, (height - 1.0).max(0.0))));
+    let local = point(p.x, gpui::px(f32::from(p.y - r.top).clamp(0.0, (height - 1.0).max(0.0))));
     r.start + r.line.closest_index_for_position(local, lh).unwrap_or_else(|i| i)
 }
 
@@ -119,7 +121,7 @@ impl Element for Lines {
         }
         let o = point(b.left(), b.top() - scroll);
         let marks = if field.selected.is_empty() {
-            vec![fill(Bounds::new(o + caret, size(px(1.5), lh)), c(theme::ACCENT))]
+            vec![fill(Bounds::new(o + caret, size(px(2.0), lh)), c(theme::ACCENT))]
         } else {
             let (s, e, ink) = (at(field.selected.start), at(field.selected.end), c(theme::SELECTION));
             let band = |from: Point<Pixels>, to: Point<Pixels>| fill(Bounds::from_corners(o + from, o + to), ink);
