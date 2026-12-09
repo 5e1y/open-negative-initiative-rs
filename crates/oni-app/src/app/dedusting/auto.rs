@@ -76,14 +76,14 @@ impl Shown {
         if ringed == self.ringed {
             return false;
         }
-        self.rings = rings(&dust, self.reading.width, self.reading.height);
+        self.rings = dust::rings(&dust, self.reading.width, self.reading.height);
         self.ringed = ringed;
         true
     }
 
     /// The corrections the rings stand for, kept on the scan.
     fn corrections(&self, sensitivity: f32) -> Vec<Correction> {
-        corrections(&self.reading.at(sensitivity), self.reading.width, self.reading.height, &self.placing)
+        dust::corrections(&self.reading.at(sensitivity), self.reading.width, self.reading.height, &self.placing)
     }
 }
 
@@ -95,19 +95,6 @@ fn found_note(count: usize, sensitivity: f32) -> String {
         0 => tr("No dust found: raise Sensitivity to catch fainter specks").to_string(),
         n => trn("{n} speck of dust ringed", "{n} specks of dust ringed", n as u64),
     }
-}
-
-fn rings(dust: &[&dust::Speck], width: usize, height: usize) -> Vec<[f64; 4]> {
-    let (fw, fh) = (width as f64, height as f64);
-    dust.iter().map(|s| [f64::from(s.bounds[0]) / fw, f64::from(s.bounds[1]) / fh, f64::from(s.bounds[2] - s.bounds[0]) / fw, f64::from(s.bounds[3] - s.bounds[1]) / fh]).collect()
-}
-
-/// The corrections the specks stand for, one gesture's when more than one, so no patch is copied from a speck still there.
-fn corrections(dust: &[&dust::Speck], width: usize, height: usize, placing: &Placing) -> Vec<Correction> {
-    let strokes: Vec<_> = dust.iter().flat_map(|s| dust::strokes(s, width, height)).collect();
-    let gesture = (strokes.len() > 1).then(Id::new);
-    let on_scan = |points: Vec<(f64, f64)>| points.into_iter().map(|(x, y)| placing.on_scan(oni_settings::cg::Point { x, y })).collect();
-    strokes.into_iter().map(|(points, radius)| Correction { id: Id::new(), stroke: on_scan(points), radius, gesture }).collect()
 }
 
 impl Ctl {
@@ -323,7 +310,7 @@ impl Ctl {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oni_measure::dust::{Run, Speck};
+    use oni_measure::dust::{Run, Speck, corrections, rings};
 
     #[test]
     fn a_reading_writes_one_correction_per_speck_on_the_scans_fractions() {

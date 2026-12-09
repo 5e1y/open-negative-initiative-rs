@@ -300,7 +300,7 @@ impl Studio {
                 .child(size("−", -crate::studio::BRUSH_STEP))
                 .child(size("+", crate::studio::BRUSH_STEP))
         });
-        let col = div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(row).children(brush).children(self.laid_list(m, cx));
+        let col = div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(row).children(brush).children(self.finder_block(m, cx)).children(self.laid_list(m, cx));
         col.when(armed, |d| d.child(hint)).into_any_element()
     }
 

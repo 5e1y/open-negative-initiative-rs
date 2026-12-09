@@ -1,7 +1,10 @@
 //! A speck as brush strokes: along its longest walks, so a patch follows a hair's curve and covers no more than it must.
 
 use super::Speck;
+use oni_settings::cg::Point;
 use oni_settings::frame::Correction;
+use oni_settings::geometry::Placing;
+use oni_settings::id::Id;
 use std::collections::{HashMap, VecDeque};
 
 /// What a patch covers past a shape's pixels, in pixels: a speck's soft edge lies inside the window, and 4 left its ghost.
@@ -136,4 +139,23 @@ pub fn strokes(s: &Speck, width: usize, height: usize) -> Vec<(Vec<(f64, f64)>, 
         out.extend(parts.into_iter().map(|(part, radius)| (part.iter().map(|p| (p.0 / width as f64, p.1 / height as f64)).collect(), radius)));
     }
     out
+}
+
+/// Each speck's bounds on the frame read, in fractions of its width and height: left, top, width, height.
+pub fn rings(dust: &[&Speck], width: usize, height: usize) -> Vec<[f64; 4]> {
+    let (fw, fh) = (width as f64, height as f64);
+    let ring = |s: &&Speck| {
+        let b = s.bounds.map(f64::from);
+        [b[0] / fw, b[1] / fh, (b[2] - b[0]) / fw, (b[3] - b[1]) / fh]
+    };
+    dust.iter().map(ring).collect()
+}
+
+/// The corrections the specks stand for, kept on the scan through `placing`, one gesture's when more than one, so no
+/// patch is copied from a speck still there.
+pub fn corrections(dust: &[&Speck], width: usize, height: usize, placing: &Placing) -> Vec<Correction> {
+    let strokes: Vec<_> = dust.iter().flat_map(|s| strokes(s, width, height)).collect();
+    let gesture = (strokes.len() > 1).then(Id::new);
+    let on_scan = |points: Vec<(f64, f64)>| points.into_iter().map(|(x, y)| placing.on_scan(Point { x, y })).collect();
+    strokes.into_iter().map(|(points, radius)| Correction { id: Id::new(), stroke: on_scan(points), radius, gesture }).collect()
 }

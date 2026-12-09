@@ -77,6 +77,7 @@ pub struct Studio {
     pub filter: Option<oni_settings::Medal>,
     /// The presets' shelf.
     pub shelf: crate::shelf::Shelf,
+    pub finder: crate::finding::Finder,
     pub apart: std::sync::Arc<std::sync::OnceLock<oni_app::render::Shared>>,
 }
 

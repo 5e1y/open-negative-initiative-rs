@@ -14,6 +14,7 @@ use crate::{Eyes, Prefs, Tab};
 use oni_settings::PipelineSettings;
 use oni_settings::cg::{Point, Rect};
 use oni_settings::frame::RollReference;
+use oni_settings::geometry::Placing;
 use oni_settings::geometry::handles::Handle;
 
 /// What the hand does on the photo while a mode is armed.
@@ -98,6 +99,14 @@ pub trait Mode: Sync {
     fn loupe(&self) -> Option<&'static str> {
         None
     }
+    /// Its finder's key, English, `None` when it carries none: a reading of the framed frame at full resolution.
+    fn finder(&self) -> Option<&'static str> {
+        None
+    }
+    /// What its finder reads on `framed`, `width` pixels wide, whose scan `placing` maps back.
+    fn find(&self, _framed: &[[f32; 4]], _width: usize, _s: &PipelineSettings, _placing: &Placing) -> Option<Box<dyn Found>> {
+        None
+    }
     /// How many entries it laid on the photo, listed under its key.
     fn laid(&self, _s: &PipelineSettings) -> usize {
         0
@@ -146,6 +155,15 @@ pub trait Mode: Sync {
     fn choose(&self, _s: &PipelineSettings, _label: &str, _scan: (f64, f64)) -> Option<PipelineSettings> {
         None
     }
+}
+
+/// What a finder read on a photo: its finds at each Sensitivity, from 0 to 1, and the photo with them laid.
+pub trait Found: Send {
+    fn count(&self, sensitivity: f32) -> usize;
+    /// Each find's bounds on the framed frame, in fractions: left, top, width, height.
+    fn rings(&self, sensitivity: f32) -> Vec<[f64; 4]>;
+    /// The photo with what it finds at `sensitivity` laid, as one step.
+    fn lay(&self, sensitivity: f32, s: &PipelineSettings) -> PipelineSettings;
 }
 
 static MODES: [&dyn Mode; 3] = [&FilmBase, &Crop, &DeDust];

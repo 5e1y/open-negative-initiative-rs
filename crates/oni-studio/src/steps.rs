@@ -7,10 +7,10 @@
 //! `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on
 //! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
 //! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's),
-//! `filter` (⌃L), `unlay <i>` (the armed mode's entry taken away), `flat <scanner|camera|on|off|take>` (Prepare's
-//! Digitised with and Flat-field), `preset-save`, `preset <i>`, `preset-hover <i or none>`,
-//! `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for
-//! `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! `filter` (⌃L), `unlay <i>` (the armed mode's entry taken away), `detect`, `remove-found`, `sensitivity <0-1>` (Auto
+//! De-dust), `flat <scanner|camera|on|off|take>` (Prepare's Digitised with and Flat-field), `preset-save`,
+//! `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
+//! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -48,6 +48,9 @@ pub enum Step {
     WindowShow(isize),
     Filter,
     Unlay(usize),
+    Detect,
+    RemoveFound,
+    Sense(f32),
     Flat(String),
     Preset(Option<usize>, bool),
     History(bool),
@@ -102,6 +105,9 @@ fn read(text: &str) -> Option<Step> {
         ["window-show", n] => n.parse().ok().map(Step::WindowShow),
         ["filter"] => Some(Step::Filter),
         ["unlay", i] => i.parse().ok().map(Step::Unlay),
+        ["detect"] => Some(Step::Detect),
+        ["remove-found"] => Some(Step::RemoveFound),
+        ["sensitivity", at] => at.parse().ok().map(Step::Sense),
         ["flat", what] => Some(Step::Flat(what.to_string())),
         ["preset-save"] => Some(Step::Preset(None, true)),
         ["preset", n] => n.parse().ok().map(|n| Step::Preset(Some(n), true)),
@@ -204,6 +210,19 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                     "on" | "off" => s.prepare.digitised.flat = Some(oni_app::app::roll_tab::toggled(&s.flat(), what == "on")),
                     _ => s.take_mask(cx),
                 });
+            }
+            Step::Detect => {
+                let _ = studio.update(cx, |s, cx| {
+                    if let Some(m) = oni_params::mode::all().iter().copied().find(|m| m.finder().is_some()) {
+                        s.detect(m, cx);
+                    }
+                });
+            }
+            Step::RemoveFound => {
+                let _ = studio.update(cx, |s, cx| s.remove_found(cx));
+            }
+            Step::Sense(at) => {
+                let _ = studio.update(cx, |s, cx| s.sense(at, cx));
             }
             Step::Unlay(i) => {
                 let _ = studio.update(cx, |s, cx| {

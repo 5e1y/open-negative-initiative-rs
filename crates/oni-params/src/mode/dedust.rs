@@ -1,11 +1,13 @@
 //! The brush that heals dust and scratches: a stroke painted on the photo is kept on the scan, cut into parts a patch
 //! can cover, and each part healed by a matching patch of the same photo.
 
-use super::{Gesture, Hand, Laying, Mode, Picked};
+use super::{Found, Gesture, Hand, Laying, Mode, Picked};
 use crate::{Eyes, Prefs, Tab};
+use oni_measure::dust;
 use oni_settings::PipelineSettings;
 use oni_settings::cg::Point;
 use oni_settings::frame::Correction;
+use oni_settings::geometry::Placing;
 use oni_settings::id::Id;
 
 /// A press alone lays a dot: a stroke this long, in fractions of the scan.
@@ -73,6 +75,17 @@ impl Mode for DeDust {
         Some(next)
     }
 
+    /// Auto De-dust: the specks past the window's dense end, a speck asked less of as Sensitivity rises.
+    fn finder(&self) -> Option<&'static str> {
+        Some("DETECT")
+    }
+
+    fn find(&self, framed: &[[f32; 4]], width: usize, s: &PipelineSettings, placing: &Placing) -> Option<Box<dyn Found>> {
+        let mut reading = dust::read(framed, width, &dust::Limits::of(s), MASK_SIDE);
+        reading.map = Default::default();
+        Some(Box::new(Specks { reading, placing: placing.clone() }))
+    }
+
     fn brush_sizes(&self) -> Option<(f64, f64, f64)> {
         let (least, most) = oni_settings::frame::Correction::RADIUS_RANGE;
         Some((least, most, oni_settings::frame::Correction::DEFAULT_RADIUS))
@@ -93,5 +106,30 @@ impl Mode for DeDust {
         let mut next = s.clone();
         next.corrections.extend(stroke.split(g.scan));
         Some(Laying::Photo(Box::new(next)))
+    }
+}
+
+/// The mask's long side the reading draws, about a 6K window's picture.
+const MASK_SIDE: usize = 3072;
+
+/// The specks a reading found, kept with the map from the framed frame back to the scan.
+struct Specks {
+    reading: dust::Reading,
+    placing: Placing,
+}
+
+impl Found for Specks {
+    fn count(&self, sensitivity: f32) -> usize {
+        self.reading.at(sensitivity).len()
+    }
+
+    fn rings(&self, sensitivity: f32) -> Vec<[f64; 4]> {
+        dust::rings(&self.reading.at(sensitivity), self.reading.width, self.reading.height)
+    }
+
+    fn lay(&self, sensitivity: f32, s: &PipelineSettings) -> PipelineSettings {
+        let mut next = s.clone();
+        next.corrections.extend(dust::corrections(&self.reading.at(sensitivity), self.reading.width, self.reading.height, &self.placing));
+        next
     }
 }

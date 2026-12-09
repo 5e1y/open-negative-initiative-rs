@@ -17051,5 +17051,12 @@
     "status": "done",
     "title": "oni-studio: the corrections listed under De-dust, each removable, a property of the mode module",
     "detail": "A mode's module now says how many entries it laid on the photo, how each is labelled and how one is taken away (Mode::laid, laid_label, unlay); De-dust lists its corrections, one a part of a stroke a patch covers, as the app's Correction n. The studio lists them under the mode's key with a Remove key each: one store step, and a correction gone takes its patch out of the cache and the engine off the interface thread, as the app's remove_correction. Step `unlay <i>`. Seen live on a NEF of roll #8: two strokes lay six corrections, Remove on the first leaves five in the sidecar."
+  },
+  {
+    "id": 5388,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Auto De-dust, a finder carried by the De-dust mode module",
+    "detail": "A mode's module may carry a finder (Mode::finder, Mode::find, trait Found): it reads the framed frame at full resolution, answers how many it finds at a Sensitivity from 0 to 1, where each lies, and lays them as one step. De-dust's is the app's Auto De-dust reading (oni_measure::dust::read), the specks' corrections and rings now kept in oni_measure::dust (corrections, rings) and read there by the app too. The studio's De-dust block shows Sensitivity (kept in the app's preference), DETECT, which decodes the photo whole and frames it off the interface thread, and REMOVE; each find is ringed on the canvas, and a reading made on other corrections, geometry or limits no longer stands. Steps `detect`, `remove-found`, `sensitivity <v>`. Seen live on a NEF of roll #8: one speck ringed on the shutter, REMOVE heals it and lists Correction 1. The app's veil over the frame but its past pixels is not drawn."
   }
 ]

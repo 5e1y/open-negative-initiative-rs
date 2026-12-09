@@ -30,7 +30,7 @@ const NOTCHES: f32 = 254.0;
 mod speck;
 mod stroke;
 pub use speck::speck;
-pub use stroke::strokes;
+pub use stroke::{corrections, rings, strokes};
 
 /// The slider's position as a notch: a texel shows at its own notch and every one above.
 pub fn notch(sensitivity: f32) -> u32 {

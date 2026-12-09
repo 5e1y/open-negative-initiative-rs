@@ -144,6 +144,7 @@ impl Studio {
             .child(geom::probe("canvas"))
             .children(self.frame_marks(cx))
             .children(self.brush_marks(cx))
+            .children(self.found_rings(cx))
             .children(self.loupe(cx))
             .on_hover(cx.listener(|this, over: &bool, _w, cx| {
                 if !*over {
@@ -274,6 +275,7 @@ pub fn run() {
                 let store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
                 let medals = crate::medals::read(&paths);
                 let shelf = crate::shelf::Shelf::load(&support);
+                let finder = crate::finding::Finder::load(&support);
                 let mut studio = Studio {
                     store,
                     paths,
@@ -312,6 +314,7 @@ pub fn run() {
                     medals,
                     filter: None,
                     shelf,
+                    finder,
                     apart: std::sync::Arc::default(),
                 };
                 // The open photo's last edits written as the window closes or the app quits.
