@@ -151,10 +151,22 @@ pub fn section_head(id: impl Into<SharedString>, title: impl Into<SharedString>,
 /// The "?" beside a title: its note shown while the hand rests on it.
 pub fn help_mark(id: impl Into<SharedString>, note: SharedString) -> Stateful<Div> {
     let mark = div().id(id.into()).size(px(theme::MINI_KEY)).flex().items_center().justify_center().flex_none();
-    mark.child(icon("question", 14.0, theme::TEXT_SECONDARY)).tooltip(move |_w, cx| cx.new(|_| Tip(note.clone())).into())
+    mark.child(icon("question", 14.0, theme::TEXT_SECONDARY)).told(note)
 }
 
-/// A note shown by a help mark.
+/// Words shown while the hand rests on an element: a help mark's note, a key's name and chord.
+pub trait Told {
+    fn told(self, words: impl Into<SharedString>) -> Self;
+}
+
+impl<E: StatefulInteractiveElement> Told for E {
+    fn told(self, words: impl Into<SharedString>) -> Self {
+        let words = words.into();
+        self.tooltip(move |_w, cx| cx.new(|_| Tip(words.clone())).into())
+    }
+}
+
+/// The words a `Told` element shows.
 struct Tip(SharedString);
 
 impl Render for Tip {

@@ -4,7 +4,7 @@
 use crate::ds::{Height, Tone, key_as};
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, App, ClickEvent, Context, IntoElement, Render, SharedString, Window, div, prelude::*, px};
+use gpui::{AnyElement, ClickEvent, Context, IntoElement, SharedString, div, prelude::*, px};
 use oni_core::versions::{letters, next_name, stands_on};
 use oni_i18n::tr;
 use oni_settings::{Date, PipelineSettings, Version};
@@ -24,21 +24,11 @@ fn step_name(step: &oni_library::history::Step, path: &str) -> String {
     oni_engine::history::step_name(step, Some(path)).unwrap_or_else(|| tr("Edits").to_owned())
 }
 
-/// A key's name under the pointer.
-struct Tip(SharedString);
-
-impl Render for Tip {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let tip = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
-        tip.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT)).child(self.0.clone())
-    }
-}
-
 /// One key of the column: its letters, lit when its state is shown, greyed when an undo left it.
 fn key(id: SharedString, letters: String, name: String, marked: bool, standing: bool) -> gpui::Stateful<gpui::Div> {
     let name = SharedString::from(name);
     let key = key_as(id, letters, if marked { Tone::On } else { Tone::Bare }, Height::Small).w(px(theme::STEP_KEY)).px_0();
-    let key = key.tooltip(move |_w, cx: &mut App| cx.new(|_| Tip(name.clone())).into());
+    let key = crate::ds::Told::told(key, name);
     if standing { key } else { key.opacity(0.4) }
 }
 

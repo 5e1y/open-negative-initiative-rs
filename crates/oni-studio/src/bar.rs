@@ -1,7 +1,7 @@
 //! The window's bar: the mode's key and the year's at its left, the history, the mode's tools and the keys that reset
 //! and remove centred on the window, the app's own keys and EXPORT at its right; a notice passes over the window's foot.
 
-use crate::ds::{bar_key, bar_key_inked, cap, rule};
+use crate::ds::{Told, bar_key, bar_key_inked, cap, rule};
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*, px};
@@ -35,6 +35,16 @@ fn cap_width(window: &Window, legend: &str) -> f32 {
     theme::BAR_KEY.max(width(window, &legend.to_uppercase(), theme::CAPTION_SIZE, FontWeight::BOLD) + 2.0 * theme::SPACE_SM + 2.0)
 }
 
+/// The modifier keys as this system names them.
+fn keys() -> oni_engine::platform::Keys {
+    oni_engine::platform::keys(oni_engine::platform::Platform::THIS)
+}
+
+/// A key's help: its words, their "{}" the chord on this system.
+fn chord(words: &str, keys: &str) -> String {
+    words.replacen("{}", keys, 1)
+}
+
 /// A bar key's word, none while the bar is folded to glyphs.
 fn word(fold: bool, word: &str) -> SharedString {
     if fold { SharedString::default() } else { SharedString::from(word.to_string()) }
@@ -45,8 +55,8 @@ impl Studio {
         let fold = self.bar_folds(window);
         let photo = !self.paths.is_empty();
         let mode = match self.editing {
-            true => cap("gallery", Some("arrow-left"), tr("Back"), false, true).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))),
-            false => cap("edit", Some("pencil"), tr("Edit"), false, photo).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx))),
+            true => cap("gallery", Some("arrow-left"), tr("Back"), false, true).told(tr("Gallery (Esc)")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))),
+            false => cap("edit", Some("pencil"), tr("Edit"), false, photo).told(tr("Editor (Return)")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx))),
         };
         let year = (!self.editing).then(Studio::wrapped_title).flatten().map(|t| {
             let key = cap("wrapped", Some("film"), t, false, true).on_click(cx.listener(|this, _e, _w, cx| this.show_wrapped(cx)));
@@ -74,6 +84,39 @@ impl Studio {
             .child(right)
     }
 
+    /// Undo's or Redo's help: the step it takes back or again, then its chord.
+    fn history_help(&self, undo: bool) -> String {
+        let open = self.editing.then(|| self.path().to_string());
+        let h = self.store.history();
+        let named = if undo { h.next_undo() } else { h.next_redo() }.and_then(|s| oni_engine::history::step_name(s, open.as_deref()));
+        let (title, held) = match (undo, named) {
+            (true, Some(l)) => (tr!("Undo {action}", action = l), keys().command),
+            (true, None) => (tr("Undo").to_string(), keys().command),
+            (false, Some(l)) => (tr!("Redo {action}", action = l), keys().command_shift),
+            (false, None) => (tr("Redo").to_string(), keys().command_shift),
+        };
+        format!("{title} ({held}Z)")
+    }
+
+    /// Paste's, Trash's and Export's helps, the photos they reach counted past one.
+    fn paste_help(&self) -> String {
+        let (n, chord) = (self.targets().len(), format!("{}V", keys().command));
+        let words = if n > 1 { tr("Paste settings to {} photos ({})").replacen("{}", &n.to_string(), 1) } else { tr("Paste settings ({})").to_string() };
+        words.replacen("{}", &chord, 1)
+    }
+
+    fn trash_help(&self) -> String {
+        let (n, chord) = (self.targets().len(), format!("{}{}", keys().command, keys().delete));
+        let words = if n > 1 { tr("Move {} Photos to ONI Trash ({})").replacen("{}", &n.to_string(), 1) } else { tr("Move to ONI Trash ({})").to_string() };
+        words.replacen("{}", &chord, 1)
+    }
+
+    fn export_help(&self) -> String {
+        let (n, chord) = (self.targets().len(), format!("{}E", keys().command));
+        let words = if n > 1 { tr("Export {} photos ({})").replacen("{}", &n.to_string(), 1) } else { tr("Export ({})").to_string() };
+        words.replacen("{}", &chord, 1)
+    }
+
     /// Whether the bar folds its keys to their glyphs: the window narrower than the bar with every word, the centre
     /// standing in the middle of the two sides, the wider of them taken twice.
     fn bar_folds(&self, window: &Window) -> bool {
@@ -95,19 +138,20 @@ impl Studio {
     fn centre_keys(&self, fold: bool, cx: &Context<Self>) -> Div {
         let (undo, redo) = (self.store.can_undo(), self.store.can_redo());
         let history = group()
-            .child(bar_key("undo", "undo", word(fold, tr("Undo")), undo, false).on_click(cx.listener(|this, _e, _w, cx| this.history_step(true, cx))))
-            .child(bar_key("redo", "redo", word(fold, tr("Redo")), redo, false).on_click(cx.listener(|this, _e, _w, cx| this.history_step(false, cx))));
+            .child(bar_key("undo", "undo", word(fold, tr("Undo")), undo, false).told(self.history_help(true)).on_click(cx.listener(|this, _e, _w, cx| this.history_step(true, cx))))
+            .child(bar_key("redo", "redo", word(fold, tr("Redo")), redo, false).told(self.history_help(false)).on_click(cx.listener(|this, _e, _w, cx| this.history_step(false, cx))));
         let tools = match self.editing {
             true => self.editor_tools(fold, cx),
             false => {
-                let add = cap("add-folder", Some("folder-plus"), tr("ADD FOLDER…"), !self.exportable(), true);
+                let add = cap("add-folder", Some("folder-plus"), tr("ADD FOLDER…"), !self.exportable(), true).told(tr("Star a folder of scans and open it"));
                 group().child(add.on_click(cx.listener(|this, _e, _w, cx| this.ask_folder(cx))))
             }
         };
         let picked = !self.targets().is_empty();
-        let reset = bar_key("reset", "history", word(fold, tr("Reset")), picked, false).on_click(cx.listener(|this, _e, _w, cx| this.reset_targets(cx)));
+        let reset = bar_key("reset", "history", word(fold, tr("Reset")), picked, false).told(chord(tr("Reset the settings ({})"), &format!("{}R", keys().command_shift)))
+            .on_click(cx.listener(|this, _e, _w, cx| this.reset_targets(cx)));
         let trash = (!self.editing).then(|| {
-            let key = bar_key_inked("trash", "trash", word(fold, tr("Trash")), picked, false, theme::DESTRUCTIVE);
+            let key = bar_key_inked("trash", "trash", word(fold, tr("Trash")), picked, false, theme::DESTRUCTIVE).told(self.trash_help());
             key.on_click(cx.listener(|this, _e, _w, cx| this.move_to_trash(cx)))
         });
         let ends = group().child(reset).children(trash);
@@ -119,6 +163,12 @@ impl Studio {
     /// A canvas tool's key: its pane opened, or left as Done leaves it; its tab hanging toward the card while it shows.
     fn tool_key(&self, id: &'static str, glyph: &str, tab: Tab, ink: u32, fold: bool, cx: &Context<Self>) -> gpui::Stateful<Div> {
         let key = held(bar_key(id, glyph, word(fold, tr(tab.name())), true, false), self.tab == tab, ink);
+        let key = key.told(match (tab, self.tab == tab) {
+            (Tab::Crop, true) => tr("Leave Crop").to_string(),
+            (Tab::Crop, false) => chord(tr("Crop and Straighten ({})"), &format!("{}K", keys().command)),
+            (_, true) => tr("Leave De-dust").to_string(),
+            (_, false) => tr("De-dust").to_string(),
+        });
         key.on_click(cx.listener(move |this, _e, _w, cx| if this.tab == tab { this.leave_tool(false, cx) } else { this.tab_to(tab, cx) }))
     }
 
@@ -126,25 +176,29 @@ impl Studio {
     fn editor_tools(&self, fold: bool, cx: &Context<Self>) -> Div {
         let pastes = self.store.has_copied_settings();
         let canvas = group()
-            .child(bar_key("sheet", "orthographic-view", word(fold, tr("Sheet")), self.paths.len() > 1, false).on_click(cx.listener(|this, _e, _w, cx| this.show_sheet(cx))))
+            .child(bar_key("sheet", "orthographic-view", word(fold, tr("Sheet")), self.paths.len() > 1, false).told(chord(tr("Show the Whole Roll Together ({})"), &format!("{}A", keys().command)))
+                .on_click(cx.listener(|this, _e, _w, cx| this.show_sheet(cx))))
             .child(self.tool_key("crop", "crop", Tab::Crop, theme::CROP, fold, cx))
             .child(self.tool_key("dedust", "bandage", Tab::Dedust, theme::DUST, fold, cx))
-            .child(bar_key("compare", "arrow-expand-vertical", word(fold, tr("Compare")), true, false).on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx))));
+            .child(bar_key("compare", "arrow-expand-vertical", word(fold, tr("Compare")), true, false).told(if self.split.is_some() { tr("Close Comparison") } else { tr("Compare Before/After") })
+                .on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx))));
         let looks = group()
-            .child(bar_key("copy", "copy", word(fold, tr("Copy")), true, false).on_click(cx.listener(|this, _e, _w, cx| {
+            .child(bar_key("copy", "copy", word(fold, tr("Copy")), true, false).told(chord(tr("Copy Settings ({})"), &format!("{}C", keys().command))).on_click(cx.listener(|this, _e, _w, cx| {
                 this.copy_settings();
                 cx.notify();
             })))
-            .child(bar_key("paste", "paste", word(fold, tr("Paste")), pastes, false).on_click(cx.listener(|this, _e, window, cx| this.paste_settings(window, cx))))
-            .child(bar_key("paste-all", "film-roll", word(fold, tr("Paste All")), pastes, false).on_click(cx.listener(|this, _e, window, cx| this.paste_to_roll(window, cx))));
+            .child(bar_key("paste", "paste", word(fold, tr("Paste")), pastes, false).told(self.paste_help()).on_click(cx.listener(|this, _e, window, cx| this.paste_settings(window, cx))))
+            .child(bar_key("paste-all", "film-roll", word(fold, tr("Paste All")), pastes, false).told(format!("{} ({}V)", tr("Paste to Roll"), keys().option_command))
+                .on_click(cx.listener(|this, _e, window, cx| this.paste_to_roll(window, cx))));
         group().child(canvas).child(gap()).child(looks)
     }
 
     /// Feedback and Settings.
     fn app_keys(&self, fold: bool, cx: &Context<Self>) -> Div {
         group()
-            .child(bar_key("feedback", "bug", word(fold, tr("Feedback")), true, false).on_click(cx.listener(|this, _e, window, cx| this.open_report(window, cx))))
-            .child(bar_key("settings", "gear", word(fold, tr("Settings")), true, self.settings_open).on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx))))
+            .child(bar_key("feedback", "bug", word(fold, tr("Feedback")), true, false).told(tr("Report a Bug / Give Feedback"))
+                .on_click(cx.listener(|this, _e, window, cx| this.open_report(window, cx))))
+            .child(bar_key("settings", "gear", word(fold, tr("Settings")), true, self.settings_open).told(tr("Settings")).on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx))))
     }
 
     /// EXPORT, the accent unless a roll waits on its preparation or a canvas tool is open; STOP while an export runs,
@@ -159,7 +213,7 @@ impl Studio {
         }
         let tool = self.editing && self.tab.is_tool();
         let accent = !tool && !self.unprepared.contains(&self.index);
-        let key = cap("export", Some("share-ios"), tr("Export"), accent, self.exportable()).w(px(theme::EXPORT_WIDTH));
+        let key = cap("export", Some("share-ios"), tr("Export"), accent, self.exportable()).w(px(theme::EXPORT_WIDTH)).told(self.export_help());
         key.when(self.exportable(), |k| k.on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx)))).into_any_element()
     }
 

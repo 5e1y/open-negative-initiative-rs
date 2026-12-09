@@ -17903,5 +17903,12 @@
     "status": "done",
     "title": "Studio: the bar folds its keys to their glyphs in a narrow window, as the app's",
     "detail": "The bar measures itself with every word, in the interface's face: the centre between its two sides, the wider side taken twice. In a window narrower than that, every bar key shows its glyph alone and the rules between the groups give way to the gaps, as the app's compact bar does; the keycaps keep their legends. A size step resizes the window for the flows."
+  },
+  {
+    "id": 5484,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the bar's keys tell their name and chord under the hand, one tip for the studio",
+    "detail": "Every key of the bar shows the app's help under the hand: Undo and Redo the step they take with their chord, Crop and De-dust whether they open or leave, Paste, Trash and Export the photos they reach counted past one, each chord as this system names it; folded to glyphs, the bar still says what each key does. The help marks, the history's keys and the bar share one tip (ds::Told), the history's own copy gone."
   }
 ]
