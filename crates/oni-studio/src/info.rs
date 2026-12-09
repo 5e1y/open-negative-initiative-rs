@@ -1,5 +1,5 @@
 //! The gallery's Info column, as the app's sidebar shows a roll: its name, film stock, shot date, camera body and lens,
-//! each written on the folder's roll marker as one step the keys take back, as Return or the focus leaving commits it.
+//! each written on the roll as one step the keys take back, as Return or the focus leaving commits it.
 
 use crate::field::{Committed, Field};
 use crate::studio::Studio;
@@ -9,6 +9,7 @@ use oni_i18n::tr;
 use oni_library::folders;
 use oni_library::history::Marker;
 use oni_settings::{Date, Film};
+use std::path::Path;
 
 /// What a field of the column writes on the roll.
 #[derive(Clone, Copy)]
@@ -28,11 +29,16 @@ pub struct Info {
     date: [Entity<Field>; 3],
     /// The first photo's capture, shown while the roll has no date of its own.
     captured: Option<Date>,
+    /// The film the folder's photos all name, read again after every step of the gallery's history.
+    named: Option<Option<Film>>,
 }
 
-/// The roll a folder holds: its marker's, else one named after the folder.
-fn film_of(folder: &str) -> Film {
-    folders::roll(folder).unwrap_or_else(|| Film::new(&folders::name(folder)))
+/// The film `photos` all name, as their sidecars keep it; none where one names none or another.
+fn named(photos: &[String]) -> Option<Film> {
+    let film = |p: &String| oni_settings::sidecar::read(Path::new(p), oni_decode::decodes_via_mosaic(Path::new(p))).ok().and_then(|l| l.settings.film);
+    let mut films = photos.iter().map(film);
+    let first = films.next()??;
+    films.all(|f| f.is_some_and(|f| f.id == first.id)).then_some(first)
 }
 
 /// The month, day and year the date fields show.
@@ -54,6 +60,31 @@ impl Studio {
         folders::parent(&self.paths[0])
     }
 
+    /// The folder's photos the gallery shows, those in the ONI Trash left out.
+    fn members(&self, folder: &str) -> Vec<String> {
+        self.paths.iter().filter(|p| folders::parent(p) == folder && !self.trashed.contains(*p)).cloned().collect()
+    }
+
+    /// The roll the column shows, as the app reads it: the folder's marker, else the film its photos all name, else
+    /// one named after the folder; true where a marker holds it or will.
+    fn roll_shown(&mut self) -> Option<(Film, bool)> {
+        let folder = self.sides.info.as_ref()?.folder.clone();
+        if let Some(film) = folders::roll(&folder) {
+            return Some((film, true));
+        }
+        let members = self.members(&folder);
+        let info = self.sides.info.as_mut()?;
+        let named = info.named.get_or_insert_with(|| named(&members)).clone();
+        Some(named.map_or_else(|| (Film::new(&folders::name(&folder)), true), |film| (film, false)))
+    }
+
+    /// The film the photos name read again, as a step of the history may have moved it.
+    pub fn info_stale(&mut self) {
+        if let Some(info) = self.sides.info.as_mut() {
+            info.named = None;
+        }
+    }
+
     /// The fields made for the folder shown, or laid anew on what its roll holds.
     pub fn lay_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let folder = self.folder();
@@ -66,10 +97,10 @@ impl Studio {
             };
             let (name, body, lens) = (field("Roll name", Writes::Name, cx), field("e.g. Leica M6", Writes::Body, cx), field("e.g. Summicron 35mm f/2", Writes::Lens, cx));
             let date = [field("Month", Writes::Date, cx), field("Day", Writes::Date, cx), field("Year", Writes::Date, cx)];
-            self.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured });
+            self.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured, named: None });
         }
+        let Some((film, _)) = self.roll_shown() else { return };
         let Some(info) = self.sides.info.as_ref() else { return };
-        let film = film_of(&folder);
         let hold = |f: &Entity<Field>, text: &str, cx: &mut Context<Self>| f.update(cx, |f, cx| f.hold(text, window, cx));
         hold(&info.name, &film.name, cx);
         hold(&info.body, film.camera_body.as_deref().unwrap_or_default(), cx);
@@ -79,10 +110,12 @@ impl Studio {
         }
     }
 
-    /// A field committed: the roll it shows written on the folder's marker, one step, where it changes it.
+    /// A field committed: the roll it shows written, one step where it changes it, on the folder's marker, or on every
+    /// photo where they alone name it.
     fn info_committed(&mut self, writes: Writes, text: &str, cx: &mut Context<Self>) {
+        let Some((roll, marked)) = self.roll_shown() else { return };
         let Some(info) = self.sides.info.as_ref() else { return };
-        let (folder, roll) = (info.folder.clone(), film_of(&info.folder));
+        let folder = info.folder.clone();
         let (mut film, wanted) = (roll.clone(), text.trim().to_string());
         let label = match writes {
             Writes::Name => {
@@ -106,9 +139,13 @@ impl Studio {
                 tr("Set Shot Date")
             }
         };
-        if film != roll {
+        if film != roll && marked {
             let marker = Marker { before: folders::roll(&folder), folder, after: Some(film) };
             self.store.lay_roll(&[], Some(marker), |_| {}, label);
+        } else if film != roll {
+            let photos = self.members(&folder);
+            self.store.lay_roll(&photos, None, move |s| s.film = Some(film.clone()), label);
+            self.info_stale();
         }
         cx.notify();
     }
@@ -142,7 +179,8 @@ impl Studio {
     /// The column: the roll's name, its film stock, then its shot date, body and lens, each under its label.
     pub fn info_column(&self) -> Option<AnyElement> {
         let info = self.sides.info.as_ref()?;
-        let film = film_of(&info.folder);
+        // `lay_info` has read the photos' film before any frame draws the column.
+        let film = folders::roll(&info.folder).or_else(|| info.named.clone().flatten()).unwrap_or_else(|| Film::new(&folders::name(&info.folder)));
         let label = |t: &'static str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(tr(t).to_string());
         let help = |t: &'static str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(tr(t).to_string());
         let stock = oni_settings::film::film_stock(film.stock.as_deref()).map(|k| if k.generic { tr(k.display_name).to_string() } else { k.display_name.to_string() });

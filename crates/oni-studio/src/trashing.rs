@@ -69,6 +69,7 @@ impl Studio {
     /// The medals and the trash's marks read again, the photo shown and the selection kept among those shown.
     pub fn marks_read(&mut self) {
         (self.medals, self.trashed) = crate::medals::read(&self.paths);
+        self.info_stale();
         self.keep_on_shown();
     }
 
