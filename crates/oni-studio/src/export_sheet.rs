@@ -20,6 +20,8 @@ use serde_json::Value;
 #[derive(Default)]
 pub struct Sheet {
     pub open: bool,
+    /// The selection written as one contact sheet rather than a file each.
+    pub contact: bool,
     fields: Option<[Entity<Field>; 4]>,
 }
 
@@ -127,6 +129,16 @@ impl Studio {
         self.export_saved(s, cx);
     }
 
+    /// Whether the export writes one contact sheet: asked, from the gallery, on two photos or more.
+    pub fn on_contact_sheet(&self) -> bool {
+        self.export_sheet.contact && !self.editing && self.selected.len() > 1
+    }
+
+    fn pick_as(&mut self, i: usize, cx: &mut Context<Self>) {
+        self.export_sheet.contact = i == 1;
+        cx.notify();
+    }
+
     fn flip_hdr(&mut self, _: usize, cx: &mut Context<Self>) {
         let mut s = self.export_kept();
         s.hdr = !s.hdr;
@@ -145,6 +157,7 @@ impl Studio {
             return self.export_typed(i, value, cx);
         }
         let pick: Pick = match name {
+            "as" => Studio::pick_as,
             "preset" => Studio::pick_preset,
             "format" => Studio::pick_format,
             "space" => Studio::pick_space,
@@ -176,6 +189,11 @@ impl Studio {
         } else {
             [section(tr("Compression"), switch("zip", tr("ZIP, lossless"), s.compress_tiff, Studio::flip_zip, cx), ""), div().into_any_element()]
         };
+        let several = (!self.editing && self.selected.len() > 1).then(|| {
+            let ways = [tr("Separate Photos"), tr("Contact Sheet")].map(str::to_string);
+            let said = tr("Separate Photos writes a file each; Contact Sheet writes one sheet, five photos a row on black, numbered by their place on the roll.");
+            section(tr("Export as"), segments("as", &ways, usize::from(self.export_sheet.contact), Studio::pick_as, cx), said)
+        });
         let sections = [
             section(tr("Presets"), segments("preset", &presets, lit, Studio::pick_preset, cx), ""),
             section(tr("Format"), segments("format", &formats, format, Studio::pick_format, cx), ""),
@@ -196,7 +214,7 @@ impl Studio {
         let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).child(tr("Export").to_string());
         let card = div().id("export-card").w(px(560.0)).max_h_full().overflow_y_scroll().flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_MD));
         let card = card.rounded(theme::radius_card()).bg(c(theme::PANEL)).border_1().border_color(c(theme::SEPARATOR));
-        let card = card.on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation()).child(title).children(sections).children(finish).child(people).child(foot);
+        let card = card.on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation()).child(title).children(several).children(sections).children(finish).child(people).child(foot);
         let veil = div().id("export-veil").absolute().inset_0().flex().items_center().justify_center().p(px(theme::SPACE_MD)).bg(c(theme::VEIL));
         Some(veil.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx))).child(card).into_any_element())
     }

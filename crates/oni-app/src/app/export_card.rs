@@ -29,6 +29,7 @@ mod quality;
 mod writing;
 pub mod writer;
 mod contact;
+pub use contact::{ContactSheet, Inks, Lettering, write_contact_sheet};
 mod dated;
 mod sheet_view;
 mod publishing;

@@ -18,14 +18,14 @@ const DISPLAY: &[u8] = include_bytes!("../../../../oni-ui/fonts/ZalandoSans_Expa
 
 /// The numbers' ink as the design system states it, in sRGB, and their weight.
 #[derive(Clone, Copy, Debug)]
-pub(in crate::app) struct Lettering {
+pub struct Lettering {
     pub ink: [f32; 3],
     pub weight: f32,
 }
 
 /// A sheet's inks as the canvas sets them, in sRGB: its ground, its numbers' lettering, its signature's ink.
 #[derive(Clone, Copy, Debug)]
-pub(in crate::app) struct Inks {
+pub struct Inks {
     pub ground: [f32; 3],
     pub numbers: Lettering,
     pub logo: [f32; 3],

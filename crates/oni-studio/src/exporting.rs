@@ -3,12 +3,13 @@
 
 use crate::studio::Studio;
 use gpui::{AsyncWindowContext, Context, PathPromptOptions, PromptLevel, Window};
-use oni_app::app::export_card::{ARTIST, COPYRIGHT};
+use oni_app::app::export_card::{ARTIST, COPYRIGHT, ContactSheet, Inks, Lettering, write_contact_sheet};
 use oni_app::export::{self, Line, Target, batch, clash};
 use oni_app::preferences::Preferences;
 use oni_export::file::Ledger;
 use oni_i18n::tr;
 use oni_settings::PipelineSettings;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
@@ -30,6 +31,11 @@ pub struct Batch {
 impl Batch {
     fn targets(&self) -> Vec<Target> {
         self.photos.iter().map(|p| Target { path: p.path.clone(), settings: p.settings.clone() }).collect()
+    }
+
+    /// The file `p` or, on a sheet, the batch writes, as the app names it.
+    fn named(&self, p: &Photo, sheet: bool) -> String {
+        oni_export::name(&p.path, if sheet { tr("Contact Sheet") } else { &p.line.row.name }, self.export.format())
     }
 
     /// The files in `folder`, each under its line's name.
@@ -84,9 +90,10 @@ impl Studio {
         }
         let b = self.prepared(cx);
         let ledger = Ledger::in_support(&self.support);
-        let one = b.photos.len() == 1;
+        let sheet = self.on_contact_sheet();
+        let one = b.photos.len() == 1 || sheet;
         let (panel, folder) = match b.photos.first() {
-            Some(p) if one => (Some(oni_export::name(&p.path, &p.line.row.name, b.export.format())), p.path.parent().map(PathBuf::from)),
+            Some(p) if one => (Some(b.named(p, sheet)), p.path.parent().map(PathBuf::from)),
             _ => (None, None),
         };
         let file = panel.map(|name| cx.prompt_for_new_path(&folder.unwrap_or_default(), Some(&name)));
@@ -113,7 +120,8 @@ impl Studio {
     /// The batch written into `folder` with no panel, a clash answered by its key: for checks and benches.
     pub fn export_to(&mut self, folder: &Path, cx: &mut Context<Self>) {
         let b = self.prepared(cx);
-        let named = if b.photos.len() == 1 { vec![folder.to_path_buf()] } else { b.in_folder(folder) };
+        let sheet = self.on_contact_sheet().then(|| b.photos.first().map(|p| folder.join(b.named(p, true)))).flatten();
+        let named = if let Some(sheet) = sheet { vec![sheet] } else if b.photos.len() == 1 { vec![folder.to_path_buf()] } else { b.in_folder(folder) };
         let (destinations, replacing) = match b.clash(&named, &Ledger::in_support(&self.support)) {
             Some(n) => (n.destinations, n.replaces),
             None => (named, false),
@@ -124,6 +132,9 @@ impl Studio {
     /// The files written off the interface thread on an engine apart from the canvas's, the bar counting them and saying
     /// how it ended; each file written is noted in the year's journal, as the app notes it.
     pub fn write_export(&mut self, b: Batch, destinations: Vec<PathBuf>, replacing: bool, cx: &mut Context<Self>) {
+        if self.on_contact_sheet() {
+            return self.write_sheet(b, destinations, replacing, cx);
+        }
         let Some(editor) = self.renderer.engine.get().cloned() else { return };
         let stop = std::sync::Arc::new(AtomicBool::new(false));
         self.exporting = Some(stop.clone());
@@ -179,6 +190,59 @@ impl Studio {
                     cx.notify();
                 });
             }
+        })
+        .detach();
+    }
+}
+
+impl Studio {
+    /// The selection written as one contact sheet off the interface thread on the engine apart, through the app's own
+    /// writer: numbered on its rolls as the gallery lists them, noted in the year's journal as the app notes it.
+    fn write_sheet(&mut self, b: Batch, destinations: Vec<PathBuf>, replacing: bool, cx: &mut Context<Self>) {
+        let (Some(editor), Some(destination)) = (self.renderer.engine.get().cloned(), destinations.into_iter().next()) else { return };
+        let stop = std::sync::Arc::new(AtomicBool::new(false));
+        self.exporting = Some(stop.clone());
+        let targets = b.targets();
+        self.notice = Some(export::subtitle(&targets, true, 0, None));
+        cx.notify();
+        let mut folders: HashMap<String, Vec<String>> = HashMap::new();
+        for t in &targets {
+            let folder = oni_library::paths::parent(&t.path.to_string_lossy());
+            let photos = || self.paths.iter().filter(|p| oni_library::paths::parent(p) == folder).cloned().collect();
+            if !folders.contains_key(&folder) {
+                folders.insert(folder.clone(), photos());
+            }
+        }
+        let metadata = b.photos.first().map(|p| p.line.row.metadata.clone()).unwrap_or_default();
+        let sheet = ContactSheet { targets: targets.clone(), folders, sizes: None, metadata, destination };
+        let [ground, ink, logo] = crate::theme::SHEET_INKS.map(crate::theme::hex).map(|x| [x.r, x.g, x.b]);
+        let inks = Inks { ground, numbers: Lettering { ink, weight: crate::theme::SHEET_NUMBER_WEIGHT }, logo };
+        let (apart, support, export) = (self.apart.clone(), self.support.clone(), b.export);
+        let (tx, rx) = futures::channel::oneshot::channel();
+        std::thread::Builder::new()
+            .name("export sheet".into())
+            .spawn(move || {
+                let engine = apart.get_or_init(|| editor.apart().unwrap_or_else(|_| editor.clone())).clone();
+                let mut ledger = Ledger::in_support(&support);
+                let written = write_contact_sheet(&engine, &sheet, inks, &export, (&mut ledger, replacing), &stop);
+                if matches!(written, Ok(true)) {
+                    let journal = oni_library::journal::Journal::in_support(&support);
+                    journal.note(oni_library::journal::Kind::Exported, None, 0, 0, None, oni_settings::Date::now());
+                }
+                let _ = tx.send(written.map_err(|e| e.to_string()));
+            })
+            .expect("export thread");
+        cx.spawn(async move |this, cx| {
+            let written = rx.await.unwrap_or_else(|_| Err(String::new()));
+            let _ = this.update(cx, |this, cx| {
+                this.exporting = None;
+                this.notice = Some(match written {
+                    Ok(true) => tr("Done").to_string(),
+                    Ok(false) => export::subtitle(&targets, false, 0, Some(0)),
+                    Err(e) => format!("{}: {e}", tr("Export Failed")),
+                });
+                cx.notify();
+            });
         })
         .detach();
     }

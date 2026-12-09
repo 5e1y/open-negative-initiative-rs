@@ -17247,5 +17247,12 @@
     "status": "done",
     "title": "oni-studio: Info reads and writes a roll its photos alone name, as the app does",
     "detail": "A folder with no roll marker whose photos all name one film is that roll in the app (`roll_of`), its fields written on every photo's film; the studio read the marker alone and showed a new roll named after the folder, so a field typed made a marker and split the photos off their roll. The column now reads the photos' film, again after each step of the gallery's history, and writes there while no marker holds the roll. On A1 to A3 named alike, Body and Lens land on the three sidecars and no marker is made; with A3 naming another film, the same typing makes the folder's marker named after it."
+  },
+  {
+    "id": 5416,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Export as a contact sheet, through the app's own writer",
+    "detail": "The app's contact sheet writer leaves its card for a public function, `export_card::write_contact_sheet`, which the card and the studio both call: each frame checked against its file, the sheet printed by Edit Together's `printed`, numbered on its rolls, in the export's space, then landed. The studio's export sheet offers Export as, Separate Photos or Contact Sheet, from the gallery on two photos or more, the sheet named Contact Sheet in its save panel, its inks the design system's SheetPrint. A1 to A3 export as one 2048 px sheet numbered 1 to 3 in orange on black; Separate Photos writes A1, A2 and A3."
   }
 ]

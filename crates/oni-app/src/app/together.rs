@@ -30,6 +30,7 @@ use drawing::{draw_grids, tile_source};
 use sheet::{Sheet, Window, laid, reduced, scale_for, source_side};
 pub(in crate::app) use numbers::ranks;
 pub(in crate::app) use print::{Captions, printed};
+pub use plate::{Inks, Lettering};
 pub(crate) use beside::Beside;
 
 /// Where frames of these sizes lie on their contact sheet, one still unmeasured on 3:2, the logo's

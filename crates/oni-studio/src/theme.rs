@@ -34,6 +34,9 @@ pub const WARNING: u32 = 0xff9f0aff;
 pub const BRUSH_FILL: u32 = 0xffffff40;
 /// Over the photo outside a crop's frame, its border and its thirds while held.
 pub const VEIL: u32 = 0x000000a0;
+/// A contact sheet's inks, the design system's `SheetPrint`: its ground, its numbers in bold, its logo.
+pub const SHEET_INKS: [u32; 3] = [0x000000ff, 0xcba372ff, 0xffffffff];
+pub const SHEET_NUMBER_WEIGHT: f32 = 700.0;
 /// The photo's own dim, laid where a finder reads none of it.
 pub const SCRIM: u32 = 0x0000008c;
 pub const FRAME: u32 = 0xffffffd0;
