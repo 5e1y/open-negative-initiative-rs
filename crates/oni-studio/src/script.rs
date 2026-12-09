@@ -1,0 +1,144 @@
+//! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is open.
+//! `wait <ms>`, `edit`, `back`, `hundred`, `walk <n>`, `set <parameter> <value>`,
+//! `sweep <parameter> <from> <to> <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the
+//! selection, no panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many
+//! points), `choose <label>`, `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in
+//! fractions of the frame shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`,
+//! `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on
+//! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
+//! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's),
+//! `filter` (⌃L), `unlay <i>` (the armed mode's entry taken away), `photo-flat <on|off|take|path>` (the open photo's
+//! flat-field), `reset-roll` (unasked), `join-roll`, `keys <stroke>`, `folder <path>`, `detect`, `remove-found`,
+//! `sensitivity <0-1>` (Auto De-dust), `flat <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and
+//! Flat-field), `preset-save`, `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`,
+//! `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+
+use std::path::PathBuf;
+
+pub enum Step {
+    Wait(u64),
+    Edit,
+    Back,
+    Hundred,
+    Walk(isize),
+    Set(String, f32),
+    Sweep(String, f32, f32, u32),
+    Export(PathBuf),
+    Select(Vec<usize>),
+    Tab(oni_params::Tab),
+    Frame(i32, f32, f32),
+    Choose(String),
+    Reset,
+    ResetBlock(String),
+    Brush(f64),
+    Fold(String),
+    Copy,
+    Paste,
+    Zoom(i32),
+    Prepare(oni_settings::ConversionMode),
+    Stock(String),
+    Stocks,
+    StopExport,
+    Medal(String),
+    WindowDrag(i32, f32, f32),
+    WindowShow(isize),
+    Filter,
+    Unlay(usize),
+    ResetRoll,
+    JoinRoll,
+    Keys(String),
+    Folder(String),
+    PhotoFlat(String),
+    Detect,
+    RemoveFound,
+    Sense(f32),
+    Flat(String),
+    Preset(Option<usize>, bool),
+    History(bool),
+    Arm(String),
+    Gesture(Vec<(f64, f64)>),
+    Point(f32, f32),
+    Pass,
+    Shot(PathBuf),
+    Quit,
+}
+
+/// The steps the environment asks for; a step it cannot read is said and left out.
+pub fn asked() -> Vec<Step> {
+    let mut steps: Vec<Step> = std::env::var("ONI_STUDIO_STEPS").unwrap_or_default().split(';').filter_map(read).collect();
+    if let Some(path) = std::env::var_os("ONI_STUDIO_SHOT") {
+        steps.extend([Step::Wait(800), Step::Shot(path.into())]);
+    }
+    if std::env::var("ONI_STUDIO_QUIT").is_ok_and(|v| v == "1") {
+        steps.push(Step::Quit);
+    }
+    steps
+}
+
+fn read(text: &str) -> Option<Step> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let number = |i: usize| words.get(i).and_then(|w| w.parse::<f32>().ok());
+    let step = match words.as_slice() {
+        [] => return None,
+        ["wait", ms] => ms.parse().ok().map(Step::Wait),
+        ["edit"] => Some(Step::Edit),
+        ["back"] => Some(Step::Back),
+        ["hundred"] => Some(Step::Hundred),
+        ["walk", n] => n.parse().ok().map(Step::Walk),
+        ["set", id, _] => number(2).map(|v| Step::Set(id.to_string(), v)),
+        ["sweep", id, _, _, n] => number(2).zip(number(3)).zip(n.parse().ok()).map(|((a, b), n)| Step::Sweep(id.to_string(), a, b, n)),
+        ["export", to] => Some(Step::Export(PathBuf::from(to))),
+        ["select", ..] => Some(Step::Select(words[1..].iter().filter_map(|w| w.parse().ok()).collect())),
+        ["tab", name] => oni_params::Tab::ALL.into_iter().find(|t| t.name().eq_ignore_ascii_case(name)).map(Step::Tab),
+        ["frame", h, _, _] => h.parse().ok().zip(number(2).zip(number(3))).map(|(h, (dx, dy))| Step::Frame(h, dx, dy)),
+        ["choose", ..] => Some(Step::Choose(words[1..].join(" "))),
+        ["reset"] => Some(Step::Reset),
+        ["brush", by] => by.parse().ok().map(Step::Brush),
+        ["fold", ..] => Some(Step::Fold(words[1..].join(" "))),
+        ["copy"] => Some(Step::Copy),
+        ["paste"] => Some(Step::Paste),
+        ["zoom", by] => by.parse().ok().map(Step::Zoom),
+        ["stock", id] => Some(Step::Stock(id.to_string())),
+        ["stocks"] => Some(Step::Stocks),
+        ["stop-export"] => Some(Step::StopExport),
+        ["medal", n] => Some(Step::Medal(n.to_string())),
+        ["window-drag", h, _, _] => h.parse().ok().zip(number(2).zip(number(3))).map(|(h, (dx, dy))| Step::WindowDrag(h, dx, dy)),
+        ["window-show", n] => n.parse().ok().map(Step::WindowShow),
+        ["filter"] => Some(Step::Filter),
+        ["unlay", i] => i.parse().ok().map(Step::Unlay),
+        ["detect"] => Some(Step::Detect),
+        ["reset-roll"] => Some(Step::ResetRoll),
+        ["join-roll"] => Some(Step::JoinRoll),
+        ["keys", keys] => Some(Step::Keys(keys.to_string())),
+        ["folder", path] => Some(Step::Folder(path.to_string())),
+        ["remove-found"] => Some(Step::RemoveFound),
+        ["sensitivity", at] => at.parse().ok().map(Step::Sense),
+        ["flat", what] => Some(Step::Flat(what.to_string())),
+        ["photo-flat", ..] => Some(Step::PhotoFlat(words[1..].join(" "))),
+        ["preset-save"] => Some(Step::Preset(None, true)),
+        ["preset", n] => n.parse().ok().map(|n| Step::Preset(Some(n), true)),
+        ["preset-hover", n] => Some(Step::Preset(n.parse().ok(), false)),
+        ["undo"] => Some(Step::History(true)),
+        ["redo"] => Some(Step::History(false)),
+        ["prepare", film] => {
+            use oni_settings::ConversionMode::*;
+            [("negative", Negative), ("positive", Positive), ("bw", Monochrome), ("digital", Digital)].into_iter().find(|(n, _)| n == film).map(|(_, f)| Step::Prepare(f))
+        }
+        ["reset-block", ..] => Some(Step::ResetBlock(words[1..].join(" "))),
+        ["arm", id] => Some(Step::Arm(id.to_string())),
+        ["point", _, _] => number(1).zip(number(2)).map(|(x, y)| Step::Point(x, y)),
+        ["press", _, _] => number(1).zip(number(2)).map(|(x, y)| Step::Gesture(vec![(f64::from(x), f64::from(y))])),
+        ["stroke", _, _, _, _] => number(1).zip(number(2)).zip(number(3).zip(number(4))).map(|((x0, y0), (x1, y1))| {
+            let at = |t: f32| (f64::from(x0 + (x1 - x0) * t), f64::from(y0 + (y1 - y0) * t));
+            Step::Gesture((0..=40).map(|i| at(i as f32 / 40.0)).collect())
+        }),
+        ["pass"] => Some(Step::Pass),
+        ["shot", path] => Some(Step::Shot(PathBuf::from(path))),
+        ["quit"] => Some(Step::Quit),
+        _ => None,
+    };
+    if step.is_none() {
+        eprintln!("steps: “{}” is not a step", text.trim());
+    }
+    step
+}

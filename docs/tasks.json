@@ -17114,5 +17114,12 @@
     "status": "done",
     "title": "oni-studio: Open Folder…, Refresh and Show the Selected Photo",
     "detail": "The File menu holds the app's three: Open Folder… (⌘O) lays another folder's photos in place of this one, the open photo's edits written first, the gallery on its first photo with no filter, its tiles, medals and preparation read; refused while a Prepare or an export runs, a folder holding no photo leaving the gallery as it was under No Photo Recognised. Refresh (⌘R) lists the folder and reads every tile and medal again. Show the Selected Photo opens the Finder on the photo open, else the first selected (oni_app::system::reveal). Step `folder <path>`. Seen live: from the editor on one roll to the gallery of another (its RGB passes composed), back, Refresh, and a missing folder said."
+  },
+  {
+    "id": 5397,
+    "type": "refactor",
+    "status": "done",
+    "title": "oni-studio: the scripted steps' reading apart from their run",
+    "detail": "steps.rs reached 398 of its 400 lines: the steps' list and their reading from ONI_STUDIO_STEPS move to script.rs (Step, asked, read), steps.rs keeping the run alone and re-exporting both, so a new step has room. No behaviour moves; a short script still runs."
   }
 ]
