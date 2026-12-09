@@ -17497,5 +17497,17 @@
       "crates/oni-studio/tests/flows/preparing.rs",
       "crates/oni-studio/tests/flows/organising.rs"
     ]
+  },
+  {
+    "id": 5446,
+    "type": "test",
+    "status": "done",
+    "title": "oni-studio: flow checks of the person's files, Settings' default balance and Kit disconnect",
+    "detail": "Five flows: a format-21 sidecar from the corpus opens, is written at today's format and keeps its roll and the move made on it; a sidecar of a newer format is left to the byte under a move while the same move rewrites a sidecar of today's format; a sidecar whose original is gone is left to the byte, the gallery showing the photo still there; Settings' default balance set to Neutral is what a new digital photo opens on and keeps; Disconnect signs The Lens DB out and removes the Kit's copy. Thirty-six flows.",
+    "files": [
+      "crates/oni-studio/tests/flows/files.rs",
+      "crates/oni-studio/tests/flows/colour.rs",
+      "crates/oni-studio/tests/flows/kit.rs"
+    ]
   }
 ]

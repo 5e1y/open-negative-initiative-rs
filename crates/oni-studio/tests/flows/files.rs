@@ -1,0 +1,61 @@
+//! What the studio does to the person's files it did not write: an older sidecar migrates on its own and keeps its
+//! roll, a newer one opens read-only and is never rewritten, and a sidecar whose original is gone stays as it is.
+
+use crate::common::{self, Root};
+
+const OLD: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../oni-settings/tests/corpus/21-rust/002-DSC_6438.NEF.json");
+
+fn version(sidecar: &std::path::Path) -> i64 {
+    let json: serde_json::Value = serde_json::from_slice(&std::fs::read(sidecar).unwrap()).unwrap();
+    json["version"].as_i64().unwrap_or_default()
+}
+
+#[test]
+fn an_older_sidecar_migrates_and_keeps_its_roll() {
+    let root = Root::new("migrate");
+    let photo = root.scans().join("A.tif");
+    oni_fixtures::tiff::graded_tiff(&photo, 96, 64, 1.0);
+    let sidecar = root.scans().join("A.tif.json");
+    std::fs::copy(OLD, &sidecar).unwrap();
+    assert_eq!(version(&sidecar), 21, "twin: the sidecar starts at format 21");
+    let steps = ["wait 1500", "edit", "until shown 20000", "state open", "set lighting.contrast 0.2", "wait 600", "back", "wait 800"];
+    common::run(&root, &steps, &[]);
+
+    let open = root.state("open");
+    assert!(open["editing"] == true && open["failure"].is_null(), "the photo opens: {open}");
+    assert_eq!(version(&sidecar), oni_settings::document::VERSION, "written at today's format");
+    let kept = common::sidecar(&photo);
+    assert_eq!(kept.roll_reference.map(|r| r.id.0.to_string().to_uppercase()).as_deref(), Some("02463EE7-DB88-473D-B0EE-10090DFAA9A6"), "its roll kept");
+    assert!((common::kept(&photo, "lighting.contrast") - 0.2).abs() < 1e-6, "and the move made on it");
+}
+
+#[test]
+fn a_newer_sidecar_is_never_rewritten() {
+    let root = Root::new("newer");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let (newer, current) = (root.scans().join("A.tif.json"), root.scans().join("B.tif.json"));
+    let mut json: serde_json::Value = serde_json::from_slice(&std::fs::read(&newer).unwrap()).unwrap();
+    json["version"] = (oni_settings::document::VERSION + 1).into();
+    std::fs::write(&newer, serde_json::to_vec_pretty(&json).unwrap()).unwrap();
+    let before = (std::fs::read(&newer).unwrap(), std::fs::read(&current).unwrap());
+    let moved = ["edit", "until shown 20000", "set lighting.exposure 0.8", "wait 600", "back", "wait 800"];
+    let steps: Vec<&str> = ["wait 1500", "select 0"].into_iter().chain(moved).chain(["select 1"]).chain(moved).collect();
+    common::run(&root, &steps, &[]);
+
+    assert_eq!(std::fs::read(&newer).unwrap(), before.0, "a newer build's sidecar left to the byte\n{}", root.said());
+    assert_ne!(std::fs::read(&current).unwrap(), before.1, "twin: the same move rewrites a sidecar of today's format");
+}
+
+#[test]
+fn a_sidecar_whose_original_is_gone_is_left_as_it_is() {
+    let root = Root::new("missing");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    let sidecar = root.scans().join("B.tif.json");
+    let before = std::fs::read(&sidecar).unwrap();
+    std::fs::remove_file(&frames[1]).unwrap();
+    common::run(&root, &["wait 2000", "state gallery", "edit", "until shown 20000", "back", "wait 800"], &[]);
+
+    let gallery = root.state("gallery");
+    assert_eq!(gallery["photos"].as_array().map(Vec::len), Some(1), "the gallery shows the photo still there: {}", gallery["photos"]);
+    assert_eq!(std::fs::read(&sidecar).ok(), Some(before), "B's sidecar kept to the byte");
+}

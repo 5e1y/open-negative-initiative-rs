@@ -59,6 +59,33 @@ fn a_balance_segment_lays_its_share_and_a_hand_takes_it_away() {
 }
 
 #[test]
+fn settings_default_balance_is_what_a_new_photo_opens_on() {
+    let root = Root::new("balance-default");
+    let photo = warm(&root);
+    let steps = [
+        "wait 1500",
+        "settings",
+        "setting balance 2",
+        "settings",
+        "prepare digital",
+        "wait 300",
+        "prepare digital",
+        "until prepared 20000",
+        "edit",
+        "until shown 20000",
+        "wait 2500",
+        "state open",
+        "back",
+        "wait 600",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let temperature = common::number(&root.state("open")["values"]["colour.temperature"]);
+    assert!(temperature < -1.2, "Neutral laid whole, not Soft's half (−0.75 on this photo): {temperature}");
+    assert_eq!(common::sidecar(&photo).balance_mode, Some(oni_settings::blocks::filter_balance::Auto::Neutral), "the photo keeps Settings' choice");
+}
+
+#[test]
 fn a_paper_chosen_moves_the_export_and_oni_flat_takes_it_back() {
     let root = Root::new("paper");
     let frames = common::roll(&root, &["A.tif"]);

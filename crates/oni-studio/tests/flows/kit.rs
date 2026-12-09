@@ -27,6 +27,9 @@ fn the_kit_signs_in_searches_adds_and_prefers() {
         "kit prefer body 0",
         "wait 300",
         "state done",
+        "kit disconnect",
+        "wait 500",
+        "state gone",
     ];
     common::run(&root, &steps, &[("ONI_TLDB", "fake")]);
 
@@ -46,8 +49,9 @@ fn the_kit_signs_in_searches_adds_and_prefers() {
     assert_eq!(bodies.len(), before + 2, "two bodies added: {bodies:?}");
     assert!(names[..2].iter().all(|n| bodies.contains(n)), "the two picked: {bodies:?}");
 
-    let kept: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.support().join("kit.json")).unwrap()).unwrap();
-    assert_eq!(kept["items"].as_array().unwrap().len(), bodies.len() + done["kit"]["lenses"].as_array().unwrap().len(), "the copy kept");
+    let gone = root.state("gone");
+    assert!(gone["kit"]["linked"] == false && gone["kit"]["bodies"].as_array().is_some_and(Vec::is_empty), "Disconnect signs out and drops the copy: {}", gone["kit"]);
+    assert!(!root.support().join("kit.json").exists(), "the copy's file removed");
     let collection: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.support().join("collection.json")).unwrap()).unwrap();
     assert_eq!(collection["default_body"], bodies[0], "the first body made the default");
 }

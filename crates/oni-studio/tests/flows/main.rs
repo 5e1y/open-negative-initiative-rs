@@ -7,6 +7,7 @@ mod colour;
 mod common;
 mod digital;
 mod editing;
+mod files;
 mod gallery;
 mod history;
 mod kit;
