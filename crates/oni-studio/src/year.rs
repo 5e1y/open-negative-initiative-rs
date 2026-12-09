@@ -14,6 +14,11 @@ impl Studio {
         self.journal().note(kind, subject, detail, value, None, oni_settings::Date::now());
     }
 
+    /// A gesture naming something, a preset laid on `path`.
+    pub fn journal_named(&self, kind: Kind, path: &str, name: &str) {
+        self.journal().note(kind, Some(path), 0, 0, Some(name), oni_settings::Date::now());
+    }
+
     /// The photo opened, its settings the ground its first edit is read against.
     pub fn journal_opened(&mut self) {
         let path = self.path().to_string();

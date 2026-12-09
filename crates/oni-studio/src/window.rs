@@ -129,26 +129,25 @@ impl Render for Studio {
 impl Studio {
     /// The canvas and the panel.
     fn editor(&self, cx: &Context<Self>) -> impl IntoElement {
+        let canvas = div()
+            .relative()
+            .flex_1()
+            .min_h_0()
+            .when(self.armed.is_some(), |d| d.cursor_crosshair())
+            .on_mouse_down(MouseButton::Left, cx.listener(Studio::canvas_down))
+            .on_mouse_move(cx.listener(Studio::canvas_move))
+            .on_mouse_up(MouseButton::Left, cx.listener(Studio::canvas_up))
+            .on_scroll(cx.listener(Studio::canvas_scroll))
+            .on_pinch(cx.listener(Studio::canvas_pinch))
+            .child(self.canvas.clone().cached(StyleRefinement::default().size_full()))
+            .child(geom::probe("canvas"))
+            .children(self.frame_marks(cx))
+            .children(self.brush_marks(cx));
         div()
             .flex_1()
             .min_h_0()
             .flex()
-            .child(
-                div()
-                    .relative()
-                    .flex_1()
-                    .h_full()
-                    .when(self.armed.is_some(), |d| d.cursor_crosshair())
-                    .on_mouse_down(MouseButton::Left, cx.listener(Studio::canvas_down))
-                    .on_mouse_move(cx.listener(Studio::canvas_move))
-                    .on_mouse_up(MouseButton::Left, cx.listener(Studio::canvas_up))
-                    .on_scroll(cx.listener(Studio::canvas_scroll))
-                    .on_pinch(cx.listener(Studio::canvas_pinch))
-                    .child(self.canvas.clone().cached(StyleRefinement::default().size_full()))
-                    .child(geom::probe("canvas"))
-                    .children(self.frame_marks(cx))
-                    .children(self.brush_marks(cx)),
-            )
+            .child(div().flex_1().h_full().flex().flex_col().child(canvas).children(self.shelf_strip(cx)))
             .child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx)))
     }
 }
@@ -266,6 +265,7 @@ pub fn run() {
                 window.focus(&focus, cx);
                 let store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
                 let medals = crate::medals::read(&paths);
+                let shelf = crate::shelf::Shelf::load(&support);
                 let mut studio = Studio {
                     store,
                     paths,
@@ -303,6 +303,7 @@ pub fn run() {
                     exporting: None,
                     medals,
                     filter: None,
+                    shelf,
                     apart: std::sync::Arc::default(),
                 };
                 // The open photo's last edits written as the window closes or the app quits.

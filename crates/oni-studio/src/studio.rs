@@ -75,6 +75,8 @@ pub struct Studio {
     /// Each photo's medal, as the tiles wear it, and the medal the gallery keeps, none for every photo.
     pub medals: std::collections::HashMap<String, oni_settings::Medal>,
     pub filter: Option<oni_settings::Medal>,
+    /// The presets' shelf.
+    pub shelf: crate::shelf::Shelf,
     pub apart: std::sync::Arc<std::sync::OnceLock<oni_app::render::Shared>>,
 }
 
@@ -93,7 +95,7 @@ impl Studio {
             return;
         }
         // A frame's mode shows the photo whole under the frame it moves.
-        let mut settings = self.settings().clone();
+        let mut settings = self.previewed();
         if self.armed_mode().is_some_and(|m| m.hand() == oni_params::Hand::Frame) {
             settings.geometry = settings.geometry.without_crop();
         }
@@ -344,30 +346,6 @@ impl Studio {
             ("-", true, _, false) => self.zoom_gallery(-1, cx),
             _ => {}
         }
-    }
-
-    /// The photo selected moved one tile, or one row up or down; with ⇧ the tile reached joins the selection.
-    fn select_by(&mut self, key: &str, shift: bool, cx: &mut Context<Self>) {
-        let by = match key {
-            "left" => -1,
-            "right" => 1,
-            "up" => -(self.columns as isize),
-            _ => self.columns as isize,
-        };
-        let Some(next) = self.shown_from(self.index, by) else { return };
-        self.index = next;
-        if !shift {
-            self.selected.clear();
-        }
-        self.selected.insert(self.index);
-        cx.notify();
-    }
-
-    /// ⌘+ and ⌘−: the gallery's tiles one rung larger or smaller, as the app's column steps go.
-    pub fn zoom_gallery(&mut self, by: i32, cx: &mut Context<Self>) {
-        self.columns = oni_app::gallery::column_step(self.columns, by);
-        let _ = oni_app::preferences::Preferences::load(&self.support).set(oni_app::preferences::GALLERY_COLUMNS, self.columns.into());
-        cx.notify();
     }
 
     pub fn tab_to(&mut self, tab: Tab, cx: &mut Context<Self>) {

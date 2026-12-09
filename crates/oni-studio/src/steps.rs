@@ -7,8 +7,8 @@
 //! `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on
 //! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
 //! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's),
-//! `filter` (⌃L), `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for
-//! `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! `filter` (⌃L), `preset-save`, `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`,
+//! `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -45,6 +45,7 @@ pub enum Step {
     WindowDrag(i32, f32, f32),
     WindowShow(isize),
     Filter,
+    Preset(Option<usize>, bool),
     History(bool),
     Arm(String),
     Gesture(Vec<(f64, f64)>),
@@ -96,6 +97,9 @@ fn read(text: &str) -> Option<Step> {
         ["window-drag", h, _, _] => h.parse().ok().zip(number(2).zip(number(3))).map(|(h, (dx, dy))| Step::WindowDrag(h, dx, dy)),
         ["window-show", n] => n.parse().ok().map(Step::WindowShow),
         ["filter"] => Some(Step::Filter),
+        ["preset-save"] => Some(Step::Preset(None, true)),
+        ["preset", n] => n.parse().ok().map(|n| Step::Preset(Some(n), true)),
+        ["preset-hover", n] => Some(Step::Preset(n.parse().ok(), false)),
         ["undo"] => Some(Step::History(true)),
         ["redo"] => Some(Step::History(false)),
         ["prepare", film] => {
@@ -178,6 +182,13 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                         s.drag_window(gpui::point(at.x + gpui::px(dx * t), at.y + gpui::px(dy * t)), cx);
                     }
                     s.release_window();
+                });
+            }
+            Step::Preset(card, press) => {
+                let _ = studio.update(cx, |s, cx| match (card, press) {
+                    (None, true) => s.save_preset(cx),
+                    (Some(i), true) => s.apply_preset(i, cx),
+                    (card, false) => s.hover_preset(card, cx),
                 });
             }
             Step::Filter => {

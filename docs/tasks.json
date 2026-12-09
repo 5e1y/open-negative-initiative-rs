@@ -17023,5 +17023,12 @@
     "status": "done",
     "title": "oni-studio: the gallery's filter by medal, ⌃L and the bar's key",
     "detail": "The gallery keeps every photo or those wearing one medal, as the app's filter: ⌃L and the bar's key walk none, bronze, silver, gold and back (filtering::next, the app's cycle_filter order), the key's face what it keeps in the app's words. The tiles, the arrows, ⇧-press ranges, ⌘A and the editor's walk follow the photos shown (Studio::shown, shown_from); the selection keeps only photos still shown. Step `filter`. Seen live on three NEFs of roll #8, two in gold: Gold shows those two, and walking on from the first opens the third, the bare second passed over."
+  },
+  {
+    "id": 5384,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the presets' shelf, a hover previewing, a press laying, Save as Preset",
+    "detail": "The support folder's presets as a row of cards at the foot of the canvas and of the gallery, each in its tint: a hover previews it on the open photo through the render alone (presets::previewed, nothing written), a press lays it on the open photo or the gallery's selection as one store step (Store::apply_preset), one naming the balance key reading each target's Auto White Balance off the interface thread and laying it as Neutral, the app's batch Each; the journal keeps a Preset note a photo. In the editor Save as Preset keeps the open photo's look under the next free name with the rows its settings propose (preset_parameters::proposed). The gallery's selection moves and zoom go to gallery.rs. Steps `preset-save`, `preset <i>`, `preset-hover <i or none>`. Seen live on three NEFs of roll #8: a preset saved at Exposure 1.2, hovered on the second photo brightens it, pressed on the third from the gallery writes 1.2 in its sidecar."
   }
 ]

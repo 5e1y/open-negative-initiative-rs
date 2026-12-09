@@ -136,7 +136,10 @@ impl Studio {
         }
         let tiles = match self.prepare.placing {
             Some(_) => self.window_card(cx),
-            None => div().id("gallery").flex_1().h_full().overflow_y_scroll().child(grid).into_any_element(),
+            None => {
+                let scroll = div().id("gallery").flex_1().min_h_0().overflow_y_scroll().child(grid);
+                div().flex_1().h_full().flex().flex_col().child(scroll).children(self.shelf_strip(cx)).into_any_element()
+            }
         };
         div().flex_1().min_h_0().flex().child(tiles).when(column, |d| d.child(self.prepare_column(cx)))
     }
@@ -193,6 +196,30 @@ impl Studio {
     /// A tile landed, shown.
     pub fn tile_landed(&mut self, (path, tile): Tile, cx: &mut Context<Self>) {
         self.tiles.insert(path, tile);
+        cx.notify();
+    }
+
+    /// The photo selected moved one tile, or one row up or down; with ⇧ the tile reached joins the selection.
+    pub fn select_by(&mut self, key: &str, shift: bool, cx: &mut Context<Self>) {
+        let by = match key {
+            "left" => -1,
+            "right" => 1,
+            "up" => -(self.columns as isize),
+            _ => self.columns as isize,
+        };
+        let Some(next) = self.shown_from(self.index, by) else { return };
+        self.index = next;
+        if !shift {
+            self.selected.clear();
+        }
+        self.selected.insert(self.index);
+        cx.notify();
+    }
+
+    /// ⌘+ and ⌘−: the gallery's tiles one rung larger or smaller, as the app's column steps go.
+    pub fn zoom_gallery(&mut self, by: i32, cx: &mut Context<Self>) {
+        self.columns = oni_app::gallery::column_step(self.columns, by);
+        let _ = oni_app::preferences::Preferences::load(&self.support).set(oni_app::preferences::GALLERY_COLUMNS, self.columns.into());
         cx.notify();
     }
 }
