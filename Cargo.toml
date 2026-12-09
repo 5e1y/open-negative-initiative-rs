@@ -116,3 +116,6 @@ wgpu-hal = { path = "vendor/wgpu-hal" }
 # wgpu-core 30.0.2 (MIT OR Apache-2.0): a poll's wait that ran out while another thread emptied the queue is a
 # timeout, not a panic (`ONI:` comment in src/device/resource.rs).
 wgpu-core = { path = "vendor/wgpu-core" }
+# gpui-pre-apple 0.3.16 (Apache-2.0): the surface element samples a BGRA IOSurface where it lies, the canvas's
+# format, and a frame drawn can be handed back as bytes for a check (`ONI:` comments in src/metal_renderer.rs).
+gpui-pre-apple = { path = "vendor/gpui-pre-apple" }

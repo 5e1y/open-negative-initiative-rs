@@ -1,0 +1,191 @@
+//! How a hand sets a parameter: a slider, notched or free, a choice among named options, or the keys of its
+//! automations.
+
+use crate::readout::{Axis, Readout};
+use crate::rest::Rest;
+use oni_core::knob::Knob;
+use oni_settings::PipelineSettings;
+
+/// The control a parameter is set with.
+pub enum Control {
+    Slider(Slider),
+    Choice(Choice),
+    /// One key a choice of its automations, the one the photo shows pressed.
+    Keys,
+}
+
+/// A value moved along a track.
+pub struct Slider {
+    /// The one value of the settings it reads and writes.
+    pub knob: Knob,
+    pub range: (f32, f32),
+    pub bend: Bend,
+    pub readout: Readout,
+    /// The colour axis its track runs along, whose end its readout names.
+    pub axis: Option<Axis>,
+    /// The track runs the other way: right lifts the black, the stored value falls.
+    pub inverted: bool,
+    pub notches: Notches,
+    pub rest: Rest,
+    /// Its readout on a scan whose long side is known, in that scan's pixels: a grain's width.
+    pub on_scan: Option<fn(f32, f64) -> f32>,
+}
+
+/// How a track lays its range under the hand.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Bend {
+    Even,
+    /// Piecewise even either side of this value, which stands at the middle of the travel.
+    Centre(f32),
+}
+
+/// Whether a slider steps through named levels.
+#[derive(Clone, Copy)]
+pub enum Notches {
+    Off,
+    /// The levels on these settings, lowest first, none where the photo takes none; each level's name.
+    On { levels: fn(&PipelineSettings) -> Option<Vec<f32>>, names: fn(&PipelineSettings, usize) -> Option<&'static str> },
+}
+
+impl Slider {
+    /// A slider on `knob` over `range`, read as `readout`: even, free, resting on the photo's import state.
+    pub fn on(knob: Knob, range: (f32, f32), readout: Readout) -> Slider {
+        Slider { knob, range, bend: Bend::Even, readout, axis: None, inverted: false, notches: Notches::Off, rest: Rest::Imported, on_scan: None }
+    }
+
+    /// The travel the track lays on these settings: the knob's own range.
+    pub fn travel(&self, s: &PipelineSettings) -> (f32, f32) {
+        self.knob.range(s).unwrap_or(self.range)
+    }
+
+    /// What the track shows for a stored value: flipped where it runs the other way.
+    pub fn shown(&self, stored: f32) -> f32 {
+        if self.inverted { -stored } else { stored }
+    }
+
+    /// The track's span in the shown sense.
+    pub fn track(&self, s: &PipelineSettings) -> (f32, f32) {
+        let (low, high) = self.travel(s);
+        if self.inverted { (-high, -low) } else { (low, high) }
+    }
+
+    /// Where a stored value stands on the track, from 0 to 1.
+    pub fn position(&self, s: &PipelineSettings, stored: f32) -> f32 {
+        let (low, high) = self.track(s);
+        position(self.shown(stored), (low, high), self.bend)
+    }
+
+    /// The stored value at `position`, on its nearest notch where it has notches.
+    pub fn at(&self, s: &PipelineSettings, position: f32) -> f32 {
+        let (low, high) = self.track(s);
+        let stored = self.shown(value(position.clamp(0.0, 1.0), (low, high), self.bend));
+        match self.levels(s) {
+            Some(levels) => nearest(&levels, stored),
+            None => stored,
+        }
+    }
+
+    /// The levels it notches on, none where it slides freely.
+    pub fn levels(&self, s: &PipelineSettings) -> Option<Vec<f32>> {
+        match self.notches {
+            Notches::On { levels, .. } => levels(s),
+            Notches::Off => None,
+        }
+    }
+
+    /// One notch, or a step of a hundredth of its travel, up or down from `stored`.
+    pub fn stepped(&self, s: &PipelineSettings, stored: f32, up: bool) -> f32 {
+        if let Some(levels) = self.levels(s) {
+            let i = levels.iter().position(|l| (l - stored).abs() < 1e-4).unwrap_or_else(|| levels.partition_point(|l| *l < stored));
+            let i = if up { (i + 1).min(levels.len() - 1) } else { i.saturating_sub(1) };
+            return levels[i];
+        }
+        let (low, high) = self.travel(s);
+        let step = (high - low) / 100.0 * if up { 1.0 } else { -1.0 };
+        (stored + if self.inverted { -step } else { step }).clamp(low, high)
+    }
+
+    /// The readout of a stored value, after its axis's end; a grain's width in the scan's pixels once `long` is known.
+    pub fn readout(&self, stored: f32, long: Option<f64>) -> String {
+        match (self.on_scan, long) {
+            (Some(f), Some(long)) => Readout::Pixels.along(self.axis, f(stored, long)),
+            _ => self.readout.along(self.axis, self.shown(stored)),
+        }
+    }
+
+    /// The name of the level the value stands on, none off its levels.
+    pub fn level_name(&self, s: &PipelineSettings, stored: f32) -> Option<&'static str> {
+        let Notches::On { levels, names } = self.notches else { return None };
+        let rank = levels(s)?.iter().position(|l| (l - stored).abs() < 1e-4)?;
+        names(s, rank)
+    }
+}
+
+/// The level of `levels` nearest `v`.
+pub fn nearest(levels: &[f32], v: f32) -> f32 {
+    levels.iter().copied().min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs())).unwrap_or(v)
+}
+
+/// Where `value` stands on a track from `low` to `high`, from 0 to 1.
+pub fn position(value: f32, (low, high): (f32, f32), bend: Bend) -> f32 {
+    if high <= low {
+        return 0.0;
+    }
+    match bend {
+        Bend::Centre(c) if c > low && c < high => {
+            if value <= c { 0.5 * (value - low) / (c - low) } else { 0.5 + 0.5 * (value - c) / (high - c) }
+        }
+        _ => (value - low) / (high - low),
+    }
+}
+
+/// The exact inverse of `position`, or a knob drifts under the hand one round trip at a time.
+pub fn value(position: f32, (low, high): (f32, f32), bend: Bend) -> f32 {
+    match bend {
+        Bend::Centre(c) if c > low && c < high => {
+            if position <= 0.5 { low + 2.0 * position * (c - low) } else { c + 2.0 * (position - 0.5) * (high - c) }
+        }
+        _ => low + position * (high - low),
+    }
+}
+
+/// A choice among named options, as a menu lays them.
+pub struct Choice {
+    /// Every option on these settings, in the menu's order.
+    pub options: fn(&PipelineSettings) -> Vec<Entry>,
+    /// The key of the option the photo stands on, none for the option keyed none.
+    pub chosen: fn(&PipelineSettings) -> Option<&'static str>,
+    /// The photo on the option keyed `key`.
+    pub choose: fn(&PipelineSettings, Option<&str>) -> PipelineSettings,
+}
+
+/// One option: its key, none for the option that lays nothing, its name and the group it is listed under.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Entry {
+    pub key: Option<&'static str>,
+    pub name: &'static str,
+    pub group: &'static str,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_centred_track_returns_the_value_it_was_given() {
+        let range = (0.5, 3.0);
+        for v in [0.5, 0.8, 1.0, 1.4, 3.0] {
+            let back = value(position(v, range, Bend::Centre(1.0)), range, Bend::Centre(1.0));
+            assert!((back - v).abs() < 1e-6, "{v} came back as {back}");
+        }
+        // Twin: an even track puts the centre value off the middle.
+        assert!((position(1.0, range, Bend::Even) - 0.5).abs() > 0.1);
+    }
+
+    #[test]
+    fn a_value_lands_on_its_nearest_level() {
+        assert_eq!(nearest(&[0.0, 0.2, 0.5], 0.33), 0.2);
+        // Twin: past the middle of two levels, the upper one.
+        assert_eq!(nearest(&[0.0, 0.2, 0.5], 0.4), 0.5);
+    }
+}

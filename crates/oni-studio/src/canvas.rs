@@ -1,0 +1,260 @@
+//! The canvas: ONI's engine renders on a thread of its own, the display kernel encodes each render into an
+//! IOSurface-backed texture, and GPUI's surface element samples it where it lies, no copy between the two.
+
+use crate::theme;
+use gpui::{Bounds, Context, IntoElement, Pixels, Render, Window, canvas, div, point, prelude::*, px, size};
+use objc2::rc::Retained;
+use objc2::runtime::ProtocolObject;
+use objc2_core_foundation::{CFDictionary, CFRetained, CFString};
+use objc2_core_video::{
+    CVPixelBuffer, CVPixelBufferCreate, CVPixelBufferGetIOSurface, kCVPixelBufferIOSurfacePropertiesKey, kCVPixelFormatType_32BGRA, kCVReturnSuccess,
+};
+use objc2_metal::{MTLDevice, MTLPixelFormat, MTLStorageMode, MTLTextureDescriptor, MTLTextureType, MTLTextureUsage};
+use oni_app::display::{self, Params, Screen};
+use oni_app::render::{self, Device, Engine, Negative, Reading, View};
+use oni_app::viewport::Viewport;
+use oni_settings::PipelineSettings;
+use std::path::Path;
+use std::sync::{Arc, Condvar, Mutex};
+
+/// A CoreVideo buffer handed between the render thread and the interface; CoreVideo's retains are thread-safe.
+#[derive(Clone)]
+pub struct Buffer(pub CFRetained<CVPixelBuffer>);
+
+// SAFETY: a CVPixelBuffer is reference counted atomically and read-only once encoded.
+unsafe impl Send for Buffer {}
+
+/// What the canvas asks: the photo, its settings, the canvas in drawable pixels and the view over it.
+#[derive(Clone)]
+pub struct Job {
+    pub path: String,
+    pub settings: PipelineSettings,
+    pub size: (u32, u32),
+    pub viewport: Viewport,
+}
+
+/// A render landed: where it lies on the canvas, in drawable pixels, and the buffer holding it.
+pub struct Landed {
+    pub buffer: Buffer,
+    pub placed: (f64, f64, f64, f64),
+}
+
+/// The latest job waiting, one at a time: a render in flight, the latest behind it, every older one dropped.
+#[derive(Default)]
+struct Slot {
+    job: Mutex<Option<(u64, Job)>>,
+    ready: Condvar,
+}
+
+/// The interface's side of the render thread.
+#[derive(Clone)]
+pub struct Renderer {
+    slot: Arc<Slot>,
+    seq: Arc<Mutex<u64>>,
+}
+
+impl Renderer {
+    /// Starts the render thread; each render landed is sent on `landed`, each failure on `failed`.
+    pub fn start(landed: futures::channel::mpsc::UnboundedSender<Result<Landed, String>>) -> Renderer {
+        let slot = Arc::new(Slot::default());
+        let thread_slot = slot.clone();
+        std::thread::Builder::new()
+            .name("canvas".into())
+            .spawn(move || {
+                let mut gpu = match Gpu::open() {
+                    Ok(gpu) => gpu,
+                    Err(e) => {
+                        let _ = landed.unbounded_send(Err(e));
+                        return;
+                    }
+                };
+                loop {
+                    let (seq, job) = {
+                        let mut held = thread_slot.job.lock().expect("slot");
+                        while held.is_none() {
+                            held = thread_slot.ready.wait(held).expect("slot");
+                        }
+                        held.take().expect("a job")
+                    };
+                    if landed.unbounded_send(gpu.render(seq, &job)).is_err() {
+                        return;
+                    }
+                }
+            })
+            .expect("canvas thread");
+        Renderer { slot, seq: Arc::default() }
+    }
+
+    /// Offers a job, replacing any still waiting.
+    pub fn offer(&self, job: Job) {
+        if job.size.0 == 0 || job.size.1 == 0 {
+            return;
+        }
+        let seq = {
+            let mut s = self.seq.lock().expect("seq");
+            *s += 1;
+            *s
+        };
+        *self.slot.job.lock().expect("slot") = Some((seq, job));
+        self.slot.ready.notify_one();
+    }
+}
+
+/// A texture the display kernel writes and GPUI samples, on one IOSurface.
+pub(crate) struct Target {
+    pub(crate) buffer: Buffer,
+    pub(crate) texture: wgpu::Texture,
+}
+
+/// The engine, the display kernel and the targets, all on the render thread.
+struct Gpu {
+    device: Device,
+    engine: render::Shared,
+    display: display::Gpu,
+    open: Option<(String, Arc<Negative>)>,
+    ring: Vec<Target>,
+    ring_size: (u32, u32),
+    next: usize,
+}
+
+impl Gpu {
+    fn open() -> Result<Gpu, String> {
+        let device = Device::open()?;
+        let engine = Engine::shared(&device);
+        let display = display::Gpu::writing(&device.device, wgpu::TextureFormat::Bgra8Unorm);
+        Ok(Gpu { device, engine, display, open: None, ring: Vec::new(), ring_size: (0, 0), next: 0 })
+    }
+
+    /// The photo decoded and laid on the GPU once, kept while the jobs name it.
+    fn negative(&mut self, job: &Job) -> Result<Arc<Negative>, String> {
+        if let Some((path, n)) = &self.open
+            && *path == job.path
+        {
+            return Ok(n.clone());
+        }
+        let decoded = render::decode(Path::new(&job.path), Reading::of(&job.settings))?;
+        let negative = Arc::new(self.engine.prepare(decoded)?);
+        self.open = Some((job.path.clone(), negative.clone()));
+        Ok(negative)
+    }
+
+    fn render(&mut self, seq: u64, job: &Job) -> Result<Landed, String> {
+        let negative = self.negative(job)?;
+        let view = View { viewport: job.viewport, size: (f64::from(job.size.0), f64::from(job.size.1)), full: None, coarse: false };
+        let (source, placed) = self.engine.lock()?.resident(&negative, &job.settings, Some(&view))?;
+        let e = source.extent();
+        let (buffer, texture) = self.target((e.w, e.h))?;
+        let k = Params { ground: display::ground(theme::CANVAS_CODES), ..Params::new(Screen::DisplayP3, e.w, e.h, seq as u32) };
+        let view = source.view().ok_or("a resident render is one texture")?;
+        self.display.run(&self.device.device, &self.device.queue, view, &k, &texture);
+        let _ = self.device.device.poll(wgpu::PollType::wait_indefinitely());
+        let placed = placed.map_or((0.0, 0.0, f64::from(e.w), f64::from(e.h)), |p| (p.x, p.y, p.width, p.height));
+        Ok(Landed { buffer, placed })
+    }
+
+    /// The next of three targets of `size`: one shown, one perhaps still read by a frame in flight, one written.
+    fn target(&mut self, size: (u32, u32)) -> Result<(Buffer, wgpu::Texture), String> {
+        if self.ring_size != size || self.ring.is_empty() {
+            // SAFETY: the device is wgpu's Metal device, alive as long as `self.device`.
+            let raw = unsafe { self.device.device.as_hal::<wgpu::hal::api::Metal>() }.ok_or("a Metal device")?.raw_device().clone();
+            self.ring = (0..3).map(|_| target(&self.device.device, &raw, size)).collect::<Result<_, _>>()?;
+            self.ring_size = size;
+        }
+        let t = &self.ring[self.next];
+        self.next = (self.next + 1) % self.ring.len();
+        Ok((t.buffer.clone(), t.texture.clone()))
+    }
+}
+
+/// An IOSurface-backed BGRA pixel buffer and the wgpu texture the display kernel writes into the same memory.
+pub(crate) fn target(device: &wgpu::Device, raw: &Retained<ProtocolObject<dyn MTLDevice>>, (w, h): (u32, u32)) -> Result<Target, String> {
+    // SAFETY: the key is a CoreVideo constant.
+    let key: &CFString = unsafe { kCVPixelBufferIOSurfacePropertiesKey };
+    let empty = CFDictionary::<CFString, CFString>::empty();
+    let attrs = CFDictionary::<CFString, CFDictionary>::from_slices(&[key], &[empty.as_opaque()]);
+    let mut out = std::ptr::null_mut();
+    // Core Video lays a pixel buffer on an IOSurface in B, G, R, A order alone (kCVReturnInvalidPixelFormat for R, G, B, A).
+    // SAFETY: the dimensions are positive and the output pointer writable.
+    let status = unsafe {
+        CVPixelBufferCreate(None, w as usize, h as usize, kCVPixelFormatType_32BGRA, Some(attrs.as_opaque()), std::ptr::NonNull::from(&mut out))
+    };
+    if status != kCVReturnSuccess {
+        return Err(format!("CVPixelBufferCreate: {status}"));
+    }
+    // SAFETY: a successful create hands over a retained, non-null buffer.
+    let buffer = unsafe { CFRetained::from_raw(std::ptr::NonNull::new(out).ok_or("no pixel buffer")?) };
+    let surface = CVPixelBufferGetIOSurface(Some(&buffer)).ok_or("the buffer has no IOSurface")?;
+    // SAFETY: a plain 2D descriptor of positive size.
+    let desc = unsafe { MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(MTLPixelFormat::BGRA8Unorm, w as usize, h as usize, false) };
+    desc.setUsage(MTLTextureUsage::ShaderWrite | MTLTextureUsage::ShaderRead);
+    desc.setStorageMode(MTLStorageMode::Shared);
+    let mtl = raw.newTextureWithDescriptor_iosurface_plane(&desc, &surface, 0).ok_or("no texture on the IOSurface")?;
+    // SAFETY: the texture is the descriptor's, one layer and one level, and outlives nothing wgpu holds.
+    let hal = unsafe {
+        wgpu::hal::metal::Device::texture_from_raw(
+            mtl,
+            wgpu::TextureFormat::Bgra8Unorm,
+            MTLTextureType::Type2D,
+            1,
+            1,
+            wgpu::hal::CopyExtent { width: w, height: h, depth: 1 },
+            None,
+        )
+    };
+    let desc = wgpu::TextureDescriptor {
+        label: Some("canvas"),
+        size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Bgra8Unorm,
+        usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+    };
+    // SAFETY: the hal texture matches the descriptor and starts uninitialised.
+    let texture = unsafe { device.create_texture_from_hal::<wgpu::hal::api::Metal>(hal, &desc, wgpu::TextureUses::UNINITIALIZED) };
+    Ok(Target { buffer: Buffer(buffer), texture })
+}
+
+/// The view showing the latest render landed, at its place on the canvas.
+pub struct CanvasView {
+    pub shown: Option<Landed>,
+    /// The canvas in drawable pixels as last laid out, and the scale it was laid at.
+    pub size: std::rc::Rc<std::cell::Cell<((u32, u32), f32)>>,
+    /// Called on the interface thread when the canvas's size changes.
+    pub resized: std::rc::Rc<dyn Fn((u32, u32), &mut gpui::App)>,
+}
+
+impl CanvasView {
+    pub fn landed(&mut self, l: Landed, cx: &mut Context<Self>) {
+        self.shown = Some(l);
+        cx.notify();
+    }
+}
+
+impl Render for CanvasView {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        let shown = self.shown.as_ref().map(|l| (l.buffer.clone(), l.placed));
+        let laid = self.size.clone();
+        let resized = self.resized.clone();
+        div().size_full().bg(theme::c(theme::CANVAS)).child(
+            canvas(
+                move |bounds: Bounds<Pixels>, window, cx| {
+                    let s = window.scale_factor();
+                    let px_size = ((f32::from(bounds.size.width) * s).round() as u32, (f32::from(bounds.size.height) * s).round() as u32);
+                    if laid.get().0 != px_size {
+                        laid.set((px_size, s));
+                        resized(px_size, cx);
+                    }
+                },
+                move |bounds, (), window, _cx| {
+                    let Some((buffer, (x, y, w, h))) = shown else { return };
+                    let s = f64::from(window.scale_factor());
+                    let at = point(bounds.origin.x + px((x / s) as f32), bounds.origin.y + px((y / s) as f32));
+                    window.paint_surface(Bounds { origin: at, size: size(px((w / s) as f32), px((h / s) as f32)) }, buffer.0);
+                },
+            )
+            .size_full(),
+        )
+    }
+}

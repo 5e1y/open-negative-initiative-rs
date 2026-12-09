@@ -1,0 +1,28 @@
+//! The Crop tab's angle and the Details tab: what sharpens, cleans and textures the print.
+
+use super::*;
+use oni_core::knob::CHROMA_FORCE_RANGE;
+use oni_settings::blocks::{ChromaDenoise, Sharpen, Texture};
+
+const SHARPENING: (Tab, &str) = (Tab::Details, "Sharpening");
+const DENOISE: (Tab, &str) = (Tab::Details, "Chroma Denoise");
+const TEXTURE: (Tab, &str) = (Tab::Details, "Texture");
+
+pub(super) fn crop() -> Vec<Param> {
+    let turn = Formula::Kernel { kernel: "warp", equation: "the frame turned by its degrees about its centre" };
+    vec![slider("crop.angle", "Angle", (Tab::Crop, "Straighten"), Stage::Frame, turn, Slider::on(Knob::Angle, oni_settings::frame::Geometry::ANGLE_RANGE, Readout::Degrees))]
+}
+
+pub(super) fn all() -> Vec<Param> {
+    let sharpen = Formula::Kernel { kernel: "detail", equation: "the luma's edges × amount, v + a (v − blur_r(v)), the halo held back" };
+    let chroma = Formula::Kernel { kernel: "detail", equation: "the chroma blurred over its radius, by its amount, the luma kept" };
+    let texture = Formula::Kernel { kernel: "texture", equation: "the luma's middle frequencies, two blurs apart, gained" };
+    vec![
+        slider("sharpen.amount", "Amount", SHARPENING, Stage::Effects, sharpen, Slider::on(Knob::SharpenAmount, Sharpen::AMOUNT_RANGE, Readout::Times)),
+        slider("sharpen.radius", "Radius", SHARPENING, Stage::Effects, sharpen, Slider::on(Knob::SharpenRadius, Sharpen::radius_range(), Readout::Pixels)).bend(Bend::Centre(Sharpen::RADIUS_ANCHOR)),
+        slider("sharpen.halo", "Halo suppression", SHARPENING, Stage::Effects, sharpen, Slider::on(Knob::SharpenHalo, Sharpen::HALO_RANGE, Readout::Percent)),
+        slider("denoise.amount", "Amount", DENOISE, Stage::Effects, chroma, Slider::on(Knob::ChromaForce, CHROMA_FORCE_RANGE, Readout::Percent)),
+        slider("denoise.radius", "Radius", DENOISE, Stage::Effects, chroma, Slider::on(Knob::ChromaRadius, ChromaDenoise::RADIUS_RANGE, Readout::Pixels)),
+        slider("texture.amount", "Texture", TEXTURE, Stage::Effects, texture, Slider::on(Knob::Texture, Texture::RANGE, Readout::SignedTimes)),
+    ]
+}

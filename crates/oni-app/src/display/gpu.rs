@@ -39,6 +39,12 @@ pub struct Gpu {
 
 impl Gpu {
     pub fn new(device: &wgpu::Device) -> Gpu {
+        Gpu::writing(device, wgpu::TextureFormat::Rgba8Unorm)
+    }
+
+    /// The kernels writing `format`, `Rgba8Unorm` or `Bgra8Unorm`: an IOSurface that Core Video lays a pixel buffer
+    /// on holds B, G, R, A alone, so a canvas written in place is written in that order.
+    pub fn writing(device: &wgpu::Device, format: wgpu::TextureFormat) -> Gpu {
         let entry = |binding, ty| wgpu::BindGroupLayoutEntry { binding, visibility: wgpu::ShaderStages::COMPUTE, ty, count: None };
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("display"),
@@ -52,7 +58,7 @@ impl Gpu {
                 }),
                 entry(2, wgpu::BindingType::StorageTexture {
                     access: wgpu::StorageTextureAccess::WriteOnly,
-                    format: wgpu::TextureFormat::Rgba8Unorm,
+                    format,
                     view_dimension: wgpu::TextureViewDimension::D2,
                 }),
             ],
@@ -73,7 +79,11 @@ impl Gpu {
                 cache: None,
             })
         };
-        let pipeline = compute("display", KERNEL, Some(&pipeline_layout));
+        let kernel = match format {
+            wgpu::TextureFormat::Bgra8Unorm => KERNEL.replace("texture_storage_2d<rgba8unorm, write>", "texture_storage_2d<bgra8unorm, write>"),
+            _ => KERNEL.to_string(),
+        };
+        let pipeline = compute("display", &kernel, Some(&pipeline_layout));
         let histogram = compute("histogram", HISTOGRAM_KERNEL, None);
         let buffer = |label, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: BINS, usage, mapped_at_creation: false });
         let counts = buffer("histogram counts", wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST);

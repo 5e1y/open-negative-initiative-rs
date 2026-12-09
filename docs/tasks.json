@@ -16806,5 +16806,19 @@
     "status": "done",
     "title": "The colour-space chip stands midway between the two column keys, a column folded or not",
     "detail": "canvas.slint: the chip read the card's centre, which a folded column moves while the keys stay where they stood; it now centres on the keys' middle (library-room and panel-room), narrowed alike on both sides where the zoom's readouts leave it less room. Check: window column_peek::the_space_chip_stays_centred_between_the_column_keys (twin: the card's centre lies off that middle once the library folds)."
+  },
+  {
+    "id": 5353,
+    "type": "feature",
+    "status": "done",
+    "title": "One master module per parameter: oni-params",
+    "detail": "crates/oni-params: every slider, choice and key of the editor is one Param whose props say what it applies (Formula: the kernel and its equation, or the textures it lays), the control that sets it (Slider with its travel, bend, readout, axis, sense, notches on or off and its rest; Choice; Keys), the render stage it acts in (Stage), and the automations it carries (Automation: what stage it reads, what it reads through the host's Eyes, what it lays), so any number of algorithms hang on one parameter. The registry declares the 59 sliders of oni_app::fields plus the film and paper choices and the five Auto White Balance keys; White point carries Auto White Point. Checks: oni-params tests (keys unique, rests inside their travel, a track lays back its value, twins) and oni-studio equivalence::every_slider_of_the_panel_is_one_parameter_that_agrees_with_it (knob, range, readout, axis, sense, bend, travel, notches, rest under the modes and showing on a negative, a digital photo and six films; twin: Exposure read as Contrast differs)."
+  },
+  {
+    "id": 5354,
+    "type": "feature",
+    "status": "done",
+    "title": "The editor on GPUI: oni-studio, its canvas in place, its panel laid from oni-params",
+    "detail": "crates/oni-studio: a GPUI window (gpui-pre 0.3.16) whose canvas is rendered by ONI's own engine (oni_app::render, the same resident render and display kernel as the app) on a thread of its own, one job in flight and the latest waiting, and encoded straight into an IOSurface GPUI samples where it lies, no copy; its panel is laid from the registry: tabs, folding blocks, sliders with fill from the rest, notches, double click to the rest, − and + keys, choices listed by group, automation keys read off the interface thread through the app's reader. The store is oni_core's EditorStore (undo, redo, sidecars written as the app writes them); ← and → walk the roll. Core Video lays a pixel buffer on an IOSurface in BGRA alone, so oni_app::display::Gpu::writing writes Bgra8Unorm and oni-graph asks BGRA8UNORM_STORAGE where the adapter has it; the app's own canvas is unchanged. vendor/gpui-pre-apple samples a BGRA surface and hands a drawn frame back as bytes (ONI_STUDIO_SHOT). oni-studio stays out of oni-hack (hakari traversal and final excludes). Check: canvas_tests::the_canvas_holds_the_bytes_the_app_s_display_kernel_writes (byte for byte, on a ramp past both ends and clear texels; twin: the bytes read as they lie differ)."
   }
 ]

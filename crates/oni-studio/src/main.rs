@@ -1,0 +1,34 @@
+//! ONI's editor on GPUI: one window, the canvas drawn by ONI's own engine and the panel laid from `oni-params`.
+//! `oni-studio <roll folder>` opens the roll's first photo; ← and → walk the roll, ⌘Z and ⇧⌘Z the history.
+
+#[cfg(target_os = "macos")]
+mod canvas;
+#[cfg(all(test, target_os = "macos"))]
+mod canvas_tests;
+#[cfg(test)]
+mod equivalence;
+#[cfg(target_os = "macos")]
+mod eyes;
+#[cfg(target_os = "macos")]
+mod geom;
+#[cfg(target_os = "macos")]
+mod panel;
+#[cfg(target_os = "macos")]
+mod shot;
+#[cfg(target_os = "macos")]
+mod studio;
+#[cfg(target_os = "macos")]
+mod theme;
+#[cfg(target_os = "macos")]
+mod window;
+
+#[cfg(target_os = "macos")]
+fn main() {
+    window::run();
+}
+
+/// The canvas lies in an IOSurface GPUI samples in place, which only macOS has.
+#[cfg(not(target_os = "macos"))]
+fn main() {
+    eprintln!("oni-studio runs on macOS alone for now.");
+}

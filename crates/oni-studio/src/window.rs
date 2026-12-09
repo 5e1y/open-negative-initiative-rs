@@ -1,0 +1,210 @@
+//! The window: the bar, the canvas and the panel, and the app that opens it on a roll.
+
+use crate::canvas::{CanvasView, Renderer};
+use crate::studio::{self, Studio};
+use crate::theme::{self, c};
+use crate::{eyes, shot};
+use futures::StreamExt;
+use gpui::{
+    App, AppContext, Bounds, Context, IntoElement, Render, SharedString, StyleRefinement, TitlebarOptions, Window, WindowBackgroundAppearance,
+    WindowBounds, WindowOptions, div, point, prelude::*, px, size,
+};
+use oni_core::{Archive, Command, EditorStore};
+use std::borrow::Cow;
+use std::cell::Cell;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+/// The roll's photos, by name: every file but sidecars and hidden ones.
+fn photos(roll: &Path) -> Vec<String> {
+    let mut out: Vec<String> = std::fs::read_dir(roll)
+        .map(|d| d.filter_map(Result::ok).map(|e| e.path()).collect::<Vec<_>>())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|p| p.is_file())
+        .filter(|p| p.file_name().is_some_and(|n| !n.to_string_lossy().starts_with('.')))
+        .filter(|p| p.extension().is_some_and(|e| !matches!(e.to_ascii_lowercase().to_str(), Some("json" | "log" | "xmp"))))
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect();
+    out.sort();
+    out
+}
+
+/// A folder the environment names, else one of the editor's own under the system's temporary folder, so a run
+/// never writes into the support or caches folders of the app a person uses.
+fn folder(var: &str, own: &str) -> PathBuf {
+    let dir = std::env::var_os(var).map(PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join("oni-studio").join(own));
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
+/// GPUI's layer waits for the display on each present, so its main thread blocks in `nextDrawable` once the
+/// compositor lags the display link; presented unsynced, the compositor takes the latest frame.
+fn unsync_layer(window: &Window) {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    let Ok(handle) = HasWindowHandle::window_handle(window) else { return };
+    let RawWindowHandle::AppKit(h) = handle.as_raw() else { return };
+    let view = h.ns_view.as_ptr() as *const objc2_app_kit::NSView;
+    // SAFETY: the handle is the window's live NSView, read on the main thread.
+    unsafe {
+        if let Some(layer) = (*view).layer() {
+            let _: () = objc2::msg_send![&*layer, setDisplaySyncEnabled: false];
+        }
+    }
+}
+
+impl Studio {
+    fn bar(&self, cx: &Context<Self>) -> impl IntoElement {
+        let key = |id: &'static str, glyph: &'static str| {
+            div()
+                .id(id)
+                .h(px(26.0))
+                .px(px(theme::SPACE_SM))
+                .flex()
+                .items_center()
+                .rounded(theme::radius_badge())
+                .bg(c(theme::KEYCAP))
+                .text_color(c(theme::TEXT_SECONDARY))
+                .cursor_pointer()
+                .hover(|s| s.text_color(c(theme::TEXT)))
+                .child(glyph)
+        };
+        let name = format!("{}   {} / {}", studio::name_of(self.path()), self.index + 1, self.paths.len());
+        div()
+            .id("bar")
+            .h(px(44.0))
+            .flex_none()
+            .flex()
+            .items_center()
+            .gap(px(theme::SPACE_SM))
+            .pl(px(84.0))
+            .pr(px(theme::SPACE_MD))
+            .bg(c(theme::PANEL))
+            .border_b_1()
+            .border_color(c(theme::SEPARATOR))
+            .on_mouse_down(gpui::MouseButton::Left, |e, window, _| {
+                if e.click_count == 1 {
+                    window.start_window_move();
+                }
+            })
+            .child(div().text_size(px(theme::TITLE_SIZE)).font_weight(gpui::FontWeight::BOLD).child("ONI"))
+            .child(div().flex_1().text_color(c(theme::TEXT_SECONDARY)).child(name))
+            .children(self.notice.clone().map(|n| div().text_color(c(theme::TEXT_TERTIARY)).child(n)))
+            .child(key("undo", "↶").on_click(cx.listener(|this, _e, _w, cx| this.command(Command::Undo, cx))))
+            .child(key("redo", "↷").on_click(cx.listener(|this, _e, _w, cx| this.command(Command::Redo, cx))))
+            .child(key("before", "←").on_click(cx.listener(|this, _e, _w, cx| this.walk(-1, cx))))
+            .child(key("after", "→").on_click(cx.listener(|this, _e, _w, cx| this.walk(1, cx))))
+    }
+}
+
+impl Render for Studio {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Studio::key))
+            .font_family(SharedString::from(theme::FAMILY))
+            .text_size(px(theme::BODY_SIZE))
+            .text_color(c(theme::TEXT))
+            .bg(c(theme::CANVAS))
+            .child(self.bar(cx))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .flex()
+                    .child(self.canvas.clone().cached(StyleRefinement::default().flex_1().h_full()))
+                    .child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx))),
+            )
+    }
+}
+
+pub fn run() {
+    let roll = std::env::args_os().nth(1).map(PathBuf::from).expect("oni-studio <roll folder>");
+    let paths = photos(&roll);
+    assert!(!paths.is_empty(), "the folder holds no photo");
+    oni_app::measuring::set_folders(&folder("ONI_SUPPORT", "support"), Some(folder("ONI_CACHES", "caches")));
+    let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
+
+    gpui_platform::application().run(move |cx: &mut App| {
+        let fonts: Vec<Cow<'static, [u8]>> = vec![
+            Cow::Borrowed(include_bytes!("../../oni-ui/fonts/ONISans-Regular.ttf")),
+            Cow::Borrowed(include_bytes!("../../oni-ui/fonts/ONISans-Medium.ttf")),
+            Cow::Borrowed(include_bytes!("../../oni-ui/fonts/ONISans-SemiBold.ttf")),
+            Cow::Borrowed(include_bytes!("../../oni-ui/fonts/ONISans-Bold.ttf")),
+        ];
+        cx.text_system().add_fonts(fonts).expect("ONI Sans");
+        let (landed_tx, mut landed_rx) = futures::channel::mpsc::unbounded();
+        let renderer = Renderer::start(landed_tx);
+        let options = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(Bounds { origin: point(px(0.0), px(0.0)), size: size(px(1600.0), px(1000.0)) })),
+            titlebar: Some(TitlebarOptions { title: Some("ONI".into()), appears_transparent: true, traffic_light_position: Some(point(px(18.0), px(16.0))) }),
+            focus: !background,
+            show: true,
+            app_owns_titlebar_drag: true,
+            inactive_frame_interval: None,
+            window_background: WindowBackgroundAppearance::Opaque,
+            use_display_p3: true,
+            ..Default::default()
+        };
+        let window = cx.open_window(options, move |window, cx| {
+            unsync_layer(window);
+            cx.new(|cx: &mut Context<Studio>| {
+                let size = Rc::new(Cell::new(((0, 0), 1.0)));
+                let weak = cx.weak_entity();
+                let resized: Rc<dyn Fn((u32, u32), &mut App)> = Rc::new(move |_, cx| {
+                    let _ = weak.update(cx, |s, _| s.offer());
+                });
+                let canvas = cx.new(|_| CanvasView { shown: None, size: size.clone(), resized });
+                let shown = canvas.downgrade();
+                // `ONI_STUDIO_SHOT` names a PNG the window is written to once its first render has settled.
+                let mut shot = std::env::var_os("ONI_STUDIO_SHOT").map(PathBuf::from);
+                cx.spawn(async move |_, cx| {
+                    while let Some(l) = landed_rx.next().await {
+                        match l {
+                            Ok(l) => {
+                                if shown.update(cx, |c, cx| c.landed(l, cx)).is_err() {
+                                    break;
+                                }
+                                if let Some(path) = shot.take() {
+                                    cx.background_executor().timer(std::time::Duration::from_millis(800)).await;
+                                    shot::take(path, std::env::var("ONI_STUDIO_QUIT").is_ok_and(|v| v == "1"));
+                                    let _ = shown.update(cx, |_, cx| cx.notify());
+                                }
+                            }
+                            Err(e) => eprintln!("render: {}", eyes::said(&e)),
+                        }
+                    }
+                })
+                .detach();
+                let focus = cx.focus_handle();
+                window.focus(&focus, cx);
+                let mut store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
+                let notice = store.open(&paths[0]).err().map(|e| eyes::said(&e.to_string()));
+                Studio {
+                    store,
+                    paths,
+                    index: 0,
+                    renderer,
+                    canvas,
+                    size,
+                    focus,
+                    tab: oni_params::Tab::Colour,
+                    folded: Default::default(),
+                    drag: None,
+                    listing: None,
+                    reading: None,
+                    notice,
+                }
+            })
+        });
+        cx.spawn(async move |cx| {
+            if window.await.is_ok() && !background {
+                cx.update(|cx| cx.activate(true));
+            }
+        })
+        .detach();
+    });
+}

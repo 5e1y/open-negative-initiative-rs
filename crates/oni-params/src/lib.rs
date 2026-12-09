@@ -1,0 +1,132 @@
+//! Every parameter of the editor as one module: what it applies, the control that sets it, the stage of the render it
+//! acts in, its rest and the automations it carries, each reading a stage of its own. A panel lays itself from here.
+
+pub mod automation;
+pub mod control;
+pub mod formula;
+pub mod readout;
+mod registry;
+pub mod rest;
+pub mod stage;
+
+pub use automation::{Automation, Eyes, Finding};
+pub use control::{Bend, Choice, Control, Entry, Notches, Slider};
+pub use formula::Formula;
+pub use readout::{Axis, Readout, Unit, number};
+pub use rest::Rest;
+pub use stage::Stage;
+
+use oni_core::auto::Modes;
+use oni_settings::PipelineSettings;
+use std::sync::LazyLock;
+
+/// The panel's tabs, in their order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Tab {
+    Roll,
+    Crop,
+    Colour,
+    Details,
+}
+
+impl Tab {
+    pub const ALL: [Tab; 4] = [Tab::Roll, Tab::Crop, Tab::Colour, Tab::Details];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Tab::Roll => "Roll",
+            Tab::Crop => "Crop",
+            Tab::Colour => "Colour",
+            Tab::Details => "Details",
+        }
+    }
+}
+
+/// What a parameter's showing reads beside the photo: the choices Settings holds.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Prefs {
+    /// Temperature and Tint read as an enlarger's C, M and Y.
+    pub enlarger: bool,
+}
+
+/// One parameter, whole.
+pub struct Param {
+    /// Stable key, never shown.
+    pub id: &'static str,
+    /// English; the screen translates it.
+    pub label: &'static str,
+    pub tab: Tab,
+    /// The block it is laid in, English.
+    pub block: &'static str,
+    pub formula: Formula,
+    pub control: Control,
+    /// The stage of the render it acts in.
+    pub stage: Stage,
+    pub automations: Vec<Box<dyn Automation>>,
+    /// Whether the panel shows it on this photo.
+    pub shown: fn(&PipelineSettings, Prefs) -> bool,
+}
+
+impl Param {
+    pub fn slider(&self) -> Option<&Slider> {
+        match &self.control {
+            Control::Slider(s) => Some(s),
+            _ => None,
+        }
+    }
+
+    pub fn choice(&self) -> Option<&Choice> {
+        match &self.control {
+            Control::Choice(c) => Some(c),
+            _ => None,
+        }
+    }
+
+    /// The stages its automations read, in the render's order.
+    pub fn looks_at(&self) -> Vec<Stage> {
+        let mut stages: Vec<Stage> = self.automations.iter().map(|a| a.looks_at()).collect();
+        stages.sort();
+        stages.dedup();
+        stages
+    }
+
+    /// A slider's value on the photo.
+    pub fn value(&self, s: &PipelineSettings) -> Option<f32> {
+        self.slider().map(|k| k.knob.get(s))
+    }
+
+    /// A slider's rest on the photo under the automatic modes `modes`.
+    pub fn rest(&self, s: &PipelineSettings, modes: Modes) -> Option<f32> {
+        self.slider().map(|k| k.rest.of(k.knob, s, modes))
+    }
+}
+
+static PARAMS: LazyLock<Vec<Param>> = LazyLock::new(registry::all);
+
+/// Every parameter, in the panel's order.
+pub fn all() -> &'static [Param] {
+    &PARAMS
+}
+
+pub fn get(id: &str) -> Option<&'static Param> {
+    all().iter().find(|p| p.id == id)
+}
+
+/// The blocks of `tab`, in the panel's order.
+pub fn blocks(tab: Tab) -> Vec<&'static str> {
+    let mut out: Vec<&'static str> = Vec::new();
+    for p in all().iter().filter(|p| p.tab == tab) {
+        if !out.contains(&p.block) {
+            out.push(p.block);
+        }
+    }
+    out
+}
+
+/// The parameters of `block` in `tab`, in its order.
+pub fn in_block(tab: Tab, block: &str) -> impl Iterator<Item = &'static Param> {
+    all().iter().filter(move |p| p.tab == tab && p.block == block)
+}
+
+#[cfg(test)]
+mod tests;

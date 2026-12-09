@@ -1,0 +1,55 @@
+//! The design system's tokens as GPUI reads them, the dark appearance's (`crates/oni-ui/ui/ds/tokens.slint`).
+
+use gpui::{Hsla, Pixels, Rgba, px};
+
+pub const FAMILY: &str = "ONI Sans";
+
+/// A colour token from its `#rrggbbaa`.
+pub const fn hex(v: u32) -> Rgba {
+    const fn byte(v: u32, shift: u32) -> f32 {
+        ((v >> shift) & 0xff) as f32 / 255.0
+    }
+    Rgba { r: byte(v, 24), g: byte(v, 16), b: byte(v, 8), a: byte(v, 0) }
+}
+
+pub fn c(v: u32) -> Hsla {
+    hex(v).into()
+}
+
+pub const CANVAS: u32 = 0x0d0d0dff;
+pub const PANEL: u32 = 0x1a1a1aff;
+pub const KEYCAP: u32 = 0x252525ff;
+pub const SEPARATOR: u32 = 0xffffff1a;
+pub const TRACK: u32 = 0xffffff27;
+pub const TEXT: u32 = 0xffffffd8;
+pub const TEXT_SECONDARY: u32 = 0xffffff8c;
+pub const TEXT_TERTIARY: u32 = 0xffffff3f;
+pub const SELECTED: u32 = 0xffffffff;
+pub const ACCENT: u32 = 0x0a84ffff;
+
+/// The canvas's grey in sRGB codes, the display kernel's ground under a clear texel.
+pub const CANVAS_CODES: [u8; 3] = [0x0d, 0x0d, 0x0d];
+
+pub fn radius_badge() -> Pixels {
+    px(8.0)
+}
+
+pub fn radius_card() -> Pixels {
+    px(12.0)
+}
+
+pub fn radius_track() -> Pixels {
+    px(6.0)
+}
+
+pub const SPACE_XS: f32 = 4.0;
+pub const SPACE_SM: f32 = 8.0;
+pub const SPACE_MD: f32 = 16.0;
+pub const PANEL_WIDTH: f32 = 340.0;
+pub const LABEL_SIZE: f32 = 13.0;
+pub const BODY_SIZE: f32 = 13.0;
+pub const TITLE_SIZE: f32 = 15.0;
+pub const CAPTION_SIZE: f32 = 11.0;
+pub const SLIDER_HEIGHT: f32 = 22.0;
+pub const TRACK_HEIGHT: f32 = 4.0;
+pub const KNOB: f32 = 14.0;

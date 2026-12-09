@@ -1,0 +1,202 @@
+//! The editor: the store holding the open photo and its history, the canvas showing it, the panel laid from the
+//! parameters' registry, and the keys that walk the roll and the history.
+
+use crate::canvas::{CanvasView, Job, Renderer};
+use crate::eyes::{self, Reader};
+use crate::geom;
+use gpui::{Context, Entity, FocusHandle, KeyDownEvent, MouseDownEvent, Pixels, Window};
+use oni_core::auto::Modes;
+use oni_core::{Command, EditorStore};
+use oni_params::{Automation, Tab};
+use oni_settings::PipelineSettings;
+use std::cell::Cell;
+use std::collections::HashSet;
+use std::rc::Rc;
+
+pub struct Studio {
+    pub store: EditorStore,
+    pub paths: Vec<String>,
+    pub index: usize,
+    pub renderer: Renderer,
+    pub canvas: Entity<CanvasView>,
+    pub size: Rc<Cell<((u32, u32), f32)>>,
+    pub focus: FocusHandle,
+    pub tab: Tab,
+    pub folded: HashSet<&'static str>,
+    /// The slider a hand holds.
+    pub drag: Option<&'static str>,
+    /// The choice whose list is open.
+    pub listing: Option<&'static str>,
+    /// The automation reading the photo, its key shown busy.
+    pub reading: Option<&'static str>,
+    pub notice: Option<String>,
+}
+
+impl Studio {
+    pub fn path(&self) -> &str {
+        &self.paths[self.index]
+    }
+
+    pub fn settings(&self) -> &PipelineSettings {
+        self.store.settings()
+    }
+
+    /// The photo as it stands, offered to the canvas.
+    pub fn offer(&self) {
+        self.renderer.offer(Job {
+            path: self.path().to_string(),
+            settings: self.settings().clone(),
+            size: self.size.get().0,
+            viewport: oni_app::viewport::Viewport::default(),
+        });
+    }
+
+    pub fn command(&mut self, c: Command, cx: &mut Context<Self>) {
+        let applied = self.store.apply(c);
+        if !applied.changed.is_empty() {
+            self.offer();
+        }
+        cx.notify();
+    }
+
+    /// The photo `by` places along the roll, the open one's step recorded and its sidecar written first.
+    pub fn walk(&mut self, by: isize, cx: &mut Context<Self>) {
+        let next = (self.index as isize + by).clamp(0, self.paths.len() as isize - 1) as usize;
+        if next == self.index {
+            return;
+        }
+        self.index = next;
+        self.reading = None;
+        let path = self.path().to_string();
+        if let Err(e) = self.store.open(&path) {
+            self.notice = Some(eyes::said(&e.to_string()));
+        }
+        self.offer();
+        cx.notify();
+    }
+
+    fn slider_of(id: &str) -> Option<&'static oni_params::Slider> {
+        oni_params::get(id).and_then(|p| p.slider())
+    }
+
+    pub fn set(&mut self, id: &str, value: f32, cx: &mut Context<Self>) {
+        let Some(k) = Self::slider_of(id) else { return };
+        if (k.knob.get(self.settings()) - value).abs() > 1e-7 {
+            self.command(Command::Set { knob: k.knob, value }, cx);
+        }
+    }
+
+    /// A press on a track: a double click lays the rest, a single one takes the knob where it lands.
+    pub fn press_track(&mut self, id: &'static str, e: &MouseDownEvent, cx: &mut Context<Self>) {
+        let Some(p) = oni_params::get(id) else { return };
+        if e.click_count >= 2 {
+            self.drag = None;
+            if let Some(rest) = p.rest(self.settings(), Modes::current()) {
+                self.set(id, rest, cx);
+            }
+            return;
+        }
+        self.store.hold();
+        self.drag = Some(id);
+        self.drag_to(e.position.x, cx);
+    }
+
+    pub fn drag_to(&mut self, x: Pixels, cx: &mut Context<Self>) {
+        let Some(id) = self.drag else { return };
+        let (Some(k), Some(b)) = (Self::slider_of(id), geom::get(&format!("track:{id}"))) else { return };
+        let at = ((x - b.origin.x) / b.size.width).clamp(0.0, 1.0);
+        let v = k.at(self.settings(), at);
+        self.set(id, v, cx);
+    }
+
+    pub fn release(&mut self, cx: &mut Context<Self>) {
+        self.drag = None;
+        self.store.release();
+        cx.notify();
+    }
+
+    /// `−` and `+`: a notch on a notched slider, three steps on the others.
+    pub fn nudge(&mut self, id: &str, up: bool, cx: &mut Context<Self>) {
+        let Some(k) = Self::slider_of(id) else { return };
+        let s = self.settings();
+        let steps = if k.levels(s).is_some() { 1 } else { 3 };
+        let mut v = k.knob.get(s);
+        for _ in 0..steps {
+            v = k.stepped(s, v, up);
+        }
+        self.set(id, v, cx);
+    }
+
+    pub fn choose(&mut self, id: &str, key: Option<&str>, cx: &mut Context<Self>) {
+        self.listing = None;
+        let Some(c) = oni_params::get(id).and_then(|p| p.choice()) else { return };
+        let next = (c.choose)(self.settings(), key);
+        self.command(Command::Write(Box::new(next)), cx);
+    }
+
+    /// An automation pressed: it reads the photo off the interface thread, then lays what it found on the photo
+    /// as it stands then, unless another photo opened meanwhile.
+    pub fn automate(&mut self, a: &'static dyn Automation, cx: &mut Context<Self>) {
+        if self.reading.is_some() || !a.serves(self.settings()) {
+            return;
+        }
+        self.reading = Some(a.id());
+        cx.notify();
+        let (path, s) = (self.path().to_string(), self.settings().clone());
+        let (tx, rx) = futures::channel::oneshot::channel();
+        std::thread::Builder::new()
+            .name("automation".into())
+            .spawn(move || {
+                let _ = tx.send(a.read(&Reader, &path, &s));
+            })
+            .expect("automation thread");
+        let path = self.path().to_string();
+        cx.spawn(async move |this, cx| {
+            let found = rx.await.ok().flatten();
+            let _ = this.update(cx, |this, cx| {
+                this.reading = None;
+                match found {
+                    Some(f) if this.path() == path => {
+                        let next = a.lay(&f, this.settings());
+                        this.command(Command::Write(Box::new(next)), cx);
+                    }
+                    Some(_) => cx.notify(),
+                    None => {
+                        this.notice = Some(format!("{} read nothing on this photo.", a.label()));
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+    }
+
+    pub fn key(&mut self, e: &KeyDownEvent, _window: &mut Window, cx: &mut Context<Self>) {
+        let k = &e.keystroke;
+        match (k.key.as_str(), k.modifiers.platform, k.modifiers.shift) {
+            ("z", true, false) => self.command(Command::Undo, cx),
+            ("z", true, true) => self.command(Command::Redo, cx),
+            ("left", false, _) => self.walk(-1, cx),
+            ("right", false, _) => self.walk(1, cx),
+            _ => {}
+        }
+    }
+
+    pub fn tab_to(&mut self, tab: Tab, cx: &mut Context<Self>) {
+        self.tab = tab;
+        self.listing = None;
+        cx.notify();
+    }
+
+    pub fn fold(&mut self, block: &'static str, cx: &mut Context<Self>) {
+        if !self.folded.remove(block) {
+            self.folded.insert(block);
+        }
+        cx.notify();
+    }
+}
+
+pub fn name_of(path: &str) -> String {
+    std::path::Path::new(path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+}
+

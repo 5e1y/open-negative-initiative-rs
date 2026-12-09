@@ -29,4 +29,8 @@ platforms = [
 # The phone link builds for Android from the mobile repository: it never depends on oni-hack, so the
 # desktop's features never reach a phone build, yet its own count, as oni-app and oni-core build it.
 [final-excludes]
-workspace-members = ["oni-link-ffi", "oni-link", "oni-localsend", "oni-link-demo", "oni-keys"]
+workspace-members = ["oni-link-ffi", "oni-link", "oni-localsend", "oni-link-demo", "oni-keys", "oni-studio"]
+
+# The GPUI editor keeps its own dependencies out of the shared feature set, so no other crate rebuilds for them.
+[traversal-excludes]
+workspace-members = ["oni-studio"]

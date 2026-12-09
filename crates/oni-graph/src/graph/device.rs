@@ -53,9 +53,9 @@ async fn open_gpu() -> Result<Gpu, Error> {
     let instance = wgpu::Instance::new(descriptor);
     let options = wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() };
     let adapter = instance.request_adapter(&options).await.map_err(|e| Error::NoAdapter(e.to_string()))?;
-    // The adapter's own limits, as the defaults stop textures at 8 192 px; clearing a texture in place
-    // lets a sheet laid every notch reuse the last one's.
-    let required_features = adapter.features() & wgpu::Features::CLEAR_TEXTURE;
+    // The adapter's own limits, as the defaults stop textures at 8 192 px; clearing a texture in place lets a sheet laid
+    // every notch reuse the last one's, and a BGRA storage texture is a canvas written in place in an IOSurface.
+    let required_features = adapter.features() & (wgpu::Features::CLEAR_TEXTURE | wgpu::Features::BGRA8UNORM_STORAGE);
     let descriptor = wgpu::DeviceDescriptor { required_limits: adapter.limits(), required_features, ..Default::default() };
     let (device, queue) = adapter.request_device(&descriptor).await.map_err(|e| Error::NoDevice(e.to_string()))?;
     Ok(Gpu { instance, adapter, device, queue })
