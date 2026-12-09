@@ -124,3 +124,21 @@ fn a_paper_chosen_moves_the_export_and_oni_flat_takes_it_back() {
     assert!((flat - back).abs() < 0.002, "ONI Flat taken back prints as before: {flat} vs {back}");
     assert!(common::sidecar(&frames[0]).print_paper.is_none(), "the sidecar keeps ONI Flat");
 }
+
+#[test]
+fn a_photo_keeps_the_balance_it_took_when_settings_change() {
+    use oni_settings::blocks::filter_balance::Auto;
+    let root = Root::new("balance-kept");
+    let first = warm(&root);
+    let second = root.scans().join("B.tif");
+    std::fs::copy(&first, &second).unwrap();
+    let opened = ["prepare digital", "wait 300", "prepare digital", "until prepared 20000", "select 0", "edit", "until shown 20000", "wait 2500", "back"];
+    common::run(&root, &[&["wait 1500"][..], &opened, &["wait 600"]].concat(), &[]);
+    assert_eq!(common::sidecar(&first).balance_mode, Some(Auto::Soft), "the photo opens on Settings' Auto Soft");
+    let before = std::fs::read(first.with_extension("tif.json")).unwrap();
+
+    let steps = ["wait 1500", "settings", "setting balance 5", "settings", "select 0", "edit", "until shown 20000", "wait 2000", "walk 1", "wait 3000", "back", "wait 600"];
+    common::run(&root, &steps, &[]);
+    assert_eq!(std::fs::read(first.with_extension("tif.json")).unwrap(), before, "the photo keeps the balance it took, to the byte");
+    assert_eq!(common::sidecar(&second).balance_mode, Some(Auto::Cold), "twin: a photo opened since takes Settings' new Auto Cold");
+}

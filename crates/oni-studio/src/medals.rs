@@ -75,6 +75,7 @@ impl Studio {
     /// drawn again.
     pub fn gallery_step(&mut self, undo: bool, cx: &mut Context<Self>) {
         if undo { self.store.undo() } else { self.store.redo() };
+        self.regrouped_back(undo, cx);
         if self.walk_handed(cx) {
             return;
         }

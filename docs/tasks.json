@@ -17575,5 +17575,30 @@
       "crates/oni-studio/tests/flows/main.rs",
       "crates/oni-studio/tests/flows/quitting.rs"
     ]
+  },
+  {
+    "id": 5452,
+    "type": "test",
+    "status": "done",
+    "title": "oni-studio: flow checks of a read-only photo's refusals and of a photo keeping the balance it took",
+    "detail": "A photo whose sidecar a newer build wrote is neither sent to the ONI Trash, the refusal said, nor touched by a paste on its roll, which reaches the others; a photo opened on Settings' Auto Soft keeps its sidecar to the byte once Settings choose Auto Cold, which a photo opened since takes. Forty-seven flows.",
+    "files": [
+      "crates/oni-studio/tests/flows/files.rs",
+      "crates/oni-studio/tests/flows/colour.rs"
+    ]
+  },
+  {
+    "id": 5453,
+    "type": "bug",
+    "status": "done",
+    "title": "oni-studio: a gesture on the projects is a step of the history",
+    "detail": "New Project, Add to Project, Remove from Project and Delete Project wrote the projects with no step: ⌘Z left a project made by mistake. Each now records the members it moved on the history the photos share, as the engine keeps them, and an undo or a redo lays them back on the projects as they stand, saved, the project the column or the gallery shows let go once it is gone. The state names the projects; a flow makes one, undoes and redoes it.",
+    "files": [
+      "crates/oni-studio/src/projects.rs",
+      "crates/oni-studio/src/medals.rs",
+      "crates/oni-studio/src/menus.rs",
+      "crates/oni-studio/src/state.rs",
+      "crates/oni-studio/tests/flows/organising.rs"
+    ]
   }
 ]

@@ -7,6 +7,7 @@ use gpui::{AppContext, Context, Entity, PromptLevel, SharedString, Window};
 use oni_i18n::{tr, trn};
 use oni_library::index::{Entry, LibraryIndex};
 use oni_library::project::{self, Joined, Project, ProjectsFile, Reach};
+use oni_core::store::Members;
 use oni_settings::{Date, Id};
 use std::collections::{BTreeSet, HashSet};
 
@@ -78,17 +79,21 @@ impl Studio {
         resolved.into_iter().flatten().flatten().filter(|e| e.trashed_at.is_none()).map(|e| e.path.clone()).collect()
     }
 
-    /// A gesture on the projects written at once; a file a newer ONI wrote is shown and never changed.
-    fn regroup(&mut self, change: impl FnOnce(&mut Vec<Project>, &Reach) -> bool, cx: &mut Context<Self>) -> bool {
+    /// A gesture on the projects written at once, one step of the history where it moves members; a file a newer ONI
+    /// wrote is shown and never changed.
+    fn regroup(&mut self, label: &str, change: impl FnOnce(&mut Vec<Project>, &Reach) -> bool, cx: &mut Context<Self>) -> bool {
         if self.projects.due || self.projects.file.is_newer() {
             let refused = if self.projects.due { tr(oni_engine::migration::NOT_BROUGHT).to_string() } else { oni_library::state::left_newer().to_string() };
             self.notice = Some(refused);
             cx.notify();
             return false;
         }
-        let rows = std::mem::take(&mut self.projects.rows);
+        let (rows, before) = (std::mem::take(&mut self.projects.rows), project::rosters(&self.projects.file.projects));
         let changed = change(&mut self.projects.file.projects, &Reach::rows(&rows));
         self.projects.rows = rows;
+        if changed {
+            self.store.record_members(Members { before, after: project::rosters(&self.projects.file.projects) }, label);
+        }
         if changed && let Err(e) = project::save(&self.support, &self.projects.file) {
             self.notice = Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e));
         }
@@ -99,11 +104,28 @@ impl Studio {
         changed
     }
 
+    /// An undo or a redo of a gesture on the projects: what its step changed laid on the projects as they stand, saved.
+    pub fn regrouped_back(&mut self, undone: bool, cx: &mut Context<Self>) {
+        let Some((from, to)) = self.store.regrouped.take() else { return };
+        let found = self.projects.file.projects.clone();
+        project::regroup(&mut self.projects.file.projects, &from, &to);
+        self.store.walked(undone, &found, &self.projects.file.projects);
+        let stands = |id: &Option<Id>, projects: &[Project]| id.filter(|id| projects.iter().any(|p| p.id == *id));
+        self.projects.open = stands(&self.projects.open, &self.projects.file.projects);
+        self.projects.showing = stands(&self.projects.showing, &self.projects.file.projects);
+        if let Err(e) = project::save(&self.support, &self.projects.file) {
+            self.notice = Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e));
+        }
+        self.relist();
+        cx.notify();
+    }
+
     /// New Project: the photos picked, each leaving the project it sat in, else an empty one.
     pub fn new_project(&mut self, cx: &mut Context<Self>) -> Option<Id> {
         let picked = if self.editing || self.selected.len() > 1 || self.projects.showing.is_none() { self.picked_set() } else { HashSet::new() };
         let mut made = None;
         self.regroup(
+            tr("New Project"),
             |projects, reach| {
                 made = project::new_from(projects, reach, &picked, Date::now()).or_else(|| Some(project::new_empty(projects, Date::now())));
                 true
@@ -164,6 +186,7 @@ impl Studio {
     pub fn join(&mut self, id: Id, picked: HashSet<String>, cx: &mut Context<Self>) {
         let mut joined = Joined::default();
         self.regroup(
+            tr("Add to Project"),
             |projects, reach| {
                 joined = project::add_to(projects, reach, &picked, id);
                 joined.added > 0
@@ -189,6 +212,7 @@ impl Studio {
         let (picked, name) = (self.picked_set(), self.project_named(id));
         let mut said = String::new();
         self.regroup(
+            tr("Remove from Project"),
             |projects, reach| {
                 let gone = project::remove_from(projects, reach, &picked, id);
                 said = project::removed_said(&name, gone.len(), &project::shown_in(projects, reach, &gone.iter().cloned().collect()));
@@ -221,6 +245,7 @@ impl Studio {
     pub fn delete_project(&mut self, id: Id, cx: &mut Context<Self>) {
         let first = self.paths.first().cloned();
         self.regroup(
+            tr("Delete Project"),
             |projects, _| {
                 project::delete(projects, id);
                 true
@@ -249,7 +274,7 @@ impl Studio {
     pub fn renamed(&mut self, id: Id, name: String, cx: &mut Context<Self>) {
         self.projects.renaming = None;
         if !name.is_empty() {
-            self.regroup(|projects, _| project::rename(projects, id, &name), cx);
+            self.regroup(tr("Rename"), |projects, _| project::rename(projects, id, &name), cx);
         }
         cx.notify();
     }

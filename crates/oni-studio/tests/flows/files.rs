@@ -59,3 +59,24 @@ fn a_sidecar_whose_original_is_gone_is_left_as_it_is() {
     assert_eq!(gallery["photos"].as_array().map(Vec::len), Some(1), "the gallery shows the photo still there: {}", gallery["photos"]);
     assert_eq!(std::fs::read(&sidecar).ok(), Some(before), "B's sidecar kept to the byte");
 }
+
+#[test]
+fn a_newer_sidecar_is_neither_trashed_nor_pasted_over() {
+    let root = Root::new("newer-refused");
+    let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let newer = root.scans().join("A.tif.json");
+    let mut json: serde_json::Value = serde_json::from_slice(&std::fs::read(&newer).unwrap()).unwrap();
+    json["version"] = (oni_settings::document::VERSION + 1).into();
+    std::fs::write(&newer, serde_json::to_vec_pretty(&json).unwrap()).unwrap();
+    let before = std::fs::read(&newer).unwrap();
+    let trash = ["wait 1500", "select 0", "keys cmd-backspace", "wait 800", "state trash"];
+    let paste = ["select 1", "edit", "until shown 20000", "set lighting.exposure 0.6", "wait 800", "copy", "keys cmd-alt-v", "wait 1500", "back", "wait 1500"];
+    let steps: Vec<&str> = trash.into_iter().chain(paste).collect();
+    common::run(&root, &steps, &[]);
+
+    let state = root.state("trash");
+    assert_eq!(state["trashed"], serde_json::json!([]), "a newer build's photo never goes to the ONI Trash: {}", state["trashed"]);
+    assert!(state["notice"].is_string(), "the refusal is said: {}", state["notice"]);
+    assert_eq!(std::fs::read(&newer).unwrap(), before, "its sidecar left to the byte\n{}", root.said());
+    assert!((common::kept(&frames[2], "lighting.exposure") - 0.6).abs() < 1e-6, "twin: the paste reached the roll's other photo");
+}

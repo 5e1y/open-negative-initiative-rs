@@ -253,6 +253,7 @@ impl Studio {
         match self.editing {
             true => {
                 self.command(if undo { Command::Undo } else { Command::Redo }, cx);
+                self.regrouped_back(undo, cx);
                 self.walk_handed(cx);
             }
             false => self.gallery_step(undo, cx),

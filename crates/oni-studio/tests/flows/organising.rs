@@ -202,3 +202,14 @@ fn a_project_s_name_typed_keeps_its_keys_from_the_studio() {
     let names: Vec<_> = oni_library::project::load(&root.support()).projects.into_iter().map(|p| p.name).collect();
     assert_eq!(names, ["R1"], "⌘⌫ cleared the name, ⌘Z took the H typed then gave the name back");
 }
+
+#[test]
+fn a_new_project_is_undone_and_redone() {
+    let root = Root::new("project-undo");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let steps = ["wait 2500", "select 0", "project new", "wait 600", "state made", "keys cmd-z", "wait 600", "state undone", "keys cmd-shift-z", "wait 600"];
+    common::run(&root, &steps, &[]);
+    assert_eq!(root.state("made")["projects"].as_array().map(Vec::len), Some(1), "twin: the project is made");
+    assert_eq!(root.state("undone")["projects"], serde_json::json!([]), "⌘Z leaves no project");
+    assert_eq!(oni_library::project::load(&root.support()).projects.len(), 1, "the redo makes the project again");
+}

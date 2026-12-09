@@ -55,6 +55,7 @@ impl Studio {
             "filter": self.filter.map(|m| format!("{m:?}")),
             "failure": self.converting.failure.as_ref().map(|f| f.0.clone()),
             "project": self.projects.showing.is_some(),
+            "projects": self.projects.file.projects.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
             "window_step": self.prepare.placing.is_some(),
             "preparing": self.prepare.progress,
             "split": self.split,
