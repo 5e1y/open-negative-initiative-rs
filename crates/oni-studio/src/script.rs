@@ -99,6 +99,8 @@ pub enum Step {
     Nav(String, bool),
     Mouse((f32, f32), (f32, f32)),
     Viewport,
+    /// The window resized to a width and a height in points.
+    Size(f32, f32),
     ExportSet(String, String),
     Pin,
     EditKey(usize, bool),
@@ -188,6 +190,7 @@ fn read(text: &str) -> Option<Step> {
         ["focus-info", which] => Some(Step::FocusInfo(which.to_string())),
         ["mouse", _, _, _, _] => (1..5).map(|i| words[i].parse().ok()).collect::<Option<Vec<f32>>>().map(|n| Step::Mouse((n[0], n[1]), (n[2], n[3]))),
         ["viewport"] => Some(Step::Viewport),
+        ["size", w, h] => w.parse().ok().zip(h.parse().ok()).map(|(w, h)| Step::Size(w, h)),
         ["nav", name @ ..] => Some(Step::Nav(name.join(" "), false)),
         ["nav-fold", name @ ..] => Some(Step::Nav(name.join(" "), true)),
         ["export-sheet"] => Some(Step::ExportSheet),

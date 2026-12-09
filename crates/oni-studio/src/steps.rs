@@ -116,6 +116,11 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::DragOn(name, from, to) => crate::menus::drag_on(&name, from, to, cx),
             Step::Hover(name, at) => crate::menus::hover_on(&name, at, cx),
             Step::Viewport => drop(studio.update(cx, |s, _| eprintln!("viewport {:?}", s.viewport))),
+            Step::Size(w, h) => cx.update(|cx| {
+                if let Some(window) = cx.windows().first().copied() {
+                    let _ = window.update(cx, |_, window, _| window.resize(gpui::size(gpui::px(w), gpui::px(h))));
+                }
+            }),
             Step::Nav(name, fold) => drop(studio.update(cx, |s, cx| s.nav_step(&name, fold, cx))),
             Step::ExportSheet => drop(studio.update(cx, |s, cx| s.toggle_export_sheet(cx))),
             Step::Wrapped(0) => drop(studio.update(cx, |s, cx| s.show_wrapped(cx))),

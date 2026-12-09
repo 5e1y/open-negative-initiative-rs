@@ -84,7 +84,9 @@ pub fn bar_key_inked(id: impl Into<SharedString>, glyph: &str, word: impl Into<S
     let key = div().id(id.clone()).relative().h(px(theme::BAR_KEY)).min_w(px(theme::BAR_KEY)).px(px(6.0)).flex().flex_col().items_center().justify_center();
     let face = div().flex().flex_col().items_center().gap(px(theme::SPACE_XXS)).when(!enabled, |d| d.opacity(theme::DISABLED));
     let glyph = icon(glyph, theme::ICON, theme::SELECTED).when(enabled, |g| g.group_hover(id.clone(), move |s| s.text_color(c(ink))));
-    let face = face.child(glyph).child(div().text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::SEMIBOLD).child(word.into()));
+    let word: SharedString = word.into();
+    let words = (!word.is_empty()).then(|| div().text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::SEMIBOLD).child(word));
+    let face = face.child(glyph).children(words);
     let key = key.group(id.clone()).rounded(theme::radius_badge()).text_color(c(theme::SELECTED)).when(on, |d| d.bg(c(theme::ON_FACE)));
     let key = key.when(enabled && !on, |d| d.cursor_pointer().hover(move |s| s.bg(c(theme::HAND)).text_color(c(ink))).active(|s| s.bg(c(theme::PRESSED))));
     key.child(face).child(probe(id.to_string()))

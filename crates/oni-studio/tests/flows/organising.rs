@@ -305,3 +305,16 @@ fn photos_dragged_onto_a_project_join_it_and_a_press_alone_narrows_the_selection
     assert_eq!(members, 3, "A, made the project with, then B and C dragged onto it: {}", root.said());
     assert_eq!(root.state("pressed")["selected"], serde_json::json!([0]), "twin: a press and release with no drag selects the tile alone");
 }
+
+#[test]
+fn a_narrow_window_folds_the_bar_s_keys_to_their_glyphs() {
+    let root = Root::new("bar-fold");
+    common::roll(&root, &["A.tif"]);
+    let steps = ["wait 1500", "edit", "wait 1500", "size 1500 1000", "wait 800", "state wide", "size 900 700", "wait 800", "state narrow", "size 1600 1000", "wait 800", "state again"];
+    common::run(&root, &steps, &[]);
+
+    let key = |name: &str| common::number(&root.state(name)["bar_key"]);
+    assert!(key("wide") > 50.0, "twin: wide, Paste All carries its word: {}", key("wide"));
+    assert_eq!(key("narrow"), 48.0, "narrow, Paste All folds to its glyph");
+    assert_eq!(key("again"), key("wide"), "and unfolds as the window widens");
+}

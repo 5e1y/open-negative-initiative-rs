@@ -53,7 +53,7 @@ impl Render for Studio {
             .text_color(c(theme::TEXT))
             .bg(c(theme::PANEL))
             .relative()
-            .when(!exporting, |d| d.child(self.bar(cx)))
+            .when(!exporting, |d| d.child(self.bar(window, cx)))
             .when(exporting, |d| d.child(div().h(px(theme::BAR_HEIGHT)).flex_none()))
             .child(body)
             .children(self.notice_view(cx))

@@ -17896,5 +17896,12 @@
     "status": "done",
     "title": "Studio: Settings as the app's sheet of pages",
     "detail": "Settings is the app's sheet: its title in the display face beside DONE over a rule, then a rail of pages (General, Editor, Automatic Modes, Connected Apps, About) and the page shown, each section its title at a section's size and a rule between sections; it opens on the page it was left on, and Colour's Change default balance opens it on Automatic Modes. About carries the credits and Help's keys (Welcome, Report a Problem, Diagnostic Log), each closing the sheet for its own."
+  },
+  {
+    "id": 5483,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the bar folds its keys to their glyphs in a narrow window, as the app's",
+    "detail": "The bar measures itself with every word, in the interface's face: the centre between its two sides, the wider side taken twice. In a window narrower than that, every bar key shows its glyph alone and the rules between the groups give way to the gaps, as the app's compact bar does; the keycaps keep their legends. A size step resizes the window for the flows."
   }
 ]

@@ -81,6 +81,7 @@ impl Studio {
             },
         });
         state["settings_page"] = self.settings_page.into();
+        state["bar_key"] = crate::geom::get("paste-all").map(|b| f32::from(b.size.width)).into();
         state["loupe"] = loupe;
         let presets: Vec<String> = self.kept_presets().into_iter().map(|k| k.name).collect();
         let quality = self.export_kept().jpeg_quality;
