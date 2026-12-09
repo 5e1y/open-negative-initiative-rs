@@ -65,6 +65,9 @@ pub struct Studio {
     /// Whether the editor shows, else the gallery.
     pub editing: bool,
     pub tiles: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
+    /// Edit Together's thread and the frames it drew.
+    pub sheet: crate::together::Sheet,
+    pub sheet_frames: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
     pub drawer: crate::gallery::Drawer,
     /// The gallery's columns, a rung of `oni_app::gallery::COLUMN_STEPS`.
     pub columns: usize,
@@ -108,6 +111,9 @@ impl Studio {
     pub fn offer(&self) {
         if !self.editing {
             return;
+        }
+        if self.together() {
+            return self.ask_sheet();
         }
         // A frame's mode shows the photo whole under the frame it moves.
         let mut settings = self.previewed();
@@ -178,6 +184,7 @@ impl Studio {
     /// The photo at `index` opened, each automation laying what it lays as a photo opens on what is kept for it, those
     /// waiting on a reading read off the interface thread and laid as they land.
     pub fn open(&mut self, cx: &mut Context<Self>) {
+        self.leave_together();
         self.photo_folds.clear();
         self.chosen.clear();
         self.lay_split(None, cx);

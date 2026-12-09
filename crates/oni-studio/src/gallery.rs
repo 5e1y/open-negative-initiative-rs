@@ -96,7 +96,7 @@ impl Drawer {
 }
 
 /// RGBA bytes as GPUI's image, which it holds in B, G, R, A order.
-fn picture(mut rgba: Vec<u8>, w: usize, h: usize) -> Option<Arc<RenderImage>> {
+pub(crate) fn picture(mut rgba: Vec<u8>, w: usize, h: usize) -> Option<Arc<RenderImage>> {
     for p in rgba.chunks_exact_mut(4) {
         p.swap(0, 2);
     }
@@ -177,6 +177,7 @@ impl Studio {
         self.editing = true;
         self.viewport.next_photo(false);
         self.open(cx);
+        self.join_selection(cx);
     }
 
     /// Back to the gallery, the photo's sidecar written and its tile drawn again first.
@@ -185,6 +186,7 @@ impl Studio {
             return;
         }
         self.store.close();
+        self.leave_together();
         self.lay_split(None, cx);
         self.editing = false;
         self.selected = BTreeSet::from([self.index]);
@@ -196,7 +198,10 @@ impl Studio {
 
     /// A tile landed, shown.
     pub fn tile_landed(&mut self, (path, tile): Tile, cx: &mut Context<Self>) {
-        self.tiles.insert(path, tile);
+        // GPUI's atlas keeps a picture until it is let go.
+        if let Some(old) = self.tiles.insert(path, tile) {
+            cx.drop_image(old, None);
+        }
         cx.notify();
     }
 

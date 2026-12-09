@@ -164,6 +164,7 @@ impl Studio {
             .children(self.brush_marks(cx))
             .children(self.found_rings(cx))
             .children(self.loupe(cx))
+            .children(self.sheet_view())
             .on_hover(cx.listener(|this, over: &bool, _w, cx| {
                 if !*over {
                     this.pointer = None;
@@ -240,6 +241,8 @@ pub fn run() {
         let renderer = Renderer::start(Folders { support: support.clone(), patches }, landed_tx);
         let (tiles_tx, mut tiles_rx) = futures::channel::mpsc::unbounded();
         let drawer = Drawer::start(renderer.engine.clone(), support.clone(), tiles_tx);
+        let (sheet_tx, mut sheet_rx) = futures::channel::mpsc::unbounded();
+        let sheet = crate::together::Sheet::start(renderer.engine.clone(), sheet_tx);
         for p in &paths {
             drawer.ask(p);
         }
@@ -283,6 +286,14 @@ pub fn run() {
                 cx.spawn(async move |studio, cx| {
                     while let Some(t) = tiles_rx.next().await {
                         if studio.update(cx, |s, cx| s.tile_landed(t, cx)).is_err() {
+                            break;
+                        }
+                    }
+                })
+                .detach();
+                cx.spawn(async move |studio, cx| {
+                    while let Some(f) = sheet_rx.next().await {
+                        if studio.update(cx, |s, cx| s.frame_landed(f, cx)).is_err() {
                             break;
                         }
                     }
@@ -334,6 +345,8 @@ pub fn run() {
                     editing: false,
                     tiles: Default::default(),
                     drawer,
+                    sheet,
+                    sheet_frames: Default::default(),
                     columns: oni_app::gallery::kept_columns(&preferences),
                     armed: None,
                     changes: 0,

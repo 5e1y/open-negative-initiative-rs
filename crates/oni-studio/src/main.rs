@@ -70,6 +70,8 @@ mod comparing;
 #[cfg(target_os = "macos")]
 mod history;
 #[cfg(target_os = "macos")]
+mod together;
+#[cfg(target_os = "macos")]
 mod balancing;
 #[cfg(target_os = "macos")]
 mod shelf;

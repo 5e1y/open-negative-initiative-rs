@@ -17184,5 +17184,12 @@
     "status": "done",
     "title": "oni-studio: the history column, its versions pinned, pressed and compared",
     "detail": "The studio had no history column: the Edits key and View > Show the History now lay it beside the panel, as the app's: the pin keeps the state shown as a version or forgets the one it stands on, a version's key lays the photo on it, its cross under the hand forgets it, and the photo's edits follow newest on top, those an undo left greyed; a key pressed lays every photo its step wrote back on the state it left, ⌘ added compares the two on the split, the earlier on the before, and leaving Compare keeps the later. The version keys' rules (`letters`, `next_name`, `stands_on`) move to `oni_core::versions`, shared by the app and the studio. Seen live on A1: pinned at +2.5 EV, edited, a step pressed back on +2.5, Contrast's edit compared with V1 on the split, Escape leaving it."
+  },
+  {
+    "id": 5407,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Edit Together, the selection opened as one on a sheet",
+    "detail": "Several photos selected and opened now edit together, as the app's sheet holds them: the store reads the others' sidecars (`set_together`) and lays every step on all of them, writing each as the step lands, and the canvas gives way to a sheet five to a row in the roll's order, the open photo's name lit, each frame drawn through the whole pipeline at 1024 px on a thread and an engine of its own, the latest ask first and a frame unchanged never drawn again, the gallery's tile standing in until it lands; walking or going back leaves the group. A replaced tile or frame is let go of GPUI's atlas, which kept every one before. Seen live on A1 to A3: Exposure and Contrast written on the three sidecars, an undo taking them back on all three."
   }
 ]

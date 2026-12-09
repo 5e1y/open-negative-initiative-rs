@@ -1,0 +1,176 @@
+//! Edit Together: the photos selected opened as one, as the app's sheet holds them, five to a row in place of the
+//! canvas, the store laying every step on all of them; a thread of its own draws each frame, the latest ask first.
+
+use crate::eyes;
+use crate::gallery::picture;
+use crate::studio::Studio;
+use crate::theme::{self, c};
+use gpui::{AnyElement, Context, ObjectFit, RenderImage, StyledImage, div, img, prelude::*, px, relative};
+use oni_app::display::{Params, Screen};
+use oni_app::render::{self, Previews, Shared};
+use oni_settings::PipelineSettings;
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
+
+/// A frame drawn: its photo and its picture.
+pub type Drawn = (String, Arc<RenderImage>);
+
+/// The frames to draw, each on its settings.
+type Ask = Vec<(String, PipelineSettings)>;
+
+/// A frame's long side on the sheet and the frames a row, as the app's sheet lays them.
+const SIDE: usize = 1024;
+const COLUMNS: usize = 5;
+
+/// The interface's side of the sheet's thread: the latest ask waiting, an older one dropped.
+#[derive(Clone, Default)]
+pub struct Sheet {
+    slot: Arc<(Mutex<Option<Ask>>, Condvar)>,
+}
+
+impl Sheet {
+    /// Starts the thread drawing the frames once the canvas's engine exists, each sent on `landed`.
+    pub fn start(engine: Arc<OnceLock<Shared>>, landed: futures::channel::mpsc::UnboundedSender<Drawn>) -> Sheet {
+        let sheet = Sheet::default();
+        let slot = sheet.slot.clone();
+        let run = move || {
+            let editor = loop {
+                if let Some(e) = engine.get() {
+                    break e.clone();
+                }
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            };
+            // Its own engine on the canvas's device, as the tiles have.
+            let engine = editor.apart().unwrap_or(editor);
+            let previews = Arc::new(Mutex::new(Previews::default()));
+            let mut drawn: HashMap<String, PipelineSettings> = HashMap::new();
+            loop {
+                let ask = {
+                    let (held, ready) = &*slot;
+                    let mut held = held.lock().expect("sheet");
+                    while held.is_none() {
+                        held = ready.wait(held).expect("sheet");
+                    }
+                    held.take().expect("an ask")
+                };
+                for (path, settings) in ask {
+                    // A newer ask replaces what is left of this one.
+                    if slot.0.lock().is_ok_and(|s| s.is_some()) {
+                        break;
+                    }
+                    if drawn.get(&path) == Some(&settings) {
+                        continue;
+                    }
+                    match frame(&engine, &previews, &path, &settings) {
+                        Ok(pic) => {
+                            drawn.insert(path.clone(), settings);
+                            if landed.unbounded_send((path, pic)).is_err() {
+                                return;
+                            }
+                        }
+                        Err(e) => eprintln!("oni-studio: a frame together: {}", eyes::said(&e)),
+                    }
+                }
+            }
+        };
+        if let Err(e) = std::thread::Builder::new().name("together".into()).spawn(run) {
+            eprintln!("oni-studio: no thread for the sheet: {e}");
+        }
+        sheet
+    }
+
+    fn ask(&self, frames: Ask) {
+        let (held, ready) = &*self.slot;
+        if let Ok(mut held) = held.lock() {
+            *held = Some(frames);
+            ready.notify_one();
+        }
+    }
+}
+
+/// One frame through the whole pipeline at `SIDE`, its decode kept for the next ask.
+fn frame(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, settings: &PipelineSettings) -> Result<Arc<RenderImage>, String> {
+    let reading = render::Reading::of(settings);
+    let known = previews.lock().map_err(|e| e.to_string())?.get(path, &reading);
+    let negative = match known {
+        Some(n) => n,
+        None => {
+            let n = Arc::new(engine.prepare(render::decode_for(Path::new(path), reading.clone(), render::PREVIEW_SIDE)?)?);
+            previews.lock().map_err(|e| e.to_string())?.insert(path.to_string(), reading, n.clone());
+            n
+        }
+    };
+    let linear = engine.lock().map_err(|e| e.to_string())?.render(&negative, settings, Some(SIDE))?;
+    let (w, h) = (linear.width, linear.height);
+    let rgba = render::encoded(&linear, &Params::new(Screen::DisplayP3, w as u32, h as u32, 1), 1);
+    picture(rgba, w, h).ok_or_else(|| "a frame not laid".to_string())
+}
+
+impl Studio {
+    pub fn together(&self) -> bool {
+        !self.store.together().is_empty()
+    }
+
+    /// The selection edited together around the open photo, two photos or more; the store reads the others' sidecars.
+    pub fn join_selection(&mut self, cx: &mut Context<Self>) {
+        let open = self.path().to_string();
+        let others: Vec<String> = self.selected.iter().map(|&i| self.paths[i].clone()).filter(|p| *p != open).collect();
+        if others.is_empty() || !self.selected.contains(&self.index) {
+            return;
+        }
+        if self.store.set_together(others) {
+            self.ask_sheet();
+        }
+        cx.notify();
+    }
+
+    /// The open photo alone again.
+    pub fn leave_together(&mut self) {
+        if self.together() {
+            self.store.set_together(Vec::new());
+        }
+    }
+
+    /// Every frame together asked on the settings it shows, the open one's preview included, in the roll's order.
+    pub fn ask_sheet(&self) {
+        let mut frames: Ask = self.store.together_live();
+        frames.push((self.path().to_string(), self.previewed()));
+        let at = |p: &String| self.paths.iter().position(|q| q == p).unwrap_or(usize::MAX);
+        frames.sort_by_key(|(p, _)| at(p));
+        self.sheet.ask(frames);
+    }
+
+    /// A frame drawn, laid on the sheet, the picture it replaces let go.
+    pub fn frame_landed(&mut self, (path, pic): Drawn, cx: &mut Context<Self>) {
+        if let Some(old) = self.sheet_frames.insert(path, pic) {
+            cx.drop_image(old, None);
+        }
+        cx.notify();
+    }
+
+    /// The sheet: every frame together in the roll's order, its name under it, the open one's lit.
+    pub fn sheet_view(&self) -> Option<AnyElement> {
+        if !self.together() {
+            return None;
+        }
+        let open = self.path();
+        let mut frames: Vec<&String> = self.store.together().iter().chain([&self.paths[self.index]]).collect();
+        frames.sort_by_key(|p| self.paths.iter().position(|q| q == *p));
+        let columns = frames.len().min(COLUMNS);
+        let sheet = div().id("sheet").absolute().inset_0().overflow_y_scroll().bg(c(theme::CANVAS)).p(px(theme::SPACE_MD));
+        let mut sheet = sheet.flex().flex_wrap().content_center().items_center();
+        for path in frames {
+            let name = Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            // The gallery's tile stands in until the frame is drawn.
+            let shown = self.sheet_frames.get(path).or_else(|| self.tiles.get(path));
+            let ratio = |p: &Arc<RenderImage>| p.size(0).width.0 as f32 / p.size(0).height.0.max(1) as f32;
+            let picture = shown.map(|p| div().w_full().aspect_ratio(ratio(p)).child(img(p.clone()).size_full().object_fit(ObjectFit::Contain)));
+            let ink = if path == open { theme::ACCENT } else { theme::TEXT_SECONDARY };
+            let label = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(ink)).child(name);
+            let cell = div().w(relative(1.0 / columns as f32)).p(px(theme::SPACE_SM)).flex().flex_col().items_center().gap(px(theme::SPACE_XS));
+            sheet = sheet.child(cell.children(picture).child(label));
+        }
+        Some(sheet.into_any_element())
+    }
+}
