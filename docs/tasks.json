@@ -17310,5 +17310,12 @@
     "status": "done",
     "title": "oni-studio: Copy Crop, Paste Crop and Paste Crop to Roll atop the Crop tab, as the app's",
     "detail": "The Crop tab opens on the app's three keys: Copy Crop takes the open photo's framing whole (frame, ratio, angle, turns, mirrors, measuring window, the store's own `copy_framing`), Paste Crop lays it on the open photo or the gallery's selection and Paste Crop to Roll on the open photo and every photo prepared with its roll, one step through the store's `paste_framing`, the open photo's frame fitted inside its own scan; the roll's paste says how many photos it reached in the app's words, each photo reached drawn again. The paste keys stand dimmed until a crop is copied (`EditorStore::has_copied_framing`). Scripted on three NEFs: 1:1 chosen on A1, copied, A2 pasted, then the roll: A1, A2 and A3 all hold a 1:1 frame and A1's mirror, A2 shown square."
+  },
+  {
+    "id": 5425,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Edit Presets…, Import Presets…, Paste Preset Code and Show Presets Folder, as the app's",
+    "detail": "The Settings menu gains the app's preset items. Edit Presets… opens the app's sheet: the shelf's presets listed with their monogram, tint and what they carry, the one picked edited on the right (name and description fields, the eight colours, the white balance's three choices and every Carries box in the app's two columns), each change written in place through `presets::save` and the list read again with the same preset kept picked; leaving a preset or Done writes what its fields hold. Its foot keeps Delete (asked first, in the app's words, its files to the Trash, its neighbour picked), Duplicate, Share… (the save panel), Copy Preset Code and Done; a click outside or Escape closes it. Import Presets…, Paste Preset Code and Show Presets Folder take the app's paths and words (`presets::importing`, `adopting`, `from_share_code`). Scripted on a copy of seven presets: a row picked, renamed, recoloured, Colour and Automatic WB carried, duplicated, Delete asked; the file renamed in place, its tint and rows written. Two steps, `presets` and `preset-name <name>`, drive it."
   }
 ]

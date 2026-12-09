@@ -147,6 +147,7 @@ impl Render for Studio {
             .children(self.settings_sheet(cx))
             .children(self.export_sheet_view(cx))
             .children(self.papers_view(cx))
+            .children(self.presets_editor_view(window, cx))
             .children(self.welcome_view(window.viewport_size(), cx))
             .children(self.wrapped_view(window.viewport_size(), cx))
     }

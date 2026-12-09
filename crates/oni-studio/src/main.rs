@@ -74,6 +74,8 @@ mod folder;
 mod menus;
 #[cfg(target_os = "macos")]
 mod prepared_roll;
+mod presets_editor;
+mod presets_view;
 #[cfg(target_os = "macos")]
 mod rolling;
 #[cfg(target_os = "macos")]

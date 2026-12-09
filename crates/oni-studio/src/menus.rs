@@ -12,7 +12,8 @@ actions!(
     studio,
     [
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
-        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare, History, Welcome
+        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare, History, Welcome,
+        SavePreset, EditPresets, ImportPresets, PastePresetCode, ShowPresetsFolder
     ]
 );
 
@@ -117,7 +118,14 @@ pub fn lay(cx: &App, t: &Titles) {
         ]),
         menu(tr("Labels"), vec![item(tr("None"), NoMedal), item(tr("Gold"), Gold), item(tr("Silver"), Silver), item(tr("Bronze"), Bronze), sep(), MenuItem::action(filtered, Filter)]),
         menu(tr("Rolls"), vec![item(tr("Prepare the Roll…"), PrepareRoll), item(tr("Reset the Roll…"), ResetRoll), item(roll, NewRoll)]),
-        menu(tr("Settings"), vec![item(tr("Copy Settings…"), CopySettings), item(paste, PasteSettings), item(tr("Paste to Roll"), PasteToRoll)]),
+        menu(tr("Settings"), vec![item(tr("Copy Settings…"), CopySettings), item(paste, PasteSettings), item(tr("Paste to Roll"), PasteToRoll),
+            sep(),
+            item(tr("Save as Preset…"), SavePreset),
+            item(tr("Edit Presets…"), EditPresets),
+            item(tr("Import Presets…"), ImportPresets),
+            item(tr("Paste Preset Code"), PastePresetCode),
+            item(tr("Show Presets Folder"), ShowPresetsFolder),
+        ]),
         menu(tr("Help"), vec![item(tr("Welcome"), Welcome)]),
     ]);
 }
@@ -158,6 +166,11 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Restore, _w, cx| this.restore(cx)))
             .on_action(cx.listener(|this, _: &ToggleTrash, _w, cx| this.toggle_trash(cx)))
             .on_action(cx.listener(|this, _: &OpenSettings, _w, cx| this.toggle_settings(cx)))
+            .on_action(cx.listener(|this, _: &SavePreset, _w, cx| this.save_preset(cx)))
+            .on_action(cx.listener(|this, _: &EditPresets, _w, cx| this.open_presets_editor(cx)))
+            .on_action(cx.listener(|this, _: &ImportPresets, _w, cx| this.import_presets(cx)))
+            .on_action(cx.listener(|this, _: &PastePresetCode, _w, cx| this.paste_preset_code(cx)))
+            .on_action(cx.listener(|this, _: &ShowPresetsFolder, _w, _cx| this.show_presets_folder()))
             .on_action(cx.listener(|this, _: &CopySettings, _w, _cx| this.copy_settings()))
             .on_action(cx.listener(|this, _: &PasteSettings, window, cx| this.paste_settings(window, cx)))
             .on_action(cx.listener(|this, _: &SelectAll, _w, cx| if !this.editing { this.select_all(cx) }))

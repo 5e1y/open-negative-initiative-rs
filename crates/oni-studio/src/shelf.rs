@@ -18,16 +18,18 @@ use std::path::Path;
 pub struct Shelf {
     pub held: Vec<Preset>,
     pub hovered: Option<usize>,
+    /// Edit Presets… while it is open.
+    pub editor: Option<crate::presets_editor::Editor>,
 }
 
 impl Shelf {
     pub fn load(support: &Path) -> Shelf {
-        Shelf { held: presets::load_shelf(support), hovered: None }
+        Shelf { held: presets::load_shelf(support), hovered: None, editor: None }
     }
 }
 
 /// A card's face and ink: its tint, and the ink its tint reads in.
-fn tinted(tint: Tint) -> (Rgba, u32) {
+pub fn tinted(tint: Tint) -> (Rgba, u32) {
     let [r, g, b] = tint.components().map(|v| v as f32);
     (Rgba { r, g, b, a: 1.0 }, if tint.wants_dark_ink() { theme::MEDAL_INK } else { theme::SELECTED })
 }
