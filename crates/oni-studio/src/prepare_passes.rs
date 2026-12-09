@@ -37,7 +37,8 @@ impl Studio {
     fn grouping(&self) -> Option<Grouping> {
         let passes = self.capture() == Capture::RgbPasses && self.prepare.film != ConversionMode::Digital;
         passes.then(|| {
-            let files: Vec<_> = self.roll_files().into_iter().map(|p| (p, None)).collect();
+            let captured = |p: &String| self.prepare.digitised.captured.get(p).cloned().flatten();
+            let files: Vec<_> = self.roll_files().into_iter().map(|p| (captured(&p), p)).map(|(at, p)| (p, at)).collect();
             rgb_passes::grouped(&files, self.pass_order(), self.prepare.digitised.offset)
         })
     }
@@ -60,6 +61,7 @@ impl Studio {
 
     /// The first triplet's files read alone off this thread; the order their light fits is laid while the hand moved none.
     pub fn read_pass_order(&mut self, cx: &mut Context<Self>) {
+        self.read_captures(cx);
         let Some(first) = self.grouping().and_then(|g| g.frames.into_iter().next()) else { return };
         let folder = oni_library::paths::parent(&first.lead);
         let asked = self.pass_order();
@@ -74,6 +76,28 @@ impl Studio {
                     this.prepare.digitised.order = Some(order);
                     cx.notify();
                 }
+            });
+        })
+        .detach();
+    }
+
+    /// The capture time of each roll file not read yet, read off this thread.
+    fn read_captures(&mut self, cx: &mut Context<Self>) {
+        let captured = &mut self.prepare.digitised.captured;
+        let files: Vec<String> = self.paths.iter().filter(|p| !captured.contains_key(*p)).cloned().collect();
+        if files.is_empty() {
+            return;
+        }
+        captured.extend(files.iter().map(|f| (f.clone(), None)));
+        let (tx, rx) = futures::channel::oneshot::channel();
+        let at = |f: &str| oni_library::relink::stamp(std::path::Path::new(f)).and_then(|s| s.captured_at);
+        let read = move || files.into_iter().map(move |f| (at(&f), f));
+        let _ = std::thread::Builder::new().name("captures".into()).spawn(move || drop(tx.send(read().collect::<Vec<_>>())));
+        cx.spawn(async move |this, cx| {
+            let Ok(read) = rx.await else { return };
+            let _ = this.update(cx, |this, cx| {
+                this.prepare.digitised.captured.extend(read.into_iter().map(|(d, f)| (f, d)));
+                cx.notify();
             });
         })
         .detach();

@@ -25,6 +25,8 @@ pub struct Digitised {
     /// RGB Passes' order and the files skipped before the first triplet, from 0 to 2.
     pub order: Option<oni_settings::frame::PassOrder>,
     pub offset: usize,
+    /// Each roll file's capture time once read, which says a triplet whose passes lie further apart than the frames.
+    pub captured: std::collections::HashMap<String, Option<oni_settings::Date>>,
 }
 
 /// One choice of a row of segments, lit when it is the one held.

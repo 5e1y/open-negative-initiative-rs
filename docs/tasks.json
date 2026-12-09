@@ -17170,5 +17170,12 @@
     "status": "done",
     "title": "oni-studio: Flat-field Apply to Selection",
     "detail": "The Film tab's Flat-field block gains Apply to Selection while the flat-field is on and the gallery's selection holds other photos than the open one: `EditorStore::apply_flat_field` writes the open photo's flat-field on them as one step, rewritten off the interface thread; the parked rewrites of a gesture on several photos now run through one `parked_off`, the balance's included. Step `flat-apply`. Seen live: A1's flat-field turned on and applied, A2 and A3 carry it."
+  },
+  {
+    "id": 5405,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: RGB Passes reads the capture times, so a stretched triplet is said",
+    "detail": "Prepare's RGB Passes grouped the files with no capture time, so the remark never said a frame whose passes lie further apart than the frames do: each folder file's capture time is now read once off the interface thread as RGB Passes is picked or shifted (`relink::stamp`, its fragments' print kept), held in the Prepare step and handed to `rgb_passes::grouped`. Seen live on seven roll #8 copies: the remark says the files left out and the two frames whose passes lie further apart."
   }
 ]
