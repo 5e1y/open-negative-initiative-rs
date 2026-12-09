@@ -1,6 +1,6 @@
 //! The window: the bar, the canvas and the panel, and the app that opens it on a roll.
 
-use crate::canvas::{CanvasView, Renderer};
+use crate::canvas::{CanvasView, Folders, Renderer};
 use crate::histogram::HistogramView;
 use crate::studio::{self, Studio};
 use crate::theme::{self, c};
@@ -139,7 +139,8 @@ pub fn run() {
     let paths = photos(&roll);
     assert!(!paths.is_empty(), "the folder holds no photo");
     let support = folder("ONI_SUPPORT", "support");
-    oni_app::measuring::set_folders(&support, Some(folder("ONI_CACHES", "caches")));
+    let patches = oni_app::patches::instance(&folder("ONI_CACHES", "caches"), &support);
+    oni_app::measuring::set_folders(&support, Some(patches.clone()));
     let preferences = oni_app::preferences::Preferences::load(&support);
     preferences.auto_modes().make_current();
     oni_i18n::set(oni_app::language::resolved(oni_app::language::chosen(&preferences)));
@@ -155,7 +156,7 @@ pub fn run() {
         ];
         cx.text_system().add_fonts(fonts).expect("ONI Sans");
         let (landed_tx, mut landed_rx) = futures::channel::mpsc::unbounded();
-        let renderer = Renderer::start(landed_tx);
+        let renderer = Renderer::start(Folders { support: support.clone(), patches }, landed_tx);
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds { origin: point(px(0.0), px(0.0)), size: size(px(1600.0), px(1000.0)) })),
             titlebar: Some(TitlebarOptions { title: Some("ONI".into()), appears_transparent: true, traffic_light_position: Some(point(px(18.0), px(16.0))) }),

@@ -14,8 +14,11 @@ use oni_app::display::{self, Params, Screen};
 use oni_app::render::{self, Device, Engine, Negative, Reading, View};
 use oni_app::viewport::{self, Viewport};
 use oni_settings::PipelineSettings;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
+
+mod behind;
+use behind::{Behind, Latest, Whole, whole_of};
 
 /// A CoreVideo buffer handed between the render thread and the interface; CoreVideo's retains are thread-safe.
 #[derive(Clone)]
@@ -43,6 +46,13 @@ pub struct Landed {
     pub histogram: Option<oni_measure::histogram::Histogram>,
 }
 
+/// Where the engine reads the custom flat-field masks and the dust patches: the instance's own, as the app's.
+#[derive(Clone)]
+pub struct Folders {
+    pub support: PathBuf,
+    pub patches: PathBuf,
+}
+
 /// The latest job waiting, one at a time: a render in flight, the latest behind it, every older one dropped.
 #[derive(Default)]
 struct Slot {
@@ -59,13 +69,13 @@ pub struct Renderer {
 
 impl Renderer {
     /// Starts the render thread; each render landed is sent on `landed`, each failure on `failed`.
-    pub fn start(landed: futures::channel::mpsc::UnboundedSender<Result<Landed, String>>) -> Renderer {
+    pub fn start(folders: Folders, landed: futures::channel::mpsc::UnboundedSender<Result<Landed, String>>) -> Renderer {
         let slot = Arc::new(Slot::default());
         let thread_slot = slot.clone();
         std::thread::Builder::new()
             .name("canvas".into())
             .spawn(move || {
-                let mut gpu = match Gpu::open() {
+                let mut gpu = match Gpu::open(folders) {
                     Ok(gpu) => gpu,
                     Err(e) => {
                         let _ = landed.unbounded_send(Err(e));
@@ -85,13 +95,7 @@ impl Renderer {
                     if landed.unbounded_send(rendered.map(|(l, _)| l)).is_err() {
                         return;
                     }
-                    // A view past the preview's pixels shows it stretched until the full resolution is built, then again.
-                    if short && thread_slot.job.lock().expect("slot").is_none() {
-                        let again = gpu.build_whole(&job).and_then(|()| gpu.render(seq, &job)).map(|(l, _)| l);
-                        if landed.unbounded_send(again).is_err() {
-                            return;
-                        }
-                    }
+                    gpu.behind(Latest { seq, job, short }, &thread_slot);
                 }
             })
             .expect("canvas thread");
@@ -125,8 +129,10 @@ struct Gpu {
     engine: render::Shared,
     display: display::Gpu,
     open: Option<(String, Reading, Arc<Negative>)>,
-    /// The open photo's full resolution once a view reads past its preview, by the reading it was decoded under.
-    whole: Option<(String, Reading, oni_graph::Source)>,
+    /// The open photo's full resolution once a view reads past its preview or a stroke wants its patch, by its reading.
+    whole: Whole,
+    patches: PathBuf,
+    behind: Behind,
     ring: Vec<Target>,
     ring_size: (u32, u32),
     next: usize,
@@ -134,15 +140,21 @@ struct Gpu {
 }
 
 impl Gpu {
-    fn open() -> Result<Gpu, String> {
+    fn open(folders: Folders) -> Result<Gpu, String> {
         let device = Device::open()?;
         let engine = Engine::shared(&device);
+        {
+            let mut e = engine.lock()?;
+            e.support = Some(folders.support);
+            e.caches = Some(folders.patches.clone());
+        }
         // Every kernel compiled ahead of the hand, one variant at a time behind the renders: Metal builds a pipeline at its
         // first dispatch, which a first notch would otherwise wait on.
         let warm = engine.clone();
         std::thread::Builder::new().name("prewarm".into()).spawn(move || warm.prewarm()).map_err(|e| e.to_string())?;
         let display = display::Gpu::writing(&device.device, wgpu::TextureFormat::Bgra8Unorm);
-        Ok(Gpu { device, engine, display, open: None, whole: None, ring: Vec::new(), ring_size: (0, 0), next: 0, counted: None })
+        let (whole, behind) = (Arc::default(), Behind::default());
+        Ok(Gpu { device, engine, display, open: None, whole, patches: folders.patches, behind, ring: Vec::new(), ring_size: (0, 0), next: 0, counted: None })
     }
 
     /// The photo decoded and laid on the GPU once, kept while the jobs name it under the same reading.
@@ -165,7 +177,7 @@ impl Gpu {
     fn render(&mut self, seq: u64, job: &Job) -> Result<(Landed, bool), String> {
         let negative = self.negative(job)?;
         let reading = Reading::of(&job.settings);
-        let whole = self.whole.as_ref().filter(|(p, r, _)| *p == job.path && *r == reading).map(|(.., w)| w.clone());
+        let whole = whole_of(&self.whole, &job.path, &reading);
         let size = (f64::from(job.size.0), f64::from(job.size.1));
         let view = View { viewport: job.viewport, size, full: whole.clone(), coarse: false };
         let (source, placed) = self.engine.lock()?.resident(&negative, &job.settings, Some(&view))?;
@@ -187,15 +199,6 @@ impl Gpu {
         let ratio = f64::from(negative.size().0) / negative.full_width;
         let short = whole.is_none() && viewport::enlarged(job.viewport.effective_scale(p.full, size), ratio, p.at_full_resolution);
         Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, histogram }, short))
-    }
-
-    /// The job's photo decoded whole and laid on the GPU, kept while its jobs name it under the same reading.
-    fn build_whole(&mut self, job: &Job) -> Result<(), String> {
-        let reading = Reading::of(&job.settings);
-        let decoded = render::decode_full(Path::new(&job.path), reading.clone())?;
-        let whole = self.engine.lock()?.full(decoded)?;
-        self.whole = Some((job.path.clone(), reading, whole));
-        Ok(())
     }
 
     /// The next of three targets of `size`: one shown, one perhaps still read by a frame in flight, one written.

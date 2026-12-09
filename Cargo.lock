@@ -6555,6 +6555,7 @@ dependencies = [
  "oni-i18n",
  "oni-measure",
  "oni-params",
+ "oni-pipeline",
  "oni-settings",
  "png",
  "raw-window-handle",

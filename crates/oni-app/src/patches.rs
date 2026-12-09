@@ -12,7 +12,7 @@ pub fn caches() -> PathBuf {
 
 /// The folder under `caches` of the instance holding `support`, named by the path's FNV-1a hash,
 /// which names no folder of the person's.
-fn instance(caches: &Path, support: &Path) -> PathBuf {
+pub fn instance(caches: &Path, support: &Path) -> PathBuf {
     let hash = support.as_os_str().as_encoded_bytes().iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
     caches.join("Instances").join(format!("{hash:016x}"))
 }

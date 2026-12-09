@@ -16841,5 +16841,12 @@
     "status": "done",
     "title": "oni-studio: the histogram, the kernels compiled ahead and the panel in the person's language",
     "detail": "The render thread counts the picture on the GPU with the app's display kernel (display::Gpu::count) at 30 fps at most, on a render holding the whole picture, and the panel draws it over its tabs as the app traces it (oni_app::histogram::Tracer). The engine's kernels are compiled ahead on a thread of their own (render::Shared::prewarm), as the app's starter does: before, a first notch waited on Metal building its pipelines. The panel speaks Settings' language, else the system's (oni_app::language), through the app's catalogues. Measured with ONI_STUDIO_STEPS sweeps on roll #8 at fit, dev profile, once the kernels are built: 59 to 61 renders for 61 steps at 120 Hz, 10 ms apart, worst 16 ms, the last landing 3 to 9 ms after the last step."
+  },
+  {
+    "id": 5358,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: dust patches laid and made, the full resolution built behind the renders",
+    "detail": "The studio's engine reads the custom flat-field masks and the dust patches from the instance's own folders, as the app's (oni_app::patches::instance, now public). A worker behind the render thread builds the full resolution when a view reads past the preview or a stroke lacks its patch, makes each missing patch on it (oni_app::heal::ensure, under the settings the photo holds before each) and asks the latest render again: before, the full decode ran on the render thread and held every render behind it for 4 s on a 47 MP RW2, the opening's balance included. Checked on a copy of P1072734 (five strokes): the five patches made, the hair gone from the render, the balance landing within a second."
   }
 ]
