@@ -265,6 +265,7 @@ pub fn run() {
                 let focus = cx.focus_handle();
                 window.focus(&focus, cx);
                 let store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
+                let medals = crate::medals::read(&paths);
                 let mut studio = Studio {
                     store,
                     paths,
@@ -300,6 +301,7 @@ pub fn run() {
                     support: support.clone(),
                     selected: std::collections::BTreeSet::from([0]),
                     exporting: None,
+                    medals,
                     apart: std::sync::Arc::default(),
                 };
                 // The open photo's last edits written as the window closes or the app quits.

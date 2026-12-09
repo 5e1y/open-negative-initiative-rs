@@ -1,0 +1,80 @@
+//! The podium: keys 0 to 3 lay a medal on the open photo or on the gallery's selection, one step of the history, and
+//! each tile wears its own.
+
+use crate::studio::Studio;
+use crate::theme::{self, c};
+use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, px};
+use oni_library::journal::{Kind, medal_detail};
+use oni_settings::Medal;
+use std::collections::HashMap;
+use std::path::Path;
+
+/// Each photo's medal as its sidecar holds it.
+pub fn read(paths: &[String]) -> HashMap<String, Medal> {
+    let label = |p: &Path| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).map(|l| l.label).unwrap_or_default();
+    paths.iter().map(|p| (p.clone(), label(Path::new(p)))).collect()
+}
+
+/// The medal a key lays, the menu's: 0 takes it off, 1 gold, 2 silver, 3 bronze.
+pub fn of_key(key: &str) -> Option<Medal> {
+    match key {
+        "0" => Some(Medal::None),
+        "1" => Some(Medal::Gold),
+        "2" => Some(Medal::Silver),
+        "3" => Some(Medal::Bronze),
+        _ => None,
+    }
+}
+
+/// Its podium place, the figure struck on it: gold 1, silver 2, bronze 3.
+fn place(medal: Medal) -> Option<usize> {
+    match medal {
+        Medal::None => None,
+        Medal::Gold => Some(1),
+        Medal::Silver => Some(2),
+        Medal::Bronze => Some(3),
+    }
+}
+
+/// A tile's medal at its foot, none without one.
+pub fn badge(medal: Medal) -> Option<Div> {
+    let at = place(medal)?;
+    let face = div().size(px(theme::MEDAL_SIZE)).rounded_full().bg(c(theme::MEDALS[at])).flex().items_center().justify_center();
+    let figure = div().text_size(px(theme::MEDAL_SIZE * theme::MEDAL_FIGURE)).font_weight(FontWeight::BOLD).text_color(c(theme::MEDAL_INK));
+    Some(div().absolute().left(px(theme::SPACE_SM)).bottom(px(theme::SPACE_SM)).child(face.child(figure.child(at.to_string()))))
+}
+
+impl Studio {
+    /// The medal on the open photo, or on every photo the gallery selects.
+    pub fn lay_medal(&mut self, medal: Medal, cx: &mut Context<Self>) {
+        let targets: Vec<String> = if self.editing { vec![self.path().to_string()] } else { self.selected.iter().map(|&i| self.paths[i].clone()).collect() };
+        let written = self.store.lay_medal(&targets, medal);
+        self.notice = self.store.failure.take().or(self.notice.take());
+        for path in written {
+            self.journal_note(Kind::Medal, Some(&path), medal_detail(medal), 0);
+            self.medals.insert(path, medal);
+        }
+        cx.notify();
+    }
+
+    /// The open photo's medal read again, an Undo in the editor having maybe taken one back.
+    pub fn medal_reread(&mut self) {
+        let path = self.path().to_string();
+        let medal = read(std::slice::from_ref(&path)).remove(&path).unwrap_or_default();
+        self.medals.insert(path, medal);
+    }
+
+    /// The gallery's Undo and Redo, on the history the editor shares: the medals read again, each tile it reached
+    /// drawn again.
+    pub fn gallery_step(&mut self, undo: bool, cx: &mut Context<Self>) {
+        if undo { self.store.undo() } else { self.store.redo() };
+        self.notice = self.store.failure.take().or(self.notice.take());
+        let history = self.store.history();
+        let touched = if undo { history.redo_paths() } else { history.undo_paths() };
+        for path in touched {
+            self.drawer.ask_first(&path);
+        }
+        self.medals = read(&self.paths);
+        cx.notify();
+    }
+}

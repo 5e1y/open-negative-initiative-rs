@@ -103,15 +103,6 @@ struct Story {
     owed: std::collections::HashSet<(usize, usize)>,
 }
 
-fn medal_rank(medal: Medal) -> u16 {
-    match medal {
-        Medal::None => 0,
-        Medal::Bronze => 1,
-        Medal::Silver => 2,
-        Medal::Gold => 3,
-    }
-}
-
 /// The year's journal in `support`; a bench drags the owner's real roll, so its gestures go to a
 /// scratch journal instead, as Swift's checks write under a stand-in folder.
 pub(super) fn journal_in(support: &std::path::Path) -> std::sync::Arc<Journal> {
@@ -160,7 +151,7 @@ impl Ctl {
 
     pub(super) fn journal_medal(&self, paths: &[String], medal: Medal) {
         for path in paths {
-            self.note(Kind::Medal, Some(path), medal_rank(medal), 0, None);
+            self.note(Kind::Medal, Some(path), oni_library::journal::medal_detail(medal), 0, None);
         }
     }
 

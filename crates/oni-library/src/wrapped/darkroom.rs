@@ -8,7 +8,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 pub const SESSION_BREAK: u32 = 600;
 
 /// `Medal::Gold`'s rank, the detail a gold medal's record carries.
-pub const GOLD: u16 = 3;
+pub const GOLD: u16 = crate::journal::medal_detail(oni_settings::Medal::Gold);
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Darkroom {

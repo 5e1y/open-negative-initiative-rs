@@ -5,8 +5,9 @@
 //! points), `choose <label>`, `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in
 //! fractions of the frame shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`,
 //! `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on
-//! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `prepare <negative|positive|bw|digital>`,
-//! `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`, `undo`, `redo` (the
+//! gallery's), `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for
+//! `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -39,6 +40,8 @@ pub enum Step {
     Stock(String),
     Stocks,
     StopExport,
+    Medal(String),
+    History(bool),
     Arm(String),
     Gesture(Vec<(f64, f64)>),
     Point(f32, f32),
@@ -85,6 +88,9 @@ fn read(text: &str) -> Option<Step> {
         ["stock", id] => Some(Step::Stock(id.to_string())),
         ["stocks"] => Some(Step::Stocks),
         ["stop-export"] => Some(Step::StopExport),
+        ["medal", n] => Some(Step::Medal(n.to_string())),
+        ["undo"] => Some(Step::History(true)),
+        ["redo"] => Some(Step::History(false)),
         ["prepare", film] => {
             use oni_settings::ConversionMode::*;
             [("negative", Negative), ("positive", Positive), ("bw", Monochrome), ("digital", Digital)].into_iter().find(|(n, _)| n == film).map(|(_, f)| Step::Prepare(f))
@@ -155,6 +161,12 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                         s.release_frame(cx);
                     }
                 });
+            }
+            Step::Medal(n) => {
+                let _ = studio.update(cx, |s, cx| crate::medals::of_key(&n).map(|m| s.lay_medal(m, cx)));
+            }
+            Step::History(undo) => {
+                let _ = studio.update(cx, |s, cx| s.gallery_step(undo, cx));
             }
             Step::StopExport => {
                 let _ = studio.update(cx, |s, _| s.exporting.as_ref().map(|stop| stop.store(true, std::sync::atomic::Ordering::Relaxed)));

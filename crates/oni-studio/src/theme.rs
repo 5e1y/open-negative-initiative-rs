@@ -52,6 +52,11 @@ pub fn radius_track() -> Pixels {
 }
 
 pub const SPACE_XS: f32 = 4.0;
+/// A medal's face by podium place, none, gold, silver and bronze, its figure struck in `MEDAL_INK` at `MEDAL_FIGURE`.
+pub const MEDALS: [u32; 4] = [0x00000000, 0xdba640ff, 0xb3b8bfff, 0xb36630ff];
+pub const MEDAL_INK: u32 = 0x1a1206ff;
+pub const MEDAL_SIZE: f32 = 16.0;
+pub const MEDAL_FIGURE: f32 = 0.6;
 pub const SPACE_SM: f32 = 8.0;
 pub const SPACE_MD: f32 = 16.0;
 pub const PANEL_WIDTH: f32 = 340.0;

@@ -72,6 +72,8 @@ pub struct Studio {
     pub support: std::path::PathBuf,
     /// An export under way, its Stop raised between files, and the engine apart from the canvas's that writes them.
     pub exporting: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    /// Each photo's medal, as the tiles wear it.
+    pub medals: std::collections::HashMap<String, oni_settings::Medal>,
     pub apart: std::sync::Arc<std::sync::OnceLock<oni_app::render::Shared>>,
 }
 
@@ -104,6 +106,7 @@ impl Studio {
 
     pub fn command(&mut self, c: Command, cx: &mut Context<Self>) {
         let applied = self.store.apply(c);
+        self.medal_reread();
         if !applied.changed.is_empty() {
             self.offer();
             self.write_at_rest(cx);
@@ -323,6 +326,8 @@ impl Studio {
                 }
             }
             ("enter", false, _, false) => self.edit(cx),
+            ("z", true, shift, false) => self.gallery_step(!shift, cx),
+            (n, false, false, _) if crate::medals::of_key(n).is_some() => self.lay_medal(crate::medals::of_key(n).unwrap_or_default(), cx),
             ("c", true, false, _) => self.copy_settings(),
             ("v", true, false, _) => self.paste_settings(window, cx),
             ("]", false, _, true) => self.resize_brush(BRUSH_STEP, cx),

@@ -130,6 +130,7 @@ impl Studio {
             if let Some(t) = self.tiles.get(path) {
                 tile = tile.child(img(t.clone()).size_full().object_fit(ObjectFit::Contain));
             }
+            tile = tile.relative().children(self.medals.get(path).copied().and_then(crate::medals::badge));
             grid = grid.child(tile);
         }
         let tiles = div().id("gallery").flex_1().h_full().overflow_y_scroll().child(grid);

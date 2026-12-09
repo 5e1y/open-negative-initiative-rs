@@ -17002,5 +17002,12 @@
     "status": "done",
     "title": "oni-studio: the export's Stop key and the app's words for each of its states",
     "detail": "While an export runs the bar holds a Stop key beside its line, raising the flag write_batch reads between files, as the app's export card's Stop. The line is the app's own export::subtitle in every state: Writing {progress} of {count}… as files land, Stopped after {n} files were written. once stopped. Step `stop-export`. Seen live on three NEFs of roll #8: Writing 0 of 3…, stopped after the second, two files in the folder and the bar saying so."
+  },
+  {
+    "id": 5381,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the podium, keys 0 to 3 and each tile's medal, the gallery's Undo",
+    "detail": "Keys 0 to 3 lay no medal, gold, silver or bronze, as the app's Labels menu, on the open photo or every photo the gallery selects, one step of the store's history (EditorStore::lay_medal), each noted in the year's journal; each tile wears its medal at its foot, a disc in the design system's podium colour with its place struck in its ink. ⌘Z and ⇧⌘Z in the gallery step the shared history as the app's history_step, the tiles reached drawn again and the medals read back from their sidecars; an Undo in the editor reads the open photo's back. The journal's medal detail moves from the app's year.rs into oni_library::journal::medal_detail, which the app, the studio and Wrapped's GOLD share. Steps `medal <0-3>`, `undo`, `redo`. Seen live on three NEFs of roll #8: gold on the first and third, bronze on the second, Undo taking the bronze off, Redo then 0 leaving it bare, the sidecars agreeing."
   }
 ]

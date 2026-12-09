@@ -1,7 +1,7 @@
 //! The year's gestures, kept on this machine alone for the Wrapped and never sent: fixed-size
 //! records appended to one file, the photos and names they point at kept once each in a table apart.
 
-use oni_settings::Date;
+use oni_settings::{Date, Medal};
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -242,6 +242,16 @@ pub fn decode(bytes: &[u8]) -> Vec<Record> {
         at += RECORD_SIZE;
     }
     out
+}
+
+/// The detail a medal's record carries, its podium place counted from the bottom: none 0, bronze 1, gold 3.
+pub const fn medal_detail(medal: Medal) -> u16 {
+    match medal {
+        Medal::None => 0,
+        Medal::Bronze => 1,
+        Medal::Silver => 2,
+        Medal::Gold => 3,
+    }
 }
 
 #[cfg(test)]

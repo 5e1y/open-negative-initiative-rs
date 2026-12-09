@@ -20,6 +20,8 @@ mod gallery;
 #[cfg(target_os = "macos")]
 mod histogram;
 #[cfg(target_os = "macos")]
+mod medals;
+#[cfg(target_os = "macos")]
 mod modes;
 #[cfg(target_os = "macos")]
 mod navigate;
