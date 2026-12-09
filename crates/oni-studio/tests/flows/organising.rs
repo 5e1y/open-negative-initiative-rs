@@ -59,7 +59,7 @@ fn settings_open_keep_a_choice_and_close_on_escape() {
     let root = Root::new("settings");
     common::roll(&root, &["A.tif"]);
     let steps = [
-        "wait 2000", "settings", "wait 400", "state open", "click settings-page-4 0.5 0.5", "wait 300", "state about", "setting keep-zoom 0", "wait 300",
+        "wait 2000", "settings", "wait 400", "state open", "click settings-page-4 0.5 0.5", "wait 300", "state about", "setting keep-zoom 0", "setting clicks 0", "wait 300",
         "keys escape", "wait 400", "state closed", "settings", "wait 300", "state again",
     ];
     common::run(&root, &steps, &[]);
@@ -71,6 +71,7 @@ fn settings_open_keep_a_choice_and_close_on_escape() {
     assert_eq!(root.state("closed")["sheets"]["settings"], false, "Escape closes it");
     let prefs: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.support().join("preferences.json")).unwrap()).unwrap();
     assert_eq!(prefs[oni_engine::preferences::KEEP_ZOOM], true, "the choice kept: {prefs}");
+    assert_eq!(prefs[oni_engine::preferences::SOUND_MUTED], false, "Sound's key clicks turned on: {prefs}");
 }
 
 #[test]

@@ -76,6 +76,8 @@ impl Studio {
             part(tr("Language"), segments("language", &languages, spoken, Studio::pick_language, cx),
                 tr("Automatic follows the system's language when the app speaks it, English otherwise.")).into_any_element(),
             part(tr("Appearance"), segments("appearance", &looks, look, Studio::pick_appearance, cx), "").into_any_element(),
+            part(tr("Sound"), switch("clicks", tr("Key clicks"), !crate::clicks::muted(), Studio::flip_clicks, cx),
+                tr("A click as each key is pressed and released.")).into_any_element(),
             part(tr("Sharing"), self.sharing(cx), "").into_any_element(),
         ];
         let editor = || vec![
@@ -158,6 +160,7 @@ impl Studio {
             "whole-roll" => Studio::flip_whole_roll,
             "gamut" => Studio::flip_stripes,
             "invite" => Studio::flip_invite,
+            "clicks" => Studio::flip_clicks,
             _ => return,
         };
         pick(self, i, cx);
@@ -175,6 +178,10 @@ impl Studio {
         self.prefs.enlarger = i == 1;
         self.remember(keys::FILTRATION_CMY, self.prefs.enlarger.into());
         cx.notify();
+    }
+
+    fn flip_clicks(&mut self, _: usize, cx: &mut Context<Self>) {
+        self.toggle_sound(cx);
     }
 
     fn flip_whole(&mut self, _: usize, cx: &mut Context<Self>) {

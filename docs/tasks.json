@@ -17910,5 +17910,12 @@
     "status": "done",
     "title": "Studio: the bar's keys tell their name and chord under the hand, one tip for the studio",
     "detail": "Every key of the bar shows the app's help under the hand: Undo and Redo the step they take with their chord, Crop and De-dust whether they open or leave, Paste, Trash and Export the photos they reach counted past one, each chord as this system names it; folded to glyphs, the bar still says what each key does. The help marks, the history's keys and the bar share one tip (ds::Told), the history's own copy gone."
+  },
+  {
+    "id": 5485,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: Settings' General page carries Sound's key clicks, as the app's",
+    "detail": "General lists Language, Appearance, Sound and Sharing as the app's page does: Sound's switch turns the keys' click on or off, the same preference the View menu's Mute Key Clicks flips."
   }
 ]
