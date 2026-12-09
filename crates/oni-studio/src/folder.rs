@@ -35,11 +35,13 @@ impl Studio {
         self.store.close();
         self.store.forget_measured();
         self.paths = listed;
+        self.projects.showing = None;
         self.store.set_archive_paths(self.paths.clone());
         (self.index, self.selected, self.filter) = (0, BTreeSet::from([0]), None);
         (self.prepare, self.roll, self.trash_open) = (Default::default(), None, false);
         self.tiles.clear();
         self.read_folder();
+        self.index_shown(cx);
         cx.notify();
     }
 

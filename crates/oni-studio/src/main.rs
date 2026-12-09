@@ -80,6 +80,8 @@ mod folder;
 mod menus;
 #[cfg(target_os = "macos")]
 mod prepared_roll;
+mod projects;
+mod projects_view;
 mod reporting;
 mod presets_editor;
 mod presets_view;

@@ -98,6 +98,7 @@ pub struct Studio {
     pub apart: std::sync::Arc<std::sync::OnceLock<oni_engine::render::Shared>>,
     pub updates: crate::updating::Updates,
     pub report: crate::reporting::Report,
+    pub projects: crate::projects::Projects,
 }
 
 impl Studio {

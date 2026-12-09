@@ -8,8 +8,8 @@
 //! pointer on the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
 //! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the
 //! gallery's), `filter` (⌃L), `unlay <i>` (the armed mode's entry taken away), `photo-flat <on|off|take|path>`
-//! (the open photo's flat-field), `reset-roll` and `new-roll` (unasked), `join-roll`, `keys <stroke>`, `menu <action>` (a menu item by its action's name), `folder
-//! <path>`, `detect`, `remove-found`, `sensitivity <0-1>` (Auto De-dust), `flat
+//! (the open photo's flat-field), `reset-roll` and `new-roll` (unasked), `join-roll`, `keys <stroke>`, `menu <action>`
+//! (a menu item by its action's name), `project <verb> [arg]` (`Studio::project_step`), `folder <path>`, `detect`, `remove-found`, `sensitivity <0-1>` (Auto De-dust), `flat
 //! <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and Flat-field), `preset-save`, `preset
 //! <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
 //! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`. `compare`
@@ -94,6 +94,7 @@ pub enum Step {
     JoinRoll,
     Keys(String),
     Menu(String),
+    Project(String, String),
     Folder(String),
     PhotoFlat(String),
     Detect,
@@ -185,6 +186,7 @@ fn read(text: &str) -> Option<Step> {
         ["join-roll"] => Some(Step::JoinRoll),
         ["keys", keys] => Some(Step::Keys(keys.to_string())),
         ["menu", name] => Some(Step::Menu(name.to_string())),
+        ["project", verb, arg @ ..] => Some(Step::Project(verb.to_string(), arg.join(" "))),
         ["folder", path] => Some(Step::Folder(path.to_string())),
         ["remove-found"] => Some(Step::RemoveFound),
         ["sensitivity", at] => at.parse().ok().map(Step::Sense),

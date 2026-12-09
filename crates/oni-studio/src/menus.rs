@@ -13,9 +13,17 @@ actions!(
     [
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
         Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare, History, Welcome,
-        SavePreset, EditPresets, ImportPresets, PastePresetCode, ShowPresetsFolder, Manual, DiagnosticLog, Year, Stripes, CheckUpdates, ReportProblem, ToggleSound
+        SavePreset, EditPresets, ImportPresets, PastePresetCode, ShowPresetsFolder, Manual, DiagnosticLog, Year, Stripes, CheckUpdates, ReportProblem, ToggleSound,
+        NewProject, RemoveFromProject, DeleteProject
     ]
 );
+
+/// Photo > Add to Project's line for the project at `at` in the file's order.
+#[derive(Clone, PartialEq, gpui::Action)]
+#[action(namespace = studio, no_json)]
+pub struct AddToProject {
+    pub at: usize,
+}
 
 fn item(title: impl ToString, action: impl gpui::Action) -> MenuItem {
     MenuItem::action(title.to_string(), action)
@@ -40,6 +48,7 @@ pub struct Titles {
     history: bool,
     stripes: bool,
     muted: bool,
+    projects: Vec<String>,
 }
 
 /// The menus and their shortcuts, laid once the app runs.
@@ -104,6 +113,11 @@ pub fn lay(cx: &App, t: &Titles) {
             sep(),
             item(remove, Remove),
             item(restore, Restore),
+            sep(),
+            item(tr("New Project"), NewProject),
+            MenuItem::submenu(menu(tr("Add to Project"), t.projects.iter().enumerate().map(|(at, name)| item(name, AddToProject { at })).collect())),
+            item(tr("Remove from Project"), RemoveFromProject),
+            item(tr("Delete Project"), DeleteProject),
         ]),
         menu(tr("Edit"), vec![item(undo, Undo), item(redo, Redo), sep(), item(tr("Select All"), SelectAll), sep(), item(tr("Reset Settings"), ResetSettings)]),
         menu(tr("View"), vec![
@@ -162,12 +176,16 @@ impl Studio {
             .on_action(cx.listener(|this, _: &CheckUpdates, window, cx| this.check_for_updates(true, window, cx)))
             .on_action(cx.listener(|this, _: &ReportProblem, window, cx| this.open_report(window, cx)))
             .on_action(cx.listener(|this, _: &ToggleSound, _w, cx| this.toggle_sound(cx)))
+            .on_action(cx.listener(|this, _: &NewProject, window, cx| this.new_project_named(window, cx)))
+            .on_action(cx.listener(|this, a: &AddToProject, window, cx| this.add_to_project(a.at, window, cx)))
+            .on_action(cx.listener(|this, _: &RemoveFromProject, _w, cx| this.remove_from_project(cx)))
+            .on_action(cx.listener(|this, _: &DeleteProject, window, cx| this.ask_delete_project(window, cx)))
             .on_action(cx.listener(|this, _: &Stripes, _w, cx| this.toggle_stripes(cx)))
             .on_action(cx.listener(|this, _: &Year, _w, cx| if !this.wrapped.shown { this.show_wrapped(cx) }))
             .on_action(cx.listener(|this, _: &Export, _w, cx| this.toggle_export_sheet(cx)))
             .on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx)))
             .on_action(cx.listener(|this, _: &Mirror, _w, cx| this.mirror(cx)))
-            .on_action(cx.listener(|this, _: &PasteToRoll, window, cx| this.paste_to_roll(window, cx)))
+            .on_action(cx.listener(|this, _: &PasteToRoll, window, cx| if this.on_a_roll() { this.paste_to_roll(window, cx) }))
             .on_action(cx.listener(|this, _: &Undo, _w, cx| this.history_step(true, cx)))
             .on_action(cx.listener(|this, _: &Redo, _w, cx| this.history_step(false, cx)))
             .on_action(cx.listener(|this, _: &ResetSettings, _w, cx| if this.editing { this.reset_photo(cx) }))
@@ -182,9 +200,9 @@ impl Studio {
             .on_action(cx.listener(move |this, _: &Silver, _w, cx| silver(this, cx)))
             .on_action(cx.listener(move |this, _: &Bronze, _w, cx| bronze(this, cx)))
             .on_action(cx.listener(|this, _: &Filter, _w, cx| if !this.editing { this.cycle_filter(cx) }))
-            .on_action(cx.listener(|this, _: &PrepareRoll, _w, cx| this.ask_prepare(cx)))
-            .on_action(cx.listener(|this, _: &ResetRoll, window, cx| this.ask_reset_roll(window, cx)))
-            .on_action(cx.listener(|this, _: &NewRoll, window, cx| this.ask_new_roll(window, cx)))
+            .on_action(cx.listener(|this, _: &PrepareRoll, _w, cx| if this.on_a_roll() { this.ask_prepare(cx) }))
+            .on_action(cx.listener(|this, _: &ResetRoll, window, cx| if this.on_a_roll() { this.ask_reset_roll(window, cx) }))
+            .on_action(cx.listener(|this, _: &NewRoll, window, cx| if this.on_a_roll() { this.ask_new_roll(window, cx) }))
             .on_action(cx.listener(|this, _: &Remove, _w, cx| this.move_to_trash(cx)))
             .on_action(cx.listener(|this, _: &Restore, _w, cx| this.restore(cx)))
             .on_action(cx.listener(|this, _: &ToggleTrash, _w, cx| this.toggle_trash(cx)))
@@ -210,7 +228,7 @@ impl Studio {
         let (panel_hidden, trash_open) = (self.panel_hidden, self.trash_open);
         let comparing = self.split.is_some();
         let t = Titles { filter: self.filter, editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing, history: self.history_shown,
-            stripes: crate::stripes::on(), muted: crate::clicks::muted() };
+            stripes: crate::stripes::on(), muted: crate::clicks::muted(), projects: self.project_names() };
         if self.menus_laid.as_ref() != Some(&t) {
             lay(cx, &t);
             self.menus_laid = Some(t);

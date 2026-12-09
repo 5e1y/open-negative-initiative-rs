@@ -117,7 +117,7 @@ impl Studio {
             let heading = is_heading(path);
             let open = if heading { !nav.model.folded.contains(LIBRARY_ROW) } else { nav.model.unfolded.contains(path) };
             let empty = nav.model.listings.get(path).is_some_and(Vec::is_empty);
-            let picked = nav.model.selected.as_deref() == Some(path.as_str()) && !heading;
+            let picked = nav.model.selected.as_deref() == Some(path.as_str()) && !heading && self.on_a_roll();
             let name = if heading { tr("Library").to_string() } else { paths::name(path) };
             let (fold, click) = (path.clone(), path.clone());
             let chevron = div()
@@ -149,6 +149,7 @@ impl Studio {
                 .on_click(cx.listener(move |this, _e, _w, cx| this.nav_clicked(&click, cx)))
         });
         let column = div().id("nav-column").w(px(WIDTH)).flex_none().h_full().overflow_y_scroll().flex().flex_col().p(px(theme::SPACE_SM));
-        Some(column.bg(c(theme::PANEL)).border_r_1().border_color(c(theme::SEPARATOR)).children(rows).into_any_element())
+        let column = column.bg(c(theme::PANEL)).border_r_1().border_color(c(theme::SEPARATOR)).children(rows);
+        Some(column.child(self.projects_section(cx)).into_any_element())
     }
 }

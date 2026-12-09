@@ -83,7 +83,9 @@ impl Studio {
             .children(self.update_key(cx))
             .child(key("export", oni_i18n::tr("Export")).on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx))))
             .when(!self.editing, |bar| {
-                bar.child(key("reset-roll", oni_i18n::tr("Reset the Roll…")).on_click(cx.listener(|this, _e, window, cx| this.ask_reset_roll(window, cx))))
+                bar.when(self.on_a_roll(), |bar| {
+                    bar.child(key("reset-roll", oni_i18n::tr("Reset the Roll…")).on_click(cx.listener(|this, _e, window, cx| this.ask_reset_roll(window, cx))))
+                })
                     .child(self.filter_key(cx))
                     .child(key("edit", oni_i18n::tr("Edit")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx))))
                     .children(Studio::wrapped_title().map(|t| key("wrapped", t).on_click(cx.listener(|this, _e, _w, cx| this.show_wrapped(cx)))))
@@ -357,6 +359,7 @@ pub fn run() {
                     apart: std::sync::Arc::default(),
                     updates: Default::default(),
                     report: Default::default(),
+                    projects: Default::default(),
                 };
                 // The open photo's last edits written as the window closes or the app quits.
                 let me = cx.entity().downgrade();
@@ -373,6 +376,7 @@ pub fn run() {
                 crate::clicks::load(&preferences);
                 studio.lay_appearance(&preferences, window, cx);
                 studio.start_updates(window, cx);
+                studio.load_projects(cx);
                 if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
                     studio.edit(cx);
                 }
