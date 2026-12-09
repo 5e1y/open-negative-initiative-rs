@@ -11,10 +11,6 @@ fn digital_roll(root: &Root, names: &[&str]) -> Vec<std::path::PathBuf> {
     frames
 }
 
-fn knob(id: &str, photo: &std::path::Path) -> f64 {
-    oni_params::get(id).and_then(|p| p.slider()).expect("a slider").knob.get(&common::sidecar(photo)) as f64
-}
-
 #[test]
 fn a_digital_photo_takes_more_grain_and_keeps_it() {
     let root = Root::new("digital");
@@ -29,7 +25,7 @@ fn a_digital_photo_takes_more_grain_and_keeps_it() {
     let grain = number(&grained["values"]["film.grain"]);
     assert!(grain > rest, "the grain moved up a notch or more: {rest} → {grain}");
     assert!(number(&grained["renders"]) > number(&opened["renders"]), "the film shot again renders");
-    assert!((knob("film.grain", &frames[0]) - grain).abs() < 1e-6, "the sidecar keeps the grain laid");
+    assert!((common::kept(&frames[0], "film.grain") - grain).abs() < 1e-6, "the sidecar keeps the grain laid");
 }
 
 #[test]
@@ -62,7 +58,7 @@ fn a_preset_saved_on_one_photo_lays_its_look_on_another() {
     common::run(&root, &["wait 2000", "select 1", "edit", "wait 2500", "state before", &format!("preset {at}"), "wait 1500", "state laid", "back", "wait 1500"], &[]);
     assert!((number(&root.state("before")["values"]["lighting.contrast"]) - contrast).abs() > 1e-3, "twin: B opens on its own contrast");
     assert!((number(&root.state("laid")["values"]["lighting.contrast"]) - contrast).abs() < 1e-6, "the preset lays A's contrast on B");
-    assert!((knob("lighting.contrast", &frames[1]) - contrast).abs() < 1e-6, "and B's sidecar keeps it");
+    assert!((common::kept(&frames[1], "lighting.contrast") - contrast).abs() < 1e-6, "and B's sidecar keeps it");
 }
 
 #[test]
@@ -73,6 +69,6 @@ fn a_paste_on_the_roll_reaches_every_photo() {
     common::run(&root, &steps, &[]);
 
     for f in &frames {
-        assert!((knob("lighting.exposure", f) - 0.6).abs() < 1e-6, "{} takes the paste", f.display());
+        assert!((common::kept(f, "lighting.exposure") - 0.6).abs() < 1e-6, "{} takes the paste", f.display());
     }
 }

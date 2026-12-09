@@ -10,11 +10,6 @@ fn exposure(state: &Value) -> f64 {
     number(&state["values"][EXPOSURE])
 }
 
-fn on_disk(photo: &std::path::Path) -> f64 {
-    let knob = oni_params::get(EXPOSURE).and_then(|p| p.slider()).expect("Exposure's slider").knob;
-    knob.get(&common::sidecar(photo)) as f64
-}
-
 #[test]
 fn a_photo_opens_edits_undoes_and_is_kept() {
     let root = Root::new("editing");
@@ -61,8 +56,8 @@ fn a_photo_opens_edits_undoes_and_is_kept() {
     assert!((exposure(&walked) - rest).abs() < 1e-6, "the next photo keeps its own value");
     assert_eq!(root.state("back")["editing"], false, "Back shows the gallery");
 
-    assert!((on_disk(&frames[0]) - 0.5).abs() < 1e-6, "A's sidecar keeps the move");
-    assert!((on_disk(&frames[1]) - rest).abs() < 1e-6, "twin: B's sidecar holds no move");
+    assert!((common::kept(&frames[0], EXPOSURE) - 0.5).abs() < 1e-6, "A's sidecar keeps the move");
+    assert!((common::kept(&frames[1], EXPOSURE) - rest).abs() < 1e-6, "twin: B's sidecar holds no move");
 }
 
 #[test]
@@ -95,5 +90,5 @@ fn settings_copied_land_on_the_next_photo_and_reset_takes_them_away() {
     assert!((exposure(&before) - 0.75).abs() > 1e-3, "twin: B opens on its own value");
     assert!((exposure(&root.state("pasted")) - 0.75).abs() < 1e-6, "the paste lays A's Exposure on B");
     assert!((exposure(&root.state("reset")) - exposure(&before)).abs() < 1e-6, "Reset lays B's rest again");
-    assert!((on_disk(&frames[0]) - 0.75).abs() < 1e-6, "A keeps its move");
+    assert!((common::kept(&frames[0], EXPOSURE) - 0.75).abs() < 1e-6, "A keeps its move");
 }

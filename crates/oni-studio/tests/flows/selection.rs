@@ -4,7 +4,7 @@
 use crate::common::{self, Root};
 
 fn exposure(photo: &std::path::Path) -> f64 {
-    oni_params::get("lighting.exposure").and_then(|p| p.slider()).unwrap().knob.get(&common::sidecar(photo)) as f64
+    common::kept(photo, "lighting.exposure")
 }
 
 #[test]

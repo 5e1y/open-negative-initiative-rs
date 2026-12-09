@@ -1,0 +1,99 @@
+//! The Colour and Tone tabs' choices: a balance segment laying its share of the reading, a hand's move taking the
+//! choice away, and a paper chosen and taken back, each kept in the photo's sidecar and in what it exports.
+
+use crate::common::{self, Root};
+
+/// A digital photo with a warm cast, a ramp so its white balance has something to read.
+fn warm(root: &Root) -> std::path::PathBuf {
+    let photo = root.scans().join("A.tif");
+    oni_fixtures::tiff::pixels_tiff(&photo, 120, 80, |x, _| {
+        let v = 0.1 + 0.7 * x as f32 / 120.0;
+        [v, 0.75 * v, 0.45 * v]
+    });
+    photo
+}
+
+#[test]
+fn a_balance_segment_lays_its_share_and_a_hand_takes_it_away() {
+    let root = Root::new("balance");
+    let photo = warm(&root);
+    let steps = [
+        "wait 1500",
+        "prepare digital",
+        "wait 300",
+        "prepare digital",
+        "until prepared 20000",
+        "edit",
+        "until shown 20000",
+        "wait 2500",
+        "state soft",
+        "balance neutral 0",
+        "wait 2500",
+        "state neutral",
+        "balance warm 0",
+        "wait 2500",
+        "state warm",
+        "balance original 0",
+        "wait 2500",
+        "state original",
+        "set colour.temperature 0.3",
+        "wait 600",
+        "state hand",
+        "back",
+        "wait 600",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let read = |n: &str| {
+        let v = &root.state(n)["values"];
+        (common::number(&v["colour.temperature"]), common::number(&v["colour.tint"]))
+    };
+    let (soft, neutral, warm, original) = (read("soft"), read("neutral"), read("warm"), read("original"));
+    assert!(neutral.0 < -0.2, "twin: a warm photo's Neutral cools it: {neutral:?}");
+    assert!((soft.0 - neutral.0 / 2.0).abs() < 0.03 && (soft.1 - neutral.1 / 2.0).abs() < 0.03, "Soft lays half of Neutral: {soft:?} {neutral:?}");
+    assert!((warm.0 - neutral.0 - 0.5).abs() < 0.03 && (warm.1 - neutral.1).abs() < 0.03, "Warm moves Temperature half a stop: {warm:?}");
+    assert!(original.0.abs() < 1e-6 && original.1.abs() < 1e-6, "Original lays none: {original:?}");
+    let kept = common::sidecar(&photo);
+    assert!(kept.balance_mode.is_none(), "a hand on Temperature takes the choice away: {:?}", kept.balance_mode);
+    assert!((read("hand").0 - 0.3).abs() < 1e-6, "and keeps the hand's value: {:?}", read("hand"));
+}
+
+#[test]
+fn a_paper_chosen_moves_the_export_and_oni_flat_takes_it_back() {
+    let root = Root::new("paper");
+    let frames = common::roll(&root, &["A.tif"]);
+    // One photo exports to the file named, as the save panel names it.
+    let out = |n: &str| root.scans().parent().unwrap().join(format!("{n}.jpg"));
+    let steps = [
+        "wait 1500".to_string(),
+        "edit".into(),
+        "until shown 20000".into(),
+        "pick tone.paper none".into(),
+        "wait 600".into(),
+        format!("export {}", out("Flat").display()),
+        "wait 300".into(),
+        "until exported 30000".into(),
+        "state flat".into(),
+        format!("pick tone.paper {}", oni_settings::PaperStock::ONI_DEFAULT.key()),
+        "wait 600".into(),
+        format!("export {}", out("Default").display()),
+        "wait 300".into(),
+        "until exported 30000".into(),
+        "state default".into(),
+        "pick tone.paper none".into(),
+        "wait 600".into(),
+        format!("export {}", out("Back").display()),
+        "wait 300".into(),
+        "until exported 30000".into(),
+    ];
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    let mean = |n: &str| {
+        let image = image::open(out(n)).unwrap_or_else(|e| panic!("{n} not exported: {e}\n{}", root.said())).to_rgb32f();
+        image.pixels().map(|p| f64::from(p.0[0] + p.0[1] + p.0[2])).sum::<f64>() / (3 * image.pixels().len()) as f64
+    };
+    let (flat, default, back) = (mean("Flat"), mean("Default"), mean("Back"));
+    assert!((flat - default).abs() > 0.01, "the paper moves the print: {flat} vs {default}");
+    assert!((flat - back).abs() < 0.002, "ONI Flat taken back prints as before: {flat} vs {back}");
+    assert!(common::sidecar(&frames[0]).print_paper.is_none(), "the sidecar keeps ONI Flat");
+}

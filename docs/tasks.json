@@ -17474,5 +17474,17 @@
       "crates/oni-studio/src/state.rs",
       "crates/oni-studio/tests/flows"
     ]
+  },
+  {
+    "id": 5444,
+    "type": "test",
+    "status": "done",
+    "title": "oni-studio: flow checks of the balance segments, a paper, the history and the film base pick",
+    "detail": "Four flows: on a warm digital photo Auto Soft lays half of Neutral's reading, Warm moves Temperature half a stop past Neutral, Original lays none, and a hand on Temperature takes the choice away; a paper chosen moves the exported print (ONI Flat 0.109, ONI Default 0.153 on the fixture) and ONI Flat taken back prints as before to the bit; three moves 600 ms apart are three steps that ⌘Z and ⇧⌘Z walk, the History column's key lays the first, the sidecar keeping it; a negative roll prepared in the studio waits on its bare film and a press there writes the base on every frame of the roll. The script gains `pick <parameter> <key|none>`, a choice's entry laid by its key; the flows read a slider's kept value through one helper. Twenty-eight flows run in 32 s.",
+    "files": [
+      "crates/oni-studio/src/script.rs",
+      "crates/oni-studio/src/steps.rs",
+      "crates/oni-studio/tests/flows"
+    ]
   }
 ]

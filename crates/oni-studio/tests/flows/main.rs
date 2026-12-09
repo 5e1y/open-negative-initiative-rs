@@ -3,10 +3,12 @@
 //! The studio's window needs a screen and a GPU: the checks run on the Mac, where the studio is built and judged.
 #![cfg(target_os = "macos")]
 
+mod colour;
 mod common;
 mod digital;
 mod editing;
 mod gallery;
+mod history;
 mod kit;
 mod organising;
 mod overlays;

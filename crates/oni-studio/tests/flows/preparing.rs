@@ -63,3 +63,44 @@ fn a_roll_reset_is_unprepared_again() {
     let refused = root.state("refused");
     assert!(refused["editing"] == false && refused["notice"].is_string(), "a photo of the reset roll asks for a Prepare: {refused}");
 }
+
+#[test]
+fn the_film_base_picked_on_the_bare_film_is_kept_for_the_roll() {
+    let root = Root::new("base-pick");
+    let frames: Vec<_> = ["A.tif", "B.tif"].iter().map(|n| root.scans().join(n)).collect();
+    for (k, f) in frames.iter().enumerate() {
+        oni_fixtures::tiff::pixels_tiff(f, 240, 160, |x, y| {
+            if x < 24 {
+                return [0.85, 0.55, 0.35];
+            }
+            let v = 0.25 + 0.3 * (x as f32 / 240.0) + 0.1 * (y as f32 / 160.0) + 0.05 * k as f32;
+            [v, 0.7 * v, 0.5 * v]
+        });
+    }
+    let steps = [
+        "wait 1500",
+        "prepare negative",
+        "wait 300",
+        "prepare negative",
+        "until prepared 30000",
+        "edit",
+        "until shown 20000",
+        "wait 500",
+        "state awaiting",
+        "press 0.04 0.5",
+        "wait 2000",
+        "state picked",
+        "back",
+        "wait 600",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let awaiting = root.state("awaiting");
+    assert_eq!(awaiting["armed"], "film_base.pick", "a prepared roll waits on its bare film: {awaiting}");
+    let picked = root.state("picked");
+    assert!(picked["armed"].is_null(), "the pick lets the mode go: {}", picked["armed"]);
+    for f in &frames {
+        let reference = common::sidecar(f).roll_reference.expect("a roll reference");
+        assert!(reference.base.is_some() && !reference.awaiting_base, "{} keeps the roll's base: {:?}", f.display(), reference.base);
+    }
+}

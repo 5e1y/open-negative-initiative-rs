@@ -1,6 +1,6 @@
 //! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is
-//! open. `wait <ms>`, `until <prepared|shown|dust|kit|exported|editing> <ms at most>`, `edit`, `back`, `hundred`, `walk <n>`, `set <parameter> <value>`, `sweep <parameter>
-//! <from> <to> <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the selection, no
+//! open. `wait <ms>`, `until <prepared|shown|dust|kit|exported|editing> <ms at most>`, `edit`, `back`, `hundred`,
+//! `walk <n>`, `set <parameter> <value>`, `pick <parameter> <key|none>`, `sweep <parameter> <from> <to> <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the selection, no
 //! panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points),
 //! `choose <label>`, `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in
 //! fractions of the frame shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`,
@@ -37,6 +37,8 @@ use std::path::PathBuf;
 
 pub enum Step {
     Wait(u64),
+    /// A choice's entry laid by its key, `none` for the entry that has none (ONI Flat on Paper).
+    Pick(String, Option<String>),
     /// Waits until `Studio::reached` says so, at most that many milliseconds.
     Until(String, u64),
     Edit,
@@ -138,6 +140,7 @@ fn read(text: &str) -> Option<Step> {
     let step = match words.as_slice() {
         [] => return None,
         ["wait", ms] => ms.parse().ok().map(Step::Wait),
+        ["pick", id, key] => Some(Step::Pick(id.to_string(), Some(key.to_string()).filter(|k| k != "none"))),
         ["until", what, ms] => ms.parse().ok().map(|ms| Step::Until(what.to_string(), ms)),
         ["edit"] => Some(Step::Edit),
         ["back"] => Some(Step::Back),

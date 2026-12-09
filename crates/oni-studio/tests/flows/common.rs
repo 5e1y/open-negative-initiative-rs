@@ -110,6 +110,11 @@ pub fn run(root: &Root, steps: &[&str], env: &[(&str, &str)]) {
 }
 
 /// A photo's settings as its sidecar holds them.
+/// A slider's value as `photo`'s sidecar keeps it.
+pub fn kept(photo: &Path, id: &str) -> f64 {
+    f64::from(oni_params::get(id).and_then(|p| p.slider()).expect("a slider").knob.get(&sidecar(photo)))
+}
+
 pub fn sidecar(photo: &Path) -> oni_settings::PipelineSettings {
     loaded(photo).settings
 }
