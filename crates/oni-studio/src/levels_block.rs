@@ -16,8 +16,6 @@ pub const LEVELS: &str = "Per-Channel Levels";
 pub const TRACK: &str = "levels";
 /// The plot's height, as the app's histogram blocks.
 const PLOT: f32 = 96.0;
-/// A knob's width; the track stands in by half of it each side, as the knobs ride its ends.
-const KNOB: f32 = 20.0;
 /// How near a press must land to a knob's centre to catch it.
 const GRAB: f32 = 12.0;
 
@@ -37,7 +35,7 @@ impl LevelsState {
 
 /// The plot's and the track's width: the panel's less its block's margins and half a knob each side.
 fn width() -> f32 {
-    theme::PANEL_WIDTH - 2.0 * theme::SPACE_MD - KNOB
+    theme::PANEL_WIDTH - 2.0 * theme::SPACE_MD - theme::KNOB_WIDTH
 }
 
 impl Studio {
@@ -71,12 +69,14 @@ impl Studio {
             let line = if g.grey() > 0.5 { c(theme::SOCKET) } else { c(theme::SELECTED) };
             let grip = || div().w(px(1.0)).h(px(12.0)).bg(line);
             let held = self.levels.held == Some(g);
-            let face = div().w(px(KNOB)).h(px(theme::SLIDER_HEIGHT)).rounded(px(5.0)).bg(grey).border_1().border_color(c(theme::SOCKET));
+            let face = div().w(px(theme::KNOB_WIDTH)).h(px(theme::SLIDER_HEIGHT)).rounded(px(5.0)).bg(grey).border_1().border_color(c(theme::SOCKET));
             let face = face.when(held, |d| d.border_color(c(theme::SELECTED))).flex().items_center().justify_center().gap(px(theme::SPACE_XS));
-            div().absolute().top_0().left(px(at(g) - KNOB / 2.0)).child(face.child(grip()).child(grip()))
+            div().absolute().top_0().left(px(at(g) - theme::KNOB_WIDTH / 2.0)).child(face.child(grip()).child(grip()))
         };
         let thick = theme::TRACK_HEIGHT;
-        let rail = div().absolute().top(px((theme::SLIDER_HEIGHT - thick) / 2.0)).left(px(-KNOB / 2.0)).right(px(-KNOB / 2.0)).h(px(thick)).rounded(px(thick / 2.0)).bg(c(theme::RAIL));
+        let half = theme::KNOB_WIDTH / 2.0;
+        let rail = div().absolute().top(px((theme::SLIDER_HEIGHT - thick) / 2.0)).left(px(-half)).right(px(-half));
+        let rail = rail.h(px(thick)).rounded(px(thick / 2.0)).bg(c(theme::RAIL));
         let track = div().id("levels-track").relative().w(px(width())).h(px(theme::SLIDER_HEIGHT)).cursor_pointer().child(rail);
         let track = track.children(Grip::ALL.map(knob)).child(geom::probe(format!("track:{TRACK}")));
         let track = track.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.levels_press(e, cx)));
@@ -90,7 +90,7 @@ impl Studio {
             cell.child(div().text_color(c(theme::TEXT_SECONDARY)).child(tr(name))).child(div().text_color(c(theme::TEXT)).child(value))
         });
         let lane = div().flex().flex_col().gap(px(theme::SPACE_XS / 2.0)).child(plot).child(track);
-        let body = div().px(px(KNOB / 2.0)).flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::segmented().children(tabs)).child(lane);
+        let body = div().px(px(theme::KNOB_WIDTH / 2.0)).flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::segmented().children(tabs)).child(lane);
         body.child(div().flex().gap(px(2.0)).children(readouts)).into_any_element()
     }
 

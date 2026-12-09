@@ -34,6 +34,7 @@ fn lit(v: u32) -> u32 {
         TEXT | SELECTED => 0x1b1b1bff,
         TEXT_SECONDARY => 0x000000a8,
         TEXT_TERTIARY => 0x00000091,
+        LCD_INK => 0x34c759ff,
         ACCENT => 0x007affff,
         SELECTION => 0x007aff59,
         WARNING => 0xff9500ff,
@@ -77,9 +78,22 @@ pub const SHEET_NUMBER_WEIGHT: f32 = 700.0;
 /// The photo's own dim, laid where a finder reads none of it.
 pub const SCRIM: u32 = 0x0000008c;
 pub const FRAME: u32 = 0xffffffd0;
-pub const THIRDS: u32 = 0xffffff50;
-/// A corner's knob on a frame, in points.
-pub const FRAME_KNOB: f32 = 7.0;
+/// A guide over a photo, the crop's thirds and its handles, each on a dark edge so it reads over any light.
+pub const GUIDE: u32 = 0xffffffe6;
+pub const CONTRAST_EDGE: u32 = 0x0000008c;
+pub const CONTRAST_IDLE: u32 = 0x0000004d;
+pub const GUIDE_LINE: f32 = 1.0;
+/// A crop's handles: a corner's bracket, an edge's bar, their stroke and its dark halo.
+pub const CROP_CORNER: f32 = 22.0;
+pub const CROP_EDGE: f32 = 44.0;
+pub const CROP_STROKE: f32 = 3.0;
+pub const CROP_HALO: f32 = 2.0;
+/// Straighten's dial, black metal in either appearance so its scale keeps its light inks: where the ring faces the eye,
+/// where it turns away, the index and a mark held, and a mark at rest.
+pub const DIAL_FACE: u32 = 0x3c3c3eff;
+pub const DIAL_EDGE: u32 = 0x0b0b0cff;
+pub const DIAL_PRIMARY: u32 = 0xffffffd8;
+pub const DIAL_INK: u32 = 0xffffff8c;
 
 /// The canvas's grey in sRGB codes, the display kernel's ground under a clear texel.
 pub fn canvas_codes() -> [u8; 3] {
@@ -154,6 +168,7 @@ pub const RAIL: u32 = 0xffffff5d;
 pub const RAIL_LIT: u32 = 0xffffff73;
 /// A mode's or a sheet's title, in the display face.
 pub const HEADING_SIZE: f32 = 17.0;
+pub const HEADING_LINE: f32 = 22.0;
 pub const PANEL_WIDTH: f32 = 340.0;
 /// A sheet's width over the window.
 pub const SHEET_WIDTH: f32 = 560.0;
@@ -163,20 +178,24 @@ pub const LABEL_LINE: f32 = 16.0;
 pub const CAPTION_LINE: f32 = 14.0;
 pub const BODY_SIZE: f32 = 13.0;
 pub const TITLE_SIZE: f32 = 15.0;
+pub const TITLE_LINE: f32 = 20.0;
 pub const CAPTION_SIZE: f32 = 11.0;
 pub const SLIDER_HEIGHT: f32 = 26.0;
 pub const TRACK_HEIGHT: f32 = 8.0;
 pub const KNOB: f32 = 14.0;
-/// A switch's knob, white in both appearances.
-pub const KNOB_FACE: u32 = 0xffffffff;
+/// A slider's knob, and a switch's.
+pub const KNOB_WIDTH: f32 = 20.0;
 /// A key's height: within a line of words, regular, and on a brand screen.
 pub const KEY_SMALL: f32 = 22.0;
 pub const KEY: f32 = 28.0;
 pub const KEY_LARGE: f32 = 32.0;
-/// The gap a row of segments keeps around its keys.
-pub const INSET: f32 = 2.0;
-pub const SWITCH_WIDTH: f32 = 32.0;
-pub const SWITCH_KNOB: f32 = 14.0;
+/// A column's well, a field or a row of them sunk in it.
+pub const WELL: f32 = 32.0;
+/// How far a switch's knob travels; the lamp it uncovers while off, and the slot it lights while on, as a latching
+/// key's lamp.
+pub const SWITCH_TRAVEL: f32 = 24.0;
+pub const LAMP: f32 = 6.0;
+pub const LCD_INK: u32 = 0xedededff;
 /// A step's key in the history column, as wide as its letters.
 pub const STEP_KEY: f32 = 34.0;
 
@@ -204,7 +223,7 @@ mod tests {
             assert_ne!(lit(t), t, "{t:08x} keeps its dark value in the light appearance");
         }
         // The twin: what lies over a photo keeps its value.
-        for t in [VEIL, SCRIM, FRAME, THIRDS, BRUSH_FILL] {
+        for t in [VEIL, SCRIM, FRAME, GUIDE, CONTRAST_EDGE, BRUSH_FILL] {
             assert_eq!(lit(t), t, "{t:08x} lies over a photo and keeps its value");
         }
     }

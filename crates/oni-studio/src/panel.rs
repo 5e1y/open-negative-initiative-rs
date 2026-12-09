@@ -56,7 +56,8 @@ impl Studio {
             .child(self.tabs(cx))
             .child(div().id("blocks").flex_1().min_h_0().overflow_y_scroll().child(list));
         if self.drag.is_some() {
-            // While a knob is held, the moves and the release reach the panel wherever the pointer goes.
+            // While a knob is held, the moves and the release reach the panel wherever the pointer goes; a move with no
+            // button down is a release the panel missed, as a press and release within one frame lay no listener.
             let entity = cx.entity().downgrade();
             root = root.child(
                 canvas(
@@ -65,7 +66,10 @@ impl Studio {
                         let e = entity.clone();
                         window.on_mouse_event(move |ev: &MouseMoveEvent, phase, _w, cx| {
                             if phase == DispatchPhase::Bubble {
-                                let _ = e.update(cx, |this, cx| this.drag_to(ev.position.x, cx));
+                                let _ = match ev.pressed_button {
+                                    Some(MouseButton::Left) => e.update(cx, |this, cx| this.drag_to(ev.position.x, cx)),
+                                    _ => e.update(cx, |this, cx| this.release(cx)),
+                                };
                             }
                         });
                         let e = entity.clone();
@@ -162,8 +166,14 @@ impl Studio {
         let readout = k.level_name(s, v).map(|n| tr(n).to_string()).unwrap_or_else(|| k.readout(v, None));
         let r = rail::Rail { at: k.position(s, v), rest: p.rest(s, Modes::current()).map(|r| k.position(s, r)), levels: Vec::new(), ground: k.axis.map(ends) };
         let levels = k.levels(s).unwrap_or_default().into_iter().map(|l| k.position(s, l)).collect();
-        let area = rail::rail(id, rail::Rail { levels, ..r });
-        let area = area.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)));
+        let area = match id == crate::dial::ANGLE {
+            true => {
+                let (low, high) = oni_settings::frame::Geometry::ANGLE_RANGE;
+                let ring = crate::dial::dial(id, v, (low.round() as i32, high.round() as i32), self.drag == Some(id));
+                ring.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.grab_dial(e, cx)))
+            }
+            false => rail::rail(id, rail::Rail { levels, ..r }).on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx))),
+        };
         let key = |up: bool| rail::nudge(id, up).on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx)));
         let label = div().id(SharedString::from(format!("label-{id}"))).child(text(p.label));
         let label = label.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {

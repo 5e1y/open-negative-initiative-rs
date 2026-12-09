@@ -162,14 +162,21 @@ impl Render for Tip {
     }
 }
 
-/// A switch beside its label, the accent while on.
+/// A switch, its label after it: a slider's knob in a short slot.
 pub fn switch(id: impl Into<SharedString>, label: impl Into<SharedString>, on: bool) -> Stateful<Div> {
     let id = id.into();
-    let knob = div().size(px(theme::SWITCH_KNOB)).rounded_full().bg(theme::hex(theme::KNOB_FACE));
-    let track = div().w(px(theme::SWITCH_WIDTH)).h(px(theme::SWITCH_KNOB + 2.0 * theme::INSET)).p(px(theme::INSET)).flex().items_center();
-    let track = track.when(on, |d| d.justify_end()).rounded_full().bg(c(if on { theme::ACCENT } else { theme::TRACK })).child(knob);
-    let row = div().id(id.clone()).relative().flex().items_center().justify_between().gap(px(theme::SPACE_SM)).cursor_pointer();
-    row.child(label.into()).child(track).child(probe(id.to_string()))
+    let (height, thick, lamp) = (theme::SLIDER_HEIGHT, theme::TRACK_HEIGHT, theme::LAMP);
+    let slot = div().absolute().left_0().right_0().top(px((height - thick) / 2.0)).h(px(thick)).rounded_full().bg(c(theme::CANVAS));
+    let lit = on.then(|| div().absolute().left_0().top(px((height - thick) / 2.0)).h(px(thick)).w(px(theme::KNOB_WIDTH / 2.0 + theme::SWITCH_TRAVEL)));
+    let lit = lit.map(|d| d.rounded_full().bg(c(theme::LCD_INK)));
+    let left = theme::KNOB_WIDTH + (theme::SWITCH_TRAVEL - lamp) / 2.0;
+    let lamp = div().absolute().left(px(left)).top(px((height - lamp) / 2.0)).size(px(lamp)).rounded_full().bg(c(theme::CANVAS));
+    let lamp = lamp.border_1().border_color(c(theme::TEXT_SECONDARY));
+    let knob = crate::rail::knob().absolute().top_0().left(px(if on { theme::SWITCH_TRAVEL } else { 0.0 }));
+    let switch = div().relative().flex_none().w(px(theme::KNOB_WIDTH + theme::SWITCH_TRAVEL)).h(px(height));
+    let switch = switch.child(slot).children(lit).child(lamp).child(knob);
+    let row = div().id(id.clone()).relative().flex().items_center().gap(px(theme::SPACE_SM)).cursor_pointer();
+    row.child(switch).child(label.into()).child(probe(id.to_string()))
 }
 
 /// A setting: its title, its control and what the choice does.
@@ -188,7 +195,7 @@ pub fn heading(words: impl Into<SharedString>) -> Div {
 /// A mode's or a column's title, in the display face.
 pub fn title(words: impl Into<SharedString>) -> Div {
     let face = div().font_family(crate::wrapped_view::DISPLAY).font_weight(FontWeight::BLACK);
-    face.text_size(px(theme::HEADING_SIZE)).text_color(c(theme::TEXT)).child(words.into())
+    face.text_size(px(theme::HEADING_SIZE)).line_height(px(theme::HEADING_LINE)).text_color(c(theme::TEXT)).child(words.into())
 }
 
 /// Words under a control, in the secondary ink.
@@ -225,7 +232,7 @@ pub fn pill(id: impl Into<SharedString>, words: impl Into<SharedString>) -> Stat
 pub fn section(title: &'static str) -> Div {
     let words = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(oni_i18n::tr(title));
     let help = crate::helps::note(title).map(|n| help_mark(format!("help-{title}"), n.into()));
-    let head = div().flex().items_center().gap(px(theme::SPACE_SM)).min_h(px(theme::MINI_KEY)).child(words).children(help);
+    let head = div().flex().items_center().gap(px(theme::SPACE_SM)).h(px(theme::TITLE_LINE)).child(words.line_height(px(theme::TITLE_LINE))).children(help);
     div().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head)
 }
 
@@ -233,8 +240,9 @@ pub fn section(title: &'static str) -> Div {
 pub fn facts(rows: impl IntoIterator<Item = (SharedString, SharedString)>) -> Div {
     let line = |(i, (words, value)): (usize, (SharedString, SharedString))| {
         let line = div().flex().justify_between().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).when(i > 0, |d| d.border_t_1().border_color(c(theme::SEPARATOR)));
-        line.child(div().text_color(c(theme::TEXT_TERTIARY)).child(words)).child(div().text_color(c(theme::TEXT_SECONDARY)).child(value))
+        line.child(div().text_color(c(theme::TEXT_TERTIARY)).child(words)).child(div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(value))
     };
-    let frame = div().flex().flex_col().text_size(px(theme::CAPTION_SIZE)).rounded(theme::radius_badge()).border_1().border_color(c(theme::SEPARATOR));
+    let frame = div().flex().flex_col().text_size(px(theme::LABEL_SIZE)).line_height(px(theme::LABEL_LINE)).rounded(theme::radius_badge());
+    let frame = frame.border_1().border_color(c(theme::SEPARATOR));
     frame.children(rows.into_iter().enumerate().map(line))
 }

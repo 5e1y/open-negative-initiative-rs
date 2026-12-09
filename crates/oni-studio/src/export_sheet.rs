@@ -27,17 +27,24 @@ pub struct Sheet {
     pub profiles: crate::export_profiles::Profiles,
     pub papers: crate::export_papers::Papers,
     pub invite: crate::invite::Invite,
+    /// The space the canvas showed as the sheet opened, which the photos were edited in.
+    pub edited_in: Option<oni_colour::Space>,
+    pub weight: crate::export_weight::Weight,
+    /// The name sheet while open: a new preset's, or the saved one's renamed.
+    pub naming: Option<Option<usize>>,
 }
 
-/// What a typed field writes: the size, the quality, the artist, the copyright.
-const TYPED: [&str; 4] = ["size", "quality", "artist", "copyright"];
+/// What a typed field writes: the file's width or height, the artist, the copyright.
+const TYPED: [&str; 4] = ["width", "height", "artist", "copyright"];
 
-/// The JPEG quality's range, as the app's slider bounds it.
+/// The JPEG quality's range, as the app's slider bounds it, and its slider's drag.
 const QUALITY: (f64, f64) = (0.3, 1.0);
+pub const QUALITY_TRACK: &str = "export.quality";
 
 impl Studio {
     pub fn toggle_export_sheet(&mut self, cx: &mut Context<Self>) {
         self.export_sheet.open = !self.export_sheet.open;
+        self.export_sheet.edited_in = self.export_sheet.open.then(|| self.export_kept().space().clone());
         cx.notify();
     }
 
@@ -45,15 +52,37 @@ impl Studio {
         crate::exporting::kept(&self.support)
     }
 
-    /// What each field shows, read off the preferences.
-    fn export_texts(&self) -> [String; 4] {
+    /// What each field shows: the file's pixels at the size kept, then the artist and copyright the preferences hold.
+    fn export_texts(&self, cx: &Context<Self>) -> [String; 4] {
         let (s, prefs) = (self.export_kept(), Preferences::load(&self.support));
-        let size = match s.resize {
-            Resize::Full => String::new(),
-            Resize::LongestEdge(n) | Resize::ShortestEdge(n) => n.to_string(),
-        };
-        let quality = number(s.jpeg_quality * 100.0, 0, false, Unit::Percent);
-        [size, quality, prefs.string(ARTIST).unwrap_or_default().into(), prefs.string(COPYRIGHT).unwrap_or_default().into()]
+        let (width, height) = oni_engine::export::size_texts(self.export_full(cx), s.resize);
+        [width, height, prefs.string(ARTIST).unwrap_or_default().into(), prefs.string(COPYRIGHT).unwrap_or_default().into()]
+    }
+
+    /// The JPEG quality's readout and where its knob stands.
+    pub fn quality_shown(&self) -> (String, f32) {
+        let q = self.export_kept().jpeg_quality;
+        (number(q * 100.0, 0, false, Unit::Percent), ((q - QUALITY.0) / (QUALITY.1 - QUALITY.0)) as f32)
+    }
+
+    /// The quality's knob moved to `at` of its rail, in whole percents.
+    pub fn quality_slide(&mut self, at: f32, cx: &mut Context<Self>) {
+        let q = QUALITY.0 + f64::from(at.clamp(0.0, 1.0)) * (QUALITY.1 - QUALITY.0);
+        self.quality_set((q * 100.0).round() / 100.0, cx);
+    }
+
+    /// `−` and `+`: a percent either way.
+    pub fn quality_step(&mut self, by: f64, cx: &mut Context<Self>) {
+        let q = ((self.export_kept().jpeg_quality * 100.0).round() + by) / 100.0;
+        self.quality_set(q, cx);
+    }
+
+    fn quality_set(&mut self, q: f64, cx: &mut Context<Self>) {
+        let mut s = self.export_kept();
+        if (s.jpeg_quality - q.clamp(QUALITY.0, QUALITY.1)).abs() > f64::EPSILON {
+            s.jpeg_quality = q.clamp(QUALITY.0, QUALITY.1);
+            self.export_saved(s, cx);
+        }
     }
 
     /// The fields made while the sheet is open, each laid on what the preferences hold unless a hand types in it.
@@ -62,37 +91,38 @@ impl Studio {
             return;
         }
         if self.export_sheet.fields.is_none() {
-            let holders = [tr("Full Resolution"), "", tr("e.g. Jane Doe"), tr("e.g. © 2026 Jane Doe")];
+            let holders = ["", "", tr("e.g. Jane Doe"), tr("e.g. © 2026 Jane Doe")];
             self.export_sheet.fields = Some(std::array::from_fn(|i| {
                 let made = cx.new(|cx| Field::new("", SharedString::from(holders[i].to_string()), window, cx));
+                if i < 2 {
+                    made.update(cx, |f, _| f.look = crate::field_lines::Look::Bare);
+                }
                 cx.subscribe(&made, move |this, _f, Committed(text), cx| this.export_typed(i, text, cx)).detach();
                 made
             }));
         }
+        self.weigh_export(cx);
         self.lay_preset_name(window, cx);
         self.list_profiles(cx);
         self.lay_paper_filter(window, cx);
-        let texts = self.export_texts();
+        let texts = self.export_texts(cx);
         for (f, text) in self.export_sheet.fields.iter().flatten().zip(texts) {
             f.update(cx, |f, cx| f.hold(&text, window, cx));
         }
     }
 
-    /// A typed field committed: the size, the quality in percent, or the artist and copyright the files carry.
+    /// A typed field committed: the width or the height, whose edge the ceiling then rides, or the artist and
+    /// copyright the files carry.
     fn export_typed(&mut self, i: usize, text: &str, cx: &mut Context<Self>) {
         let (mut s, t) = (self.export_kept(), text.trim());
         match TYPED[i] {
-            "size" => {
-                s.resize = match (t.parse::<i64>().ok().filter(|n| *n > 0), s.resize) {
-                    (None, _) => Resize::Full,
-                    (Some(n), Resize::ShortestEdge(_)) => Resize::ShortestEdge(n),
-                    (Some(n), _) => Resize::LongestEdge(n),
-                }
-            }
-            "quality" => {
-                let digits: String = t.chars().filter(|ch| ch.is_ascii_digit() || *ch == '.' || *ch == ',').collect();
-                if let Ok(q) = digits.replace(',', ".").parse::<f64>() {
-                    s.jpeg_quality = (q / 100.0).clamp(QUALITY.0, QUALITY.1);
+            edge @ ("width" | "height") => {
+                let Some(full) = self.export_full(cx) else { return };
+                let (w, h) = oni_engine::export::size_texts(Some(full), s.resize);
+                let typed = if edge == "width" { (t, h.as_str()) } else { (w.as_str(), t) };
+                match oni_engine::export::typed_size(typed.0, typed.1, (&w, &h), full) {
+                    Some(resize) => s.resize = resize,
+                    None => return,
                 }
             }
             key => {
@@ -156,6 +186,13 @@ impl Studio {
         cx.notify();
     }
 
+    /// Full Resolution laid again.
+    pub(crate) fn full_size(&mut self, _: usize, cx: &mut Context<Self>) {
+        let mut s = self.export_kept();
+        s.resize = Resize::Full;
+        self.export_saved(s, cx);
+    }
+
     pub(crate) fn flip_hdr(&mut self, _: usize, cx: &mut Context<Self>) {
         let mut s = self.export_kept();
         s.hdr = !s.hdr;
@@ -176,6 +213,15 @@ impl Studio {
         if let Some(i) = TYPED.iter().position(|t| *t == name) {
             return self.export_typed(i, value, cx);
         }
+        // A script's long edge, which the gallery's selection takes before any photo's pixels are known.
+        if name == "size" {
+            let mut s = self.export_kept();
+            s.resize = value.trim().parse::<i64>().ok().filter(|n| *n > 0).map_or(Resize::Full, Resize::LongestEdge);
+            return self.export_saved(s, cx);
+        }
+        if name == "quality" {
+            return self.quality_set(value.trim().trim_end_matches('%').parse::<f64>().unwrap_or(85.0) / 100.0, cx);
+        }
         let pick: Pick = match name {
             "as" => Studio::pick_as,
             "preset" => Studio::pick_preset,
@@ -185,9 +231,15 @@ impl Studio {
             "maker" => Studio::pick_paper_source,
             "install-paper" => Studio::install_paper,
             "uninstall-paper" => Studio::uninstall_paper,
-            "save-preset" => Studio::save_export_preset,
-            "rename-preset" => Studio::rename_export_preset,
-            "remove-preset" => Studio::remove_export_preset,
+            "save-preset" | "rename-preset" => {
+                let lit = self.kept_presets().iter().position(|k| k.settings == self.export_kept());
+                self.export_sheet.naming = Some(if name == "save-preset" { None } else { lit });
+                return self.preset_named(cx);
+            }
+            "remove-preset" => {
+                let lit = self.kept_presets().iter().position(|k| k.settings == self.export_kept());
+                return lit.into_iter().for_each(|i| self.remove_export_preset(i, cx));
+            }
             "paper-filter" => {
                 let f = self.export_sheet.papers.filter.clone();
                 return f.into_iter().for_each(|f| f.update(cx, |f, cx| f.typed(value, cx)));

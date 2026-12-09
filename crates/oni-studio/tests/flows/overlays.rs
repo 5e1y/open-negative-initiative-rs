@@ -101,3 +101,35 @@ fn the_report_s_message_takes_several_lines() {
     let message = root.state("typed")["report_message"].clone();
     assert_eq!(message, "hix\ntwo", "Return breaks the line and ↑ goes back up to the end of the first: {message}");
 }
+
+#[test]
+fn the_export_column_weighs_the_file_and_saves_a_preset_under_the_name_typed() {
+    let root = Root::new("export-weight");
+    common::roll(&root, &["A.tif"]);
+    let steps = [
+        "wait 2000",
+        "edit",
+        "until shown 4000",
+        "export-sheet",
+        "export-set format 1",
+        "export-set quality 30",
+        "wait 3000",
+        "state low",
+        "export-set quality 100",
+        "wait 3000",
+        "state high",
+        "export-set quality 77",
+        "export-set preset-name Mine",
+        "export-set save-preset",
+        "wait 300",
+        "state saved",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let (low, high) = (root.state("low")["export"].clone(), root.state("high")["export"].clone());
+    assert_eq!(low["quality"], 0.3, "the quality typed is the one kept: {low}");
+    let weighed = |e: &serde_json::Value| e["weight"].as_u64().unwrap_or_else(|| panic!("the file is weighed: {e}\n{}", root.said()));
+    assert!(weighed(&high) > weighed(&low), "a finer JPEG weighs more: {} against {}", weighed(&high), weighed(&low));
+    assert!(!low["presets"].as_array().unwrap().iter().any(|n| n == "Mine"), "no preset of that name before it is saved");
+    assert!(root.state("saved")["export"]["presets"].as_array().unwrap().iter().any(|n| n == "Mine"), "the preset saved under its name");
+}

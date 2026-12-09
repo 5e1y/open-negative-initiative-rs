@@ -55,6 +55,11 @@ impl Studio {
         area.child(div().id("export-tiles").max_h_full().overflow_y_scroll().flex().flex_wrap().justify_center().gap(px(theme::SPACE_MD)).children(tiles))
     }
 
+    /// The open photo's pixels once framed: the full frame a size typed caps.
+    pub(crate) fn export_full(&self, cx: &Context<Self>) -> Option<(f64, f64)> {
+        self.export_kept_size(cx)
+    }
+
     /// The open photo's pixels once framed.
     fn export_kept_size(&self, cx: &Context<Self>) -> Option<(f64, f64)> {
         let full = self.canvas.read(cx).shown.as_ref().map(|s| s.full)?;
@@ -77,11 +82,11 @@ impl Studio {
         let kept = self.kept_presets();
         let lit = Studio::lit_preset(&kept, &s);
         let named = lit.map_or_else(|| tr("No preset").to_string(), |i| Preset::ALL.get(i).map_or_else(|| kept[i - Preset::ALL.len()].name.clone(), |p| tr(p.raw_value()).into()));
-        let picker = ds::pill("export-preset", named).on_click(cx.listener(|this, _e, _w, cx| {
+        let picker = ds::pill("export-preset", named).h(px(theme::WELL)).on_click(cx.listener(|this, _e, _w, cx| {
             let at = crate::geom::get("export-preset").map_or(point(px(0.0), px(0.0)), |b| point(b.origin.x, b.origin.y + b.size.height));
             this.preset_menu(at, cx);
         }));
-        let presets = ds::section("Presets").child(picker).children(self.kept_row(cx));
+        let presets = ds::section("Presets").child(picker);
         let several = (!self.editing && self.selected.len() > 1).then(|| {
             let ways = [tr("Separate Photos"), tr("Contact Sheet")].map(str::to_string);
             ds::section("Export as").child(segments("as", &ways, usize::from(self.export_sheet.contact), Studio::pick_as, cx))
@@ -90,19 +95,26 @@ impl Studio {
         let formats = Format::ALL.map(|f| tr(f.raw_value()).to_string());
         let format = ds::section("Format").child(segments("format", &formats, format, Studio::pick_format, cx));
         let jpeg = s.format() == Format::Jpeg;
-        let fields = self.export_sheet.fields.as_ref();
         let compression = ds::section("Compression").child(match jpeg {
-            true => ds::field(tr("Quality"), div().w(px(theme::FIELDS_WIDTH / 2.0)).children(fields.map(|f| f[1].clone())), "").into_any_element(),
+            true => self.quality_row(cx),
             false => switch("zip", tr("ZIP, lossless"), s.compress_tiff, Studio::flip_zip, cx),
         });
-        let size = ds::section("Size").children(fields.map(|f| f[0].clone()));
+        let size = ds::section("Size").child(self.size_row(s.resize, cx));
         let hdr = ds::section("HDR").child(match jpeg {
             true => switch("hdr", tr("Brighter on HDR screens"), s.hdr, Studio::flip_hdr, cx),
             false => ds::switch("hdr", tr("Brighter on HDR screens"), false).opacity(theme::DISABLED).into_any_element(),
         });
-        let pixels = self.export_kept_size(cx).map(|(w, h)| (SharedString::from(tr("Pixels")), SharedString::from(format!("{w:.0} × {h:.0} px"))));
+        let pixels = self.export_kept_size(cx).map(|(w, h)| oni_settings::geometry::pixel_label(s.resize.output_size(w, h)));
+        let pixels = (SharedString::from(tr("Pixels")), SharedString::from(pixels.unwrap_or_else(|| "—".into())));
         let bits = (SharedString::from(tr("Bit depth")), SharedString::from(oni_engine::export::bits(s.format())));
-        let facts = div().p(px(theme::SPACE_MD)).child(ds::facts(pixels.into_iter().chain([bits])));
+        let exif = ds::caption(tr("EXIF as set beside each photo; nothing of the scanner unless left there"));
+        let count = self.targets().len();
+        let weight = (!self.on_contact_sheet()).then(|| {
+            let label = if count > 1 { tr("Estimated total size") } else { tr("Estimated size") };
+            (SharedString::from(label), SharedString::from(oni_engine::export::weight(self.export_sheet.weight.weighed, count)))
+        });
+        let facts = ds::facts([pixels, bits].into_iter().chain(weight));
+        let facts = div().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).child(facts).child(exif);
         let sections = several.into_iter().chain([presets, format, self.space_section(&s, cx), compression, size, hdr, facts]);
         let body = div().id("export-column").flex_1().min_h_0().overflow_y_scroll().flex().flex_col().children(sections);
         let head = div().flex().flex_col().gap(px(theme::SPACE_XS)).p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
@@ -122,6 +134,6 @@ impl Studio {
         let custom = matches!(s.space(), Space::Profile(_)) || self.export_sheet.profiles.pending;
         let space = Space::BUILT_IN.iter().position(|x| x == s.space()).unwrap_or(if custom { Space::BUILT_IN.len() } else { usize::MAX });
         let section = ds::section("Colour space").child(segments("space", &spaces, space, Studio::pick_space, cx));
-        section.child(ds::caption(tr("Shared by the canvas and the export."))).children(self.profile_section(cx))
+        section.child(self.space_notes(s.space())).children(self.profile_section(cx))
     }
 }

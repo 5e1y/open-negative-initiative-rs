@@ -35,11 +35,15 @@ pub fn rail(id: &str, r: Rail) -> Stateful<Div> {
     let tick = |x: f32, tall: f32, ink: u32| div().absolute().top(px((height - tall) / 2.0)).h(px(tall)).w(px(1.0)).left(relative(x)).bg(c(ink));
     travel = travel.children(r.rest.map(|x| tick(x, 13.0, theme::TEXT_SECONDARY)));
     travel = travel.children(r.levels.into_iter().map(|x| tick(x, 6.5, theme::TEXT_TERTIARY)));
-    let grip = || div().w(px(1.0)).h(px(12.0)).bg(c(theme::SELECTED));
-    let knob = div().ml(px(-TRAVEL)).w(px(20.0)).h(px(26.0)).rounded(px(5.0)).bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SOCKET));
-    let knob = knob.flex().items_center().justify_center().gap(px(theme::SPACE_XS)).child(grip()).child(grip());
-    travel = travel.child(div().absolute().top_0().left(relative(r.at)).child(knob));
+    travel = travel.child(div().absolute().top_0().left(relative(r.at)).child(knob().ml(px(-TRAVEL))));
     div().id(SharedString::from(format!("track-{id}"))).relative().flex_1().h(px(height)).cursor_pointer().child(ground).child(travel)
+}
+
+/// A slider's knob, its two grips struck on a key's face; a switch's too.
+pub fn knob() -> Div {
+    let grip = || div().w(px(1.0)).h(px(12.0)).bg(c(theme::SELECTED));
+    let knob = div().w(px(theme::KNOB_WIDTH)).h(px(theme::SLIDER_HEIGHT)).rounded(px(5.0)).bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SOCKET));
+    knob.flex().items_center().justify_center().gap(px(theme::SPACE_XS)).child(grip()).child(grip())
 }
 
 /// The `−` or `+` key beside rail `id`, probed for the scripts that press it.

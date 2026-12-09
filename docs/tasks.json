@@ -17854,5 +17854,19 @@
     "status": "done",
     "title": "Studio: the library tree, the quietest words and the medals as the app's",
     "detail": "Every folder the tree shows is listed ahead, as the app's are, so a folder holding none shows no chevron, and only the opened folder wears the open glyph. The quietest words take the app's white at 53 % (AA's 4.5:1 on the panel), where the studio's 25 % read half as bright. A medal is the app's: a bevel lit on top, its face at its metal's light, a ruled ring and its figure struck; one not given lies in the shade with its figure lit and lifts under the hand, where it was a flat disc dimmed."
+  },
+  {
+    "id": 5477,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: the export column and the switch as the app's",
+    "detail": "A switch is the app's latching key: a slider's knob in a short slot, its lamp uncovered while off and the slot lit while on, its label after it, where it was a phone's toggle. The export column follows the app's: Quality is a slider with its − and + keys, the size two boxes sunk in one well, width × height, the edge typed riding the ceiling as the app's does, with a key laying Full Resolution again; the space's tab says what it is for and where the photos were edited, in rooms kept for their longest words; the facts weigh the file, the first photo's sample rendered and encoded as it will be written, and Pixels say the file's own; the EXIF note closes them. A preset is saved, renamed or removed from the picker's last lines, a name asked in a sheet, where a field and its keys stood under the picker. The column's titles, picker and facts take the app's heights."
+  },
+  {
+    "id": 5478,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: Crop's frame and Straighten's dial as the app's",
+    "detail": "The crop's frame draws the app's marks: its thirds always shown, each guide on a dark edge, a bracket in each corner and a bar across each edge's middle, where it showed square knobs and its thirds only under the hand; the measuring window keeps the same handles without thirds. Straighten turns a dial: a ring of degrees under a fixed index, a mark each half degree and a figure every two, which the hand turns from where it holds it, so a press never jumps the angle. A move with no button down now ends a slider's drag, as a press and release within one frame laid no listener to hear the release and left the next move dragging."
   }
 ]

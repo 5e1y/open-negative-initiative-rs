@@ -113,6 +113,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             }
             Step::Mouse(from, to) => crate::menus::drag(from, to, cx),
             Step::Click(name, at) => crate::menus::drag_on(&name, at, at, cx),
+            Step::DragOn(name, from, to) => crate::menus::drag_on(&name, from, to, cx),
             Step::Hover(name, at) => crate::menus::hover_on(&name, at, cx),
             Step::Viewport => drop(studio.update(cx, |s, _| eprintln!("viewport {:?}", s.viewport))),
             Step::Nav(name, fold) => drop(studio.update(cx, |s, cx| s.nav_step(&name, fold, cx))),

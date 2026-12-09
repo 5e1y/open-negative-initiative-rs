@@ -167,7 +167,7 @@ pub fn dressed(d: gpui::Div, look: Look, focused: bool, rows: usize) -> gpui::Di
     let d = d.flex().items_center().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).border_1();
     match look {
         Look::Box => d.px(px(theme::SPACE_SM)).rounded(theme::radius_badge()).bg(c(theme::KEYCAP)).border_color(c(if focused { theme::ACCENT } else { theme::SEPARATOR })),
-        Look::Well => d.h(px(32.0)).px(px(theme::SPACE_MD)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).border_color(edge),
+        Look::Well => d.h(px(theme::WELL)).px(px(theme::SPACE_MD)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).border_color(edge),
         Look::Title => {
             let d = d.h(px(28.0)).px(px(theme::SPACE_XS)).rounded(theme::radius_badge()).border_color(edge).font_family(crate::wrapped_view::DISPLAY);
             d.font_weight(FontWeight::BLACK).text_size(px(theme::HEADING_SIZE))

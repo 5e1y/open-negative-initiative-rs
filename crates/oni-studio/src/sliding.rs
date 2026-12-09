@@ -7,7 +7,7 @@ use oni_core::Command;
 use oni_core::auto::Modes;
 
 impl Studio {
-    fn slider_of(id: &str) -> Option<&'static oni_params::Slider> {
+    pub(crate) fn slider_of(id: &str) -> Option<&'static oni_params::Slider> {
         oni_params::get(id).and_then(|p| p.slider())
     }
 
@@ -43,6 +43,9 @@ impl Studio {
     }
 
     pub fn drag_to(&mut self, x: Pixels, cx: &mut Context<Self>) {
+        if self.turn_dial(x, cx) {
+            return;
+        }
         let Some(id) = self.drag else { return };
         let Some(b) = geom::get(&format!("track:{id}")) else { return };
         let at = ((x - b.origin.x) / b.size.width).clamp(0.0, 1.0);
@@ -53,6 +56,7 @@ impl Studio {
     }
 
     pub fn release(&mut self, cx: &mut Context<Self>) {
+        self.dial = None;
         if self.drag.take().is_some_and(|id| oni_params::get(id).is_none()) {
             self.levels_release();
             return cx.notify();

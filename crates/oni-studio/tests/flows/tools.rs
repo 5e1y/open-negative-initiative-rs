@@ -174,3 +174,28 @@ fn a_flat_field_taken_evens_the_light_a_lamp_left() {
     assert!(even < 0.02, "the flat-field evens the edge: {even} (without it {uneven})");
     assert!(uneven > 3.0 * even.max(0.005), "twin: without it the lamp's fall-off shows: {uneven}");
 }
+
+#[test]
+fn straighten_s_dial_turns_with_the_hand_and_a_press_never_jumps_it() {
+    let root = Root::new("dial");
+    common::roll(&root, &["A.tif"]);
+    let steps = [
+        "wait 2000",
+        "edit",
+        "until shown 4000",
+        "tab crop",
+        "wait 400",
+        "click track:crop.angle 0.9 0.5",
+        "wait 300",
+        "state pressed",
+        "drag-on track:crop.angle 0.5 0.5 0.4 0.5",
+        "wait 300",
+        "state turned",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let angle = |n: &str| common::number(&root.state(n)["values"]["crop.angle"]);
+    assert!(angle("pressed").abs() < 1e-6, "a press holds the angle where it stands: {}\n{}", angle("pressed"), root.said());
+    let turned = angle("turned");
+    assert!(turned > 0.5 && turned < 4.0, "the ring drawn left a tenth of its width turns the angle up by about two degrees: {turned}\n{}", root.said());
+}

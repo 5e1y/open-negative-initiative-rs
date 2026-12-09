@@ -50,6 +50,7 @@ impl Studio {
         match id {
             SENSITIVITY => self.sense(at, cx),
             crate::levels_block::TRACK => self.levels_slide(at, cx),
+            crate::export_sheet::QUALITY_TRACK => self.quality_slide(at, cx),
             BRUSH => {
                 let Some((least, most, _)) = self.armed_mode().and_then(|m| m.brush_sizes()) else { return };
                 self.resize_brush(least + f64::from(at) * (most - least) - self.prefs.brush, cx);

@@ -276,6 +276,7 @@ pub fn run() {
                     menus_laid: None,
                     year_last: Default::default(),
                     drag: None,
+                    dial: None,
                     listing: None,
                     reading: None,
                     notice: None,

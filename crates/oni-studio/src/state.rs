@@ -81,6 +81,9 @@ impl Studio {
             },
         });
         state["loupe"] = loupe;
+        let presets: Vec<String> = self.kept_presets().into_iter().map(|k| k.name).collect();
+        let quality = self.export_kept().jpeg_quality;
+        state["export"] = json!({ "presets": presets, "quality": quality, "weight": self.export_sheet.weight.weighed, "naming": self.export_sheet.naming.is_some() });
         state["library"] = json!(self.library_rows());
         state["folder"] = json!(self.paths.get(self.index).map(|p| oni_library::paths::parent(p)));
         if let Ok(text) = serde_json::to_string_pretty(&state) {

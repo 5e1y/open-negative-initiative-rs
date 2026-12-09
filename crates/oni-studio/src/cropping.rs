@@ -176,38 +176,52 @@ impl Studio {
         let Some(rect) = self.framing().and_then(|m| m.frame(self.settings())) else { return Vec::new() };
         let (Some(image), Some(bounds)) = (self.image_frame(cx), geom::get("canvas")) else { return Vec::new() };
         let shown = handles::shown(rect, image);
-        marks(shown, (f64::from(bounds.size.width), f64::from(bounds.size.height)), self.held.is_some())
+        marks(shown, (f64::from(bounds.size.width), f64::from(bounds.size.height)), true)
     }
 }
 
-/// A frame shown at `(x, y, w, h)` in a box `(cw, ch)`: the outside veiled, its border, its thirds while `held`, a
-/// cursor and a knob at each handle.
-pub fn marks((x, y, w, h): (f64, f64, f64, f64), (cw, ch): (f64, f64), held: bool) -> Vec<AnyElement> {
+/// A frame shown at `(x, y, w, h)` in a box `(cw, ch)`: the outside veiled, the crop's thirds, its border, a bracket in
+/// each corner and a bar across each edge's middle, each on a dark edge so it reads over any photo, and a cursor at each.
+pub fn marks((x, y, w, h): (f64, f64, f64, f64), (cw, ch): (f64, f64), crop: bool) -> Vec<AnyElement> {
     let at = |l: f64, t: f64, wd: f64, ht: f64| div().absolute().left(px(l as f32)).top(px(t as f32)).w(px(wd.max(0.0) as f32)).h(px(ht.max(0.0) as f32));
     let veil = |l, t, wd, ht| at(l, t, wd, ht).bg(c(theme::VEIL)).into_any_element();
     let mut marks = vec![veil(0.0, 0.0, cw, y), veil(0.0, y + h, cw, ch - y - h), veil(0.0, y, x, h), veil(x + w, y, cw - x - w, h)];
-    if held {
-        for k in [1.0, 2.0] {
-            marks.push(at(x + w * k / 3.0, y, 1.0, h).bg(c(theme::THIRDS)).into_any_element());
-            marks.push(at(x, y + h * k / 3.0, w, 1.0).bg(c(theme::THIRDS)).into_any_element());
-        }
+    let (line, edge) = (f64::from(theme::GUIDE_LINE), c(theme::CONTRAST_EDGE));
+    for k in [1.0, 2.0].into_iter().filter(|_| crop) {
+        let (gx, gy) = (x + w * k / 3.0, y + h * k / 3.0);
+        marks.push(at(gx - 1.5 * line, y, 3.0 * line, h).bg(edge).child(at(line, 0.0, line, h).bg(c(theme::GUIDE))).into_any_element());
+        marks.push(at(x, gy - 1.5 * line, w, 3.0 * line).bg(edge).child(at(0.0, line, w, line).bg(c(theme::GUIDE))).into_any_element());
     }
     marks.push(at(x, y, w, h).border_1().border_color(c(theme::FRAME)).into_any_element());
+    let (stroke, halo) = (f64::from(theme::CROP_STROKE), f64::from(theme::CROP_HALO));
+    let corner = f64::from(theme::CROP_CORNER).min(w.min(h) / 3.0);
+    let span = f64::from(theme::CROP_EDGE).min((w.min(h) - 2.0 * corner).max(4.0 * stroke));
+    let bar = |l: f64, t: f64, wd: f64, ht: f64| {
+        let lit = at(l, t, wd, ht).bg(c(theme::GUIDE));
+        [at(l - halo / 2.0, t - halo / 2.0, wd + halo, ht + halo).bg(c(theme::CONTRAST_IDLE)).into_any_element(), lit.into_any_element()]
+    };
+    for (right, bottom) in [(false, false), (true, false), (false, true), (true, true)] {
+        let (cx0, cy0) = (if right { x + w - stroke } else { x }, if bottom { y + h - stroke } else { y });
+        let (hx, vy) = (if right { x + w - corner } else { x }, if bottom { y + h - corner } else { y });
+        marks.extend(bar(hx, cy0, corner, stroke));
+        marks.extend(bar(cx0, vy, stroke, corner));
+    }
+    marks.extend(bar(x + (w - span) / 2.0, y - stroke / 2.0, span, stroke));
+    marks.extend(bar(x + (w - span) / 2.0, y + h - stroke / 2.0, span, stroke));
+    marks.extend(bar(x - stroke / 2.0, y + (h - span) / 2.0, stroke, span));
+    marks.extend(bar(x + w - stroke / 2.0, y + (h - span) / 2.0, stroke, span));
     let r = REACH;
     let zones = [
-        (x - r, y - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpLeftDownRight, true),
-        (x + w - r, y + h - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpLeftDownRight, true),
-        (x + w - r, y - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpRightDownLeft, true),
-        (x - r, y + h - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpRightDownLeft, true),
-        (x - r, y + r, 2.0 * r, h - 2.0 * r, CursorStyle::ResizeLeftRight, false),
-        (x + w - r, y + r, 2.0 * r, h - 2.0 * r, CursorStyle::ResizeLeftRight, false),
-        (x + r, y - r, w - 2.0 * r, 2.0 * r, CursorStyle::ResizeUpDown, false),
-        (x + r, y + h - r, w - 2.0 * r, 2.0 * r, CursorStyle::ResizeUpDown, false),
+        (x - r, y - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpLeftDownRight),
+        (x + w - r, y + h - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpLeftDownRight),
+        (x + w - r, y - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpRightDownLeft),
+        (x - r, y + h - r, 2.0 * r, 2.0 * r, CursorStyle::ResizeUpRightDownLeft),
+        (x - r, y + r, 2.0 * r, h - 2.0 * r, CursorStyle::ResizeLeftRight),
+        (x + w - r, y + r, 2.0 * r, h - 2.0 * r, CursorStyle::ResizeLeftRight),
+        (x + r, y - r, w - 2.0 * r, 2.0 * r, CursorStyle::ResizeUpDown),
+        (x + r, y + h - r, w - 2.0 * r, 2.0 * r, CursorStyle::ResizeUpDown),
     ];
-    for (l, t, wd, ht, cursor, corner) in zones {
-        let knob = div().size(px(theme::FRAME_KNOB)).bg(c(theme::FRAME));
-        marks.push(at(l, t, wd, ht).flex().items_center().justify_center().cursor(cursor).when(corner, |d| d.child(knob)).into_any_element());
-    }
+    marks.extend(zones.into_iter().map(|(l, t, wd, ht, cursor)| at(l, t, wd, ht).cursor(cursor).into_any_element()));
     marks
 }
 

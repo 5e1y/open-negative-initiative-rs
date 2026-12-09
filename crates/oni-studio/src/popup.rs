@@ -23,6 +23,8 @@ enum Act {
     Rename(String),
     NewFolder(String),
     Preset(usize),
+    NamePreset(Option<usize>),
+    RemovePreset(usize),
 }
 
 pub struct Popup {
@@ -77,7 +79,9 @@ impl Studio {
     /// The export's presets under their picker, the built-in ones then those saved.
     pub fn preset_menu(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
         let built = oni_export::presets::Preset::ALL.iter().map(|p| tr(p.raw_value()).to_string());
-        let lines = built.chain(self.kept_presets().into_iter().map(|k| k.name)).enumerate().map(|(i, name)| (name.into(), Act::Preset(i))).collect();
+        let presets = built.chain(self.kept_presets().into_iter().map(|k| k.name)).enumerate().map(|(i, name)| (name.into(), Act::Preset(i)));
+        let actions = self.preset_actions().into_iter().map(|(line, at, remove)| (line.into(), if remove { Act::RemovePreset(at.unwrap_or(0)) } else { Act::NamePreset(at) }));
+        let lines = presets.chain(actions).collect();
         self.popup = Some(Popup { at, lines });
         cx.notify();
     }
@@ -104,6 +108,8 @@ impl Studio {
             Act::Rename(folder) => self.rename_folder(folder, window, cx),
             Act::NewFolder(folder) => self.new_folder(folder, window, cx),
             Act::Preset(i) => self.pick_preset(i, cx),
+            Act::NamePreset(rename) => self.name_preset(rename, window, cx),
+            Act::RemovePreset(i) => self.remove_export_preset(i, cx),
         }
         cx.notify();
     }

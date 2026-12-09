@@ -92,6 +92,8 @@ pub enum Step {
     Log,
     PresetName(String),
     Click(String, (f32, f32)),
+    /// A press on the element probed as the name, dragged between two fractions of its size.
+    DragOn(String, (f32, f32), (f32, f32)),
     /// The pointer resting on the element probed as its name, at fractions of its size.
     Hover(String, (f32, f32)),
     Nav(String, bool),
@@ -194,6 +196,10 @@ fn read(text: &str) -> Option<Step> {
         ["presets"] => Some(Step::Presets),
         ["log"] => Some(Step::Log),
         ["preset-name", name @ ..] => Some(Step::PresetName(name.join(" "))),
+        ["drag-on", name, ..] if words.len() == 6 => {
+            let n: Option<Vec<f32>> = words[2..].iter().map(|w| w.parse().ok()).collect();
+            n.map(|n| Step::DragOn(name.to_string(), (n[0], n[1]), (n[2], n[3])))
+        }
         ["click", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Click(name.to_string(), at)),
         ["hover", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Hover(name.to_string(), at)),
         ["export-set", name, value @ ..] => Some(Step::ExportSet(name.to_string(), value.join(" "))),

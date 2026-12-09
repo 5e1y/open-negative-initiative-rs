@@ -45,6 +45,8 @@ pub struct Studio {
     pub year_last: std::collections::HashMap<String, PipelineSettings>,
     /// The slider a hand holds.
     pub drag: Option<&'static str>,
+    /// Where the hand took Straighten's dial and the angle it held then.
+    pub dial: Option<(gpui::Pixels, f32)>,
     /// The Details tab's loupe: its ratio and the picture last landed.
     pub details: crate::details_band::DetailsBand,
     /// The Per-Channel Levels block's channel, handle held and plot.

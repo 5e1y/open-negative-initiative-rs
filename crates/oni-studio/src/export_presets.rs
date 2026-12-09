@@ -1,10 +1,12 @@
 //! The person's own export presets, as the app's picker keeps them: each a name and every setting it writes, after the
-//! built-in ones; the settings as they stand saved under a name typed, and the saved one lit renamed or removed.
+//! built-in ones; the picker's last lines save the settings under a name a sheet asks, or rename or remove the one lit.
 
 use crate::field::Field;
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, Entity, FontWeight, SharedString, Window, div, prelude::*, px};
+use crate::ds;
+use crate::field::Committed;
+use gpui::{AnyElement, Context, FontWeight, MouseButton, SharedString, Window, div, prelude::*, px};
 use oni_engine::export_card::kept::{self, KEPT, Kept};
 use oni_engine::preferences::Preferences;
 use oni_export::presets::Preset;
@@ -27,10 +29,12 @@ impl Studio {
         kept.iter().position(|k| k.settings == *s).map(|i| Preset::ALL.len() + i).or_else(built_in)
     }
 
-    /// The name field, made once a window holds the sheet; it writes nothing of its own.
+    /// The name field, made once a window holds the sheet; Return commits the sheet.
     pub fn lay_preset_name(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.export_sheet.name.is_none() {
-            self.export_sheet.name = Some(cx.new(|cx| Field::new("", SharedString::from(tr("Save as Preset…").to_string()), window, cx)));
+            let field = cx.new(|cx| Field::new("", SharedString::from(tr("e.g. Client TIFF").to_string()), window, cx));
+            cx.subscribe(&field, |this, _f, Committed(_), cx| this.preset_named(cx)).detach();
+            self.export_sheet.name = Some(field);
         }
     }
 
@@ -40,57 +44,78 @@ impl Studio {
         (!name.is_empty()).then_some(name)
     }
 
-    /// The presets written back, the name field cleared.
-    fn presets_kept(&mut self, kept: &[Kept], cx: &mut Context<Self>) {
-        self.keep_presets(kept);
-        if let Some(f) = self.export_sheet.name.clone() {
-            f.update(cx, |f, cx| f.typed("", cx));
+    /// The picker's actions after its presets: Save as Preset… while none is lit, else the saved one's rename and removal.
+    pub fn preset_actions(&self) -> Vec<(String, Option<usize>, bool)> {
+        let (s, kept) = (self.export_kept(), self.kept_presets());
+        match kept.iter().position(|k| k.settings == s) {
+            Some(i) => vec![
+                (oni_i18n::tr!("Rename “{name}”…", name = kept[i].name), Some(i), false),
+                (oni_i18n::tr!("Remove “{name}”", name = kept[i].name), Some(i), true),
+            ],
+            None if Self::lit_preset(&kept, &s).is_none() => vec![(tr("Save as Preset…").to_string(), None, false)],
+            None => Vec::new(),
+        }
+    }
+
+    /// The name sheet opened: blank to save the settings, the preset's name to rename it.
+    pub fn name_preset(&mut self, rename: Option<usize>, window: &mut Window, cx: &mut Context<Self>) {
+        self.lay_preset_name(window, cx);
+        let name = rename.and_then(|i| self.kept_presets().get(i).map(|k| k.name.clone())).unwrap_or_default();
+        self.export_sheet.naming = Some(rename);
+        if let Some(field) = self.export_sheet.name.clone() {
+            field.update(cx, |f, cx| f.hold(&name, window, cx));
+            field.update(cx, |f, cx| f.typed(&name, cx));
+            window.focus(&gpui::Focusable::focus_handle(field.read(cx), cx), cx);
         }
         cx.notify();
     }
 
-    /// The settings as they stand saved under the name typed, unless they equal a preset already.
-    pub fn save_export_preset(&mut self, _: usize, cx: &mut Context<Self>) {
+    /// The sheet's commit: the settings kept under the name typed, or the saved preset renamed; a blank name keeps it open.
+    pub fn preset_named(&mut self, cx: &mut Context<Self>) {
+        let (Some(naming), Some(name)) = (self.export_sheet.naming, self.preset_name(cx)) else { return };
         let (s, mut kept) = (self.export_kept(), self.kept_presets());
-        let Some(name) = self.preset_name(cx).filter(|_| Self::lit_preset(&kept, &s).is_none()) else { return };
-        kept.push(Kept { name, settings: s });
-        self.presets_kept(&kept, cx);
+        match naming {
+            Some(i) if i < kept.len() => kept[i].name = name,
+            None if Self::lit_preset(&kept, &s).is_none() => kept.push(Kept { name, settings: s }),
+            _ => return,
+        }
+        self.keep_presets(&kept);
+        self.close_naming(cx);
     }
 
-    /// The saved preset lit renamed as typed.
-    pub fn rename_export_preset(&mut self, _: usize, cx: &mut Context<Self>) {
-        let (s, mut kept) = (self.export_kept(), self.kept_presets());
-        let (Some(i), Some(name)) = (kept.iter().position(|k| k.settings == s), self.preset_name(cx)) else { return };
-        kept[i].name = name;
-        self.presets_kept(&kept, cx);
+    pub fn close_naming(&mut self, cx: &mut Context<Self>) {
+        self.export_sheet.naming = None;
+        cx.notify();
     }
 
-    /// The saved preset lit taken away, the settings left as they stand.
-    pub fn remove_export_preset(&mut self, _: usize, cx: &mut Context<Self>) {
-        let (s, mut kept) = (self.export_kept(), self.kept_presets());
-        let Some(i) = kept.iter().position(|k| k.settings == s) else { return };
-        kept.remove(i);
-        self.presets_kept(&kept, cx);
+    /// The saved preset `i` taken out of the picker; the settings it wrote stay as they are.
+    pub fn remove_export_preset(&mut self, i: usize, cx: &mut Context<Self>) {
+        let mut kept = self.kept_presets();
+        if i < kept.len() {
+            kept.remove(i);
+            self.keep_presets(&kept);
+        }
+        cx.notify();
     }
 
-    /// Under the presets: the name field, then Save while no preset is lit, or Rename and Remove for the saved one lit.
-    pub fn kept_row(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let name: Entity<Field> = self.export_sheet.name.clone()?;
+    /// The name sheet over the window: its title, what it keeps, the name, then Cancel and its commit.
+    pub fn naming_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let rename = self.export_sheet.naming?;
+        let field = self.export_sheet.name.clone()?;
         let (s, kept) = (self.export_kept(), self.kept_presets());
-        let saved = kept.iter().position(|k| k.settings == s);
+        let (title, commit, note) = match rename.and_then(|i| kept.get(i)) {
+            Some(k) => (tr("Rename Preset"), tr("Rename"), kept::summary(&k.settings)),
+            None => (tr("Save as Preset"), tr("Save"), oni_i18n::tr!("Keeps every export setting as it stands: {summary}.", summary = kept::summary(&s))),
+        };
         let typed = self.preset_name(cx).is_some();
-        let key = |id: &'static str, label: String, on: bool, act: fn(&mut Studio, usize, &mut Context<Studio>)| {
-            let d = div().id(id).h(px(28.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
-            let d = d.font_weight(FontWeight::SEMIBOLD).text_color(c(if on { theme::TEXT } else { theme::TEXT_TERTIARY })).child(label);
-            d.when(on, |d| d.cursor_pointer().on_click(cx.listener(move |this, _e, _w, cx| act(this, 0, cx))))
-        };
-        let keys = match saved.map(|i| kept[i].name.clone()) {
-            Some(lit) => vec![
-                key("rename-preset", tr("Rename").to_string(), typed, Studio::rename_export_preset),
-                key("remove-preset", oni_i18n::tr!("Remove “{name}”", name = lit), true, Studio::remove_export_preset),
-            ],
-            None => vec![key("save-preset", tr("Save").to_string(), typed && Self::lit_preset(&kept, &s).is_none(), Studio::save_export_preset)],
-        };
-        Some(div().flex().gap(px(theme::SPACE_SM)).child(div().flex_1().child(name)).children(keys).into_any_element())
+        let cancel = ds::cap("naming-cancel", None, tr("Cancel"), false, true).on_click(cx.listener(|this, _e, _w, cx| this.close_naming(cx)));
+        let commit = ds::cap("naming-commit", None, commit, true, typed).on_click(cx.listener(|this, _e, _w, cx| this.preset_named(cx)));
+        let head = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(title);
+        let name = div().flex().flex_col().gap(px(theme::SPACE_XS)).child(ds::caption(tr("Preset name"))).child(field);
+        let foot = div().flex().justify_end().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).child(cancel).child(commit);
+        let card = ds::sheet().id("naming-card").on_mouse_down(MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
+        let card = card.child(head).child(ds::caption(note)).child(name).child(foot);
+        let veil = div().id("naming-veil").absolute().inset_0().flex().items_center().justify_center().bg(c(theme::VEIL));
+        Some(veil.on_mouse_down(MouseButton::Left, cx.listener(|this, _e, _w, cx| this.close_naming(cx))).child(card).into_any_element())
     }
 }

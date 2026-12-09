@@ -21,6 +21,8 @@ mod stripes;
 mod equivalence;
 #[cfg(target_os = "macos")]
 mod export_mode;
+mod export_rows;
+mod export_weight;
 mod export_sheet;
 #[cfg(target_os = "macos")]
 mod export_presets;
@@ -117,6 +119,7 @@ mod disk_gate;
 mod bar;
 mod card;
 mod details_band;
+mod dial;
 mod levels_block;
 mod rail;
 mod value_face;
