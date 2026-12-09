@@ -76,6 +76,8 @@ pub const VEIL: u32 = 0x000000a0;
 pub const SHEET_INKS: [u32; 3] = [0x000000ff, 0xcba372ff, 0xffffffff];
 pub const SHEET_NUMBER_WEIGHT: f32 = 700.0;
 /// The photo's own dim, laid where a finder reads none of it.
+/// Where a sheet rests in the window's free height: a little above the middle, where the eye looks.
+pub const SHEET_REST: f32 = 0.42;
 pub const SCRIM: u32 = 0x0000008c;
 pub const FRAME: u32 = 0xffffffd0;
 /// A guide over a photo, the crop's thirds and its handles, each on a dark edge so it reads over any light.

@@ -239,6 +239,17 @@ pub fn progress(fraction: f32) -> Div {
     track.when(fraction >= 0.0, |t| t.child(div().h_full().w(gpui::relative(fraction.min(1.0))).rounded_full().bg(c(theme::SELECTED))))
 }
 
+/// The veil over the window while a sheet stands on it, the card resting at `SHEET_REST` of the free height.
+pub fn veil(id: &'static str, card: impl IntoElement) -> Stateful<Div> {
+    let room = |share: f32| {
+        let mut room = div().flex_basis(px(0.0));
+        room.style().flex_grow = Some(share);
+        room
+    };
+    let veil = div().id(id).absolute().inset_0().occlude().flex().flex_col().items_center().px(px(theme::SPACE_MD)).py(px(theme::SPACE_LG));
+    veil.bg(c(theme::VEIL)).child(room(theme::SHEET_REST)).child(card).child(room(1.0 - theme::SHEET_REST))
+}
+
 /// A sheet's card over the veil: the panel's grey, its parts in a column.
 pub fn sheet() -> Div {
     let card = div().w(px(theme::SHEET_WIDTH)).max_h_full().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD));

@@ -115,7 +115,7 @@ impl Studio {
         let foot = div().flex().justify_end().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).child(cancel).child(commit);
         let card = ds::sheet().id("naming-card").on_mouse_down(MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
         let card = card.child(head).child(ds::caption(note)).child(name).child(foot);
-        let veil = div().id("naming-veil").absolute().inset_0().flex().items_center().justify_center().bg(c(theme::VEIL));
-        Some(veil.on_mouse_down(MouseButton::Left, cx.listener(|this, _e, _w, cx| this.close_naming(cx))).child(card).into_any_element())
+        let veil = crate::ds::veil("naming-veil", card);
+        Some(veil.on_mouse_down(MouseButton::Left, cx.listener(|this, _e, _w, cx| this.close_naming(cx))).into_any_element())
     }
 }

@@ -129,8 +129,8 @@ impl Studio {
             .child(head)
             .child(body)
             .child(div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(note.to_string()));
-        let veil = div().id("log-veil").absolute().inset_0().flex().items_center().justify_center().p(px(theme::SPACE_MD)).bg(c(theme::VEIL));
-        Some(veil.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _e, _w, cx| this.close_log(cx))).child(card).into_any_element())
+        let veil = crate::ds::veil("log-veil", card);
+        Some(veil.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _e, _w, cx| this.close_log(cx))).into_any_element())
     }
 
     /// Show What's New Again, as the app's: the notes marked unseen, the welcome from its overture.

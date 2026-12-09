@@ -4,7 +4,7 @@
 use crate::ds::{self, Height, Tone};
 use crate::field::Field;
 use crate::studio::Studio;
-use crate::theme::{self, c};
+use crate::theme;
 use gpui::{AnyElement, AppContext, Context, Entity, Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div, px};
 use oni_engine::{report, system, timing, web};
 use oni_i18n::tr;
@@ -103,8 +103,7 @@ impl Studio {
                 .child(foot);
         }
         let card = card.on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
-        let veil = div().id("report-veil").absolute().inset_0().flex().items_center().justify_center().p(px(theme::SPACE_MD)).bg(c(theme::VEIL));
-        Some(veil.child(card).into_any_element())
+        Some(crate::ds::veil("report-veil", card).into_any_element())
     }
 }
 

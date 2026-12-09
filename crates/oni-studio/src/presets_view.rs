@@ -94,8 +94,8 @@ impl Studio {
             .child(body)
             .child(div().h(px(1.0)).bg(c(theme::SEPARATOR)))
             .child(foot.p(px(theme::SPACE_MD)));
-        let veil = div().id("presets-veil").absolute().inset_0().flex().items_center().justify_center().p(px(theme::SPACE_MD)).bg(c(theme::VEIL));
-        let veil = veil.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _e, _w, cx| this.close_presets_editor(cx))).child(card);
+        let veil = crate::ds::veil("presets-veil", card);
+        let veil = veil.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _e, _w, cx| this.close_presets_editor(cx)));
         Some(veil.into_any_element())
     }
 

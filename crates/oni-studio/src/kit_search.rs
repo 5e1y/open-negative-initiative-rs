@@ -231,8 +231,7 @@ impl Studio {
         let done = ds::key_as("kit-done", done, Tone::Lit, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_done(cx)));
         let foot = div().flex().justify_end().gap(px(theme::SPACE_SM)).child(cancel).child(done);
         let card = card.children(note).child(foot).on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
-        let veil = div().id("kit-veil").absolute().inset_0().flex().items_center().justify_center().p(px(theme::SPACE_MD)).bg(c(theme::VEIL));
-        Some(veil.child(card).into_any_element())
+        Some(crate::ds::veil("kit-veil", card).into_any_element())
     }
 }
 

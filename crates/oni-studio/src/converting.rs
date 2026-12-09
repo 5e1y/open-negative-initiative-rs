@@ -3,7 +3,7 @@
 
 use crate::ds::{self, Height, Tone};
 use crate::studio::Studio;
-use crate::theme::{self, c};
+use crate::theme;
 use futures::StreamExt;
 use gpui::prelude::FluentBuilder;
 use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px};
@@ -308,8 +308,7 @@ impl Studio {
             _ => card.child(foot.child(cancel())),
         };
         let card = card.on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
-        let veil = div().id("dng-veil").absolute().inset_0().flex().items_center().justify_center().p(px(theme::SPACE_MD)).bg(c(theme::VEIL));
-        Some(veil.child(card).into_any_element())
+        Some(crate::ds::veil("dng-veil", card).into_any_element())
     }
 
     /// A script's step on the conversion: `offer` (the failed photo's key), `install`, `keep <dngs|both>`, `close`.

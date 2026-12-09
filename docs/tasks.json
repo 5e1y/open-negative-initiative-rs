@@ -17945,5 +17945,12 @@
     "status": "done",
     "title": "Studio: a scripted shot of a window others hide is taken, not awaited for ever",
     "detail": "gpui presents a window only from its display link, which it stops while others hide the window, or when AppKit displays its layer: a shot asked of a hidden window waited for a frame that never came. The shot step asks AppKit to display the layer, the size moved by a point and back, so the frame is presented and taken at the window's own size."
+  },
+  {
+    "id": 5490,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: one veil for every sheet, its card resting a little above the middle, as the app's",
+    "detail": "Settings, the log, the report, the presets editor, the naming card, the papers, The Lens DB's search and the DNG card each laid a veil of their own, centred; they share ds::veil, which rests the card at 0.42 of the window's free height as the app's sheets rest (SheetStyle.rest) and takes the pointer off what lies under it."
   }
 ]

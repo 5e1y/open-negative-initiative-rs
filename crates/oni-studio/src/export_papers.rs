@@ -226,7 +226,6 @@ impl Studio {
         let card = div().id("papers-card").w(px(760.0)).h(px(520.0)).flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_MD)).rounded(theme::radius_card());
         let card = card.bg(c(theme::PANEL)).border_1().border_color(c(theme::SEPARATOR)).on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
         let card = card.child(title).child(div().flex_1().flex().gap(px(theme::SPACE_MD)).min_h_0().child(side).child(body)).child(div().flex().justify_end().child(done));
-        let veil = div().id("papers-veil").absolute().inset_0().occlude().flex().items_center().justify_center().bg(c(theme::VEIL));
-        Some(veil.child(card).into_any_element())
+        Some(crate::ds::veil("papers-veil", card).into_any_element())
     }
 }

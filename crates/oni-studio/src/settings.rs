@@ -137,17 +137,7 @@ impl Studio {
             .on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation())
             .child(head)
             .child(body);
-        let veil = div()
-            .id("settings-veil")
-            .absolute()
-            .inset_0()
-            .flex()
-            .items_center()
-            .justify_center()
-            .p(px(theme::SPACE_MD))
-            .bg(c(theme::VEIL))
-            .on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)))
-            .child(card);
+        let veil = ds::veil("settings-veil", card).on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)));
         Some(veil.into_any_element())
     }
 
