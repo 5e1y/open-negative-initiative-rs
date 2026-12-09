@@ -38,6 +38,12 @@ pub struct Studio {
     /// Where a hand pressed on the canvas last, in window points, while it pans.
     pub grab: Option<Point<Pixels>>,
     pub histogram: Entity<crate::histogram::HistogramView>,
+    /// Whether the editor shows, else the gallery.
+    pub editing: bool,
+    pub tiles: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
+    pub drawer: crate::gallery::Drawer,
+    /// The gallery's columns, one of `gallery::COLUMNS`.
+    pub columns: usize,
 }
 
 impl Studio {
@@ -49,8 +55,11 @@ impl Studio {
         self.store.settings()
     }
 
-    /// The photo as it stands, offered to the canvas.
+    /// The photo as it stands, offered to the canvas while the editor shows.
     pub fn offer(&self) {
+        if !self.editing {
+            return;
+        }
         self.renderer.offer(Job {
             path: self.path().to_string(),
             settings: self.settings().clone(),
@@ -226,13 +235,28 @@ impl Studio {
 
     pub fn key(&mut self, e: &KeyDownEvent, _window: &mut Window, cx: &mut Context<Self>) {
         let k = &e.keystroke;
-        match (k.key.as_str(), k.modifiers.platform, k.modifiers.shift) {
-            ("z", true, false) => self.command(Command::Undo, cx),
-            ("z", true, true) => self.command(Command::Redo, cx),
-            ("left", false, _) => self.walk(-1, cx),
-            ("right", false, _) => self.walk(1, cx),
+        match (k.key.as_str(), k.modifiers.platform, k.modifiers.shift, self.editing) {
+            ("z", true, false, true) => self.command(Command::Undo, cx),
+            ("z", true, true, true) => self.command(Command::Redo, cx),
+            ("left", false, _, true) => self.walk(-1, cx),
+            ("right", false, _, true) => self.walk(1, cx),
+            ("escape", false, _, true) => self.back(cx),
+            ("enter", false, _, false) => self.edit(cx),
+            ("left" | "right" | "up" | "down", false, _, false) => self.select_by(&k.key, cx),
             _ => {}
         }
+    }
+
+    /// The selection moved one tile, or one row up or down.
+    fn select_by(&mut self, key: &str, cx: &mut Context<Self>) {
+        let by = match key {
+            "left" => -1,
+            "right" => 1,
+            "up" => -(self.columns as isize),
+            _ => self.columns as isize,
+        };
+        self.index = (self.index as isize + by).clamp(0, self.paths.len() as isize - 1) as usize;
+        cx.notify();
     }
 
     pub fn tab_to(&mut self, tab: Tab, cx: &mut Context<Self>) {

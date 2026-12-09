@@ -175,6 +175,8 @@ impl<T: Clone> Memory<T> {
     }
 }
 
+mod drawing;
+pub use drawing::{Drawn, developed, drawn};
 mod screen;
 pub use screen::{ToScreen, from_screen, to_screen};
 mod sweep;

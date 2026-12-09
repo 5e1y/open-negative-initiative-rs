@@ -6553,6 +6553,7 @@ dependencies = [
  "oni-decode",
  "oni-graph",
  "oni-i18n",
+ "oni-library",
  "oni-measure",
  "oni-params",
  "oni-pipeline",

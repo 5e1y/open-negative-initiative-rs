@@ -1,6 +1,6 @@
-//! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the first render lands.
-//! `wait <ms>`, `hundred`, `walk <n>`, `set <parameter> <value>`, `sweep <parameter> <from> <to> <notches>`, `shot <png>`,
-//! `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is open.
+//! `wait <ms>`, `edit`, `back`, `hundred`, `walk <n>`, `set <parameter> <value>`, `sweep <parameter> <from> <to> <notches>`,
+//! `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 
 pub enum Step {
     Wait(u64),
+    Edit,
+    Back,
     Hundred,
     Walk(isize),
     Set(String, f32),
@@ -37,6 +39,8 @@ fn read(text: &str) -> Option<Step> {
     let step = match words.as_slice() {
         [] => return None,
         ["wait", ms] => ms.parse().ok().map(Step::Wait),
+        ["edit"] => Some(Step::Edit),
+        ["back"] => Some(Step::Back),
         ["hundred"] => Some(Step::Hundred),
         ["walk", n] => n.parse().ok().map(Step::Walk),
         ["set", id, _] => number(2).map(|v| Step::Set(id.to_string(), v)),
@@ -57,6 +61,12 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
     for step in steps {
         match step {
             Step::Wait(ms) => pause(ms, cx).await,
+            Step::Edit => {
+                let _ = studio.update(cx, |s, cx| s.edit(cx));
+            }
+            Step::Back => {
+                let _ = studio.update(cx, |s, cx| s.back(cx));
+            }
             Step::Hundred => {
                 let _ = studio.update(cx, |s, cx| s.hundred(cx));
             }

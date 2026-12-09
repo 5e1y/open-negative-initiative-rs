@@ -1,6 +1,7 @@
-//! The window: the bar, the canvas and the panel, and the app that opens it on a roll.
+//! The window: the bar over the gallery or the editor, and the app that opens it on a roll.
 
 use crate::canvas::{CanvasView, Folders, Renderer};
+use crate::gallery::{COLUMNS, Drawer};
 use crate::histogram::HistogramView;
 use crate::studio::{self, Studio};
 use crate::theme::{self, c};
@@ -91,15 +92,20 @@ impl Studio {
             .child(div().text_size(px(theme::TITLE_SIZE)).font_weight(gpui::FontWeight::BOLD).child("ONI"))
             .child(div().flex_1().text_color(c(theme::TEXT_SECONDARY)).child(name))
             .children(self.notice.clone().map(|n| div().text_color(c(theme::TEXT_TERTIARY)).child(n)))
-            .child(key("undo", "↶").on_click(cx.listener(|this, _e, _w, cx| this.command(Command::Undo, cx))))
-            .child(key("redo", "↷").on_click(cx.listener(|this, _e, _w, cx| this.command(Command::Redo, cx))))
-            .child(key("before", "←").on_click(cx.listener(|this, _e, _w, cx| this.walk(-1, cx))))
-            .child(key("after", "→").on_click(cx.listener(|this, _e, _w, cx| this.walk(1, cx))))
+            .when(!self.editing, |bar| bar.child(key("edit", oni_i18n::tr("Edit")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx)))))
+            .when(self.editing, |bar| {
+                bar.child(key("gallery", oni_i18n::tr("Gallery")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))))
+                    .child(key("undo", "↶").on_click(cx.listener(|this, _e, _w, cx| this.command(Command::Undo, cx))))
+                    .child(key("redo", "↷").on_click(cx.listener(|this, _e, _w, cx| this.command(Command::Redo, cx))))
+                    .child(key("before", "←").on_click(cx.listener(|this, _e, _w, cx| this.walk(-1, cx))))
+                    .child(key("after", "→").on_click(cx.listener(|this, _e, _w, cx| this.walk(1, cx))))
+            })
     }
 }
 
 impl Render for Studio {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let body = if self.editing { self.editor(cx).into_any_element() } else { self.gallery(window, cx).into_any_element() };
         div()
             .size_full()
             .flex()
@@ -111,26 +117,31 @@ impl Render for Studio {
             .text_color(c(theme::TEXT))
             .bg(c(theme::CANVAS))
             .child(self.bar(cx))
+            .child(body)
+    }
+}
+
+impl Studio {
+    /// The canvas and the panel.
+    fn editor(&self, cx: &Context<Self>) -> impl IntoElement {
+        div()
+            .flex_1()
+            .min_h_0()
+            .flex()
             .child(
                 div()
+                    .relative()
                     .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .child(
-                        div()
-                            .relative()
-                            .flex_1()
-                            .h_full()
-                            .on_mouse_down(MouseButton::Left, cx.listener(Studio::canvas_down))
-                            .on_mouse_move(cx.listener(Studio::canvas_move))
-                            .on_mouse_up(MouseButton::Left, cx.listener(Studio::canvas_up))
-                            .on_scroll(cx.listener(Studio::canvas_scroll))
-                            .on_pinch(cx.listener(Studio::canvas_pinch))
-                            .child(self.canvas.clone().cached(StyleRefinement::default().size_full()))
-                            .child(geom::probe("canvas")),
-                    )
-                    .child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx))),
+                    .h_full()
+                    .on_mouse_down(MouseButton::Left, cx.listener(Studio::canvas_down))
+                    .on_mouse_move(cx.listener(Studio::canvas_move))
+                    .on_mouse_up(MouseButton::Left, cx.listener(Studio::canvas_up))
+                    .on_scroll(cx.listener(Studio::canvas_scroll))
+                    .on_pinch(cx.listener(Studio::canvas_pinch))
+                    .child(self.canvas.clone().cached(StyleRefinement::default().size_full()))
+                    .child(geom::probe("canvas")),
             )
+            .child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx)))
     }
 }
 
@@ -157,6 +168,11 @@ pub fn run() {
         cx.text_system().add_fonts(fonts).expect("ONI Sans");
         let (landed_tx, mut landed_rx) = futures::channel::mpsc::unbounded();
         let renderer = Renderer::start(Folders { support: support.clone(), patches }, landed_tx);
+        let (tiles_tx, mut tiles_rx) = futures::channel::mpsc::unbounded();
+        let drawer = Drawer::start(renderer.engine.clone(), support.clone(), tiles_tx);
+        for p in &paths {
+            drawer.ask(p);
+        }
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds { origin: point(px(0.0), px(0.0)), size: size(px(1600.0), px(1000.0)) })),
             titlebar: Some(TitlebarOptions { title: Some("ONI".into()), appears_transparent: true, traffic_light_position: Some(point(px(18.0), px(16.0))) }),
@@ -180,8 +196,7 @@ pub fn run() {
                 let (shown, scripted) = (canvas.downgrade(), canvas.clone());
                 let histogram = cx.new(|_| HistogramView::default());
                 let counted = histogram.downgrade();
-                let mut steps = Some(steps::asked());
-                cx.spawn(async move |studio, cx| {
+                cx.spawn(async move |_, cx| {
                     while let Some(l) = landed_rx.next().await {
                         match l {
                             Ok(l) => {
@@ -189,16 +204,24 @@ pub fn run() {
                                 if let Some(h) = h {
                                     let _ = counted.update(cx, |v, cx| v.counted(h, cx));
                                 }
-                                if let Some(steps) = steps.take().filter(|s| !s.is_empty()) {
-                                    let (studio, canvas) = (studio.clone(), scripted.clone());
-                                    cx.spawn(async move |cx| steps::run(steps, studio, canvas, cx).await).detach();
-                                }
                             }
                             Err(e) => eprintln!("render: {}", eyes::said(&e)),
                         }
                     }
                 })
                 .detach();
+                cx.spawn(async move |studio, cx| {
+                    while let Some(t) = tiles_rx.next().await {
+                        if studio.update(cx, |s, cx| s.tile_landed(t, cx)).is_err() {
+                            break;
+                        }
+                    }
+                })
+                .detach();
+                let steps = steps::asked();
+                if !steps.is_empty() {
+                    cx.spawn(async move |studio, cx| steps::run(steps, studio, scripted, cx).await).detach();
+                }
                 let focus = cx.focus_handle();
                 window.focus(&focus, cx);
                 let store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
@@ -220,8 +243,14 @@ pub fn run() {
                     viewport: Default::default(),
                     grab: None,
                     histogram,
+                    editing: false,
+                    tiles: Default::default(),
+                    drawer,
+                    columns: COLUMNS[1],
                 };
-                studio.open(cx);
+                if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
+                    studio.edit(cx);
+                }
                 studio
             })
         });

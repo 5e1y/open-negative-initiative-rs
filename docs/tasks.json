@@ -16848,5 +16848,12 @@
     "status": "done",
     "title": "oni-studio: dust patches laid and made, the full resolution built behind the renders",
     "detail": "The studio's engine reads the custom flat-field masks and the dust patches from the instance's own folders, as the app's (oni_app::patches::instance, now public). A worker behind the render thread builds the full resolution when a view reads past the preview or a stroke lacks its patch, makes each missing patch on it (oni_app::heal::ensure, under the settings the photo holds before each) and asks the latest render again: before, the full decode ran on the render thread and held every render behind it for 4 s on a 47 MP RW2, the opening's balance included. Checked on a copy of P1072734 (five strokes): the five patches made, the hair gone from the render, the balance landing within a second."
+  },
+  {
+    "id": 5359,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the gallery, its tiles drawn as every gallery of ONI draws them",
+    "detail": "The studio opens on the roll's gallery: its photos as tiles in rows of six, the selected one ringed, the arrows moving the selection, a double click or Return opening the editor, Escape or the Gallery key going back with the photo's sidecar written and its tile drawn again first. Each tile is the photo's own sidecar developed at the thumbnails' side by oni_app::thumbnails::drawn, moved there from the app's tile worker so both front ends draw one tile, on an engine apart from the canvas's (render::Shared::apart) and kept in the support folder under its fingerprint, so a tile already depicting the photo is read, never drawn again. ONI_STUDIO_EDIT=1 opens on the editor; the steps gain edit and back and start once the window is open. Checked on roll #8: six tiles in 2.5 s, 400 ms each, the edited photo's tile brighter after +0.8 EV, its neighbours untouched."
   }
 ]

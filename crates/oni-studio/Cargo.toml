@@ -18,6 +18,7 @@ oni-core = { path = "../oni-core" }
 oni-decode = { path = "../oni-decode" }
 oni-graph = { path = "../oni-graph" }
 oni-i18n = { path = "../oni-i18n" }
+oni-library = { path = "../oni-library" }
 oni-params = { path = "../oni-params" }
 oni-pipeline = { path = "../oni-pipeline" }
 oni-settings.workspace = true

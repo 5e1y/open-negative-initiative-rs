@@ -19,6 +19,7 @@ pub fn c(v: u32) -> Hsla {
 pub const CANVAS: u32 = 0x0d0d0dff;
 pub const PANEL: u32 = 0x1a1a1aff;
 pub const KEYCAP: u32 = 0x252525ff;
+pub const TILE: u32 = 0x0c0c0cff;
 pub const SEPARATOR: u32 = 0xffffff1a;
 pub const TRACK: u32 = 0xffffff27;
 pub const TEXT: u32 = 0xffffffd8;

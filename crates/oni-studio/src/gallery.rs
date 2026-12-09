@@ -1,0 +1,177 @@
+//! The gallery: the roll's photos as tiles, each its sidecar developed as every gallery of ONI draws it
+//! (`oni_app::thumbnails::drawn`), on an engine apart from the canvas's and kept in the support folder.
+
+use crate::eyes;
+use crate::studio::Studio;
+use crate::theme::{self, c};
+use gpui::{Context, IntoElement, MouseButton, MouseDownEvent, ObjectFit, ParentElement, RenderImage, SharedString, Styled, StyledImage, Window, div, img, prelude::*, px};
+use oni_app::display::Screen;
+use oni_app::gallery::Metrics;
+use oni_app::render::{self, Previews};
+use oni_app::thumbnails;
+use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
+
+/// A tile landed: its photo and its picture.
+pub type Tile = (String, Arc<RenderImage>);
+
+/// The photos waiting for their tile, the latest asked for first.
+#[derive(Clone, Default)]
+pub struct Drawer {
+    queue: Arc<(Mutex<VecDeque<String>>, Condvar)>,
+}
+
+impl Drawer {
+    /// Starts the thread drawing the tiles once the canvas's engine exists, each sent on `landed`.
+    pub fn start(engine: Arc<OnceLock<render::Shared>>, support: PathBuf, landed: futures::channel::mpsc::UnboundedSender<Tile>) -> Drawer {
+        let drawer = Drawer::default();
+        let queue = drawer.queue.clone();
+        let run = move || {
+            let editor = loop {
+                if let Some(e) = engine.get() {
+                    break e.clone();
+                }
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            };
+            // Its own engine on the canvas's device, so the canvas's renders wait one submission, never a tile.
+            let engine = editor.apart().unwrap_or(editor);
+            let previews = Arc::new(Mutex::new(Previews::default()));
+            let mut seed = 0u32;
+            loop {
+                let path = {
+                    let (held, ready) = &*queue;
+                    let mut q = held.lock().expect("tiles");
+                    while q.is_empty() {
+                        q = ready.wait(q).expect("tiles");
+                    }
+                    q.pop_front().expect("a photo")
+                };
+                let Some(fingerprint) = oni_library::relink::fingerprint(Path::new(&path)) else { continue };
+                seed = seed.wrapping_add(1);
+                match thumbnails::drawn(&engine, &previews, &path, Screen::DisplayP3, seed, (&support, &fingerprint)) {
+                    Ok((jpeg, (rgba, w, h))) => {
+                        if let Some(jpeg) = jpeg
+                            && let Err(e) = thumbnails::persist(&support, &fingerprint, &jpeg)
+                        {
+                            eprintln!("oni-studio: a tile not kept: {e}");
+                        }
+                        if let Some(tile) = picture(rgba, w, h)
+                            && landed.unbounded_send((path, tile)).is_err()
+                        {
+                            return;
+                        }
+                    }
+                    Err(e) => eprintln!("oni-studio: a tile: {}", eyes::said(&e)),
+                }
+            }
+        };
+        if let Err(e) = std::thread::Builder::new().name("tiles".into()).spawn(run) {
+            eprintln!("oni-studio: no thread for the tiles: {e}");
+        }
+        drawer
+    }
+
+    /// `path`'s tile drawn after those asked before it.
+    pub fn ask(&self, path: &str) {
+        self.asked(path, false);
+    }
+
+    /// `path`'s tile drawn next.
+    pub fn ask_first(&self, path: &str) {
+        self.asked(path, true);
+    }
+
+    fn asked(&self, path: &str, first: bool) {
+        let (held, ready) = &*self.queue;
+        let Ok(mut q) = held.lock() else { return };
+        q.retain(|p| p != path);
+        if first {
+            q.push_front(path.to_string());
+        } else {
+            q.push_back(path.to_string());
+        }
+        ready.notify_one();
+    }
+}
+
+/// RGBA bytes as GPUI's image, which it holds in B, G, R, A order.
+fn picture(mut rgba: Vec<u8>, w: usize, h: usize) -> Option<Arc<RenderImage>> {
+    for p in rgba.chunks_exact_mut(4) {
+        p.swap(0, 2);
+    }
+    let buffer = image::RgbaImage::from_raw(w as u32, h as u32, rgba)?;
+    Some(Arc::new(RenderImage::new(vec![image::Frame::new(buffer)])))
+}
+
+/// The column counts a pinch or ⌘ and the wheel step through, dense first.
+pub const COLUMNS: [usize; 3] = oni_app::gallery::COLUMN_STEPS;
+
+impl Studio {
+    /// The tiles in rows of `columns`, the selected one ringed; a double click opens it.
+    pub fn gallery(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement {
+        let m = Metrics::GALLERY;
+        let columns = self.columns as f32;
+        let width = f32::from(window.viewport_size().width);
+        let side = ((width - 2.0 * m.margin - m.gutter * (columns - 1.0)) / columns).floor().max(m.least);
+        let mut grid = div().flex().flex_wrap().gap(px(m.gutter)).p(px(m.margin));
+        for (i, path) in self.paths.iter().enumerate() {
+            let mut tile = div()
+                .id(SharedString::from(format!("tile-{i}")))
+                .size(px(side))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(theme::radius_badge())
+                .bg(c(theme::TILE))
+                .border_2()
+                .border_color(c(if i == self.index { theme::SELECTED } else { theme::TILE }))
+                .overflow_hidden()
+                .cursor_pointer()
+                .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.pick(i, e.click_count, cx)));
+            if let Some(t) = self.tiles.get(path) {
+                tile = tile.child(img(t.clone()).size_full().object_fit(ObjectFit::Contain));
+            }
+            grid = grid.child(tile);
+        }
+        div().id("gallery").flex_1().min_h_0().overflow_y_scroll().child(grid)
+    }
+
+    /// A press on a tile: it is selected, and a double click opens it.
+    pub fn pick(&mut self, i: usize, clicks: usize, cx: &mut Context<Self>) {
+        self.index = i;
+        if clicks >= 2 {
+            self.edit(cx);
+        }
+        cx.notify();
+    }
+
+    /// The selected photo opened in the editor.
+    pub fn edit(&mut self, cx: &mut Context<Self>) {
+        if self.editing {
+            return;
+        }
+        self.editing = true;
+        self.viewport.next_photo(false);
+        self.open(cx);
+    }
+
+    /// Back to the gallery, the photo's sidecar written and its tile drawn again first.
+    pub fn back(&mut self, cx: &mut Context<Self>) {
+        if !self.editing {
+            return;
+        }
+        self.store.close();
+        self.editing = false;
+        self.drag = None;
+        self.listing = None;
+        self.drawer.ask_first(self.path());
+        cx.notify();
+    }
+
+    /// A tile landed, shown.
+    pub fn tile_landed(&mut self, (path, tile): Tile, cx: &mut Context<Self>) {
+        self.tiles.insert(path, tile);
+        cx.notify();
+    }
+}

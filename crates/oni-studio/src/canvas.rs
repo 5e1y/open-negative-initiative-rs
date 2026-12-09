@@ -65,18 +65,23 @@ struct Slot {
 pub struct Renderer {
     slot: Arc<Slot>,
     seq: Arc<Mutex<u64>>,
+    /// The engine, once the render thread has made it, which the tiles' engine is made beside.
+    pub engine: Arc<std::sync::OnceLock<render::Shared>>,
 }
 
 impl Renderer {
     /// Starts the render thread; each render landed is sent on `landed`, each failure on `failed`.
     pub fn start(folders: Folders, landed: futures::channel::mpsc::UnboundedSender<Result<Landed, String>>) -> Renderer {
-        let slot = Arc::new(Slot::default());
-        let thread_slot = slot.clone();
+        let (slot, engine) = (Arc::new(Slot::default()), Arc::new(std::sync::OnceLock::new()));
+        let (thread_slot, made) = (slot.clone(), engine.clone());
         std::thread::Builder::new()
             .name("canvas".into())
             .spawn(move || {
                 let mut gpu = match Gpu::open(folders) {
-                    Ok(gpu) => gpu,
+                    Ok(gpu) => {
+                        let _ = made.set(gpu.engine.clone());
+                        gpu
+                    }
                     Err(e) => {
                         let _ = landed.unbounded_send(Err(e));
                         return;
@@ -99,7 +104,7 @@ impl Renderer {
                 }
             })
             .expect("canvas thread");
-        Renderer { slot, seq: Arc::default() }
+        Renderer { slot, seq: Arc::default(), engine }
     }
 
     /// Offers a job, replacing any still waiting.
