@@ -38,6 +38,7 @@ impl Studio {
             "tab": format!("{:?}", self.tab),
             "notice": self.notice,
             "sheets": { "settings": self.settings_open, "export": self.export_sheet.open, "kit": self.kit.picking, "report": self.report_open() },
+            "report_message": self.report_message(cx),
             "overlays": {
                 "welcome": self.welcome.is_some(),
                 "wrapped": self.wrapped.shown,

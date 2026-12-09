@@ -20,7 +20,7 @@ pub struct Report {
 
 impl Studio {
     pub fn open_report(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let field = cx.new(|cx| Field::new("", SharedString::from(tr("Report a Bug or Give Feedback")), window, cx));
+        let field = cx.new(|cx| Field::lines("", SharedString::from(tr("Report a Bug or Give Feedback")), 6, window, cx));
         window.focus(&field.focus_handle(cx), cx);
         self.report = Report { message: Some(field), ..Default::default() };
         cx.notify();
@@ -66,6 +66,11 @@ impl Studio {
     /// Whether the report's sheet is open.
     pub fn report_open(&self) -> bool {
         self.report.message.is_some()
+    }
+
+    /// The message typed in the report's sheet, while it is open.
+    pub fn report_message(&self, cx: &gpui::App) -> Option<String> {
+        self.report.message.as_ref().map(|f| f.read(cx).text().to_string())
     }
 
     pub fn report_view(&self, cx: &Context<Self>) -> Option<AnyElement> {

@@ -1,15 +1,16 @@
 //! A text field as the app's: a line typed, the input method's marked text included, its caret and selection drawn;
 //! Return or the focus leaving commits it, Escape gives back what it held. GPUI offers none, so the studio draws its own.
+//! A field of several rows (`Field::lines`) wraps its text and takes Return as a line break.
 
 use crate::theme::{self, c};
 use gpui::{
     App, Bounds, ClipboardItem, Context, CursorStyle, Element, ElementId, ElementInputHandler, Entity, EntityInputHandler, EventEmitter,
     FocusHandle, Focusable, GlobalElementId, KeyBinding, LayoutId, MouseButton, MouseDownEvent, PaintQuad, Pixels, Render, ShapedLine,
-    SharedString, Style, TextRun, UTF16Selection, UnderlineStyle, Window, actions, div, fill, point, prelude::*, px, relative, size,
+    SharedString, Style, TextRun, TextStyle, UTF16Selection, UnderlineStyle, Window, actions, div, fill, point, prelude::*, px, relative, size,
 };
 use std::ops::Range;
 
-actions!(field, [Backspace, Delete, Left, Right, SelectLeft, SelectRight, SelectAll, Home, End, Paste, Copy, Cut, Commit, Revert]);
+actions!(field, [Backspace, Delete, Left, Right, Up, Down, SelectLeft, SelectRight, SelectAll, Home, End, Paste, Copy, Cut, Commit, Revert]);
 
 /// The field's keys, held while one has the focus, over the studio's own.
 pub fn bind(cx: &mut App) {
@@ -19,6 +20,8 @@ pub fn bind(cx: &mut App) {
         KeyBinding::new("delete", Delete, on),
         KeyBinding::new("left", Left, on),
         KeyBinding::new("right", Right, on),
+        KeyBinding::new("up", Up, on),
+        KeyBinding::new("down", Down, on),
         KeyBinding::new("shift-left", SelectLeft, on),
         KeyBinding::new("shift-right", SelectRight, on),
         KeyBinding::new("cmd-a", SelectAll, on),
@@ -38,16 +41,21 @@ pub fn bind(cx: &mut App) {
 pub struct Committed(pub String);
 
 pub struct Field {
-    focus: FocusHandle,
-    text: String,
+    pub(crate) focus: FocusHandle,
+    pub(crate) text: String,
     /// What the field holds as committed: Escape gives it back, a commit equal to it says nothing.
     held: String,
     placeholder: SharedString,
-    selected: Range<usize>,
+    pub(crate) selected: Range<usize>,
     reversed: bool,
     marked: Option<Range<usize>>,
-    line: Option<ShapedLine>,
-    bounds: Option<Bounds<Pixels>>,
+    pub(crate) line: Option<ShapedLine>,
+    pub(crate) bounds: Option<Bounds<Pixels>>,
+    /// The rows shown, one for a line; past one the text wraps, laid in `wrapped` and scrolled by `scroll`.
+    pub(crate) rows: usize,
+    pub(crate) wrapped: Vec<crate::field_lines::Row>,
+    pub(crate) scroll: Pixels,
+    pub(crate) line_height: Pixels,
 }
 
 impl EventEmitter<Committed> for Field {}
@@ -62,7 +70,14 @@ impl Field {
         let focus = cx.focus_handle();
         cx.on_blur(&focus, window, |this, _w, cx| this.commit(cx)).detach();
         let at = text.len();
-        Field { focus, text: text.into(), held: text.into(), placeholder, selected: at..at, reversed: false, marked: None, line: None, bounds: None }
+        let (wrapped, scroll, line_height) = (Vec::new(), px(0.0), px(0.0));
+        let (selected, reversed, marked, line, bounds) = (at..at, false, None, None, None);
+        Field { focus, text: text.into(), held: text.into(), placeholder, selected, reversed, marked, line, bounds, rows: 1, wrapped, scroll, line_height }
+    }
+
+    /// A field of `rows` rows, its text wrapped.
+    pub fn lines(text: &str, placeholder: SharedString, rows: usize, window: &mut Window, cx: &mut Context<Self>) -> Field {
+        Field { rows: rows.max(2), ..Field::new(text, placeholder, window, cx) }
     }
 
     pub fn text(&self) -> &str {
@@ -99,7 +114,7 @@ impl Field {
         cx.notify();
     }
 
-    fn caret(&self) -> usize {
+    pub(crate) fn caret(&self) -> usize {
         if self.reversed { self.selected.start } else { self.selected.end }
     }
 
@@ -157,11 +172,33 @@ impl Field {
 
     fn down(&mut self, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         window.focus(&self.focus, cx);
-        let at = match (&self.line, self.bounds) {
-            (Some(line), Some(b)) => line.closest_index_for_x(e.position.x - b.left()),
-            _ => self.text.len(),
-        };
+        let at = self.index_for(e.position).unwrap_or(self.text.len());
         if e.modifiers.shift { self.select_to(at, cx) } else { self.move_to(at, cx) }
+    }
+
+    /// The caret moved a row up or down, keeping its place across; a line field's goes to its start or end.
+    fn row(&mut self, by: f32, cx: &mut Context<Self>) {
+        let edge = if by < 0.0 { 0 } else { self.text.len() };
+        let lh = self.line_height;
+        let to = self.point_for(self.caret()).filter(|_| self.rows > 1).and_then(|p| self.index_for(point(p.x, p.y + lh * (by + 0.5))));
+        self.move_to(to.unwrap_or(edge), cx);
+    }
+
+    /// What the field shows, its placeholder while empty, and its runs, the input method's marked text underlined.
+    pub(crate) fn shown(&self, style: &TextStyle) -> (String, Vec<TextRun>) {
+        let (shown, ink) = if self.text.is_empty() { (self.placeholder.to_string(), c(theme::TEXT_TERTIARY)) } else { (self.text.clone(), style.color) };
+        let run = TextRun { len: shown.len(), font: style.font(), color: ink, background_color: None, underline: None, strikethrough: None };
+        let runs = match self.marked.clone().filter(|_| !self.text.is_empty()) {
+            Some(m) => {
+                let underline = Some(UnderlineStyle { color: Some(ink), thickness: px(1.0), wavy: false });
+                let parts = [run.len.min(m.start), m.end - m.start, shown.len() - m.end];
+                let mut runs = vec![TextRun { len: parts[0], ..run.clone() }, TextRun { len: parts[1], underline, ..run.clone() }, TextRun { len: parts[2], ..run }];
+                runs.retain(|r| r.len > 0);
+                runs
+            }
+            None => vec![run],
+        };
+        (shown, runs)
     }
 }
 
@@ -208,15 +245,16 @@ impl EntityInputHandler for Field {
         cx.notify();
     }
 
-    fn bounds_for_range(&mut self, r: Range<usize>, bounds: Bounds<Pixels>, _: &mut Window, _: &mut Context<Self>) -> Option<Bounds<Pixels>> {
-        let line = self.line.as_ref()?;
+    fn bounds_for_range(&mut self, r: Range<usize>, _: Bounds<Pixels>, _: &mut Window, _: &mut Context<Self>) -> Option<Bounds<Pixels>> {
         let range = self.bytes_of(&r);
-        Some(Bounds::from_corners(point(bounds.left() + line.x_for_index(range.start), bounds.top()), point(bounds.left() + line.x_for_index(range.end), bounds.bottom())))
+        let (start, end) = (self.point_for(range.start)?, self.point_for(range.end)?);
+        let tall = if self.rows > 1 { self.line_height } else { self.bounds?.size.height };
+        Some(Bounds::from_corners(start, point(end.x.max(start.x), end.y + tall)))
     }
 
     fn character_index_for_point(&mut self, at: gpui::Point<Pixels>, _: &mut Window, _: &mut Context<Self>) -> Option<usize> {
-        let local = self.bounds?.localize(&at)?;
-        Some(self.utf16_at(self.line.as_ref()?.closest_index_for_x(local.x)))
+        self.bounds?.localize(&at)?;
+        Some(self.utf16_at(self.index_for(at)?))
     }
 }
 
@@ -240,6 +278,8 @@ impl Render for Field {
             }))
             .on_action(cx.listener(|this, _: &Left, _w, cx| this.move_to(if this.selected.is_empty() { this.before(this.caret()) } else { this.selected.start }, cx)))
             .on_action(cx.listener(|this, _: &Right, _w, cx| this.move_to(if this.selected.is_empty() { this.after(this.caret()) } else { this.selected.end }, cx)))
+            .on_action(cx.listener(|this, _: &Up, _w, cx| this.row(-1.0, cx)))
+            .on_action(cx.listener(|this, _: &Down, _w, cx| this.row(1.0, cx)))
             .on_action(cx.listener(|this, _: &SelectLeft, _w, cx| this.select_to(this.before(this.caret()), cx)))
             .on_action(cx.listener(|this, _: &SelectRight, _w, cx| this.select_to(this.after(this.caret()), cx)))
             .on_action(cx.listener(|this, _: &SelectAll, _w, cx| {
@@ -254,13 +294,17 @@ impl Render for Field {
                 this.replace(this.selected.clone(), "", cx);
             }))
             .on_action(cx.listener(|this, _: &Paste, _w, cx| {
-                // One line: a paste's line breaks become spaces.
-                let pasted = cx.read_from_clipboard().and_then(|c| c.text()).unwrap_or_default().replace(['\n', '\r'], " ");
+                // A line field turns a paste's line breaks into spaces; a field of rows keeps them.
+                let pasted = cx.read_from_clipboard().and_then(|c| c.text()).unwrap_or_default().replace("\r\n", "\n").replace('\r', "\n");
+                let pasted = if this.rows > 1 { pasted } else { pasted.replace('\n', " ") };
                 this.replace(this.selected.clone(), &pasted, cx);
             }))
-            .on_action(cx.listener(|this, _: &Commit, window, cx| {
-                this.commit(cx);
-                window.blur(cx);
+            .on_action(cx.listener(|this, _: &Commit, window, cx| match this.rows {
+                1 => {
+                    this.commit(cx);
+                    window.blur(cx);
+                }
+                _ => this.replace(this.selected.clone(), "\n", cx),
             }))
             .on_action(cx.listener(|this, _: &Revert, window, cx| {
                 this.text = this.held.clone();
@@ -269,7 +313,7 @@ impl Render for Field {
             }))
             .on_mouse_down(MouseButton::Left, cx.listener(Field::down))
             .w_full()
-            .h(px(26.0))
+            .map(|d| if self.rows > 1 { d.py(px(theme::SPACE_XS)) } else { d.h(px(26.0)) })
             .px(px(theme::SPACE_SM))
             .flex()
             .items_center()
@@ -279,7 +323,10 @@ impl Render for Field {
             .border_color(c(edge))
             .text_size(px(theme::LABEL_SIZE))
             .text_color(c(theme::TEXT))
-            .child(Line { field: cx.entity() })
+            .map(|d| match self.rows {
+                1 => d.child(Line { field: cx.entity() }),
+                _ => d.child(crate::field_lines::Lines { field: cx.entity() }),
+            })
     }
 }
 
@@ -310,18 +357,7 @@ impl Element for Line {
     fn prepaint(&mut self, _: Option<&GlobalElementId>, _: Option<&gpui::InspectorElementId>, b: Bounds<Pixels>, _: &mut (), window: &mut Window, cx: &mut App) -> Self::PrepaintState {
         let field = self.field.read(cx);
         let style = window.text_style();
-        let (shown, ink) = if field.text.is_empty() { (field.placeholder.to_string(), c(theme::TEXT_TERTIARY)) } else { (field.text.clone(), style.color) };
-        let run = TextRun { len: shown.len(), font: style.font(), color: ink, background_color: None, underline: None, strikethrough: None };
-        let runs = match field.marked.clone().filter(|_| !field.text.is_empty()) {
-            Some(m) => {
-                let underline = Some(UnderlineStyle { color: Some(ink), thickness: px(1.0), wavy: false });
-                let parts = [run.len.min(m.start), m.end - m.start, shown.len() - m.end];
-                let mut runs = vec![TextRun { len: parts[0], ..run.clone() }, TextRun { len: parts[1], underline, ..run.clone() }, TextRun { len: parts[2], ..run }];
-                runs.retain(|r| r.len > 0);
-                runs
-            }
-            None => vec![run],
-        };
+        let (shown, runs) = field.shown(&style);
         let line = window.text_system().shape_line(shown.into(), style.font_size.to_pixels(window.rem_size()), &runs, None);
         let x = |i: usize| b.left() + if field.text.is_empty() { px(0.0) } else { line.x_for_index(i) };
         let mark = if field.selected.is_empty() {

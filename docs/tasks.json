@@ -17530,5 +17530,20 @@
     "files": [
       "crates/oni-studio/tests/flows/selection.rs"
     ]
+  },
+  {
+    "id": 5449,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the report's message is a field of six rows",
+    "detail": "A Field of several rows wraps its text at its width, takes Return as a line break, moves the caret a row with the arrows and keeps it in sight past the rows shown; a paste keeps its line breaks there. A line field is unchanged. A flow types two lines and goes back up to the first. Forty-two flows.",
+    "files": [
+      "crates/oni-studio/src/field.rs",
+      "crates/oni-studio/src/field_lines.rs",
+      "crates/oni-studio/src/main.rs",
+      "crates/oni-studio/src/reporting.rs",
+      "crates/oni-studio/src/state.rs",
+      "crates/oni-studio/tests/flows/overlays.rs"
+    ]
   }
 ]

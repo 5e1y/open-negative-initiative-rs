@@ -89,3 +89,15 @@ fn the_export_sheet_s_format_and_size_are_what_the_export_writes() {
         assert!(matches!(image.color(), image::ColorType::Rgb16 | image::ColorType::Rgba16), "16 bits a channel: {:?}", image.color());
     }
 }
+
+#[test]
+fn the_report_s_message_takes_several_lines() {
+    let root = Root::new("report-lines");
+    common::roll(&root, &["A.tif"]);
+    let typed = ["stroke h", "stroke i", "stroke enter", "stroke t", "stroke w", "stroke o", "wait 300", "stroke up", "wait 100", "stroke x"];
+    let steps: Vec<&str> = ["wait 1500", "menu ReportProblem", "wait 500"].into_iter().chain(typed).chain(["wait 300", "state typed"]).collect();
+    common::run(&root, &steps, &[]);
+
+    let message = root.state("typed")["report_message"].clone();
+    assert_eq!(message, "hix\ntwo", "Return breaks the line and ↑ goes back up to the end of the first: {message}");
+}
