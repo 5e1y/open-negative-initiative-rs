@@ -1,7 +1,7 @@
 //! The window: the bar over the gallery or the editor, and the app that opens it on a roll.
 
 use crate::canvas::{CanvasView, Folders, Renderer};
-use crate::gallery::{COLUMNS, Drawer};
+use crate::gallery::Drawer;
 use crate::histogram::HistogramView;
 use crate::studio::{self, Studio};
 use crate::theme::{self, c};
@@ -286,7 +286,7 @@ pub fn run() {
                     editing: false,
                     tiles: Default::default(),
                     drawer,
-                    columns: COLUMNS[1],
+                    columns: oni_app::gallery::kept_columns(&preferences),
                     armed: None,
                     changes: 0,
                     stroke: Vec::new(),

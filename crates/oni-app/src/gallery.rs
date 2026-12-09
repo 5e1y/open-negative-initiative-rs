@@ -33,6 +33,11 @@ pub fn column_step(count: usize, by: i32) -> usize {
     COLUMN_STEPS[(here as i32 + by).clamp(0, COLUMN_STEPS.len() as i32 - 1) as usize]
 }
 
+/// The columns a launch opens on: the count kept, on its nearest rung, else the largest tiles.
+pub fn kept_columns(preferences: &crate::preferences::Preferences) -> usize {
+    preferences.int(crate::preferences::GALLERY_COLUMNS).map_or(COLUMN_STEPS[2], |n| column_step(n.max(1) as usize, 0))
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Band {
     pub title: String,

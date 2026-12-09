@@ -131,3 +131,16 @@ fn a_scroll_asks_only_for_the_rows_in_view() {
     assert!(l.count > 10 * range.len());
     assert_eq!(l.cells(0.0, 0.0), 0..0);
 }
+
+#[test]
+fn a_launch_opens_on_the_columns_kept_on_their_nearest_rung() {
+    let support = std::env::temp_dir().join(format!("oni-columns-{}", std::process::id()));
+    std::fs::create_dir_all(&support).expect("a support folder");
+    assert_eq!(kept_columns(&crate::preferences::Preferences::load(&support)), COLUMN_STEPS[2]);
+    let mut kept = crate::preferences::Preferences::load(&support);
+    kept.set(crate::preferences::GALLERY_COLUMNS, 7.into()).expect("kept");
+    assert_eq!(kept_columns(&crate::preferences::Preferences::load(&support)), 6);
+    // Twin: a count kept off the ladder is not laid as it is.
+    assert_ne!(kept_columns(&crate::preferences::Preferences::load(&support)), 7);
+    let _ = std::fs::remove_dir_all(&support);
+}

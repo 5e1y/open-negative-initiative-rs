@@ -50,7 +50,7 @@ pub struct Studio {
     pub editing: bool,
     pub tiles: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
     pub drawer: crate::gallery::Drawer,
-    /// The gallery's columns, one of `gallery::COLUMNS`.
+    /// The gallery's columns, a rung of `oni_app::gallery::COLUMN_STEPS`.
     pub columns: usize,
     /// The mode a press on the photo serves.
     pub armed: Option<&'static str>,
@@ -347,6 +347,7 @@ impl Studio {
     /// ⌘+ and ⌘−: the gallery's tiles one rung larger or smaller, as the app's column steps go.
     pub fn zoom_gallery(&mut self, by: i32, cx: &mut Context<Self>) {
         self.columns = oni_app::gallery::column_step(self.columns, by);
+        let _ = oni_app::preferences::Preferences::load(&self.support).set(oni_app::preferences::GALLERY_COLUMNS, self.columns.into());
         cx.notify();
     }
 

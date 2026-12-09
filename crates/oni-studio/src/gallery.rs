@@ -104,9 +104,6 @@ fn picture(mut rgba: Vec<u8>, w: usize, h: usize) -> Option<Arc<RenderImage>> {
     Some(Arc::new(RenderImage::new(vec![image::Frame::new(buffer)])))
 }
 
-/// The column counts a pinch or ⌘ and the wheel step through, dense first.
-pub const COLUMNS: [usize; 3] = oni_app::gallery::COLUMN_STEPS;
-
 impl Studio {
     /// The tiles in rows of `columns`, the selected ones ringed; a double click opens one.
     pub fn gallery(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement {

@@ -16974,5 +16974,12 @@
     "status": "done",
     "title": "oni-params: a mode says where its block rests on the photo; the film base's folds once picked or passed",
     "detail": "Mode::folds: where a mode's block rests when the photo decides it rather than the person's folds. The film base's rests folded once its base is picked, as the app's base_folded; the studio keeps it open while the photo waits on the pick, folds it once Skip lands (the app's base_fold = Some(true)), returns it to the photo's rest once a pick lands, and keeps a hand's fold for the open photo only (Studio::photo_folds, cleared on each opening); every other block keeps the person's folds. Check: the_film_base_block_rests_folded_once_its_base_is_picked (twin: a slide's roll and De-dust decide nothing). Seen live on two fresh NEFs of roll #8: open while awaited, folded after Skip, opened by hand, open on the next photo."
+  },
+  {
+    "id": 5377,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the gallery opens on the columns kept, as the app's",
+    "detail": "oni_app::gallery::kept_columns is the app's launch rule, now one function both read: the count Preferences keep under galleryColumns on its nearest rung, else the largest tiles (4 columns). The studio opened on 6 and forgot ⌘+ and ⌘−; it now opens on the kept count and writes each step. Check: a_launch_opens_on_the_columns_kept_on_their_nearest_rung (twin: a count off the ladder is not laid as it is). Seen live: 4 at first, ⌘− to 6, 6 at the next launch."
   }
 ]
