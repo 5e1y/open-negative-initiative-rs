@@ -17086,5 +17086,12 @@
     "status": "done",
     "title": "oni-studio: Reset the Roll… in the gallery, the passes listed again as a roll splits or joins",
     "detail": "The gallery's bar holds Reset the Roll…: the reach of the selection's rolls read off the interface thread (roll_membership::reset_reach), the app's confirm naming what goes, then the store's reset_to_default as one step, a triplet split back into its three shots. The studio lists its folder again after it and after a gallery undo or redo (Studio::relist), a pass its lead stands for left out, the photo shown kept where it still is, the open photo's step written first since the listing and the tiles read the disk; the open photo's tile is asked again with the paths the history names, as the store keeps its step apart. Step `reset-roll`. Seen live on six distinct NEFs of roll #8 prepared as RGB passes: two frames, Reset the Roll gives six unprepared photos, undo gives the two frames back composed, redo the six again."
+  },
+  {
+    "id": 5393,
+    "type": "fix",
+    "status": "done",
+    "title": "oni-studio: Reset the Roll's confirm text on two lines, its message passed as it is",
+    "detail": "The confirm's message, one literal past 200 characters, is continued on a second line so the architecture check's count of long lines holds; the string read is unchanged, so its translation still matches. The message is handed to the prompt without a borrow clippy refused. #5392 went in before both checks ran."
   }
 ]

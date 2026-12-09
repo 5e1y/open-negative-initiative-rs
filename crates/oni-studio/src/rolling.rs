@@ -23,10 +23,11 @@ impl Studio {
                 return;
             }
             let title = trn("Reset the Roll of This Photo?", "Reset the Roll of {n} Photos?", n);
-            let message = tr("Every photo of the roll goes back as it was scanned: the roll's preparation, the crops and every setting of the look go, a frame shot in RGB passes splits back into its three shots. Dust corrections, flat-fields, medals and EXIF stay. Undo brings them back.");
+            let message = tr("Every photo of the roll goes back as it was scanned: the roll's preparation, the crops and every setting of the look go, \
+                a frame shot in RGB passes splits back into its three shots. Dust corrections, flat-fields, medals and EXIF stay. Undo brings them back.");
             let answers = [trn("Reset Photo", "Reset {n} Photos", n), tr("Cancel").to_string()];
             let keys: Vec<&str> = answers.iter().map(String::as_str).collect();
-            let Ok(answer) = cx.update(|window, cx| window.prompt(PromptLevel::Warning, &title, Some(&message), &keys, cx)) else { return };
+            let Ok(answer) = cx.update(|window, cx| window.prompt(PromptLevel::Warning, &title, Some(message), &keys, cx)) else { return };
             if answer.await == Ok(0) {
                 let _ = this.update(cx, |this, cx| this.reset_roll(&reach, cx));
             }
