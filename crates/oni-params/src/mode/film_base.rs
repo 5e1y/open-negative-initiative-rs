@@ -1,0 +1,80 @@
+//! The bare film of a measured negative's roll, picked on one photo for the whole roll: a slide's white and a digital
+//! photo's film are not read this way.
+
+use super::{Gesture, Laying, Mode, Picked};
+use crate::{Eyes, Prefs, Tab};
+use oni_settings::frame::RollReference;
+use oni_settings::{ConversionMode, PipelineSettings};
+
+pub struct FilmBase;
+
+impl FilmBase {
+    fn reference(s: &PipelineSettings) -> Option<&RollReference> {
+        let negative = matches!(s.mode, ConversionMode::Negative | ConversionMode::Monochrome);
+        s.roll_reference.as_ref().filter(|_| negative && s.sheet.is_none())
+    }
+}
+
+impl Mode for FilmBase {
+    fn id(&self) -> &'static str {
+        "film_base.pick"
+    }
+
+    fn label(&self) -> &'static str {
+        "PICK FILM BASE"
+    }
+
+    fn hint(&self) -> &'static str {
+        "Click on bare film in the photo; Escape lets it go"
+    }
+
+    fn step(&self) -> &'static str {
+        "Pick the Film Base"
+    }
+
+    fn missed(&self) -> &'static str {
+        "Nothing could be read there: click inside the photo, on bare film."
+    }
+
+    fn tab(&self) -> Tab {
+        Tab::Colour
+    }
+
+    fn block(&self) -> &'static str {
+        "Film Base"
+    }
+
+    fn offered(&self, s: &PipelineSettings) -> bool {
+        FilmBase::reference(s).is_some()
+    }
+
+    fn awaited(&self, s: &PipelineSettings) -> bool {
+        FilmBase::reference(s).is_some_and(|r| r.awaiting_base)
+    }
+
+    /// Read where the press landed, on the settings the roll was measured from, so the base belongs to the decode its
+    /// frames are read on.
+    fn read(&self, eyes: &dyn Eyes, path: &str, s: &PipelineSettings, gesture: &Gesture, prefs: Prefs) -> Option<Picked> {
+        FilmBase::reference(s)?;
+        let at = *gesture.points.first()?;
+        let window = s.geometry.measure_window.unwrap_or(s.geometry.crop);
+        let mut start = oni_measure::roll::start(s, s.mode, window, None, s.capture_stops);
+        start.inverted_source = false;
+        start.rgb_passes = s.rgb_passes.clone();
+        eyes.base(path, &start, at, prefs.base_radius).map(Picked::Base)
+    }
+
+    fn lay(&self, picked: &Picked, s: &PipelineSettings) -> Option<Laying> {
+        let Picked::Base(base) = picked else { return None };
+        FilmBase::reference(s).map(|r| Laying::Roll(oni_measure::roll::rebased(r, *base, s.mode)))
+    }
+
+    /// The roll goes on with the blacks its frames read, written on every frame so no photo of it waits again.
+    fn passed(&self, s: &PipelineSettings) -> Option<Laying> {
+        FilmBase::reference(s).filter(|r| r.awaiting_base).map(|r| Laying::Roll(RollReference { awaiting_base: false, ..r.clone() }))
+    }
+
+    fn pass_step(&self) -> &'static str {
+        "Skip the Film Base"
+    }
+}

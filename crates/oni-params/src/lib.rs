@@ -13,7 +13,7 @@ pub mod stage;
 pub use automation::{Automation, Eyes, Finding, Opening};
 pub use control::{Bend, Choice, Control, Entry, Notches, Slider};
 pub use formula::Formula;
-pub use mode::{Laying, Mode, Picked};
+pub use mode::{Gesture, Hand, Laying, Mode, Picked};
 pub use readout::{Axis, Readout, Unit, number};
 pub use rest::Rest;
 pub use stage::Stage;
@@ -51,6 +51,8 @@ pub struct Prefs {
     pub enlarger: bool,
     /// The film base picker's radius, in pixels of the measuring copy's long side.
     pub base_radius: f64,
+    /// The De-dust brush's radius, in full-resolution pixels of the scan.
+    pub brush: f64,
 }
 
 /// One parameter, whole.

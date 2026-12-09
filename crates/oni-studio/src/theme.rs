@@ -27,6 +27,8 @@ pub const TEXT_SECONDARY: u32 = 0xffffff8c;
 pub const TEXT_TERTIARY: u32 = 0xffffff3f;
 pub const SELECTED: u32 = 0xffffffff;
 pub const ACCENT: u32 = 0x0a84ffff;
+/// The De-dust brush along a stroke under way.
+pub const BRUSH_FILL: u32 = 0xffffff40;
 
 /// The canvas's grey in sRGB codes, the display kernel's ground under a clear texel.
 pub const CANVAS_CODES: [u8; 3] = [0x0d, 0x0d, 0x0d];

@@ -48,6 +48,12 @@ pub struct Studio {
     pub armed: Option<&'static str>,
     /// Counts the changes, so a write waits `WRITE_DELAY` past the last.
     pub changes: u64,
+    /// The armed mode's gesture so far: each point on the window and in fractions of the frame shown.
+    pub stroke: Vec<(Point<Pixels>, (f64, f64))>,
+    /// A stroke under way, from its press to its release.
+    pub painting: bool,
+    /// Where the pointer last was over the canvas, for the brush drawn under it.
+    pub pointer: Option<Point<Pixels>>,
 }
 
 impl Studio {

@@ -1,7 +1,7 @@
 //! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is open.
 //! `wait <ms>`, `edit`, `back`, `hundred`, `walk <n>`, `set <parameter> <value>`, `sweep <parameter> <from> <to> <notches>`,
-//! `press <x> <y>` (a press on the photo, in fractions of the frame shown, while a mode is armed), `pass` (the awaited
-//! mode's pass key), `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! `tab <name>`, `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in fractions of the frame
+//! shown, while a mode is armed), `pass` (the awaited mode's pass key), `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -18,7 +18,9 @@ pub enum Step {
     Walk(isize),
     Set(String, f32),
     Sweep(String, f32, f32, u32),
-    Press(f64, f64),
+    Tab(oni_params::Tab),
+    Arm(String),
+    Gesture(Vec<(f64, f64)>),
     Pass,
     Shot(PathBuf),
     Quit,
@@ -48,7 +50,13 @@ fn read(text: &str) -> Option<Step> {
         ["walk", n] => n.parse().ok().map(Step::Walk),
         ["set", id, _] => number(2).map(|v| Step::Set(id.to_string(), v)),
         ["sweep", id, _, _, n] => number(2).zip(number(3)).zip(n.parse().ok()).map(|((a, b), n)| Step::Sweep(id.to_string(), a, b, n)),
-        ["press", _, _] => number(1).zip(number(2)).map(|(x, y)| Step::Press(f64::from(x), f64::from(y))),
+        ["tab", name] => oni_params::Tab::ALL.into_iter().find(|t| t.name().eq_ignore_ascii_case(name)).map(Step::Tab),
+        ["arm", id] => Some(Step::Arm(id.to_string())),
+        ["press", _, _] => number(1).zip(number(2)).map(|(x, y)| Step::Gesture(vec![(f64::from(x), f64::from(y))])),
+        ["stroke", _, _, _, _] => number(1).zip(number(2)).zip(number(3).zip(number(4))).map(|((x0, y0), (x1, y1))| {
+            let at = |t: f32| (f64::from(x0 + (x1 - x0) * t), f64::from(y0 + (y1 - y0) * t));
+            Step::Gesture((0..=40).map(|i| at(i as f32 / 40.0)).collect())
+        }),
         ["pass"] => Some(Step::Pass),
         ["shot", path] => Some(Step::Shot(PathBuf::from(path))),
         ["quit"] => Some(Step::Quit),
@@ -82,9 +90,19 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = studio.update(cx, |s, cx| s.set(&id, v, cx));
             }
             Step::Sweep(id, from, to, notches) => sweep(&studio, &canvas, (&id, from, to, notches), cx).await,
-            Step::Press(x, y) => {
+            Step::Tab(tab) => {
+                let _ = studio.update(cx, |s, cx| s.tab_to(tab, cx));
+            }
+            Step::Arm(id) => {
+                let _ = studio.update(cx, |s, cx| {
+                    if let Some(m) = oni_params::mode::get(&id).filter(|_| s.armed != Some(id.as_str())) {
+                        s.arm(m, cx);
+                    }
+                });
+            }
+            Step::Gesture(points) => {
                 if let Some(scan) = canvas.read_with(cx, |c, _| c.shown.as_ref().map(|l| l.scan)) {
-                    let _ = studio.update(cx, |s, cx| s.mode_pressed((x, y), scan, cx));
+                    let _ = studio.update(cx, |s, cx| s.gestured(&points, scan, cx));
                 }
             }
             Step::Pass => {

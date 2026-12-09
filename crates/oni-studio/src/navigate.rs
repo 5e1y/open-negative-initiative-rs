@@ -3,7 +3,8 @@
 
 use crate::geom;
 use crate::studio::Studio;
-use gpui::{Context, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PinchEvent, Point, ScrollDelta, ScrollEvent, Window};
+use gpui::{Context, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PinchEvent, Point, ScrollDelta, ScrollEvent, Window, px};
+use oni_params::Hand;
 use oni_app::viewport::{self, Viewport};
 
 impl Studio {
@@ -46,8 +47,14 @@ impl Studio {
     }
 
     pub fn canvas_down(&mut self, e: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
-        if self.armed.is_some() {
-            return self.press_photo(e.position, cx);
+        if let Some(m) = self.armed_mode() {
+            self.painting = m.hand() == Hand::Stroke;
+            self.stroke.clear();
+            self.trace(e.position, cx);
+            if !self.painting {
+                self.lay_stroke(cx);
+            }
+            return;
         }
         if e.click_count == 2 {
             return self.hundred(cx);
@@ -55,16 +62,51 @@ impl Studio {
         self.grab = Some(e.position);
     }
 
-    /// A press while a mode is armed, as a fraction of the frame shown.
-    fn press_photo(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
-        let Some((full, view, backing)) = self.frame(cx) else { return };
-        let Some(scan) = self.canvas.read(cx).shown.as_ref().map(|l| l.scan) else { return };
+    /// A point of the window as a fraction of the frame shown.
+    fn framed(&self, at: Point<Pixels>, cx: &Context<Self>) -> Option<(f64, f64)> {
+        let (full, view, backing) = self.frame(cx)?;
         let (x, y, w, h) = self.viewport.placement(full, view).image;
         let (px, py) = self.on_canvas(at, backing);
-        self.mode_pressed(((px - x) / w, (py - y) / h), scan, cx);
+        Some(((px - x) / w, (py - y) / h))
+    }
+
+    /// The point under the hand joins the gesture, two points from the last at least.
+    fn trace(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        let Some(f) = self.framed(at, cx) else { return };
+        let near = |p: &Point<Pixels>| (p.x - at.x).abs() < px(2.0) && (p.y - at.y).abs() < px(2.0);
+        if self.stroke.last().is_some_and(|(p, _)| near(p)) {
+            return;
+        }
+        self.stroke.push((at, f));
+        cx.notify();
+    }
+
+    /// The gesture handed to the armed mode as the hand lifts, or at once for a press.
+    fn lay_stroke(&mut self, cx: &mut Context<Self>) {
+        self.painting = false;
+        let framed: Vec<(f64, f64)> = self.stroke.drain(..).map(|(_, f)| f).collect();
+        if let Some(scan) = self.canvas.read(cx).shown.as_ref().map(|l| l.scan) {
+            self.gestured(&framed, scan, cx);
+        }
+        cx.notify();
+    }
+
+    /// The brush's radius on the window, when the armed mode draws one.
+    pub fn brush_shown(&self, cx: &Context<Self>) -> Option<Pixels> {
+        let radius = self.armed_mode()?.brush(self.prefs)?;
+        let (full, view, backing) = self.frame(cx)?;
+        let w = self.viewport.placement(full, view).image.2;
+        Some(px((radius * w / full.0 / backing) as f32))
     }
 
     pub fn canvas_move(&mut self, e: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.armed_mode().is_some_and(|m| m.hand() == Hand::Stroke) {
+            self.pointer = Some(e.position);
+            if self.painting && e.dragging() {
+                self.trace(e.position, cx);
+            }
+            return cx.notify();
+        }
         let Some(from) = self.grab.filter(|_| e.dragging()) else { return };
         self.grab = Some(e.position);
         let b = f64::from(window.scale_factor());
@@ -72,7 +114,10 @@ impl Studio {
         self.navigate(|v, full, view| v.pan(viewport::pan_step(dx, dy, b), full, view), cx);
     }
 
-    pub fn canvas_up(&mut self, _: &MouseUpEvent, _: &mut Window, _: &mut Context<Self>) {
+    pub fn canvas_up(&mut self, _: &MouseUpEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.painting {
+            self.lay_stroke(cx);
+        }
         self.grab = None;
     }
 

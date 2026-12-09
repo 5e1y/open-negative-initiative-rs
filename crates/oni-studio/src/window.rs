@@ -140,9 +140,23 @@ impl Studio {
                     .on_scroll(cx.listener(Studio::canvas_scroll))
                     .on_pinch(cx.listener(Studio::canvas_pinch))
                     .child(self.canvas.clone().cached(StyleRefinement::default().size_full()))
-                    .child(geom::probe("canvas")),
+                    .child(geom::probe("canvas"))
+                    .children(self.brush_marks(cx)),
             )
             .child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx)))
+    }
+}
+
+impl Studio {
+    /// The brush along the stroke under way and under the pointer, on the canvas.
+    fn brush_marks(&self, cx: &Context<Self>) -> Vec<gpui::AnyElement> {
+        let (Some(r), Some(origin)) = (self.brush_shown(cx), geom::get("canvas").map(|b| b.origin)) else { return Vec::new() };
+        let disc = |at: gpui::Point<gpui::Pixels>| div().absolute().left(at.x - origin.x - r).top(at.y - origin.y - r).size(r * 2.0).rounded_full();
+        let mut marks: Vec<gpui::AnyElement> = self.stroke.iter().map(|(at, _)| disc(*at).bg(theme::c(theme::BRUSH_FILL)).into_any_element()).collect();
+        if let Some(at) = self.pointer {
+            marks.push(disc(at).border_1().border_color(theme::c(theme::TEXT)).into_any_element());
+        }
+        marks
     }
 }
 
@@ -157,7 +171,9 @@ pub fn run() {
     preferences.auto_modes().make_current();
     oni_i18n::set(oni_app::language::resolved(oni_app::language::chosen(&preferences)));
     let stored = preferences.value(oni_measure::roll::BASE_RADIUS_KEY).and_then(|v| v.as_f64());
-    let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius: oni_measure::pipette::radius(stored.unwrap_or(oni_measure::roll::BASE_RADIUS)) };
+    let base_radius = oni_measure::pipette::radius(stored.unwrap_or(oni_measure::roll::BASE_RADIUS));
+    let brush = preferences.value(oni_app::preferences::BRUSH_RADIUS).and_then(|v| v.as_f64()).unwrap_or(oni_settings::frame::Correction::DEFAULT_RADIUS);
+    let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius, brush };
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
 
     gpui_platform::application().run(move |cx: &mut App| {
@@ -258,6 +274,9 @@ pub fn run() {
                     columns: COLUMNS[1],
                     armed: None,
                     changes: 0,
+                    stroke: Vec::new(),
+                    painting: false,
+                    pointer: None,
                 };
                 // The open photo's last edits written as the window closes or the app quits.
                 let me = cx.entity().downgrade();

@@ -1,17 +1,41 @@
 //! Every mode of the editor as one module: a way the canvas takes the hand for a while, armed from its key and let go
-//! by a press, its key again or Escape. A mode holds where its key sits, when the photo offers it or waits on it, the
-//! pointer it draws, what a press reads on the scan and what that reading lays.
+//! by its key again or Escape. A mode holds where its key sits, when the photo offers it or waits on it, what the hand
+//! does on the photo, what that gesture reads through the host's eyes and what the reading lays.
+
+mod dedust;
+mod film_base;
+
+pub use dedust::DeDust;
+pub use film_base::FilmBase;
 
 use crate::{Eyes, Prefs, Tab};
+use oni_settings::PipelineSettings;
 use oni_settings::cg::Point;
 use oni_settings::frame::RollReference;
-use oni_settings::{ConversionMode, PipelineSettings};
 
-/// What a press read.
+/// What the hand does on the photo while a mode is armed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hand {
+    /// A press reads where it lands.
+    Press,
+    /// A stroke, from the press to the release.
+    Stroke,
+}
+
+/// A gesture on the photo: its points on the scan in fractions, before any crop or turn, and the scan's size in pixels.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Gesture {
+    pub points: Vec<Point>,
+    pub scan: (f64, f64),
+}
+
+/// What a gesture read.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Picked {
     /// The bare film's transmission, per channel, on the decode the roll is read on.
     Base([f32; 3]),
+    /// A stroke of the brush, its radius in full-resolution pixels.
+    Stroke(Gesture, f64),
 }
 
 /// What a mode lays.
@@ -19,6 +43,8 @@ pub enum Picked {
 pub enum Laying {
     /// A reference laid on every frame of its roll, each frame rebased on it, the open photo's balance read again on it.
     Roll(RollReference),
+    /// The open photo's settings, one step.
+    Photo(Box<PipelineSettings>),
 }
 
 pub trait Mode: Sync {
@@ -30,7 +56,7 @@ pub trait Mode: Sync {
     fn hint(&self) -> &'static str;
     /// The name of the step a reading lays.
     fn step(&self) -> &'static str;
-    /// Told when a press read nothing.
+    /// Told when a gesture read nothing.
     fn missed(&self) -> &'static str;
     fn tab(&self) -> Tab;
     /// The block its key sits in, English, laid first in its tab.
@@ -41,12 +67,19 @@ pub trait Mode: Sync {
     fn awaited(&self, _s: &PipelineSettings) -> bool {
         false
     }
-    /// The disc the pointer draws, its radius in pixels of the measuring copy's long side.
-    fn disc(&self, _prefs: Prefs) -> Option<f64> {
+    fn hand(&self) -> Hand {
+        Hand::Press
+    }
+    /// Whether it stays armed once its gesture is laid, for the next.
+    fn stays(&self) -> bool {
+        false
+    }
+    /// The brush drawn under the pointer, its radius in full-resolution pixels of the scan.
+    fn brush(&self, _prefs: Prefs) -> Option<f64> {
         None
     }
-    /// A press at `unit` on the scan, in fractions, read off the interface thread.
-    fn read(&self, eyes: &dyn Eyes, path: &str, s: &PipelineSettings, unit: Point, prefs: Prefs) -> Option<Picked>;
+    /// A gesture on the photo, read off the interface thread.
+    fn read(&self, eyes: &dyn Eyes, path: &str, s: &PipelineSettings, gesture: &Gesture, prefs: Prefs) -> Option<Picked>;
     /// What a reading lays on the photo as it stands.
     fn lay(&self, picked: &Picked, s: &PipelineSettings) -> Option<Laying>;
     /// What its pass key lays while the photo waits on it: the photo going on without it.
@@ -58,87 +91,12 @@ pub trait Mode: Sync {
         "Skip"
     }
     /// The name of the step its pass key lays.
-    fn pass_step(&self) -> &'static str;
-}
-
-/// The bare film of a measured negative's roll, picked on one photo for the whole roll: a slide's white and a digital
-/// photo's film are not read this way.
-pub struct FilmBase;
-
-impl FilmBase {
-    fn reference(s: &PipelineSettings) -> Option<&RollReference> {
-        let negative = matches!(s.mode, ConversionMode::Negative | ConversionMode::Monochrome);
-        s.roll_reference.as_ref().filter(|_| negative && s.sheet.is_none())
-    }
-}
-
-impl Mode for FilmBase {
-    fn id(&self) -> &'static str {
-        "film_base.pick"
-    }
-
-    fn label(&self) -> &'static str {
-        "PICK FILM BASE"
-    }
-
-    fn hint(&self) -> &'static str {
-        "Click on bare film in the photo; Escape lets it go"
-    }
-
-    fn step(&self) -> &'static str {
-        "Pick the Film Base"
-    }
-
-    fn missed(&self) -> &'static str {
-        "Nothing could be read there: click inside the photo, on bare film."
-    }
-
     fn pass_step(&self) -> &'static str {
-        "Skip the Film Base"
-    }
-
-    fn tab(&self) -> Tab {
-        Tab::Colour
-    }
-
-    fn block(&self) -> &'static str {
-        "Film Base"
-    }
-
-    fn offered(&self, s: &PipelineSettings) -> bool {
-        FilmBase::reference(s).is_some()
-    }
-
-    fn awaited(&self, s: &PipelineSettings) -> bool {
-        FilmBase::reference(s).is_some_and(|r| r.awaiting_base)
-    }
-
-    fn disc(&self, prefs: Prefs) -> Option<f64> {
-        Some(prefs.base_radius)
-    }
-
-    /// Read on the settings the roll was measured from, so the base belongs to the decode its frames are read on.
-    fn read(&self, eyes: &dyn Eyes, path: &str, s: &PipelineSettings, unit: Point, prefs: Prefs) -> Option<Picked> {
-        FilmBase::reference(s)?;
-        let window = s.geometry.measure_window.unwrap_or(s.geometry.crop);
-        let mut start = oni_measure::roll::start(s, s.mode, window, None, s.capture_stops);
-        start.inverted_source = false;
-        start.rgb_passes = s.rgb_passes.clone();
-        eyes.base(path, &start, unit, prefs.base_radius).map(Picked::Base)
-    }
-
-    fn lay(&self, picked: &Picked, s: &PipelineSettings) -> Option<Laying> {
-        let Picked::Base(base) = picked;
-        FilmBase::reference(s).map(|r| Laying::Roll(oni_measure::roll::rebased(r, *base, s.mode)))
-    }
-
-    /// The roll goes on with the blacks its frames read, written on every frame so no photo of it waits again.
-    fn passed(&self, s: &PipelineSettings) -> Option<Laying> {
-        FilmBase::reference(s).filter(|r| r.awaiting_base).map(|r| Laying::Roll(RollReference { awaiting_base: false, ..r.clone() }))
+        "Skip"
     }
 }
 
-static MODES: [&dyn Mode; 1] = [&FilmBase];
+static MODES: [&dyn Mode; 2] = [&FilmBase, &DeDust];
 
 /// Every mode, in the panel's order.
 pub fn all() -> &'static [&'static dyn Mode] {

@@ -16869,5 +16869,12 @@
     "status": "done",
     "title": "oni-studio: the open photo written at rest, as its window closes and as the app quits",
     "detail": "The studio wrote the open photo's sidecar only when another photo opened or the gallery came back, so quitting lost its last edits and its readings. It now writes it WRITE_DELAY after the last change, a hand on a slider putting it off until its release, and as its window closes or the app quits; closing its one window ends the app."
+  },
+  {
+    "id": 5362,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-params: De-dust as the second mode, a stroke of the brush its gesture",
+    "detail": "A mode now says what the hand does on the photo, a press or a stroke from press to release, whether it stays armed for the next, and the brush drawn under the pointer; a gesture reaches it as its points on the scan and the scan's size, and it lays on the roll or on the photo. De-dust is the second mode: its key first in the Details tab, a stroke kept on the scan in the brush's radius (Settings' correctionBrushRadius, 12 px by default), a press alone a dot, cut by Correction::split into parts a patch covers, one gesture and one step, each part healed as the app heals it. The studio draws the brush under the pointer and along the stroke under way; its steps gain tab, arm and stroke. Checked on a frame of roll #8: one stroke across the sky laid 15 corrections of one gesture, written to its sidecar, their 15 patches healed in the instance's cache. The list of strokes and the brush's size keys are not in the studio yet."
   }
 ]

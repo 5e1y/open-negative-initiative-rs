@@ -1,6 +1,11 @@
 use super::*;
 use oni_core::balance::Outcome;
+use oni_settings::ConversionMode;
 use oni_settings::id::Id;
+
+fn at(x: f64, y: f64) -> Gesture {
+    Gesture { points: vec![Point::new(x, y)], scan: (6000.0, 4000.0) }
+}
 
 /// Eyes that see one bare film wherever they read, and nothing else.
 struct Bare(Option<[f32; 3]>);
@@ -69,17 +74,17 @@ fn a_negative_roll_prepared_without_its_base_waits_on_the_pick() {
 fn a_base_read_lays_its_roll_rebased_on_it() {
     let s = on(ConversionMode::Negative, reference(true));
     let bare = [0.34, 0.35, 0.30];
-    let picked = FilmBase.read(&Bare(Some(bare)), "photo", &s, Point::new(0.5, 0.99), Prefs::default()).expect("a reading");
+    let picked = FilmBase.read(&Bare(Some(bare)), "photo", &s, &at(0.5, 0.99), Prefs::default()).expect("a reading");
     let Some(Laying::Roll(r)) = FilmBase.lay(&picked, &s) else { panic!("a roll laid") };
     assert!(!r.awaiting_base);
     let shifted = [0, 1, 2].map(|c| bare[c] + oni_measure::auto_levels::shift(r.stops[c], s.mode));
     assert_eq!(r.base, Some(shifted));
     assert_eq!(r.black.map(|b| (b * 1e4).round()), shifted.map(|b| (b * 1e4).round()));
     // Twin: another bare film lays another black.
-    let other = FilmBase.read(&Bare(Some([0.40, 0.35, 0.30])), "photo", &s, Point::new(0.5, 0.99), Prefs::default()).expect("a reading");
+    let other = FilmBase.read(&Bare(Some([0.40, 0.35, 0.30])), "photo", &s, &at(0.5, 0.99), Prefs::default()).expect("a reading");
     let Some(Laying::Roll(o)) = FilmBase.lay(&other, &s) else { panic!("a roll laid") };
     assert!((o.black[0] - r.black[0]).abs() > 0.05);
-    assert_eq!(FilmBase.read(&Bare(None), "photo", &s, Point::new(0.5, 0.5), Prefs::default()), None);
+    assert_eq!(FilmBase.read(&Bare(None), "photo", &s, &at(0.5, 0.5), Prefs::default()), None);
 }
 
 #[test]
@@ -90,4 +95,24 @@ fn the_pass_key_lets_the_roll_go_on_with_the_blacks_its_frames_read() {
     assert_eq!(r.black, reference(true).black);
     // Twin: a roll whose base is picked has nothing to pass.
     assert_eq!(FilmBase.passed(&on(ConversionMode::Negative, reference(false))), None);
+}
+
+#[test]
+fn a_stroke_lays_its_corrections_on_the_scan_and_a_press_a_dot() {
+    let s = PipelineSettings::rest(ConversionMode::Negative, true);
+    let prefs = Prefs { brush: 12.0, ..Prefs::default() };
+    let dot = DeDust.read(&Bare(None), "photo", &s, &at(0.4, 0.6), prefs).expect("a dot");
+    let Some(Laying::Photo(next)) = DeDust.lay(&dot, &s) else { panic!("the photo laid") };
+    assert_eq!(next.corrections.len(), s.corrections.len() + 1);
+    let c = next.corrections.last().expect("a correction");
+    assert_eq!((c.stroke.len(), c.radius), (2, 12.0));
+    assert!((c.stroke[0].x - 0.4).abs() < 1e-9 && (c.stroke[0].y - 0.6).abs() < 1e-9);
+    // A stroke across a fifth of the scan spans far more than a patch covers: it is cut into parts of one gesture.
+    let long = Gesture { points: (0..=200).map(|i| Point::new(0.3 + f64::from(i) * 0.001, 0.5)).collect(), scan: (6000.0, 4000.0) };
+    let painted = DeDust.read(&Bare(None), "photo", &s, &long, prefs).expect("a stroke");
+    let Some(Laying::Photo(cut)) = DeDust.lay(&painted, &s) else { panic!("the photo laid") };
+    let parts = &cut.corrections[s.corrections.len()..];
+    assert!(parts.len() > 3 && parts.iter().all(|p| p.gesture.is_some() && p.gesture == parts[0].gesture));
+    // Twin: the film base's reading lays nothing on the photo's strokes.
+    assert_eq!(DeDust.lay(&Picked::Base([0.3; 3]), &s), None);
 }
