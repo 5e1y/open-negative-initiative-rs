@@ -1,4 +1,5 @@
-//! The design system's tokens as GPUI reads them, the dark appearance's (`crates/oni-ui/ui/ds/tokens.slint`).
+//! The design system's tokens as GPUI reads them, named in the dark appearance's values and laid in the light one's
+//! where the interface is light (`crates/oni-ui/ui/ds/tokens.slint`).
 
 use gpui::{Hsla, Pixels, Rgba, px};
 
@@ -13,7 +14,31 @@ pub const fn hex(v: u32) -> Rgba {
 }
 
 pub fn c(v: u32) -> Hsla {
-    hex(v).into()
+    hex(if crate::appearance::light() { lit(v) } else { v }).into()
+}
+
+/// The instruments' glass (the histogram), dark in both appearances: its inks are light.
+pub fn glass() -> Hsla {
+    hex(CANVAS).into()
+}
+
+/// A dark token's light counterpart; the glass, the veils and the inks on a photo keep theirs.
+fn lit(v: u32) -> u32 {
+    match v {
+        CANVAS => 0xebebebff,
+        PANEL => 0xf5f5f5ff,
+        KEYCAP => 0xffffffff,
+        TILE => 0xe0e0e0ff,
+        SEPARATOR => 0x00000014,
+        TRACK => 0x0000001f,
+        TEXT | SELECTED => 0x1b1b1bff,
+        TEXT_SECONDARY => 0x000000a8,
+        TEXT_TERTIARY => 0x00000091,
+        ACCENT => 0x007affff,
+        SELECTION => 0x007aff59,
+        WARNING => 0xff9500ff,
+        v => v,
+    }
 }
 
 pub const CANVAS: u32 = 0x0d0d0dff;
@@ -45,7 +70,10 @@ pub const THIRDS: u32 = 0xffffff50;
 pub const FRAME_KNOB: f32 = 7.0;
 
 /// The canvas's grey in sRGB codes, the display kernel's ground under a clear texel.
-pub const CANVAS_CODES: [u8; 3] = [0x0d, 0x0d, 0x0d];
+pub fn canvas_codes() -> [u8; 3] {
+    let v = if crate::appearance::light() { lit(CANVAS) } else { CANVAS };
+    [(v >> 24) as u8, (v >> 16) as u8, (v >> 8) as u8]
+}
 
 pub fn radius_badge() -> Pixels {
     px(8.0)
@@ -77,6 +105,8 @@ pub const CAPTION_SIZE: f32 = 11.0;
 pub const SLIDER_HEIGHT: f32 = 22.0;
 pub const TRACK_HEIGHT: f32 = 4.0;
 pub const KNOB: f32 = 14.0;
+/// A switch's knob, white in both appearances.
+pub const KNOB_FACE: u32 = 0xffffffff;
 /// A key's height: within a line of words, regular, and on a brand screen.
 pub const KEY_SMALL: f32 = 22.0;
 pub const KEY: f32 = 28.0;
@@ -99,4 +129,20 @@ pub fn fonts() -> Vec<std::borrow::Cow<'static, [u8]>> {
         include_bytes!("../../oni-ui/fonts/ONI16Mark.ttf"),
     ];
     faces.into_iter().map(std::borrow::Cow::Borrowed).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_surface_and_ink_turns_light() {
+        for t in [CANVAS, PANEL, KEYCAP, TILE, SEPARATOR, TRACK, TEXT, TEXT_SECONDARY, TEXT_TERTIARY, SELECTED, ACCENT, SELECTION, WARNING] {
+            assert_ne!(lit(t), t, "{t:08x} keeps its dark value in the light appearance");
+        }
+        // The twin: what lies over a photo keeps its value.
+        for t in [VEIL, SCRIM, FRAME, THIRDS, BRUSH_FILL] {
+            assert_eq!(lit(t), t, "{t:08x} lies over a photo and keeps its value");
+        }
+    }
 }

@@ -130,23 +130,9 @@ mod platform {
         attributes
     }
 
-    /// `NSApp.appearance`, Aqua or Dark Aqua, named, nil for the system's: `NSAppearance`'s typed binding sits in an
-    /// AppKit feature the rest of the app never needs. Every window, menu, panel and alert without its own takes it.
+    /// The application's appearance, which every window, menu, panel and alert without its own takes.
     pub fn appearance(_: &slint::Window, light: Option<bool>) {
-        let Some(mtm) = objc2::MainThreadMarker::new() else { return };
-        let app = objc2_app_kit::NSApplication::sharedApplication(mtm);
-        // SAFETY: AppKit's class method and NSApplication's property since macOS 10.14, on the main thread;
-        // an appearance AppKit does not know is nil, which leaves the system's.
-        unsafe {
-            let named: Option<Retained<AnyObject>> = match light {
-                Some(light) => {
-                    let name = NSString::from_str(if light { "NSAppearanceNameAqua" } else { "NSAppearanceNameDarkAqua" });
-                    objc2::msg_send![objc2::class!(NSAppearance), appearanceNamed: &*name]
-                }
-                None => None,
-            };
-            let _: () = objc2::msg_send![&*app, setAppearance: named.as_deref()];
-        }
+        oni_engine::appearance::frame(light);
     }
 
     /// A second window, the manual's, stands apart: never a tab of the main one, which AppKit would make by default.

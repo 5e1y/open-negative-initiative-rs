@@ -17380,5 +17380,12 @@
     "status": "done",
     "title": "oni-studio: Check for Updates, Report a Bug or Give Feedback and the keys' click, their logic moved to oni-engine",
     "detail": "updates (the feed, its EdDSA check, the install laid in place), update_install, report (the log sealed to the maintainers' X25519 key) and sound (the key click and its wav files) move from oni-app to oni-engine, oni-app re-exporting them. The studio checks the feed on a build the release stamped, on launch once the interval has passed and every interval after, or when Help > Check for Updates… asks: an alert offers the download, the bar's accent key waits while an update is found, the archive checked is laid in place and the studio quits for it. Help > Report a Bug / Give Feedback… opens a sheet: the message, the encrypted log's switch, Send, Cancel and the community's issues, a failure kept on the sheet and the thanks once sent. View > Mute/Unmute Key Clicks clicks every key with a face as it goes down and up, the choice kept in the preferences. The studio's slider handling moves to sliding.rs and the roll listing to folder.rs, and a script step `menu <action>` chooses a menu item by its action's name."
+  },
+  {
+    "id": 5435,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Settings' appearance, light, dark or the system's",
+    "detail": "The appearance's choice and the frame AppKit draws around the app (NSApp's appearance) move to oni-engine (`appearance`), oni-app reading them there. The studio lays the kept appearance before its first frame and follows the system's while Settings asks: `theme::c` lays each dark token's light counterpart (the Slint tokens' light values), the canvas's ground with it, while the histogram's glass, the veils and the inks over a photo keep theirs and a switch's knob stays white. oni-i18n gains `trc(context, text)`, the catalogue check reading it as Slint's `@tr(context => text)`, so Clair, Sombre and Système read under their context."
   }
 ]

@@ -8,7 +8,7 @@ use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, Par
 use oni_engine::preferences::{self as keys, Preferences};
 use oni_core::auto::Modes;
 use oni_core::balance::Auto;
-use oni_i18n::{Language, tr};
+use oni_i18n::{Language, tr, trc};
 use serde_json::Value;
 use std::sync::atomic::Ordering;
 
@@ -49,7 +49,10 @@ impl Studio {
         let languages = [tr("Automatic").to_string(), "English".into(), "Français".into(), "Español".into()];
         let filters = [tr("Temperature and Tint").to_string(), tr("C, M and Y").to_string()];
         let balances = [tr("Off"), tr("Original"), tr("Neutral"), tr("Soft"), tr("Warm"), tr("Cold")].map(str::to_string);
+        let looks = [trc("appearance", "Light"), trc("appearance", "Dark"), trc("appearance", "System")].map(str::to_string);
+        let look = oni_engine::appearance::Appearance::ALL.iter().position(|a| *a == crate::appearance::chosen()).unwrap_or(1);
         let sections = [
+            ds::field(tr("Appearance"), segments("appearance", &looks, look, Studio::pick_appearance, cx), "").into_any_element(),
             ds::field(tr("Language"), segments("language", &languages, spoken, Studio::pick_language, cx),
                 tr("Automatic follows the system's language when the app speaks it, English otherwise.")).into_any_element(),
             ds::field(tr("Sharing"), self.sharing(cx), "").into_any_element(),
@@ -114,6 +117,7 @@ impl Studio {
     /// A choice made by its section's name, for a scripted step.
     pub fn setting(&mut self, name: &str, i: usize, cx: &mut Context<Self>) {
         let pick: Pick = match name {
+            "appearance" => Studio::pick_appearance,
             "language" => Studio::pick_language,
             "filtration" => Studio::pick_filtration,
             "whole" => Studio::flip_whole,

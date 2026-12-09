@@ -1,6 +1,6 @@
 //! The histogram over the panel: the render's own count, read on the GPU as it lands and traced as the app traces it.
 
-use crate::theme::{self, c};
+use crate::theme;
 use gpui::{Context, IntoElement, ParentElement, Render, RenderImage, Styled, Window, div, img, px};
 use oni_engine::histogram::{PlotSize, Tracer, straighten};
 use oni_measure::histogram::Histogram;
@@ -40,7 +40,7 @@ impl Render for HistogramView {
             let plot = image::RgbaImage::from_raw(size.width as u32, size.height as u32, bytes).map(|b| Arc::new(RenderImage::new(vec![image::Frame::new(b)])));
             self.traced = plot.map(|p| (scale, p));
         }
-        let glass = div().mx(px(theme::SPACE_SM)).h(px(HEIGHT)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).overflow_hidden();
+        let glass = div().mx(px(theme::SPACE_SM)).h(px(HEIGHT)).rounded(theme::radius_card()).bg(theme::glass()).overflow_hidden();
         match &self.traced {
             Some((_, plot)) => glass.child(img(plot.clone()).w(px(width)).h(px(HEIGHT))),
             None => glass,

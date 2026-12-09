@@ -66,7 +66,7 @@ fn skip_space(source: &str, mut at: usize) -> usize {
 type Text = (String, Option<String>);
 
 /// Every text a call named `call` gives, in order: `@tr("…")` and `@tr("…" | "…" % n)` in Slint,
-/// `tr("…")`, `tr!("…"` and `trn("…", "…"` in Rust.
+/// `tr("…")`, `tr!("…"`, `trc("…", "…")` and `trn("…", "…"` in Rust.
 fn texts(source: &str, call: &str, plural_bar: bool) -> Vec<Text> {
     let mut out = Vec::new();
     let mut from = 0;
@@ -82,8 +82,10 @@ fn texts(source: &str, call: &str, plural_bar: bool) -> Vec<Text> {
         let Some((one, end)) = literal(source, at) else { continue };
         let mut after = skip_space(source, end);
         // `@tr("context" => "text")`: the text keyed under its context, as the catalogue reads it.
-        let one = match source[after..].strip_prefix("=>").and_then(|_| literal(source, skip_space(source, after + 2))) {
-            Some((text, end)) if plural_bar => {
+        // `trc("context", "text")` in Rust keys it the same way.
+        let keyed = if call == "trc(" { source[after..].strip_prefix(',') } else { source[after..].strip_prefix("=>") };
+        let one = match keyed.and_then(|rest| literal(source, skip_space(source, source.len() - rest.len()))) {
+            Some((text, end)) if plural_bar || call == "trc(" => {
                 after = skip_space(source, end);
                 format!("{one}{}{text}", po::CONTEXT)
             }
@@ -128,7 +130,7 @@ fn sources() -> Vec<(Text, BTreeSet<String>)> {
         let source = std::fs::read_to_string(file).unwrap();
         // A module's checks hold no text the app shows.
         let source = source.split("#[cfg(test)]").next().unwrap_or_default();
-        for call in ["tr(", "tr!(", "trn(", "marked("] {
+        for call in ["tr(", "tr!(", "trc(", "trn(", "marked("] {
             texts(source, call, false).into_iter().for_each(|t| add(t, file));
         }
     }
@@ -243,6 +245,9 @@ fn the_extraction_reads_slint_and_rust_calls_and_skips_longer_names() {
     assert_eq!(texts(slint, "@tr(", true), vec![("Open Folder…".to_string(), None), ("{n} photo".to_string(), Some("{n} photos".to_string()))]);
     let told = r#"a: @tr("appearance" => "Light"); b: @tr("Light");"#;
     assert_eq!(texts(told, "@tr(", true), vec![("appearance\u{4}Light".to_string(), None), ("Light".to_string(), None)], "a context keys its text apart");
+    let rust = "trc(\"appearance\", \"Light\") tr(\"Light\")";
+    assert_eq!(texts(rust, "trc(", false), vec![("appearance\u{4}Light".to_string(), None)], "Rust's context keys its text apart");
+    assert_eq!(texts(rust, "tr(", false), vec![("Light".to_string(), None)], "a plain call takes no context");
     let written = written(&[(("appearance\u{4}Light".to_string(), None), BTreeSet::new())], "header\n\n");
     assert_eq!(entries(&written.replace("msgstr \"\"", "msgstr \"Clair\"")).get("appearance\u{4}Light"), Some(&vec!["Clair".to_string()]));
     let rust = r#"say(tr("Saved \u{2014} done")); let s = attr("no"); trn("{n} roll", "{n} rolls", n); x.str("no");"#;

@@ -371,6 +371,7 @@ pub fn run() {
                 .detach();
                 studio.welcome_at_launch(cx);
                 crate::clicks::load(&preferences);
+                studio.lay_appearance(&preferences, window, cx);
                 studio.start_updates(window, cx);
                 if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
                     studio.edit(cx);

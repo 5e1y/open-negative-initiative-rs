@@ -72,7 +72,7 @@ pub fn segment(id: impl Into<SharedString>, label: impl Into<SharedString>, on: 
 /// A switch beside its label, the accent while on.
 pub fn switch(id: impl Into<SharedString>, label: impl Into<SharedString>, on: bool) -> Stateful<Div> {
     let id = id.into();
-    let knob = div().size(px(theme::SWITCH_KNOB)).rounded_full().bg(c(theme::SELECTED));
+    let knob = div().size(px(theme::SWITCH_KNOB)).rounded_full().bg(theme::hex(theme::KNOB_FACE));
     let track = div().w(px(theme::SWITCH_WIDTH)).h(px(theme::SWITCH_KNOB + 2.0 * theme::INSET)).p(px(theme::INSET)).flex().items_center();
     let track = track.when(on, |d| d.justify_end()).rounded_full().bg(c(if on { theme::ACCENT } else { theme::TRACK })).child(knob);
     let row = div().id(id.clone()).relative().flex().items_center().justify_between().gap(px(theme::SPACE_SM)).cursor_pointer();

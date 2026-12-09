@@ -52,7 +52,7 @@ fn the_canvas_holds_the_bytes_the_app_s_display_kernel_writes() {
         })
         .collect();
     let source = upload(&d.device, &d.queue, &pixels, w, h).create_view(&Default::default());
-    let k = Params { ground: display::ground(crate::theme::CANVAS_CODES), ..Params::new(Screen::DisplayP3, w, h, 11) };
+    let k = Params { ground: display::ground(crate::theme::canvas_codes()), ..Params::new(Screen::DisplayP3, w, h, 11) };
     let app = display::Gpu::new(&d.device);
     let theirs = display::Gpu::target(&d.device, w, h);
     app.run(&d.device, &d.queue, &source, &k, &theirs);

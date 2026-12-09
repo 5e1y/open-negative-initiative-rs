@@ -85,6 +85,12 @@ pub fn tr(english: &'static str) -> &'static str {
     translated(current(), english, None).unwrap_or(english)
 }
 
+/// `english` under `context` in the current language, as Slint's `@tr("context" => "…")` keys it; itself where the
+/// catalogue lacks it.
+pub fn trc(context: &'static str, english: &'static str) -> &'static str {
+    translated(current(), &format!("{context}{}{english}", po::CONTEXT), None).unwrap_or(english)
+}
+
 /// The singular or the plural for `n`, in the current language, `{n}` standing for the count.
 pub fn trn(one: &'static str, many: &'static str, n: u64) -> String {
     let language = current();

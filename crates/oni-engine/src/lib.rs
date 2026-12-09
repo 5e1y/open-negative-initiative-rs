@@ -2,6 +2,7 @@
 //! measures, the healing, the thumbnails and the preferences, read by every window that shows ONI.
 
 pub mod anonymity;
+pub mod appearance;
 pub mod contact;
 pub mod decode_gate;
 pub mod display;

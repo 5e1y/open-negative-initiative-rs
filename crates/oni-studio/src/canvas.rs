@@ -210,7 +210,7 @@ impl Gpu {
         let (source, placed) = self.engine.lock()?.resident(&negative, &job.settings, Some(&laid))?;
         let e = source.extent();
         let (buffer, texture) = self.ring.next(&self.device.device, (e.w, e.h))?;
-        let k = Params { ground: display::ground(theme::CANVAS_CODES), ..Params::new(Screen::DisplayP3, e.w, e.h, seq as u32) };
+        let k = Params { ground: display::ground(theme::canvas_codes()), ..Params::new(Screen::DisplayP3, e.w, e.h, seq as u32) };
         let k = crate::stripes::laid(k, placed.as_ref().map(|p| (p.x, p.y, p.width)), e.w, job.size.1);
         let view = source.view().ok_or("a resident render is one texture")?;
         self.display.run(&self.device.device, &self.device.queue, view, &k, &texture);
@@ -237,7 +237,7 @@ impl Gpu {
         let Some(source) = self.engine.lock()?.before(negative, reference, Some(laid))? else { return Ok(None) };
         let e = source.extent();
         let (buffer, texture) = self.befores.next(&self.device.device, (e.w, e.h))?;
-        let k = Params { ground: display::ground(theme::CANVAS_CODES), ..Params::new(Screen::DisplayP3, e.w, e.h, seq as u32) };
+        let k = Params { ground: display::ground(theme::canvas_codes()), ..Params::new(Screen::DisplayP3, e.w, e.h, seq as u32) };
         let k = crate::stripes::laid(k, placed, e.w, height);
         let view = source.view().ok_or("a before is one texture")?;
         self.display.run(&self.device.device, &self.device.queue, view, &k, &texture);

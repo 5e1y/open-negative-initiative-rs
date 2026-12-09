@@ -1,6 +1,7 @@
 //! ONI's editor on GPUI: one window, the canvas drawn by ONI's own engine and the panel laid from `oni-params`.
 //! `oni-studio <roll folder>` opens the roll's first photo; ← and → walk the roll, ⌘Z and ⇧⌘Z the history.
 
+mod appearance;
 #[cfg(target_os = "macos")]
 mod canvas;
 #[cfg(all(test, target_os = "macos"))]

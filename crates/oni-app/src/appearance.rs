@@ -5,34 +5,8 @@ use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use crate::DS;
-use crate::preferences::{self, Preferences};
 
-/// The appearances Settings offers, in its tabs' order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Appearance {
-    Light,
-    Dark,
-    System,
-}
-
-impl Appearance {
-    pub const ALL: [Appearance; 3] = [Appearance::Light, Appearance::Dark, Appearance::System];
-
-    /// The word the preferences keep.
-    pub fn key(self) -> &'static str {
-        match self {
-            Appearance::Light => "light",
-            Appearance::Dark => "dark",
-            Appearance::System => "system",
-        }
-    }
-
-    /// The appearance kept, ONI's dark one for none.
-    pub fn kept(preferences: &Preferences) -> Appearance {
-        let key = preferences.string(preferences::APPEARANCE);
-        Self::ALL.into_iter().find(|a| Some(a.key()) == key).unwrap_or(Appearance::Dark)
-    }
-}
+pub use oni_engine::appearance::Appearance;
 
 static CHOSEN: AtomicUsize = AtomicUsize::new(1);
 static SYSTEM_LIGHT: AtomicBool = AtomicBool::new(false);
@@ -54,11 +28,7 @@ pub fn chosen() -> Appearance {
 /// one and any other value the dark one, whatever Settings chose, for captures.
 fn pinned() -> Option<bool> {
     let forced = std::env::var("ONI_APPEARANCE").ok().map(|v| v == "light");
-    forced.or(match chosen() {
-        Appearance::Light => Some(true),
-        Appearance::Dark => Some(false),
-        Appearance::System => None,
-    })
+    forced.or(chosen().pinned())
 }
 
 /// Whether the interface is light now.
