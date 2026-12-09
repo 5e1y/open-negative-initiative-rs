@@ -17135,5 +17135,12 @@
     "status": "done",
     "title": "oni-studio: Move into a New Roll…, its undo walking the files back",
     "detail": "Rolls > Move into a New Roll… (⇧⌘G), titled Move {count} Photos into a New Roll… for several, as the app's: the selection, or the open photo, of one folder planned off the interface thread under its earliest EXIF capture date (oni_library::relink::stamp), the app's confirm naming the folder and counting the files, then the open photo's edits written and roll_folder::carry_out run off the thread, recorded as the store's disk step (record_disk, New Roll). Photos of several folders, a photo whose original is gone or a name taken are said in the app's words. An undo or a redo whose step moved files (store.walking) runs roll_folder::walk off the thread, from the gallery or the editor, a refused walk giving its step back. The gallery follows the photos the disk moved: it lists the folder the photo shown, else the first listed photo moved, went to, the moved selection kept. Step `new-roll` (unasked). Seen live on four NEFs: two moved into 2026-12-09 and the gallery on them (1/2), ⌘Z puts them back (2/4, both still selected), ⇧⌘Z moves them again."
+  },
+  {
+    "id": 5400,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Move to ONI Trash, Restore and the trash's view",
+    "detail": "File > Move to ONI Trash (⌘⌫, Move {count} Photos to ONI Trash for several) marks the selection, or the open photo, in its sidecar and hides it, its file never touched: store.mark_begun, oni_core::store::mark_run off the interface thread, store.mark_landed as one step, the app's notice (One photo moved to the ONI Trash.); in the editor the next photo shown opens. View > Open the ONI Trash shows the folder's photos marked alone (Close the ONI Trash, new text in French and Spanish), ONI Trash Is Empty said when none; Restore (⇧⌘⌫) clears the marks of the photos it selects. The medals' read takes the marks too (medals::read gives both), and the photo shown and the selection stay among the photos shown after every read. Step `trash-view`. Seen live on two photos: ⌘⌫ empties the folder's view, the trash shows both, ⇧⌘⌫ brings one back, ⌘Z sends it back to the trash, the sidecars carrying the marks."
   }
 ]

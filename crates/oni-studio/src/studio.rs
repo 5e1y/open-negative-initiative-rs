@@ -42,6 +42,10 @@ pub struct Studio {
     pub unprepared: std::collections::BTreeSet<usize>,
     pub prepare: crate::preparing::Prepare,
     pub roll: Option<crate::prepared_roll::Scope>,
+    /// The photos of the folder in the ONI Trash, and whether the gallery shows them alone.
+    pub trashed: std::collections::BTreeSet<String>,
+    pub trash_open: bool,
+    pub marking: bool,
     pub panel_hidden: bool,
     pub menus_laid: Option<crate::menus::Titles>,
     /// The choices Settings holds that a parameter's showing reads.

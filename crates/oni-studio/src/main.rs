@@ -62,6 +62,8 @@ mod new_roll;
 #[cfg(target_os = "macos")]
 mod script;
 #[cfg(target_os = "macos")]
+mod trashing;
+#[cfg(target_os = "macos")]
 mod shelf;
 #[cfg(target_os = "macos")]
 mod shot;

@@ -6,13 +6,20 @@ use crate::theme::{self, c};
 use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, px};
 use oni_library::journal::{Kind, medal_detail};
 use oni_settings::Medal;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
-/// Each photo's medal as its sidecar holds it.
-pub fn read(paths: &[String]) -> HashMap<String, Medal> {
-    let label = |p: &Path| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).map(|l| l.label).unwrap_or_default();
-    paths.iter().map(|p| (p.clone(), label(Path::new(p)))).collect()
+/// Each photo's medal as its sidecar holds it, and the photos its sidecar marks as in the ONI Trash.
+pub fn read(paths: &[String]) -> (HashMap<String, Medal>, BTreeSet<String>) {
+    let (mut medals, mut trashed) = (HashMap::new(), BTreeSet::new());
+    for p in paths {
+        let read = oni_settings::sidecar::read(Path::new(p), oni_decode::decodes_via_mosaic(Path::new(p))).ok();
+        medals.insert(p.clone(), read.as_ref().map(|l| l.label).unwrap_or_default());
+        if read.is_some_and(|l| l.trashed_at.is_some()) {
+            trashed.insert(p.clone());
+        }
+    }
+    (medals, trashed)
 }
 
 /// The medal a key lays, the menu's: 0 takes it off, 1 gold, 2 silver, 3 bronze.
@@ -60,7 +67,7 @@ impl Studio {
     /// The open photo's medal read again, an Undo in the editor having maybe taken one back.
     pub fn medal_reread(&mut self) {
         let path = self.path().to_string();
-        let medal = read(std::slice::from_ref(&path)).remove(&path).unwrap_or_default();
+        let medal = read(std::slice::from_ref(&path)).0.remove(&path).unwrap_or_default();
         self.medals.insert(path, medal);
     }
 
@@ -81,7 +88,7 @@ impl Studio {
         for path in touched.into_iter().chain([self.path().to_string()]) {
             self.drawer.ask_first(&path);
         }
-        self.medals = read(&self.paths);
+        self.marks_read();
         cx.notify();
     }
 }

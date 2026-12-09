@@ -37,7 +37,7 @@ impl Studio {
         self.paths = listed;
         self.store.set_archive_paths(self.paths.clone());
         (self.index, self.selected, self.filter) = (0, BTreeSet::from([0]), None);
-        (self.prepare, self.roll) = (Default::default(), None);
+        (self.prepare, self.roll, self.trash_open) = (Default::default(), None, false);
         self.tiles.clear();
         self.read_folder();
         cx.notify();
@@ -53,7 +53,7 @@ impl Studio {
 
     fn read_folder(&mut self) {
         self.unprepared = crate::preparing::unprepared(&self.paths);
-        self.medals = crate::medals::read(&self.paths);
+        self.marks_read();
         self.paths.iter().for_each(|p| self.drawer.ask(p));
     }
 

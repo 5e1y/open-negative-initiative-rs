@@ -280,7 +280,7 @@ pub fn run() {
                 let focus = cx.focus_handle();
                 window.focus(&focus, cx);
                 let store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
-                let medals = crate::medals::read(&paths);
+                let (medals, trashed) = crate::medals::read(&paths);
                 let shelf = crate::shelf::Shelf::load(&support);
                 let finder = crate::finding::Finder::load(&support);
                 let mut studio = Studio {
@@ -295,6 +295,9 @@ pub fn run() {
                     folded: folded.clone(),
                     photo_folds: Default::default(),
                     roll: None,
+                    trashed,
+                    trash_open: false,
+                    marking: false,
                     panel_hidden: false,
                     menus_laid: None,
                     year_last: Default::default(),

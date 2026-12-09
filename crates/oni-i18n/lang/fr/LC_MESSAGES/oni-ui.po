@@ -6451,3 +6451,6 @@ msgstr "Quitter ONI"
 #: crates/oni-studio/src/menus.rs
 msgid "Select All"
 msgstr "Tout sélectionner"
+
+msgid "Close the ONI Trash"
+msgstr "Fermer la Corbeille ONI"

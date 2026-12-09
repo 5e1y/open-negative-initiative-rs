@@ -30,7 +30,8 @@ fn face(filter: Option<Medal>) -> &'static str {
 impl Studio {
     /// The photos the gallery shows, by index, in the folder's order.
     pub fn shown(&self) -> Vec<usize> {
-        let keeps = |p: &String| self.filter.is_none_or(|m| self.medals.get(p).copied().unwrap_or_default() == m);
+        let medal = |p: &String| self.filter.is_none_or(|m| self.medals.get(p).copied().unwrap_or_default() == m);
+        let keeps = |p: &String| medal(p) && self.trashed.contains(p) == self.trash_open;
         self.paths.iter().enumerate().filter(|(_, p)| keeps(p)).map(|(i, _)| i).collect()
     }
 

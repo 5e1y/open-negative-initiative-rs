@@ -12,7 +12,7 @@ actions!(
     studio,
     [
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
-        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, CopySettings, PasteSettings, SelectAll
+        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, CopySettings, PasteSettings, SelectAll
     ]
 );
 
@@ -34,6 +34,7 @@ pub struct Titles {
     mirrored: bool,
     panel_hidden: bool,
     pasting: usize,
+    trash_open: bool,
 }
 
 /// The menus and their shortcuts, laid once the app runs.
@@ -61,6 +62,8 @@ pub fn install(cx: &mut App) {
         KeyBinding::new("cmd-alt-]", TogglePanel, None),
         KeyBinding::new("cmd-shift-m", Mirror, None),
         KeyBinding::new("cmd-shift-g", NewRoll, None),
+        KeyBinding::new("cmd-backspace", Remove, None),
+        KeyBinding::new("cmd-shift-backspace", Restore, None),
         KeyBinding::new("cmd-a", SelectAll, None),
     ]);
 }
@@ -75,6 +78,10 @@ pub fn lay(cx: &App, t: &Titles) {
     let mirror = if t.mirrored { tr("Unmirror") } else { tr("Mirror Horizontally") };
     let roll = if t.pasting > 1 { tr!("Move {count} Photos into a New Roll…", count = t.pasting) } else { tr("Move into a New Roll…").to_string() };
     let paste = if t.pasting > 1 { tr!("Paste Settings to {count} Photos", count = t.pasting) } else { tr("Paste Settings").to_string() };
+    let n = t.pasting;
+    let remove = if n > 1 { tr!("Move {count} Photos to ONI Trash", count = n) } else { tr("Move to ONI Trash").to_string() };
+    let restore = if n > 1 && t.trash_open { tr!("Restore {count} Photos", count = n) } else { tr("Restore").to_string() };
+    let trash = if t.trash_open { tr("Close the ONI Trash") } else { tr("Open the ONI Trash") };
     let sep = MenuItem::separator;
     cx.set_menus([
         Menu { name: "ONI".into(), items: vec![item(tr("Hide ONI"), Hide), sep(), item(tr("Quit ONI"), Quit)], disabled: false },
@@ -84,6 +91,9 @@ pub fn lay(cx: &App, t: &Titles) {
             sep(),
             item(tr("Refresh"), Refresh),
             item(tr("Show the Selected Photo"), Reveal),
+            sep(),
+            item(remove, Remove),
+            item(restore, Restore),
         ]),
         menu(tr("Edit"), vec![item(undo, Undo), item(redo, Redo), sep(), item(tr("Select All"), SelectAll), sep(), item(tr("Reset Settings"), ResetSettings)]),
         menu(tr("View"), vec![
@@ -92,6 +102,7 @@ pub fn lay(cx: &App, t: &Titles) {
             item(tr("Zoom to Fit"), ZoomToFit),
             sep(),
             item(panel, TogglePanel),
+            item(trash, ToggleTrash),
             item(tr("Crop and Straighten"), Crop),
             item(tr("Bigger Brush"), BiggerBrush),
             item(tr("Smaller Brush"), SmallerBrush),
@@ -132,6 +143,9 @@ impl Studio {
             .on_action(cx.listener(|this, _: &PrepareRoll, _w, cx| this.ask_prepare(cx)))
             .on_action(cx.listener(|this, _: &ResetRoll, window, cx| this.ask_reset_roll(window, cx)))
             .on_action(cx.listener(|this, _: &NewRoll, window, cx| this.ask_new_roll(window, cx)))
+            .on_action(cx.listener(|this, _: &Remove, _w, cx| this.move_to_trash(cx)))
+            .on_action(cx.listener(|this, _: &Restore, _w, cx| this.restore(cx)))
+            .on_action(cx.listener(|this, _: &ToggleTrash, _w, cx| this.toggle_trash(cx)))
             .on_action(cx.listener(|this, _: &CopySettings, _w, _cx| this.copy_settings()))
             .on_action(cx.listener(|this, _: &PasteSettings, window, cx| this.paste_settings(window, cx)))
             .on_action(cx.listener(|this, _: &SelectAll, _w, cx| if !this.editing { this.select_all(cx) }))
@@ -145,7 +159,8 @@ impl Studio {
         let (undo, redo) = (h.next_undo().and_then(name), h.next_redo().and_then(name));
         let mirrored = self.editing && self.settings().geometry.mirrored;
         let pasting = self.targets().len();
-        let t = Titles { filter: self.filter, editing: self.editing, undo, redo, mirrored, panel_hidden: self.panel_hidden, pasting };
+        let (panel_hidden, trash_open) = (self.panel_hidden, self.trash_open);
+        let t = Titles { filter: self.filter, editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open };
         if self.menus_laid.as_ref() != Some(&t) {
             lay(cx, &t);
             self.menus_laid = Some(t);
