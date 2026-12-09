@@ -336,7 +336,7 @@ struct Line {
 
 impl Element for Line {
     type RequestLayoutState = ();
-    type PrepaintState = (ShapedLine, Option<PaintQuad>);
+    type PrepaintState = (ShapedLine, Option<PaintQuad>, Bounds<Pixels>);
 
     fn id(&self) -> Option<ElementId> {
         None
@@ -358,16 +358,21 @@ impl Element for Line {
         let style = window.text_style();
         let (shown, runs) = field.shown(&style);
         let line = window.text_system().shape_line(shown.into(), style.font_size.to_pixels(window.rem_size()), &runs, None);
+        // A bare field sits inside another face, its text centred there as the date's boxes and a value's figure are.
+        let lead = if field.look == crate::field_lines::Look::Bare { ((b.size.width - line.width) / 2.0).max(px(0.0)) } else { px(0.0) };
+        let b = Bounds { origin: point(b.left() + lead, b.top()), size: size(b.size.width - lead, b.size.height) };
         let x = |i: usize| b.left() + if field.text.is_empty() { px(0.0) } else { line.x_for_index(i) };
         let mark = if field.selected.is_empty() {
             fill(Bounds::new(point(x(field.caret()), b.top()), size(px(1.5), b.size.height)), c(theme::ACCENT))
         } else {
             fill(Bounds::from_corners(point(x(field.selected.start), b.top()), point(x(field.selected.end), b.bottom())), c(theme::SELECTION))
         };
-        (line, Some(mark))
+        (line, Some(mark), b)
     }
 
-    fn paint(&mut self, _: Option<&GlobalElementId>, _: Option<&gpui::InspectorElementId>, b: Bounds<Pixels>, _: &mut (), (line, mark): &mut Self::PrepaintState, window: &mut Window, cx: &mut App) {
+    fn paint(&mut self, _: Option<&GlobalElementId>, _: Option<&gpui::InspectorElementId>, _: Bounds<Pixels>, _: &mut (), state: &mut Self::PrepaintState, window: &mut Window, cx: &mut App) {
+        let (line, mark, b) = state;
+        let b = *b;
         let focus = self.field.read(cx).focus.clone();
         window.handle_input(&focus, ElementInputHandler::new(b, self.field.clone()), cx);
         if let Some(m) = mark.take().filter(|_| focus.is_focused(window)) {

@@ -17840,5 +17840,12 @@
     "status": "done",
     "title": "Studio: the Details tab's loupe, the full resolution at 150 % or 200 %",
     "detail": "As the app's: in Details the histogram's band shows the photo's full resolution about the view's centre at 150 %, so a radius is judged in the file's own pixels, its ratio's badge switching it to 200 % and back. A render at rest asks it beside the canvas's (Engine::loupe), the full resolution built behind the renders as for a view past the preview, encoded by the canvas's display kernel into a ring of its own; a drag renders the canvas alone and the band keeps its last picture. The state names the loupe's ratio and what it shows."
+  },
+  {
+    "id": 5475,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: the info column's title, date and note laid as the app's",
+    "detail": "The roll's title sits on the column's edge with the app's inset above and below, its field's own inset taken off the side; the shot date's three boxes sit 4 pt apart with their figures centred, as every bare field inside another face now is (a value's typed figure included); the note under the date takes the label's line height. Measured on the separators, every section of the column lies within 2.5 pt of the app's."
   }
 ]

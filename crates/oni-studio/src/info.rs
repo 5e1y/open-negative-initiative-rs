@@ -235,15 +235,17 @@ impl Studio {
         let film = self.info_film()?;
         let [month, day, year] = info.date.clone();
         let slash = || div().text_color(c(theme::TEXT_TERTIARY)).child("/");
-        let date = div().h(px(32.0)).px(px(theme::SPACE_MD)).flex().items_center().gap(px(theme::SPACE_SM)).rounded(theme::radius_card()).bg(c(theme::CANVAS));
+        let date = div().h(px(32.0)).px(px(theme::SPACE_MD)).flex().items_center().gap(px(theme::SPACE_XS)).rounded(theme::radius_card()).bg(c(theme::CANVAS));
         let date = date.child(div().w(px(28.0)).child(month)).child(slash()).child(div().w(px(28.0)).child(day)).child(slash()).child(div().w(px(46.0)).child(year));
         let first = film.shot_date.is_none() && info.captured.is_some();
-        let note = div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(tr("Default, from this roll's first photo"));
+        let note = div().text_size(px(theme::LABEL_SIZE)).line_height(px(theme::LABEL_LINE)).text_color(c(theme::TEXT_SECONDARY)).child(tr("Default, from this roll's first photo"));
         let date = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(div().flex().child(date)).when(first, |d| d.child(note));
         let chevron = || div().absolute().right(px(theme::SPACE_MD)).top(px(10.0)).child(icon("chevron-down", 12.0, theme::TEXT_TERTIARY));
         let well = |f: &Entity<Field>| div().relative().child(f.clone()).child(chevron());
         let column = div().id("info").w(px(theme::PANEL_WIDTH)).flex_none().h_full().overflow_y_scroll().flex().flex_col().bg(c(theme::PANEL));
-        let column = column.child(div().px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).child(info.name.clone()));
+        // The title field's own inset brings its text onto the column's edge.
+        let title = div().px(px(theme::SPACE_MD - theme::SPACE_XS)).py(px(theme::SPACE_SM + theme::SPACE_XS)).child(info.name.clone());
+        let column = column.child(title);
         let sections = [
             ("Film Stock", "info.stock", self.roll_stock(&film, info.mode, cx).into_any_element()),
             ("Shot Date", "info.date", date.into_any_element()),
