@@ -17107,5 +17107,12 @@
     "status": "done",
     "title": "oni-studio: the menu bar, its shortcuts bound to the same actions; the catalogue check reads the studio",
     "detail": "The studio lays the app's menus (ONI, File, Edit, View, Labels, Rolls, Settings), each item a gesture it already had: Export, Undo and Redo (the open photo's step in the editor, the gallery's in the gallery), Select All, Reset Settings, Zoom Out, Zoom In and Zoom to Fit (the editor's rungs of the viewport, the gallery's columns), Crop and Straighten, the brush, the medals, the filter's item named after what it keeps and laid again as it turns, Prepare the Roll… (the gallery's column shown again on a roll already prepared, until it lands or Escape) and Reset the Roll…, Copy Settings… and Paste Settings. ⌘ shortcuts are GPUI bindings to the same actions, so key and item take one path and the window's own keys keep those with no modifier. The catalogue check now reads crates/oni-studio/src, and its scanner reads an escaped line end as Rust does (the next line's leading spaces skipped), which #5393's message uses; Hide ONI, Quit ONI and Select All join the French and Spanish catalogues. Step `keys <stroke>` presses a shortcut through the bindings. Seen live: ⌘A selects every photo, ⌘− and ⌘= change the columns, ⌘L the filter, ⌘= zooms the editor two rungs, ⌘0 fits, ⌘K opens Crop."
+  },
+  {
+    "id": 5396,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Open Folder…, Refresh and Show the Selected Photo",
+    "detail": "The File menu holds the app's three: Open Folder… (⌘O) lays another folder's photos in place of this one, the open photo's edits written first, the gallery on its first photo with no filter, its tiles, medals and preparation read; refused while a Prepare or an export runs, a folder holding no photo leaving the gallery as it was under No Photo Recognised. Refresh (⌘R) lists the folder and reads every tile and medal again. Show the Selected Photo opens the Finder on the photo open, else the first selected (oni_app::system::reveal). Step `folder <path>`. Seen live: from the editor on one roll to the gallery of another (its RGB passes composed), back, Refresh, and a missing folder said."
   }
 ]

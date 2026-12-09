@@ -8,10 +8,10 @@
 //! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
 //! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's),
 //! `filter` (⌃L), `unlay <i>` (the armed mode's entry taken away), `photo-flat <on|off|take|path>` (the open photo's
-//! flat-field), `reset-roll` (unasked), `join-roll`, `keys <stroke>`, `detect`, `remove-found`, `sensitivity <0-1>`
-//! (Auto De-dust), `flat <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and Flat-field),
-//! `preset-save`, `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`,
-//! `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! flat-field), `reset-roll` (unasked), `join-roll`, `keys <stroke>`, `folder <path>`, `detect`, `remove-found`,
+//! `sensitivity <0-1>` (Auto De-dust), `flat <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and
+//! Flat-field), `preset-save`, `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`,
+//! `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -52,6 +52,7 @@ pub enum Step {
     ResetRoll,
     JoinRoll,
     Keys(String),
+    Folder(String),
     PhotoFlat(String),
     Detect,
     RemoveFound,
@@ -114,6 +115,7 @@ fn read(text: &str) -> Option<Step> {
         ["reset-roll"] => Some(Step::ResetRoll),
         ["join-roll"] => Some(Step::JoinRoll),
         ["keys", keys] => Some(Step::Keys(keys.to_string())),
+        ["folder", path] => Some(Step::Folder(path.to_string())),
         ["remove-found"] => Some(Step::RemoveFound),
         ["sensitivity", at] => at.parse().ok().map(Step::Sense),
         ["flat", what] => Some(Step::Flat(what.to_string())),
@@ -241,6 +243,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::RemoveFound => drop(studio.update(cx, |s, cx| s.remove_found(cx))),
             Step::Sense(at) => drop(studio.update(cx, |s, cx| s.sense(at, cx))),
             Step::Keys(keys) => crate::menus::press(&keys, &studio, cx),
+            Step::Folder(path) => drop(studio.update(cx, |s, cx| s.open_folder(std::path::Path::new(&path), cx))),
             Step::Unlay(i) => {
                 let _ = studio.update(cx, |s, cx| {
                     if let Some(m) = s.armed_mode() {

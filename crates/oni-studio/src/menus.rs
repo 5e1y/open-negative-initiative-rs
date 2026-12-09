@@ -10,7 +10,7 @@ use oni_params::Tab;
 actions!(
     studio,
     [
-        Quit, Hide, Export, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
+        Quit, Hide, OpenFolder, Refresh, Reveal, Export, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
         Silver, Bronze, Filter, PrepareRoll, ResetRoll, CopySettings, PasteSettings, SelectAll
     ]
 );
@@ -31,6 +31,8 @@ pub fn install(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("cmd-q", Quit, None),
         KeyBinding::new("cmd-h", Hide, None),
+        KeyBinding::new("cmd-o", OpenFolder, None),
+        KeyBinding::new("cmd-r", Refresh, None),
         KeyBinding::new("cmd-e", Export, None),
         KeyBinding::new("cmd-z", Undo, None),
         KeyBinding::new("cmd-shift-z", Redo, None),
@@ -52,7 +54,13 @@ pub fn lay(cx: &App, filter: Option<oni_settings::Medal>) {
     let sep = MenuItem::separator;
     cx.set_menus([
         Menu { name: "ONI".into(), items: vec![item(tr("Hide ONI"), Hide), sep(), item(tr("Quit ONI"), Quit)], disabled: false },
-        menu(tr("File"), vec![item(tr("Export…"), Export)]),
+        menu(tr("File"), vec![
+            item(tr("Open Folder…"), OpenFolder),
+            item(tr("Export…"), Export),
+            sep(),
+            item(tr("Refresh"), Refresh),
+            item(tr("Show the Selected Photo"), Reveal),
+        ]),
         menu(tr("Edit"), vec![item(tr("Undo"), Undo), item(tr("Redo"), Redo), sep(), item(tr("Select All"), SelectAll), sep(), item(tr("Reset Settings"), ResetSettings)]),
         menu(tr("View"), vec![
             item(tr("Zoom Out"), ZoomOut),
@@ -74,7 +82,10 @@ impl Studio {
     pub fn menu_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
         let medal = |key: &'static str| move |this: &mut Studio, cx: &mut Context<Studio>| this.lay_medal(crate::medals::of_key(key).unwrap_or_default(), cx);
         let (none, gold, silver, bronze) = (medal("0"), medal("1"), medal("2"), medal("3"));
-        root.on_action(cx.listener(|this, _: &Export, window, cx| this.export(window, cx)))
+        root.on_action(cx.listener(|this, _: &OpenFolder, _w, cx| this.ask_folder(cx)))
+            .on_action(cx.listener(|this, _: &Refresh, _w, cx| this.refresh(cx)))
+            .on_action(cx.listener(|this, _: &Reveal, _w, _cx| this.reveal_selected()))
+            .on_action(cx.listener(|this, _: &Export, window, cx| this.export(window, cx)))
             .on_action(cx.listener(|this, _: &Undo, _w, cx| this.history_step(true, cx)))
             .on_action(cx.listener(|this, _: &Redo, _w, cx| this.history_step(false, cx)))
             .on_action(cx.listener(|this, _: &ResetSettings, _w, cx| if this.editing { this.reset_photo(cx) }))
