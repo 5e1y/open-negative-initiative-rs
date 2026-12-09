@@ -20,6 +20,12 @@ pub enum Tone {
     Bare,
 }
 
+/// A latch's lamp: dark on its glass, lit while what it latches holds.
+pub fn lamp(lit: bool) -> Div {
+    let ink = if lit { theme::LCD_INK } else { theme::TEXT_SECONDARY };
+    div().flex_none().size(px(theme::LAMP)).rounded_full().bg(c(if lit { theme::LCD_INK } else { theme::CANVAS })).border_1().border_color(c(ink))
+}
+
 /// A figure the app reports of itself, on the glass every reported figure reads on.
 pub fn readout(text: impl Into<SharedString>) -> Div {
     let glass = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XXS)).rounded(theme::radius_badge()).bg(c(theme::CANVAS));
@@ -190,8 +196,7 @@ pub fn switch(id: impl Into<SharedString>, label: impl Into<SharedString>, on: b
     let lit = on.then(|| div().absolute().left_0().top(px((height - thick) / 2.0)).h(px(thick)).w(px(theme::KNOB_WIDTH / 2.0 + theme::SWITCH_TRAVEL)));
     let lit = lit.map(|d| d.rounded_full().bg(c(theme::LCD_INK)));
     let left = theme::KNOB_WIDTH + (theme::SWITCH_TRAVEL - lamp) / 2.0;
-    let lamp = div().absolute().left(px(left)).top(px((height - lamp) / 2.0)).size(px(lamp)).rounded_full().bg(c(theme::CANVAS));
-    let lamp = lamp.border_1().border_color(c(theme::TEXT_SECONDARY));
+    let lamp = self::lamp(false).absolute().left(px(left)).top(px((height - lamp) / 2.0));
     let knob = crate::rail::knob().absolute().top_0().left(px(if on { theme::SWITCH_TRAVEL } else { 0.0 }));
     let switch = div().relative().flex_none().w(px(theme::KNOB_WIDTH + theme::SWITCH_TRAVEL)).h(px(height));
     let switch = switch.child(slot).children(lit).child(lamp).child(knob);

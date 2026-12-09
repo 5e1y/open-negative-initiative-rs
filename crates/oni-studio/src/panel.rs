@@ -242,7 +242,7 @@ impl Studio {
                 if let [one] = row[..] {
                     if let Some(armed_label) = one.arms {
                         let armed = self.armed == Some(m.id());
-                        let key = ds::flat(id(&one), None, tr(if armed { armed_label } else { one.label }), armed, true);
+                        let key = ds::flat(id(&one), None, tr(if armed { armed_label } else { one.label }), armed, true).child(ds::lamp(armed));
                         return key.on_click(cx.listener(move |this, _e, _w, cx| this.arm(m, cx))).into_any_element();
                     }
                     let glyph = match one.label {

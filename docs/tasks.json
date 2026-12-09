@@ -17931,5 +17931,12 @@
     "status": "done",
     "title": "Studio: About opens on the app's version, Check for Updates and What's New, as the app's",
     "detail": "Settings' About page begins as the app's does: the version the app reports on its glass (ds::readout), then Check for Updates and What's New, the latter closing the sheet for the welcome; the credits' keys are the design system's key rather than a key of their own."
+  },
+  {
+    "id": 5488,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: Set Window carries its latch's lamp, one lamp for every latch",
+    "detail": "The measuring window's key shows the lamp after its word that the app's latching key carries, dark at rest and lit while the window is armed; the Settings switch lays the same design-system lamp (ds::lamp) instead of its own."
   }
 ]
