@@ -17408,5 +17408,22 @@
     "status": "done",
     "title": "oni-studio: a photo that could not be decoded, and the conversion of Nikon High Efficiency RAW",
     "detail": "The render thread names the photo whose render failed; the editor empties its canvas under a card saying why (could not be decoded, or cut short) and, on a Nikon High Efficiency RAW, offers Convert to DNG, the card going as another photo opens. A folder read offers once a session to convert its High Efficiency NEFs; Adobe DNG Converter is downloaded (its count on a progress track) and its installer opened when missing, the photos converted beside their NEFs, then the NEFs sent to the Trash or kept, the folder listed again and the failed photo opened as its DNG. A folder's listing hides a High Efficiency NEF whose DNG it lists, as the app's. The flow is oni_engine::adobe_dng's; a script step `dng <verb>` drives it. Seen on a truncated NEF (the card); the sheet waits for a High Efficiency NEF and the owner's word on installing the converter."
+  },
+  {
+    "id": 5439,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: My Kit on The Lens DB",
+    "detail": "The Kit's engine half (its copy and token vault, its words, its export facts, the sign-in's landing page and the site choice) moves from oni-app into oni-engine. The studio shows My Kit in the roll's column while the gallery picks no photo (a press between the tiles picks none): The Lens DB offered, the browser awaited with Cancel, then each body and lens with the photos naming it, Set as Default, Remove from My Kit (asked first) and its page. Search Gear opens a sheet: the words asked once the hand rests 400 ms, the kind in segments, each answer added, taken back or already kept, Suggest Missing Gear when none matches, the picks sent at Done in one change. Settings gain The Lens DB (connected as, Disconnect or Connect). An export fills its camera and lens from the Kit's defaults and completes each photo's facts from the Kit. A script drives it (`kit connect|approve|search|type|take|done|prefer`), approved by the simulated service under ONI_TLDB=fake.",
+    "files": [
+      "crates/oni-engine/src/kit.rs",
+      "crates/oni-engine/src/kit",
+      "crates/oni-studio/src/kit.rs",
+      "crates/oni-studio/src/kit_search.rs",
+      "crates/oni-studio/src/kit_view.rs",
+      "crates/oni-studio/src/gallery.rs",
+      "crates/oni-studio/src/exporting.rs",
+      "crates/oni-studio/src/settings.rs"
+    ]
   }
 ]

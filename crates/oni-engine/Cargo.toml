@@ -10,6 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
+oni-tldb = { path = "../oni-tldb" }
 arboard = { version = "3.6", default-features = false }
 bytemuck.workspace = true
 jpeg-decoder = "0.3"
@@ -51,6 +52,8 @@ oni-hack = { version = "0.1", path = "../oni-hack" }
 
 # The dialogs, the Trash and the pasteboard are the system's own; Linux runs the checks only.
 [target.'cfg(target_os = "macos")'.dependencies]
+# The Kit's token in the Keychain.
+security-framework = "3"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSEvent", "NSWorkspace", "NSPasteboard", "NSWindow", "NSView", "NSResponder", "NSButton", "NSControl", "NSSound", "NSApplication", "NSImage", "NSGraphics"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSFileManager", "NSURL", "NSString", "NSError", "NSArray", "NSData", "NSUserDefaults", "NSNotification", "NSOperation", "block2"] }

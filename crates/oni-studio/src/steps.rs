@@ -135,6 +135,10 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Menu(name) => crate::menus::choose(&name, &studio, cx),
             Step::Project(verb, arg) => drop(studio.update(cx, |s, cx| s.project_step(&verb, &arg, cx))),
             Step::Dng(verb) => drop(studio.update(cx, |s, cx| s.dng_step(&verb, cx))),
+            Step::Kit(verb, arg) => cx.update(|cx| {
+                let Some(w) = cx.windows().first().copied() else { return };
+                let _ = w.update(cx, |_, window, cx| studio.update(cx, |s, cx| s.kit_step(&verb, &arg, window, cx)));
+            }),
             Step::Folder(path) => drop(studio.update(cx, |s, cx| s.open_folder(std::path::Path::new(&path), cx))),
             Step::Unlay(i) => {
                 let _ = studio.update(cx, |s, cx| {

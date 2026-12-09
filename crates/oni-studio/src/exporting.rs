@@ -69,8 +69,9 @@ impl Studio {
         let prefs = Preferences::load(&self.support);
         let export = kept(&self.support);
         let (artist, copyright) = (prefs.string(ARTIST).unwrap_or_default().to_string(), prefs.string(COPYRIGHT).unwrap_or_default().to_string());
+        let defaults = self.kit_defaults();
         let photo = |path: PathBuf, settings: PipelineSettings| {
-            let line = export::opening_line(&path, None, &artist, &copyright, &Default::default());
+            let line = export::opening_line(&path, None, &artist, &copyright, &defaults);
             Photo { path, settings, line }
         };
         let photos = if self.editing {
@@ -142,14 +143,16 @@ impl Studio {
         let targets: Vec<Target> = b.photos.iter().map(|p| Target { path: p.path.clone(), settings: p.settings.clone() }).collect();
         self.notice = Some(export::subtitle(&targets, true, 0, None));
         cx.notify();
-        let (artist, copyright) = (b.artist, b.copyright);
+        let (artist, copyright, kept) = (b.artist, b.copyright, self.kit.kept.clone());
         let jobs: Vec<batch::Job> = b
             .photos
             .into_iter()
             .zip(destinations)
             .map(|(p, destination)| {
                 let typed = p.line.typed(&artist, &copyright, false);
-                batch::Job { target: Target { path: p.path, settings: p.settings }, destination, metadata: p.line.row.metadata, typed }
+                let mut metadata = p.line.row.metadata;
+                oni_engine::kit::facts::complete(&kept, &mut metadata);
+                batch::Job { target: Target { path: p.path, settings: p.settings }, destination, metadata, typed }
             })
             .collect();
         let (apart, support, export) = (self.apart.clone(), self.support.clone(), b.export);

@@ -18,6 +18,7 @@ pub mod histogram;
 pub mod history;
 pub mod language;
 pub mod latest;
+pub mod kit;
 pub mod library;
 pub mod loupe;
 pub mod manual;

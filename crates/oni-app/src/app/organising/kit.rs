@@ -6,16 +6,15 @@
 mod cards;
 mod changes;
 mod defaults;
-mod facts;
 mod publish;
 mod search;
 mod sign_in;
 mod token;
-pub mod vault;
+pub use oni_engine::kit::vault;
 mod wait;
-mod words;
 
-pub use facts::complete;
+pub use oni_engine::kit::facts::complete;
+use oni_engine::kit::words;
 
 use super::*;
 use crate::app::{Pending, TldbSite, with_shell};

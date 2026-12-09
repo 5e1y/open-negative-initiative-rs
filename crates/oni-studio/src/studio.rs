@@ -102,9 +102,15 @@ pub struct Studio {
     /// The library's places the launch could not bring from the former app, never written this run.
     pub places_due: bool,
     pub converting: crate::converting::Converting,
+    pub kit: crate::kit::Kit,
 }
 
 impl Studio {
+    /// A sheet holds the keys while it is open, Escape closing it.
+    pub fn sheet_up(&self) -> bool {
+        self.settings_open || self.export_sheet.open || self.shelf.editor.is_some() || self.kit.picking || crate::diagnostic::shown()
+    }
+
     pub fn path(&self) -> &str {
         &self.paths[self.index]
     }
@@ -291,7 +297,7 @@ impl Studio {
             // A field typed in keeps its keys.
             _ if self.typing(window, cx) => {}
             // The sheet holds the keys while it is open, Escape closing it.
-            (key, false, _, _) if self.settings_open || self.export_sheet.open || self.shelf.editor.is_some() || crate::diagnostic::shown() => drop((key == "escape").then(|| self.close_sheets(cx))),
+            (key, false, _, _) if self.sheet_up() => drop((key == "escape").then(|| self.close_sheets(cx))),
             (key, false, _, _) if self.wrapped.shown || self.welcome.is_some() => self.overlay_key(key, cx),
             ("left", false, _, true) => self.walk(-1, cx),
             ("right", false, _, true) => self.walk(1, cx),

@@ -127,7 +127,10 @@ impl Studio {
                 .border_color(c(if self.selected.contains(&i) { theme::SELECTED } else { theme::TILE }))
                 .overflow_hidden()
                 .cursor_pointer()
-                .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.pick(i, e.click_count, e.modifiers, cx)));
+                .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
+                    cx.stop_propagation();
+                    this.pick(i, e.click_count, e.modifiers, cx);
+                }));
             if let Some(t) = self.tiles.get(path) {
                 tile = tile.child(img(t.clone()).size_full().object_fit(ObjectFit::Contain));
             }
@@ -137,11 +140,17 @@ impl Studio {
         let tiles = match self.prepare.placing {
             Some(_) => self.window_card(cx),
             None => {
-                let scroll = div().id("gallery").flex_1().min_h_0().overflow_y_scroll().child(grid);
+                // A press on the ground between the tiles picks none, and the Kit takes the roll's column.
+                let scroll = div().id("gallery").relative().flex_1().min_h_0().overflow_y_scroll().child(crate::geom::probe("gallery")).child(grid);
+                let scroll = scroll.on_mouse_down(MouseButton::Left, cx.listener(|this, _e, _w, cx| {
+                    this.selected.clear();
+                    cx.notify();
+                }));
                 div().flex_1().h_full().flex().flex_col().child(scroll).children(self.shelf_strip(cx)).into_any_element()
             }
         };
-        let info = self.info_column().filter(|_| !column && self.projects.showing.is_none());
+        let kit = self.selected.is_empty() && !column;
+        let info = if kit { Some(self.kit_column(cx)) } else { self.info_column().filter(|_| !column && self.projects.showing.is_none()) };
         div().flex_1().min_h_0().flex().children(self.nav_column(cx)).child(tiles).when(column, |d| d.child(self.prepare_column(cx))).children(info)
     }
 

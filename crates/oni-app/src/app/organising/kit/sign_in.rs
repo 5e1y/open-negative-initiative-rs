@@ -1,9 +1,7 @@
 //! The sign-in through the system browser: the port opened, the page shown, the token kept once it returns.
 
-mod landing;
-
 use super::*;
-use landing::landing;
+use oni_engine::kit::landing::landing;
 
 impl Ctl {
     pub(super) fn kit_connect(self: &Rc<Self>, signup: bool) {

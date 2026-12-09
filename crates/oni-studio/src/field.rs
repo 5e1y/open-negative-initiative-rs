@@ -52,6 +52,11 @@ pub struct Field {
 
 impl EventEmitter<Committed> for Field {}
 
+/// The text as a hand changes it, before any commit: a search follows it as it rests.
+pub struct Edited(pub String);
+
+impl EventEmitter<Edited> for Field {}
+
 impl Field {
     pub fn new(text: &str, placeholder: SharedString, window: &mut Window, cx: &mut Context<Self>) -> Field {
         let focus = cx.focus_handle();
@@ -81,6 +86,7 @@ impl Field {
     /// The whole text replaced and committed, as a script types it.
     pub fn typed(&mut self, text: &str, cx: &mut Context<Self>) {
         self.text = text.into();
+        cx.emit(Edited(self.text.clone()));
         self.commit(cx);
     }
 
@@ -123,6 +129,7 @@ impl Field {
     fn replace(&mut self, range: Range<usize>, new: &str, cx: &mut Context<Self>) {
         self.text.replace_range(range.clone(), new);
         self.move_to(range.start + new.len(), cx);
+        cx.emit(Edited(self.text.clone()));
     }
 
     fn byte_at(&self, at: usize) -> usize {

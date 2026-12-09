@@ -23,6 +23,9 @@ impl Studio {
     /// Settings and the export's sheet closed, as Escape closes them.
     pub fn close_sheets(&mut self, cx: &mut Context<Self>) {
         (self.settings_open, self.export_sheet.open) = (false, false);
+        if self.kit.picking {
+            self.kit_done(cx);
+        }
         if self.shelf.editor.is_some() {
             self.close_presets_editor(cx);
         }
@@ -32,8 +35,9 @@ impl Studio {
 
     /// Every sheet over the window, those open drawn.
     pub fn sheets(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let laid = [self.settings_sheet(cx), self.export_sheet_view(cx), self.papers_view(cx), self.presets_editor_view(window, cx), self.log_view(cx), self.report_view(cx), self.converting_view(cx)];
-        laid.into_iter().flatten().collect()
+        let laid = [self.settings_sheet(cx), self.export_sheet_view(cx), self.papers_view(cx), self.presets_editor_view(window, cx), self.log_view(cx)];
+        let laid = laid.into_iter().chain([self.report_view(cx), self.converting_view(cx), self.kit_sheet(cx)]);
+        laid.flatten().collect()
     }
 
     /// The sheet over the window while it is open.
@@ -56,6 +60,7 @@ impl Studio {
             ds::field(tr("Language"), segments("language", &languages, spoken, Studio::pick_language, cx),
                 tr("Automatic follows the system's language when the app speaks it, English otherwise.")).into_any_element(),
             ds::field(tr("Sharing"), self.sharing(cx), "").into_any_element(),
+            ds::field(tr("The Lens DB"), self.lens_db(cx), "").into_any_element(),
             ds::field(tr("Viewing"), self.viewing(cx), "").into_any_element(),
             ds::field(tr("Colour Filtration"), segments("filtration", &filters, usize::from(self.prefs.enlarger), Studio::pick_filtration, cx),
                 tr("How the Colour block shows each photo's filters: as Temperature and Tint, or as an enlarger's cyan, magenta and yellow in CC, \

@@ -48,6 +48,9 @@ mod gallery;
 #[cfg(target_os = "macos")]
 mod histogram;
 #[cfg(target_os = "macos")]
+mod kit;
+mod kit_search;
+mod kit_view;
 mod launch;
 mod medals;
 #[cfg(target_os = "macos")]

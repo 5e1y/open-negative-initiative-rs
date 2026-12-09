@@ -358,6 +358,7 @@ pub fn run() {
                     projects: Default::default(),
                     places_due: false,
                     converting: Default::default(),
+                    kit: crate::kit::Kit::load(&support),
                 };
                 // The open photo's last edits written as the window closes or the app quits.
                 let me = cx.entity().downgrade();
@@ -377,6 +378,7 @@ pub fn run() {
                 studio.brought(brought);
                 studio.load_projects(cx);
                 studio.dng_folder_read(cx);
+                studio.kit_recount(cx);
                 if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
                     studio.edit(cx);
                 }
