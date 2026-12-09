@@ -5,6 +5,7 @@
 
 mod colour;
 mod common;
+mod context;
 mod digital;
 mod editing;
 mod files;

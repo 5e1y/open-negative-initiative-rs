@@ -110,8 +110,14 @@ impl Studio {
         }
     }
 
-    /// The fields' text typed and not yet committed, written as their commits would, before a quit or a close.
-    pub fn commit_typing(&mut self, cx: &mut Context<Self>) {
+    /// What a quit or a close would lose written: the fields' text not yet committed, then the store's last writes.
+    pub fn closing(&mut self, cx: &mut Context<Self>) {
+        self.commit_typing(cx);
+        self.store.flush();
+    }
+
+    /// The fields' text typed and not yet committed, written as their commits would.
+    fn commit_typing(&mut self, cx: &mut Context<Self>) {
         let taken = |f: &Entity<Field>, cx: &mut Context<Self>| f.update(cx, |f, _| f.take_typed());
         if let Some(i) = self.sides.info.as_ref() {
             let fields = [(i.name.clone(), Writes::Name), (i.body.clone(), Writes::Body), (i.lens.clone(), Writes::Lens)];

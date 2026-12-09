@@ -62,6 +62,7 @@ mod navigate;
 mod panel;
 #[cfg(target_os = "macos")]
 mod pasting;
+mod popup;
 #[cfg(target_os = "macos")]
 mod prepare_window;
 #[cfg(target_os = "macos")]

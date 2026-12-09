@@ -83,6 +83,7 @@ pub struct Studio {
     pub held: Option<crate::cropping::Held>,
     /// The gallery's selection, the photo at `index` always in it.
     pub selected: std::collections::BTreeSet<usize>,
+    pub popup: Option<crate::popup::Popup>,
     /// The support folder, where the export settings and the ledger of earlier exports live.
     pub support: std::path::PathBuf,
     /// An export under way, its Stop raised between files, and the engine apart from the canvas's that writes them.
@@ -109,7 +110,7 @@ impl Studio {
     /// A sheet holds the keys while it is open, Escape closing it.
     pub fn sheet_up(&self) -> bool {
         let (settings, export, presets) = (self.settings_open, self.export_sheet.open, self.shelf.editor.is_some());
-        settings || export || presets || self.kit.picking || crate::diagnostic::shown() || self.report_open()
+        settings || export || presets || self.kit.picking || crate::diagnostic::shown() || self.report_open() || self.popup.is_some()
     }
 
     pub fn path(&self) -> &str {

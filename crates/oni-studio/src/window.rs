@@ -127,6 +127,7 @@ impl Render for Studio {
             .children(self.sheets(window, cx))
             .children(self.welcome_view(window.viewport_size(), cx))
             .children(self.wrapped_view(window.viewport_size(), cx))
+            .children(self.popup_view(cx))
     }
 }
 
@@ -347,6 +348,7 @@ pub fn run() {
                     held: None,
                     support: support.clone(),
                     selected: std::collections::BTreeSet::from([0]),
+                    popup: None,
                     exporting: None,
                     medals,
                     filter: None,
@@ -363,15 +365,11 @@ pub fn run() {
                 // The open photo's last edits and the text typed in a field written as the window closes or the app quits.
                 let me = cx.entity().downgrade();
                 window.on_window_should_close(cx, move |_, cx| {
-                    let _ = me.update(cx, |s, cx| {
-                        s.commit_typing(cx);
-                        s.store.flush();
-                    });
+                    let _ = me.update(cx, |s, cx| s.closing(cx));
                     true
                 });
                 cx.on_app_quit(|s, cx| {
-                    s.commit_typing(cx);
-                    s.store.flush();
+                    s.closing(cx);
                     async {}
                 })
                 .detach();

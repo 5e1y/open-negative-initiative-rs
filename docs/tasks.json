@@ -17622,5 +17622,18 @@
       "crates/oni-studio/src/studio.rs",
       "crates/oni-studio/tests/flows/preparing.rs"
     ]
+  },
+  {
+    "id": 5456,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the right click's menus on a tile and a library folder",
+    "detail": "A right click or a control click on a tile lays its menu on the selection (Edit, Show in Finder, Copy Settings, Paste Settings, Move to ONI Trash or Restore), a tile outside the selection selected alone first; on a library folder, Open, Show in Finder and Remove from Library, which takes the folder off the library and touches no file. Escape, a press outside or a line chosen closes it. Two flows.",
+    "files": [
+      "crates/oni-studio/src/popup.rs",
+      "crates/oni-studio/src/navigator.rs",
+      "crates/oni-studio/src/gallery.rs",
+      "crates/oni-studio/tests/flows/context.rs"
+    ]
   }
 ]

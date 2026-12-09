@@ -3,7 +3,7 @@
 
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, FontWeight, SharedString, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, FontWeight, MouseButton, MouseDownEvent, SharedString, Window, div, prelude::*, px};
 use oni_i18n::tr;
 use oni_library::navigator::{LIBRARY_ROW, Navigation, children, is_heading};
 use oni_library::paths;
@@ -110,6 +110,32 @@ impl Studio {
         }
     }
 
+    /// Whether the library lists `path` itself, which Remove from Library takes off it.
+    pub fn listed(&self, path: &str) -> bool {
+        self.sides.nav.as_ref().is_some_and(|n| n.library.contains(path))
+    }
+
+    /// The row's folder the column names `name`, for a scripted step.
+    pub fn folder_named(&self, name: &str) -> Option<String> {
+        let rows = &self.sides.nav.as_ref()?.rows;
+        rows.iter().map(|(p, _)| p).find(|p| !is_heading(p) && paths::name(p) == name).cloned()
+    }
+
+    /// A library's own folder taken off it, its files left as they are.
+    pub fn unlist(&mut self, path: &str, cx: &mut Context<Self>) {
+        let support = self.support.clone();
+        let Some(nav) = self.sides.nav.as_mut() else { return };
+        if nav.library.remove(path).is_none() {
+            return;
+        }
+        let failed = if nav.kept { nav.library.save(&support).err() } else { None };
+        self.notice = Some(match failed {
+            Some(e) => oni_i18n::tr!("The library cannot be saved: {error}", error = e),
+            None => oni_i18n::tr!("“{name}” is no longer in the library. No file was touched.", name = paths::name(path)),
+        });
+        cx.notify();
+    }
+
     /// The column: the library's heading, then its folders, each under the one it lies in.
     pub fn nav_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let nav = self.sides.nav.as_ref()?;
@@ -119,7 +145,7 @@ impl Studio {
             let empty = nav.model.listings.get(path).is_some_and(Vec::is_empty);
             let picked = nav.model.selected.as_deref() == Some(path.as_str()) && !heading && self.on_a_roll();
             let name = if heading { tr("Library").to_string() } else { paths::name(path) };
-            let (fold, click) = (path.clone(), path.clone());
+            let (fold, click, asked) = (path.clone(), path.clone(), path.clone());
             let chevron = div()
                 .id(SharedString::from(format!("nav-fold-{i}")))
                 .w(px(STEP))
@@ -147,6 +173,9 @@ impl Studio {
                 .child(chevron)
                 .child(div().flex_1().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(name))
                 .on_click(cx.listener(move |this, _e, _w, cx| this.nav_clicked(&click, cx)))
+                .when(!heading, |d| {
+                    d.on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.folder_menu(asked.clone(), e.position, cx)))
+                })
         });
         let column = div().id("nav-column").w(px(WIDTH)).flex_none().h_full().overflow_y_scroll().flex().flex_col().p(px(theme::SPACE_SM));
         let column = column.bg(c(theme::PANEL)).border_r_1().border_color(c(theme::SEPARATOR)).children(rows);

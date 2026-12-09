@@ -129,7 +129,11 @@ impl Studio {
                 .cursor_pointer()
                 .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
                     cx.stop_propagation();
-                    this.pick(i, e.click_count, e.modifiers, cx);
+                    if e.modifiers.control { this.tile_menu(i, e.position, cx) } else { this.pick(i, e.click_count, e.modifiers, cx) }
+                }))
+                .on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
+                    cx.stop_propagation();
+                    this.tile_menu(i, e.position, cx);
                 }));
             if let Some(t) = self.tiles.get(path) {
                 tile = tile.child(img(t.clone()).size_full().object_fit(ObjectFit::Contain));

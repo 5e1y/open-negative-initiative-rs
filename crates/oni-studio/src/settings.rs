@@ -22,7 +22,7 @@ impl Studio {
 
     /// Settings and the export's sheet closed, as Escape closes them.
     pub fn close_sheets(&mut self, cx: &mut Context<Self>) {
-        (self.settings_open, self.export_sheet.open) = (false, false);
+        (self.settings_open, self.export_sheet.open, self.popup) = (false, false, None);
         if self.kit.picking {
             self.kit_done(cx);
         }
