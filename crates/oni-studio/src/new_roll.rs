@@ -127,7 +127,7 @@ impl Studio {
         let moved = |p: &str| moves.iter().find(|m| paths::holds(&m.from, p)).map(|m| paths::moved(p, &m.from, &m.to));
         let went: Vec<(usize, String)> = self.paths.iter().enumerate().filter_map(|(i, p)| Some((i, moved(p)?))).collect();
         let Some((_, lead)) = went.iter().find(|(i, _)| *i == self.index).or(went.first()).cloned() else { return };
-        let listed = crate::window::photos(Path::new(&paths::parent(&lead)));
+        let listed = crate::folder::photos(Path::new(&paths::parent(&lead)));
         let picked: BTreeSet<String> = went.iter().filter(|(i, _)| self.selected.contains(i)).map(|(_, to)| to.clone()).collect();
         self.paths = listed;
         self.store.set_archive_paths(self.paths.clone());

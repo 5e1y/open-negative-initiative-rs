@@ -17373,5 +17373,12 @@
     "status": "done",
     "title": "oni-studio: a design system of a few parts, every screen's keys, segments, switches and captions built from it",
     "detail": "crates/oni-studio/src/ds.rs holds the studio's parts on theme's tokens: a key in five tones (keycap, on, lit, accent, bare) and three heights, a row of segments, a switch, a setting's field, a heading, a caption and a note, each carrying the probe a script clicks by name. The five keys each screen drew its own way (diagnostic, invite, presets, welcome, history), the two segment builders, the panel's tabs, Auto, ± and mode keys, Settings' sections, switches and segments, and the captions and notes copied as closures move onto it; theme gains the keys' heights, the segments' inset, the switch's size and a step key's width. The Slint design system's 72 files and 250 components are not carried over."
+  },
+  {
+    "id": 5434,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Check for Updates, Report a Bug or Give Feedback and the keys' click, their logic moved to oni-engine",
+    "detail": "updates (the feed, its EdDSA check, the install laid in place), update_install, report (the log sealed to the maintainers' X25519 key) and sound (the key click and its wav files) move from oni-app to oni-engine, oni-app re-exporting them. The studio checks the feed on a build the release stamped, on launch once the interval has passed and every interval after, or when Help > Check for Updates… asks: an alert offers the download, the bar's accent key waits while an update is found, the archive checked is laid in place and the studio quits for it. Help > Report a Bug / Give Feedback… opens a sheet: the message, the encrypted log's switch, Send, Cancel and the community's issues, a failure kept on the sheet and the thanks once sent. View > Mute/Unmute Key Clicks clicks every key with a face as it goes down and up, the choice kept in the preferences. The studio's slider handling moves to sliding.rs and the roll listing to folder.rs, and a script step `menu <action>` chooses a menu item by its action's name."
   }
 ]

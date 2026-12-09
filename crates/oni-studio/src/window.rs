@@ -13,24 +13,8 @@ use gpui::{
 };
 use oni_core::{Archive, Command, EditorStore};
 use std::cell::Cell;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
-
-/// The roll's photos, by name: every file but sidecars and hidden ones.
-pub fn photos(roll: &Path) -> Vec<String> {
-    let mut out: Vec<String> = std::fs::read_dir(roll)
-        .map(|d| d.filter_map(Result::ok).map(|e| e.path()).collect::<Vec<_>>())
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|p| p.is_file())
-        .filter(|p| p.file_name().is_some_and(|n| !n.to_string_lossy().starts_with('.')))
-        .filter(|p| p.extension().is_some_and(|e| !matches!(e.to_ascii_lowercase().to_str(), Some("json" | "log" | "xmp"))))
-        .map(|p| p.to_string_lossy().into_owned())
-        .filter(|p| !crate::prepare_passes::is_pass(p))
-        .collect();
-    out.sort();
-    out
-}
 
 /// A folder the environment names, else one of the editor's own under the system's temporary folder, so a run
 /// never writes into the support or caches folders of the app a person uses.
@@ -96,6 +80,7 @@ impl Studio {
             .children(self.exporting.clone().map(|stop| {
                 key("export-stop", oni_i18n::tr("Stop")).on_click(move |_e, _w, _cx| stop.store(true, std::sync::atomic::Ordering::Relaxed))
             }))
+            .children(self.update_key(cx))
             .child(key("export", oni_i18n::tr("Export")).on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx))))
             .when(!self.editing, |bar| {
                 bar.child(key("reset-roll", oni_i18n::tr("Reset the Roll…")).on_click(cx.listener(|this, _e, window, cx| this.ask_reset_roll(window, cx))))
@@ -211,7 +196,7 @@ fn folds(preferences: &oni_engine::preferences::Preferences) -> std::collections
 
 pub fn run() {
     let roll = std::env::args_os().nth(1).map(PathBuf::from).expect("oni-studio <roll folder>");
-    let paths = photos(&roll);
+    let paths = crate::folder::photos(&roll);
     let unprepared = crate::preparing::unprepared(&paths);
     assert!(!paths.is_empty(), "the folder holds no photo");
     let support = crate::diagnostic::logged(folder("ONI_SUPPORT", "support"));
@@ -370,6 +355,8 @@ pub fn run() {
                     shelf,
                     finder,
                     apart: std::sync::Arc::default(),
+                    updates: Default::default(),
+                    report: Default::default(),
                 };
                 // The open photo's last edits written as the window closes or the app quits.
                 let me = cx.entity().downgrade();
@@ -383,6 +370,8 @@ pub fn run() {
                 })
                 .detach();
                 studio.welcome_at_launch(cx);
+                crate::clicks::load(&preferences);
+                studio.start_updates(window, cx);
                 if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
                     studio.edit(cx);
                 }

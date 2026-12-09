@@ -13,7 +13,7 @@ actions!(
     [
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
         Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare, History, Welcome,
-        SavePreset, EditPresets, ImportPresets, PastePresetCode, ShowPresetsFolder, Manual, DiagnosticLog, Year, Stripes
+        SavePreset, EditPresets, ImportPresets, PastePresetCode, ShowPresetsFolder, Manual, DiagnosticLog, Year, Stripes, CheckUpdates, ReportProblem, ToggleSound
     ]
 );
 
@@ -39,6 +39,7 @@ pub struct Titles {
     comparing: bool,
     history: bool,
     stripes: bool,
+    muted: bool,
 }
 
 /// The menus and their shortcuts, laid once the app runs.
@@ -90,6 +91,7 @@ pub fn lay(cx: &App, t: &Titles) {
     let compare = if t.comparing { tr("Close Comparison") } else { tr("Compare Before/After") };
     let stripes = if t.stripes { tr("Hide What This Screen Cannot Show") } else { tr("Show What This Screen Cannot Show") };
     let trash = if t.trash_open { tr("Close the ONI Trash") } else { tr("Open the ONI Trash") };
+    let sound = if t.muted { tr("Unmute Key Clicks") } else { tr("Mute Key Clicks") };
     let sep = MenuItem::separator;
     cx.set_menus([
         Menu { name: "ONI".into(), items: vec![item(tr("Settings…"), OpenSettings), sep(), item(tr("Hide ONI"), Hide), sep(), item(tr("Quit ONI"), Quit)], disabled: false },
@@ -118,6 +120,8 @@ pub fn lay(cx: &App, t: &Titles) {
             item(tr("Bigger Brush"), BiggerBrush),
             item(tr("Smaller Brush"), SmallerBrush),
             item(mirror, Mirror),
+            sep(),
+            item(sound, ToggleSound),
         ]),
         menu(tr("Labels"), vec![item(tr("None"), NoMedal), item(tr("Gold"), Gold), item(tr("Silver"), Silver), item(tr("Bronze"), Bronze), sep(), MenuItem::action(filtered, Filter)]),
         menu(tr("Rolls"), vec![item(tr("Prepare the Roll…"), PrepareRoll), item(tr("Reset the Roll…"), ResetRoll), item(roll, NewRoll)]),
@@ -130,10 +134,13 @@ pub fn lay(cx: &App, t: &Titles) {
             item(tr("Show Presets Folder"), ShowPresetsFolder),
         ]),
         menu(tr("Help"), vec![
+            item(tr("Check for Updates…"), CheckUpdates),
+            sep(),
             item(tr("ONI Manual"), Manual),
             item(tr("Show Diagnostic Log"), DiagnosticLog),
             sep(),
             item(tr("Show What's New Again"), Welcome),
+            item(tr("Report a Bug / Give Feedback…"), ReportProblem),
             item(tr("Show My Year on Film"), Year),
         ]),
     ]);
@@ -152,6 +159,9 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Welcome, _w, cx| this.whats_new_again(cx)))
             .on_action(cx.listener(|_this, _: &Manual, _w, _cx| oni_engine::system::open_url(&oni_engine::manual::home())))
             .on_action(cx.listener(|this, _: &DiagnosticLog, _w, cx| this.show_log(cx)))
+            .on_action(cx.listener(|this, _: &CheckUpdates, window, cx| this.check_for_updates(true, window, cx)))
+            .on_action(cx.listener(|this, _: &ReportProblem, window, cx| this.open_report(window, cx)))
+            .on_action(cx.listener(|this, _: &ToggleSound, _w, cx| this.toggle_sound(cx)))
             .on_action(cx.listener(|this, _: &Stripes, _w, cx| this.toggle_stripes(cx)))
             .on_action(cx.listener(|this, _: &Year, _w, cx| if !this.wrapped.shown { this.show_wrapped(cx) }))
             .on_action(cx.listener(|this, _: &Export, _w, cx| this.toggle_export_sheet(cx)))
@@ -199,7 +209,8 @@ impl Studio {
         let pasting = self.targets().len();
         let (panel_hidden, trash_open) = (self.panel_hidden, self.trash_open);
         let comparing = self.split.is_some();
-        let t = Titles { filter: self.filter, editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing, history: self.history_shown, stripes: crate::stripes::on() };
+        let t = Titles { filter: self.filter, editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing, history: self.history_shown,
+            stripes: crate::stripes::on(), muted: crate::clicks::muted() };
         if self.menus_laid.as_ref() != Some(&t) {
             lay(cx, &t);
             self.menus_laid = Some(t);
@@ -295,6 +306,19 @@ pub fn drag_on(name: &str, from: (f32, f32), to: (f32, f32), cx: &mut AsyncApp) 
             for e in events {
                 window.dispatch_event(e, cx);
             }
+        });
+    });
+}
+
+/// The menu item whose action is `name` (`ReportProblem`) chosen, as a click on it would.
+pub fn choose(name: &str, studio: &WeakEntity<Studio>, cx: &mut AsyncApp) {
+    let Ok(focus) = studio.update(cx, |s, _| s.focus.clone()) else { return };
+    cx.update(|cx| {
+        let Ok(action) = cx.build_action(&format!("studio::{name}"), None) else { return };
+        let Some(w) = cx.windows().first().copied() else { return };
+        let _ = w.update(cx, |_, window, cx| {
+            window.focus(&focus, cx);
+            window.dispatch_action(action, cx);
         });
     });
 }

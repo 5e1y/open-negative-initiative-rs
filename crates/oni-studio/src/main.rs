@@ -5,6 +5,7 @@
 mod canvas;
 #[cfg(all(test, target_os = "macos"))]
 mod canvas_tests;
+mod clicks;
 #[cfg(target_os = "macos")]
 mod cropping;
 mod crop_board;
@@ -78,6 +79,7 @@ mod folder;
 mod menus;
 #[cfg(target_os = "macos")]
 mod prepared_roll;
+mod reporting;
 mod presets_editor;
 mod presets_view;
 #[cfg(target_os = "macos")]
@@ -108,6 +110,7 @@ mod balancing;
 mod shelf;
 #[cfg(target_os = "macos")]
 mod shot;
+mod sliding;
 #[cfg(target_os = "macos")]
 mod steps;
 #[cfg(target_os = "macos")]
@@ -115,6 +118,7 @@ mod studio;
 #[cfg(target_os = "macos")]
 mod theme;
 #[cfg(target_os = "macos")]
+mod updating;
 mod window;
 #[cfg(target_os = "macos")]
 mod year;

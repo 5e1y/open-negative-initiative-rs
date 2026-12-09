@@ -25,7 +25,7 @@ impl Studio {
         if self.prepare.progress.is_some() || self.exporting.is_some() {
             return;
         }
-        let listed = crate::window::photos(folder);
+        let listed = crate::folder::photos(folder);
         if listed.is_empty() {
             self.notice = Some(tr("No Photo Recognised").to_string());
             return cx.notify();
@@ -63,4 +63,20 @@ impl Studio {
             oni_engine::system::reveal(Path::new(path));
         }
     }
+}
+
+/// The roll's photos, by name: every file but sidecars and hidden ones.
+pub fn photos(roll: &Path) -> Vec<String> {
+    let mut out: Vec<String> = std::fs::read_dir(roll)
+        .map(|d| d.filter_map(Result::ok).map(|e| e.path()).collect::<Vec<_>>())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|p| p.is_file())
+        .filter(|p| p.file_name().is_some_and(|n| !n.to_string_lossy().starts_with('.')))
+        .filter(|p| p.extension().is_some_and(|e| !matches!(e.to_ascii_lowercase().to_str(), Some("json" | "log" | "xmp"))))
+        .map(|p| p.to_string_lossy().into_owned())
+        .filter(|p| !crate::prepare_passes::is_pass(p))
+        .collect();
+    out.sort();
+    out
 }

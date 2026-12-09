@@ -3,7 +3,7 @@
 
 use crate::geom::probe;
 use crate::theme::{self, c};
-use gpui::{Div, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, Stateful, Styled, div, prelude::FluentBuilder, px};
+use gpui::{Div, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement, SharedString, Stateful, Styled, div, prelude::FluentBuilder, px};
 
 /// How a key reads: on the keycap, its ink the accent while it is on, lit white where it commits, the accent's face
 /// where it goes on, or bare, its ink lifted under the pointer.
@@ -46,6 +46,9 @@ pub fn key_as(id: impl Into<SharedString>, label: impl Into<SharedString>, tone:
     let key = div().id(id.clone()).relative().h(px(height)).px(px(pad)).flex().items_center().justify_center().rounded(theme::radius_badge());
     let key = key.when_some(face, |d, face| d.bg(c(face))).font_family(theme::FAMILY).text_size(px(words)).font_weight(FontWeight::SEMIBOLD);
     let key = key.text_color(c(ink)).when(tone == Tone::Bare, |d| d.hover(|s| s.text_color(c(theme::TEXT))));
+    let key = key.when(tone != Tone::Bare, |d| {
+        d.on_mouse_down(MouseButton::Left, |_e, _w, _cx| crate::clicks::press()).on_mouse_up(MouseButton::Left, |_e, _w, _cx| crate::clicks::release())
+    });
     key.cursor_pointer().child(label.into()).child(probe(id.to_string()))
 }
 
@@ -97,4 +100,10 @@ pub fn caption(words: impl Into<SharedString>) -> Div {
 /// A caption in the warning's ink when it warns.
 pub fn note(words: impl Into<SharedString>, warning: bool) -> Div {
     caption(words).when(warning, |d| d.text_color(c(theme::WARNING)))
+}
+
+/// A sheet's card over the veil: the panel's grey, its parts in a column.
+pub fn sheet() -> Div {
+    let card = div().w(px(theme::SHEET_WIDTH)).max_h_full().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD));
+    card.rounded(theme::radius_card()).bg(c(theme::PANEL)).border_1().border_color(c(theme::SEPARATOR))
 }

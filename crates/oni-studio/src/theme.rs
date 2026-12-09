@@ -68,6 +68,8 @@ pub const MEDAL_FIGURE: f32 = 0.6;
 pub const SPACE_SM: f32 = 8.0;
 pub const SPACE_MD: f32 = 16.0;
 pub const PANEL_WIDTH: f32 = 340.0;
+/// A sheet's width over the window.
+pub const SHEET_WIDTH: f32 = 560.0;
 pub const LABEL_SIZE: f32 = 13.0;
 pub const BODY_SIZE: f32 = 13.0;
 pub const TITLE_SIZE: f32 = 15.0;

@@ -1,7 +1,7 @@
 //! `Updates`: the feed Sparkle reads, its items compared with this build and each archive checked
 //! against the EdDSA key before it is kept. It looks on its own; an update installs once asked for.
 
-pub use oni_engine::web::{user_agent, version};
+pub use crate::web::{user_agent, version};
 use base64::Engine as _;
 use oni_i18n::{marked, tr};
 

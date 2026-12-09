@@ -36,6 +36,14 @@ pollster.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 sha2 = "0.11"
+base64 = "0.23"
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "getrandom"] }
+flate2 = "1"
+hkdf = "0.13"
+ring = "0.17"
+roxmltree = "0.21"
+zip.workspace = true
+x25519-dalek = { version = "3", features = ["getrandom", "static_secrets"] }
 tiff = "0.11"
 url = "2"
 wgpu.workspace = true

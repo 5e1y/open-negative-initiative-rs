@@ -47,7 +47,7 @@ impl Studio {
     /// The roll's folder listed again, a pass its lead stands for left out, the photo shown kept where it still is.
     pub fn relist(&mut self) {
         let Some(folder) = self.paths.first().and_then(|p| Path::new(p).parent()).map(Path::to_path_buf) else { return };
-        let listed = crate::window::photos(&folder);
+        let listed = crate::folder::photos(&folder);
         if listed == self.paths || listed.is_empty() {
             self.unprepared = crate::preparing::unprepared(&self.paths);
             return;
