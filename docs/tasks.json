@@ -17233,5 +17233,12 @@
     "status": "done",
     "title": "oni-studio: Edit Together's sheet takes the presses meant for it",
     "detail": "The sheet of frames lay over the canvas without occluding it, so a press through it reached the canvas's handlers: with the film base pick armed, a click on the sheet picked the base of the open photo. The sheet now occludes what lies under it. A new `mouse` step drags through the system's own mouse events: on A1 to A3 with the pick armed, a press on the canvas alone writes the base on the three sidecars, the same press on the sheet writes nothing but the white point's reading A1's opening makes."
+  },
+  {
+    "id": 5414,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Auto De-dust's veil over the frame, as the app shows it",
+    "detail": "A finder now offers its map through `Found::veil` in oni-params: the dust finder keeps its reading's map (3072 px on its long side, one byte a texel) instead of dropping it. The studio draws it at the Sensitivity's notch with the app's own CPU reference (`display::dust_mask`), in the app's scrim colour, over the framed frame under the rings, drawn again only when the notch or the reading moves. On A1 at 30 % the frame lies under the veil but for its lights, at 90 % only its darks stay veiled."
   }
 ]

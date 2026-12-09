@@ -164,6 +164,18 @@ pub trait Found: Send {
     fn rings(&self, sensitivity: f32) -> Vec<[f64; 4]>;
     /// The photo with what it finds at `sensitivity` laid, as one step.
     fn lay(&self, sensitivity: f32, s: &PipelineSettings) -> PipelineSettings;
+    /// What the finder reads at `sensitivity` over the framed frame, the rest under a veil; none for a finder showing none.
+    fn veil(&self, _sensitivity: f32) -> Option<Veil<'_>> {
+        None
+    }
+}
+
+/// A finder's map over the framed frame: each texel clear once `notch` reaches it, veiled before.
+pub struct Veil<'a> {
+    pub width: u32,
+    pub height: u32,
+    pub texels: &'a [u8],
+    pub notch: u32,
 }
 
 static MODES: [&dyn Mode; 3] = [&FilmBase, &Crop, &DeDust];

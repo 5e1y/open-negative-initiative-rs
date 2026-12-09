@@ -3,27 +3,28 @@
 //! <from> <to> <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the selection, no
 //! panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points),
 //! `choose <label>`, `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in
-//! fractions of the frame shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`, `reset-
-//! block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on
-//! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`, `window-drag <handle
-//! 0-8> <dx> <dy>` and `window- show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's), `filter`
-//! (⌃L), `unlay <i>` (the armed mode's entry taken away), `photo-flat <on|off|take|path>` (the open photo's
-//! flat-field), `reset-roll` and `new-roll` (unasked), `join-roll`, `keys <stroke>`, `folder <path>`, `detect`,
-//! `remove-found`, `sensitivity <0-1>` (Auto De-dust), `flat <scanner|camera|passes|shift|on|off|take>`
-//! (Prepare's Digitised with and Flat-field), `preset- save`, `preset <i>`, `preset-hover <i or none>`,
-//! `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait
-//! 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`. `compare` turns Compare Before/After on and off, `split
-//! <fraction>` lays its split. `balance <choice> <0 Each|1 Average>` balances the selection the editor opened
-//! from, unasked. `flat-apply` writes the open photo's flat-field on the rest of the selection. `history-
-//! column` shows or hides the history column, `pin` keeps the state shown as a version or forgets the one it
-//! stands on, `step <i> [add]` presses the column's i-th edit from the top and `version <i> [add]`, a version,
-//! `add` comparing it with the key chosen before. `info <name|body|lens|month|day|year> <text>` types the
-//! gallery's Info field and commits it, `focus-info <which>` gives that field the keys and `stroke <key>`
-//! presses a key where the keys are. `export-sheet` opens or closes the export's sheet and `export-set
-//! <preset|format|space|hdr|zip> <index>` or `export-set <size|quality|artist|copyright> <text>` sets it. `nav
-//! <folder name>` presses the library column's row of that name (`library` its heading) and `nav-fold <folder
-//! name>` its chevron. `mouse <x> <y> <x2> <y2>` drags a press across the canvas, in fractions of it, through
-//! the system's own mouse events, and `viewport` writes the canvas's viewport to stderr.
+//! fractions of the frame shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`,
+//! `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the
+//! pointer on the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
+//! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the
+//! gallery's), `filter` (⌃L), `unlay <i>` (the armed mode's entry taken away), `photo-flat <on|off|take|path>`
+//! (the open photo's flat-field), `reset-roll` and `new-roll` (unasked), `join-roll`, `keys <stroke>`, `folder
+//! <path>`, `detect`, `remove-found`, `sensitivity <0-1>` (Auto De-dust), `flat
+//! <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and Flat-field), `preset-save`, `preset
+//! <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
+//! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`. `compare`
+//! turns Compare Before/After on and off, `split <fraction>` lays its split. `balance <choice> <0 Each|1
+//! Average>` balances the selection the editor opened from, unasked. `flat-apply` writes the open photo's
+//! flat-field on the rest of the selection. `history-column` shows or hides the history column, `pin` keeps the
+//! state shown as a version or forgets the one it stands on, `step <i> [add]` presses the column's i-th edit
+//! from the top and `version <i> [add]`, a version, `add` comparing it with the key chosen before. `info
+//! <name|body|lens|month|day|year> <text>` types the gallery's Info field and commits it, `focus-info <which>`
+//! gives that field the keys and `stroke <key>` presses a key where the keys are. `export-sheet` opens or
+//! closes the export's sheet and `export-set <preset|format|space|hdr|zip> <index>` or `export-set
+//! <size|quality|artist|copyright> <text>` sets it. `nav <folder name>` presses the library column's row of
+//! that name (`library` its heading) and `nav-fold <folder name>` its chevron. `mouse <x> <y> <x2> <y2>` drags
+//! a press across the canvas, in fractions of it, through the system's own mouse events, and `viewport` writes
+//! the canvas's viewport to stderr.
 
 use std::path::PathBuf;
 

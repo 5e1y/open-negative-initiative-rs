@@ -167,6 +167,7 @@ impl Studio {
             .child(geom::probe("canvas"))
             .children(self.frame_marks(cx))
             .children(self.brush_marks(cx))
+            .children(self.found_veil(cx))
             .children(self.found_rings(cx))
             .children(self.loupe(cx))
             .children(self.sheet_view())

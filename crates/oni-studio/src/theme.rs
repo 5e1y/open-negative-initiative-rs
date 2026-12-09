@@ -34,6 +34,8 @@ pub const WARNING: u32 = 0xff9f0aff;
 pub const BRUSH_FILL: u32 = 0xffffff40;
 /// Over the photo outside a crop's frame, its border and its thirds while held.
 pub const VEIL: u32 = 0x000000a0;
+/// The photo's own dim, laid where a finder reads none of it.
+pub const SCRIM: u32 = 0x0000008c;
 pub const FRAME: u32 = 0xffffffd0;
 pub const THIRDS: u32 = 0xffffff50;
 /// A corner's knob on a frame, in points.

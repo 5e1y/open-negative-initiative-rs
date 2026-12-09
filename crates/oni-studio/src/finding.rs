@@ -3,7 +3,8 @@
 
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, SharedString, div, prelude::*, px};
+use gpui::{AnyElement, Context, ObjectFit, RenderImage, SharedString, div, img, prelude::*, px};
+use std::sync::Arc;
 use oni_app::preferences::{DUST_SENSITIVITY, Preferences};
 use oni_core::Command;
 use oni_i18n::{tr, trn};
@@ -35,6 +36,8 @@ impl Read {
 #[derive(Default)]
 pub struct Finder {
     found: Option<(Read, Box<dyn Found>)>,
+    /// The veil drawn for the reading standing, at the notch it was drawn at.
+    veil: Option<(u32, Arc<RenderImage>)>,
     busy: bool,
     /// From 0 to 1, kept for every photo and launch as the app keeps it.
     pub sensitivity: f32,
@@ -75,7 +78,7 @@ impl Studio {
             let _ = this.update(cx, |this, cx| {
                 this.finder.busy = false;
                 this.finder.found = found;
-                cx.notify();
+                this.veil_again(true, cx);
             });
         })
         .detach();
@@ -86,6 +89,7 @@ impl Studio {
         let at = self.finder.sensitivity;
         let Some(next) = self.standing().filter(|f| f.count(at) > 0).map(|f| f.lay(at, self.settings())) else { return };
         self.finder.found = None;
+        self.veil_again(true, cx);
         self.command(Command::Write(Box::new(next)), cx);
     }
 
@@ -93,6 +97,23 @@ impl Studio {
     pub fn sense(&mut self, at: f32, cx: &mut Context<Self>) {
         self.finder.sensitivity = at.clamp(0.0, 1.0);
         let _ = Preferences::load(&self.support).set(DUST_SENSITIVITY, f64::from(self.finder.sensitivity).into());
+        self.veil_again(false, cx);
+    }
+
+    /// The veil drawn again for a `fresh` reading or where its notch moved, the image it replaces let go.
+    fn veil_again(&mut self, fresh: bool, cx: &mut Context<Self>) {
+        let at = self.finder.sensitivity;
+        let veil = self.finder.found.as_ref().and_then(|(_, f)| f.veil(at));
+        if fresh || veil.as_ref().map(|v| v.notch) != self.finder.veil.as_ref().map(|(n, _)| *n) {
+            let colour = crate::theme::hex(theme::SCRIM);
+            let drawn = veil.and_then(|v| {
+                let mask = oni_app::display::dust_mask(v.texels, v.notch, [colour.r, colour.g, colour.b, colour.a]);
+                crate::gallery::picture(mask, v.width as usize, v.height as usize).map(|p| (v.notch, p))
+            });
+            if let Some((_, old)) = std::mem::replace(&mut self.finder.veil, drawn) {
+                cx.drop_image(old, None);
+            }
+        }
         cx.notify();
     }
 
@@ -140,6 +161,14 @@ impl Studio {
         let keys = div().flex().gap(px(theme::SPACE_XS)).child(detect).child(remove);
         let note = note.map(|n| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(n));
         Some(div().flex().flex_col().gap(px(theme::SPACE_XS)).text_size(px(theme::LABEL_SIZE)).child(sensitivity).child(keys).children(note))
+    }
+
+    /// The frame under the veil but for what the reading standing reads, laid over the framed frame.
+    pub fn found_veil(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let ((_, veil), Some((_, _, backing))) = (self.finder.veil.as_ref().filter(|_| self.standing().is_some())?, self.frame(cx)) else { return None };
+        let (x, y, w, h) = self.canvas.read(cx).shown.as_ref()?.placed;
+        let d = div().absolute().left(px((x / backing) as f32)).top(px((y / backing) as f32)).w(px((w / backing) as f32)).h(px((h / backing) as f32));
+        Some(d.child(img(veil.clone()).size_full().object_fit(ObjectFit::Fill)).into_any_element())
     }
 
     /// Each find standing ringed on the canvas, a few points clear of its bounds.

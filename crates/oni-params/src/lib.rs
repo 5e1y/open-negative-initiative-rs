@@ -13,7 +13,7 @@ pub mod stage;
 pub use automation::{Automation, Eyes, Finding, Opening};
 pub use control::{Bend, Choice, Control, Entry, Notches, Slider};
 pub use formula::Formula;
-pub use mode::{Found, Gesture, Hand, Laying, Mode, Picked};
+pub use mode::{Found, Gesture, Hand, Laying, Mode, Picked, Veil};
 pub use readout::{Axis, Readout, Unit, number};
 pub use rest::Rest;
 pub use stage::Stage;

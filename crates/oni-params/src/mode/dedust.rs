@@ -1,7 +1,7 @@
 //! The brush that heals dust and scratches: a stroke painted on the photo is kept on the scan, cut into parts a patch
 //! can cover, and each part healed by a matching patch of the same photo.
 
-use super::{Found, Gesture, Hand, Laying, Mode, Picked};
+use super::{Found, Gesture, Hand, Laying, Mode, Picked, Veil};
 use crate::{Eyes, Prefs, Tab};
 use oni_measure::dust;
 use oni_settings::PipelineSettings;
@@ -81,8 +81,7 @@ impl Mode for DeDust {
     }
 
     fn find(&self, framed: &[[f32; 4]], width: usize, s: &PipelineSettings, placing: &Placing) -> Option<Box<dyn Found>> {
-        let mut reading = dust::read(framed, width, &dust::Limits::of(s), MASK_SIDE);
-        reading.map = Default::default();
+        let reading = dust::read(framed, width, &dust::Limits::of(s), MASK_SIDE);
         Some(Box::new(Specks { reading, placing: placing.clone() }))
     }
 
@@ -131,5 +130,10 @@ impl Found for Specks {
         let mut next = s.clone();
         next.corrections.extend(dust::corrections(&self.reading.at(sensitivity), self.reading.width, self.reading.height, &self.placing));
         next
+    }
+
+    fn veil(&self, sensitivity: f32) -> Option<Veil<'_>> {
+        let map = &self.reading.map;
+        Some(Veil { width: map.width, height: map.height, texels: &map.texels, notch: dust::notch(sensitivity) })
     }
 }
