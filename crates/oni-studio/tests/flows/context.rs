@@ -92,7 +92,7 @@ fn a_folder_s_name_left_by_escape_or_taken_renames_nothing() {
 fn a_new_folder_is_made_inside_and_named_as_typed() {
     let root = Root::new("new-folder");
     common::roll(&root, &["A.tif"]);
-    let mut steps: Vec<String> = ["wait 2000", "context folder Scans", "context pick 2", "wait 1000", "state made"].map(String::from).into();
+    let mut steps: Vec<String> = ["wait 2000", "context folder Scans", "context pick 2", "until renaming 5000", "state made"].map(String::from).into();
     steps.extend(typed("Contact"));
     steps.extend(["stroke enter", "wait 1200", "state named"].map(String::from));
     common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);

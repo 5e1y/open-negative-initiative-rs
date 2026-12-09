@@ -7,10 +7,21 @@ pub use crate::script::{Step, asked};
 use gpui::{AsyncApp, Entity, Focusable, WeakEntity};
 use std::time::{Duration, Instant};
 
+/// The window drawn as it stands before a step reads or presses it: gpui stops drawing a window others hide,
+/// and draws before a key for the same reason (`Window::dispatch_key_event`).
+fn drawn(cx: &mut AsyncApp) {
+    cx.update(|cx| {
+        if let Some(w) = cx.windows().first().copied() {
+            let _ = w.update(cx, |_, window, cx| window.draw(cx).clear(cx));
+        }
+    });
+}
+
 /// The steps run in turn on the window's studio and canvas.
 pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<CanvasView>, cx: &mut AsyncApp) {
     let pause = |ms: u64, cx: &mut AsyncApp| cx.background_executor().timer(Duration::from_millis(ms));
     for step in steps {
+        drawn(cx);
         match step {
             Step::Wait(ms) => pause(ms, cx).await,
             Step::Pick(id, key) => drop(studio.update(cx, |s, cx| s.choose(&id, key.as_deref(), cx))),

@@ -232,6 +232,12 @@ impl Navigation {
     pub fn made(&mut self, folder: &str) {
         let parent = paths::parent(folder);
         self.unfolded.insert(parent.clone());
+        // Its row shows at once, so the name typed reaches it before its parent is read again.
+        let listed = self.listings.entry(parent.clone()).or_default();
+        if !listed.iter().any(|p| p == folder) {
+            listed.push(folder.to_owned());
+            listed.sort_by_cached_key(|p| paths::NameKey::new(&paths::name(p)));
+        }
         self.list(&parent, true);
         self.selected = Some(folder.to_owned());
         self.renaming = Some(folder.to_owned());

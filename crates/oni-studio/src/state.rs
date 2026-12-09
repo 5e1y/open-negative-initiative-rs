@@ -17,6 +17,7 @@ impl Studio {
             "kit" => !self.kit.sending && !self.kit.searching,
             "exported" => self.exporting.is_none(),
             "editing" => self.editing,
+            "renaming" => self.sides.nav.as_ref().is_some_and(|n| n.renaming.is_some()),
             _ => true,
         }
     }

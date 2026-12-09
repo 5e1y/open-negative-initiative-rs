@@ -17917,5 +17917,12 @@
     "status": "done",
     "title": "Studio: Settings' General page carries Sound's key clicks, as the app's",
     "detail": "General lists Language, Appearance, Sound and Sharing as the app's page does: Sound's switch turns the keys' click on or off, the same preference the View menu's Mute Key Clicks flips."
+  },
+  {
+    "id": 5486,
+    "type": "fix",
+    "status": "done",
+    "title": "A folder made shows its row at once; the studio's scripted steps act on the window as drawn",
+    "detail": "New Folder Inside opened its name on a row that existed only once its parent was read again off the thread: a name typed before that read landed went to the window, not the row. The navigation now lays the folder it made in its parent's listing at once, in the Finder's order, the read still asked (oni_library::navigator::made, shared with the app). The studio's scripted steps draw the window before each step, as gpui draws before a key: gpui stops drawing a window others hide, so a step pressed or read a frame never drawn. The flows wait for the name's row (until renaming) instead of a fixed second."
   }
 ]

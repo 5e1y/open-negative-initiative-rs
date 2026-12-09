@@ -160,9 +160,15 @@ fn the_open_photos_folder_unfolds_under_the_library_s_folder_holding_it() {
     assert_eq!(nav.selected.as_deref(), Some("/opt/scans/2026"));
     assert!(!nav.unfolded.iter().any(|u| u.starts_with("/opt")), "{:?}", nav.unfolded);
     // A folder made inside another is picked and named, its parent unfolded.
+    nav.listings.insert("/Users/someone/Scans".into(), strings(&["/Users/someone/Scans/Roll 2"]));
     nav.made("/Users/someone/Scans/New Folder");
     assert_eq!(nav.renaming.as_deref(), Some("/Users/someone/Scans/New Folder"));
     assert!(nav.unfolded.contains("/Users/someone/Scans"));
+    let listed = strings(&["/Users/someone/Scans/New Folder", "/Users/someone/Scans/Roll 2"]);
+    assert_eq!(nav.listings["/Users/someone/Scans"], listed, "its row shows before the parent is read again, in the Finder's order");
+    // Twin: made again, it is listed once.
+    nav.made("/Users/someone/Scans/New Folder");
+    assert_eq!(nav.listings["/Users/someone/Scans"], listed);
 }
 
 #[test]
