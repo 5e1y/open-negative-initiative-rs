@@ -17401,5 +17401,12 @@
     "status": "done",
     "title": "The support folder's migration, the library's reading and the Adobe DNG Converter's flow move to oni-engine; the studio launches as the app does",
     "detail": "migration (the support folder brought up to date, the facts and the sweep of sidecars of an earlier format), library (a folder's rows read into the index) and adobe_dng move from oni-app to oni-engine, oni-app re-exporting them; the person's stock folder's name and the decodes' disk budget move with them. The studio's launch (`launch::folders`) names its own support and caches folders back in the environment, so every engine call reading `system::support` or `system::caches` reaches them and none reaches the app's; it brings the support folder up to date before anything reads it, keeps decodes on disk and sweeps older sidecars off the interface thread, says the migration's notice, and writes no places or projects the migration could not bring."
+  },
+  {
+    "id": 5438,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: a photo that could not be decoded, and the conversion of Nikon High Efficiency RAW",
+    "detail": "The render thread names the photo whose render failed; the editor empties its canvas under a card saying why (could not be decoded, or cut short) and, on a Nikon High Efficiency RAW, offers Convert to DNG, the card going as another photo opens. A folder read offers once a session to convert its High Efficiency NEFs; Adobe DNG Converter is downloaded (its count on a progress track) and its installer opened when missing, the photos converted beside their NEFs, then the NEFs sent to the Trash or kept, the folder listed again and the failed photo opened as its DNG. A folder's listing hides a High Efficiency NEF whose DNG it lists, as the app's. The flow is oni_engine::adobe_dng's; a script step `dng <verb>` drives it. Seen on a truncated NEF (the card); the sheet waits for a High Efficiency NEF and the owner's word on installing the converter."
   }
 ]

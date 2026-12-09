@@ -101,6 +101,7 @@ pub struct Studio {
     pub projects: crate::projects::Projects,
     /// The library's places the launch could not bring from the former app, never written this run.
     pub places_due: bool,
+    pub converting: crate::converting::Converting,
 }
 
 impl Studio {
@@ -189,6 +190,7 @@ impl Studio {
     /// waiting on a reading read off the interface thread and laid as they land.
     pub fn open(&mut self, cx: &mut Context<Self>) {
         self.leave_together();
+        self.converting.failure = None;
         self.photo_folds.clear();
         self.chosen.clear();
         self.lay_split(None, cx);

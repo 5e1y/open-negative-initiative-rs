@@ -90,7 +90,7 @@ pub struct Renderer {
 
 impl Renderer {
     /// Starts the render thread; each render landed is sent on `landed`, each failure on `failed`.
-    pub fn start(folders: Folders, landed: futures::channel::mpsc::UnboundedSender<Result<Landed, String>>) -> Renderer {
+    pub fn start(folders: Folders, landed: futures::channel::mpsc::UnboundedSender<Result<Landed, (String, String)>>) -> Renderer {
         let (slot, engine, proof) = (Arc::new(Slot::default()), Arc::new(std::sync::OnceLock::new()), folders.proof.clone());
         let (thread_slot, made) = (slot.clone(), engine.clone());
         std::thread::Builder::new()
@@ -102,7 +102,7 @@ impl Renderer {
                         gpu
                     }
                     Err(e) => {
-                        let _ = landed.unbounded_send(Err(e));
+                        let _ = landed.unbounded_send(Err((String::new(), e)));
                         return;
                     }
                 };
@@ -116,7 +116,7 @@ impl Renderer {
                     };
                     let rendered = gpu.render(seq, &job);
                     let short = matches!(rendered, Ok((_, true)));
-                    if landed.unbounded_send(rendered.map(|(l, _)| l)).is_err() {
+                    if landed.unbounded_send(rendered.map(|(l, _)| l).map_err(|e| (job.path.clone(), e))).is_err() {
                         return;
                     }
                     gpu.behind(Latest { seq, job, short }, &thread_slot);

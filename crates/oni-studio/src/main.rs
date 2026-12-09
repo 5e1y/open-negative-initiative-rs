@@ -8,6 +8,7 @@ mod canvas;
 mod canvas_tests;
 mod clicks;
 #[cfg(target_os = "macos")]
+mod converting;
 mod cropping;
 mod crop_board;
 mod diagnostic;

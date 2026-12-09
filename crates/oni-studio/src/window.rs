@@ -152,6 +152,7 @@ impl Studio {
             .children(self.found_rings(cx))
             .children(self.loupe(cx))
             .children(self.sheet_view())
+            .children(self.failure_card(cx))
             .on_hover(cx.listener(|this, over: &bool, _w, cx| {
                 if !*over {
                     this.pointer = None;
@@ -252,7 +253,7 @@ pub fn run() {
                 let (shown, scripted) = (canvas.downgrade(), canvas.clone());
                 let histogram = cx.new(|_| HistogramView::default());
                 let counted = histogram.downgrade();
-                cx.spawn(async move |_, cx| {
+                cx.spawn(async move |failed, cx| {
                     while let Some(l) = landed_rx.next().await {
                         match l {
                             Ok(l) => {
@@ -261,7 +262,10 @@ pub fn run() {
                                     let _ = counted.update(cx, |v, cx| v.counted(h, cx));
                                 }
                             }
-                            Err(e) => eprintln!("render: {}", eyes::said(&e)),
+                            Err((path, e)) => {
+                                eprintln!("render: {}", eyes::said(&e));
+                                let _ = failed.update(cx, |s, cx| s.decode_failed(path, &e, cx));
+                            }
                         }
                     }
                 })
@@ -353,6 +357,7 @@ pub fn run() {
                     report: Default::default(),
                     projects: Default::default(),
                     places_due: false,
+                    converting: Default::default(),
                 };
                 // The open photo's last edits written as the window closes or the app quits.
                 let me = cx.entity().downgrade();
@@ -371,6 +376,7 @@ pub fn run() {
                 studio.start_updates(window, cx);
                 studio.brought(brought);
                 studio.load_projects(cx);
+                studio.dng_folder_read(cx);
                 if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
                     studio.edit(cx);
                 }

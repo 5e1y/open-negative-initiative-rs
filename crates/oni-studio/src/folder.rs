@@ -42,6 +42,7 @@ impl Studio {
         self.tiles.clear();
         self.read_folder();
         self.index_shown(cx);
+        self.dng_folder_read(cx);
         cx.notify();
     }
 
@@ -79,6 +80,7 @@ pub fn photos(roll: &Path) -> Vec<String> {
         .map(|p| p.to_string_lossy().into_owned())
         .filter(|p| !crate::prepare_passes::is_pass(p))
         .collect();
+    oni_engine::adobe_dng::superseded(&mut out);
     out.sort();
     out
 }

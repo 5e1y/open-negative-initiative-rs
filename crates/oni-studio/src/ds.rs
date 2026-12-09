@@ -102,6 +102,12 @@ pub fn note(words: impl Into<SharedString>, warning: bool) -> Div {
     caption(words).when(warning, |d| d.text_color(c(theme::WARNING)))
 }
 
+/// A job's progress on a track: the share done, or the bare track while no count is known.
+pub fn progress(fraction: f32) -> Div {
+    let track = div().w_full().h(px(theme::TRACK_HEIGHT)).rounded_full().bg(c(theme::TRACK));
+    track.when(fraction >= 0.0, |t| t.child(div().h_full().w(gpui::relative(fraction.min(1.0))).rounded_full().bg(c(theme::ACCENT))))
+}
+
 /// A sheet's card over the veil: the panel's grey, its parts in a column.
 pub fn sheet() -> Div {
     let card = div().w(px(theme::SHEET_WIDTH)).max_h_full().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD));
