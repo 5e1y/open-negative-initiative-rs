@@ -24,11 +24,13 @@ pub struct Prepare {
     pub stop: Arc<AtomicBool>,
     /// The window step, a film roll's second.
     pub placing: Option<crate::prepare_window::Placing>,
+    /// What the roll was digitised with and its flat-field.
+    pub digitised: crate::prepare_flat::Digitised,
 }
 
 impl Default for Prepare {
     fn default() -> Self {
-        Prepare { film: ConversionMode::Negative, stock: None, progress: None, stop: Arc::default(), placing: None }
+        Prepare { film: ConversionMode::Negative, stock: None, progress: None, stop: Arc::default(), placing: None, digitised: Default::default() }
     }
 }
 
@@ -129,7 +131,7 @@ impl Studio {
             .children(match (self.prepare.placing.is_some(), self.prepare.progress.is_some()) {
                 (_, true) => vec![foot.into_any_element()],
                 (true, false) => self.window_column(key, cx),
-                _ => vec![tabs.into_any_element(), stock.into_any_element(), foot.into_any_element()],
+                _ => [tabs.into_any_element(), stock.into_any_element()].into_iter().chain(self.digitised_section(cx)).chain([foot.into_any_element()]).collect(),
             })
     }
 
@@ -206,7 +208,8 @@ impl Studio {
         if self.prepare.progress.is_some() {
             return;
         }
-        let frames = self.paths.clone();
+        let mask_frame = self.prepare.digitised.mask_frame.clone();
+        let frames: Vec<String> = self.paths.iter().filter(|p| Some(*p) != mask_frame.as_ref()).cloned().collect();
         let film = self.prepare.film;
         if film == ConversionMode::Digital {
             // The studio never defers its writes, so no landing waits on one.
@@ -224,7 +227,7 @@ impl Studio {
             frames,
             film,
             window: placing.window,
-            mask: None,
+            mask: self.roll_mask(),
             stock: self.prepare.stock_or_default(),
             modes: oni_core::auto::Modes::current(),
             open: None,

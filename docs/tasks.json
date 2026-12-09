@@ -17037,5 +17037,12 @@
     "status": "done",
     "title": "oni-studio: the film base pick's loupe, a property of the mode module",
     "detail": "A mode's module now says whether it shows a loupe while armed and what it asks above it (Mode::loupe, the film base's \"Pick the film base\"). The studio paints the canvas's own surface a second time, enlarged about the pointer and clipped to a 160-point square, nearest neighbour as the canvas's BGRA surface is sampled, 64 of its pixels across at least or twice the disc (loupe::magnification, tested with its twin), the disc's ring at its centre, a white rim, the ask in a tip above; the pointer leaving the canvas hides it. Seen live on a NEF of roll #8 armed on its bare film: at the film's edge and over the sky."
+  },
+  {
+    "id": 5386,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: Prepare's Digitised with and Flat-field",
+    "detail": "The film step's column gains Digitised with (Scanner, DSLR Scan), read off the roll's first photo until the hand picks (a RAW a camera's, any other file a scanner's), and on a camera roll the Flat-field: Even out the light, the masks kept in the support folder as the app's list them (roll_tab::mask_options, chosen, chose, now public with masks::picture), the no-mask note, and Use This Frame as Flat-Field decoding the selected photo off the interface thread through the canvas's engine (flat_fields::load), the mask laid at the whole amount and that photo left out of the measure. The measure takes the mask as the app's does: none while neutral, on a scanner or digital. RGB passes, three files a photo, wait on their grouping. Step `flat <scanner|camera|on|off|take>`. Seen live on three NEFs of roll #8 never prepared: the third taken as the mask, the roll measured on it, the two others' sidecars carrying it, the third left unprepared."
   }
 ]

@@ -43,7 +43,7 @@ impl Masking {
 }
 
 /// The mask's decode, through the photographs' own path and the reading its sidecar asks for.
-pub(super) fn picture(engine: &Shared, path: &Path) -> Option<Picture> {
+pub fn picture(engine: &Shared, path: &Path) -> Option<Picture> {
     let decoded = render::decode(path, render::sidecar_reading(path)).ok()?;
     let linear = engine.lock().ok()?.preview_pixels(decoded).ok()?;
     Some((linear.width, linear.height, linear.pixels))

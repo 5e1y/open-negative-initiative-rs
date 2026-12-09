@@ -31,14 +31,14 @@ const ENCODINGS: [SourceEncoding; 3] = [SourceEncoding::Srgb, SourceEncoding::Li
 
 /// What a line of the mask picker chooses.
 #[derive(Clone, Debug, PartialEq)]
-pub(super) enum MaskLine {
+pub enum MaskLine {
     None,
     Shipped,
     Custom(String),
 }
 
 /// None, the shipped mask while it is the frame's, a missing one, then each loaded.
-pub(super) fn mask_options(flat: &FlatField, entries: &[crate::flat_fields::Entry]) -> Vec<(MaskLine, String)> {
+pub fn mask_options(flat: &FlatField, entries: &[crate::flat_fields::Entry]) -> Vec<(MaskLine, String)> {
     let mut list = vec![(MaskLine::None, tr("None selected").to_string())];
     if flat.mask == FlatFieldMask::ValoiEasy35V1 {
         list.push((MaskLine::Shipped, "Valoi 35v1".to_string()));
@@ -49,7 +49,7 @@ pub(super) fn mask_options(flat: &FlatField, entries: &[crate::flat_fields::Entr
     list
 }
 
-pub(super) fn chosen(flat: &FlatField) -> MaskLine {
+pub fn chosen(flat: &FlatField) -> MaskLine {
     match (flat.mask, &flat.custom) {
         (FlatFieldMask::ValoiEasy35V1, _) => MaskLine::Shipped,
         (_, Some(id)) => MaskLine::Custom(id.clone()),
@@ -58,7 +58,7 @@ pub(super) fn chosen(flat: &FlatField) -> MaskLine {
 }
 
 /// The shipped mask, none yet chosen, or a loaded one.
-pub(super) fn chose(flat: &FlatField, line: MaskLine) -> FlatField {
+pub fn chose(flat: &FlatField, line: MaskLine) -> FlatField {
     let mut next = flat.clone();
     match line {
         MaskLine::Shipped => next.mask = FlatFieldMask::ValoiEasy35V1,

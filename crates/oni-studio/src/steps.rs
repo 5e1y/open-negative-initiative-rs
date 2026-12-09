@@ -7,8 +7,9 @@
 //! `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the pointer on
 //! the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
 //! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the gallery's),
-//! `filter` (⌃L), `preset-save`, `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`,
-//! `shot <png>`, `quit`. `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
+//! `filter` (⌃L), `flat <scanner|camera|on|off|take>` (Prepare's Digitised with and Flat-field), `preset-save`,
+//! `preset <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
+//! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`.
 
 use crate::canvas::CanvasView;
 use crate::shot;
@@ -45,6 +46,7 @@ pub enum Step {
     WindowDrag(i32, f32, f32),
     WindowShow(isize),
     Filter,
+    Flat(String),
     Preset(Option<usize>, bool),
     History(bool),
     Arm(String),
@@ -97,6 +99,7 @@ fn read(text: &str) -> Option<Step> {
         ["window-drag", h, _, _] => h.parse().ok().zip(number(2).zip(number(3))).map(|(h, (dx, dy))| Step::WindowDrag(h, dx, dy)),
         ["window-show", n] => n.parse().ok().map(Step::WindowShow),
         ["filter"] => Some(Step::Filter),
+        ["flat", what] => Some(Step::Flat(what.to_string())),
         ["preset-save"] => Some(Step::Preset(None, true)),
         ["preset", n] => n.parse().ok().map(|n| Step::Preset(Some(n), true)),
         ["preset-hover", n] => Some(Step::Preset(n.parse().ok(), false)),
@@ -189,6 +192,14 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                     (None, true) => s.save_preset(cx),
                     (Some(i), true) => s.apply_preset(i, cx),
                     (card, false) => s.hover_preset(card, cx),
+                });
+            }
+            Step::Flat(what) => {
+                let _ = studio.update(cx, |s, cx| match what.as_str() {
+                    "scanner" => s.prepare.digitised.capture = Some(oni_app::app::prepare::Capture::Scanner),
+                    "camera" => s.prepare.digitised.capture = Some(oni_app::app::prepare::Capture::Camera),
+                    "on" | "off" => s.prepare.digitised.flat = Some(oni_app::app::roll_tab::toggled(&s.flat(), what == "on")),
+                    _ => s.take_mask(cx),
                 });
             }
             Step::Filter => {
