@@ -17282,5 +17282,12 @@
     "status": "done",
     "title": "oni-studio: WRAPPED 26, the year on film told scene by scene, as the app's",
     "detail": "Through December and the January after, the gallery's bar holds WRAPPED 26 right of Edit, as the app's: it reads the year off the interface thread as the app reads it (the library index the app keeps, its trashed rows counting for nothing, the rolls and sidecars through `wrapped::gather`, the thumbnails' colours, the journal's gestures), tells it through `wrapped::scenes` and lays each scene on a 9 by 16 frame on black: a photo filling the frame under its words, a print on its paper, a wall, the year's colours or its summary, in Zalando Sans Expanded Black, now loaded with ONI Sans (`theme::fonts`). Each photo's thumbnail lands as read, one never drawn asked of the gallery's drawer in the story's order. A click on the right half or an arrow moves a scene, Escape or the last scene closes. `oni_app::app::year` is public for `season` and `told_year`. Scripted on clones of the owner's index, journal and thumbnails: twelve scenes from 2026 (7,834 frames, October, Kodak Gold, 36 rolls, Leica M6, 27 golds, 182 specks, 5 exports), every photo landing; right twice, left once and Escape land where they should. The app's counting, glows, film strip and share cards are not ported."
+  },
+  {
+    "id": 5421,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: WRAPPED tells each scene as the app does, its figure counted up, held, then on",
+    "detail": "A scene tells itself over 1.5 s, its counted figure rising on an ease-out cube, then holds until 6 s have passed and the story goes on, past the last closing it, the app's `tell` and `hold`; the story looks every 50 ms, the app's tick, so the window is drawn 20 times a second while it plays and never more. The shown scene's segment fills as it holds. The space bar pauses and resumes it where it was. Scripted on the owner's cloned year: 3,986 then 7,834 at 0.3 s and 1.8 s, paused 7 s on the same scene with its segment part filled, resumed and gone on to October after the hold."
   }
 ]

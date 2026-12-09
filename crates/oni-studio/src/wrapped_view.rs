@@ -3,6 +3,7 @@
 
 use crate::studio::Studio;
 use gpui::{AnyElement, Context, FontWeight, ObjectFit, Pixels, Size, div, img, linear_color_stop, linear_gradient, prelude::*, px, rgb, rgba};
+use crate::wrapped::{HOLD, TELL};
 use oni_app::wrapped::{Kind, Scene, figure};
 use oni_i18n::tr;
 
@@ -23,7 +24,7 @@ impl Studio {
         let u = (f32::from(room.height) - 48.0).min(f32::from(room.width) * FRAME.1 / FRAME.0) / FRAME.1;
         let frame = div().relative().w(px(FRAME.0 * u)).h(px(FRAME.1 * u)).overflow_hidden().bg(rgb(0x000000)).text_color(rgb(0xffffff));
         let frame = match w.scenes.get(w.at) {
-            Some(scene) => frame.child(self.scene(scene, u)).child(progress(w.scenes.len(), w.at, u)),
+            Some(scene) => frame.child(self.scene(scene, u)).child(progress(w.scenes.len(), w.at, w.shown_for().as_secs_f32() / HOLD.as_secs_f32(), u)),
             None => frame.flex().items_center().justify_center().child(div().text_size(px(15.0 * u)).child(tr("Developing your year").to_string())),
         };
         let frame = frame.id("wrapped-frame").on_click(cx.listener(|this, e: &gpui::ClickEvent, window, cx| {
@@ -67,7 +68,8 @@ impl Studio {
             Kind::Summary => photo(0).map(|p| img(p).w_full().h(px(150.0 * u)).object_fit(ObjectFit::Cover).into_any_element()),
             _ => None,
         };
-        let words = words(s, u);
+        let told = (self.wrapped.shown_for().as_secs_f32() / TELL.as_secs_f32()).min(1.0);
+        let words = words(s, told, u);
         let room = match laid {
             Some(laid) => room.child(laid).child(words),
             None => room.justify_end().child(words),
@@ -76,11 +78,12 @@ impl Studio {
     }
 }
 
-/// The scene's words: the eyebrow, the figure counted or worded, the headline, the note and the summary's lines.
-fn words(s: &Scene, u: f32) -> gpui::Div {
+/// The scene's words: the eyebrow, the figure counted up as the scene tells itself or worded, the headline, the note
+/// and the summary's lines.
+fn words(s: &Scene, told: f32, u: f32) -> gpui::Div {
     let display = |size: f32| div().font_family(DISPLAY).font_weight(FontWeight::BLACK).text_size(px(size * u)).line_height(px(size * u * 0.95));
     let figure_text = match s.count {
-        Some(n) => format!("{}{}", figure(n), s.unit),
+        Some(n) => format!("{}{}", figure((n as f32 * (1.0 - (1.0 - told).powi(3))).round() as usize), s.unit),
         None => s.figure.clone(),
     };
     let mut block = div().flex().flex_col().gap(px(6.0 * u));
@@ -103,8 +106,12 @@ fn words(s: &Scene, u: f32) -> gpui::Div {
     block.children(s.lines.iter().map(line))
 }
 
-/// The story's place: a segment a scene, lit up to the one shown.
-fn progress(count: usize, at: usize, u: f32) -> gpui::Div {
-    let segment = |i: usize| div().flex_1().h(px(2.5 * u)).rounded(px(2.0 * u)).bg(if i <= at { rgba(0xffffffee) } else { rgba(0xffffff4d) });
+/// The story's place: a segment a scene, those told lit, the one shown filling as it holds.
+fn progress(count: usize, at: usize, held: f32, u: f32) -> gpui::Div {
+    let segment = |i: usize| {
+        let lit = if i < at { 1.0 } else if i == at { held.clamp(0.0, 1.0) } else { 0.0 };
+        let fill = div().h_full().w(gpui::relative(lit)).bg(rgba(0xffffffee));
+        div().flex_1().h(px(2.5 * u)).rounded(px(2.0 * u)).overflow_hidden().bg(rgba(0xffffff4d)).child(fill)
+    };
     div().absolute().top(px(12.0 * u)).left(px(12.0 * u)).right(px(12.0 * u)).flex().gap(px(3.0 * u)).children((0..count).map(segment))
 }

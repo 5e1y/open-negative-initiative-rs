@@ -13,6 +13,13 @@ use oni_library::wrapped::{Darkroom, Frames, Moment, Palette, Year, today};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+/// A scene tells itself over `TELL`, its figure counted up, then holds until `HOLD` has passed; the story looks every
+/// `TICK`, as the app's.
+pub const TELL: Duration = Duration::from_millis(1500);
+pub const HOLD: Duration = Duration::from_secs(6);
+const TICK: Duration = Duration::from_millis(50);
 
 /// The year told: its scenes, the one shown, each photo's picture once read.
 #[derive(Default)]
@@ -23,6 +30,16 @@ pub struct Wrapped {
     pub scenes: Vec<Scene>,
     pub at: usize,
     pub pictures: HashMap<String, Arc<RenderImage>>,
+    /// When the scene shown began, and how long it had shown when paused.
+    since: Option<Instant>,
+    paused: Option<Duration>,
+}
+
+impl Wrapped {
+    /// How long the scene shown has told itself, a pause holding it.
+    pub fn shown_for(&self) -> Duration {
+        self.paused.or_else(|| self.since.map(|s| s.elapsed())).unwrap_or_default()
+    }
 }
 
 /// `year` read as the app reads it: the library's shown rows, the trashed ones counting for nothing, their rolls and
@@ -74,6 +91,28 @@ impl Studio {
             drop(tx.send((story, pictures)));
         });
         cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(TICK).await;
+                let going = this.update(cx, |this, cx| {
+                    let w = &this.wrapped;
+                    if !w.shown || w.year != year {
+                        return false;
+                    }
+                    if w.paused.is_none() && w.since.is_some() {
+                        if w.shown_for() >= HOLD {
+                            this.wrapped_step(1, cx);
+                        }
+                        cx.notify();
+                    }
+                    true
+                });
+                if !going.unwrap_or(false) {
+                    return;
+                }
+            }
+        })
+        .detach();
+        cx.spawn(async move |this, cx| {
             let Ok((story, pictures)) = rx.await else { return };
             let _ = this.update(cx, |this, cx| {
                 if !this.wrapped.shown || this.wrapped.year != year {
@@ -85,6 +124,7 @@ impl Studio {
                     this.drawer.ask(path);
                 }
                 this.wrapped.scenes = story;
+                this.wrapped.since = Some(Instant::now());
                 this.wrapped.reading = false;
                 cx.notify();
             });
@@ -100,17 +140,29 @@ impl Studio {
             return self.close_wrapped(cx);
         }
         w.at = next.max(0) as usize;
+        (w.since, w.paused) = (Some(Instant::now()), w.paused.map(|_| Duration::ZERO));
         cx.notify();
     }
 
-    /// The story holds the keys while shown: an arrow or the space bar moves a scene, Escape closes it.
+    /// The story holds the keys while shown: an arrow moves a scene, the space bar pauses it, Escape closes it.
     pub fn wrapped_key(&mut self, key: &str, cx: &mut Context<Self>) {
         match key {
             "left" => self.wrapped_step(-1, cx),
-            "right" | "space" => self.wrapped_step(1, cx),
+            "right" => self.wrapped_step(1, cx),
+            "space" => self.wrapped_pause(cx),
             "escape" => self.close_wrapped(cx),
             _ => {}
         }
+    }
+
+    /// The story held on its scene, or going on from where it was held.
+    pub fn wrapped_pause(&mut self, cx: &mut Context<Self>) {
+        let w = &mut self.wrapped;
+        match w.paused.take() {
+            Some(held) => w.since = Instant::now().checked_sub(held),
+            None => w.paused = Some(w.shown_for()),
+        }
+        cx.notify();
     }
 
     pub fn close_wrapped(&mut self, cx: &mut Context<Self>) {
