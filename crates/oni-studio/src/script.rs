@@ -21,10 +21,11 @@
 //! <name|body|lens|month|day|year> <text>` types the gallery's Info field and commits it, `focus-info <which>`
 //! gives that field the keys and `stroke <key>` presses a key where the keys are. `export-sheet` opens or
 //! closes the export's sheet and `export-set <as|preset|format|space|hdr|zip> <index>` or `export-set
-//! <size|quality|artist|copyright> <text>` sets it. `nav <folder name>` presses the library column's row of
-//! that name (`library` its heading) and `nav-fold <folder name>` its chevron. `mouse <x> <y> <x2> <y2>` drags
-//! a press across the canvas, in fractions of it, through the system's own mouse events, and `viewport` writes
-//! the canvas's viewport to stderr.
+//! <size|quality|artist|copyright|preset-name> <text>` sets it, `export-set
+//! <save-preset|rename-preset|remove-preset> 0` saves, renames or removes a preset of the person's. `nav
+//! <folder name>` presses the library column's row of that name (`library` its heading) and `nav-fold <folder
+//! name>` its chevron. `mouse <x> <y> <x2> <y2>` drags a press across the canvas, in fractions of it, through
+//! the system's own mouse events, and `viewport` writes the canvas's viewport to stderr.
 
 use std::path::PathBuf;
 

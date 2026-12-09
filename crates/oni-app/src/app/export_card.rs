@@ -34,7 +34,7 @@ mod dated;
 mod sheet_view;
 mod publishing;
 mod wiring;
-mod kept;
+pub mod kept;
 mod notes;
 
 pub mod job;

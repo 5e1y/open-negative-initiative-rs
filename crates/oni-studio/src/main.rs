@@ -12,6 +12,8 @@ mod equivalence;
 #[cfg(target_os = "macos")]
 mod export_sheet;
 #[cfg(target_os = "macos")]
+mod export_presets;
+#[cfg(target_os = "macos")]
 mod exporting;
 #[cfg(target_os = "macos")]
 mod eyes;

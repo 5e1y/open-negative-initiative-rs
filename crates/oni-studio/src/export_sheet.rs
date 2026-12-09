@@ -23,6 +23,8 @@ pub struct Sheet {
     /// The selection written as one contact sheet rather than a file each.
     pub contact: bool,
     fields: Option<[Entity<Field>; 4]>,
+    /// The name a preset is saved or renamed under.
+    pub name: Option<Entity<Field>>,
 }
 
 /// What a typed field writes: the size, the quality, the artist, the copyright.
@@ -37,7 +39,7 @@ impl Studio {
         cx.notify();
     }
 
-    fn export_kept(&self) -> oni_export::Settings {
+    pub fn export_kept(&self) -> oni_export::Settings {
         crate::exporting::kept(&self.support)
     }
 
@@ -65,6 +67,7 @@ impl Studio {
                 made
             }));
         }
+        self.lay_preset_name(window, cx);
         let texts = self.export_texts();
         for (f, text) in self.export_sheet.fields.iter().flatten().zip(texts) {
             f.update(cx, |f, cx| f.hold(&text, window, cx));
@@ -112,8 +115,15 @@ impl Studio {
         cx.notify();
     }
 
+    /// A built-in preset laid on the settings, or a saved one's settings written whole.
     fn pick_preset(&mut self, i: usize, cx: &mut Context<Self>) {
-        let s = Preset::ALL[i].applied(&self.export_kept());
+        let s = match Preset::ALL.get(i) {
+            Some(p) => p.applied(&self.export_kept()),
+            None => match self.kept_presets().into_iter().nth(i - Preset::ALL.len()) {
+                Some(k) => k.settings,
+                None => return,
+            },
+        };
         self.export_saved(s, cx);
     }
 
@@ -159,6 +169,13 @@ impl Studio {
         let pick: Pick = match name {
             "as" => Studio::pick_as,
             "preset" => Studio::pick_preset,
+            "save-preset" => Studio::save_export_preset,
+            "rename-preset" => Studio::rename_export_preset,
+            "remove-preset" => Studio::remove_export_preset,
+            "preset-name" => {
+                let f = self.export_sheet.name.clone();
+                return f.into_iter().for_each(|f| f.update(cx, |f, cx| f.typed(value, cx)));
+            }
             "format" => Studio::pick_format,
             "space" => Studio::pick_space,
             "hdr" => Studio::flip_hdr,
@@ -172,8 +189,9 @@ impl Studio {
     pub fn export_sheet_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let fields = self.export_sheet.fields.as_ref().filter(|_| self.export_sheet.open)?;
         let s = self.export_kept();
-        let lit = Preset::ALL.iter().position(|p| p.applied(&s) == s).unwrap_or(usize::MAX);
-        let presets = Preset::ALL.map(|p| tr(p.raw_value()).to_string());
+        let kept = self.kept_presets();
+        let lit = Studio::lit_preset(&kept, &s).unwrap_or(usize::MAX);
+        let presets: Vec<String> = Preset::ALL.iter().map(|p| tr(p.raw_value()).to_string()).chain(kept.into_iter().map(|k| k.name)).collect();
         let formats = Format::ALL.map(|f| tr(f.raw_value()).to_string());
         let spaces = [tr("sRGB"), tr("P3"), tr("Adobe RGB"), tr("ProPhoto")].map(str::to_string);
         let format = Format::ALL.iter().position(|f| *f == s.format()).unwrap_or(0);
@@ -194,8 +212,10 @@ impl Studio {
             let said = tr("Separate Photos writes a file each; Contact Sheet writes one sheet, five photos a row on black, numbered by their place on the roll.");
             section(tr("Export as"), segments("as", &ways, usize::from(self.export_sheet.contact), Studio::pick_as, cx), said)
         });
+        let presets_shelf = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(segments("preset", &presets, lit, Studio::pick_preset, cx));
+        let presets_shelf = presets_shelf.children(self.kept_row(cx)).into_any_element();
         let sections = [
-            section(tr("Presets"), segments("preset", &presets, lit, Studio::pick_preset, cx), ""),
+            section(tr("Presets"), presets_shelf, ""),
             section(tr("Format"), segments("format", &formats, format, Studio::pick_format, cx), ""),
             section(tr("Colour space"), segments("space", &spaces, space, Studio::pick_space, cx), tr("Shared by the canvas and the export.")),
             size,
