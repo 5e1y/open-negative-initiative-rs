@@ -12,11 +12,17 @@ use oni_i18n::{Language, tr};
 use serde_json::Value;
 use std::sync::atomic::Ordering;
 
-type Pick = fn(&mut Studio, usize, &mut Context<Studio>);
+pub type Pick = fn(&mut Studio, usize, &mut Context<Studio>);
 
 impl Studio {
     pub fn toggle_settings(&mut self, cx: &mut Context<Self>) {
         self.settings_open = !self.settings_open;
+        cx.notify();
+    }
+
+    /// Settings and the export's sheet closed, as Escape closes them.
+    pub fn close_sheets(&mut self, cx: &mut Context<Self>) {
+        (self.settings_open, self.export_sheet.open) = (false, false);
         cx.notify();
     }
 
@@ -160,19 +166,20 @@ impl Studio {
 }
 
 /// A section: its heading, its control and what the choice does.
-fn section(title: &str, control: AnyElement, said: &str) -> AnyElement {
+pub fn section(title: &str, control: AnyElement, said: &str) -> AnyElement {
+    let said = (!said.is_empty()).then(|| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(said.to_string()));
     div()
         .flex()
         .flex_col()
         .gap(px(theme::SPACE_XS))
         .child(div().font_weight(FontWeight::SEMIBOLD).child(title.to_string()))
         .child(control)
-        .child(div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(said.to_string()))
+        .children(said)
         .into_any_element()
 }
 
 /// Segments, the one `on` lit; a press picks its index.
-fn segments(id: &'static str, labels: &[String], on: usize, pick: Pick, cx: &Context<Studio>) -> AnyElement {
+pub fn segments(id: &'static str, labels: &[String], on: usize, pick: Pick, cx: &Context<Studio>) -> AnyElement {
     let keys = labels.iter().enumerate().map(|(i, label)| {
         div()
             .id(SharedString::from(format!("{id}-{i}")))
@@ -194,7 +201,7 @@ fn segments(id: &'static str, labels: &[String], on: usize, pick: Pick, cx: &Con
 }
 
 /// A switch beside its label, lit while on; a press flips it.
-fn switch(id: &'static str, label: &str, on: bool, flip: Pick, cx: &Context<Studio>) -> AnyElement {
+pub fn switch(id: &'static str, label: &str, on: bool, flip: Pick, cx: &Context<Studio>) -> AnyElement {
     let knob = div().size(px(14.0)).rounded_full().bg(c(theme::SELECTED));
     let track = div()
         .w(px(32.0))

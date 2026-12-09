@@ -35,7 +35,7 @@ impl Drawer {
                 std::thread::sleep(std::time::Duration::from_millis(20));
             };
             // Its own engine on the canvas's device, so the canvas's renders wait one submission, never a tile.
-            let engine = editor.apart().unwrap_or(editor);
+            let engine = crate::canvas::apart(&editor);
             let previews = Arc::new(Mutex::new(Previews::default()));
             let mut seed = 0u32;
             loop {

@@ -93,7 +93,7 @@ pub struct Studio {
     /// Each photo's medal, as the tiles wear it, and the medal the gallery keeps, none for every photo.
     pub medals: std::collections::HashMap<String, oni_settings::Medal>,
     pub filter: Option<oni_settings::Medal>,
-    /// The presets' shelf.
+    pub export_sheet: crate::export_sheet::Sheet,
     pub shelf: crate::shelf::Shelf,
     pub finder: crate::finding::Finder,
     pub apart: std::sync::Arc<std::sync::OnceLock<oni_app::render::Shared>>,
@@ -347,7 +347,7 @@ impl Studio {
             // A field typed in keeps its keys.
             _ if self.typing(window, cx) => {}
             // The sheet holds the keys while it is open, Escape closing it.
-            (key, false, _, _) if self.settings_open => drop((key == "escape").then(|| self.toggle_settings(cx))),
+            (key, false, _, _) if self.settings_open || self.export_sheet.open => drop((key == "escape").then(|| self.close_sheets(cx))),
             ("left", false, _, true) => self.walk(-1, cx),
             ("right", false, _, true) => self.walk(1, cx),
             ("escape", false, _, true) => {

@@ -45,11 +45,22 @@ impl Batch {
     }
 }
 
+/// The export settings the person keeps.
+pub fn kept(support: &Path) -> oni_export::Settings {
+    Preferences::load(support).string(oni_export::settings::PREFERENCE_KEY).and_then(oni_export::Settings::from_raw_value).unwrap_or_default()
+}
+
+/// The proof the person's export settings ask: their space, its colours alone where they chose so.
+pub fn proof(support: &Path) -> oni_app::proof::Wanted {
+    let colour_only = Preferences::load(support).bool(oni_app::app::export_card::PROOF_COLOUR_ONLY).unwrap_or(false);
+    oni_app::proof::wanted(kept(support).space().clone(), colour_only)
+}
+
 impl Studio {
     /// The photo open, written to its sidecar first, or the gallery's selection as their sidecars keep them.
     pub fn prepared(&mut self, cx: &mut Context<Self>) -> Batch {
         let prefs = Preferences::load(&self.support);
-        let export = prefs.string(oni_export::settings::PREFERENCE_KEY).and_then(oni_export::Settings::from_raw_value).unwrap_or_default();
+        let export = kept(&self.support);
         let (artist, copyright) = (prefs.string(ARTIST).unwrap_or_default().to_string(), prefs.string(COPYRIGHT).unwrap_or_default().to_string());
         let photo = |path: PathBuf, settings: PipelineSettings| {
             let line = export::opening_line(&path, None, &artist, &copyright, &Default::default());

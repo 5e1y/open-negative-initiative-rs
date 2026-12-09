@@ -57,6 +57,18 @@ pub struct Landed {
 pub struct Folders {
     pub support: PathBuf,
     pub patches: PathBuf,
+    /// The export's space, every picture shown proofed in it as the export writes it.
+    pub proof: oni_app::proof::Wanted,
+}
+
+/// An engine apart on the canvas's device, laying the canvas's proof, so a tile or a frame shows as the canvas does.
+pub fn apart(editor: &render::Shared) -> render::Shared {
+    let Ok(apart) = editor.apart() else { return editor.clone() };
+    let proof = editor.lock().ok().and_then(|e| e.proof.wanted.clone());
+    if let Ok(mut e) = apart.lock() {
+        e.proof.wanted = proof;
+    }
+    apart
 }
 
 /// The latest job waiting, one at a time: a render in flight, the latest behind it, every older one dropped.
@@ -73,12 +85,13 @@ pub struct Renderer {
     seq: Arc<Mutex<u64>>,
     /// The engine, once the render thread has made it, which the tiles' engine is made beside.
     pub engine: Arc<std::sync::OnceLock<render::Shared>>,
+    pub proof: oni_app::proof::Wanted,
 }
 
 impl Renderer {
     /// Starts the render thread; each render landed is sent on `landed`, each failure on `failed`.
     pub fn start(folders: Folders, landed: futures::channel::mpsc::UnboundedSender<Result<Landed, String>>) -> Renderer {
-        let (slot, engine) = (Arc::new(Slot::default()), Arc::new(std::sync::OnceLock::new()));
+        let (slot, engine, proof) = (Arc::new(Slot::default()), Arc::new(std::sync::OnceLock::new()), folders.proof.clone());
         let (thread_slot, made) = (slot.clone(), engine.clone());
         std::thread::Builder::new()
             .name("canvas".into())
@@ -110,7 +123,7 @@ impl Renderer {
                 }
             })
             .expect("canvas thread");
-        Renderer { slot, seq: Arc::default(), engine }
+        Renderer { slot, seq: Arc::default(), engine, proof }
     }
 
     /// Offers a job, replacing any still waiting.
@@ -157,6 +170,7 @@ impl Gpu {
             let mut e = engine.lock()?;
             e.support = Some(folders.support);
             e.caches = Some(folders.patches.clone());
+            e.proof.wanted = Some(folders.proof);
         }
         // Every kernel compiled ahead of the hand, one variant at a time behind the renders: Metal builds a pipeline at its
         // first dispatch, which a first notch would otherwise wait on.

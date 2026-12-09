@@ -131,7 +131,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Reveal, _w, _cx| this.reveal_selected()))
             .on_action(cx.listener(|this, _: &Compare, _w, cx| this.toggle_compare(cx)))
             .on_action(cx.listener(|this, _: &History, _w, cx| this.toggle_history(cx)))
-            .on_action(cx.listener(|this, _: &Export, window, cx| this.export(window, cx)))
+            .on_action(cx.listener(|this, _: &Export, _w, cx| this.toggle_export_sheet(cx)))
             .on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx)))
             .on_action(cx.listener(|this, _: &Mirror, _w, cx| this.mirror(cx)))
             .on_action(cx.listener(|this, _: &PasteToRoll, window, cx| this.paste_to_roll(window, cx)))

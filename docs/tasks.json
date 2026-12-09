@@ -17205,5 +17205,19 @@
     "status": "done",
     "title": "oni-studio: a text field, and the gallery's Info column writing the roll",
     "detail": "GPUI offers no text field, so the studio draws its own (`field`): a line typed through the system's input method, marked text included, its caret and selection drawn, the arrows, Home, End, copy, cut and paste held while it has the keys, Return or the focus leaving committing it and Escape giving back what it held; the studio's own shortcuts stay silent while one is typed in. On it the gallery shows the roll's Info column, as the app's sidebar: its name, film stock, shot date (the first photo's capture until one is typed), camera body and lens, each commit written on the folder's roll marker as one step the keys take back. Seen live on a copy of A1 to A3: keystrokes typed `Leicax`, a Backspace and ` M6`, Return wrote `cameraBody: Leica M6` in `.oni-roll.json`; name, lens and year written by script, an undo taking the name back."
+  },
+  {
+    "id": 5410,
+    "type": "fix",
+    "status": "done",
+    "title": "oni-studio: every picture shown proofed in the export's space, as the app's",
+    "detail": "The studio's canvas, tiles and Edit Together frames rendered on engines with no proof, so a person whose export space was sRGB or Adobe RGB saw colours past it the app clips. The canvas's engine now lays the export's proof (the space the person's export settings hold, colour alone where they chose so), and every engine apart on its device takes the same proof (`canvas::apart`). Seen live on A1: with sRGB kept, 17 thousand pixels of the canvas and the histogram's curve move where the frame's lights pass sRGB, none elsewhere."
+  },
+  {
+    "id": 5411,
+    "type": "feature",
+    "status": "done",
+    "title": "oni-studio: the export's sheet",
+    "detail": "Export (its key and ⌘E) opens a sheet as the app's card sets an export: its presets (Instagram, Display, Print, Web, the one the settings match lit), the format, the colour space every picture shown is proofed in (a new space renders the canvas again), the size's longest edge (empty is full resolution), the JPEG's quality and gain map or the TIFF's ZIP compression, the artist and the copyright, each kept in the app's own preferences; Export then writes through the app's batch. Seen live on A1: Web, quality 70 % and an artist typed wrote a 2048 × 1365 JPEG in sRGB, its EXIF naming the artist. The app's saved presets, the profiles and the per-photo EXIF lines stay the app's alone."
   }
 ]

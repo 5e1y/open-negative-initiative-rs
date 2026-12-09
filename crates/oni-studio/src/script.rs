@@ -19,7 +19,8 @@
 //! stands on, `step <i> [add]` presses the column's i-th edit from the top and `version <i> [add]`, a version,
 //! `add` comparing it with the key chosen before. `info <name|body|lens|month|day|year> <text>` types the
 //! gallery's Info field and commits it, `focus-info <which>` gives that field the keys and `stroke <key>`
-//! presses a key where the keys are.
+//! presses a key where the keys are. `export-sheet` opens or closes the export's sheet and `export-set
+//! <preset|format|space|hdr|zip> <index>` or `export-set <size|quality|artist|copyright> <text>` sets it.
 
 use std::path::PathBuf;
 
@@ -60,6 +61,8 @@ pub enum Step {
     Info(String, String),
     FocusInfo(String),
     Stroke(String),
+    ExportSheet,
+    ExportSet(String, String),
     Pin,
     EditKey(usize, bool),
     VersionKey(usize, bool),
@@ -136,6 +139,8 @@ fn read(text: &str) -> Option<Step> {
         ["compare"] => Some(Step::Compare),
         ["history-column"] => Some(Step::HistoryColumn),
         ["focus-info", which] => Some(Step::FocusInfo(which.to_string())),
+        ["export-sheet"] => Some(Step::ExportSheet),
+        ["export-set", name, value @ ..] => Some(Step::ExportSet(name.to_string(), value.join(" "))),
         ["stroke", key] => Some(Step::Stroke(key.to_string())),
         ["info", which, text @ ..] => Some(Step::Info(which.to_string(), text.join(" "))),
         ["pin"] => Some(Step::Pin),

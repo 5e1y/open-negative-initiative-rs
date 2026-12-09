@@ -6550,6 +6550,7 @@ dependencies = [
  "objc2-io-surface",
  "objc2-metal 0.3.2",
  "oni-app",
+ "oni-colour",
  "oni-core",
  "oni-decode",
  "oni-export",

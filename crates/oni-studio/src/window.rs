@@ -96,7 +96,7 @@ impl Studio {
             .children(self.exporting.clone().map(|stop| {
                 key("export-stop", oni_i18n::tr("Stop")).on_click(move |_e, _w, _cx| stop.store(true, std::sync::atomic::Ordering::Relaxed))
             }))
-            .child(key("export", oni_i18n::tr("Export")).on_click(cx.listener(|this, _e, window, cx| this.export(window, cx))))
+            .child(key("export", oni_i18n::tr("Export")).on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx))))
             .when(!self.editing, |bar| {
                 bar.child(key("reset-roll", oni_i18n::tr("Reset the Roll…")).on_click(cx.listener(|this, _e, window, cx| this.ask_reset_roll(window, cx))))
                     .child(self.filter_key(cx))
@@ -129,6 +129,7 @@ impl Render for Studio {
         if !self.editing {
             self.lay_info(window, cx);
         }
+        self.lay_export(window, cx);
         let body = if self.editing { self.editor(cx).into_any_element() } else { self.gallery(window, cx).into_any_element() };
         let root = self.menu_actions(div(), cx);
         root.size_full()
@@ -144,6 +145,7 @@ impl Render for Studio {
             .child(self.bar(cx))
             .child(body)
             .children(self.settings_sheet(cx))
+            .children(self.export_sheet_view(cx))
     }
 }
 
@@ -242,7 +244,7 @@ pub fn run() {
         })
         .detach();
         let (landed_tx, mut landed_rx) = futures::channel::mpsc::unbounded();
-        let renderer = Renderer::start(Folders { support: support.clone(), patches }, landed_tx);
+        let renderer = Renderer::start(Folders { support: support.clone(), patches, proof: crate::exporting::proof(&support) }, landed_tx);
         let (tiles_tx, mut tiles_rx) = futures::channel::mpsc::unbounded();
         let drawer = Drawer::start(renderer.engine.clone(), support.clone(), tiles_tx);
         let (sheet_tx, mut sheet_rx) = futures::channel::mpsc::unbounded();
@@ -328,6 +330,7 @@ pub fn run() {
                     trashed,
                     trash_open: false,
                     settings_open: false,
+                    export_sheet: Default::default(),
                     marking: false,
                     panel_hidden: false,
                     split: None,

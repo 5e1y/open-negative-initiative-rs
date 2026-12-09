@@ -1,0 +1,203 @@
+//! The export's sheet, as the app's card sets an export: a preset, the format, the colour space every picture is proofed
+//! in, the size, the JPEG's quality and gain map or the TIFF's compression, the artist and the copyright; Export writes.
+
+use crate::field::{Committed, Field};
+use crate::settings::{Pick, section, segments, switch};
+use crate::studio::Studio;
+use crate::theme::{self, c};
+use gpui::{AnyElement, Context, Entity, FontWeight, SharedString, Window, div, prelude::*, px};
+use oni_app::app::export_card::{ARTIST, COPYRIGHT};
+use oni_app::fields::{Unit, number};
+use oni_app::preferences::Preferences;
+use oni_colour::{Proof, Space};
+use oni_export::presets::Preset;
+use oni_export::resize::Resize;
+use oni_export::settings::{Format, PREFERENCE_KEY};
+use oni_i18n::tr;
+use serde_json::Value;
+
+/// The sheet, open or not, and its typed fields, made once a window holds them.
+#[derive(Default)]
+pub struct Sheet {
+    pub open: bool,
+    fields: Option<[Entity<Field>; 4]>,
+}
+
+/// What a typed field writes: the size, the quality, the artist, the copyright.
+const TYPED: [&str; 4] = ["size", "quality", "artist", "copyright"];
+
+/// The JPEG quality's range, as the app's slider bounds it.
+const QUALITY: (f64, f64) = (0.3, 1.0);
+
+impl Studio {
+    pub fn toggle_export_sheet(&mut self, cx: &mut Context<Self>) {
+        self.export_sheet.open = !self.export_sheet.open;
+        cx.notify();
+    }
+
+    fn export_kept(&self) -> oni_export::Settings {
+        crate::exporting::kept(&self.support)
+    }
+
+    /// What each field shows, read off the preferences.
+    fn export_texts(&self) -> [String; 4] {
+        let (s, prefs) = (self.export_kept(), Preferences::load(&self.support));
+        let size = match s.resize {
+            Resize::Full => String::new(),
+            Resize::LongestEdge(n) | Resize::ShortestEdge(n) => n.to_string(),
+        };
+        let quality = number(s.jpeg_quality * 100.0, 0, false, Unit::Percent);
+        [size, quality, prefs.string(ARTIST).unwrap_or_default().into(), prefs.string(COPYRIGHT).unwrap_or_default().into()]
+    }
+
+    /// The fields made while the sheet is open, each laid on what the preferences hold unless a hand types in it.
+    pub fn lay_export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.export_sheet.open {
+            return;
+        }
+        if self.export_sheet.fields.is_none() {
+            let holders = [tr("Full Resolution"), "", "", ""];
+            self.export_sheet.fields = Some(std::array::from_fn(|i| {
+                let made = cx.new(|cx| Field::new("", SharedString::from(holders[i].to_string()), window, cx));
+                cx.subscribe(&made, move |this, _f, Committed(text), cx| this.export_typed(i, text, cx)).detach();
+                made
+            }));
+        }
+        let texts = self.export_texts();
+        for (f, text) in self.export_sheet.fields.iter().flatten().zip(texts) {
+            f.update(cx, |f, cx| f.hold(&text, window, cx));
+        }
+    }
+
+    /// A typed field committed: the size, the quality in percent, or the artist and copyright the files carry.
+    fn export_typed(&mut self, i: usize, text: &str, cx: &mut Context<Self>) {
+        let (mut s, t) = (self.export_kept(), text.trim());
+        match TYPED[i] {
+            "size" => {
+                s.resize = match (t.parse::<i64>().ok().filter(|n| *n > 0), s.resize) {
+                    (None, _) => Resize::Full,
+                    (Some(n), Resize::ShortestEdge(_)) => Resize::ShortestEdge(n),
+                    (Some(n), _) => Resize::LongestEdge(n),
+                }
+            }
+            "quality" => {
+                let digits: String = t.chars().filter(|ch| ch.is_ascii_digit() || *ch == '.' || *ch == ',').collect();
+                if let Ok(q) = digits.replace(',', ".").parse::<f64>() {
+                    s.jpeg_quality = (q / 100.0).clamp(QUALITY.0, QUALITY.1);
+                }
+            }
+            key => {
+                let _ = Preferences::load(&self.support).set(if key == "artist" { ARTIST } else { COPYRIGHT }, Value::from(t));
+                return cx.notify();
+            }
+        }
+        self.export_saved(s, cx);
+    }
+
+    /// The settings kept as the person's, a new space laid on every picture shown and the canvas rendered in it.
+    fn export_saved(&mut self, s: oni_export::Settings, cx: &mut Context<Self>) {
+        let _ = Preferences::load(&self.support).set(PREFERENCE_KEY, Value::from(s.raw_value()));
+        let moved = self.renderer.proof.lock().is_ok_and(|mut p| {
+            let moved = p.space != *s.space();
+            if moved {
+                *p = Proof { colour_only: p.colour_only, ..Proof::new(s.space().clone()) };
+            }
+            moved
+        });
+        if moved && self.editing {
+            self.offer();
+        }
+        cx.notify();
+    }
+
+    fn pick_preset(&mut self, i: usize, cx: &mut Context<Self>) {
+        let s = Preset::ALL[i].applied(&self.export_kept());
+        self.export_saved(s, cx);
+    }
+
+    fn pick_format(&mut self, i: usize, cx: &mut Context<Self>) {
+        let mut s = self.export_kept();
+        s.set_format(Format::ALL[i]);
+        self.export_saved(s, cx);
+    }
+
+    fn pick_space(&mut self, i: usize, cx: &mut Context<Self>) {
+        let mut s = self.export_kept();
+        s.set_space(Space::BUILT_IN[i].clone());
+        self.export_saved(s, cx);
+    }
+
+    fn flip_hdr(&mut self, _: usize, cx: &mut Context<Self>) {
+        let mut s = self.export_kept();
+        s.hdr = !s.hdr;
+        self.export_saved(s, cx);
+    }
+
+    fn flip_zip(&mut self, _: usize, cx: &mut Context<Self>) {
+        let mut s = self.export_kept();
+        s.compress_tiff = !s.compress_tiff;
+        self.export_saved(s, cx);
+    }
+
+    /// A choice made by its section's name, or a field typed, for a scripted step.
+    pub fn export_setting(&mut self, name: &str, value: &str, cx: &mut Context<Self>) {
+        if let Some(i) = TYPED.iter().position(|t| *t == name) {
+            return self.export_typed(i, value, cx);
+        }
+        let pick: Pick = match name {
+            "preset" => Studio::pick_preset,
+            "format" => Studio::pick_format,
+            "space" => Studio::pick_space,
+            "hdr" => Studio::flip_hdr,
+            "zip" => Studio::flip_zip,
+            _ => return,
+        };
+        pick(self, value.parse().unwrap_or(0), cx);
+    }
+
+    /// The sheet over the window while it is open.
+    pub fn export_sheet_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let fields = self.export_sheet.fields.as_ref().filter(|_| self.export_sheet.open)?;
+        let s = self.export_kept();
+        let lit = Preset::ALL.iter().position(|p| p.applied(&s) == s).unwrap_or(usize::MAX);
+        let presets = Preset::ALL.map(|p| tr(p.raw_value()).to_string());
+        let formats = Format::ALL.map(|f| tr(f.raw_value()).to_string());
+        let spaces = [tr("sRGB"), tr("P3"), tr("Adobe RGB"), tr("ProPhoto")].map(str::to_string);
+        let format = Format::ALL.iter().position(|f| *f == s.format()).unwrap_or(0);
+        let space = Space::BUILT_IN.iter().position(|x| x == s.space()).unwrap_or(usize::MAX);
+        let field = |i: usize| fields[i].clone().into_any_element();
+        let jpeg = s.format() == Format::Jpeg;
+        let size = section(tr("Size"), field(0), "");
+        let finish = if jpeg {
+            let quality = div().w(px(120.0)).child(fields[1].clone()).into_any_element();
+            let hdr = switch("hdr", tr("Brighter on HDR screens"), s.hdr, Studio::flip_hdr, cx);
+            let said = tr("A gain map lets HDR screens show the lights up to two stops brighter; other screens see this picture. JPEG only; post it uncropped.");
+            [section(tr("Quality"), quality, ""), section(tr("HDR"), hdr, said)]
+        } else {
+            [section(tr("Compression"), switch("zip", tr("ZIP, lossless"), s.compress_tiff, Studio::flip_zip, cx), ""), div().into_any_element()]
+        };
+        let sections = [
+            section(tr("Presets"), segments("preset", &presets, lit, Studio::pick_preset, cx), ""),
+            section(tr("Format"), segments("format", &formats, format, Studio::pick_format, cx), ""),
+            section(tr("Colour space"), segments("space", &spaces, space, Studio::pick_space, cx), tr("Shared by the canvas and the export.")),
+            size,
+        ];
+        let people = div().flex().gap(px(theme::SPACE_SM)).child(div().flex_1().child(section(tr("Artist"), field(2), ""))).child(div().flex_1().child(section(tr("Copyright"), field(3), "")));
+        let key = |id: &'static str, label: &str, lit: bool| {
+            let d = div().id(id).h(px(28.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).font_weight(FontWeight::SEMIBOLD).cursor_pointer();
+            d.bg(c(if lit { theme::ACCENT } else { theme::KEYCAP })).child(label.to_string())
+        };
+        let cancel = key("export-cancel", tr("Cancel"), false).on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx)));
+        let go = key("export-go", tr("Export"), true).on_click(cx.listener(|this, _e, window, cx| {
+            this.toggle_export_sheet(cx);
+            this.export(window, cx);
+        }));
+        let foot = div().flex().justify_end().gap(px(theme::SPACE_SM)).child(cancel).child(go);
+        let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).child(tr("Export").to_string());
+        let card = div().id("export-card").w(px(560.0)).max_h_full().overflow_y_scroll().flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_MD));
+        let card = card.rounded(theme::radius_card()).bg(c(theme::PANEL)).border_1().border_color(c(theme::SEPARATOR));
+        let card = card.on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation()).child(title).children(sections).children(finish).child(people).child(foot);
+        let veil = div().id("export-veil").absolute().inset_0().flex().items_center().justify_center().p(px(theme::SPACE_MD)).bg(c(theme::VEIL));
+        Some(veil.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx))).child(card).into_any_element())
+    }
+}

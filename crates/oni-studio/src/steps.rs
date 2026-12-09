@@ -100,6 +100,8 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let focus = studio.update(cx, |s, cx| s.info_field(&which).map(|f| f.read(cx).focus_handle(cx))).ok().flatten();
                 crate::menus::stroke("", focus, cx);
             }
+            Step::ExportSheet => drop(studio.update(cx, |s, cx| s.toggle_export_sheet(cx))),
+            Step::ExportSet(name, value) => drop(studio.update(cx, |s, cx| s.export_setting(&name, &value, cx))),
             Step::Stroke(key) => crate::menus::stroke(&key, None, cx),
             Step::Info(which, text) => drop(studio.update(cx, |s, cx| s.type_info(&which, &text, cx))),
             Step::Pin => drop(studio.update(cx, |s, cx| s.keep_version(cx))),
