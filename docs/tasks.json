@@ -18162,5 +18162,19 @@
     "status": "done",
     "title": "Studio flows: a slide roll laid on one window, a lens correction, no two flows in one folder",
     "detail": "Ported from the Slint window checks slides and lens: a slide opens unprepared, then Prepare lays one window on its roll, every slide on its gains at rest, no roll reference, on ONI Flat, its twin the hand's gains it opened on; a digital photo's lens correction renders and is kept, a negative showing no lens. Two flows had shared one temporary folder by name, so a run could fail them by chance: a flow's folder now refuses a name another flow took."
+  },
+  {
+    "id": 5521,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a roll its photos name keeps its name and takes the stock picked in Prepare",
+    "detail": "The studio's Prepare marked the photos' folder a roll named after it whatever they named, so photos already naming a roll of their own were split from it and the stock picked never reached them. The measure now lands on the roll as the gallery reads it, the Slint app's rule: the folder's own roll; else the film every photo names, which takes the stock picked on each photo, its dyes where the stock changed, no folder marked; else the folder marked a roll on that stock."
+  },
+  {
+    "id": 5522,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: a notched slider's keys, the stock picked in Prepare",
+    "detail": "Ported from the Slint window checks notched_sliders and prepare_named_roll: on a digital photo, + and − move the shooting exposure one notch each and a number typed lands on the nearest notch, never between; a roll its photos name takes the stock picked on each photo and marks no folder, its twin a folder of photos naming none marked a roll on that stock."
   }
 ]

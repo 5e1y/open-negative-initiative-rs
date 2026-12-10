@@ -168,3 +168,39 @@ fn a_lens_correction_on_a_digital_photo_is_kept_and_rendered_and_a_negative_show
     common::run(&negative, &["wait 2000", "edit", "until shown 4000", "state opened"], &[]);
     assert!(!shows(&negative, "opened"), "twin: a negative shows no lens");
 }
+
+#[test]
+fn a_notched_slider_s_keys_move_one_notch_and_a_number_typed_lands_on_the_nearest() {
+    let root = Root::new("notches");
+    digital_roll(&root, &["A.tif"]);
+    let steps = [
+        "wait 2000",
+        "prepare digital",
+        "wait 1500",
+        "edit",
+        "until shown 4000",
+        "wait 600",
+        "state rest",
+        "click key-film.exposure-+ 0.5 0.5",
+        "wait 400",
+        "state up",
+        "click key-film.exposure-− 0.5 0.5",
+        "wait 300",
+        "click key-film.exposure-− 0.5 0.5",
+        "wait 400",
+        "state down",
+        "value film.exposure 0.4",
+        "wait 400",
+        "state typed",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let levels = oni_settings::effect_levels::exposure();
+    let at = |n: &str| number(&root.state(n)["values"]["film.exposure"]) as f32;
+    let notch = |v: f32| levels.iter().position(|l| (l - v).abs() < 1e-5);
+    let rest = notch(at("rest")).expect("the rest is a notch");
+    assert_eq!(notch(at("up")), Some(rest + 1), "+ moves one notch up: {}", at("up"));
+    assert_eq!(notch(at("down")), Some(rest - 1), "two − move two notches down: {}", at("down"));
+    assert_eq!(at("typed"), levels[oni_settings::effect_levels::nearest(&levels, 0.4)], "a number typed lands on the nearest notch");
+    assert_ne!(at("typed"), 0.4, "twin: never between two notches");
+}

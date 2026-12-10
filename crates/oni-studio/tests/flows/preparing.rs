@@ -1,5 +1,5 @@
-//! A roll of negatives refused by the editor until prepared, its window laid, its base skipped; a slide opened
-//! unprepared, then its roll laid on one window, its gains at rest, on ONI Flat.
+//! A roll of negatives refused by the editor until prepared, its window laid, its base skipped, its stock landed on
+//! the roll its photos or its folder name; a slide opened unprepared, then laid on one window, its gains at rest, on ONI Flat.
 
 use crate::common::{self, Root, number};
 
@@ -202,4 +202,33 @@ fn a_slide_opens_unprepared_and_its_roll_lays_one_window_its_gains_at_rest_on_on
         assert_eq!(s.geometry.measure_window, window, "{}: one window for the roll", f.display());
         assert!(s.print_paper.is_none(), "{}: on ONI Flat", f.display());
     }
+}
+
+#[test]
+fn the_stock_picked_in_prepare_lands_on_the_photos_a_roll_they_name_and_on_a_folder_s_roll() {
+    use oni_settings::{Film, PipelineSettings, sidecar};
+    const STOCK: &str = "kodak-portra400";
+    let prepared = |name: &str, named: bool| {
+        let root = Root::new(name);
+        let frames: Vec<_> = ["A.tif", "B.tif"].iter().map(|n| root.scans().join(n)).collect();
+        let film = Film::new("Holiday");
+        for (i, f) in frames.iter().enumerate() {
+            oni_fixtures::tiff::graded_tiff(f, 96, 64, 0.9 - 0.1 * i as f32);
+            if named {
+                let s = PipelineSettings { film: Some(film.clone()), ..PipelineSettings::default() };
+                sidecar::write(&s, f, sidecar::WriteOptions::default()).unwrap();
+            }
+        }
+        let steps = ["wait 2000", &format!("stock {STOCK}"), "wait 300", "prepare negative", "wait 600", "prepare negative", "until prepared 30000"];
+        common::run(&root, &steps, &[]);
+        let folder = oni_library::folders::roll(&oni_library::paths::canonical(&root.scans()));
+        (frames.iter().map(|f| common::sidecar(f).film).collect::<Vec<_>>(), folder, film)
+    };
+    let (films, folder, film) = prepared("prepare-named-roll", true);
+    assert!(folder.is_none(), "a roll its photos name marks no folder: {folder:?}");
+    assert!(films.iter().all(|f| f.as_ref().is_some_and(|f| f.id == film.id && f.stock.as_deref() == Some(STOCK))), "each photo keeps its roll and names the stock: {films:?}");
+
+    let (films, folder, _) = prepared("prepare-folder-roll", false);
+    assert_eq!(folder.and_then(|f| f.stock).as_deref(), Some(STOCK), "twin: a folder of photos naming none is marked a roll on the stock");
+    assert!(films.iter().all(Option::is_none), "and its photos name no roll of their own: {films:?}");
 }

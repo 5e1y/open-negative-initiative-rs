@@ -262,9 +262,13 @@ impl Studio {
             Heard::Ended(ended) => {
                 self.prepare.progress = None;
                 match ended.written.filter(|w| !w.is_empty()) {
-                    Some(written) => {
+                    Some(mut written) => {
                         self.prepare.placing = None;
-                        let landed = self.store.land_roll(&written, self.marker(), None).unwrap_or(0);
+                        let (marker, beside) = self.roll_landing();
+                        if let Some((_, lay)) = &beside {
+                            written.iter_mut().for_each(|(_, _, now)| *now = lay(now));
+                        }
+                        let landed = self.store.land_roll(&written, marker, beside).unwrap_or(0);
                         self.passes_landed();
                         self.journal_note(oni_library::journal::Kind::Measured, None, 0, landed as u32);
                         self.roll_landed(cx);
@@ -279,13 +283,27 @@ impl Studio {
         }
     }
 
-    /// The folder marked a roll on the stock picked, as the app marks a folder it measures.
-    fn marker(&self) -> Option<oni_library::history::Marker> {
-        let folder = self.paths.first().map(|p| oni_library::paths::parent(p))?;
+    /// The roll the measure lands on, as the gallery reads it: its folder's own; else the film every photo names, which
+    /// takes the stock picked on each photo, no folder marked; else its folder marked a roll on that stock.
+    fn roll_landing(&self) -> (Option<oni_library::history::Marker>, Option<oni_core::store::roll::Beside>) {
+        let Some(folder) = self.paths.first().map(|p| oni_library::paths::parent(p)) else { return (None, None) };
         let before = oni_library::folders::roll(&folder);
+        let stock = self.prepare.stock_or_default();
+        if let Some(film) = before.is_none().then(|| named_film(&self.paths)).flatten() {
+            let Some(stock) = stock else { return (None, None) };
+            let dyes = (film.stock.as_deref() != Some(&stock)).then(|| stock.clone());
+            let film = oni_settings::Film { stock: Some(stock), ..film };
+            let lay = move |s: &oni_settings::PipelineSettings| {
+                let mut s = s.clone();
+                s.film = Some(film.clone());
+                oni_engine::prepare::dyed(&mut s, dyes.as_deref());
+                s
+            };
+            return (None, Some((self.paths.clone(), Arc::new(lay))));
+        }
         let mut film = before.clone().unwrap_or_else(|| oni_settings::Film::new(&oni_library::paths::name(&folder)));
-        film.stock = self.prepare.stock_or_default().or(film.stock);
-        Some(oni_library::history::Marker { folder, before, after: Some(film) })
+        film.stock = stock.or(film.stock);
+        (Some(oni_library::history::Marker { folder, before, after: Some(film) }), None)
     }
 
     /// The roll landed: the tiles drawn again, and the editor on its first frame, whose film base it waits on; Settings
@@ -303,6 +321,17 @@ impl Studio {
         self.selected = if whole { prepared } else { BTreeSet::from([self.index]) };
         self.edit(cx);
     }
+}
+
+/// The film every photo at `paths` names in its sidecar, when they all name one.
+fn named_film(paths: &[String]) -> Option<oni_settings::Film> {
+    let film = |p: &String| {
+        let path = std::path::Path::new(p);
+        oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path)).ok().and_then(|l| l.settings.film)
+    };
+    let films: Vec<_> = paths.iter().map(film).collect();
+    let first = films.first().cloned().flatten()?;
+    films.iter().all(|f| f.as_ref().is_some_and(|f| f.id == first.id)).then_some(first)
 }
 
 #[cfg(test)]
