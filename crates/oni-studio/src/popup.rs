@@ -3,7 +3,7 @@
 
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, Pixels, Point, SharedString, Window, anchored, deferred, div, point, prelude::*};
+use gpui::{AnyElement, Context, MouseDownEvent, Pixels, Point, SharedString, Window, anchored, deferred, div, point, prelude::*};
 use crate::theme::px;
 use oni_engine::platform::{self, Platform};
 use oni_i18n::tr;
@@ -63,6 +63,17 @@ impl Studio {
     /// A tile's menu, on the selection: a tile outside it is selected alone first, as the Finder does. Its sections:
     /// the look, the roll and projects, the files, Reset, the ONI Trash last; in the ONI Trash, Restore and the Finder.
     pub fn tile_menu(&mut self, i: usize, at: Point<Pixels>, cx: &mut Context<Self>) {
+        self.cell_menu(i, at, true, cx);
+    }
+
+    /// A right click on the canvas: the open photo's menu, on the photos selected with it, Edit left out.
+    pub fn canvas_menu(&mut self, e: &MouseDownEvent, _w: &mut Window, cx: &mut Context<Self>) {
+        cx.stop_propagation();
+        self.cell_menu(self.index, e.position, false, cx);
+    }
+
+    /// A photo's menu on the selection holding it, or on it alone; Edit offered from the gallery.
+    fn cell_menu(&mut self, i: usize, at: Point<Pixels>, edit: bool, cx: &mut Context<Self>) {
         if !self.selected.contains(&i) {
             self.selected = [i].into();
             self.index = i;
@@ -75,7 +86,11 @@ impl Studio {
             self.popup = Some(Popup { at, lines: vec![(restore, Act::Restore), (reveal.into(), Act::Reveal)], rules: vec![1], ticked: Vec::new() });
             return cx.notify();
         }
-        let (mut lines, mut rules): (Vec<(SharedString, Act)>, Vec<usize>) = (vec![(tr("Edit").into(), Act::Edit)], vec![1]);
+        let (mut lines, mut rules): (Vec<(SharedString, Act)>, Vec<usize>) = (Vec::new(), Vec::new());
+        if edit {
+            lines.push((tr("Edit").into(), Act::Edit));
+            rules.push(1);
+        }
         if n == 1 {
             lines.push((tr("Copy Settings…").into(), Act::Copy));
         }
@@ -194,6 +209,7 @@ impl Studio {
         let at = point(px(120.0), px(120.0));
         match what {
             "tile" => arg.parse().into_iter().for_each(|i| self.tile_menu(i, at, cx)),
+            "canvas" => self.cell_menu(self.index, at, false, cx),
             "folder" => self.folder_named(arg).into_iter().for_each(|p| self.folder_menu(p, at, cx)),
             "presets" => self.preset_menu(at, cx),
             "filter" => self.filter_menu(at, cx),

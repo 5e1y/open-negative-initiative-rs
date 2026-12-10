@@ -77,7 +77,7 @@ impl Studio {
             .flex_1()
             .min_h_0()
             .when(self.armed.is_some(), |d| d.cursor_crosshair())
-            .on_mouse_down(MouseButton::Left, cx.listener(Studio::canvas_down))
+            .on_mouse_down(MouseButton::Left, cx.listener(Studio::canvas_down)).on_mouse_down(MouseButton::Right, cx.listener(Studio::canvas_menu))
             .on_mouse_move(cx.listener(Studio::canvas_move))
             .on_mouse_up(MouseButton::Left, cx.listener(Studio::canvas_up))
             .on_scroll(cx.listener(Studio::canvas_scroll))

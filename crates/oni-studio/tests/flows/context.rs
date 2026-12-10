@@ -1,4 +1,5 @@
-//! The menus a right click lays: a tile's on the selection, a library folder's on its row, Escape or a line closing it.
+//! The menus a right click lays: a tile's on the selection, the open photo's on the canvas, a library folder's on its row,
+//! Escape or a line closing it.
 
 use crate::common::{self, Root};
 
@@ -18,6 +19,18 @@ fn a_tile_s_menu_acts_on_the_tile_and_escape_closes_it() {
     let trashed = root.state("trashed");
     assert_eq!(trashed["trashed"], serde_json::json!(["B.tif"]), "its last line sends the tile it was asked on to the ONI Trash");
     assert!(trashed["popup"].is_null(), "a line chosen closes the menu");
+}
+
+#[test]
+fn the_canvas_s_menu_is_the_open_photo_s_without_edit() {
+    let root = Root::new("canvas-menu");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let steps = ["wait 2000", "select 0", "edit", "until shown 20000", "context canvas", "state menu", "context pick 8", "wait 1200", "state trashed"];
+    common::run(&root, &steps, &[]);
+    let lines: Vec<String> = root.state("menu")["popup"].as_array().unwrap().iter().filter_map(|l| l.as_str().map(str::to_string)).collect();
+    assert_eq!(lines.first().map(String::as_str), Some("Copy Settings…"), "the photo shown is not offered to Edit again: {lines:?}");
+    assert_eq!(lines.last().map(String::as_str), Some("Move to ONI Trash"), "twin: the rest of the photo's menu is there");
+    assert_eq!(root.state("trashed")["trashed"], serde_json::json!(["A.tif"]), "its lines act on the photo shown\n{}", root.said());
 }
 
 #[test]
