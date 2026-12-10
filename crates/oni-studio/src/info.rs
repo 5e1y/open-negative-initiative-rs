@@ -71,7 +71,7 @@ fn spelled([month, day, year]: [&str; 3]) -> Option<Date> {
 
 impl Studio {
     fn folder(&self) -> String {
-        folders::parent(&self.paths[0])
+        self.roll_folder()
     }
 
     /// The folder's photos the gallery shows, those in the ONI Trash left out.
@@ -116,7 +116,7 @@ impl Studio {
     pub fn lay_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let folder = self.folder();
         if self.sides.info.as_ref().is_none_or(|i| i.folder != folder) {
-            let first = Path::new(&self.paths[0]);
+            let first = Path::new(self.paths.iter().find(|p| folders::parent(p) == folder).unwrap_or(&self.paths[0]));
             let captured = oni_library::relink::stamp(first).and_then(|s| s.captured_at);
             let mode = oni_settings::sidecar::read(first, oni_decode::decodes_via_mosaic(first)).ok().map(|l| l.settings.mode);
             let mut field = |placeholder: &'static str, writes: Writes, cx: &mut Context<Self>| {

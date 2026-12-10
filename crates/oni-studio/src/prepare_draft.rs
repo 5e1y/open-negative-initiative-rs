@@ -92,7 +92,7 @@ impl Studio {
     }
 
     fn queue_draft(&self, draft: Option<Draft>, cx: &mut Context<Self>) {
-        let Some(folder) = self.paths.first().map(|p| PathBuf::from(paths::parent(p))) else { return };
+        let Some(folder) = Some(self.roll_folder()).filter(|f| !f.is_empty()).map(PathBuf::from) else { return };
         let names: Vec<String> = self.roll_frames().iter().map(|f| paths::name(f)).collect();
         let n = names.len() as u64;
         let (said, heard) = futures::channel::oneshot::channel();

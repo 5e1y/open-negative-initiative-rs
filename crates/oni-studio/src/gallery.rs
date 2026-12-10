@@ -1,7 +1,7 @@
 //! The gallery: the roll's photos as tiles, each its sidecar developed as every gallery of ONI draws it
 //! (`oni_engine::thumbnails::drawn`), on an engine apart from the canvas's and kept in the support folder.
 
-use crate::{ds, eyes};
+use crate::eyes;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{Context, IntoElement, Modifiers, MouseButton, MouseDownEvent, ObjectFit, ParentElement, RenderImage, SharedString, Styled, StyledImage, Window, div, img, prelude::*};
@@ -125,7 +125,7 @@ impl Studio {
     /// The tiles in rows of `columns`, the selected ones ringed; a double click opens one.
     pub fn gallery(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement {
         let m = Metrics::GALLERY;
-        let column = (!self.unprepared.is_empty() || self.prepare.asked) && self.projects.showing.is_none();
+        let column = (self.roll_waits() || self.prepare.asked) && self.projects.showing.is_none();
         let kit = self.selected.is_empty() && !column && (self.kit_asked || self.paths.is_empty());
         let info = match () {
             _ if kit => Some(self.kit_column(cx)),
@@ -135,61 +135,66 @@ impl Studio {
         };
         let right = if column || info.is_some() { theme::PANEL_WIDTH } else { 0.0 };
         let width = f32::from(window.viewport_size().width) - theme::LIBRARY_WIDTH - right;
-        let shown = self.shown();
-        let layout = oni_engine::gallery::Layout::new(&[(String::new(), String::new(), shown.len())], self.columns, width, m);
+        let bands = self.gallery_bands(&self.shown());
+        let counts: Vec<(String, String, usize)> = bands.iter().map(|(t, c, b)| (t.clone(), c.clone(), b.len())).collect();
+        let layout = oni_engine::gallery::Layout::new(&counts, self.columns, width, m);
         // Whole points, rounded down so a row never passes the width the layout shared out.
         let (w, h) = (layout.tile.0.floor(), layout.tile.1.round());
-        let mut grid = div().flex().flex_wrap().gap(px(m.gutter)).px(px(m.margin)).pb(px(m.padding));
-        for i in shown {
-            let path = &self.paths[i];
-            let carried = self.carried(i);
-            let picked = self.selected.contains(&i);
-            let mut tile = div()
-                .id(SharedString::from(format!("tile-{i}")))
-                .w(px(w))
-                .h(px(h))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::radius_card())
-                .bg(c(theme::TILE))
-                .overflow_hidden()
-                .cursor_pointer()
-                .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
-                    cx.stop_propagation();
-                    let plain = e.modifiers == Modifiers::default();
-                    if e.modifiers.control {
-                        this.tile_menu(i, e.position, cx)
-                    } else if !this.press_kept(i, e.click_count, plain) {
-                        this.pick(i, e.click_count, e.modifiers, cx)
-                    }
-                }))
-                .on_mouse_up(MouseButton::Left, cx.listener(move |this, _e, _w, cx| this.released(i, cx)))
-                .on_drag(crate::tile_drag::Dragged(i), move |_d, _at, _w, cx| cx.new(|_| crate::tile_drag::Badge(carried)))
-                .child(crate::geom::probe(format!("tile-{i}")))
-                .on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
-                    cx.stop_propagation();
-                    this.tile_menu(i, e.position, cx);
-                }));
-            if let Some(t) = self.tiles.get(path) {
-                tile = tile.child(img(t.clone()).size_full().object_fit(ObjectFit::Contain));
+        let mut sections = Vec::new();
+        for (title, trail, shown) in bands {
+            let mut grid = div().flex().flex_wrap().gap(px(m.gutter)).px(px(m.margin)).pb(px(m.padding));
+            for i in shown {
+                let path = &self.paths[i];
+                let carried = self.carried(i);
+                let picked = self.selected.contains(&i);
+                let mut tile = div()
+                    .id(SharedString::from(format!("tile-{i}")))
+                    .w(px(w))
+                    .h(px(h))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(theme::radius_card())
+                    .bg(c(theme::TILE))
+                    .overflow_hidden()
+                    .cursor_pointer()
+                    .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
+                        cx.stop_propagation();
+                        let plain = e.modifiers == Modifiers::default();
+                        if e.modifiers.control {
+                            this.tile_menu(i, e.position, cx)
+                        } else if !this.press_kept(i, e.click_count, plain) {
+                            this.pick(i, e.click_count, e.modifiers, cx)
+                        }
+                    }))
+                    .on_mouse_up(MouseButton::Left, cx.listener(move |this, _e, _w, cx| this.released(i, cx)))
+                    .on_drag(crate::tile_drag::Dragged(i), move |_d, _at, _w, cx| cx.new(|_| crate::tile_drag::Badge(carried)))
+                    .child(crate::geom::probe(format!("tile-{i}")))
+                    .on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
+                        cx.stop_propagation();
+                        this.tile_menu(i, e.position, cx);
+                    }));
+                if let Some(t) = self.tiles.get(path) {
+                    tile = tile.child(img(t.clone()).size_full().object_fit(ObjectFit::Contain));
+                }
+                let group = SharedString::from(format!("tile-group-{i}"));
+                let badge = self.medals.get(path).copied().and_then(|m| crate::medals::badge(m, group.clone()));
+                let keys = (!self.trash_open).then(|| self.tile_keys(i, group.clone(), cx));
+                tile = tile.relative().group(group).children(badge).children(keys);
+                if picked {
+                    let inner = div().absolute().inset(px(2.0)).rounded(px(10.0)).border_1().border_color(c(theme::SCRIM));
+                    tile = tile.child(div().absolute().inset_0().rounded(theme::radius_card()).border_2().border_color(c(theme::SELECTED)).child(inner));
+                }
+                grid = grid.child(tile);
             }
-            let group = SharedString::from(format!("tile-group-{i}"));
-            let badge = self.medals.get(path).copied().and_then(|m| crate::medals::badge(m, group.clone()));
-            let keys = (!self.trash_open).then(|| self.tile_keys(i, group.clone(), cx));
-            tile = tile.relative().group(group).children(badge).children(keys);
-            if picked {
-                let inner = div().absolute().inset(px(2.0)).rounded(px(10.0)).border_1().border_color(c(theme::SCRIM));
-                tile = tile.child(div().absolute().inset_0().rounded(theme::radius_card()).border_2().border_color(c(theme::SELECTED)).child(inner));
-            }
-            grid = grid.child(tile);
+            sections.push(self.band_heading(title, trail, m).into_any_element());
+            sections.push(grid.into_any_element());
         }
         let tiles = match self.prepare.placing {
             Some(_) => self.window_card(cx),
             None => {
                 // A press on the ground between the tiles picks none, and the Kit takes the roll's column.
-                let heading = div().h(px(m.header)).mb(px(m.gutter)).mx(px(m.margin)).flex().items_end().child(ds::title(self.gallery_title()));
-                let scroll = div().id("gallery").relative().size_full().pt(px(m.padding)).overflow_y_scroll().child(crate::geom::probe("gallery")).child(heading).child(grid);
+                let scroll = div().id("gallery").relative().size_full().pt(px(m.padding)).overflow_y_scroll().child(crate::geom::probe("gallery")).children(sections);
                 let scroll = scroll.on_mouse_down(MouseButton::Left, cx.listener(|this, _e, _w, cx| {
                     this.selected.clear();
                     this.kit_asked = true;

@@ -65,13 +65,19 @@ impl Studio {
 
     /// The library's heading, then its folders, each under the one it lies in.
     fn nav_rows(&self, nav: &crate::navigator::Nav, cx: &Context<Self>) -> Vec<AnyElement> {
+        let computer = oni_library::navigator::Computer::system();
+        // Two of the library's folders named alike carry the folders above them.
+        let trails = oni_library::navigator::trails(&nav.library.by_name());
         nav.rows.iter().enumerate().map(|(i, (path, depth))| {
             if let Some((_, field)) = nav.renaming.as_ref().filter(|(p, _)| p == path) {
                 return div().pl(px(theme::SPACE_XS + STEP * *depth as f32)).child(field.clone()).into_any_element();
             }
             let heading = is_heading(path);
             let open = if heading { !nav.model.folded.contains(LIBRARY_ROW) } else { nav.model.unfolded.contains(path) };
-            let empty = nav.model.listings.get(path).is_some_and(Vec::is_empty);
+            let facts = nav.facts.get(path);
+            let away = crate::tree_states::row_words(crate::tree_states::presence(path, facts, self.sides.mounted.as_deref(), &computer), path, &computer);
+            // Out of reach, it promises no folder inside.
+            let empty = away.is_some() || nav.model.listings.get(path).is_some_and(Vec::is_empty);
             let picked = nav.model.selected.as_deref() == Some(path.as_str()) && !heading && self.on_a_roll();
             let (fold, click, asked) = (path.clone(), path.clone(), path.clone());
             let chevron = div().id(SharedString::from(format!("nav-fold-{i}"))).w(px(10.0)).flex_none().when(!empty, |d| d.child(ds::fold_mark(open)));
@@ -86,10 +92,24 @@ impl Studio {
                 return row.child(chevron).child(words).on_click(cx.listener(move |this, _e, _w, cx| this.nav_clicked(&click, cx))).into_any_element();
             }
             let name = div().flex_1().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(paths::name(path));
-            row(id, *depth, picked)
-                .child(chevron)
-                .child(glyph(if picked { "folder-open" } else { "folder" }))
+            let trail = trails.get(path).filter(|_| *depth == 0).map(|t| div().flex_none().text_color(c(theme::TEXT_TERTIARY)).child(t.clone()));
+            let canister = facts.and_then(|f| f.roll).filter(|_| away.is_none()).and_then(crate::canisters::of);
+            let mark = match canister {
+                Some(art) => div().w(px(22.0)).h(px(theme::ICON)).flex_none().child(img(art).size_full().object_fit(ObjectFit::Contain)),
+                None => glyph(if picked { "folder-open" } else { "folder" }),
+            };
+            let (caption, help) = away.map_or((None, None), |(caption, help)| (Some(caption), Some(help)));
+            let caption = caption.map(|w| div().flex_none().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(w));
+            let row = row(id, *depth, picked).when(help.is_some(), |r| r.text_color(c(theme::TEXT_TERTIARY)));
+            let row = match help {
+                Some(help) => ds::Told::told(row, help),
+                None => row,
+            };
+            row.child(chevron)
+                .child(mark)
                 .child(name)
+                .children(trail)
+                .children(caption)
                 .on_click(cx.listener(move |this, _e, _w, cx| this.nav_clicked(&click, cx)))
                 .on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.folder_menu(asked.clone(), e.position, cx)))
                 .into_any_element()

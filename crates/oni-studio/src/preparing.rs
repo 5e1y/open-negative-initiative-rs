@@ -206,6 +206,7 @@ impl Studio {
         if self.prepare.progress.is_some() {
             return;
         }
+        self.narrow_to_roll(cx);
         let frames = self.roll_frames();
         let film = self.prepare.film;
         if film == ConversionMode::Digital {
@@ -279,7 +280,7 @@ impl Studio {
     /// The roll the measure lands on, as the gallery reads it: its folder's own; else the film every photo names, which
     /// takes the stock picked on each photo, no folder marked; else its folder marked a roll on that stock.
     fn roll_landing(&self) -> (Option<oni_library::history::Marker>, Option<oni_core::store::roll::Beside>) {
-        let Some(folder) = self.paths.first().map(|p| oni_library::paths::parent(p)) else { return (None, None) };
+        let Some(folder) = Some(self.roll_folder()).filter(|f| !f.is_empty()) else { return (None, None) };
         let before = oni_library::folders::roll(&folder);
         let stock = self.prepare.stock_or_default();
         if let Some(film) = before.is_none().then(|| named_film(&self.paths)).flatten() {

@@ -134,22 +134,22 @@ fn folds(preferences: &oni_engine::preferences::Preferences) -> std::collections
 }
 
 /// The folder a launch shows: the one it is handed, else the one opened last, while either lists a photo.
-fn opened(preferences: &oni_engine::preferences::Preferences) -> Option<(PathBuf, Vec<String>)> {
+fn opened(preferences: &oni_engine::preferences::Preferences) -> Option<(PathBuf, crate::bands::Listed)> {
     let named = std::env::args_os().nth(1).map(PathBuf::from);
     let last = preferences.string(oni_engine::preferences::OPENED_FOLDER).map(PathBuf::from);
-    named.into_iter().chain(last).map(|f| (f.clone(), crate::folder::photos(&f))).find(|(_, p)| !p.is_empty())
+    named.into_iter().chain(last).map(|f| (f.clone(), crate::bands::listed(&f))).find(|(_, p)| !p.0.is_empty())
 }
 
 /// A folder picked in the system's panel, asked again while the one picked holds no photo; dismissed, the app ends.
-fn ask_first(cx: &mut App, start: impl FnOnce(&mut App, PathBuf, Vec<String>) + 'static) {
+fn ask_first(cx: &mut App, start: impl FnOnce(&mut App, PathBuf, crate::bands::Listed) + 'static) {
     let options = gpui::PathPromptOptions { files: false, directories: true, multiple: false, prompt: Some(oni_i18n::tr("Open").into()) };
     let picked = cx.prompt_for_paths(options);
     cx.spawn(async move |cx| {
         let folder = picked.await.ok().and_then(Result::ok).flatten().and_then(|p| p.into_iter().next());
         cx.update(|cx| match folder {
             None => cx.quit(),
-            Some(f) => match crate::folder::photos(&f) {
-                p if p.is_empty() => ask_first(cx, start),
+            Some(f) => match crate::bands::listed(&f) {
+                p if p.0.is_empty() => ask_first(cx, start),
                 p => start(cx, f, p),
             },
         });
@@ -175,7 +175,7 @@ pub fn run() {
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
     let shown = opened(&preferences);
 
-    let start = move |cx: &mut App, folder: PathBuf, paths: Vec<String>| {
+    let start = move |cx: &mut App, folder: PathBuf, (paths, bands): crate::bands::Listed| {
         let _ = oni_engine::preferences::Preferences::load(&support).set(oni_engine::preferences::OPENED_FOLDER, folder.to_string_lossy().into());
         let unprepared = crate::preparing::unprepared(&paths);
         let (landed_tx, mut landed_rx) = futures::channel::mpsc::unbounded();
@@ -312,7 +312,7 @@ pub fn run() {
                     drawer,
                     sheet,
                     sheet_frames: Default::default(),
-                    sides: Default::default(),
+                    sides: crate::navigator::Sides { bands, ..Default::default() },
                     columns: oni_engine::gallery::kept_columns(&preferences),
                     armed: None,
                     changes: 0,

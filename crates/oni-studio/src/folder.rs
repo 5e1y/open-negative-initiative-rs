@@ -20,30 +20,55 @@ impl Studio {
         .detach();
     }
 
-    /// `folder`'s photos in the gallery, none selected but the first; refused while a Prepare or an export runs.
+    /// `folder`'s photos in the gallery, none selected but the first, a folder of rolls surveyed off this thread; refused
+    /// while a Prepare or an export runs.
     pub fn open_folder(&mut self, folder: &Path, cx: &mut Context<Self>) {
         if self.prepare.progress.is_some() || self.exporting.is_some() {
             return;
         }
-        let listed = crate::folder::photos(folder);
-        if listed.is_empty() {
-            let missing = || oni_i18n::tr!("Not found: {path}", path = oni_i18n::named(&folder.to_string_lossy()));
-            self.notice = Some(if folder.is_dir() { tr("No Photo Recognised").to_string() } else { missing() });
-            return cx.notify();
+        let own = crate::folder::photos(folder);
+        if !own.is_empty() {
+            return self.lay_folder(folder, (own, None), cx);
         }
+        let (asked, read) = (folder.to_path_buf(), cx.background_executor().spawn({
+            let folder = folder.to_path_buf();
+            async move {
+                let listed = crate::bands::listed(&folder);
+                let unshown = listed.0.is_empty().then(|| crate::tree_states::unshown(&folder, &oni_library::navigator::Computer::system()));
+                (listed, unshown)
+            }
+        }));
+        cx.spawn(async move |this, cx| {
+            let (listed, unshown) = read.await;
+            let _ = this.update(cx, |this, cx| match unshown {
+                Some(said) => {
+                    this.notice = Some(said);
+                    cx.notify();
+                }
+                None => this.lay_folder(&asked, listed, cx),
+            });
+        })
+        .detach();
+    }
+
+    /// The photos `listed` under `folder` laid in the gallery in place of the ones shown.
+    fn lay_folder(&mut self, folder: &Path, (listed, bands): crate::bands::Listed, cx: &mut Context<Self>) {
         let _ = oni_engine::preferences::Preferences::load(&self.support).set(oni_engine::preferences::OPENED_FOLDER, folder.to_string_lossy().into());
         self.back(cx);
         self.flush(cx);
         self.store.close();
         self.store.forget_measured();
         self.paths = listed;
+        self.sides.bands = bands;
         self.projects.showing = None;
         self.store.set_archive_paths(self.paths.clone());
         (self.index, self.selected, self.filter) = (0, BTreeSet::from([0]), Default::default());
         (self.prepare, self.roll, self.trash_open) = (Default::default(), None, false);
         self.drop_tiles(cx);
         self.read_folder();
-        self.resume_draft(cx);
+        if self.sides.bands.is_none() {
+            self.resume_draft(cx);
+        }
         self.ask_tree_tiles();
         self.index_shown(cx);
         self.dng_folder_read(cx);

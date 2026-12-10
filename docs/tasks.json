@@ -18526,5 +18526,12 @@
     "status": "done",
     "title": "Studio: the Scan Profile's Read as, a registry parameter",
     "detail": "A file naming no colour profile is offered Scan Profile's Read as on the Roll tab, folded at first, as the app's: sRGB, Linear or Display P3, a grey file sRGB or Linear, sRGB writing no encoding as it lays nothing; its block's reset reads it as sRGB again. It is a registry parameter (oni-params: a Choice on the decode's own step, Formula::Decode), shown from what the open photo's decode found, which a render's landing hands the panel through Prefs; a choice its block clears counts as moved off its rest; a choice of three options or fewer, ungrouped, is laid as segments. The landing's hand-offs to the panel (loupe, levels, profile) are one call. Checks: the parameter's options, rest and reset with a twin; a flow where a plain TIFF keeps Linear chosen (twin: a LinearRaw file is offered none)."
+  },
+  {
+    "id": 5573,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: a folder of rolls in the gallery, and the library tree's states",
+    "detail": "A folder holding no photo of its own lays every roll under it in the gallery, as the app's archive: surveyed off the interface thread (oni_library::roots, folders::groups), each roll under a heading naming the folders above it, a launch reopening it as well. A roll's own steps act on the roll of the photo shown: the Info column, the Prepare column shown while that roll waits, and PREPARE ROLL, which opens that roll alone with its choices kept, so a Prepare measures one roll. The library's rows show a roll's canister, a folder out of reach greyed with its caption (disk not connected, access denied, not found) and its help, no chevron, and two folders named alike their trail; a disk mounted lists the refused folders again; the folds are kept across launches (navigatorFoldedSections, navigatorUnfolded). A folder clicked that shows nothing says why. Checks: the bands' unit test with its twin; flows for the bands and a Prepare on one roll (twin: the other roll untouched), and for the rows' states and folds kept across launches (twins: a folder of rolls is no roll, folded rows not shown)."
   }
 ]

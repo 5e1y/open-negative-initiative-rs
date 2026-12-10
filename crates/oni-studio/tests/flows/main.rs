@@ -14,6 +14,7 @@ mod files;
 mod gallery;
 mod history;
 mod kit;
+mod library;
 mod organising;
 mod overlays;
 mod preparing;

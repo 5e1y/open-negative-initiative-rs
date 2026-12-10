@@ -3,7 +3,8 @@
 
 use crate::studio::Studio;
 use gpui::{Context, Window};
-use oni_library::navigator::{Navigation, children, is_heading};
+use oni_library::navigator::{Navigation, is_heading};
+use std::collections::HashMap;
 use oni_library::paths;
 use oni_library::places::{Places, VERSION};
 use std::path::Path;
@@ -19,11 +20,18 @@ pub struct Nav {
     pub(crate) rows: Vec<(String, usize)>,
     /// The folder whose name is being typed, in its row.
     pub renaming: Option<(String, gpui::Entity<crate::field::Field>)>,
+    /// Each folder's roll and reach, as its last listing found them.
+    pub(crate) facts: HashMap<String, crate::tree_states::Facts>,
+    /// The folds as last written to the preferences.
+    pub(crate) remembered: Option<(Vec<String>, Vec<String>)>,
 }
 
-/// The gallery's two columns: the library on the left, the roll's Info on the right.
+/// The gallery's two columns, the library on the left and the roll's Info on the right, and the rolls between them.
 #[derive(Default)]
 pub struct Sides {
+    pub bands: Option<crate::bands::Bands>,
+    /// The home and the disks mounted, none until first read.
+    pub mounted: Option<Vec<String>>,
     pub nav: Option<Nav>,
     pub info: Option<crate::info::Info>,
     pub project: Option<crate::side_info::ProjectInfo>,
@@ -40,14 +48,15 @@ impl Studio {
     /// The walk made once, the folder shown joining the library as one opened in the app does, the rows laid and the
     /// folders they unfold read.
     fn lay_nav(&mut self, cx: &mut Context<Self>) {
-        let (support, due) = (self.support.clone(), self.places_due);
+        let (support, due, folder) = (self.support.clone(), self.places_due, self.shown_folder());
         let nav = self.sides.nav.get_or_insert_with(|| {
             let read = Places::load(&support);
             let kept = read.is_some() && !due;
             let library = read.unwrap_or(Places { version: VERSION, places: Vec::new() });
-            Nav { model: Navigation::default(), library, kept, shown: String::new(), rows: Vec::new(), renaming: None }
+            let model = crate::tree_states::remembered(&oni_engine::preferences::Preferences::load(&support));
+            let remembered = Some(model.remembered());
+            Nav { model, library, kept, shown: String::new(), rows: Vec::new(), renaming: None, facts: HashMap::new(), remembered }
         });
-        let folder = paths::parent(&self.paths[0]);
         if nav.shown != folder {
             if nav.library.admit(&folder) && nav.kept {
                 let _ = nav.library.save(&support);
@@ -64,11 +73,12 @@ impl Studio {
             let (tx, rx) = futures::channel::oneshot::channel();
             // One thread a folder: a disk asleep holds its own listing, never another's.
             let reading = wanted.clone();
-            let _ = std::thread::Builder::new().name("listing".into()).spawn(move || drop(tx.send(children(&reading))));
+            let _ = std::thread::Builder::new().name("listing".into()).spawn(move || drop(tx.send(crate::tree_states::listed(&reading))));
             cx.spawn(async move |this, cx| {
-                let Ok(listed) = rx.await else { return };
+                let Ok((listed, facts)) = rx.await else { return };
                 let _ = this.update(cx, |this, cx| {
                     if let Some(nav) = this.sides.nav.as_mut() {
+                        nav.facts.insert(wanted.clone(), facts);
                         let _ = match listed {
                             Some(found) => nav.model.listed(&wanted, found),
                             None => nav.model.refused(&wanted),
@@ -86,6 +96,7 @@ impl Studio {
         let Some(nav) = self.sides.nav.as_mut() else { return };
         if is_heading(row) {
             nav.model.toggle_section(row);
+            self.remember_folds();
             return cx.notify();
         }
         if let Some(folder) = nav.model.click(row, 1) {
@@ -99,6 +110,7 @@ impl Studio {
         if let Some(nav) = self.sides.nav.as_mut() {
             nav.model.toggle(row);
         }
+        self.remember_folds();
         cx.notify();
     }
 

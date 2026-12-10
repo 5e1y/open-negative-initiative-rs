@@ -65,7 +65,11 @@ impl Studio {
             loop {
                 let c = computer.clone();
                 let now = cx.background_executor().spawn(async move { c.computer() }).await;
-                if seen.as_ref().is_some_and(|s| *s != now) && this.update(cx, |s, cx| s.volumes_moved(cx)).is_err() {
+                let moved = seen.as_ref().is_some_and(|s| *s != now);
+                if seen.as_ref() != Some(&now) && this.update(cx, |s, cx| s.volumes_read(now.clone(), cx)).is_err() {
+                    break;
+                }
+                if moved && this.update(cx, |s, cx| s.volumes_moved(cx)).is_err() {
                     break;
                 }
                 seen = Some(now);

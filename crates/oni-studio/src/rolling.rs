@@ -49,10 +49,13 @@ impl Studio {
     pub fn relist(&mut self) {
         let mut listed = match self.projects.showing {
             Some(id) => self.project_paths(id),
-            None => {
-                let Some(folder) = self.paths.first().and_then(|p| Path::new(p).parent()) else { return };
-                crate::folder::photos(folder)
-            }
+            None => match self.relisted_bands() {
+                Some(listed) => listed,
+                None => {
+                    let Some(folder) = self.paths.first().and_then(|p| Path::new(p).parent()) else { return };
+                    crate::folder::photos(folder)
+                }
+            },
         };
         if self.trash_open {
             let here: std::collections::HashSet<String> = listed.iter().cloned().collect();

@@ -145,6 +145,8 @@ mod field_steps;
 mod history;
 #[cfg(target_os = "macos")]
 mod info;
+mod bands;
+mod tree_states;
 mod side_info;
 mod migrating;
 mod unsaved;

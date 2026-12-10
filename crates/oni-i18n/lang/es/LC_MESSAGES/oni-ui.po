@@ -3137,14 +3137,6 @@ msgstr[1] "{n} motas de polvo rodeadas"
 msgid "Open"
 msgstr "Abrir"
 
-#: crates/oni-studio/src/folder.rs
-msgid "No Photo Recognised"
-msgstr "Ninguna foto reconocida"
-
-#: crates/oni-studio/src/folder.rs
-msgid "Not found: {path}"
-msgstr "No encontrado: {path}"
-
 #: crates/oni-studio/src/folder_rename.rs
 msgid "The folder could not be made inside “{folder}”: {cause}."
 msgstr "No se pudo crear la carpeta dentro de «{folder}»: {cause}."
@@ -4575,6 +4567,54 @@ msgid "One photo moved to the ONI Trash."
 msgid_plural "{n} photos moved to the ONI Trash."
 msgstr[0] "Una foto movida a la Papelera de ONI."
 msgstr[1] "{n} fotos movidas a la Papelera de ONI."
+
+#: crates/oni-studio/src/tree_states.rs
+msgid "Not connected"
+msgstr "No conectado"
+
+#: crates/oni-studio/src/tree_states.rs
+msgid "Access denied"
+msgstr "Acceso denegado"
+
+#: crates/oni-studio/src/tree_states.rs
+msgid "Not found"
+msgstr "No encontrada"
+
+#: crates/oni-studio/src/tree_states.rs
+msgid "No Photo Recognised"
+msgstr "Ninguna foto reconocida"
+
+#: crates/oni-studio/src/tree_states.rs
+msgid "{disk} not connected"
+msgstr "{disk} no conectado"
+
+#: crates/oni-studio/src/tree_states.rs
+msgid "{path} is on “{disk}”, which is not connected."
+msgstr "{path} está en «{disk}», que no está conectado."
+
+#: crates/oni-studio/src/tree_states.rs
+msgid "{path} is on a disk that is not connected."
+msgstr "{path} está en un disco que no está conectado."
+
+#: crates/oni-studio/src/tree_states.rs
+msgid "ONI is refused access to {path}."
+msgstr "ONI no tiene acceso a {path}."
+
+#: crates/oni-studio/src/tree_states.rs
+msgid "{path} is no longer there: moved, renamed or deleted outside ONI."
+msgstr "{path} ya no está ahí: movida, renombrada o eliminada fuera de ONI."
+
+#: crates/oni-studio/src/tree_states.rs
+msgid "“{name}” cannot be shown: its disk “{volume}” is not connected."
+msgstr "No se puede mostrar «{name}»: su disco «{volume}» no está conectado."
+
+#: crates/oni-studio/src/tree_states.rs
+msgid "“{name}” cannot be shown: ONI has no access to it."
+msgstr "No se puede mostrar «{name}»: ONI no tiene acceso."
+
+#: crates/oni-studio/src/tree_states.rs
+msgid "Not found: {path}"
+msgstr "No encontrado: {path}"
 
 #: crates/oni-studio/src/unsaved.rs
 msgid "ONI keeps them while it runs and writes them as soon as the disk is back. Retry once the problem is fixed, or discard them."

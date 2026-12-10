@@ -27,7 +27,7 @@ impl Studio {
     /// The files the roll is prepared from: every photo but one taken as its mask.
     fn roll_files(&self) -> Vec<String> {
         let mask = self.prepare.digitised.mask_frame.as_ref();
-        self.paths.iter().filter(|p| Some(*p) != mask).cloned().collect()
+        self.paths.iter().filter(|p| Some(*p) != mask && self.in_roll(p)).cloned().collect()
     }
 
     fn pass_order(&self) -> PassOrder {
