@@ -92,6 +92,8 @@ impl Studio {
         state["export"]["menu"] = json!(self.popup.as_ref().map(|p| p.labels()).unwrap_or_default());
         state["library"] = json!(self.library_rows());
         state["project_tree"] = json!(self.tree_rows());
+        state["geometry"] = json!(self.settings().geometry);
+        state["corrections"] = json!(self.settings().corrections.len());
         state["folder"] = json!(self.paths.get(self.index).map(|p| oni_library::paths::parent(p)));
         if let Ok(text) = serde_json::to_string_pretty(&state) {
             let _ = std::fs::write(to, text);

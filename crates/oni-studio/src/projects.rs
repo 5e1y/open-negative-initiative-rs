@@ -150,10 +150,12 @@ impl Studio {
         cx.notify();
     }
 
-    /// New Project: the photos picked, each leaving the project it sat in, else an empty one.
-    pub fn new_project(&mut self, cx: &mut Context<Self>) -> Option<Id> {
+    /// New Project: the photos picked, each leaving the project it sat in, else an empty one; `empty` makes it empty
+    /// whatever is picked, as the Projects column's key does.
+    pub fn new_project(&mut self, empty: bool, cx: &mut Context<Self>) -> Option<Id> {
         self.projects.tab = true;
-        let picked = if self.editing || self.selected.len() > 1 || self.projects.showing.is_none() { self.picked_set() } else { HashSet::new() };
+        let taken = !empty && (self.editing || self.selected.len() > 1 || self.projects.showing.is_none());
+        let picked = if taken { self.picked_set() } else { HashSet::new() };
         let mut made = None;
         self.regroup(
             tr("New Project"),

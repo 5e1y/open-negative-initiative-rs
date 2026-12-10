@@ -199,3 +199,60 @@ fn straighten_s_dial_turns_with_the_hand_and_a_press_never_jumps_it() {
     let turned = angle("turned");
     assert!(turned > 0.5 && turned < 4.0, "the ring drawn left a tenth of its width turns the angle up by about two degrees: {turned}\n{}", root.said());
 }
+
+#[test]
+fn escape_or_cancel_puts_back_what_a_tool_changed_and_return_keeps_it() {
+    let root = Root::new("tool-session");
+    common::roll(&root, &["A.tif"]);
+    let steps = [
+        "wait 2000",
+        "edit",
+        "wait 2500",
+        "state found",
+        "tab crop",
+        "wait 400",
+        "frame 1 60 40",
+        "wait 600",
+        "state worked",
+        "keys escape",
+        "wait 600",
+        "state cancelled",
+        "keys cmd-z",
+        "wait 600",
+        "state undone",
+        "tab crop",
+        "wait 400",
+        "frame 1 -40 -30",
+        "wait 600",
+        "keys enter",
+        "wait 600",
+        "state done",
+        "tab de-dust",
+        "wait 600",
+        "stroke 0.3 0.4 0.5 0.45",
+        "wait 800",
+        "state painted",
+        "keys escape",
+        "wait 600",
+        "state unpainted",
+        "tab de-dust",
+        "wait 600",
+        "stroke 0.3 0.4 0.5 0.45",
+        "wait 800",
+        "keys enter",
+        "wait 600",
+        "state kept",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let crop = |n: &str| root.state(n)["geometry"]["crop"].clone();
+    let tab = |n: &str| root.state(n)["tab"].as_str().map(String::from);
+    assert_ne!(crop("worked"), crop("found"), "twin: the frame dragged moves the crop");
+    assert_eq!((tab("cancelled"), crop("cancelled")), (Some("Colour".into()), crop("found")), "Escape leaves the crop and puts back the frame it found");
+    assert_eq!(crop("undone"), crop("worked"), "⌘Z takes the cancel back");
+    assert_eq!(tab("done").as_deref(), Some("Colour"), "Return leaves the crop");
+    assert_ne!(crop("done"), crop("undone"), "and keeps the frame moved");
+    assert_eq!(root.state("painted")["corrections"], 1, "twin: the stroke lays a correction");
+    assert_eq!((tab("unpainted").as_deref(), root.state("unpainted")["corrections"].as_u64()), (Some("Colour"), Some(0)), "Escape takes the correction back");
+    assert_eq!(root.state("kept")["corrections"], 1, "Return keeps it");
+}

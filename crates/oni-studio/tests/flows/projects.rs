@@ -265,3 +265,15 @@ fn a_project_made_and_named_is_one_step() {
     assert_eq!(root.state("undone")["projects"], serde_json::json!(["Project 1"]), "⌘Z takes the project made and named away, never the step before");
     assert_eq!(root.state("redone")["projects"], serde_json::json!(["Project 1", "Client"]), "⌘⇧Z brings it back under the name typed");
 }
+
+#[test]
+fn the_columns_key_makes_an_empty_project_and_the_menu_one_of_the_selection() {
+    let root = Root::new("project-key");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let steps = ["wait 2000", "select 0 1", "project empty", "wait 600", "project new", "wait 600"];
+    common::run(&root, &steps, &[]);
+
+    let file = oni_library::project::load(&root.support());
+    let sizes: Vec<usize> = file.projects.iter().map(|p| p.members.len()).collect();
+    assert_eq!(sizes, [0, 2], "the key's project holds no photo, whatever is picked; the menu's holds the two picked");
+}

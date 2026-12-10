@@ -57,7 +57,7 @@ impl Studio {
             div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_SM)).flex().flex_col().gap(px(2.0)).child(title).child(note)
         });
         let list = div().id("project-rows").flex_1().min_h_0().px(px(theme::SPACE_MD)).overflow_y_scroll().children(empty).children(rows);
-        let new = ds::mini("project-new", None, Some(tr("New Project").into()), true).on_click(cx.listener(|this, _e, window, cx| this.new_project_named(window, cx)));
+        let new = ds::mini("project-new", None, Some(tr("New Project").into()), true).on_click(cx.listener(|this, _e, window, cx| this.new_project_named(true, window, cx)));
         let foot = div().px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).flex().child(new);
         div().flex_1().min_h_0().flex().flex_col().child(self.list_head(cx)).child(list).child(foot).into_any_element()
     }
@@ -129,21 +129,23 @@ impl Studio {
         cx.notify();
     }
 
-    /// The column's `+` and File > New Project: the project made, its name open to type.
-    pub fn new_project_named(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(id) = self.new_project(cx) {
+    /// The column's key, a project empty, and File > New Project, of the photos picked: the project made, its name
+    /// open to type.
+    pub fn new_project_named(&mut self, empty: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(id) = self.new_project(empty, cx) {
             self.rename_project(id, window, cx);
         }
     }
 
-    /// A scripted gesture on the projects: `new`, `open <i>`, `fold <i>`, `photo <i> <k>`, `add <i>`, `remove`,
-    /// `rename <name>` or `delete`.
+    /// A scripted gesture on the projects: `new` of the photos picked, `empty` as the column's key, `open <i>`,
+    /// `fold <i>`, `photo <i> <k>`, `add <i>`, `remove`, `rename <name>` or `delete`.
     pub fn project_step(&mut self, verb: &str, arg: &str, cx: &mut Context<Self>) {
         let nth = |s: &Studio, n: Option<usize>| n.and_then(|i| s.projects.file.projects.get(i)).map(|p| p.id);
         let numbers: Vec<usize> = arg.split_whitespace().filter_map(|n| n.parse().ok()).collect();
         let at = |s: &Studio| nth(s, numbers.first().copied());
         match verb {
-            "new" => drop(self.new_project(cx)),
+            "new" => drop(self.new_project(false, cx)),
+            "empty" => drop(self.new_project(true, cx)),
             "open" => at(self).into_iter().for_each(|id| self.open_project(id, cx)),
             "fold" => at(self).into_iter().for_each(|id| self.project_folded(id, cx)),
             "photo" => {

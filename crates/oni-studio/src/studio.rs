@@ -341,6 +341,8 @@ impl Studio {
                 }
             }
             ("enter", false, _, false) => self.edit(cx),
+            // Return is a tool's Done, as Escape is its Cancel.
+            ("enter", false, _, true) if self.tab.is_tool() => self.leave_tool(false, cx),
             (n, false, false, _) if crate::medals::of_key(n).is_some() => self.lay_medal(crate::medals::of_key(n).unwrap_or_default(), cx),
             ("]", false, _, true) => self.resize_brush(BRUSH_STEP, cx),
             ("[", false, _, true) => self.resize_brush(-BRUSH_STEP, cx),

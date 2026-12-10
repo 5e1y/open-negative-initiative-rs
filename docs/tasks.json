@@ -18043,5 +18043,19 @@
     "status": "done",
     "title": "Studio flows: projects across two rolls, a member beyond the folder undone, a project made and named as one step",
     "detail": "Ported from the Slint window checks project_walk and project_steps: a project made of two photos of the first roll and one of a roll beside it shows them in its own order, the arrows cross from one roll into the other, Return opens the photo ringed as the project's second of three and → in the editor walks to the project's next in the other roll; a photo of the other roll taken out of the project comes back on ⌘Z at once, the file holding it again; a project made and named is one step, ⌘Z taking it away and never the project before, ⌘⇧Z bringing it back under its name. Each carries its twin. The project flows move to their own file (`tests/flows/projects.rs`), so no file passes 400 lines."
+  },
+  {
+    "id": 5504,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the Projects column's key makes an empty project, File > New Project one of the photos picked",
+    "detail": "As in the Slint app, the key at the foot of the Projects column makes a project holding no photo, whatever is picked, its name open to type; File > New Project keeps making it of the photos picked. A flow makes one of each with two photos picked and reads the projects file: the key's holds none, the menu's the two, its twin the sizes swapped."
+  },
+  {
+    "id": 5505,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: Escape is a canvas tool's Cancel and Return its Done, in Crop and De-dust alike",
+    "detail": "Escape in Crop or De-dust leaves the tool and puts back what it moved on the open photo, the framing or the corrections, as Cancel does, ⌘Z taking the cancel back; Return leaves it keeping them, as Done does. A frame armed from its key (Set Window) still gives the tool's own frame back first. De-dust's Escape kept its strokes; it now takes them back as the Slint app does. Ported from the Slint window check crop_session, with its twins: the frame dragged moves the crop, the stroke lays a correction. The studio's state names the photo's geometry and its count of corrections."
   }
 ]

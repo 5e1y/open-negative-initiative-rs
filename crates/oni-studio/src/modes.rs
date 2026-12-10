@@ -81,19 +81,21 @@ impl Studio {
         cx.notify();
     }
 
-    /// Escape while a mode is armed from its key lets it go; whether one was. A tab's own mode stays while it shows.
+    /// Escape: a frame armed from its key gives the tab's own back; a tool is left by its Cancel, what it moved put
+    /// back; else a mode armed from its key lets go. Whether Escape found anything here.
     pub fn disarm(&mut self, cx: &mut Context<Self>) -> bool {
-        if self.tab == oni_params::Tab::Dedust {
-            self.leave_tool(false, cx);
-            return true;
-        }
-        if let Some(m) = self.armed_mode().filter(|m| m.hand() == Hand::Frame) {
-            if oni_params::mode::riding(self.tab).is_some_and(|r| r.id() == m.id()) {
-                return false;
-            }
+        let framed = self.armed_mode().filter(|m| m.hand() == Hand::Frame);
+        if framed.is_some_and(|m| oni_params::mode::riding(self.tab).is_none_or(|r| r.id() != m.id())) {
             self.arm_for_tab();
             cx.notify();
             return true;
+        }
+        if self.tab.is_tool() {
+            self.leave_tool(true, cx);
+            return true;
+        }
+        if framed.is_some() {
+            return false;
         }
         let was = self.armed.take().is_some();
         self.stroke.clear();

@@ -176,7 +176,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &CheckUpdates, window, cx| this.check_for_updates(true, window, cx)))
             .on_action(cx.listener(|this, _: &ReportProblem, window, cx| this.open_report(window, cx)))
             .on_action(cx.listener(|this, _: &ToggleSound, _w, cx| this.toggle_sound(cx)))
-            .on_action(cx.listener(|this, _: &NewProject, window, cx| this.new_project_named(window, cx)))
+            .on_action(cx.listener(|this, _: &NewProject, window, cx| this.new_project_named(false, window, cx)))
             .on_action(cx.listener(|this, a: &AddToProject, window, cx| this.add_to_project(a.at, window, cx)))
             .on_action(cx.listener(|this, _: &RemoveFromProject, _w, cx| this.remove_from_project(cx)))
             .on_action(cx.listener(|this, _: &DeleteProject, window, cx| this.ask_delete_project(window, cx)))
