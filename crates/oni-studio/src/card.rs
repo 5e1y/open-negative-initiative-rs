@@ -52,6 +52,11 @@ impl Studio {
             let busy = div().flex_1().flex().items_center().gap(px(theme::SPACE_SM)).child(small(tr("Creating thumbnails"), theme::TEXT_SECONDARY)).child(readout);
             return line.child(busy.child(div().flex_1().child(ds::progress(drawn as f32 / shown.len().max(1) as f32))));
         }
+        if let Some((done, total)) = self.migrating.line {
+            let words = oni_i18n::tr!("Bringing settings up to date: {done} of {total} folders", done = done, total = total);
+            let busy = div().flex_1().flex().items_center().gap(px(theme::SPACE_SM)).child(small(words, theme::TEXT_SECONDARY));
+            return line.child(busy.child(div().flex_1().child(ds::progress(if total > 0 { done as f32 / total as f32 } else { -1.0 }))));
+        }
         line.child(small(self.status_words(cx), theme::TEXT_SECONDARY))
     }
 

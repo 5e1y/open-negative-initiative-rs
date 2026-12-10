@@ -341,6 +341,7 @@ pub fn run() {
                     report: Default::default(),
                     projects: Default::default(),
                     places_due: false,
+                    migrating: Default::default(),
                     close_asked: None,
                     converting: Default::default(),
                     kit: crate::kit::Kit::load(&support),
@@ -359,6 +360,7 @@ pub fn run() {
                 studio.lay_appearance(&preferences, window, cx);
                 studio.start_updates(window, cx);
                 studio.brought(brought);
+                studio.migrate(brought.tell, cx);
                 studio.load_projects(cx);
                 studio.dng_folder_read(cx);
                 studio.resume_draft(cx);

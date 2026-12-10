@@ -150,6 +150,8 @@ impl Studio {
         self.commit_typing(cx);
         let failure = self.store.flush();
         self.close_draft(cx);
+        // The sweep stopped within one file and joined, or left to the exit past two seconds.
+        drop(self.migrating.take_sweep());
         failure
     }
 

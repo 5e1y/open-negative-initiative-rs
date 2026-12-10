@@ -108,3 +108,37 @@ fn command_z_in_a_field_steps_its_typing_never_the_photos_history() {
     assert_eq!(root.state("typed")["medals"]["A.tif"], "Gold", "and left the photos' history alone");
     assert_ne!(root.state("undone")["medals"]["A.tif"], "Gold", "twin: outside a field, ⌘Z takes the medal back");
 }
+
+#[test]
+fn a_support_folder_used_before_is_told_the_new_format_once() {
+    let root = Root::new("told-format");
+    common::roll(&root, &["A.tif"]);
+    std::fs::create_dir_all(root.support()).unwrap();
+    std::fs::write(root.support().join("preferences.json"), "{}").unwrap();
+    common::run(&root, &["wait 1500", "state told", "click migration-commit 0.5 0.5", "wait 400", "state read"], &[]);
+    assert_eq!(root.state("told")["migration"]["sheet"], "upgraded", "a folder an earlier version used is told\n{}", root.said());
+    assert!(root.state("read")["migration"]["sheet"].is_null(), "GOT IT puts the sheet away");
+    common::run(&root, &["wait 1500", "state again"], &[]);
+    assert!(root.state("again")["migration"]["sheet"].is_null(), "said once, never at the next launch");
+
+    let fresh = Root::new("told-none");
+    common::roll(&fresh, &["A.tif"]);
+    common::run(&fresh, &["wait 1500", "state fresh"], &[]);
+    assert!(fresh.state("fresh")["migration"]["sheet"].is_null(), "twin: a support folder that held nothing is told nothing");
+}
+
+#[test]
+fn the_files_a_sweep_left_are_said_once_at_its_end() {
+    use oni_engine::migration::ledger::{self, Left, Why};
+    let root = Root::new("told-left");
+    common::roll(&root, &["A.tif"]);
+    let away = "/nowhere/Roll/X.NEF".to_string();
+    ledger::update(&root.support(), |l| {
+        l.left.insert(away.clone(), Left { why: Why::Unreadable, stamp: None, said: false });
+    })
+    .unwrap();
+    common::run(&root, &["wait 3000", "state left"], &[]);
+    let sheet = &root.state("left")["migration"]["sheet"];
+    assert_eq!(sheet, "1 photo keeps its earlier settings file", "the file left is said at the sweep's end\n{}", root.said());
+    assert!(ledger::read(&root.support()).unwrap().left[&away].said, "twin: written said, so it is said only once");
+}

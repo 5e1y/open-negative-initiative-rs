@@ -2526,6 +2526,10 @@ msgid "Presets"
 msgstr "Préréglages"
 
 #: crates/oni-studio/src/card.rs
+msgid "Bringing settings up to date: {done} of {total} folders"
+msgstr "Mise à jour des réglages : {done} dossiers sur {total}"
+
+#: crates/oni-studio/src/card.rs
 msgid "Frame {number} of {count}"
 msgstr "Vue {number} sur {count}"
 
@@ -3878,6 +3882,60 @@ msgstr "Placer {count} photos dans la Corbeille ONI"
 #: crates/oni-studio/src/menus.rs crates/oni-studio/src/popup.rs
 msgid "Restore {count} Photos"
 msgstr "Restaurer {count} photos"
+
+#: crates/oni-studio/src/migrating.rs
+msgid "Your Edits, Brought Up to Date"
+msgstr "Vos réglages mis à jour"
+
+#: crates/oni-studio/src/migrating.rs
+msgid "GOT IT"
+msgstr "COMPRIS"
+
+#: crates/oni-studio/src/migrating.rs
+msgid "ONI now keeps each photo's settings in a new format. It is converting the ones you have, in the background: you can keep working."
+msgstr "ONI garde désormais les réglages de chaque photo dans un nouveau format. Il convertit les vôtres en arrière-plan : vous pouvez continuer à travailler."
+
+#: crates/oni-studio/src/migrating.rs
+msgid "Your photos are never touched, only the small settings file beside each one."
+msgstr "Vos photos ne sont jamais touchées, seulement le petit fichier de réglages à côté de chacune."
+
+#: crates/oni-studio/src/migrating.rs
+msgid "There is no way back: an older version of ONI opens these photos read-only and changes nothing."
+msgstr "Il n’y a pas de retour possible : une version antérieure d’ONI ouvre ces photos en lecture seule et ne change rien."
+
+#: crates/oni-studio/src/migrating.rs
+msgid "A disk that is not connected is converted the next time ONI sees it."
+msgstr "Un disque non branché est converti la prochaine fois qu’ONI le voit."
+
+#: crates/oni-studio/src/migrating.rs
+msgid "{n} photo keeps its earlier settings file"
+msgid_plural "{n} photos keep their earlier settings file"
+msgstr[0] "Une photo garde son ancien fichier de réglages"
+msgstr[1] "{n} photos gardent leur ancien fichier de réglages"
+
+#: crates/oni-studio/src/migrating.rs
+msgid "{n} on a disk that refused the new file: read-only, full or locked. It shows its edits, and a change to it is refused until the disk takes it."
+msgid_plural "{n} on a disk that refused the new file: read-only, full or locked. They show their edits, and a change to them is refused until the disk takes it."
+msgstr[0] "Une sur un disque qui a refusé le nouveau fichier : en lecture seule, plein ou verrouillé. Elle montre ses retouches, et une modification est refusée tant que le disque ne l’accepte pas."
+msgstr[1] "{n} sur un disque qui a refusé le nouveau fichier : en lecture seule, plein ou verrouillé. Elles montrent leurs retouches, et une modification est refusée tant que le disque ne l’accepte pas."
+
+#: crates/oni-studio/src/migrating.rs
+msgid "{n} whose settings file, or its folder's Prepare the Roll file, cannot be read. It is left exactly as it is."
+msgid_plural "{n} whose settings file, or their folder's Prepare the Roll file, cannot be read. They are left exactly as they are."
+msgstr[0] "Une dont le fichier de réglages, ou le fichier Préparer la pellicule de son dossier, ne peut pas être lu. Elle est laissée exactement telle quelle."
+msgstr[1] "{n} dont le fichier de réglages, ou le fichier Préparer la pellicule de leur dossier, ne peut pas être lu. Elles sont laissées exactement telles quelles."
+
+#: crates/oni-studio/src/migrating.rs
+msgid "{n} whose original is not downloaded. It is converted once ONI opens it."
+msgid_plural "{n} whose original is not downloaded. They are converted once ONI opens them."
+msgstr[0] "Une dont l’original n’est pas téléchargé. Elle est convertie quand ONI l’ouvre."
+msgstr[1] "{n} dont l’original n’est pas téléchargé. Elles sont converties quand ONI les ouvre."
+
+#: crates/oni-studio/src/migrating.rs
+msgid "{n} whose original could not be read to place its dust strokes or name its camera. It opens read-only."
+msgid_plural "{n} whose original could not be read to place their dust strokes or name their camera. They open read-only."
+msgstr[0] "Une dont l’original n’a pas pu être lu pour placer ses traits de poussière ou nommer son appareil. Elle s’ouvre en lecture seule."
+msgstr[1] "{n} dont l’original n’a pas pu être lu pour placer leurs traits de poussière ou nommer leur appareil. Elles s’ouvrent en lecture seule."
 
 #: crates/oni-studio/src/navigator.rs
 msgid "The library cannot be saved: {error}"

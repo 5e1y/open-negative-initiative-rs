@@ -134,6 +134,7 @@ pub struct Studio {
     pub projects: crate::projects::Projects,
     /// The library's places the launch could not bring from the former app, never written this run.
     pub places_due: bool,
+    pub migrating: crate::migrating::Migrating,
     /// The title of the question the last close asked, for the state a check reads.
     pub close_asked: Option<String>,
     pub converting: crate::converting::Converting,

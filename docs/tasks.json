@@ -18491,5 +18491,12 @@
     "status": "done",
     "title": "Studio: the read-only badge",
     "detail": "A photo whose sidecar this build may not rewrite (a newer build's, or an earlier format it could not bring) opens with the app's warning badge at the canvas's top centre: Read-only: settings will not be saved. The state file says it. Flow: a newer build's photo is said read-only; twin: the next photo, of this build's format, is not."
+  },
+  {
+    "id": 5568,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the sidecars' sweep and its two sheets",
+    "detail": "The studio now starts the launch's sweep of sidecars of an earlier format, as the app did: a support folder an earlier version used is told the new format once (Your Edits, Brought Up to Date, four lines, GOT IT), the status line says Bringing settings up to date: n of m folders while it runs, and at its end one sheet says the files it left by their reasons, written said so it is said once. A quit stops the sweep within one file. Flows: a used support folder is told once, never at the next launch (twin: an empty one is told nothing); a file left is said at the sweep's end and written said."
   }
 ]
