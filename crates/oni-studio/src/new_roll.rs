@@ -10,6 +10,23 @@ use oni_library::roll_folder::{self, Plan, Walked};
 use std::collections::BTreeSet;
 use std::path::Path;
 
+/// The confirm a planned roll asks: its title naming the photos, its message the folder made and the files moved, and
+/// its answers, the move first.
+fn asked(plan: &Plan) -> (String, String, [String; 2]) {
+    let title = trn("Move This Photo into a New Roll?", "Move {n} Photos into a New Roll?", plan.picked as u64);
+    let mut message = oni_i18n::tr!(
+        "ONI makes the folder “{folder}” in “{parent}” and moves {files} into it: the photos, their sidecars and what other apps keep beside them. Undo puts them back.",
+        folder = plan.name,
+        parent = paths::name(&plan.parent),
+        files = trn("one file", "{n} files", plan.files as u64)
+    );
+    if plan.absent > 0 {
+        message.push(' ');
+        message.push_str(&trn("One photo stays out: its original cannot be found.", "{n} photos stay out: their originals cannot be found.", plan.absent as u64));
+    }
+    (title, message, [trn("Move Photo", "Move {n} Photos", plan.picked as u64), tr("Cancel").to_string()])
+}
+
 impl Studio {
     /// The selection's folder laid out off the interface thread, then the confirm naming the folder made and counting
     /// the files moved; photos of several folders are refused, with the reason.
@@ -35,18 +52,7 @@ impl Studio {
                 let _ = this.update(cx, |this, cx| this.say(why, cx));
                 return;
             }
-            let title = trn("Move This Photo into a New Roll?", "Move {n} Photos into a New Roll?", plan.picked as u64);
-            let mut message = oni_i18n::tr!(
-                "ONI makes the folder “{folder}” in “{parent}” and moves {files} into it: the photos, their sidecars and what other apps keep beside them. Undo puts them back.",
-                folder = plan.name,
-                parent = paths::name(&plan.parent),
-                files = trn("one file", "{n} files", plan.files as u64)
-            );
-            if plan.absent > 0 {
-                message.push(' ');
-                message.push_str(&trn("One photo stays out: its original cannot be found.", "{n} photos stay out: their originals cannot be found.", plan.absent as u64));
-            }
-            let answers = [trn("Move Photo", "Move {n} Photos", plan.picked as u64), tr("Cancel").to_string()];
+            let (title, message, answers) = asked(&plan);
             let keys: Vec<&str> = answers.iter().map(String::as_str).collect();
             let Ok(answer) = cx.update(|window, cx| window.prompt(PromptLevel::Info, &title, Some(message.as_str()), &keys, cx)) else { return };
             if answer.await == Ok(0) {
@@ -164,5 +170,33 @@ impl Studio {
     fn say(&mut self, said: String, cx: &mut Context<Self>) {
         self.notice = Some(said);
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::asked;
+    use oni_library::roll_folder;
+
+    #[test]
+    fn the_confirm_names_the_folder_made_and_counts_every_file_moved() {
+        let scans = std::env::temp_dir().join(format!("oni-studio-new-roll-{}", std::process::id())).join("Scans");
+        std::fs::create_dir_all(&scans).unwrap();
+        for (name, bytes) in [("A.tif", "a"), ("B.tif", "b"), ("A.tif.xmp", "darktable"), ("B.tif.pp3", "rawtherapee")] {
+            std::fs::write(scans.join(name), bytes).unwrap();
+        }
+        let photo = |n: &str| scans.join(n).to_string_lossy().into_owned();
+        let parent = scans.to_string_lossy().into_owned();
+        let now = oni_settings::Date::now();
+        let plan = roll_folder::plan(&[photo("A.tif"), photo("B.tif")], now, &parent);
+        let (title, message, [key, _]) = asked(&plan);
+        assert_eq!(title, "Move 2 Photos into a New Roll?");
+        assert!(message.contains(&format!("“{}” in “Scans”", roll_folder::dated(now))) && message.contains("moves 4 files into it"), "{message}");
+        assert_eq!(key, "Move 2 Photos");
+        // Twin: one photo is named alone, with the two files that move with it.
+        let (title, message, [key, _]) = asked(&roll_folder::plan(&[photo("A.tif")], now, &parent));
+        assert_eq!((title.as_str(), key.as_str()), ("Move This Photo into a New Roll?", "Move Photo"));
+        assert!(message.contains("moves 2 files into it"), "{message}");
+        let _ = std::fs::remove_dir_all(scans.parent().unwrap());
     }
 }

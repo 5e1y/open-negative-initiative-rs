@@ -18365,5 +18365,12 @@
     "status": "done",
     "title": "Studio flow: a folder renamed in its case alone, and a rename waiting for a move",
     "detail": "Ported from the Slint window check renames: Scans renamed scans takes the new case with no collision said, the library's row following; a rename asked while a move to the ONI Trash runs on a slow drive is refused, said still under way (twin: once the move landed, the same rename goes through)."
+  },
+  {
+    "id": 5550,
+    "type": "test",
+    "status": "done",
+    "title": "Studio: New Roll's confirm names the folder made and counts every file moved",
+    "detail": "Ported from the Slint window check new_roll: the confirm's title, message and key come out of one function, checked on a planned roll of two photos and the files other apps keep beside them (2 photos, the dated folder in Scans, 4 files; twin: one photo named alone, 2 files). The refusal of photos of two folders is not reachable in the studio, whose gallery shows one folder and whose New Roll is offered on a roll alone."
   }
 ]
