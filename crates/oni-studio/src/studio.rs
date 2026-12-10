@@ -363,6 +363,8 @@ impl Studio {
     }
 
     pub fn tab_to(&mut self, tab: Tab, cx: &mut Context<Self>) {
+        // A tool works on one frame: frames together open none, their crops and specks each their own.
+        if tab.is_tool() && self.together() { return }
         if tab.is_tool() && !self.tab.is_tool() {
             self.tool_entry = self.editing.then(|| (self.tab, self.index, self.settings().clone()));
         }

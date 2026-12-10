@@ -245,10 +245,10 @@ impl Studio {
         cx.notify();
     }
 
-    /// Mirror Horizontally and Unmirror, the crop's own key.
+    /// Mirror Horizontally and Unmirror, the crop's own key: frames together take none, as they open no crop.
     fn mirror(&mut self, cx: &mut Context<Self>) {
         let crop = oni_params::mode::all().iter().copied().find(|m| m.id() == "crop.frame");
-        if let (true, Some(m)) = (self.editing, crop) {
+        if let (true, false, Some(m)) = (self.editing, self.together(), crop) {
             self.choose_on_frame(m, "Mirror Horizontally", cx);
         }
     }

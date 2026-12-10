@@ -163,8 +163,10 @@ impl Studio {
 
     /// A canvas tool's key: its pane opened, or left as Done leaves it; its tab hanging toward the card while it shows.
     fn tool_key(&self, id: &'static str, glyph: &str, tab: Tab, ink: u32, fold: bool, cx: &Context<Self>) -> gpui::Stateful<Div> {
-        let key = held(bar_key(id, glyph, word(fold, tr(tab.name())), true, false), self.tab == tab, ink);
+        let key = held(bar_key(id, glyph, word(fold, tr(tab.name())), !self.together(), false), self.tab == tab, ink);
         let key = key.told(match (tab, self.tab == tab) {
+            (Tab::Crop, _) if self.together() => tr("Select one photo to crop it").to_string(),
+            (_, _) if self.together() => tr("Select one photo to de-dust it").to_string(),
             (Tab::Crop, true) => tr("Leave Crop").to_string(),
             (Tab::Crop, false) => chord(tr("Crop and Straighten ({})"), &format!("{}K", keys().command)),
             (_, true) => tr("Leave De-dust").to_string(),

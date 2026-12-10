@@ -18204,5 +18204,19 @@
     "status": "done",
     "title": "Studio flows: the stock combobox, ⌘Z in a field",
     "detail": "Ported from the Slint window checks stock_field and field_undo: words typed leave Portra 400 first and Return picks it, other words another stock, Escape changing nothing; ⌘Z typed in a folder's name field takes its typing back and leaves the photos' history, its twin ⌘Z outside a field taking a medal back."
+  },
+  {
+    "id": 5527,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: frames together open no crop nor De-dust and take no mirror",
+    "detail": "With photos edited together, the studio's Crop and De-dust keys, ⌘K and Mirror Horizontally acted as on one photo, though a crop, a mirror and dust strokes are each frame's own. As in the Slint app, a tool tab now opens on one photo alone (`tab_to`), Mirror lays on no frames together, and the bar's Crop and De-dust keys stand greyed, saying to select one photo."
+  },
+  {
+    "id": 5528,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flow: frames together open no tool",
+    "detail": "Ported from the Slint window checks together_tools and together_moves: on two frames together ⌘K opens no crop, De-dust no tab, and Mirror lays on neither; its twin, one photo opened alone opens its crop and takes Mirror."
   }
 ]

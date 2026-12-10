@@ -1,4 +1,4 @@
-//! The flows on several photos and on the roll: two photos edited together, a photo moved to the ONI Trash and back,
+//! The flows on several photos and on the roll: two photos edited together, opening no tool, a photo trashed and back,
 //! the roll named and its body typed in the Info column, kept for the next launch.
 
 use crate::common::{self, Root};
@@ -143,4 +143,21 @@ fn reset_settings_on_the_photos_picked_is_one_step() {
     common::run(&root, &["wait 2000", "select 1 2", "keys cmd-shift-r", "wait 800"], &[]);
     assert!(frames[1..].iter().all(|f| exposure(f).abs() < 1e-6), "twin: ⇧⌘R in the gallery resets both photos picked");
     assert!((exposure(&frames[0]) - 0.6).abs() < 1e-6, "the photo left out keeps its own");
+}
+
+#[test]
+fn frames_together_open_no_crop_nor_de_dust_and_take_no_mirror() {
+    let root = Root::new("together-tools");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    let steps = ["wait 2000", "select 0 1", "edit", "wait 3000", "keys cmd-k", "wait 300", "state cropped", "tab dedust", "wait 300", "state dusted"];
+    let alone = ["back", "wait 1500", "select 1", "edit", "until shown 4000", "keys cmd-k", "wait 300", "state alone", "keys cmd-shift-m", "wait 800"];
+    let steps: Vec<&str> = steps.into_iter().chain(["keys cmd-shift-m", "wait 800"]).chain(alone).collect();
+    common::run(&root, &steps, &[]);
+
+    assert_eq!(root.state("cropped")["together"], true, "the frames are together");
+    assert_ne!(root.state("cropped")["tab"], "Crop", "⌘K opens no crop on frames together");
+    assert_ne!(root.state("dusted")["tab"], "Dedust", "nor De-dust");
+    assert!(!common::sidecar(&frames[0]).geometry.mirrored, "Mirror lays on none of them");
+    assert_eq!(root.state("alone")["tab"], "Crop", "twin: one photo opens its crop");
+    assert!(common::sidecar(&frames[1]).geometry.mirrored, "twin: and takes Mirror");
 }
