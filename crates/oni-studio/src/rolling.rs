@@ -44,15 +44,20 @@ impl Studio {
         cx.notify();
     }
 
-    /// The roll's folder listed again, a pass its lead stands for left out, the photo shown kept where it still is.
+    /// The roll's folder listed again, a pass its lead stands for left out, the photo shown kept where it still is; the
+    /// ONI Trash open, the photos other folders hold in it after them.
     pub fn relist(&mut self) {
-        let listed = match self.projects.showing {
+        let mut listed = match self.projects.showing {
             Some(id) => self.project_paths(id),
             None => {
                 let Some(folder) = self.paths.first().and_then(|p| Path::new(p).parent()) else { return };
                 crate::folder::photos(folder)
             }
         };
+        if self.trash_open {
+            let here: std::collections::HashSet<String> = listed.iter().cloned().collect();
+            listed.extend(self.trashed_elsewhere().into_iter().filter(|p| !here.contains(p) && Path::new(p).exists()));
+        }
         if listed == self.paths || listed.is_empty() {
             self.unprepared = crate::preparing::unprepared(&self.paths);
             return;

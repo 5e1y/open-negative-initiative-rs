@@ -18505,5 +18505,12 @@
     "status": "done",
     "title": "Studio: the canvas's right-click menu",
     "detail": "A right click on the canvas lays the open photo's menu, as the app's: the tile menu on the photo shown and the photos selected with it, Edit left out. Flow: in the editor the canvas's menu begins on Copy Settings… (twin: it ends on Move to ONI Trash), and its last line sends the photo shown to the ONI Trash."
+  },
+  {
+    "id": 5570,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the ONI Trash spans the library",
+    "detail": "The ONI Trash lists every photo the library holds in it, as the app's: opened, the gallery lists the folder's photos then those other folders hold in it (the library index's, still on disk), and closed it lists the folder again, both through the one relist. A mark landing writes the index, so another folder's trash learns it; the library column counts the whole trash. The index's trash is read once as its rows land, never at a frame. Flow: C trashed in another folder shows in the trash beside A (twin: closed, the folder shows B alone)."
   }
 ]

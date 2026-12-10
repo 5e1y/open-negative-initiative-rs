@@ -196,3 +196,19 @@ fn the_trash_s_column_restores_the_photos_picked() {
     assert_eq!(root.state("trashed")["trashed"], serde_json::json!(["A.tif"]), "twin: the photo lies in the ONI Trash first\n{}", root.said());
     assert_eq!(root.state("restored")["trashed"], serde_json::json!([]), "the column's Restore puts the photo picked back");
 }
+
+#[test]
+fn the_trash_lists_the_photos_every_folder_holds_in_it() {
+    let root = Root::new("trash-library");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let other = root.scans().join("Other");
+    std::fs::create_dir(&other).unwrap();
+    oni_fixtures::tiff::linear_tiff(&other.join("C.tif"), 96, 64, 0.5);
+    common::prepared(&[other.join("C.tif")]);
+    let (into, back) = (format!("folder {}", other.display()), format!("folder {}", root.scans().display()));
+    let steps = ["wait 2000", &into, "wait 800", "select 0", "keys cmd-backspace", "wait 1200", &back, "wait 800", "select 0", "keys cmd-backspace", "wait 1200"];
+    let steps: Vec<&str> = steps.into_iter().chain(["trash-view", "wait 600", "state trash", "trash-view", "wait 400", "state folder"]).collect();
+    common::run(&root, &steps, &[]);
+    assert_eq!(root.state("trash")["shown_photos"], serde_json::json!(["A.tif", "C.tif"]), "the other folder's photo in the trash too\n{}", root.said());
+    assert_eq!(root.state("folder")["shown_photos"], serde_json::json!(["B.tif"]), "twin: closed, the folder shows its own photos left");
+}

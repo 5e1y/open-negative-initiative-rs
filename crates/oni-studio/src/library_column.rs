@@ -98,7 +98,8 @@ impl Studio {
 
     /// The ONI Trash, its count while it holds photos.
     fn trash_row(&self, cx: &Context<Self>) -> impl IntoElement {
-        let count = (!self.trashed.is_empty()).then(|| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(self.trashed.len().to_string()));
+        let held = self.trashed.len() + if self.trash_open { 0 } else { self.trashed_elsewhere().len() };
+        let count = (held > 0).then(|| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(held.to_string()));
         let row = row(SharedString::from("oni-trash"), 0, self.trash_open).mt(px(theme::SPACE_SM)).child(div().w(px(10.0)).flex_none()).child(glyph("trash"));
         let row = row.child(div().flex_1().child(tr("ONI Trash"))).children(count);
         row.on_click(cx.listener(|this, _e, _w, cx| this.toggle_trash(cx)))

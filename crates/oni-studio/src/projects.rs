@@ -16,6 +16,8 @@ pub struct Projects {
     pub file: ProjectsFile,
     /// The library index's rows the members resolve against, read off this thread.
     pub rows: Vec<Entry>,
+    /// The photos those rows hold in the ONI Trash, latest first, read as the rows land.
+    pub trashed: Vec<String>,
     /// The project the column picks, which Rename, Remove from Project and Delete Project act on.
     pub open: Option<Id>,
     /// The project the gallery shows, none on a folder.
@@ -65,6 +67,7 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             let Some(rows) = read.await else { return };
             let _ = this.update(cx, |this, cx| {
+                this.projects.trashed = oni_library::index::trashed(&rows).into_iter().map(|e| e.path).collect();
                 this.projects.rows = rows;
                 cx.notify();
             });

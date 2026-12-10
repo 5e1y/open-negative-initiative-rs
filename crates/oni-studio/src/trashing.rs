@@ -1,5 +1,5 @@
 //! The ONI Trash, as the app's Photo menu reaches it: ⌘⌫ marks the selection, or the open photo, in its sidecar and
-//! hides it, its file never touched; the trash's view lists the folder's photos marked, ⇧⌘⌫ putting them back.
+//! hides it, its file never touched; the trash's view lists the library's photos marked, ⇧⌘⌫ putting them back.
 
 use crate::studio::Studio;
 use gpui::Context;
@@ -23,11 +23,14 @@ impl Studio {
         }
     }
 
-    /// The trash's view, or the folder's photos again.
+    /// The trash's view, the photos other folders hold in it laid after the folder's, or the folder's photos again.
     pub fn toggle_trash(&mut self, cx: &mut Context<Self>) {
         self.back(cx);
         self.trash_open = !self.trash_open;
-        self.keep_on_shown();
+        self.relist();
+        self.marks_read();
+        let undrawn: Vec<String> = self.paths.iter().filter(|p| !self.tiles.contains_key(*p)).cloned().collect();
+        undrawn.iter().for_each(|p| self.drawer.ask(p));
         if self.trash_open && self.shown().is_empty() {
             self.notice = Some(tr("ONI Trash Is Empty").to_string());
         }
@@ -58,6 +61,8 @@ impl Studio {
                     (date.is_some() && frames > 0).then(|| trn("One photo moved to the ONI Trash.", "{n} photos moved to the ONI Trash.", frames as u64))
                 });
                 this.marks_read();
+                // The index learns the marks, so the trash of another folder lists them.
+                this.index_shown(cx);
                 if editing && !this.trash_open && this.shown().contains(&this.index) {
                     this.edit(cx);
                 }
@@ -65,6 +70,12 @@ impl Studio {
             });
         })
         .detach();
+    }
+
+    /// The photos the library index holds in the ONI Trash, in folders the gallery does not show.
+    pub fn trashed_elsewhere(&self) -> Vec<String> {
+        let here: std::collections::HashSet<&str> = self.paths.iter().map(String::as_str).collect();
+        self.projects.trashed.iter().filter(|p| !here.contains(p.as_str())).cloned().collect()
     }
 
     /// The medals and the trash's marks read again, the photo shown and the selection kept among those shown.
