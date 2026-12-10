@@ -193,3 +193,25 @@ fn each_channel_slider_moves_its_own_value_alone_and_the_block_s_reset_clears_it
 fn rest_panel_has_channels(root: &Root) -> bool {
     root.state("rest")["panel"].as_array().unwrap().iter().any(|id| id.as_str().is_some_and(|i| i.starts_with("channels.")))
 }
+
+#[test]
+fn a_drag_holds_on_rest_for_six_points_then_goes_on_without_a_jump_and_option_slows_it() {
+    let root = Root::new("slider-detent");
+    common::roll(&root, &["A.tif"]);
+    let mut steps: Vec<String> = ["wait 2000", "edit", "until shown 4000"].map(String::from).to_vec();
+    for (by, alt) in [("5", ""), ("20", ""), ("40", ""), ("40", "alt")] {
+        let slid = [format!("slide lighting.exposure {by} {alt}"), "wait 400".into(), format!("state s{by}{alt}")];
+        steps.extend(slid.into_iter().chain(["set lighting.exposure 0".into(), "wait 300".into()]));
+    }
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    let exposure = |n: &str| number(&root.state(n)["values"]["lighting.exposure"]);
+    assert_eq!(exposure("s5"), 0.0, "five points of travel hold on rest");
+    let (twenty, forty) = (exposure("s20"), exposure("s40"));
+    assert!(twenty > 0.0, "past the detent the knob goes on");
+    // Exposure's travel is even right of rest: the hand's points less the detent's six, 34 against 14.
+    assert!(((forty / twenty) - 34.0 / 14.0).abs() < 0.15, "no jump on leaving rest: {twenty} {forty}");
+    assert!(((forty / twenty) - 2.0).abs() > 0.2, "twin: a drag with no detent reads twice as far");
+    let fine = exposure("s40alt");
+    assert!((fine / forty - 0.2 * 40.0 / 34.0).abs() < 0.05, "⌥ moves a fifth as far, no detent: {fine} {forty}");
+}

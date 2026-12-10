@@ -143,6 +143,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::ExportSet(name, value) => drop(studio.update(cx, |s, cx| s.export_setting(&name, &value, cx))),
             Step::Stroke(key) => crate::menus::stroke(&key, None, cx),
             Step::Info(which, text) => drop(studio.update(cx, |s, cx| s.type_info(&which, &text, cx))),
+            Step::Slide(id, by, alt) => crate::sliding::slide(&id, by, alt, cx).await,
             Step::Pin => drop(studio.update(cx, |s, cx| s.keep_version(cx))),
             Step::VersionKey(i, add) => drop(studio.update(cx, |s, cx| s.version_chosen(i, add, cx))),
             Step::EditKey(i, add) => drop(studio.update(cx, |s, cx| s.step_key(i, add, cx))),

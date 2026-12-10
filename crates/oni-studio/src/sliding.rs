@@ -5,8 +5,41 @@ use crate::studio::Studio;
 use gpui::{Context, MouseDownEvent, Pixels};
 use oni_core::Command;
 use oni_core::auto::Modes;
+use oni_settings::PipelineSettings;
+
+/// The hand's travel a drag holds at rest or on a paper's mark, in points: felt under a slow hand, a third of the knob.
+const DETENT: f32 = 6.0;
+
+/// Where a hand took a slider's knob: the knob's place on the track then, the point its travel counts from, and
+/// whether ⌥ asked the finest move.
+#[derive(Clone, Copy, Default)]
+pub struct Grip {
+    start: f32,
+    origin: f32,
+    fine: bool,
+}
+
+/// A drag from `from` to `to` held at `at` for `width` of the track once it reaches it, then going on less that
+/// width, so leaving never jumps; a drag that stays on one side passes freely.
+fn held(from: f32, to: f32, at: Option<f32>, width: f32) -> f32 {
+    let Some(at) = at else { return to };
+    let before = if (from - at).abs() < 1e-4 { 0.0 } else { from - at };
+    let after = to - at;
+    if before * after > 0.0 {
+        to
+    } else if after.abs() <= width {
+        at
+    } else {
+        to - width.copysign(after)
+    }
+}
 
 impl Studio {
+    /// The value its paper marks on slider `k`'s track, its own black or white, which a drag holds on as on rest.
+    pub(crate) fn paper_mark(k: &oni_params::Slider, s: &PipelineSettings) -> Option<f32> {
+        oni_engine::fields::Field::ALL.iter().find(|f| f.knob() == k.knob)?.mark(s)
+    }
+
     pub(crate) fn slider_of(id: &str) -> Option<&'static oni_params::Slider> {
         oni_params::get(id).and_then(|p| p.slider())
     }
@@ -40,7 +73,17 @@ impl Studio {
         }
         self.store.hold();
         self.drag = Some(id);
+        self.grip = self.grip_at(id, e);
         self.drag_to(e.position.x, cx);
+    }
+
+    /// AppKit's press: the knob taken where it stands, the rail landing it under the pointer, ⌥ keeping it put.
+    fn grip_at(&self, id: &str, e: &MouseDownEvent) -> Grip {
+        let (Some(k), Some(b)) = (Self::slider_of(id), geom::get(&format!("track:{id}"))) else { return Grip::default() };
+        let start = k.position(self.settings(), k.knob.get(self.settings()));
+        let (x, knob) = (f32::from(e.position.x), f32::from(b.origin.x + b.size.width * start));
+        let (fine, over) = (e.modifiers.alt, (x - knob).abs() <= crate::theme::KNOB_WIDTH / 2.0);
+        Grip { start, origin: if fine || over { x } else { knob }, fine }
     }
 
     /// A double click on a slider's track or label lays its rest; whether it was one.
@@ -59,11 +102,18 @@ impl Studio {
         }
         let Some(id) = self.drag else { return };
         let Some(b) = geom::get(&format!("track:{id}")) else { return };
-        let at = ((x - b.origin.x) / b.size.width).clamp(0.0, 1.0);
-        match Self::slider_of(id) {
-            Some(k) => self.set(id, k.at(self.settings(), at), cx),
-            None => self.slide_pane(id, at, cx),
+        let Some(k) = Self::slider_of(id) else { return self.slide_pane(id, ((x - b.origin.x) / b.size.width).clamp(0.0, 1.0), cx) };
+        let (s, g, reach) = (self.settings(), self.grip, f32::from(b.size.width).max(1.0));
+        let to = g.start + (f32::from(x) - g.origin) / reach * if g.fine { oni_engine::track::FINE } else { 1.0 };
+        // A drag landing on rest or the mark lays that value itself, never the track's round trip near it.
+        let ends: Vec<f32> = oni_params::get(id).and_then(|p| p.rest(s, Modes::current())).into_iter().chain(Self::paper_mark(k, s)).collect();
+        let at = match g.fine {
+            true => to,
+            false => ends.iter().fold(to, |to, &v| held(g.start, to, Some(k.position(s, v)), DETENT / reach)),
         }
+        .clamp(0.0, 1.0);
+        let landed = ends.iter().copied().find(|&v| (k.position(s, v) - at).abs() < 1e-5);
+        self.set(id, landed.unwrap_or_else(|| k.at(s, at)), cx);
     }
 
     pub fn release(&mut self, cx: &mut Context<Self>) {
@@ -90,5 +140,40 @@ impl Studio {
         let Some(c) = oni_params::get(id).and_then(|p| p.choice()) else { return };
         let next = (c.choose)(self.settings(), key);
         self.command(Command::Write(Box::new(next)), cx);
+    }
+}
+
+/// A hand pressing slider `id`'s knob, moving it `by` points a point at a time, ⌥ held when `alt`, and letting go,
+/// through the window's own events, a frame apart as a hand's are, so the drag's listeners are laid.
+pub async fn slide(id: &str, by: f32, alt: bool, cx: &mut gpui::AsyncApp) {
+    use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
+    let Some(b) = geom::get(&format!("knob:{id}")) else { return };
+    let (button, modifiers, from) = (MouseButton::Left, Modifiers { alt, ..Modifiers::default() }, b.center());
+    let at = |d: f32| gpui::point(from.x + gpui::px(d), from.y);
+    let steps = by.abs().ceil().max(1.0) as usize;
+    let moves = (1..=steps).map(|i| PlatformInput::MouseMove(MouseMoveEvent { position: at(by * i as f32 / steps as f32), pressed_button: Some(button), modifiers }));
+    let down = PlatformInput::MouseDown(MouseDownEvent { button, position: from, modifiers, click_count: 1, first_mouse: false });
+    let events: Vec<_> = std::iter::once(down).chain(moves).chain([PlatformInput::MouseUp(MouseUpEvent { button, position: at(by), modifiers, click_count: 1 })]).collect();
+    for e in events {
+        cx.update(|cx| {
+            let Some(w) = cx.windows().first().copied() else { return };
+            let _ = w.update(cx, |_, window, cx| window.dispatch_event(e, cx));
+        });
+        cx.background_executor().timer(std::time::Duration::from_millis(17)).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::held;
+
+    #[test]
+    fn a_drag_holds_at_rest_then_goes_on_less_the_detent() {
+        let width = 0.03;
+        assert_eq!(held(0.5, 0.52, Some(0.5), width), 0.5);
+        assert!((held(0.5, 0.6, Some(0.5), width) - 0.57).abs() < 1e-6);
+        assert!((held(0.7, 0.4, Some(0.5), width) - 0.43).abs() < 1e-6, "a drag crossing rest holds there too");
+        // Twin: a drag staying on one side of rest passes freely.
+        assert_eq!(held(0.7, 0.6, Some(0.5), width), 0.6);
     }
 }

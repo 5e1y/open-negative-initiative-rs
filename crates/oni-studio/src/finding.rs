@@ -138,7 +138,7 @@ impl Studio {
             let by = if up { STEP } else { -STEP };
             crate::rail::nudge(SENSITIVITY, up).on_click(cx.listener(move |this, _e, _w, cx| this.sense(this.finder.sensitivity + by, cx)))
         };
-        let rail = crate::rail::rail(SENSITIVITY, crate::rail::Rail { at, rest: None, levels: Vec::new(), ground: None });
+        let rail = crate::rail::rail(SENSITIVITY, crate::rail::Rail { at, rest: Vec::new(), levels: Vec::new(), ground: None });
         let rail = rail.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, e: &gpui::MouseDownEvent, _w, cx| this.press_track(SENSITIVITY, e, cx)));
         let value = crate::rail::value(SENSITIVITY, format!("{:.0}%", at * 100.0).into());
         let sensitivity = crate::rail::row(SENSITIVITY, gpui::SharedString::from(tr("Sensitivity")), value, key(false), rail, key(true));

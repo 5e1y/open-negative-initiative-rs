@@ -18232,5 +18232,19 @@
     "status": "done",
     "title": "Studio flow and unit test: spans and moves on frames together",
     "detail": "Ported from the Slint window check together_moves: two frames at 0.2 and 0.5 EV read Exposure's span 0.3 wide while Contrast, alike, reads one value; a move on the open frame shifts each by the hand's distance, neither taking the other's value. A unit test reads a span between two values and one value where both agree."
+  },
+  {
+    "id": 5531,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a slider's knob is taken as AppKit takes it, holds on rest for six points, and hears the hand from its press",
+    "detail": "The studio's slider laid the knob under the pointer at every move, so a press beside the knob's centre jumped it, ⌥ did nothing and a drag passed rest with no feel of it; and its drag listeners were laid only on the frame after the press, so a hand's first moves before that frame were lost. As in the Slint app: a press on the knob takes it where it stands, a press on the rail lands it under the pointer, ⌥ moves it a fifth as far; a drag reaching rest or its paper's mark holds there for six points of travel and goes on less them, so leaving never jumps, a value landing on either laid exactly. The paper's own black and white are ticked on the lifts' rails as rest is. The window's move and release listeners are laid every frame, heard while a knob is held."
+  },
+  {
+    "id": 5532,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: a roll's date typed on a folder never named; a slider's detent",
+    "detail": "Ported from the Slint window checks roll_card and slider_rest: a year typed on a folder with no marker writes its marker named after the folder, one ⌘Z takes it away whole, no file moving; a drag of five points holds Exposure on rest, forty points read 34 against twenty's 14 (twin: no detent reads twice), ⌥ a fifth with no detent. The `slide <id> <points> [alt]` script verb drags a knob through the window's own events, a frame apart; a unit test reads the detent's arithmetic with its twin."
   }
 ]

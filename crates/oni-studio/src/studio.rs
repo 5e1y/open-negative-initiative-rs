@@ -28,14 +28,14 @@ pub struct Studio {
     pub splitting: bool,
     /// The history column shown, and the states its keys chose, two of them compared.
     pub history_shown: bool,
-    /// The tab a canvas tool opened from, with the open photo and its settings then, whose part the tool moves Cancel
-    /// puts back.
     /// The slider whose value is typed over, and its field.
     pub typing: Option<(&'static str, gpui::Entity<crate::field::Field>)>,
     /// The measuring window Copy Window took, for Paste Window.
     pub window_board: Option<oni_settings::cg::Rect>,
     /// The channel More Colour Settings shows, 0 for red.
     pub channel_tab: usize,
+    /// The tab a canvas tool opened from, with the open photo and its settings then, whose part the tool moves Cancel
+    /// puts back.
     pub tool_entry: Option<(Tab, usize, oni_settings::PipelineSettings)>,
     pub chosen: Vec<crate::history::Choice>,
     pub folded: HashSet<&'static str>,
@@ -43,8 +43,9 @@ pub struct Studio {
     pub photo_folds: std::collections::HashMap<&'static str, bool>,
     /// Each photo's settings as the journal last read them, so a rest notes the rows it moved.
     pub year_last: std::collections::HashMap<String, PipelineSettings>,
-    /// The slider a hand holds.
+    /// The slider a hand holds, and where it took its knob.
     pub drag: Option<&'static str>,
+    pub grip: crate::sliding::Grip,
     /// Where the hand took Straighten's dial and the angle it held then.
     pub dial: Option<(gpui::Pixels, f32)>,
     /// The Details tab's loupe: its ratio and the picture last landed.

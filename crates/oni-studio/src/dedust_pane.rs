@@ -45,7 +45,7 @@ impl Studio {
             let by = if up { notch } else { -notch };
             rail::nudge(id, up).on_click(cx.listener(move |this, _e, _w, cx| this.resize_disc(disc, by, cx)))
         };
-        let area = rail::rail(id, Rail { at, rest: None, levels: Vec::new(), ground: None });
+        let area = rail::rail(id, Rail { at, rest: Vec::new(), levels: Vec::new(), ground: None });
         let area = area.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)));
         let value = rail::value(id, format!("{radius:.0} px").into());
         Some(rail::row(id, SharedString::from(tr(disc.label())), value, key(false), area, key(true)))

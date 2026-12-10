@@ -38,7 +38,7 @@ impl Studio {
             let by = if up { 1.0 } else { -1.0 };
             rail::nudge(QUALITY_TRACK, up).on_click(cx.listener(move |this, _e, _w, cx| this.quality_step(by, cx)))
         };
-        let track = rail::rail(QUALITY_TRACK, Rail { at, rest: None, levels: Vec::new(), ground: None });
+        let track = rail::rail(QUALITY_TRACK, Rail { at, rest: Vec::new(), levels: Vec::new(), ground: None });
         let track = track.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.press_track(QUALITY_TRACK, e, cx)));
         let value = rail::value(QUALITY_TRACK, readout.into());
         rail::row(QUALITY_TRACK, SharedString::from(tr("Quality")), value, key(false), track, key(true)).into_any_element()

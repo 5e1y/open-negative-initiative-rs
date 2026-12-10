@@ -10,11 +10,11 @@ use crate::theme::px;
 /// How far the knob's centre stands in from each end of the rail, in points.
 const TRAVEL: f32 = 10.0;
 
-/// What a rail shows: where its knob stands, its rest's tick, its levels' ticks, and its ground, two inks' gradient or
-/// the rail lit from its left end to the knob.
+/// What a rail shows: where its knob stands, the tall ticks of its rest and its paper's mark, its levels' ticks, and its
+/// ground, two inks' gradient or the rail lit from its left end to the knob.
 pub struct Rail {
     pub at: f32,
-    pub rest: Option<f32>,
+    pub rest: Vec<f32>,
     pub levels: Vec<f32>,
     pub ground: Option<(Hsla, Hsla)>,
 }
@@ -42,9 +42,9 @@ pub fn rail(id: &str, r: Rail) -> Stateful<Div> {
     }
     travel = travel.child(shade);
     let tick = |x: f32, tall: f32, ink: u32| div().absolute().top(px((height - tall) / 2.0)).h(px(tall)).w(px(1.0)).left(relative(x)).bg(c(ink));
-    travel = travel.children(r.rest.map(|x| tick(x, 12.0, theme::TEXT_SECONDARY)));
+    travel = travel.children(r.rest.into_iter().map(|x| tick(x, 12.0, theme::TEXT_SECONDARY)));
     travel = travel.children(r.levels.into_iter().map(|x| tick(x, 6.0, theme::TEXT_TERTIARY)));
-    travel = travel.child(div().absolute().top_0().left(relative(r.at)).child(knob().ml(px(-TRAVEL))));
+    travel = travel.child(div().absolute().top_0().left(relative(r.at)).child(knob().ml(px(-TRAVEL)).child(geom::probe(format!("knob:{id}")))));
     div().id(SharedString::from(format!("track-{id}"))).relative().flex_1().h(px(height)).cursor_pointer().child(well).child(ground).child(travel)
 }
 

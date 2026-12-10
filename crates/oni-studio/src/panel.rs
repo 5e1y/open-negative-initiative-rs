@@ -53,35 +53,34 @@ impl Studio {
             })
             .child(self.tabs(cx))
             .child(div().id("blocks").flex_1().min_h_0().overflow_y_scroll().child(list));
-        if self.drag.is_some() {
-            // While a knob is held, the moves and the release reach the panel wherever the pointer goes; a move with no
-            // button down is a release the panel missed, as a press and release within one frame lay no listener.
-            let entity = cx.entity().downgrade();
-            root = root.child(
-                canvas(
-                    |_, _, _| (),
-                    move |_, (), window, _| {
-                        let e = entity.clone();
-                        window.on_mouse_event(move |ev: &MouseMoveEvent, phase, _w, cx| {
-                            if phase == DispatchPhase::Bubble {
-                                let _ = match ev.pressed_button {
-                                    Some(MouseButton::Left) => e.update(cx, |this, cx| this.drag_to(ev.position.x, cx)),
-                                    _ => e.update(cx, |this, cx| this.release(cx)),
-                                };
-                            }
-                        });
-                        let e = entity.clone();
-                        window.on_mouse_event(move |_ev: &MouseUpEvent, phase, _w, cx| {
-                            if phase == DispatchPhase::Bubble {
-                                let _ = e.update(cx, |this, cx| this.release(cx));
-                            }
-                        });
-                    },
-                )
-                .absolute()
-                .size_0(),
-            );
-        }
+        // While a knob is held, the moves and the release reach the panel wherever the pointer goes, heard from the
+        // press on; a move with no button down is a release the panel missed.
+        let entity = cx.entity().downgrade();
+        root = root.child(
+            canvas(
+                |_, _, _| (),
+                move |_, (), window, _| {
+                    let e = entity.clone();
+                    window.on_mouse_event(move |ev: &MouseMoveEvent, phase, _w, cx| {
+                        if phase == DispatchPhase::Bubble {
+                            let _ = e.update(cx, |this, cx| match ev.pressed_button {
+                                _ if this.drag.is_none() => {}
+                                Some(MouseButton::Left) => this.drag_to(ev.position.x, cx),
+                                _ => this.release(cx),
+                            });
+                        }
+                    });
+                    let e = entity.clone();
+                    window.on_mouse_event(move |_ev: &MouseUpEvent, phase, _w, cx| {
+                        if phase == DispatchPhase::Bubble {
+                            let _ = e.update(cx, |this, cx| if this.drag.is_some() { this.release(cx) });
+                        }
+                    });
+                },
+            )
+            .absolute()
+            .size_0(),
+        );
         root
     }
 
@@ -179,7 +178,8 @@ impl Studio {
             Some(&(lo, hi)) => k.span_readout(v + lo, v + hi, None),
             None => k.level_name(s, v).map(|n| tr(n).to_string()).unwrap_or_else(|| k.readout(v, None)),
         };
-        let r = rail::Rail { at: k.position(s, v), rest: p.rest(s, Modes::current()).map(|r| k.position(s, r)), levels: Vec::new(), ground: k.axis.map(ends) };
+        let rest = p.rest(s, Modes::current()).into_iter().chain(Self::paper_mark(k, s)).map(|r| k.position(s, r)).collect();
+        let r = rail::Rail { at: k.position(s, v), rest, levels: Vec::new(), ground: k.axis.map(ends) };
         let levels = k.levels(s).unwrap_or_default().into_iter().map(|l| k.position(s, l)).collect();
         let area = match id == crate::dial::ANGLE {
             true => {

@@ -183,3 +183,38 @@ fn frames_together_read_their_span_and_a_move_shifts_each_by_the_hand_s_distance
     assert!((a - (0.2 + by)).abs() < 1e-3 && (b - (0.5 + by)).abs() < 1e-3, "each moved by the hand's {by}: {a} {b}");
     assert!((a - b).abs() > 0.2, "twin: neither took the other's value");
 }
+
+#[test]
+fn a_date_typed_on_a_folder_never_named_makes_its_marker_one_step_and_undo_takes_it_away() {
+    let root = Root::new("roll-date");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let scans = root.scans();
+    let listed = || {
+        let mut names: Vec<String> = std::fs::read_dir(&scans).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        names.sort();
+        names
+    };
+    let marker = || oni_library::folders::roll(&scans.to_string_lossy());
+    assert!(marker().is_none(), "the folder holds no marker yet");
+    let before = listed();
+    let flag = root.state_file("typed");
+    let seen = {
+        let (scans, flag) = (scans.clone(), flag.clone());
+        std::thread::spawn(move || {
+            for _ in 0..400 {
+                if flag.exists() {
+                    return oni_library::folders::roll(&scans.to_string_lossy());
+                }
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+            None
+        })
+    };
+    common::run(&root, &["wait 2000", "select 0", "info year 2024", "wait 600", "state typed", "wait 300", "keys cmd-z", "wait 600", "state undone"], &[]);
+
+    let written = seen.join().unwrap().expect("the year typed wrote the folder's marker");
+    assert_eq!(written.shot_date.map(|d| oni_library::info::ymd(d).0), Some(2024), "{written:?}");
+    assert_eq!(written.name, scans.file_name().unwrap().to_string_lossy(), "named after its folder");
+    assert!(marker().is_none(), "twin: one ⌘Z takes the marker away whole");
+    assert_eq!(listed(), before, "no photo moved");
+}

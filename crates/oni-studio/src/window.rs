@@ -282,6 +282,7 @@ pub fn run() {
                     menus_laid: None,
                     year_last: Default::default(),
                     drag: None,
+                    grip: Default::default(),
                     dial: None,
                     listing: None,
                     stock_search: None,
