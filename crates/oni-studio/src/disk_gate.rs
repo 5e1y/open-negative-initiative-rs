@@ -23,4 +23,10 @@ impl Studio {
         self.notice = Some(oni_i18n::tr!("“{gesture}” is still under way: try again once it is done.", gesture = running));
         true
     }
+
+    /// Whether a gesture's photos are being written, said so for a photo asked meanwhile: opened before the writes reach
+    /// it, it would show and keep what they replace.
+    pub fn writes_said(&mut self) -> bool {
+        self.store.deferring() && self.busy_said()
+    }
 }

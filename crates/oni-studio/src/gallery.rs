@@ -228,6 +228,9 @@ impl Studio {
             self.notice = Some(oni_i18n::tr("To edit this photograph, prepare the roll first").to_string());
             return cx.notify();
         }
+        if self.writes_said() {
+            return cx.notify();
+        }
         self.editing = true;
         self.viewport.next_photo(oni_engine::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
         self.open(cx);

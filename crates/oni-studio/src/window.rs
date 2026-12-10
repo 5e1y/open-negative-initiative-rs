@@ -157,7 +157,7 @@ fn ask_first(cx: &mut App, start: impl FnOnce(&mut App, PathBuf, Vec<String>) + 
 }
 
 pub fn run() {
-    let (support, caches, brought) = crate::launch::folders();
+    let Some((support, caches, _instance, brought)) = crate::launch::folders() else { std::process::exit(2) };
     let patches = oni_engine::patches::instance(&caches, &support);
     oni_engine::measuring::set_folders(&support, Some(patches.clone()));
     let preferences = oni_engine::preferences::Preferences::load(&support);
@@ -336,17 +336,16 @@ pub fn run() {
                     report: Default::default(),
                     projects: Default::default(),
                     places_due: false,
+                    close_asked: None,
                     converting: Default::default(),
                     kit: crate::kit::Kit::load(&support),
                 };
-                // The open photo's last edits and the text typed in a field written as the window closes or the app quits.
+                // The open photo's last edits and the text typed in a field written as the window closes or the app quits,
+                // a close that would lose work asked first.
                 let me = cx.entity().downgrade();
-                window.on_window_should_close(cx, move |_, cx| {
-                    let _ = me.update(cx, |s, cx| s.closing(cx));
-                    true
-                });
+                window.on_window_should_close(cx, move |window, cx| me.update(cx, |s, cx| s.may_close(window, cx)).unwrap_or(true));
                 cx.on_app_quit(|s, cx| {
-                    s.closing(cx);
+                    let _ = s.closing(cx);
                     async {}
                 })
                 .detach();
@@ -373,6 +372,9 @@ pub fn run() {
         .detach();
     };
     gpui_platform::application().with_assets(crate::icons::Icons).run(move |cx: &mut App| {
+        if std::env::var_os("ONI_STUDIO_STEPS").is_some() {
+            crate::launch::unseen();
+        }
         cx.text_system().add_fonts(crate::theme::fonts()).expect("ONI's faces");
         crate::menus::install(cx);
         crate::field::bind(cx);

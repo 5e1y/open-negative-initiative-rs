@@ -70,7 +70,7 @@ fn a_paste_on_the_roll_is_one_step_and_an_export_right_after_writes_what_it_laid
     let out = root.scans().parent().unwrap().join("Out");
     std::fs::create_dir_all(&out).unwrap();
     let export = |n: &str| format!("export {}", out.join(format!("{n}.tif")).display());
-    let (pasted, undone) = (export("pasted"), export("undone"));
+    let (early, pasted, undone) = (export("early"), export("pasted"), export("undone"));
     let steps = [
         "wait 2000",
         "export-set format 0",
@@ -79,7 +79,14 @@ fn a_paste_on_the_roll_is_one_step_and_an_export_right_after_writes_what_it_laid
         "set lighting.exposure 1",
         "wait 800",
         "copy",
+        // The drive held, the hand walks on and exports while the paste's photos are still being written.
+        "slow-drive 1500",
         "keys cmd-alt-v",
+        "walk 1",
+        &early,
+        "state writing",
+        "slow-drive 0",
+        "until written 30000",
         "walk 1",
         &pasted,
         "wait 300",
@@ -92,6 +99,9 @@ fn a_paste_on_the_roll_is_one_step_and_an_export_right_after_writes_what_it_laid
     ];
     common::run(&root, &steps, &[]);
 
+    let writing = root.state("writing");
+    assert_eq!(writing["index"], 0, "no photo opens while the paste's photos are written, as it would show them unpasted");
+    assert!(writing["notice"].is_string() && !out.join("early.tif").exists(), "nor does an export read them, said so: {}", writing["notice"]);
     let (pasted, undone) = (mean(&out.join("pasted.tif")), mean(&out.join("undone.tif")));
     assert!(pasted > undone * 1.3, "B exported right after the paste is a stop brighter than once it is undone: {pasted} against {undone}");
     let kept: Vec<f64> = frames.iter().map(|f| common::kept(f, "lighting.exposure")).collect();

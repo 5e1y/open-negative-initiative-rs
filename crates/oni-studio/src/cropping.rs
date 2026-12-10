@@ -123,6 +123,19 @@ impl Studio {
         }
     }
 
+    /// An arrow on the armed frame moves it as a drag does, ⇧ ten times as far, ⌥ its right and bottom edges; whether a
+    /// frame took it.
+    pub fn nudge_frame(&mut self, key: &str, shift: bool, option: bool, cx: &mut Context<Self>) -> bool {
+        let (Some(m), Some((handle, by))) = (self.framing(), crate::prepare_window::arrow_text(key).and_then(|t| handles::arrow(t, shift, option))) else {
+            return false;
+        };
+        let (Some(rect), Some(image), Some(scan)) = (m.frame(self.settings()), self.image_frame(cx), self.scan(cx)) else { return true };
+        if let Some(next) = m.framed(self.settings(), handle, handles::apply(handle, rect, (image.2, image.3), by), scan) {
+            self.command(Command::Write(Box::new(next)), cx);
+        }
+        true
+    }
+
     /// Escape in a drag: the frame back where the press found it; whether a frame was held.
     pub fn cancel_frame(&mut self, cx: &mut Context<Self>) -> bool {
         let Some(h) = self.held.as_mut().filter(|h| !h.spent) else { return false };

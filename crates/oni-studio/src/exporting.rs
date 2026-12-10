@@ -89,10 +89,11 @@ impl Studio {
         Batch { photos, export, artist, copyright }
     }
 
-    /// Its key: a save panel for one photo, a folder for several, a clash asked about, then the files written.
+    /// Its key: a save panel for one photo, a folder for several, a clash asked about, then the files written; none while
+    /// a gesture on the disk runs, as it would read the settings that gesture is replacing.
     pub fn export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.exporting.is_some() {
-            return;
+        if self.busy_said() {
+            return cx.notify();
         }
         let b = self.prepared(cx);
         let ledger = Ledger::in_support(&self.support);
@@ -125,6 +126,9 @@ impl Studio {
 
     /// The batch written into `folder` with no panel, a clash answered by its key: for checks and benches.
     pub fn export_to(&mut self, folder: &Path, cx: &mut Context<Self>) {
+        if self.busy_said() {
+            return cx.notify();
+        }
         let b = self.prepared(cx);
         let sheet = self.on_contact_sheet().then(|| b.photos.first().map(|p| folder.join(b.named(p, true)))).flatten();
         let named = if let Some(sheet) = sheet { vec![sheet] } else if b.photos.len() == 1 { vec![folder.to_path_buf()] } else { b.in_folder(folder) };

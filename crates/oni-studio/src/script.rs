@@ -1,5 +1,5 @@
 //! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is
-//! open. `wait <ms>`, `until <prepared|shown|dust|kit|exported|editing> <ms at most>`, `edit`, `back`, `hundred`,
+//! open. `wait <ms>`, `until <prepared|shown|dust|kit|exported|editing|written> <ms at most>`, `edit`, `back`, `hundred`,
 //! `walk <n>`, `set <parameter> <value>`, `pick <parameter> <key|none>`, `sweep <parameter> <from> <to> <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the selection, no
 //! panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points),
 //! `choose <label>`, `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in
@@ -141,6 +141,8 @@ pub enum Step {
     Pass,
     Shot(PathBuf),
     Quit,
+    /// What a close would ask, read without its window.
+    Close,
 }
 
 /// The steps the environment asks for; a step it cannot read is said and left out.
@@ -263,6 +265,7 @@ fn read(text: &str) -> Option<Step> {
         ["pass"] => Some(Step::Pass),
         ["shot", path] => Some(Step::Shot(PathBuf::from(path))),
         ["quit"] => Some(Step::Quit),
+        ["close"] => Some(Step::Close),
         _ => None,
     };
     if step.is_none() {

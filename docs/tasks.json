@@ -18393,5 +18393,40 @@
     "status": "done",
     "title": "Studio: a launch opens on the app's own folders and on the folder opened last",
     "detail": "The support and caches folders are the app's own unless ONI_SUPPORT and ONI_CACHES name others, so a person's preferences, presets, stocks and library are the studio's. A launch handed no folder shows the one opened last, else asks one in the system's panel, again while the one picked holds no photo; dismissed, the app ends. Open Folder… and a launch remember the folder (openedFolder). Flow: a bare launch shows the roll opened before (twin: the folder kept is the one handed)."
+  },
+  {
+    "id": 5554,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the arrows walk the photos, nudge a crop's frame beside it, and Space fits the photo",
+    "detail": "Bare, an arrow walks to the previous or next photo; on the Crop tab it moves the frame by a point, Shift ten, and with Option moves its right and bottom edges instead (`nudge_frame`, `handles::arrow`). Space fits the photo to the window once while held; De-dust keeps it for its brush. ⇧⌘C and ⇧⌘V still copy and paste the settings beside ⌘C and ⌘V. Flow: down and up walk, ⌘= then Space fits, two lefts and a Shift-up move the crop's frame with its size kept (twin: a frame not moved fails)."
+  },
+  {
+    "id": 5555,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: one app at a time on a support folder",
+    "detail": "A launch takes a lock in the support folder (`instance.lock`, `File::try_lock`) before its log; a second launch on the same folder says “Open Negative Initiative is already open” and leaves with code 2, writing nothing, since two copies would write over each other's work. A lock the system refuses for another reason is logged and the launch goes on. Flow: a launch while the lock is held leaves and says so (twin: once the lock is dropped, it opens)."
+  },
+  {
+    "id": 5556,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: a quit that would lose settings or stop an export asks first",
+    "detail": "⌘Q and the window's close flush the settings and, when a write is refused or photos are left unsaved, ask with Cancel and Quit Anyway, the message naming the failure and how many photos' latest settings would be lost; an export under way asks before it is stopped. The close step reads what a close would ask without its window (`close_asked` in the state). Flow: a close in a writable folder asks nothing, in a read-only one asks “Your latest settings could not be saved”."
+  },
+  {
+    "id": 5557,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a photo opened, or an export started, while a gesture's photos were still being written read what those writes replaced",
+    "detail": "Paste to Roll writes the roll's other photos on a thread of its own; a walk or a gallery Edit meanwhile opened the next photo off its old sidecar and kept it unpasted, so an export right after wrote it without the paste, and a gallery export could read sidecars a rewrite had not reached. The studio now honours the store's rule that no photo opens while a gesture's photos are written: walk and Edit refuse with the app's “still under way” notice, and an export passes the disk gate first as every other disk gesture does. Flow: the drive held, a walk and an export mid-paste are refused; once written, the export carries the paste and one ⌘Z takes it back (twins: either gate off fails)."
+  },
+  {
+    "id": 5558,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: a scripted run shows no icon in the Dock",
+    "detail": "A run driven by ONI_STUDIO_STEPS takes the accessory activation policy, so the flows' dozen launches at once leave the Dock and the person's work alone; the person's own launch is unchanged."
   }
 ]

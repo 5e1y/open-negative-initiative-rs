@@ -207,7 +207,7 @@ msgstr "Temperatura"
 msgid "Tint"
 msgstr "Matiz"
 
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs crates/oni-studio/src/equivalence.rs
+#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
 msgid "Exposure"
 msgstr "Exposición"
 
@@ -2257,7 +2257,7 @@ msgstr "“{name}” está vacío (0 bytes)"
 msgid "“{name}” cannot be read"
 msgstr "No se puede leer “{name}”"
 
-#: crates/oni-studio/src/balancing.rs crates/oni-studio/src/converting.rs crates/oni-studio/src/export_mode.rs crates/oni-studio/src/export_presets.rs crates/oni-studio/src/exporting.rs crates/oni-studio/src/kit_search.rs crates/oni-studio/src/kit_view.rs crates/oni-studio/src/new_roll.rs crates/oni-studio/src/panel.rs crates/oni-studio/src/pasting.rs crates/oni-studio/src/presets_view.rs crates/oni-studio/src/projects.rs crates/oni-studio/src/reporting.rs crates/oni-studio/src/rolling.rs crates/oni-studio/src/updating.rs
+#: crates/oni-studio/src/balancing.rs crates/oni-studio/src/converting.rs crates/oni-studio/src/export_mode.rs crates/oni-studio/src/export_presets.rs crates/oni-studio/src/exporting.rs crates/oni-studio/src/kit_search.rs crates/oni-studio/src/kit_view.rs crates/oni-studio/src/new_roll.rs crates/oni-studio/src/panel.rs crates/oni-studio/src/pasting.rs crates/oni-studio/src/presets_view.rs crates/oni-studio/src/projects.rs crates/oni-studio/src/quitting.rs crates/oni-studio/src/reporting.rs crates/oni-studio/src/rolling.rs crates/oni-studio/src/updating.rs
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -3053,7 +3053,7 @@ msgid_plural "{n} specks of dust ringed"
 msgstr[0] "{n} mota de polvo rodeada"
 msgstr[1] "{n} motas de polvo rodeadas"
 
-#: crates/oni-studio/src/folder.rs crates/oni-studio/src/popup.rs
+#: crates/oni-studio/src/folder.rs crates/oni-studio/src/popup.rs crates/oni-studio/src/window.rs
 msgid "Open"
 msgstr "Abrir"
 
@@ -3328,6 +3328,14 @@ msgstr "Fecha de toma"
 #: crates/oni-studio/src/info.rs
 msgid "Camera Body"
 msgstr "Cuerpo de cámara"
+
+#: crates/oni-studio/src/instance.rs
+msgid "Open Negative Initiative is already open"
+msgstr "Open Negative Initiative ya está abierto"
+
+#: crates/oni-studio/src/instance.rs
+msgid "Switch to its window: two copies at once would write over each other's work."
+msgstr "Cambia a su ventana: dos copias abiertas a la vez sobrescribirían el trabajo de la otra."
 
 #: crates/oni-studio/src/invite.rs
 msgid "Post your photos on Instagram with {}, we'd love to see them."
@@ -4096,6 +4104,32 @@ msgstr "Selecciona fotos en la pestaña Archivo y elige Nuevo proyecto."
 #: crates/oni-studio/src/projects_view.rs
 msgid "No Projects"
 msgstr "Sin proyectos"
+
+#: crates/oni-studio/src/quitting.rs
+msgid "Quitting now stops the export, and the photos left are not written."
+msgstr "Salir ahora detiene la exportación, y las fotos que faltan no se escriben."
+
+#: crates/oni-studio/src/quitting.rs
+msgid "An export is under way"
+msgstr "Hay una exportación en curso"
+
+#: crates/oni-studio/src/quitting.rs
+msgid "Cancel to keep the app open and fix the problem — for instance by freeing space or reconnecting the volume the originals live on."
+msgstr "Cancela para mantener la app abierta y resolver el problema; por ejemplo, liberando espacio o volviendo a conectar el volumen donde están los originales."
+
+#: crates/oni-studio/src/quitting.rs
+msgid "Your latest settings could not be saved"
+msgstr "No se han podido guardar tus últimos ajustes"
+
+#: crates/oni-studio/src/quitting.rs
+msgid "Quit Anyway"
+msgstr "Salir de todos modos"
+
+#: crates/oni-studio/src/quitting.rs
+msgid "Quitting now loses the latest settings of this photo."
+msgid_plural "Quitting now loses the latest settings of {n} photos."
+msgstr[0] "Salir ahora pierde los últimos ajustes de esta foto."
+msgstr[1] "Salir ahora pierde los últimos ajustes de {n} fotos."
 
 #: crates/oni-studio/src/reporting.rs
 msgid "Report a Bug or Give Feedback"

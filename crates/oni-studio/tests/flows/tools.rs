@@ -258,6 +258,56 @@ fn escape_or_cancel_puts_back_what_a_tool_changed_and_return_keeps_it() {
 }
 
 #[test]
+fn the_arrows_walk_the_photos_space_fits_and_beside_the_crop_they_move_its_frame() {
+    let root = Root::new("arrow-keys");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    // A photo larger than the window, so a zoom in leaves the fit.
+    oni_fixtures::tiff::linear_tiff(&frames[0], 2400, 1600, 1.0);
+    let steps = [
+        "wait 2000",
+        "edit",
+        "wait 2500",
+        "keys down",
+        "wait 1500",
+        "state down",
+        "keys up",
+        "wait 1500",
+        "state up",
+        "keys cmd-=",
+        "wait 400",
+        "state zoomed",
+        "keys space",
+        "wait 400",
+        "state fitted",
+        "tab crop",
+        "wait 400",
+        "frame 1 60 40",
+        "wait 600",
+        "state framed",
+        "keys left",
+        "keys left",
+        "keys shift-up",
+        "wait 600",
+        "state nudged",
+    ];
+    common::run(&root, &steps, &[]);
+
+    assert_eq!(root.state("down")["photo"], "B.tif", "↓ walks to the next photo");
+    assert_eq!(root.state("up")["photo"], "A.tif", "↑ walks back");
+    assert_eq!((&root.state("zoomed")["fitted"], &root.state("fitted")["fitted"]), (&false.into(), &true.into()), "Space fits a photo zoomed in");
+    let crop = |n: &str| -> Vec<f64> {
+        let pairs = root.state(n)["geometry"]["crop"].as_array().cloned().unwrap_or_default();
+        pairs.iter().flat_map(|p| p.as_array().cloned().unwrap_or_default()).filter_map(|v| v.as_f64()).collect()
+    };
+    let (framed, nudged) = (crop("framed"), crop("nudged"));
+    assert_ne!(framed, crop("up"), "twin: the corner dragged shrinks the crop");
+    assert_eq!(root.state("nudged")["photo"], "A.tif", "beside the crop an arrow walks no photo");
+    // The corner dragged in leaves the frame on the photo's right and bottom edges, y up in the fractions.
+    assert!(nudged[0] < framed[0] && nudged[1] > framed[1], "← moves the frame left and ⇧↑ up: {framed:?} to {nudged:?}");
+    assert!((nudged[2] - framed[2]).abs() < 1e-9 && (nudged[3] - framed[3]).abs() < 1e-9, "the body moves, its size kept: {framed:?} to {nudged:?}");
+}
+
+#[test]
 fn the_crop_pasted_on_the_roll_carries_the_framing_alone_one_step() {
     let root = Root::new("crop-to-roll");
     let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);

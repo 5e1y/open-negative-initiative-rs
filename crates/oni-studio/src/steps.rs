@@ -310,6 +310,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = studio.update(cx, |_, cx| cx.notify());
                 let _ = rx.await;
             }
+            Step::Close => drop(studio.update(cx, |s, cx| s.close_asks(cx))),
             Step::Quit => {
                 crate::records::flush();
                 cx.update(|cx| cx.quit());

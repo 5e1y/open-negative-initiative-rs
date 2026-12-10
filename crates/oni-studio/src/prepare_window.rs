@@ -43,7 +43,7 @@ pub fn fitted(aspect: f64, (w, h): (f64, f64)) -> (f64, f64, f64, f64) {
 }
 
 /// GPUI's arrow keys as the AppKit characters `handles::arrow` reads.
-fn arrow_text(key: &str) -> Option<&'static str> {
+pub fn arrow_text(key: &str) -> Option<&'static str> {
     Some(match key {
         "left" => "\u{F702}",
         "right" => "\u{F703}",

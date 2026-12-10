@@ -8,9 +8,11 @@ use std::path::Path;
 
 impl Studio {
     /// Whether what a script's `until` waits on is reached: `prepared` (no Prepare under way or awaited), `shown` (a
-    /// picture on the canvas), `dust` (no De-dust reading), `kit` (no call to The Lens DB), `exported`, `editing`.
+    /// picture on the canvas), `dust` (no De-dust reading), `kit` (no call to The Lens DB), `exported`, `editing`,
+    /// `written` (no gesture's photos being written).
     pub fn reached(&self, what: &str, cx: &Context<Self>) -> bool {
         match what {
+            "written" => !self.store.deferring(),
             "prepared" => self.unprepared.is_empty() && self.prepare.progress.is_none() && self.prepare.placing.is_none(),
             "shown" => self.canvas.read(cx).shown.is_some(),
             "dust" => !self.finder.busy(),
@@ -94,6 +96,8 @@ impl Studio {
         state["project_tree"] = json!(self.tree_rows());
         state["geometry"] = json!(self.settings().geometry);
         state["corrections"] = json!(self.settings().corrections.len());
+        state["fitted"] = json!(self.viewport.scale.is_none());
+        state["close_asked"] = json!(self.close_asked);
         state["invite"] = json!(self.invite_shown());
         let standing = &self.canvas.read(cx).standing;
         state["stand_in"] = json!(standing.standing().map(|(s, _)| s.kind));

@@ -139,6 +139,9 @@ mod field_steps;
 mod history;
 #[cfg(target_os = "macos")]
 mod info;
+mod instance;
+#[cfg(target_os = "macos")]
+mod quitting;
 #[cfg(target_os = "macos")]
 mod together;
 #[cfg(target_os = "macos")]

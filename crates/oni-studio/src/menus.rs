@@ -54,7 +54,7 @@ pub struct Titles {
 /// The menus and their shortcuts, laid once the app runs.
 pub fn install(cx: &mut App) {
     lay(cx, &Titles::default());
-    cx.on_action(|_: &Quit, cx| cx.quit());
+    cx.on_action(|_: &Quit, cx| crate::quitting::asked(cx));
     cx.on_action(|_: &Hide, cx| cx.hide());
     cx.bind_keys([
         KeyBinding::new("cmd-q", Quit, None),
@@ -80,6 +80,9 @@ pub fn install(cx: &mut App) {
         KeyBinding::new("cmd-,", OpenSettings, None),
         KeyBinding::new("cmd-shift-backspace", Restore, None),
         KeyBinding::new("cmd-a", SelectAll, None),
+        // The keys the settings were copied and pasted with before ⌘C and ⌘V still are.
+        KeyBinding::new("cmd-shift-c", CopySettings, None),
+        KeyBinding::new("cmd-shift-v", PasteSettings, None),
     ]);
 }
 

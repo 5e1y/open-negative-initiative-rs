@@ -130,6 +130,8 @@ pub struct Studio {
     pub projects: crate::projects::Projects,
     /// The library's places the launch could not bring from the former app, never written this run.
     pub places_due: bool,
+    /// The title of the question the last close asked, for the state a check reads.
+    pub close_asked: Option<String>,
     pub converting: crate::converting::Converting,
     pub kit: crate::kit::Kit,
 }
@@ -214,6 +216,9 @@ impl Studio {
         let next = self.shown_from(self.index, by).unwrap_or(self.index);
         if next == self.index {
             return;
+        }
+        if self.writes_said() {
+            return cx.notify();
         }
         self.index = next;
         self.reading = None;
@@ -316,8 +321,15 @@ impl Studio {
                 self.notice = None;
                 cx.notify();
             }
-            ("left", false, _, true) => self.walk(-1, cx),
-            ("right", false, _, true) => self.walk(1, cx),
+            // Beside a frame an arrow moves it; bare, it walks the photos.
+            (arrow @ ("left" | "right" | "up" | "down"), false, shift, true) => {
+                let alt = k.modifiers.alt;
+                if !self.nudge_frame(arrow, shift, alt, cx) && !shift && !alt {
+                    self.walk(if matches!(arrow, "left" | "up") { -1 } else { 1 }, cx);
+                }
+            }
+            // Space fits the photo to the window, once while held; De-dust keeps it for its brush.
+            ("space", false, false, true) if !e.is_held && self.tab != Tab::Dedust => self.zoom_fit(cx),
             ("escape", false, _, true) => {
                 if self.split.is_some() {
                     self.toggle_compare(cx);

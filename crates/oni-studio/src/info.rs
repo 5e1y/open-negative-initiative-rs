@@ -142,10 +142,12 @@ impl Studio {
     }
 
     /// What a quit or a close would lose written: the fields' text not yet committed, then the store's last writes.
-    pub fn closing(&mut self, cx: &mut Context<Self>) {
+    /// The typing committed and the open photo's edits written as the app ends; the disk's refusal, if any.
+    pub fn closing(&mut self, cx: &mut Context<Self>) -> Option<String> {
         self.commit_typing(cx);
-        self.store.flush();
+        let failure = self.store.flush();
         self.close_draft(cx);
+        failure
     }
 
     /// The fields' text typed and not yet committed, written as their commits would.

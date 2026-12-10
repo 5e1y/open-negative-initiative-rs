@@ -94,7 +94,20 @@ pub fn run_bare(root: &Root, steps: &[&str]) {
     launch(root, None, steps, &[]);
 }
 
+/// The studio run on the roll through `steps`, its exit returned unchecked.
+pub fn launched(root: &Root, steps: &[&str]) -> std::process::ExitStatus {
+    spawned(root, Some(&root.scans()), steps, &[])
+}
+
 fn launch(root: &Root, folder: Option<&Path>, steps: &[&str], env: &[(&str, &str)]) {
+    let status = spawned(root, folder, steps, env);
+    assert!(status.success(), "the studio ended on {status}\n{}", root.said());
+    let text = std::fs::read_to_string(root.0.join("stderr.txt")).unwrap_or_default();
+    let off: Vec<&str> = text.lines().filter(|l| l.starts_with("whole points:")).collect();
+    assert!(off.is_empty(), "lengths off the whole points\n{}", off.join("\n"));
+}
+
+fn spawned(root: &Root, folder: Option<&Path>, steps: &[&str], env: &[(&str, &str)]) -> std::process::ExitStatus {
     let state = |s: &str| s.strip_prefix("state ").map(|n| format!("state {}", root.state_file(n).display()));
     let mut script: Vec<String> = steps.iter().map(|s| state(s).unwrap_or_else(|| s.replace("{root}", &root.0.to_string_lossy()))).collect();
     script.push("quit".into());
@@ -110,20 +123,16 @@ fn launch(root: &Root, folder: Option<&Path>, steps: &[&str], env: &[(&str, &str
     }
     let mut child = cmd.spawn().expect("the studio launched");
     let start = Instant::now();
-    let status = loop {
+    loop {
         if let Some(status) = child.try_wait().unwrap() {
-            break status;
+            return status;
         }
         if start.elapsed() > LIMIT {
             let _ = child.kill();
             panic!("the studio ran past {LIMIT:?}\n{}", root.said());
         }
         std::thread::sleep(Duration::from_millis(100));
-    };
-    assert!(status.success(), "the studio ended on {status}\n{}", root.said());
-    let text = std::fs::read_to_string(root.0.join("stderr.txt")).unwrap_or_default();
-    let off: Vec<&str> = text.lines().filter(|l| l.starts_with("whole points:")).collect();
-    assert!(off.is_empty(), "lengths off the whole points\n{}", off.join("\n"));
+    }
 }
 
 /// A photo's settings as its sidecar holds them.
