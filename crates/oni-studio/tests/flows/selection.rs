@@ -1,7 +1,7 @@
 //! The flows on several photos and on the roll: two photos edited together, opening no tool, a photo trashed and back,
 //! the roll named and its body typed in the Info column, kept for the next launch.
 
-use crate::common::{self, Root};
+use crate::common::{self, Root, number};
 
 fn exposure(photo: &std::path::Path) -> f64 {
     common::kept(photo, "lighting.exposure")
@@ -160,4 +160,26 @@ fn frames_together_open_no_crop_nor_de_dust_and_take_no_mirror() {
     assert!(!common::sidecar(&frames[0]).geometry.mirrored, "Mirror lays on none of them");
     assert_eq!(root.state("alone")["tab"], "Crop", "twin: one photo opens its crop");
     assert!(common::sidecar(&frames[1]).geometry.mirrored, "twin: and takes Mirror");
+}
+
+#[test]
+fn frames_together_read_their_span_and_a_move_shifts_each_by_the_hand_s_distance() {
+    let root = Root::new("together-spans");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    let one = |i: &str, v: &str| ["back".to_string(), "wait 1000".into(), format!("select {i}"), "edit".into(), "until shown 4000".into(), format!("set lighting.exposure {v}"), "wait 800".into()];
+    let mut steps: Vec<String> = vec!["wait 2000".into()];
+    steps.extend(one("0", "0.2"));
+    steps.extend(one("1", "0.5"));
+    steps.extend(["back", "wait 1000", "select 0 1", "edit", "wait 3000", "state apart", "set lighting.exposure 0.6", "wait 1500", "state moved", "back", "wait 1500"].map(String::from));
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    let apart = root.state("apart");
+    let span = apart["spans"]["lighting.exposure"].as_array().map(|s| number(&s[1]) - number(&s[0]));
+    assert!(span.is_some_and(|s| (s - 0.3).abs() < 1e-3), "Exposure reads the frames' span, 0.3 wide: {}", apart["spans"]);
+    assert!(apart["spans"].get("lighting.contrast").is_none(), "twin: a slider every frame agrees on reads one value");
+    let open = number(&apart["values"]["lighting.exposure"]);
+    let (a, b) = (common::kept(&frames[0], "lighting.exposure"), common::kept(&frames[1], "lighting.exposure"));
+    let by = 0.6 - open;
+    assert!((a - (0.2 + by)).abs() < 1e-3 && (b - (0.5 + by)).abs() < 1e-3, "each moved by the hand's {by}: {a} {b}");
+    assert!((a - b).abs() > 0.2, "twin: neither took the other's value");
 }

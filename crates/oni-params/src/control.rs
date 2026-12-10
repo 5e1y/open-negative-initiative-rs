@@ -137,6 +137,16 @@ impl Slider {
         }
     }
 
+    /// The readout of stored values from `low` to `high`, as frames shown together span them; one value where both
+    /// read the same.
+    pub fn span_readout(&self, low: f32, high: f32, long: Option<f64>) -> String {
+        let (readout, figure) = match (self.on_scan, long) {
+            (Some(f), Some(long)) => (Readout::Pixels, f(low, long).min(f(high, long))..=f(low, long).max(f(high, long))),
+            _ => (self.readout, self.shown(low).min(self.shown(high))..=self.shown(low).max(self.shown(high))),
+        };
+        readout.span(self.axis, *figure.start(), *figure.end())
+    }
+
     /// The name of the level the value stands on, none off its levels.
     pub fn level_name(&self, s: &PipelineSettings, stored: f32) -> Option<&'static str> {
         let Notches::On { levels, names } = self.notches else { return None };
@@ -204,6 +214,15 @@ mod tests {
         }
         // Twin: an even track puts the centre value off the middle.
         assert!((position(1.0, range, Bend::Even) - 0.5).abs() > 0.1);
+    }
+
+    #[test]
+    fn frames_apart_read_a_span_and_frames_alike_one_value() {
+        let exposure = crate::get("lighting.exposure").and_then(|p| p.slider()).expect("Exposure is a slider");
+        let apart = exposure.span_readout(0.2, 0.5, None);
+        assert!(apart.contains('\u{2026}'), "{apart}");
+        // Twin: frames reading alike read one value, as one frame does.
+        assert_eq!(exposure.span_readout(0.2, 0.2, None), exposure.readout(0.2, None));
     }
 
     #[test]

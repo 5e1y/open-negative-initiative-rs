@@ -175,7 +175,10 @@ impl Studio {
         let s = self.settings();
         let id = p.id;
         let v = k.knob.get(s);
-        let readout = k.level_name(s, v).map(|n| tr(n).to_string()).unwrap_or_else(|| k.readout(v, None));
+        let readout = match self.sheet.spans.get(id) {
+            Some(&(lo, hi)) => k.span_readout(v + lo, v + hi, None),
+            None => k.level_name(s, v).map(|n| tr(n).to_string()).unwrap_or_else(|| k.readout(v, None)),
+        };
         let r = rail::Rail { at: k.position(s, v), rest: p.rest(s, Modes::current()).map(|r| k.position(s, r)), levels: Vec::new(), ground: k.axis.map(ends) };
         let levels = k.levels(s).unwrap_or_default().into_iter().map(|l| k.position(s, l)).collect();
         let area = match id == crate::dial::ANGLE {

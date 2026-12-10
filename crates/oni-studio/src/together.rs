@@ -29,6 +29,8 @@ const COLUMNS: usize = 5;
 #[derive(Clone, Default)]
 pub struct Sheet {
     slot: Arc<(Mutex<Option<Ask>>, Condvar)>,
+    /// Each slider's span over the frames together, read once a frame is laid out.
+    pub spans: HashMap<&'static str, (f32, f32)>,
 }
 
 impl Sheet {
@@ -129,6 +131,21 @@ fn frame(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, settings:
 impl Studio {
     pub fn together(&self) -> bool {
         !self.store.together().is_empty()
+    }
+
+    /// Each slider's span over the frames together, from the open frame's value; none where every frame reads it.
+    pub fn together_spans(&self) -> HashMap<&'static str, (f32, f32)> {
+        if !self.together() {
+            return HashMap::new();
+        }
+        let (live, open) = (self.store.together_live(), self.settings());
+        let span = |p: &'static oni_params::Param| {
+            let k = p.slider()?;
+            let at = k.knob.get(open);
+            let (lo, hi) = live.iter().map(|(_, l)| k.knob.get(l) - at).fold((0.0f32, 0.0f32), |(lo, hi), d| (lo.min(d), hi.max(d)));
+            (hi - lo > 1e-6).then_some((p.id, (lo, hi)))
+        };
+        oni_params::all().iter().filter_map(span).collect()
     }
 
     /// The selection edited together around the open photo, two photos or more; the store reads the others' sidecars.

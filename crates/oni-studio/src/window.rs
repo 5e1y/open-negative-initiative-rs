@@ -38,6 +38,7 @@ impl Render for Studio {
         self.lay_menus(cx);
         self.lay_columns(window, cx);
         self.lay_export(window, cx);
+        self.sheet.spans = self.together_spans();
         let exporting = self.export_sheet.open;
         let body = match (exporting, self.editing) {
             (true, _) => self.export_mode(cx),

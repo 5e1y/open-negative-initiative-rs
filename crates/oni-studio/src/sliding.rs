@@ -11,10 +11,21 @@ impl Studio {
         oni_params::get(id).and_then(|p| p.slider())
     }
 
+    /// The hand's value on the open frame, as a move from where it stands: frames together move as far, each keeping
+    /// its own offset, as `oni_engine::store::moved` says.
     pub fn set(&mut self, id: &str, value: f32, cx: &mut Context<Self>) {
         let Some(k) = Self::slider_of(id) else { return };
-        if (k.knob.get(self.settings()) - value).abs() > 1e-7 {
-            self.command(Command::Set { knob: k.knob, value }, cx);
+        let by = value - k.knob.get(self.settings());
+        if by.abs() > 1e-7 {
+            self.command(Command::Step { knob: k.knob, by }, cx);
+        }
+    }
+
+    /// A slider's rest laid on every frame shown, the value itself rather than a move.
+    fn lay_rest(&mut self, id: &str, rest: f32, cx: &mut Context<Self>) {
+        let Some(k) = Self::slider_of(id) else { return };
+        if self.together() || (k.knob.get(self.settings()) - rest).abs() > 1e-7 {
+            self.command(Command::Set { knob: k.knob, value: rest }, cx);
         }
     }
 
@@ -37,7 +48,7 @@ impl Studio {
         let Some(p) = oni_params::get(id).filter(|_| e.click_count >= 2) else { return false };
         self.drag = None;
         if let Some(rest) = p.rest(self.settings(), Modes::current()) {
-            self.set(id, rest, cx);
+            self.lay_rest(id, rest, cx);
         }
         true
     }

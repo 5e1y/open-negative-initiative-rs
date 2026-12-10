@@ -18218,5 +18218,19 @@
     "status": "done",
     "title": "Studio flow: frames together open no tool",
     "detail": "Ported from the Slint window checks together_tools and together_moves: on two frames together ⌘K opens no crop, De-dust no tab, and Mirror lays on neither; its twin, one photo opened alone opens its crop and takes Mirror."
+  },
+  {
+    "id": 5529,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: frames together move by the hand's distance and read their span",
+    "detail": "A slider moved on photos edited together laid the open frame's value on every frame, wiping the offsets each frame held, and its readout showed the open frame's value alone. As in the Slint app, a hand's value is now a move from where the open frame stands (`Command::Step`, `oni_engine::store::moved`), so each frame moves as far and keeps its own offset, a rest alone laying its value on all; and a slider the frames read apart shows their span, the lowest to the highest (`Slider::span_readout`, `together_spans`), one value where they agree."
+  },
+  {
+    "id": 5530,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flow and unit test: spans and moves on frames together",
+    "detail": "Ported from the Slint window check together_moves: two frames at 0.2 and 0.5 EV read Exposure's span 0.3 wide while Contrast, alike, reads one value; a move on the open frame shifts each by the hand's distance, neither taking the other's value. A unit test reads a span between two values and one value where both agree."
   }
 ]
