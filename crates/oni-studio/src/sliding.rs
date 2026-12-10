@@ -2,7 +2,7 @@
 
 use crate::geom;
 use crate::studio::Studio;
-use gpui::{Context, MouseDownEvent, Pixels};
+use gpui::{Context, MouseDownEvent, Pixels, ScrollDelta, ScrollEvent};
 use oni_core::Command;
 use oni_core::auto::Modes;
 use oni_settings::PipelineSettings;
@@ -11,12 +11,13 @@ use oni_settings::PipelineSettings;
 const DETENT: f32 = 6.0;
 
 /// Where a hand took a slider's knob: the knob's place on the track then, the point its travel counts from, and
-/// whether ⌥ asked the finest move.
+/// whether ⌥ asked the finest move; and the scroll events along a slider so far, one step once they stop.
 #[derive(Clone, Copy, Default)]
 pub struct Grip {
     start: f32,
     origin: f32,
     fine: bool,
+    scrolls: u32,
 }
 
 /// A drag from `from` to `to` held at `at` for `width` of the track once it reaches it, then going on less that
@@ -73,8 +74,41 @@ impl Studio {
         }
         self.store.hold();
         self.drag = Some(id);
-        self.grip = self.grip_at(id, e);
+        self.grip = Grip { scrolls: self.grip.scrolls, ..self.grip_at(id, e) };
         self.drag_to(e.position.x, cx);
+    }
+
+    /// A scroll along slider `id` moves it, a trackpad's points a quarter each and a wheel's lines ten points, ⌥ a fifth
+    /// as far; a scroll across it is the panel's. Its events are one step, recorded once they stop.
+    pub fn scroll_track(&mut self, id: &'static str, e: &ScrollEvent, cx: &mut Context<Self>) {
+        let (dx, dy, precise) = match e.delta {
+            ScrollDelta::Pixels(p) => (f32::from(p.x), f32::from(p.y), true),
+            ScrollDelta::Lines(l) => (l.x, l.y, false),
+        };
+        let (Some(k), Some(b)) = (Self::slider_of(id), geom::get(&format!("track:{id}"))) else { return };
+        if dx == 0.0 || dx.abs() <= dy.abs() {
+            return;
+        }
+        cx.stop_propagation();
+        let s = self.settings();
+        let from = k.position(s, k.knob.get(s));
+        let at = oni_engine::track::asked(from, oni_engine::track::scroll_travel(dx, precise), f32::from(b.size.width), e.modifiers.alt);
+        let value = k.at(s, oni_engine::track::clamped(at));
+        self.store.hold();
+        self.set(id, value, cx);
+        self.grip.scrolls = self.grip.scrolls.wrapping_add(1);
+        let mine = self.grip.scrolls;
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(oni_engine::track::SCROLL_IDLE).await;
+            let _ = this.update(cx, |this, cx| {
+                if this.grip.scrolls == mine && this.drag.is_none() {
+                    this.store.release();
+                    this.write_at_rest(cx);
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     /// AppKit's press: the knob taken where it stands, the rail landing it under the pointer, ⌥ keeping it put.
@@ -83,7 +117,7 @@ impl Studio {
         let start = k.position(self.settings(), k.knob.get(self.settings()));
         let (x, knob) = (f32::from(e.position.x), f32::from(b.origin.x + b.size.width * start));
         let (fine, over) = (e.modifiers.alt, (x - knob).abs() <= crate::theme::KNOB_WIDTH / 2.0);
-        Grip { start, origin: if fine || over { x } else { knob }, fine }
+        Grip { start, origin: if fine || over { x } else { knob }, fine, scrolls: 0 }
     }
 
     /// A double click on a slider's track or label lays its rest; whether it was one.
@@ -141,6 +175,20 @@ impl Studio {
         let next = (c.choose)(self.settings(), key);
         self.command(Command::Write(Box::new(next)), cx);
     }
+}
+
+/// `lines` of a wheel, or a trackpad's points when `precise`, scrolled along over slider `id`'s knob, one event.
+pub fn scroll_on(id: &str, along: f32, precise: bool, cx: &mut gpui::AsyncApp) {
+    let Some(b) = geom::get(&format!("knob:{id}")) else { return };
+    let delta = match precise {
+        true => ScrollDelta::Pixels(gpui::point(gpui::px(along), gpui::px(0.0))),
+        false => ScrollDelta::Lines(gpui::point(along, 0.0)),
+    };
+    let e = gpui::PlatformInput::Scroll(ScrollEvent { position: b.center(), delta, ..Default::default() });
+    cx.update(|cx| {
+        let Some(w) = cx.windows().first().copied() else { return };
+        let _ = w.update(cx, |_, window, cx| window.dispatch_event(e, cx));
+    });
 }
 
 /// A hand pressing slider `id`'s knob, moving it `by` points a point at a time, ⌥ held when `alt`, and letting go,

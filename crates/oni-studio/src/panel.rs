@@ -187,7 +187,9 @@ impl Studio {
                 let ring = crate::dial::dial(id, v, (low.round() as i32, high.round() as i32), self.drag == Some(id));
                 ring.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.grab_dial(e, cx)))
             }
-            false => rail::rail(id, rail::Rail { levels, ..r }).on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx))),
+            false => rail::rail(id, rail::Rail { levels, ..r })
+                .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)))
+                .on_scroll(cx.listener(move |this, e: &gpui::ScrollEvent, _w, cx| this.scroll_track(id, e, cx))),
         };
         let key = |up: bool| rail::nudge(id, up).on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx)));
         let label = div().id(SharedString::from(format!("label-{id}"))).child(text(p.label));

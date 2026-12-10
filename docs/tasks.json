@@ -18246,5 +18246,19 @@
     "status": "done",
     "title": "Studio flows: a roll's date typed on a folder never named; a slider's detent",
     "detail": "Ported from the Slint window checks roll_card and slider_rest: a year typed on a folder with no marker writes its marker named after the folder, one ⌘Z takes it away whole, no file moving; a drag of five points holds Exposure on rest, forty points read 34 against twenty's 14 (twin: no detent reads twice), ⌥ a fifth with no detent. The `slide <id> <points> [alt]` script verb drags a knob through the window's own events, a frame apart; a unit test reads the detent's arithmetic with its twin."
+  },
+  {
+    "id": 5533,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a scroll along a slider moves it, one step",
+    "detail": "A horizontal scroll over a slider did nothing in the studio. As in the Slint app, a scroll along a slider moves it, a trackpad's points a quarter each and a wheel's lines ten points, ⌥ a fifth as far; a scroll across it still scrolls the panel; its events are held as one step, recorded and written once they stop (`track::SCROLL_IDLE`)."
+  },
+  {
+    "id": 5534,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flow: a slider scrolled",
+    "detail": "A wheel's line and a trackpad's forty points move Exposure as far as a drag of 26 points less its detent; twin: one ⌘Z takes the whole scroll back. The `scroll-on <id> <along> <points|lines>` script verb scrolls over a knob through the window's own events."
   }
 ]

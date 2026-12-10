@@ -215,3 +215,20 @@ fn a_drag_holds_on_rest_for_six_points_then_goes_on_without_a_jump_and_option_sl
     let fine = exposure("s40alt");
     assert!((fine / forty - 0.2 * 40.0 / 34.0).abs() < 0.05, "⌥ moves a fifth as far, no detent: {fine} {forty}");
 }
+
+#[test]
+fn a_scroll_along_a_slider_moves_it_as_far_as_the_hand_would_and_is_one_step() {
+    let root = Root::new("slider-scroll");
+    common::roll(&root, &["A.tif"]);
+    let steps = [
+        "wait 2000", "edit", "until shown 4000",
+        "scroll-on lighting.exposure 1 lines", "scroll-on lighting.exposure 40 points", "wait 600", "state scrolled",
+        "keys cmd-z", "wait 400", "state undone", "slide lighting.exposure 26", "wait 400", "state slid",
+    ];
+    common::run(&root, &steps, &[]);
+    let exposure = |n: &str| number(&root.state(n)["values"]["lighting.exposure"]);
+    let (scrolled, slid) = (exposure("scrolled"), exposure("slid"));
+    // A wheel's line travels ten points and a trackpad's forty points ten: twenty, as a drag of 26 less its detent.
+    assert!(scrolled > 0.0 && (scrolled - slid).abs() < 0.02, "{scrolled} {slid}");
+    assert_eq!(exposure("undone"), 0.0, "twin: one ⌘Z takes the whole scroll back, its events one step");
+}

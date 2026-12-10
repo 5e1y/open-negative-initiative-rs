@@ -21,7 +21,8 @@
 //! from the top and `version <i> [add]`, a version, `add` comparing it with the key chosen before. `info
 //! <name|body|lens|month|day|year> <text>` types the gallery's Info field and commits it, `focus-info <which>`
 //! gives that field the keys and `stroke <key>` presses a key where the keys are. `slide <id> <points> [alt]` drags a
-//! slider's knob that far, a point at a time. `export-sheet` opens or
+//! slider's knob that far, a point at a time, and `scroll-on <id> <along> <points|lines>` scrolls along it once.
+//! `export-sheet` opens or
 //! closes the export's sheet and `export-set
 //! <as|preset|format|space|hdr|zip|profile|colour-only|papers|maker|install-paper|uninstall-paper> <index>` or
 //! `export-set <size|quality|artist|copyright|preset-name|paper-filter> <text>` sets it, `export-set
@@ -76,6 +77,7 @@ pub enum Step {
     HistoryColumn,
     Info(String, String),
     Slide(String, f32, bool),
+    ScrollOn(String, f32, bool),
     /// A number typed over a slider's value, as a click on its figure opens it.
     Value(String, String),
     /// A Per-Channel Levels handle of a channel laid at a share of its track, or at its rest.
@@ -213,6 +215,7 @@ fn read(text: &str) -> Option<Step> {
         ["value", id, text @ ..] => Some(Step::Value(id.to_string(), text.join(" "))),
         ["info", which, text @ ..] => Some(Step::Info(which.to_string(), text.join(" "))),
         ["slide", id, by, alt @ ..] => by.parse().ok().map(|by| Step::Slide(id.to_string(), by, alt == ["alt"])),
+        ["scroll-on", id, along, how] => along.parse().ok().map(|a| Step::ScrollOn(id.to_string(), a, *how == "points")),
         ["pin"] => Some(Step::Pin),
         ["step", i, rest @ ..] => Some(Step::EditKey(i.parse().ok()?, rest == ["add"])),
         ["version", i, rest @ ..] => Some(Step::VersionKey(i.parse().ok()?, rest == ["add"])),
