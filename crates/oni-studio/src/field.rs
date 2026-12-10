@@ -6,7 +6,7 @@ use crate::theme::{self, c};
 use gpui::{
     App, Bounds, ClipboardItem, Context, CursorStyle, Element, ElementId, ElementInputHandler, Entity,
     EntityInputHandler, FocusHandle, Focusable, GlobalElementId, KeyBinding, LayoutId, MouseButton, MouseDownEvent,
-    PaintQuad, Pixels, Render, ShapedLine, SharedString, Style, UTF16Selection, Window, actions, div, fill, point,
+    PaintQuad, Pixels, Render, ShapedLine, SharedString, Style, TruncateFrom, UTF16Selection, Window, actions, div, fill, point,
     prelude::*, relative, size,
 };
 use crate::theme::px;
@@ -331,14 +331,15 @@ impl Render for Field {
     }
 }
 
-/// The field's line: its text shaped, the selection behind it and the caret while it has the focus.
+/// The field's line: its text shaped, the selection behind it and the caret while it has the focus; out of focus, a
+/// text wider than the field ends on an ellipsis.
 struct Line {
     field: Entity<Field>,
 }
 
 impl Element for Line {
     type RequestLayoutState = ();
-    type PrepaintState = (ShapedLine, Option<PaintQuad>, Bounds<Pixels>);
+    type PrepaintState = (ShapedLine, ShapedLine, Option<PaintQuad>, Bounds<Pixels>);
 
     fn id(&self) -> Option<ElementId> {
         None
@@ -359,9 +360,18 @@ impl Element for Line {
         let field = self.field.read(cx);
         let style = window.text_style();
         let (shown, runs) = field.shown(&style);
-        let line = window.text_system().shape_line(shown.into(), style.font_size.to_pixels(window.rem_size()), &runs, None);
+        let font_size = style.font_size.to_pixels(window.rem_size());
+        let line = window.text_system().shape_line(shown.clone().into(), font_size, &runs, None);
+        // The whole line stays the one a press places the caret on, the field then showing it whole.
+        let painted = if line.width <= b.size.width || field.focus.is_focused(window) {
+            line.clone()
+        } else {
+            let mut wrapper = window.text_system().line_wrapper(style.font(), font_size);
+            let (cut, cut_runs) = wrapper.truncate_line(shown.into(), b.size.width, "…", &runs, TruncateFrom::End);
+            window.text_system().shape_line(cut, font_size, &cut_runs, None)
+        };
         // A bare field sits inside another face, its text centred there as the date's boxes and a value's figure are.
-        let lead = if field.look == crate::field_lines::Look::Bare { ((b.size.width - line.width) / 2.0).max(px(0.0)) } else { px(0.0) };
+        let lead = if field.look == crate::field_lines::Look::Bare { ((b.size.width - painted.width) / 2.0).max(px(0.0)) } else { px(0.0) };
         let b = Bounds { origin: point(b.left() + lead, b.top()), size: size(b.size.width - lead, b.size.height) };
         let x = |i: usize| b.left() + if field.text.is_empty() { px(0.0) } else { line.x_for_index(i) };
         let mark = if field.selected.is_empty() {
@@ -369,18 +379,18 @@ impl Element for Line {
         } else {
             fill(Bounds::from_corners(point(x(field.selected.start), b.top()), point(x(field.selected.end), b.bottom())), c(theme::SELECTION))
         };
-        (line, Some(mark), b)
+        (painted, line, Some(mark), b)
     }
 
     fn paint(&mut self, _: Option<&GlobalElementId>, _: Option<&gpui::InspectorElementId>, _: Bounds<Pixels>, _: &mut (), state: &mut Self::PrepaintState, window: &mut Window, cx: &mut App) {
-        let (line, mark, b) = state;
+        let (painted, line, mark, b) = state;
         let b = *b;
         let focus = self.field.read(cx).focus.clone();
         window.handle_input(&focus, ElementInputHandler::new(b, self.field.clone()), cx);
         if let Some(m) = mark.take().filter(|_| focus.is_focused(window)) {
             window.paint_quad(m);
         }
-        let _ = line.paint(b.origin, window.line_height(), gpui::TextAlign::Left, None, window, cx);
+        let _ = painted.paint(b.origin, window.line_height(), gpui::TextAlign::Left, None, window, cx);
         let line = line.clone();
         self.field.update(cx, |f, _| {
             f.line = Some(line);

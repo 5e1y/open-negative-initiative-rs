@@ -18029,5 +18029,12 @@
     "status": "done",
     "title": "Studio: the projects tree opens onto its photos, and tiles let go of in the atlas",
     "detail": "The library column's Projects tab lays each project as the archive's rows do (fold, sticky-note glyph, name, count), and an open project lays its photos a level down as tiles, one or two a row as the list's layout says, the list's medal filter kept, the photos picked ringed. A press on a photo shows its project in the gallery and picks it, a double press opens it, and beside a photo the one pressed opens in the editor, as the Slint app's tree does. A folder or a project shown now lets every tile go in GPUI's atlas, which kept each one until told. The strip and the tree share one tile cell. Scripted as `project fold <i>` and `project photo <i> <k>`, read back as the state's `project_tree`; a flow checks a shut project, its photos open in order, a photo picked in the gallery, one opened beside the editor and the fold closed again."
+  },
+  {
+    "id": 5502,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the release build, its script and its notes; tabs sunk as tracks, long fields end on an ellipsis",
+    "detail": "`scripts/release-build <version> --studio` builds, stamps and strips the GPUI studio as it does the Slint app, for Apple silicon and Intel: 117 MB stripped, no folder or account of the building machine left in it, a session from opening to editing and back in 8 s at 607 MB at most, the Intel build opening a photo under Rosetta. CLAUDE.md names the studio, its flows, its scripted runs and `scripts/studio-latency`, and its design system's place; `docs/research/performance.md` gains the studio's measures (section 18). Tabs lie in a hollow sunk as a slider's track is, its edge dark, a shade under its top and its lower lip lit, matching the Slint app to a level. A line field out of focus ends a text wider than itself on an ellipsis, the whole kept for the caret a press places; a field that carries a menu's chevron (Camera Body, Lens, the export's Camera, Lens, Film stock and ISO) keeps its text clear of it, both chevrons now at the same place."
   }
 ]

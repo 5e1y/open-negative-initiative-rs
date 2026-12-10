@@ -42,7 +42,8 @@ impl Studio {
             let holders = ["", "e.g. Leica M6", "e.g. Summicron 50 mm", "Choose…", "e.g. 400", "e.g. 2026-09-05 10:00:00"];
             self.export_sheet.line.fields = Some(std::array::from_fn(|i| {
                 let made = cx.new(|cx| Field::new("", SharedString::from(tr(holders[i]).to_string()), window, cx));
-                made.update(cx, |f, _| f.look = crate::field_lines::Look::Well);
+                let look = if (1..5).contains(&i) { crate::field_lines::Look::Menu } else { crate::field_lines::Look::Well };
+                made.update(cx, |f, _| f.look = look);
                 cx.subscribe(&made, move |this, _f, Committed(text), cx| this.line_typed(i, text, cx)).detach();
                 made
             }));
@@ -118,8 +119,8 @@ impl Studio {
 
     fn chevroned(&self, i: usize, field: Entity<Field>, cx: &Context<Self>) -> AnyField {
         let id = format!("line-{}", LINE[i]);
-        let chevron = div().id(SharedString::from(id.clone())).absolute().right(px(theme::SPACE_XS)).top_0().bottom_0().flex().items_center();
-        let chevron = chevron.cursor_pointer().child(crate::icons::icon("chevron-down", 12.0, theme::TEXT_SECONDARY)).child(crate::geom::probe(id));
+        let chevron = div().id(SharedString::from(id.clone())).absolute().right(px(theme::SPACE_MD)).top_0().bottom_0().flex().items_center();
+        let chevron = chevron.cursor_pointer().child(crate::icons::icon("chevron-down", theme::CHEVRON, theme::TEXT_SECONDARY)).child(crate::geom::probe(id));
         let chevron = chevron.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
             cx.stop_propagation();
             this.line_menu(i, e.position, cx);

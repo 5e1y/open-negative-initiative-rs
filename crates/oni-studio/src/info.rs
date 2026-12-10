@@ -125,7 +125,7 @@ impl Studio {
             let date = [field("Month", Writes::Date, cx), field("Day", Writes::Date, cx), field("Year", Writes::Date, cx)];
             let look = |f: &Entity<Field>, look: Look, cx: &mut Context<Self>| f.update(cx, |f, _| f.look = look);
             look(&name, Look::Title, cx);
-            for (f, l) in [(&body, Look::Well), (&lens, Look::Well), (&date[0], Look::Bare), (&date[1], Look::Bare), (&date[2], Look::Bare)] {
+            for (f, l) in [(&body, Look::Menu), (&lens, Look::Menu), (&date[0], Look::Bare), (&date[1], Look::Bare), (&date[2], Look::Bare)] {
                 look(f, l, cx);
             }
             self.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured, named: None, marker: None, mode });
@@ -241,7 +241,7 @@ impl Studio {
         let first = film.shot_date.is_none() && info.captured.is_some();
         let note = div().text_size(px(theme::LABEL_SIZE)).line_height(px(theme::LABEL_LINE)).text_color(c(theme::TEXT_SECONDARY)).child(tr("Default, from this roll's first photo"));
         let date = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(div().flex().child(date)).when(first, |d| d.child(note));
-        let chevron = || div().absolute().right(px(theme::SPACE_MD)).top(px(10.0)).child(icon("chevron-down", 12.0, theme::TEXT_TERTIARY));
+        let chevron = || div().absolute().right(px(theme::SPACE_MD)).top(px(10.0)).child(icon("chevron-down", theme::CHEVRON, theme::TEXT_TERTIARY));
         let well = |f: &Entity<Field>| div().relative().child(f.clone()).child(chevron());
         let column = div().id("info").w(px(theme::PANEL_WIDTH)).flex_none().h_full().overflow_y_scroll().flex().flex_col().bg(c(theme::PANEL));
         // The title field's own inset brings its text onto the column's edge.

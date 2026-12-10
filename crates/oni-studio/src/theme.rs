@@ -252,6 +252,8 @@ pub const KEY: f32 = 28.0;
 pub const KEY_LARGE: f32 = 32.0;
 /// A column's well, a field or a row of them sunk in it.
 pub const WELL: f32 = 32.0;
+/// A menu's chevron at a field's or a choice's right end.
+pub const CHEVRON: f32 = 12.0;
 /// How far a switch's knob travels; the lamp it uncovers while off, and the slot it lights while on, as a latching
 /// key's lamp.
 pub const SWITCH_TRAVEL: f32 = 24.0;

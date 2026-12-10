@@ -5,8 +5,8 @@ use crate::geom::probe;
 use crate::icons::icon;
 use crate::theme::{self, c};
 use gpui::{
-    AppContext, Div, FontWeight, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement, Render,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, div, linear_color_stop, linear_gradient,
+    AppContext, BoxShadow, Div, FontWeight, Hsla, InteractiveElement, IntoElement, MouseButton, ParentElement, Render,
+    SharedString, Stateful, StatefulInteractiveElement, Styled, div, linear_color_stop, linear_gradient, point,
     prelude::FluentBuilder,
 };
 use crate::theme::px;
@@ -70,9 +70,14 @@ pub fn key_as(id: impl Into<SharedString>, label: impl Into<SharedString>, tone:
     key.cursor_pointer().child(label.into()).child(probe(id.to_string()))
 }
 
-/// Tabs, every choice among a few: a hollow on the canvas's grey, each a `segment`.
+/// Tabs, every choice among a few, each a `segment`: a hollow on the canvas's grey sunk in the panel as a slider's
+/// track, its edge dark, a shade under its top and the well's lower lip lit.
 pub fn segmented() -> Div {
-    div().flex().h(px(theme::TABS_HEIGHT)).gap(px(1.0)).p(px(theme::SPACE_XS)).rounded_full().bg(c(theme::CANVAS))
+    let shaded = mixed(theme::CANVAS, 0.0, gpui::rgba(theme::TRACK_SHADE).a);
+    let ground = linear_gradient(180., linear_color_stop(shaded, 0.), linear_color_stop(c(theme::CANVAS), 1.));
+    let lip = BoxShadow { color: c(theme::WELL_LIP.0), offset: point(px(0.0), px(1.0)), blur_radius: px(0.0), spread_radius: px(0.0), inset: false };
+    let well = div().flex().h(px(theme::TABS_HEIGHT)).gap(px(1.0)).p(px(theme::SPACE_XS - 1.0)).rounded_full().bg(ground);
+    well.border_1().border_color(c(theme::TRACK_EDGE)).shadow(vec![lip])
 }
 
 /// One tab: the one taken raised on its pill, the others' words faded until the hand comes; its words 4 pt from its
@@ -90,13 +95,15 @@ pub fn segment(id: impl Into<SharedString>, label: impl Into<SharedString>, on: 
 
 /// A surface standing out on `fill`: a sheen at its top, a shade at its foot, a lit edge around it.
 pub fn raised(surface: Stateful<Div>, fill: u32) -> Stateful<Div> {
-    let mix = |toward: f32, share: f32| -> Hsla {
-        let a = gpui::rgba(fill);
-        let m = |v: f32| v + (toward - v) * share;
-        gpui::Rgba { r: m(a.r), g: m(a.g), b: m(a.b), a: a.a }.into()
-    };
-    let (sheen, shade) = (mix(1.0, theme::RAISE_SHEEN), mix(0.0, theme::RAISE_SHADE));
+    let (sheen, shade) = (mixed(fill, 1.0, theme::RAISE_SHEEN), mixed(fill, 0.0, theme::RAISE_SHADE));
     surface.bg(linear_gradient(180.0, linear_color_stop(sheen, 0.0), linear_color_stop(shade, 1.0))).border_1().border_color(c(theme::RAISE_EDGE))
+}
+
+/// `fill` moved `share` of the way toward white (1) or black (0), its alpha kept.
+fn mixed(fill: u32, toward: f32, share: f32) -> Hsla {
+    let a = gpui::rgba(fill);
+    let m = |v: f32| v + (toward - v) * share;
+    gpui::Rgba { r: m(a.r), g: m(a.g), b: m(a.b), a: a.a }.into()
 }
 
 /// A key of the window's bar: its glyph over its word on no face, the hand's veil under the pointer, lit while on.

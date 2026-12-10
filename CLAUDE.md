@@ -279,6 +279,9 @@ arrives by updating that copy, never from the system.
   so a Rust change never rebuilds it.
 - **The engine is its own crate** (`oni-engine`, no toolkit): the GPUI studio builds on it and never on oni-app, so a Slint or
   oni-app edit never rebuilds the studio (`docs/research/build-speed.md`).
+- **The GPUI studio** (`crates/oni-studio`, `scripts/studio <folder>`) is the editor rebuilt on GPUI, macOS alone for now: its
+  checks are the flows (`cargo test -p oni-studio --test flows`, about 47 s), scripted runs (`ONI_STUDIO_STEPS`) read back through
+  their `state` files and probes; `scripts/studio-latency <folder>` measures a slider's step to its frame at the screen's size.
 - **One feature set for every command**: every crate depends on `oni-hack` (cargo-hakari), so `cargo run`,
   `scripts/check` and a one-crate test never rebuild Slint for another feature set. After any dependency
   change, run `cargo hakari generate && cargo hakari manage-deps`. The phone-link crates stay outside it.
@@ -348,8 +351,8 @@ passes it only on the hand's word.
 
 ## Interface rules
 
-- **Every screen is built from the design system** (`crates/oni-ui/ui/ds/`): no literal size, colour or
-  radius outside it, so a change of look is one edit. The design system is ONI's own, its tokens kept by
+- **Every screen is built from the design system** (`crates/oni-ui/ui/ds/`; the studio's `ds.rs` and `theme.rs`, plain GPUI
+  layers matching Slint's from afar): no literal size, colour or radius outside it, so a change of look is one edit. The design system is ONI's own, its tokens kept by
   hand; its look follows the art direction and the UI bench.
 - **Every length is a whole point** (owner's call, 2026-12-09): no size, radius, gap, stroke or font size with a fraction; a length
   computed from a photo's fit or a scene's scale is rounded where it is laid. The studio lays every length through `theme::px`, which names

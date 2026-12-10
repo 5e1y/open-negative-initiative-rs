@@ -158,18 +158,23 @@ pub enum Look {
     Box,
     Title,
     Well,
+    /// A well whose owner lays a menu's chevron at its right end, its text kept clear of it.
+    Menu,
     Bare,
 }
 
 /// The field's frame for its look, its edge lit by the focus.
 pub fn dressed(d: gpui::Div, look: Look, focused: bool, rows: usize) -> gpui::Div {
-    use gpui::{FontWeight, Styled, px, transparent_black};
+    use gpui::{FontWeight, Styled, prelude::FluentBuilder, px, transparent_black};
     let edge = if focused { c(theme::ACCENT) } else { transparent_black() };
     let d = if rows > 1 { d.py(px(theme::SPACE_XS)) } else { d.h(px(26.0)) };
     let d = d.flex().items_center().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).border_1();
     match look {
         Look::Box => d.px(px(theme::SPACE_SM)).rounded(theme::radius_badge()).bg(c(theme::KEYCAP)).border_color(c(if focused { theme::ACCENT } else { theme::SEPARATOR })),
-        Look::Well => d.h(px(theme::WELL)).px(px(theme::SPACE_MD)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).border_color(edge),
+        Look::Well | Look::Menu => {
+            let d = d.h(px(theme::WELL)).px(px(theme::SPACE_MD)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).border_color(edge);
+            d.when(look == Look::Menu, |d| d.pr(px(theme::SPACE_MD + theme::CHEVRON + theme::SPACE_XS)))
+        }
         Look::Title => {
             let d = d.h(px(28.0)).px(px(theme::SPACE_XS)).rounded(theme::radius_badge()).border_color(edge).font_family(crate::wrapped_view::DISPLAY);
             d.font_weight(FontWeight::BLACK).text_size(px(theme::HEADING_SIZE))
