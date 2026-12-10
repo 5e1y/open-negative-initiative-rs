@@ -240,8 +240,19 @@ impl<E: StatefulInteractiveElement> Told for E {
 /// The words a `Told` element shows.
 struct Tip(SharedString);
 
+thread_local! {
+    /// The words of the tip drawn last, which a scripted run reads back.
+    static TOLD: std::cell::RefCell<Option<SharedString>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The words of the tip drawn last.
+pub fn told_last() -> Option<SharedString> {
+    TOLD.with(|t| t.borrow().clone())
+}
+
 impl Render for Tip {
     fn render(&mut self, _w: &mut gpui::Window, _cx: &mut gpui::Context<Self>) -> impl IntoElement {
+        TOLD.with(|t| t.replace(Some(self.0.clone())));
         let card = div().max_w(px(280.0)).p(px(theme::SPACE_SM)).rounded(theme::radius_badge()).bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SEPARATOR));
         card.font_family(theme::FAMILY).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT)).child(self.0.clone())
     }

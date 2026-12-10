@@ -46,6 +46,10 @@ pub trait Automation: Send + Sync {
     fn id(&self) -> &'static str;
     /// Its key's name, English; the screen translates it.
     fn label(&self) -> &'static str;
+    /// What a press does, shown under the pointer, English; empty where the label says it.
+    fn tip(&self) -> &'static str {
+        ""
+    }
     /// The stage of the render it reads.
     fn looks_at(&self) -> Stage;
     /// Whether it acts on this photo.
@@ -87,6 +91,16 @@ impl Automation for Balance {
             Auto::Soft => "Soft",
             Auto::Warm => "Warm",
             Auto::Cold => "Cold",
+        }
+    }
+
+    fn tip(&self) -> &'static str {
+        match self.0 {
+            Auto::Original => oni_i18n::marked("Leaves the frame's light as its decode holds it, with no balance, on the photos selected"),
+            Auto::Neutral => oni_i18n::marked("Turns the frame's light all the way to grey, on the photos selected"),
+            Auto::Soft => oni_i18n::marked("Turns the frame's light halfway to grey, on the photos selected"),
+            Auto::Warm => oni_i18n::marked("Turns the frame's light to grey, then a little warmer, on the photos selected"),
+            Auto::Cold => oni_i18n::marked("Turns the frame's light to grey, then a little cooler, on the photos selected"),
         }
     }
 
@@ -156,6 +170,10 @@ impl Automation for WhitePoint {
 
     fn label(&self) -> &'static str {
         oni_i18n::marked("Auto")
+    }
+
+    fn tip(&self) -> &'static str {
+        oni_i18n::marked("White point on this photo's own lights")
     }
 
     fn looks_at(&self) -> Stage {

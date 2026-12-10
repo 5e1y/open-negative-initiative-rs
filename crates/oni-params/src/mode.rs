@@ -39,6 +39,8 @@ pub struct Choice {
     pub section: Option<&'static str>,
     /// Pressed, it arms its mode, laying what `choose` lays, or lets it go; its label while the mode is armed.
     pub arms: Option<&'static str>,
+    /// What a press does, shown under the pointer; empty where the label says it.
+    pub tip: &'static str,
 }
 
 /// A gesture on the photo: its points on the scan in fractions, before any crop or turn, and the scan's size in pixels.

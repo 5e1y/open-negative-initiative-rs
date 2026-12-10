@@ -1,7 +1,7 @@
 //! The centre's card, the gallery's grid or the editor's photo on the canvas's grey, and the status line under it: the
 //! medals that rate what it shows, then what it says of it. The editor's card carries its band of keys and its Presets tab.
 
-use crate::ds::{self, mini};
+use crate::ds::{self, Told, mini};
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
@@ -101,14 +101,18 @@ impl Studio {
     /// The band over the photo: the library's toggle at its left, the zoom and the panel's toggle at its right.
     pub fn canvas_band(&self, cx: &Context<Self>) -> Div {
         let band = div().absolute().top_0().left_0().right_0().h(px(theme::CARD_PAD)).px(px(theme::SPACE_SM)).flex().items_center();
-        let library = mini("library-toggle", Some("menu-left"), None, true).on_click(cx.listener(|this, _e, _w, cx| {
+        let keys = oni_engine::platform::keys(oni_engine::platform::Platform::THIS);
+        let told = |words: &str, chord: String| words.replacen("{}", &chord, 1);
+        let library_tip = if self.library_hidden { tr("Show the Library ({})") } else { tr("Hide the Library ({})") };
+        let panel_tip = if self.panel_hidden { tr("Show the Panel ({})") } else { tr("Hide the Panel ({})") };
+        let library = mini("library-toggle", Some("menu-left"), None, true).told(told(library_tip, format!("{}[", keys.option_command))).on_click(cx.listener(|this, _e, _w, cx| {
             this.library_hidden = !this.library_hidden;
             cx.notify();
         }));
         let zoom = self.zoom_shown(cx).unwrap_or_default();
-        let out = mini("zoom-out", Some("minus"), None, true).on_click(cx.listener(|this, _e, _w, cx| this.zoom_step(-1, cx)));
-        let into = mini("zoom-in", Some("plus"), None, true).on_click(cx.listener(|this, _e, _w, cx| this.zoom_step(1, cx)));
-        let panel = mini("panel-toggle", Some("menu-right"), None, true).on_click(cx.listener(|this, _e, _w, cx| {
+        let out = mini("zoom-out", Some("minus"), None, true).told(told(tr("Zoom Out ({})"), format!("{}−", keys.command))).on_click(cx.listener(|this, _e, _w, cx| this.zoom_step(-1, cx)));
+        let into = mini("zoom-in", Some("plus"), None, true).told(told(tr("Zoom In ({})"), format!("{}+", keys.command))).on_click(cx.listener(|this, _e, _w, cx| this.zoom_step(1, cx)));
+        let panel = mini("panel-toggle", Some("menu-right"), None, true).told(told(panel_tip, format!("{}]", keys.option_command))).on_click(cx.listener(|this, _e, _w, cx| {
             this.panel_hidden = !this.panel_hidden;
             cx.notify();
         }));

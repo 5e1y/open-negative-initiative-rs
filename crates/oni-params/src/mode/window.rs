@@ -75,7 +75,10 @@ impl Mode for Window {
     }
 
     fn choices(&self, _s: &PipelineSettings) -> Vec<Vec<Choice>> {
-        vec![vec![Choice { label: SET, on: false, section: Some(WINDOW), arms: Some(oni_i18n::marked("Apply Window")) }]]
+        let tip = oni_i18n::marked(
+            "Shows a frame on the photo; the balance keys and the histogram read only what it holds. Untouched, it follows the crop; the crop never moves it.",
+        );
+        vec![vec![Choice { label: SET, on: false, section: Some(WINDOW), arms: Some(oni_i18n::marked("Apply Window")), tip }]]
     }
 
     fn sections(&self) -> &'static [&'static str] {

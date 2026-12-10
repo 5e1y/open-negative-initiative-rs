@@ -31,10 +31,21 @@ impl Studio {
     /// The selection's folder laid out off the interface thread, then the confirm naming the folder made and counting
     /// the files moved; photos of several folders are refused, with the reason.
     pub fn ask_new_roll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.ask_new_roll_of(self.targets(), window, cx);
+    }
+
+    /// Move into a New Roll… on the photos prepared with the open photo's roll, the open one among them.
+    pub fn ask_roll_moved(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(open) = self.targets().first().cloned().filter(|_| self.editing) else { return };
+        let members = self.store.roll_key().map(|k| self.store.measured_with(k)).unwrap_or_default();
+        let ordered = self.paths.iter().filter(|p| **p == open || members.contains(*p)).cloned().collect();
+        self.ask_new_roll_of(ordered, window, cx);
+    }
+
+    fn ask_new_roll_of(&mut self, ordered: Vec<String>, window: &mut Window, cx: &mut Context<Self>) {
         if self.busy_said() {
             return cx.notify();
         }
-        let ordered = self.targets();
         let parent = match roll_folder::one_folder(&ordered) {
             Ok(parent) => parent,
             Err(why) => return self.say(why, cx),

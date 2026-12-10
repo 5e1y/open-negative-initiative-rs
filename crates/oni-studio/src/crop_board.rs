@@ -1,7 +1,7 @@
 //! Copy Crop, Paste Crop and Paste Crop to Roll, atop the Crop tab as the app's: the framing whole (frame, ratio, angle,
 //! turns, mirrors and measuring window) carried, the open photo's fitted inside its own scan; and the window's own pair.
 
-use crate::ds;
+use crate::ds::{self, Told};
 use crate::theme::c;
 use crate::studio::Studio;
 use crate::theme;
@@ -20,7 +20,8 @@ impl Studio {
         let badge = badge.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).children(kept);
         let g = self.settings().geometry;
         let reset = (Geometry::reset_keeping(&g) != g).then(|| {
-            let key = ds::mini("crop-reset", None, Some(tr("Reset").into()), true);
+            let key = ds::mini("crop-reset", None, Some(tr("Reset").into()), true)
+                .told(tr("Puts the crop at rest: the whole photo, upright, unmirrored and level; the measuring window stays."));
             key.on_click(cx.listener(|this, _e, _w, cx| {
                 if let Some(m) = oni_params::mode::all().iter().copied().find(|m| m.id() == "crop.frame") {
                     this.choose_on_frame(m, "Reset", cx);
@@ -29,12 +30,18 @@ impl Studio {
         });
         let head = div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT_SECONDARY));
         let head = head.child(div().flex_1().child(tr("Kept"))).children(reset).child(badge);
-        let copy = ds::flat("copy-crop", None, tr("Copy Crop"), false, true).flex_1().on_click(cx.listener(|this, _e, _w, cx| {
+        let copy = ds::flat("copy-crop", None, tr("Copy Crop"), false, true).flex_1();
+        let copy = copy.told(tr("Copies this photo's crop: its frame, ratio, angle, turns, mirrors and measuring window.")).on_click(cx.listener(|this, _e, _w, cx| {
             this.store.copy_framing();
             cx.notify();
         }));
-        let paste = ds::flat("paste-crop", None, tr("Paste Crop"), false, can).flex_1().when(can, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.paste_framing(false, cx))));
-        let roll = ds::flat("paste-crop-roll", None, tr("Paste Crop to Roll"), false, can).when(can, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.paste_framing(true, cx))));
+        let on = match self.targets().len() {
+            1 => tr("Pastes the copied crop on this photo.").to_string(),
+            n => tr("Pastes the copied crop on the {} selected photos.").replacen("{}", &n.to_string(), 1),
+        };
+        let paste = ds::flat("paste-crop", None, tr("Paste Crop"), false, can).flex_1().told(on).when(can, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.paste_framing(false, cx))));
+        let roll = ds::flat("paste-crop-roll", None, tr("Paste Crop to Roll"), false, can).told(tr("Pastes the copied crop on every photo prepared with this roll."));
+        let roll = roll.when(can, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.paste_framing(true, cx))));
         let row = div().flex().gap(px(theme::SPACE_SM)).child(copy).child(paste);
         let board = div().flex().flex_col().gap(px(theme::SPACE_SM)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_MD)).child(head).child(row).child(roll);
         board.border_b_1().border_color(c(theme::SEPARATOR))
@@ -64,13 +71,13 @@ impl Studio {
     /// Copy Window and Paste Window, the measuring window alone carried from one photo to another.
     pub fn window_board(&self, cx: &Context<Self>) -> impl IntoElement {
         let (placed, can) = (self.settings().geometry.measure_window.is_some(), self.window_board.is_some());
-        let copy = ds::flat("copy-window", None, tr("Copy Window"), false, placed).flex_1().when(placed, |k| {
+        let copy = ds::flat("copy-window", None, tr("Copy Window"), false, placed).flex_1().told(tr("Copy Measuring Window")).when(placed, |k| {
             k.on_click(cx.listener(|this, _e, _w, cx| {
                 this.window_board = this.settings().geometry.measure_window;
                 cx.notify();
             }))
         });
-        let paste = ds::flat("paste-window", None, tr("Paste Window"), false, can).flex_1().when(can, |k| {
+        let paste = ds::flat("paste-window", None, tr("Paste Window"), false, can).flex_1().told(tr("Paste Measuring Window")).when(can, |k| {
             k.on_click(cx.listener(|this, _e, _w, cx| {
                 let mut next = this.settings().clone();
                 next.geometry.measure_window = this.window_board;

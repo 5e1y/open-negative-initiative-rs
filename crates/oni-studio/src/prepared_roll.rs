@@ -1,7 +1,7 @@
 //! The Roll tab's Prepared Roll block, as the app shows it: how many photos the open photo's roll reaches, those of its
 //! folder left out of its Prepare, and the key that gives them the roll's preparation and settings.
 
-use crate::ds::self;
+use crate::ds::{self, Told};
 use crate::studio::Studio;
 use crate::theme;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, prelude::*};
@@ -63,7 +63,10 @@ impl Studio {
                     n => tr("{} photos of this roll were left out when it was prepared, so these settings do not reach them.").replace("{}", &n.to_string()),
                 };
                 let key = ds::segment("join-roll", tr(if n == 1 { oni_i18n::marked("Include It") } else { oni_i18n::marked("Include Them") }), true);
-                body = body.child(ds::note(said, true).into_any_element()).child(key.on_click(cx.listener(|this, _e, _w, cx| this.join_roll(cx))));
+                let key = key.told(tr("Gives the photos left out this roll's preparation and settings, their own look kept."));
+                let moved = ds::segment("roll-moved", tr("Move into a New Roll…"), true).told(tr("Moves the photos prepared with this roll into a roll folder of their own."));
+                let moved = moved.on_click(cx.listener(|this, _e, window, cx| this.ask_roll_moved(window, cx)));
+                body = body.child(ds::note(said, true).into_any_element()).child(key.on_click(cx.listener(|this, _e, _w, cx| this.join_roll(cx)))).child(moved);
             }
         }
         Some(self.own_block(oni_i18n::marked("Prepared Roll"), None, body, cx))

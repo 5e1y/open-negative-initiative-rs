@@ -2002,8 +2002,32 @@ msgid "A file ONI did not export already has that name, an original perhaps: it 
 msgstr "Un archivo que ONI no exportó ya tiene ese nombre, quizá un original: se deja como estaba. Elige otra carpeta u otro nombre."
 
 #: crates/oni-params/src/automation.rs
+msgid "Leaves the frame's light as its decode holds it, with no balance, on the photos selected"
+msgstr "Deja la luz del fotograma tal como su decodificación la tiene, sin balance, en las fotos seleccionadas"
+
+#: crates/oni-params/src/automation.rs
+msgid "Turns the frame's light all the way to grey, on the photos selected"
+msgstr "Lleva la luz del fotograma hasta el gris, en las fotos seleccionadas"
+
+#: crates/oni-params/src/automation.rs
+msgid "Turns the frame's light halfway to grey, on the photos selected"
+msgstr "Lleva la luz del fotograma a medio camino del gris, en las fotos seleccionadas"
+
+#: crates/oni-params/src/automation.rs
+msgid "Turns the frame's light to grey, then a little warmer, on the photos selected"
+msgstr "Lleva la luz del fotograma al gris y luego algo más cálida, en las fotos seleccionadas"
+
+#: crates/oni-params/src/automation.rs
+msgid "Turns the frame's light to grey, then a little cooler, on the photos selected"
+msgstr "Lleva la luz del fotograma al gris y luego algo más fría, en las fotos seleccionadas"
+
+#: crates/oni-params/src/automation.rs
 msgid "Auto"
 msgstr "Auto"
+
+#: crates/oni-params/src/automation.rs
+msgid "White point on this photo's own lights"
+msgstr "Punto blanco en las propias luces de esta foto"
 
 #: crates/oni-params/src/curves.rs
 msgid "RGB"
@@ -2113,6 +2137,26 @@ msgstr "Girar y reflejar"
 msgid "Aspect Ratio"
 msgstr "Proporción"
 
+#: crates/oni-params/src/mode/crop.rs
+msgid "Unmirror left for right"
+msgstr "Quitar el reflejo horizontal"
+
+#: crates/oni-params/src/mode/crop.rs
+msgid "Mirror left for right"
+msgstr "Reflejar horizontalmente"
+
+#: crates/oni-params/src/mode/crop.rs
+msgid "Unmirror top for bottom"
+msgstr "Quitar el reflejo vertical"
+
+#: crates/oni-params/src/mode/crop.rs
+msgid "Mirror top for bottom"
+msgstr "Reflejar verticalmente"
+
+#: crates/oni-params/src/mode/crop.rs
+msgid "Rotate 90° Clockwise"
+msgstr "Girar 90° a la derecha"
+
 #: crates/oni-params/src/mode/dedust.rs crates/oni-studio/src/helps.rs
 msgid "Paint over a speck or a scratch: a matching patch of the same photo covers it."
 msgstr "Pinta sobre una mota o un arañazo: un parche a juego de la misma foto lo cubre."
@@ -2168,6 +2212,10 @@ msgstr "Ajustar ventana"
 #: crates/oni-params/src/mode/window.rs
 msgid "Acts on this photo alone: the balance keys and the histogram read only what it frames."
 msgstr "Solo actúa sobre esta foto: las teclas de balance y el histograma solo leen lo que encuadra."
+
+#: crates/oni-params/src/mode/window.rs
+msgid "Shows a frame on the photo; the balance keys and the histogram read only what it holds. Untouched, it follows the crop; the crop never moves it."
+msgstr "Muestra un marco sobre la foto; las teclas de balance y el histograma solo leen lo que contiene. Si no se toca, sigue al recorte; el recorte nunca la mueve."
 
 #: crates/oni-params/src/mode/window.rs
 msgid "Apply Window"
@@ -2538,6 +2586,30 @@ msgid "Rating"
 msgstr "Valoración"
 
 #: crates/oni-studio/src/card.rs
+msgid "Show the Library ({})"
+msgstr "Mostrar la fototeca ({})"
+
+#: crates/oni-studio/src/card.rs
+msgid "Hide the Library ({})"
+msgstr "Ocultar la fototeca ({})"
+
+#: crates/oni-studio/src/card.rs
+msgid "Show the Panel ({})"
+msgstr "Mostrar el panel ({})"
+
+#: crates/oni-studio/src/card.rs
+msgid "Hide the Panel ({})"
+msgstr "Ocultar el panel ({})"
+
+#: crates/oni-studio/src/card.rs
+msgid "Zoom Out ({})"
+msgstr "Alejar ({})"
+
+#: crates/oni-studio/src/card.rs
+msgid "Zoom In ({})"
+msgstr "Acercar ({})"
+
+#: crates/oni-studio/src/card.rs
 msgid "Presets"
 msgstr "Preajustes"
 
@@ -2686,12 +2758,28 @@ msgid "Don’t ask again this session"
 msgstr "No volver a preguntar en esta sesión"
 
 #: crates/oni-studio/src/crop_board.rs
+msgid "Puts the crop at rest: the whole photo, upright, unmirrored and level; the measuring window stays."
+msgstr "Devuelve el recorte al reposo: la foto entera, derecha, sin espejo y nivelada; la ventana de medición se queda."
+
+#: crates/oni-studio/src/crop_board.rs
 msgid "Kept"
 msgstr "Conservado"
 
 #: crates/oni-studio/src/crop_board.rs
 msgid "Copy Crop"
 msgstr "Copiar recorte"
+
+#: crates/oni-studio/src/crop_board.rs
+msgid "Copies this photo's crop: its frame, ratio, angle, turns, mirrors and measuring window."
+msgstr "Copia el recorte de esta foto: su marco, proporción, ángulo, giros, espejos y ventana de medición."
+
+#: crates/oni-studio/src/crop_board.rs
+msgid "Pastes the copied crop on this photo."
+msgstr "Pega el recorte copiado en esta foto."
+
+#: crates/oni-studio/src/crop_board.rs
+msgid "Pastes the copied crop on the {} selected photos."
+msgstr "Pega el recorte copiado en las {} fotos seleccionadas."
 
 #: crates/oni-studio/src/crop_board.rs
 msgid "Paste Crop"
@@ -2702,12 +2790,24 @@ msgid "Paste Crop to Roll"
 msgstr "Pegar recorte en el rollo"
 
 #: crates/oni-studio/src/crop_board.rs
+msgid "Pastes the copied crop on every photo prepared with this roll."
+msgstr "Pega el recorte copiado en todas las fotos preparadas con este rollo."
+
+#: crates/oni-studio/src/crop_board.rs
 msgid "Copy Window"
 msgstr "Copiar ventana"
 
 #: crates/oni-studio/src/crop_board.rs
+msgid "Copy Measuring Window"
+msgstr "Copiar ventana de medición"
+
+#: crates/oni-studio/src/crop_board.rs
 msgid "Paste Window"
 msgstr "Pegar ventana"
+
+#: crates/oni-studio/src/crop_board.rs
+msgid "Paste Measuring Window"
+msgstr "Pegar ventana de medición"
 
 #: crates/oni-studio/src/crop_board.rs
 msgid "Crop pasted on one photo."
@@ -3695,7 +3795,7 @@ msgstr "Quitar reflejo"
 msgid "Mirror Horizontally"
 msgstr "Reflejar horizontalmente"
 
-#: crates/oni-studio/src/menus.rs
+#: crates/oni-studio/src/menus.rs crates/oni-studio/src/prepared_roll.rs
 msgid "Move into a New Roll…"
 msgstr "Mover a un rollo nuevo…"
 
@@ -3997,6 +4097,14 @@ msgstr[1] "Mover {n} fotos"
 msgid "Change default balance"
 msgstr "Predeterminado"
 
+#: crates/oni-studio/src/panel.rs
+msgid "Choose in Settings the balance a photo opens on before any choice of its own"
+msgstr "Elegir en Ajustes el balance con el que se abre una foto antes de cualquier elección propia"
+
+#: crates/oni-studio/src/panel.rs
+msgid "Crop before using the automatic balance"
+msgstr "Recorta antes de usar el balance automático"
+
 #: crates/oni-studio/src/pasting.rs
 msgid "Settings pasted on one photo."
 msgid_plural "Settings pasted on {n} photos of the roll."
@@ -4092,6 +4200,14 @@ msgstr "1 foto de este rollo quedó fuera al prepararlo, así que estos ajustes 
 #: crates/oni-studio/src/prepared_roll.rs
 msgid "{} photos of this roll were left out when it was prepared, so these settings do not reach them."
 msgstr "{} fotos de este rollo quedaron fuera al prepararlo, así que estos ajustes no les llegan."
+
+#: crates/oni-studio/src/prepared_roll.rs
+msgid "Gives the photos left out this roll's preparation and settings, their own look kept."
+msgstr "Da a las fotos que quedaron fuera la preparación y los ajustes de este rollo, conservando su propio aspecto."
+
+#: crates/oni-studio/src/prepared_roll.rs
+msgid "Moves the photos prepared with this roll into a roll folder of their own."
+msgstr "Mueve las fotos preparadas con este rollo a una carpeta de rollo propia."
 
 #: crates/oni-studio/src/prepared_roll.rs
 msgid "Include It"

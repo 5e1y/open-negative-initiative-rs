@@ -214,7 +214,7 @@ impl Studio {
             true => ds::mini(id, None, Some(label.into()), a.serves(s) || on).when(on, |d| d.bg(c(theme::ON_FACE))),
             false => ds::segment(id, label, on),
         };
-        let key = key.on_click(cx.listener(move |this, _e, window, cx| {
+        let key = key.when(!a.tip().is_empty(), |k| k.told(tr(a.tip()))).on_click(cx.listener(move |this, _e, window, cx| {
             cx.stop_propagation();
             if !this.balance_several(a.id(), window, cx) {
                 this.automate(a, cx);
@@ -228,14 +228,19 @@ impl Studio {
         let row = ds::segmented().children(p.automations.iter().map(|a| self.auto_key(&**a, false, cx)));
         let label = div().flex_1().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(text(p.label));
         let default = (p.id == "colour.auto-balance").then(|| {
-            let key = ds::mini("default-balance", None, Some(tr("Change default balance").into()), true);
+            let key = ds::mini("default-balance", None, Some(tr("Change default balance").into()), true)
+                .told(tr("Choose in Settings the balance a photo opens on before any choice of its own"));
             key.on_click(cx.listener(|this, _e, _w, cx| {
                 this.settings_page = crate::settings::AUTOMATIC_MODES;
                 this.toggle_settings(cx);
             }))
         });
         let head = div().flex().items_center().child(label).children(default);
-        div().flex().flex_col().gap(px(theme::SPACE_XS)).child(head).child(row).into_any_element()
+        // A scan read whole takes its holder and border into the balance.
+        let g = self.settings().geometry;
+        let crop_first = p.id == "colour.auto-balance" && !self.settings().mode.is_digital() && g.crop == oni_settings::cg::Rect::UNIT && g.measure_window.is_none();
+        let caution = crop_first.then(|| ds::note(tr("Crop before using the automatic balance"), true));
+        div().flex().flex_col().gap(px(theme::SPACE_XS)).children(caution).child(head).child(row).into_any_element()
     }
 
     /// A mode's key, lit while armed, its pass key beside it while the photo waits on it, and what to do while armed.
@@ -251,6 +256,7 @@ impl Studio {
                     if let Some(armed_label) = one.arms {
                         let armed = self.armed == Some(m.id());
                         let key = ds::flat(id(&one), None, tr(if armed { armed_label } else { one.label }), armed, true).child(ds::lamp(armed));
+                        let key = key.when(!one.tip.is_empty(), |k| k.told(tr(one.tip)));
                         return key.on_click(cx.listener(move |this, _e, _w, cx| this.arm(m, cx))).into_any_element();
                     }
                     let glyph = match one.label {
@@ -259,7 +265,8 @@ impl Studio {
                         "Mirror Vertically" => Some("mirror-vertical"),
                         _ => None,
                     };
-                    return ds::flat(id(&one), glyph, tr(one.label), one.on, true).on_click(press(one.label)).into_any_element();
+                    let key = ds::flat(id(&one), glyph, tr(one.label), one.on, true).when(!one.tip.is_empty(), |k| k.told(tr(one.tip)));
+                    return key.on_click(press(one.label)).into_any_element();
                 }
                 let tabs = row.iter().map(|c| ds::segment(id(c), tr(c.label), c.on).on_click(press(c.label)));
                 ds::segmented().children(tabs).into_any_element()

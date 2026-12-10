@@ -186,3 +186,16 @@ fn the_version_s_picture_stands_over_the_window_as_a_launch_shows_it() {
     assert_eq!(root.state("pressed")["starter"], true, "a press on the picture neither closes it nor reaches the app");
     assert_eq!(root.state("pressed")["editing"], root.state("shown")["editing"]);
 }
+
+#[test]
+fn a_key_s_tip_says_what_its_press_does() {
+    let root = Root::new("tips");
+    common::roll(&root, &["A.tif"]);
+    let steps = ["edit", "wait 2500", "tab crop", "wait 500", "state bare", "hover copy-crop 0.5 0.5", "wait 1200", "state crop"];
+    let steps = [&steps[..], &["tab colour", "wait 500", "hover auto-balance.soft 0.5 0.5", "wait 1200", "state soft"]].concat();
+    common::run(&root, &steps, &[]);
+    // Twin: no tip before the pointer rests on a key.
+    assert!(root.state("bare")["tip"].is_null(), "no tip unasked");
+    assert_eq!(root.state("crop")["tip"], "Copies this photo's crop: its frame, ratio, angle, turns, mirrors and measuring window.");
+    assert_eq!(root.state("soft")["tip"], "Turns the frame's light halfway to grey, on the photos selected", "an automation's tip comes from the registry");
+}

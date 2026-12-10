@@ -87,13 +87,16 @@ impl Mode for Crop {
 
     fn choices(&self, s: &PipelineSettings) -> Vec<Vec<Choice>> {
         let g = &s.geometry;
-        let ratios = RATIOS.iter().map(|(label, r)| Choice { label, on: g.ratio == *r, section: None, arms: None }).collect();
+        let ratios = RATIOS.iter().map(|(label, r)| Choice { label, on: g.ratio == *r, section: None, arms: None, tip: "" }).collect();
         // A square stands no other way up.
         let orientable = g.ratio.is_some_and(|r| r != AspectRatio::Square);
-        let vertical = orientable.then(|| vec![Choice { label: VERTICAL, on: g.portrait, section: None, arms: None }]);
-        let turning = |label, on| vec![Choice { label, on, section: Some(TURNS), arms: None }];
+        let vertical = orientable.then(|| vec![Choice { label: VERTICAL, on: g.portrait, section: None, arms: None, tip: "" }]);
+        let turning = |label, on, tip| vec![Choice { label, on, section: Some(TURNS), arms: None, tip }];
+        let (mirror, flip) = (g.mirrored, g.mirrored_vertically);
+        let mirror_tip = if mirror { oni_i18n::marked("Unmirror left for right") } else { oni_i18n::marked("Mirror left for right") };
+        let flip_tip = if flip { oni_i18n::marked("Unmirror top for bottom") } else { oni_i18n::marked("Mirror top for bottom") };
         // Each turn on a row of its own: their names run long in French and Spanish.
-        let turns = [turning(ROTATE, false), turning(MIRROR, g.mirrored), turning(MIRROR_VERTICALLY, g.mirrored_vertically)];
+        let turns = [turning(ROTATE, false, oni_i18n::marked("Rotate 90° Clockwise")), turning(MIRROR, mirror, mirror_tip), turning(MIRROR_VERTICALLY, flip, flip_tip)];
         [ratios].into_iter().chain(vertical).chain(turns).collect()
     }
 
