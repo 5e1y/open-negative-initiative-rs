@@ -59,6 +59,7 @@ impl Studio {
 
     fn lay_flat(&mut self, flat: FlatField, cx: &mut Context<Self>) {
         self.prepare.digitised.flat = Some(flat);
+        self.save_draft(cx);
         cx.notify();
     }
 
@@ -106,6 +107,7 @@ impl Studio {
             ds::segment(SharedString::from(format!("capture-{label}")), tr(label), held == capture).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
                 this.prepare.digitised.capture = Some(capture);
                 this.read_pass_order(cx);
+                this.save_draft(cx);
                 cx.notify();
             }))
         });

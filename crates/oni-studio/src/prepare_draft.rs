@@ -1,0 +1,146 @@
+//! A roll's preparation left halfway, kept in its folder's draft so the next launch resumes it where it stood: written
+//! from the window step on, at each choice and as the app quits, in order on a thread of its own; dropped once measured.
+
+use crate::prepare_window::Placing;
+use crate::studio::Studio;
+use gpui::Context;
+use oni_engine::prepare::{Capture, Step};
+use oni_library::paths;
+use oni_settings::prepare::{Draft, Mark};
+use oni_settings::{ConversionMode, Id};
+use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock, PoisonError, mpsc};
+
+/// A folder's frames and the draft they are in, none taking them out, its refusal answered; or the writes before it done.
+enum Job {
+    Write(PathBuf, Vec<String>, Option<Draft>, futures::channel::oneshot::Sender<Option<String>>),
+    Written(mpsc::Sender<()>),
+}
+
+fn writer() -> &'static Mutex<mpsc::Sender<Job>> {
+    static WRITER: OnceLock<Mutex<mpsc::Sender<Job>>> = OnceLock::new();
+    WRITER.get_or_init(|| {
+        let (tx, rx) = mpsc::channel::<Job>();
+        let _ = std::thread::Builder::new().name("prepare drafts".into()).spawn(move || {
+            for job in rx {
+                match job {
+                    Job::Write(folder, names, draft, said) => {
+                        let refused = oni_settings::prepare::write(&folder, &names, draft.as_ref()).err();
+                        let _ = said.send(refused.map(|e| e.to_string()));
+                    }
+                    Job::Written(done) => drop(done.send(())),
+                }
+            }
+        });
+        Mutex::new(tx)
+    })
+}
+
+fn send(job: Job) -> bool {
+    writer().lock().unwrap_or_else(PoisonError::into_inner).send(job).is_ok()
+}
+
+impl Studio {
+    /// The roll's draft as it stands: none before its window step was reached, while it measures, or on a digital roll,
+    /// which holds no choice to resume.
+    fn draft(&mut self) -> Option<Draft> {
+        let p = &self.prepare;
+        if p.film == ConversionMode::Digital || p.progress.is_some() || (p.placing.is_none() && p.draft_id.is_none()) {
+            return None;
+        }
+        let id = *self.prepare.draft_id.get_or_insert_with(Id::new);
+        let frames = self.roll_frames().iter().map(|f| (paths::name(f), Mark { ticked: true })).collect();
+        let (capture, p) = (self.capture(), &self.prepare);
+        Some(Draft {
+            id,
+            step: if p.placing.is_some() { Step::Window } else { Step::Film }.name().into(),
+            film: p.film,
+            stock: p.stock.clone(),
+            capture: capture.raw().into(),
+            pass_order: p.digitised.order,
+            pass_offset: Some(p.digitised.offset),
+            flat_field: p.digitised.flat.clone(),
+            window: p.placing.map(|w| w.window).or(p.drawn),
+            frames,
+        })
+    }
+
+    /// The draft written where it moved since it was last.
+    pub fn save_draft(&mut self, cx: &mut Context<Self>) {
+        let Some(draft) = self.draft() else { return };
+        if self.prepare.written.as_ref() != Some(&draft) {
+            self.prepare.written = Some(draft.clone());
+            self.queue_draft(Some(draft), cx);
+        }
+    }
+
+    /// The roll measured: its frames taken out of the folder's draft, so it opens again on its first step.
+    pub fn drop_draft(&mut self, cx: &mut Context<Self>) {
+        if self.prepare.draft_id.take().is_some() {
+            self.prepare.written = None;
+            self.queue_draft(None, cx);
+        }
+    }
+
+    /// As the window closes or the app quits: the draft written, its write and those before it waited for.
+    pub fn close_draft(&mut self, cx: &mut Context<Self>) {
+        self.save_draft(cx);
+        let (done, written) = mpsc::channel();
+        if send(Job::Written(done)) {
+            let _ = written.recv();
+        }
+    }
+
+    fn queue_draft(&self, draft: Option<Draft>, cx: &mut Context<Self>) {
+        let Some(folder) = self.paths.first().map(|p| PathBuf::from(paths::parent(p))) else { return };
+        let names: Vec<String> = self.roll_frames().iter().map(|f| paths::name(f)).collect();
+        let n = names.len() as u64;
+        let (said, heard) = futures::channel::oneshot::channel();
+        if !send(Job::Write(folder, names, draft, said)) {
+            return;
+        }
+        cx.spawn(async move |this, cx| {
+            let Ok(Some(cause)) = heard.await else { return };
+            let said = oni_i18n::trn("One frame's preparation could not be saved: {cause}", "{n} frames' preparation could not be saved: {cause}", n);
+            let _ = this.update(cx, |this, cx| {
+                this.notice = Some(said.replace("{cause}", &crate::eyes::said(&cause)));
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// The folder's draft read off this thread as it opens, laid unless the folder changed or a hand chose meanwhile.
+    pub fn resume_draft(&mut self, cx: &mut Context<Self>) {
+        let Some(folder) = self.paths.first().map(|p| PathBuf::from(paths::parent(p))) else { return };
+        let names: Vec<String> = self.paths.iter().map(|p| paths::name(p)).collect();
+        let read = cx.background_executor().spawn(async move { (oni_settings::migrate::draft::found(&folder, &names), names) });
+        cx.spawn(async move |this, cx| {
+            let (drafts, names) = read.await;
+            let _ = this.update(cx, |this, cx| this.lay_draft(drafts, &names, cx));
+        })
+        .detach();
+    }
+
+    /// The draft most of the folder's photos are in: its choices laid, its window step shown while the photo selected
+    /// waits on its Prepare, else its window kept for that step.
+    fn lay_draft(&mut self, drafts: Vec<Draft>, names: &[String], cx: &mut Context<Self>) {
+        let here = |d: &Draft| names.iter().filter(|n| d.frames.contains_key(*n)).count();
+        let lead = drafts.iter().map(here).max().filter(|&n| n > 0);
+        let Some(d) = drafts.into_iter().find(|d| Some(here(d)) == lead) else { return };
+        let p = &self.prepare;
+        if !self.paths.iter().map(|p| paths::name(p)).eq(names.iter().cloned()) || p.draft_id.is_some() || p.progress.is_some() || p.placing.is_some() {
+            return;
+        }
+        let p = &mut self.prepare;
+        (p.film, p.stock, p.draft_id) = (d.film, d.stock, Some(d.id));
+        p.digitised.capture = Capture::from_raw(&d.capture);
+        (p.digitised.order, p.digitised.offset, p.digitised.flat) = (d.pass_order, d.pass_offset.unwrap_or(0), d.flat_field);
+        match Step::named(&d.step) {
+            Some(Step::Window) if self.unprepared.contains(&self.index) => p.placing = Some(d.window.map_or_else(Placing::default, Placing::at)),
+            _ => p.drawn = d.window,
+        }
+        self.prepare.written = self.draft();
+        cx.notify();
+    }
+}

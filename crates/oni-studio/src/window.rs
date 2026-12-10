@@ -345,6 +345,7 @@ pub fn run() {
                 studio.brought(brought);
                 studio.load_projects(cx);
                 studio.dng_folder_read(cx);
+                studio.resume_draft(cx);
                 studio.kit_recount(cx);
                 if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
                     studio.edit(cx);

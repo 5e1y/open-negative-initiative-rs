@@ -145,6 +145,7 @@ impl Studio {
     pub fn closing(&mut self, cx: &mut Context<Self>) {
         self.commit_typing(cx);
         self.store.flush();
+        self.close_draft(cx);
     }
 
     /// The fields' text typed and not yet committed, written as their commits would.

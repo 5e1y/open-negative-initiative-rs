@@ -23,6 +23,12 @@ pub struct Placing {
     held: Option<(Handle, Rect, (f64, f64), Point<Pixels>)>,
 }
 
+impl Placing {
+    pub fn at(window: Rect) -> Placing {
+        Placing { window, ..Default::default() }
+    }
+}
+
 impl Default for Placing {
     fn default() -> Self {
         Placing { window: oni_settings::geometry::proposal(Rect::UNIT, false), shown: 0, held: None }
@@ -73,7 +79,8 @@ impl Studio {
             Handle::Top => (0.5, 0.0),
             Handle::Bottom => (0.5, 1.0),
         };
-        Some(gpui::point(origin.x + px((x + w * fx) as f32), origin.y + px((y + h * fy) as f32)))
+        // A point on the photo, which lies on the screen's own pixels.
+        Some(gpui::point(origin.x + gpui::px((x + w * fx) as f32), origin.y + gpui::px((y + h * fy) as f32)))
     }
 
     /// The press takes the window's handle under it.
@@ -93,10 +100,11 @@ impl Studio {
         cx.notify();
     }
 
-    pub fn release_window(&mut self) {
+    pub fn release_window(&mut self, cx: &mut Context<Self>) {
         if let Some(p) = self.prepare.placing.as_mut() {
             p.held = None;
         }
+        self.save_draft(cx);
     }
 
     /// An arrow moves the window as a drag does, ⌥ its right and bottom edges; whether it was the window's.
@@ -104,6 +112,7 @@ impl Studio {
         let (Some(text), Some(frame)) = (arrow_text(key), self.card_frame()) else { return false };
         let (Some(p), Some((handle, by))) = (self.prepare.placing.as_mut(), handles::arrow(text, shift, option)) else { return false };
         p.window = handles::bounded(handles::apply(handle, p.window, (frame.2, frame.3), by));
+        self.save_draft(cx);
         cx.notify();
         true
     }
@@ -135,7 +144,7 @@ impl Studio {
                     this.drag_window(e.position, cx);
                 }
             }))
-            .on_mouse_up(MouseButton::Left, cx.listener(|this, _e, _w, _cx| this.release_window()))
+            .on_mouse_up(MouseButton::Left, cx.listener(|this, _e, _w, cx| this.release_window(cx)))
             .into_any_element()
     }
 
@@ -179,7 +188,8 @@ impl Studio {
             .child(self.frames_slider(cx))
             .child(div().text_center().text_color(c(theme::TEXT_SECONDARY)).child(oni_i18n::tr!("{done} of {total}", done = shown + 1, total = count)));
         let back = key("window-back", tr("Back").to_string()).flex_1().on_click(cx.listener(|this, _e, _w, cx| {
-            this.prepare.placing = None;
+            this.prepare.drawn = this.prepare.placing.take().map(|p| p.window);
+            this.save_draft(cx);
             cx.notify();
         }));
         let go = key("prepare-roll", tr("PREPARE ROLL").to_string()).flex_1().text_color(c(theme::ACCENT)).on_click(cx.listener(|this, _e, _w, cx| this.prepare_roll(cx)));

@@ -18330,5 +18330,26 @@
     "status": "done",
     "title": "Studio flow: a kept balance lands without a reading, a tool read once left",
     "detail": "Ported from the Slint window check balance_kept on the engine's reading count: the open photo and its neighbours read ahead, a press then reads nothing (twin: a filtration gain moved and pressed before its rest reads again), the rest reads ahead so the next press reads nothing, a crop turned on the Crop tool is read once the tool is left (twin: in and out with no input reads nothing)."
+  },
+  {
+    "id": 5545,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: Prepare the Roll's draft, resumed where it was left",
+    "detail": "The studio kept no draft of a roll being prepared, so a quit at the window step lost the window drawn and the choices made. From the window step on, each choice (film, stock, digitised with, flat-field, pass order and shift, the window) writes the folder's draft, in order on a thread of its own, its refusal said; the window's close and the app's quit write it and wait for the writes. A folder opened resumes its draft off the interface thread, on the window step while the photo selected waits on its Prepare; a roll measured is taken out of it."
+  },
+  {
+    "id": 5546,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: Back from Prepare's window step keeps the window drawn",
+    "detail": "Back dropped the window drawn, so PREPARE ROLL laid the default proposal again. The window is now kept while the film step shows and laid again on the step after it, as the app's choices are kept."
+  },
+  {
+    "id": 5547,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flow: a preparation left at its window as the app quits resumes there",
+    "detail": "Ported from the Slint window check quit_drafts: the window moved and the app quit at once, the draft holds the window step, the film, every frame and the window drawn (twin: the drag moved it off its proposal); the next launch resumes on the window step with it, Back keeps it for the step after it, and a roll measured keeps no draft. Prepare's keys carry probes for scripted clicks."
   }
 ]

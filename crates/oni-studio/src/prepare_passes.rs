@@ -75,6 +75,7 @@ impl Studio {
             let _ = this.update(cx, |this, cx| {
                 if let Some(order) = PassOrder::fitting(&shares).filter(|_| this.pass_order() == asked) {
                     this.prepare.digitised.order = Some(order);
+                    this.save_draft(cx);
                     cx.notify();
                 }
             });
@@ -112,12 +113,14 @@ impl Studio {
             let id = SharedString::from(format!("pass-order-{}", order.label()));
             ds::segment(id, order.label(), order == held).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
                 this.prepare.digitised.order = Some(order);
+                this.save_draft(cx);
                 cx.notify();
             }))
         });
         let shift = ds::segment("pass-shift", tr("Shift by One File"), true).on_click(cx.listener(|this, _e, _w, cx| {
             this.prepare.digitised.offset = (this.prepare.digitised.offset + 1) % 3;
             this.read_pass_order(cx);
+            this.save_draft(cx);
             cx.notify();
         }));
         let mut out = vec![

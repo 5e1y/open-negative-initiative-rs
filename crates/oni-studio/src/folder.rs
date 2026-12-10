@@ -42,6 +42,7 @@ impl Studio {
         (self.prepare, self.roll, self.trash_open) = (Default::default(), None, false);
         self.drop_tiles(cx);
         self.read_folder();
+        self.resume_draft(cx);
         self.ask_tree_tiles();
         self.index_shown(cx);
         self.dng_folder_read(cx);

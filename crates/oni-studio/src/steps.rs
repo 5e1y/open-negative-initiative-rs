@@ -85,7 +85,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                         let t = k as f32 / 10.0;
                         s.drag_window(gpui::point(at.x + gpui::px(dx * t), at.y + gpui::px(dy * t)), cx);
                     }
-                    s.release_window();
+                    s.release_window(cx);
                 });
             }
             Step::Preset(card, press) => {
@@ -96,16 +96,19 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 });
             }
             Step::Flat(what) => {
-                let _ = studio.update(cx, |s, cx| match what.as_str() {
-                    "scanner" => s.prepare.digitised.capture = Some(oni_engine::prepare::Capture::Scanner),
-                    "camera" => s.prepare.digitised.capture = Some(oni_engine::prepare::Capture::Camera),
-                    "passes" | "shift" => {
-                        s.prepare.digitised.capture = Some(oni_engine::prepare::Capture::RgbPasses);
-                        s.prepare.digitised.offset = (s.prepare.digitised.offset + usize::from(what == "shift")) % 3;
-                        s.read_pass_order(cx);
+                let _ = studio.update(cx, |s, cx| {
+                    match what.as_str() {
+                        "scanner" => s.prepare.digitised.capture = Some(oni_engine::prepare::Capture::Scanner),
+                        "camera" => s.prepare.digitised.capture = Some(oni_engine::prepare::Capture::Camera),
+                        "passes" | "shift" => {
+                            s.prepare.digitised.capture = Some(oni_engine::prepare::Capture::RgbPasses);
+                            s.prepare.digitised.offset = (s.prepare.digitised.offset + usize::from(what == "shift")) % 3;
+                            s.read_pass_order(cx);
+                        }
+                        "on" | "off" => s.prepare.digitised.flat = Some(oni_engine::masks::toggled(&s.flat(), what == "on")),
+                        _ => s.take_mask(cx),
                     }
-                    "on" | "off" => s.prepare.digitised.flat = Some(oni_engine::masks::toggled(&s.flat(), what == "on")),
-                    _ => s.take_mask(cx),
+                    s.save_draft(cx);
                 });
             }
             Step::PhotoFlat(what) => drop(studio.update(cx, |s, cx| s.photo_flat(&what, cx))),

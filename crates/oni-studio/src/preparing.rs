@@ -29,11 +29,16 @@ pub struct Prepare {
     pub digitised: crate::prepare_flat::Digitised,
     /// Prepare the Roll… asked on a roll already prepared: its column shown again until it lands or Escape.
     pub asked: bool,
+    /// The window drawn, kept while the film step shows again; the roll's draft once written, and what it last wrote.
+    pub drawn: Option<oni_settings::cg::Rect>,
+    pub draft_id: Option<oni_settings::Id>,
+    pub written: Option<oni_settings::prepare::Draft>,
 }
 
 impl Default for Prepare {
     fn default() -> Self {
-        Prepare { film: ConversionMode::Negative, stock: None, progress: None, stop: Arc::default(), placing: None, digitised: Default::default(), asked: false }
+        let (drawn, draft_id, written) = (None, None, None);
+        Prepare { film: ConversionMode::Negative, stock: None, progress: None, stop: Arc::default(), placing: None, digitised: Default::default(), asked: false, drawn, draft_id, written }
     }
 }
 
@@ -86,6 +91,8 @@ impl Studio {
         let key = |id: &'static str, label: String| {
             div()
                 .id(id)
+                .relative()
+                .child(crate::geom::probe(id))
                 .h(px(28.0))
                 .px(px(theme::SPACE_SM))
                 .flex()
@@ -179,6 +186,7 @@ impl Studio {
         if self.prepare.progress.is_none() {
             self.prepare.stock = Some(id.to_string());
             self.listing = None;
+            self.save_draft(cx);
             cx.notify();
         }
     }
@@ -188,6 +196,7 @@ impl Studio {
         if self.prepare.progress.is_none() {
             self.prepare.film = film;
             self.prepare.stock = self.prepare.stock.take().filter(|s| prepared_on(s, film) == s);
+            self.save_draft(cx);
             cx.notify();
         }
     }
@@ -205,7 +214,8 @@ impl Studio {
             return self.roll_landed(cx);
         }
         let Some(placing) = self.prepare.placing else {
-            self.prepare.placing = Some(crate::prepare_window::Placing::default());
+            self.prepare.placing = Some(self.prepare.drawn.map_or_else(Default::default, crate::prepare_window::Placing::at));
+            self.save_draft(cx);
             return cx.notify();
         };
         let stop = Arc::new(AtomicBool::new(false));
@@ -292,6 +302,7 @@ impl Studio {
     /// The roll landed: the tiles drawn again, and the editor on its first frame, whose film base it waits on; Settings
     /// may ask for every frame together instead, led by the photo shown when it was prepared, as the app's.
     fn roll_landed(&mut self, cx: &mut Context<Self>) {
+        self.drop_draft(cx);
         self.notice = self.store.failure.take().map(|f| crate::eyes::said(&f));
         self.unprepared = unprepared(&self.paths);
         self.prepare.asked = false;

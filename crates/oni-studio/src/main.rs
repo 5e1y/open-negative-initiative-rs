@@ -2,6 +2,7 @@
 //! `oni-studio <roll folder>` opens the roll's first photo; ← and → walk the roll, ⌘Z and ⇧⌘Z the history.
 
 mod appearance;
+mod prepare_draft;
 mod balance_ahead;
 #[cfg(target_os = "macos")]
 mod canisters;

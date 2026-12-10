@@ -256,3 +256,34 @@ fn the_stock_list_types_as_a_combobox_return_picks_the_first_left_and_escape_cha
     let escaped = root.state("escaped")["stocks"].clone();
     assert!(escaped["chosen"] == first.as_str() && escaped["open"].is_null(), "twin: Escape closes the list, nothing changed: {escaped}");
 }
+
+#[test]
+fn a_preparation_left_at_its_window_as_the_app_quits_resumes_there_and_is_dropped_once_measured() {
+    let root = Root::new("prepare-draft");
+    let frames: Vec<_> = ["A.tif", "B.tif", "C.tif"].iter().map(|n| root.scans().join(n)).collect();
+    for (i, f) in frames.iter().enumerate() {
+        oni_fixtures::tiff::graded_tiff(f, 96, 64, 0.8 - 0.2 * i as f32);
+    }
+    // The window moved and the app quit at once: the close waits for the draft's write.
+    common::run(&root, &["wait 2000", "prepare negative", "wait 600", "window-drag 0 30 20", "state drawn", "quit"], &[]);
+    let drawn = root.state("drawn")["prepare_window"].clone();
+    let proposal = serde_json::to_value(oni_settings::geometry::proposal(oni_settings::cg::Rect::UNIT, false)).unwrap();
+    assert_ne!(drawn, proposal, "twin: the drag moved the window off its proposal");
+    let drafts = oni_settings::prepare::read(&root.scans());
+    assert_eq!(drafts.len(), 1, "one draft in the folder: {drafts:?}");
+    let d = &drafts[0];
+    assert_eq!((d.step.as_str(), d.film), ("window", oni_settings::ConversionMode::Negative), "the step and film on screen as the app quit");
+    assert_eq!(serde_json::to_value(d.window).unwrap(), drawn, "the window drawn is in the draft");
+    assert_eq!(d.frames.len(), frames.len(), "every frame of the roll is in it");
+
+    let again = ["wait 2500", "state resumed", "click window-back 0.5 0.5", "wait 300", "state back", "prepare negative", "wait 600", "state again"];
+    let steps: Vec<&str> = again.into_iter().chain(["prepare negative", "until prepared 30000"]).collect();
+    common::run(&root, &steps, &[]);
+    let resumed = root.state("resumed");
+    assert_eq!(resumed["window_step"], true, "the next launch resumes on the window step");
+    assert_eq!(resumed["prepare_window"], drawn, "with the window drawn");
+    assert_eq!(root.state("back")["window_step"], false, "Back shows the film step");
+    assert_eq!(root.state("again")["prepare_window"], drawn, "and keeps the window drawn for the step after it");
+    assert!(frames.iter().all(|f| common::sidecar(f).roll_reference.is_some()), "the roll measured on it");
+    assert!(oni_settings::prepare::read(&root.scans()).is_empty(), "a roll measured keeps no draft");
+}
