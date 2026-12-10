@@ -76,10 +76,10 @@ impl Studio {
         div().pl(px(STEP)).py(px(theme::SPACE_SM)).flex().flex_wrap().gap(px(theme::SPACE_SM)).children(cells).into_any_element()
     }
 
-    /// A project's photos as the tree lays them: the list's medal filter kept, as the gallery's.
+    /// A project's photos as the tree lays them: the list's filter kept, as the gallery's.
     pub fn tree_photos(&self, id: Id) -> Vec<Entry> {
         let mut photos = self.project_entries(id);
-        photos.retain(|e| self.filter.is_none_or(|m| e.label == m));
+        photos.retain(|e| self.filter.admits(e));
         photos
     }
 

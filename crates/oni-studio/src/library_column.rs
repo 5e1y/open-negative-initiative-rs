@@ -48,7 +48,7 @@ impl Studio {
             return Some(column.child(self.projects_section(cx)).into_any_element());
         }
         let filter = (!self.editing).then(|| {
-            let pill = ds::pill("filter", crate::filtering::face(self.filter)).on_click(cx.listener(|this, _e, _w, cx| this.cycle_filter(cx)));
+            let pill = ds::pill("filter", crate::filtering::face(&self.filter)).on_click(cx.listener(|this, e: &gpui::ClickEvent, _w, cx| this.filter_menu(e.position(), cx)));
             div().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_SM)).child(pill)
         });
         let rows = div().id("nav-rows").px(px(theme::SPACE_MD)).flex().flex_col().overflow_y_scroll().children(self.nav_rows(nav, cx)).child(self.trash_row(cx));
@@ -111,9 +111,9 @@ impl Studio {
             this.strip_singles = !this.strip_singles;
             cx.notify();
         }));
-        let kept = ds::pill("strip-filter", if self.filter.is_some() { crate::filtering::face(self.filter) } else { tr("All") });
+        let kept = ds::pill("strip-filter", if self.filter.cuts() { crate::filtering::face(&self.filter) } else { tr("All").to_string() });
         let head = div().px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).flex().gap(px(theme::SPACE_SM)).child(layout);
-        head.child(kept.on_click(cx.listener(|this, _e, _w, cx| this.cycle_filter(cx))))
+        head.child(kept.on_click(cx.listener(|this, e: &gpui::ClickEvent, _w, cx| this.filter_menu(e.position(), cx))))
     }
 
     /// The roll's film strip in the editor: its layout and its filter, the roll's heading, then its photos two a row.

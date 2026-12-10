@@ -10,17 +10,28 @@ use oni_settings::Medal;
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
-/// Each photo's medal as its sidecar holds it, and the photos its sidecar marks as in the ONI Trash.
-pub fn read(paths: &[String]) -> (HashMap<String, Medal>, BTreeSet<String>) {
-    let (mut medals, mut trashed) = (HashMap::new(), BTreeSet::new());
+/// Each photo's medal as its sidecar holds it, the photos its sidecar marks as in the ONI Trash, and the gear each was
+/// shot with as the library's rows read it: its own EXIF, else its roll's marker, else its film.
+pub fn read(paths: &[String]) -> (HashMap<String, Medal>, BTreeSet<String>, HashMap<String, oni_library::Entry>) {
+    let (mut medals, mut trashed, mut gear) = (HashMap::new(), BTreeSet::new(), HashMap::new());
+    let mut rolls: HashMap<String, Option<oni_settings::Film>> = HashMap::new();
     for p in paths {
         let read = oni_settings::sidecar::read(Path::new(p), oni_decode::decodes_via_mosaic(Path::new(p))).ok();
-        medals.insert(p.clone(), read.as_ref().map(|l| l.label).unwrap_or_default());
-        if read.is_some_and(|l| l.trashed_at.is_some()) {
+        let folder = Path::new(p).parent().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
+        let roll = rolls.entry(folder.clone()).or_insert_with(|| oni_library::folders::roll(&folder));
+        let mut entry = oni_library::Entry::new(p, oni_settings::Date::now(), p);
+        (entry.marker_body, entry.marker_lens) = oni_library::index::marker_gear(roll.as_ref());
+        if let Some(l) = &read {
+            (entry.label, entry.trashed_at, entry.film) = (l.label, l.trashed_at, l.settings.film.clone());
+            (entry.kept_camera, entry.kept_lens) = (l.exif.camera.clone(), l.exif.lens.clone());
+        }
+        medals.insert(p.clone(), entry.label);
+        if entry.trashed_at.is_some() {
             trashed.insert(p.clone());
         }
+        gear.insert(p.clone(), entry);
     }
-    (medals, trashed)
+    (medals, trashed, gear)
 }
 
 /// The medal a key lays, the menu's: 0 takes it off, 1 gold, 2 silver, 3 bronze.

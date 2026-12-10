@@ -57,7 +57,7 @@ impl Studio {
             "armed": self.armed,
             "unprepared": self.unprepared,
             "medals": medals,
-            "filter": self.filter.map(|m| format!("{m:?}")),
+            "filter": self.filter.medal.map(|m| format!("{m:?}")),
             "failure": self.converting.failure.as_ref().map(|f| f.path.clone()),
             "project": self.projects.showing.is_some(),
             "popup": self.popup.as_ref().map(crate::popup::Popup::labels),
@@ -98,6 +98,7 @@ impl Studio {
         state["corrections"] = json!(self.settings().corrections.len());
         let s = self.settings();
         state["editors"] = json!({ "curves": s.manual_curves, "saturation": s.saturation.points, "mixer": s.spectrogram, "band": self.editors.band });
+        state["filter_face"] = json!(crate::filtering::face(&self.filter));
         state["copying"] = json!({ "asked": self.copying.rows, "at_once": self.copying.at_once, "board": self.store.board.settings.is_some() });
         state["fitted"] = json!(self.viewport.scale.is_none());
         state["close_asked"] = json!(self.close_asked);

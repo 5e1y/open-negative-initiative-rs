@@ -14,7 +14,7 @@ const POPUP_HEIGHT: f32 = 420.0;
 
 /// What a line does.
 #[derive(Clone)]
-enum Act {
+pub(crate) enum Act {
     Edit,
     Reveal,
     Copy,
@@ -39,13 +39,18 @@ enum Act {
     RemoveFromProject,
     Export,
     Reset,
+    /// A part's name over its lines, which does nothing.
+    Heading,
+    Filter(crate::filtering::Pick),
 }
 
 pub struct Popup {
-    at: Point<Pixels>,
-    lines: Vec<(SharedString, Act)>,
+    pub(crate) at: Point<Pixels>,
+    pub(crate) lines: Vec<(SharedString, Act)>,
     /// The lines a rule stands over, parting the menu's sections.
-    rules: Vec<usize>,
+    pub(crate) rules: Vec<usize>,
+    /// The lines wearing a check, what the menu holds now.
+    pub(crate) ticked: Vec<usize>,
 }
 
 impl Popup {
@@ -67,7 +72,7 @@ impl Studio {
         let reveal = if n > 1 { platform::reveal_photos(Platform::THIS, n) } else { platform::reveal(Platform::THIS).to_string() };
         if self.trash_open {
             let restore = counted("Restore", oni_i18n::tr!("Restore {count} Photos", count = n));
-            self.popup = Some(Popup { at, lines: vec![(restore, Act::Restore), (reveal.into(), Act::Reveal)], rules: vec![1] });
+            self.popup = Some(Popup { at, lines: vec![(restore, Act::Restore), (reveal.into(), Act::Reveal)], rules: vec![1], ticked: Vec::new() });
             return cx.notify();
         }
         let (mut lines, mut rules): (Vec<(SharedString, Act)>, Vec<usize>) = (vec![(tr("Edit").into(), Act::Edit)], vec![1]);
@@ -94,14 +99,14 @@ impl Studio {
         lines.push((counted("Reset Settings", oni_i18n::tr!("Reset Settings ({count} photos)", count = n)), Act::Reset));
         rules.push(lines.len());
         lines.push((counted("Move to ONI Trash", oni_i18n::tr!("Move {count} Photos to ONI Trash", count = n)), Act::Trash));
-        self.popup = Some(Popup { at, lines, rules });
+        self.popup = Some(Popup { at, lines, rules, ticked: Vec::new() });
         cx.notify();
     }
 
     /// Add to Project's projects, laid where its line was chosen.
     fn projects_menu(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
         let lines = self.project_names().into_iter().enumerate().map(|(i, name)| (name.into(), Act::AddToProject(i))).collect();
-        self.popup = Some(Popup { at, lines, rules: Vec::new() });
+        self.popup = Some(Popup { at, lines, rules: Vec::new(), ticked: Vec::new() });
         cx.notify();
     }
 
@@ -122,7 +127,7 @@ impl Studio {
         if self.listed(&path) {
             lines.push((tr("Remove from Library").into(), Act::Unlist(path)));
         }
-        self.popup = Some(Popup { at, lines, rules: Vec::new() });
+        self.popup = Some(Popup { at, lines, rules: Vec::new(), ticked: Vec::new() });
         cx.notify();
     }
 
@@ -132,14 +137,14 @@ impl Studio {
         let presets = built.chain(self.kept_presets().into_iter().map(|k| k.name)).enumerate().map(|(i, name)| (name.into(), Act::Preset(i)));
         let actions = self.preset_actions().into_iter().map(|(line, at, remove)| (line.into(), if remove { Act::RemovePreset(at.unwrap_or(0)) } else { Act::NamePreset(at) }));
         let lines = presets.chain(actions).collect();
-        self.popup = Some(Popup { at, lines, rules: Vec::new() });
+        self.popup = Some(Popup { at, lines, rules: Vec::new(), ticked: Vec::new() });
         cx.notify();
     }
 
     /// A line field's list under its chevron, its choice written as if typed.
     pub fn line_menu(&mut self, i: usize, at: Point<Pixels>, cx: &mut Context<Self>) {
         let lines = self.line_choices(i).into_iter().map(|choice| (choice.clone().into(), Act::Line(i, choice))).collect();
-        self.popup = Some(Popup { at, lines, rules: Vec::new() });
+        self.popup = Some(Popup { at, lines, rules: Vec::new(), ticked: Vec::new() });
         cx.notify();
     }
 
@@ -178,6 +183,8 @@ impl Studio {
             Act::RemoveFromProject => self.remove_from_project(cx),
             Act::Export => self.toggle_export_sheet(cx),
             Act::Reset => self.reset_targets(cx),
+            Act::Heading => {}
+            Act::Filter(pick) => self.filter_pick(pick, cx),
         }
         cx.notify();
     }
@@ -189,6 +196,7 @@ impl Studio {
             "tile" => arg.parse().into_iter().for_each(|i| self.tile_menu(i, at, cx)),
             "folder" => self.folder_named(arg).into_iter().for_each(|p| self.folder_menu(p, at, cx)),
             "presets" => self.preset_menu(at, cx),
+            "filter" => self.filter_menu(at, cx),
             "line" => crate::export_line::LINE.iter().position(|l| *l == arg).into_iter().for_each(|i| self.line_menu(i, at, cx)),
             "pick" => arg.parse().into_iter().for_each(|n| self.popup_chosen(n, window, cx)),
             _ => {}
@@ -198,8 +206,14 @@ impl Studio {
     /// The menu over everything, where it was asked, kept inside the window.
     pub fn popup_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let p = self.popup.as_ref()?;
-        let lines = p.lines.iter().enumerate().flat_map(|(n, (label, _))| {
+        let marks = !p.ticked.is_empty();
+        let lines = p.lines.iter().enumerate().flat_map(move |(n, (label, act))| {
             let rule = p.rules.contains(&n).then(|| div().my(px(theme::SPACE_XS)).h(px(1.0)).bg(c(theme::SEPARATOR)).into_any_element());
+            if matches!(act, Act::Heading) {
+                let head = div().h(px(20.0)).px(px(theme::SPACE_SM)).flex().items_end().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY));
+                return rule.into_iter().chain([head.child(label.clone()).into_any_element()]);
+            }
+            let tick = marks.then(|| div().w(px(16.0)).flex_none().children(p.ticked.contains(&n).then(|| crate::icons::icon("check", 12.0, theme::TEXT))));
             let line = div()
                 .id(("popup-line", n))
                 .h(px(24.0))
@@ -209,6 +223,7 @@ impl Studio {
                 .rounded(theme::radius_badge())
                 .cursor_pointer()
                 .hover(|s| s.bg(c(theme::KEYCAP)))
+                .children(tick)
                 .child(label.clone())
                 .on_click(cx.listener(move |this, _e, window, cx| this.popup_chosen(n, window, cx)));
             rule.into_iter().chain([line.into_any_element()])

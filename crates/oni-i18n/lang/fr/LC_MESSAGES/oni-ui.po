@@ -491,7 +491,7 @@ msgstr "Rien n’a été partagé. Vous pouvez fermer cet onglet et réessayer d
 msgid "Body"
 msgstr "Boîtier"
 
-#: crates/oni-engine/src/kit/words.rs crates/oni-studio/src/export_line.rs crates/oni-studio/src/info.rs
+#: crates/oni-engine/src/kit/words.rs crates/oni-studio/src/export_line.rs crates/oni-studio/src/filtering.rs crates/oni-studio/src/info.rs
 msgid "Lens"
 msgstr "Objectif"
 
@@ -2755,7 +2755,7 @@ msgstr "Chargement…"
 msgid "Name"
 msgstr "Nom"
 
-#: crates/oni-studio/src/export_line.rs
+#: crates/oni-studio/src/export_line.rs crates/oni-studio/src/filtering.rs
 msgid "Camera"
 msgstr "Appareil"
 

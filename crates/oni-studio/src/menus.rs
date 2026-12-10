@@ -6,7 +6,6 @@ use gpui::{App, AsyncApp, Context, Div, InteractiveElement, KeyBinding, Keystrok
 use oni_core::Command;
 use oni_i18n::tr;
 use oni_params::Tab;
-use oni_settings::Medal;
 
 actions!(
     studio,
@@ -36,7 +35,7 @@ fn menu(title: impl ToString, items: Vec<MenuItem>) -> Menu {
 /// What the menus' titles name, laid again whenever it moves.
 #[derive(Clone, Default, PartialEq)]
 pub struct Titles {
-    filter: Option<Medal>,
+    filter: oni_engine::library::Filter,
     editing: bool,
     undo: Option<String>,
     redo: Option<String>,
@@ -89,7 +88,7 @@ pub fn install(cx: &mut App) {
 
 /// The menus laid again, each title naming what its item does now, as the app's do.
 pub fn lay(cx: &App, t: &Titles) {
-    let filtered = t.filter.map_or(tr("Filter: All Photos").to_string(), |m| tr!("Filter: {medal}", medal = oni_engine::medals::medal(m)));
+    let filtered = if t.filter.cuts() { tr!("Filter: {medal}", medal = crate::filtering::face(&t.filter)) } else { tr("Filter: All Photos").to_string() };
     let undo = t.undo.as_ref().map_or(tr("Undo").to_string(), |l| tr!("Undo {action}", action = l));
     let redo = t.redo.as_ref().map_or(tr("Redo").to_string(), |l| tr!("Redo {action}", action = l));
     let (smaller, larger) = if t.editing { (tr("Zoom Out"), tr("Zoom In")) } else { (tr("Smaller Thumbnails"), tr("Larger Thumbnails")) };
@@ -237,7 +236,7 @@ impl Studio {
         let pasting = self.targets().len();
         let (panel_hidden, trash_open) = (self.panel_hidden, self.trash_open);
         let comparing = self.split.is_some();
-        let t = Titles { filter: self.filter, editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing, history: self.history_shown,
+        let t = Titles { filter: self.filter.clone(), editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing, history: self.history_shown,
             stripes: crate::stripes::on(), muted: crate::clicks::muted(), projects: self.project_names() };
         if self.menus_laid.as_ref() != Some(&t) {
             lay(cx, &t);

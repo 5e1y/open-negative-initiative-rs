@@ -19,6 +19,27 @@ fn a_medal_is_laid_kept_and_filtered_on() {
 }
 
 #[test]
+fn the_filter_keeps_one_body_s_photos_and_lets_them_go_in_one_pick() {
+    let root = Root::new("gear-filter");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    for (f, body) in frames.iter().zip(["Leica M6", "Nikon FM2"]) {
+        let mut s = common::sidecar(f);
+        s.film = Some(oni_settings::Film { camera_body: Some(body.into()), ..oni_settings::Film::new("Trip") });
+        oni_settings::sidecar::write(&s, f, oni_settings::sidecar::WriteOptions::default()).unwrap();
+    }
+    let steps = ["wait 2000", "context filter", "state menu", "context pick 5", "wait 300", "state kept", "context filter", "context pick 5", "wait 300", "state all"];
+    common::run(&root, &steps, &[]);
+
+    let lines = root.state("menu")["popup"].clone();
+    assert_eq!(lines, serde_json::json!(["All Photos", "Gold", "Silver", "Bronze", "Camera", "Leica M6", "Nikon FM2"]), "{}", root.said());
+    let kept = root.state("kept");
+    assert_eq!(kept["shown_photos"], serde_json::json!(["A.tif"]), "a body picked keeps its photos alone");
+    assert_eq!(kept["filter_face"], "Leica M6");
+    // Twin: the same line picked again lets the body go.
+    assert_eq!(root.state("all")["shown_photos"], serde_json::json!(["A.tif", "B.tif"]));
+}
+
+#[test]
 fn a_tile_s_own_medal_key_rates_that_photo_alone_and_a_second_press_takes_it_off() {
     let root = Root::new("tile-medals");
     let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);

@@ -158,11 +158,11 @@ impl Studio {
         self.selected = self.paths.iter().enumerate().filter(|(_, p)| picked.contains(*p)).map(|(i, _)| i).collect();
         self.selected.insert(self.index);
         if self.projects.showing.is_none() {
-            (self.filter, self.roll) = (None, None);
+            (self.filter, self.roll) = (Default::default(), None);
         }
         self.tiles.retain(|p, _| self.paths.contains(p));
         self.unprepared = crate::preparing::unprepared(&self.paths);
-        (self.medals, self.trashed) = crate::medals::read(&self.paths);
+        (self.medals, self.trashed, self.gear) = crate::medals::read(&self.paths);
         self.paths.iter().for_each(|p| self.drawer.ask(p));
         cx.notify();
     }

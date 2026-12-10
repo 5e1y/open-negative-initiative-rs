@@ -491,7 +491,7 @@ msgstr "No se compartió nada. Puedes cerrar esta pestaña y volver a intentarlo
 msgid "Body"
 msgstr "Cuerpo"
 
-#: crates/oni-engine/src/kit/words.rs crates/oni-studio/src/export_line.rs crates/oni-studio/src/info.rs
+#: crates/oni-engine/src/kit/words.rs crates/oni-studio/src/export_line.rs crates/oni-studio/src/filtering.rs crates/oni-studio/src/info.rs
 msgid "Lens"
 msgstr "Objetivo"
 
@@ -2755,7 +2755,7 @@ msgstr "Cargando…"
 msgid "Name"
 msgstr "Nombre"
 
-#: crates/oni-studio/src/export_line.rs
+#: crates/oni-studio/src/export_line.rs crates/oni-studio/src/filtering.rs
 msgid "Camera"
 msgstr "Cámara"
 

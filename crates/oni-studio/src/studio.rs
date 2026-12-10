@@ -120,7 +120,9 @@ pub struct Studio {
     pub exporting: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     /// Each photo's medal, as the tiles wear it, and the medal the gallery keeps, none for every photo.
     pub medals: std::collections::HashMap<String, oni_settings::Medal>,
-    pub filter: Option<oni_settings::Medal>,
+    pub filter: oni_engine::library::Filter,
+    /// Each photo's gear as the library reads it, which the filter's bodies and lenses come from.
+    pub gear: std::collections::HashMap<String, oni_library::Entry>,
     pub export_sheet: crate::export_sheet::Sheet,
     pub wrapped: crate::wrapped::Wrapped,
     pub welcome: Option<crate::welcome::Welcome>,

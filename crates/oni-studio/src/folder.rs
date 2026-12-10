@@ -39,7 +39,7 @@ impl Studio {
         self.paths = listed;
         self.projects.showing = None;
         self.store.set_archive_paths(self.paths.clone());
-        (self.index, self.selected, self.filter) = (0, BTreeSet::from([0]), None);
+        (self.index, self.selected, self.filter) = (0, BTreeSet::from([0]), Default::default());
         (self.prepare, self.roll, self.trash_open) = (Default::default(), None, false);
         self.drop_tiles(cx);
         self.read_folder();

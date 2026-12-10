@@ -183,7 +183,7 @@ impl Studio {
         self.projects.showing = Some(id);
         self.paths = listed;
         self.store.set_archive_paths(self.paths.clone());
-        (self.index, self.selected, self.filter) = (0, BTreeSet::from([0]), None);
+        (self.index, self.selected, self.filter) = (0, BTreeSet::from([0]), Default::default());
         (self.prepare, self.roll, self.trash_open) = (Default::default(), None, false);
         self.drop_tiles(cx);
         self.unprepared = crate::preparing::unprepared(&self.paths);

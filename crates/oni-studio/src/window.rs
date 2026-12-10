@@ -258,7 +258,7 @@ pub fn run() {
                 let focus = cx.focus_handle();
                 window.focus(&focus, cx);
                 let store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
-                let (medals, trashed) = crate::medals::read(&paths);
+                let (medals, trashed, gear) = crate::medals::read(&paths);
                 let shelf = crate::shelf::Shelf::load(&support);
                 let finder = crate::finding::Finder::load(&support);
                 let mut studio = Studio {
@@ -331,7 +331,8 @@ pub fn run() {
                     disk_busy: None,
                     exporting: None,
                     medals,
-                    filter: None,
+                    filter: Default::default(),
+                    gear,
                     shelf,
                     finder,
                     apart: std::sync::Arc::default(),
