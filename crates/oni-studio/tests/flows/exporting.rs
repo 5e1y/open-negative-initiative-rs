@@ -1,0 +1,135 @@
+//! The export's flows: what its surface lets through, what it writes beside the originals, and what a paste just laid.
+
+use crate::common::{self, Root};
+use std::path::Path;
+
+/// The mean of a file's channels, 0 to 1.
+fn mean(file: &Path) -> f64 {
+    let image = image::open(file).unwrap_or_else(|e| panic!("{}: {e}", file.display())).into_rgb16();
+    image.pixels().flat_map(|p| p.0).map(|v| v as f64 / 65535.0).sum::<f64>() / (image.len() as f64)
+}
+
+#[test]
+fn the_export_surface_lets_no_key_or_menu_reach_the_photo_it_covers() {
+    let root = Root::new("export-cover");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let steps = [
+        "wait 2000",
+        "edit",
+        "until shown 4000",
+        "menu Mirror",
+        "wait 300",
+        "state mirrored",
+        "export-sheet",
+        "wait 300",
+        "keys cmd-z",
+        "menu Undo",
+        "menu Mirror",
+        "menu ResetSettings",
+        "keys right",
+        "wait 600",
+        "state covered",
+        "keys escape",
+        "wait 300",
+        "state left",
+        "keys cmd-z",
+        "wait 400",
+        "state undone",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let mirrored = |n: &str| root.state(n)["geometry"]["mirrored"].as_bool();
+    assert_eq!(mirrored("mirrored"), Some(true), "Mirror turns the photo");
+    let covered = root.state("covered");
+    assert_eq!(covered["sheets"]["export"], true, "the export surface is up");
+    assert_eq!((mirrored("covered"), covered["index"].as_u64()), (Some(true), Some(0)), "neither ⌘Z, Mirror, Reset nor → reaches the photo under it");
+    let left = root.state("left");
+    assert_eq!((left["sheets"]["export"].as_bool(), left["editing"].as_bool()), (Some(false), Some(true)), "Escape leaves the surface for the editor");
+    assert_eq!(mirrored("undone"), Some(false), "twin: the surface gone, ⌘Z takes the mirror back");
+}
+
+#[test]
+fn an_export_landing_on_its_originals_takes_a_number_and_leaves_them_whole() {
+    let root = Root::new("export-clash");
+    let frames = common::roll(&root, &["A.tiff", "B.tiff"]);
+    let before: Vec<Vec<u8>> = frames.iter().map(|f| std::fs::read(f).unwrap()).collect();
+    let into = format!("export {}", root.scans().display());
+    let steps = ["wait 2000", "export-set format 0", "select 0 1", &into, "wait 300", "until exported 30000", "wait 300"];
+    common::run(&root, &steps, &[]);
+
+    let after: Vec<Vec<u8>> = frames.iter().map(|f| std::fs::read(f).unwrap()).collect();
+    assert!(before == after, "the originals keep every byte");
+    let tiffs: Vec<String> = std::fs::read_dir(root.scans()).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".tiff")).collect();
+    assert_eq!(tiffs.len(), 4, "twin: the export wrote its two files beside them, each under a number: {tiffs:?}\n{}", root.said());
+}
+
+#[test]
+fn a_paste_on_the_roll_is_one_step_and_an_export_right_after_writes_what_it_laid() {
+    let root = Root::new("paste-export");
+    let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let out = root.scans().parent().unwrap().join("Out");
+    std::fs::create_dir_all(&out).unwrap();
+    let export = |n: &str| format!("export {}", out.join(format!("{n}.tif")).display());
+    let (pasted, undone) = (export("pasted"), export("undone"));
+    let steps = [
+        "wait 2000",
+        "export-set format 0",
+        "edit",
+        "until shown 4000",
+        "set lighting.exposure 1",
+        "wait 800",
+        "copy",
+        "keys cmd-alt-v",
+        "walk 1",
+        &pasted,
+        "wait 300",
+        "until exported 30000",
+        "keys cmd-z",
+        "wait 800",
+        &undone,
+        "wait 300",
+        "until exported 30000",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let (pasted, undone) = (mean(&out.join("pasted.tif")), mean(&out.join("undone.tif")));
+    assert!(pasted > undone * 1.3, "B exported right after the paste is a stop brighter than once it is undone: {pasted} against {undone}");
+    let kept: Vec<f64> = frames.iter().map(|f| common::kept(f, "lighting.exposure")).collect();
+    assert!(kept[0] > 0.9 && kept[1..].iter().all(|e| e.abs() < 1e-6), "one ⌘Z takes the paste off the roll, A keeping its own move: {kept:?}");
+}
+
+#[test]
+fn the_gold_filter_then_select_all_exports_the_gold_photos_alone() {
+    let root = Root::new("export-gold");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif", "D.tif"]);
+    let out = root.scans().parent().unwrap().join("Out");
+    std::fs::create_dir_all(&out).unwrap();
+    let into = format!("export {}", out.display());
+    let steps = [
+        "wait 2000",
+        "select 0 2",
+        "medal 1",
+        "select 1",
+        "filter",
+        "filter",
+        "filter",
+        "keys cmd-a",
+        "wait 300",
+        "state gold",
+        &into,
+        "wait 300",
+        "until exported 30000",
+        "filter",
+        "keys cmd-a",
+        "wait 300",
+        "state all",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let selected = |n: &str| root.state(n)["selected"].as_array().map_or(0, Vec::len);
+    assert_eq!(selected("gold"), 2, "⌘A under the gold filter picks the two gold photos");
+    let mut stems: Vec<String> = std::fs::read_dir(&out).unwrap().flatten().filter_map(|e| e.path().file_stem().map(|s| s.to_string_lossy().into_owned())).collect();
+    stems.sort();
+    assert_eq!(stems, ["A", "C"], "the export writes the gold photos alone");
+    assert_eq!(selected("all"), 4, "twin: the filter off, ⌘A picks every photo");
+}

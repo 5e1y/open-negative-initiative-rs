@@ -8,6 +8,7 @@ mod common;
 mod context;
 mod digital;
 mod editing;
+mod exporting;
 mod files;
 mod gallery;
 mod history;

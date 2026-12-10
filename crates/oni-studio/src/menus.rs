@@ -161,8 +161,20 @@ pub fn lay(cx: &App, t: &Titles) {
 }
 
 impl Studio {
-    /// The root's listeners for every menu item the window answers.
+    /// The root's listeners for every menu item the window answers. A sheet covers the window: under it only the sheets'
+    /// own keys and the app's answer, so no key or menu item reaches the photos it hides.
     pub fn menu_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
+        let root = root
+            .on_action(cx.listener(|this, _: &Export, _w, cx| this.toggle_export_sheet(cx)))
+            .on_action(cx.listener(|this, _: &OpenSettings, _w, cx| this.toggle_settings(cx)))
+            .on_action(cx.listener(|_this, _: &Manual, _w, _cx| oni_engine::system::open_url(&oni_engine::manual::home())))
+            .on_action(cx.listener(|this, _: &DiagnosticLog, _w, cx| this.show_log(cx)))
+            .on_action(cx.listener(|this, _: &CheckUpdates, window, cx| this.check_for_updates(true, window, cx)))
+            .on_action(cx.listener(|this, _: &ReportProblem, window, cx| this.open_report(window, cx)))
+            .on_action(cx.listener(|this, _: &ToggleSound, _w, cx| this.toggle_sound(cx)));
+        if self.sheet_up() {
+            return root;
+        }
         let medal = |key: &'static str| move |this: &mut Studio, cx: &mut Context<Studio>| this.lay_medal(crate::medals::of_key(key).unwrap_or_default(), cx);
         let (none, gold, silver, bronze) = (medal("0"), medal("1"), medal("2"), medal("3"));
         root.on_action(cx.listener(|this, _: &OpenFolder, _w, cx| this.ask_folder(cx)))
@@ -171,18 +183,12 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Compare, _w, cx| this.toggle_compare(cx)))
             .on_action(cx.listener(|this, _: &History, _w, cx| this.toggle_history(cx)))
             .on_action(cx.listener(|this, _: &Welcome, _w, cx| this.whats_new_again(cx)))
-            .on_action(cx.listener(|_this, _: &Manual, _w, _cx| oni_engine::system::open_url(&oni_engine::manual::home())))
-            .on_action(cx.listener(|this, _: &DiagnosticLog, _w, cx| this.show_log(cx)))
-            .on_action(cx.listener(|this, _: &CheckUpdates, window, cx| this.check_for_updates(true, window, cx)))
-            .on_action(cx.listener(|this, _: &ReportProblem, window, cx| this.open_report(window, cx)))
-            .on_action(cx.listener(|this, _: &ToggleSound, _w, cx| this.toggle_sound(cx)))
             .on_action(cx.listener(|this, _: &NewProject, window, cx| this.new_project_named(false, window, cx)))
             .on_action(cx.listener(|this, a: &AddToProject, window, cx| this.add_to_project(a.at, window, cx)))
             .on_action(cx.listener(|this, _: &RemoveFromProject, _w, cx| this.remove_from_project(cx)))
             .on_action(cx.listener(|this, _: &DeleteProject, window, cx| this.ask_delete_project(window, cx)))
             .on_action(cx.listener(|this, _: &Stripes, _w, cx| this.toggle_stripes(cx)))
             .on_action(cx.listener(|this, _: &Year, _w, cx| if !this.wrapped.shown { this.show_wrapped(cx) }))
-            .on_action(cx.listener(|this, _: &Export, _w, cx| this.toggle_export_sheet(cx)))
             .on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx)))
             .on_action(cx.listener(|this, _: &Mirror, _w, cx| this.mirror(cx)))
             .on_action(cx.listener(|this, _: &PasteToRoll, window, cx| if this.on_a_roll() { this.paste_to_roll(window, cx) }))
@@ -206,7 +212,6 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Remove, _w, cx| this.move_to_trash(cx)))
             .on_action(cx.listener(|this, _: &Restore, _w, cx| this.restore(cx)))
             .on_action(cx.listener(|this, _: &ToggleTrash, _w, cx| this.toggle_trash(cx)))
-            .on_action(cx.listener(|this, _: &OpenSettings, _w, cx| this.toggle_settings(cx)))
             .on_action(cx.listener(|this, _: &SavePreset, _w, cx| this.save_preset(cx)))
             .on_action(cx.listener(|this, _: &EditPresets, _w, cx| this.open_presets_editor(cx)))
             .on_action(cx.listener(|this, _: &ImportPresets, _w, cx| this.import_presets(cx)))

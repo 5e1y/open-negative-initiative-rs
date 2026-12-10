@@ -18057,5 +18057,19 @@
     "status": "done",
     "title": "Studio: Escape is a canvas tool's Cancel and Return its Done, in Crop and De-dust alike",
     "detail": "Escape in Crop or De-dust leaves the tool and puts back what it moved on the open photo, the framing or the corrections, as Cancel does, ⌘Z taking the cancel back; Return leaves it keeping them, as Done does. A frame armed from its key (Set Window) still gives the tool's own frame back first. De-dust's Escape kept its strokes; it now takes them back as the Slint app does. Ported from the Slint window check crop_session, with its twins: the frame dragged moves the crop, the stroke lays a correction. The studio's state names the photo's geometry and its count of corrections."
+  },
+  {
+    "id": 5506,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a sheet up lets no key or menu item reach the photos it covers",
+    "detail": "Under the export surface, Settings, the presets editor, the Kit's picker, the log, the report or a context menu, ⌘Z, Mirror, Reset Settings, ⌘A, Paste to Roll, the trash and every other item acting on the photos, the selection, the rolls or the view still answered and moved the photo the sheet hid. The window now lays those actions only while no sheet is up; the sheets' own keys (Export, Settings) and the app's (Help, sound) answer under one. Ported from the Slint window check export_modal: under the export surface neither ⌘Z, Mirror, Reset nor → moves the photo, Escape leaves it for the editor, its twin ⌘Z taking the mirror back once the surface is gone."
+  },
+  {
+    "id": 5507,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: an export beside its originals, a roll paste exported at once and undone in one step, the gold filter's export, a redo after a project deleted",
+    "detail": "Ported from the Slint window checks sheets, export_after_writes, paste_roll_large, sidebar_filter and project_steps: an export of two TIFFs into their own folder leaves both originals byte for byte and writes beside them under a number; a paste on the roll exported on the next photo at once writes the pasted look, a stop brighter than once one ⌘Z has taken the paste off the whole roll, the first photo keeping its own move; the gold filter then ⌘A picks the two gold photos and the export writes those alone; a project made, undone, redone and deleted stays deleted on ⇧⌘Z, in the window and in its file. Each carries its twin. The export flows have their own file (`tests/flows/exporting.rs`)."
   }
 ]

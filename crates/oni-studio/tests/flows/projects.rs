@@ -277,3 +277,35 @@ fn the_columns_key_makes_an_empty_project_and_the_menu_one_of_the_selection() {
     let sizes: Vec<usize> = file.projects.iter().map(|p| p.members.len()).collect();
     assert_eq!(sizes, [0, 2], "the key's project holds no photo, whatever is picked; the menu's holds the two picked");
 }
+
+#[test]
+fn a_redo_never_makes_again_a_project_deleted_since() {
+    let root = Root::new("project-redo-deleted");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let steps = [
+        "wait 2000",
+        "select 0 1",
+        "project new",
+        "wait 400",
+        "keys cmd-z",
+        "wait 400",
+        "keys cmd-shift-z",
+        "wait 400",
+        "state redone",
+        "project open 0",
+        "wait 400",
+        "project delete",
+        "wait 600",
+        "state deleted",
+        "keys cmd-shift-z",
+        "wait 600",
+        "state after",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let count = |n: &str| root.state(n)["projects"].as_array().map_or(0, Vec::len);
+    assert_eq!(count("redone"), 1, "twin: ⇧⌘Z makes the project undone again");
+    assert_eq!(count("deleted"), 0, "the project is deleted");
+    assert_eq!(count("after"), 0, "a redo after the project was deleted makes nothing again");
+    assert!(oni_library::project::load(&root.support()).projects.is_empty(), "nor does the file hold it");
+}
