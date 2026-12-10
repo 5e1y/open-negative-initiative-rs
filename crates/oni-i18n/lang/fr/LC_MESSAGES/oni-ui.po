@@ -2377,7 +2377,7 @@ msgstr "« {name} » est vide (0 octet)"
 msgid "“{name}” cannot be read"
 msgstr "« {name} » ne peut pas être lu"
 
-#: crates/oni-studio/src/balancing.rs crates/oni-studio/src/converting.rs crates/oni-studio/src/copy_sheet.rs crates/oni-studio/src/export_mode.rs crates/oni-studio/src/export_presets.rs crates/oni-studio/src/exporting.rs crates/oni-studio/src/kit_search.rs crates/oni-studio/src/kit_view.rs crates/oni-studio/src/new_roll.rs crates/oni-studio/src/panel.rs crates/oni-studio/src/pasting.rs crates/oni-studio/src/presets_view.rs crates/oni-studio/src/projects.rs crates/oni-studio/src/quitting.rs crates/oni-studio/src/reporting.rs crates/oni-studio/src/rolling.rs crates/oni-studio/src/updating.rs
+#: crates/oni-studio/src/balancing.rs crates/oni-studio/src/converting.rs crates/oni-studio/src/copy_sheet.rs crates/oni-studio/src/export_mode.rs crates/oni-studio/src/export_presets.rs crates/oni-studio/src/exporting.rs crates/oni-studio/src/kit_search.rs crates/oni-studio/src/kit_view.rs crates/oni-studio/src/new_roll.rs crates/oni-studio/src/panel.rs crates/oni-studio/src/pasting.rs crates/oni-studio/src/presets_view.rs crates/oni-studio/src/projects.rs crates/oni-studio/src/quitting.rs crates/oni-studio/src/reporting.rs crates/oni-studio/src/rolling.rs crates/oni-studio/src/trashing.rs crates/oni-studio/src/updating.rs
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -2886,6 +2886,54 @@ msgstr "Utiliser cette photo comme flat-field"
 #: crates/oni-studio/src/editor_flat.rs
 msgid "Loading…"
 msgstr "Chargement…"
+
+#: crates/oni-studio/src/empty_grid.rs
+msgid "Choose All Photos in the rating filter to show every photo."
+msgstr "Choisissez Toutes les photos dans le filtre des médailles pour afficher chaque photo."
+
+#: crates/oni-studio/src/empty_grid.rs
+msgid "No Photos Match"
+msgstr "Aucune photo ne correspond"
+
+#: crates/oni-studio/src/empty_grid.rs
+msgid "Set Medals, Camera and Lens back to All to show every photo."
+msgstr "Remettez Médailles, Appareil et Objectif sur Toutes pour voir toutes les photos."
+
+#: crates/oni-studio/src/empty_grid.rs
+msgid "Make a project here, then add photos to it in the Archive: Add to Project is in their right-click menu."
+msgstr "Créez un projet ici, puis ajoutez-y des photos depuis l’onglet Archives : Ajouter au projet est dans leur menu contextuel."
+
+#: crates/oni-studio/src/empty_grid.rs crates/oni-studio/src/projects.rs
+msgid "No Photos in a Project"
+msgstr "Aucune photo dans un projet"
+
+#: crates/oni-studio/src/empty_grid.rs crates/oni-studio/src/trashing.rs
+msgid "ONI Trash Is Empty"
+msgstr "La Corbeille ONI est vide"
+
+#: crates/oni-studio/src/empty_grid.rs crates/oni-studio/src/side_info.rs
+msgid "A photo deleted in ONI waits here, its file untouched, until it is restored."
+msgstr "Une photo supprimée dans ONI attend ici, son fichier intact, jusqu’à ce qu’elle soit restaurée."
+
+#: crates/oni-studio/src/empty_grid.rs
+msgid "No Photos"
+msgstr "Aucune photo"
+
+#: crates/oni-studio/src/empty_grid.rs
+msgid "No photo under this folder."
+msgstr "Aucune photo dans ce dossier."
+
+#: crates/oni-studio/src/empty_grid.rs crates/oni-studio/src/menus.rs
+msgid "Open Folder…"
+msgstr "Ouvrir un dossier…"
+
+#: crates/oni-studio/src/empty_grid.rs crates/oni-studio/src/menus.rs crates/oni-studio/src/projects.rs crates/oni-studio/src/projects_view.rs
+msgid "New Project"
+msgstr "Nouveau projet"
+
+#: crates/oni-studio/src/empty_grid.rs
+msgid "No {medal} Photos"
+msgstr "Aucune photo {medal}"
 
 #: crates/oni-studio/src/export_line.rs crates/oni-studio/src/folder_rename.rs crates/oni-studio/src/presets_view.rs
 msgid "Name"
@@ -3856,20 +3904,12 @@ msgid "File"
 msgstr "Fichier"
 
 #: crates/oni-studio/src/menus.rs
-msgid "Open Folder…"
-msgstr "Ouvrir un dossier…"
-
-#: crates/oni-studio/src/menus.rs
 msgid "Refresh"
 msgstr "Actualiser"
 
 #: crates/oni-studio/src/menus.rs
 msgid "Show the Selected Photo"
 msgstr "Afficher la photo sélectionnée"
-
-#: crates/oni-studio/src/menus.rs crates/oni-studio/src/projects.rs crates/oni-studio/src/projects_view.rs
-msgid "New Project"
-msgstr "Nouveau projet"
 
 #: crates/oni-studio/src/menus.rs crates/oni-studio/src/popup.rs crates/oni-studio/src/projects.rs
 msgid "Add to Project"
@@ -4316,10 +4356,6 @@ msgid "Description"
 msgstr "Description"
 
 #: crates/oni-studio/src/projects.rs
-msgid "No Photos in a Project"
-msgstr "Aucune photo dans un projet"
-
-#: crates/oni-studio/src/projects.rs
 msgid "Move"
 msgstr "Déplacer"
 
@@ -4657,10 +4693,14 @@ msgid "No film stock set yet"
 msgstr "Aucune émulsion renseignée"
 
 #: crates/oni-studio/src/side_info.rs
-msgid "A photo deleted in ONI waits here, its file untouched, until it is restored."
-msgstr "Une photo supprimée dans ONI attend ici, son fichier intact, jusqu’à ce qu’elle soit restaurée."
+msgid "Restore All…"
+msgstr "Tout restaurer…"
 
 #: crates/oni-studio/src/side_info.rs
+msgid "Restore every photo in the ONI Trash"
+msgstr "Restaurer toutes les photos de la Corbeille ONI"
+
+#: crates/oni-studio/src/side_info.rs crates/oni-studio/src/trashing.rs
 msgid "Restore Photo"
 msgid_plural "Restore {n} Photos"
 msgstr[0] "Restaurer la photo"
@@ -4707,8 +4747,14 @@ msgid "Nothing changed."
 msgstr "Rien n'a changé."
 
 #: crates/oni-studio/src/trashing.rs
-msgid "ONI Trash Is Empty"
-msgstr "La Corbeille ONI est vide"
+msgid "Every photo in the ONI Trash goes back to its folder, roll and project."
+msgstr "Chaque photo de la Corbeille ONI retrouve son dossier, sa pellicule et son projet."
+
+#: crates/oni-studio/src/trashing.rs
+msgid "Restore This Photo?"
+msgid_plural "Restore {n} Photos?"
+msgstr[0] "Restaurer cette photo ?"
+msgstr[1] "Restaurer {n} photos ?"
 
 #: crates/oni-studio/src/trashing.rs
 msgid "One photo moved to the ONI Trash."

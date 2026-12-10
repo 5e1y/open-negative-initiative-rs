@@ -18561,5 +18561,12 @@
     "status": "done",
     "title": "Studio: the keys' tips as the app's, the crop-first caution, Move into a New Roll on a roll left in part",
     "detail": "A mode's choice and an automation carry their tip in the registry (Choice.tip, Automation::tip): Rotate, the two mirrors, Set Window and the five balance keys and Auto White point say what a press does. The crop board's keys, Copy and Paste Window, Change default balance, the canvas band's library and panel toggles and the zoom keys with their chords take the app's tips. A scan read whole, no crop nor window, shows the caution to crop before the automatic balance. A roll prepared with photos left out offers Move into a New Roll… on the photos prepared with it, beside Include. A scripted run reads the tip drawn last (state.tip). Checks: a flow hovering Copy Crop and Soft reads their tips, its twin none before."
+  },
+  {
+    "id": 5578,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the empty gallery says what holds its photos back; Restore All in the ONI Trash",
+    "detail": "A gallery showing no photo says why, centred in the grid as the app's: a medal no photo wears, a filter cutting every photo, a project with none, the ONI Trash empty or a folder holding none, with Open Folder… or New Project under the words where they lead on (empty_grid). The ONI Trash's column offers Restore All…, asked first, every photo the trash holds, this folder's and the others', going back in one step. Checks: a flow reading the empty state under a medal filter and in the empty trash, its twin a gallery showing photos; a flow restoring two trashed photos at once, its twin them lying in the trash first."
   }
 ]

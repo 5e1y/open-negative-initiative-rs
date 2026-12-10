@@ -165,3 +165,15 @@ fn a_digital_roll_prepared_over_its_drawn_tiles_draws_none_again() {
     // Twin: the open photo's look moved, its tile is drawn again.
     assert!(drawn("moved") > drawn("prepared"), "an edit draws its tile again");
 }
+
+#[test]
+fn an_empty_gallery_says_what_holds_its_photos_back() {
+    let root = Root::new("empty-grid");
+    common::roll(&root, &["A.tif"]);
+    let steps = ["wait 2000", "state full", "filter", "wait 300", "state bronze", "trash-view", "wait 300", "state trash"];
+    common::run(&root, &steps, &[]);
+    // Twin: a gallery showing its photos says nothing.
+    assert!(root.state("full")["empty"].is_null(), "photos shown, no empty state");
+    assert_eq!(root.state("bronze")["empty"], "No Bronze Photos", "a medal no photo wears names the medal");
+    assert_eq!(root.state("trash")["empty"], "ONI Trash Is Empty");
+}

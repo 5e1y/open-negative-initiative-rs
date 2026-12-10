@@ -100,6 +100,8 @@ pub enum Step {
     /// WRAPPED opened at 0, else moved that many scenes.
     Wrapped(isize),
     Welcome,
+    /// Every photo of the ONI Trash restored, unasked.
+    RestoreAll,
     /// The version's picture shown as at a launch a person makes.
     Starter,
     Presets,
@@ -202,6 +204,7 @@ fn read(text: &str) -> Option<Step> {
         ["reset-roll"] => Some(Step::ResetRoll),
         ["new-roll"] => Some(Step::NewRoll),
         ["trash-view"] => Some(Step::TrashView),
+        ["restore-all"] => Some(Step::RestoreAll),
         ["slow-drive", ms] => ms.parse().ok().map(Step::SlowDrive),
         ["compare"] => Some(Step::Compare),
         ["history-column"] => Some(Step::HistoryColumn),

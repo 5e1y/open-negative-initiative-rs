@@ -195,6 +195,7 @@ impl Studio {
             None => {
                 // A press on the ground between the tiles picks none, and the Kit takes the roll's column.
                 let scroll = div().id("gallery").relative().size_full().pt(px(m.padding)).overflow_y_scroll().child(crate::geom::probe("gallery")).children(sections);
+                let scroll = scroll.children(self.empty_grid(cx));
                 let scroll = scroll.on_mouse_down(MouseButton::Left, cx.listener(|this, _e, _w, cx| {
                     this.selected.clear();
                     this.kit_asked = true;

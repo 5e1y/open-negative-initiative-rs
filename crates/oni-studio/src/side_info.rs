@@ -1,7 +1,7 @@
 //! The column beside a project's photos and beside the ONI Trash, as the app's: a project's name to retype, its first
 //! photos stacked, the films its photos were shot on counted by photo and its description; the trash's count and Restore.
 
-use crate::ds;
+use crate::ds::{self, Told};
 use crate::field::{Committed, Field};
 use crate::field_lines::Look;
 use crate::studio::Studio;
@@ -109,9 +109,13 @@ impl Studio {
             let key = ds::mini("trash-restore", None, Some(trn("Restore Photo", "Restore {n} Photos", picked as u64).into()), true);
             key.h(px(32.0)).px(px(theme::SPACE_MD)).on_click(cx.listener(|this, _e, _w, cx| this.restore(cx)))
         });
+        let all = (!self.trash_held().is_empty()).then(|| {
+            let key = ds::mini("trash-restore-all", None, Some(tr("Restore All…").into()), true).told(tr("Restore every photo in the ONI Trash"));
+            key.h(px(32.0)).px(px(theme::SPACE_MD)).on_click(cx.listener(|this, _e, window, cx| this.ask_restore_all(window, cx)))
+        });
         let column = div().id("trash-info").w(px(theme::PANEL_WIDTH)).flex_none().h_full().p(px(theme::SPACE_MD)).flex().flex_col().gap(px(theme::SPACE_SM));
         let column = column.bg(c(theme::PANEL)).child(ds::title(tr("ONI Trash"))).child(trn("{n} photo", "{n} photos", self.trashed.len() as u64));
         let note = ds::caption(tr("A photo deleted in ONI waits here, its file untouched, until it is restored."));
-        column.child(note).children(key.map(|k| div().flex().child(k))).into_any_element()
+        column.child(note).child(div().flex().gap(px(theme::SPACE_SM)).children(key).children(all)).into_any_element()
     }
 }

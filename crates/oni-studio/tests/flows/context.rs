@@ -212,3 +212,13 @@ fn the_trash_lists_the_photos_every_folder_holds_in_it() {
     assert_eq!(root.state("trash")["shown_photos"], serde_json::json!(["A.tif", "C.tif"]), "the other folder's photo in the trash too\n{}", root.said());
     assert_eq!(root.state("folder")["shown_photos"], serde_json::json!(["B.tif"]), "twin: closed, the folder shows its own photos left");
 }
+
+#[test]
+fn restore_all_puts_every_photo_of_the_trash_back() {
+    let root = Root::new("trash-all");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = ["wait 2000", "select 0 2", "keys cmd-backspace", "wait 800", "trash-view", "wait 400", "state trashed", "restore-all", "wait 800", "state restored"];
+    common::run(&root, &steps, &[]);
+    assert_eq!(root.state("trashed")["trashed"], serde_json::json!(["A.tif", "C.tif"]), "twin: two photos lie in the ONI Trash first\n{}", root.said());
+    assert_eq!(root.state("restored")["trashed"], serde_json::json!([]), "Restore All puts them all back, none picked");
+}

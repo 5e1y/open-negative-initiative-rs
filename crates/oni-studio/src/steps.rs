@@ -119,6 +119,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::JoinRoll => drop(studio.update(cx, |s, cx| s.join_roll(cx))),
             Step::NewRoll => drop(studio.update(cx, |s, cx| s.new_roll_unasked(cx))),
             Step::TrashView => drop(studio.update(cx, |s, cx| s.toggle_trash(cx))),
+            Step::RestoreAll => drop(studio.update(cx, |s, cx| s.restore_all(cx))),
             Step::SlowDrive(ms) => oni_settings::atomic::SLOW_DRIVE_MS.store(ms, std::sync::atomic::Ordering::Relaxed),
             Step::Compare => drop(studio.update(cx, |s, cx| s.toggle_compare(cx))),
             Step::HistoryColumn => drop(studio.update(cx, |s, cx| s.toggle_history(cx))),
