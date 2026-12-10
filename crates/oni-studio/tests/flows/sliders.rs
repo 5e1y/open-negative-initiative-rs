@@ -1,4 +1,4 @@
-//! The editor's hands: a slider's − and + keys, Lighting's Auto key, De-dust's corrections through a mirror, and the
+//! The editor's hands: a slider's − and + keys, Lighting's Auto key and Secret Sauce, each channel's points, De-dust's corrections through a mirror, and the
 //! trash pressed on the open photo.
 
 use crate::common::{self, Root, number};
@@ -118,4 +118,78 @@ fn the_trash_pressed_on_the_open_photo_opens_the_next() {
     assert!(trashed["editing"] == true && photo("trashed").ends_with("B.tif"), "the editor hands over to B: {trashed}");
     assert_eq!(trashed["shown_photos"], serde_json::json!(["B.tif", "C.tif"]), "A leaves the roll");
     assert!(frames[0].exists(), "its original stays where it is");
+}
+
+#[test]
+fn secret_sauce_takes_a_number_typed_holds_its_ends_and_lighting_s_reset_lays_none() {
+    let root = Root::new("secret-sauce");
+    let frames = common::roll(&root, &["A.tif"]);
+    let steps = [
+        "wait 2000",
+        "edit",
+        "until shown 4000",
+        "wait 600",
+        "state rest",
+        "value lighting.shoulder 25",
+        "wait 800",
+        "state typed",
+        "value lighting.shoulder -80",
+        "wait 600",
+        "state past",
+        "reset-block Lighting",
+        "wait 600",
+        "state reset",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let sauce = |n: &str| number(&root.state(n)["values"]["lighting.shoulder"]);
+    let rest = root.state("rest");
+    assert!(rest["panel"].as_array().unwrap().iter().any(|id| id == "lighting.shoulder"), "a negative's Lighting shows Secret Sauce");
+    assert_eq!(sauce("rest"), 0.0, "it rests at none");
+    assert_eq!(sauce("typed"), 25.0, "a number typed is taken whole");
+    assert_ne!(sauce("typed"), sauce("rest"), "twin: the typed value moved it");
+    assert!(number(&root.state("typed")["renders"]) > number(&rest["renders"]), "and renders anew");
+    assert_eq!(sauce("past"), -50.0, "one past the track lands on its end");
+    assert_eq!(sauce("reset"), 0.0, "Lighting's reset lays none");
+    assert_eq!(common::kept(&frames[0], "lighting.shoulder"), 0.0, "the sidecar keeps none");
+}
+
+#[test]
+fn each_channel_slider_moves_its_own_value_alone_and_the_block_s_reset_clears_it() {
+    let root = Root::new("channel-points");
+    common::roll(&root, &["A.tif"]);
+    let steps = ["wait 2000", "edit", "until shown 4000", "wait 600", "state rest", "set channels.green-mid 0.1", "wait 800", "state moved"];
+    let steps: Vec<&str> = steps.into_iter().chain(["reset-block More Colour Settings", "wait 600", "state reset"]).collect();
+    common::run(&root, &steps, &[]);
+
+    let channels = |n: &str| -> Vec<(String, f64)> {
+        let values = root.state(n)["values"].clone();
+        values.as_object().unwrap().iter().filter(|(k, _)| k.starts_with("channels.")).map(|(k, v)| (k.clone(), number(v))).collect()
+    };
+    let moved = channels("moved");
+    assert!(moved.iter().any(|(k, v)| k == "channels.green-mid" && (v - 0.1).abs() < 1e-6), "green mid moved: {moved:?}");
+    assert!(moved.iter().filter(|(k, _)| k != "channels.green-mid").all(|(_, v)| *v == 0.0), "no other channel value moved: {moved:?}");
+    assert!(!moved.iter().all(|(_, v)| *v == 0.0), "twin: one value is off its rest");
+    assert!(number(&root.state("moved")["renders"]) > number(&root.state("rest")["renders"]), "the render follows");
+    assert!(channels("reset").iter().all(|(_, v)| *v == 0.0), "the block's reset clears it");
+
+    let mono = Root::new("channel-points-bw");
+    let frame = mono.scans().join("A.tif");
+    oni_fixtures::tiff::linear_tiff(&frame, 96, 64, 0.8);
+    common::prepared(&[&frame]);
+    let mut s = common::sidecar(&frame);
+    s.mode = oni_settings::ConversionMode::Monochrome;
+    oni_settings::sidecar::write(&s, &frame, oni_settings::sidecar::WriteOptions::default()).unwrap();
+    common::run(&mono, &["wait 2000", "edit", "until shown 4000", "state opened"], &[]);
+    let panel = mono.state("opened")["panel"].clone();
+    let shows = |prefix: &str| panel.as_array().unwrap().iter().any(|id| id.as_str().is_some_and(|i| i.starts_with(prefix)));
+    for colour in ["channels.", "colour.", "effects.chrome", "denoise.", "flat.temperature", "flat.tint"] {
+        assert!(!shows(colour), "black and white shows no {colour}: {panel}");
+    }
+    assert!(shows("lighting.exposure") && shows("effects.vignette"), "it keeps its Lighting and its vignette: {panel}");
+    assert!(rest_panel_has_channels(&root), "twin: a colour negative shows them");
+}
+
+fn rest_panel_has_channels(root: &Root) -> bool {
+    root.state("rest")["panel"].as_array().unwrap().iter().any(|id| id.as_str().is_some_and(|i| i.starts_with("channels.")))
 }

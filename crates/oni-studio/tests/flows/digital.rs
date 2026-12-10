@@ -95,3 +95,27 @@ fn a_preset_laid_on_two_photos_is_one_step_back_and_forth() {
         assert!((common::kept(f, "lighting.contrast") - contrast).abs() < 1e-6, "one ⇧⌘Z lays it on both again");
     }
 }
+
+#[test]
+fn a_digital_photo_opens_on_the_neutral_film_and_its_shooting_exposure_moves_the_film_alone() {
+    let root = Root::new("virtual-film");
+    let frames = digital_roll(&root, &["A.tif"]);
+    let steps = ["wait 2000", "prepare digital", "wait 1500", "edit", "until shown 4000", "wait 600", "state opened", "set film.exposure 1", "wait 1500", "state exposed"];
+    common::run(&root, &steps, &[]);
+
+    let film = common::sidecar(&frames[0]).film().expect("a digital photo is shot on a film");
+    assert_eq!((film.stock, film.exposure), (oni_settings::VirtualStock::NEUTRAL, 1.0), "the neutral film, its shooting exposure kept");
+    let (opened, exposed) = (root.state("opened"), root.state("exposed"));
+    assert_eq!(number(&opened["values"]["film.exposure"]), 0.0, "it opens at rest");
+    assert!(number(&exposed["renders"]) > number(&opened["renders"]), "the film shot again renders");
+    for id in ["lighting.exposure", "lighting.black", "lighting.white"] {
+        assert_eq!(opened["values"][id], exposed["values"][id], "{id} stays: the shooting exposure moves the film alone");
+    }
+
+    let negative = Root::new("virtual-film-negative");
+    common::roll(&negative, &["A.tif"]);
+    common::run(&negative, &["wait 2000", "edit", "until shown 4000", "state opened"], &[]);
+    let panel = |root: &Root| root.state("opened")["panel"].as_array().is_some_and(|p| p.iter().any(|id| id == "film.exposure"));
+    assert!(panel(&root), "the panel shows the shooting exposure");
+    assert!(!panel(&negative), "twin: a negative shoots on no virtual film");
+}

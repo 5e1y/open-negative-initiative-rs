@@ -18113,5 +18113,19 @@
     "status": "done",
     "title": "Studio flows: the gallery's tile size kept, a project shown from another folder",
     "detail": "Ported from the Slint window checks session and library_wide: a zoom out of the gallery is the columns the next launch opens on, its twin the zoom laying more; a project made of two photos of one folder, opened while another folder is shown, shows those two, the other folder its own. Each carries its twin."
+  },
+  {
+    "id": 5514,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a black and white photo shows no colour tool",
+    "detail": "The studio laid the Colour block, More Colour Settings, Chrome, Chroma Denoise and the flat field's Temperature and Tint on a black and white photo, a monochrome roll's or a digital photo's on a silver film, where the Slint panel lays none: one grey has no colour to move. The source is the engine's `Field::shown_in`, which said what the panel shows but for black and white, which the Slint markup decided apart; it now says it, so a block's reset and its mark read only what shows, and the registry's parameters show under the same rule (`coloured`)."
+  },
+  {
+    "id": 5515,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: the neutral film, Secret Sauce, a channel's points",
+    "detail": "Ported from the Slint window checks virtual_film, shoulder and channel_points: a digital photo opens on the neutral film, its shooting exposure moving the film alone and rendering again, a negative showing none; Secret Sauce takes a number typed whole, one past its track on its end, Lighting's reset laying none; a channel's slider moves its own value alone and the render with it, More Colour Settings' reset clearing it, a black and white photo showing no colour tool while it keeps Lighting and its vignette. The state names the parameters the panel shows (`panel`). Each carries its twin."
   }
 ]

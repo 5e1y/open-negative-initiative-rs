@@ -23,8 +23,9 @@ pub(super) fn all() -> Vec<Param> {
         slider("flat.amount", "Amount", FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldAmount, FlatField::AMOUNT_RANGE, Readout::Percent))
             .clears(|s| s.flat_field = FlatField::default()),
         slider("flat.temperature", "Temperature", FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTemperature, FlatField::COLOUR_RANGE, Readout::SignedPercent))
-            .axis(Axis::Warmth),
-        slider("flat.tint", "Tint", FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTint, FlatField::COLOUR_RANGE, Readout::SignedPercent)).axis(Axis::Tint),
+            .axis(Axis::Warmth)
+            .shown(coloured),
+        slider("flat.tint", "Tint", FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTint, FlatField::COLOUR_RANGE, Readout::SignedPercent)).axis(Axis::Tint).shown(coloured),
         slider("lens.distortion", "Distortion", LENS, Stage::Frame, map, Slider::on(Knob::LensDistortion, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
         slider("lens.red", "Red fringe", LENS, Stage::Frame, map, Slider::on(Knob::LensRed, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
         slider("lens.blue", "Blue fringe", LENS, Stage::Frame, map, Slider::on(Knob::LensBlue, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),

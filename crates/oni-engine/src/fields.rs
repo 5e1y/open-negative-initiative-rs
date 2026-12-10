@@ -174,16 +174,15 @@ impl Field {
     }
 
     /// Whether the panel shows this value for `settings`: a digital photo's film, its effects and its lens on it alone,
-    /// Secret Sauce where a paper or the pure inversion shows the shares, so a block's reset and its key read only what
-    /// it shows.
+    /// no colour on black and white, so a block's reset and its key read only what it shows.
     pub fn shown_in(self, settings: &oni_settings::PipelineSettings) -> bool {
-        let mode = settings.mode;
+        use Field::*;
+        let coloured = !settings.is_monochrome();
         match self {
-            Field::GrainAmount | Field::GrainSize => mode.is_digital(),
-            Field::HalationAmount | Field::HalationSize | Field::Bloom => mode.is_digital(),
-            Field::Distortion | Field::FringeRed | Field::FringeBlue | Field::LensVignetting => mode.is_digital(),
-            Field::FilmExposure => mode.is_digital(),
-            Field::Shoulder => true,
+            GrainAmount | GrainSize | HalationAmount | HalationSize | Bloom | Distortion | FringeRed | FringeBlue | LensVignetting | FilmExposure => settings.mode.is_digital(),
+            Temperature | Tint | Cyan | Magenta | Yellow | ColorDensity | Chrome | ChromaAmount | ChromaRadius | FlatTemperature | FlatTint => coloured,
+            RedWhitePoint | RedBlackPoint | RedMid | RedContrast | GreenWhitePoint | GreenBlackPoint | GreenMid | GreenContrast => coloured,
+            BlueWhitePoint | BlueBlackPoint | BlueMid | BlueContrast => coloured,
             _ => true,
         }
     }

@@ -27,6 +27,11 @@ fn digital(s: &PipelineSettings, _: Prefs) -> bool {
     s.mode.is_digital()
 }
 
+/// A photo with colour to move: a black and white one holds one grey, which no colour tool reaches.
+fn coloured(s: &PipelineSettings, _: Prefs) -> bool {
+    !s.is_monochrome()
+}
+
 /// A slider, shown on every photo.
 fn slider(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, control: Slider) -> Param {
     Param { id, label, tab: at.0, block: at.1, formula, control: Control::Slider(control), stage, automations: Vec::new(), shown: always, clears: None }

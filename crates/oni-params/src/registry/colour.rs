@@ -68,14 +68,14 @@ fn film() -> Vec<Param> {
 
 fn colour() -> Vec<Param> {
     let filters = "each channel's odds × 2^(its filter in stops)";
-    let enlarger = |_: &PipelineSettings, p: Prefs| p.enlarger;
-    let plain = |_: &PipelineSettings, p: Prefs| !p.enlarger;
+    let enlarger = |s: &PipelineSettings, p: Prefs| p.enlarger && coloured(s, p);
+    let plain = |s: &PipelineSettings, p: Prefs| !p.enlarger && coloured(s, p);
     let filter = |id, label, c| slider(id, label, COLOUR, Stage::Negative, negative(filters), Slider::on(Knob::Filtration(c), Print::FILTER_RANGE, Readout::Stops)).shown(enlarger);
     let laid = negative("the filters FFCC's reading lays: Neutral whole, Soft half, Warm and Cold 0.5 EV of Temperature either way");
     let warmth = negative("red's odds against blue's, × 2^±EV/2 along the Planckian axis");
     let density = negative("each channel's odds spread from their mean by the colour density");
     vec![
-        keys("colour.auto-balance", "Auto White Balance", COLOUR, Stage::Negative, laid, balances()),
+        keys("colour.auto-balance", "Auto White Balance", COLOUR, Stage::Negative, laid, balances()).shown(coloured),
         slider("colour.temperature", "Temperature", COLOUR, Stage::Negative, warmth, Slider::on(Knob::Temperature, Print::TEMPERATURE_RANGE, Readout::Stops))
             .axis(Axis::Warmth)
             .rest(Rest::Centred)
@@ -87,7 +87,7 @@ fn colour() -> Vec<Param> {
         filter("colour.cyan", "C", Channel::Red),
         filter("colour.magenta", "M", Channel::Green),
         filter("colour.yellow", "Y", Channel::Blue),
-        slider("colour.saturation", "Saturation", COLOUR, Stage::Negative, density, Slider::on(Knob::Density, color_density::RANGE, Readout::SignedPercent)),
+        slider("colour.saturation", "Saturation", COLOUR, Stage::Negative, density, Slider::on(Knob::Density, color_density::RANGE, Readout::SignedPercent)).shown(coloured),
     ]
 }
 
@@ -113,7 +113,7 @@ fn channels() -> Vec<Param> {
         out.push(slider(middle, middle_l, CHANNELS, Stage::Negative, mid, Slider::on(Knob::ChannelMid(c), Print::ZONE_RANGE, Readout::SignedPercent)));
         out.push(slider(steep, steep_l, CHANNELS, Stage::Negative, contrast, Slider::on(Knob::ChannelContrast(c), Print::CHANNEL_CONTRAST_RANGE, Readout::SignedPercent)));
     }
-    out
+    out.into_iter().map(|p| p.shown(coloured)).collect()
 }
 
 fn lighting() -> Vec<Param> {
@@ -159,7 +159,7 @@ fn tone() -> Vec<Param> {
         slider("proof.green", "Green", PROOF, Stage::Paper, proof, Slider::on(Knob::Paper(Channel::Green), PaperCorrection::RANGE, Readout::Stops)),
         slider("proof.blue", "Blue", PROOF, Stage::Paper, proof, Slider::on(Knob::Paper(Channel::Blue), PaperCorrection::RANGE, Readout::Stops)),
         slider("effects.vignette", "Vignette", EFFECTS, Stage::Effects, vignette, Slider::on(Knob::Vignette, Vignette::RANGE, Readout::Stops)),
-        slider("effects.chrome", "Chrome", EFFECTS, Stage::Effects, chrome, Slider::on(Knob::Chrome, SAUCE_RANGE, Readout::Percent)),
+        slider("effects.chrome", "Chrome", EFFECTS, Stage::Effects, chrome, Slider::on(Knob::Chrome, SAUCE_RANGE, Readout::Percent)).shown(coloured),
     ]
 }
 
