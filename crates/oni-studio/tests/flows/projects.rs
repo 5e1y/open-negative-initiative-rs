@@ -309,3 +309,20 @@ fn a_redo_never_makes_again_a_project_deleted_since() {
     assert_eq!(count("after"), 0, "a redo after the project was deleted makes nothing again");
     assert!(oni_library::project::load(&root.support()).projects.is_empty(), "nor does the file hold it");
 }
+
+#[test]
+fn a_project_made_in_one_folder_shows_its_photos_from_another() {
+    let root = Root::new("project-library-wide");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let other = root.scans().join("Other");
+    std::fs::create_dir(&other).unwrap();
+    oni_fixtures::tiff::linear_tiff(&other.join("C.tif"), 96, 64, 0.5);
+    common::prepared(&[other.join("C.tif")]);
+    let into = format!("folder {}", other.display());
+    let steps = ["wait 2000", "select 0 1", "project new", "wait 400", &into, "wait 800", "state other", "project open 0", "wait 800", "state opened"];
+    common::run(&root, &steps, &[]);
+
+    let shown = |n: &str| root.state(n)["shown_photos"].clone();
+    assert_eq!(shown("other"), serde_json::json!(["C.tif"]), "twin: the other folder shows its own photo");
+    assert_eq!(shown("opened"), serde_json::json!(["A.tif", "B.tif"]), "the project opened from it shows the photos made into it");
+}

@@ -194,7 +194,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &PasteToRoll, window, cx| if this.on_a_roll() { this.paste_to_roll(window, cx) }))
             .on_action(cx.listener(|this, _: &Undo, _w, cx| this.history_step(true, cx)))
             .on_action(cx.listener(|this, _: &Redo, _w, cx| this.history_step(false, cx)))
-            .on_action(cx.listener(|this, _: &ResetSettings, _w, cx| if this.editing { this.reset_photo(cx) }))
+            .on_action(cx.listener(|this, _: &ResetSettings, _w, cx| this.reset_targets(cx)))
             .on_action(cx.listener(|this, _: &ZoomOut, _w, cx| this.zoom_step(-1, cx)))
             .on_action(cx.listener(|this, _: &ZoomIn, _w, cx| this.zoom_step(1, cx)))
             .on_action(cx.listener(|this, _: &ZoomToFit, _w, cx| this.zoom_fit(cx)))

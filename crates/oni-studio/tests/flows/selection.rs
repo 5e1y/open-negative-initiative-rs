@@ -130,3 +130,17 @@ fn the_roll_s_marker_is_read_once_then_kept_as_written_and_again_on_refresh() {
     assert_eq!(name("kept"), "Summer", "the column reads the marker it wrote, not the disk on every frame");
     assert_eq!(name("refreshed"), "Winter", "twin: ⌘R reads the disk again and finds the name another app wrote");
 }
+
+#[test]
+fn reset_settings_on_the_photos_picked_is_one_step() {
+    let root = Root::new("reset-picked");
+    let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let pasted = ["wait 2000", "edit", "until shown 4000", "set lighting.exposure 0.6", "wait 600", "copy", "back", "wait 800", "select 1 2", "paste", "wait 800"];
+    let reset_undone: Vec<&str> = pasted.into_iter().chain(["keys cmd-shift-r", "wait 800", "keys cmd-z", "wait 800"]).collect();
+    common::run(&root, &reset_undone, &[]);
+    assert!(frames.iter().all(|f| (exposure(f) - 0.6).abs() < 1e-6), "one ⌘Z takes the reset off both photos at once");
+
+    common::run(&root, &["wait 2000", "select 1 2", "keys cmd-shift-r", "wait 800"], &[]);
+    assert!(frames[1..].iter().all(|f| exposure(f).abs() < 1e-6), "twin: ⇧⌘R in the gallery resets both photos picked");
+    assert!((exposure(&frames[0]) - 0.6).abs() < 1e-6, "the photo left out keeps its own");
+}

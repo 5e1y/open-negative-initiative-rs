@@ -18099,5 +18099,19 @@
     "status": "done",
     "title": "Studio flows: refusals said, export folders made or locked",
     "detail": "Ported from the Slint window checks told and export_flow: a path not found is said whole, an empty folder saying No Photo Recognised; a folder's name holding a slash is refused with its reason and makes no folder, a plain name renaming it; New Folder Inside a folder that cannot be written to says so and makes nothing, the folder writable again making it; an export makes the folder named but missing and writes both photos in it, and one into a locked folder fails naming its first frame, nothing landing there. Each carries its twin (`tests/flows/telling.rs`, `tests/flows/exporting.rs`)."
+  },
+  {
+    "id": 5512,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: Reset Settings in the gallery resets the photos picked, one step",
+    "detail": "Edit > Reset Settings (⇧⌘R) answered in the editor alone; in the gallery it now resets the photos picked as the bar's Reset key does, one step, as the Slint app's Reset to Imported State does. Ported from the Slint window check gestures: a look pasted on two photos, reset and undone, is back on both at once; ⇧⌘R resets both, the photo left out keeping its own."
+  },
+  {
+    "id": 5513,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: the gallery's tile size kept, a project shown from another folder",
+    "detail": "Ported from the Slint window checks session and library_wide: a zoom out of the gallery is the columns the next launch opens on, its twin the zoom laying more; a project made of two photos of one folder, opened while another folder is shown, shows those two, the other folder its own. Each carries its twin."
   }
 ]

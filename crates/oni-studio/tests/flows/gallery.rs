@@ -78,3 +78,15 @@ fn the_gallery_zooms_by_columns() {
     assert!(smaller > first, "a zoom out lays more, smaller tiles: {first} → {smaller}");
     assert_eq!(again, first, "a zoom in lays the columns back");
 }
+
+#[test]
+fn the_gallery_s_tile_size_outlasts_the_session() {
+    let root = Root::new("zoom-kept");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    common::run(&root, &["wait 2000", "state first", "zoom -1", "wait 300", "state smaller"], &[]);
+    common::run(&root, &["wait 2000", "state relaunched"], &[]);
+
+    let columns = |n: &str| number(&root.state(n)["columns"]);
+    assert!(columns("smaller") > columns("first"), "twin: a zoom out lays more columns");
+    assert_eq!(columns("relaunched"), columns("smaller"), "the next launch opens on the columns left");
+}
