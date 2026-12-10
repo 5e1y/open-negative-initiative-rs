@@ -65,6 +65,7 @@ impl Render for Studio {
             .children(self.welcome_view(window.viewport_size(), cx))
             .children(self.wrapped_view(window.viewport_size(), cx))
             .children(self.popup_view(cx))
+            .children(crate::starter::view())
     }
 }
 

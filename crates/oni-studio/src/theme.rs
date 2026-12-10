@@ -216,6 +216,10 @@ pub const HELP_MARK: f32 = 14.0;
 /// A help mark's card, and the arrow of its Learn more.
 pub const HELP_CARD: f32 = 300.0;
 pub const LINK_ARROW: f32 = 11.0;
+/// The starter: its band under the picture, the logo, and the version and credit lines.
+pub const SPLASH_BAND: f32 = 88.0;
+pub const SPLASH_LOGO: (f32, f32) = (246.0, 64.0);
+pub const SPLASH_LINE: f32 = 16.0;
 /// The photo's room inside its card, and the status line under it.
 pub const CARD_PAD: f32 = 40.0;
 /// The export's card of fields left of the picture, and a selection's tile beside it.

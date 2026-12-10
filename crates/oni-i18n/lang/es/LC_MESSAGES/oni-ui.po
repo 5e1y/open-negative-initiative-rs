@@ -2655,7 +2655,7 @@ msgstr "No se pudo descargar Adobe DNG Converter: {error}"
 msgid "Adobe DNG Converter could not be installed: {error}"
 msgstr "No se pudo instalar Adobe DNG Converter: {error}"
 
-#: crates/oni-studio/src/converting.rs crates/oni-studio/src/prepare_window.rs
+#: crates/oni-studio/src/converting.rs crates/oni-studio/src/prepare_window.rs crates/oni-studio/src/starter.rs
 msgid "{done} of {total}"
 msgstr "{done} de {total}"
 
@@ -4553,6 +4553,34 @@ msgstr[1] "Restaurar {n} fotos"
 #: crates/oni-studio/src/side_info.rs
 msgid "Film Stocks"
 msgstr "Emulsiones"
+
+#: crates/oni-studio/src/starter.rs
+msgid "Photo"
+msgstr "Foto"
+
+#: crates/oni-studio/src/starter.rs
+msgid "{seconds} s"
+msgstr "{seconds} s"
+
+#: crates/oni-studio/src/starter.rs
+msgid "V{version} Loading"
+msgstr "V{version} Cargando"
+
+#: crates/oni-studio/src/starter.rs
+msgid "{step} · {count}"
+msgstr "{step} · {count}"
+
+#: crates/oni-studio/src/starter.rs
+msgid "{step} {seconds}"
+msgstr "{step} {seconds}"
+
+#: crates/oni-studio/src/starter.rs
+msgid "Compiling the image kernels"
+msgstr "Compilando los núcleos de imagen"
+
+#: crates/oni-studio/src/starter.rs
+msgid "Ready"
+msgstr "Listo"
 
 #: crates/oni-studio/src/stock_search.rs
 msgid "Select Film Stock"

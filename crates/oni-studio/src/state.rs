@@ -125,6 +125,7 @@ impl Studio {
         state["panel"] = json!(oni_params::all().iter().filter(|p| (p.shown)(self.settings(), self.prefs)).map(|p| p.id).collect::<Vec<_>>());
         state["folder"] = json!(self.paths.get(self.index).map(|p| oni_library::paths::parent(p)));
         (state["manual"], state["wrapped"]) = (json!(crate::help_card::asked()), self.wrapped_state());
+        state["starter"] = json!(crate::starter::standing());
         if let Ok(text) = serde_json::to_string_pretty(&state) {
             let _ = std::fs::write(to, text);
         }

@@ -42,13 +42,18 @@ fn picture(frame: Arc<Frame>) -> Option<Arc<RenderImage>> {
 }
 
 impl Studio {
-    /// The welcome due on this computer, the release not yet seen, else December's year not shown yet; a script opens
-    /// either by its own step.
+    /// At a launch a person makes, the version's picture, then the welcome due on this computer, the release not yet
+    /// seen, else December's year not shown yet; a script opens each by its own step.
     pub fn welcome_at_launch(&mut self, cx: &mut Context<Self>) {
+        if std::env::var_os("ONI_STUDIO_STEPS").is_none() {
+            self.show_starter(Self::opening_at_launch, cx);
+        }
+    }
+
+    fn opening_at_launch(&mut self, cx: &mut Context<Self>) {
         let prefs = Preferences::load(&self.support);
         let shown = prefs.value(oni_engine::year::SHOWN_YEAR_KEY).and_then(serde_json::Value::as_i64).unwrap_or(0);
-        let opening = crate::wrapped::at_launch(welcome_due(prefs.string(WELCOME_KEY)), oni_library::wrapped::today(), shown);
-        match opening.filter(|_| std::env::var_os("ONI_STUDIO_STEPS").is_none()) {
+        match crate::wrapped::at_launch(welcome_due(prefs.string(WELCOME_KEY)), oni_library::wrapped::today(), shown) {
             Some(crate::wrapped::Opening::Welcome) => self.open_welcome(false, cx),
             Some(crate::wrapped::Opening::Wrapped) => self.show_wrapped(cx),
             None => {}

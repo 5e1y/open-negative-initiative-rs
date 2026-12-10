@@ -141,6 +141,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Wrapped(0) => drop(studio.update(cx, |s, cx| s.show_wrapped(cx))),
             Step::Wrapped(by) => drop(studio.update(cx, |s, cx| s.wrapped_step(by, cx))),
             Step::Welcome => drop(studio.update(cx, |s, cx| s.open_welcome(true, cx))),
+            Step::Starter => drop(studio.update(cx, |s, cx| s.show_starter(|_, _| {}, cx))),
             Step::Presets => drop(studio.update(cx, |s, cx| s.open_presets_editor(cx))),
             Step::Log => drop(studio.update(cx, |s, cx| s.show_log(cx))),
             Step::PresetName(name) => drop(studio.update(cx, |s, cx| s.type_preset_name(&name, cx))),

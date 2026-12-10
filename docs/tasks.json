@@ -18547,5 +18547,12 @@
     "status": "done",
     "title": "Studio: WRAPPED at launch in December, its keys beside the film, Copy Card and every card laid out at the end",
     "detail": "A launch opens the welcome while it is due, which gives the year itself, else in December the year not shown yet (wrapped::at_launch); a year shown in its own December, from the launch, the bar or the welcome, is that offer made (wrappedShownYear). The keys stand in a column beside the frame as the app's: Save All, Save Card, Copy Card, Previous, Pause or Play, Next, Close, S and C saving and copying the card shown, the arrows and Return moving the film. Copy Card lays the card on the clipboard as a TIFF, a scripted run keeping it apart. Past the last scene every card is laid out to share in up to three rows under the year's words, a click on one saving it alone, Save All, Back and Close under them; what a save or a copy did is said until the film moves on. Checks: at_launch's test with its twins (a year shown, November); a flow copying a card, laying the cards out, saving one picked and closing past them, the year marked shown; its twin in November marks nothing."
+  },
+  {
+    "id": 5576,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the version's picture at every launch a person makes, its band saying the kernels compiling",
+    "detail": "At a launch a person makes, the version's picture covers the window, the logo, the version line and the photo's credit along its foot, a band under it saying the kernels compiling with their count, the launch's time, its bar and the step done; it takes no press and gives way once the kernels are compiled and starter::HELD (3.4 s) has passed, the welcome or December's year opening only then. A script holds no picture unless its starter step shows one. The three pictures and their credits ship in resources/splash. Checks: opens, fraction and picture with their twins; a flow showing the picture over the window, a press on it reaching nothing, its twin a scripted launch showing none."
   }
 ]

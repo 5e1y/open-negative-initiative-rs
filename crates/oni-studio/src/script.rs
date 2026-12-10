@@ -100,6 +100,8 @@ pub enum Step {
     /// WRAPPED opened at 0, else moved that many scenes.
     Wrapped(isize),
     Welcome,
+    /// The version's picture shown as at a launch a person makes.
+    Starter,
     Presets,
     Log,
     PresetName(String),
@@ -212,6 +214,7 @@ fn read(text: &str) -> Option<Step> {
         ["export-sheet"] => Some(Step::ExportSheet),
         ["wrapped", by] => by.parse().ok().map(Step::Wrapped),
         ["welcome"] => Some(Step::Welcome),
+        ["starter"] => Some(Step::Starter),
         ["presets"] => Some(Step::Presets),
         ["log"] => Some(Step::Log),
         ["preset-name", name @ ..] => Some(Step::PresetName(name.join(" "))),

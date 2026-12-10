@@ -185,7 +185,7 @@ impl Gpu {
         // Every kernel compiled ahead of the hand, one variant at a time behind the renders: Metal builds a pipeline at its
         // first dispatch, which a first notch would otherwise wait on.
         let warm = engine.clone();
-        std::thread::Builder::new().name("prewarm".into()).spawn(move || warm.prewarm()).map_err(|e| e.to_string())?;
+        std::thread::Builder::new().name("prewarm".into()).spawn(move || crate::starter::compile(|k| warm.prewarm_counted(k))).map_err(|e| e.to_string())?;
         let display = display::Gpu::writing(&device.device, wgpu::TextureFormat::Bgra8Unorm);
         let (whole, behind) = (Arc::default(), Behind::default());
         Ok(Gpu { device, engine, display, open: None, whole, patches: folders.patches, behind, ring: Ring::default(), befores: Ring::default(), loupes: Ring::default(), counted: None })

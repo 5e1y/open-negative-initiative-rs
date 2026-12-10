@@ -147,6 +147,7 @@ mod history;
 mod info;
 mod bands;
 mod demos;
+mod starter;
 mod help_card;
 mod tree_states;
 mod side_info;

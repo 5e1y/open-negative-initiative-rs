@@ -173,3 +173,16 @@ fn the_export_card_writes_the_photo_s_line_with_the_stock_picked_and_keeps_what_
     let kept = common::loaded(&frames[0]).exif;
     assert_eq!(kept.camera.as_deref(), Some("Leica M6"), "the camera typed is kept in the photo's sidecar: {kept:?}");
 }
+
+#[test]
+fn the_version_s_picture_stands_over_the_window_as_a_launch_shows_it() {
+    let root = Root::new("starter");
+    common::roll(&root, &["A.tif"]);
+    let steps = ["wait 300", "state before", "starter", "wait 500", "state shown", "click starter 0.5 0.5", "wait 300", "state pressed"];
+    common::run(&root, &steps, &[]);
+    // Twin: a scripted run holds no picture of its own.
+    assert_eq!(root.state("before")["starter"], false, "a script's launch shows no picture");
+    assert_eq!(root.state("shown")["starter"], true, "the picture stands once shown");
+    assert_eq!(root.state("pressed")["starter"], true, "a press on the picture neither closes it nor reaches the app");
+    assert_eq!(root.state("pressed")["editing"], root.state("shown")["editing"]);
+}
