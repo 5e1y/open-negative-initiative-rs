@@ -118,6 +118,8 @@ pub struct Studio {
     pub support: std::path::PathBuf,
     /// An export under way, its Stop raised between files, and the engine apart from the canvas's that writes them.
     pub exporting: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    /// The photos the export under way has written, and how many it writes.
+    pub exported: (usize, usize),
     /// Each photo's medal, as the tiles wear it, and the medal the gallery keeps, none for every photo.
     pub medals: std::collections::HashMap<String, oni_settings::Medal>,
     pub filter: oni_engine::library::Filter,

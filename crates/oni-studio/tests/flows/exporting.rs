@@ -54,8 +54,9 @@ fn an_export_landing_on_its_originals_takes_a_number_and_leaves_them_whole() {
     let frames = common::roll(&root, &["A.tiff", "B.tiff"]);
     let before: Vec<Vec<u8>> = frames.iter().map(|f| std::fs::read(f).unwrap()).collect();
     let into = format!("export {}", root.scans().display());
-    let steps = ["wait 2000", "export-set format 0", "select 0 1", &into, "wait 300", "until exported 30000", "wait 300"];
+    let steps = ["wait 2000", "export-set format 0", "select 0 1", &into, "wait 300", "until exported 30000", "wait 300", "state done"];
     common::run(&root, &steps, &[]);
+    assert_eq!(root.state("done")["notice"], "2 photos exported", "the export's end counts what it wrote");
 
     let after: Vec<Vec<u8>> = frames.iter().map(|f| std::fs::read(f).unwrap()).collect();
     assert!(before == after, "the originals keep every byte");

@@ -3255,6 +3255,12 @@ msgstr "Échec de l’export"
 msgid "Replace"
 msgstr "Remplacer"
 
+#: crates/oni-studio/src/exporting.rs
+msgid "{n} photo exported"
+msgid_plural "{n} photos exported"
+msgstr[0] "{n} photo exportée"
+msgstr[1] "{n} photos exportées"
+
 #: crates/oni-studio/src/filtering.rs
 msgid "All Photos"
 msgstr "Toutes les photos"
@@ -4546,10 +4552,6 @@ msgid "No Projects"
 msgstr "Aucun projet"
 
 #: crates/oni-studio/src/quitting.rs
-msgid "Quitting now stops the export, and the photos left are not written."
-msgstr "Quitter maintenant arrête l’export, et les photos restantes ne sont pas écrites."
-
-#: crates/oni-studio/src/quitting.rs
 msgid "An export is under way"
 msgstr "Un export est en cours"
 
@@ -4564,6 +4566,10 @@ msgstr "Vos derniers réglages n’ont pas pu être enregistrés"
 #: crates/oni-studio/src/quitting.rs
 msgid "Quit Anyway"
 msgstr "Quitter quand même"
+
+#: crates/oni-studio/src/quitting.rs
+msgid "{done} of {total} photos are written. Quitting now stops the export, and the photos left are not written."
+msgstr "{done} photos sur {total} sont écrites. Quitter maintenant arrête l’export, et les photos restantes ne sont pas écrites."
 
 #: crates/oni-studio/src/quitting.rs
 msgid "Quitting now loses the latest settings of this photo."

@@ -18596,5 +18596,12 @@
     "status": "done",
     "title": "Studio: a folder asked for is looked at before it opens",
     "detail": "Open Folder… looks at the folder off the interface thread before laying it, as the app's: a folder gone says Not found, one the disk denies says ONI has no access, a Photos or Photo Booth library is left to its app in words, and a whole disk or the home asks first, Show Every Photo, since every folder on it is read (opening_asked). Checks: a flow asking for a Photos library's folder, a folder gone and a plain folder, the first two refused in words with the gallery unchanged, the twin opening."
+  },
+  {
+    "id": 5583,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the export counts what it wrote, at its end and in the quit guard",
+    "detail": "An export ending says how many photos it wrote, {n} photos exported, and a quit asked while it runs says how many of how many are written before Quit Anyway stops it, as the app's. Checks: the numbered export's flow reads 2 photos exported once it lands."
   }
 ]

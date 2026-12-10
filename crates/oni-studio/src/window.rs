@@ -327,6 +327,7 @@ pub fn run() {
                     kept_press: None,
                     disk_busy: None,
                     exporting: None,
+                    exported: (0, 0),
                     medals,
                     filter: Default::default(),
                     gear,

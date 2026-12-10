@@ -21,8 +21,9 @@ impl Studio {
     /// none when it loses nothing.
     pub fn close_question(&self, failure: Option<String>) -> Option<(String, String)> {
         if self.exporting.as_ref().is_some_and(|stop| !stop.load(Ordering::Relaxed)) {
-            let message = tr("Quitting now stops the export, and the photos left are not written.");
-            return Some((tr("An export is under way").into(), message.into()));
+            let (done, total) = self.exported;
+            let message = oni_i18n::tr!("{done} of {total} photos are written. Quitting now stops the export, and the photos left are not written.", done = done, total = total);
+            return Some((tr("An export is under way").into(), message));
         }
         let unsaved = self.store.unsaved();
         let refused = failure.or_else(|| self.store.refused().map(str::to_owned)).or_else(|| unsaved.first().map(|u| u.message.clone()))?;

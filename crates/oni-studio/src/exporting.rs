@@ -154,6 +154,7 @@ impl Studio {
         let Some(editor) = self.renderer.engine.get().cloned() else { return };
         let stop = std::sync::Arc::new(AtomicBool::new(false));
         self.exporting = Some(stop.clone());
+        self.exported = (0, b.photos.len());
         let targets: Vec<Target> = b.photos.iter().map(|p| Target { path: p.path.clone(), settings: p.settings.clone() }).collect();
         self.notice = Some(export::subtitle(&targets, true, 0, None));
         cx.notify();
@@ -195,6 +196,7 @@ impl Studio {
                     this.notice = Some(match heard {
                         Ok(done) => {
                             written = done;
+                            this.exported.0 = done;
                             export::subtitle(&targets, true, done, None)
                         }
                         Err(end) => {
@@ -205,7 +207,7 @@ impl Studio {
                                     format!("{}: {e}", oni_i18n::named(&name))
                                 }
                                 batch::End::Stopped => export::subtitle(&targets, false, written, Some(written)),
-                                batch::End::Done => tr("Done").to_string(),
+                                batch::End::Done => oni_i18n::trn("{n} photo exported", "{n} photos exported", written as u64),
                             }
                         }
                     });
