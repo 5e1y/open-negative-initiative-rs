@@ -18316,5 +18316,19 @@
     "status": "done",
     "title": "Studio flows: no tile drawn twice, and the whole roll together ends when another roll opens",
     "detail": "Ported from the Slint window checks thumbnail_once and whole_roll. A digital roll prepared over its drawn tiles draws at most one again (twin: an edit draws its tile again), read on the engine's draw count. ⌘A together reaches every frame of the roll (twin), another roll opened ends the group, a step then moving the open frame alone, its namesakes at rest."
+  },
+  {
+    "id": 5543,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: Auto White Balance read ahead, a kept reading laid within the press",
+    "detail": "The studio read a photo's balance only when a key was pressed or an opening waited on it, so a press after any input waited on a reading. It now reads ahead as the app does: the open photo on its live settings, the frames together and its neighbours on their sidecars', as a photo opens and as the hand rests, a tool or the Roll tab read once it is left, and the photo a press in the gallery leaves selected. A press whose reading this session keeps lays within itself, on the interface thread (eyes::Held). A script verb auto <id> presses an automation's key."
+  },
+  {
+    "id": 5544,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flow: a kept balance lands without a reading, a tool read once left",
+    "detail": "Ported from the Slint window check balance_kept on the engine's reading count: the open photo and its neighbours read ahead, a press then reads nothing (twin: a filtration gain moved and pressed before its rest reads again), the rest reads ahead so the next press reads nothing, a crop turned on the Crop tool is read once the tool is left (twin: in and out with no input reads nothing)."
   }
 ]

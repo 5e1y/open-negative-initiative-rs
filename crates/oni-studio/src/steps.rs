@@ -149,6 +149,11 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::VersionKey(i, add) => drop(studio.update(cx, |s, cx| s.version_chosen(i, add, cx))),
             Step::EditKey(i, add) => drop(studio.update(cx, |s, cx| s.step_key(i, add, cx))),
             Step::FlatApply => drop(studio.update(cx, |s, cx| s.apply_flat(cx))),
+            Step::Auto(id) => drop(studio.update(cx, |s, cx| {
+                if let Some(a) = oni_params::automations().find(|a| a.id() == id) {
+                    s.automate(a, cx);
+                }
+            })),
             Step::Balance(auto, strategy) => drop(studio.update(cx, |s, cx| s.balance_unasked(&auto, strategy, cx))),
             Step::Split(f) => drop(studio.update(cx, |s, cx| s.lay_split(Some(f), cx))),
             Step::Settings => drop(studio.update(cx, |s, cx| s.toggle_settings(cx))),

@@ -28,6 +28,31 @@ impl Eyes for Reader {
     }
 }
 
+/// Eyes that see only what this session keeps for the photo as it reads now, read nothing: what a press lays at once.
+pub struct Held;
+
+impl Eyes for Held {
+    fn balance(&self, path: &str, s: &PipelineSettings) -> Option<Outcome> {
+        oni_engine::measuring::held(path, s)
+    }
+
+    fn kept_balance(&self, path: &str, s: &PipelineSettings) -> Option<Outcome> {
+        oni_engine::measuring::held(path, s)
+    }
+
+    fn white_point(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
+        None
+    }
+
+    fn kept_white(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
+        None
+    }
+
+    fn base(&self, _: &str, _: &PipelineSettings, _: oni_settings::cg::Point, _: f64) -> Option<[f32; 3]> {
+        None
+    }
+}
+
 /// `text` with the home folder and every name the log must not carry masked.
 pub fn said(text: &str) -> String {
     let home = std::env::var("HOME").unwrap_or_default();

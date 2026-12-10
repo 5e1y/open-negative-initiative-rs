@@ -193,6 +193,7 @@ impl Studio {
             let _ = this.update(cx, |this, cx| {
                 if this.changes == due && this.drag.is_none() {
                     this.flush(cx);
+                    this.balance_at_rest();
                 }
             });
         })
@@ -251,39 +252,12 @@ impl Studio {
         self.arm_for_tab();
         self.opening_shown(cx);
         self.read_scope();
+        self.balance_ahead();
         for a in waiting {
             self.read_for_opening(a, cx);
         }
         self.offer();
         cx.notify();
-    }
-
-    /// `a`'s reading for the photo just opened, laid unrecorded once it lands on the photo still open as it was read.
-    fn read_for_opening(&mut self, a: &'static dyn Automation, cx: &mut Context<Self>) {
-        let (path, s) = (self.path().to_string(), self.settings().clone());
-        let (tx, rx) = futures::channel::oneshot::channel();
-        std::thread::Builder::new()
-            .name("opening".into())
-            .spawn(move || {
-                let _ = tx.send(a.read(&Reader, &path, &s).map(|_| (path, s)));
-            })
-            .expect("opening thread");
-        cx.spawn(async move |this, cx| {
-            let Ok(Some((path, read_on))) = rx.await else { return };
-            let _ = this.update(cx, |this, cx| {
-                if this.path() != path || *this.settings() != read_on {
-                    return;
-                }
-                // What an opening lays is no step; a White point read is only kept, for the rests.
-                if let Opening::Lays(next) = a.opening(&Reader, &path, &read_on) {
-                    this.store.lay_read_balance(&path, &next);
-                    this.offer();
-                    this.write_at_rest(cx);
-                    cx.notify();
-                }
-            });
-        })
-        .detach();
     }
 
     /// An automation pressed: the photo read off the interface thread, what it found laid unless another photo opened since.
@@ -293,6 +267,11 @@ impl Studio {
         }
         if a.id().starts_with("balance.") {
             self.journal_note(oni_library::journal::Kind::Balanced, None, 0, 0);
+        }
+        // A reading kept for the photo as it reads now lays within the press.
+        if let Some(found) = a.read(&eyes::Held, self.path(), self.settings()) {
+            let next = a.lay(&found, self.settings());
+            return self.command(Command::Write(Box::new(next)), cx);
         }
         self.reading = Some(a.id());
         cx.notify();
@@ -368,6 +347,9 @@ impl Studio {
         if tab.is_tool() && self.together() { return }
         if tab.is_tool() && !self.tab.is_tool() {
             self.tool_entry = self.editing.then(|| (self.tab, self.index, self.settings().clone()));
+        }
+        if crate::balance_ahead::read_on_leaving(self.tab) && tab != self.tab {
+            self.balance_ahead();
         }
         self.tab = tab;
         self.listing = None;

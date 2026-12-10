@@ -149,7 +149,7 @@ impl Studio {
     }
 
     /// The open photo's path, then its neighbours' in the order their JPEGs are read.
-    fn around(&self) -> Vec<String> {
+    pub(crate) fn around(&self) -> Vec<String> {
         let mut paths = vec![self.path().to_string()];
         paths.extend(AROUND.iter().filter_map(|&by| self.shown_from(self.index, by)).filter(|&i| i != self.index).filter_map(|i| self.paths.get(i).cloned()));
         paths.dedup();

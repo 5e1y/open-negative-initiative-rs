@@ -211,8 +211,9 @@ impl Studio {
         } else {
             self.selected = BTreeSet::from([i]);
             self.index = i;
-            if clicks >= 2 {
-                self.edit(cx);
+            match clicks >= 2 {
+                true => self.edit(cx),
+                false => self.balance_selected(),
             }
         }
         cx.notify();

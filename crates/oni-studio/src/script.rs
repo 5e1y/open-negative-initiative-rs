@@ -15,7 +15,8 @@
 //! <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
 //! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`. `compare`
 //! turns Compare Before/After on and off, `split <fraction>` lays its split. `balance <choice> <0 Each|1
-//! Average>` balances the selection the editor opened from, unasked. `flat-apply` writes the open photo's
+//! Average>` balances the selection the editor opened from, unasked; `auto <id>` presses an automation's key on the
+//! open photo, `balance.neutral` or `lighting.auto-white`. `flat-apply` writes the open photo's
 //! flat-field on the rest of the selection. `history-column` shows or hides the history column, `pin` keeps the
 //! state shown as a version or forgets the one it stands on, `step <i> [add]` presses the column's i-th edit
 //! from the top and `version <i> [add]`, a version, `add` comparing it with the key chosen before. `info
@@ -111,6 +112,7 @@ pub enum Step {
     VersionKey(usize, bool),
     FlatApply,
     Balance(String, usize),
+    Auto(String),
     Split(f32),
     Setting(String, usize),
     Settings,
@@ -220,6 +222,7 @@ fn read(text: &str) -> Option<Step> {
         ["step", i, rest @ ..] => Some(Step::EditKey(i.parse().ok()?, rest == ["add"])),
         ["version", i, rest @ ..] => Some(Step::VersionKey(i.parse().ok()?, rest == ["add"])),
         ["flat-apply"] => Some(Step::FlatApply),
+        ["auto", id] => Some(Step::Auto(id.to_string())),
         ["balance", auto, strategy] => Some(Step::Balance(auto.to_string(), strategy.parse().ok()?)),
         ["split", f] => f.parse().ok().map(Step::Split),
         ["settings"] => Some(Step::Settings),

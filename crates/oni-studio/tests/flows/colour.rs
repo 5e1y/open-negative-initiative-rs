@@ -222,3 +222,36 @@ fn details_shows_the_full_resolution_at_its_ratio_and_the_badge_switches_it() {
     assert_eq!(common::number(&loupe("rest")["shown"]["ratio"]), 1.5, "Details lays the loupe at 150 %: {}", loupe("rest"));
     assert_eq!(common::number(&loupe("close")["shown"]["ratio"]), 2.0, "the badge switches it to 200 %: {}", loupe("close"));
 }
+
+#[test]
+fn a_kept_balance_lands_without_a_reading_and_a_tool_is_read_once_left() {
+    let root = Root::new("balance-ahead");
+    std::fs::create_dir_all(root.scans()).unwrap();
+    let frames: Vec<_> = ["A.tif", "B.tif", "C.tif"].iter().map(|n| root.scans().join(n)).collect();
+    for (i, f) in frames.iter().enumerate() {
+        oni_fixtures::tiff::graded_tiff(f, 150, 100, 0.3 + 0.1 * i as f32);
+    }
+    common::prepared(&frames);
+    let steps = [
+        "wait 2000", "edit", "until shown 6000", "wait 4000", "state ahead", "auto balance.neutral", "wait 300", "state pressed",
+        // Twin: an input that moves what the balance reads, pressed before its rest.
+        "set filtration.red 0.1", "auto balance.warm", "wait 3000", "state moved",
+        "set filtration.red 0.2", "wait 4000", "state rested", "auto balance.cold", "wait 300", "state rested-pressed",
+        "tab crop", "set crop.angle 1", "wait 3000", "state on-tool", "tab colour", "wait 4000", "state left",
+        "tab crop", "tab colour", "wait 2000", "state left-again", "back", "wait 1000",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let readings = |n: &str| root.state(n)["readings"].as_u64().unwrap();
+    let names = ["ahead", "pressed", "moved", "rested", "rested-pressed", "on-tool", "left", "left-again"];
+    println!("readings: {:?}", names.map(readings));
+    assert!(readings("ahead") >= 3, "the open photo and its neighbours read ahead: {}", readings("ahead"));
+    assert_eq!(readings("pressed"), readings("ahead"), "a kept balance lays with no reading");
+    assert!(readings("moved") > readings("pressed"), "twin: an input moved, the press reads the photo again");
+    assert!(readings("rested") > readings("moved"), "the hand at rest reads the photo ahead");
+    assert_eq!(readings("rested-pressed"), readings("rested"), "so the press after a rest reads nothing");
+    assert_eq!(readings("on-tool"), readings("rested-pressed"), "on a tool the photo is not read at each rest");
+    assert_eq!(readings("left"), readings("on-tool") + 1, "the tool left reads it once");
+    assert_eq!(readings("left-again"), readings("left"), "twin: in and out with no input reads nothing");
+    assert!(common::sidecar(&frames[0]).balance_filters.is_some(), "the presses laid a balance");
+}
