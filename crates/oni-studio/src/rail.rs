@@ -23,6 +23,13 @@ pub struct Rail {
 pub fn rail(id: &str, r: Rail) -> Stateful<Div> {
     let (height, thick) = (theme::SLIDER_HEIGHT, theme::TRACK_HEIGHT);
     let top = (height - thick) / 2.0;
+    // The track sunk in its well: the well's lower lip lit under it, its edge and a shade under its top over its inks.
+    let (lip, lip_end) = theme::WELL_LIP;
+    let lit_lip = linear_gradient(180., linear_color_stop(c(lip), thick / (thick + 2.0)), linear_color_stop(c(lip_end), 1.));
+    let well = div().absolute().left_0().right_0().top(px(top)).h(px(thick + 2.0)).rounded(px(thick / 2.0 + 1.0)).bg(lit_lip);
+    let sunk = linear_gradient(180., linear_color_stop(c(theme::TRACK_SHADE), 0.), linear_color_stop(gpui::transparent_black(), 1.));
+    let shade = div().absolute().left(px(-TRAVEL)).right(px(-TRAVEL)).top(px(top)).h(px(thick)).rounded(px(thick / 2.0)).bg(sunk);
+    let shade = shade.border_1().border_color(c(theme::TRACK_EDGE));
     let ground = div().absolute().left_0().right_0().top(px(top)).h(px(thick)).rounded(px(thick / 2.0));
     let ground = match r.ground {
         Some((a, b)) => ground.bg(linear_gradient(90., linear_color_stop(a, 0.), linear_color_stop(b, 1.))),
@@ -33,25 +40,24 @@ pub fn rail(id: &str, r: Rail) -> Stateful<Div> {
         let lit = |d: Div| d.absolute().top(px(top)).h(px(thick)).bg(c(theme::RAIL_LIT));
         travel = travel.child(lit(div()).left(px(-TRAVEL)).w(px(TRAVEL)).rounded_l(px(thick / 2.0))).child(lit(div()).left_0().w(relative(r.at)));
     }
+    travel = travel.child(shade);
     let tick = |x: f32, tall: f32, ink: u32| div().absolute().top(px((height - tall) / 2.0)).h(px(tall)).w(px(1.0)).left(relative(x)).bg(c(ink));
     travel = travel.children(r.rest.map(|x| tick(x, 12.0, theme::TEXT_SECONDARY)));
     travel = travel.children(r.levels.into_iter().map(|x| tick(x, 6.0, theme::TEXT_TERTIARY)));
     travel = travel.child(div().absolute().top_0().left(relative(r.at)).child(knob().ml(px(-TRAVEL))));
-    div().id(SharedString::from(format!("track-{id}"))).relative().flex_1().h(px(height)).cursor_pointer().child(ground).child(travel)
+    div().id(SharedString::from(format!("track-{id}"))).relative().flex_1().h(px(height)).cursor_pointer().child(well).child(ground).child(travel)
 }
 
 /// A slider's knob, its two grips struck on a key's face; a switch's too.
 pub fn knob() -> Div {
     let grip = || div().w(px(1.0)).h(px(12.0)).bg(c(theme::SELECTED));
-    let knob = div().w(px(theme::KNOB_WIDTH)).h(px(theme::SLIDER_HEIGHT)).rounded(px(5.0)).bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SOCKET));
-    knob.flex().items_center().justify_center().gap(px(theme::SPACE_XS)).child(grip()).child(grip())
+    crate::ds::small_cap(theme::KNOB_WIDTH, theme::SLIDER_HEIGHT, 5.0).gap(px(theme::SPACE_XS)).child(grip()).child(grip())
 }
 
 /// The `−` or `+` key beside rail `id`, probed for the scripts that press it.
 pub fn nudge(id: &str, up: bool) -> Stateful<Div> {
     let glyph = if up { "+" } else { "−" };
-    let key = div().id(ElementId::Name(format!("key-{id}-{glyph}").into())).relative().size(px(theme::SLIDER_HEIGHT)).flex_none();
-    let key = key.flex().items_center().justify_center().rounded(px(6.0)).bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SOCKET));
+    let key = crate::ds::small_cap(theme::SLIDER_HEIGHT, theme::SLIDER_HEIGHT, 6.0).id(ElementId::Name(format!("key-{id}-{glyph}").into()));
     let key = key.cursor_pointer().active(|s| s.opacity(0.85));
     key.child(icon(if up { "plus" } else { "minus" }, 12.0, theme::SELECTED)).child(geom::probe(format!("key-{id}-{glyph}")))
 }

@@ -18001,5 +18001,12 @@
     "status": "done",
     "title": "Studio: keycaps padded as the app's, notes at a label's size, Film Base as it waits",
     "detail": "A keycap's legend lies 16 pt from its edges, 12 under a glyph in the bar; a block's note is set at a label's size on an 18 pt line. ds::cap takes its face: the keycap's, the accent's, or the awaited step's orange with a dark legend. A mode's keys are keycaps, the one the photo waits on orange with its Skip keycap beside, its block unfoldable while it waits, the tab's other blocks shown out of reach; Film Base says what the pick is for and offers its Picker size, the brush and the picker one disc (oni_params::Disc) sized by one row and kept in their preferences."
+  },
+  {
+    "id": 5498,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: keycaps set side by side share one socket; knobs, − and + keys and tracks in relief",
+    "detail": "ds::plate sets keycaps in one socket, a joint of their two rings between each, as Film Base's PICK FILM BASE and Skip. A slider's knob and its − and + keys are small keycaps (ds::small_cap): the socket's ring, a 2 pt lit top wall, a 3 pt foot and the dished face, the keycap's relief at their corners. A track lies sunk in its well: its edge and a shade under its top over its inks, the well's lower lip lit 2 pt under it."
   }
 ]

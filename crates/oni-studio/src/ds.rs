@@ -132,16 +132,30 @@ pub fn cap(id: impl Into<SharedString>, glyph: Option<&str>, legend: &str, face:
     let face = div().flex().flex_col().items_center().gap(px(theme::SPACE_XXS)).when(!enabled, |d| d.opacity(theme::DISABLED));
     let face = face.children(glyph.map(|g| icon(g, theme::ICON, ink))).child(words);
     let key = key.when(enabled, |d| d.cursor_pointer().active(|s| s.opacity(0.85)));
-    key.child(relief(albedo, height)).child(face).child(probe(id.to_string()))
+    key.child(relief(albedo, height, theme::KEY_RADIUS, theme::KEY_WALL, theme::KEY_FOOT)).child(face).child(probe(id.to_string()))
 }
 
-/// A keycap's walls and dished face on `albedo`, filling its key inside the socket's ring.
-fn relief(albedo: u32, height: f32) -> Div {
+/// Keycaps side by side in one socket, a joint of their two rings between each: their own sockets give way to it.
+pub fn plate(caps: impl IntoIterator<Item = Stateful<Div>>) -> Div {
+    let caps = caps.into_iter().map(|k| k.bg(gpui::transparent_black()));
+    div().flex().rounded(px(theme::KEY_RADIUS)).bg(c(theme::SOCKET)).children(caps)
+}
+
+/// A small keycap `w` by `h`, its corners `radius`, on the keycap's face: a slider's knob, its `−` and `+`.
+pub fn small_cap(w: f32, h: f32, radius: f32) -> Div {
+    let (top, foot) = (theme::KEY_RING + theme::SMALL_WALL, theme::KEY_RING + theme::SMALL_FOOT);
+    let key = div().relative().w(px(w)).h(px(h)).flex_none().pt(px(top)).pb(px(foot)).rounded(px(radius)).bg(c(theme::SOCKET));
+    key.flex().items_center().justify_center().child(relief(theme::KEYCAP, h, radius, theme::SMALL_WALL, theme::SMALL_FOOT))
+}
+
+/// A keycap's walls and dished face on `albedo`, filling its key inside the socket's ring, `wall` and `foot` its lit top
+/// and its foot.
+fn relief(albedo: u32, height: f32, corner: f32, wall: f32, foot: f32) -> Div {
     let lit = |k: f32| -> Hsla {
         let a = gpui::rgba(albedo);
         gpui::Rgba { r: (a.r * k).min(1.0), g: (a.g * k).min(1.0), b: (a.b * k).min(1.0), a: a.a }.into()
     };
-    let (ring, wall, radius) = (px(theme::KEY_RING), theme::KEY_WALL, theme::KEY_RADIUS - theme::KEY_RING);
+    let (ring, radius) = (px(theme::KEY_RING), corner - theme::KEY_RING);
     // The top wall's light fades into the others on the walls' own surface: a band of its own, under twice its
     // radius tall, would have its corners cut by gpui to half its height and bite into the socket's ring.
     let reach = (wall + radius) / (height - 2.0 * theme::KEY_RING);
@@ -149,10 +163,9 @@ fn relief(albedo: u32, height: f32) -> Div {
     let walls = div().absolute().inset(ring).rounded(px(radius)).bg(light);
     let dish = linear_gradient(180.0, linear_color_stop(lit(theme::KEY_FACE.0), 0.0), linear_color_stop(lit(theme::KEY_FACE.1), 1.0));
     let inset = theme::KEY_RING + wall;
-    let foot = theme::KEY_RING + theme::KEY_FOOT;
-    let face = div().absolute().top(px(inset)).left(px(inset)).right(px(inset)).bottom(px(foot));
+    let face = div().absolute().top(px(inset)).left(px(inset)).right(px(inset)).bottom(px(theme::KEY_RING + foot));
     // Concentric with the key's corners, whose radius less the face's inset aside it takes.
-    let face = face.rounded(px(theme::KEY_RADIUS - inset));
+    let face = face.rounded(px(corner - inset));
     div().absolute().inset_0().child(walls).child(face.bg(dish))
 }
 

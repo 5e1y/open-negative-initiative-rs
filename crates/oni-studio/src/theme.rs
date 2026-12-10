@@ -190,6 +190,13 @@ pub const KEY_RING: f32 = 1.0;
 pub const KEY_WALL: f32 = 3.0;
 pub const KEY_FOOT: f32 = 4.0;
 pub const KEY_RADIUS: f32 = 8.0;
+/// A small keycap's walls, a slider's knob and its `−` and `+`: its lit top and its foot.
+pub const SMALL_WALL: f32 = 2.0;
+pub const SMALL_FOOT: f32 = 3.0;
+/// A slider's track sunk in the panel: its edge and the shade under its top, and the well's lit lower lip.
+pub const TRACK_EDGE: u32 = 0x00000066;
+pub const TRACK_SHADE: u32 = 0x00000017;
+pub const WELL_LIP: (u32, u32) = (0xffffff29, 0xffffff0a);
 /// A raised surface's sheen toward white at its top, its shade toward black at its foot, and its lit edge.
 pub const RAISE_SHEEN: f32 = 0.02;
 pub const RAISE_SHADE: f32 = 0.05;

@@ -265,11 +265,12 @@ impl Studio {
         let face = if awaited { theme::AWAITED } else if armed { theme::ACCENT } else { theme::KEYCAP };
         let label = if busy { "…" } else { tr(m.label()) };
         let arm = ds::cap(format!("mode-{}", m.id()), None, label, face, true).flex_1().told(tr(m.hint()));
-        let mut row = div().flex().gap(px(theme::SPACE_XS)).child(arm.on_click(cx.listener(move |this, _e, _w, cx| this.arm(m, cx))));
-        if awaited {
+        let arm = arm.on_click(cx.listener(move |this, _e, _w, cx| this.arm(m, cx)));
+        let pass = awaited.then(|| {
             let pass = ds::cap(format!("pass-{}", m.id()), None, tr(m.pass_label()), theme::KEYCAP, true);
-            row = row.child(pass.on_click(cx.listener(move |this, _e, _w, cx| this.pass(m, cx))));
-        }
+            pass.on_click(cx.listener(move |this, _e, _w, cx| this.pass(m, cx)))
+        });
+        let row = ds::plate(std::iter::once(arm).chain(pass));
         let said = m.note().or(armed.then(|| m.hint())).map(|n| ds::note(tr(n), false));
         let col = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(row).children(said).children(self.brush_row(m, cx));
         col.children(self.finder_block(m, cx)).children(self.laid_list(m, cx)).into_any_element()
