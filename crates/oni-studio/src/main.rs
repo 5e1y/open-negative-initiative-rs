@@ -95,6 +95,7 @@ mod prepare_passes;
 mod folder;
 mod folder_roll;
 mod locate;
+mod opening_asked;
 #[cfg(target_os = "macos")]
 mod menus;
 #[cfg(target_os = "macos")]

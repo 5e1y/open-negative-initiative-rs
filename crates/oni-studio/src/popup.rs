@@ -240,6 +240,7 @@ impl Studio {
             "pick" => arg.parse().into_iter().for_each(|n| self.popup_chosen(n, window, cx)),
             "locate" => arg.split_once(' ').into_iter().for_each(|(from, to)| self.check_place(from.into(), to.into(), window, cx)),
             "forget" => self.forget_folder(arg.into(), cx),
+            "open" => self.open_asked(arg.into(), window, cx),
             _ => {}
         }
     }

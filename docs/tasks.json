@@ -18589,5 +18589,12 @@
     "status": "done",
     "title": "Studio: slider tips; Hide the Library and Remove Dust & Scratches in the View menu",
     "detail": "A slider's − and + keys say the slider, the way and whether they move a level (Exposure +: higher), its name that a double click brings it back to rest, its value face that a click types a value and its keys one step, as the app's. The View menu holds Hide the Library, ⌥⌘[, the key its toggle's tip named and nothing bound, and Remove Dust & Scratches, Done Correcting while De-dust is open. Checks: the tip flow reads a slider key's tip; a flow hides and shows the library by ⌥⌘[, its twin the library shown first."
+  },
+  {
+    "id": 5582,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: a folder asked for is looked at before it opens",
+    "detail": "Open Folder… looks at the folder off the interface thread before laying it, as the app's: a folder gone says Not found, one the disk denies says ONI has no access, a Photos or Photo Booth library is left to its app in words, and a whole disk or the home asks first, Show Every Photo, since every folder on it is read (opening_asked). Checks: a flow asking for a Photos library's folder, a folder gone and a plain folder, the first two refused in words with the gallery unchanged, the twin opening."
   }
 ]

@@ -181,3 +181,25 @@ fn a_file_naming_no_profile_offers_its_encoding_and_keeps_the_one_chosen() {
     assert_eq!(common::sidecar(&frames[0]).source_encoding, Some(oni_settings::SourceEncoding::Linear), "Linear chosen is kept");
     assert!(!offered("declared"), "twin: a LinearRaw file names its encoding and is offered none");
 }
+
+#[test]
+fn a_folder_asked_for_is_looked_at_before_it_opens() {
+    let root = Root::new("open-asked");
+    common::roll(&root, &["A.tif"]);
+    let beside = root.scans().parent().unwrap().to_path_buf();
+    let package = beside.join("Old.photoslibrary");
+    std::fs::create_dir_all(package.join("originals")).unwrap();
+    oni_fixtures::tiff::linear_tiff(&package.join("originals").join("P.tif"), 96, 64, 0.5);
+    let other = beside.join("Other");
+    std::fs::create_dir(&other).unwrap();
+    oni_fixtures::tiff::linear_tiff(&other.join("C.tif"), 96, 64, 0.5);
+    let ask = |p: &std::path::Path| format!("context open {}", p.display());
+    let (into_package, into_gone, into_other) = (ask(&package.join("originals")), ask(&beside.join("Gone")), ask(&other));
+    let steps = ["wait 2000", &into_package, "wait 800", "state package", &into_gone, "wait 800", "state gone", &into_other, "wait 1200", "state other"];
+    common::run(&root, &steps, &[]);
+    let notice = |name: &str| root.state(name)["notice"].as_str().unwrap_or_default().to_string();
+    assert!(notice("package").contains("another app's library"), "a Photos library is left to its app: {}\n{}", notice("package"), root.said());
+    assert_eq!(root.state("package")["shown_photos"], serde_json::json!(["A.tif"]), "nothing of it opens");
+    assert!(notice("gone").starts_with("Not found"), "a folder gone says so: {}", notice("gone"));
+    assert_eq!(root.state("other")["shown_photos"], serde_json::json!(["C.tif"]), "twin: a plain folder opens");
+}

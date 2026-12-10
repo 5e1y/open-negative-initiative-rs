@@ -145,7 +145,7 @@ impl Studio {
             true => self.editor_tools(fold, cx),
             false => {
                 let add = cap("add-folder", Some("folder-plus"), tr("ADD FOLDER…"), if self.exportable() { theme::KEYCAP } else { theme::ACCENT }, true).told(tr("Star a folder of scans and open it"));
-                group().child(add.on_click(cx.listener(|this, _e, _w, cx| this.ask_folder(cx))))
+                group().child(add.on_click(cx.listener(|this, _e, window, cx| this.ask_folder(window, cx))))
             }
         };
         let picked = !self.targets().is_empty();

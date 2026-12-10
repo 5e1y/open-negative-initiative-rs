@@ -51,7 +51,7 @@ impl Studio {
                 Next::NewProject => tr("New Project"),
             };
             ds::flat("empty-next", None, label, false, true).on_click(cx.listener(move |this, _e, window, cx| match next {
-                Next::OpenFolder => this.ask_folder(cx),
+                Next::OpenFolder => this.ask_folder(window, cx),
                 Next::NewProject => this.new_project_named(true, window, cx),
             }))
         });

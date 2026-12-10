@@ -187,7 +187,7 @@ impl Studio {
         }
         let medal = |key: &'static str| move |this: &mut Studio, cx: &mut Context<Studio>| this.lay_medal(crate::medals::of_key(key).unwrap_or_default(), cx);
         let (none, gold, silver, bronze) = (medal("0"), medal("1"), medal("2"), medal("3"));
-        root.on_action(cx.listener(|this, _: &OpenFolder, _w, cx| this.ask_folder(cx)))
+        root.on_action(cx.listener(|this, _: &OpenFolder, window, cx| this.ask_folder(window, cx)))
             .on_action(cx.listener(|this, _: &Refresh, _w, cx| this.refresh(cx)))
             .on_action(cx.listener(|this, _: &Reveal, _w, _cx| this.reveal_selected()))
             .on_action(cx.listener(|this, _: &Compare, _w, cx| this.toggle_compare(cx)))

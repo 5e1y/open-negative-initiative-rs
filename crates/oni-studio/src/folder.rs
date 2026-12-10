@@ -2,20 +2,20 @@
 //! a time, another one picked laid in its place, the open photo's edits written first.
 
 use crate::studio::Studio;
-use gpui::{Context, PathPromptOptions};
+use gpui::{Context, PathPromptOptions, Window};
 use oni_i18n::tr;
 use std::collections::BTreeSet;
 use std::path::Path;
 
 impl Studio {
     /// The folder picked in the system's panel, shown in place of this one.
-    pub fn ask_folder(&mut self, cx: &mut Context<Self>) {
+    pub fn ask_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let options = PathPromptOptions { files: false, directories: true, multiple: false, prompt: Some(tr("Open").to_string().into()) };
         let picked = cx.prompt_for_paths(options);
-        cx.spawn(async move |this, cx| {
+        cx.spawn_in(window, async move |this, cx| {
             let Ok(Ok(Some(paths))) = picked.await else { return };
             let Some(folder) = paths.into_iter().next() else { return };
-            let _ = this.update(cx, |this, cx| this.open_folder(&folder, cx));
+            let _ = this.update_in(cx, |this, window, cx| this.open_asked(folder, window, cx));
         })
         .detach();
     }

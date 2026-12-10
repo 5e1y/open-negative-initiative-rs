@@ -2377,7 +2377,7 @@ msgstr "« {name} » est vide (0 octet)"
 msgid "“{name}” cannot be read"
 msgstr "« {name} » ne peut pas être lu"
 
-#: crates/oni-studio/src/balancing.rs crates/oni-studio/src/converting.rs crates/oni-studio/src/copy_sheet.rs crates/oni-studio/src/export_mode.rs crates/oni-studio/src/export_presets.rs crates/oni-studio/src/exporting.rs crates/oni-studio/src/kit_search.rs crates/oni-studio/src/kit_view.rs crates/oni-studio/src/locate.rs crates/oni-studio/src/new_roll.rs crates/oni-studio/src/panel.rs crates/oni-studio/src/pasting.rs crates/oni-studio/src/presets_view.rs crates/oni-studio/src/projects.rs crates/oni-studio/src/quitting.rs crates/oni-studio/src/reporting.rs crates/oni-studio/src/rolling.rs crates/oni-studio/src/trashing.rs crates/oni-studio/src/updating.rs
+#: crates/oni-studio/src/balancing.rs crates/oni-studio/src/converting.rs crates/oni-studio/src/copy_sheet.rs crates/oni-studio/src/export_mode.rs crates/oni-studio/src/export_presets.rs crates/oni-studio/src/exporting.rs crates/oni-studio/src/kit_search.rs crates/oni-studio/src/kit_view.rs crates/oni-studio/src/locate.rs crates/oni-studio/src/new_roll.rs crates/oni-studio/src/opening_asked.rs crates/oni-studio/src/panel.rs crates/oni-studio/src/pasting.rs crates/oni-studio/src/presets_view.rs crates/oni-studio/src/projects.rs crates/oni-studio/src/quitting.rs crates/oni-studio/src/reporting.rs crates/oni-studio/src/rolling.rs crates/oni-studio/src/trashing.rs crates/oni-studio/src/updating.rs
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -4235,6 +4235,30 @@ msgid_plural "Move {n} Photos"
 msgstr[0] "Déplacer la photo"
 msgstr[1] "Déplacer {n} photos"
 
+#: crates/oni-studio/src/opening_asked.rs
+msgid "ONI reads every folder on it, which takes long on a full disk. A folder of scans inside it opens at once: pick one under it."
+msgstr "ONI lit chacun de ses dossiers, ce qui est long sur un disque plein. Un dossier de scans à l’intérieur s’ouvre aussitôt : choisissez-en un dessous."
+
+#: crates/oni-studio/src/opening_asked.rs
+msgid "Show Every Photo"
+msgstr "Afficher toutes les photos"
+
+#: crates/oni-studio/src/opening_asked.rs
+msgid "Not opened: ONI has no access to {path}"
+msgstr "Pas ouvert : ONI n’a pas accès à {path}"
+
+#: crates/oni-studio/src/opening_asked.rs crates/oni-studio/src/tree_states.rs
+msgid "Not found: {path}"
+msgstr "Introuvable : {path}"
+
+#: crates/oni-studio/src/opening_asked.rs
+msgid "Not opened: “{name}” is another app's library, which keeps its photos inside. ONI changes nothing in it."
+msgstr "Non ouvert : « {name} » est la bibliothèque d’une autre app, qui garde ses photos à l’intérieur. ONI n’y change rien."
+
+#: crates/oni-studio/src/opening_asked.rs
+msgid "Show Every Photo on “{name}”?"
+msgstr "Afficher toutes les photos de « {name} » ?"
+
 #: crates/oni-studio/src/panel.rs
 msgid "Double-click to bring it back to rest"
 msgstr "Double-cliquez pour revenir au repos"
@@ -4915,10 +4939,6 @@ msgstr "Impossible d’afficher « {name} » : son disque « {volume} » n’es
 #: crates/oni-studio/src/tree_states.rs
 msgid "“{name}” cannot be shown: ONI has no access to it."
 msgstr "Impossible d’afficher « {name} » : ONI n’y a pas accès."
-
-#: crates/oni-studio/src/tree_states.rs
-msgid "Not found: {path}"
-msgstr "Introuvable : {path}"
 
 #: crates/oni-studio/src/unsaved.rs
 msgid "ONI keeps them while it runs and writes them as soon as the disk is back. Retry once the problem is fixed, or discard them."
