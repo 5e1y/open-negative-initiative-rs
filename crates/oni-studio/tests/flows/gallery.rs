@@ -124,3 +124,23 @@ fn a_photo_opened_from_the_gallery_stands_on_its_tile_until_its_render_dissolves
     assert_eq!(root.state("walked")["stood"], serde_json::json!(["tile"]), "no tile stands for a photo walked to");
     assert_eq!(root.state("rested")["stood"], serde_json::json!(["tile"]));
 }
+
+#[test]
+fn a_digital_roll_prepared_over_its_drawn_tiles_draws_none_again() {
+    let root = Root::new("thumbnail-once");
+    let names: Vec<String> = (0..8).map(|i| format!("P{i:03}.tif")).collect();
+    for (i, n) in names.iter().enumerate() {
+        oni_fixtures::tiff::plain_tiff(&root.scans().join(n), 96, 64, 0.2 + 0.07 * i as f32);
+    }
+    let steps = [
+        "wait 3000", "state read", "prepare digital", "wait 300", "prepare digital", "until prepared 20000", "wait 4000", "state prepared",
+        "edit", "until shown 8000", "set lighting.exposure 1", "wait 1500", "back", "wait 3000", "state moved",
+    ];
+    common::run(&root, &steps, &[]);
+    let drawn = |n: &str| number(&root.state(n)["drawn"]);
+    assert!(drawn("read") >= 8.0, "the read drew the folder: {}", drawn("read"));
+    let again = drawn("prepared") - drawn("read");
+    assert!(again <= 1.0, "a digital roll prepared over its drawn tiles draws {again} of 8 again");
+    // Twin: the open photo's look moved, its tile is drawn again.
+    assert!(drawn("moved") > drawn("prepared"), "an edit draws its tile again");
+}

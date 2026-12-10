@@ -226,7 +226,7 @@ impl Studio {
     }
 
     /// ⌘A from the editor: every photo of the roll shown together, as film.
-    fn show_sheet(&mut self, cx: &mut Context<Self>) {
+    pub fn show_sheet(&mut self, cx: &mut Context<Self>) {
         self.selected = self.shown().into_iter().collect();
         self.join_selection(cx);
     }

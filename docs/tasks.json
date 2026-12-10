@@ -18302,5 +18302,19 @@
     "status": "done",
     "title": "Studio flow: a stock file dropped, edited, broken and removed while it runs",
     "detail": "Ported from the Slint window check stock_files: Gold 200's file as the person's own is offered once dropped (twin: not before), a pick shoots the photo on it, an edit renames it and renders the photo again, a broken edit is told with the last version kept, a removal names the key missing and renders again."
+  },
+  {
+    "id": 5541,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: ⌘A in the editor shows the whole roll together",
+    "detail": "The Sheet key said Show the Whole Roll Together (⌘A), but ⌘A in the editor did nothing: Select All only served the gallery. In the editor it now shows the whole roll together, as the key says and the Slint app does."
+  },
+  {
+    "id": 5542,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: no tile drawn twice, and the whole roll together ends when another roll opens",
+    "detail": "Ported from the Slint window checks thumbnail_once and whole_roll. A digital roll prepared over its drawn tiles draws at most one again (twin: an edit draws its tile again), read on the engine's draw count. ⌘A together reaches every frame of the roll (twin), another roll opened ends the group, a step then moving the open frame alone, its namesakes at rest."
   }
 ]

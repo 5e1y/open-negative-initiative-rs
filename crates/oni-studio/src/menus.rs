@@ -219,7 +219,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &ShowPresetsFolder, _w, _cx| this.show_presets_folder()))
             .on_action(cx.listener(|this, _: &CopySettings, _w, _cx| this.copy_settings()))
             .on_action(cx.listener(|this, _: &PasteSettings, window, cx| this.paste_settings(window, cx)))
-            .on_action(cx.listener(|this, _: &SelectAll, _w, cx| if !this.editing { this.select_all(cx) }))
+            .on_action(cx.listener(|this, _: &SelectAll, _w, cx| if this.editing { this.show_sheet(cx) } else { this.select_all(cx) }))
     }
 
     /// The titles as the studio stands, laid on the menus when they moved; read at each frame, as the app's are.

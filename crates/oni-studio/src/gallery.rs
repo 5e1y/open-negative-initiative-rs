@@ -17,6 +17,9 @@ use std::sync::{Arc, Condvar, Mutex, OnceLock};
 /// A tile landed: its photo and its picture.
 pub type Tile = (String, Arc<RenderImage>);
 
+/// The tiles rendered since launch, a tile read back from the disk's cache left out, which the flows read.
+pub static DRAWN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 /// The photos waiting for their tile, the latest asked for first.
 #[derive(Clone, Default)]
 pub struct Drawer {
@@ -52,6 +55,9 @@ impl Drawer {
                 seed = seed.wrapping_add(1);
                 match thumbnails::drawn(&engine, &previews, &path, Screen::DisplayP3, seed, (&support, &fingerprint)) {
                     Ok((jpeg, (rgba, w, h))) => {
+                        if jpeg.is_some() {
+                            DRAWN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        }
                         if let Some(jpeg) = jpeg
                             && let Err(e) = thumbnails::persist(&support, &fingerprint, &jpeg)
                         {

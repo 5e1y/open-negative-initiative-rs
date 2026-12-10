@@ -218,3 +218,31 @@ fn a_date_typed_on_a_folder_never_named_makes_its_marker_one_step_and_undo_takes
     assert!(marker().is_none(), "twin: one ⌘Z takes the marker away whole");
     assert_eq!(listed(), before, "no photo moved");
 }
+
+#[test]
+fn the_whole_roll_together_ends_when_another_roll_opens() {
+    let root = Root::new("whole-roll");
+    let first = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    // A second roll whose frames share the first's names, as two scans of one camera's counter do.
+    let other = root.support().with_file_name("Roll8");
+    let second: Vec<_> = ["A.tif", "B.tif", "C.tif"].iter().map(|n| other.join(n)).collect();
+    std::fs::create_dir_all(&other).unwrap();
+    for (i, f) in second.iter().enumerate() {
+        oni_fixtures::tiff::linear_tiff(f, 96, 64, 1.0 - 0.2 * i as f32);
+    }
+    common::prepared(&second);
+    let folder = format!("folder {}", other.display());
+    let steps = [
+        "wait 2000", "edit", "until shown 6000", "keys cmd-a", "wait 500", "state together", "set lighting.exposure 0.5", "wait 1500",
+        &folder, "wait 2000", "state opened", "edit", "until shown 6000", "set lighting.exposure 0.5", "wait 1500", "back", "wait 1000",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let exposure = |p: &std::path::Path| common::sidecar(p).print.exposure;
+    assert_eq!(root.state("together")["together"], true, "the whole roll shown together");
+    // Twin: together, the step reached every frame of the roll.
+    assert!(first.iter().all(|f| exposure(f) != 0.0), "the step reached the frames together");
+    assert_eq!(root.state("opened")["together"], false, "another roll opened ends the group");
+    assert_ne!(exposure(&second[0]), 0.0, "the step moved the open frame");
+    assert!(second[1..].iter().all(|f| exposure(f) == 0.0), "and it alone: the other roll's B and C stay at rest");
+}

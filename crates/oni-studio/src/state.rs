@@ -99,6 +99,7 @@ impl Studio {
         state["stand_in"] = json!(standing.standing().map(|(s, _)| s.kind));
         state["stood"] = json!(standing.stood);
         state["tiles"] = json!(self.tiles.len());
+        state["drawn"] = json!(crate::gallery::DRAWN.load(std::sync::atomic::Ordering::Relaxed));
         let film = oni_params::all().iter().find(|p| p.id == "film.stock").and_then(|p| p.choice());
         state["film"] = json!(film.map(|c| crate::panel::chosen_name(c, self.settings())));
         state["films"] = json!(oni_settings::VirtualStock::all().iter().map(|v| v.name()).collect::<Vec<_>>());
