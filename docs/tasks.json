@@ -18260,5 +18260,19 @@
     "status": "done",
     "title": "Studio flow: a slider scrolled",
     "detail": "A wheel's line and a trackpad's forty points move Exposure as far as a drag of 26 points less its detent; twin: one ⌘Z takes the whole scroll back. The `scroll-on <id> <along> <points|lines>` script verb scrolls over a knob through the window's own events."
+  },
+  {
+    "id": 5535,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: an original out of reach is said in the hand's words before any decode",
+    "detail": "A photo whose original was moved, deleted, emptied, refused by the system or on a disk unplugged opened in the studio onto a decoder's bare words, or nothing. As in the Slint app, its original is looked at off the interface thread as it opens (`oni_library::absence`), its passes too for an RGB lead and a format no route reads: a card over the canvas names the cause and what to do, with Show the Folder (the nearest folder still on the disk) and Back to the Gallery; the decoder's word is never laid over it and the canvas keeps what it shows; its sliders take no hand (the store's `inert`)."
+  },
+  {
+    "id": 5536,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flow: a photo whose original is gone",
+    "detail": "Ported from the Slint window check missing_original: B.tif moved away once the gallery listed it opens on “B.tif” cannot be found, moved or deleted, and Exposure set on it stays at rest; twin: A.tif there opens with no card."
   }
 ]

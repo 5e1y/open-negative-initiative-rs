@@ -228,6 +228,8 @@ pub const HEADING_LINE: f32 = 22.0;
 pub const PANEL_WIDTH: f32 = 340.0;
 /// A sheet's width over the window.
 pub const SHEET_WIDTH: f32 = 560.0;
+/// A notice's card over the canvas.
+pub const NOTICE_WIDTH: f32 = 420.0;
 pub const LABEL_SIZE: f32 = 13.0;
 /// A slider's label line, as tight as the app's.
 pub const LABEL_LINE: f32 = 16.0;

@@ -230,7 +230,6 @@ impl Studio {
     /// waiting on a reading read off the interface thread and laid as they land.
     pub fn open(&mut self, cx: &mut Context<Self>) {
         self.leave_together();
-        self.converting.failure = None;
         self.photo_folds.clear();
         self.chosen.clear();
         self.lay_split(None, cx);
@@ -250,6 +249,7 @@ impl Studio {
             self.journal_opened();
         }
         self.arm_for_tab();
+        self.look_absent(cx);
         self.read_scope();
         for a in waiting {
             self.read_for_opening(a, cx);

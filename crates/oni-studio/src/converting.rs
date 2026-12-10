@@ -57,8 +57,17 @@ pub struct Converting {
     job: Option<Job>,
     /// The folders whose reading offered the conversion once already.
     offered: HashSet<String>,
-    /// The open photo that could not be decoded: its path, the card's words and whether its conversion is offered.
-    pub failure: Option<(String, String, bool)>,
+    pub failure: Option<Failure>,
+}
+
+/// The open photo the canvas cannot show: its path, the card's title and what to do, the nearest folder still on the
+/// disk where its original is out of reach, and whether its conversion is offered.
+pub struct Failure {
+    pub path: String,
+    pub title: String,
+    pub detail: Option<String>,
+    pub folder: Option<String>,
+    pub convertible: bool,
 }
 
 impl Studio {
@@ -68,6 +77,11 @@ impl Studio {
         if !self.editing || path != self.path() {
             return;
         }
+        // An original out of reach is said in the hand's words, its picture left on the canvas.
+        if let Some(f) = crate::absent::looked(&path, self.settings().rgb_passes.as_ref()) {
+            self.converting.failure = Some(f);
+            return cx.notify();
+        }
         let name = Path::new(&path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let failure = if error == oni_engine::render::cut_short() { tr!("{name}: cut short", name = name) } else { tr!("{name}: could not be decoded", name = name) };
         let convertible = adobe_dng::is_nikon_he(Path::new(&path));
@@ -75,16 +89,25 @@ impl Studio {
             canvas.shown = None;
             cx.notify();
         });
-        self.converting.failure = Some((path, failure, convertible));
+        self.converting.failure = Some(Failure { path, title: failure, detail: None, folder: None, convertible });
         cx.notify();
     }
 
-    /// The card over an empty canvas while the open photo could not be decoded.
+    /// The card over the canvas while the open photo cannot be shown: a decode's failure over the emptied canvas, or
+    /// an original out of reach over its picture, its cause, what to do and the two ways out.
     pub fn failure_card(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let (_, words, convertible) = self.converting.failure.as_ref()?;
-        let convert = convertible.then(|| ds::key("dng-convert", tr("Convert to DNG")).on_click(cx.listener(|this, _e, _w, cx| this.dng_offered(cx))));
-        let card = div().flex().flex_col().items_center().gap(px(theme::SPACE_SM)).child(ds::note(words.clone(), true)).children(convert);
-        Some(div().absolute().inset_0().flex().items_center().justify_center().child(card).into_any_element())
+        let f = self.converting.failure.as_ref()?;
+        let Some(detail) = f.detail.clone() else {
+            let convert = f.convertible.then(|| ds::key("dng-convert", tr("Convert to DNG")).on_click(cx.listener(|this, _e, _w, cx| this.dng_offered(cx))));
+            let card = div().flex().flex_col().items_center().gap(px(theme::SPACE_SM)).child(ds::note(f.title.clone(), true)).children(convert);
+            return Some(div().absolute().inset_0().flex().items_center().justify_center().child(card).into_any_element());
+        };
+        let folder = f.folder.clone().map(|at| ds::key("absent-folder", tr("Show the Folder")).on_click(move |_e, _w, _cx| oni_engine::system::show_folder(Path::new(&at))));
+        let back = ds::key("absent-back", tr("Back to the Gallery")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx)));
+        let keys = div().flex().justify_end().gap(px(theme::SPACE_SM)).children(folder).child(back);
+        let card = div().w(px(theme::NOTICE_WIDTH)).flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).rounded(theme::radius_card());
+        let card = card.bg(theme::c(theme::PANEL)).border_1().border_color(theme::c(theme::SEPARATOR)).child(ds::heading(f.title.clone())).child(ds::note(detail, false)).child(keys);
+        Some(div().absolute().inset_0().flex().justify_center().pt(px(theme::SPACE_LG * 4.0)).child(card).into_any_element())
     }
 
     /// The failed photo's key: the listed High Efficiency NEFs converted at once, or the converter offered first.

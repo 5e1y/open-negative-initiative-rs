@@ -56,7 +56,7 @@ impl Studio {
             "unprepared": self.unprepared,
             "medals": medals,
             "filter": self.filter.map(|m| format!("{m:?}")),
-            "failure": self.converting.failure.as_ref().map(|f| f.0.clone()),
+            "failure": self.converting.failure.as_ref().map(|f| f.path.clone()),
             "project": self.projects.showing.is_some(),
             "popup": self.popup.as_ref().map(crate::popup::Popup::labels),
             "projects": self.projects.file.projects.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
@@ -95,6 +95,7 @@ impl Studio {
         state["geometry"] = json!(self.settings().geometry);
         state["corrections"] = json!(self.settings().corrections.len());
         state["invite"] = json!(self.invite_shown());
+        state["failure_says"] = json!(self.converting.failure.as_ref().map(|f| (f.title.clone(), f.detail.clone())));
         state["spans"] = json!(self.together_spans());
         state["stocks"] = json!({"chosen": self.prepare.stock, "open": self.listing, "first": self.stock_search.as_ref().and_then(|s| s.first.get())});
         state["panel"] = json!(oni_params::all().iter().filter(|p| (p.shown)(self.settings(), self.prefs)).map(|p| p.id).collect::<Vec<_>>());

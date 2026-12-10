@@ -149,6 +149,7 @@ mod sliding;
 #[cfg(target_os = "macos")]
 mod steps;
 mod stock_search;
+mod absent;
 #[cfg(target_os = "macos")]
 mod studio;
 #[cfg(target_os = "macos")]

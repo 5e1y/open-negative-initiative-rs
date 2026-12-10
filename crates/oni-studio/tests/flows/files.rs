@@ -2,7 +2,7 @@
 //! roll, a Swift roll opened and left keeps what each file says, a newer one is never rewritten, and a sidecar whose
 //! original is gone stays as it is.
 
-use crate::common::{self, Root};
+use crate::common::{self, Root, number};
 
 const OLD: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../oni-settings/tests/corpus/21-rust/002-DSC_6438.NEF.json");
 
@@ -109,4 +109,34 @@ fn a_swift_roll_opened_and_left_moves_no_setting_label_or_date() {
     }
     common::run(&root, &["wait 1500", "edit", "until shown 20000", "set lighting.exposure 0.8", "wait 800", "back", "wait 1500"], &[]);
     assert!(said(&before[0]) != said(&std::fs::read(&sidecars[0]).unwrap()), "twin: a move on the photo is an edit the comparison sees");
+}
+
+#[test]
+fn a_photo_whose_original_is_gone_says_why_before_any_decode_and_takes_no_hand() {
+    let root = Root::new("original-gone");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    // B.tif leaves once the gallery has listed it, as a move in the Finder would take it.
+    let (flag, gone) = (root.state_file("listed"), frames[1].clone());
+    let mover = std::thread::spawn(move || {
+        for _ in 0..400 {
+            if flag.exists() {
+                return std::fs::remove_file(&gone).is_ok();
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        false
+    });
+    let steps = [
+        "wait 2000", "state listed", "wait 500", "select 1", "edit", "wait 2500", "state gone", "set lighting.exposure 0.5", "wait 600",
+        "state refused", "back", "wait 800", "select 0", "edit", "until shown 4000", "state there",
+    ];
+    common::run(&root, &steps, &[]);
+    assert!(mover.join().unwrap(), "B.tif moved away");
+
+    let gone = root.state("gone");
+    assert_eq!(gone["failure_says"][0], "“B.tif” cannot be found", "{gone}");
+    assert!(gone["failure_says"][1].as_str().is_some_and(|d| d.contains("moved or deleted")), "{}", gone["failure_says"]);
+    assert_eq!(number(&root.state("refused")["values"]["lighting.exposure"]), 0.0, "its sliders take no hand");
+    let there = root.state("there");
+    assert!(there["failure"].is_null() && there["failure_says"].is_null(), "twin: a photo there says nothing: {there}");
 }
