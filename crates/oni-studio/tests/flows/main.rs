@@ -15,6 +15,7 @@ mod kit;
 mod organising;
 mod overlays;
 mod preparing;
+mod projects;
 mod quitting;
 mod selection;
 mod tools;

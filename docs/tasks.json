@@ -18036,5 +18036,12 @@
     "status": "done",
     "title": "Studio: the release build, its script and its notes; tabs sunk as tracks, long fields end on an ellipsis",
     "detail": "`scripts/release-build <version> --studio` builds, stamps and strips the GPUI studio as it does the Slint app, for Apple silicon and Intel: 117 MB stripped, no folder or account of the building machine left in it, a session from opening to editing and back in 8 s at 607 MB at most, the Intel build opening a photo under Rosetta. CLAUDE.md names the studio, its flows, its scripted runs and `scripts/studio-latency`, and its design system's place; `docs/research/performance.md` gains the studio's measures (section 18). Tabs lie in a hollow sunk as a slider's track is, its edge dark, a shade under its top and its lower lip lit, matching the Slint app to a level. A line field out of focus ends a text wider than itself on an ellipsis, the whole kept for the caret a press places; a field that carries a menu's chevron (Camera Body, Lens, the export's Camera, Lens, Film stock and ISO) keeps its text clear of it, both chevrons now at the same place."
+  },
+  {
+    "id": 5503,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: projects across two rolls, a member beyond the folder undone, a project made and named as one step",
+    "detail": "Ported from the Slint window checks project_walk and project_steps: a project made of two photos of the first roll and one of a roll beside it shows them in its own order, the arrows cross from one roll into the other, Return opens the photo ringed as the project's second of three and → in the editor walks to the project's next in the other roll; a photo of the other roll taken out of the project comes back on ⌘Z at once, the file holding it again; a project made and named is one step, ⌘Z taking it away and never the project before, ⌘⇧Z bringing it back under its name. Each carries its twin. The project flows move to their own file (`tests/flows/projects.rs`), so no file passes 400 lines."
   }
 ]
