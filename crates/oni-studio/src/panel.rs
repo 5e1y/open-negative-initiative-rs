@@ -40,6 +40,9 @@ impl Studio {
         if self.tab == Tab::Roll {
             list = list.child(self.levels_block(cx));
         }
+        if self.tab == Tab::Colour {
+            list = list.children(self.editor_blocks(cx));
+        }
         let mut root = div()
             .id("panel")
             .relative()
@@ -65,6 +68,7 @@ impl Studio {
                         if phase == DispatchPhase::Bubble {
                             let _ = e.update(cx, |this, cx| match ev.pressed_button {
                                 _ if this.drag.is_none() => {}
+                                Some(MouseButton::Left) if this.editor_drag(ev.position, cx) => {}
                                 Some(MouseButton::Left) => this.drag_to(ev.position.x, cx),
                                 _ => this.release(cx),
                             });

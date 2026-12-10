@@ -84,6 +84,12 @@ pub enum Step {
     Value(String, String),
     /// A Per-Channel Levels handle of a channel laid at a share of its track, or at its rest.
     Levels(usize, String, Option<f32>),
+    /// A press on a Curves tab's plot at a share across and up, adding a point or taking the one there.
+    Curve(usize, f64, f64),
+    /// A saturation point raised to a share of its plot.
+    Saturation(usize, f64),
+    /// A Colour Mixer band's hue, saturation or luminance laid at a share of its slider.
+    Mixer(usize, usize, f32),
     FocusInfo(String),
     Stroke(String),
     /// A press dragged from one probed element to another and released there.
@@ -217,6 +223,9 @@ fn read(text: &str) -> Option<Step> {
         ["hover", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Hover(name.to_string(), at)),
         ["export-set", name, value @ ..] => Some(Step::ExportSet(name.to_string(), value.join(" "))),
         ["stroke", key] => Some(Step::Stroke(key.to_string())),
+        ["curve", tab, x, y] => Some(Step::Curve(tab.parse().ok()?, x.parse().ok()?, y.parse().ok()?)),
+        ["saturation", index, y] => Some(Step::Saturation(index.parse().ok()?, y.parse().ok()?)),
+        ["mixer", band, field, at] => Some(Step::Mixer(band.parse().ok()?, field.parse().ok()?, at.parse().ok()?)),
         ["levels", tab, grip, at] => tab.parse().ok().map(|t| Step::Levels(t, grip.to_string(), at.parse().ok())),
         ["value", id, text @ ..] => Some(Step::Value(id.to_string(), text.join(" "))),
         ["info", which, text @ ..] => Some(Step::Info(which.to_string(), text.join(" "))),

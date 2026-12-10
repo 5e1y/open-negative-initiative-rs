@@ -3,8 +3,10 @@
 
 pub mod automation;
 pub mod control;
+pub mod curves;
 pub mod formula;
 pub mod levels;
+pub mod mixer;
 pub mod mode;
 pub mod readout;
 mod registry;

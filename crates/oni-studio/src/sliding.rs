@@ -154,6 +154,7 @@ impl Studio {
         self.dial = None;
         if self.drag.take().is_some_and(|id| oni_params::get(id).is_none()) {
             self.levels_release();
+            self.editors_release();
             return cx.notify();
         }
         self.store.release();

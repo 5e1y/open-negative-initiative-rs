@@ -18428,5 +18428,12 @@
     "status": "done",
     "title": "Studio: a scripted run shows no icon in the Dock",
     "detail": "A run driven by ONI_STUDIO_STEPS takes the accessory activation policy, so the flows' dozen launches at once leave the Dock and the person's work alone; the person's own launch is unchanged."
+  },
+  {
+    "id": 5559,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: Curves, Colour Mixer and Saturation Curve at the Colour tab's end",
+    "detail": "The three drawn editors the app had, each opening folded, the mixer and the saturation left out on a monochrome photo. Curves: RGB, Luma, R, G and B tabs, the hand's dot on each curve off its diagonal, a square plot over the output's histogram; a press takes the point within 14 points or adds one, a drag moves it held by its neighbours, a double click removes an inner point. Colour Mixer: the wheel of eight bands, a point's angle its hue, its radius its saturation, a second point on its spoke its luminance, grabbed where it is and never jumped to, a double click resting that point's own axes; a swatch tab per band and its hue, saturation and luminance on sliders with ± keys. Saturation Curve: five points over the output's histogram laid on linear light, a press taking the point under it or the closest along the light, a double click laying it neutral from before its first press. Each block's Reset lays its rest; every gesture is one step of the history (`oni_params::curves`, `oni_params::mixer`, unit tests with twins). Flow: a real drag adds and moves a curve's point, a drag on the wheel strengthens yellow along its spoke, scripted hands lay red's curve, purple's luminance and a saturation point (twins: what no hand touched stays at rest)."
   }
 ]

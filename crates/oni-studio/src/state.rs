@@ -96,6 +96,8 @@ impl Studio {
         state["project_tree"] = json!(self.tree_rows());
         state["geometry"] = json!(self.settings().geometry);
         state["corrections"] = json!(self.settings().corrections.len());
+        let s = self.settings();
+        state["editors"] = json!({ "curves": s.manual_curves, "saturation": s.saturation.points, "mixer": s.spectrogram, "band": self.editors.band });
         state["fitted"] = json!(self.viewport.scale.is_none());
         state["close_asked"] = json!(self.close_asked);
         state["invite"] = json!(self.invite_shown());

@@ -177,6 +177,9 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Dng(verb) => drop(studio.update(cx, |s, cx| s.dng_step(&verb, cx))),
             Step::State(file) => drop(studio.update(cx, |s, cx| s.write_state(&file, cx))),
             Step::Levels(tab, grip, at) => drop(studio.update(cx, |s, cx| s.levels_step(tab, &grip, at, cx))),
+            Step::Curve(tab, x, y) => drop(studio.update(cx, |s, cx| s.curve_step(tab, x, y, cx))),
+            Step::Saturation(index, y) => drop(studio.update(cx, |s, cx| s.saturation_step(index, y, cx))),
+            Step::Mixer(band, field, at) => drop(studio.update(cx, |s, cx| s.mixer_step(band, field, at, cx))),
             Step::Value(id, text) => cx.update(|cx| {
                 let Some(w) = cx.windows().first().copied() else { return };
                 let _ = w.update(cx, |_, window, cx| studio.update(cx, |s, cx| s.value_step(&id, &text, window, cx)));

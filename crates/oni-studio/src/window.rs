@@ -38,6 +38,7 @@ impl Render for Studio {
         self.lay_menus(cx);
         self.lay_columns(window, cx);
         self.lay_export(window, cx);
+        self.editors_fed(cx);
         self.sheet.spans = self.together_spans();
         let exporting = self.export_sheet.open;
         let body = match (exporting, self.editing) {
@@ -222,6 +223,7 @@ pub fn run() {
                                 }
                                 let Ok(h) = shown.update(cx, |c, cx| c.landed(l, cx)) else { break };
                                 if let Some(h) = h {
+                                    let _ = failed.update(cx, |s, cx| s.editors_counted(h.clone(), cx));
                                     let _ = counted.update(cx, |v, cx| v.counted(h, cx));
                                 }
                             }
@@ -292,6 +294,7 @@ pub fn run() {
                     typing: None,
                     details: crate::details_band::DetailsBand::default(),
                     levels: crate::levels_block::LevelsState::new(cx),
+                    editors: crate::editors::EditorsState::new(cx),
                     chosen: Vec::new(),
                     menus_laid: None,
                     year_last: Default::default(),

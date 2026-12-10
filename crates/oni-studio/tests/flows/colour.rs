@@ -255,3 +255,61 @@ fn a_kept_balance_lands_without_a_reading_and_a_tool_is_read_once_left() {
     assert_eq!(readings("left-again"), readings("left"), "twin: in and out with no input reads nothing");
     assert!(common::sidecar(&frames[0]).balance_filters.is_some(), "the presses laid a balance");
 }
+
+#[test]
+fn the_curves_the_mixer_and_the_saturation_take_the_hand_and_write_their_points() {
+    use oni_settings::spectrogram::Band;
+    let root = Root::new("editors");
+    let photo = warm(&root);
+    let steps = [
+        "wait 1500",
+        "prepare digital",
+        "wait 300",
+        "prepare digital",
+        "until prepared 20000",
+        "edit",
+        "until shown 20000",
+        "tab colour",
+        "fold Film",
+        "fold Colour",
+        "fold Lighting",
+        "fold Tone",
+        "fold Effects",
+        "fold ICC Profile Correction",
+        "fold Curves",
+        "wait 1500",
+        "drag-on plot:curves 0.5 0.5 0.6 0.3",
+        "wait 300",
+        "curve 2 0.25 0.6",
+        "wait 300",
+        "fold Curves",
+        "fold Colour Mixer",
+        "wait 1500",
+        "drag-on plot:wheel 0.6255 0.2828 0.6757 0.1959",
+        "wait 300",
+        "mixer 6 2 0.75",
+        "wait 600",
+        "fold Colour Mixer",
+        "fold Saturation Curve",
+        "wait 1500",
+        "saturation 2 0.8",
+        "wait 600",
+        "state laid",
+        "back",
+        "wait 600",
+    ];
+    common::run(&root, &steps, &[]);
+    let kept = common::sidecar(&photo);
+    let linked = &kept.manual_curves.linked.points;
+    assert_eq!(linked.len(), 3, "the hand's press added a point: {linked:?}");
+    assert!((linked[1].x - 0.6).abs() < 0.01 && (linked[1].y - 0.7).abs() < 0.01, "and dragged it where it let go: {linked:?}");
+    let red = &kept.manual_curves.red.points;
+    assert!(red.len() == 3 && (red[1].x - 0.25).abs() < 1e-6 && (red[1].y - 0.6).abs() < 1e-6, "{red:?}");
+    let (hue, saturation, _) = kept.spectrogram.band(Band::Yellow);
+    assert!(saturation > 0.2 && hue.abs() < 1.0, "the wheel's drag strengthens yellow along its spoke: {hue} {saturation}");
+    assert!((kept.spectrogram.band(Band::Purple).2 - 0.5).abs() < 1e-5, "purple's luminance lies where its slider was laid");
+    assert!((kept.saturation.points[2].y - 0.8).abs() < 1e-6, "{:?}", kept.saturation.points);
+    // Twins: what no hand touched stays at rest.
+    assert!(kept.manual_curves.green.is_neutral() && kept.spectrogram.band(Band::Red) == (0.0, 0.0, 0.0));
+    assert_eq!(kept.saturation.points[0].y, 0.5);
+}

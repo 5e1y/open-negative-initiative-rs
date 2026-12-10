@@ -191,11 +191,11 @@ msgstr "Frío"
 msgid "Warm"
 msgstr "Cálido"
 
-#: crates/oni-engine/src/fields/readout.rs crates/oni-params/src/readout.rs
+#: crates/oni-engine/src/fields/readout.rs crates/oni-params/src/mixer.rs crates/oni-params/src/readout.rs
 msgid "Green"
 msgstr "Verde"
 
-#: crates/oni-engine/src/fields/readout.rs crates/oni-params/src/readout.rs
+#: crates/oni-engine/src/fields/readout.rs crates/oni-params/src/mixer.rs crates/oni-params/src/readout.rs
 msgid "Magenta"
 msgstr "Magenta"
 
@@ -251,11 +251,11 @@ msgstr "Radio"
 msgid "Halo suppression"
 msgstr "Supresión de halos"
 
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
+#: crates/oni-engine/src/fields.rs crates/oni-params/src/mixer.rs crates/oni-params/src/registry/colour.rs
 msgid "Red"
 msgstr "Rojo"
 
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
+#: crates/oni-engine/src/fields.rs crates/oni-params/src/mixer.rs crates/oni-params/src/registry/colour.rs
 msgid "Blue"
 msgstr "Azul"
 
@@ -1425,7 +1425,7 @@ msgstr "Color"
 msgid "Colour (Temperature, Tint)"
 msgstr "Color (Temperatura, Matiz)"
 
-#: crates/oni-core/src/preset_parameters.rs
+#: crates/oni-core/src/preset_parameters.rs crates/oni-params/src/mixer.rs
 msgid "Saturation"
 msgstr "Saturación"
 
@@ -1449,7 +1449,7 @@ msgstr "Chrome"
 msgid "Paper Correction"
 msgstr "Corrección de papel"
 
-#: crates/oni-core/src/preset_parameters.rs
+#: crates/oni-core/src/preset_parameters.rs crates/oni-studio/src/editors.rs
 msgid "Curves"
 msgstr "Curvas"
 
@@ -1457,11 +1457,11 @@ msgstr "Curvas"
 msgid "Highlight Detail"
 msgstr "Detalle en las luces"
 
-#: crates/oni-core/src/preset_parameters.rs
+#: crates/oni-core/src/preset_parameters.rs crates/oni-studio/src/editors.rs
 msgid "Colour Mixer"
 msgstr "Mezcla de color"
 
-#: crates/oni-core/src/preset_parameters.rs
+#: crates/oni-core/src/preset_parameters.rs crates/oni-studio/src/editors.rs
 msgid "Saturation Curve"
 msgstr "Curva de saturación"
 
@@ -2005,6 +2005,26 @@ msgstr "Un archivo que ONI no exportó ya tiene ese nombre, quizá un original: 
 msgid "Auto"
 msgstr "Auto"
 
+#: crates/oni-params/src/curves.rs
+msgid "RGB"
+msgstr "RGB"
+
+#: crates/oni-params/src/curves.rs
+msgid "Luma"
+msgstr "Luma"
+
+#: crates/oni-params/src/curves.rs crates/oni-studio/src/channel_tabs.rs crates/oni-studio/src/levels_block.rs
+msgid "R"
+msgstr "R"
+
+#: crates/oni-params/src/curves.rs crates/oni-studio/src/channel_tabs.rs crates/oni-studio/src/levels_block.rs
+msgid "G"
+msgstr "G"
+
+#: crates/oni-params/src/curves.rs crates/oni-studio/src/channel_tabs.rs crates/oni-studio/src/levels_block.rs
+msgid "B"
+msgstr "B"
+
 #: crates/oni-params/src/levels.rs
 msgid "Black"
 msgstr "Negro"
@@ -2040,6 +2060,30 @@ msgstr "Más ajustes de color"
 #: crates/oni-params/src/lib.rs crates/oni-params/src/registry/roll.rs
 msgid "Filtration"
 msgstr "Filtrado"
+
+#: crates/oni-params/src/mixer.rs
+msgid "Orange"
+msgstr "Naranja"
+
+#: crates/oni-params/src/mixer.rs
+msgid "Yellow"
+msgstr "Amarillo"
+
+#: crates/oni-params/src/mixer.rs
+msgid "Aqua"
+msgstr "Aguamarina"
+
+#: crates/oni-params/src/mixer.rs
+msgid "Purple"
+msgstr "Morado"
+
+#: crates/oni-params/src/mixer.rs
+msgid "Hue"
+msgstr "Tono"
+
+#: crates/oni-params/src/mixer.rs
+msgid "Luminance"
+msgstr "Luminancia"
 
 #: crates/oni-params/src/mode/crop.rs
 msgid "Free"
@@ -2349,7 +2393,7 @@ msgstr "Pegar todo"
 msgid "ADD FOLDER…"
 msgstr "AÑADIR CARPETA…"
 
-#: crates/oni-studio/src/bar.rs crates/oni-studio/src/crop_board.rs crates/oni-studio/src/levels_block.rs crates/oni-studio/src/roll_blocks.rs
+#: crates/oni-studio/src/bar.rs crates/oni-studio/src/crop_board.rs crates/oni-studio/src/curves_block.rs crates/oni-studio/src/levels_block.rs crates/oni-studio/src/mixer_block.rs crates/oni-studio/src/roll_blocks.rs
 msgid "Reset"
 msgstr "Restablecer"
 
@@ -2482,18 +2526,6 @@ msgstr[1] "{n} fotos"
 #: crates/oni-studio/src/card.rs
 msgid "{n} selected"
 msgstr "{n} seleccionada"
-
-#: crates/oni-studio/src/channel_tabs.rs crates/oni-studio/src/levels_block.rs
-msgid "R"
-msgstr "R"
-
-#: crates/oni-studio/src/channel_tabs.rs crates/oni-studio/src/levels_block.rs
-msgid "G"
-msgstr "G"
-
-#: crates/oni-studio/src/channel_tabs.rs crates/oni-studio/src/levels_block.rs
-msgid "B"
-msgstr "B"
 
 #: crates/oni-studio/src/converting.rs
 msgid "Convert to DNG"
