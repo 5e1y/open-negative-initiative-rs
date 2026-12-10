@@ -82,6 +82,20 @@ fn a_newer_sidecar_is_neither_trashed_nor_pasted_over() {
     assert!((common::kept(&frames[2], "lighting.exposure") - 0.6).abs() < 1e-6, "twin: the paste reached the roll's other photo");
 }
 
+#[test]
+fn a_newer_build_s_photo_opens_read_only_and_says_so() {
+    let root = Root::new("read-only");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let newer = root.scans().join("A.tif.json");
+    let mut json: serde_json::Value = serde_json::from_slice(&std::fs::read(&newer).unwrap()).unwrap();
+    json["version"] = (oni_settings::document::VERSION + 1).into();
+    std::fs::write(&newer, serde_json::to_vec_pretty(&json).unwrap()).unwrap();
+    let steps = ["wait 1500", "select 0", "edit", "until shown 20000", "state newer", "walk 1", "until shown 20000", "wait 300", "state current"];
+    common::run(&root, &steps, &[]);
+    assert_eq!(root.state("newer")["read_only"], true, "a newer build's photo is said read-only\n{}", root.said());
+    assert_eq!(root.state("current")["read_only"], false, "twin: a photo of this build's format is not");
+}
+
 /// What a sidecar's bytes say, of whatever format: its settings, its label and its import date.
 fn said(bytes: &[u8]) -> Option<(oni_settings::PipelineSettings, oni_settings::Medal, Option<oni_settings::Date>)> {
     let (c, _) = oni_settings::migrate::reading(bytes, &oni_settings::migrate::Facts::bare(false), true).ok()?;

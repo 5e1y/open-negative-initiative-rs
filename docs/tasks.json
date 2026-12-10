@@ -18484,5 +18484,12 @@
     "status": "done",
     "title": "Studio: the project's column and the ONI Trash's column",
     "detail": "Beside a project's photos the column shows the app's project info: its name to retype, its first three photos stacked (the first on top), the films its photos were shot on counted by photo (none said), and its description, a field of four rows saved with the project as it is left. Beside the ONI Trash: its name, its count, what it is, and Restore on the photos picked. The projects' file guard and save are one helper each, shared with every regroup. Flows: a project of A and C counts Portra 160 once and keeps 'By the sea' in its file (twin: empty before); the trash's Restore puts A back (twin: trashed first)."
+  },
+  {
+    "id": 5567,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the read-only badge",
+    "detail": "A photo whose sidecar this build may not rewrite (a newer build's, or an earlier format it could not bring) opens with the app's warning badge at the canvas's top centre: Read-only: settings will not be saved. The state file says it. Flow: a newer build's photo is said read-only; twin: the next photo, of this build's format, is not."
   }
 ]

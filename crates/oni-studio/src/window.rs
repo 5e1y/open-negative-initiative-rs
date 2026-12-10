@@ -91,6 +91,7 @@ impl Studio {
             .children(self.loupe(cx))
             .children(self.sheet_view())
             .children(self.failure_card(cx))
+            .children(self.read_only_badge())
             .on_hover(cx.listener(|this, over: &bool, _w, cx| {
                 if !*over {
                     this.pointer = None;

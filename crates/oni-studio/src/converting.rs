@@ -111,6 +111,17 @@ impl Studio {
         Some(div().absolute().inset_0().flex().justify_center().pt(px(theme::SPACE_LG * 4.0)).child(card).into_any_element())
     }
 
+    /// The open photo's settings will not be kept, said at the canvas's top centre: its sidecar is a newer build's, or
+    /// of an earlier format that could not be brought to this one.
+    pub fn read_only_badge(&self) -> Option<AnyElement> {
+        (self.editing && self.store.path().is_some() && !self.store.writable()).then(|| {
+            let badge = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).rounded(theme::radius_badge()).bg(theme::c(theme::PANEL));
+            let badge = badge.border_1().border_color(theme::c(theme::WARNING)).text_size(px(theme::LABEL_SIZE)).text_color(theme::c(theme::WARNING));
+            let badge = badge.child(tr("Read-only: settings will not be saved"));
+            div().absolute().top(px(theme::SPACE_SM)).left_0().right_0().flex().justify_center().child(badge).into_any_element()
+        })
+    }
+
     /// The failed photo's key: the listed High Efficiency NEFs converted at once, or the converter offered first.
     pub fn dng_offered(&mut self, cx: &mut Context<Self>) {
         let from = self.editing.then(|| self.path().to_string());

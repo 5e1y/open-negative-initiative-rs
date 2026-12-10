@@ -2552,6 +2552,10 @@ msgid "Back to the Gallery"
 msgstr "Volver a la galería"
 
 #: crates/oni-studio/src/converting.rs
+msgid "Read-only: settings will not be saved"
+msgstr "Solo lectura: los ajustes no se guardarán"
+
+#: crates/oni-studio/src/converting.rs
 msgid "Adobe DNG Converter, free from Adobe, converts them: ONI downloads it from Adobe (about 1.8 GB), then opens its installer."
 msgstr "Adobe DNG Converter, gratuito de Adobe, los convierte: ONI lo descarga de Adobe (unos 1,8 GB) y luego abre su instalador."
 
