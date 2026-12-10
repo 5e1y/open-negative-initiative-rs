@@ -240,9 +240,10 @@ impl Studio {
         cx.notify();
     }
 
-    /// The notice that passes, over the window's foot, the export's invitation beside it.
+    /// The notice that passes, over the window's foot, the export's invitation beside it; a name in it shown without
+    /// the marks that keep it out of the log.
     pub fn notice_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let words: SharedString = self.notice.clone()?.into();
+        let words: SharedString = oni_i18n::spoken(self.notice.as_deref()?).into();
         let card = div().flex().items_center().gap(px(theme::SPACE_MD)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).rounded(theme::radius_card());
         let card = card.bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SEPARATOR)).text_color(c(theme::TEXT)).child(words).children(self.invite_view(cx));
         Some(div().absolute().bottom(px(theme::SPACE_LG + theme::STATUS_HEIGHT)).left_0().right_0().flex().justify_center().child(card).into_any_element())

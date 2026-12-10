@@ -20,4 +20,5 @@ mod projects;
 mod quitting;
 mod selection;
 mod sliders;
+mod telling;
 mod tools;

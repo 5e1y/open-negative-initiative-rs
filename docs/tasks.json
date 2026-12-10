@@ -18085,5 +18085,19 @@
     "status": "done",
     "title": "Studio flows: a Swift roll opened and left, Lighting's Auto key, a correction through a mirror, the trash on the open photo",
     "detail": "Ported from the Slint window checks upgrade, auto_lighting, dedust_grid, dedust_turn and frame_owner: three format-19 sidecars of the corpus opened and left say the same settings, label and import date, a move on the photo being an edit the comparison sees; Lighting's Auto lays the frame's reading over a White point moved by hand, Exposure kept, one ⌘Z taking it back; two strokes laid, the photo mirrored, the first taken off, the second stays on the scan point it was laid on; the trash pressed on the open photo hands the editor to the next, the original left in place. Each carries its twin. The editor's hands have their own file (`tests/flows/sliders.rs`)."
+  },
+  {
+    "id": 5510,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: notices shown without their names' marks, a path not found said, an export folder made, a failed frame named",
+    "detail": "The bar drew a notice as stored, its names still wrapped in the isolates that keep them out of the log; it now shows it as the screen must (`oni_i18n::spoken`), and the scripts' state reads the same words. A folder opened that is not there said No Photo Recognised; it now says Not found and its path, a folder there holding no photo still saying the former. An export into a folder named but missing wrote nothing: the folder is now made first, as a save makes it, one that cannot be made saying why; a frame that fails is named in the notice, as the Slint app names it."
+  },
+  {
+    "id": 5511,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: refusals said, export folders made or locked",
+    "detail": "Ported from the Slint window checks told and export_flow: a path not found is said whole, an empty folder saying No Photo Recognised; a folder's name holding a slash is refused with its reason and makes no folder, a plain name renaming it; New Folder Inside a folder that cannot be written to says so and makes nothing, the folder writable again making it; an export makes the folder named but missing and writes both photos in it, and one into a locked folder fails naming its first frame, nothing landing there. Each carries its twin (`tests/flows/telling.rs`, `tests/flows/exporting.rs`)."
   }
 ]

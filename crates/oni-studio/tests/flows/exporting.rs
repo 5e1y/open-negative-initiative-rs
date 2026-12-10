@@ -133,3 +133,21 @@ fn the_gold_filter_then_select_all_exports_the_gold_photos_alone() {
     assert_eq!(stems, ["A", "C"], "the export writes the gold photos alone");
     assert_eq!(selected("all"), 4, "twin: the filter off, ⌘A picks every photo");
 }
+
+#[test]
+fn an_export_makes_a_folder_named_but_missing_and_a_folder_locked_fails_naming_its_frame() {
+    let root = Root::new("export-folders");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let (made, locked) = (root.scans().parent().unwrap().join("Out").join("Made"), root.scans().parent().unwrap().join("Locked"));
+    std::fs::create_dir(&locked).unwrap();
+    std::fs::set_permissions(&locked, std::os::unix::fs::PermissionsExt::from_mode(0o555)).unwrap();
+    let (into_made, into_locked) = (format!("export {}", made.display()), format!("export {}", locked.display()));
+    let steps = ["wait 2000", "select 0 1", &into_made, "wait 300", "until exported 30000", "wait 300", &into_locked, "wait 300", "until exported 30000", "wait 300", "state locked"];
+    common::run(&root, &steps, &[]);
+    std::fs::set_permissions(&locked, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+
+    assert_eq!(std::fs::read_dir(&made).map(|d| d.count()).unwrap_or_default(), 2, "the folder named is made and both photos written in it\n{}", root.said());
+    let notice = root.state("locked")["notice"].as_str().unwrap_or_default().to_string();
+    assert!(notice.starts_with("A.tif: "), "a folder that cannot be written fails, naming the frame: {notice}");
+    assert_eq!(std::fs::read_dir(&locked).unwrap().count(), 0, "twin: nothing lands in it");
+}

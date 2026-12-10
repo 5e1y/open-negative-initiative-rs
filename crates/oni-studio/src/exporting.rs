@@ -138,6 +138,12 @@ impl Studio {
     /// The files written off the interface thread on an engine apart from the canvas's, the bar counting them and saying
     /// how it ended; each file written is noted in the year's journal, as the app notes it.
     pub fn write_export(&mut self, b: Batch, destinations: Vec<PathBuf>, replacing: bool, cx: &mut Context<Self>) {
+        // The folder named is made, as a save makes it, so one typed or gone since is written into; one that cannot be
+        // made says why.
+        if let Some(Err(e)) = destinations.first().and_then(|d| d.parent()).map(std::fs::create_dir_all) {
+            self.notice = Some(format!("{}: {}", tr("Export Failed"), oni_export::Failure::Write(e.kind())));
+            return cx.notify();
+        }
         if self.on_contact_sheet() {
             return self.write_sheet(b, destinations, replacing, cx);
         }
@@ -190,7 +196,10 @@ impl Studio {
                         Err(end) => {
                             this.exporting = None;
                             match end {
-                                batch::End::Failed(_, e) => format!("{}: {e}", tr("Export Failed")),
+                                batch::End::Failed(i, e) => {
+                                    let name = targets[i].path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                                    format!("{}: {e}", oni_i18n::named(&name))
+                                }
                                 batch::End::Stopped => export::subtitle(&targets, false, written, Some(written)),
                                 batch::End::Done => tr("Done").to_string(),
                             }

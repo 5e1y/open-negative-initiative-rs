@@ -27,7 +27,8 @@ impl Studio {
         }
         let listed = crate::folder::photos(folder);
         if listed.is_empty() {
-            self.notice = Some(tr("No Photo Recognised").to_string());
+            let path = oni_i18n::named(&folder.to_string_lossy());
+            self.notice = Some(if folder.is_dir() { tr("No Photo Recognised").to_string() } else { oni_i18n::tr!("Not found: {path}", path = path) });
             return cx.notify();
         }
         self.back(cx);

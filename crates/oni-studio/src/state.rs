@@ -39,7 +39,7 @@ impl Studio {
             "photo": self.paths.get(self.index).map(|p| name(p)),
             "selected": self.selected,
             "tab": format!("{:?}", self.tab),
-            "notice": self.notice,
+            "notice": self.notice.as_deref().map(oni_i18n::spoken),
             "sheets": { "settings": self.settings_open, "export": self.export_sheet.open, "kit": self.kit.picking, "report": self.report_open() },
             "report_message": self.report_message(cx),
             "overlays": {
