@@ -158,6 +158,46 @@ fn photos_added_to_a_project_show_in_it_and_one_taken_out_leaves() {
 }
 
 #[test]
+fn a_project_opens_in_the_tree_onto_its_photos_and_one_picked_shows_in_the_gallery() {
+    let root = Root::new("project-tree");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = [
+        "wait 2000",
+        "select 0 1 2",
+        "project new",
+        "wait 600",
+        "project rename Trip",
+        "wait 400",
+        "state shut",
+        "project fold 0",
+        "wait 400",
+        "state open",
+        "project photo 0 1",
+        "wait 800",
+        "state picked",
+        "edit",
+        "until shown 8000",
+        "project photo 0 2",
+        "wait 1200",
+        "state beside",
+        "project fold 0",
+        "wait 400",
+        "state folded",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let tree = |n: &str| -> Vec<String> { root.state(n)["project_tree"].as_array().unwrap().iter().filter_map(|v| v.as_str().map(String::from)).collect() };
+    assert_eq!(tree("shut"), ["Trip"], "twin: a project shut lays its row alone");
+    assert_eq!(tree("open"), ["Trip", "A.tif", "B.tif", "C.tif"], "open, its photos under it in its order");
+    let picked = root.state("picked");
+    assert_eq!(picked["project"], true, "the photo's project shows in the gallery: {picked}");
+    assert_eq!(picked["index"], 1, "the photo picked is the one pressed: {picked}");
+    let beside = root.state("beside");
+    assert_eq!((beside["editing"].as_bool(), beside["index"].as_u64()), (Some(true), Some(2)), "beside a photo, the one pressed opens: {beside}");
+    assert_eq!(tree("folded"), ["Trip"], "folded again, its photos leave the tree");
+}
+
+#[test]
 fn a_contact_sheet_lays_the_selection_on_one_page() {
     let root = Root::new("contact");
     common::roll(&root, &["A.tif", "B.tif", "C.tif"]);

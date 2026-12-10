@@ -23,6 +23,8 @@ pub struct Projects {
     /// The library's column on its Projects tab.
     pub tab: bool,
     pub renaming: Option<(Id, Entity<Field>)>,
+    /// The projects the column's tree lays open onto their photos.
+    pub expanded: HashSet<Id>,
     /// The former projects' import the launch could not finish: their file is never written until it is.
     pub due: bool,
 }
@@ -97,9 +99,14 @@ impl Studio {
 
     /// A project's photos the gallery can show, in its order: each member's row, a trashed one left out.
     pub fn project_paths(&self, id: Id) -> Vec<String> {
+        self.project_entries(id).into_iter().map(|e| e.path).collect()
+    }
+
+    /// A project's photos in its order, those in the trash left out.
+    pub fn project_entries(&self, id: Id) -> Vec<Entry> {
         let Some(p) = self.projects.file.projects.iter().find(|p| p.id == id) else { return Vec::new() };
         let resolved = project::resolve(std::slice::from_ref(p), &self.reach());
-        resolved.into_iter().flatten().flatten().filter(|e| e.trashed_at.is_none()).map(|e| e.path.clone()).collect()
+        resolved.into_iter().flatten().flatten().filter(|e| e.trashed_at.is_none()).cloned().collect()
     }
 
     /// A gesture on the projects written at once, one step of the history where it moves members; a file a newer ONI
@@ -176,10 +183,11 @@ impl Studio {
         self.store.set_archive_paths(self.paths.clone());
         (self.index, self.selected, self.filter) = (0, BTreeSet::from([0]), None);
         (self.prepare, self.roll, self.trash_open) = (Default::default(), None, false);
-        self.tiles.clear();
+        self.drop_tiles(cx);
         self.unprepared = crate::preparing::unprepared(&self.paths);
         self.marks_read();
         self.paths.iter().for_each(|p| self.drawer.ask(p));
+        self.ask_tree_tiles();
         cx.notify();
     }
 

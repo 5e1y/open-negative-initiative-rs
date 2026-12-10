@@ -5,18 +5,18 @@ use crate::ds;
 use crate::icons::icon;
 use crate::studio::{self, Studio};
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, Div, FontWeight, MouseButton, MouseDownEvent, ObjectFit, SharedString, div, img, prelude::*};
+use gpui::{AnyElement, Context, Div, FontWeight, MouseButton, MouseDownEvent, ObjectFit, SharedString, Stateful, div, img, prelude::*};
 use crate::theme::px;
 use oni_i18n::tr;
 use oni_library::navigator::{LIBRARY_ROW, is_heading};
 use oni_library::paths;
 
 /// Each level of the tree steps its row this far right.
-const STEP: f32 = 16.0;
+pub(crate) const STEP: f32 = 16.0;
 /// The editor's folders over the film strip, the app's rest.
 const EDITOR_ROWS: f32 = 200.0;
 /// The column's room inside its edges.
-const INNER: f32 = theme::LIBRARY_WIDTH - 2.0 * theme::SPACE_MD;
+pub(crate) const INNER: f32 = theme::LIBRARY_WIDTH - 2.0 * theme::SPACE_MD;
 
 /// A row's ground: its fold's room, its glyph's slot and its words, lit while picked.
 pub(crate) fn row(id: SharedString, depth: usize, picked: bool) -> gpui::Stateful<Div> {
@@ -26,7 +26,7 @@ pub(crate) fn row(id: SharedString, depth: usize, picked: bool) -> gpui::Statefu
 }
 
 /// A row's glyph in its slot.
-fn glyph(name: &str) -> Div {
+pub(crate) fn glyph(name: &str) -> Div {
     div().w(px(22.0)).flex_none().flex().items_center().justify_center().child(icon(name, theme::ICON, theme::TEXT_SECONDARY))
 }
 
@@ -132,19 +132,22 @@ impl Studio {
         div().flex_1().min_h_0().flex().flex_col().child(head).child(list)
     }
 
-    /// One photo of the strip: its picture three by two, ringed while open, its place and name under it.
-    fn strip_cell(&self, i: usize, width: f32, cx: &Context<Self>) -> AnyElement {
-        let path = &self.paths[i];
-        let open = i == self.index;
+    /// A photo's tile in a list: its picture three by two, ringed while open, its number and name under it.
+    pub(crate) fn tile_cell(&self, id: SharedString, path: &str, width: f32, open: bool, number: usize) -> Stateful<Div> {
         let picture = div().relative().w(px(width)).h(px((width * 2.0 / 3.0).round())).rounded(theme::radius_card()).bg(c(theme::TILE)).overflow_hidden();
         let picture = picture.children(self.tiles.get(path).map(|t| img(t.clone()).size_full().object_fit(ObjectFit::Contain)));
         let picture = picture.when(open, |d| d.border_2().border_color(c(theme::SELECTED)));
         let full = studio::name_of(path).to_string();
         let stem = full.rsplit_once('.').map_or(full.as_str(), |(s, _)| s).to_string();
-        let name = div().text_color(c(if open { theme::TEXT } else { theme::TEXT_SECONDARY })).child(stem);
+        let name = div().min_w_0().overflow_hidden().text_ellipsis().text_color(c(if open { theme::TEXT } else { theme::TEXT_SECONDARY })).child(stem);
         let caption = div().h(px(14.0)).mt(px(theme::SPACE_XXS)).flex().justify_center().gap(px(theme::SPACE_XS)).text_size(px(theme::CAPTION_SIZE)).whitespace_nowrap();
-        let caption = caption.child(div().text_color(c(theme::TEXT_TERTIARY)).child((i + 1).to_string())).child(name);
-        let cell = div().id(SharedString::from(format!("strip-{i}"))).w(px(width)).flex().flex_col().cursor_pointer().child(picture).child(caption);
+        let caption = caption.child(div().flex_none().text_color(c(theme::TEXT_TERTIARY)).child(number.to_string())).child(name);
+        div().id(id).relative().w(px(width)).flex().flex_col().cursor_pointer().child(picture).child(caption)
+    }
+
+    /// One photo of the strip, a press walking to it.
+    fn strip_cell(&self, i: usize, width: f32, cx: &Context<Self>) -> AnyElement {
+        let cell = self.tile_cell(SharedString::from(format!("strip-{i}")), &self.paths[i], width, i == self.index, i + 1);
         cell.on_click(cx.listener(move |this, _e, _w, cx| {
             let shown = this.shown();
             let at = |k: usize| shown.iter().position(|&j| j == k);

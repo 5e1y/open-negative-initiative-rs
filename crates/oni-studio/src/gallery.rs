@@ -233,6 +233,13 @@ impl Studio {
         cx.notify();
     }
 
+    /// Every tile let go of, in GPUI's atlas too, which keeps a picture until told.
+    pub fn drop_tiles(&mut self, cx: &mut Context<Self>) {
+        for (_, tile) in self.tiles.drain() {
+            cx.drop_image(tile, None);
+        }
+    }
+
     /// A tile landed, shown.
     pub fn tile_landed(&mut self, (path, tile): Tile, cx: &mut Context<Self>) {
         // GPUI's atlas keeps a picture until it is let go.

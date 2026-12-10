@@ -39,8 +39,9 @@ impl Studio {
         self.store.set_archive_paths(self.paths.clone());
         (self.index, self.selected, self.filter) = (0, BTreeSet::from([0]), None);
         (self.prepare, self.roll, self.trash_open) = (Default::default(), None, false);
-        self.tiles.clear();
+        self.drop_tiles(cx);
         self.read_folder();
+        self.ask_tree_tiles();
         self.index_shown(cx);
         self.dng_folder_read(cx);
         cx.notify();

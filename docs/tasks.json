@@ -18022,5 +18022,12 @@
     "status": "done",
     "title": "Studio: the histogram traced off the interface thread, a slider's step reads no sidecar, latency recorded",
     "detail": "Profiled on a 120 Hz sweep at the screen's size (1728 × 1117 pt): the interface thread spent about 3 ms a histogram count tracing the plot, kept every replaced plot in GPUI's atlas (about 0.8 MB each, 30 a second while a slider moved), read the open photo's sidecar from disk at every step to refresh its medal, and read ONI_APPEARANCE from the environment for every colour. The plot is now traced on a background thread, one trace at most, the one shown kept until the next lands and then let go of in the atlas; the medal is read again only on Undo and Redo, the history being the only command that moves it; the environment is read once. ONI_STUDIO_RECORDS names a file the studio writes each step, render offered, render landed, canvas painted and window built into, which scripts/studio-latency reads: step to its frame p50 11.5 ms, p95 15.6 to 16.5 ms (19.5 before), the interface's own cost a frame p50 1.6 ms, p95 2.1 ms (6.2 before), on a loaded machine. At rest with warm caches the studio builds one frame in 10 s."
+  },
+  {
+    "id": 5501,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the projects tree opens onto its photos, and tiles let go of in the atlas",
+    "detail": "The library column's Projects tab lays each project as the archive's rows do (fold, sticky-note glyph, name, count), and an open project lays its photos a level down as tiles, one or two a row as the list's layout says, the list's medal filter kept, the photos picked ringed. A press on a photo shows its project in the gallery and picks it, a double press opens it, and beside a photo the one pressed opens in the editor, as the Slint app's tree does. A folder or a project shown now lets every tile go in GPUI's atlas, which kept each one until told. The strip and the tree share one tile cell. Scripted as `project fold <i>` and `project photo <i> <k>`, read back as the state's `project_tree`; a flow checks a shut project, its photos open in order, a photo picked in the gallery, one opened beside the editor and the fold closed again."
   }
 ]
