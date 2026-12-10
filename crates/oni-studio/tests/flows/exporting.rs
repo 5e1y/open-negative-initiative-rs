@@ -151,3 +151,28 @@ fn an_export_makes_a_folder_named_but_missing_and_a_folder_locked_fails_naming_i
     assert!(notice.starts_with("A.tif: "), "a folder that cannot be written fails, naming the frame: {notice}");
     assert_eq!(std::fs::read_dir(&locked).unwrap().count(), 0, "twin: nothing lands in it");
 }
+
+#[test]
+fn an_export_invites_to_share_until_its_don_t_show_again_and_settings_brings_it_back() {
+    let root = Root::new("export-invite");
+    common::roll(&root, &["A.tif"]);
+    let out = |n: &str| format!("export {}", root.scans().parent().unwrap().join(n).display());
+    let (one, two, three) = (out("One"), out("Two"), out("Three"));
+    let written = |into: &str| -> Vec<String> { [into, "wait 300", "until exported 30000", "wait 300"].map(String::from).to_vec() };
+    let mut steps: Vec<String> = ["wait 2000", "select 0"].map(String::from).to_vec();
+    steps.extend(written(&one));
+    steps.extend(["state invited", "click invite-hide 0.5 0.5", "wait 300", "state hidden"].map(String::from));
+    steps.extend(written(&two));
+    steps.extend(["state quiet", "setting invite 0"].map(String::from));
+    steps.extend(written(&three));
+    steps.push("state back".into());
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    let invite = |n: &str| root.state(n)["invite"] == true;
+    assert!(invite("invited"), "an export written invites to share");
+    assert!(!invite("hidden"), "Don't Show Again hides it at once");
+    assert_eq!(root.state("hidden")["selected"], serde_json::json!([0]), "a press on the card never reaches the gallery under it");
+    assert!(root.state("quiet")["notice"].is_string() && !invite("quiet"), "the next export tells its notice alone");
+    assert!(invite("back"), "Settings brings it back, the next export inviting again");
+    assert!(oni_engine::preferences::Preferences::load(&root.support()).export_invite(), "twin: the preference back on");
+}

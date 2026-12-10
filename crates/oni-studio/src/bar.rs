@@ -244,7 +244,8 @@ impl Studio {
     /// the marks that keep it out of the log.
     pub fn notice_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let words: SharedString = oni_i18n::spoken(self.notice.as_deref()?).into();
-        let card = div().flex().items_center().gap(px(theme::SPACE_MD)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).rounded(theme::radius_card());
+        // The card lies over the gallery: a press on it, its invitation's keys included, never reaches a tile below.
+        let card = div().occlude().flex().items_center().gap(px(theme::SPACE_MD)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).rounded(theme::radius_card());
         let card = card.bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SEPARATOR)).text_color(c(theme::TEXT)).child(words).children(self.invite_view(cx));
         Some(div().absolute().bottom(px(theme::SPACE_LG + theme::STATUS_HEIGHT)).left_0().right_0().flex().justify_center().child(card).into_any_element())
     }

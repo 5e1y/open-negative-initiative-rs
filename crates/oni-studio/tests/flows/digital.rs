@@ -119,3 +119,34 @@ fn a_digital_photo_opens_on_the_neutral_film_and_its_shooting_exposure_moves_the
     assert!(panel(&root), "the panel shows the shooting exposure");
     assert!(!panel(&negative), "twin: a negative shoots on no virtual film");
 }
+
+#[test]
+fn a_black_and_white_film_picked_hides_the_colour_tools_and_one_undo_takes_the_colour_film_back() {
+    let root = Root::new("bw-film");
+    let frames = digital_roll(&root, &["A.tif"]);
+    let steps = [
+        "wait 2000",
+        "prepare digital",
+        "wait 1500",
+        "edit",
+        "until shown 4000",
+        "wait 600",
+        "state colour",
+        "pick film.stock ilford-hp5-plus",
+        "wait 1500",
+        "state silver",
+        "keys cmd-z",
+        "wait 1500",
+        "state undone",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let shows = |n: &str, id: &str| root.state(n)["panel"].as_array().unwrap().iter().any(|p| p == id);
+    assert!(shows("colour", "colour.temperature"), "twin: the neutral film shows its colour");
+    assert!(!shows("silver", "colour.temperature") && !shows("silver", "colour.saturation"), "a black and white film shows no colour tool");
+    assert!(shows("silver", "lighting.exposure") && shows("silver", "film.grain"), "its Lighting and its film stay");
+    assert!(number(&root.state("silver")["renders"]) > number(&root.state("colour")["renders"]), "the film picked renders");
+    assert!(shows("undone", "colour.temperature"), "one undo shows the colour again");
+    let film = common::sidecar(&frames[0]).film().expect("a film");
+    assert_eq!(film.stock, oni_settings::VirtualStock::NEUTRAL, "and takes the colour film back");
+}

@@ -26,9 +26,15 @@ impl Studio {
         }
     }
 
+    /// Whether the invitation shows: beside the notice it was laid by, until another replaces it.
+    pub fn invite_shown(&self) -> bool {
+        let under = &self.export_sheet.invite.under;
+        under.is_some() && *under == self.notice
+    }
+
     pub fn invite_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let invite = &self.export_sheet.invite;
-        if invite.under.is_none() || invite.under != self.notice {
+        if !self.invite_shown() {
             return None;
         }
         let line = tr("Post your photos on Instagram with {}, we'd love to see them.").replace("{}", MADE_WITH);

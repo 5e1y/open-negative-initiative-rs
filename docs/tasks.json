@@ -18127,5 +18127,19 @@
     "status": "done",
     "title": "Studio flows: the neutral film, Secret Sauce, a channel's points",
     "detail": "Ported from the Slint window checks virtual_film, shoulder and channel_points: a digital photo opens on the neutral film, its shooting exposure moving the film alone and rendering again, a negative showing none; Secret Sauce takes a number typed whole, one past its track on its end, Lighting's reset laying none; a channel's slider moves its own value alone and the render with it, More Colour Settings' reset clearing it, a black and white photo showing no colour tool while it keeps Lighting and its vignette. The state names the parameters the panel shows (`panel`). Each carries its twin."
+  },
+  {
+    "id": 5516,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a press on the notice card never reaches the gallery under it",
+    "detail": "The notice card lies over the gallery; a press on it, the invitation's Don't Show Again included, also reached the gallery below, which took it as a press on its ground and emptied the selection, so the next export wrote nothing. The card now occludes what lies under it."
+  },
+  {
+    "id": 5517,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: the export's invitation, a black and white film picked",
+    "detail": "Ported from the Slint window checks export_invite and bw_film: an export written invites to share, Don't Show Again hides it at once and the selection stays, the next export telling its notice alone, Settings bringing it back for the export after; a black and white film picked on a digital photo hides the colour tools, keeps Lighting and the film, renders, and one undo takes the colour film back. The state says whether the invitation shows (`invite`). Each carries its twin."
   }
 ]
