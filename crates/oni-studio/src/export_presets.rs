@@ -109,8 +109,8 @@ impl Studio {
             None => (tr("Save as Preset"), tr("Save"), oni_i18n::tr!("Keeps every export setting as it stands: {summary}.", summary = kept::summary(&s))),
         };
         let typed = self.preset_name(cx).is_some();
-        let cancel = ds::cap("naming-cancel", None, tr("Cancel"), false, true).on_click(cx.listener(|this, _e, _w, cx| this.close_naming(cx)));
-        let commit = ds::cap("naming-commit", None, commit, true, typed).on_click(cx.listener(|this, _e, _w, cx| this.preset_named(cx)));
+        let cancel = ds::cap("naming-cancel", None, tr("Cancel"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.close_naming(cx)));
+        let commit = ds::cap("naming-commit", None, commit, theme::ACCENT, typed).on_click(cx.listener(|this, _e, _w, cx| this.preset_named(cx)));
         let head = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(title);
         let name = div().flex().flex_col().gap(px(theme::SPACE_XS)).child(ds::caption(tr("Preset name"))).child(field);
         let foot = div().flex().justify_end().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).child(cancel).child(commit);

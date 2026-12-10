@@ -63,7 +63,7 @@ impl Studio {
     pub fn own_block(&self, name: &'static str, end: Option<Stateful<Div>>, body: impl IntoElement, cx: &Context<Self>) -> AnyElement {
         let open = !self.block_folded(name);
         let help = crate::helps::note(name).map(|n| ds::help_mark(format!("help-{name}"), n.into()));
-        let head = ds::section_head(format!("block-{name}"), tr(name), open).children(help).child(div().flex_1()).children(end);
+        let head = ds::section_head(format!("block-{name}"), tr(name), Some(open)).children(help).child(div().flex_1()).children(end);
         let head = head.on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
         let block = div().flex().flex_col().p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head);
         block.when(open, |d| d.child(div().pt(px(theme::SPACE_SM)).child(body))).into_any_element()

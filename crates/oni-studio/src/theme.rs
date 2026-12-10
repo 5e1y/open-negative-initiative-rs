@@ -91,6 +91,9 @@ pub const ACCENT: u32 = 0x0a84ffff;
 /// A field's selected text, behind it.
 pub const SELECTION: u32 = 0x0a84ff59;
 pub const WARNING: u32 = 0xff9f0aff;
+/// The face of the step the rest of a view waits on, the warning's orange, its legend dark.
+pub const AWAITED: u32 = WARNING;
+pub const ON_AWAITED: u32 = 0x000000d8;
 /// The De-dust brush along a stroke under way.
 pub const BRUSH_FILL: u32 = 0xffffff40;
 /// Over the photo outside a crop's frame, its border and its thirds while held.
@@ -194,6 +197,8 @@ pub const RAISE_EDGE: u32 = 0xffffff14;
 pub const PILL: u32 = 0x323232ff;
 /// What cannot act keeps its face and fades its ink; a tab not taken fades less.
 pub const DISABLED: f32 = 0.36;
+/// A block the photo's awaited step holds back: shown, out of reach.
+pub const LOCKED: f32 = 0.35;
 pub const IDLE: f32 = 0.62;
 /// The library's column, its rows and a mini key: a row's, a block head's or the canvas's.
 pub const LIBRARY_WIDTH: f32 = 260.0;
@@ -220,6 +225,11 @@ pub const LABEL_SIZE: f32 = 13.0;
 /// A slider's label line, as tight as the app's.
 pub const LABEL_LINE: f32 = 16.0;
 pub const CAPTION_LINE: f32 = 14.0;
+/// A note's line: a label's size at a reading leading, as a block's explanation wraps.
+pub const NOTE_LINE: f32 = 18.0;
+/// A keycap's legend from its edges: a word alone, and a word under its glyph in the bar.
+pub const CAP_PAD: f32 = 16.0;
+pub const BAR_CAP_PAD: f32 = 12.0;
 pub const BODY_SIZE: f32 = 13.0;
 pub const TITLE_SIZE: f32 = 15.0;
 pub const TITLE_LINE: f32 = 20.0;

@@ -66,6 +66,42 @@ pub enum Laying {
     Photo(Box<PipelineSettings>),
 }
 
+/// The disc a mode reads or paints under the hand, which the person sizes: De-dust's brush, the film base's picker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Disc {
+    Brush,
+    Picker,
+}
+
+impl Disc {
+    /// Its slider's label, English.
+    pub fn label(self) -> &'static str {
+        match self {
+            Disc::Brush => "Brush size",
+            Disc::Picker => "Picker size",
+        }
+    }
+
+    /// Its radii the hand picks among, least and most, and the one a double click lays.
+    pub fn sizes(self) -> (f64, f64, f64) {
+        match self {
+            Disc::Brush => {
+                let (least, most) = oni_settings::frame::Correction::RADIUS_RANGE;
+                (least, most, oni_settings::frame::Correction::DEFAULT_RADIUS)
+            }
+            Disc::Picker => (oni_measure::pipette::RADIUS_RANGE.0, oni_measure::pipette::RADIUS_RANGE.1, oni_measure::roll::BASE_RADIUS),
+        }
+    }
+
+    /// Its radius among the preferences.
+    pub fn radius(self, prefs: &mut Prefs) -> &mut f64 {
+        match self {
+            Disc::Brush => &mut prefs.brush,
+            Disc::Picker => &mut prefs.base_radius,
+        }
+    }
+}
+
 pub trait Mode: Sync {
     /// Stable key, never shown.
     fn id(&self) -> &'static str;
@@ -73,6 +109,10 @@ pub trait Mode: Sync {
     fn label(&self) -> &'static str;
     /// What the hand does while it is armed.
     fn hint(&self) -> &'static str;
+    /// What its block says of it at rest, under its keys, when it says more than its hint.
+    fn note(&self) -> Option<&'static str> {
+        None
+    }
     /// The name of the step a reading lays.
     fn step(&self) -> &'static str;
     /// Told when a gesture read nothing.
@@ -125,8 +165,8 @@ pub trait Mode: Sync {
     fn unlay(&self, _s: &PipelineSettings, _i: usize) -> Option<PipelineSettings> {
         None
     }
-    /// The brush's radii the hand picks among, least and most, and the one a double click lays.
-    fn brush_sizes(&self) -> Option<(f64, f64, f64)> {
+    /// The disc the person sizes for it.
+    fn disc(&self) -> Option<Disc> {
         None
     }
     /// A gesture on the photo, read off the interface thread.

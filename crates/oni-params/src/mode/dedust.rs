@@ -85,9 +85,8 @@ impl Mode for DeDust {
         Some(Box::new(Specks { reading, placing: placing.clone() }))
     }
 
-    fn brush_sizes(&self) -> Option<(f64, f64, f64)> {
-        let (least, most) = oni_settings::frame::Correction::RADIUS_RANGE;
-        Some((least, most, oni_settings::frame::Correction::DEFAULT_RADIUS))
+    fn disc(&self) -> Option<super::Disc> {
+        Some(super::Disc::Brush)
     }
 
     fn read(&self, _eyes: &dyn Eyes, _path: &str, _s: &PipelineSettings, gesture: &Gesture, prefs: Prefs) -> Option<Picked> {

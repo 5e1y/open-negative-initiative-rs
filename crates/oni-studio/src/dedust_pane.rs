@@ -9,10 +9,11 @@ use crate::theme::{self, c};
 use gpui::{AnyElement, Context, Div, IntoElement, MouseButton, MouseDownEvent, SharedString, div, prelude::*};
 use crate::theme::px;
 use oni_i18n::tr;
-use oni_params::{Mode, Tab};
+use oni_params::{Disc, Mode, Tab};
 
-/// The brush's rail, the studio's own value.
+/// The discs' rails, the studio's own values.
 const BRUSH: &str = "dedust.brush";
+const PICKER: &str = "base.picker";
 
 impl Studio {
     pub fn dedust_pane(&self, cx: &Context<Self>) -> Div {
@@ -26,24 +27,28 @@ impl Studio {
     fn folding(&self, name: &'static str, body: Vec<AnyElement>, cx: &Context<Self>) -> Div {
         let open = !self.block_folded(name);
         let help = crate::helps::note(name).map(|n| ds::help_mark(format!("help-{name}"), n.into()));
-        let head = ds::section_head(format!("block-{name}"), SharedString::from(tr(name).to_string()), open).children(help);
+        let head = ds::section_head(format!("block-{name}"), SharedString::from(tr(name).to_string()), Some(open)).children(help);
         let head = head.on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
         let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).children(body);
         div().flex().flex_col().p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head).when(open, |d| d.child(body))
     }
 
-    /// The brush's size on its rail, for a mode that paints.
+    /// The disc's size on its rail, for a mode the hand sizes one for: a notch is four pixels of a brush, one of a picker.
     pub fn brush_row(&self, m: &'static dyn Mode, cx: &Context<Self>) -> Option<Div> {
-        let (least, most, _) = m.brush_sizes()?;
-        let at = ((self.prefs.brush - least) / (most - least)).clamp(0.0, 1.0) as f32;
+        let disc = m.disc()?;
+        let (least, most, _) = disc.sizes();
+        let (id, notch) = if disc == Disc::Brush { (BRUSH, crate::studio::BRUSH_STEP) } else { (PICKER, 1.0) };
+        let mut prefs = self.prefs;
+        let radius = *disc.radius(&mut prefs);
+        let at = ((radius - least) / (most - least)).clamp(0.0, 1.0) as f32;
         let key = |up: bool| {
-            let by = if up { crate::studio::BRUSH_STEP } else { -crate::studio::BRUSH_STEP };
-            rail::nudge(BRUSH, up).on_click(cx.listener(move |this, _e, _w, cx| this.resize_brush(by, cx)))
+            let by = if up { notch } else { -notch };
+            rail::nudge(id, up).on_click(cx.listener(move |this, _e, _w, cx| this.resize_disc(disc, by, cx)))
         };
-        let area = rail::rail(BRUSH, Rail { at, rest: None, levels: Vec::new(), ground: None });
-        let area = area.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.press_track(BRUSH, e, cx)));
-        let value = rail::value(BRUSH, format!("{:.0} px", self.prefs.brush).into());
-        Some(rail::row(BRUSH, SharedString::from(tr("Brush size")), value, key(false), area, key(true)))
+        let area = rail::rail(id, Rail { at, rest: None, levels: Vec::new(), ground: None });
+        let area = area.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)));
+        let value = rail::value(id, format!("{radius:.0} px").into());
+        Some(rail::row(id, SharedString::from(tr(disc.label())), value, key(false), area, key(true)))
     }
 
     /// A pane's own slider dragged to `at` of its rail.
@@ -52,9 +57,12 @@ impl Studio {
             SENSITIVITY => self.sense(at, cx),
             crate::levels_block::TRACK => self.levels_slide(at, cx),
             crate::export_sheet::QUALITY_TRACK => self.quality_slide(at, cx),
-            BRUSH => {
-                let Some((least, most, _)) = self.armed_mode().and_then(|m| m.brush_sizes()) else { return };
-                self.resize_brush(least + f64::from(at) * (most - least) - self.prefs.brush, cx);
+            BRUSH | PICKER => {
+                let disc = if id == BRUSH { Disc::Brush } else { Disc::Picker };
+                let (least, most, _) = disc.sizes();
+                let mut prefs = self.prefs;
+                let radius = *disc.radius(&mut prefs);
+                self.resize_disc(disc, least + f64::from(at) * (most - least) - radius, cx);
             }
             _ => {}
         }

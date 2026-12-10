@@ -17994,5 +17994,12 @@
     "status": "done",
     "title": "Studio: every length a whole point, the flows failing on any other",
     "detail": "The studio's lengths reach gpui through theme::px, which names in a debug build's log every place laying a fraction; each flow fails on such a line, and a twin test proves a fraction is named. The keycap's radius is 8 pt (its face 4), the select's chevron 12, the caret 2, the rail's ticks 12 and 6, a medal's bevel, ring and rule 1, 2 and 1; the gallery's tiles, the strip, the export picture, the Prepare window's picture, the crop marks, de-dust rings, the levels' knobs and the welcome and Wrapped scenes round their computed lengths where they are laid. The photo alone keeps the screen's own pixels."
+  },
+  {
+    "id": 5497,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: keycaps padded as the app's, notes at a label's size, Film Base as it waits",
+    "detail": "A keycap's legend lies 16 pt from its edges, 12 under a glyph in the bar; a block's note is set at a label's size on an 18 pt line. ds::cap takes its face: the keycap's, the accent's, or the awaited step's orange with a dark legend. A mode's keys are keycaps, the one the photo waits on orange with its Skip keycap beside, its block unfoldable while it waits, the tab's other blocks shown out of reach; Film Base says what the pick is for and offers its Picker size, the brush and the picker one disc (oni_params::Disc) sized by one row and kept in their preferences."
   }
 ]

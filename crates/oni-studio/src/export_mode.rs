@@ -135,8 +135,8 @@ impl Studio {
         let body = div().id("export-column").flex_1().min_h_0().overflow_y_scroll().flex().flex_col().children(sections);
         let head = div().flex().flex_col().gap(px(theme::SPACE_XS)).p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
         let head = head.child(ds::title(tr("Export"))).child(ds::caption(self.export_subtitle()));
-        let cancel = ds::cap("export-cancel", None, tr("Cancel"), false, true).on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx)));
-        let go = ds::cap("export-go", None, tr("Export"), true, true).on_click(cx.listener(|this, _e, window, cx| {
+        let cancel = ds::cap("export-cancel", None, tr("Cancel"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx)));
+        let go = ds::cap("export-go", None, tr("Export"), theme::ACCENT, true).on_click(cx.listener(|this, _e, window, cx| {
             this.toggle_export_sheet(cx);
             this.export(window, cx);
         }));

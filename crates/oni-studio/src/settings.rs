@@ -109,7 +109,7 @@ impl Studio {
                 part(tr("Help"), help(cx), "").into_any_element(),
             ],
         };
-        let done = ds::cap("settings-done", None, tr("Done"), true, true).on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)));
+        let done = ds::cap("settings-done", None, tr("Done"), theme::ACCENT, true).on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)));
         let head = div().flex().items_center().justify_between().px(px(theme::SPACE_LG)).py(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
         let head = head.child(ds::title(tr("Settings"))).child(done);
         let rows = PAGES.iter().enumerate().map(|(i, name)| {

@@ -130,7 +130,7 @@ impl Studio {
         let label = m.finder()?;
         let at = self.finder.sensitivity;
         let count = self.standing().map(|f| f.count(at));
-        let key = |id: &str, text: &str, on: bool| crate::ds::cap(format!("{id}-{}", m.id()), None, text, false, on).flex_1();
+        let key = |id: &str, text: &str, on: bool| crate::ds::cap(format!("{id}-{}", m.id()), None, text, crate::theme::KEYCAP, on).flex_1();
         let detect = if self.finder.busy { "…" } else { tr(label) };
         let detect = key("detect", detect, !self.finder.busy && count.is_none()).on_click(cx.listener(move |this, _e, _w, cx| this.detect(m, cx)));
         let remove = key("remove-found", tr("REMOVE"), count.is_some_and(|n| n > 0)).on_click(cx.listener(|this, _e, _w, cx| this.remove_found(cx)));
@@ -156,7 +156,9 @@ impl Studio {
     pub fn found_veil(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let ((_, veil), Some((_, _, backing))) = (self.finder.veil.as_ref().filter(|_| self.standing().is_some())?, self.frame(cx)) else { return None };
         let (x, y, w, h) = self.canvas.read(cx).shown.as_ref()?.placed;
-        let d = div().absolute().left(px((x / backing) as f32)).top(px((y / backing) as f32)).w(px((w / backing) as f32)).h(px((h / backing) as f32));
+        // The veil lies on the photo, on the screen's own pixels.
+        let at = |v: f64| gpui::px((v / backing) as f32);
+        let d = div().absolute().left(at(x)).top(at(y)).w(at(w)).h(at(h));
         Some(d.child(img(veil.clone()).size_full().object_fit(ObjectFit::Fill)).into_any_element())
     }
 

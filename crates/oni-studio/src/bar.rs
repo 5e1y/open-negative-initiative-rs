@@ -56,11 +56,11 @@ impl Studio {
         let fold = self.bar_folds(window);
         let photo = !self.paths.is_empty();
         let mode = match self.editing {
-            true => cap("gallery", Some("arrow-left"), tr("Back"), false, true).told(tr("Gallery (Esc)")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))),
-            false => cap("edit", Some("pencil"), tr("Edit"), false, photo).told(tr("Editor (Return)")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx))),
+            true => cap("gallery", Some("arrow-left"), tr("Back"), theme::KEYCAP, true).told(tr("Gallery (Esc)")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))),
+            false => cap("edit", Some("pencil"), tr("Edit"), theme::KEYCAP, photo).told(tr("Editor (Return)")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx))),
         };
         let year = (!self.editing).then(Studio::wrapped_title).flatten().map(|t| {
-            let key = cap("wrapped", Some("film"), t, false, true).on_click(cx.listener(|this, _e, _w, cx| this.show_wrapped(cx)));
+            let key = cap("wrapped", Some("film"), t, theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.show_wrapped(cx)));
             div().flex().child(gap()).child(key)
         });
         // The sides' paddings sit inside them: a flex side's own padding counts in its share, which would push the
@@ -144,7 +144,7 @@ impl Studio {
         let tools = match self.editing {
             true => self.editor_tools(fold, cx),
             false => {
-                let add = cap("add-folder", Some("folder-plus"), tr("ADD FOLDER…"), !self.exportable(), true).told(tr("Star a folder of scans and open it"));
+                let add = cap("add-folder", Some("folder-plus"), tr("ADD FOLDER…"), if self.exportable() { theme::KEYCAP } else { theme::ACCENT }, true).told(tr("Star a folder of scans and open it"));
                 group().child(add.on_click(cx.listener(|this, _e, _w, cx| this.ask_folder(cx))))
             }
         };
@@ -206,15 +206,15 @@ impl Studio {
     /// the update's title while one waits.
     fn export_key(&self, cx: &Context<Self>) -> AnyElement {
         if let Some(stop) = self.exporting.clone() {
-            let key = cap("export-stop", Some("cross"), tr("Stop"), false, true);
+            let key = cap("export-stop", Some("cross"), tr("Stop"), theme::KEYCAP, true);
             return key.w(px(theme::EXPORT_WIDTH)).on_click(move |_e, _w, _cx| stop.store(true, std::sync::atomic::Ordering::Relaxed)).into_any_element();
         }
         if let Some(update) = self.update_key(cx) {
             return update.w(px(theme::EXPORT_WIDTH)).into_any_element();
         }
         let tool = self.editing && self.tab.is_tool();
-        let accent = !tool && !self.unprepared.contains(&self.index);
-        let key = cap("export", Some("share-ios"), tr("Export"), accent, self.exportable()).w(px(theme::EXPORT_WIDTH)).told(self.export_help());
+        let face = if !tool && !self.unprepared.contains(&self.index) { theme::ACCENT } else { theme::KEYCAP };
+        let key = cap("export", Some("share-ios"), tr("Export"), face, self.exportable()).w(px(theme::EXPORT_WIDTH)).told(self.export_help());
         key.when(self.exportable(), |k| k.on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx)))).into_any_element()
     }
 

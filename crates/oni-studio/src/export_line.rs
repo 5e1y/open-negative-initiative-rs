@@ -91,8 +91,8 @@ impl Studio {
             return None;
         }
         let cross = ds::mini("exif-fold", Some("cross"), None, true).on_click(cx.listener(|this, _e, _w, cx| this.fold_line(true, cx)));
-        let head = div().flex().items_center().justify_between().child(ds::caption(tr("Name").to_string())).child(cross);
-        let row = |title: &str, field: AnyField| div().flex().flex_col().gap(px(theme::SPACE_XS)).child(ds::caption(title.to_string())).child(field);
+        let head = div().flex().items_center().justify_between().child(ds::note(tr("Name").to_string(), false)).child(cross);
+        let row = |title: &str, field: AnyField| div().flex().flex_col().gap(px(theme::SPACE_XS)).child(ds::note(title.to_string(), false)).child(field);
         let picked = |i: usize| self.chevroned(i, fields[i].clone(), cx);
         let card = div().w(px(theme::FIELDS_WIDTH)).flex_none().p(px(theme::SPACE_SM)).flex().flex_col().gap(px(theme::SPACE_XS));
         let card = card.rounded(theme::radius_card()).bg(c(theme::PANEL)).child(div().flex().flex_col().gap(px(theme::SPACE_XS)).child(head));

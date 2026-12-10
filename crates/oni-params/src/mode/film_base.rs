@@ -59,6 +59,14 @@ impl Mode for FilmBase {
         Some(prefs.base_radius * side / side.min(oni_measure::reader::MEASURE_SIDE).max(1.0))
     }
 
+    fn note(&self) -> Option<&'static str> {
+        Some("Pick the film base for more accurate blacks across your roll")
+    }
+
+    fn disc(&self) -> Option<super::Disc> {
+        Some(super::Disc::Picker)
+    }
+
     fn loupe(&self) -> Option<&'static str> {
         Some("Pick the film base")
     }

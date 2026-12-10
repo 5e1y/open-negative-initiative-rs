@@ -1,13 +1,13 @@
 //! The panel, laid from the parameters' registry: the tabs, each tab's blocks, and in each block one control per
 //! parameter shown on this photo, drawn from what its module says of it.
 
-use crate::ds::{self, Height, Tone};
+use crate::ds::{self, Told};
 use crate::icons::icon;
 use crate::rail;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use crate::geom;
-use gpui::{AnyElement, Context, DispatchPhase, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, SharedString, canvas, div, prelude::*};
+use gpui::{AnyElement, Context, CursorStyle, DispatchPhase, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, SharedString, canvas, div, prelude::*};
 use crate::theme::px;
 use oni_core::auto::Modes;
 use oni_i18n::tr;
@@ -99,8 +99,8 @@ impl Studio {
         let history = history.on_click(cx.listener(|this, _e, _w, cx| this.toggle_history(cx)));
         if self.tab.is_tool() {
             let id = if self.tab == Tab::Crop { "crop" } else { "dedust" };
-            let done = ds::cap(format!("{id}-done"), None, tr("Done"), true, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_tool(false, cx)));
-            let cancel = ds::cap(format!("{id}-cancel"), None, tr("Cancel"), false, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_tool(true, cx)));
+            let done = ds::cap(format!("{id}-done"), None, tr("Done"), theme::ACCENT, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_tool(false, cx)));
+            let cancel = ds::cap(format!("{id}-cancel"), None, tr("Cancel"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_tool(true, cx)));
             let title = div().flex_1().flex().items_center().gap(px(theme::SPACE_SM)).child(ds::title(tr(self.tab.name())));
             let note = (self.tab == Tab::Crop).then(|| {
                 let option = oni_engine::platform::keys(oni_engine::platform::Platform::THIS).option;
@@ -125,7 +125,10 @@ impl Studio {
         if shown.is_empty() && modes.is_empty() && sectioned.is_empty() {
             return None;
         }
-        let open = !self.block_folded(name);
+        // A block holding the step the photo waits on stays open; the tab's others wait on it, out of reach.
+        let waits = modes.iter().chain(&sectioned).any(|m| m.awaited(s));
+        let locked = !waits && oni_params::mode::all().iter().any(|m| m.tab() == tab && m.offered(s) && m.awaited(s));
+        let open = waits || !self.block_folded(name);
         let moved = shown.iter().any(|p| moved(p, s)) || modes.iter().chain(&sectioned).any(|m| m.rest(s, name).is_some());
         let reset = ds::mini(format!("reset-{name}"), None, Some(text("Reset")), true).on_click(cx.listener(move |this, _e, _w, cx| {
             cx.stop_propagation();
@@ -133,8 +136,8 @@ impl Studio {
         }));
         let autos = shown.iter().filter(|p| p.slider().is_some()).flat_map(|p| p.automations.iter()).map(|a| self.auto_key(&**a, true, cx));
         let help = crate::helps::note(name).map(|n| ds::help_mark(format!("help-{name}"), n.into()));
-        let head = ds::section_head(format!("block-{name}"), text(name), open).children(help).child(div().flex_1()).children(autos);
-        let head = head.when(moved, |d| d.child(reset)).on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
+        let head = ds::section_head(format!("block-{name}"), text(name), (!waits).then_some(open)).children(help).child(div().flex_1()).children(autos);
+        let head = head.when(moved, |d| d.child(reset)).when(!waits, |d| d.on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx))));
         let mut body = div().flex().flex_col().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM));
         if open {
             body = body.children(self.block_rows(tab, name, cx));
@@ -153,8 +156,10 @@ impl Studio {
                 body = body.child(self.param(p, cx));
             }
         }
-        let block = div().flex().flex_col().p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head);
-        Some(block.when(open, |d| d.child(body)).into_any_element())
+        let block = div().relative().flex().flex_col().p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head);
+        let block = block.when(open, |d| d.child(body));
+        let veil = div().id(SharedString::from(format!("locked-{name}"))).absolute().inset_0().occlude().cursor(CursorStyle::OperationNotAllowed);
+        Some(block.when(locked, |d| d.opacity(theme::LOCKED).child(veil)).into_any_element())
     }
 
     fn param(&self, p: &'static Param, cx: &Context<Self>) -> AnyElement {
@@ -229,9 +234,6 @@ impl Studio {
     fn mode_keys(&self, m: &'static dyn Mode, section: Option<&'static str>, cx: &Context<Self>) -> AnyElement {
         let armed = self.armed == Some(m.id());
         let busy = self.reading == Some(m.id());
-        let key = |id: String, label: &'static str, on: bool| {
-            ds::key_as(id, label, if on { Tone::On } else { Tone::Keycap }, Height::Regular).px(px(theme::SPACE_SM))
-        };
         if m.hand() == Hand::Frame {
             // A row of several choices is tabs; a choice alone is a flat button the row's width.
             let rows = m.choices(self.settings()).into_iter().filter(|row| row.first().is_some_and(|c| c.section == section)).map(|row| {
@@ -255,20 +257,22 @@ impl Studio {
                 ds::segmented().children(tabs).into_any_element()
             });
             let rows: Vec<AnyElement> = rows.collect();
-            let hint = (!m.hint().is_empty() && !rows.is_empty()).then(|| ds::caption(tr(m.hint())));
+            let hint = (!m.hint().is_empty() && !rows.is_empty()).then(|| ds::note(tr(m.hint()), false));
             return div().flex().flex_col().gap(px(theme::SPACE_SM)).children(hint).children(rows).into_any_element();
         }
+        // The key on the awaited step's face while the photo waits on it, the accent's while armed; its pass key beside.
+        let awaited = m.awaited(self.settings());
+        let face = if awaited { theme::AWAITED } else if armed { theme::ACCENT } else { theme::KEYCAP };
         let label = if busy { "…" } else { tr(m.label()) };
-        let arm = key(format!("mode-{}", m.id()), label, armed).flex_1();
-        let mut row = ds::segmented().child(arm.on_click(cx.listener(move |this, _e, _w, cx| this.arm(m, cx))));
-        if m.awaited(self.settings()) {
-            let pass = key(format!("pass-{}", m.id()), tr(m.pass_label()), false).flex_none();
+        let arm = ds::cap(format!("mode-{}", m.id()), None, label, face, true).flex_1().told(tr(m.hint()));
+        let mut row = div().flex().gap(px(theme::SPACE_XS)).child(arm.on_click(cx.listener(move |this, _e, _w, cx| this.arm(m, cx))));
+        if awaited {
+            let pass = ds::cap(format!("pass-{}", m.id()), None, tr(m.pass_label()), theme::KEYCAP, true);
             row = row.child(pass.on_click(cx.listener(move |this, _e, _w, cx| this.pass(m, cx))));
         }
-        let hint = ds::caption(tr(m.hint()));
-        let col = div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(row).children(self.brush_row(m, cx));
-        let col = col.children(self.finder_block(m, cx)).children(self.laid_list(m, cx));
-        col.when(armed, |d| d.child(hint)).into_any_element()
+        let said = m.note().or(armed.then(|| m.hint())).map(|n| ds::note(tr(n), false));
+        let col = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(row).children(said).children(self.brush_row(m, cx));
+        col.children(self.finder_block(m, cx)).children(self.laid_list(m, cx)).into_any_element()
     }
 
     /// The chosen entry on a key; pressed, the list of every entry, by group.

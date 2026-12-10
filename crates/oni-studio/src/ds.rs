@@ -117,18 +117,20 @@ pub fn bar_key_inked(id: impl Into<SharedString>, glyph: &str, word: impl Into<S
     key.child(face).child(probe(id.to_string()))
 }
 
-/// A keycap, a commit or a mode's key: raised on the keycap's face or the accent's, its legend in capitals under
-/// its glyph where it has one; out of reach it keeps its face and fades its legend.
-pub fn cap(id: impl Into<SharedString>, glyph: Option<&str>, legend: &str, accent: bool, enabled: bool) -> Stateful<Div> {
+/// A keycap, a commit or a mode's key: raised on `face` (the keycap's, the accent's or the awaited step's), its legend
+/// in capitals under its glyph where it has one; out of reach it takes the keycap's face and fades its legend.
+pub fn cap(id: impl Into<SharedString>, glyph: Option<&str>, legend: &str, face: u32, enabled: bool) -> Stateful<Div> {
     let id = id.into();
-    let albedo = if accent && enabled { theme::ACCENT } else { theme::KEYCAP };
+    let albedo = if enabled { face } else { theme::KEYCAP };
+    let ink = if albedo == theme::AWAITED { theme::ON_AWAITED } else { theme::SELECTED };
     let height = if glyph.is_some() { theme::BAR_KEY } else { theme::TABS_HEIGHT };
-    let key = div().id(id.clone()).relative().h(px(height)).min_w(px(height)).px(px(theme::SPACE_SM)).flex().flex_col().items_center().justify_center();
+    let pad = if glyph.is_some() { theme::BAR_CAP_PAD } else { theme::CAP_PAD };
+    let key = div().id(id.clone()).relative().h(px(height)).min_w(px(height)).px(px(pad)).flex().flex_col().items_center().justify_center();
     let (top, foot) = (theme::KEY_RING + theme::KEY_WALL, theme::KEY_RING + theme::KEY_FOOT);
-    let key = key.pt(px(top)).pb(px(foot)).rounded(px(theme::KEY_RADIUS)).bg(c(theme::SOCKET)).text_color(c(theme::SELECTED));
+    let key = key.pt(px(top)).pb(px(foot)).rounded(px(theme::KEY_RADIUS)).bg(c(theme::SOCKET)).text_color(c(ink));
     let words = div().text_size(px(theme::CAPTION_SIZE)).font_weight(FontWeight::BOLD).whitespace_nowrap().child(legend.to_uppercase());
     let face = div().flex().flex_col().items_center().gap(px(theme::SPACE_XXS)).when(!enabled, |d| d.opacity(theme::DISABLED));
-    let face = face.children(glyph.map(|g| icon(g, theme::ICON, theme::SELECTED))).child(words);
+    let face = face.children(glyph.map(|g| icon(g, theme::ICON, ink))).child(words);
     let key = key.when(enabled, |d| d.cursor_pointer().active(|s| s.opacity(0.85)));
     key.child(relief(albedo, height)).child(face).child(probe(id.to_string()))
 }
@@ -187,9 +189,10 @@ pub fn fold_mark(open: bool) -> gpui::Svg {
 }
 
 /// A block's head: its fold's chevron and its title, the help mark and what it holds at its right laid by its owner.
-pub fn section_head(id: impl Into<SharedString>, title: impl Into<SharedString>, open: bool) -> Stateful<Div> {
+pub fn section_head(id: impl Into<SharedString>, title: impl Into<SharedString>, open: Option<bool>) -> Stateful<Div> {
     let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(title.into());
-    div().id(id.into()).flex().items_center().gap(px(theme::SPACE_SM)).min_h(px(theme::MINI_KEY)).cursor_pointer().child(fold_mark(open)).child(title)
+    let head = div().id(id.into()).flex().items_center().gap(px(theme::SPACE_SM)).min_h(px(theme::MINI_KEY));
+    head.when(open.is_some(), |d| d.cursor_pointer()).children(open.map(fold_mark)).child(title)
 }
 
 /// The "?" beside a title: its note shown while the hand rests on it.
@@ -262,9 +265,10 @@ pub fn caption(words: impl Into<SharedString>) -> Div {
     div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(words.into())
 }
 
-/// A caption in the warning's ink when it warns.
+/// A block's explanation, at a label's size on a reading leading, in the warning's ink when it warns.
 pub fn note(words: impl Into<SharedString>, warning: bool) -> Div {
-    caption(words).when(warning, |d| d.text_color(c(theme::WARNING)))
+    let ink = if warning { theme::WARNING } else { theme::TEXT_SECONDARY };
+    div().text_size(px(theme::LABEL_SIZE)).line_height(px(theme::NOTE_LINE)).text_color(c(ink)).child(words.into())
 }
 
 /// A job's progress on a track: the share done, or the bare track while no count is known.

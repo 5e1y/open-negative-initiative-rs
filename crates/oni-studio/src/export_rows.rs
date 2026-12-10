@@ -78,8 +78,8 @@ impl Studio {
                 ),
             }
         });
-        let purpose = ds::caption(purpose).min_h(px(PURPOSE_ROOM));
-        let edited = edited.map(|e| ds::caption(e).min_h(px(EDITED_ROOM)));
+        let purpose = ds::note(purpose, false).min_h(px(PURPOSE_ROOM));
+        let edited = edited.map(|e| ds::note(e, false).min_h(px(EDITED_ROOM)));
         div().flex().flex_col().gap(px(theme::SPACE_MD)).child(purpose).children(edited)
     }
 }

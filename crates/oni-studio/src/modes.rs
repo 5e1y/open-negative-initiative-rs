@@ -7,7 +7,7 @@ use gpui::Context;
 use oni_core::Command;
 use oni_core::auto::Modes;
 use oni_i18n::tr;
-use oni_params::{Eyes, Gesture, Hand, Laying, Mode};
+use oni_params::{Disc, Eyes, Gesture, Hand, Laying, Mode};
 use oni_settings::PipelineSettings;
 use oni_settings::cg::Point;
 
@@ -24,11 +24,23 @@ impl Studio {
         self.command(Command::Write(Box::new(next)), cx);
     }
 
-    /// The armed mode's brush grown or shrunk by `by` pixels within its sizes, kept for every photo and launch.
+    /// The armed mode's disc grown or shrunk by `by` pixels.
     pub fn resize_brush(&mut self, by: f64, cx: &mut Context<Self>) {
-        let Some((least, most, _)) = self.armed_mode().and_then(|m| m.brush_sizes()) else { return };
-        self.prefs.brush = (self.prefs.brush + by).clamp(least, most);
-        let _ = oni_engine::preferences::Preferences::load(&self.support).set(oni_engine::preferences::BRUSH_RADIUS, self.prefs.brush.into());
+        if let Some(disc) = self.armed_mode().and_then(|m| m.disc()) {
+            self.resize_disc(disc, by, cx);
+        }
+    }
+
+    /// A disc grown or shrunk by `by` pixels within its sizes, kept for every photo and launch.
+    pub fn resize_disc(&mut self, disc: Disc, by: f64, cx: &mut Context<Self>) {
+        let (least, most, _) = disc.sizes();
+        let radius = disc.radius(&mut self.prefs);
+        *radius = (*radius + by).clamp(least, most);
+        let key = match disc {
+            Disc::Brush => oni_engine::preferences::BRUSH_RADIUS,
+            Disc::Picker => oni_measure::roll::BASE_RADIUS_KEY,
+        };
+        let _ = oni_engine::preferences::Preferences::load(&self.support).set(key, (*radius).into());
         cx.notify();
     }
 

@@ -43,7 +43,8 @@ impl Studio {
             move |bounds, (), window, _| {
                 let Some((buffer, (w, h), m)) = shown.clone() else { return };
                 let s = window.scale_factor();
-                let laid = size(px(w as f32 * m as f32 / s), px(h as f32 * m as f32 / s));
+                // The photo lies on the screen's own pixels.
+                let laid = size(gpui::px(w as f32 * m as f32 / s), gpui::px(h as f32 * m as f32 / s));
                 let at = point(bounds.center().x - laid.width / 2.0, bounds.center().y - laid.height / 2.0);
                 window.paint_surface(Bounds { origin: at, size: laid }, buffer.0);
             },
