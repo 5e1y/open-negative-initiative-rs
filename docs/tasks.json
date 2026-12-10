@@ -18575,5 +18575,12 @@
     "status": "done",
     "title": "Studio: Make a Roll and Back to a Folder in the folder menu",
     "detail": "The folder menu offers Make a Roll on a plain folder and Back to a Folder on a roll, as the app's: the roll's marker, named after the folder, written or taken away off the interface thread, the column reading the folder again; a refusal says its cause (folder_roll). Checks: a flow making the folder a roll then a folder again, the menu's line before and after and the marker gone at the end; the folder menu's flows follow its new line."
+  },
+  {
+    "id": 5580,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: Locate… and Remove from Library… on a folder gone",
+    "detail": "A library folder gone from a disk that answers offers Locate…, Show the Parent Folder and Remove from Library… in its menu, as the app's; a folder out of reach shows its parent alone. Locate… looks for the photos the index knew under it at their places under the folder picked, off the interface thread: once one is recognised the library, rows, history and projects follow it, said with the count; none recognised asks first; a folder back meanwhile stays. Remove from Library… counts the photos the index forgets, asks, looks at the folder again and forgets only one still gone: its rows, the thumbnails no other row claims, the library's folders and folds under it; no sidecar nor original touched (locate). Checks: a flow locating a folder renamed on the disk between two launches, its twin a folder there offering no Locate; a flow forgetting a folder deleted between two launches, its twin the library listing it first."
   }
 ]

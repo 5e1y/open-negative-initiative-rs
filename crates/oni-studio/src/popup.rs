@@ -26,6 +26,9 @@ pub(crate) enum Act {
     Unlist(String),
     /// The folder made a roll, or a folder again.
     Roll(String, bool),
+    Locate(String),
+    /// A folder gone forgotten by the library, once asked.
+    Forget(String),
     Rename(String),
     NewFolder(String),
     Preset(usize),
@@ -138,12 +141,25 @@ impl Studio {
     /// A library folder's menu: open it, show it in the Finder, and take one the library lists off it.
     pub fn folder_menu(&mut self, path: String, at: Point<Pixels>, cx: &mut Context<Self>) {
         let reveal = platform::reveal(Platform::THIS);
-        let mut lines = vec![(tr("Open").into(), Act::Open(path.clone())), (tr("Rename…").into(), Act::Rename(path.clone()))];
-        let roll = oni_library::folders::roll(&path).is_some();
-        lines.push((tr(if roll { "Back to a Folder" } else { "Make a Roll" }).into(), Act::Roll(path.clone(), !roll)));
-        lines.push((tr("New Folder Inside").into(), Act::NewFolder(path.clone())));
-        lines.push((reveal.into(), Act::RevealFolder(path.clone())));
-        if self.listed(&path) {
+        let presence = self.folder_presence(&path);
+        let gone = presence == oni_library::presence::Presence::Missing;
+        let mut lines = vec![(tr("Open").into(), Act::Open(path.clone()))];
+        if gone {
+            lines.push((tr("Locate…").into(), Act::Locate(path.clone())));
+        }
+        if presence.is_present() {
+            lines.push((tr("Rename…").into(), Act::Rename(path.clone())));
+            let roll = oni_library::folders::roll(&path).is_some();
+            lines.push((tr(if roll { "Back to a Folder" } else { "Make a Roll" }).into(), Act::Roll(path.clone(), !roll)));
+            lines.push((tr("New Folder Inside").into(), Act::NewFolder(path.clone())));
+            lines.push((reveal.into(), Act::RevealFolder(path.clone())));
+        } else {
+            // Out of reach, the folder above it stands in for it in the Finder.
+            lines.push((tr("Show the Parent Folder").into(), Act::RevealFolder(oni_library::paths::parent(&path))));
+        }
+        if gone {
+            lines.push((tr("Remove from Library…").into(), Act::Forget(path)));
+        } else if self.listed(&path) {
             lines.push((tr("Remove from Library").into(), Act::Unlist(path)));
         }
         self.popup = Some(Popup { at, lines, rules: Vec::new(), ticked: Vec::new() });
@@ -189,6 +205,8 @@ impl Studio {
             Act::RevealFolder(folder) => oni_engine::system::reveal(Path::new(&folder)),
             Act::Unlist(folder) => self.unlist(&folder, cx),
             Act::Roll(folder, make) => self.make_roll(folder, make, cx),
+            Act::Locate(folder) => self.ask_locate(folder, window, cx),
+            Act::Forget(folder) => self.ask_forget(folder, window, cx),
             Act::Rename(folder) => self.rename_folder(folder, window, cx),
             Act::NewFolder(folder) => self.new_folder(folder, window, cx),
             Act::Preset(i) => self.pick_preset(i, cx),
@@ -220,6 +238,8 @@ impl Studio {
             "filter" => self.filter_menu(at, cx),
             "line" => crate::export_line::LINE.iter().position(|l| *l == arg).into_iter().for_each(|i| self.line_menu(i, at, cx)),
             "pick" => arg.parse().into_iter().for_each(|n| self.popup_chosen(n, window, cx)),
+            "locate" => arg.split_once(' ').into_iter().for_each(|(from, to)| self.check_place(from.into(), to.into(), window, cx)),
+            "forget" => self.forget_folder(arg.into(), cx),
             _ => {}
         }
     }

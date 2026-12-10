@@ -234,3 +234,49 @@ fn the_folder_menu_makes_a_roll_and_a_folder_again() {
     let marker = oni_library::folders::roll(&root.scans().to_string_lossy());
     assert!(marker.is_none(), "Back to a Folder takes the roll's marker away: {marker:?}");
 }
+
+/// A folder beside the scans holding one prepared photo, opened once so the library lists it and the index knows it.
+fn listed_beside(root: &Root, name: &str) -> std::path::PathBuf {
+    common::roll(root, &["A.tif"]);
+    // A library read from its file is the one written back, as a person's is.
+    std::fs::create_dir_all(root.support()).unwrap();
+    oni_library::places::Places { version: oni_library::places::VERSION, places: Vec::new() }.save(&root.support()).unwrap();
+    let other = root.scans().parent().unwrap().join(name);
+    std::fs::create_dir(&other).unwrap();
+    oni_fixtures::tiff::linear_tiff(&other.join("C.tif"), 96, 64, 0.5);
+    common::prepared(&[other.join("C.tif")]);
+    let (into, back) = (format!("folder {}", other.display()), format!("folder {}", root.scans().display()));
+    common::run(root, &["wait 2000", &into, "wait 1200", &back, "wait 800", "state listed"], &[]);
+    other
+}
+
+#[test]
+fn a_folder_gone_is_located_where_its_photos_went() {
+    let root = Root::new("locate");
+    let other = listed_beside(&root, "Other");
+    let moved = other.parent().unwrap().join("Moved");
+    std::fs::rename(&other, &moved).unwrap();
+    let locate = format!("context locate {} {}", other.display(), moved.display());
+    let steps = ["wait 2000", "context folder Other", "state gone", "keys escape", "context folder Scans", "state here", "keys escape", &locate, "wait 1500", "state located"];
+    common::run(&root, &steps, &[]);
+    let menu = |name: &str| root.state(name)["popup"].clone();
+    assert_eq!(menu("gone"), serde_json::json!(["Open", "Locate…", "Show the Parent Folder", "Remove from Library…"]), "a folder gone offers Locate\n{}", root.said());
+    assert!(!menu("here").as_array().unwrap().contains(&serde_json::json!("Locate…")), "twin: a folder there offers none");
+    let located = root.state("located");
+    assert!(located["notice"].as_str().unwrap_or_default().contains("1 photo of 1 recognised"), "said as it follows: {}", located["notice"]);
+    let library = located["library"].as_array().unwrap().iter().map(|n| n.as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert!(library.contains(&"Moved".into()) && !library.contains(&"Other".into()), "the library follows the folder: {library:?}");
+}
+
+#[test]
+fn a_folder_gone_leaves_the_library_once_forgotten() {
+    let root = Root::new("forget");
+    let other = listed_beside(&root, "Other");
+    std::fs::remove_dir_all(&other).unwrap();
+    let forget = format!("context forget {}", other.display());
+    common::run(&root, &["wait 2000", "state before", &forget, "wait 1200", "state forgotten"], &[]);
+    assert!(root.state("before")["library"].as_array().unwrap().contains(&serde_json::json!("Other")), "twin: the library lists it gone first\n{}", root.said());
+    let forgotten = root.state("forgotten");
+    assert!(!forgotten["library"].as_array().unwrap().contains(&serde_json::json!("Other")), "the folder gone leaves the library: {}\n{}", forgotten["library"], root.said());
+    assert!(root.scans().join("A.tif").exists(), "no other file touched");
+}

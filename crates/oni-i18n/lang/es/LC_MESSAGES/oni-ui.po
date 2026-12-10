@@ -2377,7 +2377,7 @@ msgstr "“{name}” está vacío (0 bytes)"
 msgid "“{name}” cannot be read"
 msgstr "No se puede leer “{name}”"
 
-#: crates/oni-studio/src/balancing.rs crates/oni-studio/src/converting.rs crates/oni-studio/src/copy_sheet.rs crates/oni-studio/src/export_mode.rs crates/oni-studio/src/export_presets.rs crates/oni-studio/src/exporting.rs crates/oni-studio/src/kit_search.rs crates/oni-studio/src/kit_view.rs crates/oni-studio/src/new_roll.rs crates/oni-studio/src/panel.rs crates/oni-studio/src/pasting.rs crates/oni-studio/src/presets_view.rs crates/oni-studio/src/projects.rs crates/oni-studio/src/quitting.rs crates/oni-studio/src/reporting.rs crates/oni-studio/src/rolling.rs crates/oni-studio/src/trashing.rs crates/oni-studio/src/updating.rs
+#: crates/oni-studio/src/balancing.rs crates/oni-studio/src/converting.rs crates/oni-studio/src/copy_sheet.rs crates/oni-studio/src/export_mode.rs crates/oni-studio/src/export_presets.rs crates/oni-studio/src/exporting.rs crates/oni-studio/src/kit_search.rs crates/oni-studio/src/kit_view.rs crates/oni-studio/src/locate.rs crates/oni-studio/src/new_roll.rs crates/oni-studio/src/panel.rs crates/oni-studio/src/pasting.rs crates/oni-studio/src/presets_view.rs crates/oni-studio/src/projects.rs crates/oni-studio/src/quitting.rs crates/oni-studio/src/reporting.rs crates/oni-studio/src/rolling.rs crates/oni-studio/src/trashing.rs crates/oni-studio/src/updating.rs
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -3823,6 +3823,80 @@ msgstr "Una por fila"
 msgid "Two per row"
 msgstr "Dos por fila"
 
+#: crates/oni-studio/src/locate.rs
+msgid "Locate"
+msgstr "Localizar"
+
+#: crates/oni-studio/src/locate.rs crates/oni-studio/src/tree_states.rs
+msgid "No Photo Recognised"
+msgstr "Ninguna foto reconocida"
+
+#: crates/oni-studio/src/locate.rs
+msgid "Follow Anyway"
+msgstr "Seguir de todos modos"
+
+#: crates/oni-studio/src/locate.rs crates/oni-studio/src/popup.rs
+msgid "Remove from Library"
+msgstr "Quitar de la biblioteca"
+
+#: crates/oni-studio/src/locate.rs
+msgid "The library index cannot be opened"
+msgstr "No se puede abrir el índice de la fototeca"
+
+#: crates/oni-studio/src/locate.rs
+msgid "ONI holds no photo under “{folder}”: only the folder is forgotten. No file is touched."
+msgstr "ONI no conoce ninguna foto en «{folder}»: solo se olvida la carpeta. No se toca ningún archivo."
+
+#: crates/oni-studio/src/locate.rs
+msgid "Remove “{name}” from the Library?"
+msgstr "¿Quitar «{name}» de la biblioteca?"
+
+#: crates/oni-studio/src/locate.rs
+msgid "“{name}” cannot stand in for itself."
+msgstr "«{name}» no puede sustituirse a sí misma."
+
+#: crates/oni-studio/src/locate.rs
+msgid "“{name}” is there again: it stays where it is."
+msgstr "«{name}» vuelve a estar ahí: se queda donde está."
+
+#: crates/oni-studio/src/locate.rs
+msgid "ONI holds no photo of “{gone}” to look for in “{place}”. Follow it there all the same? No file is touched."
+msgstr "ONI no conoce ninguna foto de «{gone}» que buscar en «{place}». ¿Seguirla allí de todos modos? No se toca ningún archivo."
+
+#: crates/oni-studio/src/locate.rs
+msgid "“{name}” is there again: nothing was forgotten."
+msgstr "«{name}» vuelve a estar ahí: no se ha olvidado nada."
+
+#: crates/oni-studio/src/locate.rs
+msgid "“{name}” is out of reach, not gone: ONI keeps it until its disk is back."
+msgstr "«{name}» está fuera de alcance, no ha desaparecido: ONI la conserva hasta que vuelva su disco."
+
+#: crates/oni-studio/src/locate.rs
+msgid "The library index could not be changed: {error}"
+msgstr "No se ha podido modificar el índice de la biblioteca: {error}"
+
+#: crates/oni-studio/src/locate.rs crates/oni-studio/src/navigator.rs
+msgid "The library cannot be saved: {error}"
+msgstr "No se puede guardar la biblioteca: {error}"
+
+#: crates/oni-studio/src/locate.rs
+msgid "ONI forgets the photo it knows in “{folder}”. No file is touched: if the folder comes back, its photo returns with its settings."
+msgid_plural "ONI forgets the {n} photos it knows in “{folder}”. No file is touched: if the folder comes back, its photos return with their settings."
+msgstr[0] "ONI olvida la foto que conoce en «{folder}». No se toca ningún archivo: si la carpeta vuelve, su foto vuelve con sus ajustes."
+msgstr[1] "ONI olvida las {n} fotos que conoce en «{folder}». No se toca ningún archivo: si la carpeta vuelve, sus fotos vuelven con sus ajustes."
+
+#: crates/oni-studio/src/locate.rs
+msgid "{n} photo of {total} recognised in “{place}”: “{gone}” follows it."
+msgid_plural "{n} photos of {total} recognised in “{place}”: “{gone}” follows it."
+msgstr[0] "{n} foto de {total} reconocida en «{place}»: «{gone}» la sigue."
+msgstr[1] "{n} fotos de {total} reconocidas en «{place}»: «{gone}» la sigue."
+
+#: crates/oni-studio/src/locate.rs
+msgid "The photo ONI knew in “{gone}” is not in “{place}”. Follow it there all the same? No file is touched."
+msgid_plural "None of the {n} photos ONI knew in “{gone}” is in “{place}”. Follow it there all the same? No file is touched."
+msgstr[0] "La foto que ONI conocía en «{gone}» no está en «{place}». ¿Seguirla allí de todos modos? No se toca ningún archivo."
+msgstr[1] "Ninguna de las {n} fotos que ONI conocía en «{gone}» está en «{place}». ¿Seguirla allí de todos modos? No se toca ningún archivo."
+
 #: crates/oni-studio/src/menus.rs
 msgid "Filter: All Photos"
 msgstr "Filtro: Todas las fotos"
@@ -4106,10 +4180,6 @@ msgstr[0] "Una cuyo original no se pudo leer para colocar sus trazos de polvo o 
 msgstr[1] "{n} cuyo original no se pudo leer para colocar sus trazos de polvo o nombrar su cámara. Se abren en solo lectura."
 
 #: crates/oni-studio/src/navigator.rs
-msgid "The library cannot be saved: {error}"
-msgstr "No se puede guardar la biblioteca: {error}"
-
-#: crates/oni-studio/src/navigator.rs
 msgid "“{name}” is no longer in the library. No file was touched."
 msgstr "«{name}» ya no está en la biblioteca. No se ha tocado ningún archivo."
 
@@ -4168,6 +4238,10 @@ msgstr[0] "Ajustes pegados en una foto."
 msgstr[1] "Ajustes pegados en {n} fotos del rollo."
 
 #: crates/oni-studio/src/popup.rs
+msgid "Locate…"
+msgstr "Localizar…"
+
+#: crates/oni-studio/src/popup.rs
 msgid "Rename…"
 msgstr "Renombrar…"
 
@@ -4176,8 +4250,12 @@ msgid "New Folder Inside"
 msgstr "Nueva carpeta dentro"
 
 #: crates/oni-studio/src/popup.rs
-msgid "Remove from Library"
-msgstr "Quitar de la biblioteca"
+msgid "Show the Parent Folder"
+msgstr "Mostrar la carpeta superior"
+
+#: crates/oni-studio/src/popup.rs
+msgid "Remove from Library…"
+msgstr "Quitar de la biblioteca…"
 
 #: crates/oni-studio/src/popup.rs
 msgid "Move into a New Roll… ({count} photos)"
@@ -4789,10 +4867,6 @@ msgstr "Acceso denegado"
 #: crates/oni-studio/src/tree_states.rs
 msgid "Not found"
 msgstr "No encontrada"
-
-#: crates/oni-studio/src/tree_states.rs
-msgid "No Photo Recognised"
-msgstr "Ninguna foto reconocida"
 
 #: crates/oni-studio/src/tree_states.rs
 msgid "{disk} not connected"
