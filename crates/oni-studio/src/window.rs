@@ -294,6 +294,7 @@ pub fn run() {
                     details: crate::details_band::DetailsBand::default(),
                     levels: crate::levels_block::LevelsState::new(cx),
                     editors: crate::editors::EditorsState::new(cx),
+                    copying: Default::default(),
                     chosen: Vec::new(),
                     menus_laid: None,
                     year_last: Default::default(),

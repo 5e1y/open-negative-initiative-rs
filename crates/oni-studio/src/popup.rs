@@ -110,7 +110,7 @@ impl Studio {
         match act {
             Act::Edit => self.edit(cx),
             Act::Reveal => oni_engine::system::reveal_all(&self.targets().iter().map(PathBuf::from).collect::<Vec<_>>()),
-            Act::Copy => self.copy_settings(),
+            Act::Copy => self.copy_settings(cx),
             Act::Paste => self.paste_settings(window, cx),
             Act::Trash => self.move_to_trash(cx),
             Act::Restore => self.restore(cx),

@@ -98,6 +98,7 @@ impl Studio {
         state["corrections"] = json!(self.settings().corrections.len());
         let s = self.settings();
         state["editors"] = json!({ "curves": s.manual_curves, "saturation": s.saturation.points, "mixer": s.spectrogram, "band": self.editors.band });
+        state["copying"] = json!({ "asked": self.copying.rows, "at_once": self.copying.at_once, "board": self.store.board.settings.is_some() });
         state["fitted"] = json!(self.viewport.scale.is_none());
         state["close_asked"] = json!(self.close_asked);
         state["invite"] = json!(self.invite_shown());

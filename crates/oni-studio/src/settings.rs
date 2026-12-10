@@ -54,7 +54,7 @@ impl Studio {
     /// Every sheet over the window, those open drawn.
     pub fn sheets(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let laid = [self.settings_sheet(cx), self.papers_view(cx), self.presets_editor_view(window, cx), self.log_view(cx)];
-        let laid = laid.into_iter().chain([self.report_view(cx), self.converting_view(cx), self.kit_sheet(cx), self.naming_view(cx)]);
+        let laid = laid.into_iter().chain([self.report_view(cx), self.converting_view(cx), self.kit_sheet(cx), self.naming_view(cx), self.copy_view(cx)]);
         laid.flatten().collect()
     }
 

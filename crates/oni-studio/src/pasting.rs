@@ -3,29 +3,13 @@
 
 use crate::studio::Studio;
 use gpui::{Context, PromptLevel, Window};
-use oni_engine::preferences::{COPY_CARRIES, Preferences};
 use oni_core::store::{PasteCheck, RollPaste};
 use oni_i18n::{tr, trn};
-use serde_json::Value;
-use std::collections::BTreeSet;
 
 impl Studio {
-    /// ⌘C: the open photo's settings, or the one photo the gallery selects, carrying the rows the last copy chose.
-    pub fn copy_settings(&mut self) {
-        let from = match (self.editing, self.selected.len()) {
-            (true, _) => None,
-            (false, 1) => Some(self.path().to_string()),
-            _ => return,
-        };
-        let whole = oni_core::preset_parameters::pasted_rows();
-        let prefs = Preferences::load(&self.support);
-        let kept = prefs.value(COPY_CARRIES).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
-        let remembered: BTreeSet<String> = kept.filter(|r| whole.contains(*r)).map(str::to_string).collect();
-        self.store.copy_settings(from.as_deref(), if remembered.is_empty() { &whole } else { &remembered });
-    }
-
     /// ⌘V: the copy laid on the open photo or the gallery's selection, one step; another roll's look asked first.
     pub fn paste_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.board_in();
         let targets = self.targets();
         match self.store.paste_check(&targets) {
             PasteCheck::Nothing => {}
@@ -37,6 +21,7 @@ impl Studio {
     /// ⌥⌘V: the copy on the open photo and on every photo of its roll as one step, the others rewritten off this
     /// thread; another roll's look asked first.
     pub fn paste_to_roll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.board_in();
         if !self.editing || !self.store.has_copied_settings() {
             return;
         }

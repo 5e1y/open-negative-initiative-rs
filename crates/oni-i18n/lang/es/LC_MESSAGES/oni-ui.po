@@ -2313,7 +2313,7 @@ msgstr "“{name}” está vacío (0 bytes)"
 msgid "“{name}” cannot be read"
 msgstr "No se puede leer “{name}”"
 
-#: crates/oni-studio/src/balancing.rs crates/oni-studio/src/converting.rs crates/oni-studio/src/export_mode.rs crates/oni-studio/src/export_presets.rs crates/oni-studio/src/exporting.rs crates/oni-studio/src/kit_search.rs crates/oni-studio/src/kit_view.rs crates/oni-studio/src/new_roll.rs crates/oni-studio/src/panel.rs crates/oni-studio/src/pasting.rs crates/oni-studio/src/presets_view.rs crates/oni-studio/src/projects.rs crates/oni-studio/src/quitting.rs crates/oni-studio/src/reporting.rs crates/oni-studio/src/rolling.rs crates/oni-studio/src/updating.rs
+#: crates/oni-studio/src/balancing.rs crates/oni-studio/src/converting.rs crates/oni-studio/src/copy_sheet.rs crates/oni-studio/src/export_mode.rs crates/oni-studio/src/export_presets.rs crates/oni-studio/src/exporting.rs crates/oni-studio/src/kit_search.rs crates/oni-studio/src/kit_view.rs crates/oni-studio/src/new_roll.rs crates/oni-studio/src/panel.rs crates/oni-studio/src/pasting.rs crates/oni-studio/src/presets_view.rs crates/oni-studio/src/projects.rs crates/oni-studio/src/quitting.rs crates/oni-studio/src/reporting.rs crates/oni-studio/src/rolling.rs crates/oni-studio/src/updating.rs
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -2389,7 +2389,7 @@ msgstr "Contactos"
 msgid "Compare"
 msgstr "Comparar"
 
-#: crates/oni-studio/src/bar.rs crates/oni-studio/src/diagnostic.rs crates/oni-studio/src/invite.rs
+#: crates/oni-studio/src/bar.rs crates/oni-studio/src/copy_sheet.rs crates/oni-studio/src/diagnostic.rs crates/oni-studio/src/invite.rs
 msgid "Copy"
 msgstr "Copiar"
 
@@ -2652,6 +2652,14 @@ msgid "One NEF file could not be moved to the Trash."
 msgid_plural "{n} NEF files could not be moved to the Trash."
 msgstr[0] "Un archivo NEF no pudo ir a la Papelera."
 msgstr[1] "{n} archivos NEF no pudieron ir a la Papelera."
+
+#: crates/oni-studio/src/copy_sheet.rs
+msgid "Copy Settings"
+msgstr "Copiar ajustes"
+
+#: crates/oni-studio/src/copy_sheet.rs
+msgid "Don’t ask again this session"
+msgstr "No volver a preguntar en esta sesión"
 
 #: crates/oni-studio/src/crop_board.rs
 msgid "Kept"

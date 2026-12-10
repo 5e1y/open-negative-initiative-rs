@@ -6,6 +6,7 @@
 mod colour;
 mod common;
 mod context;
+mod copying;
 mod digital;
 mod editing;
 mod exporting;

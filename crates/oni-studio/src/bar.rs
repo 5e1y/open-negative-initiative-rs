@@ -187,8 +187,7 @@ impl Studio {
                 .on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx))));
         let looks = group()
             .child(bar_key("copy", "copy", word(fold, tr("Copy")), true, false).told(chord(tr("Copy Settings ({})"), &format!("{}C", keys().command))).on_click(cx.listener(|this, _e, _w, cx| {
-                this.copy_settings();
-                cx.notify();
+                this.copy_settings(cx);
             })))
             .child(bar_key("paste", "paste", word(fold, tr("Paste")), pastes, false).told(self.paste_help()).on_click(cx.listener(|this, _e, window, cx| this.paste_settings(window, cx))))
             .child(bar_key("paste-all", "film-roll", word(fold, tr("Paste All")), pastes, false).told(format!("{} ({}V)", tr("Paste to Roll"), keys().option_command))

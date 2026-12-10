@@ -18442,5 +18442,12 @@
     "status": "done",
     "title": "Studio: the drawn editors and Camera Matrix declared in the parameter registry",
     "detail": "Curves, Colour Mixer, Saturation Curve and Per-Channel Levels are parameters of `oni_params` like any slider: `Control::Drawn` names their plot, the stage whose count it lays under the hand and whether the photo stands off its rest; each declares its kernel, its stage and its rest (`clears`), the mixer and the saturation shown on a coloured photo alone. Camera Matrix is `Control::Switch`, shown on a photo decoded from a mosaic, resting where `rests_in_channels` lays it. The panel lays all of them through its one block: head, fold, help, Reset laid by `rest::block`; the studio's own block list keeps Film Type and Film Stock alone, the roll's identity Prepare chose. The drawn editors close each tab, the window's count is asked while a plot counting it is open (`levels_wanted`). Checks: the switch turns and its block rests it (twin: a digital photo rests on the matrix); Curves' Reset rests its curves and leaves the mixer and the saturation."
+  },
+  {
+    "id": 5561,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: Copy Settings… sheet and the system board",
+    "detail": "⌘C, the bar's Copy key and the tile menu's Copy open a sheet on the boxes the last copy carried (the look's whole at first): the carries' columns the presets editor shows, the look's boxes alone (`presets_view::carries_columns`, shared), a box ticked or not, \"Don’t ask again this session\", Cancel and Copy, Copy dark while nothing is ticked; its commit remembers the boxes and, told not to ask again, every copy till quit carries them at once. The copy lies on the system's board under ONI's own type (`app.opennegative.settings.2`, an earlier build's read), so another window or launch pastes it and a text paste is never taken for one; a paste reads the board first when another app or launch moved it, a board holding none keeping ONI's copy (`board`). A scripted run keeps a board named after its support folder, never the person's. Flows: the box unticked is not carried and the one left is (twin), the next ⌘C copies at once; a second launch pastes the first one's copy, a launch on another support folder pastes nothing (twin)."
   }
 ]

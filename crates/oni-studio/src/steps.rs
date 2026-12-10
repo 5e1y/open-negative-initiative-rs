@@ -235,10 +235,13 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = studio.update(cx, |s, cx| s.zoom_gallery(by, cx));
             }
             Step::Copy => {
-                let _ = studio.update(cx, |s, _| s.copy_settings());
+                let _ = studio.update(cx, |s, cx| s.copy_now(&s.remembered_carries(), cx));
             }
             Step::Paste => {
-                let _ = studio.update(cx, |s, cx| s.lay_paste(&s.targets(), cx));
+                let _ = studio.update(cx, |s, cx| {
+                    s.board_in();
+                    s.lay_paste(&s.targets(), cx)
+                });
             }
             Step::Fold(name) => {
                 let _ = studio.update(cx, |s, cx| {

@@ -53,6 +53,7 @@ pub struct Studio {
     /// The Per-Channel Levels block's channel, handle held and plot.
     pub levels: crate::levels_block::LevelsState,
     pub editors: crate::editors::EditorsState,
+    pub copying: crate::copy_sheet::Copying,
     /// The choice whose list is open.
     pub listing: Option<&'static str>,
     pub stock_search: Option<crate::stock_search::StockSearch>,

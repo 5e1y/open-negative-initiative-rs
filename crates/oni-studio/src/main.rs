@@ -124,6 +124,8 @@ mod card;
 mod details_band;
 mod dial;
 mod levels_block;
+mod board;
+mod copy_sheet;
 mod curves_block;
 mod editors;
 mod mixer_block;

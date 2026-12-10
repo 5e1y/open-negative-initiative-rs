@@ -136,27 +136,6 @@ impl Studio {
                 .child(crate::geom::probe(&id))
                 .on_click(cx.listener(move |this, _e, _w, cx| this.pick_preset_balance(i, cx)))
         });
-        let column = |first: bool| {
-            let blocks = carries::BLOCKS.iter().filter(move |b| (b.id == "Colour") == first).map(|b| {
-                let boxes = b.entries.iter().map(|entry| {
-                    let on = carries::is_on(entry, &p.parameters);
-                    let tick = div().size(px(14.0)).rounded(px(3.0)).border_1().border_color(c(theme::TEXT_SECONDARY)).when(on, |d| d.bg(c(theme::ACCENT)).border_color(c(theme::ACCENT)));
-                    div()
-                        .id(SharedString::from(format!("carry-{}", entry.id)))
-                        .flex()
-                        .items_center()
-                        .gap(px(theme::SPACE_XS))
-                        .cursor_pointer()
-                        .child(tick)
-                        .child(div().text_size(px(theme::LABEL_SIZE)).child(tr(entry.label).to_string()))
-                        .relative()
-                        .child(crate::geom::probe(&format!("carry-{}", entry.id)))
-                        .on_click(cx.listener(move |this, _e, _w, cx| this.flip_carried(entry, cx)))
-                });
-                div().flex().flex_col().gap(px(4.0)).child(div().pt(px(theme::SPACE_XS)).font_weight(FontWeight::SEMIBOLD).child(tr(b.title).to_string())).children(boxes)
-            });
-            div().flex_1().flex().flex_col().gap(px(theme::SPACE_XS)).children(blocks)
-        };
         let carried = ds::field(tr("Carries"), div()
                 .flex()
                 .flex_col()
@@ -164,7 +143,7 @@ impl Studio {
                 .child(label(oni_i18n::marked("White balance")))
                 .child(div().flex().flex_col().gap(px(4.0)).children(balances))
                 .child(ds::caption(tr(carries::WHITE_BALANCE_HELP)).text_color(c(theme::TEXT_TERTIARY)))
-                .child(div().flex().gap(px(theme::SPACE_MD)).child(column(true)).child(column(false)))
+                .child(carries_columns(&p.parameters, false, "carry", Studio::flip_carried, cx))
                 .into_any_element(), tr(carries::CARRIES_HELP)).into_any_element();
         div()
             .id("preset-form")
@@ -182,4 +161,40 @@ impl Studio {
             .child(carried)
             .into_any_element()
     }
+}
+
+/// What a look carries as boxes, Colour's blocks in the first column and the others in the second; a copy offers the
+/// look's alone. Each box is probed `{prefix}-{entry}` and a press flips it through `flip`.
+pub fn carries_columns(
+    parameters: &std::collections::BTreeSet<String>,
+    copying: bool,
+    prefix: &'static str,
+    flip: fn(&mut Studio, &'static carries::Entry, &mut Context<Studio>),
+    cx: &Context<Studio>,
+) -> gpui::Div {
+    let column = |first: bool| {
+        let blocks = carries::BLOCKS.iter().filter(move |b| (b.id == "Colour") == first).filter_map(|b| {
+            let entries: Vec<&'static carries::Entry> = b.entries.iter().filter(|e| !copying || carries::pasted(e)).collect();
+            let boxes = entries.iter().map(|&entry| {
+                let on = carries::is_on(entry, parameters);
+                let tick = div().size(px(14.0)).rounded(px(3.0)).border_1().border_color(c(theme::TEXT_SECONDARY)).when(on, |d| d.bg(c(theme::ACCENT)).border_color(c(theme::ACCENT)));
+                let id = format!("{prefix}-{}", entry.id);
+                div()
+                    .id(SharedString::from(id.clone()))
+                    .flex()
+                    .items_center()
+                    .gap(px(theme::SPACE_XS))
+                    .cursor_pointer()
+                    .child(tick)
+                    .child(div().text_size(px(theme::LABEL_SIZE)).child(tr(entry.label).to_string()))
+                    .relative()
+                    .child(crate::geom::probe(&id))
+                    .on_click(cx.listener(move |this, _e, _w, cx| flip(this, entry, cx)))
+            });
+            let title = div().pt(px(theme::SPACE_XS)).font_weight(FontWeight::SEMIBOLD).child(tr(b.title).to_string());
+            (!entries.is_empty()).then(|| div().flex().flex_col().gap(px(4.0)).child(title).children(boxes))
+        });
+        div().flex_1().flex().flex_col().gap(px(theme::SPACE_XS)).children(blocks)
+    };
+    div().flex().gap(px(theme::SPACE_MD)).child(column(true)).child(column(false))
 }
