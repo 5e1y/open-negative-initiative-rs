@@ -8,7 +8,7 @@ use oni_settings::lens::LensCorrection;
 
 const FLAT: (Tab, &str) = (Tab::Roll, "Flat-Field");
 const LENS: (Tab, &str) = (Tab::Roll, "Lens Corrections");
-const FILTRATION: (Tab, &str) = (Tab::Roll, "Filtration");
+const FILTRATION: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Filtration"));
 const HIGHLIGHTS: (Tab, &str) = (Tab::Roll, "Highlight Detail");
 
 pub(super) fn all() -> Vec<Param> {
@@ -20,21 +20,22 @@ pub(super) fn all() -> Vec<Param> {
     let gain = |id, label, knob| slider(id, label, FILTRATION, Stage::Window, gains, Slider::on(knob, Gains::RANGE, Readout::Stops)).rest(Rest::Gains);
     let range = oni_settings::axis::density_axis::mosaic_range();
     vec![
-        slider("flat.amount", "Amount", FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldAmount, FlatField::AMOUNT_RANGE, Readout::Percent))
+        slider("flat.amount", oni_i18n::marked("Amount"), FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldAmount, FlatField::AMOUNT_RANGE, Readout::Percent))
             .clears(|s| s.flat_field = FlatField::default()),
-        slider("flat.temperature", "Temperature", FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTemperature, FlatField::COLOUR_RANGE, Readout::SignedPercent))
+        slider("flat.temperature", oni_i18n::marked("Temperature"), FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTemperature, FlatField::COLOUR_RANGE, Readout::SignedPercent))
             .axis(Axis::Warmth)
             .shown(coloured),
-        slider("flat.tint", "Tint", FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTint, FlatField::COLOUR_RANGE, Readout::SignedPercent)).axis(Axis::Tint).shown(coloured),
-        slider("lens.distortion", "Distortion", LENS, Stage::Frame, map, Slider::on(Knob::LensDistortion, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
-        slider("lens.red", "Red fringe", LENS, Stage::Frame, map, Slider::on(Knob::LensRed, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
-        slider("lens.blue", "Blue fringe", LENS, Stage::Frame, map, Slider::on(Knob::LensBlue, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
-        slider("lens.vignetting", "Vignetting", LENS, Stage::Capture, falloff, Slider::on(Knob::LensVignetting, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
-        gain("filtration.temperature", "Blue ↔ Amber", Knob::GainTemperature),
-        gain("filtration.tint", "Magenta ↔ Green", Knob::GainTint),
-        gain("filtration.red", "Cyan ↔ Red", Knob::Gain(Channel::Red)),
-        gain("filtration.green", "Magenta ↔ Green", Knob::Gain(Channel::Green)),
-        gain("filtration.blue", "Yellow ↔ Blue", Knob::Gain(Channel::Blue)),
-        slider("highlights.ceiling", "Ceiling", HIGHLIGHTS, Stage::Window, ceiling, Slider::on(Knob::DensityCeiling, (*range.start(), *range.end()), Readout::Ceiling)),
+        slider("flat.tint", oni_i18n::marked("Tint"), FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTint, FlatField::COLOUR_RANGE, Readout::SignedPercent)).axis(Axis::Tint).shown(coloured),
+        slider("lens.distortion", oni_i18n::marked("Distortion"), LENS, Stage::Frame, map, Slider::on(Knob::LensDistortion, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
+        slider("lens.red", oni_i18n::marked("Red fringe"), LENS, Stage::Frame, map, Slider::on(Knob::LensRed, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
+        slider("lens.blue", oni_i18n::marked("Blue fringe"), LENS, Stage::Frame, map, Slider::on(Knob::LensBlue, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
+        slider("lens.vignetting", oni_i18n::marked("Vignetting"), LENS, Stage::Capture, falloff, Slider::on(Knob::LensVignetting, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
+        // A slide moves its cast on two axes, never turned; a negative's three layers each, its ends swapped.
+        gain("filtration.temperature", oni_i18n::marked("Blue ↔ Amber"), Knob::GainTemperature).shown(slide),
+        gain("filtration.tint", oni_i18n::marked("Magenta ↔ Green"), Knob::GainTint).shown(slide),
+        gain("filtration.red", oni_i18n::marked("Cyan ↔ Red"), Knob::Gain(Channel::Red)).shown(not_slide).turned(oni_i18n::marked("Red ↔ Cyan")),
+        gain("filtration.green", oni_i18n::marked("Magenta ↔ Green"), Knob::Gain(Channel::Green)).shown(not_slide).turned(oni_i18n::marked("Green ↔ Magenta")),
+        gain("filtration.blue", oni_i18n::marked("Yellow ↔ Blue"), Knob::Gain(Channel::Blue)).shown(not_slide).turned(oni_i18n::marked("Blue ↔ Yellow")),
+        slider("highlights.ceiling", oni_i18n::marked("Ceiling"), HIGHLIGHTS, Stage::Window, ceiling, Slider::on(Knob::DensityCeiling, (*range.start(), *range.end()), Readout::Ceiling)),
     ]
 }

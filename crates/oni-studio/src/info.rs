@@ -121,8 +121,8 @@ impl Studio {
                 cx.subscribe(&made, move |this, _f, Committed(text), cx| this.info_committed(writes, text, cx)).detach();
                 made
             };
-            let (name, body, lens) = (field("Roll name", Writes::Name, cx), field("e.g. Leica M6", Writes::Body, cx), field("e.g. Summicron 35mm f/2", Writes::Lens, cx));
-            let date = [field("Month", Writes::Date, cx), field("Day", Writes::Date, cx), field("Year", Writes::Date, cx)];
+            let (name, body, lens) = (field(oni_i18n::marked("Roll name"), Writes::Name, cx), field(oni_i18n::marked("e.g. Leica M6"), Writes::Body, cx), field(oni_i18n::marked("e.g. Summicron 35mm f/2"), Writes::Lens, cx));
+            let date = [field(oni_i18n::marked("Month"), Writes::Date, cx), field(oni_i18n::marked("Day"), Writes::Date, cx), field(oni_i18n::marked("Year"), Writes::Date, cx)];
             let look = |f: &Entity<Field>, look: Look, cx: &mut Context<Self>| f.update(cx, |f, _| f.look = look);
             look(&name, Look::Title, cx);
             for (f, l) in [(&body, Look::Menu), (&lens, Look::Menu), (&date[0], Look::Bare), (&date[1], Look::Bare), (&date[2], Look::Bare)] {
@@ -250,9 +250,9 @@ impl Studio {
         let column = column.child(title);
         let sections = [
             ("Film Stock", "info.stock", self.roll_stock(&film, info.mode, cx).into_any_element()),
-            ("Shot Date", "info.date", date.into_any_element()),
-            ("Camera Body", "info.body", well(&info.body).into_any_element()),
-            ("Lens", "info.lens", well(&info.lens).into_any_element()),
+            (oni_i18n::marked("Shot Date"), "info.date", date.into_any_element()),
+            (oni_i18n::marked("Camera Body"), "info.body", well(&info.body).into_any_element()),
+            (oni_i18n::marked("Lens"), "info.lens", well(&info.lens).into_any_element()),
         ];
         Some(column.children(sections.into_iter().map(|(name, key, body)| self.info_section(name, key, body, cx))).into_any_element())
     }

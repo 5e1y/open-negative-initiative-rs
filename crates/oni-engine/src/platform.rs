@@ -95,12 +95,12 @@ mod tests {
         found
     }
 
-    /// Every source a shown text comes from: the Rust of the crates that word the window, and the
-    /// interface's files; this file and the checks aside.
+    /// Every source a shown text comes from: the Rust of the crates that word the window; this file and the checks
+    /// aside.
     fn label_sources() -> Vec<PathBuf> {
         let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut out = Vec::new();
-        let mut stack: Vec<PathBuf> = ["oni-app/src", "oni-engine/src", "oni-studio/src", "oni-core/src", "oni-library/src", "oni-export/src", "oni-ui/ui"].iter().map(|r| crates.join(r)).collect();
+        let mut stack: Vec<PathBuf> = ["oni-engine/src", "oni-studio/src", "oni-core/src", "oni-library/src", "oni-export/src"].iter().map(|r| crates.join(r)).collect();
         while let Some(dir) = stack.pop() {
             for entry in std::fs::read_dir(&dir).unwrap().flatten() {
                 let path = entry.path();
@@ -109,7 +109,7 @@ mod tests {
                     if name != "tests" {
                         stack.push(path);
                     }
-                } else if (name.ends_with(".rs") || name.ends_with(".slint")) && name != "tests.rs" && !path.ends_with("oni-engine/src/platform.rs") {
+                } else if name.ends_with(".rs") && name != "tests.rs" && !path.ends_with("oni-engine/src/platform.rs") {
                     out.push(path);
                 }
             }

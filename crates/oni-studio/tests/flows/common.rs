@@ -86,6 +86,15 @@ pub fn prepared(frames: &[impl AsRef<Path>]) {
 
 /// The studio run on the roll through `steps`, `quit` added, under `env` besides its folders; its exit checked.
 pub fn run(root: &Root, steps: &[&str], env: &[(&str, &str)]) {
+    launch(root, Some(&root.scans()), steps, env);
+}
+
+/// The studio launched as from the Finder, handed no folder, through `steps`.
+pub fn run_bare(root: &Root, steps: &[&str]) {
+    launch(root, None, steps, &[]);
+}
+
+fn launch(root: &Root, folder: Option<&Path>, steps: &[&str], env: &[(&str, &str)]) {
     let state = |s: &str| s.strip_prefix("state ").map(|n| format!("state {}", root.state_file(n).display()));
     let mut script: Vec<String> = steps.iter().map(|s| state(s).unwrap_or_else(|| s.replace("{root}", &root.0.to_string_lossy()))).collect();
     script.push("quit".into());
@@ -93,8 +102,8 @@ pub fn run(root: &Root, steps: &[&str], env: &[(&str, &str)]) {
     // A home of its own, so no preference of the machine's former app is taken in at launch.
     let home = root.0.join("Home");
     std::fs::create_dir_all(&home).unwrap();
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_oni-studio"));
-    cmd.arg(root.scans()).env("ONI_SUPPORT", root.support()).env("ONI_CACHES", root.caches()).env("ONI_BACKGROUND", "1").env("HOME", home);
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_oni"));
+    cmd.args(folder).env("ONI_SUPPORT", root.support()).env("ONI_CACHES", root.caches()).env("ONI_BACKGROUND", "1").env("HOME", home);
     cmd.env("ONI_LANGUAGE", "en").env("ONI_STUDIO_STEPS", script.join("; ")).stdout(Stdio::null()).stderr(err);
     for (k, v) in env {
         cmd.env(k, v);

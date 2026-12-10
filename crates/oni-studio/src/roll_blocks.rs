@@ -11,9 +11,9 @@ use oni_i18n::tr;
 use oni_settings::{ConversionMode, PipelineSettings};
 
 /// The Roll tab's own blocks that open folded.
-pub const FOLDED: [&str; 2] = ["Camera Matrix", crate::levels_block::LEVELS];
+pub const FOLDED: [&str; 2] = [oni_i18n::marked("Camera Matrix"), crate::levels_block::LEVELS];
 /// The blocks the panel lays itself, past the parameters'.
-pub const OWN: [&str; 4] = ["Film Type", "Film Stock", "Camera Matrix", crate::levels_block::LEVELS];
+pub const OWN: [&str; 4] = [oni_i18n::marked("Film Type"), "Film Stock", oni_i18n::marked("Camera Matrix"), crate::levels_block::LEVELS];
 
 impl Studio {
     /// Film Type, then Film Stock but on a digital photo, between Prepared Roll and the parameters.
@@ -24,7 +24,7 @@ impl Studio {
             item.on_click(cx.listener(move |this, _e, _w, cx| this.film_type(mode, cx)))
         };
         let types = ds::segmented().children(ConversionMode::ALL.map(picked));
-        let mut out = vec![self.own_block("Film Type", None, types, cx)];
+        let mut out = vec![self.own_block(oni_i18n::marked("Film Type"), None, types, cx)];
         let film = self.info_film().filter(|_| !s.mode.is_digital());
         let stock = |f| div().pb(px(theme::SPACE_XS)).child(self.roll_stock(&f, Some(s.mode), cx));
         out.extend(film.map(|f| self.own_block("Film Stock", None, stock(f), cx)));
@@ -48,7 +48,7 @@ impl Studio {
         };
         let reset = (s.camera_channels != rest).then(|| ds::mini("reset-camera-matrix", None, Some(tr("Reset").into()), true).on_click(cx.listener(write(Some(rest)))));
         let switch = ds::switch("camera-matrix", tr("Camera colour matrix"), !s.camera_channels).on_click(cx.listener(write(None)));
-        Some(self.own_block("Camera Matrix", reset, switch.text_size(px(theme::LABEL_SIZE)), cx))
+        Some(self.own_block(oni_i18n::marked("Camera Matrix"), reset, switch.text_size(px(theme::LABEL_SIZE)), cx))
     }
 
     /// The open photo, or the gallery's selection, on another film type, one step.

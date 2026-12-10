@@ -62,10 +62,10 @@ impl Studio {
                     1 => tr("1 photo of this roll was left out when it was prepared, so these settings do not reach it.").to_string(),
                     n => tr("{} photos of this roll were left out when it was prepared, so these settings do not reach them.").replace("{}", &n.to_string()),
                 };
-                let key = ds::segment("join-roll", tr(if n == 1 { "Include It" } else { "Include Them" }), true);
+                let key = ds::segment("join-roll", tr(if n == 1 { oni_i18n::marked("Include It") } else { oni_i18n::marked("Include Them") }), true);
                 body = body.child(ds::note(said, true).into_any_element()).child(key.on_click(cx.listener(|this, _e, _w, cx| this.join_roll(cx))));
             }
         }
-        Some(self.own_block("Prepared Roll", None, body, cx))
+        Some(self.own_block(oni_i18n::marked("Prepared Roll"), None, body, cx))
     }
 }

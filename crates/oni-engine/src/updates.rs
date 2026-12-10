@@ -36,7 +36,7 @@ pub const LAST_CHECK_KEY: &str = "SULastCheckTime";
 pub const CHECKS_AUTOMATICALLY: bool = true;
 pub const INSTALLS_AUTOMATICALLY: bool = false;
 const SPARKLE: &str = "http://www.andymatuschak.org/xml-namespaces/sparkle";
-const APP: &str = "Open Negative Initiative";
+const APP: &str = oni_i18n::marked("Open Negative Initiative");
 
 /// `Updates.reportInstall`'s address on the feed's host, and the version last reported from here.
 pub const INSTALLED: &str = "https://open-negative-initiative.com/installed";

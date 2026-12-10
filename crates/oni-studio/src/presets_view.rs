@@ -74,9 +74,9 @@ impl Studio {
                 .gap(px(theme::SPACE_SM))
                 .child(act("preset-delete", "Delete", |s, cx| s.ask_delete_preset(true, cx)))
                 .child(div().flex_1())
-                .child(act("preset-duplicate", "Duplicate", Studio::duplicate_preset))
-                .child(act("preset-share", "Share…", Studio::share_preset))
-                .child(act("preset-code", "Copy Preset Code", Studio::copy_preset_code))
+                .child(act("preset-duplicate", oni_i18n::marked("Duplicate"), Studio::duplicate_preset))
+                .child(act("preset-share", oni_i18n::marked("Share…"), Studio::share_preset))
+                .child(act("preset-code", oni_i18n::marked("Copy Preset Code"), Studio::copy_preset_code))
                 .child(key_as("preset-done", tr("Done"), Tone::Lit, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.close_presets_editor(cx))))
         };
         let body = div().flex().flex_1().min_h_0().child(list).child(div().w(px(1.0)).h_full().bg(c(theme::SEPARATOR))).child(form);
@@ -117,7 +117,7 @@ impl Studio {
                 .child(crate::geom::probe(&format!("tint-{i}")))
                 .on_click(cx.listener(move |this, _e, _w, cx| this.pick_tint(t, cx)))
         });
-        let named = div().flex_1().min_w_0().flex().flex_col().gap(px(theme::SPACE_XS)).child(label("Name")).child(name);
+        let named = div().flex_1().min_w_0().flex().flex_col().gap(px(theme::SPACE_XS)).child(label(oni_i18n::marked("Name"))).child(name);
         let tints = div().flex_none().flex().flex_col().gap(px(theme::SPACE_XS)).child(label("Colour")).child(div().flex().gap(px(theme::SPACE_XS)).children(swatches));
         let held = carries::white_balance(&p.parameters);
         let balances = WhiteBalance::ALL.iter().enumerate().map(|(i, &b)| {
@@ -161,7 +161,7 @@ impl Studio {
                 .flex()
                 .flex_col()
                 .gap(px(theme::SPACE_SM))
-                .child(label("White balance"))
+                .child(label(oni_i18n::marked("White balance")))
                 .child(div().flex().flex_col().gap(px(4.0)).children(balances))
                 .child(ds::caption(tr(carries::WHITE_BALANCE_HELP)).text_color(c(theme::TEXT_TERTIARY)))
                 .child(div().flex().gap(px(theme::SPACE_MD)).child(column(true)).child(column(false)))
@@ -178,7 +178,7 @@ impl Studio {
             .flex_col()
             .gap(px(theme::SPACE_MD))
             .child(div().flex().gap(px(theme::SPACE_MD)).child(named).child(tints))
-            .child(div().flex().flex_col().gap(px(theme::SPACE_XS)).child(label("Description")).child(note))
+            .child(div().flex().flex_col().gap(px(theme::SPACE_XS)).child(label(oni_i18n::marked("Description"))).child(note))
             .child(carried)
             .into_any_element()
     }

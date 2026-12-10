@@ -27,6 +27,14 @@ fn digital(s: &PipelineSettings, _: Prefs) -> bool {
     s.mode.is_digital()
 }
 
+fn slide(s: &PipelineSettings, _: Prefs) -> bool {
+    s.mode.is_slide()
+}
+
+fn not_slide(s: &PipelineSettings, _: Prefs) -> bool {
+    !s.mode.is_slide()
+}
+
 /// A photo with colour to move: a black and white one holds one grey, which no colour tool reaches.
 fn coloured(s: &PipelineSettings, _: Prefs) -> bool {
     !s.is_monochrome()
@@ -34,17 +42,17 @@ fn coloured(s: &PipelineSettings, _: Prefs) -> bool {
 
 /// A slider, shown on every photo.
 fn slider(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, control: Slider) -> Param {
-    Param { id, label, tab: at.0, block: at.1, formula, control: Control::Slider(control), stage, automations: Vec::new(), shown: always, clears: None }
+    Param { id, label, turned: None, tab: at.0, block: at.1, formula, control: Control::Slider(control), stage, automations: Vec::new(), shown: always, clears: None }
 }
 
 /// A choice laid as a menu.
 fn choice(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, choice: Choice) -> Param {
-    Param { id, label, tab: at.0, block: at.1, formula, control: Control::Choice(choice), stage, automations: Vec::new(), shown: always, clears: None }
+    Param { id, label, turned: None, tab: at.0, block: at.1, formula, control: Control::Choice(choice), stage, automations: Vec::new(), shown: always, clears: None }
 }
 
 /// Keys, one each of `automations`.
 fn keys(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, automations: Vec<Box<dyn Automation>>) -> Param {
-    Param { id, label, tab: at.0, block: at.1, formula, control: Control::Keys, stage, automations, shown: always, clears: None }
+    Param { id, label, turned: None, tab: at.0, block: at.1, formula, control: Control::Keys, stage, automations, shown: always, clears: None }
 }
 
 /// The builder's touches on a declared parameter.
@@ -56,6 +64,7 @@ trait Touch {
     fn notched(self, levels: fn(&PipelineSettings) -> Option<Vec<f32>>, names: fn(&PipelineSettings, usize) -> Option<&'static str>) -> Self;
     fn on_scan(self, f: fn(f32, f64) -> f32) -> Self;
     fn shown(self, shown: fn(&PipelineSettings, Prefs) -> bool) -> Self;
+    fn turned(self, label: &'static str) -> Self;
     fn automation(self, a: Box<dyn Automation>) -> Self;
     fn clears(self, f: fn(&mut PipelineSettings)) -> Self;
 }
@@ -87,6 +96,11 @@ impl Touch for Param {
 
     fn shown(mut self, shown: fn(&PipelineSettings, Prefs) -> bool) -> Self {
         self.shown = shown;
+        self
+    }
+
+    fn turned(mut self, label: &'static str) -> Self {
+        self.turned = Some(label);
         self
     }
 

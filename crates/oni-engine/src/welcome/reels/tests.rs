@@ -13,10 +13,10 @@ fn gift_takes() -> Vec<(Cut, &'static [u8])> {
 
 /// Each gift's still, as the sheet shows it wrapped.
 const STILLS: [&[u8]; 4] = [
-    include_bytes!("../../../../oni-ui/ui/welcome/gift-0-closed.jpg"),
-    include_bytes!("../../../../oni-ui/ui/welcome/gift-1-closed.jpg"),
-    include_bytes!("../../../../oni-ui/ui/welcome/gift-2-closed.jpg"),
-    include_bytes!("../../../../oni-ui/ui/welcome/gift-3-closed.jpg"),
+    include_bytes!("../../../../../assets/welcome/gift-0-closed.jpg"),
+    include_bytes!("../../../../../assets/welcome/gift-1-closed.jpg"),
+    include_bytes!("../../../../../assets/welcome/gift-2-closed.jpg"),
+    include_bytes!("../../../../../assets/welcome/gift-3-closed.jpg"),
 ];
 
 /// The brightest channel of frame `i` in its columns `across`, 0 to 255.

@@ -39,7 +39,7 @@ impl Studio {
     /// The line's fields made once a window holds them, each laid on the line unless a hand types in it.
     pub fn lay_line(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.export_sheet.line.fields.is_none() {
-            let holders = ["", "e.g. Leica M6", "e.g. Summicron 50 mm", "Choose…", "e.g. 400", "e.g. 2026-09-05 10:00:00"];
+            let holders = ["", oni_i18n::marked("e.g. Leica M6"), oni_i18n::marked("e.g. Summicron 50 mm"), oni_i18n::marked("Choose…"), oni_i18n::marked("e.g. 400"), oni_i18n::marked("e.g. 2026-09-05 10:00:00")];
             self.export_sheet.line.fields = Some(std::array::from_fn(|i| {
                 let made = cx.new(|cx| Field::new("", SharedString::from(tr(holders[i]).to_string()), window, cx));
                 let look = if (1..5).contains(&i) { crate::field_lines::Look::Menu } else { crate::field_lines::Look::Well };

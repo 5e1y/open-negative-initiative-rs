@@ -39,11 +39,11 @@ impl Tab {
 
     pub fn name(self) -> &'static str {
         match self {
-            Tab::Roll => "Roll",
-            Tab::Crop => "Crop",
+            Tab::Roll => oni_i18n::marked("Roll"),
+            Tab::Crop => oni_i18n::marked("Crop"),
             Tab::Colour => "Colour",
             Tab::Details => "Details",
-            Tab::Dedust => "De-dust",
+            Tab::Dedust => oni_i18n::marked("De-dust"),
         }
     }
 
@@ -70,6 +70,8 @@ pub struct Param {
     pub id: &'static str,
     /// English; the screen translates it.
     pub label: &'static str,
+    /// The label where the photo's mode turns a gain's sense, a negative's: its ends swap.
+    pub turned: Option<&'static str>,
     pub tab: Tab,
     /// The block it is laid in, English.
     pub block: &'static str,
@@ -85,6 +87,11 @@ pub struct Param {
 }
 
 impl Param {
+    /// The label the panel shows on `s`, its ends in the order the hand reaches them.
+    pub fn label_on(&self, s: &PipelineSettings) -> &'static str {
+        self.turned.filter(|_| s.mode.inverts_gain_sense()).unwrap_or(self.label)
+    }
+
     pub fn slider(&self) -> Option<&Slider> {
         match &self.control {
             Control::Slider(s) => Some(s),
@@ -135,7 +142,7 @@ pub fn get(id: &str) -> Option<&'static Param> {
 }
 
 /// The blocks that open folded, their settings one disclosure deeper until the hand opens them.
-pub const FOLDED: [&str; 5] = ["More Colour Settings", "Flat-Field", "Lens Corrections", "Filtration", "Highlight Detail"];
+pub const FOLDED: [&str; 5] = [oni_i18n::marked("More Colour Settings"), "Flat-Field", "Lens Corrections", oni_i18n::marked("Filtration"), "Highlight Detail"];
 
 /// The blocks of `tab`, in the panel's order: a mode's first, as the photo may wait on it.
 pub fn blocks(tab: Tab) -> Vec<&'static str> {

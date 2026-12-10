@@ -242,30 +242,20 @@ the code; a costly trap keeps its constraint and its number in two lines.
   photo is (`geometry::scan_from`), read ahead for the neighbours, then ONI's render dissolves over it (`Motion.dissolve-in`, 240 ms, none
   under Reduce Motion); until its first picture comes the canvas keeps the photo left, never a thumbnail between, and a file carrying no
   JPEG goes from the photo left to its render. From the gallery or zoomed, an opening lays its thumbnail as the flight lands.
-- **femtovg is vendored** (`vendor/femtovg`, 0.28.0, `[patch.crates-io]`) for a glyph drawn as its image's alpha and one slice of
-  passes in flight: a frame is submitted every 16 passes, as Metal holds about 2.6 MB of driver memory per pass until its command
-  buffer completes (590 MB on a first frame). Slint's femtovg renderer is
-  vendored too (`vendor/i-slint-renderer-femtovg`, 1.19.1) for no vsync wait on present and three drawables
-  (`ONI:` comments in `wgpu.rs`): the display link still paces the draws; with two, the interface waited on drawables.
-- **wgpu-hal is vendored** (`vendor/wgpu-hal`, 30.0.2, `[patch.crates-io]`) for upstream's fix, in no release yet: a window's first
-  frame owes nothing to AppKit's occlusion state. Without it Slint holds a window at alpha 0 until a frame wgpu refuses until that
-  state says visible: where it never does, nothing shows and nothing is logged. The copy goes at the release that carries the fix.
 - **wgpu-core is vendored** (`vendor/wgpu-core`, 30.0.2, `[patch.crates-io]`) for upstream's fix gfx-rs/wgpu#9958, on trunk for wgpu 31 and
   in no wgpu 30 release (30.0.2 included) (`ONI:` comment in `src/device/resource.rs`): a poll's wait that ran out while another thread emptied the queue
   panicked on an assert, killing the render thread when the canvas waited on the GPU in slices as others submitted. The copy goes with wgpu
   31.
-- **femtovg redraws the whole window at every frame**: the columns and the bar carry `cache-rendering-hint`, or a
-  pan redraws every row of the tree. A gesture renders the view lighter, sharp once the hand rests (`SETTLE`).
 - **The version's picture stays 3.4 s at every launch a person makes** (owner's call, 2026-11-27): a launch is the picture's showing, so
   the starter gives way once the kernels are compiled and `starter::HELD` has passed, longer only after an update while the kernels
   compile (6 to 8 s on an M2 Max); meanwhile it prepares, off the interface thread, the default film and the photo opened last, decoded,
-  laid and scanned (`launch_ahead`), none of it holding the starter. A bench holds no picture and the window checks launch no starter.
+  laid and scanned (`launch_ahead`), none of it holding the starter. A bench and the flows hold no picture.
 
 ## Build
 
 `scripts/check` runs every check: one build (8 min from nothing, seconds when incremental), then every test binary at
-once, the longest on the last run first: about 10 minutes on the M2 Max, nearly all of them the window checks, every
-other binary under 30 s but roll #8's when `ONI_RAW_DIR` names it (up to 6 minutes). It runs at the end of a work
+once, the longest on the last run first: every binary under 30 s but the studio's flows (about 80 s) and roll #8's when
+`ONI_RAW_DIR` names it (up to 6 minutes). It runs at the end of a work
 stream, at a milestone or before a release (owner's call, 2026-11-25); in between, the app is built and the owner tests
 it live. `--release` is the shipped build and the
 benches' only. LibRaw is vendored in `crates/oni-libraw/libraw` (master 4ebe3c74, 0.23's snapshot) and built by `build.rs`, so a new camera
@@ -275,31 +265,20 @@ arrives by updating that copy, never from the system.
   allowed once at workspace level with its reason, never per site, and no fix may rewrite arithmetic in the render, pipeline, colour or
   measure crates.
 - **The loop stays under a minute, build and checks included.** The dev profile is incremental, the
-  workspace at opt-level 1 and every dependency at 3. The Slint interface is its own crate (`oni-ui`),
-  so a Rust change never rebuilds it.
-- **The engine is its own crate** (`oni-engine`, no toolkit): the GPUI studio builds on it and never on oni-app, so a Slint or
-  oni-app edit never rebuilds the studio (`docs/research/build-speed.md`).
-- **The GPUI studio** (`crates/oni-studio`, `scripts/studio <folder>`) is the editor rebuilt on GPUI, macOS alone for now: its
-  checks are the flows (`cargo test -p oni-studio --test flows`, about 47 s), scripted runs (`ONI_STUDIO_STEPS`) read back through
+  workspace at opt-level 1 and every dependency at 3.
+- **The engine is its own crate** (`oni-engine`, no toolkit): the window builds on it, so an edit of the window never rebuilds
+  the engine (`docs/research/build-speed.md`).
+- **The app is the GPUI studio** (`crates/oni-studio`, its binary `oni`, `scripts/studio [folder]`), macOS alone for now: a launch
+  handed no folder shows the one opened last, else asks one; its support and caches folders are the app's own unless `ONI_SUPPORT`
+  and `ONI_CACHES` name others, which every scripted run sets. Its checks are the flows (`cargo test -p oni-studio --test flows`, about 47 s), scripted runs (`ONI_STUDIO_STEPS`) read back through
   their `state` files and probes; `scripts/studio-latency <folder>` measures a slider's step to its frame at the screen's size.
 - **One feature set for every command**: every crate depends on `oni-hack` (cargo-hakari), so `cargo run`,
-  `scripts/check` and a one-crate test never rebuild Slint for another feature set. After any dependency
+  `scripts/check` and a one-crate test never rebuild a dependency for another feature set. After any dependency
   change, run `cargo hakari generate && cargo hakari manage-deps`. The phone-link crates stay outside it.
-- **Dev and test builds read the interface at run time** (Slint's live preview, set by `oni-ui/build.rs` for
-  the `debug` profile): `oni-ui` is a thin layer compiled in seconds, a `.slint` edit reaches a window
-  check in about 15 s; each window check compiles the interface again, 3 s. Its `@tr` texts stay English, so a French
-  look is judged on the app profile. `--profile app` and `--release` compile the interface (about 12 min).
-- **An interface edit needs no build in `scripts/live`**: the app reads the `.slint` files at launch and
-  reloads them on each save (Slint's live preview), in `target/live`.
-- **The design system is seen in the 2.5D lab** (`scripts/ds-lab`, `crates/oni-ui/lab`), never in the app:
-  it reloads on each save and tunes `Depth` live; the app holds no showcase of its own.
 - **The app the owner runs is `--profile app`** (release's numbers, incremental, 256 units): an edit
   relinks in seconds. `--release` stays the shipped build. Debug objects are not kept (`split-debuginfo
-  = "off"`), so `target/` holds what is linked and nothing older. The window checks are one binary (`tests/window`) that runs each
-  check in a process of its own, as Slint takes one platform a process and a check's workers outlive its shell: one a
-  core, the longest on the last run first (`target/tmp/window-timings.tsv`), 303 checks in 540 to 580 s. A check mostly
-  waits: a `settle` is 900 ms of real time, the springs running on the real clock. Never wait on a build: work on
-  the next package while one builds.
+  = "off"`), so `target/` holds what is linked and nothing older. Never wait on a build: work on the next package while
+  one builds.
 
 - **Where the Xcode licence is not accepted**, the `/usr/bin` shims (`cc`, `clang`, `ar`, `git`) refuse to
   run. Point `CC`, `CXX`, `AR` and `CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER` at the binaries in
@@ -307,7 +286,6 @@ arrives by updating that copy, never from the system.
 - **One target directory per checkout.** Worktrees sharing a `CARGO_TARGET_DIR` get the same artifact hash
   for workspace crates, so cargo links another worktree's build and calls it fresh. Run the final
   verification in one clean checkout.
-- **`wgpu`'s major version matches Slint's** (`unstable-wgpu-30`): the canvas texture crosses between them.
 
 ---
 
@@ -343,16 +321,15 @@ passes it only on the hand's word.
   preferred over a 120 fps that feels loose. Measure input-to-photon latency and frame-time consistency
   (no spikes, no deep buffering), never the average frame rate alone.
 - **Benchmarks lift the frame cap and vsync**, so they measure the real rate, not the screen's.
-- How: `docs/research/performance.md`. In short, the settings store stays in Rust with one Slint property
-  per displayed value and one write per notch; a latest-value slot keeps one render in flight and one
+- How: `docs/research/performance.md`. In short, the settings store stays in Rust, the window reading
+  each displayed value and writing once a notch; a latest-value slot keeps one render in flight and one
   pending; full resolution renders only the visible region plus the filter margin, a preview pyramid
   serves gestures. The display path starts 8-bit, with the screen-profile conversion
   isolated in one kernel; 16-bit and EDR come later through a presentation ONI owns.
 
 ## Interface rules
 
-- **Every screen is built from the design system** (`crates/oni-ui/ui/ds/`; the studio's `ds.rs` and `theme.rs`, plain GPUI
-  layers matching Slint's from afar): no literal size, colour or radius outside it, so a change of look is one edit. The design system is ONI's own, its tokens kept by
+- **Every screen is built from the design system** (the studio's `ds.rs` and `theme.rs`, plain GPUI layers): no literal size, colour or radius outside it, so a change of look is one edit. The design system is ONI's own, its tokens kept by
   hand; its look follows the art direction and the UI bench.
 - **Every length is a whole point** (owner's call, 2026-12-09): no size, radius, gap, stroke or font size with a fraction; a length
   computed from a photo's fit or a scene's scale is rounded where it is laid. The studio lays every length through `theme::px`, which names
@@ -384,10 +361,9 @@ passes it only on the hand's word.
 - `docs/ui-spec.md` and the interface rows of `docs/parity/` are history from the rebuild: no interface
   change needs to update them.
 - **Every text the app shows is translated**: English in the source, French and Spanish in
-  `crates/oni-i18n/lang/<lang>/LC_MESSAGES/oni-ui.po`, which Slint bundles and the Rust side reads. Slint
-  writes `@tr("…")` (arguments as `{}`), Rust `tr("…")`, `tr!("… {name}", name = …)`, `trn(one, many, n)` and
-  `marked("…")` for a constant. `scripts/i18n` adds new texts to the catalogues; the catalogue check fails
-  while one lacks a translation, loses a placeholder, or a `.slint` word sits outside `@tr`. Logs, keys and
+  `crates/oni-i18n/lang/<lang>/LC_MESSAGES/oni-ui.po`, which the app reads: `tr("…")`, `tr!("… {name}", name = …)`,
+  `trc(context, "…")`, `trn(one, many, n)` and `marked("…")` for a constant or a label shown later. `scripts/i18n` adds new
+  texts to the catalogues; the catalogue check fails while one lacks a translation or loses a placeholder. Logs, keys and
   what files read stay English. The language is Settings > General's, else the system's
   (`ONI_LANGUAGE` for the checks, which read English).
 
@@ -399,9 +375,9 @@ passes it only on the hand's word.
   that need it, and never something to wait on between steps.
 - **The Windows CI holds 15 minutes a job** (owner's call, 2026-12-01): the dev profile, never `--release`; a run tests
   the packages its diff touches since the branch's last run whose builds all ended, those built on them and those reading
-  their files (`scripts/ci-select.py`), a push of docs, tools, scripts or Markdown alone running nothing; nextest shards,
-  ten of window checks and four of the rest, each restoring the last build and compiling only what changed. The five
-  longest window checks run on the Mac alone; a manual run tests everything in the same 15 minutes.
+  their files (`scripts/ci-select.py`), a push of docs, tools, scripts or Markdown alone running nothing; nextest shards, each
+  restoring the last build and compiling only what changed; a manual run tests everything in the same 15 minutes. The studio,
+  macOS alone, is tested on the Mac alone.
 - **Fast by default**: tests on two frames of the reference roll, the whole roll on demand. An
   adversarial review only for code that touches the user's files (settings, sidecars, library).
 - **A cloud container's GPU is software** (lavapipe, 20 to 50 times slower): GPU-heavy checks and every

@@ -242,7 +242,7 @@ impl Studio {
             .child(figures("1.6", -roll * line, 1.0 - roll))
             .child(figures("2.0", (1.0 - roll) * line, roll));
         let mark = div().flex().gap(px((MARK * 0.3).round())).text_size(px(MARK)).line_height(px(line.round())).text_color(rgb(0xffffff)).opacity(come);
-        let mark = mark.child(face(div().child("ONI"))).child(roller);
+        let mark = mark.child(face(div().child(oni_i18n::marked("ONI")))).child(roller);
         let veil = div().id("overture").absolute().left_0().right_0().top(px((-gone * height).round())).h(px(height.round())).bg(ground).flex().items_center().justify_center();
         veil.on_click(cx.listener(|this, _e, _w, cx| this.welcome_key("escape", cx))).child(mark)
     }

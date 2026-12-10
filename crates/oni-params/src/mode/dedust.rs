@@ -21,15 +21,15 @@ impl Mode for DeDust {
     }
 
     fn label(&self) -> &'static str {
-        "De-dust"
+        oni_i18n::marked("De-dust")
     }
 
     fn hint(&self) -> &'static str {
-        "Paint over a speck or a scratch: a matching patch of the same photo covers it."
+        oni_i18n::marked("Paint over a speck or a scratch: a matching patch of the same photo covers it.")
     }
 
     fn step(&self) -> &'static str {
-        "De-dust"
+        oni_i18n::marked("De-dust")
     }
 
     fn missed(&self) -> &'static str {
@@ -41,7 +41,7 @@ impl Mode for DeDust {
     }
 
     fn block(&self) -> &'static str {
-        "De-dust"
+        oni_i18n::marked("De-dust")
     }
 
     fn offered(&self, _s: &PipelineSettings) -> bool {
@@ -66,7 +66,7 @@ impl Mode for DeDust {
     }
 
     fn laid_label(&self) -> &'static str {
-        "Correction {n}"
+        oni_i18n::marked("Correction {n}")
     }
 
     fn unlay(&self, s: &PipelineSettings, i: usize) -> Option<PipelineSettings> {
@@ -77,7 +77,7 @@ impl Mode for DeDust {
 
     /// Auto De-dust: the specks past the window's dense end, a speck asked less of as Sensitivity rises.
     fn finder(&self) -> Option<&'static str> {
-        Some("DETECT")
+        Some(oni_i18n::marked("DETECT"))
     }
 
     fn find(&self, framed: &[[f32; 4]], width: usize, s: &PipelineSettings, placing: &Placing) -> Option<Box<dyn Found>> {

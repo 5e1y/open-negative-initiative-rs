@@ -47,7 +47,7 @@ impl Studio {
         let (run, mosaic) = (targets.clone(), self.store.mosaic_rule());
         let (tx, rx) = futures::channel::oneshot::channel();
         let _ = std::thread::Builder::new()
-            .name("ONI Trash".into())
+            .name(oni_i18n::marked("ONI Trash").into())
             .spawn(move || drop(tx.send(oni_core::store::mark_run(&run, date, &|p: &std::path::Path| mosaic(p)))));
         cx.spawn(async move |this, cx| {
             let Ok(outcome) = rx.await else { return };

@@ -13,17 +13,17 @@ pub struct Frame {
 
 /// The films, by the gift they show: their frames, then their holds and lengths.
 const FILMS: [(usize, &[u8], &str); 4] = [
-    (0, include_bytes!("../../../oni-ui/ui/welcome/film-interface.webps"), include_str!("../../../oni-ui/ui/welcome/film-interface.txt")),
-    (1, include_bytes!("../../../oni-ui/ui/welcome/film-collection.webps"), include_str!("../../../oni-ui/ui/welcome/film-collection.txt")),
-    (2, include_bytes!("../../../oni-ui/ui/welcome/film-huge.webps"), include_str!("../../../oni-ui/ui/welcome/film-huge.txt")),
-    (3, include_bytes!("../../../oni-ui/ui/welcome/film-wrapped.webps"), include_str!("../../../oni-ui/ui/welcome/film-wrapped.txt")),
+    (0, include_bytes!("../../../../assets/welcome/film-interface.webps"), include_str!("../../../../assets/welcome/film-interface.txt")),
+    (1, include_bytes!("../../../../assets/welcome/film-collection.webps"), include_str!("../../../../assets/welcome/film-collection.txt")),
+    (2, include_bytes!("../../../../assets/welcome/film-huge.webps"), include_str!("../../../../assets/welcome/film-huge.txt")),
+    (3, include_bytes!("../../../../assets/welcome/film-wrapped.webps"), include_str!("../../../../assets/welcome/film-wrapped.txt")),
 ];
 /// Each gift's take, the stage filmed from the gift's opening until it has faded, by the gift it shows.
 const TAKES: [(usize, &[u8], &str); 4] = [
-    (0, include_bytes!("../../../oni-ui/ui/welcome/gift-0.webps"), include_str!("../../../oni-ui/ui/welcome/gift-0.txt")),
-    (1, include_bytes!("../../../oni-ui/ui/welcome/gift-1.webps"), include_str!("../../../oni-ui/ui/welcome/gift-1.txt")),
-    (2, include_bytes!("../../../oni-ui/ui/welcome/gift-2.webps"), include_str!("../../../oni-ui/ui/welcome/gift-2.txt")),
-    (3, include_bytes!("../../../oni-ui/ui/welcome/gift-3.webps"), include_str!("../../../oni-ui/ui/welcome/gift-3.txt")),
+    (0, include_bytes!("../../../../assets/welcome/gift-0.webps"), include_str!("../../../../assets/welcome/gift-0.txt")),
+    (1, include_bytes!("../../../../assets/welcome/gift-1.webps"), include_str!("../../../../assets/welcome/gift-1.txt")),
+    (2, include_bytes!("../../../../assets/welcome/gift-2.webps"), include_str!("../../../../assets/welcome/gift-2.txt")),
+    (3, include_bytes!("../../../../assets/welcome/gift-3.webps"), include_str!("../../../../assets/welcome/gift-3.txt")),
 ];
 /// How many frames are kept decoded from the one aimed at: a sixth of a second of a demo, a twelfth of a take.
 const AHEAD: usize = 4;

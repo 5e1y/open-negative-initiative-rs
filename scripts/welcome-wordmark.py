@@ -7,8 +7,8 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FONT = ROOT / "crates/oni-ui/fonts/ZalandoSans_Expanded-Black.ttf"
-OUT = ROOT / "crates/oni-app/examples/welcome_stage/wordmark.jpg"
+FONT = ROOT / "assets/fonts/ZalandoSans_Expanded-Black.ttf"
+OUT = ROOT / "crates/oni-engine/examples/welcome_stage/wordmark.jpg"
 # A row's height in pixels, the letters' share of it, and the gap after the phrase in row heights.
 ROW, LETTERS, GAP = 64, 0.56, 0.9
 

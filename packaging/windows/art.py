@@ -1,4 +1,4 @@
-"""The installer's pictures drawn as the splash (ds/splash.slint), the caption raised over the button row.
+"""The installer's pictures: a version's starter picture and its caption, raised over the button row.
 `python art.py VERSION OUT_DIR`; logo.png is oni-logo.svg rasterised at 4x."""
 import os
 import sys
@@ -6,10 +6,10 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-UI = os.path.join(HERE, "..", "..", "crates", "oni-ui")
-SPLASH = os.path.join(UI, "ui", "splash")
-FONT = os.path.join(UI, "fonts", "Inter.ttf")
-ICON = os.path.join(UI, "ui", "icons", "app-icon.png")
+ASSETS = os.path.join(HERE, "..", "..", "assets")
+SPLASH = os.path.join(ASSETS, "splash")
+FONT = os.path.join(ASSETS, "fonts", "Inter.ttf")
+ICON = os.path.join(ASSETS, "icons", "app-icon.png")
 
 # Inno Setup's background area at 100, 150, 200 and 250 % (497:360 kept), and the small image's.
 BACKS = [(596, 432), (894, 648), (1272, 922), (1630, 1148)]

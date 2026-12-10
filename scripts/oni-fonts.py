@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""ONI's text face, written once from Zalando Sans into crates/oni-ui/fonts.
+"""ONI's text face, written once from Zalando Sans into assets/fonts.
 
-ONI Sans is Zalando Sans at its normal width, four weights, with two changes Slint cannot ask for: its
+ONI Sans is Zalando Sans at its normal width, four weights, with two changes written into its files: its
 figures laid tabular in the default map, so a value keeps its width as it
 changes, and the few signs the interface shows that Zalando Sans lacks (the key chords' glyphs, a check, Δ, σ)
 taken from Inter at the same weight. A modified Zalando Sans may not carry the reserved name "Zalando": it is
-renamed, its copyright kept (OFL 1.1, crates/oni-ui/fonts/ZALANDO-SANS-OFL.txt). The display face, Zalando
+renamed, its copyright kept (OFL 1.1, assets/fonts/ZALANDO-SANS-OFL.txt). The display face, Zalando
 Sans Expanded Black, ships as it is.
 
     scripts/oni-fonts.py <folder holding Zalando Sans's static/ files>
@@ -30,7 +30,7 @@ DISPLAY = "ZalandoSans_Expanded-Black.ttf"
 FIGURES = "0123456789"
 
 ROOT = Path(__file__).resolve().parent.parent
-FONTS = ROOT / "crates" / "oni-ui" / "fonts"
+FONTS = ROOT / "assets" / "fonts"
 
 
 def tabular(font: TTFont) -> int:

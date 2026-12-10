@@ -20,7 +20,7 @@ impl Studio {
         let Some(m) = oni_params::mode::riding(Tab::Dedust) else { return div() };
         let auto = self.folding("Automatic", self.finder_block(m, cx).into_iter().map(IntoElement::into_any_element).collect(), cx);
         let dust = self.brush_row(m, cx).map(IntoElement::into_any_element).into_iter().chain(self.laid_list(m, cx).map(IntoElement::into_any_element));
-        div().flex().flex_col().child(auto).child(self.folding("Dust & Scratches", dust.collect(), cx))
+        div().flex().flex_col().child(auto).child(self.folding(oni_i18n::marked("Dust & Scratches"), dust.collect(), cx))
     }
 
     /// A block of a pane: its title folding it, its help beside, its body while open.

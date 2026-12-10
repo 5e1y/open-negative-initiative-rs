@@ -103,7 +103,7 @@ pub fn lay(cx: &App, t: &Titles) {
     let sound = if t.muted { tr("Unmute Key Clicks") } else { tr("Mute Key Clicks") };
     let sep = MenuItem::separator;
     cx.set_menus([
-        Menu { name: "ONI".into(), items: vec![item(tr("Settings…"), OpenSettings), sep(), item(tr("Hide ONI"), Hide), sep(), item(tr("Quit ONI"), Quit)], disabled: false },
+        Menu { name: oni_i18n::marked("ONI").into(), items: vec![item(tr("Settings…"), OpenSettings), sep(), item(tr("Hide ONI"), Hide), sep(), item(tr("Quit ONI"), Quit)], disabled: false },
         menu(tr("File"), vec![
             item(tr("Open Folder…"), OpenFolder),
             item(tr("Export…"), Export),

@@ -4,7 +4,7 @@
 use crate::display::{Params, Screen};
 use crate::render::Linear;
 use crate::roll_previews::Bitmap;
-use oni_keycap::blur::{self, Plane};
+use crate::blur::{self, Plane};
 
 /// The negative's long side on its screen, in pixels: twice the widest the bank lays it.
 const SIDE: usize = 480;

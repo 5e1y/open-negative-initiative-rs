@@ -7,7 +7,7 @@ use std::borrow::Cow;
 
 macro_rules! icons {
     ($($name:literal),* $(,)?) => {
-        const ICONS: &[(&str, &[u8])] = &[$(($name, include_bytes!(concat!("../../oni-ui/ui/icons/", $name, ".svg")))),*];
+        const ICONS: &[(&str, &[u8])] = &[$(($name, include_bytes!(concat!("../../../assets/icons/", $name, ".svg")))),*];
     };
 }
 

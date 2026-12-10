@@ -130,7 +130,7 @@ impl Studio {
                         match installed.first() {
                             Some(first) => {
                                 this.export_sheet.papers.installed.insert(link.clone());
-                                let one = "Installed {n} profile — the export now uses “{name}”.";
+                                let one = oni_i18n::marked("Installed {n} profile — the export now uses “{name}”.");
                                 let said = trn(one, "Installed {n} profiles — the export now uses “{name}”.", installed.len() as u64);
                                 this.choose_profile(first.clone(), cx);
                                 this.relist_profiles(cx);
@@ -189,8 +189,8 @@ impl Studio {
                 .on_click(cx.listener(move |this, _e, _w, cx| this.pick_paper_source(i, cx)))
         };
         let side = div().id("makers").w(px(200.0)).flex().flex_col().overflow_y_scroll().text_size(px(theme::LABEL_SIZE));
-        let side = side.child(heading("Download Here")).children(all.iter().enumerate().filter(|(_, s)| direct(s)).map(maker));
-        let side = side.child(heading("On the Maker’s Site")).children(all.iter().enumerate().filter(|(_, s)| !direct(s)).map(maker));
+        let side = side.child(heading(oni_i18n::marked("Download Here"))).children(all.iter().enumerate().filter(|(_, s)| direct(s)).map(maker));
+        let side = side.child(heading(oni_i18n::marked("On the Maker’s Site"))).children(all.iter().enumerate().filter(|(_, s)| !direct(s)).map(maker));
         let key = |id: SharedString, label: String| {
             let d = div().id(id).h(px(26.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
             d.font_weight(FontWeight::SEMIBOLD).cursor_pointer().child(label)

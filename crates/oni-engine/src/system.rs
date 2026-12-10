@@ -162,7 +162,7 @@ pub fn get_text() -> Option<String> {
 pub const HAS_PICKER: bool = cfg!(any(target_os = "macos", target_os = "windows"));
 
 /// The folder every platform's support directory holds for this app.
-pub const FOLDER: &str = "Open Negative Initiative";
+pub const FOLDER: &str = oni_i18n::marked("Open Negative Initiative");
 
 /// The app's support folder: `ONI_SUPPORT`, else the platform's application-support directory.
 pub fn support() -> PathBuf {

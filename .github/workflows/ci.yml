@@ -38,7 +38,6 @@ jobs:
     timeout-minutes: 15
     outputs:
       others: ${{ steps.select.outputs.others }}
-      app: ${{ steps.select.outputs.app }}
       link: ${{ steps.select.outputs.link }}
       shards: ${{ steps.select.outputs.shards }}
     steps:
@@ -132,16 +131,9 @@ jobs:
         id: build
         timeout-minutes: 12
         shell: bash
-        run: |
-          if [ "${{ matrix.kind }}" = window ]; then
-            cargo test --no-run -p oni-app --test window
-          else
-            if [ -n "$OTHERS" ]; then cargo test --no-run --lib --bins --tests $OTHERS; fi
-            if [ -n "$APP" ]; then cargo test --no-run $APP; fi
-          fi
+        run: cargo test --no-run --lib --bins --tests $OTHERS
         env:
           OTHERS: ${{ needs.select.outputs.others }}
-          APP: ${{ needs.select.outputs.app }}
       # Kept only from a target a build ran on: a run cancelled while the cache unpacked holds half a target, which as
       # the newest key would send every later run back to compiling everything.
       - uses: actions/cache/save@v4
@@ -154,31 +146,12 @@ jobs:
             target
             !target/**/*.pdb
           key: windows-dev-${{ matrix.kind }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
-      # The five longest window checks hold a runner's software GPU 5 to 126 minutes each: they run on the Mac.
       - name: Checks
         shell: bash
         env:
           OTHERS: ${{ needs.select.outputs.others }}
-          APP: ${{ needs.select.outputs.app }}
           SHARD: count:${{ matrix.shard }}/${{ matrix.of }}
-        run: |
-          if [ "${{ matrix.kind }}" = window ]; then
-            cargo nextest run --profile ci -p oni-app --test window --partition "$SHARD" \
-              -E 'not test(/^(welcome_films|stock_hero|welcome_reel|slider_keys|sheet_layout)::/)'
-          else
-            failed=0
-            if [ -n "$OTHERS" ]; then cargo nextest run --profile ci --lib --bins --tests $OTHERS --partition "$SHARD" || failed=1; fi
-            if [ -n "$APP" ]; then cargo nextest run --profile ci $APP --partition "$SHARD" || failed=1; fi
-            exit $failed
-          fi
-      # The window checks' pictures, so a failure on Windows can be seen and not only read.
-      - uses: actions/upload-artifact@v4
-        if: ${{ failure() }}
-        with:
-          name: window-shots-${{ matrix.kind }}-${{ matrix.shard }}
-          path: target/tmp/shots
-          retention-days: 7
-          if-no-files-found: ignore
+        run: cargo nextest run --profile ci --lib --bins --tests $OTHERS --partition "$SHARD"
   link:
     needs: select
     if: ${{ needs.select.outputs.link == 'true' }}

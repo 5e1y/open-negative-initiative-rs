@@ -155,7 +155,7 @@ impl Automation for WhitePoint {
     }
 
     fn label(&self) -> &'static str {
-        "Auto"
+        oni_i18n::marked("Auto")
     }
 
     fn looks_at(&self) -> Stage {

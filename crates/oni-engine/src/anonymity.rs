@@ -138,7 +138,7 @@ mod tests {
     /// The app's source folders: its engine's and its window's.
     fn app_sources() -> Vec<std::path::PathBuf> {
         let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        ["oni-engine", "oni-app"].iter().map(|c| crates.join(c).join("src")).collect()
+        ["oni-engine", "oni-studio"].iter().map(|c| crates.join(c).join("src")).collect()
     }
 
     /// Every Rust source of the app but the files named, as (path, text).
@@ -195,23 +195,9 @@ mod tests {
     const NAMING: [&str; 7] = ["{name}", "{names}", "{path}", "{folder}", "{disk}", "{file}", "{phones}"];
 
     /// Templates that never reach the log: captions, tooltips and fields set directly, or the app's own files.
-    const NEVER_LOGGED: [&str; 18] = [
-        "{name} · decoding",
-        "{disk} not connected",
-        "{path} is on “{disk}”, which is not connected.",
-        "{path} is on a disk that is not connected.",
-        "ONI is refused access to {path}.",
-        "{path} is no longer there: moved, renamed or deleted outside ONI.",
-        "Original on “{disk}”, which is not connected: {path}",
-        "Original on a disk not connected: {path}",
-        "ONI is refused access to the original at {path}",
-        "Original not found at {path}",
-        "{disk} Not Connected",
-        "Paired with {name}.",
-        "Connected: {phones}.",
+    const NEVER_LOGGED: [&str; 4] = [
         "{name}: cut short",
         "{name}: could not be decoded",
-        "{name}: could not be rendered",
         "{name} is in Downloads, its signature checked: open it to install.",
         "{file} cannot be read, so it is kept as it is: {error}",
     ];

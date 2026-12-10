@@ -23,11 +23,11 @@ impl Grip {
     /// Its readout's name, English; the screen translates it.
     pub fn name(self) -> &'static str {
         match self {
-            Grip::Black => "Black",
-            Grip::Shadows => "Shadows",
-            Grip::Mid => "Mid",
-            Grip::Highlights => "Highs",
-            Grip::White => "White",
+            Grip::Black => oni_i18n::marked("Black"),
+            Grip::Shadows => oni_i18n::marked("Shadows"),
+            Grip::Mid => oni_i18n::marked("Mid"),
+            Grip::Highlights => oni_i18n::marked("Highs"),
+            Grip::White => oni_i18n::marked("White"),
         }
     }
 

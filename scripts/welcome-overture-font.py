@@ -9,8 +9,8 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "crates/oni-ui/fonts/Inter.ttf"
-OUT = ROOT / "crates/oni-ui/fonts/ONI16Mark.ttf"
+SOURCE = ROOT / "assets/fonts/Inter.ttf"
+OUT = ROOT / "assets/fonts/ONI16Mark.ttf"
 FAMILY = "ONI 1.6 Mark"
 
 font = instancer.instantiateVariableFont(TTFont(SOURCE), {"wght": 700, "opsz": 32})

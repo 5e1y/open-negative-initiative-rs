@@ -7,14 +7,14 @@ use swash::zeno::Format as Mask;
 
 /// The interface's text face, which the numbers are set in on screen: its four weights, the lightest first.
 const FACES: [(f32, &[u8]); 4] = [
-    (400.0, include_bytes!("../../../oni-ui/fonts/ONISans-Regular.ttf")),
-    (500.0, include_bytes!("../../../oni-ui/fonts/ONISans-Medium.ttf")),
-    (600.0, include_bytes!("../../../oni-ui/fonts/ONISans-SemiBold.ttf")),
-    (700.0, include_bytes!("../../../oni-ui/fonts/ONISans-Bold.ttf")),
+    (400.0, include_bytes!("../../../../assets/fonts/ONISans-Regular.ttf")),
+    (500.0, include_bytes!("../../../../assets/fonts/ONISans-Medium.ttf")),
+    (600.0, include_bytes!("../../../../assets/fonts/ONISans-SemiBold.ttf")),
+    (700.0, include_bytes!("../../../../assets/fonts/ONISans-Bold.ttf")),
 ];
 
 /// The brand's display face, which the sheet's signature is set in.
-const DISPLAY: &[u8] = include_bytes!("../../../oni-ui/fonts/ZalandoSans_Expanded-Black.ttf");
+const DISPLAY: &[u8] = include_bytes!("../../../../assets/fonts/ZalandoSans_Expanded-Black.ttf");
 
 /// The numbers' ink as the design system states it, in sRGB, and their weight.
 #[derive(Clone, Copy, Debug)]

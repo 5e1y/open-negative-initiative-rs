@@ -6,13 +6,13 @@ use oni_settings::blocks::{Bloom, Grain, Halation, PaperCorrection, Vignette};
 use oni_settings::tone::{Print, color_density};
 use oni_settings::{PaperStock, VirtualFilm, VirtualStock};
 
-const FILM: (Tab, &str) = (Tab::Colour, "Film");
+const FILM: (Tab, &str) = (Tab::Colour, oni_i18n::marked("Film"));
 const COLOUR: (Tab, &str) = (Tab::Colour, "Colour");
-const CHANNELS: (Tab, &str) = (Tab::Colour, "More Colour Settings");
+const CHANNELS: (Tab, &str) = (Tab::Colour, oni_i18n::marked("More Colour Settings"));
 const LIGHTING: (Tab, &str) = (Tab::Colour, "Lighting");
-const TONE: (Tab, &str) = (Tab::Colour, "Tone");
-const PROOF: (Tab, &str) = (Tab::Colour, "ICC Profile Correction");
-const EFFECTS: (Tab, &str) = (Tab::Colour, "Effects");
+const TONE: (Tab, &str) = (Tab::Colour, oni_i18n::marked("Tone"));
+const PROOF: (Tab, &str) = (Tab::Colour, oni_i18n::marked("ICC Profile Correction"));
+const EFFECTS: (Tab, &str) = (Tab::Colour, oni_i18n::marked("Effects"));
 
 fn negative(equation: &'static str) -> Formula {
     Formula::Kernel { kernel: "negative", equation }
@@ -41,12 +41,12 @@ fn film() -> Vec<Param> {
     };
     let films = Formula::Textures { kernel: "virtual_negative", textures: "its file: sensitivities, curves, couplers, D-min and effects' rests" };
     vec![
-        choice("film.stock", "Film", FILM, Stage::Film, films, stock).shown(digital),
-        effects("film.exposure", "Shooting exposure", "virtual_negative", "the scene's light × 2^EV before the film's curves", Knob::FilmExposure, VirtualFilm::EXPOSURE_RANGE, Readout::Stops)
+        choice("film.stock", oni_i18n::marked("Film"), FILM, Stage::Film, films, stock).shown(digital),
+        effects("film.exposure", oni_i18n::marked("Shooting exposure"), "virtual_negative", "the scene's light × 2^EV before the film's curves", Knob::FilmExposure, VirtualFilm::EXPOSURE_RANGE, Readout::Stops)
             .notched(|s| s.film().map(|_| oni_settings::effect_levels::exposure()), |_, _| None),
         effects("film.grain", "Grain", "grain", "uniform grain in each layer's density after its curve, 0.739 of the amount a layer", Knob::GrainAmount, Grain::AMOUNT_RANGE, Readout::Percent)
             .notched(|s| s.film().map(|_| oni_settings::effect_levels::GRAIN_AMOUNT.to_vec()), names::grain),
-        effects("film.grain-size", "Grain size", "grain", "the grains' width on the film, in micrometres", Knob::GrainSize, Grain::SIZE_RANGE, Readout::Microns)
+        effects("film.grain-size", oni_i18n::marked("Grain size"), "grain", "the grains' width on the film, in micrometres", Knob::GrainSize, Grain::SIZE_RANGE, Readout::Microns)
             .notched(|s| s.film().map(|_| oni_settings::effect_levels::GRAIN_SIZE.to_vec()), names::grain_size)
             .on_scan(|stored, long| Grain::pixels(stored, long) as f32),
         effects(
@@ -59,7 +59,7 @@ fn film() -> Vec<Param> {
             Readout::Percent,
         )
             .notched(|s| s.film().map(|_| oni_settings::effect_levels::HALATION_AMOUNT.to_vec()), names::halation),
-        effects("film.halation-size", "Halation size", "halation", "the tail's width λ on the film, in micrometres", Knob::HalationSize, Halation::SIZE_RANGE, Readout::Microns)
+        effects("film.halation-size", oni_i18n::marked("Halation size"), "halation", "the tail's width λ on the film, in micrometres", Knob::HalationSize, Halation::SIZE_RANGE, Readout::Microns)
             .notched(|s| s.film().map(|_| oni_settings::effect_levels::HALATION_SIZE.to_vec()), names::halation_size),
         effects("film.bloom", "Bloom", "gaussian", "the film's MTF as a blur on its exposure, in micrometres", Knob::Bloom, Bloom::RANGE, Readout::FineMicrons)
             .notched(|s| s.film().map(|f| oni_settings::effect_levels::bloom(f.stock).to_vec()), names::bloom),
@@ -76,30 +76,30 @@ fn colour() -> Vec<Param> {
     let density = negative("each channel's odds spread from their mean by the colour density");
     vec![
         keys("colour.auto-balance", "Auto White Balance", COLOUR, Stage::Negative, laid, balances()).shown(coloured),
-        slider("colour.temperature", "Temperature", COLOUR, Stage::Negative, warmth, Slider::on(Knob::Temperature, Print::TEMPERATURE_RANGE, Readout::Stops))
+        slider("colour.temperature", oni_i18n::marked("Temperature"), COLOUR, Stage::Negative, warmth, Slider::on(Knob::Temperature, Print::TEMPERATURE_RANGE, Readout::Stops))
             .axis(Axis::Warmth)
             .rest(Rest::Centred)
             .shown(plain),
-        slider("colour.tint", "Tint", COLOUR, Stage::Negative, negative("magenta's odds against green's, × 2^±EV/2"), Slider::on(Knob::Tint, Print::TINT_RANGE, Readout::Stops))
+        slider("colour.tint", oni_i18n::marked("Tint"), COLOUR, Stage::Negative, negative("magenta's odds against green's, × 2^±EV/2"), Slider::on(Knob::Tint, Print::TINT_RANGE, Readout::Stops))
             .axis(Axis::Tint)
             .rest(Rest::Centred)
             .shown(plain),
-        filter("colour.cyan", "C", Channel::Red),
-        filter("colour.magenta", "M", Channel::Green),
-        filter("colour.yellow", "Y", Channel::Blue),
+        filter("colour.cyan", oni_i18n::marked("C"), Channel::Red),
+        filter("colour.magenta", oni_i18n::marked("M"), Channel::Green),
+        filter("colour.yellow", oni_i18n::marked("Y"), Channel::Blue),
         slider("colour.saturation", "Saturation", COLOUR, Stage::Negative, density, Slider::on(Knob::Density, color_density::RANGE, Readout::SignedPercent)).shown(coloured),
     ]
 }
 
 /// Each channel's four sliders: their keys, then their names.
 const CHANNELS_OF: [(Channel, [&str; 4], [&str; 4]); 3] = [
-    (Channel::Red, ["channels.red-white", "channels.red-black", "channels.red-mid", "channels.red-contrast"], ["Red white point", "Red black point", "Red mid", "Red contrast"]),
+    (Channel::Red, ["channels.red-white", "channels.red-black", "channels.red-mid", "channels.red-contrast"], [oni_i18n::marked("Red white point"), oni_i18n::marked("Red black point"), oni_i18n::marked("Red mid"), oni_i18n::marked("Red contrast")]),
     (
         Channel::Green,
         ["channels.green-white", "channels.green-black", "channels.green-mid", "channels.green-contrast"],
-        ["Green white point", "Green black point", "Green mid", "Green contrast"],
+        [oni_i18n::marked("Green white point"), oni_i18n::marked("Green black point"), oni_i18n::marked("Green mid"), oni_i18n::marked("Green contrast")],
     ),
-    (Channel::Blue, ["channels.blue-white", "channels.blue-black", "channels.blue-mid", "channels.blue-contrast"], ["Blue white point", "Blue black point", "Blue mid", "Blue contrast"]),
+    (Channel::Blue, ["channels.blue-white", "channels.blue-black", "channels.blue-mid", "channels.blue-contrast"], [oni_i18n::marked("Blue white point"), oni_i18n::marked("Blue black point"), oni_i18n::marked("Blue mid"), oni_i18n::marked("Blue contrast")]),
 ];
 
 fn channels() -> Vec<Param> {
@@ -120,15 +120,15 @@ fn lighting() -> Vec<Param> {
     let lit = |id, label, equation, knob, range, readout| slider(id, label, LIGHTING, Stage::Negative, negative(equation), Slider::on(knob, range, readout));
     let sauce = Formula::Kernel { kernel: "shoulder", equation: "x + x³((1 − x)S(x) + W − 1), |g|/50 of the way; the print a quarter lower at +50" };
     vec![
-        lit("lighting.exposure", "Exposure", "each tone share's odds u / (1 − u) × the film's stop on the grey, ends held", Knob::Exposure, Print::EXPOSURE_RANGE, Readout::Stops),
-        lit("lighting.contrast", "Contrast", "slope 4^contrast at the printed grey, on two arcs of odds, ends held", Knob::Contrast, Print::CONTRAST_RANGE, Readout::SignedPercent),
-        lit("lighting.highlights", "Highlights", "t · 3.6 p² (1 − p) over the window from black to white, monotone, ends held", Knob::Highlights, Print::QUARTER_RANGE, Readout::SignedPercent),
-        lit("lighting.shadows", "Shadows", "t · 3.6 p (1 − p)² over the window from black to white, monotone, ends held", Knob::Shadows, Print::QUARTER_RANGE, Readout::SignedPercent),
-        lit("lighting.white", "White point", "the window's white, each channel's tone share read beneath it", Knob::WhitePoint, Print::POINT_RANGE, Readout::SignedPercent)
+        lit("lighting.exposure", oni_i18n::marked("Exposure"), "each tone share's odds u / (1 − u) × the film's stop on the grey, ends held", Knob::Exposure, Print::EXPOSURE_RANGE, Readout::Stops),
+        lit("lighting.contrast", oni_i18n::marked("Contrast"), "slope 4^contrast at the printed grey, on two arcs of odds, ends held", Knob::Contrast, Print::CONTRAST_RANGE, Readout::SignedPercent),
+        lit("lighting.highlights", oni_i18n::marked("Highlights"), "t · 3.6 p² (1 − p) over the window from black to white, monotone, ends held", Knob::Highlights, Print::QUARTER_RANGE, Readout::SignedPercent),
+        lit("lighting.shadows", oni_i18n::marked("Shadows"), "t · 3.6 p (1 − p)² over the window from black to white, monotone, ends held", Knob::Shadows, Print::QUARTER_RANGE, Readout::SignedPercent),
+        lit("lighting.white", oni_i18n::marked("White point"), "the window's white, each channel's tone share read beneath it", Knob::WhitePoint, Print::POINT_RANGE, Readout::SignedPercent)
             .rest(Rest::Centred)
             .automation(white_point()),
-        lit("lighting.black", "Black point", "the window's black, each channel's tone share read above it", Knob::BlackPoint, Print::POINT_RANGE, Readout::SignedPercent).inverted(),
-        slider("lighting.shoulder", "Secret Sauce", LIGHTING, Stage::Shoulder, sauce, Slider::on(Knob::Shoulder, Print::SHOULDER_RANGE, Readout::SignedWhole)),
+        lit("lighting.black", oni_i18n::marked("Black point"), "the window's black, each channel's tone share read above it", Knob::BlackPoint, Print::POINT_RANGE, Readout::SignedPercent).inverted(),
+        slider("lighting.shoulder", oni_i18n::marked("Secret Sauce"), LIGHTING, Stage::Shoulder, sauce, Slider::on(Knob::Shoulder, Print::SHOULDER_RANGE, Readout::SignedWhole)),
     ]
 }
 
@@ -136,8 +136,8 @@ fn tone() -> Vec<Param> {
     let papers = Choice {
         options: |_| {
             let mut all: Vec<Entry> = PaperStock::all().into_iter().map(|p| Entry { key: Some(p.key()), name: p.name(), group: p.brand() }).collect();
-            all.sort_by_key(|e| e.group != "ONI");
-            let flat = Entry { key: None, name: "ONI Flat", group: "ONI" };
+            all.sort_by_key(|e| e.group != oni_i18n::marked("ONI"));
+            let flat = Entry { key: None, name: oni_i18n::marked("ONI Flat"), group: oni_i18n::marked("ONI") };
             std::iter::once(flat).chain(all).collect()
         },
         chosen: |s| s.print_paper.map(|p| p.key()),
@@ -152,12 +152,12 @@ fn tone() -> Vec<Param> {
     let chrome = effect("saturation_curve", "the saturation curve's sauce, neutral at 0 up to the double curve");
     vec![
         choice("tone.paper", "Paper", TONE, Stage::Paper, paper, papers),
-        slider("tone.compression", "Colour compression", TONE, Stage::Finish, compression, Slider::on(Knob::ColourCompression, Print::COMPRESSION_RANGE, Readout::Decimal)).rest(Rest::Paper),
-        slider("tone.black-lift", "Black lift", TONE, Stage::Ends, ends, Slider::on(Knob::BlackLift, Print::BLACK_LIFT_RANGE, Readout::FinePercent)),
-        slider("tone.white-lift", "White lift", TONE, Stage::Ends, ends, Slider::on(Knob::WhiteLift, Print::WHITE_LIFT_RANGE, Readout::Percent)),
-        slider("proof.red", "Red", PROOF, Stage::Paper, proof, Slider::on(Knob::Paper(Channel::Red), PaperCorrection::RANGE, Readout::Stops)),
+        slider("tone.compression", oni_i18n::marked("Colour compression"), TONE, Stage::Finish, compression, Slider::on(Knob::ColourCompression, Print::COMPRESSION_RANGE, Readout::Decimal)).rest(Rest::Paper),
+        slider("tone.black-lift", oni_i18n::marked("Black lift"), TONE, Stage::Ends, ends, Slider::on(Knob::BlackLift, Print::BLACK_LIFT_RANGE, Readout::FinePercent)),
+        slider("tone.white-lift", oni_i18n::marked("White lift"), TONE, Stage::Ends, ends, Slider::on(Knob::WhiteLift, Print::WHITE_LIFT_RANGE, Readout::Percent)),
+        slider("proof.red", oni_i18n::marked("Red"), PROOF, Stage::Paper, proof, Slider::on(Knob::Paper(Channel::Red), PaperCorrection::RANGE, Readout::Stops)),
         slider("proof.green", "Green", PROOF, Stage::Paper, proof, Slider::on(Knob::Paper(Channel::Green), PaperCorrection::RANGE, Readout::Stops)),
-        slider("proof.blue", "Blue", PROOF, Stage::Paper, proof, Slider::on(Knob::Paper(Channel::Blue), PaperCorrection::RANGE, Readout::Stops)),
+        slider("proof.blue", oni_i18n::marked("Blue"), PROOF, Stage::Paper, proof, Slider::on(Knob::Paper(Channel::Blue), PaperCorrection::RANGE, Readout::Stops)),
         slider("effects.vignette", "Vignette", EFFECTS, Stage::Effects, vignette, Slider::on(Knob::Vignette, Vignette::RANGE, Readout::Stops)),
         slider("effects.chrome", "Chrome", EFFECTS, Stage::Effects, chrome, Slider::on(Knob::Chrome, SAUCE_RANGE, Readout::Percent)).shown(coloured),
     ]
@@ -168,7 +168,7 @@ mod names {
     use oni_settings::PipelineSettings;
 
     pub fn grain(_: &PipelineSettings, rank: usize) -> Option<&'static str> {
-        ["No grain", "Very light", "Light", "Medium", "Strong", "Very strong"].get(rank).copied()
+        ["No grain", "Very light", oni_i18n::marked("Light"), "Medium", "Strong", "Very strong"].get(rank).copied()
     }
 
     pub fn grain_size(_: &PipelineSettings, rank: usize) -> Option<&'static str> {

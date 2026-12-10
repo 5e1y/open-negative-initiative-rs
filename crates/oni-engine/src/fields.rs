@@ -11,7 +11,6 @@ use crate::track::Bend;
 
 mod block;
 mod knob;
-mod names;
 mod readout;
 
 pub use block::Block;
@@ -180,6 +179,8 @@ impl Field {
         let coloured = !settings.is_monochrome();
         match self {
             GrainAmount | GrainSize | HalationAmount | HalationSize | Bloom | Distortion | FringeRed | FringeBlue | LensVignetting | FilmExposure => settings.mode.is_digital(),
+            GainTemperature | GainTint => settings.mode.is_slide(),
+            GainRed | GainGreen | GainBlue => !settings.mode.is_slide(),
             Temperature | Tint | Cyan | Magenta | Yellow | ColorDensity | Chrome | ChromaAmount | ChromaRadius | FlatTemperature | FlatTint => coloured,
             RedWhitePoint | RedBlackPoint | RedMid | RedContrast | GreenWhitePoint | GreenBlackPoint | GreenMid | GreenContrast => coloured,
             BlueWhitePoint | BlueBlackPoint | BlueMid | BlueContrast => coloured,
@@ -195,82 +196,82 @@ impl Field {
         let black = |label, range| Spec { inverted: true, ..s(label, range, Readout::SignedPercent) };
         match self {
             // The print filters' gap in stops: red against blue, then magenta against green.
-            Field::Temperature => warmth(s("Temperature", Print::TEMPERATURE_RANGE, Readout::Stops)),
-            Field::Tint => tint(s("Tint", Print::TINT_RANGE, Readout::Stops)),
+            Field::Temperature => warmth(s(oni_i18n::marked("Temperature"), Print::TEMPERATURE_RANGE, Readout::Stops)),
+            Field::Tint => tint(s(oni_i18n::marked("Tint"), Print::TINT_RANGE, Readout::Stops)),
             Field::ColorDensity => s("Saturation", color_density::RANGE, Readout::SignedPercent),
-            Field::Exposure => s("Exposure", Print::EXPOSURE_RANGE, Readout::Stops),
-            Field::Highlights => s("Highlights", Print::QUARTER_RANGE, Readout::SignedPercent),
-            Field::Shadows => s("Shadows", Print::QUARTER_RANGE, Readout::SignedPercent),
-            Field::WhitePoint => s("White point", Print::POINT_RANGE, Readout::SignedPercent),
-            Field::BlackPoint => black("Black point", Print::POINT_RANGE),
-            Field::Contrast => s("Contrast", Print::CONTRAST_RANGE, Readout::SignedPercent),
+            Field::Exposure => s(oni_i18n::marked("Exposure"), Print::EXPOSURE_RANGE, Readout::Stops),
+            Field::Highlights => s(oni_i18n::marked("Highlights"), Print::QUARTER_RANGE, Readout::SignedPercent),
+            Field::Shadows => s(oni_i18n::marked("Shadows"), Print::QUARTER_RANGE, Readout::SignedPercent),
+            Field::WhitePoint => s(oni_i18n::marked("White point"), Print::POINT_RANGE, Readout::SignedPercent),
+            Field::BlackPoint => black(oni_i18n::marked("Black point"), Print::POINT_RANGE),
+            Field::Contrast => s(oni_i18n::marked("Contrast"), Print::CONTRAST_RANGE, Readout::SignedPercent),
             Field::Vignette => s("Vignette", Vignette::RANGE, Readout::Stops),
             Field::Chrome => s("Chrome", SAUCE_RANGE, Readout::Percent),
             Field::DensityCeiling => {
                 let range = oni_settings::axis::density_axis::mosaic_range();
-                s("Ceiling", (*range.start(), *range.end()), Readout::Ceiling)
+                s(oni_i18n::marked("Ceiling"), (*range.start(), *range.end()), Readout::Ceiling)
             }
-            Field::Angle => s("Angle", oni_settings::frame::Geometry::ANGLE_RANGE, Readout::Degrees),
-            Field::SharpenAmount => s("Amount", Sharpen::AMOUNT_RANGE, Readout::Times),
+            Field::Angle => s(oni_i18n::marked("Angle"), oni_settings::frame::Geometry::ANGLE_RANGE, Readout::Degrees),
+            Field::SharpenAmount => s(oni_i18n::marked("Amount"), Sharpen::AMOUNT_RANGE, Readout::Times),
             Field::SharpenRadius => Spec {
                 bend: Bend::Centre(Sharpen::RADIUS_ANCHOR),
-                ..s("Radius", Sharpen::radius_range(), Readout::Pixels)
+                ..s(oni_i18n::marked("Radius"), Sharpen::radius_range(), Readout::Pixels)
             },
-            Field::SharpenHalo => s("Halo suppression", Sharpen::HALO_RANGE, Readout::Percent),
-            Field::ChromaAmount => s("Amount", CHROMA_FORCE_RANGE, Readout::Percent),
-            Field::ChromaRadius => s("Radius", ChromaDenoise::RADIUS_RANGE, Readout::Pixels),
+            Field::SharpenHalo => s(oni_i18n::marked("Halo suppression"), Sharpen::HALO_RANGE, Readout::Percent),
+            Field::ChromaAmount => s(oni_i18n::marked("Amount"), CHROMA_FORCE_RANGE, Readout::Percent),
+            Field::ChromaRadius => s(oni_i18n::marked("Radius"), ChromaDenoise::RADIUS_RANGE, Readout::Pixels),
             Field::Texture => s("Texture", Texture::RANGE, Readout::SignedTimes),
             // `GainPanel` titled by its channel alone, as the Paper Correction block names them.
-            Field::PaperRed => s("Red", PaperCorrection::RANGE, Readout::Stops),
+            Field::PaperRed => s(oni_i18n::marked("Red"), PaperCorrection::RANGE, Readout::Stops),
             Field::PaperGreen => s("Green", PaperCorrection::RANGE, Readout::Stops),
-            Field::PaperBlue => s("Blue", PaperCorrection::RANGE, Readout::Stops),
+            Field::PaperBlue => s(oni_i18n::marked("Blue"), PaperCorrection::RANGE, Readout::Stops),
             // `GainPanel`'s rows, named by the ends the mode gives them, which the panel lays.
-            Field::GainRed => s("Red", Gains::RANGE, Readout::Stops),
+            Field::GainRed => s(oni_i18n::marked("Red"), Gains::RANGE, Readout::Stops),
             Field::GainGreen => s("Green", Gains::RANGE, Readout::Stops),
-            Field::GainBlue => s("Blue", Gains::RANGE, Readout::Stops),
-            Field::GainTemperature => s("Temperature", Gains::RANGE, Readout::Stops),
-            Field::GainTint => s("Tint", Gains::RANGE, Readout::Stops),
-            Field::FlatAmount => s("Amount", FlatField::AMOUNT_RANGE, Readout::Percent),
-            Field::FlatTemperature => warmth(s("Temperature", FlatField::COLOUR_RANGE, Readout::SignedPercent)),
-            Field::FlatTint => tint(s("Tint", FlatField::COLOUR_RANGE, Readout::SignedPercent)),
+            Field::GainBlue => s(oni_i18n::marked("Blue"), Gains::RANGE, Readout::Stops),
+            Field::GainTemperature => s(oni_i18n::marked("Temperature"), Gains::RANGE, Readout::Stops),
+            Field::GainTint => s(oni_i18n::marked("Tint"), Gains::RANGE, Readout::Stops),
+            Field::FlatAmount => s(oni_i18n::marked("Amount"), FlatField::AMOUNT_RANGE, Readout::Percent),
+            Field::FlatTemperature => warmth(s(oni_i18n::marked("Temperature"), FlatField::COLOUR_RANGE, Readout::SignedPercent)),
+            Field::FlatTint => tint(s(oni_i18n::marked("Tint"), FlatField::COLOUR_RANGE, Readout::SignedPercent)),
             // Each channel's own points, read as Lighting's.
-            Field::RedWhitePoint => s("Red white point", Print::CHANNEL_WHITE_RANGE, Readout::SignedPercent),
-            Field::GreenWhitePoint => s("Green white point", Print::CHANNEL_WHITE_RANGE, Readout::SignedPercent),
-            Field::BlueWhitePoint => s("Blue white point", Print::CHANNEL_WHITE_RANGE, Readout::SignedPercent),
-            Field::RedBlackPoint => black("Red black point", Print::CHANNEL_BLACK_RANGE),
-            Field::GreenBlackPoint => black("Green black point", Print::CHANNEL_BLACK_RANGE),
-            Field::BlueBlackPoint => black("Blue black point", Print::CHANNEL_BLACK_RANGE),
+            Field::RedWhitePoint => s(oni_i18n::marked("Red white point"), Print::CHANNEL_WHITE_RANGE, Readout::SignedPercent),
+            Field::GreenWhitePoint => s(oni_i18n::marked("Green white point"), Print::CHANNEL_WHITE_RANGE, Readout::SignedPercent),
+            Field::BlueWhitePoint => s(oni_i18n::marked("Blue white point"), Print::CHANNEL_WHITE_RANGE, Readout::SignedPercent),
+            Field::RedBlackPoint => black(oni_i18n::marked("Red black point"), Print::CHANNEL_BLACK_RANGE),
+            Field::GreenBlackPoint => black(oni_i18n::marked("Green black point"), Print::CHANNEL_BLACK_RANGE),
+            Field::BlueBlackPoint => black(oni_i18n::marked("Blue black point"), Print::CHANNEL_BLACK_RANGE),
             // Each channel's own mids and contrast, read as Lighting's.
-            Field::RedMid => s("Red mid", Print::ZONE_RANGE, Readout::SignedPercent),
-            Field::GreenMid => s("Green mid", Print::ZONE_RANGE, Readout::SignedPercent),
-            Field::BlueMid => s("Blue mid", Print::ZONE_RANGE, Readout::SignedPercent),
-            Field::RedContrast => s("Red contrast", Print::CHANNEL_CONTRAST_RANGE, Readout::SignedPercent),
-            Field::GreenContrast => s("Green contrast", Print::CHANNEL_CONTRAST_RANGE, Readout::SignedPercent),
-            Field::BlueContrast => s("Blue contrast", Print::CHANNEL_CONTRAST_RANGE, Readout::SignedPercent),
+            Field::RedMid => s(oni_i18n::marked("Red mid"), Print::ZONE_RANGE, Readout::SignedPercent),
+            Field::GreenMid => s(oni_i18n::marked("Green mid"), Print::ZONE_RANGE, Readout::SignedPercent),
+            Field::BlueMid => s(oni_i18n::marked("Blue mid"), Print::ZONE_RANGE, Readout::SignedPercent),
+            Field::RedContrast => s(oni_i18n::marked("Red contrast"), Print::CHANNEL_CONTRAST_RANGE, Readout::SignedPercent),
+            Field::GreenContrast => s(oni_i18n::marked("Green contrast"), Print::CHANNEL_CONTRAST_RANGE, Readout::SignedPercent),
+            Field::BlueContrast => s(oni_i18n::marked("Blue contrast"), Print::CHANNEL_CONTRAST_RANGE, Readout::SignedPercent),
             Field::GrainAmount => s("Grain", Grain::AMOUNT_RANGE, Readout::Percent),
             // A grain's width on the film, which `readout_on` writes in the photo's own pixels.
-            Field::GrainSize => s("Grain size", Grain::SIZE_RANGE, Readout::Microns),
+            Field::GrainSize => s(oni_i18n::marked("Grain size"), Grain::SIZE_RANGE, Readout::Microns),
             // The grain's colour line, its saturation at the picture's black and at its white.
             Field::HalationAmount => s("Halation", Halation::AMOUNT_RANGE, Readout::Percent),
-            Field::HalationSize => s("Halation size", Halation::SIZE_RANGE, Readout::Microns),
+            Field::HalationSize => s(oni_i18n::marked("Halation size"), Halation::SIZE_RANGE, Readout::Microns),
             // Stops the threshold is lowered by: right, the dimmer light glows too.
             Field::Bloom => s("Bloom", Bloom::RANGE, Readout::FineMicrons),
             // A lens's corrections, each a share of its slider's reach.
-            Field::Distortion => s("Distortion", LensCorrection::RANGE, Readout::SignedWhole),
-            Field::FringeRed => s("Red fringe", LensCorrection::RANGE, Readout::SignedWhole),
-            Field::FringeBlue => s("Blue fringe", LensCorrection::RANGE, Readout::SignedWhole),
-            Field::LensVignetting => s("Vignetting", LensCorrection::RANGE, Readout::SignedWhole),
+            Field::Distortion => s(oni_i18n::marked("Distortion"), LensCorrection::RANGE, Readout::SignedWhole),
+            Field::FringeRed => s(oni_i18n::marked("Red fringe"), LensCorrection::RANGE, Readout::SignedWhole),
+            Field::FringeBlue => s(oni_i18n::marked("Blue fringe"), LensCorrection::RANGE, Readout::SignedWhole),
+            Field::LensVignetting => s(oni_i18n::marked("Vignetting"), LensCorrection::RANGE, Readout::SignedWhole),
             // The stops of light a virtual film takes over the scene's own.
-            Field::FilmExposure => s("Shooting exposure", VirtualFilm::EXPOSURE_RANGE, Readout::Stops),
+            Field::FilmExposure => s(oni_i18n::marked("Shooting exposure"), VirtualFilm::EXPOSURE_RANGE, Readout::Stops),
             // Each band's filter on the negative, in stops either way: C on red's band, M on green's, Y on blue's.
-            Field::Cyan => s("C", Print::FILTER_RANGE, Readout::Stops),
-            Field::Magenta => s("M", Print::FILTER_RANGE, Readout::Stops),
-            Field::Yellow => s("Y", Print::FILTER_RANGE, Readout::Stops),
+            Field::Cyan => s(oni_i18n::marked("C"), Print::FILTER_RANGE, Readout::Stops),
+            Field::Magenta => s(oni_i18n::marked("M"), Print::FILTER_RANGE, Readout::Stops),
+            Field::Yellow => s(oni_i18n::marked("Y"), Print::FILTER_RANGE, Readout::Stops),
             // How hard the saturated colours are eased, 0 none; the luminance the black rises to and the white falls by.
-            Field::ColourCompression => s("Colour compression", Print::COMPRESSION_RANGE, Readout::Decimal),
-            Field::BlackLift => s("Black lift", Print::BLACK_LIFT_RANGE, Readout::FinePercent),
-            Field::WhiteLift => s("White lift", Print::WHITE_LIFT_RANGE, Readout::Percent),
-            Field::Shoulder => s("Secret Sauce", Print::SHOULDER_RANGE, Readout::SignedWhole),
+            Field::ColourCompression => s(oni_i18n::marked("Colour compression"), Print::COMPRESSION_RANGE, Readout::Decimal),
+            Field::BlackLift => s(oni_i18n::marked("Black lift"), Print::BLACK_LIFT_RANGE, Readout::FinePercent),
+            Field::WhiteLift => s(oni_i18n::marked("White lift"), Print::WHITE_LIFT_RANGE, Readout::Percent),
+            Field::Shoulder => s(oni_i18n::marked("Secret Sauce"), Print::SHOULDER_RANGE, Readout::SignedWhole),
         }
     }
 

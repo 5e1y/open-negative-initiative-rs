@@ -1,4 +1,4 @@
-//! A gettext catalogue read as the Slint compiler reads it: each `msgid` and its forms, a plural's
+//! A gettext catalogue read as gettext reads it: each `msgid` and its forms, a plural's
 //! `msgstr[i]` in order; the header and the comments are skipped.
 
 use std::collections::HashMap;
@@ -86,7 +86,7 @@ mod tests {
 msgstr ""
 "Language: fr\n"
 
-#: app.slint
+#: crates/oni-studio/src/menus.rs
 msgid "Open Folder…"
 msgstr "Ouvrir un dossier…"
 

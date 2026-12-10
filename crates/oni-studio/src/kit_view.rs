@@ -136,7 +136,7 @@ fn follow(address: String) {
 
 /// The Lens DB offered: what it brings, then Connect and Create an Account.
 fn pitch(cx: &Context<Studio>) -> AnyElement {
-    let points = ["Fill your photos' EXIF with ease", "Track your camera collection", "Free: two independent projects, no ads", "Your photos never leave your computer"];
+    let points = [oni_i18n::marked("Fill your photos' EXIF with ease"), oni_i18n::marked("Track your camera collection"), oni_i18n::marked("Free: two independent projects, no ads"), oni_i18n::marked("Your photos never leave your computer")];
     let points = points.map(|p| div().text_size(px(theme::LABEL_SIZE)).child(format!("· {}", tr(p))));
     let connect = ds::key_as("kit-connect", tr("Connect The Lens DB"), Tone::Lit, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(false, cx)));
     let account = ds::key_as("kit-sign-up", tr("Create an Account"), Tone::Bare, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(true, cx)));

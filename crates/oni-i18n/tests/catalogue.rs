@@ -1,5 +1,5 @@
-//! The catalogues hold every text the app shows, in every language it speaks: each `@tr` of the
-//! interface and each `tr`, `tr!` and `trn` of the Rust side. `scripts/i18n` adds the new ones.
+//! The catalogues hold every text the app shows, in every language it speaks: each `tr`, `tr!`, `trc`, `trn` and
+//! `marked` of the Rust that words the window. `scripts/i18n` adds the new ones.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -65,9 +65,9 @@ fn skip_space(source: &str, mut at: usize) -> usize {
 /// One text and, for a plural, its English plural.
 type Text = (String, Option<String>);
 
-/// Every text a call named `call` gives, in order: `@tr("…")` and `@tr("…" | "…" % n)` in Slint,
-/// `tr("…")`, `tr!("…"`, `trc("…", "…")` and `trn("…", "…"` in Rust.
-fn texts(source: &str, call: &str, plural_bar: bool) -> Vec<Text> {
+/// Every text a call named `call` gives, in order: `tr("…")`, `tr!("…"`, `trc("…", "…")`, `trn("…", "…"` and
+/// `marked("…")`.
+fn texts(source: &str, call: &str) -> Vec<Text> {
     let mut out = Vec::new();
     let mut from = 0;
     while let Some(found) = source[from..].find(call) {
@@ -75,28 +75,18 @@ fn texts(source: &str, call: &str, plural_bar: bool) -> Vec<Text> {
         from = start + call.len();
         // `tr(` must not end a longer name or a method, as `attr(` or `x.tr(` do.
         let before = source[..start].chars().last();
-        if !call.starts_with('@') && before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.') {
+        if before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.') {
             continue;
         }
         let at = skip_space(source, from);
         let Some((one, end)) = literal(source, at) else { continue };
-        let mut after = skip_space(source, end);
-        // `@tr("context" => "text")`: the text keyed under its context, as the catalogue reads it.
-        // `trc("context", "text")` in Rust keys it the same way.
-        let keyed = if call == "trc(" { source[after..].strip_prefix(',') } else { source[after..].strip_prefix("=>") };
-        let one = match keyed.and_then(|rest| literal(source, skip_space(source, source.len() - rest.len()))) {
-            Some((text, end)) if plural_bar || call == "trc(" => {
-                after = skip_space(source, end);
-                format!("{one}{}{text}", po::CONTEXT)
-            }
-            _ => one,
-        };
-        let many = if plural_bar && source[after..].starts_with('|') {
-            literal(source, skip_space(source, after + 1)).map(|(m, _)| m)
-        } else if !plural_bar && call.starts_with("trn") && source[after..].starts_with(',') {
-            literal(source, skip_space(source, after + 1)).map(|(m, _)| m)
-        } else {
-            None
+        let after = skip_space(source, end);
+        // `trc("context", "text")`: the text keyed under its context, as the catalogue reads it.
+        let next = || source[after..].strip_prefix(',').and_then(|rest| literal(source, skip_space(source, source.len() - rest.len())));
+        let (one, many) = match call {
+            "trc(" => (next().map_or(one.clone(), |(text, _)| format!("{one}{}{text}", po::CONTEXT)), None),
+            "trn(" => (one, next().map(|(m, _)| m)),
+            _ => (one, None),
         };
         out.push((one, many));
     }
@@ -116,14 +106,8 @@ fn sources() -> Vec<(Text, BTreeSet<String>)> {
             None => found.push((text, BTreeSet::from([name]))),
         }
     };
-    let mut slint = Vec::new();
-    files(&root.join("crates/oni-ui/ui"), "slint", &mut slint);
-    for file in slint.iter().filter(|f| !f.ends_with("ds/probes.slint")) {
-        let source = std::fs::read_to_string(file).unwrap();
-        texts(&source, "@tr(", true).into_iter().for_each(|t| add(t, file));
-    }
     let mut rust = Vec::new();
-    for dir in ["crates/oni-app/src", "crates/oni-engine/src", "crates/oni-core/src", "crates/oni-library/src", "crates/oni-export/src", "crates/oni-studio/src"] {
+    for dir in ["crates/oni-engine/src", "crates/oni-core/src", "crates/oni-library/src", "crates/oni-export/src", "crates/oni-params/src", "crates/oni-studio/src"] {
         files(&root.join(dir), "rs", &mut rust);
     }
     for file in &rust {
@@ -131,7 +115,7 @@ fn sources() -> Vec<(Text, BTreeSet<String>)> {
         // A module's checks hold no text the app shows.
         let source = source.split("#[cfg(test)]").next().unwrap_or_default();
         for call in ["tr(", "tr!(", "trc(", "trn(", "marked("] {
-            texts(source, call, false).into_iter().for_each(|t| add(t, file));
+            texts(source, call).into_iter().for_each(|t| add(t, file));
         }
     }
     found
@@ -240,132 +224,23 @@ fn every_text_is_in_every_catalogue_and_keeps_its_places() {
 }
 
 #[test]
-fn the_extraction_reads_slint_and_rust_calls_and_skips_longer_names() {
-    let slint = r#"text: @tr("Open Folder…"); help: @tr("{n} photo" | "{n} photos" % count); x: attr("no");"#;
-    assert_eq!(texts(slint, "@tr(", true), vec![("Open Folder…".to_string(), None), ("{n} photo".to_string(), Some("{n} photos".to_string()))]);
-    let told = r#"a: @tr("appearance" => "Light"); b: @tr("Light");"#;
-    assert_eq!(texts(told, "@tr(", true), vec![("appearance\u{4}Light".to_string(), None), ("Light".to_string(), None)], "a context keys its text apart");
+fn the_extraction_reads_rust_calls_and_skips_longer_names() {
     let rust = "trc(\"appearance\", \"Light\") tr(\"Light\")";
-    assert_eq!(texts(rust, "trc(", false), vec![("appearance\u{4}Light".to_string(), None)], "Rust's context keys its text apart");
-    assert_eq!(texts(rust, "tr(", false), vec![("Light".to_string(), None)], "a plain call takes no context");
+    assert_eq!(texts(rust, "trc("), vec![("appearance\u{4}Light".to_string(), None)], "Rust's context keys its text apart");
+    assert_eq!(texts(rust, "tr("), vec![("Light".to_string(), None)], "a plain call takes no context");
     let written = written(&[(("appearance\u{4}Light".to_string(), None), BTreeSet::new())], "header\n\n");
     assert_eq!(entries(&written.replace("msgstr \"\"", "msgstr \"Clair\"")).get("appearance\u{4}Light"), Some(&vec!["Clair".to_string()]));
     let rust = r#"say(tr("Saved \u{2014} done")); let s = attr("no"); trn("{n} roll", "{n} rolls", n); x.str("no");"#;
-    assert_eq!(texts(rust, "tr(", false), vec![("Saved \u{2014} done".to_string(), None)]);
-    assert_eq!(texts(rust, "trn(", false), vec![("{n} roll".to_string(), Some("{n} rolls".to_string()))]);
+    assert_eq!(texts(rust, "tr("), vec![("Saved \u{2014} done".to_string(), None)]);
+    assert_eq!(texts(rust, "trn("), vec![("{n} roll".to_string(), Some("{n} rolls".to_string()))]);
     // Twin: a reader blind to the name before the call would take `attr("no")` as a text.
-    assert!(!texts(rust, "tr(", false).iter().any(|(t, _)| t == "no"));
+    assert!(!texts(rust, "tr(").iter().any(|(t, _)| t == "no"));
 }
 
 #[test]
 fn a_translation_must_keep_the_places_of_its_text() {
     assert_eq!(places("{n} photos in {roll}"), places("{roll} : {n} photos"));
     assert_ne!(places("{} photos"), places("photos"), "twin: a dropped place is seen");
-}
-
-/// The interface's literals a reader would see untranslated: words outside `@tr`, short of the
-/// identifiers, numbers, symbols and type names a `.slint` file also quotes.
-fn bare_words(source: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    for line in source.lines() {
-        let code = line.trim();
-        if code.starts_with("//") || code.starts_with("import") || code.starts_with("export {") || code.contains(" from \"") {
-            continue;
-        }
-        let mut at = 0;
-        while let Some(found) = line[at..].find('"') {
-            let start = at + found;
-            let Some((text, end)) = literal(line, start) else { break };
-            at = end;
-            let before = line[..start].trim_end();
-            let called = ["@tr(", "@keys(", "@image-url(", "read("].iter().any(|c| line[..start].rfind(c).is_some_and(|i| !line[i..start].contains(')')));
-            let compared = before.ends_with("==") || before.ends_with("!=") || ["family:", "mono:", "sans:", "commands:"].iter().any(|k| before.ends_with(k));
-            let identifier = text.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || ".-_/:".contains(c));
-            let word = text.as_bytes().windows(2).any(|w| w[0].is_ascii_alphabetic() && w[1].is_ascii_alphabetic());
-            // A literal inside `@tr`'s list of arguments, after the text, is code.
-            if word && !called && !compared && !identifier {
-                out.push(text);
-            }
-        }
-    }
-    out
-}
-
-#[test]
-fn no_word_of_the_interface_is_left_outside_tr() {
-    let root = root();
-    let mut slint = Vec::new();
-    files(&root.join("crates/oni-ui/ui"), "slint", &mut slint);
-    // The checks' probes are never shown; the tokens name fonts; the language names stay in their own tongue.
-    let own = ["English", "Français", "Español"];
-    let bare: Vec<String> = slint
-        .iter()
-        .filter(|f| !f.ends_with("ds/tokens.slint") && !f.ends_with("ds/probes.slint"))
-        .flat_map(|f| bare_words(&std::fs::read_to_string(f).unwrap()).into_iter().map(move |w| format!("{}: {w:?}", f.file_name().unwrap().to_string_lossy())))
-        .filter(|w| !own.iter().any(|o| w.ends_with(&format!("{o:?}"))))
-        .collect();
-    assert!(bare.is_empty(), "words outside @tr:\n{}", bare.join("\n"));
-    // Twin: a label written bare is caught.
-    assert_eq!(bare_words(r#"Button { text: "Open"; help: @tr("Opens"); }"#), vec!["Open".to_string()]);
-}
-
-/// Each `@tr` text a key shows: a `text:` of a `Button` or of a component named `…Key`, past comments and quotes.
-fn key_words(source: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    // Whether each brace still open is a key's.
-    let mut keys: Vec<bool> = Vec::new();
-    let mut at = 0;
-    while let Some(c) = source[at..].chars().next() {
-        let rest = &source[at..];
-        let named = |name: &str| rest.starts_with(name) && !source[..at].ends_with(|b: char| b.is_alphanumeric() || b == '-');
-        if rest.starts_with("//") {
-            at += rest.find('\n').unwrap_or(rest.len());
-        } else if c == '"' {
-            at = literal(source, at).map_or(source.len(), |(_, end)| end);
-        } else if c == '{' {
-            let name = source[..at].trim_end().rsplit(|c: char| !(c.is_alphanumeric() || c == '_' || c == '-')).next().unwrap_or_default();
-            keys.push(name == "Button" || name.ends_with("Key"));
-            at += 1;
-        } else if c == '}' {
-            keys.pop();
-            at += 1;
-        } else if named("text:") && keys.last() == Some(&true) {
-            let end = at + rest.find(';').unwrap_or(rest.len());
-            out.extend(texts(&source[at..end], "@tr(", true).into_iter().map(|(t, _)| t));
-            at = end;
-        } else {
-            at += c.len_utf8();
-        }
-    }
-    out
-}
-
-/// Title Case, as macOS writes a key: every word capitalised but a short article, conjunction or
-/// preposition inside it; a word led by no letter, a figure or a sign, stands as written.
-fn title_case(text: &str) -> bool {
-    const MINOR: [&str; 24] =
-        ["a", "an", "the", "and", "but", "or", "nor", "for", "as", "at", "by", "in", "of", "off", "on", "out", "per", "to", "up", "via", "from", "into", "onto", "with"];
-    text.split_whitespace().enumerate().all(|(i, word)| !word.starts_with(char::is_lowercase) || (i > 0 && MINOR.contains(&word)))
-}
-
-#[test]
-fn every_key_is_in_title_case() {
-    let root = root();
-    let mut slint = Vec::new();
-    files(&root.join("crates/oni-ui/ui"), "slint", &mut slint);
-    let keys: Vec<(String, String)> = slint
-        .iter()
-        .filter(|f| !f.ends_with("ds/probes.slint"))
-        .flat_map(|f| key_words(&std::fs::read_to_string(f).unwrap()).into_iter().map(move |w| (f.file_name().unwrap().to_string_lossy().to_string(), w)))
-        .collect();
-    assert!(keys.len() > 60, "the sources give {} key words: the reading lost its keys", keys.len());
-    let wrong: Vec<String> = keys.iter().filter(|(_, w)| !title_case(w)).map(|(f, w)| format!("{f}: {w:?}")).collect();
-    assert!(wrong.is_empty(), "keys out of Title Case:\n{}", wrong.join("\n"));
-    assert!(title_case("Move into a New Roll…") && title_case("AUTO WHITE BALANCE") && title_case("TIFF 16-bit"));
-    // Twin: a key in sentence case is caught, and only a key's words are read.
-    assert!(!title_case("Set window"));
-    let source = r#"Button { text: @tr("Set window"); help: @tr("a tip"); Label { text: @tr("a label"); } } x := StepKey { text: c ? @tr("Go") : @tr("Stop"); }"#;
-    assert_eq!(key_words(source), ["Set window", "Go", "Stop"]);
 }
 
 #[test]

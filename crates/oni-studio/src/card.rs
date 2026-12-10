@@ -70,7 +70,7 @@ impl Studio {
         }
         match self.selected.len() {
             0 => trn("{n} photo", "{n} photos", self.shown().len() as u64),
-            n => trn("{n} selected", "{n} selected", n as u64),
+            n => trn("{n} selected", oni_i18n::marked("{n} selected"), n as u64),
         }
     }
 

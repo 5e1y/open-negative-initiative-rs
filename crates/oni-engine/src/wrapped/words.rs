@@ -116,7 +116,7 @@ pub(super) fn kinds(year: &Year) -> String {
     let f = &year.frames;
     let parts = [
         (f.negatives, trn("{count} colour negative", "{count} colour negatives", f.negatives as u64)),
-        (f.monochromes, trn("{count} in black and white", "{count} in black and white", f.monochromes as u64)),
+        (f.monochromes, trn("{count} in black and white", oni_i18n::marked("{count} in black and white"), f.monochromes as u64)),
         (f.slides, trn("{count} slide", "{count} slides", f.slides as u64)),
         (f.digitals, trn("{count} digital photo on film", "{count} digital photos on film", f.digitals as u64)),
     ];

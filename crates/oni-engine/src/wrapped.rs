@@ -119,7 +119,7 @@ pub fn scenes(year: &Year) -> Vec<Scene> {
         out.push(counted_scene(tr("Through the gate"), f.rolls, "", &trn("roll", "rolls", f.rolls as u64), longest.unwrap_or_default(), pool.claim(f.picks.roll.as_ref())));
     }
     if let Some((body, count)) = f.bodies.first().filter(|(_, n)| *n >= ENOUGH) {
-        let together = counted(trn("{count} frame together", "{count} frames together", *count as u64), *count);
+        let together = counted(trn("{count} frame together", oni_i18n::marked("{count} frames together"), *count as u64), *count);
         let lens = f.lenses.first().map(|(lens, _)| tr!("Mostly through the {lens}.", lens = lens)).unwrap_or_default();
         out.push(worded(tr("Your partner in crime"), body, &together, lens, pool.claim(f.picks.body.as_ref())));
     }
@@ -158,7 +158,7 @@ pub fn scenes(year: &Year) -> Vec<Scene> {
     }
     out.extend(look(year, &mut pool));
     if year.palette.sampled >= 6 && !year.colours.is_empty() {
-        let read = counted(trn("read off {count} of your photos", "read off {count} of your photos", year.palette.sampled as u64), year.palette.sampled);
+        let read = counted(trn("read off {count} of your photos", oni_i18n::marked("read off {count} of your photos"), year.palette.sampled as u64), year.palette.sampled);
         out.push(Scene {
             kind: Kind::Palette,
             photos: year.colours.clone(),

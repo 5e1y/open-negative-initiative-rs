@@ -152,7 +152,7 @@ impl Studio {
             _ => None,
         };
         let kept = versions.iter().any(|v| stands_on(&v.settings, settings));
-        let pin = key("history-pin".into(), (if kept { "◆" } else { "◇" }).into(), tr(if kept { "Unpin This Version" } else { "Pin This Version" }).into(), kept, true);
+        let pin = key("history-pin".into(), (if kept { "◆" } else { "◇" }).into(), tr(if kept { oni_i18n::marked("Unpin This Version") } else { oni_i18n::marked("Pin This Version") }).into(), kept, true);
         let column = div().w(px(WIDTH)).flex_none().flex().flex_col().items_center().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_SM));
         let mut column = column.bg(c(theme::PANEL)).border_l_1().border_color(c(theme::SEPARATOR));
         column = column.child(pin.on_click(cx.listener(|this, _e, _w, cx| this.keep_version(cx))));

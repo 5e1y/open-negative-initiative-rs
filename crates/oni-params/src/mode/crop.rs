@@ -10,21 +10,21 @@ use oni_settings::geometry::Driving;
 use oni_settings::geometry::handles::{self, Handle};
 
 const RATIOS: [(&str, Option<AspectRatio>); 6] = [
-    ("Free", None),
+    (oni_i18n::marked("Free"), None),
     ("3:2", Some(AspectRatio::ThreeTwo)),
     ("4:3", Some(AspectRatio::FourThree)),
     ("1:1", Some(AspectRatio::Square)),
     ("6:7", Some(AspectRatio::SixSeven)),
     ("5:4", Some(AspectRatio::FiveFour)),
 ];
-const VERTICAL: &str = "Vertical";
-const ROTATE: &str = "Rotate";
+const VERTICAL: &str = oni_i18n::marked("Vertical");
+const ROTATE: &str = oni_i18n::marked("Rotate");
 const MIRROR: &str = "Mirror Horizontally";
-const MIRROR_VERTICALLY: &str = "Mirror Vertically";
+const MIRROR_VERTICALLY: &str = oni_i18n::marked("Mirror Vertically");
 /// Laid by the Reset beside the kept size, shown while the frame is off its rest.
 const RESET: &str = "Reset";
 /// The block the turns and mirrors stand in, after Straighten.
-const TURNS: &str = "Rotate & Mirror";
+const TURNS: &str = oni_i18n::marked("Rotate & Mirror");
 
 pub struct Crop;
 
@@ -34,7 +34,7 @@ impl Mode for Crop {
     }
 
     fn label(&self) -> &'static str {
-        "Crop"
+        oni_i18n::marked("Crop")
     }
 
     fn hint(&self) -> &'static str {
@@ -42,7 +42,7 @@ impl Mode for Crop {
     }
 
     fn step(&self) -> &'static str {
-        "Crop"
+        oni_i18n::marked("Crop")
     }
 
     fn missed(&self) -> &'static str {
@@ -54,7 +54,7 @@ impl Mode for Crop {
     }
 
     fn block(&self) -> &'static str {
-        "Aspect Ratio"
+        oni_i18n::marked("Aspect Ratio")
     }
 
     fn offered(&self, _s: &PipelineSettings) -> bool {

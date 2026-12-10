@@ -1,7 +1,7 @@
 [package]
 name = "oni-studio"
-description = "The editor on GPUI: the canvas drawn by ONI's own engine where GPUI samples it, the panel laid from oni-params"
-version = "0.1.0"
+description = "ONI on GPUI: the canvas drawn by ONI's own engine where GPUI samples it, the panel laid from oni-params"
+version.workspace = true
 edition.workspace = true
 license.workspace = true
 
@@ -9,7 +9,7 @@ license.workspace = true
 workspace = true
 
 [[bin]]
-name = "oni-studio"
+name = "oni"
 path = "src/main.rs"
 
 [dependencies]

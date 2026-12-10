@@ -53,16 +53,16 @@ impl Stage {
             Stage::Decode => "Decode",
             Stage::Heal => "Heal",
             Stage::Capture => "Capture",
-            Stage::Film => "Film",
-            Stage::Frame => "Frame",
-            Stage::Window => "Window",
-            Stage::Negative => "Negative",
+            Stage::Film => oni_i18n::marked("Film"),
+            Stage::Frame => oni_i18n::marked("Frame"),
+            Stage::Window => oni_i18n::marked("Window"),
+            Stage::Negative => oni_i18n::marked("Negative"),
             Stage::Shoulder => "Shoulder",
             Stage::Paper => "Paper",
             Stage::Finish => "Finish",
-            Stage::Effects => "Effects",
+            Stage::Effects => oni_i18n::marked("Effects"),
             Stage::Ends => "Ends",
-            Stage::Display => "Display",
+            Stage::Display => oni_i18n::marked("Display"),
         }
     }
 }

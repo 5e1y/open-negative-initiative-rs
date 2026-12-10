@@ -27,7 +27,7 @@ pub fn logged(support: PathBuf) -> PathBuf {
         Err(e) => timing::line(&format!("no log file ({e}); stderr only")),
     }
     timing::keep_panics();
-    timing::line(&format!("system: {}, ONI Studio {}", oni_engine::system::described(), env!("CARGO_PKG_VERSION")));
+    timing::line(&format!("system: {}, ONI {}", oni_engine::system::described(), env!("CARGO_PKG_VERSION")));
     support
 }
 

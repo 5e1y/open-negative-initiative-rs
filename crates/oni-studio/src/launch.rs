@@ -4,11 +4,10 @@
 use oni_engine::migration::{self, Brought};
 use std::path::PathBuf;
 
-/// A folder the environment names, else one of the editor's own under the system's temporary folder, so a run
-/// never writes into the support or caches folders of the app a person uses; named back in the environment, so
-/// every engine call reading `system::support` or `system::caches` reaches the same one.
-fn folder(var: &str, own: &str) -> PathBuf {
-    let dir = std::env::var_os(var).map(PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join("oni-studio").join(own));
+/// A folder the environment names, else the app's own; named back in the environment, so every engine call reading
+/// `system::support` or `system::caches` reaches the same one.
+fn folder(var: &str, own: fn() -> PathBuf) -> PathBuf {
+    let dir = own();
     let _ = std::fs::create_dir_all(&dir);
     // SAFETY: at launch, before the studio starts any thread that reads the environment.
     unsafe { std::env::set_var(var, &dir) };
@@ -17,7 +16,7 @@ fn folder(var: &str, own: &str) -> PathBuf {
 
 /// The support and caches folders, and what the support folder's migration left.
 pub fn folders() -> (PathBuf, PathBuf, Brought) {
-    let (support, caches) = (folder("ONI_SUPPORT", "support"), folder("ONI_CACHES", "caches"));
+    let (support, caches) = (folder("ONI_SUPPORT", oni_engine::system::support), folder("ONI_CACHES", oni_engine::system::caches));
     let support = crate::diagnostic::logged(support);
     // Before anything reads a support file: those whose shape changed are brought up to date once.
     let brought = migration::support(&support);

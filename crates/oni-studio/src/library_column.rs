@@ -41,7 +41,7 @@ impl Studio {
                 cx.notify();
             }))
         };
-        let tabs = ds::segmented().child(tab("archive-tab", "Archive", !on_projects)).child(tab("projects-tab", "Projects", on_projects));
+        let tabs = ds::segmented().child(tab("archive-tab", oni_i18n::marked("Archive"), !on_projects)).child(tab("projects-tab", oni_i18n::marked("Projects"), on_projects));
         let column = div().id("nav-column").w(px(theme::LIBRARY_WIDTH)).flex_none().h_full().flex().flex_col().bg(c(theme::PANEL));
         let column = column.child(div().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_SM)).child(tabs));
         if on_projects {
@@ -106,7 +106,7 @@ impl Studio {
 
     /// A list's layout and its filter, over the editor's strip and the projects alike.
     pub(crate) fn list_head(&self, cx: &Context<Self>) -> Div {
-        let layout = ds::pill("strip-layout", tr(if self.strip_singles { "One per row" } else { "Two per row" })).flex_1();
+        let layout = ds::pill("strip-layout", tr(if self.strip_singles { oni_i18n::marked("One per row") } else { oni_i18n::marked("Two per row") })).flex_1();
         let layout = layout.on_click(cx.listener(|this, _e, _w, cx| {
             this.strip_singles = !this.strip_singles;
             cx.notify();

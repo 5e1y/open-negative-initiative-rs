@@ -21,19 +21,19 @@ impl Mode for FilmBase {
     }
 
     fn label(&self) -> &'static str {
-        "PICK FILM BASE"
+        oni_i18n::marked("PICK FILM BASE")
     }
 
     fn hint(&self) -> &'static str {
-        "Click on bare film in the photo; Escape lets it go"
+        oni_i18n::marked("Click on bare film in the photo; Escape lets it go")
     }
 
     fn step(&self) -> &'static str {
-        "Pick the Film Base"
+        oni_i18n::marked("Pick the Film Base")
     }
 
     fn missed(&self) -> &'static str {
-        "Nothing could be read there: click inside the photo, on bare film."
+        oni_i18n::marked("Nothing could be read there: click inside the photo, on bare film.")
     }
 
     fn tab(&self) -> Tab {
@@ -41,7 +41,7 @@ impl Mode for FilmBase {
     }
 
     fn block(&self) -> &'static str {
-        "Film Base"
+        oni_i18n::marked("Film Base")
     }
 
     fn offered(&self, s: &PipelineSettings) -> bool {
@@ -60,7 +60,7 @@ impl Mode for FilmBase {
     }
 
     fn note(&self) -> Option<&'static str> {
-        Some("Pick the film base for more accurate blacks across your roll")
+        Some(oni_i18n::marked("Pick the film base for more accurate blacks across your roll"))
     }
 
     fn disc(&self) -> Option<super::Disc> {
@@ -68,7 +68,7 @@ impl Mode for FilmBase {
     }
 
     fn loupe(&self) -> Option<&'static str> {
-        Some("Pick the film base")
+        Some(oni_i18n::marked("Pick the film base"))
     }
 
     fn awaited(&self, s: &PipelineSettings) -> bool {
@@ -98,6 +98,6 @@ impl Mode for FilmBase {
     }
 
     fn pass_step(&self) -> &'static str {
-        "Skip the Film Base"
+        oni_i18n::marked("Skip the Film Base")
     }
 }

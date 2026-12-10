@@ -6,7 +6,7 @@ use base64::engine::general_purpose::STANDARD;
 use std::sync::LazyLock;
 
 const APERTURE: &str = include_str!("../assets/tldb-icon.svg");
-const ONI_ICON: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../oni-ui/ui/icons/app-icon.png"));
+const ONI_ICON: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/icons/app-icon.png"));
 
 /// The aperture at `size` pixels: its disc takes the page's `--disc`, its blades `--blades`, so a dark page
 /// inverts it; black on white where the page sets neither.

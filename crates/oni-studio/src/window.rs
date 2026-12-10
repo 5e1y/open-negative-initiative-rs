@@ -132,11 +132,31 @@ fn folds(preferences: &oni_engine::preferences::Preferences) -> std::collections
     folded.chain(crate::roll_blocks::FOLDED.into_iter().filter(|b| oni_engine::folds::folded(kept(b), true))).collect()
 }
 
+/// The folder a launch shows: the one it is handed, else the one opened last, while either lists a photo.
+fn opened(preferences: &oni_engine::preferences::Preferences) -> Option<(PathBuf, Vec<String>)> {
+    let named = std::env::args_os().nth(1).map(PathBuf::from);
+    let last = preferences.string(oni_engine::preferences::OPENED_FOLDER).map(PathBuf::from);
+    named.into_iter().chain(last).map(|f| (f.clone(), crate::folder::photos(&f))).find(|(_, p)| !p.is_empty())
+}
+
+/// A folder picked in the system's panel, asked again while the one picked holds no photo; dismissed, the app ends.
+fn ask_first(cx: &mut App, start: impl FnOnce(&mut App, PathBuf, Vec<String>) + 'static) {
+    let options = gpui::PathPromptOptions { files: false, directories: true, multiple: false, prompt: Some(oni_i18n::tr("Open").into()) };
+    let picked = cx.prompt_for_paths(options);
+    cx.spawn(async move |cx| {
+        let folder = picked.await.ok().and_then(Result::ok).flatten().and_then(|p| p.into_iter().next());
+        cx.update(|cx| match folder {
+            None => cx.quit(),
+            Some(f) => match crate::folder::photos(&f) {
+                p if p.is_empty() => ask_first(cx, start),
+                p => start(cx, f, p),
+            },
+        });
+    })
+    .detach();
+}
+
 pub fn run() {
-    let roll = std::env::args_os().nth(1).map(PathBuf::from).expect("oni-studio <roll folder>");
-    let paths = crate::folder::photos(&roll);
-    let unprepared = crate::preparing::unprepared(&paths);
-    assert!(!paths.is_empty(), "the folder holds no photo");
     let (support, caches, brought) = crate::launch::folders();
     let patches = oni_engine::patches::instance(&caches, &support);
     oni_engine::measuring::set_folders(&support, Some(patches.clone()));
@@ -152,18 +172,11 @@ pub fn run() {
     let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius, brush };
     let folded = folds(&preferences);
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
+    let shown = opened(&preferences);
 
-    gpui_platform::application().with_assets(crate::icons::Icons).run(move |cx: &mut App| {
-        cx.text_system().add_fonts(crate::theme::fonts()).expect("ONI's faces");
-        crate::menus::install(cx);
-        crate::field::bind(cx);
-        // One window: closing it ends the app.
-        cx.on_window_closed(|cx, _| {
-            if cx.windows().is_empty() {
-                cx.quit();
-            }
-        })
-        .detach();
+    let start = move |cx: &mut App, folder: PathBuf, paths: Vec<String>| {
+        let _ = oni_engine::preferences::Preferences::load(&support).set(oni_engine::preferences::OPENED_FOLDER, folder.to_string_lossy().into());
+        let unprepared = crate::preparing::unprepared(&paths);
         let (landed_tx, mut landed_rx) = futures::channel::mpsc::unbounded();
         let renderer = Renderer::start(Folders { support: support.clone(), patches, proof: crate::exporting::proof(&support) }, landed_tx);
         let (tiles_tx, mut tiles_rx) = futures::channel::mpsc::unbounded();
@@ -176,7 +189,7 @@ pub fn run() {
         let stock_files = crate::stock_files::Watch::start(&support);
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds { origin: point(px(0.0), px(0.0)), size: size(px(1600.0), px(1000.0)) })),
-            titlebar: Some(TitlebarOptions { title: Some("ONI".into()), appears_transparent: true, traffic_light_position: Some(point(px(18.0), px(16.0))) }),
+            titlebar: Some(TitlebarOptions { title: Some(oni_i18n::marked("ONI").into()), appears_transparent: true, traffic_light_position: Some(point(px(18.0), px(16.0))) }),
             focus: !background,
             show: true,
             app_owns_titlebar_drag: true,
@@ -358,5 +371,21 @@ pub fn run() {
             }
         })
         .detach();
+    };
+    gpui_platform::application().with_assets(crate::icons::Icons).run(move |cx: &mut App| {
+        cx.text_system().add_fonts(crate::theme::fonts()).expect("ONI's faces");
+        crate::menus::install(cx);
+        crate::field::bind(cx);
+        // One window: closing it ends the app.
+        cx.on_window_closed(|cx, _| {
+            if cx.windows().is_empty() {
+                cx.quit();
+            }
+        })
+        .detach();
+        match shown {
+            Some((folder, paths)) => start(cx, folder, paths),
+            None => ask_first(cx, start),
+        }
     });
 }

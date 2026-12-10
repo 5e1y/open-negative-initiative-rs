@@ -18372,5 +18372,26 @@
     "status": "done",
     "title": "Studio: New Roll's confirm names the folder made and counts every file moved",
     "detail": "Ported from the Slint window check new_roll: the confirm's title, message and key come out of one function, checked on a planned roll of two photos and the files other apps keep beside them (2 photos, the dated folder in Scans, 4 files; twin: one photo named alone, 2 files). The refusal of photos of two folders is not reachable in the studio, whose gallery shows one folder and whose New Roll is offered on a roll alone."
+  },
+  {
+    "id": 5551,
+    "type": "refactor",
+    "status": "done",
+    "title": "Slint removed: the GPUI studio is the app",
+    "detail": "The crates oni-app, oni-ui, oni-lab, oni-demos and oni-keycap and the vendored femtovg, i-slint-renderer-femtovg and wgpu-hal are gone; hakari regenerated. Fonts, icons, the welcome's takes and the starter pictures live in assets/; the research examples, the welcome's stage and its motion and the billiard and 1.6 render tests in oni-engine, with the Gaussian blur. The studio's binary is oni at the workspace's version; scripts/release-build, studio and studio-latency, the Windows package and the installer's art point at it; the Windows CI leaves the studio, macOS alone, to the Mac. The catalogues are extracted from Rust alone: every label the studio shows later is marked, 1,162 texts kept with their translations, those only Slint showed dropped. The checks that read Slint sources are retargeted (anonymity on the studio, which found a template to mark, the sense of the gains on the registry) or dropped with what they read (the manual's marks by Slint file, the Slint store's field names). scripts/live, ds-lab and demos go; welcome-assets makes the gifts, the films waiting on a take of the studio's window."
+  },
+  {
+    "id": 5552,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a negative's gain rows name the end the hand reaches, a slide shows its cast's two rows",
+    "detail": "On a negative the red gain's +1 moves towards cyan while its label read Cyan ↔ Red: a parameter now carries the label its ends take where the mode turns the gain's sense (Red ↔ Cyan, Green ↔ Magenta, Blue ↔ Yellow), and the three rows show on a negative, Temperature and Tint on a slide alone. The sense test measures each row through the kernel and reads its label off the registry (twin: the two senses' ends differ). The engine's panel model shows the same rows (Field::shown_in), which the studio's equivalence check holds to the registry."
+  },
+  {
+    "id": 5553,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: a launch opens on the app's own folders and on the folder opened last",
+    "detail": "The support and caches folders are the app's own unless ONI_SUPPORT and ONI_CACHES name others, so a person's preferences, presets, stocks and library are the studio's. A launch handed no folder shows the one opened last, else asks one in the system's panel, again while the one picked holds no photo; dismissed, the app ends. Open Folder… and a launch remember the folder (openedFolder). Flow: a bare launch shows the roll opened before (twin: the folder kept is the one handed)."
   }
 ]

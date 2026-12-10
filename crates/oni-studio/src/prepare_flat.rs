@@ -15,7 +15,7 @@ use oni_settings::frame::FlatField;
 use std::path::Path;
 
 /// The captures offered, with their labels.
-const CAPTURES: [(Capture, &str); 3] = [(Capture::Scanner, "Scanner"), (Capture::Camera, "DSLR Scan"), (Capture::RgbPasses, "RGB Passes")];
+const CAPTURES: [(Capture, &str); 3] = [(Capture::Scanner, oni_i18n::marked("Scanner")), (Capture::Camera, oni_i18n::marked("DSLR Scan")), (Capture::RgbPasses, oni_i18n::marked("RGB Passes"))];
 
 /// The roll's capture and flat-field, read off its first photo until the hand picks, and the photo taken as its mask.
 #[derive(Default)]

@@ -105,18 +105,18 @@ impl Studio {
         let presets = ds::section("Presets").child(picker);
         let several = (!self.editing && self.selected.len() > 1).then(|| {
             let ways = [tr("Separate Photos"), tr("Contact Sheet")].map(str::to_string);
-            ds::section("Export as").child(segments("as", &ways, usize::from(self.export_sheet.contact), Studio::pick_as, cx))
+            ds::section(oni_i18n::marked("Export as")).child(segments("as", &ways, usize::from(self.export_sheet.contact), Studio::pick_as, cx))
         });
         let format = Format::ALL.iter().position(|f| *f == s.format()).unwrap_or(0);
         let formats = Format::ALL.map(|f| tr(f.raw_value()).to_string());
-        let format = ds::section("Format").child(segments("format", &formats, format, Studio::pick_format, cx));
+        let format = ds::section(oni_i18n::marked("Format")).child(segments("format", &formats, format, Studio::pick_format, cx));
         let jpeg = s.format() == Format::Jpeg;
-        let compression = ds::section("Compression").child(match jpeg {
+        let compression = ds::section(oni_i18n::marked("Compression")).child(match jpeg {
             true => self.quality_row(cx),
             false => switch("zip", tr("ZIP, lossless"), s.compress_tiff, Studio::flip_zip, cx),
         });
-        let size = ds::section("Size").child(self.size_row(s.resize, cx));
-        let hdr = ds::section("HDR").child(match jpeg {
+        let size = ds::section(oni_i18n::marked("Size")).child(self.size_row(s.resize, cx));
+        let hdr = ds::section(oni_i18n::marked("HDR")).child(match jpeg {
             true => switch("hdr", tr("Brighter on HDR screens"), s.hdr, Studio::flip_hdr, cx),
             false => ds::switch("hdr", tr("Brighter on HDR screens"), false).opacity(theme::DISABLED).into_any_element(),
         });
@@ -149,7 +149,7 @@ impl Studio {
         let spaces = [tr("sRGB"), tr("P3"), tr("Adobe RGB"), tr("ProPhoto"), tr("Custom")].map(str::to_string);
         let custom = matches!(s.space(), Space::Profile(_)) || self.export_sheet.profiles.pending;
         let space = Space::BUILT_IN.iter().position(|x| x == s.space()).unwrap_or(if custom { Space::BUILT_IN.len() } else { usize::MAX });
-        let section = ds::section("Colour space").child(segments("space", &spaces, space, Studio::pick_space, cx));
+        let section = ds::section(oni_i18n::marked("Colour space")).child(segments("space", &spaces, space, Studio::pick_space, cx));
         section.child(self.space_notes(s.space())).children(self.profile_section(cx))
     }
 }

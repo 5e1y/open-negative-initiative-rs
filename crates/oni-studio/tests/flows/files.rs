@@ -1,6 +1,6 @@
 //! What the studio does to the person's files it did not write: an older sidecar migrates on its own and keeps its
 //! roll, a Swift roll opened and left keeps what each file says, a newer one is never rewritten, and a sidecar whose
-//! original is gone stays as it is.
+//! original is gone stays as it is; a launch handed no folder shows the one opened last.
 
 use crate::common::{self, Root, number};
 
@@ -139,4 +139,17 @@ fn a_photo_whose_original_is_gone_says_why_before_any_decode_and_takes_no_hand()
     assert_eq!(number(&root.state("refused")["values"]["lighting.exposure"]), 0.0, "its sliders take no hand");
     let there = root.state("there");
     assert!(there["failure"].is_null() && there["failure_says"].is_null(), "twin: a photo there says nothing: {there}");
+}
+
+#[test]
+fn a_launch_handed_no_folder_shows_the_one_opened_last() {
+    let root = Root::new("reopened");
+    common::roll(&root, &["a.tif", "b.tif"]);
+    common::run(&root, &["state first"], &[]);
+    common::run_bare(&root, &["state reopened"]);
+    let photos = |n: &str| root.state(n)["photos"].as_array().map_or(0, Vec::len);
+    assert_eq!((photos("first"), photos("reopened")), (2, 2), "the folder opened last comes back");
+    // Twin: the folder the launch remembers is the one handed to it.
+    let kept = oni_engine::preferences::Preferences::load(&root.support());
+    assert_eq!(kept.string(oni_engine::preferences::OPENED_FOLDER).map(std::path::PathBuf::from), Some(root.scans()));
 }

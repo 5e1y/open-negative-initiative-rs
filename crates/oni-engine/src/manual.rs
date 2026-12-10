@@ -1,48 +1,15 @@
-//! The manual: its pages on the site, the section each "?" opens, and the window of ONI's own that shows them beside
-//! the main one; where no webview can stand, the person's browser shows the same page.
+//! The manual: its pages on the site, asked in the app's language, and what a window showing them keeps or sends
+//! to the person's browser.
 
 use oni_i18n::Language;
-use serde::Deserialize;
-use std::sync::OnceLock;
 
 /// The site whose `/manual` pages the window keeps.
 pub const SITE: &str = "https://open-negative-initiative.com";
 const HOST: &str = "open-negative-initiative.com";
-/// Where the table's sources lie: a mark's place is its file under it.
-const SOURCES: &str = "crates/oni-ui/ui/";
-/// The site's table of every "?", copied whole from its sources (`src/manual-anchors.json`).
-const ANCHORS: &str = include_str!("manual/anchors.json");
-
-#[derive(Deserialize)]
-struct Table<'a> {
-    #[serde(borrow)]
-    marks: Vec<Mark<'a>>,
-}
-
-/// A "?" by its own identity, the file it stands in and the subject its title names in English, and its section.
-#[derive(Deserialize)]
-struct Mark<'a> {
-    subject: &'a str,
-    source: &'a str,
-    url: &'a str,
-}
-
-fn marks() -> &'static [Mark<'static>] {
-    static MARKS: OnceLock<Vec<Mark<'static>>> = OnceLock::new();
-    MARKS.get_or_init(|| serde_json::from_str::<Table<'static>>(ANCHORS).map(|t| t.marks).unwrap_or_default())
-}
 
 /// The manual's home in the app's language, as the app's window asks it.
 pub fn home() -> String {
     in_app(&spoken(&format!("{SITE}/manual"), oni_i18n::current()))
-}
-
-/// The section on the mark standing in `place`, under `ui/`, and explaining `subject`, the table's English or the
-/// screen's translation of it, in the app's language; a mark the table lacks opens the manual's home.
-pub fn of_mark(place: &str, subject: &str) -> String {
-    let source = format!("{SOURCES}{place}");
-    let found = marks().iter().find(|m| m.source == source && (m.subject == subject || oni_i18n::tr(m.subject) == subject));
-    found.map_or_else(home, |m| in_app(&spoken(m.url, oni_i18n::current())))
 }
 
 /// `url`, a page of the site in English at its root, as the site serves it in `language`: the same path and anchor

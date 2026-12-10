@@ -4,6 +4,7 @@
 pub mod adobe_dng;
 pub mod anonymity;
 pub mod appearance;
+pub mod blur;
 pub mod contact;
 pub mod decode_gate;
 pub mod display;

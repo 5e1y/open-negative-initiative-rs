@@ -77,8 +77,8 @@ impl Disc {
     /// Its slider's label, English.
     pub fn label(self) -> &'static str {
         match self {
-            Disc::Brush => "Brush size",
-            Disc::Picker => "Picker size",
+            Disc::Brush => oni_i18n::marked("Brush size"),
+            Disc::Picker => oni_i18n::marked("Picker size"),
         }
     }
 
@@ -179,11 +179,11 @@ pub trait Mode: Sync {
     }
     /// The label of its pass key, English.
     fn pass_label(&self) -> &'static str {
-        "Skip"
+        oni_i18n::marked("Skip")
     }
     /// The name of the step its pass key lays.
     fn pass_step(&self) -> &'static str {
-        "Skip"
+        oni_i18n::marked("Skip")
     }
     /// The frame it draws over the photo shown whole, in the upright photo's fractions, origin bottom left.
     fn frame(&self, _s: &PipelineSettings) -> Option<Rect> {

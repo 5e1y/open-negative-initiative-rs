@@ -15,5 +15,9 @@ oni-i18n = { path = "../oni-i18n" }
 oni-measure = { path = "../oni-measure" }
 oni-hack = { version = "0.1", path = "../oni-hack" }
 
+[dev-dependencies]
+oni-graph = { path = "../oni-graph" }
+oni-pipeline = { path = "../oni-pipeline" }
+
 [lib]
 doctest = false

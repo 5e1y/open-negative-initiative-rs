@@ -12,7 +12,7 @@ use oni_i18n::tr;
 use oni_params::levels::{self, CHANNELS, Grip};
 
 /// The block's name, which its fold and its help read.
-pub const LEVELS: &str = "Per-Channel Levels";
+pub const LEVELS: &str = oni_i18n::marked("Per-Channel Levels");
 /// The drag the track's hand holds, read by the panel's drag.
 pub const TRACK: &str = "levels";
 /// The plot's height, as the app's histogram blocks.
@@ -57,7 +57,7 @@ impl Studio {
 
     fn levels_body(&self, marked: [bool; 3], cx: &Context<Self>) -> AnyElement {
         let (s, channel) = (self.settings(), CHANNELS[self.levels.tab.min(2)]);
-        let tabs = ["R", "G", "B"].into_iter().enumerate().map(|(i, letter)| {
+        let tabs = [oni_i18n::marked("R"), oni_i18n::marked("G"), oni_i18n::marked("B")].into_iter().enumerate().map(|(i, letter)| {
             let dot = div().absolute().top(px(theme::SPACE_XS)).right(px(theme::SPACE_SM)).size(px(theme::SPACE_XS)).rounded_full().bg(c(theme::ACCENT));
             let tab = ds::segment(format!("levels-{letter}"), tr(letter), i == self.levels.tab).flex_1().when(marked[i], |d| d.child(dot));
             tab.on_click(cx.listener(move |this, _e, _w, cx| this.levels_tab(i, cx)))

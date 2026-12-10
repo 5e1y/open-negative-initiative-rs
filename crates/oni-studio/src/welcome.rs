@@ -18,10 +18,10 @@ const PACE: Duration = Duration::from_millis(8);
 pub const OVERTURE_END: f32 = 2.6;
 /// Each gift's still, its take's first frame, standing while the gift is wrapped.
 const STILLS: [&[u8]; 4] = [
-    include_bytes!("../../oni-ui/ui/welcome/gift-0-closed.jpg"),
-    include_bytes!("../../oni-ui/ui/welcome/gift-1-closed.jpg"),
-    include_bytes!("../../oni-ui/ui/welcome/gift-2-closed.jpg"),
-    include_bytes!("../../oni-ui/ui/welcome/gift-3-closed.jpg"),
+    include_bytes!("../../../assets/welcome/gift-0-closed.jpg"),
+    include_bytes!("../../../assets/welcome/gift-1-closed.jpg"),
+    include_bytes!("../../../assets/welcome/gift-2-closed.jpg"),
+    include_bytes!("../../../assets/welcome/gift-3-closed.jpg"),
 ];
 
 /// The welcome while it shows: the app's clock and screens, and the pictures its films last gave.

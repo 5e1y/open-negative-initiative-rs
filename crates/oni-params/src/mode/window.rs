@@ -8,9 +8,9 @@ use oni_settings::cg::Rect;
 use oni_settings::geometry::handles::{self, Handle};
 
 /// The block it stands in, after the crop's.
-pub const WINDOW: &str = "Measuring Window";
+pub const WINDOW: &str = oni_i18n::marked("Measuring Window");
 /// Its key, which arms it and proposes a window inside the crop when none is placed.
-const SET: &str = "Set Window";
+const SET: &str = oni_i18n::marked("Set Window");
 const RESET: &str = "Reset";
 
 pub struct Window;
@@ -25,7 +25,7 @@ impl Mode for Window {
     }
 
     fn hint(&self) -> &'static str {
-        "Acts on this photo alone: the balance keys and the histogram read only what it frames."
+        oni_i18n::marked("Acts on this photo alone: the balance keys and the histogram read only what it frames.")
     }
 
     fn step(&self) -> &'static str {
@@ -41,7 +41,7 @@ impl Mode for Window {
     }
 
     fn block(&self) -> &'static str {
-        "Aspect Ratio"
+        oni_i18n::marked("Aspect Ratio")
     }
 
     fn offered(&self, _s: &PipelineSettings) -> bool {
@@ -75,7 +75,7 @@ impl Mode for Window {
     }
 
     fn choices(&self, _s: &PipelineSettings) -> Vec<Vec<Choice>> {
-        vec![vec![Choice { label: SET, on: false, section: Some(WINDOW), arms: Some("Apply Window") }]]
+        vec![vec![Choice { label: SET, on: false, section: Some(WINDOW), arms: Some(oni_i18n::marked("Apply Window")) }]]
     }
 
     fn sections(&self) -> &'static [&'static str] {

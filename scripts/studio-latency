@@ -14,7 +14,7 @@ steps="size ${2:-1728} ${3:-1117}; wait 2000; select 0; edit; until shown 15000;
 steps="$steps; sweep sharpen.amount 0 2 240; wait 1000; tab colour; wait 1500"
 steps="$steps; sweep lighting.exposure -2 2 240; wait 800; sweep lighting.exposure 2 -2 240; wait 1000; quit"
 ONI_STUDIO_RECORDS="$records" ONI_SUPPORT="$run/support" ONI_CACHES="$run/caches" ONI_BACKGROUND=1 ONI_STUDIO_STEPS="$steps" \
-    target/app/oni-studio "$1" 2>&1 >/dev/null | grep -E '^sweep' || true
+    target/app/oni "$1" 2>&1 >/dev/null | grep -E '^sweep' || true
 python3 - "$records" <<'PY'
 import json, sys
 recs = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]

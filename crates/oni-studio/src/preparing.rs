@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 /// The film types a roll is prepared as, with their labels.
 const FILMS: [(ConversionMode, &str); 4] =
-    [(ConversionMode::Negative, "Negative"), (ConversionMode::Positive, "Positive"), (ConversionMode::Monochrome, "B&W"), (ConversionMode::Digital, "Digital")];
+    [(ConversionMode::Negative, oni_i18n::marked("Negative")), (ConversionMode::Positive, oni_i18n::marked("Positive")), (ConversionMode::Monochrome, oni_i18n::marked("B&W")), (ConversionMode::Digital, oni_i18n::marked("Digital"))];
 
 /// The roll's Prepare: the film type and the stock picked, and while a measure runs, frames read of frames and its Stop.
 pub struct Prepare {

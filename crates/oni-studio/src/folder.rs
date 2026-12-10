@@ -27,10 +27,11 @@ impl Studio {
         }
         let listed = crate::folder::photos(folder);
         if listed.is_empty() {
-            let path = oni_i18n::named(&folder.to_string_lossy());
-            self.notice = Some(if folder.is_dir() { tr("No Photo Recognised").to_string() } else { oni_i18n::tr!("Not found: {path}", path = path) });
+            let missing = || oni_i18n::tr!("Not found: {path}", path = oni_i18n::named(&folder.to_string_lossy()));
+            self.notice = Some(if folder.is_dir() { tr("No Photo Recognised").to_string() } else { missing() });
             return cx.notify();
         }
+        let _ = oni_engine::preferences::Preferences::load(&self.support).set(oni_engine::preferences::OPENED_FOLDER, folder.to_string_lossy().into());
         self.back(cx);
         self.flush(cx);
         self.store.close();

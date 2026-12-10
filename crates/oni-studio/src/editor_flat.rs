@@ -82,10 +82,10 @@ impl Studio {
             }
         }
         let busy = self.prepare.digitised.taking;
-        let take = ds::segment("photo-flat-take", tr(if busy { "Setting…" } else { "Use This Photo as Flat-Field" }), true)
+        let take = ds::segment("photo-flat-take", tr(if busy { "Setting…" } else { oni_i18n::marked("Use This Photo as Flat-Field") }), true)
             .flex_1()
             .on_click(cx.listener(|this, _e, _w, cx| this.read_mask(PathBuf::from(this.path()), cx)));
-        let load = ds::segment("photo-flat-load", tr(if busy { "Loading…" } else { "Load…" }), true)
+        let load = ds::segment("photo-flat-load", tr(if busy { oni_i18n::marked("Loading…") } else { "Load…" }), true)
             .on_click(cx.listener(|this, _e, _w, cx| this.load_mask(cx)))
             .px(px(theme::SPACE_SM));
         rows.push(div().flex().gap(px(theme::SPACE_XS)).child(take).child(load).into_any_element());

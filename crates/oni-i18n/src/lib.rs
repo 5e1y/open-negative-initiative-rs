@@ -1,5 +1,5 @@
 //! The app's words in the reader's language. English is written in the source; French and Spanish
-//! come from the gettext catalogues the Slint interface bundles, so one file holds a language's words.
+//! come from the gettext catalogues built into the binary, so one file holds a language's words.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -17,7 +17,7 @@ pub enum Language {
 impl Language {
     pub const ALL: [Language; 3] = [Language::English, Language::French, Language::Spanish];
 
-    /// The catalogue's folder, which Slint's `select_bundled_translation` names too; empty for English.
+    /// The catalogue's folder; empty for English.
     pub fn code(self) -> &'static str {
         match self {
             Language::English => "",
@@ -85,7 +85,7 @@ pub fn tr(english: &'static str) -> &'static str {
     translated(current(), english, None).unwrap_or(english)
 }
 
-/// `english` under `context` in the current language, as Slint's `@tr("context" => "…")` keys it; itself where the
+/// `english` under `context` in the current language, as a catalogue's `msgctxt` keys it; itself where the
 /// catalogue lacks it.
 pub fn trc(context: &'static str, english: &'static str) -> &'static str {
     translated(current(), &format!("{context}{}{english}", po::CONTEXT), None).unwrap_or(english)

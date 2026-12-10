@@ -17,7 +17,6 @@ jpeg-decoder = "0.3"
 jpeg-encoder = "0.7"
 image-webp = "0.2"
 swash = "0.2"
-oni-keycap = { path = "../oni-keycap" }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 rustls.workspace = true
 tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
@@ -70,6 +69,11 @@ rfd = { version = "0.18", default-features = false }
 image = { version = "0.25", default-features = false, features = ["jpeg", "tiff"] }
 oni-render = { path = "../oni-render" }
 png = "0.18"
+
+# The welcome's stage, filmed into its takes by `scripts/welcome-assets`; its scene is checked as a test.
+[[example]]
+name = "welcome_stage"
+test = true
 
 [lib]
 doctest = false
