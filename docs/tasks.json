@@ -18141,5 +18141,19 @@
     "status": "done",
     "title": "Studio flows: the export's invitation, a black and white film picked",
     "detail": "Ported from the Slint window checks export_invite and bw_film: an export written invites to share, Don't Show Again hides it at once and the selection stays, the next export telling its notice alone, Settings bringing it back for the export after; a black and white film picked on a digital photo hides the colour tools, keeps Lighting and the film, renders, and one undo takes the colour film back. The state says whether the invitation shows (`invite`). Each carries its twin."
+  },
+  {
+    "id": 5518,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a roll paste says what it did or why it did nothing; a read-only photo opens",
+    "detail": "Paste Crop to Roll laid its count, then the paste's own landing cleared it: the count is now said once the landing has said any failure. Paste to Roll said nothing, neither the photos it rewrote nor why a photo that takes no edit refused it: it now counts them as the Slint app does, and a refusal says why, its reason read off the store shared by both (`Store::no_hand_why`). A photo whose sidecar no write reaches, a newer format's, or no read understands, or a contact sheet, waited on a Prepare in the studio and opened nothing: it opens, read-only where it is, as the rule says an older build opens a newer file (`prepare::prepared`)."
+  },
+  {
+    "id": 5519,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: the crop pasted on the roll, a paste refused",
+    "detail": "Ported from the Slint window checks gestures and paste_refused: Paste Crop to Roll carries the framing alone, says how many photos it reached, and one undo takes it off them all, the open photo keeping its own; a photo of a newer format opens read-only, Paste to Roll on it says why it changed nothing, and on a photo that takes edits the same paste lands on the roll and counts its photos. Each carries its twin."
   }
 ]

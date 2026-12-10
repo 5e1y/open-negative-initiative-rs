@@ -5,7 +5,7 @@ use crate::studio::Studio;
 use gpui::{Context, PromptLevel, Window};
 use oni_engine::preferences::{COPY_CARRIES, Preferences};
 use oni_core::store::{PasteCheck, RollPaste};
-use oni_i18n::tr;
+use oni_i18n::{tr, trn};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -49,21 +49,36 @@ impl Studio {
     }
 
     fn lay_paste_to_roll(&mut self, cx: &mut Context<Self>) {
-        let deferred = match self.store.paste_to_roll_begun() {
+        let mark = self.store.history().undo_mark();
+        let begun = self.store.paste_to_roll_begun();
+        let laid = self.store.failure.is_none() && self.store.history().undo_mark() != mark;
+        let alone = if laid { self.store.history().undo_paths().len() } else { 0 };
+        let deferred = match begun {
             RollPaste::Off(deferred) => deferred,
-            RollPaste::Laid => return self.pasted(cx),
-            RollPaste::Refused => return,
+            RollPaste::Laid => return self.pasted_on_roll(alone, cx),
+            RollPaste::Refused => {
+                self.notice = Some(tr(self.store.no_hand_why()).to_string());
+                return cx.notify();
+            }
         };
         let (tx, rx) = futures::channel::oneshot::channel();
         let _ = std::thread::Builder::new().name("paste to roll".into()).spawn(move || drop(tx.send(deferred.run())));
         cx.spawn(async move |this, cx| {
             let Ok(done) = rx.await else { return };
             let _ = this.update(cx, |this, cx| {
-                this.store.land_rewrite(done);
-                this.pasted(cx);
+                let (count, _) = this.store.land_rewrite(done);
+                this.pasted_on_roll(count, cx);
             });
         })
         .detach();
+    }
+
+    /// A paste on the roll landed, the photos it rewrote counted once any failure is said.
+    fn pasted_on_roll(&mut self, rewritten: usize, cx: &mut Context<Self>) {
+        self.pasted(cx);
+        if rewritten > 0 && self.notice.is_none() {
+            self.notice = Some(trn("Settings pasted on one photo.", "Settings pasted on {n} photos of the roll.", rewritten as u64).to_string());
+        }
     }
 
     /// A paste landed: the open photo rendered and written at rest, each photo its step reached drawn again.

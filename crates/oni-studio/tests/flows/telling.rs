@@ -58,3 +58,24 @@ fn a_new_folder_inside_a_folder_that_cannot_be_written_to_is_said() {
     common::run(&root, &["wait 2000", "context folder Scans", "context pick 2", "wait 1200", "keys escape", "wait 400", "state made"], &[]);
     assert!(scans.join("New Folder").is_dir(), "twin: the folder writable, it is made");
 }
+
+#[test]
+fn paste_to_roll_on_a_read_only_photo_says_why_and_a_paste_laid_counts_its_photos() {
+    let root = Root::new("paste-refused");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    let c = root.scans().join("C.tif");
+    oni_fixtures::tiff::linear_tiff(&c, 96, 64, 0.5);
+    std::fs::write(oni_settings::sidecar::url_for(&c), r#"{"version": 999}"#).unwrap();
+    let open = |i: &str| ["back", "wait 500", i, "edit", "until shown 4000", "wait 500"].map(String::from);
+    let mut steps: Vec<String> = ["wait 2000", "select 0", "edit", "until shown 4000", "set lighting.exposure 0.5", "wait 600", "copy"].map(String::from).to_vec();
+    steps.extend(open("select 2"));
+    steps.extend(["state c", "menu PasteToRoll", "wait 800", "state refused"].map(String::from));
+    steps.extend(open("select 0"));
+    steps.extend(["menu PasteToRoll", "wait 1500", "state pasted"].map(String::from));
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    assert_eq!(root.state("c")["editing"], true, "the read-only photo opens");
+    assert_eq!(notice(&root, "refused"), "Nothing was changed: the open photo is read-only.", "the refusal says why");
+    assert!(notice(&root, "pasted").starts_with("Settings pasted on"), "twin: a photo taking edits lays it and counts: {}", notice(&root, "pasted"));
+    assert_eq!(common::kept(&frames[1], "lighting.exposure"), 0.5, "B takes the paste laid from A");
+}

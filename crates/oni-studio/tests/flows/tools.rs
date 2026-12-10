@@ -256,3 +256,34 @@ fn escape_or_cancel_puts_back_what_a_tool_changed_and_return_keeps_it() {
     assert_eq!((tab("unpainted").as_deref(), root.state("unpainted")["corrections"].as_u64()), (Some("Colour"), Some(0)), "Escape takes the correction back");
     assert_eq!(root.state("kept")["corrections"], 1, "Return keeps it");
 }
+
+#[test]
+fn the_crop_pasted_on_the_roll_carries_the_framing_alone_one_step() {
+    let root = Root::new("crop-to-roll");
+    let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = [
+        "wait 2000",
+        "edit",
+        "until shown 4000",
+        "tab crop",
+        "keys cmd-shift-m",
+        "set lighting.exposure 0.5",
+        "wait 600",
+        "click copy-crop 0.5 0.5",
+        "wait 300",
+        "click paste-crop-roll 0.5 0.5",
+        "wait 1500",
+        "state pasted",
+        "keys cmd-z",
+        "wait 1500",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let pasted = root.state("pasted");
+    assert_eq!(pasted["notice"], "Crop pasted on 2 photos of the roll.", "the notice counts the photos it reached");
+    assert!(common::sidecar(&frames[0]).geometry.mirrored, "twin: the open photo keeps its own framing");
+    for f in &frames[1..] {
+        assert!(!common::sidecar(f).geometry.mirrored, "{}: one undo takes the paste off every photo", f.display());
+        assert_eq!(common::kept(f, "lighting.exposure"), 0.0, "{}: the exposure never travels with the crop", f.display());
+    }
+}

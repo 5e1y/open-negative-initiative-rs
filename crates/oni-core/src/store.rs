@@ -270,6 +270,17 @@ impl EditorStore {
         self.writable() && !self.inert() && !self.rewriting()
     }
 
+    /// Why a gesture refused by `takes_hands` changed nothing, in English for the screen to translate.
+    pub fn no_hand_why(&self) -> &'static str {
+        if self.inert() {
+            oni_i18n::marked("Nothing was changed: the open photo's original cannot be found.")
+        } else if !self.writable() {
+            oni_i18n::marked("Nothing was changed: the open photo is read-only.")
+        } else {
+            oni_i18n::marked("Nothing was changed: the photos are still being written.")
+        }
+    }
+
     /// A gesture's frames are rewritten or moved off the host's thread: no hand changes the open frame until they land,
     /// so no write is planned on a path the move changes.
     pub fn rewriting(&self) -> bool {

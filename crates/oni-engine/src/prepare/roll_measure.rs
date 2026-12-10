@@ -198,7 +198,7 @@ fn slides(asked: Asked, stop: &AtomicBool, mut landed: impl FnMut(Landed), layin
     Ended { written: (!stopped).then_some(written), blank, stopped }
 }
 
-/// Whether the photo at `path` needs no Prepare as the gallery counts it: measured with its roll, a slide or a digital photo.
+/// Whether the photo at `path` opens with no Prepare (`prepare::prepared`).
 pub fn prepared(path: &str) -> bool {
     super::prepared(path)
 }

@@ -60,10 +60,12 @@ pub fn measured_or_slide(s: &oni_settings::PipelineSettings) -> bool {
     s.roll_reference.is_some() || !s.mode.is_measured()
 }
 
-/// Whether the frame at `path` needs no Prepare as the roll card counts it, read from its sidecar; an unread one does.
+/// Whether the frame at `path` opens with no Prepare: measured with its roll, a slide, a digital photo or a contact
+/// sheet, or a sidecar no write reaches or no read understands, which no Prepare could mark.
 pub fn prepared(path: &str) -> bool {
     let path = std::path::Path::new(path);
-    oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path)).is_ok_and(|l| measured_or_slide(&l.settings))
+    let read = oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path));
+    read.map_or(true, |l| !l.writable || measured_or_slide(&l.settings) || l.settings.sheet.is_some())
 }
 
 /// The scanned stock a roll's stock names written on a frame; a black-and-white stock and a slide's leave it alone.
