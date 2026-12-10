@@ -1,7 +1,7 @@
 //! The Colour Mixer, as the app lays it: the wheel of eight bands, a tab per band showing its swatch, and the chosen
 //! band's hue, saturation and luminance on three sliders.
 
-use crate::editors::{Held, MIXER, SIDE, TRACKS, local, wheel};
+use crate::editors::{Held, SIDE, TRACKS, local, wheel};
 use crate::plot::{self, Disc, Stroke};
 use crate::studio::Studio;
 use crate::theme::{self, c, px};
@@ -32,7 +32,7 @@ fn hue_at(band: Band, offset: f32) -> Hsla {
 }
 
 impl Studio {
-    pub fn mixer_block(&self, cx: &Context<Self>) -> AnyElement {
+    pub fn mixer_body(&self, cx: &Context<Self>) -> AnyElement {
         let s = self.settings();
         let marked = mixer::marked(s);
         let band = Band::ALL[self.editors.band.min(7)];
@@ -47,15 +47,7 @@ impl Studio {
             }))
         });
         let sliders = (0..3).map(|field| self.band_slider(band, field, cx));
-        let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(self.wheel(cx)).child(ds::segmented().children(tabs)).children(sliders);
-        let reset = marked.contains(&true).then(|| {
-            ds::mini("reset-mixer", None, Some(tr("Reset").into()), true).on_click(cx.listener(|this, _e, _w, cx| {
-                cx.stop_propagation();
-                let next = mixer::rest(this.settings());
-                this.editor_write(next, cx);
-            }))
-        });
-        self.own_block(MIXER, reset, body, cx)
+        div().flex().flex_col().gap(px(theme::SPACE_SM)).child(self.wheel(cx)).child(ds::segmented().children(tabs)).children(sliders).into_any_element()
     }
 
     /// The ring, its dashed rest, a spoke per band and its two points, the chosen band's spoke whole.

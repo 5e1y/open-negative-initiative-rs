@@ -1,5 +1,5 @@
-//! The Colour tab's three drawn editors, Curves, Colour Mixer and Saturation Curve: their state, the hand's drag across
-//! a plot or a band's slider, the output's histogram under the two curves, and the scripts' hands on them.
+//! The drawn parameters' plots, laid by the panel as any parameter: their state, the hand's drag across a plot or a
+//! band's slider, the output's histogram under the two curves, and the scripts' hands on them.
 
 use crate::geom;
 use crate::histogram::HistogramView;
@@ -8,16 +8,13 @@ use crate::theme;
 use gpui::{AnyElement, AppContext, Context, Entity, Pixels, Point};
 use oni_core::Command;
 use oni_measure::histogram::Histogram;
-use oni_params::Tab;
+use oni_params::{CURVES, Drawing, SATURATION, Tab};
 use oni_params::curves::{self, Plot};
 use oni_params::mixer::{self, Grab, Grip, Wheel};
 use oni_settings::PipelineSettings;
 use oni_settings::curves::SaturationCurve;
 use oni_settings::spectrogram::Band;
 
-pub const CURVES: &str = oni_i18n::marked("Curves");
-pub const MIXER: &str = oni_i18n::marked("Colour Mixer");
-pub const SATURATION: &str = oni_i18n::marked("Saturation Curve");
 /// The drag a plot's hand holds, read by the panel's drag.
 pub const PLOT: &str = "editor-plot";
 /// The band sliders' tracks, hue, saturation and luminance.
@@ -77,19 +74,19 @@ pub fn local(name: &str, at: Point<Pixels>) -> Option<(f64, f64)> {
 }
 
 impl Studio {
-    /// The three blocks at the Colour tab's end; the mixer and the saturation leave a monochrome photo.
-    pub fn editor_blocks(&self, cx: &Context<Self>) -> Vec<AnyElement> {
-        let coloured = !self.settings().is_monochrome();
-        let mut blocks = vec![self.curves_block(cx)];
-        if coloured {
-            blocks.push(self.mixer_block(cx));
-            blocks.push(self.saturation_block(cx));
+    /// A drawn parameter's plot, its block laid by the panel.
+    pub fn drawn(&self, drawing: Drawing, cx: &Context<Self>) -> AnyElement {
+        match drawing {
+            Drawing::Curves => self.curves_body(cx),
+            Drawing::Wheel => self.mixer_body(cx),
+            Drawing::Points => self.saturation_body(cx),
+            Drawing::Window => self.levels_body(cx),
         }
-        blocks
     }
 
     fn editor_shown(&self, block: &str) -> bool {
-        self.editing && self.tab == Tab::Colour && !self.block_folded(block) && (block == CURVES || !self.settings().is_monochrome())
+        let shown = oni_params::all().iter().any(|p| p.block == block && (p.shown)(self.settings(), self.prefs));
+        self.editing && self.tab == Tab::Colour && !self.block_folded(block) && shown
     }
 
     /// The output's count landed with a render: kept, and laid under each curve shown.

@@ -15,10 +15,11 @@ pub mod stage;
 pub mod typed;
 
 pub use automation::{Automation, Eyes, Finding, Opening};
-pub use control::{Bend, Choice, Control, Entry, Notches, Slider};
+pub use control::{Bend, Choice, Control, Drawing, Drawn, Entry, Notches, Slider, Switch};
 pub use formula::Formula;
 pub use mode::{Disc, Found, Gesture, Hand, Laying, Mode, Picked, Veil};
 pub use readout::{Axis, Readout, Unit, number};
+pub use registry::{CURVES, LEVELS, MIXER, SATURATION};
 pub use rest::Rest;
 pub use stage::Stage;
 
@@ -101,6 +102,30 @@ impl Param {
         }
     }
 
+    pub fn switch(&self) -> Option<&Switch> {
+        match &self.control {
+            Control::Switch(w) => Some(w),
+            _ => None,
+        }
+    }
+
+    pub fn drawn(&self) -> Option<&Drawn> {
+        match &self.control {
+            Control::Drawn(d) => Some(d),
+            _ => None,
+        }
+    }
+
+    /// Whether the photo's value stands off its rest: a slider's knob, a drawn plot's values.
+    pub fn moved(&self, s: &PipelineSettings, modes: Modes) -> bool {
+        match &self.control {
+            Control::Slider(k) => self.rest(s, modes).is_some_and(|r| (k.knob.get(s) - r).abs() > 1e-6),
+            Control::Drawn(d) => (d.moved)(s),
+            Control::Switch(w) => (w.on)(s) != (w.rest)(s),
+            _ => false,
+        }
+    }
+
     pub fn choice(&self) -> Option<&Choice> {
         match &self.control {
             Control::Choice(c) => Some(c),
@@ -144,9 +169,20 @@ pub fn get(id: &str) -> Option<&'static Param> {
 }
 
 /// The blocks that open folded, their settings one disclosure deeper until the hand opens them.
-pub const FOLDED: [&str; 5] = [oni_i18n::marked("More Colour Settings"), "Flat-Field", "Lens Corrections", oni_i18n::marked("Filtration"), "Highlight Detail"];
+pub const FOLDED: [&str; 10] = [
+    oni_i18n::marked("More Colour Settings"),
+    "Flat-Field",
+    "Lens Corrections",
+    oni_i18n::marked("Filtration"),
+    "Highlight Detail",
+    oni_i18n::marked("Camera Matrix"),
+    registry::LEVELS,
+    registry::CURVES,
+    registry::MIXER,
+    registry::SATURATION,
+];
 
-/// The blocks of `tab`, in the panel's order: a mode's first, as the photo may wait on it.
+/// The blocks of `tab`, in the panel's order: a mode's first, as the photo may wait on it, the drawn editors last.
 pub fn blocks(tab: Tab) -> Vec<&'static str> {
     let mut out: Vec<&'static str> = Vec::new();
     for m in mode::all().iter().filter(|m| m.tab() == tab) {
@@ -154,14 +190,11 @@ pub fn blocks(tab: Tab) -> Vec<&'static str> {
             out.push(m.block());
         }
     }
-    for p in all().iter().filter(|p| p.tab == tab) {
-        if !out.contains(&p.block) {
-            out.push(p.block);
-        }
-    }
-    for section in mode::all().iter().filter(|m| m.tab() == tab).flat_map(|m| m.sections()) {
-        if !out.contains(section) {
-            out.push(section);
+    let (drawn, laid): (Vec<&Param>, Vec<&Param>) = all().iter().filter(|p| p.tab == tab).partition(|p| p.drawn().is_some());
+    let sections = mode::all().iter().filter(|m| m.tab() == tab).flat_map(|m| m.sections().iter().copied());
+    for block in laid.iter().map(|p| p.block).chain(sections).chain(drawn.iter().map(|p| p.block)) {
+        if !out.contains(&block) {
+            out.push(block);
         }
     }
     out

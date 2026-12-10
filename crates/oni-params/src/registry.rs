@@ -1,7 +1,7 @@
 //! The registry: every parameter declared once, tab by tab, in the panel's order.
 
 use crate::automation::{Automation, Balance, WhitePoint};
-use crate::control::{Bend, Choice, Control, Entry, Notches, Slider};
+use crate::control::{Bend, Choice, Control, Drawing, Drawn, Entry, Notches, Slider, Switch};
 use crate::readout::{Axis, Readout};
 use crate::{Formula, Param, Prefs, Rest, Stage, Tab};
 use oni_core::knob::Knob;
@@ -10,6 +10,9 @@ use oni_settings::PipelineSettings;
 mod colour;
 mod details;
 mod roll;
+
+pub use colour::{CURVES, MIXER, SATURATION};
+pub use roll::LEVELS;
 
 pub(super) fn all() -> Vec<Param> {
     let mut out = roll::all();
@@ -48,6 +51,17 @@ fn slider(id: &'static str, label: &'static str, at: (Tab, &'static str), stage:
 /// A choice laid as a menu.
 fn choice(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, choice: Choice) -> Param {
     Param { id, label, turned: None, tab: at.0, block: at.1, formula, control: Control::Choice(choice), stage, automations: Vec::new(), shown: always, clears: None }
+}
+
+/// A switch, shown on every photo.
+fn switch(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, switch: Switch) -> Param {
+    Param { id, label, turned: None, tab: at.0, block: at.1, formula, control: Control::Switch(switch), stage, automations: Vec::new(), shown: always, clears: None }
+}
+
+/// A plot of several values, its rest laid by `rest`.
+fn drawn(id: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, drawn: Drawn, rest: fn(&mut PipelineSettings)) -> Param {
+    let control = Control::Drawn(drawn);
+    Param { id, label: at.1, turned: None, tab: at.0, block: at.1, formula, control, stage, automations: Vec::new(), shown: always, clears: Some(rest) }
 }
 
 /// Keys, one each of `automations`.

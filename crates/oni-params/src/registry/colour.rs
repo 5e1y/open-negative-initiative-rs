@@ -11,6 +11,9 @@ const COLOUR: (Tab, &str) = (Tab::Colour, "Colour");
 const CHANNELS: (Tab, &str) = (Tab::Colour, oni_i18n::marked("More Colour Settings"));
 const LIGHTING: (Tab, &str) = (Tab::Colour, "Lighting");
 const TONE: (Tab, &str) = (Tab::Colour, oni_i18n::marked("Tone"));
+pub const CURVES: &str = oni_i18n::marked("Curves");
+pub const MIXER: &str = oni_i18n::marked("Colour Mixer");
+pub const SATURATION: &str = oni_i18n::marked("Saturation Curve");
 const PROOF: (Tab, &str) = (Tab::Colour, oni_i18n::marked("ICC Profile Correction"));
 const EFFECTS: (Tab, &str) = (Tab::Colour, oni_i18n::marked("Effects"));
 
@@ -24,7 +27,31 @@ pub(super) fn all() -> Vec<Param> {
     out.extend(channels());
     out.extend(lighting());
     out.extend(tone());
+    out.extend(drawn_ones());
     out
+}
+
+/// The drawn editors at the tab's end: the curves over the output's count, the mixer's wheel, the saturation by tone.
+fn drawn_ones() -> Vec<Param> {
+    use oni_settings::curves::{CurveSet, SaturationCurve};
+    use oni_settings::spectrogram::Spectrogram;
+    let curves = Formula::Textures { kernel: "curves", textures: "a table per channel and one on luminance, each a natural cubic spline through its points" };
+    let mixer = Formula::Kernel { kernel: "spectrogram", equation: "each band's doses of hue, saturation and luma, laid on the scene by how much of a hue it owns" };
+    let saturation = Formula::Kernel { kernel: "saturation_curve", equation: "chroma times twice the curve's height at the pixel's light, 0.5 neutral" };
+    let display = Some(Stage::Display);
+    vec![
+        drawn("curves.tone", (Tab::Colour, CURVES), Stage::Effects, curves, Drawn { drawing: Drawing::Curves, counts: display, moved: |s| crate::curves::marked(s).contains(&true) }, |s| {
+            s.manual_curves = CurveSet::default()
+        }),
+        drawn("mixer.bands", (Tab::Colour, MIXER), Stage::Negative, mixer, Drawn { drawing: Drawing::Wheel, counts: None, moved: |s| !s.spectrogram.is_neutral() }, |s| {
+            s.spectrogram = Spectrogram::default()
+        })
+        .shown(coloured),
+        drawn("saturation.points", (Tab::Colour, SATURATION), Stage::Effects, saturation, Drawn { drawing: Drawing::Points, counts: display, moved: |s| !s.saturation.is_neutral() }, |s| {
+            s.saturation = SaturationCurve::default()
+        })
+        .shown(coloured),
+    ]
 }
 
 fn film() -> Vec<Param> {

@@ -1,7 +1,7 @@
 //! Curves and Saturation Curve, as the app lays them: a channel's tabs over a square plot, and the light's two ends
 //! named over an equaliser of five points; both over the output's histogram, every point taken by the hand.
 
-use crate::editors::{BAND_HEIGHT, CURVES, Held, SATURATION, SIDE, band_plot, local, square};
+use crate::editors::{BAND_HEIGHT, Held, SIDE, band_plot, local, square};
 use crate::plot::{self, Disc, Stroke};
 use crate::studio::Studio;
 use crate::theme::{self, c, px};
@@ -39,18 +39,8 @@ fn tab(id: String, label: &'static str, on: bool, marked: bool) -> gpui::Statefu
 }
 
 /// A Reset over a block while it stands off its rest.
-fn reset(id: &'static str, shown: bool, cx: &Context<Studio>, rest: fn(&oni_settings::PipelineSettings) -> oni_settings::PipelineSettings) -> Option<gpui::Stateful<gpui::Div>> {
-    shown.then(|| {
-        ds::mini(id, None, Some(tr("Reset").into()), true).on_click(cx.listener(move |this, _e, _w, cx| {
-            cx.stop_propagation();
-            let next = rest(this.settings());
-            this.editor_write(next, cx);
-        }))
-    })
-}
-
 impl Studio {
-    pub fn curves_block(&self, cx: &Context<Self>) -> AnyElement {
+    pub fn curves_body(&self, cx: &Context<Self>) -> AnyElement {
         let s = self.settings();
         let (marked, tab_on) = (curves::marked(s), self.editors.curve_tab);
         let tabs = curves::NAMES.iter().enumerate().map(|(i, name)| {
@@ -69,9 +59,7 @@ impl Studio {
         let plot = div().relative().w(px(SIDE)).h(px(SIDE)).rounded(theme::radius_card()).overflow_hidden().cursor_crosshair();
         let plot = plot.child(self.editors.curve_plot.clone()).child(plot::overlay(strokes, discs)).child(geom::probe("plot:curves"));
         let plot = plot.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.curve_press(e, cx)));
-        let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::segmented().children(tabs)).child(plot);
-        let reset = reset("reset-curves", marked.contains(&true), cx, curves::rest);
-        self.own_block(CURVES, reset, body, cx)
+        div().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::segmented().children(tabs)).child(plot).into_any_element()
     }
 
     /// A press on the curve: a double click removes the point under it, a press takes the point within reach or adds one.
@@ -90,7 +78,7 @@ impl Studio {
         self.editor_write(next, cx);
     }
 
-    pub fn saturation_block(&self, cx: &Context<Self>) -> AnyElement {
+    pub fn saturation_body(&self, cx: &Context<Self>) -> AnyElement {
         let s = self.settings();
         let plot_size = band_plot();
         let held = match self.editors.held {
@@ -111,9 +99,7 @@ impl Studio {
         let plot = div().relative().w(px(SIDE)).h(px(BAND_HEIGHT)).rounded(theme::radius_card()).overflow_hidden().cursor_crosshair();
         let plot = plot.child(self.editors.saturation_plot.clone()).child(sides).child(plot::overlay(strokes, discs.collect())).child(geom::probe("plot:saturation"));
         let plot = plot.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.saturation_press(e, cx)));
-        let body = div().flex().flex_col().gap(px(theme::SPACE_XS)).child(ends).child(plot);
-        let reset = reset("reset-saturation", !s.saturation.is_neutral(), cx, curves::saturation_rest);
-        self.own_block(SATURATION, reset, body, cx)
+        div().flex().flex_col().gap(px(theme::SPACE_XS)).child(ends).child(plot).into_any_element()
     }
 
     /// A press lays its point at the pointer at once; a double click lays it neutral, from before its first press.

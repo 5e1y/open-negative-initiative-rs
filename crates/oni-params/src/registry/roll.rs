@@ -10,12 +10,16 @@ const FLAT: (Tab, &str) = (Tab::Roll, "Flat-Field");
 const LENS: (Tab, &str) = (Tab::Roll, "Lens Corrections");
 const FILTRATION: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Filtration"));
 const HIGHLIGHTS: (Tab, &str) = (Tab::Roll, "Highlight Detail");
+const MATRIX: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Camera Matrix"));
+pub const LEVELS: &str = oni_i18n::marked("Per-Channel Levels");
 
 pub(super) fn all() -> Vec<Param> {
     let flat = Formula::Textures { kernel: "flat_field", textures: "the light's falloff divided out through its mask, by its amount, warmed and tinted" };
     let map = Formula::Kernel { kernel: "warp", equation: "the lens's radial map, each channel's by its share" };
     let falloff = Formula::Kernel { kernel: "vignette", equation: "the lens's falloff lifted by its share" };
+    let matrix = Formula::Kernel { kernel: "color_matrix", equation: "the camera's own channels carried into the working space through LibRaw's matrix" };
     let gains = Formula::Kernel { kernel: "stage47", equation: "each channel's light × 2^EV before its window is read" };
+    let levels = Formula::Kernel { kernel: "negative", equation: "each channel's own window, its black and white, then its shadows, mids and highlights on its tone share" };
     let ceiling = Formula::Kernel { kernel: "inversion", equation: "the densest a channel is read to, the top of every window" };
     let gain = |id, label, knob| slider(id, label, FILTRATION, Stage::Window, gains, Slider::on(knob, Gains::RANGE, Readout::Stops)).rest(Rest::Gains);
     let range = oni_settings::axis::density_axis::mosaic_range();
@@ -26,6 +30,8 @@ pub(super) fn all() -> Vec<Param> {
             .axis(Axis::Warmth)
             .shown(coloured),
         slider("flat.tint", oni_i18n::marked("Tint"), FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTint, FlatField::COLOUR_RANGE, Readout::SignedPercent)).axis(Axis::Tint).shown(coloured),
+        // On, LibRaw's matrix carries the camera's colours into ONI's; a film's RAW rests off it, a digital photo's on it.
+        switch("camera.matrix", oni_i18n::marked("Camera colour matrix"), MATRIX, Stage::Decode, matrix, matrix_switch()).shown(mosaic),
         slider("lens.distortion", oni_i18n::marked("Distortion"), LENS, Stage::Frame, map, Slider::on(Knob::LensDistortion, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
         slider("lens.red", oni_i18n::marked("Red fringe"), LENS, Stage::Frame, map, Slider::on(Knob::LensRed, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
         slider("lens.blue", oni_i18n::marked("Blue fringe"), LENS, Stage::Frame, map, Slider::on(Knob::LensBlue, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
@@ -36,6 +42,22 @@ pub(super) fn all() -> Vec<Param> {
         gain("filtration.red", oni_i18n::marked("Cyan ↔ Red"), Knob::Gain(Channel::Red)).shown(not_slide).turned(oni_i18n::marked("Red ↔ Cyan")),
         gain("filtration.green", oni_i18n::marked("Magenta ↔ Green"), Knob::Gain(Channel::Green)).shown(not_slide).turned(oni_i18n::marked("Green ↔ Magenta")),
         gain("filtration.blue", oni_i18n::marked("Yellow ↔ Blue"), Knob::Gain(Channel::Blue)).shown(not_slide).turned(oni_i18n::marked("Blue ↔ Yellow")),
+        drawn("levels.window", (Tab::Roll, LEVELS), Stage::Window, levels, Drawn { drawing: Drawing::Window, counts: Some(Stage::Window), moved: |s| crate::levels::marked(s).contains(&true) }, |s| {
+            *s = crate::levels::rest(s)
+        }),
         slider("highlights.ceiling", oni_i18n::marked("Ceiling"), HIGHLIGHTS, Stage::Window, ceiling, Slider::on(Knob::DensityCeiling, (*range.start(), *range.end()), Readout::Ceiling)),
     ]
+}
+
+fn matrix_switch() -> Switch {
+    Switch {
+        on: |s| !s.camera_channels,
+        set: |s, on| PipelineSettings { camera_channels: !on, ..s.clone() },
+        rest: |s| !PipelineSettings::rests_in_channels(s.mode, s.decoded_from_mosaic),
+    }
+}
+
+/// A photo decoded from a mosaic, the only one a camera's matrix reads.
+fn mosaic(s: &PipelineSettings, _: Prefs) -> bool {
+    s.decoded_from_mosaic
 }

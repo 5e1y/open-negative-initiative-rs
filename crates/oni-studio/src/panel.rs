@@ -33,15 +33,6 @@ impl Studio {
             if let Some(b) = self.block(self.tab, block, cx) {
                 list = list.child(b);
             }
-            if block == "Flat-Field" {
-                list = list.children(self.camera_matrix_block(cx));
-            }
-        }
-        if self.tab == Tab::Roll {
-            list = list.child(self.levels_block(cx));
-        }
-        if self.tab == Tab::Colour {
-            list = list.children(self.editor_blocks(cx));
         }
         let mut root = div()
             .id("panel")
@@ -170,6 +161,17 @@ impl Studio {
             Control::Slider(k) => self.slider(p, k, cx),
             Control::Choice(_) => self.choice(p, cx),
             Control::Keys => self.keys(p, cx),
+            Control::Drawn(d) => self.drawn(d.drawing, cx),
+            Control::Switch(w) => {
+                let on = (w.on)(self.settings());
+                let set = w.set;
+                let row = ds::switch(p.id, tr(p.label), on).text_size(px(theme::LABEL_SIZE));
+                row.on_click(cx.listener(move |this, _e, _w, cx| {
+                    let next = set(this.settings(), !on);
+                    this.command(oni_core::Command::Write(Box::new(next)), cx);
+                }))
+                .into_any_element()
+            }
         }
     }
 
@@ -354,9 +356,9 @@ fn ends(axis: Axis) -> (Hsla, Hsla) {
     }
 }
 
-/// Whether a slider stands off its rest on the photo.
+/// Whether a parameter stands off its rest on the photo.
 pub fn moved(p: &Param, s: &oni_settings::PipelineSettings) -> bool {
-    p.slider().is_some_and(|k| p.rest(s, Modes::current()).is_some_and(|r| (k.knob.get(s) - r).abs() > 1e-6))
+    p.moved(s, Modes::current())
 }
 
 /// `choice`'s entry on `s` as its key names it, a key no file defines named missing.

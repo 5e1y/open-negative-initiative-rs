@@ -53,6 +53,9 @@ pub fn block(tab: Tab, name: &str, prefs: Prefs, eyes: &dyn Eyes, path: &str, li
     for k in params.iter().filter_map(|p| p.slider()) {
         next = k.knob.set(&next, k.rest.of(k.knob, live, modes));
     }
+    for w in params.iter().filter_map(|p| p.switch()) {
+        next = (w.set)(&next, (w.rest)(live));
+    }
     params.iter().filter_map(|p| p.clears).for_each(|clear| clear(&mut next));
     let next = params.iter().flat_map(|p| &p.automations).fold(next, |next, a| a.rest(eyes, path, live, next));
     crate::mode::all().iter().filter(|m| m.tab() == tab).fold(next, |next, m| m.rest(&next, name).unwrap_or(next))

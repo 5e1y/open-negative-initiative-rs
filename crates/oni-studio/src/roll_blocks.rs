@@ -1,27 +1,16 @@
-//! The Roll tab's blocks past the parameters', as the app lays them: Film Type, Film Stock and Camera Matrix, each a
-//! block that folds as the parameters' do.
+//! The Roll tab's blocks past the parameters', as the app lays them: Film Type and Film Stock, each a block that folds
+//! as the parameters' do.
 
 use crate::ds;
 use crate::studio::Studio;
 use crate::theme::{self, c};
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Stateful, Styled, div, prelude::*};
 use crate::theme::px;
-use oni_core::Command;
 use oni_i18n::tr;
-use oni_settings::{ConversionMode, PipelineSettings};
+use oni_settings::ConversionMode;
 
-/// The Roll tab's own blocks that open folded.
-pub const FOLDED: [&str; 5] = [oni_i18n::marked("Camera Matrix"), crate::levels_block::LEVELS, crate::editors::CURVES, crate::editors::MIXER, crate::editors::SATURATION];
-/// The blocks the panel lays itself, past the parameters'.
-pub const OWN: [&str; 7] = [
-    oni_i18n::marked("Film Type"),
-    "Film Stock",
-    oni_i18n::marked("Camera Matrix"),
-    crate::levels_block::LEVELS,
-    crate::editors::CURVES,
-    crate::editors::MIXER,
-    crate::editors::SATURATION,
-];
+/// The blocks the panel lays itself, past the parameters': a roll's identity, which Prepare chose.
+pub const OWN: [&str; 2] = [oni_i18n::marked("Film Type"), "Film Stock"];
 
 impl Studio {
     /// Film Type, then Film Stock but on a digital photo, between Prepared Roll and the parameters.
@@ -37,26 +26,6 @@ impl Studio {
         let stock = |f| div().pb(px(theme::SPACE_XS)).child(self.roll_stock(&f, Some(s.mode), cx));
         out.extend(film.map(|f| self.own_block("Film Stock", None, stock(f), cx)));
         out
-    }
-
-    /// Camera Matrix on a photo decoded from a mosaic: on, LibRaw's matrix carries the camera's colours into ONI's.
-    pub fn camera_matrix_block(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let s = self.settings();
-        if !s.decoded_from_mosaic {
-            return None;
-        }
-        let rest = PipelineSettings::rests_in_channels(s.mode, s.decoded_from_mosaic);
-        let write = |channels: Option<bool>| {
-            move |this: &mut Self, _e: &gpui::ClickEvent, _w: &mut gpui::Window, cx: &mut Context<Self>| {
-                cx.stop_propagation();
-                let mut next = this.settings().clone();
-                next.camera_channels = channels.unwrap_or(!next.camera_channels);
-                this.command(Command::Write(Box::new(next)), cx);
-            }
-        };
-        let reset = (s.camera_channels != rest).then(|| ds::mini("reset-camera-matrix", None, Some(tr("Reset").into()), true).on_click(cx.listener(write(Some(rest)))));
-        let switch = ds::switch("camera-matrix", tr("Camera colour matrix"), !s.camera_channels).on_click(cx.listener(write(None)));
-        Some(self.own_block(oni_i18n::marked("Camera Matrix"), reset, switch.text_size(px(theme::LABEL_SIZE)), cx))
     }
 
     /// The open photo, or the gallery's selection, on another film type, one step.

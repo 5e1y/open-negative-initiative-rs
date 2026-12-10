@@ -1449,7 +1449,7 @@ msgstr "Chrome"
 msgid "Paper Correction"
 msgstr "Corrección de papel"
 
-#: crates/oni-core/src/preset_parameters.rs crates/oni-studio/src/editors.rs
+#: crates/oni-core/src/preset_parameters.rs crates/oni-params/src/registry/colour.rs
 msgid "Curves"
 msgstr "Curvas"
 
@@ -1457,11 +1457,11 @@ msgstr "Curvas"
 msgid "Highlight Detail"
 msgstr "Detalle en las luces"
 
-#: crates/oni-core/src/preset_parameters.rs crates/oni-studio/src/editors.rs
+#: crates/oni-core/src/preset_parameters.rs crates/oni-params/src/registry/colour.rs
 msgid "Colour Mixer"
 msgstr "Mezcla de color"
 
-#: crates/oni-core/src/preset_parameters.rs crates/oni-studio/src/editors.rs
+#: crates/oni-core/src/preset_parameters.rs crates/oni-params/src/registry/colour.rs
 msgid "Saturation Curve"
 msgstr "Curva de saturación"
 
@@ -2061,6 +2061,10 @@ msgstr "Más ajustes de color"
 msgid "Filtration"
 msgstr "Filtrado"
 
+#: crates/oni-params/src/lib.rs crates/oni-params/src/registry/roll.rs
+msgid "Camera Matrix"
+msgstr "Matriz de la cámara"
+
 #: crates/oni-params/src/mixer.rs
 msgid "Orange"
 msgstr "Naranja"
@@ -2204,6 +2208,14 @@ msgstr "ONI Flat"
 #: crates/oni-params/src/registry/details.rs
 msgid "Straighten"
 msgstr "Enderezar"
+
+#: crates/oni-params/src/registry/roll.rs
+msgid "Per-Channel Levels"
+msgstr "Niveles por canal"
+
+#: crates/oni-params/src/registry/roll.rs
+msgid "Camera colour matrix"
+msgstr "Matriz de color de la cámara"
 
 #: crates/oni-params/src/registry/roll.rs
 msgid "Blue ↔ Amber"
@@ -2393,7 +2405,7 @@ msgstr "Pegar todo"
 msgid "ADD FOLDER…"
 msgstr "AÑADIR CARPETA…"
 
-#: crates/oni-studio/src/bar.rs crates/oni-studio/src/crop_board.rs crates/oni-studio/src/curves_block.rs crates/oni-studio/src/levels_block.rs crates/oni-studio/src/mixer_block.rs crates/oni-studio/src/roll_blocks.rs
+#: crates/oni-studio/src/bar.rs crates/oni-studio/src/crop_board.rs
 msgid "Reset"
 msgstr "Restablecer"
 
@@ -3583,10 +3595,6 @@ msgstr "Gratis: dos proyectos independientes, sin anuncios"
 msgid "Your photos never leave your computer"
 msgstr "Tus fotos nunca salen de tu ordenador"
 
-#: crates/oni-studio/src/levels_block.rs
-msgid "Per-Channel Levels"
-msgstr "Niveles por canal"
-
 #: crates/oni-studio/src/library_column.rs
 msgid "Library"
 msgstr "Biblioteca"
@@ -4194,14 +4202,6 @@ msgstr "Enviar"
 #: crates/oni-studio/src/reporting.rs
 msgid "Your message and the app's version become a public issue on GitHub, so leave out anything personal. The log is encrypted on this computer before it leaves."
 msgstr "Tu mensaje y la versión de la app se convierten en una incidencia pública en GitHub, así que no incluyas nada personal. El registro se cifra en este ordenador antes de enviarse."
-
-#: crates/oni-studio/src/roll_blocks.rs
-msgid "Camera colour matrix"
-msgstr "Matriz de color de la cámara"
-
-#: crates/oni-studio/src/roll_blocks.rs
-msgid "Camera Matrix"
-msgstr "Matriz de la cámara"
 
 #: crates/oni-studio/src/roll_blocks.rs
 msgid "Film Type"

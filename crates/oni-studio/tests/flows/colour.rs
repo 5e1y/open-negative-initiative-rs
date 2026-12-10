@@ -295,21 +295,26 @@ fn the_curves_the_mixer_and_the_saturation_take_the_hand_and_write_their_points(
         "saturation 2 0.8",
         "wait 600",
         "state laid",
+        "reset-block Curves",
+        "wait 600",
         "back",
         "wait 600",
     ];
     common::run(&root, &steps, &[]);
     let kept = common::sidecar(&photo);
-    let linked = &kept.manual_curves.linked.points;
+    let curves: oni_settings::curves::CurveSet = serde_json::from_value(root.state("laid")["editors"]["curves"].clone()).unwrap();
+    let linked = &curves.linked.points;
     assert_eq!(linked.len(), 3, "the hand's press added a point: {linked:?}");
     assert!((linked[1].x - 0.6).abs() < 0.01 && (linked[1].y - 0.7).abs() < 0.01, "and dragged it where it let go: {linked:?}");
-    let red = &kept.manual_curves.red.points;
+    let red = &curves.red.points;
     assert!(red.len() == 3 && (red[1].x - 0.25).abs() < 1e-6 && (red[1].y - 0.6).abs() < 1e-6, "{red:?}");
     let (hue, saturation, _) = kept.spectrogram.band(Band::Yellow);
     assert!(saturation > 0.2 && hue.abs() < 1.0, "the wheel's drag strengthens yellow along its spoke: {hue} {saturation}");
     assert!((kept.spectrogram.band(Band::Purple).2 - 0.5).abs() < 1e-5, "purple's luminance lies where its slider was laid");
     assert!((kept.saturation.points[2].y - 0.8).abs() < 1e-6, "{:?}", kept.saturation.points);
     // Twins: what no hand touched stays at rest.
-    assert!(kept.manual_curves.green.is_neutral() && kept.spectrogram.band(Band::Red) == (0.0, 0.0, 0.0));
+    assert!(curves.green.is_neutral() && kept.spectrogram.band(Band::Red) == (0.0, 0.0, 0.0));
     assert_eq!(kept.saturation.points[0].y, 0.5);
+    // Curves' Reset, laid by the registry as any block's, rests its curves alone: the mixer and saturation above hold.
+    assert!(kept.manual_curves.is_neutral(), "{:?}", kept.manual_curves);
 }

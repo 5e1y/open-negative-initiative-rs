@@ -143,3 +143,19 @@ fn every_block_opening_folded_is_laid() {
     assert!(FOLDED.iter().all(|b| laid.contains(b)), "{FOLDED:?} against {laid:?}");
     assert!(!laid.contains(&"More Colour Setting"));
 }
+
+#[test]
+fn the_camera_matrix_switch_turns_and_its_block_rests_it() {
+    let p = get("camera.matrix").unwrap();
+    let w = p.switch().unwrap();
+    let film = PipelineSettings::rest(ConversionMode::default(), true);
+    assert!(!(w.on)(&film) && !p.moved(&film, Modes::current()), "a film's RAW rests in its camera's channels");
+    let turned = (w.set)(&film, true);
+    assert!((w.on)(&turned) && p.moved(&turned, Modes::current()));
+    let rested = crate::rest::block(Tab::Roll, p.block, Prefs::default(), &Held(None), "", &turned);
+    assert_eq!(rested.camera_channels, film.camera_channels, "the block's reset lays it back");
+    // Twin: a digital photo rests on the matrix, so the same turn back is a move there.
+    let digital = PipelineSettings::rest(ConversionMode::Digital, true);
+    assert!((w.on)(&digital) && p.moved(&(w.set)(&digital, false), Modes::current()));
+    assert!(!(p.shown)(&PipelineSettings::rest(ConversionMode::default(), false), Prefs::default()), "no mosaic, no matrix");
+}

@@ -1,5 +1,5 @@
-//! Per-Channel Levels, the Roll tab's last block, as the app lays it: R, G and B over the channel's input histogram,
-//! its five handles on one track under it, a dashed mark over each, and their values in a row.
+//! Per-Channel Levels' plot, laid by the panel as any parameter: R, G and B over the channel's input histogram, its
+//! five handles on one track under it, a dashed mark over each, and their values in a row.
 
 use crate::histogram::HistogramView;
 use crate::studio::Studio;
@@ -11,8 +11,6 @@ use oni_core::Command;
 use oni_i18n::tr;
 use oni_params::levels::{self, CHANNELS, Grip};
 
-/// The block's name, which its fold and its help read.
-pub const LEVELS: &str = oni_i18n::marked("Per-Channel Levels");
 /// The drag the track's hand holds, read by the panel's drag.
 pub const TRACK: &str = "levels";
 /// The plot's height, as the app's histogram blocks.
@@ -40,23 +38,9 @@ fn width() -> f32 {
 }
 
 impl Studio {
-    /// The block, its Reset over it while a channel's window stands off its rest.
-    pub fn levels_block(&self, cx: &Context<Self>) -> AnyElement {
-        let s = self.settings();
-        let marked = levels::marked(s);
-        let reset = marked.contains(&true).then(|| {
-            let key = ds::mini("reset-levels", None, Some(tr("Reset").into()), true);
-            key.on_click(cx.listener(|this, _e, _w, cx| {
-                cx.stop_propagation();
-                let rest = levels::rest(this.settings());
-                this.command(Command::Write(Box::new(rest)), cx);
-            }))
-        });
-        self.own_block(LEVELS, reset, self.levels_body(marked, cx), cx)
-    }
-
-    fn levels_body(&self, marked: [bool; 3], cx: &Context<Self>) -> AnyElement {
+    pub fn levels_body(&self, cx: &Context<Self>) -> AnyElement {
         let (s, channel) = (self.settings(), CHANNELS[self.levels.tab.min(2)]);
+        let marked = levels::marked(s);
         let tabs = [oni_i18n::marked("R"), oni_i18n::marked("G"), oni_i18n::marked("B")].into_iter().enumerate().map(|(i, letter)| {
             let dot = div().absolute().top(px(theme::SPACE_XS)).right(px(theme::SPACE_SM)).size(px(theme::SPACE_XS)).rounded_full().bg(c(theme::ACCENT));
             let tab = ds::segment(format!("levels-{letter}"), tr(letter), i == self.levels.tab).flex_1().when(marked[i], |d| d.child(dot));
@@ -144,9 +128,10 @@ impl Studio {
         });
     }
 
-    /// Whether the renders read the block's input: it is open on the Roll tab.
+    /// Whether the renders read the window's count: a plot counting it is open on the tab shown.
     pub fn levels_wanted(&self) -> bool {
-        self.tab == oni_params::Tab::Roll && !self.block_folded(LEVELS)
+        let counts = |p: &&oni_params::Param| p.drawn().is_some_and(|d| d.counts == Some(oni_params::Stage::Window));
+        oni_params::all().iter().filter(counts).any(|p| p.tab == self.tab && !self.block_folded(p.block))
     }
 
     /// A script's hand: `grip` of channel `tab` laid at `at` of the track, or at its rest where `at` is none.

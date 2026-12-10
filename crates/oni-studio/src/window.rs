@@ -129,8 +129,7 @@ impl Studio {
 fn folds(preferences: &oni_engine::preferences::Preferences) -> std::collections::HashSet<&'static str> {
     let kept = |b: &str| preferences.string(&format!("{}{b}", oni_engine::folds::PREFIX));
     let all = oni_params::Tab::ALL.into_iter().flat_map(oni_params::blocks);
-    let folded = all.filter(|b| oni_engine::folds::folded(kept(b), oni_params::FOLDED.contains(b)));
-    folded.chain(crate::roll_blocks::FOLDED.into_iter().filter(|b| oni_engine::folds::folded(kept(b), true))).collect()
+    all.filter(|b| oni_engine::folds::folded(kept(b), oni_params::FOLDED.contains(b))).collect()
 }
 
 /// The folder a launch shows: the one it is handed, else the one opened last, while either lists a photo.

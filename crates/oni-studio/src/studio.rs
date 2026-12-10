@@ -378,7 +378,7 @@ impl Studio {
             return cx.notify();
         }
         let folded = !self.folded.remove(block) && self.folded.insert(block);
-        if block == crate::levels_block::LEVELS && !folded {
+        if !folded && self.levels_wanted() {
             self.offer();
         }
         let value = if folded { "folded" } else { "open" };

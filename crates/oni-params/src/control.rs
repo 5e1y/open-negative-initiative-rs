@@ -1,5 +1,5 @@
-//! How a hand sets a parameter: a slider, notched or free, a choice among named options, or the keys of its
-//! automations.
+//! How a hand sets a parameter: a slider, notched or free, a switch, a choice among named options, the keys of its
+//! automations, or a plot of several values drawn and moved by hand.
 
 use crate::readout::{Axis, Readout};
 use crate::rest::Rest;
@@ -12,6 +12,36 @@ pub enum Control {
     Choice(Choice),
     /// One key a choice of its automations, the one the photo shows pressed.
     Keys,
+    Drawn(Drawn),
+    Switch(Switch),
+}
+
+/// On or off, laid as a switch: what the photo holds, the photo with it turned, and where it rests.
+pub struct Switch {
+    pub on: fn(&PipelineSettings) -> bool,
+    pub set: fn(&PipelineSettings, bool) -> PipelineSettings,
+    pub rest: fn(&PipelineSettings) -> bool,
+}
+
+/// The plot a drawn control is laid on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Drawing {
+    /// A tone curve per channel, points added and removed by hand (`crate::curves`).
+    Curves,
+    /// Eight hue bands on a wheel and three sliders (`crate::mixer`).
+    Wheel,
+    /// Five points along the light (`crate::curves`, the saturation's).
+    Points,
+    /// Each channel's window, five handles on one track (`crate::levels`).
+    Window,
+}
+
+/// Several values on one plot: its kind, the stage whose count it lays under the hand, and whether the photo's values
+/// stand off their rest; the parameter's `clears` lays that rest.
+pub struct Drawn {
+    pub drawing: Drawing,
+    pub counts: Option<crate::Stage>,
+    pub moved: fn(&PipelineSettings) -> bool,
 }
 
 /// A value moved along a track.
