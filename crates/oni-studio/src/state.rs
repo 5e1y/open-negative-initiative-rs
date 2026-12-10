@@ -26,7 +26,7 @@ impl Studio {
 
     /// The state written to `to`; a file a check reads, never the log.
     pub fn write_state(&mut self, to: &Path, cx: &Context<Self>) {
-        let roll = self.roll_shown().map(|(film, _)| json!({ "name": film.name, "body": film.camera_body, "lens": film.lens }));
+        let roll = self.roll_shown().map(|(film, _)| json!({ "name": film.name, "body": film.camera_body, "lens": film.lens, "year": film.shot_date.map(|d| oni_library::info::ymd(d).0) }));
         let name = |p: &str| Path::new(p).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let values: Map<String, Value> = oni_params::all().iter().filter_map(|p| p.slider().map(|s| (p.id.to_string(), json!(s.knob.get(self.settings()))))).collect();
         let medals: Map<String, Value> = self.medals.iter().map(|(p, m)| (name(p), json!(format!("{m:?}")))).collect();

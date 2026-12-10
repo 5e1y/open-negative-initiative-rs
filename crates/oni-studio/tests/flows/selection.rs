@@ -220,6 +220,20 @@ fn a_date_typed_on_a_folder_never_named_makes_its_marker_one_step_and_undo_takes
 }
 
 #[test]
+fn clear_shot_date_dates_the_roll_by_its_photos_again() {
+    let root = Root::new("clear-date");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let scans = root.scans();
+    let steps = ["wait 2000", "select 0", "info year 2024", "wait 600", "state typed", "click info-date-clear 0.5 0.5", "wait 600", "state cleared"];
+    common::run(&root, &steps, &[]);
+    let marker = || oni_library::folders::roll(&scans.to_string_lossy());
+    assert_eq!(root.state("typed")["roll"]["year"], 2024, "twin: the roll was dated before");
+    assert!(root.state("cleared")["roll"]["year"].is_null(), "the column shows it undated");
+    assert!(marker().is_some_and(|f| f.shot_date.is_none()), "Clear Shot Date takes the roll's date away: {:?}\n{}", marker(), root.said());
+    assert_eq!(marker().map(|f| f.name), Some(scans.file_name().unwrap().to_string_lossy().into_owned()), "twin: the rest of the roll is kept");
+}
+
+#[test]
 fn the_whole_roll_together_ends_when_another_roll_opens() {
     let root = Root::new("whole-roll");
     let first = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);

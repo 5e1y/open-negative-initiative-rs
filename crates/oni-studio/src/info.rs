@@ -1,7 +1,7 @@
 //! The gallery's Info column, as the app's sidebar shows a roll: its name, film stock, shot date, camera body and lens,
 //! each written on the roll as one step the keys take back, as Return or the focus leaving commits it.
 
-use crate::ds;
+use crate::ds::{self, Told};
 use crate::field::{Committed, Field};
 use crate::field_lines::Look;
 use crate::icons::icon;
@@ -23,6 +23,8 @@ enum Writes {
     Lens,
     Date,
     Stock,
+    /// Clear Shot Date: the roll dated by its first photo again.
+    Undated,
 }
 
 /// The listing the roll's Change key opens.
@@ -201,6 +203,10 @@ impl Studio {
                 film.shot_date = spelled(typed.each_ref().map(String::as_str)).or(roll.shot_date);
                 tr("Set Shot Date")
             }
+            Writes::Undated => {
+                film.shot_date = None;
+                tr("Clear Shot Date")
+            }
         };
         if film != roll && marked {
             let marker = Marker { before: folders::roll(&folder), folder, after: Some(film) };
@@ -243,7 +249,12 @@ impl Studio {
         let date = date.child(div().w(px(28.0)).child(month)).child(slash()).child(div().w(px(28.0)).child(day)).child(slash()).child(div().w(px(46.0)).child(year));
         let first = film.shot_date.is_none() && info.captured.is_some();
         let note = div().text_size(px(theme::LABEL_SIZE)).line_height(px(theme::LABEL_LINE)).text_color(c(theme::TEXT_SECONDARY)).child(tr("Default, from this roll's first photo"));
-        let date = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(div().flex().child(date)).when(first, |d| d.child(note));
+        let clear = film.shot_date.is_some().then(|| {
+            let key = ds::mini("info-date-clear", Some("history"), None, true).told(tr("Clear Shot Date"));
+            key.on_click(cx.listener(|this, _e, _w, cx| this.info_committed(Writes::Undated, "", cx)))
+        });
+        let row = div().flex().items_center().gap(px(theme::SPACE_SM)).child(date).children(clear);
+        let date = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(row).when(first, |d| d.child(note));
         let chevron = || div().absolute().right(px(theme::SPACE_MD)).top(px(10.0)).child(icon("chevron-down", theme::CHEVRON, theme::TEXT_TERTIARY));
         let well = |f: &Entity<Field>| div().relative().child(f.clone()).child(chevron());
         let column = div().id("info").w(px(theme::PANEL_WIDTH)).flex_none().h_full().overflow_y_scroll().flex().flex_col().bg(c(theme::PANEL));

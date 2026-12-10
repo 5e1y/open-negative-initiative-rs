@@ -18470,5 +18470,12 @@
     "status": "done",
     "title": "Studio: a flat-field mask renamed, and the masks' folder",
     "detail": "The editor's Flat-Field block gains the app's Rename and Folder: Rename opens the chosen loaded mask's name to type in its row (Enter keeps it, Escape leaves it), the list renaming it under the same id so every photo choosing it keeps it; Folder shows FlatField Presets in the Finder, made when absent. Flow: a mask loaded as Flat is renamed Valoi, its id unchanged on the photo; twin: not so named before."
+  },
+  {
+    "id": 5565,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: Clear Shot Date",
+    "detail": "The roll's Shot Date row gains the app's clear key while the roll holds a date of its own: one step takes it away, the column dating the roll by its first photo again. The state file names the roll's year. Flow: 2024 typed then cleared leaves the marker undated (twin: dated before, the rest of the roll kept)."
   }
 ]
