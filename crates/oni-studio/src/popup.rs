@@ -30,11 +30,22 @@ enum Act {
     NamePreset(Option<usize>),
     RemovePreset(usize),
     Line(usize, String),
+    NewRoll,
+    Ungroup,
+    NewProject,
+    /// Opens the projects to add to, each line then `AddToProject`.
+    AddTo,
+    AddToProject(usize),
+    RemoveFromProject,
+    Export,
+    Reset,
 }
 
 pub struct Popup {
     at: Point<Pixels>,
     lines: Vec<(SharedString, Act)>,
+    /// The lines a rule stands over, parting the menu's sections.
+    rules: Vec<usize>,
 }
 
 impl Popup {
@@ -44,28 +55,62 @@ impl Popup {
 }
 
 impl Studio {
-    /// A tile's menu, on the selection: a tile outside it is selected alone first, as the Finder does.
+    /// A tile's menu, on the selection: a tile outside it is selected alone first, as the Finder does. Its sections:
+    /// the look, the roll and projects, the files, Reset, the ONI Trash last; in the ONI Trash, Restore and the Finder.
     pub fn tile_menu(&mut self, i: usize, at: Point<Pixels>, cx: &mut Context<Self>) {
         if !self.selected.contains(&i) {
             self.selected = [i].into();
             self.index = i;
         }
         let n = self.selected.len();
+        let counted = |one: &'static str, many: String| SharedString::from(if n > 1 { many } else { tr(one).to_string() });
         let reveal = if n > 1 { platform::reveal_photos(Platform::THIS, n) } else { platform::reveal(Platform::THIS).to_string() };
-        let mut lines = vec![(tr("Edit").into(), Act::Edit), (reveal.into(), Act::Reveal)];
+        if self.trash_open {
+            let restore = counted("Restore", oni_i18n::tr!("Restore {count} Photos", count = n));
+            self.popup = Some(Popup { at, lines: vec![(restore, Act::Restore), (reveal.into(), Act::Reveal)], rules: vec![1] });
+            return cx.notify();
+        }
+        let (mut lines, mut rules): (Vec<(SharedString, Act)>, Vec<usize>) = (vec![(tr("Edit").into(), Act::Edit)], vec![1]);
         if n == 1 {
             lines.push((tr("Copy Settings…").into(), Act::Copy));
         }
-        let paste = if n > 1 { oni_i18n::tr!("Paste Settings to {count} Photos", count = n) } else { tr("Paste Settings").to_string() };
-        lines.push((paste.into(), Act::Paste));
-        lines.push(match (self.trash_open, n > 1) {
-            (true, true) => (oni_i18n::tr!("Restore {count} Photos", count = n).into(), Act::Restore),
-            (true, false) => (tr("Restore").into(), Act::Restore),
-            (false, true) => (oni_i18n::tr!("Move {count} Photos to ONI Trash", count = n).into(), Act::Trash),
-            (false, false) => (tr("Move to ONI Trash").into(), Act::Trash),
-        });
-        self.popup = Some(Popup { at, lines });
+        lines.push((counted("Paste Settings", oni_i18n::tr!("Paste Settings to {count} Photos", count = n)), Act::Paste));
+        rules.push(lines.len());
+        if self.on_a_roll() {
+            lines.push((counted("Move into a New Roll…", oni_i18n::tr!("Move into a New Roll… ({count} photos)", count = n)), Act::NewRoll));
+        }
+        lines.push((counted("Ungroup", oni_i18n::tr!("Ungroup ({count} photos)", count = n)), Act::Ungroup));
+        lines.push((counted("New Project from This Photo", oni_i18n::tr!("New Project from {count} Photos", count = n)), Act::NewProject));
+        if !self.projects.file.projects.is_empty() {
+            lines.push((tr("Add to Project").into(), Act::AddTo));
+        }
+        if self.projects.open.is_some() {
+            lines.push((tr("Remove from Project").into(), Act::RemoveFromProject));
+        }
+        rules.push(lines.len());
+        lines.push((counted("Export…", oni_i18n::tr!("Export… ({count} photos)", count = n)), Act::Export));
+        lines.push((reveal.into(), Act::Reveal));
+        rules.push(lines.len());
+        lines.push((counted("Reset Settings", oni_i18n::tr!("Reset Settings ({count} photos)", count = n)), Act::Reset));
+        rules.push(lines.len());
+        lines.push((counted("Move to ONI Trash", oni_i18n::tr!("Move {count} Photos to ONI Trash", count = n)), Act::Trash));
+        self.popup = Some(Popup { at, lines, rules });
         cx.notify();
+    }
+
+    /// Add to Project's projects, laid where its line was chosen.
+    fn projects_menu(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        let lines = self.project_names().into_iter().enumerate().map(|(i, name)| (name.into(), Act::AddToProject(i))).collect();
+        self.popup = Some(Popup { at, lines, rules: Vec::new() });
+        cx.notify();
+    }
+
+    /// The selection's photos out of their roll's group, one step.
+    pub fn ungroup(&mut self, cx: &mut Context<Self>) {
+        let targets = self.targets();
+        if self.store.apply_film(&targets, None, tr("Ungroup")) > 0 {
+            self.pasted(cx);
+        }
     }
 
     /// A library folder's menu: open it, show it in the Finder, and take one the library lists off it.
@@ -77,7 +122,7 @@ impl Studio {
         if self.listed(&path) {
             lines.push((tr("Remove from Library").into(), Act::Unlist(path)));
         }
-        self.popup = Some(Popup { at, lines });
+        self.popup = Some(Popup { at, lines, rules: Vec::new() });
         cx.notify();
     }
 
@@ -87,14 +132,14 @@ impl Studio {
         let presets = built.chain(self.kept_presets().into_iter().map(|k| k.name)).enumerate().map(|(i, name)| (name.into(), Act::Preset(i)));
         let actions = self.preset_actions().into_iter().map(|(line, at, remove)| (line.into(), if remove { Act::RemovePreset(at.unwrap_or(0)) } else { Act::NamePreset(at) }));
         let lines = presets.chain(actions).collect();
-        self.popup = Some(Popup { at, lines });
+        self.popup = Some(Popup { at, lines, rules: Vec::new() });
         cx.notify();
     }
 
     /// A line field's list under its chevron, its choice written as if typed.
     pub fn line_menu(&mut self, i: usize, at: Point<Pixels>, cx: &mut Context<Self>) {
         let lines = self.line_choices(i).into_iter().map(|choice| (choice.clone().into(), Act::Line(i, choice))).collect();
-        self.popup = Some(Popup { at, lines });
+        self.popup = Some(Popup { at, lines, rules: Vec::new() });
         cx.notify();
     }
 
@@ -106,7 +151,9 @@ impl Studio {
 
     /// The line `n` chosen, the menu closed first.
     pub fn popup_chosen(&mut self, n: usize, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(act) = self.popup.take().and_then(|p| p.lines.into_iter().nth(n)).map(|(_, a)| a) else { return };
+        let Some(popup) = self.popup.take() else { return };
+        let at = popup.at;
+        let Some((_, act)) = popup.lines.into_iter().nth(n) else { return };
         match act {
             Act::Edit => self.edit(cx),
             Act::Reveal => oni_engine::system::reveal_all(&self.targets().iter().map(PathBuf::from).collect::<Vec<_>>()),
@@ -123,6 +170,14 @@ impl Studio {
             Act::NamePreset(rename) => self.name_preset(rename, window, cx),
             Act::RemovePreset(i) => self.remove_export_preset(i, cx),
             Act::Line(i, choice) => self.line_typed(i, &choice, cx),
+            Act::NewRoll => self.ask_new_roll(window, cx),
+            Act::Ungroup => self.ungroup(cx),
+            Act::NewProject => self.new_project_named(false, window, cx),
+            Act::AddTo => self.projects_menu(at, cx),
+            Act::AddToProject(i) => self.add_to_project(i, window, cx),
+            Act::RemoveFromProject => self.remove_from_project(cx),
+            Act::Export => self.toggle_export_sheet(cx),
+            Act::Reset => self.reset_targets(cx),
         }
         cx.notify();
     }
@@ -143,8 +198,9 @@ impl Studio {
     /// The menu over everything, where it was asked, kept inside the window.
     pub fn popup_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let p = self.popup.as_ref()?;
-        let lines = p.lines.iter().enumerate().map(|(n, (label, _))| {
-            div()
+        let lines = p.lines.iter().enumerate().flat_map(|(n, (label, _))| {
+            let rule = p.rules.contains(&n).then(|| div().my(px(theme::SPACE_XS)).h(px(1.0)).bg(c(theme::SEPARATOR)).into_any_element());
+            let line = div()
                 .id(("popup-line", n))
                 .h(px(24.0))
                 .px(px(theme::SPACE_SM))
@@ -154,7 +210,8 @@ impl Studio {
                 .cursor_pointer()
                 .hover(|s| s.bg(c(theme::KEYCAP)))
                 .child(label.clone())
-                .on_click(cx.listener(move |this, _e, window, cx| this.popup_chosen(n, window, cx)))
+                .on_click(cx.listener(move |this, _e, window, cx| this.popup_chosen(n, window, cx)));
+            rule.into_iter().chain([line.into_any_element()])
         });
         let list = div().id("popup").min_w(px(200.0)).max_h(px(POPUP_HEIGHT)).overflow_y_scroll().p(px(theme::SPACE_XS)).flex().flex_col().bg(c(theme::PANEL)).rounded(theme::radius_badge());
         let list = list.border_1().border_color(c(theme::SEPARATOR)).text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).children(lines);

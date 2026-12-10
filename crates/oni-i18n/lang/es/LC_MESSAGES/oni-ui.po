@@ -101,7 +101,7 @@ msgstr "No se encontró ningún perfil ICC en lo que elegiste."
 msgid "EXPORT {count} PHOTOS"
 msgstr "EXPORTAR {count} FOTOS"
 
-#: crates/oni-engine/src/export.rs
+#: crates/oni-engine/src/export.rs crates/oni-studio/src/popup.rs
 msgid "Export… ({count} photos)"
 msgstr "Exportar… ({count} fotos)"
 
@@ -1541,7 +1541,7 @@ msgstr "Ciruela"
 msgid "Rose"
 msgstr "Rosa"
 
-#: crates/oni-core/src/store/oni_trash.rs crates/oni-studio/src/menus.rs crates/oni-studio/src/popup.rs crates/oni-studio/src/trashing.rs
+#: crates/oni-core/src/store/oni_trash.rs crates/oni-studio/src/menus.rs crates/oni-studio/src/trashing.rs
 msgid "Move to ONI Trash"
 msgid_plural "Move {n} Photos to ONI Trash"
 msgstr[0] "Mover a la Papelera de ONI"
@@ -3667,11 +3667,11 @@ msgstr "Reflejar horizontalmente"
 msgid "Move into a New Roll…"
 msgstr "Mover a un rollo nuevo…"
 
-#: crates/oni-studio/src/menus.rs crates/oni-studio/src/pasting.rs crates/oni-studio/src/popup.rs
+#: crates/oni-studio/src/menus.rs crates/oni-studio/src/pasting.rs
 msgid "Paste Settings"
 msgstr "Pegar ajustes"
 
-#: crates/oni-studio/src/menus.rs crates/oni-studio/src/popup.rs crates/oni-studio/src/trashing.rs
+#: crates/oni-studio/src/menus.rs crates/oni-studio/src/trashing.rs
 msgid "Restore"
 msgstr "Restaurar"
 
@@ -3739,11 +3739,11 @@ msgstr "Mostrar la foto seleccionada"
 msgid "New Project"
 msgstr "Nuevo proyecto"
 
-#: crates/oni-studio/src/menus.rs crates/oni-studio/src/projects.rs
+#: crates/oni-studio/src/menus.rs crates/oni-studio/src/popup.rs crates/oni-studio/src/projects.rs
 msgid "Add to Project"
 msgstr "Añadir al proyecto"
 
-#: crates/oni-studio/src/menus.rs crates/oni-studio/src/projects.rs
+#: crates/oni-studio/src/menus.rs crates/oni-studio/src/popup.rs crates/oni-studio/src/projects.rs
 msgid "Remove from Project"
 msgstr "Quitar del proyecto"
 
@@ -3790,6 +3790,10 @@ msgstr "Preparar el rollo…"
 #: crates/oni-studio/src/menus.rs
 msgid "Reset the Roll…"
 msgstr "Restablecer el rollo…"
+
+#: crates/oni-studio/src/menus.rs crates/oni-studio/src/popup.rs
+msgid "Ungroup"
+msgstr "Desagrupar"
 
 #: crates/oni-studio/src/menus.rs crates/oni-studio/src/popup.rs
 msgid "Copy Settings…"
@@ -3928,6 +3932,22 @@ msgstr "Nueva carpeta dentro"
 #: crates/oni-studio/src/popup.rs
 msgid "Remove from Library"
 msgstr "Quitar de la biblioteca"
+
+#: crates/oni-studio/src/popup.rs
+msgid "Move into a New Roll… ({count} photos)"
+msgstr "Mover a un rollo nuevo… ({count} fotos)"
+
+#: crates/oni-studio/src/popup.rs
+msgid "Ungroup ({count} photos)"
+msgstr "Desagrupar ({count} fotos)"
+
+#: crates/oni-studio/src/popup.rs
+msgid "New Project from {count} Photos"
+msgstr "Nuevo proyecto con {count} fotos"
+
+#: crates/oni-studio/src/popup.rs
+msgid "Reset Settings ({count} photos)"
+msgstr "Restablecer ajustes ({count} fotos)"
 
 #: crates/oni-studio/src/prepare_draft.rs
 msgid "One frame's preparation could not be saved: {cause}"

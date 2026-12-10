@@ -6,13 +6,14 @@ use crate::common::{self, Root};
 fn a_tile_s_menu_acts_on_the_tile_and_escape_closes_it() {
     let root = Root::new("tile-menu");
     common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
-    let steps = ["wait 2000", "select 0", "context tile 1", "state menu", "keys escape", "state closed", "context tile 1", "context pick 4", "wait 800", "state trashed"];
+    let steps = ["wait 2000", "select 0", "context tile 1", "state menu", "keys escape", "state closed", "context tile 1", "context pick 9", "wait 800", "state trashed"];
     common::run(&root, &steps, &[]);
 
     let menu = root.state("menu");
     assert_eq!(menu["selected"], serde_json::json!([1]), "a tile outside the selection is selected alone");
     let lines: Vec<&str> = menu["popup"].as_array().unwrap().iter().filter_map(|l| l.as_str()).collect();
-    assert_eq!(lines, ["Edit", "Show in Finder", "Copy Settings…", "Paste Settings", "Move to ONI Trash"]);
+    let expected = ["Edit", "Copy Settings…", "Paste Settings", "Move into a New Roll…", "Ungroup", "New Project from This Photo"];
+    assert_eq!(lines, [&expected[..], &["Export…", "Show in Finder", "Reset Settings", "Move to ONI Trash"]].concat());
     assert!(root.state("closed")["popup"].is_null(), "Escape closes the menu");
     let trashed = root.state("trashed");
     assert_eq!(trashed["trashed"], serde_json::json!(["B.tif"]), "its last line sends the tile it was asked on to the ONI Trash");
@@ -152,4 +153,23 @@ fn a_folder_renamed_in_its_case_alone_takes_it_and_a_rename_waits_for_a_move_und
     assert!(parent.join("Portra").join("B.tif").exists(), "twin: the move landed, the same rename goes through: {}", root.said());
     let names: Vec<String> = std::fs::read_dir(&parent).unwrap().flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
     assert!(!names.iter().any(|n| n == "Scans" || n == "scans"), "the folder renamed, no other left: {names:?}");
+}
+
+#[test]
+fn ungroup_takes_the_selection_out_of_its_roll_s_group() {
+    let root = Root::new("ungroup");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    let film = oni_settings::Film::new("Trip");
+    for f in &frames {
+        let mut s = common::sidecar(f);
+        s.film = Some(film.clone());
+        oni_settings::sidecar::write(&s, f, oni_settings::sidecar::WriteOptions::default()).unwrap();
+    }
+    let grouped = common::sidecar(&frames[0]).film.is_some();
+    common::run(&root, &["wait 2000", "select 0", "context tile 0", "state menu", "context pick 4", "wait 1200", "back"], &[]);
+    let lines = root.state("menu")["popup"].clone();
+    assert_eq!(lines[4], "Ungroup", "{lines}");
+    assert!(grouped, "a prepared photo stands in its roll's group");
+    assert!(common::sidecar(&frames[0]).film.is_none(), "Ungroup takes the photo out of it");
+    assert!(common::sidecar(&frames[1]).film.is_some(), "twin: the photo not selected stays in it");
 }

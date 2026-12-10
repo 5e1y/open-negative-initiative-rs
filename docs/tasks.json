@@ -18449,5 +18449,12 @@
     "status": "done",
     "title": "Studio: Copy Settings… sheet and the system board",
     "detail": "⌘C, the bar's Copy key and the tile menu's Copy open a sheet on the boxes the last copy carried (the look's whole at first): the carries' columns the presets editor shows, the look's boxes alone (`presets_view::carries_columns`, shared), a box ticked or not, \"Don’t ask again this session\", Cancel and Copy, Copy dark while nothing is ticked; its commit remembers the boxes and, told not to ask again, every copy till quit carries them at once. The copy lies on the system's board under ONI's own type (`app.opennegative.settings.2`, an earlier build's read), so another window or launch pastes it and a text paste is never taken for one; a paste reads the board first when another app or launch moved it, a board holding none keeping ONI's copy (`board`). A scripted run keeps a board named after its support folder, never the person's. Flows: the box unticked is not carried and the one left is (twin), the next ⌘C copies at once; a second launch pastes the first one's copy, a launch on another support folder pastes nothing (twin)."
+  },
+  {
+    "id": 5562,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: a tile's whole menu, Ungroup",
+    "detail": "A tile's right click lays the app's sections, parted by rules: Edit; Copy Settings… (one photo) and Paste Settings; Move into a New Roll… (on a roll), Ungroup, New Project from the selection, Add to Project (its projects in a second menu where the line was chosen) and Remove from Project (in a project); Export… and Show in Finder; Reset Settings; Move to ONI Trash last; each counted past one photo. In the ONI Trash, Restore and Show in Finder alone. Ungroup takes the selection out of its roll's group in one step, also in the Rolls menu (⌥⇧⌘G). Flows: the menu's lines in order and its last line trashing the tile; Ungroup clears the selected photo's film, the other keeps it (twin)."
   }
 ]

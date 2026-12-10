@@ -12,7 +12,7 @@ actions!(
     studio,
     [
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
-        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare, History, Welcome,
+        Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Ungroup, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare, History, Welcome,
         SavePreset, EditPresets, ImportPresets, PastePresetCode, ShowPresetsFolder, Manual, DiagnosticLog, Year, Stripes, CheckUpdates, ReportProblem, ToggleSound,
         NewProject, RemoveFromProject, DeleteProject
     ]
@@ -76,6 +76,7 @@ pub fn install(cx: &mut App) {
         KeyBinding::new("cmd-alt-]", TogglePanel, None),
         KeyBinding::new("cmd-shift-m", Mirror, None),
         KeyBinding::new("cmd-shift-g", NewRoll, None),
+        KeyBinding::new("cmd-alt-shift-g", Ungroup, None),
         KeyBinding::new("cmd-backspace", Remove, None),
         KeyBinding::new("cmd-,", OpenSettings, None),
         KeyBinding::new("cmd-shift-backspace", Restore, None),
@@ -141,7 +142,7 @@ pub fn lay(cx: &App, t: &Titles) {
             item(sound, ToggleSound),
         ]),
         menu(tr("Labels"), vec![item(tr("None"), NoMedal), item(tr("Gold"), Gold), item(tr("Silver"), Silver), item(tr("Bronze"), Bronze), sep(), MenuItem::action(filtered, Filter)]),
-        menu(tr("Rolls"), vec![item(tr("Prepare the Roll…"), PrepareRoll), item(tr("Reset the Roll…"), ResetRoll), item(roll, NewRoll)]),
+        menu(tr("Rolls"), vec![item(tr("Prepare the Roll…"), PrepareRoll), item(tr("Reset the Roll…"), ResetRoll), item(roll, NewRoll), item(tr("Ungroup"), Ungroup)]),
         menu(tr("Settings"), vec![item(tr("Copy Settings…"), CopySettings), item(paste, PasteSettings), item(tr("Paste to Roll"), PasteToRoll),
             sep(),
             item(tr("Save as Preset…"), SavePreset),
@@ -212,6 +213,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &PrepareRoll, _w, cx| if this.on_a_roll() { this.ask_prepare(cx) }))
             .on_action(cx.listener(|this, _: &ResetRoll, window, cx| if this.on_a_roll() { this.ask_reset_roll(window, cx) }))
             .on_action(cx.listener(|this, _: &NewRoll, window, cx| if this.on_a_roll() { this.ask_new_roll(window, cx) }))
+            .on_action(cx.listener(|this, _: &Ungroup, _w, cx| this.ungroup(cx)))
             .on_action(cx.listener(|this, _: &Remove, _w, cx| this.move_to_trash(cx)))
             .on_action(cx.listener(|this, _: &Restore, _w, cx| this.restore(cx)))
             .on_action(cx.listener(|this, _: &ToggleTrash, _w, cx| this.toggle_trash(cx)))
