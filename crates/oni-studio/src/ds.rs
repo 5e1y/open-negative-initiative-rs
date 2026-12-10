@@ -75,10 +75,11 @@ pub fn segmented() -> Div {
     div().flex().h(px(theme::TABS_HEIGHT)).gap(px(1.0)).p(px(theme::SPACE_XS)).rounded_full().bg(c(theme::CANVAS))
 }
 
-/// One tab: the one taken raised on its pill, the others' words faded until the hand comes.
+/// One tab: the one taken raised on its pill, the others' words faded until the hand comes; its words 4 pt from its
+/// pill's ends at least, a row's room shared out among its tabs.
 pub fn segment(id: impl Into<SharedString>, label: impl Into<SharedString>, on: bool) -> Stateful<Div> {
     let id = id.into();
-    let item = div().id(id.clone()).relative().flex_grow(1.0).h_full().px(px(theme::SPACE_SM)).flex().items_center().justify_center();
+    let item = div().id(id.clone()).relative().flex_grow(1.0).h_full().px(px(theme::SPACE_XS)).flex().items_center().justify_center();
     let item = item.rounded_full().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).cursor_pointer().whitespace_nowrap();
     let item = match on {
         true => raised(item, theme::PILL),

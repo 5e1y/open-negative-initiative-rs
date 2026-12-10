@@ -112,7 +112,7 @@ impl Studio {
     /// The file's name as its field shows it, the format's extension after it.
     pub fn named_field(&self, field: Entity<Field>, _cx: &Context<Self>) -> Div {
         let extension = format!(".{}", self.export_kept().format().file_extension());
-        let suffix = div().absolute().right(px(theme::SPACE_SM)).top_0().bottom_0().flex().items_center().child(ds::caption(extension));
+        let suffix = div().absolute().right(px(theme::SPACE_SM)).top_0().bottom_0().flex().items_center().child(ds::note(extension, false));
         div().relative().w_full().child(field).child(suffix)
     }
 
