@@ -5,18 +5,21 @@ use oni_core::knob::Channel;
 use oni_settings::blocks::Gains;
 use oni_settings::frame::FlatField;
 use oni_settings::lens::LensCorrection;
+use oni_settings::SourceEncoding;
 
 const FLAT: (Tab, &str) = (Tab::Roll, "Flat-Field");
 const LENS: (Tab, &str) = (Tab::Roll, "Lens Corrections");
 const FILTRATION: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Filtration"));
 const HIGHLIGHTS: (Tab, &str) = (Tab::Roll, "Highlight Detail");
 const MATRIX: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Camera Matrix"));
+const PROFILE: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Scan Profile"));
 pub const LEVELS: &str = oni_i18n::marked("Per-Channel Levels");
 
 pub(super) fn all() -> Vec<Param> {
     let flat = Formula::Textures { kernel: "flat_field", textures: "the light's falloff divided out through its mask, by its amount, warmed and tinted" };
     let map = Formula::Kernel { kernel: "warp", equation: "the lens's radial map, each channel's by its share" };
     let falloff = Formula::Kernel { kernel: "vignette", equation: "the lens's falloff lifted by its share" };
+    let encoding = Formula::Decode { reads: "a file naming no colour profile read as sRGB, as linear light or as Display P3" };
     let matrix = Formula::Kernel { kernel: "color_matrix", equation: "the camera's own channels carried into the working space through LibRaw's matrix" };
     let gains = Formula::Kernel { kernel: "stage47", equation: "each channel's light × 2^EV before its window is read" };
     let levels = Formula::Kernel { kernel: "negative", equation: "each channel's own window, its black and white, then its shadows, mids and highlights on its tone share" };
@@ -30,6 +33,8 @@ pub(super) fn all() -> Vec<Param> {
             .axis(Axis::Warmth)
             .shown(coloured),
         slider("flat.tint", oni_i18n::marked("Tint"), FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTint, FlatField::COLOUR_RANGE, Readout::SignedPercent)).axis(Axis::Tint).shown(coloured),
+        // A file naming no colour profile is read as sRGB until the hand names the encoding its scanner wrote.
+        choice("scan.encoding", oni_i18n::marked("Read as"), PROFILE, Stage::Decode, encoding, encodings()).shown(undeclared).clears(|s| s.source_encoding = None),
         // On, LibRaw's matrix carries the camera's colours into ONI's; a film's RAW rests off it, a digital photo's on it.
         switch("camera.matrix", oni_i18n::marked("Camera colour matrix"), MATRIX, Stage::Decode, matrix, matrix_switch()).shown(mosaic),
         slider("lens.distortion", oni_i18n::marked("Distortion"), LENS, Stage::Frame, map, Slider::on(Knob::LensDistortion, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
@@ -55,6 +60,29 @@ fn matrix_switch() -> Switch {
         set: |s, on| PipelineSettings { camera_channels: !on, ..s.clone() },
         rest: |s| !PipelineSettings::rests_in_channels(s.mode, s.decoded_from_mosaic),
     }
+}
+
+/// The encodings a file naming no colour profile is read in, sRGB keyed none as it lays nothing; a grey file has no
+/// primaries to read as Display P3.
+fn encodings() -> Choice {
+    const KEYED: [(SourceEncoding, &str, &str); 3] = [
+        (SourceEncoding::Srgb, "srgb", oni_i18n::marked("sRGB")),
+        (SourceEncoding::Linear, "linear", oni_i18n::marked("Linear")),
+        (SourceEncoding::DisplayP3, "displayP3", oni_i18n::marked("Display P3")),
+    ];
+    Choice {
+        options: |_, prefs| {
+            let shown = if prefs.undeclared == Some(true) { 2 } else { 3 };
+            KEYED[..shown].iter().map(|(e, key, name)| Entry { key: (*e != SourceEncoding::Srgb).then_some(*key), name, group: "" }).collect()
+        },
+        chosen: |s| s.source_encoding.and_then(|e| KEYED.iter().find(|k| k.0 == e)).filter(|k| k.0 != SourceEncoding::Srgb).map(|k| k.1),
+        choose: |s, key| PipelineSettings { source_encoding: key.and_then(|key| KEYED.iter().find(|k| k.1 == key)).map(|k| k.0), ..s.clone() },
+    }
+}
+
+/// A file naming no colour profile, which its decode found.
+fn undeclared(_: &PipelineSettings, prefs: Prefs) -> bool {
+    prefs.undeclared.is_some()
 }
 
 /// A photo decoded from a mosaic, the only one a camera's matrix reads.

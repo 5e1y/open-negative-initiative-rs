@@ -56,7 +56,7 @@ impl Tab {
     }
 }
 
-/// What a parameter's showing reads beside the photo: the choices Settings holds.
+/// What a parameter's showing reads beside the photo's settings: the choices Settings holds, and what its decode found.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Prefs {
     /// Temperature and Tint read as an enlarger's C, M and Y.
@@ -65,6 +65,8 @@ pub struct Prefs {
     pub base_radius: f64,
     /// The De-dust brush's radius, in full-resolution pixels of the scan.
     pub brush: f64,
+    /// The open photo's file names no colour profile, `Some(true)` where it is grey; none until its decode lands.
+    pub undeclared: Option<bool>,
 }
 
 /// One parameter, whole.
@@ -122,6 +124,12 @@ impl Param {
             Control::Slider(k) => self.rest(s, modes).is_some_and(|r| (k.knob.get(s) - r).abs() > 1e-6),
             Control::Drawn(d) => (d.moved)(s),
             Control::Switch(w) => (w.on)(s) != (w.rest)(s),
+            // A choice its block clears stands off its rest where the photo chose another option.
+            Control::Choice(c) => self.clears.is_some_and(|clear| {
+                let mut rest = s.clone();
+                clear(&mut rest);
+                (c.chosen)(&rest) != (c.chosen)(s)
+            }),
             _ => false,
         }
     }
@@ -169,13 +177,14 @@ pub fn get(id: &str) -> Option<&'static Param> {
 }
 
 /// The blocks that open folded, their settings one disclosure deeper until the hand opens them.
-pub const FOLDED: [&str; 10] = [
+pub const FOLDED: [&str; 11] = [
     oni_i18n::marked("More Colour Settings"),
     "Flat-Field",
     "Lens Corrections",
     oni_i18n::marked("Filtration"),
     "Highlight Detail",
     oni_i18n::marked("Camera Matrix"),
+    oni_i18n::marked("Scan Profile"),
     registry::LEVELS,
     registry::CURVES,
     registry::MIXER,

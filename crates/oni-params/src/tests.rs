@@ -159,3 +159,20 @@ fn the_camera_matrix_switch_turns_and_its_block_rests_it() {
     assert!((w.on)(&digital) && p.moved(&(w.set)(&digital, false), Modes::current()));
     assert!(!(p.shown)(&PipelineSettings::rest(ConversionMode::default(), false), Prefs::default()), "no mosaic, no matrix");
 }
+
+#[test]
+fn a_file_naming_no_profile_is_read_as_the_encoding_chosen_and_its_block_rests_on_srgb() {
+    let p = get("scan.encoding").unwrap();
+    let c = p.choice().unwrap();
+    let s = PipelineSettings::rest(ConversionMode::default(), false);
+    let (declared, colour, grey) = (Prefs::default(), Prefs { undeclared: Some(false), ..Prefs::default() }, Prefs { undeclared: Some(true), ..Prefs::default() });
+    assert!(!(p.shown)(&s, declared) && (p.shown)(&s, colour), "offered only where the file names no profile");
+    assert_eq!(((c.options)(&s, colour).len(), (c.options)(&s, grey).len()), (3, 2), "a grey file has no primaries to read as Display P3");
+    let linear = (c.choose)(&s, Some("linear"));
+    assert_eq!(linear.source_encoding, Some(oni_settings::SourceEncoding::Linear));
+    assert!(p.moved(&linear, Modes::current()) && !p.moved(&s, Modes::current()), "sRGB is its rest");
+    let rested = crate::rest::block(Tab::Roll, p.block, colour, &Held(None), "", &linear);
+    assert_eq!(rested.source_encoding, None, "the block's reset reads it as sRGB again");
+    // Twin: sRGB chosen writes no encoding, as it lays nothing.
+    assert_eq!((c.choose)(&linear, None).source_encoding, None);
+}

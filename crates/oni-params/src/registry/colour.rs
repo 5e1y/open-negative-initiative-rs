@@ -59,7 +59,7 @@ fn film() -> Vec<Param> {
         slider(id, label, FILM, Stage::Film, Formula::Kernel { kernel, equation }, Slider::on(knob, range, readout)).rest(Rest::Film).shown(digital)
     };
     let stock = Choice {
-        options: |_| VirtualStock::all().into_iter().map(|v| Entry { key: Some(v.key()), name: v.name(), group: "" }).collect(),
+        options: |_, _| VirtualStock::all().into_iter().map(|v| Entry { key: Some(v.key()), name: v.name(), group: "" }).collect(),
         chosen: |s| s.film().map(|f| f.stock.key()),
         choose: |s, key| match (s.film(), VirtualStock::all().into_iter().find(|v| Some(v.key()) == key)) {
             (Some(f), Some(stock)) if f.stock != stock => s.picking(stock),
@@ -161,7 +161,7 @@ fn lighting() -> Vec<Param> {
 
 fn tone() -> Vec<Param> {
     let papers = Choice {
-        options: |_| {
+        options: |_, _| {
             let mut all: Vec<Entry> = PaperStock::all().into_iter().map(|p| Entry { key: Some(p.key()), name: p.name(), group: p.brand() }).collect();
             all.sort_by_key(|e| e.group != oni_i18n::marked("ONI"));
             let flat = Entry { key: None, name: oni_i18n::marked("ONI Flat"), group: oni_i18n::marked("ONI") };

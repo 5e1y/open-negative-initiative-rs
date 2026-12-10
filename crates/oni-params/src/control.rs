@@ -215,8 +215,8 @@ pub fn value(position: f32, (low, high): (f32, f32), bend: Bend) -> f32 {
 
 /// A choice among named options, as a menu lays them.
 pub struct Choice {
-    /// Every option on these settings, in the menu's order.
-    pub options: fn(&PipelineSettings) -> Vec<Entry>,
+    /// Every option on these settings and what the photo's decode found, in the menu's order.
+    pub options: fn(&PipelineSettings, crate::Prefs) -> Vec<Entry>,
     /// The key of the option the photo stands on, none for the option keyed none.
     pub chosen: fn(&PipelineSettings) -> Option<&'static str>,
     /// The photo on the option keyed `key`.

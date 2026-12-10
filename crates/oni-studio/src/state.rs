@@ -114,7 +114,7 @@ impl Studio {
         state["tiles"] = json!(self.tiles.len());
         state["drawn"] = json!(crate::gallery::DRAWN.load(std::sync::atomic::Ordering::Relaxed));
         let film = oni_params::all().iter().find(|p| p.id == "film.stock").and_then(|p| p.choice());
-        state["film"] = json!(film.map(|c| crate::panel::chosen_name(c, self.settings())));
+        state["film"] = json!(film.map(|c| crate::panel::chosen_name(c, self.settings(), self.prefs)));
         state["films"] = json!(oni_settings::VirtualStock::all().iter().map(|v| v.name()).collect::<Vec<_>>());
         state["prepare_window"] = json!(self.prepare.placing.map(|p| p.window));
         state["readings"] = json!(oni_engine::measuring::READINGS.load(std::sync::atomic::Ordering::SeqCst));

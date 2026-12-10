@@ -170,7 +170,7 @@ pub fn run() {
     let stored = preferences.value(oni_measure::roll::BASE_RADIUS_KEY).and_then(|v| v.as_f64());
     let base_radius = oni_measure::pipette::radius(stored.unwrap_or(oni_measure::roll::BASE_RADIUS));
     let brush = preferences.value(oni_engine::preferences::BRUSH_RADIUS).and_then(|v| v.as_f64()).unwrap_or(oni_settings::frame::Correction::DEFAULT_RADIUS);
-    let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius, brush };
+    let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius, brush, undeclared: None };
     let folded = folds(&preferences);
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
     let shown = opened(&preferences);
@@ -215,12 +215,7 @@ pub fn run() {
                     while let Some(l) = landed_rx.next().await {
                         match l {
                             Ok(mut l) => {
-                                if let Some(band) = l.loupe.take() {
-                                    let _ = failed.update(cx, |s, cx| s.loupe_landed(band, cx));
-                                }
-                                if let Some(h) = l.levels.take() {
-                                    let _ = failed.update(cx, |s, cx| s.levels_counted(h, cx));
-                                }
+                                let _ = failed.update(cx, |s, cx| s.landing(&mut l, cx));
                                 let Ok(h) = shown.update(cx, |c, cx| c.landed(l, cx)) else { break };
                                 if let Some(h) = h {
                                     let _ = failed.update(cx, |s, cx| s.editors_counted(h.clone(), cx));

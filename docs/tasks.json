@@ -18519,5 +18519,12 @@
     "status": "done",
     "title": "Studio: the edits a refused write kept, asked about",
     "detail": "Edits a refused write kept as the hand left their photo now raise the app's sheet: The edits of “name” could not be saved, the disk's reason, and Keep for Now, Discard and Retry; Discard reopens the photo shown among them on its sidecar, Keep for Now stands the sheet aside until another photo's edits are kept. The mounted volumes are read every second off the interface thread, as no notice of a disk's return reaches the app: at a change the kept edits are written again and a sweep the disk stopped is taken up. The launch's migration, sweep and watch are one call. Flow: on a folder refusing writes, leaving an edited photo asks (twin: no sheet while it is open), a refused retry asks again, Discard lets them go."
+  },
+  {
+    "id": 5572,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the Scan Profile's Read as, a registry parameter",
+    "detail": "A file naming no colour profile is offered Scan Profile's Read as on the Roll tab, folded at first, as the app's: sRGB, Linear or Display P3, a grey file sRGB or Linear, sRGB writing no encoding as it lays nothing; its block's reset reads it as sRGB again. It is a registry parameter (oni-params: a Choice on the decode's own step, Formula::Decode), shown from what the open photo's decode found, which a render's landing hands the panel through Prefs; a choice its block clears counts as moved off its rest; a choice of three options or fewer, ungrouped, is laid as segments. The landing's hand-offs to the panel (loupe, levels, profile) are one call. Checks: the parameter's options, rest and reset with a twin; a flow where a plain TIFF keeps Linear chosen (twin: a LinearRaw file is offered none)."
   }
 ]

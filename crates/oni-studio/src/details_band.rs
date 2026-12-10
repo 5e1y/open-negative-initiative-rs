@@ -30,8 +30,18 @@ impl Studio {
         Some((drawable, self.details.ratio))
     }
 
-    pub fn loupe_landed(&mut self, band: Band, cx: &mut Context<Self>) {
-        self.details.shown = Some(band);
+    /// What a render's landing hands the panel before the canvas shows it: the loupe's band, the levels' count, and
+    /// whether the open photo's file names its colour profile.
+    pub fn landing(&mut self, l: &mut crate::canvas::Landed, cx: &mut Context<Self>) {
+        if let Some(band) = l.loupe.take() {
+            self.details.shown = Some(band);
+        }
+        if let Some(h) = l.levels.take() {
+            self.levels_counted(h, cx);
+        }
+        if l.path == self.path() && self.prefs.undeclared != l.undeclared {
+            self.prefs.undeclared = l.undeclared;
+        }
         cx.notify();
     }
 

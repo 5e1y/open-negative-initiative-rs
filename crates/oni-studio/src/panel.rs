@@ -291,9 +291,19 @@ impl Studio {
     fn choice(&self, p: &'static Param, cx: &Context<Self>) -> AnyElement {
         let Some(choice) = p.choice() else { return div().into_any_element() };
         let s = self.settings();
-        let (chosen, entries) = ((choice.chosen)(s), (choice.options)(s));
-        let name = chosen_name(choice, s);
+        let (chosen, entries) = ((choice.chosen)(s), (choice.options)(s, self.prefs));
         let id = p.id;
+        // A few options of no group lie side by side, each a segment.
+        if entries.len() <= 3 && entries.iter().all(|e| e.group.is_empty()) {
+            let keys = entries.iter().map(|e| {
+                let key = e.key;
+                let segment = ds::segment(format!("choice-{id}-{}", key.unwrap_or("none")), oni_i18n::tr(e.name).to_string(), e.key == chosen);
+                segment.flex_1().on_click(cx.listener(move |this, _e, _w, cx| this.choose(id, key, cx)))
+            });
+            let label = div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).child(text(p.label));
+            return div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(label).child(ds::segmented().children(keys)).into_any_element();
+        }
+        let name = chosen_name(choice, s, self.prefs);
         let open = self.listing == Some(id);
         let button = div()
             .id(SharedString::from(format!("choice-{id}")))
@@ -362,8 +372,8 @@ pub fn moved(p: &Param, s: &oni_settings::PipelineSettings) -> bool {
 }
 
 /// `choice`'s entry on `s` as its key names it, a key no file defines named missing.
-pub fn chosen_name(choice: &oni_params::Choice, s: &oni_settings::PipelineSettings) -> String {
+pub fn chosen_name(choice: &oni_params::Choice, s: &oni_settings::PipelineSettings, prefs: oni_params::Prefs) -> String {
     let chosen = (choice.chosen)(s);
-    let name = (choice.options)(s).into_iter().find(|e| e.key == chosen).map(|e| e.name.to_string());
+    let name = (choice.options)(s, prefs).into_iter().find(|e| e.key == chosen).map(|e| e.name.to_string());
     name.unwrap_or_else(|| chosen.map_or_else(|| "—".to_string(), oni_engine::stocks::missing))
 }

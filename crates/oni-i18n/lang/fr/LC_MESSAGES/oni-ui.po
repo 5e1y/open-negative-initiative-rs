@@ -1401,7 +1401,7 @@ msgstr "vide"
 msgid "{list} and {last}"
 msgstr "{list} et {last}"
 
-#: crates/oni-core/src/preset_parameters.rs
+#: crates/oni-core/src/preset_parameters.rs crates/oni-params/src/lib.rs crates/oni-params/src/registry/roll.rs
 msgid "Scan Profile"
 msgstr "Profil du scan"
 
@@ -2214,6 +2214,10 @@ msgid "Per-Channel Levels"
 msgstr "Niveaux par canal"
 
 #: crates/oni-params/src/registry/roll.rs
+msgid "Read as"
+msgstr "Lire comme"
+
+#: crates/oni-params/src/registry/roll.rs
 msgid "Camera colour matrix"
 msgstr "Matrice couleur de l’appareil"
 
@@ -2244,6 +2248,18 @@ msgstr "Jaune ↔ Bleu"
 #: crates/oni-params/src/registry/roll.rs
 msgid "Blue ↔ Yellow"
 msgstr "Bleu ↔ Jaune"
+
+#: crates/oni-params/src/registry/roll.rs crates/oni-studio/src/export_mode.rs
+msgid "sRGB"
+msgstr "sRGB"
+
+#: crates/oni-params/src/registry/roll.rs
+msgid "Linear"
+msgstr "Linéaire"
+
+#: crates/oni-params/src/registry/roll.rs
+msgid "Display P3"
+msgstr "Display P3"
 
 #: crates/oni-params/src/stage.rs
 msgid "Frame"
@@ -2858,10 +2874,6 @@ msgstr "Taille totale estimée"
 #: crates/oni-studio/src/export_mode.rs
 msgid "Estimated size"
 msgstr "Taille estimée"
-
-#: crates/oni-studio/src/export_mode.rs
-msgid "sRGB"
-msgstr "sRGB"
 
 #: crates/oni-studio/src/export_mode.rs
 msgid "P3"

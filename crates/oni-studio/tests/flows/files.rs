@@ -167,3 +167,17 @@ fn a_launch_handed_no_folder_shows_the_one_opened_last() {
     let kept = oni_engine::preferences::Preferences::load(&root.support());
     assert_eq!(kept.string(oni_engine::preferences::OPENED_FOLDER).map(std::path::PathBuf::from), Some(root.scans()));
 }
+
+#[test]
+fn a_file_naming_no_profile_offers_its_encoding_and_keeps_the_one_chosen() {
+    let root = Root::new("scan-profile");
+    let frames = common::roll(&root, &["A.tif", "B.tif"]);
+    oni_fixtures::tiff::plain_tiff(&frames[0], 96, 64, 1.0);
+    let steps = ["wait 1500", "select 0", "edit", "until shown 20000", "wait 300", "tab roll", "fold Scan Profile", "wait 300", "state offered"];
+    let steps: Vec<&str> = steps.into_iter().chain(["click choice-scan.encoding-linear 0.5 0.5", "wait 600", "walk 1", "until shown 20000", "wait 300", "state declared"]).collect();
+    common::run(&root, &steps, &[]);
+    let offered = |n: &str| root.state(n)["panel"].as_array().unwrap().iter().any(|p| p == "scan.encoding");
+    assert!(offered("offered"), "a file naming no profile is offered its encoding\n{}", root.said());
+    assert_eq!(common::sidecar(&frames[0]).source_encoding, Some(oni_settings::SourceEncoding::Linear), "Linear chosen is kept");
+    assert!(!offered("declared"), "twin: a LinearRaw file names its encoding and is offered none");
+}

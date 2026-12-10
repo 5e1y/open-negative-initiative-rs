@@ -63,6 +63,8 @@ pub struct Landed {
     /// The Per-Channel Levels' input, when its block asks it.
     pub levels: Option<oni_measure::histogram::Histogram>,
     pub loupe: Option<Band>,
+    /// The file names no colour profile, `Some(true)` where it is grey.
+    pub undeclared: Option<bool>,
 }
 
 /// Where the engine reads the custom flat-field masks and the dust patches: the instance's own, as the app's.
@@ -232,10 +234,10 @@ impl Gpu {
         let loupe = self.loupe(&negative, whole.as_ref(), job, seq)?;
         let (w, h) = (f64::from(e.w), f64::from(e.h));
         let (path, scan) = (job.path.clone(), negative.full());
-        let Some(p) = placed else { return Ok((Landed { seq, path, buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan, histogram, before, levels, loupe }, false)) };
+        let Some(p) = placed else { return Ok((Landed { seq, path, buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan, histogram, before, levels, loupe, undeclared: negative.undeclared }, false)) };
         let ratio = f64::from(negative.size().0) / negative.full_width;
         let short = whole.is_none() && viewport::enlarged(job.viewport.effective_scale(p.full, size), ratio, p.at_full_resolution);
-        Ok((Landed { seq, path, buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan, histogram, before, levels, loupe }, short))
+        Ok((Landed { seq, path, buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan, histogram, before, levels, loupe, undeclared: negative.undeclared }, short))
     }
 
     /// Compare's before on the after's view, encoded beside it; none drops the one the engine keeps.
