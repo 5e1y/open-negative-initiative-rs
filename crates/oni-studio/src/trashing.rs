@@ -36,13 +36,14 @@ impl Studio {
 
     /// The marks written or cleared off this thread, the open photo left first when it goes, then landed as one step.
     fn mark(&mut self, targets: Vec<String>, date: Option<Date>, cx: &mut Context<Self>) {
-        if targets.is_empty() || self.marking || self.prepare.progress.is_some() || self.exporting.is_some() {
+        if targets.is_empty() || self.disk_busy.is_some() || self.prepare.progress.is_some() || self.exporting.is_some() {
             return;
         }
         let editing = self.editing;
         self.back(cx);
         self.store.mark_begun(&targets, date);
-        self.marking = true;
+        // A rename or a move asked meanwhile waits: these writes land under the folder they would move.
+        self.disk_busy = Some(if date.is_some() { tr("Move to ONI Trash") } else { tr("Restore") }.to_string());
         let (run, mosaic) = (targets.clone(), self.store.mosaic_rule());
         let (tx, rx) = futures::channel::oneshot::channel();
         let _ = std::thread::Builder::new()
@@ -51,7 +52,7 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             let Ok(outcome) = rx.await else { return };
             let _ = this.update(cx, |this, cx| {
-                this.marking = false;
+                this.disk_busy = None;
                 let frames = this.store.mark_landed(&targets, &outcome, date);
                 this.notice = this.store.failure.take().or_else(|| {
                     (date.is_some() && frames > 0).then(|| trn("One photo moved to the ONI Trash.", "{n} photos moved to the ONI Trash.", frames as u64))

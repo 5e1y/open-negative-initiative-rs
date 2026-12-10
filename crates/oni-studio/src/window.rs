@@ -266,7 +266,6 @@ pub fn run() {
                     export_sheet: Default::default(),
                     wrapped: Default::default(),
                     welcome: None,
-                    marking: false,
                     panel_hidden: false,
                     kit_asked: false,
             library_hidden: false,

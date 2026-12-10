@@ -18351,5 +18351,19 @@
     "status": "done",
     "title": "Studio flow: a preparation left at its window as the app quits resumes there",
     "detail": "Ported from the Slint window check quit_drafts: the window moved and the app quit at once, the draft holds the window step, the film, every frame and the window drawn (twin: the drag moved it off its proposal); the next launch resumes on the window step with it, Back keeps it for the step after it, and a roll measured keeps no draft. Prepare's keys carry probes for scripted clicks."
+  },
+  {
+    "id": 5548,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a move to the ONI Trash is a gesture on the disk a rename waits for",
+    "detail": "The ONI Trash's marks were written off the interface thread under a flag of their own that the disk gate did not read, so a folder renamed meanwhile could move the folder under those writes. The move and the restore now stand as the disk's gesture under way, so a rename asked meanwhile waits, said so, as the app's does. A script verb slow-drive <ms> holds every file written that long."
+  },
+  {
+    "id": 5549,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flow: a folder renamed in its case alone, and a rename waiting for a move",
+    "detail": "Ported from the Slint window check renames: Scans renamed scans takes the new case with no collision said, the library's row following; a rename asked while a move to the ONI Trash runs on a slow drive is refused, said still under way (twin: once the move landed, the same rename goes through)."
   }
 ]

@@ -16,7 +16,7 @@
 //! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`. `compare`
 //! turns Compare Before/After on and off, `split <fraction>` lays its split. `balance <choice> <0 Each|1
 //! Average>` balances the selection the editor opened from, unasked; `auto <id>` presses an automation's key on the
-//! open photo, `balance.neutral` or `lighting.auto-white`. `flat-apply` writes the open photo's
+//! open photo, `balance.neutral` or `lighting.auto-white`; `slow-drive <ms>` holds every file written that long, 0 none. `flat-apply` writes the open photo's
 //! flat-field on the rest of the selection. `history-column` shows or hides the history column, `pin` keeps the
 //! state shown as a version or forgets the one it stands on, `step <i> [add]` presses the column's i-th edit
 //! from the top and `version <i> [add]`, a version, `add` comparing it with the key chosen before. `info
@@ -74,6 +74,7 @@ pub enum Step {
     ResetRoll,
     NewRoll,
     TrashView,
+    SlowDrive(u64),
     Compare,
     HistoryColumn,
     Info(String, String),
@@ -191,6 +192,7 @@ fn read(text: &str) -> Option<Step> {
         ["reset-roll"] => Some(Step::ResetRoll),
         ["new-roll"] => Some(Step::NewRoll),
         ["trash-view"] => Some(Step::TrashView),
+        ["slow-drive", ms] => ms.parse().ok().map(Step::SlowDrive),
         ["compare"] => Some(Step::Compare),
         ["history-column"] => Some(Step::HistoryColumn),
         ["focus-info", which] => Some(Step::FocusInfo(which.to_string())),

@@ -127,3 +127,29 @@ fn a_folder_renamed_keeps_its_photos_history_and_projects() {
     let members = format!("{:?}", oni_library::project::load(&root.support()).projects);
     assert!(members.contains("Portra/A.tif") && !members.contains("Scans/A.tif"), "the projects file follows: {members}");
 }
+
+#[test]
+fn a_folder_renamed_in_its_case_alone_takes_it_and_a_rename_waits_for_a_move_under_way() {
+    let root = Root::new("folder-rename-case");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let mut steps: Vec<String> = ["wait 2000", "context folder Scans", "context pick 1"].map(String::from).into();
+    steps.extend(typed("scans"));
+    steps.extend(["stroke enter", "wait 1500", "state cased", "select 0", "slow-drive 1500", "menu Remove", "wait 100"].map(String::from));
+    steps.extend(["context folder scans", "context pick 1"].map(String::from));
+    steps.extend(typed("Portra"));
+    steps.extend(["stroke enter", "wait 200", "state busy", "slow-drive 0", "wait 3000"].map(String::from));
+    steps.extend(["context folder scans", "context pick 1"].map(String::from));
+    steps.extend(typed("Portra"));
+    steps.extend(["stroke enter", "wait 1500", "state renamed"].map(String::from));
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    let parent = root.scans().parent().unwrap().to_path_buf();
+    let cased = root.state("cased");
+    assert!(cased["notice"].is_null(), "a case-only rename is no collision: {}", cased["notice"]);
+    assert_eq!(cased["library"], serde_json::json!(["scans"]), "the library's row takes the new case");
+    let busy = root.state("busy")["notice"].as_str().unwrap_or_default().to_string();
+    assert!(busy.contains("still under way"), "a rename asked while the move runs waits, said so: {busy}");
+    assert!(parent.join("Portra").join("B.tif").exists(), "twin: the move landed, the same rename goes through: {}", root.said());
+    let names: Vec<String> = std::fs::read_dir(&parent).unwrap().flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    assert!(!names.iter().any(|n| n == "Scans" || n == "scans"), "the folder renamed, no other left: {names:?}");
+}
