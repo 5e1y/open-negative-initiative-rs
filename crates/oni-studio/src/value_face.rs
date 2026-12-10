@@ -4,6 +4,7 @@
 use crate::field::{Committed, Field, Reverted};
 use crate::field_lines::Look;
 use crate::icons::icon;
+use crate::ds::Told;
 use crate::rail;
 use crate::studio::Studio;
 use crate::theme::{self, c};
@@ -24,13 +25,14 @@ impl Studio {
             let by = if up { 1 } else { -1 };
             let k = div().id(SharedString::from(format!("value-{id}-{by}"))).size(px(theme::MINI_KEY)).flex_none().flex().items_center().justify_center();
             let k = k.rounded(theme::radius_badge()).cursor_pointer().hover(|s| s.bg(c(theme::HAND)));
-            k.child(icon(if up { "plus" } else { "minus" }, 10.0, theme::TEXT_SECONDARY)).on_click(cx.listener(move |this, _e, _w, cx| this.step_value(id, by, cx)))
+            let k = k.child(icon(if up { "plus" } else { "minus" }, 10.0, theme::TEXT_SECONDARY)).told(oni_i18n::tr(if up { "One step higher" } else { "One step lower" }));
+            k.on_click(cx.listener(move |this, _e, _w, cx| this.step_value(id, by, cx)))
         };
         let middle = div().flex_1().h_full().overflow_hidden().flex().items_center().justify_center();
         let middle = match typing {
             Some(field) => middle.child(field),
             None => {
-                let figure = div().id(SharedString::from(format!("value-{id}-figure"))).cursor_text().text_color(c(theme::TEXT));
+                let figure = div().id(SharedString::from(format!("value-{id}-figure"))).cursor_text().text_color(c(theme::TEXT)).told(oni_i18n::tr("Click to type a value"));
                 let figure = figure.child(oni_params::typed::figure(&readout).to_string());
                 middle.child(figure.on_click(cx.listener(move |this, _e, window, cx| this.type_value(id, window, cx))))
             }

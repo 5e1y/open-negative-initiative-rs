@@ -13,7 +13,7 @@ actions!(
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
         Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Ungroup, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare, History, Welcome,
         SavePreset, EditPresets, ImportPresets, PastePresetCode, ShowPresetsFolder, Manual, DiagnosticLog, Year, Stripes, CheckUpdates, ReportProblem, ToggleSound,
-        NewProject, RemoveFromProject, DeleteProject
+        NewProject, RemoveFromProject, DeleteProject, ToggleLibrary, Dedust
     ]
 );
 
@@ -41,6 +41,8 @@ pub struct Titles {
     redo: Option<String>,
     mirrored: bool,
     panel_hidden: bool,
+    library_hidden: bool,
+    dedusting: bool,
     pasting: usize,
     trash_open: bool,
     comparing: bool,
@@ -73,6 +75,7 @@ pub fn install(cx: &mut App) {
         KeyBinding::new("cmd-v", PasteSettings, None),
         KeyBinding::new("cmd-alt-v", PasteToRoll, None),
         KeyBinding::new("cmd-alt-]", TogglePanel, None),
+        KeyBinding::new("cmd-alt-[", ToggleLibrary, None),
         KeyBinding::new("cmd-shift-m", Mirror, None),
         KeyBinding::new("cmd-shift-g", NewRoll, None),
         KeyBinding::new("cmd-alt-shift-g", Ungroup, None),
@@ -93,6 +96,8 @@ pub fn lay(cx: &App, t: &Titles) {
     let redo = t.redo.as_ref().map_or(tr("Redo").to_string(), |l| tr!("Redo {action}", action = l));
     let (smaller, larger) = if t.editing { (tr("Zoom Out"), tr("Zoom In")) } else { (tr("Smaller Thumbnails"), tr("Larger Thumbnails")) };
     let panel = if t.panel_hidden { tr("Show the Panel") } else { tr("Hide the Panel") };
+    let library = if t.library_hidden { tr("Show the Library") } else { tr("Hide the Library") };
+    let correcting = if t.dedusting { tr("Done Correcting") } else { tr("Remove Dust & Scratches") };
     let mirror = if t.mirrored { tr("Unmirror") } else { tr("Mirror Horizontally") };
     let roll = if t.pasting > 1 { tr!("Move {count} Photos into a New Roll…", count = t.pasting) } else { tr("Move into a New Roll…").to_string() };
     let paste = if t.pasting > 1 { tr!("Paste Settings to {count} Photos", count = t.pasting) } else { tr("Paste Settings").to_string() };
@@ -131,9 +136,11 @@ pub fn lay(cx: &App, t: &Titles) {
             item(compare, Compare),
             item(history, History),
             item(stripes, Stripes),
+            item(library, ToggleLibrary),
             item(panel, TogglePanel),
             item(trash, ToggleTrash),
             item(tr("Crop and Straighten"), Crop),
+            item(correcting, Dedust),
             item(tr("Bigger Brush"), BiggerBrush),
             item(tr("Smaller Brush"), SmallerBrush),
             item(mirror, Mirror),
@@ -193,6 +200,15 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Stripes, _w, cx| this.toggle_stripes(cx)))
             .on_action(cx.listener(|this, _: &Year, _w, cx| if !this.wrapped.shown { this.show_wrapped(cx) }))
             .on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx)))
+            .on_action(cx.listener(|this, _: &ToggleLibrary, _w, cx| {
+                this.library_hidden = !this.library_hidden;
+                cx.notify();
+            }))
+            .on_action(cx.listener(|this, _: &Dedust, _w, cx| match this.tab == Tab::Dedust {
+                true => this.leave_tool(false, cx),
+                false if this.editing => this.tab_to(Tab::Dedust, cx),
+                false => {}
+            }))
             .on_action(cx.listener(|this, _: &Mirror, _w, cx| this.mirror(cx)))
             .on_action(cx.listener(|this, _: &PasteToRoll, window, cx| if this.on_a_roll() { this.paste_to_roll(window, cx) }))
             .on_action(cx.listener(|this, _: &Undo, _w, cx| this.history_step(true, cx)))
@@ -237,7 +253,8 @@ impl Studio {
         let (panel_hidden, trash_open) = (self.panel_hidden, self.trash_open);
         let comparing = self.split.is_some();
         let t = Titles { filter: self.filter.clone(), editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing, history: self.history_shown,
-            stripes: crate::stripes::on(), muted: crate::clicks::muted(), projects: self.project_names() };
+            stripes: crate::stripes::on(), muted: crate::clicks::muted(), projects: self.project_names(), library_hidden: self.library_hidden,
+            dedusting: self.editing && self.tab == Tab::Dedust };
         if self.menus_laid.as_ref() != Some(&t) {
             lay(cx, &t);
             self.menus_laid = Some(t);

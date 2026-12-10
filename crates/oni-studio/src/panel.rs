@@ -194,8 +194,18 @@ impl Studio {
                 .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)))
                 .on_scroll(cx.listener(move |this, e: &gpui::ScrollEvent, _w, cx| this.scroll_track(id, e, cx))),
         };
-        let key = |up: bool| rail::nudge(id, up).on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx)));
-        let label = div().id(SharedString::from(format!("label-{id}"))).child(text(p.label_on(s)));
+        let (name, notched) = (tr(p.label_on(s)), k.levels(s).is_some());
+        let key = |up: bool| {
+            let words = match (notched, up) {
+                (true, false) => "{} −: one level lower",
+                (true, true) => "{} +: one level higher",
+                (false, false) => "{} −: lower",
+                (false, true) => "{} +: higher",
+            };
+            let key = rail::nudge(id, up).told(tr(words).replacen("{}", name, 1));
+            key.on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx)))
+        };
+        let label = div().id(SharedString::from(format!("label-{id}"))).child(text(p.label_on(s))).told(tr("Double-click to bring it back to rest"));
         let label = label.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
             this.rest_on_double(id, e, cx);
         }));

@@ -177,3 +177,14 @@ fn an_empty_gallery_says_what_holds_its_photos_back() {
     assert_eq!(root.state("bronze")["empty"], "No Bronze Photos", "a medal no photo wears names the medal");
     assert_eq!(root.state("trash")["empty"], "ONI Trash Is Empty");
 }
+
+#[test]
+fn option_command_bracket_hides_the_library_and_shows_it_again() {
+    let root = Root::new("library-key");
+    common::roll(&root, &["A.tif"]);
+    let steps = ["wait 2000", "state shown", "keys cmd-alt-[", "wait 300", "state hidden", "keys cmd-alt-[", "wait 300", "state back"];
+    common::run(&root, &steps, &[]);
+    assert_eq!(root.state("shown")["library_hidden"], false, "twin: the library shows at first\n{}", root.said());
+    assert_eq!(root.state("hidden")["library_hidden"], true, "⌥⌘[ hides it, as its key's tip says");
+    assert_eq!(root.state("back")["library_hidden"], false, "and shows it again");
+}

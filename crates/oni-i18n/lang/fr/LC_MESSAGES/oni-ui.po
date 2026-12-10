@@ -3926,6 +3926,22 @@ msgid "Hide the Panel"
 msgstr "Masquer le panneau"
 
 #: crates/oni-studio/src/menus.rs
+msgid "Show the Library"
+msgstr "Afficher la photothèque"
+
+#: crates/oni-studio/src/menus.rs
+msgid "Hide the Library"
+msgstr "Masquer la photothèque"
+
+#: crates/oni-studio/src/menus.rs
+msgid "Done Correcting"
+msgstr "Terminer la correction"
+
+#: crates/oni-studio/src/menus.rs
+msgid "Remove Dust & Scratches"
+msgstr "Supprimer les poussières et rayures"
+
+#: crates/oni-studio/src/menus.rs
 msgid "Unmirror"
 msgstr "Annuler le retournement"
 
@@ -4218,6 +4234,10 @@ msgid "Move Photo"
 msgid_plural "Move {n} Photos"
 msgstr[0] "Déplacer la photo"
 msgstr[1] "Déplacer {n} photos"
+
+#: crates/oni-studio/src/panel.rs
+msgid "Double-click to bring it back to rest"
+msgstr "Double-cliquez pour revenir au repos"
 
 #: crates/oni-studio/src/panel.rs
 msgid "Change default balance"
@@ -4937,6 +4957,10 @@ msgstr "Télécharger"
 #: crates/oni-studio/src/updating.rs
 msgid "{name} is in Downloads, its signature checked: open it to install."
 msgstr "{name} est dans Téléchargements, signature vérifiée : ouvrez-le pour l’installer."
+
+#: crates/oni-studio/src/value_face.rs
+msgid "Click to type a value"
+msgstr "Cliquez pour saisir une valeur"
 
 #: crates/oni-studio/src/welcome_view.rs
 msgid "Most tools for negatives are paid and keep to themselves a know-how digital nearly made us lose. Tell your friends about ONI before they spend hundreds on presets or software."

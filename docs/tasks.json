@@ -18582,5 +18582,12 @@
     "status": "done",
     "title": "Studio: Locate… and Remove from Library… on a folder gone",
     "detail": "A library folder gone from a disk that answers offers Locate…, Show the Parent Folder and Remove from Library… in its menu, as the app's; a folder out of reach shows its parent alone. Locate… looks for the photos the index knew under it at their places under the folder picked, off the interface thread: once one is recognised the library, rows, history and projects follow it, said with the count; none recognised asks first; a folder back meanwhile stays. Remove from Library… counts the photos the index forgets, asks, looks at the folder again and forgets only one still gone: its rows, the thumbnails no other row claims, the library's folders and folds under it; no sidecar nor original touched (locate). Checks: a flow locating a folder renamed on the disk between two launches, its twin a folder there offering no Locate; a flow forgetting a folder deleted between two launches, its twin the library listing it first."
+  },
+  {
+    "id": 5581,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: slider tips; Hide the Library and Remove Dust & Scratches in the View menu",
+    "detail": "A slider's − and + keys say the slider, the way and whether they move a level (Exposure +: higher), its name that a double click brings it back to rest, its value face that a click types a value and its keys one step, as the app's. The View menu holds Hide the Library, ⌥⌘[, the key its toggle's tip named and nothing bound, and Remove Dust & Scratches, Done Correcting while De-dust is open. Checks: the tip flow reads a slider key's tip; a flow hides and shows the library by ⌥⌘[, its twin the library shown first."
   }
 ]

@@ -93,6 +93,7 @@ impl Studio {
         state["export"]["line"] = line.map_or(Value::Null, |(n, m)| json!({ "name": n, "camera": m.camera, "film": m.film, "iso": m.iso, "date": m.date }));
         state["export"]["menu"] = json!(self.popup.as_ref().map(|p| p.labels()).unwrap_or_default());
         state["library"] = json!(self.library_rows());
+        state["library_hidden"] = json!(self.library_hidden);
         state["project_tree"] = json!(self.tree_rows());
         state["geometry"] = json!(self.settings().geometry);
         state["corrections"] = json!(self.settings().corrections.len());
