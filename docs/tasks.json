@@ -18463,5 +18463,12 @@
     "status": "done",
     "title": "Studio: the gallery's filter by camera and lens",
     "detail": "The filter's pill opens the app's menu in three parts: All Photos, the medals, then Camera and Lens with the bodies and lenses the folder's photos were shot with (their EXIF, else the roll's marker, else their film), each part one pick, a line picked again letting it go; what it holds wears a check and its face names it (medal · body · lens). ⌃L still walks the medals alone. The project tree, the menu bar's title and the strip's pill read the same filter. Flows: Leica M6 picked keeps its photo alone, picked again shows both (twin); unit: a part kept, let go in another spelling, replaced (twin)."
+  },
+  {
+    "id": 5564,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: a flat-field mask renamed, and the masks' folder",
+    "detail": "The editor's Flat-Field block gains the app's Rename and Folder: Rename opens the chosen loaded mask's name to type in its row (Enter keeps it, Escape leaves it), the list renaming it under the same id so every photo choosing it keeps it; Folder shows FlatField Presets in the Finder, made when absent. Flow: a mask loaded as Flat is renamed Valoi, its id unchanged on the photo; twin: not so named before."
   }
 ]

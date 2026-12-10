@@ -2,9 +2,10 @@
 //! taken as a mask or a picture of the empty panel loaded, each laid on the photo as one step.
 
 use crate::ds::self;
+use crate::field::{Committed, Field, Reverted};
 use crate::studio::Studio;
 use crate::theme::{self, c};
-use gpui::{AnyElement, Context, IntoElement, PathPromptOptions, SharedString, div, prelude::*};
+use gpui::{AnyElement, Context, IntoElement, PathPromptOptions, SharedString, Window, div, prelude::*};
 use crate::theme::px;
 use oni_engine::masks::{self, MaskLine};
 use oni_engine::flat_fields;
@@ -57,6 +58,39 @@ impl Studio {
         .detach();
     }
 
+    /// Rename: the chosen mask's name open to type in its row, its id kept.
+    fn rename_mask(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
+        let current = flat_fields::entries(&self.support).into_iter().find(|e| e.id == id).map(|e| e.name).unwrap_or_default();
+        let field = cx.new(|cx| Field::new(&current, SharedString::from(tr("Mask name")), window, cx));
+        let held = id.clone();
+        cx.subscribe(&field, move |this, _f, Committed(text), cx| this.mask_renamed(&held, text.trim(), cx)).detach();
+        cx.subscribe(&field, |this, _f, _: &Reverted, cx| {
+            this.prepare.digitised.renaming = None;
+            cx.notify();
+        })
+        .detach();
+        window.focus(&gpui::Focusable::focus_handle(field.read(cx), cx), cx);
+        self.prepare.digitised.renaming = Some((id, field));
+        cx.notify();
+    }
+
+    /// The mask's new name in the list, every photo choosing it by its id unchanged.
+    pub fn mask_renamed(&mut self, id: &str, name: &str, cx: &mut Context<Self>) {
+        self.prepare.digitised.renaming = None;
+        if !name.is_empty() {
+            flat_fields::rename(&self.support, id, name);
+        }
+        cx.notify();
+    }
+
+    /// Folder: the masks' folder, made when absent, in the Finder.
+    fn mask_folder(&self) {
+        let folder = flat_fields::presets(&self.support);
+        if std::fs::create_dir_all(&folder).is_ok() {
+            oni_engine::system::reveal_all(&[folder]);
+        }
+    }
+
     /// The rows a block lays over its parameters that no parameter's module holds yet.
     pub fn block_rows(&self, tab: Tab, name: &str, cx: &Context<Self>) -> Vec<AnyElement> {
         if tab != Tab::Roll || name != "Flat-Field" || self.settings().mode.is_digital() {
@@ -71,7 +105,12 @@ impl Studio {
         if on {
             let entries = flat_fields::entries(&self.support);
             let chosen = masks::chosen(&flat);
+            let renaming = self.prepare.digitised.renaming.as_ref().map(|(id, field)| (MaskLine::Custom(id.clone()), field.clone()));
             for (i, (line, title)) in masks::mask_options(&flat, &entries).into_iter().enumerate() {
+                if let Some((_, field)) = renaming.as_ref().filter(|(named, _)| *named == line) {
+                    rows.push(field.clone().into_any_element());
+                    continue;
+                }
                 let (from, lit) = (flat.clone(), line == chosen);
                 let row = ds::segment(SharedString::from(format!("photo-mask-{i}")), title, lit).justify_start().px(px(theme::SPACE_SM));
                 rows.push(row.on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(masks::chose(&from, line.clone()), cx))).into_any_element());
@@ -89,6 +128,13 @@ impl Studio {
             .on_click(cx.listener(|this, _e, _w, cx| this.load_mask(cx)))
             .px(px(theme::SPACE_SM));
         rows.push(div().flex().gap(px(theme::SPACE_XS)).child(take).child(load).into_any_element());
+        let own = match masks::chosen(&flat) {
+            MaskLine::Custom(id) if on => Some(id),
+            _ => None,
+        };
+        let rename = own.map(|id| ds::segment("photo-flat-rename", tr("Rename"), true).flex_1().on_click(cx.listener(move |this, _e, window, cx| this.rename_mask(id.clone(), window, cx))));
+        let folder = ds::segment("photo-flat-folder", tr("Folder"), true).flex_1().on_click(cx.listener(|this, _e, _w, _cx| this.mask_folder()));
+        rows.push(div().flex().gap(px(theme::SPACE_XS)).children(rename).child(folder).into_any_element());
         if on && !self.flat_picked().is_empty() {
             let apply = ds::segment("photo-flat-apply", tr("Apply to Selection"), true);
             rows.push(apply.on_click(cx.listener(|this, _e, _w, cx| this.apply_flat(cx))).into_any_element());

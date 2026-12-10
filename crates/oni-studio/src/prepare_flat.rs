@@ -31,6 +31,8 @@ pub struct Digitised {
     pub captured: std::collections::HashMap<String, Option<oni_settings::Date>>,
     /// The flat-field read off the first photo and the colour last dialled, once a Prepare, never on every frame.
     pub read: std::cell::OnceCell<FlatField>,
+    /// The mask whose name is open to type, by its id, in the editor's Flat-Field block.
+    pub renaming: Option<(String, gpui::Entity<crate::field::Field>)>,
 }
 
 impl Studio {

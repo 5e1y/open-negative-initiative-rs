@@ -2731,6 +2731,10 @@ msgstr "Aucun masque chargé"
 msgid "Load…"
 msgstr "Charger…"
 
+#: crates/oni-studio/src/editor_flat.rs
+msgid "Mask name"
+msgstr "Nom du masque"
+
 #: crates/oni-studio/src/editor_flat.rs crates/oni-studio/src/prepare_flat.rs
 msgid "Flat-field"
 msgstr "Flat-field"
@@ -2738,6 +2742,14 @@ msgstr "Flat-field"
 #: crates/oni-studio/src/editor_flat.rs crates/oni-studio/src/prepare_flat.rs
 msgid "No mask yet: take a frame of the empty light panel, shot on this rig."
 msgstr "Pas encore de masque : prenez une vue de la table lumineuse vide, sur ce même montage."
+
+#: crates/oni-studio/src/editor_flat.rs crates/oni-studio/src/export_presets.rs crates/oni-studio/src/exporting.rs crates/oni-studio/src/folder_rename.rs crates/oni-studio/src/projects.rs
+msgid "Rename"
+msgstr "Renommer"
+
+#: crates/oni-studio/src/editor_flat.rs
+msgid "Folder"
+msgstr "Dossier"
 
 #: crates/oni-studio/src/editor_flat.rs
 msgid "Apply to Selection"
@@ -2970,10 +2982,6 @@ msgstr "Enregistrer comme préréglage…"
 #: crates/oni-studio/src/export_presets.rs
 msgid "Rename Preset"
 msgstr "Renommer le préréglage"
-
-#: crates/oni-studio/src/export_presets.rs crates/oni-studio/src/exporting.rs crates/oni-studio/src/folder_rename.rs crates/oni-studio/src/projects.rs
-msgid "Rename"
-msgstr "Renommer"
 
 #: crates/oni-studio/src/export_presets.rs
 msgid "Save as Preset"

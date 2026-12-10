@@ -176,6 +176,28 @@ fn a_flat_field_taken_evens_the_light_a_lamp_left() {
 }
 
 #[test]
+fn a_mask_renamed_keeps_its_id_on_the_photo_choosing_it() {
+    let root = Root::new("mask-rename");
+    let flat = root.scans().parent().unwrap().join("Flat.tif");
+    oni_fixtures::tiff::pixels_tiff(&flat, 64, 48, |_, _| [0.8; 3]);
+    let photo = root.scans().join("A.tif");
+    oni_fixtures::tiff::linear_tiff(&photo, 64, 48, 0.6);
+    common::prepared(&[&photo]);
+    let mut steps: Vec<String> = ["wait 1500", "edit", "until shown 20000", "tab roll"].map(String::from).into();
+    steps.extend([format!("photo-flat {}", flat.display()), "wait 2500".into(), "state loaded".into(), "fold Flat-Field".into()]);
+    steps.extend(["wait 300", "click photo-flat-rename 0.5 0.5", "wait 300"].map(String::from));
+    steps.extend(["stroke cmd-a".to_string()].into_iter().chain("Valoi".chars().map(|c| format!("stroke {c}"))));
+    steps.extend(["stroke enter", "wait 300", "back", "wait 600", "state renamed"].map(String::from));
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    let loaded = root.state("loaded")["masks"].clone();
+    let (id, before) = loaded.as_object().and_then(|m| m.iter().next()).map(|(k, v)| (k.clone(), v.clone())).unwrap_or_else(|| panic!("no mask loaded: {loaded}\n{}", root.said()));
+    assert_ne!(before, "Valoi", "twin: the mask is not named so before the rename");
+    assert_eq!(root.state("renamed")["masks"][&id], "Valoi", "the mask is renamed in the list, its id kept: {}", root.said());
+    assert_eq!(common::sidecar(&photo).flat_field.custom.as_deref(), Some(id.as_str()), "the photo still chooses it by its id");
+}
+
+#[test]
 fn straighten_s_dial_turns_with_the_hand_and_a_press_never_jumps_it() {
     let root = Root::new("dial");
     common::roll(&root, &["A.tif"]);
