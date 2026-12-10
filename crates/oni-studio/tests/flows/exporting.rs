@@ -50,7 +50,7 @@ fn the_export_surface_lets_no_key_or_menu_reach_the_photo_it_covers() {
 
 #[test]
 fn an_export_landing_on_its_originals_takes_a_number_and_leaves_them_whole() {
-    let root = Root::new("export-clash");
+    let root = Root::new("export-numbered");
     let frames = common::roll(&root, &["A.tiff", "B.tiff"]);
     let before: Vec<Vec<u8>> = frames.iter().map(|f| std::fs::read(f).unwrap()).collect();
     let into = format!("export {}", root.scans().display());

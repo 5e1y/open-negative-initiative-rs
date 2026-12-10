@@ -1,5 +1,5 @@
-//! A digital roll: its photo shot on the neutral film, its grain moved a notch and kept; the gallery walked with the
-//! arrows, ⇧ widening the selection; a preset saved from one photo and laid on another; a paste laid on the roll.
+//! A digital roll: shot on the neutral film, its grain, shooting exposure, lens and a black and white film; the gallery
+//! walked with the arrows; a preset saved on one photo and laid on others; a paste laid on the roll.
 
 use crate::common::{self, Root, number};
 
@@ -149,4 +149,22 @@ fn a_black_and_white_film_picked_hides_the_colour_tools_and_one_undo_takes_the_c
     assert!(shows("undone", "colour.temperature"), "one undo shows the colour again");
     let film = common::sidecar(&frames[0]).film().expect("a film");
     assert_eq!(film.stock, oni_settings::VirtualStock::NEUTRAL, "and takes the colour film back");
+}
+
+#[test]
+fn a_lens_correction_on_a_digital_photo_is_kept_and_rendered_and_a_negative_shows_no_lens() {
+    let root = Root::new("lens");
+    let frames = digital_roll(&root, &["A.tif"]);
+    let steps = ["wait 2000", "prepare digital", "wait 1500", "edit", "until shown 4000", "wait 600", "state opened", "set lens.distortion 20", "wait 1500", "state corrected"];
+    common::run(&root, &steps, &[]);
+
+    let shows = |root: &Root, n: &str| root.state(n)["panel"].as_array().unwrap().iter().any(|p| p.as_str().is_some_and(|p| p.starts_with("lens.")));
+    assert!(shows(&root, "opened"), "a digital photo shows its lens");
+    assert!(number(&root.state("corrected")["renders"]) > number(&root.state("opened")["renders"]), "the correction renders");
+    assert_eq!(common::kept(&frames[0], "lens.distortion"), 20.0, "and is kept");
+
+    let negative = Root::new("lens-negative");
+    common::roll(&negative, &["A.tif"]);
+    common::run(&negative, &["wait 2000", "edit", "until shown 4000", "state opened"], &[]);
+    assert!(!shows(&negative, "opened"), "twin: a negative shows no lens");
 }

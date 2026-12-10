@@ -14,6 +14,11 @@ pub struct Root(PathBuf);
 
 impl Root {
     pub fn new(name: &str) -> Root {
+        // Flows run side by side in one process: two of one name would write in one folder and fail each other.
+        static TAKEN: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+        let mut taken = TAKEN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        assert!(!taken.iter().any(|n| n == name), "two flows share the folder {name}");
+        taken.push(name.to_string());
         let root = std::env::temp_dir().join(format!("oni-studio-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("Scans")).unwrap();

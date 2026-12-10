@@ -18155,5 +18155,12 @@
     "status": "done",
     "title": "Studio flows: the crop pasted on the roll, a paste refused",
     "detail": "Ported from the Slint window checks gestures and paste_refused: Paste Crop to Roll carries the framing alone, says how many photos it reached, and one undo takes it off them all, the open photo keeping its own; a photo of a newer format opens read-only, Paste to Roll on it says why it changed nothing, and on a photo that takes edits the same paste lands on the roll and counts its photos. Each carries its twin."
+  },
+  {
+    "id": 5520,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: a slide roll laid on one window, a lens correction, no two flows in one folder",
+    "detail": "Ported from the Slint window checks slides and lens: a slide opens unprepared, then Prepare lays one window on its roll, every slide on its gains at rest, no roll reference, on ONI Flat, its twin the hand's gains it opened on; a digital photo's lens correction renders and is kept, a negative showing no lens. Two flows had shared one temporary folder by name, so a run could fail them by chance: a flow's folder now refuses a name another flow took."
   }
 ]

@@ -1,5 +1,5 @@
-//! A roll of negatives never prepared: its photo refused by the editor until it is, the window step shown, the roll
-//! measured and written, its first photo waiting on its film base, and Skip letting it go on with its frames' blacks.
+//! A roll of negatives refused by the editor until prepared, its window laid, its base skipped; a slide opened
+//! unprepared, then its roll laid on one window, its gains at rest, on ONI Flat.
 
 use crate::common::{self, Root, number};
 
@@ -173,4 +173,33 @@ fn a_photo_never_prepared_reached_from_the_editor_returns_to_the_gallery() {
     let asked = root.state("asked");
     assert_eq!(asked["editing"], false, "twin: opened from the gallery, it opens nothing either");
     assert!(asked["notice"].is_string(), "and a notice says to prepare the roll first: {}", asked["notice"]);
+}
+
+#[test]
+fn a_slide_opens_unprepared_and_its_roll_lays_one_window_its_gains_at_rest_on_oni_flat() {
+    use oni_settings::{ConversionMode, PipelineSettings, sidecar};
+    let root = Root::new("slide-roll");
+    let frames: Vec<_> = ["A.tif", "B.tif", "C.tif"].iter().map(|n| root.scans().join(n)).collect();
+    for (i, f) in frames.iter().enumerate() {
+        oni_fixtures::tiff::plain_tiff(f, 96, 64, 0.8 - 0.1 * i as f32);
+        let mut s = PipelineSettings::rest(ConversionMode::Positive, false);
+        s.gains.stops = [0.2, 0.0, -0.1];
+        sidecar::write(&s, f, sidecar::WriteOptions::default()).unwrap();
+    }
+    let steps = ["wait 2000", "select 0", "edit", "until shown 4000", "state opened", "back", "wait 500", "prepare positive", "wait 600"];
+    let steps: Vec<&str> = steps.into_iter().chain(["state window", "prepare positive", "wait 5000", "state prepared"]).collect();
+    common::run(&root, &steps, &[]);
+
+    assert_eq!(root.state("opened")["editing"], true, "a slide never prepared opens, no roll asked");
+    assert_ne!(number(&root.state("opened")["values"]["filtration.red"]), 0.0, "twin: it opened on a hand's gains");
+    assert_eq!(root.state("window")["window_step"], true, "Prepare goes on to the window");
+    let window = common::sidecar(&frames[0]).geometry.measure_window;
+    assert!(window.is_some(), "the roll's window laid");
+    for f in &frames {
+        let s = common::sidecar(f);
+        assert_eq!((s.mode, s.roll_reference.is_none(), s.inverted_source), (ConversionMode::Positive, true, false), "{}", f.display());
+        assert_eq!(s.gains.stops, [0.0; 3], "{}: its gains at rest, the hand's taken off", f.display());
+        assert_eq!(s.geometry.measure_window, window, "{}: one window for the roll", f.display());
+        assert!(s.print_paper.is_none(), "{}: on ONI Flat", f.display());
+    }
 }

@@ -1,5 +1,5 @@
-//! The gallery's flows: a medal laid on a photo and the filter showing it, a roll never prepared prepared as a
-//! digital one, and a file that cannot be decoded said on a card rather than a crash.
+//! The gallery's flows: a medal laid from the selection or a tile's own keys, the filter, the tile size kept,
+//! a roll prepared as a digital one, and a file that cannot be decoded said on a card rather than a crash.
 
 use crate::common::{self, Root, number};
 
