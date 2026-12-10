@@ -87,6 +87,7 @@ impl Studio {
         let convertible = adobe_dng::is_nikon_he(Path::new(&path));
         self.canvas.update(cx, |canvas, cx| {
             canvas.shown = None;
+            canvas.standing.stand = None;
             cx.notify();
         });
         self.converting.failure = Some(Failure { path, title: failure, detail: None, folder: None, convertible });

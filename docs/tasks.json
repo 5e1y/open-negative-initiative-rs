@@ -18274,5 +18274,19 @@
     "status": "done",
     "title": "Studio flow: a photo whose original is gone",
     "detail": "Ported from the Slint window check missing_original: B.tif moved away once the gallery listed it opens on “B.tif” cannot be found, moved or deleted, and Exposure set on it stays at rest; twin: A.tif there opens with no card."
+  },
+  {
+    "id": 5537,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: an opening stands on the photo's tile, then its RAW's JPEG, until its render dissolves over it",
+    "detail": "The studio opened a photo onto an empty canvas, or onto the photo edited before, until its first render landed. As the Slint app does, from the gallery the photo stands on its tile; a RAW's own JPEG, framed as the photo is (`oni_engine::scans::stand_in`), is read off the interface thread with its neighbours' (next first, two either side, kept under the framing they were read at and let go of GPUI's atlas once out of reach) and laid while no render of the photo has landed; the render then dissolves over it in 240 ms, at once under Reduce Motion. In the editor a walk holds the photo left until one of them comes; zoomed, nothing stands in. A landing now names its photo, so no render of another photo shows under a stand-in."
+  },
+  {
+    "id": 5538,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flow: an opening stands on its tile until its render dissolves",
+    "detail": "A TIFF opened from the gallery stands on its tile, which is gone once its render has landed and dissolved; twin: a walk in the editor lays no tile for the next photo. The JPEG path was driven on roll #8's NEFs: tile, then JPEG 120 ms after the key, then render; the next photo's JPEG, read ahead, laid at once."
   }
 ]

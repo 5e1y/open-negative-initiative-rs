@@ -50,6 +50,7 @@ pub struct Job {
 pub struct Landed {
     /// The offer it renders, counted from one.
     pub seq: u64,
+    pub path: String,
     pub buffer: Buffer,
     pub placed: (f64, f64, f64, f64),
     pub full: (f64, f64),
@@ -71,16 +72,6 @@ pub struct Folders {
     pub patches: PathBuf,
     /// The export's space, every picture shown proofed in it as the export writes it.
     pub proof: oni_engine::proof::Wanted,
-}
-
-/// An engine apart on the canvas's device, laying the canvas's proof, so a tile or a frame shows as the canvas does.
-pub fn apart(editor: &render::Shared) -> render::Shared {
-    let Ok(apart) = editor.apart() else { return editor.clone() };
-    let proof = editor.lock().ok().and_then(|e| e.proof.wanted.clone());
-    if let Ok(mut e) = apart.lock() {
-        e.proof.wanted = proof;
-    }
-    apart
 }
 
 /// The latest job waiting, one at a time: a render in flight, the latest behind it, every older one dropped.
@@ -240,10 +231,11 @@ impl Gpu {
         let levels = if job.levels { self.engine.lock()?.inputs(&negative, &job.settings, false, [true, false]).and_then(|i| i.levels) } else { None };
         let loupe = self.loupe(&negative, whole.as_ref(), job, seq)?;
         let (w, h) = (f64::from(e.w), f64::from(e.h));
-        let Some(p) = placed else { return Ok((Landed { seq, buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan: negative.full(), histogram, before, levels, loupe }, false)) };
+        let (path, scan) = (job.path.clone(), negative.full());
+        let Some(p) = placed else { return Ok((Landed { seq, path, buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan, histogram, before, levels, loupe }, false)) };
         let ratio = f64::from(negative.size().0) / negative.full_width;
         let short = whole.is_none() && viewport::enlarged(job.viewport.effective_scale(p.full, size), ratio, p.at_full_resolution);
-        Ok((Landed { seq, buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan: negative.full(), histogram, before, levels, loupe }, short))
+        Ok((Landed { seq, path, buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan, histogram, before, levels, loupe }, short))
     }
 
     /// Compare's before on the after's view, encoded beside it; none drops the one the engine keeps.
@@ -344,12 +336,14 @@ pub struct CanvasView {
     pub landings: Vec<std::time::Instant>,
     /// Compare's split, a fraction of the canvas's width, none while Compare is off.
     pub split: Option<f32>,
+    pub standing: crate::standing::Standing,
 }
 
 impl CanvasView {
     pub fn landed(&mut self, mut l: Landed, cx: &mut Context<Self>) -> Option<oni_measure::histogram::Histogram> {
         let counted = l.histogram.take();
         crate::records::rec("landed", l.seq);
+        self.standing.landed(&l.path);
         self.shown = Some(l);
         self.landings.push(std::time::Instant::now());
         cx.notify();
@@ -358,8 +352,9 @@ impl CanvasView {
 }
 
 impl Render for CanvasView {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        let shown = self.shown.as_ref().map(|l| (l.buffer.clone(), l.placed, l.before.clone()));
+    fn render(&mut self, window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        let shown = self.shown.as_ref().filter(|l| !self.standing.hides(&l.path)).map(|l| (l.buffer.clone(), l.placed, l.before.clone()));
+        let over = self.standing.element(self.size.get(), window);
         let seq = self.shown.as_ref().map(|l| l.seq);
         let split = self.split;
         let laid = self.size.clone();
@@ -395,5 +390,6 @@ impl Render for CanvasView {
             )
             .size_full(),
         )
+        .children(over)
     }
 }

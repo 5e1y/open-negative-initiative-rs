@@ -95,6 +95,10 @@ impl Studio {
         state["geometry"] = json!(self.settings().geometry);
         state["corrections"] = json!(self.settings().corrections.len());
         state["invite"] = json!(self.invite_shown());
+        let standing = &self.canvas.read(cx).standing;
+        state["stand_in"] = json!(standing.standing().map(|(s, _)| s.kind));
+        state["stood"] = json!(standing.stood);
+        state["tiles"] = json!(self.tiles.len());
         state["failure_says"] = json!(self.converting.failure.as_ref().map(|f| (f.title.clone(), f.detail.clone())));
         state["spans"] = json!(self.together_spans());
         state["stocks"] = json!({"chosen": self.prepare.stock, "open": self.listing, "first": self.stock_search.as_ref().and_then(|s| s.first.get())});

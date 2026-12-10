@@ -36,7 +36,7 @@ impl Drawer {
                 std::thread::sleep(std::time::Duration::from_millis(20));
             };
             // Its own engine on the canvas's device, so the canvas's renders wait one submission, never a tile.
-            let engine = crate::canvas::apart(&editor);
+            let engine = apart(&editor);
             let previews = Arc::new(Mutex::new(Previews::default()));
             let mut seed = 0u32;
             loop {
@@ -94,6 +94,16 @@ impl Drawer {
         }
         ready.notify_one();
     }
+}
+
+/// An engine apart on the canvas's device, laying the canvas's proof, so a tile or a frame shows as the canvas does.
+pub fn apart(editor: &render::Shared) -> render::Shared {
+    let Ok(apart) = editor.apart() else { return editor.clone() };
+    let proof = editor.lock().ok().and_then(|e| e.proof.wanted.clone());
+    if let Ok(mut e) = apart.lock() {
+        e.proof.wanted = proof;
+    }
+    apart
 }
 
 /// RGBA bytes as GPUI's image, which it holds in B, G, R, A order.
@@ -226,6 +236,7 @@ impl Studio {
         self.leave_together();
         self.lay_split(None, cx);
         self.editing = false;
+        self.canvas.update(cx, |c, _| c.standing.left());
         self.selected = BTreeSet::from([self.index]);
         self.drag = None;
         self.listing = None;

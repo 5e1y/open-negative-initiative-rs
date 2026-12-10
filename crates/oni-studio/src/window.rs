@@ -192,7 +192,7 @@ pub fn run() {
                 let resized: Rc<dyn Fn((u32, u32), &mut App)> = Rc::new(move |_, cx| {
                     let _ = weak.update(cx, |s, _| s.offer());
                 });
-                let canvas = cx.new(|_| CanvasView { shown: None, size: size.clone(), resized, landings: Vec::new(), split: None });
+                let canvas = cx.new(|_| CanvasView { shown: None, size: size.clone(), resized, landings: Vec::new(), split: None, standing: Default::default() });
                 let (shown, scripted) = (canvas.downgrade(), canvas.clone());
                 let histogram = cx.new(|_| HistogramView::new(crate::theme::PANEL_WIDTH, crate::histogram::HEIGHT));
                 let counted = histogram.downgrade();

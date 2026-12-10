@@ -46,7 +46,7 @@ impl Sheet {
                 std::thread::sleep(std::time::Duration::from_millis(20));
             };
             // Its own engine on the canvas's device, as the tiles have.
-            let engine = crate::canvas::apart(&editor);
+            let engine = crate::gallery::apart(&editor);
             let previews = Arc::new(Mutex::new(Previews::default()));
             let mut drawn: HashMap<String, (PipelineSettings, Histogram)> = HashMap::new();
             loop {

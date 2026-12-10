@@ -249,7 +249,7 @@ impl Studio {
             self.journal_opened();
         }
         self.arm_for_tab();
-        self.look_absent(cx);
+        self.opening_shown(cx);
         self.read_scope();
         for a in waiting {
             self.read_for_opening(a, cx);
