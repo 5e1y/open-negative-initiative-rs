@@ -43,11 +43,11 @@ fn a_folder_taken_off_the_library_keeps_its_files() {
         names
     };
     let before = listing(&root);
-    let steps = ["wait 2000", "context folder Scans", "state menu", "context pick 4", "wait 400", "state unlisted"];
+    let steps = ["wait 2000", "context folder Scans", "state menu", "context pick 5", "wait 400", "state unlisted"];
     common::run(&root, &steps, &[]);
 
     let lines = root.state("menu")["popup"].clone();
-    assert_eq!(lines, serde_json::json!(["Open", "Rename…", "New Folder Inside", "Show in Finder", "Remove from Library"]), "the folder the library lists can leave it");
+    assert_eq!(lines, serde_json::json!(["Open", "Rename…", "Make a Roll", "New Folder Inside", "Show in Finder", "Remove from Library"]), "the folder the library lists can leave it");
     assert_eq!(root.state("menu")["library"], serde_json::json!(["Scans"]), "twin: its row is there before");
     let unlisted = root.state("unlisted");
     let notice = unlisted["notice"].as_str().unwrap_or_default();
@@ -106,7 +106,7 @@ fn a_folder_s_name_left_by_escape_or_taken_renames_nothing() {
 fn a_new_folder_is_made_inside_and_named_as_typed() {
     let root = Root::new("new-folder");
     common::roll(&root, &["A.tif"]);
-    let mut steps: Vec<String> = ["wait 2000", "context folder Scans", "context pick 2", "until renaming 5000", "state made"].map(String::from).into();
+    let mut steps: Vec<String> = ["wait 2000", "context folder Scans", "context pick 3", "until renaming 5000", "state made"].map(String::from).into();
     steps.extend(typed("Contact"));
     steps.extend(["stroke enter", "wait 1200", "state named"].map(String::from));
     common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
@@ -221,4 +221,16 @@ fn restore_all_puts_every_photo_of_the_trash_back() {
     common::run(&root, &steps, &[]);
     assert_eq!(root.state("trashed")["trashed"], serde_json::json!(["A.tif", "C.tif"]), "twin: two photos lie in the ONI Trash first\n{}", root.said());
     assert_eq!(root.state("restored")["trashed"], serde_json::json!([]), "Restore All puts them all back, none picked");
+}
+
+#[test]
+fn the_folder_menu_makes_a_roll_and_a_folder_again() {
+    let root = Root::new("make-roll");
+    common::roll(&root, &["A.tif"]);
+    let steps = ["wait 2000", "context folder Scans", "state folder", "context pick 2", "wait 600", "context folder Scans", "state roll", "context pick 2", "wait 600"];
+    common::run(&root, &steps, &[]);
+    assert_eq!(root.state("folder")["popup"][2], "Make a Roll", "twin: a plain folder offers to become a roll\n{}", root.said());
+    assert_eq!(root.state("roll")["popup"][2], "Back to a Folder", "the folder made a roll offers to go back");
+    let marker = oni_library::folders::roll(&root.scans().to_string_lossy());
+    assert!(marker.is_none(), "Back to a Folder takes the roll's marker away: {marker:?}");
 }

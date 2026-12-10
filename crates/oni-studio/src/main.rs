@@ -93,6 +93,7 @@ mod prepare_flat;
 mod prepare_passes;
 #[cfg(target_os = "macos")]
 mod folder;
+mod folder_roll;
 #[cfg(target_os = "macos")]
 mod menus;
 #[cfg(target_os = "macos")]

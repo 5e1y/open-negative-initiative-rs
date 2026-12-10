@@ -18568,5 +18568,12 @@
     "status": "done",
     "title": "Studio: the empty gallery says what holds its photos back; Restore All in the ONI Trash",
     "detail": "A gallery showing no photo says why, centred in the grid as the app's: a medal no photo wears, a filter cutting every photo, a project with none, the ONI Trash empty or a folder holding none, with Open Folder… or New Project under the words where they lead on (empty_grid). The ONI Trash's column offers Restore All…, asked first, every photo the trash holds, this folder's and the others', going back in one step. Checks: a flow reading the empty state under a medal filter and in the empty trash, its twin a gallery showing photos; a flow restoring two trashed photos at once, its twin them lying in the trash first."
+  },
+  {
+    "id": 5579,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: Make a Roll and Back to a Folder in the folder menu",
+    "detail": "The folder menu offers Make a Roll on a plain folder and Back to a Folder on a roll, as the app's: the roll's marker, named after the folder, written or taken away off the interface thread, the column reading the folder again; a refusal says its cause (folder_roll). Checks: a flow making the folder a roll then a folder again, the menu's line before and after and the marker gone at the end; the folder menu's flows follow its new line."
   }
 ]

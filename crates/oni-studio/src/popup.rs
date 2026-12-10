@@ -24,6 +24,8 @@ pub(crate) enum Act {
     Open(String),
     RevealFolder(String),
     Unlist(String),
+    /// The folder made a roll, or a folder again.
+    Roll(String, bool),
     Rename(String),
     NewFolder(String),
     Preset(usize),
@@ -137,6 +139,8 @@ impl Studio {
     pub fn folder_menu(&mut self, path: String, at: Point<Pixels>, cx: &mut Context<Self>) {
         let reveal = platform::reveal(Platform::THIS);
         let mut lines = vec![(tr("Open").into(), Act::Open(path.clone())), (tr("Rename…").into(), Act::Rename(path.clone()))];
+        let roll = oni_library::folders::roll(&path).is_some();
+        lines.push((tr(if roll { "Back to a Folder" } else { "Make a Roll" }).into(), Act::Roll(path.clone(), !roll)));
         lines.push((tr("New Folder Inside").into(), Act::NewFolder(path.clone())));
         lines.push((reveal.into(), Act::RevealFolder(path.clone())));
         if self.listed(&path) {
@@ -184,6 +188,7 @@ impl Studio {
             Act::Open(folder) => self.open_folder(Path::new(&folder), cx),
             Act::RevealFolder(folder) => oni_engine::system::reveal(Path::new(&folder)),
             Act::Unlist(folder) => self.unlist(&folder, cx),
+            Act::Roll(folder, make) => self.make_roll(folder, make, cx),
             Act::Rename(folder) => self.rename_folder(folder, window, cx),
             Act::NewFolder(folder) => self.new_folder(folder, window, cx),
             Act::Preset(i) => self.pick_preset(i, cx),

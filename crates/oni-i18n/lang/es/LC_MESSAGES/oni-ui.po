@@ -3293,6 +3293,22 @@ msgstr "No se pudo crear la carpeta dentro de «{folder}»: {cause}."
 msgid "The folder was not renamed, as the open photo's settings could not be saved: {error}"
 msgstr "No se ha renombrado la carpeta porque no se pudieron guardar los ajustes de la foto abierta: {error}"
 
+#: crates/oni-studio/src/folder_roll.rs
+msgid "Make a Roll"
+msgstr "Convertir en rollo"
+
+#: crates/oni-studio/src/folder_roll.rs
+msgid "Back to a Folder"
+msgstr "Volver a carpeta"
+
+#: crates/oni-studio/src/folder_roll.rs
+msgid "The folder could not be made a roll: {cause}."
+msgstr "La carpeta no se pudo convertir en rollo: {cause}."
+
+#: crates/oni-studio/src/folder_roll.rs
+msgid "The roll could not be made a folder again: {cause}."
+msgstr "El rollo no se pudo volver a convertir en carpeta: {cause}."
+
 #: crates/oni-studio/src/gallery.rs
 msgid "To edit this photograph, prepare the roll first"
 msgstr "Para editar esta fotografía, prepara primero el rollo"

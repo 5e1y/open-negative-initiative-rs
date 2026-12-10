@@ -3293,6 +3293,22 @@ msgstr "Le dossier n’a pas pu être créé dans « {folder} » : {cause}."
 msgid "The folder was not renamed, as the open photo's settings could not be saved: {error}"
 msgstr "Le dossier n’a pas été renommé, car les réglages de la photo ouverte n’ont pas pu être enregistrés : {error}"
 
+#: crates/oni-studio/src/folder_roll.rs
+msgid "Make a Roll"
+msgstr "Convertir en pellicule"
+
+#: crates/oni-studio/src/folder_roll.rs
+msgid "Back to a Folder"
+msgstr "Reconvertir en dossier"
+
+#: crates/oni-studio/src/folder_roll.rs
+msgid "The folder could not be made a roll: {cause}."
+msgstr "Le dossier n’a pas pu devenir une pellicule : {cause}."
+
+#: crates/oni-studio/src/folder_roll.rs
+msgid "The roll could not be made a folder again: {cause}."
+msgstr "La pellicule n’a pas pu redevenir un dossier : {cause}."
+
 #: crates/oni-studio/src/gallery.rs
 msgid "To edit this photograph, prepare the roll first"
 msgstr "Pour modifier cette photo, préparez d'abord la pellicule"

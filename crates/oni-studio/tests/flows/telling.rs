@@ -50,12 +50,12 @@ fn a_new_folder_inside_a_folder_that_cannot_be_written_to_is_said() {
     common::roll(&root, &["A.tif"]);
     let scans = root.scans();
     std::fs::set_permissions(&scans, std::fs::Permissions::from_mode(0o555)).unwrap();
-    common::run(&root, &["wait 2000", "context folder Scans", "context pick 2", "wait 1200", "state refused"], &[]);
+    common::run(&root, &["wait 2000", "context folder Scans", "context pick 3", "wait 1200", "state refused"], &[]);
     std::fs::set_permissions(&scans, std::fs::Permissions::from_mode(0o755)).unwrap();
 
     assert_eq!(notice(&root, "refused"), "The folder could not be made inside “Scans”: it cannot be written to.");
     assert!(!scans.join("New Folder").exists(), "nothing is made");
-    common::run(&root, &["wait 2000", "context folder Scans", "context pick 2", "wait 1200", "keys escape", "wait 400", "state made"], &[]);
+    common::run(&root, &["wait 2000", "context folder Scans", "context pick 3", "wait 1200", "keys escape", "wait 400", "state made"], &[]);
     assert!(scans.join("New Folder").is_dir(), "twin: the folder writable, it is made");
 }
 
