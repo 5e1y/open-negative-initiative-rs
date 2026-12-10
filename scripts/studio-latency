@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# The GPUI editor's slider latency on a roll folder (`scripts/studio-latency <folder> [W H]`): the window sized to the
+# screen (1728 × 1117 points by default), the first photo opened, Sharpening and Exposure swept at 120 Hz, then for each
+# sweep the time from a step to its render landed and to the frame that paints it, and the interface's own cost a frame.
+# Its support and caches stay under the temporary folder between runs, so a second run reads its thumbnails warm.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+cargo build -q --profile app -p oni-studio
+run="${TMPDIR:-/tmp}/oni-studio-latency"
+mkdir -p "$run/support" "$run/caches"
+records="$run/records.jsonl"
+rm -f "$records"
+steps="size ${2:-1728} ${3:-1117}; wait 2000; select 0; edit; until shown 15000; wait 3000; tab details; wait 1500"
+steps="$steps; sweep sharpen.amount 0 2 240; wait 1000; tab colour; wait 1500"
+steps="$steps; sweep lighting.exposure -2 2 240; wait 800; sweep lighting.exposure 2 -2 240; wait 1000; quit"
+ONI_STUDIO_RECORDS="$records" ONI_SUPPORT="$run/support" ONI_CACHES="$run/caches" ONI_BACKGROUND=1 ONI_STUDIO_STEPS="$steps" \
+    target/app/oni-studio "$1" 2>&1 >/dev/null | grep -E '^sweep' || true
+python3 - "$records" <<'PY'
+import json, sys
+recs = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+of = lambda k: [r for r in recs if r["kind"] == k]
+def pct(xs, q):
+    xs = sorted(xs)
+    return xs[min(len(xs) - 1, round(q / 100 * (len(xs) - 1)))] if xs else float("nan")
+ticks, values, landed, frames = of("tick"), of("value"), of("landed"), of("frame")
+sweeps = []
+for t in ticks:
+    if t["seq"] == 0:
+        sweeps.append([])
+    sweeps[-1].append(t)
+for n, sw in enumerate(sweeps):
+    a, b = sw[0]["t"], sw[-1]["t"]
+    to_land, to_frame = [], []
+    for i, tick in enumerate(sw):
+        until = sw[i + 1]["t"] if i + 1 < len(sw) else tick["t"] + 8_333_333
+        v = next((x for x in values if tick["t"] <= x["t"] < until), None)
+        if v is None:
+            continue
+        l = next((x for x in landed if x["t"] >= v["t"] and x["seq"] >= v["seq"]), None)
+        f = next((x for x in frames if x["t"] >= v["t"] and x["seq"] >= v["seq"]), None)
+        to_land += [(l["t"] - tick["t"]) / 1e6] if l else []
+        to_frame += [(f["t"] - tick["t"]) / 1e6] if f else []
+    shown = sorted({x["t"] for x in frames if a <= x["t"] <= b})
+    gaps = [(y - x) / 1e6 for x, y in zip(shown, shown[1:])]
+    print(f"sweep {n}: step to render landed p50 {pct(to_land, 50):.1f} p95 {pct(to_land, 95):.1f} ms, to its frame p50 {pct(to_frame, 50):.1f} "
+          f"p95 {pct(to_frame, 95):.1f} max {max(to_frame, default=0):.1f} ms; {len(shown)} frames, {pct(gaps, 50):.1f} ms apart (p95 {pct(gaps, 95):.1f})")
+builds = [r["t"] for r in of("build")]
+cost = []
+for f in frames:
+    before = [t for t in builds if t <= f["t"]]
+    if before and f["t"] - before[-1] < 50_000_000:
+        cost.append((f["t"] - before[-1]) / 1e6)
+print(f"interface, window built to canvas painted: p50 {pct(cost, 50):.2f} p95 {pct(cost, 95):.2f} max {max(cost, default=0):.2f} ms over {len(cost)} frames")
+PY

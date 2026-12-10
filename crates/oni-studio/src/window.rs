@@ -34,6 +34,7 @@ fn unsync_layer(window: &Window) {
 
 impl Render for Studio {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        crate::records::rec("build", 0);
         self.lay_menus(cx);
         self.lay_columns(window, cx);
         self.lay_export(window, cx);

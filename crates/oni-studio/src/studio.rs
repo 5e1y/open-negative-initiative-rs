@@ -166,8 +166,12 @@ impl Studio {
     }
 
     pub fn command(&mut self, c: Command, cx: &mut Context<Self>) {
+        // A medal moves only through the history: a slider's step leaves it, and the sidecar unread.
+        let history = matches!(c, Command::Undo | Command::Redo);
         let applied = self.store.apply(c);
-        self.medal_reread();
+        if history {
+            self.medal_reread();
+        }
         if !applied.changed.is_empty() {
             self.offer();
             self.write_at_rest(cx);

@@ -48,6 +48,8 @@ pub struct Job {
 /// A render landed: where it lies on the canvas, in drawable pixels, the buffer holding it, and the shown image's size
 /// in full-resolution pixels, which the viewport reasons on.
 pub struct Landed {
+    /// The offer it renders, counted from one.
+    pub seq: u64,
     pub buffer: Buffer,
     pub placed: (f64, f64, f64, f64),
     pub full: (f64, f64),
@@ -146,6 +148,7 @@ impl Renderer {
             *s += 1;
             *s
         };
+        crate::records::rec("value", seq);
         *self.slot.job.lock().expect("slot") = Some((seq, job));
         self.slot.ready.notify_one();
     }
@@ -237,10 +240,10 @@ impl Gpu {
         let levels = if job.levels { self.engine.lock()?.inputs(&negative, &job.settings, false, [true, false]).and_then(|i| i.levels) } else { None };
         let loupe = self.loupe(&negative, whole.as_ref(), job, seq)?;
         let (w, h) = (f64::from(e.w), f64::from(e.h));
-        let Some(p) = placed else { return Ok((Landed { buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan: negative.full(), histogram, before, levels, loupe }, false)) };
+        let Some(p) = placed else { return Ok((Landed { seq, buffer, placed: (0.0, 0.0, w, h), full: (w, h), scan: negative.full(), histogram, before, levels, loupe }, false)) };
         let ratio = f64::from(negative.size().0) / negative.full_width;
         let short = whole.is_none() && viewport::enlarged(job.viewport.effective_scale(p.full, size), ratio, p.at_full_resolution);
-        Ok((Landed { buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan: negative.full(), histogram, before, levels, loupe }, short))
+        Ok((Landed { seq, buffer, placed: (p.x, p.y, p.width, p.height), full: p.full, scan: negative.full(), histogram, before, levels, loupe }, short))
     }
 
     /// Compare's before on the after's view, encoded beside it; none drops the one the engine keeps.
@@ -346,6 +349,7 @@ pub struct CanvasView {
 impl CanvasView {
     pub fn landed(&mut self, mut l: Landed, cx: &mut Context<Self>) -> Option<oni_measure::histogram::Histogram> {
         let counted = l.histogram.take();
+        crate::records::rec("landed", l.seq);
         self.shown = Some(l);
         self.landings.push(std::time::Instant::now());
         cx.notify();
@@ -356,6 +360,7 @@ impl CanvasView {
 impl Render for CanvasView {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
         let shown = self.shown.as_ref().map(|l| (l.buffer.clone(), l.placed, l.before.clone()));
+        let seq = self.shown.as_ref().map(|l| l.seq);
         let split = self.split;
         let laid = self.size.clone();
         let resized = self.resized.clone();
@@ -372,6 +377,7 @@ impl Render for CanvasView {
                 },
                 move |bounds, (), window, _cx| {
                     let Some((buffer, (x, y, w, h), before)) = shown else { return };
+                    crate::records::rec("frame", seq.unwrap_or_default());
                     let s = f64::from(window.scale_factor());
                     // The photo lies on the screen's own pixels, finer than the points every other length keeps to.
                     let at = point(bounds.origin.x + gpui::px((x / s) as f32), bounds.origin.y + gpui::px((y / s) as f32));

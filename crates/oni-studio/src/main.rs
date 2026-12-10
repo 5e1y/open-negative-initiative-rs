@@ -123,6 +123,7 @@ mod details_band;
 mod dial;
 mod levels_block;
 mod rail;
+mod records;
 mod value_face;
 mod channel_tabs;
 mod library_column;

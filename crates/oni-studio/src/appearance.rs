@@ -5,6 +5,7 @@ use crate::studio::Studio;
 use gpui::{Context, Window, WindowAppearance};
 use oni_engine::appearance::{self as frame, Appearance};
 use oni_engine::preferences::{self as keys, Preferences};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 static CHOSEN: AtomicUsize = AtomicUsize::new(1);
@@ -14,8 +15,10 @@ pub fn chosen() -> Appearance {
     Appearance::ALL[CHOSEN.load(Ordering::Relaxed)]
 }
 
+/// The environment is read once: `theme::c` asks for every colour of every frame.
 fn pinned() -> Option<bool> {
-    std::env::var("ONI_APPEARANCE").ok().map(|v| v == "light").or(chosen().pinned())
+    static ASKED: OnceLock<Option<bool>> = OnceLock::new();
+    ASKED.get_or_init(|| std::env::var("ONI_APPEARANCE").ok().map(|v| v == "light")).or(chosen().pinned())
 }
 
 /// Whether the interface is light now.

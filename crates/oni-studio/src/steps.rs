@@ -300,6 +300,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = rx.await;
             }
             Step::Quit => {
+                crate::records::flush();
                 cx.update(|cx| cx.quit());
                 return;
             }
@@ -315,6 +316,7 @@ async fn sweep(studio: &WeakEntity<Studio>, canvas: &Entity<CanvasView>, (id, fr
     let (started, mut last) = (Instant::now(), Instant::now());
     for i in 0..=notches {
         let v = from + (to - from) * i as f32 / notches.max(1) as f32;
+        crate::records::rec("tick", u64::from(i));
         let _ = studio.update(cx, |s, cx| s.set(id, v, cx));
         last = Instant::now();
         cx.background_executor().timer(Duration::from_micros(8_333)).await;

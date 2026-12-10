@@ -18015,5 +18015,12 @@
     "status": "done",
     "title": "Studio: a row of tabs shares its room, the export's subtitle and suffix at a label's size",
     "detail": "A tab's words lie 4 pt from its pill's ends at least, the row's room shared out among its tabs, so Colour space's five fit the export's column as the app's do. The export sheet's subtitle and the name's extension are set at a label's size."
+  },
+  {
+    "id": 5500,
+    "type": "perf",
+    "status": "done",
+    "title": "Studio: the histogram traced off the interface thread, a slider's step reads no sidecar, latency recorded",
+    "detail": "Profiled on a 120 Hz sweep at the screen's size (1728 × 1117 pt): the interface thread spent about 3 ms a histogram count tracing the plot, kept every replaced plot in GPUI's atlas (about 0.8 MB each, 30 a second while a slider moved), read the open photo's sidecar from disk at every step to refresh its medal, and read ONI_APPEARANCE from the environment for every colour. The plot is now traced on a background thread, one trace at most, the one shown kept until the next lands and then let go of in the atlas; the medal is read again only on Undo and Redo, the history being the only command that moves it; the environment is read once. ONI_STUDIO_RECORDS names a file the studio writes each step, render offered, render landed, canvas painted and window built into, which scripts/studio-latency reads: step to its frame p50 11.5 ms, p95 15.6 to 16.5 ms (19.5 before), the interface's own cost a frame p50 1.6 ms, p95 2.1 ms (6.2 before), on a loaded machine. At rest with warm caches the studio builds one frame in 10 s."
   }
 ]
