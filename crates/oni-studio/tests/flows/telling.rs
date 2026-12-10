@@ -1,5 +1,5 @@
 //! What the studio says when the disk or a name refuses a gesture: a path not found, a name holding a slash, a folder
-//! that cannot be written to; the name said as it is, without the marks that keep it out of the log.
+//! that cannot be written to, a read-only photo; the name said as it is, unmarked; Escape closing what it says.
 
 use crate::common::{self, Root};
 use std::os::unix::fs::PermissionsExt;
@@ -78,4 +78,18 @@ fn paste_to_roll_on_a_read_only_photo_says_why_and_a_paste_laid_counts_its_photo
     assert_eq!(notice(&root, "refused"), "Nothing was changed: the open photo is read-only.", "the refusal says why");
     assert!(notice(&root, "pasted").starts_with("Settings pasted on"), "twin: a photo taking edits lays it and counts: {}", notice(&root, "pasted"));
     assert_eq!(common::kept(&frames[1], "lighting.exposure"), 0.5, "B takes the paste laid from A");
+}
+
+#[test]
+fn escape_closes_a_notice_before_the_view_under_it() {
+    let root = Root::new("notice-escape");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let steps = ["wait 2000", "select 0", "edit", "until shown 4000", "set lighting.exposure 0.5", "wait 300", "copy", "menu PasteToRoll", "wait 1500"];
+    let steps: Vec<&str> = steps.into_iter().chain(["state said", "keys escape", "wait 300", "state closed", "keys escape", "wait 500", "state left"]).collect();
+    common::run(&root, &steps, &[]);
+
+    assert!(notice(&root, "said").starts_with("Settings pasted on"), "the paste says what it did: {}", notice(&root, "said"));
+    let closed = root.state("closed");
+    assert!(closed["notice"].is_null() && closed["editing"] == true, "Escape closes the notice, the editor kept: {closed}");
+    assert_eq!(root.state("left")["editing"], false, "twin: with no notice, Escape leaves the editor");
 }

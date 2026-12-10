@@ -18176,5 +18176,19 @@
     "status": "done",
     "title": "Studio flows: a notched slider's keys, the stock picked in Prepare",
     "detail": "Ported from the Slint window checks notched_sliders and prepare_named_roll: on a digital photo, + and − move the shooting exposure one notch each and a number typed lands on the nearest notch, never between; a roll its photos name takes the stock picked on each photo and marks no folder, its twin a folder of photos naming none marked a roll on that stock."
+  },
+  {
+    "id": 5523,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: Escape closes a notice before the view under it",
+    "detail": "A notice in the studio stood over the window until another replaced it, and Escape went past it to the view below, leaving the editor while the notice stayed. As the Slint app's sheet does, a notice now takes Escape first: it closes, the editor kept, and a second Escape leaves the editor."
+  },
+  {
+    "id": 5524,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: Select All under the medal filter, Escape on a notice",
+    "detail": "Ported from the Slint window checks sidebar_filter and sheet_escape: under the rating filter Select All picks only the photos it shows, which the export takes alone, its twin every photo picked unfiltered; Escape closes a notice in the editor, which stays open, its twin a second Escape leaving it."
   }
 ]

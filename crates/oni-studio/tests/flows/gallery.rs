@@ -1,4 +1,4 @@
-//! The gallery's flows: a medal laid from the selection or a tile's own keys, the filter, the tile size kept,
+//! The gallery's flows: a medal laid from the selection or a tile's own keys, the filter and Select All under it, the tile size kept,
 //! a roll prepared as a digital one, and a file that cannot be decoded said on a card rather than a crash.
 
 use crate::common::{self, Root, number};
@@ -89,4 +89,21 @@ fn the_gallery_s_tile_size_outlasts_the_session() {
     let columns = |n: &str| number(&root.state(n)["columns"]);
     assert!(columns("smaller") > columns("first"), "twin: a zoom out lays more columns");
     assert_eq!(columns("relaunched"), columns("smaller"), "the next launch opens on the columns left");
+}
+
+#[test]
+fn select_all_under_the_medal_filter_picks_what_it_shows_and_export_takes_them() {
+    let root = Root::new("filter-select-all");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let out = root.scans().parent().unwrap().join("B.jpg");
+    let export = format!("export {}", out.display());
+    let steps = ["wait 2000", "keys cmd-a", "wait 300", "state all", "select 1", "medal 3", "wait 500", "filter", "wait 500", "keys cmd-a", "wait 300"];
+    let steps: Vec<&str> = steps.into_iter().chain(["state filtered", &export, "wait 300", "until exported 30000"]).collect();
+    common::run(&root, &steps, &[]);
+
+    assert_eq!(root.state("all")["selected"], serde_json::json!([0, 1, 2]), "twin: unfiltered, Select All picks every photo");
+    assert_eq!(root.state("filtered")["selected"], serde_json::json!([1]), "filtered, it picks the medalled photo alone");
+    assert!(out.exists(), "the export writes the photo picked");
+    let written: Vec<_> = std::fs::read_dir(out.parent().unwrap()).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "jpg")).collect();
+    assert_eq!(written.len(), 1, "and no other");
 }

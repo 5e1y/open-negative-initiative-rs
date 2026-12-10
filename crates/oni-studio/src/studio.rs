@@ -331,6 +331,11 @@ impl Studio {
             // The sheet holds the keys while it is open, Escape closing it.
             (key, false, _, _) if self.sheet_up() => drop((key == "escape").then(|| self.close_sheets(cx))),
             (key, false, _, _) if self.wrapped.shown || self.welcome.is_some() => self.overlay_key(key, cx),
+            // A notice takes Escape before the view under it, as a sheet does.
+            ("escape", false, _, _) if self.notice.is_some() => {
+                self.notice = None;
+                cx.notify();
+            }
             ("left", false, _, true) => self.walk(-1, cx),
             ("right", false, _, true) => self.walk(1, cx),
             ("escape", false, _, true) => {
