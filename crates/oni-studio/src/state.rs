@@ -95,6 +95,7 @@ impl Studio {
         state["geometry"] = json!(self.settings().geometry);
         state["corrections"] = json!(self.settings().corrections.len());
         state["invite"] = json!(self.invite_shown());
+        state["stocks"] = json!({"chosen": self.prepare.stock, "open": self.listing, "first": self.stock_search.as_ref().and_then(|s| s.first.get())});
         state["panel"] = json!(oni_params::all().iter().filter(|p| (p.shown)(self.settings(), self.prefs)).map(|p| p.id).collect::<Vec<_>>());
         state["folder"] = json!(self.paths.get(self.index).map(|p| oni_library::paths::parent(p)));
         if let Ok(text) = serde_json::to_string_pretty(&state) {

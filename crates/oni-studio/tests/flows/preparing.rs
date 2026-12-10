@@ -1,5 +1,5 @@
-//! A roll of negatives refused by the editor until prepared, its window laid, its base skipped, its stock landed on
-//! the roll its photos or its folder name; a slide opened unprepared, then laid on one window, its gains at rest, on ONI Flat.
+//! A roll of negatives refused by the editor until prepared, its window laid, its base skipped, its stock typed and
+//! landed on the roll its photos or its folder name; a slide opened unprepared, then laid on one window, on ONI Flat.
 
 use crate::common::{self, Root, number};
 
@@ -231,4 +231,28 @@ fn the_stock_picked_in_prepare_lands_on_the_photos_a_roll_they_name_and_on_a_fol
     let (films, folder, _) = prepared("prepare-folder-roll", false);
     assert_eq!(folder.and_then(|f| f.stock).as_deref(), Some(STOCK), "twin: a folder of photos naming none is marked a roll on the stock");
     assert!(films.iter().all(Option::is_none), "and its photos name no roll of their own: {films:?}");
+}
+
+#[test]
+fn the_stock_list_types_as_a_combobox_return_picks_the_first_left_and_escape_changes_nothing() {
+    let root = Root::new("stock-combobox");
+    let frames: Vec<_> = ["A.tif"].iter().map(|n| root.scans().join(n)).collect();
+    oni_fixtures::tiff::graded_tiff(&frames[0], 96, 64, 0.8);
+    let strokes = |words: &str| words.chars().map(|c| if c == ' ' { "stroke space".to_string() } else { format!("stroke {c}") }).collect::<Vec<_>>();
+    let mut steps: Vec<String> = ["wait 2000", "click prepare-stock 0.5 0.5", "wait 300"].map(String::from).into();
+    steps.extend(strokes("portra 4"));
+    steps.extend(["wait 300", "state typed", "stroke enter", "wait 300", "state picked", "click prepare-stock 0.5 0.5", "wait 300"].map(String::from));
+    steps.extend(strokes("gold"));
+    steps.extend(["wait 300", "state gold", "stroke escape", "wait 300", "state escaped"].map(String::from));
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    let typed = root.state("typed")["stocks"].clone();
+    let first = typed["first"].as_str().unwrap_or_default().to_string();
+    assert!(typed["open"].is_string() && first.starts_with("kodak-portra4"), "the words leave Portra 400 first: {typed}");
+    let picked = root.state("picked")["stocks"].clone();
+    assert!(picked["chosen"] == first.as_str() && picked["open"].is_null(), "Return picks it and closes the list: {picked}");
+    let gold = root.state("gold")["stocks"]["first"].as_str().unwrap_or_default().to_string();
+    assert!(gold.contains("gold"), "twin: other words leave another stock first: {gold}");
+    let escaped = root.state("escaped")["stocks"].clone();
+    assert!(escaped["chosen"] == first.as_str() && escaped["open"].is_null(), "twin: Escape closes the list, nothing changed: {escaped}");
 }

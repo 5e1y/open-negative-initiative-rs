@@ -18190,5 +18190,19 @@
     "status": "done",
     "title": "Studio flows: Select All under the medal filter, Escape on a notice",
     "detail": "Ported from the Slint window checks sidebar_filter and sheet_escape: under the rating filter Select All picks only the photos it shows, which the export takes alone, its twin every photo picked unfiltered; Escape closes a notice in the editor, which stays open, its twin a second Escape leaving it."
+  },
+  {
+    "id": 5525,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the stocks' list types as a combobox",
+    "detail": "The stock lists of Prepare and of the roll's card were bare lists to scroll. As in the Slint app, opening one now lays a field above it that takes the keys: its words, each sought in a stock's brand and name, keep the stocks holding them all, a brand kept while it holds one; Return picks the first stock left and closes the list, Escape closes it with nothing changed, a press on a row picks that stock and closes it too (`stock_search`)."
+  },
+  {
+    "id": 5526,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: the stock combobox, ⌘Z in a field",
+    "detail": "Ported from the Slint window checks stock_field and field_undo: words typed leave Portra 400 first and Return picks it, other words another stock, Escape changing nothing; ⌘Z typed in a folder's name field takes its typing back and leaves the photos' history, its twin ⌘Z outside a field taking a medal back."
   }
 ]

@@ -280,10 +280,8 @@ impl Studio {
         let name = name.child(kind.as_ref().map(crate::preparing::named).unwrap_or_default());
         let said = div().text_size(px(theme::CAPTION_SIZE)).line_height(px(theme::CAPTION_LINE)).text_color(c(theme::TEXT_TERTIARY)).truncate().child(said);
         let change = ds::mini("info-stock-change", None, Some(tr("Change").into()), true).h(px(32.0)).px(px(theme::SPACE_MD)).text_size(px(theme::LABEL_SIZE));
-        let change = change.on_click(cx.listener(|this, _e, _w, cx| {
-            this.listing = if this.listing == Some(ROLL_STOCKS) { None } else { Some(ROLL_STOCKS) };
-            cx.notify();
-        }));
+        let pick: crate::preparing::Pick = |this, id, cx| this.info_committed(Writes::Stock, id, cx);
+        let change = change.on_click(cx.listener(move |this, _e, w, cx| this.toggle_stocks(ROLL_STOCKS, pick, w, cx)));
         let words = div().flex_1().min_w_0().flex().flex_col().child(name).child(said);
         let card = div().flex().items_center().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_SM)).rounded(theme::radius_card()).border_1().border_color(c(theme::SEPARATOR));
         let listed = (self.listing == Some(ROLL_STOCKS)).then(|| {

@@ -93,3 +93,18 @@ fn escape_closes_a_notice_before_the_view_under_it() {
     assert!(closed["notice"].is_null() && closed["editing"] == true, "Escape closes the notice, the editor kept: {closed}");
     assert_eq!(root.state("left")["editing"], false, "twin: with no notice, Escape leaves the editor");
 }
+
+#[test]
+fn command_z_in_a_field_steps_its_typing_never_the_photos_history() {
+    let root = Root::new("field-undo");
+    common::roll(&root, &["A.tif"]);
+    let mut steps: Vec<String> = ["wait 2000", "select 0", "medal 1", "wait 500", "context folder Scans", "context pick 1"].map(String::from).into();
+    steps.extend(typed("Juin"));
+    steps.extend(["stroke cmd-z", "wait 300", "stroke enter", "wait 1200", "state typed", "keys cmd-z", "wait 800", "state undone"].map(String::from));
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    let parent = root.scans().parent().unwrap().to_path_buf();
+    assert!(!parent.join("Juin").exists() && root.scans().exists(), "⌘Z in the field took its typing back: {}", root.said());
+    assert_eq!(root.state("typed")["medals"]["A.tif"], "Gold", "and left the photos' history alone");
+    assert_ne!(root.state("undone")["medals"]["A.tif"], "Gold", "twin: outside a field, ⌘Z takes the medal back");
+}

@@ -53,6 +53,7 @@ pub struct Studio {
     pub levels: crate::levels_block::LevelsState,
     /// The choice whose list is open.
     pub listing: Option<&'static str>,
+    pub stock_search: Option<crate::stock_search::StockSearch>,
     /// The automation reading the photo, its key shown busy.
     pub reading: Option<&'static str>,
     pub notice: Option<String>,

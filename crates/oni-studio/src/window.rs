@@ -283,6 +283,7 @@ pub fn run() {
                     drag: None,
                     dial: None,
                     listing: None,
+                    stock_search: None,
                     reading: None,
                     notice: None,
                     unprepared: unprepared.clone(),
