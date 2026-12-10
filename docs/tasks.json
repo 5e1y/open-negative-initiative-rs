@@ -18071,5 +18071,19 @@
     "status": "done",
     "title": "Studio flows: an export beside its originals, a roll paste exported at once and undone in one step, the gold filter's export, a redo after a project deleted",
     "detail": "Ported from the Slint window checks sheets, export_after_writes, paste_roll_large, sidebar_filter and project_steps: an export of two TIFFs into their own folder leaves both originals byte for byte and writes beside them under a number; a paste on the roll exported on the next photo at once writes the pasted look, a stop brighter than once one ⌘Z has taken the paste off the whole roll, the first photo keeping its own move; the gold filter then ⌘A picks the two gold photos and the export writes those alone; a project made, undone, redone and deleted stays deleted on ⇧⌘Z, in the window and in its file. Each carries its twin. The export flows have their own file (`tests/flows/exporting.rs`)."
+  },
+  {
+    "id": 5508,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a slider's − and + keys step three units of its readout's last digit",
+    "detail": "The keys stepped three hundredths of the slider's travel, 0.24 of a stop on Exposure, where the Slint app steps three units of the readout's last shown digit, 0.03 of a stop, a notched slider one notch. `nudge` now takes the slider's own `shown_steps`, which the value editor already steps by. Ported from the Slint window check slider_keys: + moves three hundredths of a stop, a second press as much again, one ⌘Z takes back one press, − moves the same way back."
+  },
+  {
+    "id": 5509,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flows: a Swift roll opened and left, Lighting's Auto key, a correction through a mirror, the trash on the open photo",
+    "detail": "Ported from the Slint window checks upgrade, auto_lighting, dedust_grid, dedust_turn and frame_owner: three format-19 sidecars of the corpus opened and left say the same settings, label and import date, a move on the photo being an edit the comparison sees; Lighting's Auto lays the frame's reading over a White point moved by hand, Exposure kept, one ⌘Z taking it back; two strokes laid, the photo mirrored, the first taken off, the second stays on the scan point it was laid on; the trash pressed on the open photo hands the editor to the next, the original left in place. Each carries its twin. The editor's hands have their own file (`tests/flows/sliders.rs`)."
   }
 ]

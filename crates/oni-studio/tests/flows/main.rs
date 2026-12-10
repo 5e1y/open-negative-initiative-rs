@@ -19,4 +19,5 @@ mod preparing;
 mod projects;
 mod quitting;
 mod selection;
+mod sliders;
 mod tools;

@@ -1,5 +1,6 @@
 //! What the studio does to the person's files it did not write: an older sidecar migrates on its own and keeps its
-//! roll, a newer one opens read-only and is never rewritten, and a sidecar whose original is gone stays as it is.
+//! roll, a Swift roll opened and left keeps what each file says, a newer one is never rewritten, and a sidecar whose
+//! original is gone stays as it is.
 
 use crate::common::{self, Root};
 
@@ -79,4 +80,33 @@ fn a_newer_sidecar_is_neither_trashed_nor_pasted_over() {
     assert!(state["notice"].is_string(), "the refusal is said: {}", state["notice"]);
     assert_eq!(std::fs::read(&newer).unwrap(), before, "its sidecar left to the byte\n{}", root.said());
     assert!((common::kept(&frames[2], "lighting.exposure") - 0.6).abs() < 1e-6, "twin: the paste reached the roll's other photo");
+}
+
+/// What a sidecar's bytes say, of whatever format: its settings, its label and its import date.
+fn said(bytes: &[u8]) -> Option<(oni_settings::PipelineSettings, oni_settings::Medal, Option<oni_settings::Date>)> {
+    let (c, _) = oni_settings::migrate::reading(bytes, &oni_settings::migrate::Facts::bare(false), true).ok()?;
+    Some((c.document.settings, c.document.label, c.document.imported_at))
+}
+
+#[test]
+fn a_swift_roll_opened_and_left_moves_no_setting_label_or_date() {
+    let root = Root::new("upgrade");
+    let corpus = concat!(env!("CARGO_MANIFEST_DIR"), "/../oni-settings/tests/corpus/19-plain");
+    let sources = ["047-DSC_6438.NEF.json", "048-DSC_6439.NEF.json", "053-DSC_6444.NEF.json"];
+    let sidecars: Vec<_> = ["A", "B", "C"].iter().zip(sources).map(|(n, s)| {
+        let photo = root.scans().join(format!("{n}.tif"));
+        oni_fixtures::tiff::graded_tiff(&photo, 96, 64, 1.0);
+        let sidecar = root.scans().join(format!("{n}.tif.json"));
+        std::fs::copy(format!("{corpus}/{s}"), &sidecar).unwrap();
+        sidecar
+    }).collect();
+    let before: Vec<Vec<u8>> = sidecars.iter().map(|f| std::fs::read(f).unwrap()).collect();
+    assert!(before.iter().all(|b| said(b).is_some()), "twin: the corpus reads");
+    common::run(&root, &["wait 1500", "edit", "until shown 20000", "wait 800", "back", "wait 1500"], &[]);
+
+    for (file, was) in sidecars.iter().zip(&before) {
+        assert!(said(was) == said(&std::fs::read(file).unwrap()), "{}: the settings, the label or the import date moved on a mere opening", file.display());
+    }
+    common::run(&root, &["wait 1500", "edit", "until shown 20000", "set lighting.exposure 0.8", "wait 800", "back", "wait 1500"], &[]);
+    assert!(said(&before[0]) != said(&std::fs::read(&sidecars[0]).unwrap()), "twin: a move on the photo is an edit the comparison sees");
 }

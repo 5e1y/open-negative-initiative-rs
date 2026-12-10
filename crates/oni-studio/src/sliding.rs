@@ -66,15 +66,11 @@ impl Studio {
         cx.notify();
     }
 
-    /// `−` and `+`: a notch on a notched slider, three steps on the others.
+    /// `−` and `+`: a notch on a notched slider, three units of the readout's last digit on the others.
     pub fn nudge(&mut self, id: &str, up: bool, cx: &mut Context<Self>) {
         let Some(k) = Self::slider_of(id) else { return };
         let s = self.settings();
-        let steps = if k.levels(s).is_some() { 1 } else { 3 };
-        let mut v = k.knob.get(s);
-        for _ in 0..steps {
-            v = k.stepped(s, v, up);
-        }
+        let v = k.shown_steps(s, k.knob.get(s), if up { 3 } else { -3 });
         self.set(id, v, cx);
     }
 
