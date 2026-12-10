@@ -276,7 +276,7 @@ impl Studio {
     /// A section of the column: its head folds it, its "?" tells what it is for.
     pub(crate) fn info_section(&self, name: &'static str, key: &'static str, body: AnyElement, cx: &Context<Self>) -> AnyElement {
         let open = !self.block_folded(key);
-        let help = crate::helps::note(name).map(|n| ds::help_mark(format!("help-{key}"), n.into()));
+        let help = crate::helps::mark(format!("help-{key}"), name, Some("archive"));
         let head = ds::section_head(key, tr(name), Some(open)).children(help).on_click(cx.listener(move |this, _e, _w, cx| this.fold(key, cx)));
         let section = div().flex().flex_col().p(px(theme::SPACE_MD)).border_t_1().border_color(c(theme::SEPARATOR)).child(head);
         section.when(open, |d| d.child(div().pt(px(theme::SPACE_SM)).child(body))).into_any_element()

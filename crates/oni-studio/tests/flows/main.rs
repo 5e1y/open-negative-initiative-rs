@@ -12,6 +12,7 @@ mod editing;
 mod exporting;
 mod files;
 mod gallery;
+mod help;
 mod history;
 mod kit;
 mod library;

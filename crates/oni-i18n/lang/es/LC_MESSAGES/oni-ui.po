@@ -3149,6 +3149,14 @@ msgstr "No se ha renombrado la carpeta porque no se pudieron guardar los ajustes
 msgid "To edit this photograph, prepare the roll first"
 msgstr "Para editar esta fotografía, prepara primero el rollo"
 
+#: crates/oni-studio/src/help_card.rs
+msgid "Learn more"
+msgstr "Más información"
+
+#: crates/oni-studio/src/helps.rs
+msgid "Drag the frame's corners or edges, or move it with the arrow keys ({} and an arrow moves its right or bottom edge, Shift ten times as far). Return or DONE keeps the crop; Escape or Cancel undoes it."
+msgstr "Arrastra las esquinas o los bordes del marco, o muévelo con las flechas ({} y una flecha mueven su borde derecho o inferior, Mayús diez veces más lejos). Retorno u OK conserva el recorte; Esc o Cancelar lo deshace."
+
 #: crates/oni-studio/src/helps.rs
 msgid "Separate Photos writes a file each; Contact Sheet writes one sheet, five photos a row on black, numbered by their place on the roll."
 msgstr "Fotos separadas escribe un archivo por foto; Hoja de contactos escribe una sola hoja, cinco fotos por fila sobre negro, numeradas según su lugar en el rollo."
@@ -3988,10 +3996,6 @@ msgstr[1] "Mover {n} fotos"
 #: crates/oni-studio/src/panel.rs
 msgid "Change default balance"
 msgstr "Predeterminado"
-
-#: crates/oni-studio/src/panel.rs
-msgid "Drag the frame's corners or edges, or move it with the arrow keys ({} and an arrow moves its right or bottom edge, Shift ten times as far). Return or DONE keeps the crop; Escape or Cancel undoes it."
-msgstr "Arrastra las esquinas o los bordes del marco, o muévelo con las flechas ({} y una flecha mueven su borde derecho o inferior, Mayús diez veces más lejos). Retorno u OK conserva el recorte; Esc o Cancelar lo deshace."
 
 #: crates/oni-studio/src/pasting.rs
 msgid "Settings pasted on one photo."

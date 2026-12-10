@@ -146,6 +146,8 @@ mod history;
 #[cfg(target_os = "macos")]
 mod info;
 mod bands;
+mod demos;
+mod help_card;
 mod tree_states;
 mod side_info;
 mod migrating;

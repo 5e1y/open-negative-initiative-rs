@@ -1,11 +1,41 @@
-//! The manual: its pages on the site, asked in the app's language, and what a window showing them keeps or sends
-//! to the person's browser.
+//! The manual: its pages on the site, asked in the app's language, the section each "?" opens, and what a window
+//! showing them keeps or sends to the person's browser.
 
 use oni_i18n::Language;
+use serde::Deserialize;
+use std::sync::OnceLock;
 
 /// The site whose `/manual` pages the window keeps.
 pub const SITE: &str = "https://open-negative-initiative.com";
 const HOST: &str = "open-negative-initiative.com";
+/// The site's table of every "?" (`src/manual-anchors.json`).
+const ANCHORS: &str = include_str!("manual/anchors.json");
+
+#[derive(Deserialize)]
+struct Table<'a> {
+    #[serde(borrow)]
+    marks: Vec<Mark<'a>>,
+}
+
+/// A "?" by the subject its title names in English, and its section.
+#[derive(Deserialize)]
+struct Mark<'a> {
+    subject: &'a str,
+    url: &'a str,
+}
+
+fn marks() -> &'static [Mark<'static>] {
+    static MARKS: OnceLock<Vec<Mark<'static>>> = OnceLock::new();
+    MARKS.get_or_init(|| serde_json::from_str::<Table<'static>>(ANCHORS).map(|t| t.marks).unwrap_or_default())
+}
+
+/// The section the "?" of `subject` opens in the app's language; a subject on two pages opens the one on `page`, and
+/// a subject the table lacks the manual's home.
+pub fn of_mark(subject: &str, page: Option<&str>) -> String {
+    let on = |m: &&Mark| page.is_some_and(|p| m.url.split("/manual/").nth(1).and_then(|r| r.split(['#', '?']).next()) == Some(p));
+    let named = || marks().iter().filter(|m| m.subject == subject);
+    named().find(on).or_else(|| named().next()).map_or_else(home, |m| in_app(&spoken(m.url, oni_i18n::current())))
+}
 
 /// The manual's home in the app's language, as the app's window asks it.
 pub fn home() -> String {

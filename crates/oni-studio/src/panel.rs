@@ -79,11 +79,6 @@ impl Studio {
         root
     }
 
-    /// Crop's note on its title, as the app writes it.
-    const CROP_NOTE: &str = oni_i18n::marked(
-        "Drag the frame's corners or edges, or move it with the arrow keys ({} and an arrow moves its right or bottom edge, \
-         Shift ten times as far). Return or DONE keeps the crop; Escape or Cancel undoes it.");
-
     /// Roll, Colour and Details with the History's key beside them; a canvas tool's title and DONE in their place.
     fn tabs(&self, cx: &Context<Self>) -> impl IntoElement {
         let row = div().flex().items_center().gap(px(theme::SPACE_SM)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).border_b_1().border_color(c(theme::SEPARATOR));
@@ -96,10 +91,7 @@ impl Studio {
             let done = ds::cap(format!("{id}-done"), None, tr("Done"), theme::ACCENT, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_tool(false, cx)));
             let cancel = ds::cap(format!("{id}-cancel"), None, tr("Cancel"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_tool(true, cx)));
             let title = div().flex_1().flex().items_center().gap(px(theme::SPACE_SM)).child(ds::title(tr(self.tab.name())));
-            let note = (self.tab == Tab::Crop).then(|| {
-                let option = oni_engine::platform::keys(oni_engine::platform::Platform::THIS).option;
-                ds::help_mark("crop-help", tr(Self::CROP_NOTE).replacen("{}", option, 1).into())
-            });
+            let note = (self.tab == Tab::Crop).then(|| crate::helps::mark("crop-help", "Crop", Some("crop"))).flatten();
             return row.child(title.children(note)).child(cancel).child(done).child(history);
         }
         let tabs = [Tab::Roll, Tab::Colour, Tab::Details].into_iter().map(|tab| {
@@ -129,7 +121,12 @@ impl Studio {
             this.reset_block(tab, name, cx);
         }));
         let autos = shown.iter().filter(|p| p.slider().is_some()).flat_map(|p| p.automations.iter()).map(|a| self.auto_key(&**a, true, cx));
-        let help = crate::helps::note(name).map(|n| ds::help_mark(format!("help-{name}"), n.into()));
+        let page = match tab {
+            Tab::Roll => "roll",
+            Tab::Colour => "color",
+            _ => "details",
+        };
+        let help = crate::helps::mark(format!("help-{name}"), name, Some(page));
         let head = ds::section_head(format!("block-{name}"), text(name), (!waits).then_some(open)).children(help).child(div().flex_1()).children(autos);
         let head = head.when(moved, |d| d.child(reset)).when(!waits, |d| d.on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx))));
         let mut body = div().flex().flex_col().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM));

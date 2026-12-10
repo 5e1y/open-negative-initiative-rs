@@ -3149,6 +3149,14 @@ msgstr "Le dossier n’a pas été renommé, car les réglages de la photo ouver
 msgid "To edit this photograph, prepare the roll first"
 msgstr "Pour modifier cette photo, préparez d'abord la pellicule"
 
+#: crates/oni-studio/src/help_card.rs
+msgid "Learn more"
+msgstr "En savoir plus"
+
+#: crates/oni-studio/src/helps.rs
+msgid "Drag the frame's corners or edges, or move it with the arrow keys ({} and an arrow moves its right or bottom edge, Shift ten times as far). Return or DONE keeps the crop; Escape or Cancel undoes it."
+msgstr "Tirez les coins ou les bords du cadre, ou déplacez-le avec les flèches ({} et une flèche déplacent son bord droit ou bas, Maj dix fois plus loin). Retour ou TERMINÉ garde le recadrage ; Échap ou Annuler l’annule."
+
 #: crates/oni-studio/src/helps.rs
 msgid "Separate Photos writes a file each; Contact Sheet writes one sheet, five photos a row on black, numbered by their place on the roll."
 msgstr "Photos séparées écrit un fichier par photo ; Planche contact écrit une seule planche, cinq photos par rangée sur fond noir, numérotées selon leur place sur la pellicule."
@@ -3988,10 +3996,6 @@ msgstr[1] "Déplacer {n} photos"
 #: crates/oni-studio/src/panel.rs
 msgid "Change default balance"
 msgstr "Changer le défaut"
-
-#: crates/oni-studio/src/panel.rs
-msgid "Drag the frame's corners or edges, or move it with the arrow keys ({} and an arrow moves its right or bottom edge, Shift ten times as far). Return or DONE keeps the crop; Escape or Cancel undoes it."
-msgstr "Tirez les coins ou les bords du cadre, ou déplacez-le avec les flèches ({} et une flèche déplacent son bord droit ou bas, Maj dix fois plus loin). Retour ou TERMINÉ garde le recadrage ; Échap ou Annuler l’annule."
 
 #: crates/oni-studio/src/pasting.rs
 msgid "Settings pasted on one photo."

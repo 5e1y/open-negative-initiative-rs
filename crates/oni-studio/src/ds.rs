@@ -216,11 +216,12 @@ pub fn section_head(id: impl Into<SharedString>, title: impl Into<SharedString>,
     head.when(open.is_some(), |d| d.cursor_pointer()).children(open.map(fold_mark)).child(title)
 }
 
-/// The "?" beside a title: its note shown while the hand rests on it.
-pub fn help_mark(id: impl Into<SharedString>, note: SharedString) -> Div {
-    let reach = (theme::HELP_MARK - theme::MINI_KEY) / 2.0;
-    let key = div().id(id.into()).absolute().left(px(reach)).top(px(reach)).size(px(theme::MINI_KEY)).flex().items_center().justify_center();
-    let key = key.child(icon("question", theme::HELP_MARK, theme::TEXT_SECONDARY)).told(note);
+/// The "?" beside a title: its card shown while the hand rests on it or on the card.
+pub fn help_mark(id: impl Into<SharedString>, card: crate::help_card::Card) -> Div {
+    let (id, reach) = (id.into(), (theme::HELP_MARK - theme::MINI_KEY) / 2.0);
+    let key = div().id(id.clone()).absolute().left(px(reach)).top(px(reach)).size(px(theme::MINI_KEY)).flex().items_center().justify_center();
+    let key = key.child(icon("question", theme::HELP_MARK, theme::TEXT_SECONDARY)).child(probe(id.to_string()));
+    let key = key.hoverable_tooltip(move |_w, cx| cx.new(|_| card.clone()).into());
     div().relative().flex_none().size(px(theme::HELP_MARK)).child(key)
 }
 
@@ -326,7 +327,7 @@ pub fn pill(id: impl Into<SharedString>, words: impl Into<SharedString>) -> Stat
 /// A section of a pane: its title with its help mark, no fold, a rule under it.
 pub fn section(title: &'static str) -> Div {
     let words = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(oni_i18n::tr(title));
-    let help = crate::helps::note(title).map(|n| help_mark(format!("help-{title}"), n.into()));
+    let help = crate::helps::mark(format!("help-{title}"), title, None);
     let head = div().flex().items_center().gap(px(theme::SPACE_SM)).h(px(theme::TITLE_LINE)).child(words.line_height(px(theme::TITLE_LINE))).children(help);
     div().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head)
 }

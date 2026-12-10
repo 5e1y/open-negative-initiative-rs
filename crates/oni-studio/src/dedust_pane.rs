@@ -26,7 +26,7 @@ impl Studio {
     /// A block of a pane: its title folding it, its help beside, its body while open.
     fn folding(&self, name: &'static str, body: Vec<AnyElement>, cx: &Context<Self>) -> Div {
         let open = !self.block_folded(name);
-        let help = crate::helps::note(name).map(|n| ds::help_mark(format!("help-{name}"), n.into()));
+        let help = crate::helps::mark(format!("help-{name}"), name, Some("de-dust"));
         let head = ds::section_head(format!("block-{name}"), SharedString::from(tr(name).to_string()), Some(open)).children(help);
         let head = head.on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
         let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).children(body);

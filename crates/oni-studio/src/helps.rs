@@ -2,9 +2,21 @@
 
 use oni_i18n::tr;
 
+/// The "?" of the block titled `subject` on the manual's `page`, none for a block without a note.
+pub fn mark(id: impl Into<gpui::SharedString>, subject: &'static str, page: Option<&'static str>) -> Option<gpui::Div> {
+    // Crop's names the platform's own Option key.
+    let option = oni_engine::platform::keys(oni_engine::platform::Platform::THIS).option;
+    let note = note(subject)?.replacen("{}", option, 1).into();
+    Some(crate::ds::help_mark(id, crate::help_card::Card { subject, note, page }))
+}
+
 /// The note of the block titled `title`, none for a block without one.
 pub fn note(title: &str) -> Option<&'static str> {
     Some(match title {
+        "Crop" => tr(
+            "Drag the frame's corners or edges, or move it with the arrow keys ({} and an arrow moves its right or bottom edge, \
+             Shift ten times as far). Return or DONE keeps the crop; Escape or Cancel undoes it.",
+        ),
         "Export as" => tr(
             "Separate Photos writes a file each; Contact Sheet writes one sheet, five photos a row on black, numbered by their place on the roll.",
         ),

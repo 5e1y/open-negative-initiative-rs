@@ -36,3 +36,16 @@ fn the_window_keeps_the_manual_and_sends_the_rest_out() {
     assert_eq!(visit("https://open-negative-initiative.com/frmanual?app=1"), Visit::Browser);
     assert_eq!(visit("https://open-negative-initiative.com/de/manual?app=1"), Visit::Browser);
 }
+
+#[test]
+fn a_mark_opens_its_own_section_by_its_subject_and_page() {
+    assert_eq!(of_mark("Lighting", None), format!("{COLOUR}?app=1#lighting"));
+    // One subject, two pages: each its own section.
+    let (column, roll) = (of_mark("Film Stock", Some("archive")), of_mark("Film Stock", Some("roll")));
+    assert_eq!(column, "https://open-negative-initiative.com/manual/archive?app=1#film-stock");
+    assert_eq!(roll, "https://open-negative-initiative.com/manual/roll?app=1#film-stock");
+    assert!(of_mark("Measuring Window", Some("crop")).ends_with("/manual/crop?app=1#measuring-window"));
+    // A subject the table lacks opens the home; twin: a page it is not on still finds its section.
+    assert_eq!(of_mark("Lightning", None), home());
+    assert_eq!(of_mark("Lighting", Some("export")), format!("{COLOUR}?app=1#lighting"));
+}

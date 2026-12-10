@@ -39,7 +39,7 @@ impl Studio {
     /// A block the panel lays itself: its head folds it, its help mark and what `end` holds at its right.
     pub fn own_block(&self, name: &'static str, end: Option<Stateful<Div>>, body: impl IntoElement, cx: &Context<Self>) -> AnyElement {
         let open = !self.block_folded(name);
-        let help = crate::helps::note(name).map(|n| ds::help_mark(format!("help-{name}"), n.into()));
+        let help = crate::helps::mark(format!("help-{name}"), name, Some("roll"));
         let head = ds::section_head(format!("block-{name}"), tr(name), Some(open)).children(help).child(div().flex_1()).children(end);
         let head = head.on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
         let block = div().flex().flex_col().p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head);

@@ -1,0 +1,246 @@
+{
+  "about": "Each \"?\" of ONI by the subject its title names, in English, where it stands, and the manual section it opens. The app adds ?app=1 before the #.",
+  "base": "https://open-negative-initiative.com",
+  "marks": [
+    {
+      "subject": "Film Stock",
+      "where": "The gallery's column, on a roll and while preparing it",
+      "url": "https://open-negative-initiative.com/manual/archive#film-stock"
+    },
+    {
+      "subject": "Shot Date",
+      "where": "The gallery's column, on a roll",
+      "url": "https://open-negative-initiative.com/manual/archive#shot-date"
+    },
+    {
+      "subject": "Camera Body",
+      "where": "The gallery's column, on a roll",
+      "url": "https://open-negative-initiative.com/manual/archive#camera-body"
+    },
+    {
+      "subject": "Lens",
+      "where": "The gallery's column, on a roll",
+      "url": "https://open-negative-initiative.com/manual/archive#lens"
+    },
+    {
+      "subject": "Film Stocks",
+      "where": "The gallery's column, on a project",
+      "url": "https://open-negative-initiative.com/manual/archive#film-stocks"
+    },
+    {
+      "subject": "Film type",
+      "where": "Prepare the Roll, film step",
+      "url": "https://open-negative-initiative.com/manual/prepare-the-roll#film-type"
+    },
+    {
+      "subject": "Digitised with",
+      "where": "Prepare the Roll, film step",
+      "url": "https://open-negative-initiative.com/manual/prepare-the-roll#digitised-with"
+    },
+    {
+      "subject": "Pass order",
+      "where": "Prepare the Roll, with RGB Passes",
+      "url": "https://open-negative-initiative.com/manual/prepare-the-roll#pass-order"
+    },
+    {
+      "subject": "Flat-field",
+      "where": "Prepare the Roll, film step",
+      "url": "https://open-negative-initiative.com/manual/prepare-the-roll#flat-field"
+    },
+    {
+      "subject": "Measuring Window",
+      "where": "Prepare the Roll, window step",
+      "url": "https://open-negative-initiative.com/manual/prepare-the-roll#measuring-window"
+    },
+    {
+      "subject": "Film Base",
+      "where": "Colour tab",
+      "url": "https://open-negative-initiative.com/manual/color#film-base"
+    },
+    {
+      "subject": "Colour",
+      "where": "Colour tab",
+      "url": "https://open-negative-initiative.com/manual/color#colour"
+    },
+    {
+      "subject": "More Colour Settings",
+      "where": "Colour tab",
+      "url": "https://open-negative-initiative.com/manual/color#more-colour-settings"
+    },
+    {
+      "subject": "Lighting",
+      "where": "Colour tab",
+      "url": "https://open-negative-initiative.com/manual/color#lighting"
+    },
+    {
+      "subject": "Tone",
+      "where": "Colour tab",
+      "url": "https://open-negative-initiative.com/manual/color#tone"
+    },
+    {
+      "subject": "ICC Profile Correction",
+      "where": "Colour tab",
+      "url": "https://open-negative-initiative.com/manual/color#icc-profile-correction"
+    },
+    {
+      "subject": "Effects",
+      "where": "Colour tab",
+      "url": "https://open-negative-initiative.com/manual/color#effects"
+    },
+    {
+      "subject": "Curves",
+      "where": "Colour tab",
+      "url": "https://open-negative-initiative.com/manual/color#curves"
+    },
+    {
+      "subject": "Colour Mixer",
+      "where": "Colour tab",
+      "url": "https://open-negative-initiative.com/manual/color#colour-mixer"
+    },
+    {
+      "subject": "Saturation Curve",
+      "where": "Colour tab",
+      "url": "https://open-negative-initiative.com/manual/color#saturation-curve"
+    },
+    {
+      "subject": "Film",
+      "where": "Colour tab, on a digital photo",
+      "url": "https://open-negative-initiative.com/manual/color#film"
+    },
+    {
+      "subject": "Sharpening",
+      "where": "Details tab",
+      "url": "https://open-negative-initiative.com/manual/details#sharpening"
+    },
+    {
+      "subject": "Chroma Denoise",
+      "where": "Details tab",
+      "url": "https://open-negative-initiative.com/manual/details#chroma-denoise"
+    },
+    {
+      "subject": "Texture",
+      "where": "Details tab",
+      "url": "https://open-negative-initiative.com/manual/details#texture"
+    },
+    {
+      "subject": "Crop",
+      "where": "Crop, above its blocks",
+      "url": "https://open-negative-initiative.com/manual/crop#crop"
+    },
+    {
+      "subject": "Aspect Ratio",
+      "where": "Crop",
+      "url": "https://open-negative-initiative.com/manual/crop#aspect-ratio"
+    },
+    {
+      "subject": "Straighten",
+      "where": "Crop",
+      "url": "https://open-negative-initiative.com/manual/crop#straighten"
+    },
+    {
+      "subject": "Rotate & Mirror",
+      "where": "Crop",
+      "url": "https://open-negative-initiative.com/manual/crop#rotate-and-mirror"
+    },
+    {
+      "subject": "Measuring Window",
+      "where": "Crop",
+      "url": "https://open-negative-initiative.com/manual/crop#measuring-window"
+    },
+    {
+      "subject": "Automatic",
+      "where": "De-dust",
+      "url": "https://open-negative-initiative.com/manual/de-dust#automatic"
+    },
+    {
+      "subject": "Dust & Scratches",
+      "where": "De-dust",
+      "url": "https://open-negative-initiative.com/manual/de-dust#dust-and-scratches"
+    },
+    {
+      "subject": "Prepared Roll",
+      "where": "Roll tab",
+      "url": "https://open-negative-initiative.com/manual/roll#prepared-roll"
+    },
+    {
+      "subject": "Film Type",
+      "where": "Roll tab",
+      "url": "https://open-negative-initiative.com/manual/roll#film-type"
+    },
+    {
+      "subject": "Film Stock",
+      "where": "Roll tab",
+      "url": "https://open-negative-initiative.com/manual/roll#film-stock"
+    },
+    {
+      "subject": "Flat-Field",
+      "where": "Roll tab",
+      "url": "https://open-negative-initiative.com/manual/roll#flat-field"
+    },
+    {
+      "subject": "Scan Profile",
+      "where": "Roll tab, on a file with no profile",
+      "url": "https://open-negative-initiative.com/manual/roll#scan-profile"
+    },
+    {
+      "subject": "Camera Matrix",
+      "where": "Roll tab",
+      "url": "https://open-negative-initiative.com/manual/roll#camera-matrix"
+    },
+    {
+      "subject": "Lens Corrections",
+      "where": "Source tab, on a digital photo",
+      "url": "https://open-negative-initiative.com/manual/roll#lens-corrections"
+    },
+    {
+      "subject": "Filtration",
+      "where": "Roll tab",
+      "url": "https://open-negative-initiative.com/manual/roll#filtration"
+    },
+    {
+      "subject": "Highlight Detail",
+      "where": "Roll tab",
+      "url": "https://open-negative-initiative.com/manual/roll#highlight-detail"
+    },
+    {
+      "subject": "Per-Channel Levels",
+      "where": "Roll tab",
+      "url": "https://open-negative-initiative.com/manual/roll#per-channel-levels"
+    },
+    {
+      "subject": "White balance",
+      "where": "Save a Preset and Edit Presets",
+      "url": "https://open-negative-initiative.com/manual/presets#white-balance"
+    },
+    {
+      "subject": "Carries",
+      "where": "Save a Preset and Copy Settings",
+      "url": "https://open-negative-initiative.com/manual/presets#carries"
+    },
+    {
+      "subject": "Export as",
+      "where": "Export",
+      "url": "https://open-negative-initiative.com/manual/export#export-as"
+    },
+    {
+      "subject": "Presets",
+      "where": "Export",
+      "url": "https://open-negative-initiative.com/manual/export#presets"
+    },
+    {
+      "subject": "Colour space",
+      "where": "Export",
+      "url": "https://open-negative-initiative.com/manual/export#colour-space"
+    },
+    {
+      "subject": "Size",
+      "where": "Export",
+      "url": "https://open-negative-initiative.com/manual/export#size"
+    },
+    {
+      "subject": "HDR",
+      "where": "Export",
+      "url": "https://open-negative-initiative.com/manual/export#hdr"
+    }
+  ]
+}

@@ -18533,5 +18533,12 @@
     "status": "done",
     "title": "Studio: a folder of rolls in the gallery, and the library tree's states",
     "detail": "A folder holding no photo of its own lays every roll under it in the gallery, as the app's archive: surveyed off the interface thread (oni_library::roots, folders::groups), each roll under a heading naming the folders above it, a launch reopening it as well. A roll's own steps act on the roll of the photo shown: the Info column, the Prepare column shown while that roll waits, and PREPARE ROLL, which opens that roll alone with its choices kept, so a Prepare measures one roll. The library's rows show a roll's canister, a folder out of reach greyed with its caption (disk not connected, access denied, not found) and its help, no chevron, and two folders named alike their trail; a disk mounted lists the refused folders again; the folds are kept across launches (navigatorFoldedSections, navigatorUnfolded). A folder clicked that shows nothing says why. Checks: the bands' unit test with its twin; flows for the bands and a Prepare on one roll (twin: the other roll untouched), and for the rows' states and folds kept across launches (twins: a folder of rolls is no roll, folded rows not shown)."
+  },
+  {
+    "id": 5574,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: a block's \"?\" opens its card: the block's demo, its note and Learn more",
+    "detail": "A help mark's card stands while the hand rests on the mark or on it: the block's demo, a short square loop filmed from the real controls over the real render (eighteen blocks, three filmed in each language as they show words), played by the window over its note, then Learn more, which opens the manual's section on the block in the app's language (oni_engine::manual::of_mark, the site's table of every \"?\" kept as manual/anchors.json, a subject on two pages opening the page its mark stands on). Crop's note joins the others. Checks: of_mark's test with its twins (a subject the table lacks opens the home); each demo a looping film under 400 KB with a note to stand on (twins: a still, a film past the ceiling); a flow resting the hand on Lighting's mark and pressing Learn more asks the Lighting section (twin: no card, no page asked, before the hand rests)."
   }
 ]
