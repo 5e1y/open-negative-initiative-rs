@@ -147,6 +147,7 @@ mod history;
 mod info;
 mod side_info;
 mod migrating;
+mod unsaved;
 mod instance;
 #[cfg(target_os = "macos")]
 mod quitting;

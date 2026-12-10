@@ -58,6 +58,8 @@ pub struct Converting {
     /// The folders whose reading offered the conversion once already.
     offered: HashSet<String>,
     pub failure: Option<Failure>,
+    /// The photos whose kept edits Keep for Now answered, the unsaved sheet standing aside while they alone are kept.
+    pub kept_for_now: Vec<String>,
 }
 
 /// The open photo the canvas cannot show: its path, the card's title and what to do, the nearest folder still on the

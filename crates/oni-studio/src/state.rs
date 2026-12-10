@@ -102,6 +102,7 @@ impl Studio {
         state["project_info"] = json!(self.sides.project.as_ref().map(|p| p.state(cx)));
         state["read_only"] = json!(self.editing && self.store.path().is_some() && !self.store.writable());
         state["migration"] = self.migration_state();
+        state["unsaved"] = self.unsaved_state();
         state["filter_face"] = json!(crate::filtering::face(&self.filter));
         state["copying"] = json!({ "asked": self.copying.rows, "at_once": self.copying.at_once, "board": self.store.board.settings.is_some() });
         state["fitted"] = json!(self.viewport.scale.is_none());

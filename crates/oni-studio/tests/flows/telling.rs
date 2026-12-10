@@ -142,3 +142,21 @@ fn the_files_a_sweep_left_are_said_once_at_its_end() {
     assert_eq!(sheet, "1 photo keeps its earlier settings file", "the file left is said at the sweep's end\n{}", root.said());
     assert!(ledger::read(&root.support()).unwrap().left[&away].said, "twin: written said, so it is said only once");
 }
+
+#[test]
+fn edits_a_refused_write_kept_are_asked_about_and_discarded_at_the_hand_s_word() {
+    let root = Root::new("unsaved");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let scans = root.scans();
+    let mut steps: Vec<String> = ["wait 2000", "select 0", "edit", "until shown 4000", "set lighting.exposure 0.5", "wait 600", "state edited"].map(String::from).to_vec();
+    steps.extend(["walk 1", "until shown 4000", "wait 300", "state asked", "click unsaved-retry 0.5 0.5", "wait 400", "state retried"].map(String::from));
+    steps.extend(["click unsaved-discard 0.5 0.5", "wait 400", "state discarded"].map(String::from));
+    std::fs::set_permissions(&scans, std::fs::Permissions::from_mode(0o555)).unwrap();
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+    std::fs::set_permissions(&scans, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(root.state("edited")["unsaved"]["sheet"], false, "twin: no sheet while the photo is open\n{}", root.said());
+    let asked = root.state("asked");
+    assert_eq!(asked["unsaved"], serde_json::json!({ "sheet": true, "kept": ["A.tif"] }), "leaving it keeps its edits and asks");
+    assert_eq!(root.state("retried")["unsaved"]["sheet"], true, "a retry the disk refuses again asks again");
+    assert_eq!(root.state("discarded")["unsaved"], serde_json::json!({ "sheet": false, "kept": [] }), "Discard lets them go");
+}

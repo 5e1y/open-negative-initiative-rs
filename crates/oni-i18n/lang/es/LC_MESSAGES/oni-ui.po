@@ -4564,6 +4564,36 @@ msgid_plural "{n} photos moved to the ONI Trash."
 msgstr[0] "Una foto movida a la Papelera de ONI."
 msgstr[1] "{n} fotos movidas a la Papelera de ONI."
 
+#: crates/oni-studio/src/unsaved.rs
+msgid "ONI keeps them while it runs and writes them as soon as the disk is back. Retry once the problem is fixed, or discard them."
+msgstr "ONI los conserva mientras está abierto y los escribe en cuanto vuelve el disco. Reintenta cuando el problema esté resuelto, o descártalos."
+
+#: crates/oni-studio/src/unsaved.rs
+msgid "Keep for Now"
+msgstr "Conservar por ahora"
+
+#: crates/oni-studio/src/unsaved.rs
+msgid "Discard"
+msgstr "Descartar"
+
+#: crates/oni-studio/src/unsaved.rs
+msgid "Retry"
+msgstr "Reintentar"
+
+#: crates/oni-studio/src/unsaved.rs
+msgid "The kept edits are saved."
+msgstr "Los cambios conservados se han guardado."
+
+#: crates/oni-studio/src/unsaved.rs
+msgid "The edits of “{name}” could not be saved"
+msgstr "No se han podido guardar los cambios de “{name}”"
+
+#: crates/oni-studio/src/unsaved.rs
+msgid "The edits of {n} photo could not be saved"
+msgid_plural "The edits of {n} photos could not be saved"
+msgstr[0] "No se han podido guardar los cambios de {n} foto"
+msgstr[1] "No se han podido guardar los cambios de {n} fotos"
+
 #: crates/oni-studio/src/updating.rs
 msgid "Download"
 msgstr "Descargar"

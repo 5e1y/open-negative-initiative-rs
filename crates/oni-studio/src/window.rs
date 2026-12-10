@@ -359,8 +359,7 @@ pub fn run() {
                 crate::clicks::load(&preferences);
                 studio.lay_appearance(&preferences, window, cx);
                 studio.start_updates(window, cx);
-                studio.brought(brought);
-                studio.migrate(brought.tell, cx);
+                studio.brought(brought, cx);
                 studio.load_projects(cx);
                 studio.dng_folder_read(cx);
                 studio.resume_draft(cx);

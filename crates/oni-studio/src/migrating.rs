@@ -42,6 +42,9 @@ impl Studio {
             self.migrating.sheet = Some(Said::Upgraded);
             migration::told(&self.support);
         }
+        if self.migrating.sweep.is_some() {
+            return;
+        }
         let place = Place { support: self.support.clone(), caches: oni_engine::system::caches(), computer: oni_library::navigator::Computer::system() };
         let Some(sweep) = migration::start(place) else { return };
         self.migrating.sweep = Some(sweep);

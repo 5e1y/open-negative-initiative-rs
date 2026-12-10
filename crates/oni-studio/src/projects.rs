@@ -32,13 +32,16 @@ pub struct Projects {
 }
 
 impl Studio {
-    /// What the launch's migration left: a notice to say, and the files it could not bring, never written this run.
-    pub fn brought(&mut self, brought: oni_engine::migration::Brought) {
+    /// What the launch's migration left: a notice to say, and the files it could not bring, never written this run;
+    /// then the sweep of sidecars, and the volumes watched so a disk back takes up what it held.
+    pub fn brought(&mut self, brought: oni_engine::migration::Brought, cx: &mut Context<Self>) {
         self.projects.due = brought.projects_due;
         self.places_due = brought.places_due;
         if let Some(notice) = brought.notice {
             self.notice = Some(tr(notice).to_string());
         }
+        self.migrate(brought.tell, cx);
+        self.watch_volumes(cx);
     }
 
     /// The projects read, then the shown folder's photos indexed off this thread so members resolve against them.
