@@ -2349,7 +2349,7 @@ msgstr "Équilibrer chacune des {count}"
 msgid "Average the {count} Balances"
 msgstr "Moyenner les {count} balances"
 
-#: crates/oni-studio/src/bar.rs crates/oni-studio/src/prepare_window.rs crates/oni-studio/src/welcome_view.rs
+#: crates/oni-studio/src/bar.rs crates/oni-studio/src/prepare_window.rs crates/oni-studio/src/welcome_view.rs crates/oni-studio/src/wrapped_view.rs
 msgid "Back"
 msgstr "Retour"
 
@@ -4763,6 +4763,18 @@ msgid "Saving your cards…"
 msgstr "Enregistrement de vos cartes…"
 
 #: crates/oni-studio/src/wrapped_cards.rs
+msgid "Card copied: paste it where you post."
+msgstr "Carte copiée : collez-la là où vous publiez."
+
+#: crates/oni-studio/src/wrapped_cards.rs
+msgid "the card cannot be encoded"
+msgstr "la carte ne peut pas être encodée"
+
+#: crates/oni-studio/src/wrapped_cards.rs
+msgid "The card cannot be copied: {e}"
+msgstr "La carte ne peut pas être copiée : {e}"
+
+#: crates/oni-studio/src/wrapped_cards.rs
 msgid "{cards} in Downloads, in {folder}"
 msgstr "{cards} dans Téléchargements, dans {folder}"
 
@@ -4781,9 +4793,41 @@ msgid "Developing your year"
 msgstr "Votre année se développe"
 
 #: crates/oni-studio/src/wrapped_view.rs
-msgid "Save Card"
-msgstr "Cette carte"
+msgid "Play"
+msgstr "Lecture"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Pause"
+msgstr "Pause"
 
 #: crates/oni-studio/src/wrapped_view.rs
 msgid "Save All"
 msgstr "Tout enregistrer"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Save Card"
+msgstr "Cette carte"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Copy Card"
+msgstr "Copier"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Previous"
+msgstr "Précédente"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Next"
+msgstr "Suivante"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Close"
+msgstr "Fermer"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Your year, ready to share"
+msgstr "Votre année, prête à partager"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Post the cards in your story and tag {} with {}. A click on a card saves it alone."
+msgstr "Publiez les cartes en story et identifiez {} avec {}. Un clic sur une carte l’enregistre seule."

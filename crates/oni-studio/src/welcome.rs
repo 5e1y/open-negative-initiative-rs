@@ -42,10 +42,16 @@ fn picture(frame: Arc<Frame>) -> Option<Arc<RenderImage>> {
 }
 
 impl Studio {
-    /// The welcome due on this computer, the release not yet seen; a script opens it by its own step.
+    /// The welcome due on this computer, the release not yet seen, else December's year not shown yet; a script opens
+    /// either by its own step.
     pub fn welcome_at_launch(&mut self, cx: &mut Context<Self>) {
-        if std::env::var_os("ONI_STUDIO_STEPS").is_none() && welcome_due(Preferences::load(&self.support).string(WELCOME_KEY)) {
-            self.open_welcome(false, cx);
+        let prefs = Preferences::load(&self.support);
+        let shown = prefs.value(oni_engine::year::SHOWN_YEAR_KEY).and_then(serde_json::Value::as_i64).unwrap_or(0);
+        let opening = crate::wrapped::at_launch(welcome_due(prefs.string(WELCOME_KEY)), oni_library::wrapped::today(), shown);
+        match opening.filter(|_| std::env::var_os("ONI_STUDIO_STEPS").is_none()) {
+            Some(crate::wrapped::Opening::Welcome) => self.open_welcome(false, cx),
+            Some(crate::wrapped::Opening::Wrapped) => self.show_wrapped(cx),
+            None => {}
         }
     }
 
@@ -211,8 +217,8 @@ impl Studio {
     }
 
     /// The keys of what lies over the window: the Wrapped's first, opened over the welcome from its mystery gift.
-    pub fn overlay_key(&mut self, key: &str, cx: &mut Context<Self>) {
-        if self.wrapped.shown { self.wrapped_key(key, cx) } else { self.welcome_key(key, cx) }
+    pub fn overlay_key(&mut self, key: &str, window: &mut gpui::Window, cx: &mut Context<Self>) {
+        if self.wrapped.shown { self.wrapped_key(key, window, cx) } else { self.welcome_key(key, cx) }
     }
 
     /// The Wrapped opened from the mystery gift's key closed: the welcome goes on to its message.

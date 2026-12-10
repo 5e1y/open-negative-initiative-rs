@@ -3,7 +3,7 @@
 
 use crate::studio::Studio;
 use gpui::{Context, RenderImage};
-use oni_engine::year::{season, told_year};
+use oni_engine::year::{SHOWN_YEAR_KEY, offer_due, season, told_year};
 use oni_engine::display::Screen;
 use oni_engine::wrapped::gather::Gathered;
 use oni_engine::wrapped::{SWATCHES, Scene, scenes};
@@ -33,15 +33,24 @@ pub struct Wrapped {
     /// When the scene shown began, and how long it had shown when paused.
     since: Option<Instant>,
     paused: Option<Duration>,
-    /// The cards being taken, the brand's band laid and the keys gone; what was done, said under the keys.
+    /// The cards being taken, the brand's band laid and the keys gone; what was done, said beside the keys.
     pub sharing: bool,
     pub said: Option<String>,
+    /// The story told to its end: every card laid out to share.
+    pub board: bool,
+    /// The scene whose card a scripted run copied, which a check reads in place of the clipboard.
+    pub copied: Option<usize>,
 }
 
 impl Wrapped {
     /// How long the scene shown has told itself, a pause holding it.
     pub fn shown_for(&self) -> Duration {
         self.paused.or_else(|| self.since.map(|s| s.elapsed())).unwrap_or_default()
+    }
+
+    /// Whether the story is held on its scene.
+    pub fn paused(&self) -> bool {
+        self.paused.is_some()
     }
 
     /// The story held while its cards are taken, whether it was paused given back to `resume`.
@@ -55,6 +64,18 @@ impl Wrapped {
     pub fn resume(&mut self, was: Option<Duration>) {
         (self.since, self.paused) = (Some(Instant::now()), was.map(|_| Duration::ZERO));
     }
+}
+
+/// What a launch opens over the gallery: the welcome while due, which gives the year itself; else in December the year
+/// not shown yet.
+#[derive(Debug, PartialEq)]
+pub enum Opening {
+    Welcome,
+    Wrapped,
+}
+
+pub fn at_launch(welcome: bool, today: (i32, u32), shown: i64) -> Option<Opening> {
+    if welcome { Some(Opening::Welcome) } else { offer_due(today, shown).then_some(Opening::Wrapped) }
 }
 
 /// `year` read as the app reads it: the library's shown rows, the trashed ones counting for nothing, their rolls and
@@ -86,6 +107,11 @@ impl Studio {
     /// one never drawn asked of the gallery's drawer in the story's order.
     pub fn show_wrapped(&mut self, cx: &mut Context<Self>) {
         let year = told_year(today());
+        // A year shown in its own December, by the launch, the bar or the welcome, is December's offer made.
+        let mut prefs = oni_engine::preferences::Preferences::load(&self.support);
+        if year == today().0 && offer_due(today(), prefs.value(SHOWN_YEAR_KEY).and_then(serde_json::Value::as_i64).unwrap_or(0)) {
+            let _ = prefs.set(SHOWN_YEAR_KEY, year.into());
+        }
         self.wrapped = Wrapped { shown: true, reading: true, year, ..Wrapped::default() };
         cx.notify();
         let support = self.support.clone();
@@ -147,27 +173,43 @@ impl Studio {
         .detach();
     }
 
-    /// The scene `by` away, the story closed past its last.
+    /// The scene `by` away; past the last every card laid out, and past those the story closed.
     pub fn wrapped_step(&mut self, by: isize, cx: &mut Context<Self>) {
         let w = &mut self.wrapped;
+        // What the last save or copy did is said until the film moves on.
+        w.said = None;
+        if w.board {
+            w.board = by < 0;
+            return if w.board { cx.notify() } else { self.close_wrapped(cx) };
+        }
         let next = w.at as isize + by;
         if next >= w.scenes.len() as isize {
-            return self.close_wrapped(cx);
+            w.board = !w.scenes.is_empty();
+            return if w.board { cx.notify() } else { self.close_wrapped(cx) };
         }
         w.at = next.max(0) as usize;
         (w.since, w.paused) = (Some(Instant::now()), w.paused.map(|_| Duration::ZERO));
         cx.notify();
     }
 
-    /// The story holds the keys while shown: an arrow moves a scene, the space bar pauses it, Escape closes it.
-    pub fn wrapped_key(&mut self, key: &str, cx: &mut Context<Self>) {
+    /// The story holds the keys while shown: an arrow moves a scene, the space bar pauses it, S saves its card and C
+    /// copies it, Escape closes it.
+    pub fn wrapped_key(&mut self, key: &str, window: &mut gpui::Window, cx: &mut Context<Self>) {
         match key {
-            "left" => self.wrapped_step(-1, cx),
-            "right" => self.wrapped_step(1, cx),
+            "left" | "up" => self.wrapped_step(-1, cx),
+            "right" | "down" | "enter" => self.wrapped_step(1, cx),
             "space" => self.wrapped_pause(cx),
+            "s" => self.save_wrapped(false, window, cx),
+            "c" => self.copy_wrapped(window, cx),
             "escape" => self.close_wrapped(cx),
             _ => {}
         }
+    }
+
+    /// The story as the checks read it: the scene shown, how many, the cards laid out, the card copied and the words.
+    pub fn wrapped_state(&self) -> serde_json::Value {
+        let w = &self.wrapped;
+        serde_json::json!({ "at": w.at, "count": w.scenes.len(), "board": w.board, "copied": w.copied, "said": w.said, "paused": w.paused.is_some() })
     }
 
     /// The story held on its scene, or going on from where it was held.
@@ -186,5 +228,19 @@ impl Studio {
         }
         self.welcome_after_wrapped(cx);
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_launch_opens_the_welcome_while_due_else_december_s_year_once() {
+        assert_eq!(at_launch(false, (2026, 12), 0), Some(Opening::Wrapped));
+        assert_eq!(at_launch(true, (2026, 12), 0), Some(Opening::Welcome), "the welcome gives the year itself");
+        // Twins: a year shown already, and November, open nothing.
+        assert_eq!(at_launch(false, (2026, 12), 2026), None);
+        assert_eq!(at_launch(false, (2026, 11), 0), None);
     }
 }

@@ -2349,7 +2349,7 @@ msgstr "Equilibrar cada una de las {count}"
 msgid "Average the {count} Balances"
 msgstr "Promediar los {count} balances"
 
-#: crates/oni-studio/src/bar.rs crates/oni-studio/src/prepare_window.rs crates/oni-studio/src/welcome_view.rs
+#: crates/oni-studio/src/bar.rs crates/oni-studio/src/prepare_window.rs crates/oni-studio/src/welcome_view.rs crates/oni-studio/src/wrapped_view.rs
 msgid "Back"
 msgstr "Atrás"
 
@@ -4763,6 +4763,18 @@ msgid "Saving your cards…"
 msgstr "Guardando tus tarjetas…"
 
 #: crates/oni-studio/src/wrapped_cards.rs
+msgid "Card copied: paste it where you post."
+msgstr "Tarjeta copiada: pégala donde publiques."
+
+#: crates/oni-studio/src/wrapped_cards.rs
+msgid "the card cannot be encoded"
+msgstr "no se puede codificar la tarjeta"
+
+#: crates/oni-studio/src/wrapped_cards.rs
+msgid "The card cannot be copied: {e}"
+msgstr "No se puede copiar la tarjeta: {e}"
+
+#: crates/oni-studio/src/wrapped_cards.rs
 msgid "{cards} in Downloads, in {folder}"
 msgstr "{cards} en Descargas, en {folder}"
 
@@ -4781,9 +4793,41 @@ msgid "Developing your year"
 msgstr "Tu año se está revelando"
 
 #: crates/oni-studio/src/wrapped_view.rs
-msgid "Save Card"
-msgstr "Esta tarjeta"
+msgid "Play"
+msgstr "Reproducir"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Pause"
+msgstr "Pausa"
 
 #: crates/oni-studio/src/wrapped_view.rs
 msgid "Save All"
 msgstr "Guardar todo"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Save Card"
+msgstr "Esta tarjeta"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Copy Card"
+msgstr "Copiar"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Previous"
+msgstr "Anterior"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Next"
+msgstr "Siguiente"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Close"
+msgstr "Cerrar"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Your year, ready to share"
+msgstr "Tu año, listo para compartir"
+
+#: crates/oni-studio/src/wrapped_view.rs
+msgid "Post the cards in your story and tag {} with {}. A click on a card saves it alone."
+msgstr "Publica las tarjetas en tu historia y etiqueta a {} con {}. Un clic en una tarjeta la guarda sola."

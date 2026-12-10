@@ -18540,5 +18540,12 @@
     "status": "done",
     "title": "Studio: a block's \"?\" opens its card: the block's demo, its note and Learn more",
     "detail": "A help mark's card stands while the hand rests on the mark or on it: the block's demo, a short square loop filmed from the real controls over the real render (eighteen blocks, three filmed in each language as they show words), played by the window over its note, then Learn more, which opens the manual's section on the block in the app's language (oni_engine::manual::of_mark, the site's table of every \"?\" kept as manual/anchors.json, a subject on two pages opening the page its mark stands on). Crop's note joins the others. Checks: of_mark's test with its twins (a subject the table lacks opens the home); each demo a looping film under 400 KB with a note to stand on (twins: a still, a film past the ceiling); a flow resting the hand on Lighting's mark and pressing Learn more asks the Lighting section (twin: no card, no page asked, before the hand rests)."
+  },
+  {
+    "id": 5575,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: WRAPPED at launch in December, its keys beside the film, Copy Card and every card laid out at the end",
+    "detail": "A launch opens the welcome while it is due, which gives the year itself, else in December the year not shown yet (wrapped::at_launch); a year shown in its own December, from the launch, the bar or the welcome, is that offer made (wrappedShownYear). The keys stand in a column beside the frame as the app's: Save All, Save Card, Copy Card, Previous, Pause or Play, Next, Close, S and C saving and copying the card shown, the arrows and Return moving the film. Copy Card lays the card on the clipboard as a TIFF, a scripted run keeping it apart. Past the last scene every card is laid out to share in up to three rows under the year's words, a click on one saving it alone, Save All, Back and Close under them; what a save or a copy did is said until the film moves on. Checks: at_launch's test with its twins (a year shown, November); a flow copying a card, laying the cards out, saving one picked and closing past them, the year marked shown; its twin in November marks nothing."
   }
 ]
