@@ -3346,6 +3346,10 @@ msgid "Set Shot Date"
 msgstr "Definir fecha de toma"
 
 #: crates/oni-studio/src/info.rs
+msgid "Clear Shot Date"
+msgstr "Borrar fecha de toma"
+
+#: crates/oni-studio/src/info.rs
 msgid "Default, from this roll's first photo"
 msgstr "Por defecto, la de la primera foto de este rollo"
 
