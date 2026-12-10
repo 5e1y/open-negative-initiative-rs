@@ -26,12 +26,14 @@ pub struct Nav {
 pub struct Sides {
     pub nav: Option<Nav>,
     pub info: Option<crate::info::Info>,
+    pub project: Option<crate::side_info::ProjectInfo>,
 }
 
 impl Studio {
     /// Both columns laid on the folder the gallery shows.
     pub fn lay_columns(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.lay_info(window, cx);
+        self.lay_project_info(window, cx);
         self.lay_nav(cx);
     }
 

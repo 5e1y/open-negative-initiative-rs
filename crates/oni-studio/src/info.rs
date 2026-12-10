@@ -109,6 +109,7 @@ impl Studio {
         if let Some(info) = self.sides.info.as_mut() {
             (info.named, info.marker) = (None, None);
         }
+        self.sides.project.iter_mut().for_each(crate::side_info::ProjectInfo::stale);
     }
 
     /// The fields made for the folder shown, or laid anew on what its roll holds.
@@ -271,7 +272,7 @@ impl Studio {
     }
 
     /// A section of the column: its head folds it, its "?" tells what it is for.
-    fn info_section(&self, name: &'static str, key: &'static str, body: AnyElement, cx: &Context<Self>) -> AnyElement {
+    pub(crate) fn info_section(&self, name: &'static str, key: &'static str, body: AnyElement, cx: &Context<Self>) -> AnyElement {
         let open = !self.block_folded(key);
         let help = crate::helps::note(name).map(|n| ds::help_mark(format!("help-{key}"), n.into()));
         let head = ds::section_head(key, tr(name), Some(open)).children(help).on_click(cx.listener(move |this, _e, _w, cx| this.fold(key, cx)));

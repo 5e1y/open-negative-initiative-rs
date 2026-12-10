@@ -111,11 +111,26 @@ impl Studio {
 
     /// A gesture on the projects written at once, one step of the history where it moves members; a file a newer ONI
     /// wrote is shown and never changed.
+    /// Whether the projects' file may not be written, said: its import unfinished, or written by a newer build.
+    pub(crate) fn projects_held(&mut self, cx: &mut Context<Self>) -> bool {
+        if !self.projects.due && !self.projects.file.is_newer() {
+            return false;
+        }
+        let refused = if self.projects.due { tr(oni_engine::migration::NOT_BROUGHT).to_string() } else { oni_library::state::left_newer().to_string() };
+        self.notice = Some(refused);
+        cx.notify();
+        true
+    }
+
+    /// The projects' file written, a refusal said.
+    pub(crate) fn projects_saved(&mut self) {
+        if let Err(e) = project::save(&self.support, &self.projects.file) {
+            self.notice = Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e));
+        }
+    }
+
     fn regroup(&mut self, label: &str, change: impl FnOnce(&mut Vec<Project>, &Reach) -> bool, cx: &mut Context<Self>) -> bool {
-        if self.projects.due || self.projects.file.is_newer() {
-            let refused = if self.projects.due { tr(oni_engine::migration::NOT_BROUGHT).to_string() } else { oni_library::state::left_newer().to_string() };
-            self.notice = Some(refused);
-            cx.notify();
+        if self.projects_held(cx) {
             return false;
         }
         let (rows, before) = (std::mem::take(&mut self.projects.rows), project::rosters(&self.projects.file.projects));
@@ -124,8 +139,8 @@ impl Studio {
         if changed {
             self.store.record_members(Members { before, after: project::rosters(&self.projects.file.projects) }, label);
         }
-        if changed && let Err(e) = project::save(&self.support, &self.projects.file) {
-            self.notice = Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e));
+        if changed {
+            self.projects_saved();
         }
         if changed && self.projects.showing.is_some() {
             self.relist();

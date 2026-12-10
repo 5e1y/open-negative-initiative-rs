@@ -2505,7 +2505,7 @@ msgstr "impression large"
 msgid "paper"
 msgstr "papier"
 
-#: crates/oni-studio/src/card.rs crates/oni-studio/src/library_column.rs crates/oni-studio/src/trashing.rs
+#: crates/oni-studio/src/card.rs crates/oni-studio/src/library_column.rs crates/oni-studio/src/side_info.rs crates/oni-studio/src/trashing.rs
 msgid "ONI Trash"
 msgstr "Corbeille ONI"
 
@@ -2529,7 +2529,7 @@ msgstr "Préréglages"
 msgid "Frame {number} of {count}"
 msgstr "Vue {number} sur {count}"
 
-#: crates/oni-studio/src/card.rs crates/oni-studio/src/kit_view.rs crates/oni-studio/src/tile_drag.rs
+#: crates/oni-studio/src/card.rs crates/oni-studio/src/kit_view.rs crates/oni-studio/src/side_info.rs crates/oni-studio/src/tile_drag.rs
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} photo"
@@ -4125,7 +4125,7 @@ msgstr "Partager…"
 msgid "Copy Preset Code"
 msgstr "Copier le code du préréglage"
 
-#: crates/oni-studio/src/presets_view.rs
+#: crates/oni-studio/src/presets_view.rs crates/oni-studio/src/side_info.rs
 msgid "Description"
 msgstr "Description"
 
@@ -4137,7 +4137,7 @@ msgstr "Aucune photo dans un projet"
 msgid "Move"
 msgstr "Déplacer"
 
-#: crates/oni-studio/src/projects.rs
+#: crates/oni-studio/src/projects.rs crates/oni-studio/src/side_info.rs
 msgid "Project name"
 msgstr "Nom du projet"
 
@@ -4465,6 +4465,24 @@ msgstr "Apps connectées"
 #: crates/oni-studio/src/settings.rs
 msgid "About"
 msgstr "À propos"
+
+#: crates/oni-studio/src/side_info.rs
+msgid "No film stock set yet"
+msgstr "Aucune émulsion renseignée"
+
+#: crates/oni-studio/src/side_info.rs
+msgid "A photo deleted in ONI waits here, its file untouched, until it is restored."
+msgstr "Une photo supprimée dans ONI attend ici, son fichier intact, jusqu’à ce qu’elle soit restaurée."
+
+#: crates/oni-studio/src/side_info.rs
+msgid "Restore Photo"
+msgid_plural "Restore {n} Photos"
+msgstr[0] "Restaurer la photo"
+msgstr[1] "Restaurer {n} photos"
+
+#: crates/oni-studio/src/side_info.rs
+msgid "Film Stocks"
+msgstr "Émulsions"
 
 #: crates/oni-studio/src/stock_search.rs
 msgid "Select Film Stock"

@@ -127,7 +127,12 @@ impl Studio {
         let m = Metrics::GALLERY;
         let column = (!self.unprepared.is_empty() || self.prepare.asked) && self.projects.showing.is_none();
         let kit = self.selected.is_empty() && !column && (self.kit_asked || self.paths.is_empty());
-        let info = if kit { Some(self.kit_column(cx)) } else { self.info_column(cx).filter(|_| !column && self.projects.showing.is_none()) };
+        let info = match () {
+            _ if kit => Some(self.kit_column(cx)),
+            _ if self.trash_open => Some(self.trash_column(cx)),
+            _ if self.projects.showing.is_some() => self.project_column(cx),
+            _ => self.info_column(cx).filter(|_| !column),
+        };
         let right = if column || info.is_some() { theme::PANEL_WIDTH } else { 0.0 };
         let width = f32::from(window.viewport_size().width) - theme::LIBRARY_WIDTH - right;
         let shown = self.shown();

@@ -138,7 +138,7 @@ impl Studio {
     }
 
     /// A scripted gesture on the projects: `new` of the photos picked, `empty` as the column's key, `open <i>`,
-    /// `fold <i>`, `photo <i> <k>`, `add <i>`, `remove`, `rename <name>` or `delete`.
+    /// `fold <i>`, `photo <i> <k>`, `add <i>`, `remove`, `rename <name>`, `describe <text>` or `delete`.
     pub fn project_step(&mut self, verb: &str, arg: &str, cx: &mut Context<Self>) {
         let nth = |s: &Studio, n: Option<usize>| n.and_then(|i| s.projects.file.projects.get(i)).map(|p| p.id);
         let numbers: Vec<usize> = arg.split_whitespace().filter_map(|n| n.parse().ok()).collect();
@@ -155,6 +155,7 @@ impl Studio {
             "add" => at(self).into_iter().for_each(|id| self.join(id, self.picked_set(), cx)),
             "remove" => self.remove_from_project(cx),
             "rename" => self.projects.open.into_iter().for_each(|id| self.renamed(id, arg.to_string(), cx)),
+            "describe" => self.projects.showing.into_iter().for_each(|id| self.described(id, arg, cx)),
             "delete" => self.projects.open.into_iter().for_each(|id| self.delete_project(id, cx)),
             _ => {}
         }

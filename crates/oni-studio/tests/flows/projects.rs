@@ -24,6 +24,26 @@ fn a_project_is_made_of_the_selection_renamed_and_deleted() {
 }
 
 #[test]
+fn a_project_s_column_counts_its_films_and_keeps_its_description() {
+    let root = Root::new("project-info");
+    let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    for f in &frames[..2] {
+        let mut s = common::sidecar(f);
+        s.film = Some(oni_settings::Film { stock: Some("kodak-portra160".into()), ..oni_settings::Film::new("Trip") });
+        oni_settings::sidecar::write(&s, f, oni_settings::sidecar::WriteOptions::default()).unwrap();
+    }
+    let steps = ["wait 2500", "select 0 2", "project new", "wait 600", "project open 0", "wait 800", "state shown", "project describe By the sea", "wait 400", "state described"];
+    common::run(&root, &steps, &[]);
+
+    let shown = root.state("shown")["project_info"].clone();
+    assert_eq!(shown["stocks"], serde_json::json!([["kodak-portra160", 1]]), "the film of its one photo shot on it, counted: {shown}\n{}", root.said());
+    assert_eq!(shown["description"], "", "twin: no description before one is written");
+    assert_eq!(root.state("described")["project_info"]["description"], "By the sea");
+    let file = oni_library::project::load(&root.support());
+    assert_eq!(file.projects.first().map(|p| p.description.as_str()), Some("By the sea"), "the description is saved with the project");
+}
+
+#[test]
 fn photos_added_to_a_project_show_in_it_and_one_taken_out_leaves() {
     let root = Root::new("project-add");
     let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
