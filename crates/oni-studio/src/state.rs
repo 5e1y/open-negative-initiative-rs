@@ -99,6 +99,9 @@ impl Studio {
         state["stand_in"] = json!(standing.standing().map(|(s, _)| s.kind));
         state["stood"] = json!(standing.stood);
         state["tiles"] = json!(self.tiles.len());
+        let film = oni_params::all().iter().find(|p| p.id == "film.stock").and_then(|p| p.choice());
+        state["film"] = json!(film.map(|c| crate::panel::chosen_name(c, self.settings())));
+        state["films"] = json!(oni_settings::VirtualStock::all().iter().map(|v| v.name()).collect::<Vec<_>>());
         state["failure_says"] = json!(self.converting.failure.as_ref().map(|f| (f.title.clone(), f.detail.clone())));
         state["spans"] = json!(self.together_spans());
         state["stocks"] = json!({"chosen": self.prepare.stock, "open": self.listing, "first": self.stock_search.as_ref().and_then(|s| s.first.get())});

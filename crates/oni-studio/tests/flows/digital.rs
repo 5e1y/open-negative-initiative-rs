@@ -204,3 +204,70 @@ fn a_notched_slider_s_keys_move_one_notch_and_a_number_typed_lands_on_the_neares
     assert_eq!(at("typed"), levels[oni_settings::effect_levels::nearest(&levels, 0.4)], "a number typed lands on the nearest notch");
     assert_ne!(at("typed"), 0.4, "twin: never between two notches");
 }
+
+/// Gold 200's file as a stock of the person's own named `name`, lit at `balance`, its reference left out.
+fn mine(name: &str, balance: &str) -> Vec<u8> {
+    let bytes = oni_settings::stocks::shipped_files().iter().find(|(n, _)| *n == "kodak-gold200.json").map(|(_, b)| *b).unwrap();
+    let mut v: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+    v["key"] = "kodak-gold200-mine".into();
+    v["name"] = name.into();
+    let film = v["film"].as_object_mut().unwrap();
+    film.insert("key".into(), "kodak-gold-200-mine".into());
+    film.insert("dyes".into(), "kodak-gold-200".into());
+    film.insert("balance".into(), balance.into());
+    film.remove("aliases");
+    film.remove("reference");
+    serde_json::to_vec_pretty(&v).unwrap()
+}
+
+#[test]
+fn a_stock_file_dropped_edited_broken_and_removed_while_the_studio_runs_is_followed() {
+    let root = Root::new("stock-files");
+    digital_roll(&root, &["A.tif"]);
+    let folder = root.support().join("Stocks");
+    // Each change made once the studio has said the state before it, written whole beside the file then renamed in.
+    let changes: Vec<(&str, Option<Vec<u8>>)> = vec![
+        ("before", Some(mine("Kodak Gold 200 (Mine)", "daylight"))),
+        ("picked", Some(mine("Kodak Gold 200 (Edited)", "tungsten"))),
+        ("edited", Some(b"{\"oni\": \"film\", \"format\": 1,".to_vec())),
+        ("broken", None),
+    ];
+    let flags: Vec<_> = changes.iter().map(|(n, _)| root.state_file(n)).collect();
+    let writer = std::thread::spawn(move || {
+        for ((_, bytes), flag) in changes.into_iter().zip(flags) {
+            while !flag.exists() {
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+            match bytes {
+                Some(b) => {
+                    std::fs::write(folder.join(".mine.json.part"), b).unwrap();
+                    std::fs::rename(folder.join(".mine.json.part"), folder.join("mine.json")).unwrap();
+                }
+                None => std::fs::remove_file(folder.join("mine.json")).unwrap(),
+            }
+        }
+    });
+    let steps = [
+        "wait 2000", "prepare digital", "wait 1500", "edit", "until shown 8000", "wait 600", "state before", "wait 3000", "state dropped",
+        "pick film.stock kodak-gold-200-mine", "wait 2500", "state picked", "wait 3000", "state edited", "wait 3000", "state broken",
+        "wait 3000", "state removed",
+    ];
+    common::run(&root, &steps, &[]);
+    writer.join().unwrap();
+
+    let listed = |n: &str, name: &str| root.state(n)["films"].as_array().unwrap().iter().any(|f| f == name);
+    assert!(!listed("before", "Kodak Gold 200 (Mine)"), "twin: no stock of the person's before its file");
+    assert!(listed("dropped", "Kodak Gold 200 (Mine)"), "the dropped file's stock is offered");
+    let (picked, edited) = (root.state("picked"), root.state("edited"));
+    assert_eq!(picked["film"], "Kodak Gold 200 (Mine)", "the pick shot the photo on it");
+    assert_eq!(edited["film"], "Kodak Gold 200 (Edited)", "the edit's name follows");
+    assert!(!listed("edited", "Kodak Gold 200 (Mine)"), "the name before is gone");
+    assert!(number(&edited["renders"]) > number(&picked["renders"]), "the photo rendered again on the edit");
+    let broken = root.state("broken");
+    let notice = broken["notice"].as_str().unwrap_or_default();
+    assert!(notice.contains("mine.json") && notice.contains("stays in use"), "the broken file told: {notice}");
+    assert_eq!(broken["film"], "Kodak Gold 200 (Edited)", "the last version that read stays");
+    let removed = root.state("removed");
+    assert_eq!(removed["film"], "kodak-gold-200-mine (file missing)", "the removal names the key missing");
+    assert!(number(&removed["renders"]) > number(&broken["renders"]), "the photo rendered again on the default stock");
+}

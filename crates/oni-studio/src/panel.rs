@@ -285,9 +285,8 @@ impl Studio {
     fn choice(&self, p: &'static Param, cx: &Context<Self>) -> AnyElement {
         let Some(choice) = p.choice() else { return div().into_any_element() };
         let s = self.settings();
-        let chosen = (choice.chosen)(s);
-        let entries = (choice.options)(s);
-        let name = entries.iter().find(|e| e.key == chosen).map_or_else(|| chosen.unwrap_or("—").to_string(), |e| e.name.to_string());
+        let (chosen, entries) = ((choice.chosen)(s), (choice.options)(s));
+        let name = chosen_name(choice, s);
         let id = p.id;
         let open = self.listing == Some(id);
         let button = div()
@@ -354,4 +353,11 @@ fn ends(axis: Axis) -> (Hsla, Hsla) {
 /// Whether a slider stands off its rest on the photo.
 pub fn moved(p: &Param, s: &oni_settings::PipelineSettings) -> bool {
     p.slider().is_some_and(|k| p.rest(s, Modes::current()).is_some_and(|r| (k.knob.get(s) - r).abs() > 1e-6))
+}
+
+/// `choice`'s entry on `s` as its key names it, a key no file defines named missing.
+pub fn chosen_name(choice: &oni_params::Choice, s: &oni_settings::PipelineSettings) -> String {
+    let chosen = (choice.chosen)(s);
+    let name = (choice.options)(s).into_iter().find(|e| e.key == chosen).map(|e| e.name.to_string());
+    name.unwrap_or_else(|| chosen.map_or_else(|| "—".to_string(), oni_engine::stocks::missing))
 }

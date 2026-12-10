@@ -173,6 +173,7 @@ pub fn run() {
         for p in &paths {
             drawer.ask(p);
         }
+        let stock_files = crate::stock_files::Watch::start(&support);
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds { origin: point(px(0.0), px(0.0)), size: size(px(1600.0), px(1000.0)) })),
             titlebar: Some(TitlebarOptions { title: Some("ONI".into()), appears_transparent: true, traffic_light_position: Some(point(px(18.0), px(16.0))) }),
@@ -235,6 +236,7 @@ pub fn run() {
                     }
                 })
                 .detach();
+                stock_files.listen(cx);
                 let steps = steps::asked();
                 if !steps.is_empty() {
                     cx.spawn(async move |studio, cx| steps::run(steps, studio, scripted, cx).await).detach();

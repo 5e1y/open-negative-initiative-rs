@@ -46,6 +46,8 @@ roxmltree = "0.21"
 zip.workspace = true
 x25519-dalek = { version = "3", features = ["getrandom", "static_secrets"] }
 tiff = "0.11"
+# The person's stock files watched while the app runs.
+notify = { version = "8.2", default-features = false, features = ["macos_fsevent"] }
 url = "2"
 wgpu.workspace = true
 oni-hack = { version = "0.1", path = "../oni-hack" }

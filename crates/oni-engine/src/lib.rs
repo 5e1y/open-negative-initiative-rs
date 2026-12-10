@@ -40,6 +40,7 @@ pub mod sheets;
 pub mod sound;
 pub mod stage;
 pub mod stocks;
+pub mod stock_files;
 pub mod store;
 pub mod system;
 pub mod thumbnails;

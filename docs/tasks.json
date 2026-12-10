@@ -18288,5 +18288,19 @@
     "status": "done",
     "title": "Studio flow: an opening stands on its tile until its render dissolves",
     "detail": "A TIFF opened from the gallery stands on its tile, which is gone once its render has landed and dissolved; twin: a walk in the editor lays no tile for the next photo. The JPEG path was driven on roll #8's NEFs: tile, then JPEG 120 ms after the key, then render; the next photo's JPEG, read ahead, laid at once."
+  },
+  {
+    "id": 5539,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the person's stock files are watched while it runs",
+    "detail": "The studio read the support folder's Stocks once at launch and never again: a film dropped, edited, broken or removed while it ran was not seen, and a refusal never told. The watch moves from the Slint app into `oni_engine::stock_files` (notify with it), both apps starting it: each catalogue read again is put in use, the menus and the open photo shown again on it, each refused file told by its name, its last version that read kept. A choice's key no file defines is named as Slint names it, `<key> (file missing)`."
+  },
+  {
+    "id": 5540,
+    "type": "test",
+    "status": "done",
+    "title": "Studio flow: a stock file dropped, edited, broken and removed while it runs",
+    "detail": "Ported from the Slint window check stock_files: Gold 200's file as the person's own is offered once dropped (twin: not before), a pick shoots the photo on it, an edit renames it and renders the photo again, a broken edit is told with the last version kept, a removal names the key missing and renders again."
   }
 ]
