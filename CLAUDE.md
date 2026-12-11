@@ -4,6 +4,10 @@ The Rust rewrite of Open Negative Initiative (ONI), the film negative converter 
 macOS and Windows. The Swift app (`5e1y/open-negative-initiative`) is dead (owner's call, 2026-11-12): no
 rule, constant, flow or behaviour is kept because Swift had it, and no check compares with it. The
 conversion is ONI's own; flows, UX and UI answer to the benches (`docs/ux-bench.md`, `docs/ui-bench.md`).
+The Slint app (`oni-app`, `oni-ui`, removed 2026-12-10, last at `da9b9d90`) is no reference either (owner's call,
+2026-12-11): the GPUI studio is ONI's one app, built new rather than to Slint's design or flows, and a doc, comment or
+note naming a `.slint` file, the Slint app or `da9b9d90` (`docs/ui-spec.md`, `docs/parameter-map.md`,
+`docs/pipeline-map.md`) is history that binds nothing. What must not move is the rendered image, within a small margin.
 Everything may change, the sidecar format included, as long as an update migrates what a person already
 has on its own, so no one loses an edit.
 

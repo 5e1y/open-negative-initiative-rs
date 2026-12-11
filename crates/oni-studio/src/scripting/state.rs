@@ -1,0 +1,136 @@
+//! The studio's state as a check reads it: what shows, the photo open and its values, the sheets, the Kit, written as
+//! JSON by a script's `state <file>` so a flow check asserts on the studio as the hand left it.
+
+use crate::studio::Studio;
+use gpui::Context;
+use serde_json::{Map, Value, json};
+use std::path::Path;
+
+impl Studio {
+    /// Whether what a script's `until` waits on is reached: `prepared` (no Prepare under way or awaited), `shown` (a
+    /// picture on the canvas), `dust` (no De-dust reading), `kit` (no call to The Lens DB), `exported`, `editing`,
+    /// `written` (no gesture's photos being written).
+    pub fn reached(&self, what: &str, cx: &Context<Self>) -> bool {
+        match what {
+            "written" => !self.store.deferring(),
+            "prepared" => self.unprepared.is_empty() && self.prepare.progress.is_none() && self.prepare.placing.is_none(),
+            "shown" => self.canvas.read(cx).shown.is_some(),
+            "dust" => !self.finder.busy(),
+            "kit" => !self.kit.sending && !self.kit.searching,
+            "exported" => self.exporting.is_none(),
+            "editing" => self.editing,
+            "renaming" => self.sides.nav.as_ref().is_some_and(|n| n.renaming.is_some()),
+            _ => true,
+        }
+    }
+
+    /// The state written to `to`; a file a check reads, never the log.
+    pub fn write_state(&mut self, to: &Path, cx: &Context<Self>) {
+        let roll = self.roll_shown().map(|(film, _)| json!({ "name": film.name, "body": film.camera_body, "lens": film.lens, "year": film.shot_date.map(|d| oni_library::info::ymd(d).0) }));
+        let name = |p: &str| Path::new(p).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let values: Map<String, Value> = oni_params::all().iter().filter_map(|p| p.slider().map(|s| (p.id.to_string(), json!(s.knob.get(self.settings()))))).collect();
+        let medals: Map<String, Value> = self.medals.iter().map(|(p, m)| (name(p), json!(format!("{m:?}")))).collect();
+        let canvas = self.canvas.read(cx);
+        let pieces = |kind| self.kit.kept.of(kind).map(|p| p.name.clone()).collect::<Vec<_>>();
+        let shown = self.details.shown.as_ref().map(|(_, size, m)| json!({ "size": size, "ratio": m }));
+        let loupe = json!({ "ratio": self.details.ratio, "shown": shown });
+        let mut state = json!({
+            "editing": self.editing,
+            "photos": self.paths.iter().map(|p| name(p)).collect::<Vec<_>>(),
+            "index": self.index,
+            "photo": self.paths.get(self.index).map(|p| name(p)),
+            "selected": self.selected,
+            "tab": format!("{:?}", self.tab),
+            "notice": self.notice.as_deref().map(oni_i18n::spoken),
+            "sheets": { "settings": self.settings_open, "export": self.export_sheet.open, "kit": self.kit.picking, "report": self.report_open() },
+            "report_message": self.report_message(cx),
+            "overlays": {
+                "welcome": self.welcome.is_some(),
+                "wrapped": self.wrapped.shown,
+                "presets_editor": self.shelf.editor.is_some(),
+                "log": crate::help::diagnostic::shown(),
+            },
+            "renders": canvas.landings.len(),
+            "shown": canvas.shown.is_some(),
+            "can_undo": self.store.can_undo(),
+            "values": values,
+            "armed": self.armed,
+            "unprepared": self.unprepared,
+            "medals": medals,
+            "filter": self.filter.medal.map(|m| format!("{m:?}")),
+            "failure": self.converting.failure.as_ref().map(|f| f.path.clone()),
+            "project": self.projects.showing.is_some(),
+            "popup": self.popup.as_ref().map(crate::app::popup::Popup::labels),
+            "projects": self.projects.file.projects.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
+            "window_step": self.prepare.placing.is_some(),
+            "preparing": self.prepare.progress,
+            "split": self.split,
+            "history_shown": self.history_shown,
+            "presets": self.shelf.held.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
+            "together": self.together(),
+            "trash_open": self.trash_open,
+            "trashed": self.trashed.iter().map(|p| name(p)).collect::<Vec<_>>(),
+            "shown_photos": self.shown().iter().map(|&i| name(&self.paths[i])).collect::<Vec<_>>(),
+            "roll": roll,
+            "columns": self.columns,
+            "dust_found": self.standing().map(|f| f.count(self.finder.sensitivity)),
+            "kit": {
+                "linked": self.kit.linked(),
+                "waiting": self.kit.waiting(),
+                "bodies": pieces(oni_tldb::Kind::Camera),
+                "lenses": pieces(oni_tldb::Kind::Lens),
+                "found": self.kit.found.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
+                "picks": self.kit.picks.len(),
+            },
+        });
+        state["settings_page"] = self.settings_page.into();
+        state["bar_key"] = crate::ds::geom::get("paste-all").map(|b| f32::from(b.size.width)).into();
+        state["loupe"] = loupe;
+        let presets: Vec<String> = self.kept_presets().into_iter().map(|k| k.name).collect();
+        let quality = self.export_kept().jpeg_quality;
+        state["export"] = json!({ "presets": presets, "quality": quality, "weight": self.export_sheet.weight.weighed, "naming": self.export_sheet.naming.is_some() });
+        let line = self.export_sheet.line.line.as_ref().map(|l| (&l.row.name, &l.row.metadata));
+        state["export"]["line"] = line.map_or(Value::Null, |(n, m)| json!({ "name": n, "camera": m.camera, "film": m.film, "iso": m.iso, "date": m.date }));
+        state["export"]["menu"] = json!(self.popup.as_ref().map(|p| p.labels()).unwrap_or_default());
+        state["library"] = json!(self.library_rows());
+        state["library_hidden"] = json!(self.library_hidden);
+        state["project_tree"] = json!(self.tree_rows());
+        state["geometry"] = json!(self.settings().geometry);
+        state["corrections"] = json!(self.settings().corrections.len());
+        let s = self.settings();
+        state["editors"] = json!({ "curves": s.manual_curves, "saturation": s.saturation.points, "mixer": s.spectrogram, "band": self.editors.band });
+        state["masks"] = json!(oni_engine::flat_fields::entries(&self.support).iter().map(|e| (e.id.clone(), json!(e.name))).collect::<Map<String, Value>>());
+        state["project_info"] = json!(self.sides.project.as_ref().map(|p| p.state(cx)));
+        (state["bands"], state["roll_waits"], state["tree"]) = (self.bands_state(), json!(self.roll_waits()), self.tree_state());
+        state["hint"] = json!(self.landed_hint());
+        state["read_only"] = json!(self.editing && self.store.path().is_some() && !self.store.writable());
+        state["migration"] = self.migration_state();
+        state["unsaved"] = self.unsaved_state();
+        state["filter_face"] = json!(crate::gallery::filter::face(&self.filter));
+        state["copying"] = json!({ "asked": self.copying.rows, "at_once": self.copying.at_once, "board": self.store.board.settings.is_some() });
+        state["fitted"] = json!(self.viewport.scale.is_none());
+        state["close_asked"] = json!(self.close_asked);
+        state["invite"] = json!(self.invite_shown());
+        let standing = &self.canvas.read(cx).standing;
+        state["stand_in"] = json!(standing.standing().map(|(s, _)| s.kind));
+        state["stood"] = json!(standing.stood);
+        state["tiles"] = json!(self.tiles.len());
+        state["drawn"] = json!(crate::gallery::DRAWN.load(std::sync::atomic::Ordering::Relaxed));
+        let film = oni_params::all().iter().find(|p| p.id == "film.stock").and_then(|p| p.choice());
+        state["film"] = json!(film.map(|c| crate::editor::panel::chosen_name(c, self.settings(), self.prefs)));
+        state["films"] = json!(oni_settings::VirtualStock::all().iter().map(|v| v.name()).collect::<Vec<_>>());
+        state["prepare_window"] = json!(self.prepare.placing.map(|p| p.window));
+        state["readings"] = json!(oni_engine::measuring::READINGS.load(std::sync::atomic::Ordering::SeqCst));
+        state["failure_says"] = json!(self.converting.failure.as_ref().map(|f| (f.title.clone(), f.detail.clone())));
+        state["spans"] = json!(self.together_spans());
+        state["stocks"] = json!({"chosen": self.prepare.stock, "open": self.listing, "first": self.stock_search.as_ref().and_then(|s| s.first.get())});
+        state["panel"] = json!(oni_params::all().iter().filter(|p| (p.shown)(self.settings(), self.prefs)).map(|p| p.id).collect::<Vec<_>>());
+        state["folder"] = json!(self.paths.get(self.index).map(|p| oni_library::paths::parent(p)));
+        (state["manual"], state["wrapped"]) = (json!(crate::help::card::asked()), self.wrapped_state());
+        state["empty"] = json!(self.emptiness().map(|(title, ..)| title));
+        (state["starter"], state["tip"]) = (json!(crate::app::starter::standing()), json!(crate::ds::told_last().map(|t| t.to_string())));
+        if let Ok(text) = serde_json::to_string_pretty(&state) {
+            let _ = std::fs::write(to, text);
+        }
+    }
+}

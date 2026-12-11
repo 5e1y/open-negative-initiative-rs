@@ -1,0 +1,154 @@
+//! The Kit's column, where the gallery picks no photo: The Lens DB offered while signed out, the browser awaited while a
+//! sign-in runs, then the bodies and lenses kept, each with the photos that name it, its default and its removal.
+
+use crate::ds::{self, Height, Tone};
+use crate::studio::Studio;
+use crate::ds::theme::{self, c};
+use gpui::prelude::FluentBuilder;
+use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div};
+use crate::ds::theme::px;
+use oni_engine::kit::words;
+use oni_i18n::tr;
+use oni_tldb::{Kind, Piece};
+
+impl Studio {
+    /// The column, in the place of a roll's while no photo is picked.
+    pub fn kit_column(&self, cx: &Context<Self>) -> AnyElement {
+        let kit = &self.kit;
+        let column = div().id("kit-column").w(px(theme::PANEL_WIDTH)).flex_none().h_full().flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_MD));
+        let column = column.overflow_y_scroll().bg(c(theme::PANEL)).border_l_1().border_color(c(theme::SEPARATOR));
+        let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).child(tr("My Kit"));
+        let mut column = column.child(title);
+        if kit.waiting() {
+            let cancel = ds::key("kit-cancel-sign-in", tr("Cancel")).on_click(cx.listener(|s, _e, _w, cx| s.kit_cancel(cx)));
+            column = column
+                .child(ds::heading(tr("Finish in Your Browser")))
+                .child(ds::caption(tr("Sign in to The Lens DB, then authorize ONI. A new account confirms its e-mail first: open the link on this computer, not on a phone. ONI waits 15 minutes.")))
+                .child(div().child(cancel));
+        } else if !kit.linked() {
+            column = column.child(pitch(cx));
+        } else {
+            let search = ds::key_as("kit-search", tr("Search Gear"), Tone::Lit, Height::Regular).on_click(cx.listener(|s, _e, w, cx| s.kit_open_search(0, w, cx)));
+            let account = kit.kept.account.clone().unwrap_or_default();
+            column = column.when(!account.is_empty(), |d| d.child(ds::caption(account))).child(div().child(search));
+        }
+        if kit.linked() || !kit.kept.items.is_empty() {
+            column = column.child(self.pieces(Kind::Camera, cx)).child(self.pieces(Kind::Lens, cx));
+        }
+        column.children((!kit.note.is_empty()).then(|| ds::note(kit.note.clone(), true))).into_any_element()
+    }
+
+    /// One kind's pieces, the Kit's then the sheet's picks, or the words saying there are none.
+    fn pieces(&self, kind: Kind, cx: &Context<Self>) -> AnyElement {
+        let (title, empty) = if kind == Kind::Camera { (tr("Bodies"), tr("No body yet")) } else { (tr("Lenses"), tr("No lens yet")) };
+        let default = self.kit.default_of(kind);
+        let kept: Vec<&Piece> = self.kit.kept.of(kind).collect();
+        let cards = kept.iter().enumerate().map(|(i, p)| self.card(kind, i, p, default.as_deref() == Some(p.name.as_str()), cx));
+        let block = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::heading(title));
+        let block = if kept.is_empty() { block.child(ds::caption(empty)) } else { block.children(cards) };
+        block.into_any_element()
+    }
+
+    /// A piece of the Kit: its name, its facts and the photos naming it, its default and removal under its name.
+    fn card(&self, kind: Kind, at: usize, p: &Piece, preferred: bool, cx: &Context<Self>) -> AnyElement {
+        let named = self.kit.counts.as_ref().map(|counts| if kind == Kind::Camera { counts.body(&p.name) } else { counts.lens(&p.name) });
+        let facts = match named {
+            Some(n) => format!("{} · {}", words::detail(p), oni_i18n::trn("{n} photo", "{n} photos", n as u64)),
+            None => words::detail(p),
+        };
+        let id = |what: &str| format!("kit-{}-{what}-{at}", if kind == Kind::Camera { "body" } else { "lens" });
+        let default = if preferred { tr("Remove Default") } else { tr("Set as Default") };
+        let default = ds::key_as(id("default"), default, Tone::Bare, Height::Small).on_click(cx.listener(move |s, _e, _w, cx| s.kit_prefer(kind, at, cx)));
+        let remove = ds::key_as(id("remove"), tr("Remove from My Kit"), Tone::Bare, Height::Small).on_click(cx.listener(move |s, _e, w, cx| s.kit_remove(kind, at, w, cx)));
+        let url = p.url.clone();
+        let more = ds::key_as(id("more"), tr("More for {}").replace("{}", &p.name), Tone::Bare, Height::Small)
+            .on_click(cx.listener(move |s, _e, _w, _cx| s.kit_page(|service| service.page(&url))));
+        let name = div().flex().items_center().gap(px(theme::SPACE_XS)).child(p.name.clone()).when(preferred, |d| d.child(ds::caption(tr("Default"))));
+        let keys = div().flex().flex_wrap().gap(px(theme::SPACE_XS)).child(default).child(remove).child(more);
+        div().flex().flex_col().gap(px(theme::SPACE_XS)).p(px(theme::SPACE_SM)).rounded(theme::radius_card()).bg(c(theme::KEYCAP))
+            .child(name)
+            .child(ds::caption(facts))
+            .child(keys)
+            .into_any_element()
+    }
+}
+
+impl Studio {
+    /// Settings' The Lens DB: who is connected and the key that changes it.
+    pub fn lens_db(&self, cx: &Context<Self>) -> AnyElement {
+        let kit = &self.kit;
+        let (said, key) = if kit.waiting() {
+            (tr("Waiting for your browser to finish signing in.").to_string(), None)
+        } else if kit.linked() {
+            let account = kit.kept.account.clone().unwrap_or_default();
+            let said = tr("Connected as {}: your Kit fills the camera and the lens of your exports.").replace("{}", &account);
+            (said, Some(ds::key("tldb-disconnect", tr("Disconnect")).on_click(cx.listener(|s, _e, _w, cx| s.kit_disconnect(cx)))))
+        } else {
+            let connect = ds::key("tldb-connect", tr("Connect The Lens DB")).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(false, cx)));
+            (tr("Not connected: your Kit shows where nothing is picked in the archive.").to_string(), Some(connect))
+        };
+        div().flex().flex_col().items_start().gap(px(theme::SPACE_XS)).child(ds::caption(said)).children(key).into_any_element()
+    }
+}
+
+impl Studio {
+    /// A script's step on the Kit: `connect`, `sign-up`, `approve` (the simulated service answering the page kept in the
+    /// browser's place), `cancel`, `disconnect`, `search <0-2>`, `type <words>`, `take <i>`, `done`, `prefer <body|lens> <i>`.
+    pub fn kit_step(&mut self, verb: &str, arg: &str, window: &mut gpui::Window, cx: &mut Context<Self>) {
+        let at = || arg.rsplit(' ').next().and_then(|n| n.parse().ok()).unwrap_or(0);
+        let kind = if arg.starts_with("lens") { Kind::Lens } else { Kind::Camera };
+        match verb {
+            "connect" | "sign-up" => self.kit_connect(verb == "sign-up", cx),
+            "approve" => {
+                let page = self.kit.browsed.take().zip(oni_engine::kit::TldbSite::simulated_service());
+                if let Some((url, fake)) = page {
+                    follow(fake.approve(&url, false));
+                }
+            }
+            "cancel" => self.kit_cancel(cx),
+            "disconnect" => self.kit_disconnect(cx),
+            "search" => self.kit_open_search(at(), window, cx),
+            "type" => {
+                if let Some(field) = self.kit.field.clone() {
+                    field.update(cx, |f, cx| f.typed(arg, cx));
+                }
+            }
+            "take" => self.kit_take(at(), cx),
+            "done" => self.kit_done(cx),
+            "prefer" => self.kit_prefer(kind, at(), cx),
+            _ => {}
+        }
+    }
+}
+
+/// The address the simulated service sent the browser to, asked on a thread of its own as a browser would.
+fn follow(address: String) {
+    let Some(rest) = address.strip_prefix("http://") else { return };
+    let (host, path) = rest.split_once('/').map_or((rest.to_string(), "/".to_string()), |(h, p)| (h.to_string(), format!("/{p}")));
+    std::thread::spawn(move || {
+        use std::io::{Read, Write};
+        if let Ok(mut s) = std::net::TcpStream::connect(&host) {
+            let _ = write!(s, "GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
+            let _ = s.read_to_end(&mut Vec::new());
+        }
+    });
+}
+
+/// The Lens DB offered: what it brings, then Connect and Create an Account.
+fn pitch(cx: &Context<Studio>) -> AnyElement {
+    let points = [oni_i18n::marked("Fill your photos' EXIF with ease"), oni_i18n::marked("Track your camera collection"), oni_i18n::marked("Free: two independent projects, no ads"), oni_i18n::marked("Your photos never leave your computer")];
+    let points = points.map(|p| div().text_size(px(theme::LABEL_SIZE)).child(format!("· {}", tr(p))));
+    let connect = ds::key_as("kit-connect", tr("Connect The Lens DB"), Tone::Lit, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(false, cx)));
+    let account = ds::key_as("kit-sign-up", tr("Create an Account"), Tone::Bare, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(true, cx)));
+    let keys = div().flex().flex_wrap().gap(px(theme::SPACE_SM)).child(connect).child(account);
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(theme::SPACE_SM))
+        .child(ds::heading(tr("Import your Kit from The Lens DB")))
+        .children(points)
+        .child(ds::caption(tr("ONI partners with The Lens DB, an open, community-edited database of more than 12,000 cameras and lenses.")))
+        .child(keys)
+        .child(ds::caption(tr("Disconnect at any time in Settings")))
+        .into_any_element()
+}

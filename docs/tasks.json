@@ -18610,5 +18610,12 @@
     "status": "done",
     "title": "Studio: the Sheet key toggles back to one photo, a roll prepared alone hints at ⌘A, the library marks a roll not prepared",
     "detail": "The editor's Sheet key and ⌘A show the whole roll together and, pressed again, the open photo alone, its tip Back to One Photo while the sheet shows. A roll prepared that opens on its first frame alone says on the status line Select All (⌘A) to edit the whole roll, until the editor leaves that frame. A library row whose folder holds photos out of the ONI Trash and none prepared wears the warning mark and the tip Not prepared yet; the shown folder's row is read again whenever its photos waiting on a Prepare change (Studio::unprepared_read, the one place that reads them). Flows: whole roll together (both tips, ⌘A twice), negative roll prepared (hint alone, gone together; mark before, gone after)."
+  },
+  {
+    "id": 5585,
+    "type": "refactor",
+    "status": "done",
+    "title": "Studio: the sources in folders by the app's areas, CLAUDE.md says the Slint app is no reference",
+    "detail": "The studio's 131 flat files are laid in folders that follow its screens and flows: app (window, bar, menus, sheets), ds (design system, text field), library, gallery, prepare, editor (canvas, panel, history) with editor/tools (Sheet, Crop, De-dust, Compare), export, welcome, wrapped, help, kit, presets, projects, scripting and checks; misleading names renamed on the way (eyes → reader, board → clipboard, field → text_field, rolling → reset_roll, year → wrapped::journal). Three files past 400 lines split where they hold two things: the text field's painted line, the Kit's account, the modes' panel keys. CLAUDE.md now says the Slint app is no reference, as the Swift app is not: the studio is built new, the rendered image alone must not move. No behaviour changes."
   }
 ]

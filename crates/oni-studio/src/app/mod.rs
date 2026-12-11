@@ -1,0 +1,19 @@
+//! The app's shell: its window and launch, the bar and menus over every screen, and the sheets any screen raises.
+
+pub mod window;
+pub mod launch;
+pub mod starter;
+pub mod instance;
+pub mod menus;
+pub mod bar;
+pub mod card;
+pub mod popup;
+pub mod appearance;
+pub mod clicks;
+pub mod quitting;
+pub mod unsaved;
+pub mod migrating;
+pub mod updating;
+pub mod reporting;
+pub mod stock_files;
+pub mod settings;
