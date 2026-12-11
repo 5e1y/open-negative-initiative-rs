@@ -18757,5 +18757,33 @@
     "status": "done",
     "title": "A constant the debug build alone reads is gated with its readers, and the README lists the crates there are",
     "detail": "waits::UNNAMED, narrowed to its crate by #5599, is read only under debug assertions: the app and release profiles warned it dead, and it is now gated as its readers are. The README's table of crates drops oni-lab, gone with the Slint app, and gains oni-libraw and oni-tldb, which it lacked."
+  },
+  {
+    "id": 5606,
+    "type": "fix",
+    "status": "done",
+    "title": "A roll lists its images alone, a RAW+JPEG pair as one photo",
+    "detail": "The studio's listing of a folder kept every file but sidecars and hidden ones, so a note, a PDF or a film in a roll became a tile that could not decode, and a RAW+JPEG pair showed twice. It now keeps the images the library imports (library::is_importable) and lays a JPEG beside a RAW of its stem behind it, unless the JPEG has settings of its own (folders::paired, now on the listing's paths). Moves, renames and the ONI Trash already carry a RAW's JPEG with it."
+  },
+  {
+    "id": 5607,
+    "type": "cleanup",
+    "status": "done",
+    "title": "Two functions nothing calls leave: a roll measure doubled and a gamut warning never shown",
+    "detail": "oni_measure::roll::measure_roll and its Written restated, simplified, what Prepare the Roll does in oni-engine's roll_measure; its one check now runs the real steps (roll::combined, then balance::written). Proof::shows_less, a screen-narrower-than-the-export warning no screen ever showed, goes with its check and gamut's beyond_xyz."
+  },
+  {
+    "id": 5608,
+    "type": "cleanup",
+    "status": "done",
+    "title": "No comment gives Swift as the reason for what the code does",
+    "detail": "Seventeen comments in shipped code named the Swift app as their why (as Swift joins them, as Swift's Int is, beyond Swift…), which reads as a rule to follow a dead app. Each now states its own constraint, or an older file's where the reason is data a person already has; no code moved."
+  },
+  {
+    "id": 5609,
+    "type": "cleanup",
+    "status": "done",
+    "title": "The workspace hack's dependencies no longer read as unused on every lint, and the roadmap drops the Scanner face",
+    "detail": "Cargo's unused_dependencies lint warned on each of oni-hack's own dependencies, 160 lines on every clippy run burying any real warning; the hack, whose dependencies no code names by design, allows it in its own manifest, which hakari leaves alone. Four crates still name oni-hack without needing it in their code, kept for the one feature set. CLAUDE.md's milestone 4 no longer lists the Scanner face, gone in November."
   }
 ]

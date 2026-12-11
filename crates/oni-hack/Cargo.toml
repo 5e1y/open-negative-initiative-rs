@@ -71,5 +71,6 @@ getrandom = { version = "0.4", default-features = false, features = ["std", "sys
 
 ### END HAKARI SECTION
 
-# A crate of dependencies alone has no code for the workspace lints to read.
-[lints]
+# A crate of dependencies alone, which no code names: by design, so none reads as unused.
+[lints.cargo]
+unused_dependencies = "allow"

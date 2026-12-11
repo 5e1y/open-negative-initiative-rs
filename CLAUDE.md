@@ -397,7 +397,7 @@ Desktop milestones, each closed by a measure or by the owner's judgement in hand
 1. First window on the reference roll (reached).
 2. A usable editor, at the performance targets above.
 3. Archive and rolls.
-4. The full tool set (Scanner face, De-dust, flat-field, contact sheet, paper proof, full export).
+4. The full tool set (De-dust, flat-field, contact sheet, paper proof, full export).
 5. Windows.
 6. Public beta on both systems.
 
