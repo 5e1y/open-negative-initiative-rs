@@ -5,7 +5,7 @@ use oni_measure::histogram::Histogram;
 
 /// Low counts brought back up without a log's empty-bin lift.
 const EXPONENT: f32 = 0.42;
-/// SwiftUI's `.red`, `.green` and `.blue` in the dark appearance.
+/// macOS's system red, green and blue in the dark appearance.
 const CHANNELS: [[f32; 3]; 3] = [[1.0, 0.271, 0.227], [0.196, 0.843, 0.294], [0.039, 0.518, 1.0]];
 
 /// Where a plot is drawn: its width in points, which sets its columns, and its size in pixels.

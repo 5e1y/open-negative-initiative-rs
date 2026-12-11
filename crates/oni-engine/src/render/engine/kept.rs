@@ -50,7 +50,7 @@ impl Engine {
     fn read_mask(&mut self, settings: &PipelineSettings) {
         let f = &settings.flat_field;
         let (Some(id), Some(support)) = (f.custom.as_ref().filter(|_| f.mask == FlatFieldMask::Custom), self.support.as_ref()) else { return };
-        // A miss is asked again, as Swift keeps only hits: a mask loaded later reaches the frames naming it.
+        // A miss is asked again, only hits kept: a mask loaded later reaches the frames naming it.
         if let Some(kept) = self.custom.get_mut(id) {
             kept.used = self.reads;
             return;

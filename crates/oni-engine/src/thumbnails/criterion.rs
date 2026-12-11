@@ -105,7 +105,7 @@ fn a_thumbnail_runs_opposite_to_its_negative_on_a_thin_and_a_dense_one_and_a_pla
 }
 
 /// The same four criteria on a frame of the reference roll; the
-/// inversion's bar is frame-dependent, DSC_6440 reading −0.86 against Swift's −0.90.
+/// inversion's bar is frame-dependent, DSC_6440 reading −0.86.
 #[test]
 fn a_thumbnail_of_the_reference_roll_runs_opposite_to_its_negative() {
     let path = oni_fixtures::folder(oni_fixtures::RAW_DIR).join("DSC_6432.NEF");

@@ -8,7 +8,7 @@ use oni_decode::embedded;
 use std::path::Path;
 
 /// The settings differ from the frame taken back to unconverted, or its
-/// framing was touched, which the scan's own preview would drop (beyond Swift).
+/// framing was touched, which the scan's own preview would drop.
 pub fn is_converted(settings: &oni_settings::PipelineSettings) -> bool {
     !settings.geometry.is_neutral() || *settings != oni_core::parameters::unconverted(settings)
 }

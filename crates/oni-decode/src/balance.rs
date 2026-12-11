@@ -3,7 +3,7 @@
 use crate::m3::{apply, inverse, mul};
 use crate::{DEFAULT_BASELINE_EV, M3, Neutral};
 
-/// The neutral of the Swift app's `CIRAWFilter`, 5000 K and tint 0: Robertson's isotemperature node at
+/// The decode's neutral, 5000 K and tint 0: Robertson's isotemperature node at
 /// 200 mired, on the Planckian locus, in CIE 1960 (u, v), the table DNG temperature and tint are read on.
 pub(crate) const NEUTRAL_UV: (f64, f64) = (0.21142, 0.32312);
 

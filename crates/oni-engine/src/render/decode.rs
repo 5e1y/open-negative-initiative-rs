@@ -138,7 +138,7 @@ fn mosaic(path: &Path, side: usize, reading: &Reading) -> Result<Decoded, String
 
 /// The light a RAW is balanced on: a slide's own, else a negative's.
 fn neutral(reading: &Reading) -> oni_decode::Neutral {
-    if reading.slide { oni_decode::Neutral::Slide } else { oni_decode::Neutral::Swift }
+    if reading.slide { oni_decode::Neutral::Slide } else { oni_decode::Neutral::Negative }
 }
 
 /// One file, never its passes, no longer than `side` (`None`: whole).

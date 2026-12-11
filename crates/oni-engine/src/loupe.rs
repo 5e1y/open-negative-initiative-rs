@@ -46,7 +46,7 @@ mod tests {
     use super::*;
 
     const FULL: Rect = Rect::new(0, 0, 1200, 800);
-    /// `DS.Control.panelWidth * 2` by `mainHistogramHeight * 2`, the band the Swift check lays.
+    /// A panel's width by a histogram's height, on a backing of two.
     const DRAWABLE: (f64, f64) = (640.0, 360.0);
 
     /// Where the canvas draws a source point: the image centre at the view's centre plus the offset.

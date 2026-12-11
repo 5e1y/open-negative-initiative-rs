@@ -1,5 +1,4 @@
-//! Export as a mode of the card, the Swift `Export` and `ExportPanel` without their views: the
-//! targets, each frame's line, the labels that count them, the renders and the write.
+//! Export without its views: the targets, each frame's line, the labels that count them, the renders and the write.
 
 use oni_colour::OutputProfile;
 use oni_export::{Format, Resize};
@@ -29,7 +28,7 @@ pub struct Target {
     pub settings: PipelineSettings,
 }
 
-/// The four places an export names its count, each as the Swift app words it.
+/// The four places an export names its count.
 pub mod label {
     
 

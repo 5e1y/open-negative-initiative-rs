@@ -18673,5 +18673,12 @@
     "status": "done",
     "title": "One parameter registry: the engine's copy of the panel's fields removed",
     "detail": "oni_engine::fields (a registry of every slider copied from the Swift panes for the Slint store, 768 lines) stood beside oni_params, the studio's registry, a check holding the two equal. Its last uses move onto oni_params: a history step is named by the one slider shown at rest that it moved (editor::history::named), the lifts' paper marks read the paper in the slider code, the loupe's and the zoom's percentages and the export's readouts take oni_params::readout. The engine's block reset (store) and step naming (history), used by the equivalence check alone, go with it; the slider's gesture arithmetic (track) moves into the studio's panel, its dead Bend dropped. The rests check now holds oni_params' resets to oni_core's own balance and White point readings and to the flat field's clearing, with its twins. Behaviour unchanged: 156 flows, engine 286 tests."
+  },
+  {
+    "id": 5594,
+    "type": "refactor",
+    "status": "done",
+    "title": "The engine and the decoder name no dead app",
+    "detail": "Comments in oni-engine and oni-decode that described a behaviour by the Swift app or the Slint window (its UserDefaults, its export panel, its kernels' frame, a texture Slint imports, a Swift check's band) now say what the code does and why; the platform words check plants a Rust label alone. The decode's 5000 K neutral, every RAW's but a slide's, is Neutral::Negative instead of Neutral::Swift. The report seal keeps its CryptoKit cross-check, a constraint of the reports' opener. No behaviour changes."
   }
 ]

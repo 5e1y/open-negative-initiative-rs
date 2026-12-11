@@ -125,7 +125,7 @@ pub fn fingerprint(path: &str, s: &PipelineSettings) -> Option<String> {
 }
 
 /// The outcome kept for the frame as it reads now, from this session or its sidecar; never one
-/// kept for anything else. A roll of one stands on a roll of its own at each press, as Swift's does.
+/// kept for anything else. A roll of one stands on a roll of its own at each press.
 pub fn kept(path: &str, s: &PipelineSettings) -> Option<Outcome> {
     found(path, s, true)
 }

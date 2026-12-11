@@ -12,7 +12,7 @@ use std::time::Duration;
 /// `SUFeedURL`: the site proxies the Pages feed byte for byte, so a check is counted.
 pub const FEED: &str = "https://open-negative-initiative.com/appcast.xml";
 /// Windows' feed, proxied by the site like `FEED`, each item holding the Windows archive alone: no Mac
-/// reader of `FEED`, Swift's Sparkle included, ever meets an enclosure it cannot run.
+/// reader of `FEED`, an older build's Sparkle included, ever meets an enclosure it cannot run.
 pub const WINDOWS_FEED: &str = "https://open-negative-initiative.com/appcast-windows.xml";
 /// The Windows every build runs on at least, DirectX 12's; the Windows feed names no minimum.
 const WINDOWS_FLOOR: &str = "10.0";

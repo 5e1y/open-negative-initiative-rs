@@ -103,7 +103,7 @@ thread_local! {
     static TRASH: std::cell::RefCell<(PathBuf, Vec<String>)> = const { std::cell::RefCell::new((PathBuf::new(), Vec::new())) };
 }
 
-/// The masks the Swift app saved on this machine, read in place and never written.
+/// The masks saved on this machine, read in place and never written.
 #[test]
 fn the_swift_apps_own_masks_read_whole() {
     let support = crate::system::support();

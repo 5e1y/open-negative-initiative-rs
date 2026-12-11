@@ -148,8 +148,8 @@ mod tests {
             left.extend(mac_words(&text).into_iter().map(|w| format!("{}: {w}", path.display())));
         }
         assert!(left.is_empty(), "Mac words outside platform.rs:\n{}", left.join("\n"));
-        // Twin: a Mac word planted in a label is caught, in Rust and in Slint; a comment is not.
-        let planted = "    tr(\"Show in Finder\");\n    help: @tr(\"Zoom in (⌘+)\");\n    // ⌘ opens\n";
+        // Twin: a Mac word planted in a label is caught; a comment is not.
+        let planted = "    tr(\"Show in Finder\");\n    marked(\"Zoom in (⌘+)\");\n    // ⌘ opens\n";
         assert_eq!(mac_words(planted), ["Show in Finder", "Zoom in (⌘+)"]);
         assert!(mac_words("    xattr(\"com.apple.FinderInfo\");\n").is_empty(), "a system identifier is not a label");
         assert!(mac_words("fn a() {}\n#[cfg(test)]\nmod tests {\n    \"⌘\"\n}\n").is_empty(), "a check's own literals are not labels");

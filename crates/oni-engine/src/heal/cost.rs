@@ -1,4 +1,4 @@
-//! The search's costs, `correctionCost`: one per candidate offset, on the GPU as Swift dispatches it,
+//! The search's costs: one per candidate offset, on the GPU,
 //! with the CPU's `cost_map` as its reference and its fallback where no GPU answers.
 
 use super::{Frame, Region};

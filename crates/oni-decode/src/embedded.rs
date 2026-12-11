@@ -1,5 +1,5 @@
-//! The preview a RAW carries, read without demosaicing: what Swift's ImageIO hands out for a frame
-//! not yet converted, in about a hundredth of a decode's time.
+//! The preview a RAW carries, read without demosaicing: what a frame not yet converted shows, in about a hundredth of a
+//! decode's time.
 
 use crate::source::{Route, Source};
 use std::os::raw::{c_char, c_int, c_uint, c_void};

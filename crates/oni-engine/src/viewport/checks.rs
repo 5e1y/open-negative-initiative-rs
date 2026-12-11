@@ -96,7 +96,7 @@ fn a_rung_from_an_image_pushed_into_its_corner_keeps_it_inside_the_overflow() {
 fn the_image_follows_the_hand_on_both_axes() {
     let view = (1801.0, 1201.0);
     let rest = Viewport::centre(view, (0.0, 0.0));
-    // A pointer going down and right, top-origin as Slint gives it.
+    // A pointer going down and right, top-origin as the window gives it.
     let followed = Viewport::centre(view, pan_step(1.0, 1.0, 2.0));
     assert!(followed.0 > rest.0 && followed.1 > rest.1, "{followed:?} from {rest:?}");
     // Twin: the vertical negated climbs while the pointer descends.

@@ -11,11 +11,11 @@ const Z_F: M3 = [
 ];
 
 fn neutral_xyz() -> [f64; 3] {
-    white_xyz(Neutral::Swift)
+    white_xyz(Neutral::Negative)
 }
 
 fn converted_by(cam_xyz: &M3, stops: f64) -> Option<Conversion> {
-    converted_on(cam_xyz, stops, Neutral::Swift)
+    converted_on(cam_xyz, stops, Neutral::Negative)
 }
 
 /// What LibRaw hands out for a white `w` whose most sensitive channel reaches the white level.
@@ -127,7 +127,7 @@ fn planckian_5500(w: [f64; 3]) -> bool {
 #[test]
 fn a_slide_is_balanced_on_the_planckian_5500_k_and_a_negative_on_5000_k() {
     assert!(planckian_5500(white_xyz(Neutral::Slide)), "{:?}", white_xyz(Neutral::Slide));
-    assert_eq!(white_xyz(Neutral::Swift), neutral_xyz(), "a negative's neutral is untouched");
+    assert_eq!(white_xyz(Neutral::Negative), neutral_xyz(), "a negative's neutral is untouched");
     let slide = converted_on(&Z_F, DEFAULT_BASELINE_EV, Neutral::Slide).unwrap();
     let level = DEFAULT_BASELINE_EV.exp2();
     let out = rendered(&slide, white_xyz(Neutral::Slide));
@@ -150,7 +150,7 @@ fn a_shorter_copy_waits_for_the_half_decode_under_way() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("a.dng");
     oni_fixtures::dng::mosaic_dng(&path);
-    let (None, Some(half)) = crate::keys(&path, 1.0, 40, Neutral::Swift) else { panic!("a copy of 40 is served by the half decode") };
+    let (None, Some(half)) = crate::keys(&path, 1.0, 40, Neutral::Negative) else { panic!("a copy of 40 is served by the half decode") };
     let flight = crate::cache::Flight::take(&half);
     let done = std::sync::Arc::new(AtomicBool::new(false));
     let copy = std::thread::spawn({

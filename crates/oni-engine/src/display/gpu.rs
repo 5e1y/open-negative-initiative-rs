@@ -25,7 +25,7 @@ pub(super) enum Mapping {
     Mapped,
 }
 
-/// The kernels on a device: one dispatch per frame into a texture Slint can import, and on its own
+/// The kernels on a device: one dispatch per frame into the texture the canvas presents, and on its own
 /// pace the histogram of what it wrote, read back without waiting.
 pub struct Gpu {
     pipeline: wgpu::ComputePipeline,
@@ -90,7 +90,7 @@ impl Gpu {
         Gpu { pipeline, layout, histogram, counts, staging, mapping: std::sync::Arc::new(std::sync::Mutex::new(Mapping::Idle)) }
     }
 
-    /// A texture the kernel writes and Slint samples: `Image::try_from` takes only this format and usage.
+    /// A texture the kernel writes and a check reads back.
     pub fn target(device: &wgpu::Device, width: u32, height: u32) -> wgpu::Texture {
         device.create_texture(&wgpu::TextureDescriptor {
             label: Some("canvas"),

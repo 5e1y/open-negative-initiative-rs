@@ -1,6 +1,6 @@
 //! A dust correction's patch, copied from the place on the frame whose
 //! surroundings match the stroke's best, its tone matched by a gain on each channel. The search
-//! runs in Core Image's frame, y up, as Swift's kernels do; rectangles come in and go out y down.
+//! runs in a frame whose y rises; rectangles come in and go out y down.
 
 use oni_pipeline::corrections::{self, Area};
 use oni_settings::frame::Correction;

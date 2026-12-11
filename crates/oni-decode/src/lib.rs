@@ -88,7 +88,7 @@ pub const HALF: usize = 1;
 /// `decode` for a copy no longer than `side`: a mosaic twice as long is read at half size, a sensor
 /// pixel per 2x2 block with no demosaic; the factor back to the full frame beside it.
 pub fn decode_for(path: &Path, exposure_gain: f32, side: usize) -> Result<(Linear, usize), DecodeError> {
-    decoded(path, exposure_gain, side, Neutral::Swift)
+    decoded(path, exposure_gain, side, Neutral::Negative)
 }
 
 /// `decode_for` balanced on `neutral`.

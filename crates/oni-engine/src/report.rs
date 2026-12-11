@@ -21,7 +21,7 @@ pub const PREFIX: &str = "oni-log-v1:";
 pub const BLOB_LIMIT: usize = 58_000;
 const INFO: &[u8] = b"ONI report log v1";
 
-/// Swift's key from its raw base64.
+/// The recipient's key from its raw base64.
 pub fn recipient(raw: &str) -> Option<PublicKey> {
     let bytes: [u8; 32] = base64::engine::general_purpose::STANDARD.decode(raw).ok()?.try_into().ok()?;
     Some(PublicKey::from(bytes))

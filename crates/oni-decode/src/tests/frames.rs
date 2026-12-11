@@ -125,12 +125,12 @@ fn a_slide_decodes_cooler_and_is_kept_under_its_own_key() {
     let mosaic = root.join("Slide.DNG");
     dng(&mosaic, (W, H), 1, &(0..W * H).map(|i| at(i % W, i / W)).collect::<Vec<_>>(), crop((8, 4), (W - 16, H - 8)));
     let mean = |l: &Linear| [0, 1, 2].map(|c| l.pixels.iter().map(|p| f64::from(p[c])).sum::<f64>());
-    let (swift, _) = decode_on(&mosaic, 1.0, 0, Neutral::Swift).unwrap();
+    let (swift, _) = decode_on(&mosaic, 1.0, 0, Neutral::Negative).unwrap();
     let (slide, _) = decode_on(&mosaic, 1.0, 0, Neutral::Slide).unwrap();
     let (a, b) = (mean(&swift), mean(&slide));
     assert!(b[2] / b[0] < a[2] / a[0], "a 5500 K balance lowers blue against red: {a:?} {b:?}");
     // Twin: the negative's decode read back from the cache is its own, bit for bit.
-    let (again, _) = decode_on(&mosaic, 1.0, 0, Neutral::Swift).unwrap();
+    let (again, _) = decode_on(&mosaic, 1.0, 0, Neutral::Negative).unwrap();
     assert!(bits(&again) == bits(&swift) && bits(&again) != bits(&slide));
     assert!(bits(&decode_on(&mosaic, 1.0, 0, Neutral::Slide).unwrap().0) == bits(&slide));
     let _ = std::fs::remove_dir_all(&root);
@@ -196,18 +196,18 @@ fn a_decode_kept_ahead_is_the_file_its_opening_writes() {
     let m = root.join("Mosaic.DNG");
     mosaic(&m);
     for side in [0, HALF] {
-        crate::keep(&m, 1.0, side, Neutral::Swift).unwrap();
-        let ahead = kept(&cache, &m, 1.0, side, Neutral::Swift).expect("kept ahead");
+        crate::keep(&m, 1.0, side, Neutral::Negative).unwrap();
+        let ahead = kept(&cache, &m, 1.0, side, Neutral::Negative).expect("kept ahead");
         for matrix in [true, false] {
             let _ = std::fs::remove_dir_all(&cache);
-            crate::decode_with(&m, 1.0, side, Neutral::Swift, matrix).unwrap();
-            assert!(kept(&cache, &m, 1.0, side, Neutral::Swift).expect("kept as it opens") == ahead, "side {side}");
+            crate::decode_with(&m, 1.0, side, Neutral::Negative, matrix).unwrap();
+            assert!(kept(&cache, &m, 1.0, side, Neutral::Negative).expect("kept as it opens") == ahead, "side {side}");
         }
         // Twin: a slide's reading and another exposure keep other samples, so the comparison sees a decode moved.
         crate::keep(&m, 1.0, side, Neutral::Slide).unwrap();
-        crate::keep(&m, 2.0, side, Neutral::Swift).unwrap();
+        crate::keep(&m, 2.0, side, Neutral::Negative).unwrap();
         let slide = kept(&cache, &m, 1.0, side, Neutral::Slide).expect("a slide's kept");
-        let brighter = kept(&cache, &m, 2.0, side, Neutral::Swift).expect("a brighter one kept");
+        let brighter = kept(&cache, &m, 2.0, side, Neutral::Negative).expect("a brighter one kept");
         assert!(past_key(&slide) != past_key(&ahead) && past_key(&brighter) != past_key(&ahead), "side {side}");
     }
     let _ = std::fs::remove_dir_all(&root);
@@ -221,8 +221,8 @@ fn a_decode_kept_already_runs_no_libraw_and_is_dated_as_used() {
     let _held = keeping_in(cache.clone());
     let m = root.join("Mosaic.DNG");
     mosaic(&m);
-    crate::keep(&m, 1.0, 0, Neutral::Swift).unwrap();
-    let key = crate::keys(&m, 1.0, 0, Neutral::Swift).0.expect("a key");
+    crate::keep(&m, 1.0, 0, Neutral::Negative).unwrap();
+    let key = crate::keys(&m, 1.0, 0, Neutral::Negative).0.expect("a key");
     let at = crate::cache::file(&cache, &key);
     let bytes = std::fs::read(&at).unwrap();
     let date = |p: &Path, t: SystemTime| std::fs::File::options().write(true).open(p).unwrap().set_modified(t).unwrap();
@@ -232,12 +232,12 @@ fn a_decode_kept_already_runs_no_libraw_and_is_dated_as_used() {
     let (length, written) = std::fs::metadata(&m).map(|f| (f.len(), f.modified().unwrap())).unwrap();
     std::fs::write(&m, vec![0u8; length as usize]).unwrap();
     date(&m, written);
-    assert_eq!(crate::keys(&m, 1.0, 0, Neutral::Swift).0.as_deref(), Some(key.as_str()));
-    assert_eq!(crate::keep(&m, 1.0, 0, Neutral::Swift), Ok(()));
+    assert_eq!(crate::keys(&m, 1.0, 0, Neutral::Negative).0.as_deref(), Some(key.as_str()));
+    assert_eq!(crate::keep(&m, 1.0, 0, Neutral::Negative), Ok(()));
     assert!(std::fs::read(&at).unwrap() == bytes, "the kept decode is left as it was");
     assert!(std::fs::metadata(&at).unwrap().modified().unwrap() > old + Duration::from_secs(1800), "its use is noted");
     // Twin: with nothing kept, LibRaw reads the zeros and fails, so the keep above ran none.
     std::fs::remove_file(&at).unwrap();
-    assert!(crate::keep(&m, 1.0, 0, Neutral::Swift).is_err());
+    assert!(crate::keep(&m, 1.0, 0, Neutral::Negative).is_err());
     let _ = std::fs::remove_dir_all(&root);
 }

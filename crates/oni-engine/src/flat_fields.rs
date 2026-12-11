@@ -19,7 +19,7 @@ pub struct Entry {
     pub per_channel: Option<bool>,
 }
 
-/// `CustomFlatFields.Failure`, in Swift's words.
+/// Why a flat field could not be made from the frames picked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Failure {
     Undecodable,
@@ -55,7 +55,7 @@ pub fn presets(support: &Path) -> PathBuf {
     support.join("FlatField Presets")
 }
 
-/// The list as the Swift app wrote it; empty when there is none or it does not read, one that does
+/// The list as the support folder keeps it; empty when there is none or it does not read, one that does
 /// not read set aside before the next write.
 pub fn entries(support: &Path) -> Vec<Entry> {
     oni_library::read_json(&index(support)).unwrap_or_default()
@@ -158,7 +158,7 @@ pub fn read(support: &Path, id: &str) -> Option<Mask> {
     Some(Mask { width, height, pixels, peaks, per_channel })
 }
 
-/// A TIFF the Swift app wrote in working light, half or single float, read as it stands, row 0 at the top.
+/// A mask's TIFF, in working light, half or single float, read as it stands, row 0 at the top.
 pub fn read_tiff(path: &Path) -> Option<(u32, u32, Vec<[f32; 4]>)> {
     let mut decoder = tiff::decoder::Decoder::new(std::io::BufReader::new(std::fs::File::open(path).ok()?)).ok()?;
     let (width, height) = decoder.dimensions().ok()?;
