@@ -53,7 +53,7 @@ fn laid<'l>(laying: &'l mut Laying<'_>, graph: &mut Graph, s: &PipelineSettings)
 }
 
 /// A Core Image rectangle over `extent`'s own lower-left origin, as the graph's y-down pixels.
-pub fn on_graph(extent: Rect, r: &cg::Rect) -> Rect {
+pub(crate) fn on_graph(extent: Rect, r: &cg::Rect) -> Rect {
     let top = f64::from(extent.h) - (r.y + r.height);
     Rect::new(extent.x + r.x as i32, extent.y + top as i32, r.width as u32, r.height as u32)
 }

@@ -27,7 +27,8 @@ impl LibraryIndex {
     }
 
     /// The paths of `under`'s rows alone.
-    pub fn paths_under(&self, folder: &str) -> HashSet<String> {
+    #[cfg(test)]
+    pub(crate) fn paths_under(&self, folder: &str) -> HashSet<String> {
         let _wait = oni_settings::waits::wait(super::READ);
         let Ok(mut statement) = self.connection.prepare_cached("SELECT path FROM photos WHERE path LIKE ? ESCAPE '\\'") else { return HashSet::new() };
         let Ok(rows) = statement.query_map([head_pattern(folder)], |r| r.get::<_, String>(0)) else { return HashSet::new() };

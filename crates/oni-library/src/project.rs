@@ -12,11 +12,11 @@ mod resolve;
 
 pub use file::{FORMAT, ProjectsFile, file_path, load, save};
 pub use gestures::{
-    Joined, Rosters, add_to, carried, delete, leaving, moved, moved_member, new_empty, new_from, regroup, remove_from, rename, rosters,
+    Joined, Rosters, add_to, carried, delete, leaving, moved, new_empty, new_from, regroup, remove_from, rename, rosters,
     set_description, shown_in,
 };
 pub use member::{Member, distinct, exclusive, holder};
-pub use resolve::{Found, ProjectGroup, Reach, grouped, resolve, shadowed};
+pub use resolve::{Found, Reach, grouped, resolve, shadowed};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Project {
@@ -38,9 +38,9 @@ impl Project {
 
 }
 
-pub const UNTITLED_STEM: &str = "Project ";
+pub(crate) const UNTITLED_STEM: &str = "Project ";
 
-pub fn untitled(taken: &[Project]) -> String {
+pub(crate) fn untitled(taken: &[Project]) -> String {
     let numbers: HashSet<i64> = taken.iter().filter_map(|p| p.name.strip_prefix(UNTITLED_STEM).and_then(|n| n.parse().ok())).collect();
     let mut number = 1;
     while numbers.contains(&number) {
@@ -50,7 +50,7 @@ pub fn untitled(taken: &[Project]) -> String {
 }
 
 /// A project's place among its root siblings: hand-placed if dragged, else its creation date.
-pub fn root_order(project: &Project) -> f64 {
+pub(crate) fn root_order(project: &Project) -> f64 {
     project.manual_order.unwrap_or_else(|| project.created_at.time_interval_since_reference_date())
 }
 

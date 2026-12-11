@@ -6,14 +6,14 @@ use oni_settings::axis::{density_axis, pipeline};
 use std::collections::HashMap;
 
 /// The largest speck, a long hair; a highlight past the window fills more.
-pub const MAX_AREA: u32 = 8192;
+pub(crate) const MAX_AREA: u32 = 8192;
 /// How far off the frame's edge a speck must stand, in pixels: the holder and the rebate lie there.
 pub const EDGE: u32 = 16;
 /// Where a speck's edge is read, in pixels off it: dust lies on the film, in the scan's focus.
-pub const JUMP_AT: i64 = 2;
+pub(crate) const JUMP_AT: i64 = 2;
 /// The least share of its jump a speck's edge makes within `JUMP_AT`: dust makes 0.46 to 1 at 47 Mpx, the
 /// image's glints and lamps, softened by the camera's lens and the film, 0.26 to 0.39 at 26 Mpx.
-pub const SHARP: f32 = 0.45;
+pub(crate) const SHARP: f32 = 0.45;
 /// How far inside the window a reading goes at full sensitivity, in density.
 const REACH: f32 = 0.8;
 /// The insets shapes are read at: a shape past one can merge with a highlight past the next, so each is
@@ -23,7 +23,7 @@ const LEVELS: [f32; 5] = [0.0, 0.2, 0.4, 0.6, 0.8];
 /// grain in a highlight rises 0.09 at most, a speck 0.11 to 0.73.
 const JUMPS: (f32, f32) = (0.2, 0.1);
 /// A map's texel for what no sensitivity shows.
-pub const NEVER: u8 = 255;
+pub(crate) const NEVER: u8 = 255;
 /// The last of the slider's notches a map's texels tell apart.
 const NOTCHES: f32 = 254.0;
 
@@ -68,7 +68,7 @@ impl Limits {
     }
 
     /// The dense end read `by` density inside the window; under the guard the kernel reads the guard, so that end is never passed.
-    pub fn closed_in(self, by: f32) -> Limits {
+    pub(crate) fn closed_in(self, by: f32) -> Limits {
         let opaque_below = [0, 1, 2].map(|c| {
             let light = 10f32.powf(by - self.densest[c]);
             if light > self.guard { light / self.gain[c] - self.pedestal } else { f32::NEG_INFINITY }

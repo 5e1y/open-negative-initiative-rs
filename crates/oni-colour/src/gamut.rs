@@ -14,7 +14,7 @@ pub const TOLERANCE: f32 = 0.01;
 pub const PERIOD: f32 = 9.0;
 pub const DUTY: f32 = 0.34;
 /// One period every two seconds: slow enough to read as a mark, not as a flicker.
-pub const SECONDS_PER_PERIOD: f64 = 2.0;
+pub(crate) const SECONDS_PER_PERIOD: f64 = 2.0;
 pub const FRAMES_PER_SECOND: u32 = 30;
 
 /// The key's own tint, sRGB-encoded, so the stripes and the key can never differ.
@@ -75,11 +75,11 @@ impl Display {
         pcs::matmul(&self.from_pcs, &WORKING_TO_PCS)
     }
 
-    pub fn beyond_linear(&self, linear: [f32; 3]) -> bool {
+    pub(crate) fn beyond_linear(&self, linear: [f32; 3]) -> bool {
         (0..3).any(|c| linear[c] < self.low[c] || linear[c] > self.high[c])
     }
 
-    pub fn beyond_xyz(&self, xyz: [f32; 3]) -> bool {
+    pub(crate) fn beyond_xyz(&self, xyz: [f32; 3]) -> bool {
         self.beyond_linear(pcs::mul_f32(&self.from_pcs, xyz))
     }
 }

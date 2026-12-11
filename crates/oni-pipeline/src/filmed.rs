@@ -13,7 +13,7 @@ impl Pipeline {
 
     /// `filmed`, the halation's glow drawn on `plate`, the scene's whole frame lit as `image` is, where `plate.1` takes a
     /// pixel's centre of `image`: drawn once a photo and its light, read at every scale and place; a recipe when `keyed`.
-    pub fn filmed_on(&mut self, graph: &mut Graph, image: Image, s: &PipelineSettings, effects: Option<Rect>, plate: &(Image, [[f32; 3]; 2]), keyed: bool) -> Result<Image> {
+    pub(crate) fn filmed_on(&mut self, graph: &mut Graph, image: Image, s: &PipelineSettings, effects: Option<Rect>, plate: &(Image, [[f32; 3]; 2]), keyed: bool) -> Result<Image> {
         let Some(f) = s.film() else { return Ok(image) };
         // The neutral film's layers are the scene's own channels, their exposure its light.
         if let Some(k) = film::neutral::kernel(f.stock) {

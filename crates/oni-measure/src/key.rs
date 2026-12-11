@@ -89,7 +89,7 @@ pub fn balance_outcome(r: &mut Reader, copy: Copy, path: &str, s: &PipelineSetti
 
 /// The settings `outcome` reads: what its walk renders, Lighting and its own filters at rest and every stage past its
 /// reading laid at rest as `truncated` lays them, then what nothing renders; a press or a look moves no fingerprint.
-pub fn balance_inputs(s: &PipelineSettings) -> PipelineSettings {
+pub(crate) fn balance_inputs(s: &PipelineSettings) -> PipelineSettings {
     let mut read = truncated(&unlit(s), Stage::ManualCurves);
     filtered(&mut read, [0.0; 3]);
     let rest = PipelineSettings::default();

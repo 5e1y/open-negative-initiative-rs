@@ -16,7 +16,8 @@ mod units;
 
 pub use carry::{Carried, PAUSES, Rename, carry, rename_new, said};
 pub use renaming::rename_folder;
-pub use units::{Unit, files, plan_units};
+pub use units::{Unit, files};
+pub(crate) use units::plan_units;
 
 /// `base`, numbered past the names taken in `parent`.
 pub fn numbered(base: &str, parent: &str) -> String {
@@ -89,7 +90,7 @@ pub fn plan(photos: &[String], earliest: Date, parent: &str) -> Plan {
 }
 
 /// `plan` under a name a hand typed, numbered past the names taken beside it.
-pub fn plan_named(photos: &[String], base: &str, parent: &str) -> Plan {
+pub(crate) fn plan_named(photos: &[String], base: &str, parent: &str) -> Plan {
     let present: Vec<String> = photos.iter().filter(|p| std::fs::symlink_metadata(p).is_ok()).cloned().collect();
     let name = numbered(base, parent);
     let units = plan_units(&present, &paths::join(parent, &name));
@@ -228,7 +229,7 @@ pub fn leftover(name: &str) -> bool {
 }
 
 /// The folder removed when it holds nothing but this roll's marker and what the disk lays there.
-pub fn remove_if_left(folder: &str, film: Option<&Film>) -> bool {
+pub(crate) fn remove_if_left(folder: &str, film: Option<&Film>) -> bool {
     let Ok(listing) = std::fs::read_dir(folder) else { return false };
     let names: Vec<String> = listing.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
     if !names.iter().all(|n| n == folders::ROLL_MARKER || leftover(n)) {
@@ -246,7 +247,7 @@ pub fn remove_if_left(folder: &str, film: Option<&Film>) -> bool {
 }
 
 /// What an undo or a redo of a roll says for the `missed` items it could not move, as Swift's `takeBack`.
-pub fn shortfall(missed: usize, undoing: bool) -> String {
+pub(crate) fn shortfall(missed: usize, undoing: bool) -> String {
     if undoing {
         trn(
             "One item could not be put back: its folder moved or a file took its name.",

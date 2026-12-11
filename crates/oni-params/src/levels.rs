@@ -18,7 +18,7 @@ pub enum Grip {
 impl Grip {
     pub const ALL: [Grip; 5] = [Grip::Shadows, Grip::Mid, Grip::Highlights, Grip::Black, Grip::White];
     /// Left to right on the track, as the readouts read.
-    pub const READING: [Grip; 5] = [Grip::Black, Grip::Shadows, Grip::Mid, Grip::Highlights, Grip::White];
+    pub(crate) const READING: [Grip; 5] = [Grip::Black, Grip::Shadows, Grip::Mid, Grip::Highlights, Grip::White];
 
     /// Its readout's name, English; the screen translates it.
     pub fn name(self) -> &'static str {

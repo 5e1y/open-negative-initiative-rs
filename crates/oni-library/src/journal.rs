@@ -53,8 +53,8 @@ pub struct Record {
     pub value: u32,
 }
 
-pub const NOTHING: u32 = u32::MAX;
-pub const RECORD_SIZE: usize = 16;
+pub(crate) const NOTHING: u32 = u32::MAX;
+pub(crate) const RECORD_SIZE: usize = 16;
 pub const MAGIC: [u8; 4] = *b"ONIW";
 pub const VERSION: u16 = 1;
 

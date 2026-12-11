@@ -78,7 +78,7 @@ impl Response {
     }
 
     /// RFC 6749's error shape, which the token address answers with.
-    pub fn oauth_error(status: u16, error: &str, description: &str) -> Response {
+    pub(crate) fn oauth_error(status: u16, error: &str, description: &str) -> Response {
         Response::json(status, &serde_json::json!({ "error": error, "error_description": description }))
     }
 

@@ -13,6 +13,6 @@ pub use copy::Kept;
 pub use piece::{Aperture, Key, Kind, Piece, Span};
 
 /// ONI's public client at The Lens DB: no secret, PKCE alone proves the sign-in.
-pub const CLIENT_ID: &str = "oni";
+pub(crate) const CLIENT_ID: &str = "oni";
 /// The service itself; `ONI_TLDB=fake` swaps it for the simulated one in `fake`.
 pub const SITE: &str = "https://thelensdb.com";

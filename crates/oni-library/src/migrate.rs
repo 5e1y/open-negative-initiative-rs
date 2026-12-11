@@ -85,7 +85,7 @@ pub fn places(support: &Path) -> std::io::Result<Imported> {
 }
 
 /// The favourites as the old files hold them, in their order, each with the identity kept on its path.
-pub fn former_places(support: &Path) -> std::io::Result<Old<Places>> {
+pub(crate) fn former_places(support: &Path) -> std::io::Result<Old<Places>> {
     let favourites = match old::<Favourites>(&support.join("favourites.json"))? {
         Old::Read(favourites) => favourites,
         Old::Absent => return Ok(Old::Absent),
@@ -124,7 +124,7 @@ pub fn projects(support: &Path) -> std::io::Result<Imported> {
 }
 
 /// The projects as the old file's build showed them, in this build's format.
-pub fn former_projects(support: &Path) -> std::io::Result<Old<ProjectsFile>> {
+pub(crate) fn former_projects(support: &Path) -> std::io::Result<Old<ProjectsFile>> {
     let bytes = match std::fs::read(support.join("projects.json")) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Old::Absent),

@@ -93,7 +93,7 @@ impl Catalogue {
         &self.virtuals
     }
 
-    pub fn dye_sets(&self) -> &[DyeEntry] {
+    pub(crate) fn dye_sets(&self) -> &[DyeEntry] {
         &self.dyes
     }
 

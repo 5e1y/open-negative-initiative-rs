@@ -18708,5 +18708,12 @@
     "status": "done",
     "title": "The engine's surface narrowed to what the app reads; a pass's read no longer encodes a picture nobody shows",
     "detail": "112 engine items no other crate names (functions, constants, types) are pub(crate), so the compiler now sees their dead code; the types a public signature hands out stay pub. passes::read decoded a pass, read its shares and encoded an sRGB picture with its path that nothing read: it is passes::shares, the picture, Bitmap and PassRead gone, so the Pass Order's chips cost one decode a file. Filter::of_medal, a test's alone, is gone; rebuilt_edge is the engine's own. Behaviour unchanged: engine 286, studio 156 flows, clippy clean on every target."
+  },
+  {
+    "id": 5599,
+    "type": "cleanup",
+    "status": "done",
+    "title": "The library crates' surface narrowed to what other crates read, and the dead code it showed gone",
+    "detail": "Every pub item of oni-colour, oni-core, oni-decode, oni-export, oni-graph, oni-i18n, oni-library, oni-measure, oni-params, oni-pipeline, oni-render, oni-settings and oni-tldb that no other crate names is pub(crate), re-exports trimmed to what is read; a type a public signature hands out stays pub. What the compiler then showed unused goes: the index's Keeper and Line (no caller since the Slint app), its stamps table code (written and read by nothing; moved no longer deletes from it), History::amend and walk_to, relink::is_stale, geometry's window_stored, PipelineSettings::owes_channels, the store's together_where; set_marker and paths_under, and the store's take_changes, serve the checks alone under cfg(test). Kept on purpose: the sidecar Writer (attach_writer, take_heard), and the index's prune, forget_rows and drop_invented, the launch's tidy the studio still lacks. paper-looks.py reads the CIE tables whatever their visibility. Behaviour unchanged: every workspace test binary green, clippy clean on every target."
   }
 ]

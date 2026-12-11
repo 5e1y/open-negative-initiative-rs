@@ -5,11 +5,11 @@ use crate::cg::Point;
 use serde::{Deserialize, Serialize};
 
 /// Distortion's top as DNG WarpRectilinear's `k1`, in the scan's half-diagonal: unfolded to r = 1.29.
-pub const DISTORTION_FULL: f64 = 0.2;
+pub(crate) const DISTORTION_FULL: f64 = 0.2;
 /// A fringe slider's top as a channel's scale against green's: about 7 px at a 24 MP corner.
-pub const FRINGE_FULL: f64 = 0.002;
+pub(crate) const FRINGE_FULL: f64 = 0.002;
 /// Vignetting's top in stops at the corner.
-pub const VIGNETTING_FULL: f32 = 2.0;
+pub(crate) const VIGNETTING_FULL: f32 = 2.0;
 
 /// The four sliders, each on −100..100, rest 0; positive corrects barrel distortion and lightens the
 /// corners, and moves a fringe's channel outward, toward the colour its slider's end names.
@@ -46,7 +46,7 @@ impl LensCorrection {
 
     /// The optical vignetting's gain in stops at the corner, as the creative vignette's dose reads it;
     /// `None` at rest.
-    pub fn vignetting_stops(&self) -> Option<f32> {
+    pub(crate) fn vignetting_stops(&self) -> Option<f32> {
         (self.vignetting != 0.0).then(|| -VIGNETTING_FULL * self.vignetting.clamp(Self::RANGE.0, Self::RANGE.1) / 100.0)
     }
 }

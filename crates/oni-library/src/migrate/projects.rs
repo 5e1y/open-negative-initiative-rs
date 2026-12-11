@@ -112,7 +112,7 @@ fn former(text: &str, recorded: &HashMap<String, String>, named: &HashSet<String
 
 /// Whether a former member's text is a path: one from a root, `/`, `\` or a drive's letter, where
 /// a print starts with its file's size.
-pub fn is_path(text: &str) -> bool {
+pub(crate) fn is_path(text: &str) -> bool {
     text.starts_with(['/', '\\']) || text.as_bytes().get(1) == Some(&b':')
 }
 

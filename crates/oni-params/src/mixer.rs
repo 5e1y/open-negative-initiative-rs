@@ -6,12 +6,12 @@ use oni_settings::PipelineSettings;
 use oni_settings::spectrogram::{Band, Spectrogram};
 
 /// Where the luminance point rests along its spoke, and how far a full offset moves it.
-pub const LUMA_REST: f64 = 0.5;
-pub const LUMA_REACH: f64 = 0.25;
+pub(crate) const LUMA_REST: f64 = 0.5;
+pub(crate) const LUMA_REACH: f64 = 0.25;
 /// The radius share under which saturation never sinks, so eight greyed bands never pile up.
 pub const FLOOR: f64 = 0.12;
 /// The wheel's ring inside its square, in points from the edge.
-pub const INSET: f64 = 16.0;
+pub(crate) const INSET: f64 = 16.0;
 /// Each band's swatch: its centre at saturation 0.85 and full brightness.
 pub const SWATCHES: [u32; 8] = [0xff2626ff, 0xff9326ff, 0xffff26ff, 0x26ff26ff, 0x26ffffff, 0x2626ffff, 0x9326ffff, 0xff26ffff];
 /// The bands' names, in their order, English; the screen translates them.

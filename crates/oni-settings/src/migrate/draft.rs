@@ -30,7 +30,7 @@ pub struct RollDraft {
 
 /// The draft `name`'s sidecar kept, laid in its folder's file; a frame that file lists already keeps
 /// the folder's word.
-pub fn kept_in(folder: &Path, name: &str, stored: &RollDraft) -> Result<(), Error> {
+pub(crate) fn kept_in(folder: &Path, name: &str, stored: &RollDraft) -> Result<(), Error> {
     match placed(name, stored) {
         Some(draft) => prepare::adopt(folder, draft),
         None => Ok(()),
@@ -39,7 +39,7 @@ pub fn kept_in(folder: &Path, name: &str, stored: &RollDraft) -> Result<(), Erro
 
 /// The draft `original`'s sidecar `bytes` of an earlier format carry, laid in its folder's file; a
 /// newer build's file keeps its own word.
-pub fn kept_from(original: &Path, bytes: &[u8]) -> Result<(), Error> {
+pub(crate) fn kept_from(original: &Path, bytes: &[u8]) -> Result<(), Error> {
     let (Some(folder), Some(name), Some(stored)) = (original.parent(), original.file_name().and_then(|n| n.to_str()), carried(bytes)) else { return Ok(()) };
     match kept_in(folder, name, &stored) {
         Err(Error::Newer) => Ok(()),

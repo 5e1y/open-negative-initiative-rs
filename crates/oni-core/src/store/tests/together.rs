@@ -2,6 +2,7 @@
 //! a value set or written as it lands, and nothing the step left alone.
 
 use super::*;
+use crate::store::together::read_together;
 use oni_settings::tone::Print;
 
 #[test]

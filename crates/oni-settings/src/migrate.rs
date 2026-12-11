@@ -103,7 +103,7 @@ impl Facts<'static> {
 
 /// What every sidecar read asks of an original, given how the caller knows it decodes (`None` when
 /// it does not): the facts handed to the closure it is given.
-pub type Lookup = dyn Fn(&Path, Option<bool>, &mut dyn FnMut(&Facts)) + Send + Sync;
+pub(crate) type Lookup = dyn Fn(&Path, Option<bool>, &mut dyn FnMut(&Facts)) + Send + Sync;
 
 static LOOKUP: RwLock<Option<Arc<Lookup>>> = RwLock::new(None);
 

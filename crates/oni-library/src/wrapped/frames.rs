@@ -39,7 +39,7 @@ pub struct Picks {
 }
 
 /// Names with their counts, the most counted first; a tie keeps the name's own order.
-pub type Ranked = Vec<(String, usize)>;
+pub(crate) type Ranked = Vec<(String, usize)>;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Frames {
@@ -160,7 +160,7 @@ impl Frames {
     }
 
     /// The share of the year's frames standing on the most used film.
-    pub fn top_stock_share(&self) -> f64 {
+    pub(crate) fn top_stock_share(&self) -> f64 {
         self.stocks.first().map_or(0.0, |(_, n)| *n as f64 / self.count.max(1) as f64)
     }
 }

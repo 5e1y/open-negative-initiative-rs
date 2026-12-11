@@ -12,7 +12,7 @@ const CHANNELS: (Tab, &str) = (Tab::Colour, oni_i18n::marked("More Colour Settin
 const LIGHTING: (Tab, &str) = (Tab::Colour, "Lighting");
 const TONE: (Tab, &str) = (Tab::Colour, oni_i18n::marked("Tone"));
 pub const CURVES: &str = oni_i18n::marked("Curves");
-pub const MIXER: &str = oni_i18n::marked("Colour Mixer");
+pub(crate) const MIXER: &str = oni_i18n::marked("Colour Mixer");
 pub const SATURATION: &str = oni_i18n::marked("Saturation Curve");
 const PROOF: (Tab, &str) = (Tab::Colour, oni_i18n::marked("ICC Profile Correction"));
 const EFFECTS: (Tab, &str) = (Tab::Colour, oni_i18n::marked("Effects"));
@@ -206,7 +206,7 @@ mod names {
         ["No halation", "Low", "Moderate", "High"].get(rank).copied()
     }
 
-    pub fn halation_size(_: &PipelineSettings, rank: usize) -> Option<&'static str> {
+    pub(crate) fn halation_size(_: &PipelineSettings, rank: usize) -> Option<&'static str> {
         ["Narrow", "Average", "Wide"].get(rank).copied()
     }
 

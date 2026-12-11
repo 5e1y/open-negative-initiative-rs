@@ -9,7 +9,7 @@ fn pixel(p: vec2<i32>) -> vec4<f32> { return load(clamp(p, P.inner.xy, P.inner.z
 "#;
 
 /// `opaqueEdged`: the outermost band of `extent` replaced by the line inside it.
-pub struct OpaqueEdge {
+pub(crate) struct OpaqueEdge {
     pub inner: Rect,
     pub extent: Rect,
 }
@@ -78,7 +78,7 @@ fn pixel(p: vec2<i32>) -> vec4<f32> {
 "#;
 
 /// `onGround`: premultiplied, then over opaque black.
-pub struct OnGround;
+pub(crate) struct OnGround;
 
 impl Stage for OnGround {
     fn name(&self) -> &'static str {

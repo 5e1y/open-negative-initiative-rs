@@ -145,7 +145,7 @@ impl Pool {
 
     /// A texture holding at least this size, recycled when one is free: the smallest within `FIT`.
     /// Sides are rounded up to `STEP`, so a chain's stages, each a few pixels apart in reach, share them.
-    pub fn acquire(&mut self, width: u32, height: u32) -> FloatTexture {
+    pub(crate) fn acquire(&mut self, width: u32, height: u32) -> FloatTexture {
         let up = |v: u32| (v.div_ceil(STEP) * STEP).min(self.max_side).max(v);
         let size = (up(width), up(height));
         let area = |(w, h): (u32, u32)| f64::from(w) * f64::from(h);
@@ -158,7 +158,7 @@ impl Pool {
     }
 
     /// A source tile: same usages, never recycled.
-    pub fn create_owned(&mut self, width: u32, height: u32, precision: Precision) -> FloatTexture {
+    pub(crate) fn create_owned(&mut self, width: u32, height: u32, precision: Precision) -> FloatTexture {
         self.created += 1;
         made(&self.device, &self.meter, width, height, false, precision)
     }
@@ -193,7 +193,7 @@ impl Pool {
 
     /// Ends a render: what no render reused since `IDLE_RENDERS` renders is freed, so a small read
     /// between two renders of one chain never costs its textures a new allocation and clear.
-    pub fn end_render(&mut self) {
+    pub(crate) fn end_render(&mut self) {
         let generation = self.generation;
         self.free.retain(|f| f.generation + IDLE_RENDERS > generation);
         self.free.sort_by_key(|f| std::cmp::Reverse(f.generation));

@@ -120,7 +120,8 @@ impl Survey {
 }
 
 mod finder;
-pub use finder::{alias_target, is_package, package_holding};
+pub use finder::package_holding;
+pub(crate) use finder::{alias_target, is_package};
 
 pub(crate) fn is_hidden(path: &Path, metadata: &std::fs::Metadata) -> bool {
     let dotted = path.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'));

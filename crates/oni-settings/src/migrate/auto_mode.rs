@@ -7,7 +7,7 @@ use crate::PipelineSettings;
 use serde_json::Value;
 
 /// The share of its key's correction a photo stored before format 90 laid, its Balance strength.
-pub fn stored_strength(stored: Option<&Value>) -> f32 {
+pub(crate) fn stored_strength(stored: Option<&Value>) -> f32 {
     stored.and_then(|s| s.get("balanceStrength")).and_then(Value::as_f64).map_or(0.67, |k| k as f32)
 }
 

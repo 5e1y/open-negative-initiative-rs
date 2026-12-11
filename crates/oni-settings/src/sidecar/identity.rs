@@ -171,7 +171,7 @@ struct Identity {
 }
 
 /// The original a sidecar's `bytes` name, in either shape a version wrote it; `None` when they name none.
-pub fn original_in(bytes: &[u8]) -> Option<Original> {
+pub(crate) fn original_in(bytes: &[u8]) -> Option<Original> {
     let found: Identity = serde_json::from_slice(bytes).ok()?;
     let text = |v: Option<&Value>| v.and_then(Value::as_str).map(str::to_owned);
     match &found.original {
@@ -182,12 +182,12 @@ pub fn original_in(bytes: &[u8]) -> Option<Original> {
 
 /// Whether the sidecar `bytes` were written for another file than `original`; its print is read only
 /// when they name one.
-pub fn foreign_bytes(bytes: &[u8], original: &Path) -> bool {
+pub(crate) fn foreign_bytes(bytes: &[u8], original: &Path) -> bool {
     original_in(bytes).is_some_and(|stored| foreign(&stored, of(original).as_deref(), || tail(original)))
 }
 
 /// `foreign_bytes` against a print and a tail already read.
-pub fn foreign_with(bytes: &[u8], now: Option<&str>, tail: impl FnOnce() -> Option<String>) -> bool {
+pub(crate) fn foreign_with(bytes: &[u8], now: Option<&str>, tail: impl FnOnce() -> Option<String>) -> bool {
     original_in(bytes).is_some_and(|stored| foreign(&stored, now, tail))
 }
 

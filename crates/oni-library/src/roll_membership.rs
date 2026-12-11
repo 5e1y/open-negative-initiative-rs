@@ -28,7 +28,7 @@ impl RollKey {
     }
 
     /// `of` on what an index row caches of the sidecar: its reference, its mode and whether it is a pass.
-    pub fn of_row(path: &str, reference: Option<Id>, mode: ConversionMode, pass: bool) -> Option<RollKey> {
+    pub(crate) fn of_row(path: &str, reference: Option<Id>, mode: ConversionMode, pass: bool) -> Option<RollKey> {
         match reference {
             Some(id) => Some(RollKey::Measured(id)),
             None => slide(mode, pass, path),

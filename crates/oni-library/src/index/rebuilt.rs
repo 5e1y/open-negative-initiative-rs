@@ -22,7 +22,7 @@ impl LibraryIndex {
         UNIX_EPOCH.checked_add(Duration::try_from_secs_f64(at).ok()?)
     }
 
-    pub fn note_rebuilt(&self, at: SystemTime) -> rusqlite::Result<()> {
+    pub(crate) fn note_rebuilt(&self, at: SystemTime) -> rusqlite::Result<()> {
         let _wait = oni_settings::waits::wait(super::WRITE);
         let at = at.duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
         self.connection.execute_batch("DELETE FROM rebuilt")?;

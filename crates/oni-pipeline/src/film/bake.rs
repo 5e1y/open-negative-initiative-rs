@@ -121,7 +121,7 @@ pub fn curves(p: &Profile) -> (Vec<[f64; 3]>, Vec<[f64; 3]>) {
 }
 
 /// `curves` of the density curves `density` along the log exposures `le`.
-pub fn curves_of(le: &[f64], density: &[[f64; 3]]) -> (Vec<[f64; 3]>, Vec<[f64; 3]>) {
+pub(crate) fn curves_of(le: &[f64], density: &[[f64; 3]]) -> (Vec<[f64; 3]>, Vec<[f64; 3]>) {
     curves_through(le, density, &COUPLERS)
 }
 

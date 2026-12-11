@@ -9,11 +9,11 @@ use oni_settings::cg::{Point, Rect};
 
 /// A cell's side in pixels of the measuring copy: 48 rows on a whole frame, as many as a sheet's
 /// frame holds, so a cell never shrinks to a pixel.
-pub const CELL_SIDE: f64 = 933.0 / 48.0;
+pub(crate) const CELL_SIDE: f64 = 933.0 / 48.0;
 
 /// The share of a cell an extreme has to cover to keep its own value at the ends: a 1 px hair across
 /// a 19 px cell is 5.1 %, a 6 × 6 px light is 9.5 % and stays.
-pub const TAIL: f32 = 0.08;
+pub(crate) const TAIL: f32 = 0.08;
 
 /// The bins a reading is counted in.
 pub const BINS: usize = 1024;
@@ -35,7 +35,7 @@ impl Grid {
         Grid::with_rows(window, rows(window.height))
     }
 
-    pub fn with_rows(window: Rect, rows: usize) -> Grid {
+    pub(crate) fn with_rows(window: Rect, rows: usize) -> Grid {
         Grid { window, rows, columns: Grid::columns(rows, window.width / window.height.max(1.0)) }
     }
 

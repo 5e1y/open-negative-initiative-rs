@@ -6,7 +6,7 @@ use std::collections::hash_map::Entry;
 use std::hash::Hash;
 use std::sync::{Mutex, OnceLock};
 
-pub struct Baked<K, T: 'static> {
+pub(crate) struct Baked<K, T: 'static> {
     held: OnceLock<Mutex<HashMap<K, &'static T>>>,
 }
 

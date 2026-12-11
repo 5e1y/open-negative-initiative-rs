@@ -36,7 +36,7 @@ impl Language {
     }
 
     /// A locale such as `fr-FR` or `es_419` read by its language alone.
-    pub fn of_locale(locale: &str) -> Language {
+    pub(crate) fn of_locale(locale: &str) -> Language {
         let base = locale.split(['-', '_', '@', '.']).next().unwrap_or_default().to_ascii_lowercase();
         Language::ALL.into_iter().find(|l| l.key() == base).unwrap_or(Language::English)
     }

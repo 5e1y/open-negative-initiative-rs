@@ -7,7 +7,7 @@ use crate::jpeg;
 /// Instagram's clients show and the point past which a post reads as a flash.
 pub const LIFT: f32 = 4.0;
 
-pub const SUBSAMPLING: usize = 2;
+pub(crate) const SUBSAMPLING: usize = 2;
 
 /// The base, then the container's two segments after its Exif, then the gain-map JPEG.
 pub fn file(base: &[u8], width: usize, height: usize) -> Option<Vec<u8>> {
@@ -99,7 +99,7 @@ fn mpf(primary_size: usize, map_size: usize, map_offset: usize) -> Vec<u8> {
 }
 
 /// Where the container's segments go: after the JFIF and Exif segments, before anything else.
-pub fn insertion_point(jpeg: &[u8]) -> usize {
+pub(crate) fn insertion_point(jpeg: &[u8]) -> usize {
     let b = jpeg;
     let mut i = 2;
     while i + 4 < b.len() && b[i] == 0xFF && (0xE0..=0xEF).contains(&b[i + 1]) {

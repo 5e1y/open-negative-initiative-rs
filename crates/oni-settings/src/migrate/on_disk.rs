@@ -94,7 +94,7 @@ pub struct Folder {
 }
 
 /// The original `name` names when it is a sidecar's, `X` of `X.json`; `X (orphan).json` names no file.
-pub fn sidecar_of(name: &str) -> Option<&str> {
+pub(crate) fn sidecar_of(name: &str) -> Option<&str> {
     name.strip_suffix(".json").filter(|stem| !stem.is_empty())
 }
 

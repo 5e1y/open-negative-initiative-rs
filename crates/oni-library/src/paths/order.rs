@@ -79,7 +79,7 @@ fn weigh(name: &str) -> Weighed {
 
 /// The Finder's order: `Été` among the E's, `Roll 2` before `Roll 10`, a small letter before its
 /// capital, and two names only equal when they are one name in two compositions.
-pub fn standard_order(a: &str, b: &str) -> Ordering {
+pub(crate) fn standard_order(a: &str, b: &str) -> Ordering {
     if a == b {
         return Ordering::Equal;
     }
@@ -97,7 +97,7 @@ pub fn standard_order(a: &str, b: &str) -> Ordering {
 /// A name's place in `standard_order`, weighed once and compared many times, as a sort of
 /// thousands of names would weigh each name at every comparison.
 #[derive(Debug)]
-pub struct NameKey {
+pub(crate) struct NameKey {
     name: String,
     weighed: std::cell::OnceCell<Weighed>,
     composed: std::cell::OnceCell<String>,

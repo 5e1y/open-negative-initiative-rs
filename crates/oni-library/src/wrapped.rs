@@ -51,7 +51,7 @@ impl Moment {
 }
 
 /// A bench's or a check's calendar: `ONI_TODAY=2026-12` is the year and month `today` gives.
-pub const TODAY: &str = "ONI_TODAY";
+pub(crate) const TODAY: &str = "ONI_TODAY";
 
 /// A year and a month as `TODAY` writes them; none for anything else.
 fn dated(text: &str) -> Option<(i32, u32)> {

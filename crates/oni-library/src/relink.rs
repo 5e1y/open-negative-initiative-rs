@@ -25,13 +25,6 @@ pub fn stamp(path: &Path) -> Option<Stamp> {
     Some(Stamp { fingerprint, captured_at: text.as_deref().and_then(date) })
 }
 
-/// Whether a fingerprint was stamped off another size of its file, as a scan read while still
-/// being written is; a fingerprint whose head carries no size never is.
-pub fn is_stale(fingerprint: &str, size: i64) -> bool {
-    let head: String = fingerprint.chars().take_while(|&c| c != '-').collect();
-    head.parse::<i64>().is_ok_and(|stamped| stamped != size)
-}
-
 /// What a folder chosen for one gone shares with it, each row looked for at its own place below.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Recognised {
@@ -158,14 +151,6 @@ mod tests {
         assert_eq!(stamp(&path), Some(Stamp { fingerprint: "0-no-date-0".into(), captured_at: None }));
         // Twin: a file that is not there has no stamp at all, never an invented one.
         assert_eq!(stamp(&scratch.path().join("gone.NEF")), None);
-    }
-
-    #[test]
-    fn staleness_reads_the_size_at_the_head() {
-        let stamp = "1-2026:10:08 10:00:00-9f";
-        assert!(!is_stale(stamp, 1));
-        assert!(is_stale(stamp, 2));
-        assert!(!is_stale("legacy-2026:10:08-9f", 1));
     }
 
     #[test]

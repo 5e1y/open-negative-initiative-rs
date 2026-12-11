@@ -101,7 +101,7 @@ pub fn rest_white(rested: PipelineSettings, read: Option<f32>) -> PipelineSettin
 }
 
 /// `rest_white` under `modes`: none laid with Auto White Point off, nor on a photo it does not serve.
-pub fn rest_white_under(rested: PipelineSettings, read: Option<f32>, modes: Modes) -> PipelineSettings {
+pub(crate) fn rest_white_under(rested: PipelineSettings, read: Option<f32>, modes: Modes) -> PipelineSettings {
     match read.filter(|_| modes.white && whitens(&rested)) {
         Some(white) => PipelineSettings { auto_white_point: Some(white), ..whitened(&rested, white) },
         None => rested,

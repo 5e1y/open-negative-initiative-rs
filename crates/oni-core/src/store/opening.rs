@@ -3,13 +3,13 @@
 use super::*;
 
 /// What a photo whose original cannot be found says as it opens read-only.
-pub const UNREACHABLE: &str = oni_i18n::marked("The original cannot be found; its disk may be disconnected. The photo opens read-only, and nothing is saved.");
+pub(crate) const UNREACHABLE: &str = oni_i18n::marked("The original cannot be found; its disk may be disconnected. The photo opens read-only, and nothing is saved.");
 
 /// What a retry says while the original of edits kept in memory is still out of sight.
-pub const UNSEEN: &str = oni_i18n::marked("The original cannot be found; its disk may be disconnected.");
+pub(crate) const UNSEEN: &str = oni_i18n::marked("The original cannot be found; its disk may be disconnected.");
 
 /// What a retry says when another file stands where the original was, as a disk of the same name.
-pub const ANOTHER: &str = oni_i18n::marked("Another file now stands where the original was; the edits are kept for it.");
+pub(crate) const ANOTHER: &str = oni_i18n::marked("Another file now stands where the original was; the edits are kept for it.");
 
 /// A frame whose edits a write refused: the edits it held, kept in memory until a write takes them or the hand drops them.
 #[derive(Debug, Clone)]

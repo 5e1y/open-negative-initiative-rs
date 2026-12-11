@@ -1,6 +1,6 @@
 //! The contrast slider's transfer function: a normalised logistic and its exact inverse.
 
-pub const FULL_STEEPNESS: f32 = 15.2;
+pub(crate) const FULL_STEEPNESS: f32 = 15.2;
 const DEAD: f32 = 1e-4;
 
 pub fn apply(x: f32, travel: f32, pivot: f32) -> f32 {

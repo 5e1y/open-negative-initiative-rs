@@ -15,7 +15,7 @@ pub use placing::Placing;
 pub type Size = (f64, f64);
 
 /// Floor for one side of the crop frame: a frame closed on itself could not be reopened.
-pub const MIN_CROP: f64 = 0.05;
+pub(crate) const MIN_CROP: f64 = 0.05;
 
 /// How far inside the crop a proposed measuring window starts, on each side.
 pub const MEASURE_WINDOW_INSET: f64 = 0.1;
@@ -210,7 +210,7 @@ impl Geometry {
         self.normalise_crop();
     }
 
-    pub fn normalise_crop(&mut self) {
+    pub(crate) fn normalise_crop(&mut self) {
         let mut c = self.crop;
         c.width = c.width.clamp(MIN_CROP, 1.0);
         c.height = c.height.clamp(MIN_CROP, 1.0);

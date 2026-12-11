@@ -51,12 +51,12 @@ pub fn contains(outer: &Rect, inner: &Rect) -> bool {
 }
 
 /// The low edges in, the high edges out.
-pub fn contains_point(r: &Rect, p: Point) -> bool {
+pub(crate) fn contains_point(r: &Rect, p: Point) -> bool {
     p.x >= r.x && p.x < max_x(r) && p.y >= r.y && p.y < max_y(r)
 }
 
 /// The drawn window, else the picture clear of its edges; empty is the whole.
-pub fn measurement_windows(extent: &Rect, s: &PipelineSettings) -> Vec<Rect> {
+pub(crate) fn measurement_windows(extent: &Rect, s: &PipelineSettings) -> Vec<Rect> {
     let untouched = s.geometry.measure_window.is_none();
     let Some(seen) = s.geometry.measure_window_in_crop().or(untouched.then(|| proposal(Rect::UNIT, false))) else {
         return Vec::new();
@@ -71,7 +71,7 @@ pub fn measurement_windows(extent: &Rect, s: &PipelineSettings) -> Vec<Rect> {
 }
 
 /// Each frame's own window where the sheet carries one per frame, else its cell.
-pub fn sheet_reads(grid: &ContactSheetGrid, extent: &Rect) -> Vec<Rect> {
+pub(crate) fn sheet_reads(grid: &ContactSheetGrid, extent: &Rect) -> Vec<Rect> {
     let Some(windows) = grid.windows.as_ref().filter(|w| w.len() as i64 == grid.frames) else {
         return sheet_cells(grid, extent);
     };
@@ -87,7 +87,7 @@ pub fn sheet_reads(grid: &ContactSheetGrid, extent: &Rect) -> Vec<Rect> {
 
 /// The tiles as laid, the first row at the top. A sidecar's grid without
 /// rows or columns lays nothing, and frames past its last cell fall below the extent.
-pub fn sheet_cells(grid: &ContactSheetGrid, extent: &Rect) -> Vec<Rect> {
+pub(crate) fn sheet_cells(grid: &ContactSheetGrid, extent: &Rect) -> Vec<Rect> {
     if grid.columns <= 0 || grid.rows <= 0 {
         return Vec::new();
     }

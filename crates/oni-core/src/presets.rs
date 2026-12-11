@@ -58,7 +58,7 @@ impl Preset {
     }
 
     /// Held already: same identity and the same effect.
-    pub fn same_look(&self, other: &Preset) -> bool {
+    pub(crate) fn same_look(&self, other: &Preset) -> bool {
         let neutral = PipelineSettings::default();
         self.id == other.id
             && self.name == other.name

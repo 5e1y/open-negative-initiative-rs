@@ -13,7 +13,7 @@ pub const NEGATIVE_CURVE_NODES: usize = 256;
 
 /// Newton's steps through the couplers: their pull is under 0.8 of a layer's own slope, so four bring every exposure
 /// within 1e-5 log of its root.
-pub const NEGATIVE_STEPS: usize = 4;
+pub(crate) const NEGATIVE_STEPS: usize = 4;
 
 const LOG2_10: f32 = std::f32::consts::LOG2_10;
 const LOG10_E: f32 = std::f32::consts::LOG10_E;
@@ -26,10 +26,10 @@ pub const LIGHTNESS_LOW: f32 = -4.0;
 pub const LIGHTNESS_HIGH: f32 = 4.0;
 
 /// The chroma, in log exposure, over which a colour comes into its hue's band: a grey has no hue to move.
-pub const PRESENCE: f32 = 0.1;
+pub(crate) const PRESENCE: f32 = 0.1;
 
 /// A band's luma pull at its track's end, in stops of the scene's light: a gain, never `1 + x`, which reaches black.
-pub const LUMA_STOPS: f32 = 2.0;
+pub(crate) const LUMA_STOPS: f32 = 2.0;
 
 /// A stock's development, each curve rising at every node so it reads back.
 #[derive(Clone, Debug, PartialEq)]
@@ -330,7 +330,7 @@ impl Negative {
     }
 
     /// What each layer develops on, its print's colour moved by the colour tools.
-    pub fn coloured_on(&self, owned: V3) -> V3 {
+    pub(crate) fn coloured_on(&self, owned: V3) -> V3 {
         if !self.colours() {
             return owned;
         }

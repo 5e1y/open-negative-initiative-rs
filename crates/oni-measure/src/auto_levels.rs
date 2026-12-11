@@ -103,7 +103,7 @@ pub fn median(counts: &[f32]) -> Option<f32> {
 }
 
 /// Stops of stage-4 gain worth the whole measured window: its density span times stops per decade.
-pub fn stops_per_unit_e() -> f32 {
+pub(crate) fn stops_per_unit_e() -> f32 {
     graduation::span() * 10.0f32.log2()
 }
 

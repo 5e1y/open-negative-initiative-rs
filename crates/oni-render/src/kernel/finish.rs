@@ -5,8 +5,8 @@ use super::*;
 
 /// The Oklab chroma under which compression moves nothing, past the greens, skies and skins of a photo at rest
 /// (their ninth decile 0.08 to 0.12), and the width the excess over it is compressed on.
-pub const COMPRESSION_THRESHOLD: f32 = 0.10;
-pub const COMPRESSION_WIDTH: f32 = 0.10;
+pub(crate) const COMPRESSION_THRESHOLD: f32 = 0.10;
+pub(crate) const COMPRESSION_WIDTH: f32 = 0.10;
 
 const TO_LMS: [V3; 3] = [[0.616_688_44, 0.360_159_07, 0.023_043_294], [0.265_140_2, 0.635_856_5, 0.099_030_234], [0.100_150_645, 0.204_004_32, 0.696_324_7]];
 const FROM_LMS: [V3; 3] = [[2.140_140_4, -1.246_355_9, 0.106_431_726], [-0.884_832_45, 2.163_172_7, -0.278_361_6], [-0.048_579_058, -0.454_490_9, 1.502_356_3]];
@@ -41,7 +41,7 @@ pub fn compressed(c: f32, k: f32) -> f32 {
 }
 
 /// A light in linear Rec. 2020 with its Oklab chroma compressed by `k`, its lightness and hue kept.
-pub fn compressed_light(light: V3, k: f32) -> V3 {
+pub(crate) fn compressed_light(light: V3, k: f32) -> V3 {
     if k <= 0.0 {
         return light;
     }

@@ -50,7 +50,7 @@ mod plain;
 mod patch;
 
 pub use per_pixel::*;
-pub use fused::{Fused, laid};
+pub use fused::laid;
 pub use tabled::*;
 pub use detail::*;
 pub use resampling::*;

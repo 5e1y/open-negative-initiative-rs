@@ -21,7 +21,7 @@ pub fn opt<T: DeserializeOwned, E: serde::de::Error>(map: &Object, key: &str) ->
 }
 
 /// A raw JSON value as `as? NSNumber` takes it: a boolean is an `NSNumber` too, read as 0 or 1.
-pub fn ns_number(value: Option<&Value>) -> Option<f64> {
+pub(crate) fn ns_number(value: Option<&Value>) -> Option<f64> {
     match value? {
         Value::Bool(b) => Some(if *b { 1.0 } else { 0.0 }),
         v => v.as_f64(),
@@ -29,12 +29,12 @@ pub fn ns_number(value: Option<&Value>) -> Option<f64> {
 }
 
 /// A raw JSON value as Swift's `NSNumber.floatValue` reads it; `None` for anything else.
-pub fn number_f32(value: Option<&Value>) -> Option<f32> {
+pub(crate) fn number_f32(value: Option<&Value>) -> Option<f32> {
     ns_number(value).map(|v| v as f32)
 }
 
 /// A raw JSON value as `as? Int` bridges it: integral numbers only, a boolean as 0 or 1.
-pub fn ns_integer(value: Option<&Value>) -> Option<i64> {
+pub(crate) fn ns_integer(value: Option<&Value>) -> Option<i64> {
     match value? {
         Value::Bool(b) => Some(i64::from(*b)),
         v => integer(Some(v)),
@@ -42,7 +42,7 @@ pub fn ns_integer(value: Option<&Value>) -> Option<i64> {
 }
 
 /// A raw JSON value as `as? Bool` bridges it: a boolean, or a number that is exactly 0 or 1.
-pub fn ns_bool(value: Option<&Value>) -> Option<bool> {
+pub(crate) fn ns_bool(value: Option<&Value>) -> Option<bool> {
     match value? {
         Value::Bool(b) => Some(*b),
         v => {

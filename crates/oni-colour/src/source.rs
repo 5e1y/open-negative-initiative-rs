@@ -35,7 +35,7 @@ impl Source {
     }
 
     /// `None` for a profile carrying no matrix and curves, such as a LUT-only one.
-    pub fn from_profile(p: &ColorProfile) -> Option<Source> {
+    pub(crate) fn from_profile(p: &ColorProfile) -> Option<Source> {
         match p.color_space {
             DataColorSpace::Rgb => {
                 let curves = [&p.red_trc, &p.green_trc, &p.blue_trc].map(|t| t.as_ref().and_then(Curve::new));

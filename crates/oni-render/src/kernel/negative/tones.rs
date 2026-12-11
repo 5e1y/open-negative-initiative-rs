@@ -5,7 +5,7 @@ use super::*;
 
 /// The window's share a unit of tone spans on the share's own development: the lightness's eight units run from half
 /// the window under its black to half past its white, where the inversion carries the light on.
-pub const SHARE_TONE: f32 = 0.25;
+pub(crate) const SHARE_TONE: f32 = 0.25;
 
 impl Negative {
     /// Exposure on `density`'s tone share in the development's sense, its odds taken by `odds`: the window's black and
@@ -72,7 +72,7 @@ impl Negative {
     }
 
     /// The share each layer holds the reference grey at on the share's own development.
-    pub fn share_grey(&self) -> V3 {
+    pub(crate) fn share_grey(&self) -> V3 {
         self.pivot.map(|p| 1.0 / (1.0 + (-self.development.share * p).exp()))
     }
 }

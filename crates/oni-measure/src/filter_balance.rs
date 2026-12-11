@@ -9,10 +9,10 @@ pub const READ_SIDE: f64 = 480.0;
 
 /// The Newton step's probe on each axis, and its most iterations: a halved step takes more of them.
 pub const STEP: f32 = 0.02;
-pub const ITERATIONS: usize = 16;
+pub(crate) const ITERATIONS: usize = 16;
 
 /// The three exposures the two axes write.
-pub fn axes_to_filters(temperature: f32, tint: f32) -> [f32; 3] {
+pub(crate) fn axes_to_filters(temperature: f32, tint: f32) -> [f32; 3] {
     let (a, b) = (Print::TEMPERATURE_AXIS, Print::TINT_AXIS);
     [temperature * a[0] + tint * b[0], temperature * a[1] + tint * b[1], temperature * a[2] + tint * b[2]]
 }
@@ -32,7 +32,7 @@ pub fn printable(p: [f32; 3]) -> bool {
 pub const SATURATION: f32 = 5.0;
 
 /// How far, in log chroma, a pixel past `SATURATION` may lie from a lamp's or a sky's light and still show it.
-pub const LOCUS_BAND: f32 = 0.8;
+pub(crate) const LOCUS_BAND: f32 = 0.8;
 
 /// A pixel the key reads the light by: printable, and within `SATURATION` of grey or within `LOCUS_BAND` of a light on
 /// the Planckian locus, from a sodium lamp's 1667 K to a blue sky's 25000 K, whose greys lie far past five to one.
@@ -176,7 +176,7 @@ pub fn grey(mut read: impl FnMut([f32; 2]) -> Option<[f32; 3]>, low: [f32; 2], h
 }
 
 /// The most times a step is halved before the walk stops where it stands, its nearest grey kept.
-pub const HALVINGS: usize = 6;
+pub(crate) const HALVINGS: usize = 6;
 
 #[cfg(test)]
 mod tests {

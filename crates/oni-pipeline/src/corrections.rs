@@ -27,7 +27,7 @@ impl PatchKey {
 }
 
 /// `CorrectionRenderer.tileSide`.
-pub const TILE_SIDE: f64 = 800.0;
+pub(crate) const TILE_SIDE: f64 = 800.0;
 
 /// A rectangle in fractional pixels, y running down: x, y, width, height.
 pub type Area = [f64; 4];

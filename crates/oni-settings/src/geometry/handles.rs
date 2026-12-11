@@ -43,7 +43,7 @@ impl Handle {
     }
 
     /// The side that drives the ratio: the top and bottom edges change only the height.
-    pub fn driving(self) -> Driving {
+    pub(crate) fn driving(self) -> Driving {
         if matches!(self, Handle::Top | Handle::Bottom) { Driving::Height } else { Driving::Width }
     }
 
@@ -71,8 +71,8 @@ impl Handle {
 }
 
 /// An arrow's step on the canvas in points, a visible move at any zoom; Shift's goes ten times as far.
-pub const NUDGE: f64 = 1.0;
-pub const NUDGE_FAR: f64 = 10.0;
+pub(crate) const NUDGE: f64 = 1.0;
+pub(crate) const NUDGE_FAR: f64 = 10.0;
 
 /// An arrow key, named `left`, `right`, `up` or `down`, on a frame the canvas draws: the body it moves, or with ⌥
 /// the right and bottom edges, and its travel in points; any other key is none.
@@ -142,11 +142,6 @@ pub fn bounded(proposed: Rect) -> Rect {
 pub fn window_shown(g: &Geometry, framing: bool) -> Rect {
     let window = g.measure_window.unwrap_or(g.crop);
     if framing { window } else { super::relative(window, g.crop) }
-}
-
-/// The window put back into the frame's fractions from where the overlay drew it.
-pub fn window_stored(g: &Geometry, drawn: Rect, framing: bool) -> Rect {
-    if framing { drawn } else { super::absolute(drawn, g.crop) }
 }
 
 /// A frame's rectangle in points on the canvas, from its fractions of an image frame drawn at
@@ -219,8 +214,6 @@ mod tests {
         let g = Geometry { crop: Rect { x: 0.2, y: 0.2, width: 0.5, height: 0.5 }, measure_window: Some(Rect { x: 0.3, y: 0.3, width: 0.25, height: 0.25 }), ..Geometry::default() };
         let inside = window_shown(&g, false);
         assert!((inside.x - 0.2).abs() < 1e-9 && (inside.width - 0.5).abs() < 1e-9, "{inside:?}");
-        let back = window_stored(&g, inside, false);
-        assert!((back.x - 0.3).abs() < 1e-9 && (back.width - 0.25).abs() < 1e-9);
         // Twin: framing, the window is drawn on the upright box as it is stored.
         assert_eq!(window_shown(&g, true), g.measure_window.unwrap());
         // On a 600 × 400 point image at (10, 20), the top of a frame at y 0.75 is a quarter down.

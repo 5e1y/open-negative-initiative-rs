@@ -34,7 +34,7 @@ pub struct Cube {
 static CUBES: LazyLock<Mutex<HashMap<String, (crate::profile::Stamp, Arc<Cube>)>>> = LazyLock::new(Default::default);
 
 impl Proof {
-    pub const CUBE_SIDE: usize = 33;
+    pub(crate) const CUBE_SIDE: usize = 33;
 
     pub fn new(space: Space) -> Self {
         Proof { space, colour_only: false, correction: PaperCorrection::default() }
@@ -113,7 +113,7 @@ impl Proof {
     }
 
     /// Working space to the profile and back: the export's own legs, then the paper read back.
-    pub fn build_cube(profile: &OutputProfile, colour_only: bool) -> Option<Cube> {
+    pub(crate) fn build_cube(profile: &OutputProfile, colour_only: bool) -> Option<Cube> {
         let data = std::fs::read(&profile.path).ok()?;
         let legs = legs::legs(&data)?;
         let back = legs::legs_back(&data)?;

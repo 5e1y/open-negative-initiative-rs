@@ -5,17 +5,17 @@
 use super::*;
 
 /// The lattice's pitch, in grain radii.
-pub const GRAIN_STEP: f32 = 0.7;
+pub(crate) const GRAIN_STEP: f32 = 0.7;
 /// A cloud's radius, in grain radii: a grain is the union of four.
-pub const GRAIN_CLOUD: f32 = 0.62;
+pub(crate) const GRAIN_CLOUD: f32 = 0.62;
 /// The deviation of a cloud's place about its grain's centre, in grain radii; its draw is bounded at 2.45 of it.
-pub const GRAIN_SCATTER: f32 = 0.32;
+pub(crate) const GRAIN_SCATTER: f32 = 0.32;
 /// A cloud's profile reaches this many of its radii.
-pub const GRAIN_PROFILE: f32 = 1.3;
+pub(crate) const GRAIN_PROFILE: f32 = 1.3;
 /// The weight under which a point counts as covered by no grain.
-pub const GRAIN_COVERED: f32 = 0.05;
+pub(crate) const GRAIN_COVERED: f32 = 0.05;
 /// The most lattice cells read along each axis, which bounds a pixel's work at any scale.
-pub const GRAIN_CELLS: i32 = 8;
+pub(crate) const GRAIN_CELLS: i32 = 8;
 
 /// The farthest a cloud's centre lies from its grain's, in grain radii: the triangular draw's bound.
 const SCATTER_BOUND: f32 = GRAIN_SCATTER * 2.449_489_8;
@@ -245,7 +245,7 @@ pub fn grain_field(at: V2, k: &Grain) -> V3 {
 
 /// One pixel of `input`, at `at` in the graph's pixels, under the grain `k` whose layers' field there is `field`;
 /// alpha kept.
-pub fn grain_on(input: &Grid, at: V2, k: &Grain, field: V3) -> V4 {
+pub(crate) fn grain_on(input: &Grid, at: V2, k: &Grain, field: V3) -> V4 {
     let p = [at[0].floor() as i32, at[1].floor() as i32];
     let own = input.load(p);
     let (q, lo, count) = cells(at, k);

@@ -36,7 +36,7 @@ fn done(account: &Account, other: &str) -> String {
 }
 
 /// The authorisation address again, on the sign-in page or the sign-up one.
-pub fn authorize_link(oauth: &str, signup: bool) -> String {
+pub(crate) fn authorize_link(oauth: &str, signup: bool) -> String {
     let plain = oauth.replace("&screen_hint=signup", "");
     if signup { format!("/oauth/authorize?{plain}&screen_hint=signup") } else { format!("/oauth/authorize?{plain}") }
 }
@@ -59,7 +59,7 @@ pub fn sign_in(oauth: &str, form: &Form) -> Response {
     Response::html(200, flow("Sign in", &open(1, "Sign in", &content), &ahead()))
 }
 
-pub fn sign_up(oauth: &str, form: &Form) -> Response {
+pub(crate) fn sign_up(oauth: &str, form: &Form) -> Response {
     let content = format!(
         "{}{}{}<form method=\"post\" action=\"/oauth/sign-up\">{}\
          <label>Name<input name=\"name\" autocomplete=\"off\" value=\"{}\" required autofocus></label>\
@@ -80,7 +80,7 @@ pub fn sign_up(oauth: &str, form: &Form) -> Response {
 }
 
 /// After a sign-up, or a sign-in before the confirmation: the e-mail the real site would send, shown here.
-pub fn mailbox(email: &str, link: &str, again: bool) -> Response {
+pub(crate) fn mailbox(email: &str, link: &str, again: bool) -> Response {
     let lead = if again { "Confirm your e-mail before signing in." } else { "Account created. Confirm your e-mail to sign in." };
     let content = format!(
         "<p class=\"lead\">{lead}</p>\

@@ -175,7 +175,7 @@ impl CurveSet {
 }
 
 /// How close an inner point of a five-point curve comes to its neighbours along x.
-pub const SPACING: f64 = 0.04;
+pub(crate) const SPACING: f64 = 0.04;
 
 /// `points[index]` moved to `point`: the ends keep their x, an inner point stays `SPACING` inside its
 /// neighbours, every y on 0…1.

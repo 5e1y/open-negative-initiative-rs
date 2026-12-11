@@ -28,7 +28,7 @@ impl LevelsChannel {
     }
 
     /// True where the handles carry a density: the three per-channel windows.
-    pub fn is_density(self) -> bool {
+    pub(crate) fn is_density(self) -> bool {
         Self::PER_CHANNEL.contains(&self)
     }
 
@@ -87,7 +87,7 @@ impl Levels {
     pub const SHADOW_RANGE: (f32, f32) = (0.05, 0.45);
     pub const HIGHLIGHT_RANGE: (f32, f32) = (0.55, 0.95);
     /// Undoes stage 5's logarithm, which a positive carries too.
-    pub const POSITIVE_MID: f32 = 0.67;
+    pub(crate) const POSITIVE_MID: f32 = 0.67;
 
     pub fn with_ends(black: f32, white: f32) -> Self {
         Self { black, white, ..Self::default() }

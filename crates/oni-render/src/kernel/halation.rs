@@ -5,7 +5,7 @@ use super::*;
 
 /// The share of the dose each colour layer takes: the red one alone, the deepest, on the base; the light the base sends
 /// back is red, blue stopped by the yellow filter and green absorbed by its own layer.
-pub const HALATION_COLOUR: [f32; 3] = [1.0, 0.0, 0.0];
+pub(crate) const HALATION_COLOUR: [f32; 3] = [1.0, 0.0, 0.0];
 
 /// The glow's spread with distance, decaying as `exp(-r / λ)` on the film (owner's call): three Gaussians, each its
 /// deviation in λ and its weight, within 15 % of the exponential out to nine λ.

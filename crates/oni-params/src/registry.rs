@@ -11,7 +11,8 @@ mod colour;
 mod details;
 mod roll;
 
-pub use colour::{CURVES, MIXER, SATURATION};
+pub use colour::{CURVES, SATURATION};
+pub(crate) use colour::MIXER;
 pub use roll::LEVELS;
 
 pub(super) fn all() -> Vec<Param> {

@@ -22,7 +22,7 @@ static CLICKS: LazyLock<HashMap<String, HashMap<i64, [f32; 3]>>> = LazyLock::new
 const PER_CLICK: i64 = 4;
 
 /// The keys' steps as a density offset, each step a quarter of its click, read between the clicks either side.
-pub fn keys_density(keys: [i64; 4]) -> [f32; 3] {
+pub(crate) fn keys_density(keys: [i64; 4]) -> [f32; 3] {
     let mut sum = [0.0f32; 3];
     for (key, steps) in ["D", "C", "M", "Y"].into_iter().zip(keys) {
         let measured = |n: i64| CLICKS.get(key).and_then(|k| k.get(&n)).copied();

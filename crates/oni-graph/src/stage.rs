@@ -39,7 +39,7 @@ pub trait Stage: Send + Sync {
 }
 
 /// The most auxiliary inputs one stage reads beside its own.
-pub const MAX_AUX: usize = 3;
+pub(crate) const MAX_AUX: usize = 3;
 
 /// Where each auxiliary input lies, mirrored by `AuxFrame` in `aux_prelude`.
 #[repr(C)]

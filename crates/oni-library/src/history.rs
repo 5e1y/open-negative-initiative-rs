@@ -9,9 +9,9 @@ use std::time::SystemTime;
 mod back;
 mod class;
 mod listing;
-pub use class::Class;
+pub(crate) use class::Class;
 pub use back::Shown;
-pub use listing::{Entry, Listing};
+pub use listing::Entry;
 
 pub type Settings = BTreeMap<String, PipelineSettings>;
 
@@ -75,11 +75,11 @@ pub struct Disk {
 }
 
 /// Below this interval, two edits of the same setting on the same frame are one step.
-pub const COALESCE_WINDOW: f64 = 0.4;
+pub(crate) const COALESCE_WINDOW: f64 = 0.4;
 pub const LIMIT: usize = 200;
 /// The settings the steps hold, at most: a gesture on thousands of photos keeps two whole settings
 /// each, and a stack of them would hold gigabytes. The newest step stays whatever its size.
-pub const BYTES: usize = 256 * 1024 * 1024;
+pub(crate) const BYTES: usize = 256 * 1024 * 1024;
 
 #[derive(Debug, Clone)]
 pub struct History {
@@ -193,7 +193,7 @@ impl History {
     /// Records an edit of the open frame `path`, with the other frames it wrote; it joins the step on
     /// top while the same gesture goes on there, never one an undo left, so the past is never rewritten.
     /// An edit of the open frame, joining the edit on top where it continues it; the mark of the step it laid or
-    /// joined, for `amend`, `None` where it moved nothing.
+    /// joined, `None` where it moved nothing.
     pub fn record_edit(&mut self, path: &str, before: Settings, after: Settings, now: f64) -> Option<u64> {
         let class = match (before.get(path), after.get(path)) {
             (Some(was), Some(is)) => Class::between(was, is),
@@ -216,20 +216,6 @@ impl History {
         }
         self.last = Some((path.to_owned(), class, now));
         self.kept.last().map(|k| k.mark)
-    }
-
-    /// What a step's gesture wrote after the step was laid, gathered into it while it stands under the cursor: its
-    /// first before kept, its last after taken; false where it no longer stands.
-    pub fn amend(&mut self, mark: u64, before: Settings, after: Settings) -> bool {
-        let Some(at) = self.kept[..self.cursor].iter().position(|k| k.mark == mark) else { return false };
-        let step = &mut self.steps[at];
-        for (path, was) in before {
-            step.before.entry(path).or_insert(was);
-        }
-        step.after.extend(after);
-        self.kept[at].size = weight(&self.steps[at]);
-        self.revision += 1;
-        true
     }
 
     /// Whether a step was laid.

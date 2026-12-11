@@ -1,14 +1,27 @@
-//! One column of a row written in place, its other columns left alone: a gesture's sidecar write, or
-//! the roll its folder's marker names, cached so no count reads the disk.
+//! The roll a folder's marker names, as a row caches its body and lens so no count reads the disk; and, for the checks,
+//! a row's columns written in place.
 
+#[cfg(test)]
 use super::{LibraryIndex, WRITE};
+#[cfg(test)]
 use crate::paths::{self, normal};
 use oni_settings::Film;
+#[cfg(test)]
 use rusqlite::params;
 
+
+/// A folder roll's body and lens as its rows cache them, both `None` without a roll, empty where it names none.
+pub(crate) type MarkerGear = (Option<String>, Option<String>);
+
+pub fn marker_gear(film: Option<&Film>) -> MarkerGear {
+    (film.map(|f| f.camera_body.clone().unwrap_or_default()), film.map(|f| f.lens.clone().unwrap_or_default()))
+}
+
+/// A row's columns set in place, as the checks lay the states the app's own reads then meet.
+#[cfg(test)]
 impl LibraryIndex {
     /// The rows right inside `folder` take the roll its marker now names, `None` when it names none.
-    pub fn set_marker(&self, folder: &str, film: Option<&Film>) -> rusqlite::Result<()> {
+    pub(crate) fn set_marker(&self, folder: &str, film: Option<&Film>) -> rusqlite::Result<()> {
         let _wait = oni_settings::waits::wait(WRITE);
         let gear = marker_gear(film);
         let inside: Vec<(String, MarkerGear)> =
@@ -17,7 +30,7 @@ impl LibraryIndex {
     }
 
     /// Each row's marker body and lens, in one transaction.
-    pub fn set_marker_gear(&self, rows: &[(String, MarkerGear)]) -> rusqlite::Result<()> {
+    pub(crate) fn set_marker_gear(&self, rows: &[(String, MarkerGear)]) -> rusqlite::Result<()> {
         if rows.is_empty() {
             return Ok(());
         }
@@ -29,18 +42,7 @@ impl LibraryIndex {
             })
         })
     }
-}
 
-/// A folder roll's body and lens as its rows cache them, both `None` without a roll, empty where it names none.
-pub type MarkerGear = (Option<String>, Option<String>);
-
-pub fn marker_gear(film: Option<&Film>) -> MarkerGear {
-    (film.map(|f| f.camera_body.clone().unwrap_or_default()), film.map(|f| f.lens.clone().unwrap_or_default()))
-}
-
-/// A row's columns set in place, as the checks lay the states the app's own reads then meet.
-#[cfg(test)]
-impl LibraryIndex {
     pub(crate) fn set_trashed(&self, date: Option<oni_settings::Date>, path: &str) -> rusqlite::Result<()> {
         self.connection.execute("UPDATE photos SET trashed_at = ? WHERE path = ?", params![date.map(super::reference), normal(path)])?;
         Ok(())

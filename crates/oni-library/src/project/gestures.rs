@@ -174,7 +174,7 @@ pub fn carried(path: &str, moves: &[(String, String)]) -> String {
 }
 
 /// A member carried by `moves`, its print kept.
-pub fn moved_member(member: &Member, moves: &[(String, String)]) -> Member {
+pub(crate) fn moved_member(member: &Member, moves: &[(String, String)]) -> Member {
     Member { path: member.path.as_deref().map(|p| carried(p, moves)), print: member.print.clone() }
 }
 

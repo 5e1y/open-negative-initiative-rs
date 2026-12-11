@@ -11,14 +11,14 @@ pub struct White {
 }
 
 /// CIE 1960 (u, v).
-pub type Uv = (f64, f64);
+pub(crate) type Uv = (f64, f64);
 pub type M3 = [[f64; 3]; 3];
 
 /// The white every mosaic is decoded on: Robertson's node at 200 mired, 5000 K and tint 0.
 pub const MOSAIC_WHITE: Uv = (0.21142, 0.32312);
 
 /// The white every other file's pixels already stand on: D65.
-pub const FILE_WHITE: Uv = uv_of_xy(0.3127, 0.3290);
+pub(crate) const FILE_WHITE: Uv = uv_of_xy(0.3127, 0.3290);
 
 /// DNG's `kTintScale`: a tint of 1 is 1/3000 of a (u, v) unit across the isotherm.
 const TINT_SCALE: f64 = -3000.0;
@@ -95,7 +95,7 @@ pub fn uv(w: White) -> Uv {
 
 /// `dng_temperature::Set_xy_coord` from (u, v): the first isotherm the point lies below, the
 /// mired interpolated on its distances to that line and the one before.
-pub fn of_uv((u, v): Uv) -> White {
+pub(crate) fn of_uv((u, v): Uv) -> White {
     let mut last = (0.0, 0.0, 0.0);
     for i in 1..=30 {
         let (r, nu, nv, t) = NODES[i];

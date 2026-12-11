@@ -92,7 +92,7 @@ pub struct Lanczos {
 }
 
 /// Lobes of the kernel, Core Image's `CILanczosScaleTransform` count.
-pub const LANCZOS_LOBES: f64 = 3.0;
+pub(crate) const LANCZOS_LOBES: f64 = 3.0;
 
 /// `CILanczosScaleTransform` along one axis, `ceil(from × scale)` pixels anchored at the left and the bottom, so a reduced
 /// patch lands where the full one lies; past its input it reads the edge's pixel, so a cut patch keeps its tone as it shrinks.

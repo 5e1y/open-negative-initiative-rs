@@ -43,7 +43,7 @@ pub fn screen_code(x: f32) -> f32 {
 }
 
 /// Each layer's density above the bare film one scene pixel develops.
-pub fn neutral_dyes(s: V4, k: &NeutralNegative) -> V3 {
+pub(crate) fn neutral_dyes(s: V4, k: &NeutralNegative) -> V3 {
     map(rgb(s), |_, v| k.range * k.tone(v * k.per_white))
 }
 

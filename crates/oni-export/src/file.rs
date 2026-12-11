@@ -71,7 +71,7 @@ impl Ledger {
         Some(Entry { path, length: meta.len(), seconds: at.as_secs(), nanos: at.subsec_nanos() })
     }
 
-    pub fn vouches(&self, file: &Path) -> bool {
+    pub(crate) fn vouches(&self, file: &Path) -> bool {
         Ledger::entry(file).is_some_and(|e| self.book.files.contains(&e))
     }
 

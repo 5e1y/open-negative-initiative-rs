@@ -4,8 +4,8 @@
 /// The wavelengths every table here is sampled on.
 pub const WAVELENGTHS: usize = 81;
 
-pub const FIRST_NM: f64 = 380.0;
-pub const STEP_NM: f64 = 5.0;
+pub(crate) const FIRST_NM: f64 = 380.0;
+pub(crate) const STEP_NM: f64 = 5.0;
 
 /// The observer's x̄.
 pub const X: [f64; WAVELENGTHS] = [
@@ -81,7 +81,7 @@ pub const D55: [f64; WAVELENGTHS] = [
 
 /// spektrafilm's "T": NIST's incandescent lamp (CQS 7.4, as colour-science 0.4.6 ships it), the white a
 /// tungsten film is balanced for.
-pub const INCANDESCENT: [f64; WAVELENGTHS] = [
+pub(crate) const INCANDESCENT: [f64; WAVELENGTHS] = [
     0.0442908605, 0.0515857506, 0.0606953658, 0.0805263571, 0.1006022157, 0.1194327242,
     0.1372885856, 0.1546711208, 0.1686650731, 0.1829082843, 0.1997673437, 0.2173077944,
     0.2326798664, 0.2510444391, 0.2697795472, 0.2905205524, 0.3117946616, 0.3337220582,

@@ -9,7 +9,7 @@ pub const EARLIER_PREFIX: &str = "ONI1:";
 
 /// The most a code's JSON inflates to: a preset holds a few KB, and deflate's 1000:1 would let a
 /// pasted megabyte claim a gigabyte on the interface thread.
-pub const MAX_SHARE_JSON: u64 = 1 << 20;
+pub(crate) const MAX_SHARE_JSON: u64 = 1 << 20;
 
 /// The preset as one line: its carried rows laid on neutral settings, every key still at its
 /// default dropped, raw deflate plus an FNV-1a check, then base64url; the codec restores the rest.

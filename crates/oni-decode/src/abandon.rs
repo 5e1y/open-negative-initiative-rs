@@ -14,7 +14,7 @@ impl Abandon {
         self.0.store(1, Ordering::Relaxed);
     }
 
-    pub fn abandoned(&self) -> bool {
+    pub(crate) fn abandoned(&self) -> bool {
         self.0.load(Ordering::Relaxed) != 0
     }
 

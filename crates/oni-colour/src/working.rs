@@ -27,7 +27,7 @@ pub fn bradford(from: [f64; 3], to: [f64; 3]) -> Mat3 {
     pcs::matmul(&pcs::inverse(&b).expect("Bradford is invertible"), &pcs::matmul(&scale, &b))
 }
 
-pub static PCS_TO_WORKING: LazyLock<Mat3> =
+pub(crate) static PCS_TO_WORKING: LazyLock<Mat3> =
     LazyLock::new(|| pcs::inverse(&WORKING_TO_PCS).expect("Rec. 2020 primaries are independent"));
 
 /// The working space as an ICC profile: its own colorants on a linear curve.
@@ -73,7 +73,7 @@ pub fn rec2020_encode(linear: f32) -> f32 {
     (v as f32).copysign(linear)
 }
 
-pub fn rec2020_decode(encoded: f32) -> f32 {
+pub(crate) fn rec2020_decode(encoded: f32) -> f32 {
     let v = (encoded as f64).abs();
     let l = if v < 4.5 * BETA { v / 4.5 } else { ((v + (A - 1.0)) / A).powf(1.0 / 0.45) };
     (l as f32).copysign(encoded)

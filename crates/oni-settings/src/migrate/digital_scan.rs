@@ -66,7 +66,7 @@ const LAYERED: [(VirtualStock, StockReference); 48] = {
 };
 
 /// The reference a document of formats 69 and 70 laid for `stock`; a stock the scan leaves unmoved, the next format's.
-pub fn layered(stock: VirtualStock) -> StockReference {
+pub(crate) fn layered(stock: VirtualStock) -> StockReference {
     LAYERED.iter().find(|(s, _)| *s == stock).map_or_else(|| super::sensor_white::grey_placed(stock), |(_, r)| *r)
 }
 

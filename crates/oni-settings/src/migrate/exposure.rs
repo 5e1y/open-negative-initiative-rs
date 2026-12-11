@@ -18,7 +18,7 @@ pub fn caught_up(version: i64, settings: PipelineSettings) -> PipelineSettings {
 }
 
 /// An earlier format's print, resting at `rest`, in format 42's units: what its curve took, undone of the gear.
-pub fn geared(print: Print, rest: f32) -> Print {
+pub(crate) fn geared(print: Print, rest: f32) -> Print {
     Print { exposure: rest + (print.exposure - rest) / GEAR, ..print }
 }
 

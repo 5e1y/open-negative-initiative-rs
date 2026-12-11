@@ -43,7 +43,7 @@ impl Curve {
     }
 
     /// The curve at `x`, its analytic forms continued past one, a sampled one held at its ends.
-    pub fn eval(&self, x: f64) -> f64 {
+    pub(crate) fn eval(&self, x: f64) -> f64 {
         match self {
             Curve::Identity => x,
             Curve::Gamma(g) => x.max(0.0).powf(*g),

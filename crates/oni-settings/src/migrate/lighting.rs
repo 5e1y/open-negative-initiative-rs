@@ -44,7 +44,7 @@ impl Default for Former {
 }
 
 impl Former {
-    pub fn balance_is_neutral(&self) -> bool {
+    pub(crate) fn balance_is_neutral(&self) -> bool {
         self.balance.iter().all(|z| *z == [0.0; 3])
     }
 }

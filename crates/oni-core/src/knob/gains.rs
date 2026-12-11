@@ -6,11 +6,11 @@ use oni_settings::blocks::Gains;
 pub(super) const GAIN_TEMPERATURE_AXIS: [f32; 3] = [1.0, 0.0, -1.0];
 pub(super) const GAIN_TINT_AXIS: [f32; 3] = [-1.0 / 3.0, 2.0 / 3.0, -1.0 / 3.0];
 
-pub fn gain_temperature(g: [f32; 3]) -> f32 {
+pub(crate) fn gain_temperature(g: [f32; 3]) -> f32 {
     (g[0] - g[2]) / 2.0
 }
 
-pub fn gain_tint(g: [f32; 3]) -> f32 {
+pub(crate) fn gain_tint(g: [f32; 3]) -> f32 {
     g[1] - (g[0] + g[2]) / 2.0
 }
 

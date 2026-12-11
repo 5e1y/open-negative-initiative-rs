@@ -187,12 +187,6 @@ impl PipelineSettings {
         mosaic && !mode.is_digital()
     }
 
-    /// A colour negative's RAW whose roll was measured through the camera's matrix: its roll is owed a measure in the
-    /// camera's own channels, as a Prepare now makes it.
-    pub fn owes_channels(&self) -> bool {
-        self.mode == ConversionMode::Negative && self.decoded_from_mosaic && self.roll_reference.as_ref().is_some_and(|r| !r.camera_channels)
-    }
-
     /// Whether the frame is read as a positive, its light shown as it is: a scanned slide, or a digital photo shot on a
     /// reversal film, whose scan is that slide's.
     pub fn reads_positive(&self) -> bool {
@@ -330,7 +324,7 @@ impl PipelineSettings {
 
     /// A digital photo on a film it is offered no more reads on the first one its menu lists; a key no file defines keeps
     /// its key until the file is back.
-    pub fn on_offered_film(self) -> PipelineSettings {
+    pub(crate) fn on_offered_film(self) -> PipelineSettings {
         let Some(film) = self.film() else { return self };
         let catalogue = crate::stocks::current();
         if catalogue.virtual_film(film.stock).is_none_or(|e| e.offered()) {

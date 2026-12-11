@@ -10,17 +10,17 @@ const FIRST_OF_2_0: i64 = 44;
 
 /// Contrast on the share nearest the former Contrast's print at each tenth from -0.5 to 2, a scanned roll at rest and a
 /// photo on a black and white film, fitted on the luma of the window's tones (`oni-pipeline` tests/silver_share.rs).
-pub const SCANNED: [f32; 26] = [
+pub(crate) const SCANNED: [f32; 26] = [
     -0.6765, -0.5622, -0.4358, -0.2996, -0.1536, 0.0, 0.1597, 0.3239, 0.4887, 0.6524, 0.8086, 0.9651, 1.1114, 1.2527, 1.3979, 1.5514, 1.71,
     1.8852, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0,
 ];
-pub const DIGITAL: [f32; 26] = [
+pub(crate) const DIGITAL: [f32; 26] = [
     -0.99, -0.7838, -0.5789, -0.3801, -0.1864, 0.0, 0.1789, 0.3509, 0.515, 0.6732, 0.8246, 0.9736, 1.1205, 1.262, 1.4071, 1.559, 1.7207,
     1.8933, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0,
 ];
 
 /// The Contrast rail a black and white photo of formats 44 to 91 held, the tables' first node at its foot.
-pub const FORMER_FOOT: f32 = -0.5;
+pub(crate) const FORMER_FOOT: f32 = -0.5;
 
 /// The Contrast on the share nearest `contrast` on the sheets' curve, along `table`.
 pub fn nearest(table: &[f32; 26], contrast: f32) -> f32 {

@@ -12,20 +12,20 @@ pub use kernel::curves::{LUT_SIZE, Curves};
 pub use kernel::detail::{Detail, BLUR_FLOOR};
 pub use kernel::exposure_adjust::ExposureAdjust;
 pub use kernel::reciprocal::Reciprocal;
-pub use kernel::finish::{COMPRESSION_THRESHOLD, COMPRESSION_WIDTH, Finish, compressed_light};
+pub use kernel::finish::Finish;
 pub use kernel::output_clip::Ends;
 pub use kernel::flat_field::FlatField;
 pub use kernel::gaussian::Gaussian;
-pub use kernel::grain::{GRAIN_CELLS, GRAIN_CLOUD, Grain, GrainedNegative};
+pub use kernel::grain::{Grain, GrainedNegative};
 pub use kernel::halation::{HALATION_TAIL, Halation};
 pub use kernel::negative::{LIGHTNESS_HIGH, LIGHTNESS_LOW, LIGHTNESS_NODES, NEGATIVE_CURVE_NODES, Development, Negative};
 pub use kernel::neutral_negative::{NEUTRAL_NODES, NeutralNegative};
 pub use kernel::orient::Orient;
 pub use kernel::paper::{PAPER_CURVE_NODES, Paper};
 pub use kernel::saturation_curve::SaturationCurve;
-pub use kernel::shoulder::{Bend, SHOULDER_END, SHOULDER_LEFT, SHOULDER_LOWERING, SHOULDER_RIGHT, Shoulder};
+pub use kernel::shoulder::{Bend, Shoulder};
 pub use kernel::spectrogram::Spectrogram;
-pub use kernel::stage47::{Packed, Shown, Stage47};
+pub use kernel::stage47::{Shown, Stage47};
 pub use kernel::stroke_mask::StrokeMask;
 pub use kernel::texture::{TextureCoeff, Texture};
 pub use kernel::vignette::{VIGNETTE_MIDPOINT, Vignette};
@@ -54,12 +54,12 @@ impl Image {
     }
 
     /// Core Image's coordinate of the centre of pixel (`x`, `y`).
-    pub fn ci_coord(&self, x: usize, y: usize) -> [f32; 2] {
+    pub(crate) fn ci_coord(&self, x: usize, y: usize) -> [f32; 2] {
         [self.origin[0] + x as f32 + 0.5, self.origin[1] + (self.height - 1 - y) as f32 + 0.5]
     }
 
     /// The same shape around other pixels.
-    pub fn with_pixels(&self, pixels: Vec<[f32; 4]>) -> Self {
+    pub(crate) fn with_pixels(&self, pixels: Vec<[f32; 4]>) -> Self {
         Self { pixels, ..self.clone_shape() }
     }
 

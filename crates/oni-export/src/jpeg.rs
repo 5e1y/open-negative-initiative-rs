@@ -7,9 +7,9 @@ use crate::ifd::{Directory, Value};
 use crate::metadata::tag;
 
 /// A JPEG states each side in 16 bits.
-pub const MOST_SIDE: usize = 65535;
+pub(crate) const MOST_SIDE: usize = 65535;
 /// A profile rides in at most 254 APP2 segments of 65,519 bytes each, as the encoder counts them.
-pub const MOST_ICC: usize = 254 * 65519;
+pub(crate) const MOST_ICC: usize = 254 * 65519;
 
 /// Whether a frame of this size and profile fits the format at all.
 pub fn fits(width: usize, height: usize, icc: usize) -> bool {
@@ -22,7 +22,7 @@ pub fn quality(q: f64) -> u8 {
 }
 
 /// The Exif segment's TIFF body, big-endian: the primary directory, then the Exif one.
-pub fn exif_body(primary: &Directory, exif: &Directory) -> Option<Vec<u8>> {
+pub(crate) fn exif_body(primary: &Directory, exif: &Directory) -> Option<Vec<u8>> {
     if primary.is_empty() && exif.is_empty() {
         return None;
     }

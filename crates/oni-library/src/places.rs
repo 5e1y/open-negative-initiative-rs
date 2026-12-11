@@ -98,7 +98,7 @@ impl Places {
 
     /// Each path in the archive's spelling, one spelt twice kept once, in their order. Case never
     /// merges two here, as a volume away cannot say whether it tells `Roll` from `roll`.
-    pub fn respelt(self) -> Places {
+    pub(crate) fn respelt(self) -> Places {
         let mut places: Vec<Place> = Vec::with_capacity(self.places.len());
         for place in self.places {
             let path = paths::normal(&place.path).into_owned();

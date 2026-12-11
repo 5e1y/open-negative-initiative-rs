@@ -76,7 +76,7 @@ fn middle(values: &mut [f32]) -> f32 {
 }
 
 /// The share of frames left out at each end before the median gives an end's chroma.
-pub const TRIM: f32 = 0.10;
+pub(crate) const TRIM: f32 = 0.10;
 /// Where the black and the white sit among the frames sorted darkest first: a few frames' shadows
 /// and lights clipped for the roll's contrast, the Blacks slider there to take them back (owner's call).
 pub const DEPTH: [f32; 2] = [0.20, 0.80];

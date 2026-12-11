@@ -83,7 +83,7 @@ impl EditorStore {
     }
 
     /// Whether a write of an unsaved frame's edits is still on its way.
-    pub fn retrying(&self) -> bool {
+    pub(crate) fn retrying(&self) -> bool {
         self.writer.as_ref().is_some_and(|w| w.kept().iter().any(|k| k.waits))
     }
 

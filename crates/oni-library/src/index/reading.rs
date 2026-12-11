@@ -21,7 +21,7 @@ impl LibraryIndex {
     }
 
     /// Every row of one fingerprint, in `all`'s order: the copies of one file.
-    pub fn with_fingerprint(&self, fingerprint: &str) -> Vec<Entry> {
+    pub(crate) fn with_fingerprint(&self, fingerprint: &str) -> Vec<Entry> {
         let _wait = oni_settings::waits::wait(super::READ);
         let sql = format!("SELECT {COLUMNS} FROM photos WHERE fingerprint = ? ORDER BY COALESCE(captured_at, imported_at) ASC, path ASC");
         let Ok(mut statement) = self.connection.prepare_cached(&sql) else { return Vec::new() };

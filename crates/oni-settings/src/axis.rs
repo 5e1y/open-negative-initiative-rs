@@ -105,7 +105,7 @@ pub mod graduation {
     use crate::levels::Levels;
 
     /// How far under zero the window reaches.
-    pub const OVERSHOOT: f32 = 0.35;
+    pub(crate) const OVERSHOOT: f32 = 0.35;
 
     /// The densest value the axis can express, tied to the guard at the resting ceiling.
     pub fn top() -> f32 {

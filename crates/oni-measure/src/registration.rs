@@ -7,9 +7,9 @@ use oni_settings::frame::{Fit, Registration, RgbPasses};
 pub const FLOOR: f64 = 0.3;
 /// `shiftSide`: the preview's side, where a shift lands within 0.2 px of the full-resolution reading
 /// once the roll's magnification is known.
-pub const SHIFT_SIDE: f64 = 2000.0;
+pub(crate) const SHIFT_SIDE: f64 = 2000.0;
 /// `magnificationFrames`: the frames of a roll its magnification is read on, at full resolution.
-pub const MAGNIFICATION_FRAMES: usize = 3;
+pub(crate) const MAGNIFICATION_FRAMES: usize = 3;
 
 /// One band of a pass, rows top first.
 #[derive(Clone, Debug, PartialEq)]
@@ -246,7 +246,7 @@ pub fn fit(field: &Field, width: usize) -> Fit {
 }
 
 /// A frame's three bands, red, green then blue, decoded alone at a long side (`None`: full).
-pub type Planes<'a> = &'a dyn Fn(&str, &RgbPasses, Option<f64>) -> Option<[Plane; 3]>;
+pub(crate) type Planes<'a> = &'a dyn Fn(&str, &RgbPasses, Option<f64>) -> Option<[Plane; 3]>;
 
 fn median(values: &mut [f64]) -> f64 {
     values.sort_by(f64::total_cmp);

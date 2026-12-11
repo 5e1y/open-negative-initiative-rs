@@ -5,7 +5,7 @@ use oni_settings::PipelineSettings;
 
 /// `Several` never coalesces, and a mode flip has no class, so it always falls there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Class {
+pub(crate) enum Class {
     Geometry,
     Chroma,
     Gains,

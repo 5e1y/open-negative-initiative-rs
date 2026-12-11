@@ -11,7 +11,7 @@ use crate::tolerant::{Object, number_f32};
 use serde_json::Value;
 
 /// The first version a released build wrote.
-pub const FIRST_RELEASED_VERSION: i64 = 14;
+pub(crate) const FIRST_RELEASED_VERSION: i64 = 14;
 /// The version the per-channel windows changed unit, named so a later bump cannot rescale them.
 pub const DENSITY_AXIS_VERSION: i64 = 3;
 /// The version the two neighbourhood radii went from a fraction of the largest side to pixels.
@@ -31,20 +31,20 @@ pub const BLACK_POINT_REST_VERSION: i64 = 11;
 /// The version the RAW decode lost Apple's shadow bias and a mosaic RAW came to rest knee-free.
 pub const MOSAIC_AXIS_VERSION: i64 = 12;
 /// The version Chroma Decompression came to rest on the film's colour, 0.
-pub const DECOMPRESSION_REST_VERSION: i64 = 13;
+pub(crate) const DECOMPRESSION_REST_VERSION: i64 = 13;
 
 /// The median earlier versions rested a positive on: the identity, hence no gamma at all.
-pub const FORMER_POSITIVE_MID: f32 = 0.5;
+pub(crate) const FORMER_POSITIVE_MID: f32 = 0.5;
 /// What the former decode's shadow bias took off every channel, absorbed by the former pedestal.
 pub const FORMER_SHADOW_BIAS: f32 = 0.0038;
 /// The neutral decode (5000 K) against the retired mask-compensating one (2500 K) on the reference camera.
 pub const NEUTRAL_DECODE_RATIO: [f32; 3] = [1.7683, 1.1011, 0.38227];
 /// The per-channel windows' frozen names in the JSON.
-pub const PER_CHANNEL_KEYS: [&str; 3] = ["red", "green", "blue"];
+pub(crate) const PER_CHANNEL_KEYS: [&str; 3] = ["red", "green", "blue"];
 /// The handles that carry a density; the median is normalised between them and follows on its own.
-pub const SCALED_HANDLES: [&str; 2] = ["black", "white"];
+pub(crate) const SCALED_HANDLES: [&str; 2] = ["black", "white"];
 
-pub fn from_before_1_0(document: Object, stored_version: i64, mosaic_sourced: &dyn Fn() -> bool) -> Object {
+pub(crate) fn from_before_1_0(document: Object, stored_version: i64, mosaic_sourced: &dyn Fn() -> bool) -> Object {
     let mut aged = if stored_version < DENSITY_AXIS_VERSION { in_density(document) } else { document };
     // The radii's unit change reads the fractions the retirements are written in, so it runs first.
     if stored_version < RADIUS_PIXELS_VERSION {
@@ -88,7 +88,7 @@ fn mode_is(settings: &Object, mode: ConversionMode) -> bool {
 }
 
 /// A frame from before renders on at the former rest; a dose off it was the hand's, and stays.
-pub fn keeping_former_decompression(document: Object) -> Object {
+pub(crate) fn keeping_former_decompression(document: Object) -> Object {
     with_settings(document, |s| match number_f32(s.get("chromaDecompression")) {
         Some(stored) => {
             s.insert("chromaDecompressionByHand".into(), Value::Bool(stored != chroma_decompression::FORMER_REST));
@@ -100,7 +100,7 @@ pub fn keeping_former_decompression(document: Object) -> Object {
 }
 
 /// A mosaic negative never balanced moves to the knee-free rest; one placed keeps its axis.
-pub fn off_former_mosaic_axis(document: Object) -> Object {
+pub(crate) fn off_former_mosaic_axis(document: Object) -> Object {
     with_settings(document, |s| {
         s.insert("decodedFromMosaic".into(), Value::Bool(true));
         let stored = number_f32(s.get("densityCeiling")).unwrap_or_else(density_axis::base);
@@ -135,7 +135,7 @@ pub fn off_former_mosaic_axis(document: Object) -> Object {
 }
 
 /// Shifts a mosaic RAW's stored gain by the decode's own move, keeping each channel's density.
-pub fn neutral_decode_gains(document: Object) -> Object {
+pub(crate) fn neutral_decode_gains(document: Object) -> Object {
     with_settings(document, |s| {
         let Some(Value::Object(gains)) = s.get_mut("gains") else { return };
         let Some(stored) = gains.get("stops").and_then(Value::as_array) else { return };
@@ -206,7 +206,7 @@ pub fn in_pixels(document: Object, retiring_chroma: bool) -> Object {
 }
 
 /// A Lighting that never wrote a black point reads zero, so a hand's lifted black is never lifted twice.
-pub fn keeping_former_black_point(document: Object) -> Object {
+pub(crate) fn keeping_former_black_point(document: Object) -> Object {
     with_settings(document, |s| {
         if let Some(Value::Object(print)) = s.get_mut("print")
             && !print.contains_key("blackPoint")
@@ -216,7 +216,7 @@ pub fn keeping_former_black_point(document: Object) -> Object {
     })
 }
 
-pub fn off_former_chroma_rest(document: Object) -> Object {
+pub(crate) fn off_former_chroma_rest(document: Object) -> Object {
     with_settings(document, |s| {
         if let Some(Value::Object(chroma)) = s.get_mut("chroma")
             && number_f32(chroma.get("radius")) == Some(0.0)
@@ -229,7 +229,7 @@ pub fn off_former_chroma_rest(document: Object) -> Object {
     })
 }
 
-pub fn off_former_sharpen_rest(document: Object) -> Object {
+pub(crate) fn off_former_sharpen_rest(document: Object) -> Object {
     with_settings(document, |s| {
         if let Some(Value::Object(sharpen)) = s.get_mut("sharpen")
             && number_f32(sharpen.get("amount")) == Some(Sharpen::FORMER_AMOUNT)
@@ -240,7 +240,7 @@ pub fn off_former_sharpen_rest(document: Object) -> Object {
 }
 
 /// Takes a positive off the rest earlier versions left it on; any other mode passes key for key.
-pub fn off_former_positive_rest(document: Object) -> Object {
+pub(crate) fn off_former_positive_rest(document: Object) -> Object {
     with_settings(document, |s| {
         if !mode_is(s, ConversionMode::Positive) {
             return;

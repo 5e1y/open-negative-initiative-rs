@@ -7,7 +7,7 @@ use crate::PipelineSettings;
 use crate::tone::Print;
 
 /// The filters' reach before format 87, which an older photo's reading held them to.
-pub const FORMER_FILTER_RANGE: (f32, f32) = (-1.5, 1.5);
+pub(crate) const FORMER_FILTER_RANGE: (f32, f32) = (-1.5, 1.5);
 
 /// `settings` of `version` with its filters held within their former reach.
 pub fn caught_up(version: i64, mut settings: PipelineSettings) -> PipelineSettings {

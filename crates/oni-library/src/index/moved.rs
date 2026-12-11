@@ -5,8 +5,7 @@ use crate::paths::normal;
 use rusqlite::params;
 
 impl LibraryIndex {
-    /// Each row at or under `from` carried under `to`, its stamp forgotten so the next read stamps it again; one
-    /// transaction for every move.
+    /// Each row at or under `from` carried under `to`; one transaction for every move.
     pub fn moved(&self, moves: &[(String, String)]) -> rusqlite::Result<()> {
         self.in_one(|| {
             for (from, to) in moves {
@@ -17,9 +16,6 @@ impl LibraryIndex {
                     "UPDATE OR REPLACE photos SET path = ?2 || substr(path, length(?1) + 1) WHERE path = ?1 OR (path >= ?3 AND path < ?4)",
                 )?
                 .execute(params![from, to, inside, past])?;
-                self.connection
-                    .prepare_cached("DELETE FROM stamps WHERE path = ?1 OR (path >= ?2 AND path < ?3)")?
-                    .execute(params![from, inside, past])?;
             }
             Ok(())
         })

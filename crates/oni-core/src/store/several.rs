@@ -30,7 +30,7 @@ impl EditorStore {
 
     /// Each target back to its own rest, `rested` read off its own settings, one step: a rest depends
     /// on the frame's mode, decode and measure, so no frame takes another's.
-    pub fn reset_each(&mut self, targets: &[String], rested: impl Fn(&PipelineSettings) -> PipelineSettings + Send + Sync + 'static) -> usize {
+    pub(crate) fn reset_each(&mut self, targets: &[String], rested: impl Fn(&PipelineSettings) -> PipelineSettings + Send + Sync + 'static) -> usize {
         self.lay_on(targets, move |_, s| rested(s), |n| trn("Reset {n} photo", "Reset {n} photos", n as u64))
     }
 

@@ -46,7 +46,7 @@ pub struct Spectrogram {
 }
 
 impl Spectrogram {
-    pub const HUE_MARGIN: f32 = 3.0;
+    pub(crate) const HUE_MARGIN: f32 = 3.0;
     pub const SATURATION_RANGE: (f32, f32) = (-1.0, 1.0);
     pub const LUMA_RANGE: (f32, f32) = (-1.0, 1.0);
     pub const BAND_SPREAD: f32 = 1.8;

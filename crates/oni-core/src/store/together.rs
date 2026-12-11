@@ -58,14 +58,14 @@ pub enum Joined {
 /// A frame to edit together as its sidecar holds it, and whether that sidecar takes a write: a corrupt or newer one, or
 /// one beside an original out of sight, takes none; `stamp` is the original it was read beside.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Joining {
+pub(crate) struct Joining {
     pub settings: PipelineSettings,
     pub takes: bool,
     pub stamp: Option<Stamp>,
 }
 
 /// Each of `paths` as its sidecar holds it, on whichever thread asks.
-pub fn read_together(paths: &[String], mosaic: &(dyn Fn(&Path) -> bool + Sync)) -> Vec<Joining> {
+pub(crate) fn read_together(paths: &[String], mosaic: &(dyn Fn(&Path) -> bool + Sync)) -> Vec<Joining> {
     let read = |p: &String| {
         let stamp = stamp(Path::new(p)).ok_or(sidecar::Error::Unreachable)?;
         sidecar::read(Path::new(p), mosaic(Path::new(p))).map(|l| Joining { takes: l.writable, settings: l.settings, stamp: Some(stamp) })
@@ -209,7 +209,7 @@ impl EditorStore {
 
     /// A read of frames to edit together asked, off the host's thread: the step under way recorded first, on the frames
     /// it was taken with, so the frames read hold what it wrote, a hand still down holding on; its ticket and the rule.
-    pub fn together_asked(&mut self) -> (u64, Mosaic) {
+    pub(crate) fn together_asked(&mut self) -> (u64, Mosaic) {
         self.settle_under_way();
         let ticket = self.together.asked.0 + 1;
         self.together.asked = (ticket, self.revision, self.deferring());
@@ -218,7 +218,7 @@ impl EditorStore {
 
     /// `paths` edited with the open frame, `held` read under `ticket`: laid unless a later read was asked, the store moved
     /// meanwhile, or frames would join while frames were written since the ask or are now: the read may hold what they replace.
-    pub fn set_together_read(&mut self, ticket: u64, paths: Vec<String>, read: Vec<Joining>) -> Joined {
+    pub(crate) fn set_together_read(&mut self, ticket: u64, paths: Vec<String>, read: Vec<Joining>) -> Joined {
         if ticket != self.together.asked.0 {
             return Joined::Stale;
         }
@@ -246,15 +246,6 @@ impl EditorStore {
         let fields = key.as_ref().filter(|_| self.roll_touched).map(|k| shared(k, before, after)).unwrap_or_default();
         let step = Step { took: &self.together.took, after, key: key.as_ref(), fields: &fields };
         self.together.paths.iter().zip(&self.together.held).map(|(path, held)| (path.clone(), step.laid(path, held))).collect()
-    }
-
-    /// Whether a frame together that a step on `field` reaches stands where `off` says: a reset key
-    /// reads the frames beside the open one by the open frame's own rule.
-    pub fn together_where(&self, field: Field, off: impl Fn(&PipelineSettings) -> bool) -> bool {
-        let none = BTreeSet::new();
-        let key = self.roll_key();
-        let step = Step { took: &[], after: &self.settings, key: key.as_ref(), fields: &none };
-        self.together.paths.iter().zip(&self.together.held).any(|(path, held)| step.reaches(path, held)(field) && off(held))
     }
 
     /// What `command` did to the open frame, which stood at `was`, kept for the frames together.

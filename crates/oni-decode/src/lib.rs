@@ -54,13 +54,13 @@ pub struct Linear {
 pub struct DecodeError(pub i32);
 
 /// The file is not a three-colour sensor with a colour matrix, so no balance can be derived.
-pub const NO_COLOUR_MATRIX: i32 = -4;
+pub(crate) const NO_COLOUR_MATRIX: i32 = -4;
 /// The file ends before its pixels do: a copy interrupted or still running.
-pub const CUT_SHORT: i32 = -5;
+pub(crate) const CUT_SHORT: i32 = -5;
 /// Nikon's High Efficiency RAW (HE, HE*), which ONI reads through a DNG of it.
-pub const NIKON_HE: i32 = -6;
+pub(crate) const NIKON_HE: i32 = -6;
 /// The decode was called off by its `Abandon` (LibRaw's `LIBRAW_CANCELLED_BY_CALLBACK`).
-pub const ABANDONED: i32 = -100_010;
+pub(crate) const ABANDONED: i32 = -100_010;
 
 impl DecodeError {
     pub fn is_cut_short(&self) -> bool {

@@ -4,7 +4,7 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
 /// Seconds between 1970-01-01 and Foundation's reference date, 2001-01-01, both UTC.
-pub const REFERENCE_DATE_OFFSET: f64 = 978_307_200.0;
+pub(crate) const REFERENCE_DATE_OFFSET: f64 = 978_307_200.0;
 const REFERENCE_DATE_OFFSET_SECONDS: i64 = 978_307_200;
 
 /// An instant held as Foundation holds it, seconds since 2001, so the roll marker's `Double`

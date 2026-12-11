@@ -8,7 +8,8 @@ use std::path::Path;
 mod computer;
 mod names;
 mod probe;
-pub use computer::{Computer, home_folder, is_drive_root};
+pub use computer::{Computer, home_folder};
+pub(crate) use computer::is_drive_root;
 #[cfg(test)]
 pub(crate) use computer::DRIVES;
 pub use names::trails;

@@ -34,9 +34,9 @@ pub struct Clicks {
 
 impl Clicks {
     /// Steps in one unit of the keypad's screen.
-    pub const PER_UNIT: i64 = 2;
-    pub const DENSITY_RANGE: (i64, i64) = (-24 * Self::PER_UNIT, 24 * Self::PER_UNIT);
-    pub const WARMTH_RANGE: (i64, i64) = (-10 * Self::PER_UNIT, 10 * Self::PER_UNIT);
+    pub(crate) const PER_UNIT: i64 = 2;
+    pub(crate) const DENSITY_RANGE: (i64, i64) = (-24 * Self::PER_UNIT, 24 * Self::PER_UNIT);
+    pub(crate) const WARMTH_RANGE: (i64, i64) = (-10 * Self::PER_UNIT, 10 * Self::PER_UNIT);
 
     pub fn new(d: i64, c: i64, m: i64, y: i64, w: i64) -> Self {
         let (lo, hi) = Self::DENSITY_RANGE;

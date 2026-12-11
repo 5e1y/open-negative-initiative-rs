@@ -25,18 +25,18 @@ impl Bend {
 
 /// Right of rest at the track's end, its slope 0.03 + 0.97 (1 − x)⁴ (1 + 4x + a x²): rising over the low lights to 1.5,
 /// then falling as a dome to 0.03 at its white, 0.77.
-pub const SHOULDER_RIGHT: Bend = Bend { s: [11.58, -27.32, 22.27, -6.25], white: 0.77 };
+pub(crate) const SHOULDER_RIGHT: Bend = Bend { s: [11.58, -27.32, 22.27, -6.25], white: 0.77 };
 
 /// Left of rest at the track's end: the mids 0.12 under at a half and 0.15 at seven tenths, the top steepened to 1.8,
 /// landing on the white held at slope 0.4.
-pub const SHOULDER_LEFT: Bend = Bend { s: [0.108, -8.603, 9.095, 0.0], white: 1.0 };
+pub(crate) const SHOULDER_LEFT: Bend = Bend { s: [0.108, -8.603, 9.095, 0.0], white: 1.0 };
 
 /// The track's end, where the curve takes its whole bend.
-pub const SHOULDER_END: f32 = 50.0;
+pub(crate) const SHOULDER_END: f32 = 50.0;
 
 /// The print's light laid lower past the output clip at the track's right end, as a White lift of a quarter lays it: the
 /// lights gather there on any paper, which a curve before the paper could not do.
-pub const SHOULDER_LOWERING: f32 = 0.25;
+pub(crate) const SHOULDER_LOWERING: f32 = 0.25;
 
 /// Secret Sauce's amount, the slider's own value: 0 lays nothing.
 #[derive(Clone, Copy, Debug, PartialEq)]

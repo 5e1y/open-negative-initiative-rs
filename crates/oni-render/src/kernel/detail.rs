@@ -18,7 +18,7 @@ pub struct Detail {
 pub const BLUR_FLOOR: f64 = 0.1614;
 
 /// The taps each side a blur of deviation `sigma` reads, out to 3.5 deviations.
-pub fn detail_reach(sigma: f64) -> i32 {
+pub(crate) fn detail_reach(sigma: f64) -> i32 {
     (3.5 * sigma).ceil() as i32
 }
 
@@ -91,7 +91,7 @@ impl Taps {
 }
 
 /// `detailRows`: the source widened by `disk` each side, read clamped to its edges.
-pub fn detail_rows(image: &Image, k: &Detail) -> Vec<V4> {
+pub(crate) fn detail_rows(image: &Image, k: &Detail) -> Vec<V4> {
     let (w, h) = (image.width as i64, image.height);
     let disk = k.disk as i64;
     let wide = w + 2 * disk;

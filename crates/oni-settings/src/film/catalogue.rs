@@ -71,7 +71,7 @@ pub fn stocks() -> Stocks {
 
 /// A stored stock key as this catalogue names it: a data-sheet twin's, which a build before format 60 may have
 /// written, is its stock's.
-pub fn stored_key<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+pub(crate) fn stored_key<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
     let key = <Option<String> as serde::Deserialize>::deserialize(d)?;
     Ok(key.map(|id| match id.strip_suffix("-datasheet") {
         Some(stock) if film_stock(Some(stock)).is_some() => stock.to_string(),

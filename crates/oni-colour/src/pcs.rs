@@ -1,7 +1,7 @@
 //! The profile connection space: D50 XYZ, CIELAB against it, and the 3×3 algebra the legs need.
 
 /// The PCS white every relative colorimetric conversion lands a white on.
-pub const PCS_WHITE: [f32; 3] = [0.9642, 1.0, 0.8249];
+pub(crate) const PCS_WHITE: [f32; 3] = [0.9642, 1.0, 0.8249];
 
 pub type Mat3 = [[f64; 3]; 3];
 

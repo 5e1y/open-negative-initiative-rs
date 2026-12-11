@@ -65,12 +65,12 @@ pub fn rename_refused(error: &std::io::Error, platform: Platform) -> String {
 }
 
 /// Windows' "access is denied" (5) on a rename: a file open inside the folder, more often than a right.
-pub fn denied_on_windows(error: &std::io::Error, platform: Platform) -> bool {
+pub(crate) fn denied_on_windows(error: &std::io::Error, platform: Platform) -> bool {
     platform == Platform::Windows && error.raw_os_error() == Some(5)
 }
 
 /// Why photos were left out because their originals are not on disk.
-pub fn why_gone(count: usize) -> String {
+pub(crate) fn why_gone(count: usize) -> String {
     trn(
         "its original cannot be found, its disk disconnected or the file moved. Nothing was changed.",
         "their originals cannot be found, their disk disconnected or the files moved. Nothing was changed.",
@@ -79,7 +79,7 @@ pub fn why_gone(count: usize) -> String {
 }
 
 /// Why photos were left out, said beside others that went ahead: no "Nothing was changed".
-pub fn why_unreachable(count: usize) -> String {
+pub(crate) fn why_unreachable(count: usize) -> String {
     trn(
         "its original cannot be found, its disk disconnected or the file moved.",
         "their originals cannot be found, their disk disconnected or the files moved.",

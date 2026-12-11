@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 /// Several kernels run one after the other on each pixel, each with its own parameters.
-pub struct Fused {
+pub(crate) struct Fused {
     name: &'static str,
     shader: &'static str,
     params: Vec<u8>,

@@ -119,7 +119,7 @@ pub(super) fn steps(unit: &Unit) -> Vec<(String, String)> {
 
 /// Each item into `folder` as one frame with what goes with it. Passes keep their names or stay;
 /// any other frame is numbered past every name taken there, sidecars' included: `P107 2.RW2`.
-pub fn plan_units(items: &[String], folder: &str) -> Vec<Unit> {
+pub(crate) fn plan_units(items: &[String], folder: &str) -> Vec<Unit> {
     let mut listings = Listings::default();
     let mut frames: Vec<(Vec<String>, bool)> = Vec::new();
     // Paths compared as the disk compares them, so a pair's JPEG picked too is one file.

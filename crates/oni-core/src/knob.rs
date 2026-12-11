@@ -365,7 +365,7 @@ fn levels_mut(s: &mut PipelineSettings, c: Channel) -> &mut Levels {
 
 mod gains;
 
-pub use gains::{gain_temperature, gain_tint};
+pub(crate) use gains::{gain_temperature, gain_tint};
 use gains::{GAIN_TEMPERATURE_AXIS, GAIN_TINT_AXIS, shift_gains};
 
 #[cfg(test)]

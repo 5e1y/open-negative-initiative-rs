@@ -61,7 +61,7 @@ const CAMERA_SCANNED: [(VirtualStock, StockReference); 43] = {
 };
 
 /// The reference a document of format 73 laid for `stock`; a stock this step leaves unmoved, its own.
-pub fn camera_scanned(stock: VirtualStock) -> StockReference {
+pub(crate) fn camera_scanned(stock: VirtualStock) -> StockReference {
     CAMERA_SCANNED.iter().find(|(s, _)| *s == stock).map_or_else(|| super::scanner::formerly_read(stock), |(_, r)| *r)
 }
 

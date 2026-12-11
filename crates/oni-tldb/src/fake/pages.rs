@@ -98,7 +98,7 @@ fn consent(state: &mut State, query: &str, account: usize) -> Response {
     look::consent(&state.accounts[account], &allow, &refuse, &look::authorize_link(query, false))
 }
 
-pub fn sign_up(state: &mut State, request: &Request) -> Response {
+pub(crate) fn sign_up(state: &mut State, request: &Request) -> Response {
     let (form, asked) = posted(request);
     let asked = match asked {
         Ok(asked) => asked,

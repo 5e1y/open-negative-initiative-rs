@@ -25,9 +25,9 @@ impl Grain {
     /// The width a real Portra 800 scan's grain is matched at, every film's for now.
     pub const SIZE_REST: f32 = 30.0;
     /// The Grain a digital photo opens with (owner's call): the grain of a real Portra 800 scan.
-    pub const DIGITAL_AMOUNT: f32 = 0.2545;
+    pub(crate) const DIGITAL_AMOUNT: f32 = 0.2545;
     /// The film frame's long side, in micrometres, which the scan's long side stands for: a 135 frame's.
-    pub const FRAME_LONG: f64 = 36_000.0;
+    pub(crate) const FRAME_LONG: f64 = 36_000.0;
 
     /// Size in pixels of a scan whose long side is `long` pixels.
     pub fn pixels(size: f32, long: f64) -> f64 {

@@ -13,11 +13,11 @@ pub const HALATION_AMOUNT: [f32; 4] = [0.0, 0.10, 0.31, 0.92];
 /// Halation's widths on the film, in micrometres, the files' own in the middle.
 pub const HALATION_SIZE: [f32; 3] = [100.0, 200.0, 400.0];
 /// Bloom on a film whose sheet gives no MTF: none, then three fixed widths in micrometres.
-pub const BLOOM_UNSHEETED: [f32; 4] = [0.0, 2.5, 3.4, 4.5];
+pub(crate) const BLOOM_UNSHEETED: [f32; 4] = [0.0, 2.5, 3.4, 4.5];
 /// Bloom on a film whose sheet gives its MTF, as shares of that width: none, the sheet's, half again and twice.
-pub const BLOOM_SHARES: [f32; 4] = [0.0, 1.0, 1.5, 2.0];
+pub(crate) const BLOOM_SHARES: [f32; 4] = [0.0, 1.0, 1.5, 2.0];
 /// Shooting exposure's notches, in stops: a third of a stop from two under to two over.
-pub const EXPOSURE_THIRDS: i32 = 6;
+pub(crate) const EXPOSURE_THIRDS: i32 = 6;
 
 /// Bloom's widths on `stock`: its sheet's own and its multiples where its file gives one, else the fixed ones.
 pub fn bloom(stock: VirtualStock) -> [f32; 4] {
@@ -41,7 +41,7 @@ pub fn snapped(levels: &[f32], value: f32) -> f32 {
 }
 
 /// `s` with every film effect and its shooting exposure on its nearest level; a photo on no virtual film as it is.
-pub fn on_levels(s: &PipelineSettings) -> PipelineSettings {
+pub(crate) fn on_levels(s: &PipelineSettings) -> PipelineSettings {
     let Some(film) = s.film() else { return s.clone() };
     let mut out = s.clone();
     out.grain.amount = snapped(&GRAIN_AMOUNT, s.grain.amount);

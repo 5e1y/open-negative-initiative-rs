@@ -6,9 +6,9 @@ use oni_settings::{ConversionMode, Date, Film, Id, Medal};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use std::path::{Path, PathBuf};
 
-pub const SCHEMA_VERSION: i32 = 15;
+pub(crate) const SCHEMA_VERSION: i32 = 15;
 /// How long a write waits for another process's on the same file to end; theirs last milliseconds.
-pub const BUSY: std::time::Duration = std::time::Duration::from_secs(5);
+pub(crate) const BUSY: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// What every write of the index is counted as where the interface thread makes it (`oni_settings::waits`).
 pub(crate) const WRITE: &str = "index::write";
@@ -88,7 +88,7 @@ impl Entry {
 }
 
 /// `Medal`'s raw value, the text the `label` column holds.
-pub fn medal_raw(label: Medal) -> &'static str {
+pub(crate) fn medal_raw(label: Medal) -> &'static str {
     match label {
         Medal::None => "none",
         Medal::Bronze => "bronze",
@@ -97,7 +97,7 @@ pub fn medal_raw(label: Medal) -> &'static str {
     }
 }
 
-pub fn medal_from_raw(raw: &str) -> Option<Medal> {
+pub(crate) fn medal_from_raw(raw: &str) -> Option<Medal> {
     [Medal::None, Medal::Bronze, Medal::Silver, Medal::Gold].into_iter().find(|m| medal_raw(*m) == raw)
 }
 
@@ -181,7 +181,6 @@ impl LibraryIndex {
             CREATE INDEX IF NOT EXISTS photos_fingerprint ON photos(fingerprint);
             CREATE INDEX IF NOT EXISTS photos_label ON photos(label);",
         )?;
-        stamps::prepare(&self.connection)?;
         rebuilt::prepare(&self.connection)?;
         if made {
             self.note_rebuilt(std::time::SystemTime::now())?;
@@ -268,7 +267,7 @@ impl LibraryIndex {
     pub fn remove(&self, path: &str) -> rusqlite::Result<()> {
         let _wait = oni_settings::waits::wait(WRITE);
         self.connection.execute("DELETE FROM photos WHERE path = ?", params![normal(path)])?;
-        self.forget_stamp(path)
+        Ok(())
     }
 
     /// One transaction: without it each insert pays its own `fsync`, and a rebuild of ten
@@ -296,19 +295,15 @@ mod columns;
 mod forget;
 mod frames;
 mod gear;
-pub mod keeper;
 mod moved;
 pub use columns::marker_gear;
 pub use gear::{GearCounts, key as gear_key};
-pub use keeper::{Keeper, Line};
 pub mod listed;
 pub use frames::{shown, trashed};
 pub mod prune;
 mod reading;
 mod rebuilt;
-mod stamps;
 use reading::entry;
-pub use stamps::Stamped;
 
 #[cfg(test)]
 mod tests;

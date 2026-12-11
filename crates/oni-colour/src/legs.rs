@@ -99,14 +99,14 @@ pub struct Back {
     pub offset: [f32; 2],
 }
 
-pub fn working_to_xyz(pixels: &mut [f32]) {
+pub(crate) fn working_to_xyz(pixels: &mut [f32]) {
     for p in pixels.chunks_exact_mut(4) {
         let o = pcs::mul_f32(&WORKING_TO_PCS, [p[0], p[1], p[2]]);
         p[..3].copy_from_slice(&o);
     }
 }
 
-pub fn xyz_to_working(pixels: &mut [f32]) {
+pub(crate) fn xyz_to_working(pixels: &mut [f32]) {
     for p in pixels.chunks_exact_mut(4) {
         let o = pcs::mul_f32(&PCS_TO_WORKING, [p[0], p[1], p[2]]);
         p[..3].copy_from_slice(&o);
@@ -134,7 +134,7 @@ pub fn legs_back(data: &[u8]) -> Option<Back> {
     Some(Back { to_xyz, paper, offset: [read[1], read[2]] })
 }
 
-pub fn media_white(profile: &ColorProfile) -> Option<[f32; 3]> {
+pub(crate) fn media_white(profile: &ColorProfile) -> Option<[f32; 3]> {
     let w = profile.media_white_point?;
     (w.y > 0.0).then_some([w.x as f32, w.y as f32, w.z as f32])
 }
@@ -203,7 +203,7 @@ pub fn compensate(xyz: &mut [f32], black: f32, white: [f32; 3]) {
 }
 
 /// The exact inverse of `compensate`.
-pub fn uncompensate(xyz: &mut [f32], black: f32, white: [f32; 3]) {
+pub(crate) fn uncompensate(xyz: &mut [f32], black: f32, white: [f32; 3]) {
     if black >= 1.0 || black.is_nan() {
         return;
     }

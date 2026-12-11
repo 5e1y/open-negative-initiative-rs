@@ -13,11 +13,11 @@ use serde_json::Value;
 type V3 = [f32; 3];
 
 /// Display values a fold samples its composed curve at.
-pub const FOLD_POINTS: usize = 16;
+pub(crate) const FOLD_POINTS: usize = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum LookModel {
+pub(crate) enum LookModel {
     #[default]
     Oni,
     Noritsu,
@@ -26,7 +26,7 @@ pub enum LookModel {
 
 /// The retired Scanner Emulation as a stored document carries it.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
-pub struct ScannerLook {
+pub(crate) struct ScannerLook {
     pub model: LookModel,
     pub amount: f32,
 }
@@ -56,7 +56,7 @@ fn tone(exposure: f32, contrast: f32, blacks: f32, shadows: f32, highlights: f32
 }
 
 impl ScannerLook {
-    pub fn is_active(&self) -> bool {
+    pub(crate) fn is_active(&self) -> bool {
         self.amount != 0.0
     }
 
@@ -110,7 +110,7 @@ impl ScannerLook {
     }
 
     /// The curves and ends on display values, over the hand's print.
-    pub fn graded_display(&self, p: V3) -> V3 {
+    pub(crate) fn graded_display(&self, p: V3) -> V3 {
         if !self.is_active() {
             return p;
         }

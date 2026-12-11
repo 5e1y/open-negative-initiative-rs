@@ -8,7 +8,7 @@ use std::path::Path;
 
 /// The extensions macOS declares as images (`UTType.image` and its descendants, camera RAWs
 /// included), lower case: the archive lists these and nothing else.
-pub const IMAGE_EXTENSIONS: &[&str] = &[
+pub(crate) const IMAGE_EXTENSIONS: &[&str] = &[
     "jpg", "jpeg", "jpe", "jfif", "png", "tif", "tiff", "gif", "bmp", "ico", "icns", "heic", "heics", "heif", "hif",
     "avif", "webp", "jp2", "j2k", "jpf", "jpx", "jpm", "psd", "tga", "exr", "hdr", "pbm", "pgm", "ppm", "pnm", "pict",
     "pct", "pic", "sgi", "svg", "dds", "ktx", "astc", "xbm", "dng", "cr2", "cr3", "crw", "nef", "nrw", "arw", "srf",
@@ -21,7 +21,7 @@ pub const RAW_EXTENSIONS: &[&str] = &[
     "dng", "cr2", "cr3", "crw", "nef", "nrw", "arw", "srf", "sr2", "rw2", "raw", "rwl", "orf", "raf", "pef", "srw", "3fr",
     "fff", "iiq", "mos", "mrw", "x3f", "erf", "kdc", "dcr", "mef", "dcs", "gpr",
 ];
-pub const JPEG_EXTENSIONS: &[&str] = &["jpg", "jpeg"];
+pub(crate) const JPEG_EXTENSIONS: &[&str] = &["jpg", "jpeg"];
 
 pub fn is_importable(path: &Path) -> bool {
     path.extension().map(|e| e.to_string_lossy().to_lowercase()).is_some_and(|e| IMAGE_EXTENSIONS.contains(&e.as_str()))
@@ -32,7 +32,7 @@ pub use crate::paths::canonical;
 /// What an older build wrote in place of a fingerprint it could not compute: those rows are
 /// dropped rather than trusted.
 pub const INVENTED_MARK: &str = "not-found-";
-pub const WAITING_MARK: &str = "waiting-";
+pub(crate) const WAITING_MARK: &str = "waiting-";
 
 /// A tile laid while its file is still unread, ordered by the file's own date.
 pub fn waiting(path: &str, dated: Option<Date>) -> Entry {

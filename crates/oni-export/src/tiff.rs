@@ -15,26 +15,26 @@ const PIXEL_X_DIMENSION: u16 = 40962;
 const PIXEL_Y_DIMENSION: u16 = 40963;
 
 pub mod tags {
-    pub const IMAGE_WIDTH: u16 = 256;
-    pub const IMAGE_LENGTH: u16 = 257;
-    pub const BITS_PER_SAMPLE: u16 = 258;
+    pub(crate) const IMAGE_WIDTH: u16 = 256;
+    pub(crate) const IMAGE_LENGTH: u16 = 257;
+    pub(crate) const BITS_PER_SAMPLE: u16 = 258;
     pub const COMPRESSION: u16 = 259;
-    pub const PHOTOMETRIC: u16 = 262;
-    pub const STRIP_OFFSETS: u16 = 273;
-    pub const SAMPLES_PER_PIXEL: u16 = 277;
-    pub const ROWS_PER_STRIP: u16 = 278;
-    pub const STRIP_BYTE_COUNTS: u16 = 279;
-    pub const PLANAR_CONFIGURATION: u16 = 284;
-    pub const FILL_ORDER: u16 = 266;
-    pub const ORIENTATION: u16 = 274;
-    pub const RESOLUTION_UNIT: u16 = 296;
-    pub const SAMPLE_FORMAT: u16 = 339;
-    pub const EXTRA_SAMPLES: u16 = 338;
+    pub(crate) const PHOTOMETRIC: u16 = 262;
+    pub(crate) const STRIP_OFFSETS: u16 = 273;
+    pub(crate) const SAMPLES_PER_PIXEL: u16 = 277;
+    pub(crate) const ROWS_PER_STRIP: u16 = 278;
+    pub(crate) const STRIP_BYTE_COUNTS: u16 = 279;
+    pub(crate) const PLANAR_CONFIGURATION: u16 = 284;
+    pub(crate) const FILL_ORDER: u16 = 266;
+    pub(crate) const ORIENTATION: u16 = 274;
+    pub(crate) const RESOLUTION_UNIT: u16 = 296;
+    pub(crate) const SAMPLE_FORMAT: u16 = 339;
+    pub(crate) const EXTRA_SAMPLES: u16 = 338;
     pub const ICC_PROFILE: u16 = 34675;
 }
 
 /// Deflate, in TIFF's numbering; LZW (5) is never written.
-pub const DEFLATE: u16 = 8;
+pub(crate) const DEFLATE: u16 = 8;
 pub const NONE: u16 = 1;
 
 /// Uncompressed bytes per strip: large enough for Deflate's window, small enough to share the

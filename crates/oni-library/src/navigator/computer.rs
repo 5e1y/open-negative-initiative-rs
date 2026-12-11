@@ -13,10 +13,10 @@ pub struct Computer {
 }
 
 /// `volumes` on Windows, which mounts no disk in one folder: each drive's root is a volume.
-pub const DRIVES: &str = "*";
+pub(crate) const DRIVES: &str = "*";
 
 /// Whether `path` names a drive's root, `C:\` or `C:/`.
-pub fn is_drive_root(path: &str) -> bool {
+pub(crate) fn is_drive_root(path: &str) -> bool {
     let b = path.as_bytes();
     b.len() == 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/')
 }
@@ -49,7 +49,7 @@ impl Computer {
         home.into_iter().chain(volumes).collect()
     }
 
-    pub fn is_volume_root(&self, path: &str) -> bool {
+    pub(crate) fn is_volume_root(&self, path: &str) -> bool {
         if self.volumes == DRIVES {
             return is_drive_root(path);
         }

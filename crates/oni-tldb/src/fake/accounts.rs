@@ -6,11 +6,11 @@ use crate::piece::{Key, Piece};
 use serde::{Deserialize, Serialize};
 
 /// The account every start has, its password shown on the sign-in page.
-pub const FIRST_EMAIL: &str = "camille@example.com";
-pub const FIRST_PASSWORD: &str = "film";
-pub const FIRST_NAME: &str = "Camille";
+pub(crate) const FIRST_EMAIL: &str = "camille@example.com";
+pub(crate) const FIRST_PASSWORD: &str = "film";
+pub(crate) const FIRST_NAME: &str = "Camille";
 /// The account a check makes for a second person.
-pub const SECOND_EMAIL: &str = "sasha@example.com";
+pub(crate) const SECOND_EMAIL: &str = "sasha@example.com";
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Account {

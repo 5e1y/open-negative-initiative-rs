@@ -66,7 +66,7 @@ const FORMERLY_READ: [(VirtualStock, StockReference); 48] = {
 };
 
 /// The reference a document of format 78 laid for `stock`; a stock this step leaves unmoved, its own.
-pub fn formerly_read(stock: VirtualStock) -> StockReference {
+pub(crate) fn formerly_read(stock: VirtualStock) -> StockReference {
     FORMERLY_READ.iter().find(|(s, _)| *s == stock).map_or_else(|| stock.reference(), |(_, r)| *r)
 }
 

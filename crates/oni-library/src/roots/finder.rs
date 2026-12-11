@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 /// Directories the Finder shows as one file, by extension: the answer where the system gives none
 /// (Windows, or a query refused). On macOS the system's own answer wins, which knows each installed app.
-pub const PACKAGE_EXTENSIONS: &[&str] = &[
+pub(crate) const PACKAGE_EXTENSIONS: &[&str] = &[
     "app",
     "bundle",
     "framework",
@@ -41,7 +41,7 @@ fn by_extension(path: &Path) -> bool {
 
 /// A declared package extension or the bundle bit, as the Photo
 /// Booth library carries with no extension. Reads the disk on macOS.
-pub fn is_package(path: &Path) -> bool {
+pub(crate) fn is_package(path: &Path) -> bool {
     #[cfg(target_os = "macos")]
     if let Some(answer) = macos::is_package(path) {
         return answer;
@@ -56,7 +56,7 @@ pub fn package_holding(path: &Path) -> Option<PathBuf> {
 
 /// Where a Finder alias file leads, `None` for any other file or one that no longer resolves.
 /// Never mounts a disk nor asks a question to resolve it.
-pub fn alias_target(path: &Path) -> Option<PathBuf> {
+pub(crate) fn alias_target(path: &Path) -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     return macos::alias_target(path);
     #[cfg(not(target_os = "macos"))]
@@ -110,7 +110,7 @@ pub(crate) mod macos {
         out
     }
 
-    pub fn is_package(path: &Path) -> Option<bool> {
+    pub(crate) fn is_package(path: &Path) -> Option<bool> {
         released(url(path, true)?, |url| {
             let mut value: Ref = null();
             // SAFETY: `url` is live, `value` receives a retained boolean or stays null.
@@ -134,7 +134,7 @@ pub(crate) mod macos {
         read == 32 && u16::from_be_bytes([info[8], info[9]]) & IS_ALIAS != 0
     }
 
-    pub fn alias_target(path: &Path) -> Option<PathBuf> {
+    pub(crate) fn alias_target(path: &Path) -> Option<PathBuf> {
         if !flagged(path) {
             return None;
         }
@@ -160,7 +160,7 @@ pub(crate) mod macos {
 
     /// A Finder alias to `target` written at `alias`, as Make Alias writes one: for the checks.
     #[cfg(test)]
-    pub fn make_alias(target: &Path, alias: &Path) -> bool {
+    pub(crate) fn make_alias(target: &Path, alias: &Path) -> bool {
         let Some(data) = url(target, true).map(|t| {
             // SAFETY: `t` is live; 1 << 10 is `kCFURLBookmarkCreationSuitableForBookmarkFile`.
             released(t, |t| unsafe { CFURLCreateBookmarkData(null(), t, 1 << 10, null(), null(), null_mut()) })

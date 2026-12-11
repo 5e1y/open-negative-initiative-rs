@@ -98,7 +98,7 @@ impl Settings {
         }
     }
 
-    pub fn writes_gain_map(&self) -> bool {
+    pub(crate) fn writes_gain_map(&self) -> bool {
         self.hdr && self.format == Format::Jpeg
     }
 }

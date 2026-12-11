@@ -27,7 +27,7 @@ pub struct Palette {
 /// Under this mean chroma a picture has no colour of its own: a black and white one, or a grey day.
 pub const NEUTRAL: f32 = 0.02;
 /// A quarter of the photos having a colour makes a year in colour, its palette theirs alone.
-pub const COLOURED: f32 = 0.25;
+pub(crate) const COLOURED: f32 = 0.25;
 const HUES: usize = 12;
 /// A thumbnail is read on about this many pixels, enough for its colour and a millisecond's work.
 const SAMPLES: usize = 4096;

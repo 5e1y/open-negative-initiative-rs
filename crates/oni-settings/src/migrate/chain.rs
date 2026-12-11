@@ -55,7 +55,7 @@ pub const GESTURE_VERSION: i64 = 36;
 pub const VIRTUAL_FILM_VERSION: i64 = 37;
 /// The version a digital photo came to be read by the negative's pipeline, always on its film: its white,
 /// picture levels and Black and White switch dropped, its film's reference moved into its gains and windows.
-pub const DIGITAL_ON_FILM_VERSION: i64 = 38;
+pub(crate) const DIGITAL_ON_FILM_VERSION: i64 = 38;
 /// The version the dye separation came to unmix the stock's measured dyes, the family's rows gone: a dose still on
 /// their rest takes the whole unmix, a hand's stays.
 pub const STOCK_DYES_VERSION: i64 = 39;
@@ -65,7 +65,7 @@ pub const STOCK_SPLIT_VERSION: i64 = 40;
 /// The version a negative came to print on a colour paper: every photo of an earlier one stays on ONI's own print.
 pub const PAPER_VERSION: i64 = 41;
 /// The version the print's curve came to take Exposure's distance from its rest twice: each value's distance halved.
-pub const EXPOSURE_GEAR_VERSION: i64 = 42;
+pub(crate) const EXPOSURE_GEAR_VERSION: i64 = 42;
 /// The version Lighting's colour compensation came to be switched off, a key a build before it cannot read: no step,
 /// as every older document reads it on.
 pub const COLOUR_COMPENSATION_VERSION: i64 = 43;
@@ -91,20 +91,20 @@ pub const VIRTUAL_STOCKS_VERSION: i64 = 54;
 /// share of its track laid on the scan's width.
 pub const GRAIN_ON_FILM_VERSION: i64 = 55;
 /// The version a digital photo came to keep its own film's gains and dyes, a folder's roll never laying another film's.
-pub const OWN_FILM_VERSION: i64 = 56;
+pub(crate) const OWN_FILM_VERSION: i64 = 56;
 /// The version a slide came to print on a negative paper through an internegative, the reversal paper retired: a slide
 /// that named a negative paper rendered on ONI's print, one on the reversal paper printed on paper.
 pub const SLIDE_INTERNEGATIVE_VERSION: i64 = 58;
 /// The version every film stock and paper came to be profiled from its maker's data sheet, spektrafilm's profiles
 /// retired: a digital photo's gains and windows move onto its stock's new reference, and a build before it would print
 /// every key on spektrafilm's profile.
-pub const DATASHEET_VERSION: i64 = 60;
+pub(crate) const DATASHEET_VERSION: i64 = 60;
 /// The version Lighting came to act on the negative in every pipe, each print at its rest: a legacy print's look came to
 /// read its machine's entry itself, its photo's Exposure moved off it to Lighting's rest.
 pub const LIGHTING_ON_NEGATIVE_VERSION: i64 = 61;
 /// The version Lighting's Exposure came to be the departure from its pipe's rest, 0 at rest in every mode: each value
 /// moved by its mode's former rest.
-pub const EXPOSURE_DEPARTURE_VERSION: i64 = 64;
+pub(crate) const EXPOSURE_DEPARTURE_VERSION: i64 = 64;
 /// The version each colour profile came to develop its dyes' amounts, its sheet's curves unmixed: a digital photo's gains
 /// and windows move onto its stock's new reference.
 pub const UNMIXED_VERSION: i64 = 66;
@@ -114,53 +114,53 @@ pub const PRINT_LIFT_VERSION: i64 = 67;
 /// The version the dye separation left both prints, each reading the negative's own per-channel density: a digital
 /// photo's virtual negative codes each layer's density on its own channel, its gains and windows moving onto its stock's
 /// new reference; the dose and its key dropped, as no print reads them.
-pub const LAYER_DENSITIES_VERSION: i64 = 69;
+pub(crate) const LAYER_DENSITIES_VERSION: i64 = 69;
 /// The version a digital photo's negative came to be scanned as a real one is, through its dyes and base under a white
 /// lamp: its gains and windows move onto its stock's new reference.
-pub const DIGITAL_SCAN_VERSION: i64 = 71;
+pub(crate) const DIGITAL_SCAN_VERSION: i64 = 71;
 /// The version every print came to be made on a paper, the window laid on its useful range, ONI Standard the default: the
 /// virtual enlarger's switch and Print on paper left, their step `optional_paper`'s; a film's reference white on the
 /// density of the sensor's saturation, no grey placed.
-pub const EVERY_PAPER_VERSION: i64 = 72;
+pub(crate) const EVERY_PAPER_VERSION: i64 = 72;
 /// The version a paper came to be a choice laid over the pure inversion, a frame naming none showing its window's shares
 /// as they are: one on its format's default paper, Kodak Royal Digital before 72 and ONI Standard at 72, names none, and
 /// a build before it would print a frame naming none on a paper.
 pub const OPTIONAL_PAPER_VERSION: i64 = 73;
 /// The version a still colour negative's virtual film came to be read by its paper's gaze, its bare film on one, under
 /// its own filtration and uncoupled: a digital photo's gains and windows move onto its stock's new reference.
-pub const PAPER_GAZE_VERSION: i64 = 74;
+pub(crate) const PAPER_GAZE_VERSION: i64 = 74;
 /// The version the halation came to be a dose of each film layer's exposure, with no threshold: its Amount and Size keep
 /// their place on their tracks, its sensitivity dropped, and a film's own blur a key a build before it cannot read.
-pub const HALATION_ON_LAYERS_VERSION: i64 = 75;
+pub(crate) const HALATION_ON_LAYERS_VERSION: i64 = 75;
 /// The version the halation came to add a dose of each layer's clipped light and the grain to be made of grains, every
 /// film's resting at 30 µm: an effect at its former rest takes its film's new one, the grain's curve and colour dropped.
-pub const FILM_EFFECTS_VERSION: i64 = 76;
+pub(crate) const FILM_EFFECTS_VERSION: i64 = 76;
 /// The version a RAW came to be readable in its camera's own channels, a key a build before it cannot read: no step, as
 /// every older document reads it through the camera's matrix.
 pub const CAMERA_CHANNELS_VERSION: i64 = 77;
 /// The version a film's file came to give its own grain: a digital photo's grain at the common rest takes its film's.
-pub const FILM_GRAIN_VERSION: i64 = 78;
+pub(crate) const FILM_GRAIN_VERSION: i64 = 78;
 /// The version every colour negative's virtual film came to be read by ONI's scanner, a sensor's measured sensitivities
 /// under a D50 lamp decoded as a RAW is: a digital photo's gains and windows move onto its stock's new reference.
-pub const UNIVERSAL_SCANNER_VERSION: i64 = 79;
+pub(crate) const UNIVERSAL_SCANNER_VERSION: i64 = 79;
 /// The version a colour negative's virtual film came to expose its three layers alike, no layer offset and no gamut
 /// compressed: a digital photo's gains and windows move onto its stock's two points.
-pub const TWO_POINTS_VERSION: i64 = 80;
+pub(crate) const TWO_POINTS_VERSION: i64 = 80;
 /// The version a colour negative's virtual film came to be read as its data sheet's Status M densities, each channel its
 /// own layer, no scanner between: a digital photo's gains and windows move onto its stock's new reference.
-pub const MODEL_S_VERSION: i64 = 81;
+pub(crate) const MODEL_S_VERSION: i64 = 81;
 /// The version a digital photo's film effects and shooting exposure came to take named levels: a value off them lands
 /// on the nearest.
-pub const EFFECT_LEVELS_VERSION: i64 = 82;
+pub(crate) const EFFECT_LEVELS_VERSION: i64 = 82;
 /// The version a colour negative's virtual film came to develop on curves and couplers fitted on the owner's reference:
 /// a digital photo's gains and windows move onto its stock's new reference.
-pub const REFITTED_VERSION: i64 = 83;
+pub(crate) const REFITTED_VERSION: i64 = 83;
 /// The version the papers were redone, ONI Standard and every retired key gone, and a cube no film: a paper stays only where
 /// its photo chose it over the pure inversion and it still ships, a legacy print laid on its own curve, a cube's film neutral.
-pub const PAPERS_REDONE_VERSION: i64 = 84;
+pub(crate) const PAPERS_REDONE_VERSION: i64 = 84;
 /// The version the print filters, Temperature's and Tint's, came to reach ±4 stops: an older photo's are held within
 /// the ±1.5 its reading held them to.
-pub const WIDE_FILTERS_VERSION: i64 = 87;
+pub(crate) const WIDE_FILTERS_VERSION: i64 = 87;
 /// The version a photo came to keep the Auto White Balance choice that laid its filters: an older one's are Auto
 /// Neutral's where they are exactly its key's at its strength, Auto Soft's at half, else laid by hand.
 pub const AUTO_MODE_VERSION: i64 = 88;
@@ -169,11 +169,11 @@ pub const AUTO_MODE_VERSION: i64 = 88;
 pub const FINISH_VERSION: i64 = 89;
 /// The version Auto White Balance Strength left: each choice lays its own share, Soft named for Natural, and the key's
 /// correction kept without a choice's warmth.
-pub const AUTO_CHOICES_VERSION: i64 = 90;
+pub(crate) const AUTO_CHOICES_VERSION: i64 = 90;
 /// The version Lighting came to hold Secret Sauce, `print.shoulder`: an older photo stores none, which reads none.
 pub const SHOULDER_VERSION: i64 = 91;
 /// The version a black and white photo came to develop on its window's share as a colour one does, its Contrast carried.
-pub const SILVER_SHARE_VERSION: i64 = 92;
+pub(crate) const SILVER_SHARE_VERSION: i64 = 92;
 /// The version a slide came to be read on a negative's chain, its light shown as it is on a negative's ceiling, no
 /// projector: its edits kept as stored, Projected blacks dropped, and a build before it would project it.
 pub const SLIDE_ON_CHAIN_VERSION: i64 = 93;

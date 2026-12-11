@@ -43,7 +43,7 @@ pub fn note(state: &mut State, request: &Request, status: u16) {
 }
 
 /// `ONI/<version> (<system>)`, each part present.
-pub fn oni_agent(agent: &str) -> bool {
+pub(crate) fn oni_agent(agent: &str) -> bool {
     let Some((version, rest)) = agent.strip_prefix("ONI/").and_then(|r| r.split_once(" (")) else { return false };
     let system = rest.strip_suffix(')').unwrap_or_default();
     !version.is_empty() && !version.contains(' ') && !system.is_empty() && !system.contains(['(', ')'])

@@ -37,7 +37,7 @@ pub use index::{Entry, LibraryIndex};
 pub use oni_settings::{Date, Film, Id};
 
 /// `Date.distantPast`, the date an undated value sorts before every real one with.
-pub const DISTANT_PAST_SECONDS: f64 = -63_114_076_800.0;
+pub(crate) const DISTANT_PAST_SECONDS: f64 = -63_114_076_800.0;
 
 pub fn distant_past() -> Date {
     Date::since_reference_date(DISTANT_PAST_SECONDS)

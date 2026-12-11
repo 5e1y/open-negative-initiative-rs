@@ -24,7 +24,7 @@ pub mod chroma_decompression {
     /// Halfway: every balance key writes it unless the hand dialled another.
     pub const BASE: f32 = 0.5;
     /// The key's former dose; a frame still on it, not the hand's, moves to `BASE`.
-    pub const FORMER_KEY_REST: f32 = 0.0;
+    pub(crate) const FORMER_KEY_REST: f32 = 0.0;
     /// The dose a frame written before the rest moved renders at until a key balances it.
     pub const FORMER_REST: f32 = 1.0;
 }

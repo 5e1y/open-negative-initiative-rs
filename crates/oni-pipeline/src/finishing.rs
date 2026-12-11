@@ -53,7 +53,7 @@ pub fn saturation(curve: &SaturationCurve) -> Option<SaturationArgs> {
 const SAUCE_FULL: [(f64, f64); 5] = [(0.0, 0.0), (0.103, 0.284), (0.368, 0.537), (0.799, 0.296), (1.0, 0.0)];
 const SAUCE_DOUBLE: [(f64, f64); 5] = [(0.0, 0.0), (0.056, 0.222), (0.284, 0.522), (0.833, 0.062), (1.0, 0.0)];
 /// `SaturationCurve.sauceRange`'s top.
-pub const SAUCE_TOP: f32 = 1.5;
+pub(crate) const SAUCE_TOP: f32 = 1.5;
 
 /// The full curve rises from neutral up to 1, then travels toward the double.
 pub fn sauce(amount: f32) -> SaturationCurve {
@@ -128,11 +128,11 @@ pub fn detail(chroma: Option<&ChromaDenoise>, sharpen: Option<&Sharpen>, scale: 
 
 /// `Texture.narrow`, `wide`, `peakGain`, `edgeContrast` and `minimumBase`.
 pub mod texture {
-    pub const NARROW: f64 = 0.0002;
+    pub(crate) const NARROW: f64 = 0.0002;
     pub const WIDE: f64 = 0.0008;
-    pub const PEAK_GAIN: f32 = 0.82;
+    pub(crate) const PEAK_GAIN: f32 = 0.82;
     pub const EDGE_CONTRAST: f32 = 0.125;
-    pub const MINIMUM_BASE: f64 = 0.6;
+    pub(crate) const MINIMUM_BASE: f64 = 0.6;
 }
 
 /// Texture's two radii on the reference side and its gain; `None` when it rests or cannot reach.

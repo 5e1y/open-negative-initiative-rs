@@ -45,7 +45,7 @@ pub fn on_base(settings: &PipelineSettings, matrix: &M3) -> Option<[f32; 3]> {
 }
 
 /// A matrix's move on each channel read from a pass of its own, lit by that colour alone: its diagonal.
-pub fn on_passes(matrix: &M3) -> Option<[f32; 3]> {
+pub(crate) fn on_passes(matrix: &M3) -> Option<[f32; 3]> {
     let d = [matrix[0][0], matrix[1][1], matrix[2][2]];
     d.iter().all(|v| v.is_finite() && *v > 0.0).then(|| d.map(|v| libm::log2(v) as f32))
 }

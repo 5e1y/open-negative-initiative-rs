@@ -41,7 +41,7 @@ pub(super) fn slug(name: &str) -> String {
 
 /// The name trimmed, or the one on disk when it trims to nothing: `load` refuses a blank name,
 /// so writing one would hide the preset and orphan its file.
-pub fn writable_name(preset: &Preset, directory: &Path) -> String {
+pub(crate) fn writable_name(preset: &Preset, directory: &Path) -> String {
     let trimmed = preset.name.trim();
     if !trimmed.is_empty() {
         return trimmed.to_string();

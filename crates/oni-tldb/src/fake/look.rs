@@ -4,7 +4,8 @@
 mod cards;
 mod style;
 
-pub use cards::{authorize_link, consent, mailbox, sign_in, sign_up};
+pub use cards::{consent, sign_in};
+pub(crate) use cards::{authorize_link, mailbox, sign_up};
 
 use super::http::{Response, escape};
 use crate::marks;
@@ -12,7 +13,7 @@ use crate::piece::Piece;
 
 /// What a sign-in or sign-up form shows again: the typed values and a line above them.
 #[derive(Default)]
-pub struct Form {
+pub(crate) struct Form {
     pub name: String,
     pub email: String,
     pub error: String,

@@ -154,7 +154,7 @@ pub fn groups(
 }
 
 /// The groups a tree cut by `tree` holds, laid as `groups` lays them.
-pub fn groups_of(root: &str, nodes: &[Node], rolls: &HashMap<String, Film>) -> Vec<FilmGroup> {
+pub(crate) fn groups_of(root: &str, nodes: &[Node], rolls: &HashMap<String, Film>) -> Vec<FilmGroup> {
     fn walk(nodes: &[Node], out: &mut Vec<FilmGroup>) {
         for node in nodes {
             if let Node::Folder { group, children, .. } = node {

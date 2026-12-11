@@ -8,7 +8,7 @@ use oni_settings::ConversionMode;
 use oni_settings::frame::{FlatField, FlatFieldMask};
 
 /// The exponent a full travel moves a channel's correction by.
-pub const COLOUR_REACH: f32 = 0.5;
+pub(crate) const COLOUR_REACH: f32 = 0.5;
 
 const VALOI: &[u8] = include_bytes!("../resources/flat-fields/valoi-easy35-v1.png");
 
@@ -24,7 +24,7 @@ pub struct Mask {
 }
 
 /// The Valoi Easy35 panel, read as Core Image reads it with no colour space: code over 255.
-pub fn valoi() -> Mask {
+pub(crate) fn valoi() -> Mask {
     let mut decoder = png::Decoder::new(std::io::Cursor::new(VALOI));
     decoder.set_transformations(png::Transformations::EXPAND);
     let mut reader = decoder.read_info().expect("the shipped mask is a PNG");
@@ -44,7 +44,7 @@ pub fn valoi() -> Mask {
 }
 
 /// The sense follows the mode, as the gains' does.
-pub fn exponents(f: &FlatField, mode: ConversionMode) -> [f32; 3] {
+pub(crate) fn exponents(f: &FlatField, mode: ConversionMode) -> [f32; 3] {
     let sense = if mode.inverts_gain_sense() { 1.0 } else { -1.0 };
     let t = sense * COLOUR_REACH * f.temperature;
     let g = sense * COLOUR_REACH * f.tint;

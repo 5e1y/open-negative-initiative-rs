@@ -68,7 +68,7 @@ const TIMEOUT: Duration = Duration::from_secs(30);
 pub(crate) const BASE: &str = "/api/partner/v1";
 
 /// The entries one change carries at most, by the contract.
-pub const CHANGES: usize = 200;
+pub(crate) const CHANGES: usize = 200;
 
 impl Service {
     /// The real service, named with this build's version and system.

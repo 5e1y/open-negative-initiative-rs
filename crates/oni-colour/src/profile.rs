@@ -24,7 +24,7 @@ pub struct Loaded {
 }
 
 /// A paper profile runs to 10 MB and past it, a size a CMM's default ceiling refuses.
-pub fn parsing_options() -> ParsingOptions {
+pub(crate) fn parsing_options() -> ParsingOptions {
     ParsingOptions {
         max_profile_size: 64 * 1024 * 1024,
         max_allowed_clut_size: 64 * 1024 * 1024,
@@ -134,7 +134,7 @@ impl OutputProfile {
         Self::is_usable_at(Path::new(&self.path))
     }
 
-    pub fn is_usable_at(path: &Path) -> bool {
+    pub(crate) fn is_usable_at(path: &Path) -> bool {
         Self::header_bytes(path).is_some_and(|h| Self::is_rgb_output(&h))
     }
 
@@ -157,7 +157,7 @@ impl OutputProfile {
     }
 
     /// What the Custom list offers: a printer or paper profile on RGB data.
-    pub fn is_printer(data: &[u8]) -> bool {
+    pub(crate) fn is_printer(data: &[u8]) -> bool {
         Self::header(data).is_some_and(|(class, space)| space == "RGB " && class == "prtr")
     }
 
@@ -254,7 +254,7 @@ impl OutputProfile {
 }
 
 /// The profile's own name: the English one where it carries several.
-pub fn description_of(data: &[u8]) -> Option<String> {
+pub(crate) fn description_of(data: &[u8]) -> Option<String> {
     let text = ColorProfile::new_from_slice_with_options(data, parsing_options()).ok()?.description?;
     let name = match text {
         ProfileText::PlainString(s) => s,

@@ -5,7 +5,7 @@ use crate::journal::{Kind, Record};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// Two gestures further apart than this are two sittings, the gap between them not counted.
-pub const SESSION_BREAK: u32 = 600;
+pub(crate) const SESSION_BREAK: u32 = 600;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Darkroom {

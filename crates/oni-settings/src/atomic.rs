@@ -248,7 +248,7 @@ pub fn write_verified(path: &Path, bytes: &[u8], verify: &dyn Fn(&[u8]) -> bool,
 }
 
 /// `write_verified` through its own rename, which a check makes fail.
-pub fn verified_by(
+pub(crate) fn verified_by(
     path: &Path,
     bytes: &[u8],
     verify: &dyn Fn(&[u8]) -> bool,

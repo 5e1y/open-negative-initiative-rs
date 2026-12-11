@@ -40,8 +40,8 @@ impl Tone {
         if travel < 0.0 { travel * p * r * r * r } else { 2.5 * travel * p * r * r * r * r * r }
     }
 
-    pub const PUSH_REACH: f32 = 0.35;
-    pub const PUSH_SOFTNESS: f32 = 0.15;
+    pub(crate) const PUSH_REACH: f32 = 0.35;
+    pub(crate) const PUSH_SOFTNESS: f32 = 0.15;
 
     fn pushed(p: f32, travel: f32) -> f32 {
         if travel == 0.0 {
@@ -210,12 +210,12 @@ impl Print {
     pub const CONTRAST_RANGE: (f32, f32) = (-2.0, 2.0);
     /// Each channel's own contrast, laid on Lighting's.
     pub const CHANNEL_CONTRAST_RANGE: (f32, f32) = (-0.5, 0.5);
-    pub const END_RANGE: (f32, f32) = (-1.0, 1.0);
+    pub(crate) const END_RANGE: (f32, f32) = (-1.0, 1.0);
     pub const ZONE_RANGE: (f32, f32) = (-0.25, 0.25);
     pub const QUARTER_RANGE: (f32, f32) = (-0.5, 0.5);
     pub const DISPLAY_GAMMA: f32 = 2.2;
     /// Contrast turns on 0.18 of light on the display gamma, the kernel's `ContrastPivot`.
-    pub const CONTRAST_PIVOT: f32 = 0.45865645;
+    pub(crate) const CONTRAST_PIVOT: f32 = 0.45865645;
     /// Lighting's black and white points' reach, in shares of the window: a whole window either way, held to `MINIMUM_SPAN`.
     pub const POINT_RANGE: (f32, f32) = (-1.0, 1.0);
     /// Each channel's own points, laid on Lighting's in its units.
@@ -245,7 +245,7 @@ impl Print {
         }
     }
 
-    pub fn set_master(&mut self, t: Tone) {
+    pub(crate) fn set_master(&mut self, t: Tone) {
         self.exposure = t.exposure;
         self.contrast = t.contrast;
         self.shadows = t.shadows;
@@ -262,7 +262,7 @@ impl Print {
     }
 
     /// What a channel's own pass bends after the RGB curve: its filter, its contrast and its mids.
-    pub fn channel_tone(&self, channel: LevelsChannel) -> Tone {
+    pub(crate) fn channel_tone(&self, channel: LevelsChannel) -> Tone {
         let Some(c) = LevelsChannel::PER_CHANNEL.iter().position(|p| *p == channel) else { return Tone::NEUTRAL };
         Tone { contrast: self.channel_contrast[c], mids: self.channel_mid[c], ..Tone::exposure(self.channel(channel).exposure) }
     }
@@ -282,7 +282,7 @@ impl Print {
     }
 
     /// `black` and `white` as a window takes them: a sum past `1 − MINIMUM_SPAN` is held back.
-    pub fn held_points_of(black: f32, white: f32) -> (f32, f32) {
+    pub(crate) fn held_points_of(black: f32, white: f32) -> (f32, f32) {
         let limit = 1.0 - Self::MINIMUM_SPAN;
         if black + white <= limit {
             return (black, white);
@@ -309,7 +309,7 @@ impl Print {
         out
     }
 
-    pub fn hunt_factor(&self, g: f32) -> f32 {
+    pub(crate) fn hunt_factor(&self, g: f32) -> f32 {
         libm::expf(-(self.master().shaped(g, self.exposure) - g))
     }
 

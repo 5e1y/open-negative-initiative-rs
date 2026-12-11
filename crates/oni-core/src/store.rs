@@ -28,7 +28,7 @@ mod posting;
 pub use deferred::{Deferred, Mosaic, Rewritten};
 pub use posting::Heard;
 pub use paste::RollPaste;
-pub use together::{Joined, Joining, read_together};
+pub use together::Joined;
 use deferred::Finish;
 mod undo;
 mod paste;
@@ -288,7 +288,8 @@ impl EditorStore {
     }
 
     /// The fields moved since the last call: what a view re-reads, and nothing else.
-    pub fn take_changes(&mut self) -> FieldSet {
+    #[cfg(test)]
+    pub(crate) fn take_changes(&mut self) -> FieldSet {
         std::mem::take(&mut self.pending)
     }
 

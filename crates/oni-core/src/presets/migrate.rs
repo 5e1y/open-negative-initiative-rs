@@ -103,7 +103,7 @@ pub fn brought(directory: &Path) -> usize {
 
 /// The single-file list of earlier versions, archived whole by the takeover; it holds afterwards
 /// only what the takeover could not save.
-pub fn legacy_file(support: &Path) -> PathBuf {
+pub(crate) fn legacy_file(support: &Path) -> PathBuf {
     support.join("presets.json")
 }
 

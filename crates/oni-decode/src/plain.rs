@@ -86,7 +86,7 @@ pub fn size(path: &Path) -> Option<(usize, usize)> {
 
 /// A file no reader of ONI takes, named by its extension in capitals (`AVIF`); `None` when one takes
 /// it, or when the file cannot be opened, which its absence tells instead.
-pub fn unsupported(path: &Path) -> Option<String> {
+pub(crate) fn unsupported(path: &Path) -> Option<String> {
     if heif::claims(path) {
         return None;
     }

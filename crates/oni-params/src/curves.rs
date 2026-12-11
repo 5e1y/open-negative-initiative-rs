@@ -42,7 +42,7 @@ pub fn screen(p: Point, plot: Plot) -> (f64, f64) {
     (p.x * plot.w, (1.0 - p.y) * plot.h)
 }
 
-pub fn normalized(at: (f64, f64), plot: Plot) -> Point {
+pub(crate) fn normalized(at: (f64, f64), plot: Plot) -> Point {
     Point::new(at.0 / plot.w.max(1.0), 1.0 - at.1 / plot.h.max(1.0))
 }
 

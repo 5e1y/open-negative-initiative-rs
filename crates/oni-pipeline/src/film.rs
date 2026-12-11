@@ -256,7 +256,7 @@ fn read_on(is_silver: bool, dyes: DyeSet, reference: &StockReference) -> Pipelin
 
 /// A reversal film's reference, its slide read as a positive: each channel's black on its densest, no light, and its
 /// white where a neutral at the sensor's saturation clears it, at rest gains, on the positive's axis.
-pub fn derived_positive(stock: &Stock) -> StockReference {
+pub(crate) fn derived_positive(stock: &Stock) -> StockReference {
     let (dense, clear) = (stock.shot([0.0, 0.0, 0.0, 1.0], 0.0), stock.shot([saturation(), saturation(), saturation(), 1.0], 0.0));
     let turned = |light: f32| {
         let pedestal = density_axis::pedestal(CEILING);

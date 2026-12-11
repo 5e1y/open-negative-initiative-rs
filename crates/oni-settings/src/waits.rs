@@ -22,7 +22,7 @@ pub struct Hit {
 }
 
 /// The flow a wait is counted in where no `flow` is named.
-pub const UNNAMED: &str = "no flow named";
+pub(crate) const UNNAMED: &str = "no flow named";
 
 #[cfg(debug_assertions)]
 thread_local! {

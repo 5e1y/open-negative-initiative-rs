@@ -26,7 +26,7 @@ impl Plane {
     }
 
     /// The pixel whose lower-left corner is (`x`, `y`) in Core Image's frame; clear outside the extent.
-    pub fn at_ci(&self, x: i64, y: i64) -> [f32; 4] {
+    pub(crate) fn at_ci(&self, x: i64, y: i64) -> [f32; 4] {
         if x < 0 || y < 0 || x >= self.width as i64 || y >= self.height as i64 {
             return [0.0; 4];
         }

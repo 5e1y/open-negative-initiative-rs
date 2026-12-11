@@ -49,7 +49,7 @@ pub enum Before {
 }
 
 /// The rows' axis of `CIGaussianBlur` reading its input through `Before`, edges repeated.
-pub struct BlurOf(pub Gaussian, pub Before);
+pub(crate) struct BlurOf(pub Gaussian, pub Before);
 
 impl Stage for BlurOf {
     fn name(&self) -> &'static str {

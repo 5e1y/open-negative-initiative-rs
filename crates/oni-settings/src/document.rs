@@ -172,7 +172,7 @@ struct Sniff {
 
 /// What a sniff finds at the top of an object: its name, its version, whether it holds settings.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Sniffed {
+pub(crate) struct Sniffed {
     pub named: bool,
     pub version: i64,
     pub settings: bool,
@@ -180,7 +180,7 @@ pub struct Sniffed {
 
 /// The top of a document alone; `None` for text that is not a JSON object. A version that is no
 /// integer reads 0, as the oldest documents carried none.
-pub fn sniffed(bytes: &[u8]) -> Option<Sniffed> {
+pub(crate) fn sniffed(bytes: &[u8]) -> Option<Sniffed> {
     let sniff: Sniff = serde_json::from_slice(bytes).ok()?;
     let named = sniff.format.as_ref().and_then(Value::as_str) == Some(FORMAT);
     Some(Sniffed { named, version: tolerant::ns_integer(sniff.version.as_ref()).unwrap_or(0), settings: sniff.settings.is_some() })

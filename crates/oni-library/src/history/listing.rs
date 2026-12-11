@@ -66,12 +66,6 @@ impl History {
         listing
     }
 
-    /// The undos, counted below zero, or the redos that lead from the state shown to the one just after step `mark`;
-    /// none where the history no longer holds it.
-    pub fn walk_to(&self, mark: u64) -> Option<isize> {
-        let at = self.kept.iter().position(|k| k.mark == mark)?;
-        Some((at + 1) as isize - self.cursor as isize)
-    }
 }
 
 #[cfg(test)]

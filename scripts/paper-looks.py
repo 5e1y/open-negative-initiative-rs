@@ -115,7 +115,7 @@ class Sheet:
 def cie(name):
     """One of the app's CIE tables on 380 to 780 nm every 5 nm, as `film::cie` holds it."""
     text = (ROOT / "crates/oni-pipeline/src/film/cie.rs").read_text()
-    body = re.search(r"pub const " + name + r": \[f64; WAVELENGTHS\] = \[(.*?)\];", text, re.S).group(1)
+    body = re.search(r"pub(?:\(crate\))? const " + name + r": \[f64; WAVELENGTHS\] = \[(.*?)\];", text, re.S).group(1)
     return np.array([float(v) for v in body.replace("\n", " ").split(",") if v.strip()])
 
 

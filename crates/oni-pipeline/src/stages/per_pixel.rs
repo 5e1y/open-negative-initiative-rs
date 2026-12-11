@@ -160,7 +160,7 @@ pub fn vignette(extent: Rect, stops: f32, hunt: f32) -> PerPixel {
 
 /// A lens's optical vignetting on the scan of `extent`: the vignette circular in pixels, its radius 1 at
 /// the corner, from its centre on, so a gain of `2^(−stops·r²)`.
-pub fn optical_vignette(extent: Rect, stops: f32) -> PerPixel {
+pub(crate) fn optical_vignette(extent: Rect, stops: f32) -> PerPixel {
     let half = (f64::from(extent.w).hypot(f64::from(extent.h)) / 2.0 / std::f64::consts::SQRT_2) as f32;
     let k = Vignette {
         centre: [extent.x as f32 + extent.w as f32 / 2.0, extent.y as f32 + extent.h as f32 / 2.0],

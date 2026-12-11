@@ -11,7 +11,7 @@ use oni_settings::{PipelineSettings, VirtualFilm, VirtualStock};
 /// lays a real Portra 800 scan's grain through the scanner, 0.014 of green's window in 32-pixel tiles of 47 Mpx, at 30 µm.
 pub const GRAIN_TOP: f32 = 0.1563;
 /// Each layer's grain against green's: red's emulsion is the finer.
-pub const LAYER_GRAIN: [f32; 3] = [0.85, 1.0, 1.0];
+pub(crate) const LAYER_GRAIN: [f32; 3] = [0.85, 1.0, 1.0];
 /// A film's grain Amount is the grain a scan shows, its broad channels averaging three independent layers; a colour
 /// negative read layer by layer carries this share of it on each, Portra 800's scan's 0.014 at its rest.
 pub const READ_ALONE: f32 = 0.739;

@@ -70,7 +70,7 @@ pub fn crop(input: &Plane, rect: Rect) -> Plane {
     input.cut(input.extent.intersect(&rect))
 }
 
-pub fn lanczos3(t: f32) -> f32 {
+pub(crate) fn lanczos3(t: f32) -> f32 {
     let a = t.abs();
     if a < 1e-6 {
         return 1.0;

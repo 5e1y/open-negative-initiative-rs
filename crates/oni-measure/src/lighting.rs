@@ -10,7 +10,7 @@ use oni_settings::tone::Print;
 
 /// The share of the frame's pixels the white leaves under it, their brightest channel read once specks and grain are
 /// taken out; past it, dust and grain decide where the white lands.
-pub const WHITE_QUANTILE: f32 = 0.9999;
+pub(crate) const WHITE_QUANTILE: f32 = 0.9999;
 
 thread_local! {
     /// The frames this thread rendered for Lighting's readings, which a press of Auto makes once.
@@ -51,7 +51,7 @@ pub(crate) fn windows(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Optio
 }
 
 /// Each pixel's brightest share through a 3 × 3 median, so a speck or a grain alone never stands for the frame's lights.
-pub fn brightest_shares(w: usize, h: usize, pixels: &[[f32; 4]]) -> Vec<f32> {
+pub(crate) fn brightest_shares(w: usize, h: usize, pixels: &[[f32; 4]]) -> Vec<f32> {
     let top = in_bands(h, &|ys| pixels[ys.start * w..ys.end * w].iter().map(|p| (p[3] > 0.5).then(|| code(p[0].max(p[1]).max(p[2])))).collect());
     medians(w, h, &top)
 }

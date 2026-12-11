@@ -44,7 +44,7 @@ fn outer(r: [f64; 4]) -> [f64; 4] {
 impl Geometry {
     /// The whole-pixel rectangle stage 0 cuts at full resolution, y down, in the upright box's pixels:
     /// the frame, or while the crop is bypassed the rotation's bounding box.
-    pub fn frame_extent(&self, image: Size) -> [f64; 4] {
+    pub(crate) fn frame_extent(&self, image: Size) -> [f64; 4] {
         if !self.crop_bypassed {
             return self.cut(image);
         }
