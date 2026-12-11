@@ -182,32 +182,14 @@ fn is_kind(path: &str, kinds: &[&str]) -> bool {
     !ext.is_empty() && kinds.iter().any(|k| ext.eq_ignore_ascii_case(k))
 }
 
-/// A RAW+JPEG pair as one photo: a JPEG with no sidecar beside a RAW of its stem among `images`, the
-/// disk's files (a RAW in the ONI Trash too), is left out and named as the RAW's companion.
-pub fn paired(entries: &[Entry], images: &[String], sidecars: &HashMap<String, Date>) -> (Vec<Entry>, HashMap<String, String>) {
+/// A RAW+JPEG pair as one photo: a JPEG beside a RAW of its stem in `photos` leaves the list, unless
+/// `edited` says it has settings of its own; a JPEG alone, or in another folder, stays.
+pub fn paired(photos: &mut Vec<String>, edited: impl Fn(&str) -> bool) {
     use crate::library::{JPEG_EXTENSIONS, RAW_EXTENSIONS};
-    // A folder of RAWs alone, or of scans, pairs nothing: its stems are never cut.
-    if !entries.iter().any(|e| is_kind(&e.path, JPEG_EXTENSIONS) && !sidecars.contains_key(&e.path)) {
-        return (entries.to_vec(), HashMap::new());
+    let raws: HashSet<String> = photos.iter().filter(|p| is_kind(p, RAW_EXTENSIONS)).map(|p| stem_key(p)).collect();
+    if !raws.is_empty() {
+        photos.retain(|p| !is_kind(p, JPEG_EXTENSIONS) || !raws.contains(&stem_key(p)) || edited(p));
     }
-    let mut raws: HashMap<String, &String> = HashMap::new();
-    for image in images.iter().filter(|i| is_kind(i, RAW_EXTENSIONS)) {
-        raws.entry(stem_key(image)).and_modify(|r| *r = (*r).min(image)).or_insert(image);
-    }
-    let mut companions = HashMap::new();
-    let kept = entries
-        .iter()
-        .filter(|e| {
-            if !is_kind(&e.path, JPEG_EXTENSIONS) || sidecars.contains_key(&e.path) {
-                return true;
-            }
-            let Some(raw) = raws.get(&stem_key(&e.path)) else { return true };
-            companions.entry((*raw).clone()).or_insert_with(|| e.path.clone());
-            false
-        })
-        .cloned()
-        .collect();
-    (kept, companions)
 }
 
 #[cfg(test)]
@@ -291,25 +273,23 @@ mod tests {
 
     #[test]
     fn a_raw_jpeg_pair_is_one_tile() {
-        let rows: Vec<Entry> = ["Roll/DSC_1.NEF", "Roll/dsc_1.JPG", "Roll/DSC_2.JPG", "Roll/DSC_3.nef", "Roll/DSC_3.jpeg", "Other/DSC_1.JPG"]
+        let photos: Vec<String> = ["Roll/DSC_1.NEF", "Roll/dsc_1.JPG", "Roll/DSC_2.JPG", "Roll/DSC_3.nef", "Roll/DSC_3.jpeg", "Other/DSC_1.JPG"]
             .iter()
-            .map(|p| entry(p, 1.0))
+            .map(|p| format!("/R/{p}"))
             .collect();
-        let images: Vec<String> = rows.iter().map(|e| e.path.clone()).collect();
-        let (kept, companions) = paired(&rows, &images, &HashMap::new());
-        let names: Vec<String> = kept.iter().map(|e| e.path[3..].to_owned()).collect();
+        let mut kept = photos.clone();
+        paired(&mut kept, |_| false);
+        let names: Vec<&str> = kept.iter().map(|p| &p[3..]).collect();
         assert_eq!(names, ["Roll/DSC_1.NEF", "Roll/DSC_2.JPG", "Roll/DSC_3.nef", "Other/DSC_1.JPG"], "a JPEG alone, or in another folder, stays");
-        assert_eq!(companions.get("/R/Roll/DSC_1.NEF").map(String::as_str), Some("/R/Roll/dsc_1.JPG"));
-        assert_eq!(companions.len(), 2);
-        // A RAW in the ONI Trash, out of the rows, still keeps its JPEG behind it.
-        let shown: Vec<Entry> = rows.iter().filter(|e| !e.path.ends_with("DSC_1.NEF")).cloned().collect();
-        assert!(!paired(&shown, &images, &HashMap::new()).0.iter().any(|e| e.path == "/R/Roll/dsc_1.JPG"));
         // Twin: a JPEG with settings of its own, edited before, stays a photo of its own.
-        let edited = HashMap::from([("/R/Roll/dsc_1.JPG".to_owned(), Date::since_reference_date(1.0))]);
-        let (kept, companions) = paired(&rows, &images, &edited);
-        assert!(kept.iter().any(|e| e.path == "/R/Roll/dsc_1.JPG") && !companions.contains_key("/R/Roll/DSC_1.NEF"));
-        // Twin: unpaired, every file is a tile.
-        assert_eq!(paired(&rows, &[], &HashMap::new()).0.len(), rows.len());
+        let mut kept = photos.clone();
+        paired(&mut kept, |p| p == "/R/Roll/dsc_1.JPG");
+        assert!(kept.iter().any(|p| p == "/R/Roll/dsc_1.JPG") && !kept.iter().any(|p| p == "/R/Roll/DSC_3.jpeg"));
+        // Twin: no RAW, every file is a photo.
+        let mut alone: Vec<String> = photos.iter().filter(|p| !p.to_lowercase().ends_with(".nef")).cloned().collect();
+        let count = alone.len();
+        paired(&mut alone, |_| false);
+        assert_eq!(alone.len(), count);
     }
 
     #[test]
