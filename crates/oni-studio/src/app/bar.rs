@@ -216,7 +216,7 @@ impl Studio {
     /// EXPORT, the accent unless a roll waits on its preparation or a canvas tool is open; STOP while an export runs,
     /// the update's title while one waits.
     fn export_key(&self, cx: &Context<Self>) -> AnyElement {
-        if let Some(stop) = self.exporting.clone() {
+        if let Some(stop) = self.export.running.clone() {
             let key = cap("export-stop", Some("cross"), tr("Stop"), theme::KEYCAP, true);
             return key.w(px(theme::EXPORT_WIDTH)).on_click(move |_e, _w, _cx| stop.store(true, std::sync::atomic::Ordering::Relaxed)).into_any_element();
         }

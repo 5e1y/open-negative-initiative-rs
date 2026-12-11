@@ -63,6 +63,12 @@ pub struct Editor {
     /// Where the pointer last was over the canvas, for the brush drawn under it.
     pub pointer: Option<gpui::Point<gpui::Pixels>>,
     pub finder: crate::editor::tools::dedust::auto::Finder,
+    /// The panel folded away.
+    pub panel_hidden: bool,
+    /// The library column folded away by the canvas's toggle.
+    pub library_hidden: bool,
+    /// The film strip one photo a row, else two.
+    pub strip_singles: bool,
 }
 
 impl Editor {
@@ -100,6 +106,9 @@ impl Editor {
             crop: Default::default(),
             pointer: None,
             finder,
+            panel_hidden: false,
+            library_hidden: false,
+            strip_singles: false,
         }
     }
 }

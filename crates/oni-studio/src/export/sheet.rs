@@ -44,8 +44,8 @@ pub const QUALITY_TRACK: &str = "export.quality";
 
 impl Studio {
     pub fn toggle_export_sheet(&mut self, cx: &mut Context<Self>) {
-        self.export_sheet.open = !self.export_sheet.open;
-        self.export_sheet.edited_in = self.export_sheet.open.then(|| self.export_kept().space().clone());
+        self.export.sheet.open = !self.export.sheet.open;
+        self.export.sheet.edited_in = self.export.sheet.open.then(|| self.export_kept().space().clone());
         self.read_line();
         cx.notify();
     }
@@ -89,12 +89,12 @@ impl Studio {
 
     /// The fields made while the sheet is open, each laid on what the preferences hold unless a hand types in it.
     pub fn lay_export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.export_sheet.open {
+        if !self.export.sheet.open {
             return;
         }
-        if self.export_sheet.fields.is_none() {
+        if self.export.sheet.fields.is_none() {
             let holders = ["", "", tr("e.g. Jane Doe"), tr("e.g. © 2026 Jane Doe")];
-            self.export_sheet.fields = Some(std::array::from_fn(|i| {
+            self.export.sheet.fields = Some(std::array::from_fn(|i| {
                 let made = cx.new(|cx| Field::new("", SharedString::from(holders[i].to_string()), window, cx));
                 let look = if i < 2 { crate::ds::text_field::lines::Look::Bare } else { crate::ds::text_field::lines::Look::Well };
                 made.update(cx, |f, _| f.look = look);
@@ -108,7 +108,7 @@ impl Studio {
         self.list_profiles(cx);
         self.lay_paper_filter(window, cx);
         let texts = self.export_texts(cx);
-        for (f, text) in self.export_sheet.fields.iter().flatten().zip(texts) {
+        for (f, text) in self.export.sheet.fields.iter().flatten().zip(texts) {
             f.update(cx, |f, cx| f.hold(&text, window, cx));
         }
     }
@@ -174,17 +174,17 @@ impl Studio {
         let Some(space) = Space::BUILT_IN.get(i) else { return self.pick_custom(cx) };
         let mut s = self.export_kept();
         s.set_space(space.clone());
-        self.export_sheet.profiles.pending = false;
+        self.export.sheet.profiles.pending = false;
         self.export_saved(s, cx);
     }
 
     /// Whether the export writes one contact sheet: asked, from the gallery, on two photos or more.
     pub fn on_contact_sheet(&self) -> bool {
-        self.export_sheet.contact && !self.editing && self.selected.len() > 1
+        self.export.sheet.contact && !self.editing && self.selected.len() > 1
     }
 
     pub(crate) fn pick_as(&mut self, i: usize, cx: &mut Context<Self>) {
-        self.export_sheet.contact = i == 1;
+        self.export.sheet.contact = i == 1;
         cx.notify();
     }
 
@@ -238,7 +238,7 @@ impl Studio {
             "uninstall-paper" => Studio::uninstall_paper,
             "save-preset" | "rename-preset" => {
                 let lit = self.kept_presets().iter().position(|k| k.settings == self.export_kept());
-                self.export_sheet.naming = Some(if name == "save-preset" { None } else { lit });
+                self.export.sheet.naming = Some(if name == "save-preset" { None } else { lit });
                 return self.preset_named(cx);
             }
             "remove-preset" => {
@@ -246,11 +246,11 @@ impl Studio {
                 return lit.into_iter().for_each(|i| self.remove_export_preset(i, cx));
             }
             "paper-filter" => {
-                let f = self.export_sheet.papers.filter.clone();
+                let f = self.export.sheet.papers.filter.clone();
                 return f.into_iter().for_each(|f| f.update(cx, |f, cx| f.typed(value, cx)));
             }
             "preset-name" => {
-                let f = self.export_sheet.name.clone();
+                let f = self.export.sheet.name.clone();
                 return f.into_iter().for_each(|f| f.update(cx, |f, cx| f.typed(value, cx)));
             }
             "format" => Studio::pick_format,

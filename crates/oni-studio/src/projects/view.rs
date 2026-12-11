@@ -64,7 +64,7 @@ impl Studio {
 
     /// An open project's photos a level down, one or two a row as the list's layout says, those picked ringed.
     fn project_photos(&self, i: usize, id: Id, photos: &[Entry], cx: &Context<Self>) -> AnyElement {
-        let columns = if self.strip_singles { 1.0 } else { 2.0 };
+        let columns = if self.editor.strip_singles { 1.0 } else { 2.0 };
         let cell = ((INNER - STEP - (columns - 1.0) * theme::SPACE_SM) / columns).floor();
         let picked = self.picked_set();
         let cells = photos.iter().enumerate().map(|(k, e)| {

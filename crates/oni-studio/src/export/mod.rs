@@ -24,6 +24,16 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
+/// The export's state: its sheet, and the batch under way.
+#[derive(Default)]
+pub struct Export {
+    pub sheet: sheet::Sheet,
+    /// The batch under way, its Stop raised between files.
+    pub running: Option<std::sync::Arc<AtomicBool>>,
+    /// The photos the batch under way has written, and how many it writes.
+    pub written: (usize, usize),
+}
+
 /// One photo an export writes, read as its key is pressed.
 pub struct Photo {
     path: PathBuf,
@@ -87,7 +97,7 @@ impl Studio {
         let photos = if self.editing {
             self.flush(cx);
             let mut open = photo(PathBuf::from(self.path()), self.settings().clone());
-            if let Some(line) = self.export_sheet.line.line.clone().filter(|_| self.export_sheet.open) {
+            if let Some(line) = self.export.sheet.line.line.clone().filter(|_| self.export.sheet.open) {
                 open.line = line;
             }
             vec![open]
@@ -163,8 +173,8 @@ impl Studio {
         }
         let Some(editor) = self.renderer.engine.get().cloned() else { return };
         let stop = std::sync::Arc::new(AtomicBool::new(false));
-        self.exporting = Some(stop.clone());
-        self.exported = (0, b.photos.len());
+        self.export.running = Some(stop.clone());
+        self.export.written = (0, b.photos.len());
         let targets: Vec<Target> = b.photos.iter().map(|p| Target { path: p.path.clone(), settings: p.settings.clone() }).collect();
         self.notice = Some(export::subtitle(&targets, true, 0, None));
         cx.notify();
@@ -206,11 +216,11 @@ impl Studio {
                     this.notice = Some(match heard {
                         Ok(done) => {
                             written = done;
-                            this.exported.0 = done;
+                            this.export.written.0 = done;
                             export::subtitle(&targets, true, done, None)
                         }
                         Err(end) => {
-                            this.exporting = None;
+                            this.export.running = None;
                             match end {
                                 batch::End::Failed(i, e) => {
                                     let name = targets[i].path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -238,7 +248,7 @@ impl Studio {
     fn write_sheet(&mut self, b: Batch, destinations: Vec<PathBuf>, replacing: bool, cx: &mut Context<Self>) {
         let (Some(editor), Some(destination)) = (self.renderer.engine.get().cloned(), destinations.into_iter().next()) else { return };
         let stop = std::sync::Arc::new(AtomicBool::new(false));
-        self.exporting = Some(stop.clone());
+        self.export.running = Some(stop.clone());
         let targets = b.targets();
         self.notice = Some(export::subtitle(&targets, true, 0, None));
         cx.notify();
@@ -272,7 +282,7 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             let written = rx.await.unwrap_or_else(|_| Err(String::new()));
             let _ = this.update(cx, |this, cx| {
-                this.exporting = None;
+                this.export.running = None;
                 this.notice = Some(match written {
                     Ok(true) => tr("Done").to_string(),
                     Ok(false) => export::subtitle(&targets, false, 0, Some(0)),

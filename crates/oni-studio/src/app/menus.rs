@@ -202,7 +202,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Year, _w, cx| if !this.wrapped.shown { this.show_wrapped(cx) }))
             .on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx)))
             .on_action(cx.listener(|this, _: &ToggleLibrary, _w, cx| {
-                this.library_hidden = !this.library_hidden;
+                this.editor.library_hidden = !this.editor.library_hidden;
                 cx.notify();
             }))
             .on_action(cx.listener(|this, _: &Dedust, _w, cx| match this.editor.tab == Tab::Dedust {
@@ -251,10 +251,10 @@ impl Studio {
         let (undo, redo) = (h.next_undo().and_then(name), h.next_redo().and_then(name));
         let mirrored = self.editing && self.settings().geometry.mirrored;
         let pasting = self.targets().len();
-        let (panel_hidden, trash_open) = (self.panel_hidden, self.gallery.trash_open);
+        let (panel_hidden, trash_open) = (self.editor.panel_hidden, self.gallery.trash_open);
         let comparing = self.editor.split.is_some();
         let t = Titles { filter: self.gallery.filter.clone(), editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing, history: self.editor.history_shown,
-            stripes: crate::editor::stripes::on(), muted: crate::app::clicks::muted(), projects: self.project_names(), library_hidden: self.library_hidden,
+            stripes: crate::editor::stripes::on(), muted: crate::app::clicks::muted(), projects: self.project_names(), library_hidden: self.editor.library_hidden,
             dedusting: self.editing && self.editor.tab == Tab::Dedust };
         if self.menus_laid.as_ref() != Some(&t) {
             lay(cx, &t);
@@ -263,7 +263,7 @@ impl Studio {
     }
 
     fn toggle_panel(&mut self, cx: &mut Context<Self>) {
-        self.panel_hidden = !self.panel_hidden;
+        self.editor.panel_hidden = !self.editor.panel_hidden;
         cx.notify();
     }
 

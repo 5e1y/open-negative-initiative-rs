@@ -46,7 +46,7 @@ impl Studio {
 
     /// The file's width × height, and the key laying Full Resolution again once either is typed.
     pub(crate) fn size_row(&self, resize: Resize, cx: &Context<Self>) -> Div {
-        let fields = self.export_sheet.fields.as_ref();
+        let fields = self.export.sheet.fields.as_ref();
         let field = |i: usize| div().w(px(SIZE_BOX)).flex_none().children(fields.map(|f| f[i].clone()));
         let times = div().text_size(px(theme::BODY_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child("×");
         let boxes = div().h(px(theme::WELL)).px(px(theme::SPACE_MD)).rounded(theme::radius_card()).bg(c(theme::CANVAS));
@@ -57,13 +57,13 @@ impl Studio {
 
     /// What the space is for, or the profile still to choose; then the space the photos were edited in.
     pub(crate) fn space_notes(&self, space: &Space) -> Div {
-        let pending = self.export_sheet.profiles.pending && !matches!(space, Space::Profile(_));
+        let pending = self.export.sheet.profiles.pending && !matches!(space, Space::Profile(_));
         let purpose = match Space::BUILT_IN.iter().position(|s| s == space) {
             _ if pending => oni_i18n::tr!("Until a profile is chosen, the picture stays in {space}.", space = space.title()),
             Some(i) => purposes()[i].to_string(),
             None => purposes()[4].to_string(),
         };
-        let edited = self.export_sheet.edited_in.as_ref().map(|edited_in| {
+        let edited = self.export.sheet.edited_in.as_ref().map(|edited_in| {
             let (title, batch) = (edited_in.title(), self.targets().len() > 1);
             match (edited_in == space, batch) {
                 (true, false) => oni_i18n::tr!("This photo was edited in {edited}, the space the export writes.", edited = title),

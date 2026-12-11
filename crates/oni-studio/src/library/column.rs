@@ -131,9 +131,9 @@ impl Studio {
 
     /// A list's layout and its filter, over the editor's strip and the projects alike.
     pub(crate) fn list_head(&self, cx: &Context<Self>) -> Div {
-        let layout = ds::pill("strip-layout", tr(if self.strip_singles { oni_i18n::marked("One per row") } else { oni_i18n::marked("Two per row") })).flex_1();
+        let layout = ds::pill("strip-layout", tr(if self.editor.strip_singles { oni_i18n::marked("One per row") } else { oni_i18n::marked("Two per row") })).flex_1();
         let layout = layout.on_click(cx.listener(|this, _e, _w, cx| {
-            this.strip_singles = !this.strip_singles;
+            this.editor.strip_singles = !this.editor.strip_singles;
             cx.notify();
         }));
         let kept = ds::pill("strip-filter", if self.gallery.filter.cuts() { crate::gallery::filter::face(&self.gallery.filter) } else { tr("All").to_string() });
@@ -143,7 +143,7 @@ impl Studio {
 
     /// The roll's film strip in the editor: its layout and its filter, the roll's heading, then its photos two a row.
     fn strip(&self, cx: &Context<Self>) -> impl IntoElement {
-        let columns = if self.strip_singles { 1 } else { 2 };
+        let columns = if self.editor.strip_singles { 1 } else { 2 };
         let head = self.list_head(cx);
         let shown = self.shown();
         let folder = std::path::Path::new(self.path()).parent().map(|p| paths::name(&p.to_string_lossy())).unwrap_or_default();

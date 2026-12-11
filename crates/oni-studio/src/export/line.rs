@@ -29,7 +29,7 @@ pub struct LineCard {
 impl Studio {
     /// The open photo's line as its sidecar and its scan give it, read as the sheet opens; none in the gallery.
     pub fn read_line(&mut self) {
-        self.export_sheet.line.line = (self.editing && self.export_sheet.open).then(|| {
+        self.export.sheet.line.line = (self.editing && self.export.sheet.open).then(|| {
             let prefs = Preferences::load(&self.support);
             let (artist, copyright) = (prefs.string(ARTIST).unwrap_or_default(), prefs.string(COPYRIGHT).unwrap_or_default());
             opening_line(std::path::Path::new(self.path()), None, artist, copyright, &self.kit_defaults())
@@ -38,9 +38,9 @@ impl Studio {
 
     /// The line's fields made once a window holds them, each laid on the line unless a hand types in it.
     pub fn lay_line(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.export_sheet.line.fields.is_none() {
+        if self.export.sheet.line.fields.is_none() {
             let holders = ["", oni_i18n::marked("e.g. Leica M6"), oni_i18n::marked("e.g. Summicron 50 mm"), oni_i18n::marked("Choose…"), oni_i18n::marked("e.g. 400"), oni_i18n::marked("e.g. 2026-09-05 10:00:00")];
-            self.export_sheet.line.fields = Some(std::array::from_fn(|i| {
+            self.export.sheet.line.fields = Some(std::array::from_fn(|i| {
                 let made = cx.new(|cx| Field::new("", SharedString::from(tr(holders[i]).to_string()), window, cx));
                 let look = if (1..5).contains(&i) { crate::ds::text_field::lines::Look::Menu } else { crate::ds::text_field::lines::Look::Well };
                 made.update(cx, |f, _| f.look = look);
@@ -48,16 +48,16 @@ impl Studio {
                 made
             }));
         }
-        let Some(m) = self.export_sheet.line.line.as_ref().map(|l| (l.row.name.clone(), l.row.metadata.clone())) else { return };
+        let Some(m) = self.export.sheet.line.line.as_ref().map(|l| (l.row.name.clone(), l.row.metadata.clone())) else { return };
         let texts = [m.0, m.1.camera, m.1.lens, m.1.film, m.1.iso, oni_engine::export::shown_date(&m.1.date)];
-        for (f, text) in self.export_sheet.line.fields.iter().flatten().zip(texts) {
+        for (f, text) in self.export.sheet.line.fields.iter().flatten().zip(texts) {
             f.update(cx, |f, cx| f.hold(&text, window, cx));
         }
     }
 
     /// A field of the line committed: a stock only by a name the catalogue holds, a date only once it reads as one.
     pub fn line_typed(&mut self, i: usize, text: &str, cx: &mut Context<Self>) {
-        let Some(line) = self.export_sheet.line.line.as_mut() else { return };
+        let Some(line) = self.export.sheet.line.line.as_mut() else { return };
         let (m, t) = (&mut line.row.metadata, text.trim().to_string());
         match LINE[i] {
             "name" if !t.is_empty() => line.row.name = t,
@@ -87,8 +87,8 @@ impl Studio {
 
     /// The card left of the picture while the photo's line is read and the card unfolded.
     pub fn line_card(&self, cx: &Context<Self>) -> Option<Div> {
-        let (fields, sheet) = (self.export_sheet.line.fields.as_ref()?, self.export_sheet.fields.as_ref()?);
-        if self.export_sheet.line.line.is_none() || self.export_sheet.line.folded {
+        let (fields, sheet) = (self.export.sheet.line.fields.as_ref()?, self.export.sheet.fields.as_ref()?);
+        if self.export.sheet.line.line.is_none() || self.export.sheet.line.folded {
             return None;
         }
         let cross = ds::mini("exif-fold", Some("cross"), None, true).on_click(cx.listener(|this, _e, _w, cx| this.fold_line(true, cx)));
@@ -104,7 +104,7 @@ impl Studio {
 
     /// The folded card's key, which opens it again.
     pub fn line_key(&self, cx: &Context<Self>) -> Option<Div> {
-        (self.export_sheet.line.line.is_some() && self.export_sheet.line.folded).then(|| {
+        (self.export.sheet.line.line.is_some() && self.export.sheet.line.folded).then(|| {
             let key = ds::mini("exif-unfold", Some("camera-rangefinder"), None, true).on_click(cx.listener(|this, _e, _w, cx| this.fold_line(false, cx)));
             div().h_full().flex().flex_col().justify_start().child(key)
         })
@@ -129,7 +129,7 @@ impl Studio {
     }
 
     pub fn fold_line(&mut self, folded: bool, cx: &mut Context<Self>) {
-        self.export_sheet.line.folded = folded;
+        self.export.sheet.line.folded = folded;
         cx.notify();
     }
 }

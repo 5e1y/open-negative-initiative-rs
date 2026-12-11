@@ -27,17 +27,17 @@ pub struct Profiles {
 impl Studio {
     /// The profiles installed, walked once off the interface thread, ColorSync's included.
     pub fn list_profiles(&mut self, cx: &mut Context<Self>) {
-        if self.export_sheet.profiles.walking {
+        if self.export.sheet.profiles.walking {
             return;
         }
-        self.export_sheet.profiles.walking = true;
+        self.export.sheet.profiles.walking = true;
         let folder = user_profiles(&self.support);
         let (tx, rx) = futures::channel::oneshot::channel();
         std::thread::spawn(move || drop(tx.send(OutputProfile::installed(&OutputProfile::roots(&folder), true))));
         cx.spawn(async move |this, cx| {
             let listed = rx.await.unwrap_or_default();
             let _ = this.update(cx, |this, cx| {
-                this.export_sheet.profiles.listed = Some(listed);
+                this.export.sheet.profiles.listed = Some(listed);
                 cx.notify();
             });
         })
@@ -46,7 +46,7 @@ impl Studio {
 
     /// The profiles walked again, as one was installed or removed.
     pub fn relist_profiles(&mut self, cx: &mut Context<Self>) {
-        self.export_sheet.profiles.walking = false;
+        self.export.sheet.profiles.walking = false;
         self.list_profiles(cx);
     }
 
@@ -54,11 +54,11 @@ impl Studio {
     pub fn pick_custom(&mut self, cx: &mut Context<Self>) {
         let last = Preferences::load(&self.support).string(LAST_PROFILE).map(str::to_string);
         let last = last.filter(|p| OutputProfile::is_printer_at(Path::new(p))).map(OutputProfile::new);
-        let first = || self.export_sheet.profiles.listed.iter().flatten().find(|p| p.is_usable()).cloned();
+        let first = || self.export.sheet.profiles.listed.iter().flatten().find(|p| p.is_usable()).cloned();
         match last.or_else(first) {
             Some(p) => self.choose_profile(p, cx),
             None => {
-                self.export_sheet.profiles.pending = true;
+                self.export.sheet.profiles.pending = true;
                 cx.notify();
             }
         }
@@ -66,7 +66,7 @@ impl Studio {
 
     pub fn choose_profile(&mut self, p: OutputProfile, cx: &mut Context<Self>) {
         let _ = Preferences::load(&self.support).set(LAST_PROFILE, Value::from(p.path.clone()));
-        self.export_sheet.profiles.pending = false;
+        self.export.sheet.profiles.pending = false;
         let mut s = self.export_kept();
         s.set_space(Space::Profile(p));
         self.export_saved(s, cx);
@@ -74,7 +74,7 @@ impl Studio {
 
     /// The profiles the list shows: the installed ones, the chosen one first when it is not among them.
     fn shown_profiles(&self) -> Vec<OutputProfile> {
-        let installed = self.export_sheet.profiles.listed.clone().unwrap_or_default();
+        let installed = self.export.sheet.profiles.listed.clone().unwrap_or_default();
         match self.export_kept().space() {
             Space::Profile(chosen) => listed_profiles(&installed, chosen),
             _ => installed,
@@ -117,7 +117,7 @@ impl Studio {
     pub fn load_profiles(&mut self, paths: &[PathBuf], cx: &mut Context<Self>) {
         let folder = user_profiles(&self.support);
         let (installed, refused) = OutputProfile::importing(paths, &folder, &self.support.join("Scratch"));
-        self.export_sheet.profiles.listed = Some(OutputProfile::installed(&OutputProfile::roots(&folder), true));
+        self.export.sheet.profiles.listed = Some(OutputProfile::installed(&OutputProfile::roots(&folder), true));
         if let Some(first) = installed.first() {
             self.choose_profile(first.clone(), cx);
         }
@@ -130,7 +130,7 @@ impl Studio {
     pub fn profile_section(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let chosen = match self.export_kept().space() {
             Space::Profile(p) => Some(p.clone()),
-            _ if self.export_sheet.profiles.pending => None,
+            _ if self.export.sheet.profiles.pending => None,
             _ => return None,
         };
         let shown = self.shown_profiles();
@@ -141,7 +141,7 @@ impl Studio {
             let d = d.when(lit, |d| d.bg(c(theme::KEYCAP)).font_weight(FontWeight::SEMIBOLD)).cursor_pointer().child(title);
             d.on_click(cx.listener(move |this, _e, _w, cx| this.pick_profile(i, cx)))
         };
-        let walking = self.export_sheet.profiles.listed.is_none();
+        let walking = self.export.sheet.profiles.listed.is_none();
         let list = div().id("profiles").max_h(px(160.0)).overflow_y_scroll().flex().flex_col().text_size(px(theme::LABEL_SIZE));
         let list = list.children(titles.into_iter().enumerate().map(row)).when(walking, |l| l.child("…"));
         let load = div().id("load-profile").h(px(28.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));

@@ -18680,5 +18680,12 @@
     "status": "done",
     "title": "The engine and the decoder name no dead app",
     "detail": "Comments in oni-engine and oni-decode that described a behaviour by the Swift app or the Slint window (its UserDefaults, its export panel, its kernels' frame, a texture Slint imports, a Swift check's band) now say what the code does and why; the platform words check plants a Rust label alone. The decode's 5000 K neutral, every RAW's but a slide's, is Neutral::Negative instead of Neutral::Swift. The report seal keeps its CryptoKit cross-check, a constraint of the reports' opener. No behaviour changes."
+  },
+  {
+    "id": 5595,
+    "type": "refactor",
+    "status": "done",
+    "title": "Studio: the export's state in export::Export, the editor's layout in Editor",
+    "detail": "Studio's exporting, exported and export_sheet become crate::export::Export (sheet, running, written) at studio.export; panel_hidden, library_hidden and strip_singles, the editor's own layout, move into editor::Editor. Accesses moved from the compiler's reports. Behaviour unchanged: 156 flows."
   }
 ]

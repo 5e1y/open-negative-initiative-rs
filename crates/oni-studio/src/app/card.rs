@@ -112,17 +112,17 @@ impl Studio {
         let band = div().absolute().top_0().left_0().right_0().h(px(theme::CARD_PAD)).px(px(theme::SPACE_SM)).flex().items_center();
         let keys = oni_engine::platform::keys(oni_engine::platform::Platform::THIS);
         let told = |words: &str, chord: String| words.replacen("{}", &chord, 1);
-        let library_tip = if self.library_hidden { tr("Show the Library ({})") } else { tr("Hide the Library ({})") };
-        let panel_tip = if self.panel_hidden { tr("Show the Panel ({})") } else { tr("Hide the Panel ({})") };
+        let library_tip = if self.editor.library_hidden { tr("Show the Library ({})") } else { tr("Hide the Library ({})") };
+        let panel_tip = if self.editor.panel_hidden { tr("Show the Panel ({})") } else { tr("Hide the Panel ({})") };
         let library = mini("library-toggle", Some("menu-left"), None, true).told(told(library_tip, format!("{}[", keys.option_command))).on_click(cx.listener(|this, _e, _w, cx| {
-            this.library_hidden = !this.library_hidden;
+            this.editor.library_hidden = !this.editor.library_hidden;
             cx.notify();
         }));
         let zoom = self.zoom_shown(cx).unwrap_or_default();
         let out = mini("zoom-out", Some("minus"), None, true).told(told(tr("Zoom Out ({})"), format!("{}−", keys.command))).on_click(cx.listener(|this, _e, _w, cx| this.zoom_step(-1, cx)));
         let into = mini("zoom-in", Some("plus"), None, true).told(told(tr("Zoom In ({})"), format!("{}+", keys.command))).on_click(cx.listener(|this, _e, _w, cx| this.zoom_step(1, cx)));
         let panel = mini("panel-toggle", Some("menu-right"), None, true).told(told(panel_tip, format!("{}]", keys.option_command))).on_click(cx.listener(|this, _e, _w, cx| {
-            this.panel_hidden = !this.panel_hidden;
+            this.editor.panel_hidden = !this.editor.panel_hidden;
             cx.notify();
         }));
         let right = div().flex().items_center().gap(px(theme::SPACE_SM)).child(small(zoom, theme::TEXT)).child(out).child(into);

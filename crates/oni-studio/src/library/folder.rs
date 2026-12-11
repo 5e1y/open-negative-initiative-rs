@@ -23,7 +23,7 @@ impl Studio {
     /// `folder`'s photos in the gallery, none selected but the first, a folder of rolls surveyed off this thread; refused
     /// while a Prepare or an export runs.
     pub fn open_folder(&mut self, folder: &Path, cx: &mut Context<Self>) {
-        if self.prepare.progress.is_some() || self.exporting.is_some() {
+        if self.prepare.progress.is_some() || self.export.running.is_some() {
             return;
         }
         let own = crate::library::folder::photos(folder);

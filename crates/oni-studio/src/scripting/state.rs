@@ -17,7 +17,7 @@ impl Studio {
             "shown" => self.canvas.read(cx).shown.is_some(),
             "dust" => !self.editor.finder.busy(),
             "kit" => !self.kit.sending && !self.kit.searching,
-            "exported" => self.exporting.is_none(),
+            "exported" => self.export.running.is_none(),
             "editing" => self.editing,
             "renaming" => self.gallery.sides.nav.as_ref().is_some_and(|n| n.renaming.is_some()),
             _ => true,
@@ -42,7 +42,7 @@ impl Studio {
             "selected": self.selected,
             "tab": format!("{:?}", self.editor.tab),
             "notice": self.notice.as_deref().map(oni_i18n::spoken),
-            "sheets": { "settings": self.settings_open, "export": self.export_sheet.open, "kit": self.kit.picking, "report": self.report_open() },
+            "sheets": { "settings": self.settings_open, "export": self.export.sheet.open, "kit": self.kit.picking, "report": self.report_open() },
             "report_message": self.report_message(cx),
             "overlays": {
                 "welcome": self.welcome.is_some(),
@@ -88,12 +88,12 @@ impl Studio {
         state["loupe"] = loupe;
         let presets: Vec<String> = self.kept_presets().into_iter().map(|k| k.name).collect();
         let quality = self.export_kept().jpeg_quality;
-        state["export"] = json!({ "presets": presets, "quality": quality, "weight": self.export_sheet.weight.weighed, "naming": self.export_sheet.naming.is_some() });
-        let line = self.export_sheet.line.line.as_ref().map(|l| (&l.row.name, &l.row.metadata));
+        state["export"] = json!({ "presets": presets, "quality": quality, "weight": self.export.sheet.weight.weighed, "naming": self.export.sheet.naming.is_some() });
+        let line = self.export.sheet.line.line.as_ref().map(|l| (&l.row.name, &l.row.metadata));
         state["export"]["line"] = line.map_or(Value::Null, |(n, m)| json!({ "name": n, "camera": m.camera, "film": m.film, "iso": m.iso, "date": m.date }));
         state["export"]["menu"] = json!(self.popup.as_ref().map(|p| p.labels()).unwrap_or_default());
         state["library"] = json!(self.library_rows());
-        state["library_hidden"] = json!(self.library_hidden);
+        state["library_hidden"] = json!(self.editor.library_hidden);
         state["project_tree"] = json!(self.tree_rows());
         state["geometry"] = json!(self.settings().geometry);
         state["corrections"] = json!(self.settings().corrections.len());

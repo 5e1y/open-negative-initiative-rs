@@ -204,7 +204,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = studio.update(cx, |s, cx| s.gallery_step(undo, cx));
             }
             Step::StopExport => {
-                let _ = studio.update(cx, |s, _| s.exporting.as_ref().map(|stop| stop.store(true, std::sync::atomic::Ordering::Relaxed)));
+                let _ = studio.update(cx, |s, _| s.export.running.as_ref().map(|stop| stop.store(true, std::sync::atomic::Ordering::Relaxed)));
             }
             Step::Stocks => {
                 let _ = studio.update(cx, |s, cx| {

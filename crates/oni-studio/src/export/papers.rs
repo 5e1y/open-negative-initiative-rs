@@ -47,15 +47,15 @@ impl Studio {
     }
 
     pub fn lay_paper_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.export_sheet.papers.filter.is_none() {
+        if self.export.sheet.papers.filter.is_none() {
             let hint = SharedString::from(tr("Filter, e.g. P900 matte").to_string());
-            self.export_sheet.papers.filter = Some(cx.new(|cx| Field::new("", hint, window, cx)));
+            self.export.sheet.papers.filter = Some(cx.new(|cx| Field::new("", hint, window, cx)));
         }
     }
 
     /// The offered profiles whose titles hold every word of the filter, each with its place among those offered.
     fn shown_links(&self, cx: &Context<Self>) -> Vec<(usize, Url)> {
-        let p = &self.export_sheet.papers;
+        let p = &self.export.sheet.papers;
         let filter = p.filter.as_ref().map(|f| f.read(cx).text().to_lowercase()).unwrap_or_default();
         let words: Vec<&str> = filter.split_whitespace().collect();
         let held = |u: &Url| words.iter().all(|w| PaperSource::title(u).to_lowercase().contains(w));
@@ -63,14 +63,14 @@ impl Studio {
     }
 
     pub fn open_papers(&mut self, cx: &mut Context<Self>) {
-        self.export_sheet.papers.shown = true;
+        self.export.sheet.papers.shown = true;
         self.pick_paper_source(0, cx);
     }
 
     /// A source chosen, its page read off the interface thread, the links it holds installed marked on return.
     pub fn pick_paper_source(&mut self, at: usize, cx: &mut Context<Self>) {
         let Some(source) = PaperSource::all().into_iter().nth(at) else { return };
-        let p = &mut self.export_sheet.papers;
+        let p = &mut self.export.sheet.papers;
         (p.source, p.offered, p.message, p.reading) = (at, Vec::new(), None, direct(&source));
         p.reads += 1;
         let read = p.reads;
@@ -87,11 +87,11 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             let Ok(offered) = rx.await else { return };
             let _ = this.update(cx, |this, cx| {
-                if this.export_sheet.papers.reads != read {
+                if this.export.sheet.papers.reads != read {
                     return;
                 }
                 let (record, folder) = (this.record(), user_profiles(&this.support));
-                let p = &mut this.export_sheet.papers;
+                let p = &mut this.export.sheet.papers;
                 p.reading = false;
                 match offered {
                     Ok(offered) => {
@@ -109,8 +109,8 @@ impl Studio {
     /// The `row`th profile offered downloaded off the interface thread, adopted into the person's profiles, the first
     /// chosen.
     pub fn install_paper(&mut self, row: usize, cx: &mut Context<Self>) {
-        let Some(link) = self.export_sheet.papers.offered.get(row).cloned().filter(|_| self.export_sheet.papers.installing.is_none()) else { return };
-        self.export_sheet.papers.installing = Some(link.clone());
+        let Some(link) = self.export.sheet.papers.offered.get(row).cloned().filter(|_| self.export.sheet.papers.installing.is_none()) else { return };
+        self.export.sheet.papers.installing = Some(link.clone());
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let scratch = self.support.join("Scratch").join(format!("paper-download-{:08x}", stamp as u32));
         let (download, folder) = (Web::system().download, scratch.clone());
@@ -129,7 +129,7 @@ impl Studio {
                         this.keep_record(&record);
                         match installed.first() {
                             Some(first) => {
-                                this.export_sheet.papers.installed.insert(link.clone());
+                                this.export.sheet.papers.installed.insert(link.clone());
                                 let one = oni_i18n::marked("Installed {n} profile — the export now uses “{name}”.");
                                 let said = trn(one, "Installed {n} profiles — the export now uses “{name}”.", installed.len() as u64);
                                 this.choose_profile(first.clone(), cx);
@@ -143,8 +143,8 @@ impl Studio {
                     Err(e) => oni_i18n::tr!("The download failed: {error}", error = e),
                 };
                 let _ = std::fs::remove_dir_all(&scratch);
-                this.export_sheet.papers.installing = None;
-                this.export_sheet.papers.message = Some(message);
+                this.export.sheet.papers.installing = None;
+                this.export.sheet.papers.message = Some(message);
                 cx.notify();
             });
         })
@@ -153,13 +153,13 @@ impl Studio {
 
     /// The `row`th profile's files put in the Trash; the export leaves a profile it was using.
     pub fn uninstall_paper(&mut self, row: usize, cx: &mut Context<Self>) {
-        let Some(link) = self.export_sheet.papers.offered.get(row).cloned().filter(|_| self.export_sheet.papers.installing.is_none()) else { return };
+        let Some(link) = self.export.sheet.papers.offered.get(row).cloned().filter(|_| self.export.sheet.papers.installing.is_none()) else { return };
         let (folder, discard) = (user_profiles(&self.support), Web::system().discard);
         let mut record = self.record();
         let removed = record.uninstall(&link, &folder, |f| discard(f));
         self.keep_record(&record);
-        self.export_sheet.papers.installed.remove(&link);
-        self.export_sheet.papers.message = Some(if removed.is_empty() {
+        self.export.sheet.papers.installed.remove(&link);
+        self.export.sheet.papers.message = Some(if removed.is_empty() {
             tr("Nothing was left to remove.").into()
         } else {
             oni_i18n::tr!("Moved {source} to the Trash.", source = PaperSource::title(&link))
@@ -179,7 +179,7 @@ impl Studio {
 
     /// The sheet over the export's while it is open.
     pub fn papers_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let p = self.export_sheet.papers.shown.then_some(&self.export_sheet.papers)?;
+        let p = self.export.sheet.papers.shown.then_some(&self.export.sheet.papers)?;
         let all = PaperSource::all();
         let source = &all[p.source];
         let heading = |t: &'static str| ds::caption(tr(t)).pt(px(theme::SPACE_SM));
@@ -220,7 +220,7 @@ impl Studio {
         let filter = (direct(source) && !p.offered.is_empty()).then(|| p.filter.clone()).flatten();
         let body = body.children(filter).child(rows).children(p.message.clone().map(note));
         let done = key("papers-done".into(), tr("Done").into()).bg(c(theme::ACCENT)).on_click(cx.listener(|this, _e, _w, cx| {
-            this.export_sheet.papers.shown = false;
+            this.export.sheet.papers.shown = false;
             cx.notify();
         }));
         let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).child(tr("Paper Profiles").to_string());

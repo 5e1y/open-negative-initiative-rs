@@ -66,7 +66,7 @@ impl Studio {
 
     /// The marks written or cleared off this thread, the open photo left first when it goes, then landed as one step.
     fn mark(&mut self, targets: Vec<String>, date: Option<Date>, cx: &mut Context<Self>) {
-        if targets.is_empty() || self.disk_busy.is_some() || self.prepare.progress.is_some() || self.exporting.is_some() {
+        if targets.is_empty() || self.disk_busy.is_some() || self.prepare.progress.is_some() || self.export.running.is_some() {
             return;
         }
         let editing = self.editing;

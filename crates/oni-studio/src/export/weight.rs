@@ -21,10 +21,10 @@ impl Studio {
         let export = self.export_kept();
         let edit = if self.editing { serde_json::to_string(self.settings()).unwrap_or_default() } else { String::new() };
         let key = format!("{path}\n{edit}\n{}", export.raw_value());
-        if key == self.export_sheet.weight.asked {
+        if key == self.export.sheet.weight.asked {
             return;
         }
-        self.export_sheet.weight = Weight { asked: key.clone(), weighed: None };
+        self.export.sheet.weight = Weight { asked: key.clone(), weighed: None };
         let settings = match self.editing {
             true => self.settings().clone(),
             false => oni_settings::sidecar::read(Path::new(&path), oni_decode::decodes_via_mosaic(Path::new(&path))).map(|l| l.settings).unwrap_or_default(),
@@ -43,8 +43,8 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             let weighed = rx.await.ok().flatten();
             this.update(cx, |this, cx| {
-                if this.export_sheet.weight.asked == key {
-                    this.export_sheet.weight.weighed = weighed;
+                if this.export.sheet.weight.asked == key {
+                    this.export.sheet.weight.weighed = weighed;
                     cx.notify();
                 }
             })

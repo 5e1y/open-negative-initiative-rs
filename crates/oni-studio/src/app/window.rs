@@ -42,7 +42,7 @@ impl Render for Studio {
         self.lay_export(window, cx);
         self.editors_fed(cx);
         self.editor.sheet.spans = self.together_spans();
-        let exporting = self.export_sheet.open;
+        let exporting = self.export.sheet.open;
         let body = match (exporting, self.editing) {
             (true, _) => self.export_mode(cx),
             (false, true) => self.editor_screen(cx).into_any_element(),
@@ -109,9 +109,9 @@ impl Studio {
             .flex_1()
             .min_h_0()
             .flex()
-            .when(!self.library_hidden, |d| d.children(self.nav_column(cx)))
+            .when(!self.editor.library_hidden, |d| d.children(self.nav_column(cx)))
             .child(div().flex_1().h_full().flex().flex_col().child(card).child(self.status_line(cx)))
-            .when(!self.panel_hidden, |d| d.child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx))))
+            .when(!self.editor.panel_hidden, |d| d.child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx))))
             .children(self.history_column(cx))
     }
 }
@@ -274,12 +274,9 @@ pub fn run() {
                     roll: None,
                     settings_open: false,
                     settings_page: 0,
-                    export_sheet: Default::default(),
+                    export: Default::default(),
                     wrapped: Default::default(),
                     welcome: None,
-                    panel_hidden: false,
-                    library_hidden: false,
-                    strip_singles: false,
                     menus_laid: None,
                     year_last: Default::default(),
                     listing: None,
@@ -294,8 +291,6 @@ pub fn run() {
                     selected: std::collections::BTreeSet::new(),
                     popup: None,
                     disk_busy: None,
-                    exporting: None,
-                    exported: (0, 0),
                     shelf,
                     apart: std::sync::Arc::default(),
                     updates: Default::default(),

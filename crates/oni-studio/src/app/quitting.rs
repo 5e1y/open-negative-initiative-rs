@@ -20,8 +20,8 @@ impl Studio {
     /// What a quit would lose past `failure`, the open photo's last write refused, as its question's title and message;
     /// none when it loses nothing.
     pub fn close_question(&self, failure: Option<String>) -> Option<(String, String)> {
-        if self.exporting.as_ref().is_some_and(|stop| !stop.load(Ordering::Relaxed)) {
-            let (done, total) = self.exported;
+        if self.export.running.as_ref().is_some_and(|stop| !stop.load(Ordering::Relaxed)) {
+            let (done, total) = self.export.written;
             let message = oni_i18n::tr!("{done} of {total} photos are written. Quitting now stops the export, and the photos left are not written.", done = done, total = total);
             return Some((tr("An export is under way").into(), message));
         }
@@ -42,7 +42,7 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             if answer.await == Ok(1) {
                 let _ = this.update(cx, |this, cx| {
-                    if let Some(stop) = this.exporting.take() {
+                    if let Some(stop) = this.export.running.take() {
                         stop.store(true, Ordering::Relaxed);
                     }
                     cx.quit();

@@ -32,16 +32,16 @@ impl Studio {
 
     /// The name field, made once a window holds the sheet; Return commits the sheet.
     pub fn lay_preset_name(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.export_sheet.name.is_none() {
+        if self.export.sheet.name.is_none() {
             let field = cx.new(|cx| Field::new("", SharedString::from(tr("e.g. Client TIFF").to_string()), window, cx));
             cx.subscribe(&field, |this, _f, Committed(_), cx| this.preset_named(cx)).detach();
-            self.export_sheet.name = Some(field);
+            self.export.sheet.name = Some(field);
         }
     }
 
     /// The name typed, none while it is blank.
     fn preset_name(&self, cx: &Context<Self>) -> Option<String> {
-        let name = self.export_sheet.name.as_ref()?.read(cx).text().trim().to_string();
+        let name = self.export.sheet.name.as_ref()?.read(cx).text().trim().to_string();
         (!name.is_empty()).then_some(name)
     }
 
@@ -62,8 +62,8 @@ impl Studio {
     pub fn name_preset(&mut self, rename: Option<usize>, window: &mut Window, cx: &mut Context<Self>) {
         self.lay_preset_name(window, cx);
         let name = rename.and_then(|i| self.kept_presets().get(i).map(|k| k.name.clone())).unwrap_or_default();
-        self.export_sheet.naming = Some(rename);
-        if let Some(field) = self.export_sheet.name.clone() {
+        self.export.sheet.naming = Some(rename);
+        if let Some(field) = self.export.sheet.name.clone() {
             field.update(cx, |f, cx| f.hold(&name, window, cx));
             field.update(cx, |f, cx| f.typed(&name, cx));
             window.focus(&gpui::Focusable::focus_handle(field.read(cx), cx), cx);
@@ -73,7 +73,7 @@ impl Studio {
 
     /// The sheet's commit: the settings kept under the name typed, or the saved preset renamed; a blank name keeps it open.
     pub fn preset_named(&mut self, cx: &mut Context<Self>) {
-        let (Some(naming), Some(name)) = (self.export_sheet.naming, self.preset_name(cx)) else { return };
+        let (Some(naming), Some(name)) = (self.export.sheet.naming, self.preset_name(cx)) else { return };
         let (s, mut kept) = (self.export_kept(), self.kept_presets());
         match naming {
             Some(i) if i < kept.len() => kept[i].name = name,
@@ -85,7 +85,7 @@ impl Studio {
     }
 
     pub fn close_naming(&mut self, cx: &mut Context<Self>) {
-        self.export_sheet.naming = None;
+        self.export.sheet.naming = None;
         cx.notify();
     }
 
@@ -101,8 +101,8 @@ impl Studio {
 
     /// The name sheet over the window: its title, what it keeps, the name, then Cancel and its commit.
     pub fn naming_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let rename = self.export_sheet.naming?;
-        let field = self.export_sheet.name.clone()?;
+        let rename = self.export.sheet.naming?;
+        let field = self.export.sheet.name.clone()?;
         let (s, kept) = (self.export_kept(), self.kept_presets());
         let (title, commit, note) = match rename.and_then(|i| kept.get(i)) {
             Some(k) => (tr("Rename Preset"), tr("Rename"), kept::summary(&k.settings)),

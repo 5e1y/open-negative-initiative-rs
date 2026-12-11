@@ -19,7 +19,7 @@ impl Studio {
     /// The card and the column, in the editor's place or the gallery's.
     pub fn export_mode(&self, cx: &Context<Self>) -> AnyElement {
         let card = crate::app::card::card().p(px(theme::SPACE_LG)).flex().items_center().gap(px(theme::SPACE_LG));
-        let fields = match self.export_sheet.line.line.is_some() {
+        let fields = match self.export.sheet.line.line.is_some() {
             true => self.line_card(cx).or_else(|| self.line_key(cx)),
             false => self.export_fields(),
         };
@@ -34,7 +34,7 @@ impl Studio {
 
     /// The artist and the copyright every file carries, on a card left of the picture.
     fn export_fields(&self) -> Option<Div> {
-        let fields = self.export_sheet.fields.as_ref()?;
+        let fields = self.export.sheet.fields.as_ref()?;
         let row = |title: &str, i: usize| div().flex().flex_col().gap(px(theme::SPACE_XS)).child(ds::caption(title.to_string())).child(fields[i].clone());
         let card = div().w(px(theme::FIELDS_WIDTH)).flex_none().p(px(theme::SPACE_SM)).flex().flex_col().gap(px(theme::SPACE_SM));
         Some(card.rounded(theme::radius_card()).bg(c(theme::PANEL)).child(row(tr("Artist"), 2)).child(row(tr("Copyright"), 3)))
@@ -52,7 +52,7 @@ impl Studio {
                 None => div().w_full().flex_1().min_h_0(),
             };
             let photo = photo.child(self.canvas.clone().cached(StyleRefinement::default().size_full()));
-            let folded = self.export_sheet.line.folded.then(|| self.export_sheet.line.fields.as_ref().map(|f| f[0].clone())).flatten();
+            let folded = self.export.sheet.line.folded.then(|| self.export.sheet.line.fields.as_ref().map(|f| f[0].clone())).flatten();
             let name = folded.map(|f| div().w(px(theme::FIELDS_WIDTH)).child(self.named_field(f, cx)));
             let caption = kept.map(|(w, h)| ds::caption(format!("{w:.0} × {h:.0} px")));
             return area.child(photo).child(div().flex().items_center().gap(px(theme::SPACE_MD)).children(name).children(caption));
@@ -105,7 +105,7 @@ impl Studio {
         let presets = ds::section("Presets").child(picker);
         let several = (!self.editing && self.selected.len() > 1).then(|| {
             let ways = [tr("Separate Photos"), tr("Contact Sheet")].map(str::to_string);
-            ds::section(oni_i18n::marked("Export as")).child(segments("as", &ways, usize::from(self.export_sheet.contact), Studio::pick_as, cx))
+            ds::section(oni_i18n::marked("Export as")).child(segments("as", &ways, usize::from(self.export.sheet.contact), Studio::pick_as, cx))
         });
         let format = Format::ALL.iter().position(|f| *f == s.format()).unwrap_or(0);
         let formats = Format::ALL.map(|f| tr(f.raw_value()).to_string());
@@ -127,7 +127,7 @@ impl Studio {
         let count = self.targets().len();
         let weight = (!self.on_contact_sheet()).then(|| {
             let label = if count > 1 { tr("Estimated total size") } else { tr("Estimated size") };
-            (SharedString::from(label), SharedString::from(oni_engine::export::weight(self.export_sheet.weight.weighed, count)))
+            (SharedString::from(label), SharedString::from(oni_engine::export::weight(self.export.sheet.weight.weighed, count)))
         });
         let facts = ds::facts([pixels, bits].into_iter().chain(weight));
         let facts = div().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).child(facts).child(exif);
@@ -147,7 +147,7 @@ impl Studio {
     /// The colour space, shared by the canvas and the export, and the profiles while Custom is picked.
     fn space_section(&self, s: &oni_export::Settings, cx: &Context<Self>) -> Div {
         let spaces = [tr("sRGB"), tr("P3"), tr("Adobe RGB"), tr("ProPhoto"), tr("Custom")].map(str::to_string);
-        let custom = matches!(s.space(), Space::Profile(_)) || self.export_sheet.profiles.pending;
+        let custom = matches!(s.space(), Space::Profile(_)) || self.export.sheet.profiles.pending;
         let space = Space::BUILT_IN.iter().position(|x| x == s.space()).unwrap_or(if custom { Space::BUILT_IN.len() } else { usize::MAX });
         let section = ds::section(oni_i18n::marked("Colour space")).child(segments("space", &spaces, space, Studio::pick_space, cx));
         section.child(self.space_notes(s.space())).children(self.profile_section(cx))

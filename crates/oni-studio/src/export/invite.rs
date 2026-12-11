@@ -22,25 +22,25 @@ impl Studio {
     /// Photos written: the invitation laid beside the notice now shown, unless Settings hides it.
     pub fn invite(&mut self) {
         if Preferences::load(&self.support).export_invite() {
-            self.export_sheet.invite = Invite { under: self.notice.clone(), copied: false };
+            self.export.sheet.invite = Invite { under: self.notice.clone(), copied: false };
         }
     }
 
     /// Whether the invitation shows: beside the notice it was laid by, until another replaces it.
     pub fn invite_shown(&self) -> bool {
-        let under = &self.export_sheet.invite.under;
+        let under = &self.export.sheet.invite.under;
         under.is_some() && *under == self.notice
     }
 
     pub fn invite_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let invite = &self.export_sheet.invite;
+        let invite = &self.export.sheet.invite;
         if !self.invite_shown() {
             return None;
         }
         let line = tr("Post your photos on Instagram with {}, we'd love to see them.").replace("{}", MADE_WITH);
         let copy = key_as("invite-copy", if invite.copied { tr("Copied") } else { tr("Copy") }, Tone::Keycap, Height::Small).on_click(cx.listener(|this, _e, _w, cx| {
             oni_engine::system::set_text(MADE_WITH);
-            this.export_sheet.invite.copied = true;
+            this.export.sheet.invite.copied = true;
             cx.notify();
         }));
         let instagram = key_as("invite-instagram", tr("Open Instagram"), Tone::Keycap, Height::Small).on_click(|_e, _w, _cx| oni_engine::system::open_url(INSTAGRAM));
@@ -54,7 +54,7 @@ impl Studio {
         let shown = Preferences::load(&self.support).export_invite();
         let _ = Preferences::load(&self.support).set(keys::EXPORT_INVITE_HIDDEN, shown.into());
         if shown {
-            self.export_sheet.invite.under = None;
+            self.export.sheet.invite.under = None;
         }
         cx.notify();
     }

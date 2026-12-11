@@ -14,7 +14,7 @@ impl Studio {
             .clone()
             .or_else(|| writing.then(|| tr("Writing…").to_string()))
             .or_else(|| self.prepare.progress.is_some().then(|| tr("Prepare the Roll").to_string()))
-            .or_else(|| self.exporting.is_some().then(|| tr("Export").to_string()))
+            .or_else(|| self.export.running.is_some().then(|| tr("Export").to_string()))
     }
 
     /// Whether a gesture on the disk runs, said so for the hand asking another.

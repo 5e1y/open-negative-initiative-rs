@@ -29,11 +29,6 @@ pub struct Studio {
     pub settings_open: bool,
     /// The page Settings shows, kept while the app runs so the sheet opens where it was left.
     pub settings_page: usize,
-    pub panel_hidden: bool,
-    /// The editor's library column folded away by the canvas's toggle.
-    pub library_hidden: bool,
-    /// The editor's film strip one photo a row, else two.
-    pub strip_singles: bool,
     pub menus_laid: Option<crate::app::menus::Titles>,
     /// The choices Settings holds that a parameter's showing reads.
     pub prefs: Prefs,
@@ -49,11 +44,7 @@ pub struct Studio {
     pub disk_busy: Option<String>,
     /// The support folder, where the export settings and the ledger of earlier exports live.
     pub support: std::path::PathBuf,
-    /// An export under way, its Stop raised between files, and the engine apart from the canvas's that writes them.
-    pub exporting: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
-    /// The photos the export under way has written, and how many it writes.
-    pub exported: (usize, usize),
-    pub export_sheet: crate::export::sheet::Sheet,
+    pub export: crate::export::Export,
     pub wrapped: crate::wrapped::Wrapped,
     pub welcome: Option<crate::welcome::Welcome>,
     pub shelf: crate::presets::shelf::Shelf,
@@ -77,7 +68,7 @@ pub struct Studio {
 impl Studio {
     /// A sheet holds the keys while it is open, Escape closing it.
     pub fn sheet_up(&self) -> bool {
-        let (settings, export, presets) = (self.settings_open, self.export_sheet.open, self.shelf.editor.is_some());
+        let (settings, export, presets) = (self.settings_open, self.export.sheet.open, self.shelf.editor.is_some());
         settings || export || presets || self.kit.picking || crate::help::diagnostic::shown() || self.report_open() || self.popup.is_some()
     }
 
