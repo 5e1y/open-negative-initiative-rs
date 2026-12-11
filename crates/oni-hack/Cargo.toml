@@ -19,100 +19,55 @@ doctest = false
 
 ### BEGIN HAKARI SECTION
 [dependencies]
-aead = { version = "0.6", default-features = false, features = ["alloc", "getrandom"] }
 bytemuck = { version = "1", default-features = false, features = ["align_offset", "derive", "extern_crate_alloc", "min_const_generics"] }
-camino = { version = "1", default-features = false, features = ["serde1"] }
-chacha20 = { version = "0.10", default-features = false, features = ["rng", "xchacha"] }
-chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "getrandom"] }
 crc32fast = { version = "1" }
-crypto-common = { version = "0.2", default-features = false, features = ["getrandom"] }
-curve25519-dalek = { version = "5", default-features = false, features = ["precomputed-tables", "zeroize"] }
-digest = { version = "0.11", features = ["alloc", "mac", "oid"] }
 flate2 = { version = "1", features = ["zlib-rs"] }
-form_urlencoded = { version = "1" }
-futures-core = { version = "0.3" }
-futures-task = { version = "0.3", default-features = false, features = ["std"] }
-futures-util = { version = "0.3" }
-getrandom = { version = "0.4", default-features = false, features = ["std", "sys_rng"] }
 hashbrown = { version = "0.17", default-features = false, features = ["default-hasher", "inline-more"] }
-indexmap = { version = "2", features = ["serde"] }
+indexmap = { version = "2" }
 memchr = { version = "2" }
 moxcms = { version = "0.9", features = ["extended_range", "options"] }
 num-traits = { version = "0.2", features = ["libm"] }
-once_cell = { version = "1" }
 percent-encoding = { version = "2" }
-reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls-no-provider", "stream"] }
-semver = { version = "1", features = ["serde"] }
-serde = { version = "1", features = ["alloc", "derive"] }
-serde_core = { version = "1", features = ["alloc"] }
-serde_json = { version = "1", features = ["float_roundtrip", "raw_value", "unbounded_depth"] }
 simd-adler32 = { version = "0.3" }
-smallvec = { version = "1", default-features = false, features = ["const_new"] }
-subtle = { version = "2", default-features = false, features = ["const-generics", "std"] }
+smallvec = { version = "1", default-features = false, features = ["const_generics"] }
+subtle = { version = "2", default-features = false, features = ["const-generics"] }
 thiserror = { version = "2" }
-tokio = { version = "1", features = ["full", "test-util"] }
-uniffi = { version = "0.32", features = ["cli"] }
-winnow = { version = "1", features = ["simd"] }
 zeroize = { version = "1", features = ["derive"] }
 zlib-rs = { version = "0.6", default-features = false, features = ["std"] }
 
 [build-dependencies]
-camino = { version = "1", default-features = false, features = ["serde1"] }
 cc = { version = "1", default-features = false, features = ["parallel"] }
-hashbrown = { version = "0.17", default-features = false, features = ["default-hasher", "inline-more"] }
-indexmap = { version = "2", features = ["serde"] }
-memchr = { version = "2" }
-once_cell = { version = "1" }
 proc-macro2 = { version = "1" }
 quote = { version = "1" }
-semver = { version = "1", features = ["serde"] }
-serde = { version = "1", features = ["alloc", "derive"] }
-serde_core = { version = "1", features = ["alloc"] }
 syn-7b89eefb6aaa9bf3 = { package = "syn", version = "3", features = ["extra-traits", "fold", "full", "visit", "visit-mut"] }
-syn-f595c2ba2a3f28df = { package = "syn", version = "2", features = ["extra-traits", "full", "visit", "visit-mut"] }
-winnow = { version = "1", features = ["simd"] }
+syn-f595c2ba2a3f28df = { package = "syn", version = "2", features = ["extra-traits", "full", "visit"] }
 
 [target.aarch64-apple-darwin.dependencies]
 bitflags = { version = "2", default-features = false, features = ["std"] }
 block2 = { version = "0.6" }
-errno = { version = "0.3" }
+getrandom = { version = "0.4", default-features = false, features = ["sys_rng"] }
 half = { version = "2", features = ["num-traits"] }
-hyper = { version = "1", features = ["client", "http1", "server"] }
-hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "http1", "server", "service"] }
 libc = { version = "0.2", features = ["extra_traits"] }
 objc2 = { version = "0.6" }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["CFArray", "CFAttributedString", "CFBase", "CFCGTypes", "CFCalendar", "CFCharacterSet", "CFData", "CFDate", "CFDictionary", "CFError", "CFFileSecurity", "CFLocale", "CFMachPort", "CFMessagePort", "CFRunLoop", "CFSet", "CFStream", "CFString", "CFURL", "CFUUID", "CFUserNotification", "objc2", "std"] }
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["CGColor", "CGColorSpace", "CGContext", "CGDirectDisplay", "CGEventTypes", "CGFont", "CGImage", "CGPath", "objc2", "std"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["NSAppleEventDescriptor", "NSArray", "NSAttributedString", "NSBundle", "NSCoder", "NSData", "NSDate", "NSDictionary", "NSEnumerator", "NSError", "NSException", "NSFileManager", "NSFileWrapper", "NSFormatter", "NSGeometry", "NSItemProvider", "NSKeyValueObserving", "NSLocale", "NSNotification", "NSNull", "NSObjCRuntime", "NSObject", "NSOperation", "NSProcessInfo", "NSRange", "NSSet", "NSString", "NSTextCheckingResult", "NSThread", "NSURL", "NSUndoManager", "NSUserActivity", "NSUserDefaults", "NSValue", "block2", "objc2-core-foundation", "std"] }
-slab = { version = "0.4", default-features = false, features = ["std"] }
-smallvec = { version = "1", default-features = false, features = ["union"] }
-tokio-rustls = { version = "0.26", default-features = false, features = ["logging", "ring", "tls12"] }
-tokio-util = { version = "0.7", features = ["io", "rt"] }
-tower = { version = "0.5", default-features = false, features = ["make", "retry", "timeout"] }
-tracing = { version = "0.1" }
+once_cell = { version = "1" }
+smallvec = { version = "1", default-features = false, features = ["const_new", "union"] }
 
 [target.aarch64-apple-darwin.build-dependencies]
-bitflags = { version = "2", default-features = false, features = ["std"] }
-errno = { version = "0.3" }
-getrandom = { version = "0.4", default-features = false, features = ["std", "sys_rng"] }
 libc = { version = "0.2", features = ["extra_traits"] }
 
 [target.x86_64-pc-windows-msvc.dependencies]
+getrandom = { version = "0.4", default-features = false, features = ["std", "sys_rng"] }
 half = { version = "2", features = ["num-traits"] }
-hyper = { version = "1", features = ["client", "http1", "server"] }
-hyper-util = { version = "0.1", features = ["client-legacy", "client-proxy", "http1", "server", "service"] }
-slab = { version = "0.4", default-features = false, features = ["std"] }
-smallvec = { version = "1", default-features = false, features = ["union"] }
-tokio-rustls = { version = "0.26", default-features = false, features = ["logging", "ring", "tls12"] }
-tokio-util = { version = "0.7", features = ["io", "rt"] }
-tower = { version = "0.5", default-features = false, features = ["make", "retry", "timeout"] }
-tracing = { version = "0.1" }
+once_cell = { version = "1" }
+smallvec = { version = "1", default-features = false, features = ["const_new", "union"] }
 windows-sys-26f2e2773eea2a46 = { package = "windows-sys", version = "0.101", features = ["Win32_Media_Audio", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 windows-sys-d4189bed749088b6 = { package = "windows-sys", version = "0.61", features = ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Wdk_System_IO", "Win32_Networking_WinSock", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_DataExchange", "Win32_System_IO", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Pipes", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
 
 [target.x86_64-pc-windows-msvc.build-dependencies]
 getrandom = { version = "0.4", default-features = false, features = ["std", "sys_rng"] }
-windows-sys-d4189bed749088b6 = { package = "windows-sys", version = "0.61", features = ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Wdk_System_IO", "Win32_Networking_WinSock", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_DataExchange", "Win32_System_IO", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Pipes", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
 
 ### END HAKARI SECTION
 

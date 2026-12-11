@@ -18743,5 +18743,19 @@
     "status": "done",
     "title": "The gallery says again that development pauses from Dec 15 to Jan 15, on those days alone",
     "detail": "The owner's pause line (#3951) lived in the Slint app's status bar and went with it: the GPUI studio said nothing, four days before the pause. oni_engine::welcome::PAUSE and paused() come back, both days included in the machine's calendar; the gallery's status line lays the sentence as its quiet hint on the right (Card::status_hint, which keeps the editor's Select All hint), translated again in French and Spanish. oni_library::wrapped::day() gives the day, which ONI_TODAY now sets to the day (2026-12-20) as well as to a month's first (2026-12). Checks: the pause's first and last days and their twins either side; a flow that reads the hint on 2026-12-20 and none on 2027-01-16."
+  },
+  {
+    "id": 5604,
+    "type": "cleanup",
+    "status": "done",
+    "title": "The phone link leaves the workspace: oni-link, oni-localsend, oni-link-ffi, oni-link-demo and oni-keys go",
+    "detail": "Owner's call, 2026-12-11: the mobile app never left its work in progress and is to be built anew, from nothing, later. Its five crates (about 6,100 lines: the remote protocol, LocalSend v2, the UniFFI bindings, the demo host and the Scanner face's keys) served it alone, the studio reading none of them, while every workspace check built them and their HTTP, TLS and FFI dependencies. They go with scripts/swift-bindings.sh, the Windows CI's phone link job and ci-select.py's output for it, hakari's exclusion of them (the hack regenerated: 65 lines and about 1,100 lines of Cargo.lock fewer), the README's rows and CLAUDE.md's mobile milestones and host API. Their last state is this commit's parent, for whatever the new mobile app takes from it."
+  },
+  {
+    "id": 5605,
+    "type": "fix",
+    "status": "done",
+    "title": "A constant the debug build alone reads is gated with its readers, and the README lists the crates there are",
+    "detail": "waits::UNNAMED, narrowed to its crate by #5599, is read only under debug assertions: the app and release profiles warned it dead, and it is now gated as its readers are. The README's table of crates drops oni-lab, gone with the Slint app, and gains oni-libraw and oni-tldb, which it lacked."
   }
 ]

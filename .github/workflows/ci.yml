@@ -38,7 +38,6 @@ jobs:
     timeout-minutes: 15
     outputs:
       others: ${{ steps.select.outputs.others }}
-      link: ${{ steps.select.outputs.link }}
       shards: ${{ steps.select.outputs.shards }}
     steps:
       - uses: actions/checkout@v4
@@ -152,18 +151,3 @@ jobs:
           OTHERS: ${{ needs.select.outputs.others }}
           SHARD: count:${{ matrix.shard }}/${{ matrix.of }}
         run: cargo nextest run --profile ci --lib --bins --tests $OTHERS --partition "$SHARD"
-  link:
-    needs: select
-    if: ${{ needs.select.outputs.link == 'true' }}
-    runs-on: windows-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: windows-link
-          cache-on-failure: true
-      - uses: taiki-e/install-action@nextest
-      - name: Phone link checks
-        run: cargo nextest run --profile ci -p oni-link -p oni-localsend -p oni-link-ffi

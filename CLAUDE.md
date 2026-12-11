@@ -277,7 +277,7 @@ arrives by updating that copy, never from the system.
   their `state` files and probes; `scripts/studio-latency <folder>` measures a slider's step to its frame at the screen's size.
 - **One feature set for every command**: every crate depends on `oni-hack` (cargo-hakari), so `cargo run`,
   `scripts/check` and a one-crate test never rebuild a dependency for another feature set. After any dependency
-  change, run `cargo hakari generate && cargo hakari manage-deps`. The phone-link crates stay outside it.
+  change, run `cargo hakari generate && cargo hakari manage-deps`. The studio stays outside it.
 - **The app the owner runs is `--profile app`** (release's numbers, incremental, 256 units): an edit
   relinks in seconds. `--release` stays the shipped build. Debug objects are not kept (`split-debuginfo
   = "off"`), so `target/` holds what is linked and nothing older. Never wait on a build: work on the next package while
@@ -401,15 +401,11 @@ Desktop milestones, each closed by a measure or by the owner's judgement in hand
 5. Windows.
 6. Public beta on both systems.
 
-Mobile milestones (`5e1y/open-negative-initiative-mobile`, Android first): M1 the Android remote against
-the demo host, M2 import from the phone (needs milestone 3), M3 the remote on the Rust app (needs the
-Scanner face, milestone 4), M4 Bluetooth. Then the **Frontier Look Lab** (the measured SP-3000
+The mobile app is to be built anew, from nothing, later (owner's call, 2026-12-11): the phone link crates and the
+Scanner face's keys left with its work in progress (#5604). Then the **Frontier Look Lab** (the measured SP-3000
 table unbaked into parameters, the paper curve edited as a graph, each parameter showing a "neutral" and
 a "Frontier" value; research in `docs/research/frontier/`) and **frame detection on a click** (the frame
 edge in Crop, the measure window in Prepare the Roll). Later: tablets (iPad, Android), sending images to
 the phone, a physical keyboard speaking the same commands, and a way to support the project.
 
-The Swift app gets no work. The phone link crates (`oni-link`, `oni-localsend`,
-`oni-link-ffi`, `oni-link-demo`) live here; the desktop drives them through `oni_link::Host`,
-`HostEvents::next()` and `Host::publish(State)`, with relative commands (step, reset, machine, walk, undo,
-redo).
+The Swift app gets no work.

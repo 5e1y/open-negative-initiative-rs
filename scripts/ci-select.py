@@ -2,7 +2,7 @@
 """Which workspace packages a Windows CI run tests: those the diff touches and every package that builds on
 them or reads their files, so a run spends its minutes on what changed (`.github/workflows/ci.yml`).
 
-Usage: ci-select.py <base-sha or "all"> [head-sha]; prints `others=`, `link=` and `shards=` lines for $GITHUB_OUTPUT.
+Usage: ci-select.py <base-sha or "all"> [head-sha]; prints `others=` and `shards=` lines for $GITHUB_OUTPUT.
 """
 
 import json
@@ -17,8 +17,6 @@ NO_CODE = re.compile(r"^(docs/|tools/|scripts/(?!ci-select\.py$)|\.claude/|\.git
 READS = re.compile(r"\.\./(?:\.\./)*(oni-[a-z0-9-]+)/")
 # The architecture check and the catalogue walk every crate's sources.
 READS_ALL = {"oni-core", "oni-i18n"}
-# The phone link crates have their own job; the demo host is never tested.
-OWN_JOB = {"oni-link", "oni-localsend", "oni-link-ffi", "oni-link-demo"}
 # The studio is built on GPUI's Mac platform alone, so no Windows runner builds it.
 MAC_ONLY = {"oni-studio"}
 OTHER_SHARDS = 4
@@ -79,11 +77,10 @@ def main():
         grew = bool(more)
     # A crate reading another's files is tested again, its dependents only if they build on what changed.
     chosen |= {p for p, r in reads.items() if r & chosen}
-    tested = sorted(chosen - OWN_JOB - MAC_ONLY)
+    tested = sorted(chosen - MAC_ONLY)
     shards = [{"kind": "other", "shard": i, "of": OTHER_SHARDS} for i in range(1, OTHER_SHARDS + 1)] if tested else []
     print(f"{len(changed)} files changed, {len(touched)} packages touched, {len(tested)} tested: {' '.join(tested)}", file=sys.stderr)
     print("others=" + " ".join(f"-p {p}" for p in tested))
-    print("link=" + str(bool(chosen & OWN_JOB)).lower())
     print("shards=" + json.dumps(shards))
 
 
