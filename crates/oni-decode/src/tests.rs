@@ -140,3 +140,30 @@ fn a_slide_is_balanced_on_the_planckian_5500_k_and_a_negative_on_5000_k() {
     assert!(cool[2] / cool[0] > 1.05, "{cool:?}");
     assert!(!planckian_5500(neutral_xyz()));
 }
+
+/// A copy shorter than half the sensor waits for the `HALF` decode of its file under way, which serves it, rather than run
+/// LibRaw beside it.
+#[test]
+fn a_shorter_copy_waits_for_the_half_decode_under_way() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let dir = std::env::temp_dir().join(format!("oni-decode-half-flight-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("a.dng");
+    oni_fixtures::dng::mosaic_dng(&path);
+    let (None, Some(half)) = crate::keys(&path, 1.0, 40, Neutral::Swift) else { panic!("a copy of 40 is served by the half decode") };
+    let flight = crate::cache::Flight::take(&half);
+    let done = std::sync::Arc::new(AtomicBool::new(false));
+    let copy = std::thread::spawn({
+        let (path, done) = (path.clone(), done.clone());
+        move || {
+            let (_, factor) = crate::decode_for(&path, 1.0, 40).expect("LibRaw");
+            done.store(true, Ordering::Release);
+            factor
+        }
+    });
+    std::thread::sleep(std::time::Duration::from_millis(400));
+    assert!(!done.load(Ordering::Acquire), "twin: the copy ran LibRaw beside the half decode under way");
+    drop(flight);
+    assert_eq!(copy.join().unwrap(), 2, "the copy is read at half size once the half decode landed");
+    let _ = std::fs::remove_dir_all(&dir);
+}

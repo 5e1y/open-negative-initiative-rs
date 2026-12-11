@@ -44,6 +44,8 @@ impl Studio {
         std::thread::Builder::new()
             .name("opening".into())
             .spawn(move || {
+                // The canvas's decode of the photo, run once: the reading waits for it, or makes it for the canvas.
+                oni_engine::render::keep(std::path::Path::new(&path), &oni_engine::render::Reading::of(&s));
                 let _ = tx.send(a.read(&Reader, &path, &s).map(|_| (path, s)));
             })
             .expect("opening thread");

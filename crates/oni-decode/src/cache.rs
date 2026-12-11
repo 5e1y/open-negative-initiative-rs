@@ -30,13 +30,19 @@ pub(crate) struct Flight(String);
 
 impl Flight {
     pub(crate) fn take(key: &str) -> Flight {
+        let mut flying = Flight::landed(key);
+        flying.push(key.to_string());
+        Flight(key.to_string())
+    }
+
+    /// Returns once no thread runs `key`'s decode, taking nothing.
+    pub(crate) fn landed(key: &str) -> std::sync::MutexGuard<'static, Vec<String>> {
         let (lock, turn) = &FLYING;
         let mut flying = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         while flying.iter().any(|k| k == key) {
             flying = turn.wait(flying).unwrap_or_else(std::sync::PoisonError::into_inner);
         }
-        flying.push(key.to_string());
-        Flight(key.to_string())
+        flying
     }
 }
 

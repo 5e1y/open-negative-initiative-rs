@@ -18659,5 +18659,12 @@
     "status": "done",
     "title": "Studio split by screen: the editor's state and the gallery's apart from what both share",
     "detail": "Studio held 80 fields side by side. The editor's own state (tab, panel blocks, loupe, levels and plots, the canvas tools, the viewport and what the hand holds) is now crate::editor::Editor at studio.editor, the gallery's (drawer, columns, medals, gear, filter, trash, the roll's sides) crate::gallery::Gallery at studio.gallery, each built by its own new; Studio keeps what both screens share (the store, the folder's photos and selection, the renderer, the sheets and app chrome). The accesses were moved from the compiler's own reports, so every one is the field it was; editors became plots. Behaviour unchanged: the 156 flows pass."
+  },
+  {
+    "id": 5592,
+    "type": "fix",
+    "status": "done",
+    "title": "An opening no longer waits on tiles nor decodes its RAW twice",
+    "detail": "Measured on four NEFs of roll #8 in the studio: the canvas's decode of the photo opened waited 350 ms for its place, both taken by the tiles' thread, never marked as background work as the decode gate expects of thumbnails, and by the opening's automatic reading, which ran LibRaw on the same file at the preview's side beside the canvas's half-size decode. The tiles' thread now yields to the hand (decode_gate::in_background), the opening's reading goes through the half-size decode the canvas keeps (render::keep, under its flight) so one LibRaw run serves both, and in oni-decode a copy at a preview's side waits for a half-size decode of its file under way and reads it back (cache::Flight::landed), still keeping nothing of its own. The hand's wait fell to 8 ms. Unit test oni-decode a_shorter_copy_waits_for_the_half_decode_under_way, failing without the wait."
   }
 ]

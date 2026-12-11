@@ -146,8 +146,12 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     // A whole or a `HALF` decode is kept on disk, and one kept is read back in place of LibRaw's.
     let (key, half) = keys(path, exposure_gain, side, neutral);
     called_off()?;
-    // The same decode running on another thread, a photo's ahead of its opening, is waited for and read back.
+    // The same decode running on another thread, a photo's ahead of its opening, is waited for and read back; a shorter
+    // copy, which keeps nothing, waits for the `HALF` one under way that serves it.
     let _flight = key.as_deref().map(cache::Flight::take);
+    if let Some(half) = half.as_deref() {
+        drop(cache::Flight::landed(half));
+    }
     let kept = key.as_deref().and_then(cache::read).or_else(|| half.as_deref().and_then(cache::read).filter(|k| k.factor == 2 && k.width.max(k.height) >= side));
     if let Some(k) = kept {
         let pixels = linear::converted(&k.raw, k.width, (0, 0, k.width, k.height), k.flip, &laid(k.matrix));

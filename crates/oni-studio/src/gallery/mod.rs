@@ -71,6 +71,8 @@ impl Drawer {
         let drawer = Drawer::default();
         let queue = drawer.queue.clone();
         let run = move || {
+            // A tile's decode yields to any the hand waits on.
+            oni_engine::decode_gate::in_background();
             let editor = loop {
                 if let Some(e) = engine.get() {
                     break e.clone();
