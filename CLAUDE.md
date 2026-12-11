@@ -5,8 +5,9 @@ macOS and Windows. The Swift app (`5e1y/open-negative-initiative`) is dead (owne
 rule, constant, flow or behaviour is kept because Swift had it, and no check compares with it. The
 conversion is ONI's own; flows, UX and UI answer to the benches (`docs/ux-bench.md`, `docs/ui-bench.md`).
 The Slint app (`oni-app`, `oni-ui`, removed 2026-12-10, last at `da9b9d90`, shipped as 2.0.5) is the bar the GPUI studio's
-port must reach (owner's call, 2026-12-11): the studio, ONI's one app, is that app translated to GPUI, and every feature,
-look, animation, interaction and flow it had that the studio lost comes back; it departs from Slint only where the owner
+port must reach (owner's call, 2026-12-11), in UX and UI alone: the studio, ONI's one app, is that app translated to GPUI
+on its own improved architecture and back end, and every feature, look, animation, interaction and flow it had that the
+studio lost comes back, within a margin (a rounding or a spacing need not match to the point); it departs from Slint only where the owner
 says so or a bench shows a better way. Once the owner judges the port finished, Slint is deprecated again and binds nothing. The 2.0.5 build (`~/Documents/ONI-builds/2.0.5`) still runs its benches
 (`ONI_BENCH=screens`, `captures` with `ONI_SCRIPT`) for reference captures, with `ONI_SUPPORT`, `ONI_CACHES` and `HOME` isolated. What must not move is the rendered image, within a small margin.
 Everything may change, the sidecar format included, as long as an update migrates what a person already

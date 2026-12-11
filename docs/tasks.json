@@ -18798,6 +18798,6 @@
     "type": "docs",
     "status": "done",
     "title": "CLAUDE.md: the Slint app (2.0.5, da9b9d90) is the bar the studio's port must reach",
-    "detail": "Owner's call of 2026-12-11, evening, after testing the studio: it is to be the Slint app translated to GPUI, and every feature, look, animation, interaction and flow lost in the transition comes back; it departs from Slint only on his word or a bench. Replaces the same day's 'Slint is no reference'. The 2.0.5 build's benches still give reference captures. The port was not finished: this finishes it. Once the owner judges it finished, Slint is deprecated again and binds nothing (his words, same evening)."
+    "detail": "Owner's call of 2026-12-11, evening, after testing the studio: it is to be the Slint app translated to GPUI, and every feature, look, animation, interaction and flow lost in the transition comes back; it departs from Slint only on his word or a bench. Replaces the same day's 'Slint is no reference'. The 2.0.5 build's benches still give reference captures. The port was not finished: this finishes it. Once the owner judges it finished, Slint is deprecated again and binds nothing (his words, same evening). Scope: UX and UI alone, on the studio's own improved architecture and back end (no Slint-era internals come back), within a margin: roundings and spacings need not match to the point."
   }
 ]
