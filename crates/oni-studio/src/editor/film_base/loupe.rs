@@ -23,7 +23,7 @@ impl Studio {
     /// The loupe over the canvas while the pick is armed and the pointer is over the photo.
     pub fn loupe(&self, cx: &Context<Self>) -> Option<AnyElement> {
         (self.armed() == Some(crate::editor::tools::Armed::FilmBase)).then_some(())?;
-        let at = self.pointer?;
+        let at = self.editor.pointer?;
         let (buffer, (x, y, w, h)) = self.canvas.read(cx).shown.as_ref().map(|l| (l.buffer.clone(), l.placed))?;
         let (_, _, backing) = self.frame(cx)?;
         let origin = geom::get("canvas")?.origin;

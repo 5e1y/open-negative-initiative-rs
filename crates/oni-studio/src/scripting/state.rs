@@ -15,11 +15,11 @@ impl Studio {
             "written" => !self.store.deferring(),
             "prepared" => self.unprepared.is_empty() && self.prepare.progress.is_none() && self.prepare.placing.is_none(),
             "shown" => self.canvas.read(cx).shown.is_some(),
-            "dust" => !self.finder.busy(),
+            "dust" => !self.editor.finder.busy(),
             "kit" => !self.kit.sending && !self.kit.searching,
             "exported" => self.exporting.is_none(),
             "editing" => self.editing,
-            "renaming" => self.sides.nav.as_ref().is_some_and(|n| n.renaming.is_some()),
+            "renaming" => self.gallery.sides.nav.as_ref().is_some_and(|n| n.renaming.is_some()),
             _ => true,
         }
     }
@@ -29,18 +29,18 @@ impl Studio {
         let roll = self.roll_shown().map(|(film, _)| json!({ "name": film.name, "body": film.camera_body, "lens": film.lens, "year": film.shot_date.map(|d| oni_library::info::ymd(d).0) }));
         let name = |p: &str| Path::new(p).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let values: Map<String, Value> = oni_params::all().iter().filter_map(|p| p.slider().map(|s| (p.id.to_string(), json!(s.knob.get(self.settings()))))).collect();
-        let medals: Map<String, Value> = self.medals.iter().map(|(p, m)| (name(p), json!(format!("{m:?}")))).collect();
+        let medals: Map<String, Value> = self.gallery.medals.iter().map(|(p, m)| (name(p), json!(format!("{m:?}")))).collect();
         let canvas = self.canvas.read(cx);
         let pieces = |kind| self.kit.kept.of(kind).map(|p| p.name.clone()).collect::<Vec<_>>();
-        let shown = self.details.shown.as_ref().map(|(_, size, m)| json!({ "size": size, "ratio": m }));
-        let loupe = json!({ "ratio": self.details.ratio, "shown": shown });
+        let shown = self.editor.details.shown.as_ref().map(|(_, size, m)| json!({ "size": size, "ratio": m }));
+        let loupe = json!({ "ratio": self.editor.details.ratio, "shown": shown });
         let mut state = json!({
             "editing": self.editing,
             "photos": self.paths.iter().map(|p| name(p)).collect::<Vec<_>>(),
             "index": self.index,
             "photo": self.paths.get(self.index).map(|p| name(p)),
             "selected": self.selected,
-            "tab": format!("{:?}", self.tab),
+            "tab": format!("{:?}", self.editor.tab),
             "notice": self.notice.as_deref().map(oni_i18n::spoken),
             "sheets": { "settings": self.settings_open, "export": self.export_sheet.open, "kit": self.kit.picking, "report": self.report_open() },
             "report_message": self.report_message(cx),
@@ -57,22 +57,22 @@ impl Studio {
             "armed": self.armed().map(|a| a.id()),
             "unprepared": self.unprepared,
             "medals": medals,
-            "filter": self.filter.medal.map(|m| format!("{m:?}")),
+            "filter": self.gallery.filter.medal.map(|m| format!("{m:?}")),
             "failure": self.converting.failure.as_ref().map(|f| f.path.clone()),
             "project": self.projects.showing.is_some(),
             "popup": self.popup.as_ref().map(crate::app::popup::Popup::labels),
             "projects": self.projects.file.projects.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
             "window_step": self.prepare.placing.is_some(),
             "preparing": self.prepare.progress,
-            "split": self.split,
-            "history_shown": self.history_shown,
+            "split": self.editor.split,
+            "history_shown": self.editor.history_shown,
             "presets": self.shelf.held.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
             "together": self.together(),
-            "trash_open": self.trash_open,
-            "trashed": self.trashed.iter().map(|p| name(p)).collect::<Vec<_>>(),
+            "trash_open": self.gallery.trash_open,
+            "trashed": self.gallery.trashed.iter().map(|p| name(p)).collect::<Vec<_>>(),
             "shown_photos": self.shown().iter().map(|&i| name(&self.paths[i])).collect::<Vec<_>>(),
             "roll": roll,
-            "columns": self.columns,
+            "columns": self.gallery.columns,
             "dust_found": self.dust_found(),
             "kit": {
                 "linked": self.kit.linked(),
@@ -98,17 +98,17 @@ impl Studio {
         state["geometry"] = json!(self.settings().geometry);
         state["corrections"] = json!(self.settings().corrections.len());
         let s = self.settings();
-        state["editors"] = json!({ "curves": s.manual_curves, "saturation": s.saturation.points, "mixer": s.spectrogram, "band": self.editors.band });
+        state["editors"] = json!({ "curves": s.manual_curves, "saturation": s.saturation.points, "mixer": s.spectrogram, "band": self.editor.plots.band });
         state["masks"] = json!(oni_engine::flat_fields::entries(&self.support).iter().map(|e| (e.id.clone(), json!(e.name))).collect::<Map<String, Value>>());
-        state["project_info"] = json!(self.sides.project.as_ref().map(|p| p.state(cx)));
+        state["project_info"] = json!(self.gallery.sides.project.as_ref().map(|p| p.state(cx)));
         (state["bands"], state["roll_waits"], state["tree"]) = (self.bands_state(), json!(self.roll_waits()), self.tree_state());
         state["hint"] = json!(self.landed_hint());
         state["read_only"] = json!(self.editing && self.store.path().is_some() && !self.store.writable());
         state["migration"] = self.migration_state();
         state["unsaved"] = self.unsaved_state();
-        state["filter_face"] = json!(crate::gallery::filter::face(&self.filter));
-        state["copying"] = json!({ "asked": self.copying.rows, "at_once": self.copying.at_once, "board": self.store.board.settings.is_some() });
-        state["fitted"] = json!(self.viewport.scale.is_none());
+        state["filter_face"] = json!(crate::gallery::filter::face(&self.gallery.filter));
+        state["copying"] = json!({ "asked": self.editor.copying.rows, "at_once": self.editor.copying.at_once, "board": self.store.board.settings.is_some() });
+        state["fitted"] = json!(self.editor.viewport.scale.is_none());
         state["close_asked"] = json!(self.close_asked);
         state["invite"] = json!(self.invite_shown());
         let standing = &self.canvas.read(cx).standing;
@@ -126,7 +126,7 @@ impl Studio {
         state["readings"] = json!(oni_engine::measuring::READINGS.load(std::sync::atomic::Ordering::SeqCst));
         state["failure_says"] = json!(self.converting.failure.as_ref().map(|f| (f.title.clone(), f.detail.clone())));
         state["spans"] = json!(self.together_spans());
-        state["stocks"] = json!({"chosen": self.prepare.stock, "open": self.listing, "first": self.stock_search.as_ref().and_then(|s| s.first.get())});
+        state["stocks"] = json!({"chosen": self.prepare.stock, "open": self.listing, "first": self.editor.stock_search.as_ref().and_then(|s| s.first.get())});
         state["panel"] = json!(oni_params::all().iter().filter(|p| (p.shown)(self.settings(), self.prefs)).map(|p| p.id).collect::<Vec<_>>());
         state["folder"] = json!(self.paths.get(self.index).map(|p| oni_library::paths::parent(p)));
         (state["manual"], state["wrapped"]) = (json!(crate::help::card::asked()), self.wrapped_state());

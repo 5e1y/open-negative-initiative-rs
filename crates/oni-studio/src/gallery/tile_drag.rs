@@ -29,7 +29,7 @@ impl Studio {
     /// A plain press on a tile of a wider selection keeps it, for a drag to carry; whether it did.
     pub fn press_kept(&mut self, i: usize, clicks: usize, plain: bool) -> bool {
         let kept = plain && clicks == 1 && self.selected.len() > 1 && self.selected.contains(&i);
-        self.kept_press = kept.then_some(i);
+        self.gallery.kept_press = kept.then_some(i);
         if kept {
             self.index = i;
         }
@@ -38,7 +38,7 @@ impl Studio {
 
     /// A release on the tile pressed with no drag between: the selection narrows to it.
     pub fn released(&mut self, i: usize, cx: &mut Context<Self>) {
-        if self.kept_press.take() == Some(i) {
+        if self.gallery.kept_press.take() == Some(i) {
             self.selected = [i].into();
             cx.notify();
         }
@@ -46,7 +46,7 @@ impl Studio {
 
     /// The selection dropped on project `at`, as Add to Project lays it; a tile dragged out of the selection carries itself.
     pub fn dropped_on_project(&mut self, at: usize, dragged: &Dragged, window: &mut Window, cx: &mut Context<Self>) {
-        self.kept_press = None;
+        self.gallery.kept_press = None;
         if !self.selected.contains(&dragged.0) {
             self.selected = [dragged.0].into();
         }

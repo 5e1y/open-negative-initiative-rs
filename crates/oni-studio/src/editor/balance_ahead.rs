@@ -27,7 +27,7 @@ impl Studio {
 
     /// A gesture at rest reads ahead again, unless on a tab read once it is left.
     pub fn balance_at_rest(&self) {
-        if !read_on_leaving(self.tab) {
+        if !read_on_leaving(self.editor.tab) {
             self.balance_ahead();
         }
     }

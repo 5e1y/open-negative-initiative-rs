@@ -2,13 +2,11 @@
 
 use crate::editor::canvas::{CanvasView, Job, Renderer};
 use crate::editor::reader::{self, Reader};
-use gpui::{Context, Entity, FocusHandle, KeyDownEvent, Pixels, Point, Window};
-use oni_engine::viewport::Viewport;
+use gpui::{Context, Entity, FocusHandle, KeyDownEvent, Window};
 use oni_core::{Command, EditorStore};
 use oni_params::{Automation, Opening, Prefs, Tab};
 use oni_settings::PipelineSettings;
 use std::cell::Cell;
-use std::collections::HashSet;
 use std::rc::Rc;
 
 pub struct Studio {
@@ -19,52 +17,19 @@ pub struct Studio {
     pub canvas: Entity<CanvasView>,
     pub size: Rc<Cell<((u32, u32), f32)>>,
     pub focus: FocusHandle,
-    pub tab: Tab,
-    /// Compare's split, a fraction of the canvas's width, none while Compare is off.
-    pub split: Option<f32>,
-    /// The history column shown, and the states its keys chose, two of them compared.
-    pub history_shown: bool,
-    /// The slider whose value is typed over, and its field.
-    pub typing: Option<(&'static str, gpui::Entity<crate::ds::text_field::Field>)>,
-    /// The channel More Colour Settings shows, 0 for red.
-    pub channel_tab: usize,
-    /// The tab a canvas tool opened from, with the open photo and its settings then, whose part the tool moves Cancel
-    /// puts back.
-    pub tool_entry: Option<(Tab, usize, oni_settings::PipelineSettings)>,
-    pub chosen: Vec<crate::editor::history::Choice>,
-    pub folded: HashSet<&'static str>,
     /// Each photo's settings as the journal last read them, so a rest notes the rows it moved.
     pub year_last: std::collections::HashMap<String, PipelineSettings>,
-    /// The slider a hand holds, and where it took its knob.
-    pub drag: Option<&'static str>,
-    pub grip: crate::editor::panel::sliding::Grip,
-    /// Where the hand took Straighten's dial and the angle it held then.
-    pub dial: Option<(gpui::Pixels, f32)>,
-    /// The Details tab's loupe: its ratio and the picture last landed.
-    pub details: crate::editor::panel::details_band::DetailsBand,
-    /// The Per-Channel Levels block's channel, handle held and plot.
-    pub levels: crate::editor::panel::levels::LevelsState,
-    pub editors: crate::editor::panel::plots::EditorsState,
-    pub copying: crate::editor::copy_sheet::Copying,
     /// The choice whose list is open.
     pub listing: Option<&'static str>,
-    pub stock_search: Option<crate::editor::panel::stock_search::StockSearch>,
-    /// The automation reading the photo, its key shown busy.
-    pub reading: Option<&'static str>,
     pub notice: Option<String>,
     /// The photos waiting on a Prepare, by index, and the roll's Prepare.
     pub unprepared: std::collections::BTreeSet<usize>,
     pub prepare: crate::prepare::Prepare,
     pub roll: Option<crate::editor::panel::prepared_roll::Scope>,
-    /// The photos of the folder in the ONI Trash, and whether the gallery shows them alone.
-    pub trashed: std::collections::BTreeSet<String>,
-    pub trash_open: bool,
     pub settings_open: bool,
     /// The page Settings shows, kept while the app runs so the sheet opens where it was left.
     pub settings_page: usize,
     pub panel_hidden: bool,
-    /// The Kit asked by a press on the gallery's ground, in the roll's column until a photo is picked.
-    pub kit_asked: bool,
     /// The editor's library column folded away by the canvas's toggle.
     pub library_hidden: bool,
     /// The editor's film strip one photo a row, else two.
@@ -72,31 +37,14 @@ pub struct Studio {
     pub menus_laid: Option<crate::app::menus::Titles>,
     /// The choices Settings holds that a parameter's showing reads.
     pub prefs: Prefs,
-    /// The part of the photo the canvas shows.
-    pub viewport: Viewport,
-    /// What the hand holds on the canvas, from its press to its release.
-    pub hold: Option<crate::editor::navigate::Hold>,
-    pub histogram: Entity<crate::editor::histogram::HistogramView>,
     /// Whether the editor shows, else the gallery.
     pub editing: bool,
     pub tiles: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
-    /// Edit Together's thread and the frames it drew.
-    pub sheet: crate::editor::tools::sheet::Sheet,
-    pub sides: crate::library::navigator::Sides,
-    pub drawer: crate::gallery::Drawer,
-    /// The gallery's columns, a rung of `oni_engine::gallery::COLUMN_STEPS`.
-    pub columns: usize,
-    pub film_base: crate::editor::film_base::FilmBase,
-    pub crop: crate::editor::tools::crop::Crop,
     /// Counts the changes, so a write waits `WRITE_DELAY` past the last.
     pub changes: u64,
-    /// Where the pointer last was over the canvas, for the brush drawn under it.
-    pub pointer: Option<Point<Pixels>>,
     /// The gallery's selection, the photo at `index` always in it.
     pub selected: std::collections::BTreeSet<usize>,
     pub popup: Option<crate::app::popup::Popup>,
-    /// The tile a plain press left in a wider selection, narrowed to it on a release with no drag.
-    pub kept_press: Option<usize>,
     /// The gesture moving or renaming files off the interface thread, which every other gesture on the disk waits for.
     pub disk_busy: Option<String>,
     /// The support folder, where the export settings and the ledger of earlier exports live.
@@ -105,16 +53,10 @@ pub struct Studio {
     pub exporting: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     /// The photos the export under way has written, and how many it writes.
     pub exported: (usize, usize),
-    /// Each photo's medal, as the tiles wear it, and the medal the gallery keeps, none for every photo.
-    pub medals: std::collections::HashMap<String, oni_settings::Medal>,
-    pub filter: oni_engine::library::Filter,
-    /// Each photo's gear as the library reads it, which the filter's bodies and lenses come from.
-    pub gear: std::collections::HashMap<String, oni_library::Entry>,
     pub export_sheet: crate::export::sheet::Sheet,
     pub wrapped: crate::wrapped::Wrapped,
     pub welcome: Option<crate::welcome::Welcome>,
     pub shelf: crate::presets::shelf::Shelf,
-    pub finder: crate::editor::tools::dedust::auto::Finder,
     pub apart: std::sync::Arc<std::sync::OnceLock<oni_engine::render::Shared>>,
     pub updates: crate::app::updating::Updates,
     pub report: crate::app::reporting::Report,
@@ -126,6 +68,10 @@ pub struct Studio {
     pub close_asked: Option<String>,
     pub converting: crate::library::converting::Converting,
     pub kit: crate::kit::Kit,
+    /// The editor's own state: its tab, panel, canvas tools and what the hand holds on them.
+    pub editor: crate::editor::Editor,
+    /// The gallery's own state: its tiles' drawer, medals, filter and trash.
+    pub gallery: crate::gallery::Gallery,
 }
 
 impl Studio {
@@ -153,11 +99,12 @@ impl Studio {
         }
         // Crop shows the photo whole under the frame it moves.
         let mut settings = self.previewed();
-        if self.tab == Tab::Crop {
+        if self.editor.tab == Tab::Crop {
             settings.geometry = settings.geometry.without_crop();
         }
         let reference = self.compared(&settings);
-        self.renderer.offer(Job { path: self.path().to_string(), settings, size: self.size.get().0, viewport: self.viewport, reference, levels: self.levels_wanted(), loupe: self.loupe_wanted() });
+        let (path, size, viewport) = (self.path().to_string(), self.size.get().0, self.editor.viewport);
+        self.renderer.offer(Job { path, settings, size, viewport, reference, levels: self.levels_wanted(), loupe: self.loupe_wanted() });
     }
 
     pub fn command(&mut self, c: Command, cx: &mut Context<Self>) {
@@ -184,7 +131,7 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(oni_settings::sidecar::WRITE_DELAY).await;
             let _ = this.update(cx, |this, cx| {
-                if this.changes == due && this.drag.is_none() {
+                if this.changes == due && this.editor.drag.is_none() {
                     this.flush(cx);
                     this.balance_at_rest();
                 }
@@ -213,13 +160,13 @@ impl Studio {
             return cx.notify();
         }
         self.index = next;
-        self.reading = None;
+        self.editor.reading = None;
         if self.unprepared.contains(&next) {
             // A photo whose roll waits on a Prepare opens nothing: the gallery comes back on it, its column on the film
             // saying what to do, so no notice says it twice.
             return self.back(cx);
         }
-        self.viewport.next_photo(oni_engine::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
+        self.editor.viewport.next_photo(oni_engine::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
         self.open(cx);
     }
 
@@ -227,8 +174,8 @@ impl Studio {
     /// waiting on a reading read off the interface thread and laid as they land.
     pub fn open(&mut self, cx: &mut Context<Self>) {
         self.leave_together(cx);
-        self.film_base.folded = None;
-        self.chosen.clear();
+        self.editor.film_base.folded = None;
+        self.editor.chosen.clear();
         self.lay_split(None, cx);
         let path = self.path().to_string();
         let mut waiting = Vec::new();
@@ -259,7 +206,7 @@ impl Studio {
 
     /// An automation pressed: the photo read off the interface thread, what it found laid unless another photo opened since.
     pub fn automate(&mut self, a: &'static dyn Automation, cx: &mut Context<Self>) {
-        if self.reading.is_some() || !a.serves(self.settings()) {
+        if self.editor.reading.is_some() || !a.serves(self.settings()) {
             return;
         }
         if a.id().starts_with("balance.") {
@@ -270,7 +217,7 @@ impl Studio {
             let next = a.lay(&found, self.settings());
             return self.command(Command::Write(Box::new(next)), cx);
         }
-        self.reading = Some(a.id());
+        self.editor.reading = Some(a.id());
         cx.notify();
         let (path, s) = (self.path().to_string(), self.settings().clone());
         let (tx, rx) = futures::channel::oneshot::channel();
@@ -284,7 +231,7 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             let found = rx.await.ok().flatten();
             let _ = this.update(cx, |this, cx| {
-                this.reading = None;
+                this.editor.reading = None;
                 match found {
                     Some(f) if this.path() == path => {
                         let next = a.lay(&f, this.settings());
@@ -322,9 +269,9 @@ impl Studio {
                 }
             }
             // Space fits the photo to the window, once while held; De-dust keeps it for its brush.
-            ("space", false, false, true) if !e.is_held && self.tab != Tab::Dedust => self.zoom_fit(cx),
+            ("space", false, false, true) if !e.is_held && self.editor.tab != Tab::Dedust => self.zoom_fit(cx),
             ("escape", false, _, true) => {
-                if self.split.is_some() {
+                if self.editor.split.is_some() {
                     self.toggle_compare(cx);
                 } else if !self.cancel_frame(cx) && !self.disarm(cx) {
                     self.back(cx);
@@ -332,7 +279,7 @@ impl Studio {
             }
             ("enter", false, _, false) => self.edit(cx),
             // Return is a tool's Done, as Escape is its Cancel.
-            ("enter", false, _, true) if self.tab.is_tool() => self.leave_tool(false, cx),
+            ("enter", false, _, true) if self.editor.tab.is_tool() => self.leave_tool(false, cx),
             (n, false, false, _) if crate::gallery::medals::of_key(n).is_some() => self.lay_medal(crate::gallery::medals::of_key(n).unwrap_or_default(), cx),
             ("]", false, _, true) => self.resize_brush(crate::editor::disc::BRUSH_STEP, cx),
             ("[", false, _, true) => self.resize_brush(-crate::editor::disc::BRUSH_STEP, cx),
@@ -349,13 +296,13 @@ impl Studio {
     pub fn tab_to(&mut self, tab: Tab, cx: &mut Context<Self>) {
         // A tool works on one frame: frames together open none, their crops and specks each their own.
         if tab.is_tool() && self.together() { return }
-        if tab.is_tool() && !self.tab.is_tool() {
-            self.tool_entry = self.editing.then(|| (self.tab, self.index, self.settings().clone()));
+        if tab.is_tool() && !self.editor.tab.is_tool() {
+            self.editor.tool_entry = self.editing.then(|| (self.editor.tab, self.index, self.settings().clone()));
         }
-        if crate::editor::balance_ahead::read_on_leaving(self.tab) && tab != self.tab {
+        if crate::editor::balance_ahead::read_on_leaving(self.editor.tab) && tab != self.editor.tab {
             self.balance_ahead();
         }
-        self.tab = tab;
+        self.editor.tab = tab;
         self.listing = None;
         self.arm_for_tab();
         self.offer();
@@ -363,12 +310,12 @@ impl Studio {
     }
 
     pub fn block_folded(&self, block: &str) -> bool {
-        self.folded.contains(block)
+        self.editor.folded.contains(block)
     }
 
     /// A block's title pressed: it folds or opens, kept under the app's own key for every launch.
     pub fn fold(&mut self, block: &'static str, cx: &mut Context<Self>) {
-        let folded = !self.folded.remove(block) && self.folded.insert(block);
+        let folded = !self.editor.folded.remove(block) && self.editor.folded.insert(block);
         if !folded && self.levels_wanted() {
             self.offer();
         }

@@ -99,7 +99,7 @@ impl Studio {
         let read = unprepared(&self.paths);
         if read != self.unprepared {
             let folder = self.shown_folder();
-            if let Some(nav) = self.sides.nav.as_mut() {
+            if let Some(nav) = self.gallery.sides.nav.as_mut() {
                 nav.model.list(&folder, true);
             }
         }
@@ -327,7 +327,7 @@ impl Studio {
         self.notice = self.store.failure.take().map(|f| crate::editor::reader::said(&f));
         self.unprepared_read();
         self.prepare.asked = false;
-        self.paths.iter().for_each(|p| self.drawer.ask_first(p));
+        self.paths.iter().for_each(|p| self.gallery.drawer.ask_first(p));
         let whole = oni_engine::preferences::Preferences::load(&self.support).whole_roll_after_prepare();
         let prepared: BTreeSet<usize> = (0..self.paths.len()).filter(|i| !self.unprepared.contains(i)).collect();
         if !whole || !prepared.contains(&self.index) {

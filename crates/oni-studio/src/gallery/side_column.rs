@@ -41,26 +41,26 @@ impl Studio {
     /// The fields made for the project shown, or laid anew on what it holds; its films counted once its members move.
     pub fn lay_project_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(project) = self.projects.showing.and_then(|id| self.projects.file.projects.iter().find(|p| p.id == id)).cloned() else {
-            self.sides.project = None;
+            self.gallery.sides.project = None;
             return;
         };
         let id = project.id;
-        if self.sides.project.as_ref().is_none_or(|p| p.id != id) {
+        if self.gallery.sides.project.as_ref().is_none_or(|p| p.id != id) {
             let name = cx.new(|cx| Field::new(&project.name, SharedString::from(tr("Project name")), window, cx));
             name.update(cx, |f, _| f.look = Look::Title);
             cx.subscribe(&name, move |this, _f, Committed(text), cx| this.renamed(id, text.trim().to_string(), cx)).detach();
             let description = cx.new(|cx| Field::lines(&project.description, SharedString::from(tr("Description")), 4, window, cx));
             cx.subscribe(&description, move |this, _f, Committed(text), cx| this.described(id, text, cx)).detach();
-            self.sides.project = Some(ProjectInfo { id, name, description, stocks: None });
+            self.gallery.sides.project = Some(ProjectInfo { id, name, description, stocks: None });
         }
         let members = project.members.len();
-        if self.sides.project.as_ref().is_some_and(|p| p.stocks.as_ref().is_none_or(|(n, _)| *n != members)) {
+        if self.gallery.sides.project.as_ref().is_some_and(|p| p.stocks.as_ref().is_none_or(|(n, _)| *n != members)) {
             let entries = self.project_entries(id);
             let markers = oni_library::folders::rolls(&entries.iter().map(|e| e.path.clone()).collect::<Vec<_>>());
             let stocks = oni_library::info::stocks(&entries, &markers);
-            self.sides.project.as_mut().into_iter().for_each(|p| p.stocks = Some((members, stocks.clone())));
+            self.gallery.sides.project.as_mut().into_iter().for_each(|p| p.stocks = Some((members, stocks.clone())));
         }
-        let Some(info) = self.sides.project.as_ref() else { return };
+        let Some(info) = self.gallery.sides.project.as_ref() else { return };
         info.name.update(cx, |f, cx| f.hold(&project.name, window, cx));
         info.description.update(cx, |f, cx| f.hold(&project.description, window, cx));
     }
@@ -75,7 +75,7 @@ impl Studio {
 
     /// The project's column: its name, its first photos stacked, its films counted and its description.
     pub fn project_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let info = self.sides.project.as_ref()?;
+        let info = self.gallery.sides.project.as_ref()?;
         let title = div().px(px(theme::SPACE_MD - theme::SPACE_XS)).py(px(theme::SPACE_SM + theme::SPACE_XS)).child(info.name.clone());
         // The first photo lies on top, the others behind it, each a step down and to the right.
         let cards: Vec<_> = self.shown().into_iter().take(STACKED).filter_map(|i| self.tiles.get(&self.paths[i]).cloned()).enumerate().collect();
@@ -104,7 +104,7 @@ impl Studio {
 
     /// The trash's column: its name, how many photos it holds, what it is, and Restore on the photos picked.
     pub fn trash_column(&self, cx: &Context<Self>) -> AnyElement {
-        let picked = self.targets().iter().filter(|p| self.trashed.contains(*p)).count();
+        let picked = self.targets().iter().filter(|p| self.gallery.trashed.contains(*p)).count();
         let key = (picked > 0).then(|| {
             let key = ds::mini("trash-restore", None, Some(trn("Restore Photo", "Restore {n} Photos", picked as u64).into()), true);
             key.h(px(32.0)).px(px(theme::SPACE_MD)).on_click(cx.listener(|this, _e, _w, cx| this.restore(cx)))
@@ -114,7 +114,7 @@ impl Studio {
             key.h(px(32.0)).px(px(theme::SPACE_MD)).on_click(cx.listener(|this, _e, window, cx| this.ask_restore_all(window, cx)))
         });
         let column = div().id("trash-info").w(px(theme::PANEL_WIDTH)).flex_none().h_full().p(px(theme::SPACE_MD)).flex().flex_col().gap(px(theme::SPACE_SM));
-        let column = column.bg(c(theme::PANEL)).child(ds::title(tr("ONI Trash"))).child(trn("{n} photo", "{n} photos", self.trashed.len() as u64));
+        let column = column.bg(c(theme::PANEL)).child(ds::title(tr("ONI Trash"))).child(trn("{n} photo", "{n} photos", self.gallery.trashed.len() as u64));
         let note = ds::caption(tr("A photo deleted in ONI waits here, its file untouched, until it is restored."));
         column.child(note).child(div().flex().gap(px(theme::SPACE_SM)).children(key).children(all)).into_any_element()
     }

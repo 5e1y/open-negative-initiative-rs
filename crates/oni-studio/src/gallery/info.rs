@@ -76,14 +76,14 @@ impl Studio {
 
     /// The folder's photos the gallery shows, those in the ONI Trash left out.
     fn members(&self, folder: &str) -> Vec<String> {
-        self.paths.iter().filter(|p| folders::parent(p) == folder && !self.trashed.contains(*p)).cloned().collect()
+        self.paths.iter().filter(|p| folders::parent(p) == folder && !self.gallery.trashed.contains(*p)).cloned().collect()
     }
 
     /// The roll the column shows: the folder's marker, else the film its photos all name, else
     /// one named after the folder; true where a marker holds it or will.
     pub fn roll_shown(&mut self) -> Option<(Film, bool)> {
         let written = self.store.marked.take();
-        let info = self.sides.info.as_mut()?;
+        let info = self.gallery.sides.info.as_mut()?;
         let folder = info.folder.clone();
         if let Some((_, film)) = written.filter(|(at, _)| *at == folder) {
             info.marker = Some(film);
@@ -92,30 +92,30 @@ impl Studio {
             return Some((film, true));
         }
         let members = self.members(&folder);
-        let info = self.sides.info.as_mut()?;
+        let info = self.gallery.sides.info.as_mut()?;
         let named = info.named.get_or_insert_with(|| named(&members)).clone();
         Some(named.map_or_else(|| (Film::new(&folders::name(&folder)), true), |film| (film, false)))
     }
 
     /// The roll `roll_shown` last read: `lay_info` reads the marker and the photos' film before any frame draws it.
     pub(crate) fn info_film(&self) -> Option<Film> {
-        let info = self.sides.info.as_ref()?;
+        let info = self.gallery.sides.info.as_ref()?;
         let marked = info.marker.clone().flatten();
         Some(marked.or_else(|| info.named.clone().flatten()).unwrap_or_else(|| Film::new(&folders::name(&info.folder))))
     }
 
     /// The film the photos name and the folder's marker read again, as a step or another app may have moved them.
     pub fn info_stale(&mut self) {
-        if let Some(info) = self.sides.info.as_mut() {
+        if let Some(info) = self.gallery.sides.info.as_mut() {
             (info.named, info.marker) = (None, None);
         }
-        self.sides.project.iter_mut().for_each(crate::gallery::side_column::ProjectInfo::stale);
+        self.gallery.sides.project.iter_mut().for_each(crate::gallery::side_column::ProjectInfo::stale);
     }
 
     /// The fields made for the folder shown, or laid anew on what its roll holds.
     pub fn lay_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let folder = self.folder();
-        if self.sides.info.as_ref().is_none_or(|i| i.folder != folder) {
+        if self.gallery.sides.info.as_ref().is_none_or(|i| i.folder != folder) {
             let first = Path::new(self.paths.iter().find(|p| folders::parent(p) == folder).unwrap_or(&self.paths[0]));
             let captured = oni_library::relink::stamp(first).and_then(|s| s.captured_at);
             let mode = oni_settings::sidecar::read(first, oni_decode::decodes_via_mosaic(first)).ok().map(|l| l.settings.mode);
@@ -131,10 +131,10 @@ impl Studio {
             for (f, l) in [(&body, Look::Menu), (&lens, Look::Menu), (&date[0], Look::Bare), (&date[1], Look::Bare), (&date[2], Look::Bare)] {
                 look(f, l, cx);
             }
-            self.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured, named: None, marker: None, mode });
+            self.gallery.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured, named: None, marker: None, mode });
         }
         let Some((film, _)) = self.roll_shown() else { return };
-        let Some(info) = self.sides.info.as_ref() else { return };
+        let Some(info) = self.gallery.sides.info.as_ref() else { return };
         let hold = |f: &Entity<Field>, text: &str, cx: &mut Context<Self>| f.update(cx, |f, cx| f.hold(text, window, cx));
         hold(&info.name, &film.name, cx);
         hold(&info.body, film.camera_body.as_deref().unwrap_or_default(), cx);
@@ -158,7 +158,7 @@ impl Studio {
     /// The fields' text typed and not yet committed, written as their commits would.
     fn commit_typing(&mut self, cx: &mut Context<Self>) {
         let taken = |f: &Entity<Field>, cx: &mut Context<Self>| f.update(cx, |f, _| f.take_typed());
-        if let Some(i) = self.sides.info.as_ref() {
+        if let Some(i) = self.gallery.sides.info.as_ref() {
             let fields = [(i.name.clone(), Writes::Name), (i.body.clone(), Writes::Body), (i.lens.clone(), Writes::Lens)];
             let date = i.date.clone();
             for (f, writes) in fields {
@@ -178,7 +178,7 @@ impl Studio {
     /// photo where they alone name it.
     fn info_committed(&mut self, writes: Writes, text: &str, cx: &mut Context<Self>) {
         let Some((roll, marked)) = self.roll_shown() else { return };
-        let Some(info) = self.sides.info.as_ref() else { return };
+        let Some(info) = self.gallery.sides.info.as_ref() else { return };
         let folder = info.folder.clone();
         let (mut film, wanted) = (roll.clone(), text.trim().to_string());
         let label = match writes {
@@ -224,7 +224,7 @@ impl Studio {
 
     /// The field `which` names, for the scripts: name, body, lens, month, day or year.
     pub fn info_field(&self, which: &str) -> Option<Entity<Field>> {
-        let i = self.sides.info.as_ref()?;
+        let i = self.gallery.sides.info.as_ref()?;
         Some(match which {
             "name" => &i.name,
             "body" => &i.body,
@@ -244,7 +244,7 @@ impl Studio {
 
     /// The column: the roll's name as its title, then its film stock, shot date, body and lens, each a section that folds.
     pub fn info_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let info = self.sides.info.as_ref()?;
+        let info = self.gallery.sides.info.as_ref()?;
         let film = self.info_film()?;
         let [month, day, year] = info.date.clone();
         let slash = || div().text_color(c(theme::TEXT_TERTIARY)).child("/");

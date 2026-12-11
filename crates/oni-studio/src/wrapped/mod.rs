@@ -166,7 +166,7 @@ impl Studio {
                 this.wrapped.pictures = pictures.into_iter().collect();
                 let owed: Vec<&String> = story.iter().flat_map(|s| s.photos.iter()).filter(|p| !this.wrapped.pictures.contains_key(*p)).collect();
                 for path in owed.into_iter().filter(|p| !this.tiles.contains_key(*p)) {
-                    this.drawer.ask(path);
+                    this.gallery.drawer.ask(path);
                 }
                 this.wrapped.scenes = story;
                 this.wrapped.since = Some(Instant::now());

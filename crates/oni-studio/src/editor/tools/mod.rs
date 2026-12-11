@@ -50,19 +50,19 @@ impl Armed {
 impl Studio {
     /// The pane's frame or brush while it shows, else the film base's pick while armed.
     pub fn armed(&self) -> Option<Armed> {
-        match self.tab {
-            Tab::Crop => Some(if self.crop.window { Armed::Window } else { Armed::Crop }),
+        match self.editor.tab {
+            Tab::Crop => Some(if self.editor.crop.window { Armed::Window } else { Armed::Crop }),
             Tab::Dedust => Some(Armed::Brush),
-            _ => self.film_base.armed.then_some(Armed::FilmBase),
+            _ => self.editor.film_base.armed.then_some(Armed::FilmBase),
         }
     }
 
     /// As a photo opens or a tab shows: the pick armed while the photo waits on its base, the window let go.
     pub fn arm_for_tab(&mut self) {
-        self.film_base.armed = crate::editor::film_base::awaited(self.settings());
-        self.crop.window = false;
-        if matches!(self.hold, Some(Hold::Stroke(_))) {
-            self.hold = None;
+        self.editor.film_base.armed = crate::editor::film_base::awaited(self.settings());
+        self.editor.crop.window = false;
+        if matches!(self.editor.hold, Some(Hold::Stroke(_))) {
+            self.editor.hold = None;
         }
     }
 
@@ -74,10 +74,10 @@ impl Studio {
             Armed::FilmBase => self.toggle_pick(cx),
             Armed::Brush => self.tab_to(Tab::Dedust, cx),
             Armed::Crop | Armed::Window => {
-                if self.tab != Tab::Crop {
+                if self.editor.tab != Tab::Crop {
                     self.tab_to(Tab::Crop, cx);
                 }
-                if (want == Armed::Window) != self.crop.window {
+                if (want == Armed::Window) != self.editor.crop.window {
                     self.toggle_window(cx);
                 }
             }
@@ -87,12 +87,12 @@ impl Studio {
     /// Escape: the window gives the crop its frame back, a pane is left by its Cancel, the pick lets go. Whether Escape
     /// found anything here.
     pub fn disarm(&mut self, cx: &mut Context<Self>) -> bool {
-        if self.tab == Tab::Crop && self.crop.window {
-            self.crop.window = false;
-        } else if self.tab.is_tool() {
+        if self.editor.tab == Tab::Crop && self.editor.crop.window {
+            self.editor.crop.window = false;
+        } else if self.editor.tab.is_tool() {
             self.leave_tool(true, cx);
-        } else if self.film_base.armed {
-            self.film_base.armed = false;
+        } else if self.editor.film_base.armed {
+            self.editor.film_base.armed = false;
         } else {
             return false;
         }
@@ -115,7 +115,7 @@ impl Studio {
 
     /// The ink of the pane that shows, ringing the card.
     pub fn ring(&self) -> Option<u32> {
-        match self.tab {
+        match self.editor.tab {
             Tab::Crop => Some(crate::ds::theme::CROP),
             Tab::Dedust => Some(crate::ds::theme::DUST),
             _ => None,
@@ -125,9 +125,9 @@ impl Studio {
     /// A pane left by Done, or by Cancel with what it moves on the open photo put back as it opened: Crop's framing,
     /// De-dust's corrections; then the tab it opened from.
     pub fn leave_tool(&mut self, cancel: bool, cx: &mut Context<Self>) {
-        let entry = self.tool_entry.take();
+        let entry = self.editor.tool_entry.take();
         if let Some((_, _, kept)) = entry.as_ref().filter(|(_, i, _)| cancel && *i == self.index) {
-            match self.tab {
+            match self.editor.tab {
                 Tab::Crop => {
                     let mut next = self.settings().clone();
                     next.geometry = kept.geometry;

@@ -31,7 +31,7 @@ fn small(words: impl Into<SharedString>, ink: u32) -> Div {
 impl Studio {
     /// The gallery's heading: the ONI Trash, the project shown, or the folder of the photo at hand.
     pub fn gallery_title(&self) -> String {
-        if self.trash_open {
+        if self.gallery.trash_open {
             return tr("ONI Trash").to_string();
         }
         if let Some(p) = self.projects.showing.and_then(|id| self.projects.file.projects.iter().find(|p| p.id == id)) {
@@ -91,7 +91,7 @@ impl Studio {
     /// Rating: three medals that rate the open photo or the selection, the one it wears lit.
     fn medal_keys(&self, cx: &Context<Self>) -> Div {
         let targets = self.targets();
-        let worn: Vec<Medal> = targets.iter().map(|p| self.medals.get(p).copied().unwrap_or_default()).collect();
+        let worn: Vec<Medal> = targets.iter().map(|p| self.gallery.medals.get(p).copied().unwrap_or_default()).collect();
         let current = worn.first().copied().filter(|m| worn.iter().all(|w| w == m));
         let keys = PODIUM.into_iter().enumerate().map(|(i, medal)| {
             let lit = current == Some(medal);

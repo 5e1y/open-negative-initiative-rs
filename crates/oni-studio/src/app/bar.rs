@@ -163,8 +163,8 @@ impl Studio {
 
     /// A canvas tool's key: its pane opened, or left as Done leaves it; its tab hanging toward the card while it shows.
     fn tool_key(&self, id: &'static str, glyph: &str, tab: Tab, ink: u32, fold: bool, cx: &Context<Self>) -> gpui::Stateful<Div> {
-        let key = held(bar_key(id, glyph, word(fold, tr(tab.name())), !self.together(), false), self.tab == tab, ink);
-        let key = key.told(match (tab, self.tab == tab) {
+        let key = held(bar_key(id, glyph, word(fold, tr(tab.name())), !self.together(), false), self.editor.tab == tab, ink);
+        let key = key.told(match (tab, self.editor.tab == tab) {
             (Tab::Crop, _) if self.together() => tr("Select one photo to crop it").to_string(),
             (_, _) if self.together() => tr("Select one photo to de-dust it").to_string(),
             (Tab::Crop, true) => tr("Leave Crop").to_string(),
@@ -172,12 +172,12 @@ impl Studio {
             (_, true) => tr("Leave De-dust").to_string(),
             (_, false) => tr("De-dust").to_string(),
         });
-        key.on_click(cx.listener(move |this, _e, _w, cx| if this.tab == tab { this.leave_tool(false, cx) } else { this.tab_to(tab, cx) }))
+        key.on_click(cx.listener(move |this, _e, _w, cx| if this.editor.tab == tab { this.leave_tool(false, cx) } else { this.tab_to(tab, cx) }))
     }
 
     /// Compare, lit while it shows; frames together compare none.
     fn compare_key(&self, fold: bool, cx: &Context<Self>) -> gpui::Stateful<Div> {
-        let on = self.split.is_some();
+        let on = self.editor.split.is_some();
         let key = bar_key("compare", "arrow-expand-vertical", word(fold, tr("Compare")), !self.together(), on);
         key.told(if on { tr("Close Comparison") } else { tr("Compare Before/After") }).on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx)))
     }
@@ -223,7 +223,7 @@ impl Studio {
         if let Some(update) = self.update_key(cx) {
             return update.w(px(theme::EXPORT_WIDTH)).into_any_element();
         }
-        let tool = self.editing && self.tab.is_tool();
+        let tool = self.editing && self.editor.tab.is_tool();
         let face = if !tool && !self.unprepared.contains(&self.index) { theme::ACCENT } else { theme::KEYCAP };
         let key = cap("export", Some("share-ios"), tr("Export"), face, self.exportable()).w(px(theme::EXPORT_WIDTH)).told(self.export_help());
         key.when(self.exportable(), |k| k.on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx)))).into_any_element()
@@ -253,7 +253,7 @@ impl Studio {
         }
         let targets = self.targets();
         self.store.reset_frames_read(&targets, oni_engine::measuring::kept, oni_engine::measuring::white::kept);
-        targets.iter().for_each(|t| self.drawer.ask_first(t));
+        targets.iter().for_each(|t| self.gallery.drawer.ask_first(t));
         cx.notify();
     }
 

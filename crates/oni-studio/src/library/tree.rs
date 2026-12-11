@@ -101,7 +101,7 @@ pub fn unshown(folder: &Path, computer: &Computer) -> String {
 impl Studio {
     /// The folds written to the preferences once they moved, so the next launch walks the tree as this one left it.
     pub fn remember_folds(&mut self) {
-        let Some(nav) = self.sides.nav.as_mut() else { return };
+        let Some(nav) = self.gallery.sides.nav.as_mut() else { return };
         let now = nav.model.remembered();
         if nav.remembered.as_ref() == Some(&now) {
             return;
@@ -115,8 +115,8 @@ impl Studio {
 
     /// The disks mounted as read: the rows on them answer again, and the folders the disk refused are listed anew.
     pub fn volumes_read(&mut self, volumes: Vec<String>, cx: &mut Context<Self>) {
-        self.sides.mounted = Some(volumes);
-        if let Some(nav) = self.sides.nav.as_mut() {
+        self.gallery.sides.mounted = Some(volumes);
+        if let Some(nav) = self.gallery.sides.nav.as_mut() {
             nav.model.retry();
         }
         cx.notify();
@@ -124,11 +124,11 @@ impl Studio {
 
     /// The tree's rows with their states, which the checks read.
     pub fn tree_state(&self) -> Value {
-        let Some(nav) = self.sides.nav.as_ref() else { return Value::Null };
+        let Some(nav) = self.gallery.sides.nav.as_ref() else { return Value::Null };
         let computer = Computer::system();
         let row = |(path, depth): &(String, usize)| {
             let facts = nav.facts.get(path);
-            let caption = row_words(presence(path, facts, self.sides.mounted.as_deref(), &computer), path, &computer).map(|w| w.0);
+            let caption = row_words(presence(path, facts, self.gallery.sides.mounted.as_deref(), &computer), path, &computer).map(|w| w.0);
             let unprepared = facts.is_some_and(|f| f.unprepared);
             serde_json::json!({ "name": paths::name(path), "depth": depth, "roll": facts.and_then(|f| f.roll), "unprepared": unprepared, "away": caption })
         };

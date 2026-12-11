@@ -11,7 +11,7 @@ use oni_i18n::tr;
 impl Studio {
     /// The block: what the window is for, Set Window (Apply Window while armed), Copy and Paste Window.
     pub fn window_block(&self, cx: &Context<Self>) -> AnyElement {
-        let armed = self.crop.window;
+        let armed = self.editor.crop.window;
         let tip = tr(
             "Shows a frame on the photo; the balance keys and the histogram read only what it holds. Untouched, it follows the crop; the crop never moves it.",
         );
@@ -33,12 +33,12 @@ impl Studio {
 
     /// Set Window: the window's frame on the photo, one placed inside the crop where none is; pressed again, the crop's.
     pub fn toggle_window(&mut self, cx: &mut Context<Self>) {
-        if !self.crop.window {
+        if !self.editor.crop.window {
             let mut g = self.settings().geometry;
             g.propose_measure_window(self.settings().sheet.is_some());
             self.lay_window(g.measure_window, cx);
         }
-        self.crop.window = !self.crop.window;
+        self.editor.crop.window = !self.editor.crop.window;
         cx.notify();
     }
 
@@ -53,15 +53,15 @@ impl Studio {
 
     /// Copy Window and Paste Window, the window alone carried from one photo to another.
     fn window_pair(&self, placed: bool, cx: &Context<Self>) -> impl IntoElement {
-        let can = self.crop.copied_window.is_some();
+        let can = self.editor.crop.copied_window.is_some();
         let copy = ds::flat("copy-window", None, tr("Copy Window"), false, placed).flex_1().told(tr("Copy Measuring Window")).when(placed, |k| {
             k.on_click(cx.listener(|this, _e, _w, cx| {
-                this.crop.copied_window = this.settings().geometry.measure_window;
+                this.editor.crop.copied_window = this.settings().geometry.measure_window;
                 cx.notify();
             }))
         });
         let paste = ds::flat("paste-window", None, tr("Paste Window"), false, can).flex_1().told(tr("Paste Measuring Window"));
-        let paste = paste.when(can, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.lay_window(this.crop.copied_window, cx))));
+        let paste = paste.when(can, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.lay_window(this.editor.crop.copied_window, cx))));
         div().flex().gap(px(theme::SPACE_SM)).child(copy).child(paste)
     }
 }

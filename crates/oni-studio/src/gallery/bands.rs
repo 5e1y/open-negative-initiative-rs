@@ -53,7 +53,7 @@ pub fn listed(folder: &Path) -> Listed {
 impl Studio {
     /// The rolls the gallery shows apart, none in a project or the ONI Trash, which lay their photos as one.
     pub fn bands(&self) -> Option<&Bands> {
-        self.sides.bands.as_ref().filter(|_| !self.trash_open && self.projects.showing.is_none())
+        self.gallery.sides.bands.as_ref().filter(|_| !self.gallery.trash_open && self.projects.showing.is_none())
     }
 
     /// The folder the gallery shows: the folder of rolls, else the roll's own.
@@ -86,7 +86,7 @@ impl Studio {
 
     /// Every roll's photos listed again, in the bands' order, the ONI Trash open or not.
     pub fn relisted_bands(&self) -> Option<Vec<String>> {
-        Some(self.sides.bands.as_ref()?.rolls.iter().flat_map(|r| crate::library::folder::photos(Path::new(&r.folder))).collect())
+        Some(self.gallery.sides.bands.as_ref()?.rolls.iter().flat_map(|r| crate::library::folder::photos(Path::new(&r.folder))).collect())
     }
 
     /// The roll of the photo shown opened alone, the Prepare's choices kept and that photo picked, so a Prepare

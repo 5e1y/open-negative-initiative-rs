@@ -84,8 +84,8 @@ impl Studio {
     pub fn base_block(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let waits = awaited(self.settings());
         reference(self.settings())?;
-        let face = if waits { theme::AWAITED } else if self.film_base.armed { theme::ACCENT } else { theme::KEYCAP };
-        let label = if self.reading == Some(PICK) { "…" } else { tr("PICK FILM BASE") };
+        let face = if waits { theme::AWAITED } else if self.editor.film_base.armed { theme::ACCENT } else { theme::KEYCAP };
+        let label = if self.editor.reading == Some(PICK) { "…" } else { tr("PICK FILM BASE") };
         let pick = ds::cap(format!("mode-{PICK}"), None, label, face, true).flex_1().told(tr("Click on bare film in the photo; Escape lets it go"));
         let pick = pick.on_click(cx.listener(|this, _e, _w, cx| this.toggle_pick(cx)));
         let skip = waits.then(|| ds::cap(format!("pass-{PICK}"), None, tr("Skip"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.skip_base(cx))));
@@ -96,30 +96,30 @@ impl Studio {
     }
 
     pub fn base_folded(&self) -> bool {
-        folded(self.settings(), self.film_base.folded)
+        folded(self.settings(), self.editor.film_base.folded)
     }
 
     fn fold_base(&mut self, cx: &mut Context<Self>) {
-        self.film_base.folded = Some(!self.base_folded());
+        self.editor.film_base.folded = Some(!self.base_folded());
         cx.notify();
     }
 
     /// Its key: armed, the next press on the photo reads the bare film; pressed again, it lets go.
     pub fn toggle_pick(&mut self, cx: &mut Context<Self>) {
-        self.film_base.armed = !self.film_base.armed;
+        self.editor.film_base.armed = !self.editor.film_base.armed;
         cx.notify();
     }
 
     /// A press at `at` on the scan: the bare film read there, the roll rebased on it.
     pub fn pick_base(&mut self, at: Point, cx: &mut Context<Self>) {
         let radius = self.prefs.base_radius;
-        self.film_base.armed = false;
+        self.editor.film_base.armed = false;
         self.settle_roll(oni_i18n::marked("Pick the Film Base"), None, move |path, s| picked(s, read(path, s, at, radius)?), cx);
     }
 
     /// Skip: the roll goes on with the blacks its frames read, its block folded.
     pub fn skip_base(&mut self, cx: &mut Context<Self>) {
-        self.film_base.armed = false;
+        self.editor.film_base.armed = false;
         self.settle_roll(oni_i18n::marked("Skip the Film Base"), Some(true), |_, s| skipped(s), cx);
     }
 
@@ -132,7 +132,7 @@ impl Studio {
         make: impl FnOnce(&str, &PipelineSettings) -> Option<RollReference> + Send + 'static,
         cx: &mut Context<Self>,
     ) {
-        self.reading = Some(PICK);
+        self.editor.reading = Some(PICK);
         cx.notify();
         let (path, s) = (self.path().to_string(), self.settings().clone());
         let (tx, rx) = futures::channel::oneshot::channel();
@@ -148,10 +148,10 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             let Ok((path, laid)) = rx.await else { return };
             let _ = this.update(cx, |this, cx| {
-                this.reading = None;
+                this.editor.reading = None;
                 match laid {
                     Some((reference, outcome)) if this.path() == path => {
-                        this.film_base.folded = folded;
+                        this.editor.film_base.folded = folded;
                         this.lay_roll(&reference, outcome, step, cx);
                     }
                     Some(_) => {}

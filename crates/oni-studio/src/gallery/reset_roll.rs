@@ -40,7 +40,7 @@ impl Studio {
         self.store.reset_to_default(reach);
         self.flush(cx);
         self.relist();
-        reach.files.iter().for_each(|p| self.drawer.ask_first(p));
+        reach.files.iter().for_each(|p| self.gallery.drawer.ask_first(p));
         cx.notify();
     }
 
@@ -57,7 +57,7 @@ impl Studio {
                 }
             },
         };
-        if self.trash_open {
+        if self.gallery.trash_open {
             let here: std::collections::HashSet<String> = listed.iter().cloned().collect();
             listed.extend(self.trashed_elsewhere().into_iter().filter(|p| !here.contains(p) && Path::new(p).exists()));
         }

@@ -101,7 +101,7 @@ impl Studio {
         let last = self.paths.len().saturating_sub(1);
         if let Some(p) = self.prepare.placing.as_mut() {
             p.shown = p.shown.saturating_add_signed(by).min(last);
-            self.drawer.ask_first(&self.paths[p.shown]);
+            self.gallery.drawer.ask_first(&self.paths[p.shown]);
         }
         cx.notify();
     }

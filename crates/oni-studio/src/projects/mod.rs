@@ -206,12 +206,12 @@ impl Studio {
         self.projects.showing = Some(id);
         self.paths = listed;
         self.store.set_archive_paths(self.paths.clone());
-        (self.index, self.selected, self.filter) = (0, BTreeSet::from([0]), Default::default());
-        (self.prepare, self.roll, self.trash_open) = (Default::default(), None, false);
+        (self.index, self.selected, self.gallery.filter) = (0, BTreeSet::from([0]), Default::default());
+        (self.prepare, self.roll, self.gallery.trash_open) = (Default::default(), None, false);
         self.drop_tiles(cx);
         self.unprepared_read();
         self.marks_read();
-        self.paths.iter().for_each(|p| self.drawer.ask(p));
+        self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
         self.ask_tree_tiles();
         cx.notify();
     }

@@ -33,7 +33,7 @@ impl Studio {
         }
         let field = cx.new(|cx| Field::new("", SharedString::from(oni_i18n::tr("Select Film Stock")), window, cx));
         cx.subscribe(&field, |this, _f, crate::ds::text_field::Edited(text), cx| {
-            if let Some(s) = this.stock_search.as_mut() {
+            if let Some(s) = this.editor.stock_search.as_mut() {
                 s.words = text.clone();
             }
             cx.notify();
@@ -41,18 +41,18 @@ impl Studio {
         .detach();
         cx.subscribe(&field, |this, _f, _: &Reverted, cx| this.close_stocks(cx)).detach();
         window.focus(&field.focus_handle(cx), cx);
-        (self.listing, self.stock_search) = (Some(list), Some(StockSearch { list, field, words: String::new(), first: Cell::new(None), pick }));
+        (self.listing, self.editor.stock_search) = (Some(list), Some(StockSearch { list, field, words: String::new(), first: Cell::new(None), pick }));
         cx.notify();
     }
 
     pub fn close_stocks(&mut self, cx: &mut Context<Self>) {
-        (self.listing, self.stock_search) = (None, None);
+        (self.listing, self.editor.stock_search) = (None, None);
         cx.notify();
     }
 
     /// Return in the field: the first stock its words leave picked, the list closed; no words change nothing.
     fn stock_return(&mut self, cx: &mut Context<Self>) {
-        let picked = self.stock_search.as_ref().filter(|s| !s.words.trim().is_empty()).and_then(|s| s.first.get().map(|id| (s.pick, id)));
+        let picked = self.editor.stock_search.as_ref().filter(|s| !s.words.trim().is_empty()).and_then(|s| s.first.get().map(|id| (s.pick, id)));
         if let Some((pick, id)) = picked {
             pick(self, id, cx);
         }
@@ -62,7 +62,7 @@ impl Studio {
     /// The stocks of `groups` under their brands, the chosen one lit, a press handing its key to `pick`; while the list
     /// has its field, the field above them and only the stocks its words leave.
     pub(crate) fn stock_rows(&self, prefix: &str, groups: Offered, chosen: Option<&str>, pick: Pick, cx: &Context<Self>) -> impl IntoElement {
-        let search = self.stock_search.as_ref().filter(|s| Some(s.list) == self.listing);
+        let search = self.editor.stock_search.as_ref().filter(|s| Some(s.list) == self.listing);
         let groups = match search {
             Some(s) => sought(groups, &s.words),
             None => groups,

@@ -80,7 +80,7 @@ impl Studio {
             self.offer();
             self.write_at_rest(cx);
         } else {
-            targets.iter().for_each(|t| self.drawer.ask_first(t));
+            targets.iter().for_each(|t| self.gallery.drawer.ask_first(t));
         }
         cx.notify();
     }
@@ -91,12 +91,12 @@ impl Studio {
         let read = |p: &String| oni_settings::sidecar::read(Path::new(p), oni_decode::decodes_via_mosaic(Path::new(p))).map(|l| l.settings).unwrap_or_default();
         let frames: Vec<(String, PipelineSettings)> = targets.iter().map(|p| (p.clone(), open.clone().filter(|o| o.0 == *p).map_or_else(|| read(p), |o| o.1))).collect();
         let (tx, rx) = futures::channel::oneshot::channel::<HashMap<String, oni_core::balance::Outcome>>();
-        self.reading = Some("balance");
+        self.editor.reading = Some("balance");
         let _ = std::thread::Builder::new().name("preset balance".into()).spawn(move || drop(tx.send(oni_engine::measuring::balance_outcomes(&frames))));
         cx.spawn(async move |this, cx| {
             let Ok(outcomes) = rx.await else { return };
             let _ = this.update(cx, |this, cx| {
-                this.reading = None;
+                this.editor.reading = None;
                 let measure = |path: &str, _: &PipelineSettings| outcomes.get(path).cloned();
                 if let Some(refused) = this.store.auto_balance(&targets, Strategy::Each, Auto::Neutral, &measure) {
                     this.notice = Some(refused);

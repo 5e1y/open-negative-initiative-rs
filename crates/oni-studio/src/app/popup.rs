@@ -86,7 +86,7 @@ impl Studio {
         let n = self.selected.len();
         let counted = |one: &'static str, many: String| SharedString::from(if n > 1 { many } else { tr(one).to_string() });
         let reveal = if n > 1 { platform::reveal_photos(Platform::THIS, n) } else { platform::reveal(Platform::THIS).to_string() };
-        if self.trash_open {
+        if self.gallery.trash_open {
             let restore = counted("Restore", oni_i18n::tr!("Restore {count} Photos", count = n));
             self.popup = Some(Popup { at, lines: vec![(restore, Act::Restore), (reveal.into(), Act::Reveal)], rules: vec![1], ticked: Vec::new() });
             return cx.notify();

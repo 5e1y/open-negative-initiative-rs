@@ -59,10 +59,10 @@ pub fn picked(filter: &Filter, pick: Pick) -> Filter {
 impl Studio {
     /// The photos the gallery shows, by index, in the folder's order.
     pub fn shown(&self) -> Vec<usize> {
-        let gear = Filter { medal: None, ..self.filter.clone() };
-        let medal = |p: &String| self.filter.medal.is_none_or(|m| self.medals.get(p).copied().unwrap_or_default() == m);
-        let kit = |p: &String| !gear.cuts() || self.gear.get(p).is_some_and(|e| gear.admits(e));
-        let keeps = |p: &String| medal(p) && kit(p) && self.trashed.contains(p) == self.trash_open;
+        let gear = Filter { medal: None, ..self.gallery.filter.clone() };
+        let medal = |p: &String| self.gallery.filter.medal.is_none_or(|m| self.gallery.medals.get(p).copied().unwrap_or_default() == m);
+        let kit = |p: &String| !gear.cuts() || self.gallery.gear.get(p).is_some_and(|e| gear.admits(e));
+        let keeps = |p: &String| medal(p) && kit(p) && self.gallery.trashed.contains(p) == self.gallery.trash_open;
         self.paths.iter().enumerate().filter(|(_, p)| keeps(p)).map(|(i, _)| i).collect()
     }
 
@@ -75,13 +75,13 @@ impl Studio {
 
     /// ⌃L: the next medal, the body and the lens kept.
     pub fn cycle_filter(&mut self, cx: &mut Context<Self>) {
-        self.filter.medal = next(self.filter.medal);
+        self.gallery.filter.medal = next(self.gallery.filter.medal);
         self.filter_laid(cx);
     }
 
     /// A line of the filter's menu picked.
     pub fn filter_pick(&mut self, pick: Pick, cx: &mut Context<Self>) {
-        self.filter = picked(&self.filter, pick);
+        self.gallery.filter = picked(&self.gallery.filter, pick);
         self.filter_laid(cx);
     }
 
@@ -101,7 +101,7 @@ impl Studio {
     /// The filter's menu where its pill was pressed; a body or lens picked stays listed while no photo names it any
     /// more, so the filter stays seen and undone in one pick.
     pub fn filter_menu(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
-        let f = &self.filter;
+        let f = &self.gallery.filter;
         let mut lines: Vec<(SharedString, Act)> = vec![(tr("All Photos").into(), Act::Filter(Pick::All))];
         let (mut ticked, mut rules) = (if f.cuts() { Vec::new() } else { vec![0] }, vec![1]);
         for m in [Medal::Gold, Medal::Silver, Medal::Bronze] {
@@ -110,7 +110,7 @@ impl Studio {
             }
             lines.push((medal_word(m).into(), Act::Filter(Pick::Medal(m))));
         }
-        let rows: Vec<oni_library::Entry> = self.paths.iter().filter_map(|p| self.gear.get(p)).cloned().collect();
+        let rows: Vec<oni_library::Entry> = self.paths.iter().filter_map(|p| self.gallery.gear.get(p)).cloned().collect();
         for lens in [false, true] {
             let held = if lens { f.lens.as_deref() } else { f.body.as_deref() };
             let mut names = gear_names(&rows, lens);

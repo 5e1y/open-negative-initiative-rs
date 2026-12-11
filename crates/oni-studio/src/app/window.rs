@@ -41,12 +41,12 @@ impl Render for Studio {
         self.lay_columns(window, cx);
         self.lay_export(window, cx);
         self.editors_fed(cx);
-        self.sheet.spans = self.together_spans();
+        self.editor.sheet.spans = self.together_spans();
         let exporting = self.export_sheet.open;
         let body = match (exporting, self.editing) {
             (true, _) => self.export_mode(cx),
-            (false, true) => self.editor(cx).into_any_element(),
-            (false, false) => self.gallery(window, cx).into_any_element(),
+            (false, true) => self.editor_screen(cx).into_any_element(),
+            (false, false) => self.gallery_screen(window, cx).into_any_element(),
         };
         let root = self.menu_actions(div(), cx);
         root.size_full()
@@ -73,7 +73,7 @@ impl Render for Studio {
 
 impl Studio {
     /// The canvas and the panel.
-    fn editor(&self, cx: &Context<Self>) -> impl IntoElement {
+    fn editor_screen(&self, cx: &Context<Self>) -> impl IntoElement {
         let canvas = div()
             .id("canvas-area")
             .relative()
@@ -97,12 +97,12 @@ impl Studio {
             .children(self.read_only_badge())
             .on_hover(cx.listener(|this, over: &bool, _w, cx| {
                 if !*over {
-                    this.pointer = None;
+                    this.editor.pointer = None;
                     cx.notify();
                 }
             }));
         // Crop lays no presets on its canvas.
-        let presets = (self.tab != oni_params::Tab::Crop).then(|| self.presets_tab(cx)).into_iter().flatten();
+        let presets = (self.editor.tab != oni_params::Tab::Crop).then(|| self.presets_tab(cx)).into_iter().flatten();
         let card = crate::app::card::card().rounded_tr(px(0.0)).p(px(theme::CARD_PAD)).flex().child(canvas).child(self.canvas_band(cx)).children(presets);
         let card = card.when_some(self.ring(), |d, ink| d.border_2().border_color(c(ink)));
         div()
@@ -121,12 +121,12 @@ impl Studio {
     fn brush_marks(&self, cx: &Context<Self>) -> Vec<gpui::AnyElement> {
         let (Some(r), Some(origin)) = (self.brush_shown(cx), geom::get("canvas").map(|b| b.origin)) else { return Vec::new() };
         let disc = |at: gpui::Point<gpui::Pixels>| div().absolute().left(at.x - origin.x - r).top(at.y - origin.y - r).size(r * 2.0).rounded_full();
-        let stroke = match &self.hold {
+        let stroke = match &self.editor.hold {
             Some(crate::editor::navigate::Hold::Stroke(points)) => points.as_slice(),
             _ => &[],
         };
         let mut marks: Vec<gpui::AnyElement> = stroke.iter().map(|(at, _)| disc(*at).bg(theme::c(theme::BRUSH_FILL)).into_any_element()).collect();
-        if let Some(at) = self.pointer {
+        if let Some(at) = self.editor.pointer {
             marks.push(disc(at).border_1().border_color(theme::c(theme::TEXT)).into_any_element());
         }
         marks
@@ -261,9 +261,8 @@ pub fn run() {
                 let focus = cx.focus_handle();
                 window.focus(&focus, cx);
                 let store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
-                let (medals, trashed, gear) = crate::gallery::medals::read(&paths);
                 let shelf = crate::presets::shelf::Shelf::load(&support);
-                let finder = crate::editor::tools::dedust::auto::Finder::load(&support);
+                let gallery = crate::gallery::Gallery::new(&paths, drawer, bands, oni_engine::gallery::kept_columns(&preferences));
                 let mut studio = Studio {
                     store,
                     paths,
@@ -272,67 +271,32 @@ pub fn run() {
                     canvas,
                     size,
                     focus,
-                    tab: oni_params::Tab::Colour,
-                    folded: folded.clone(),
                     roll: None,
-                    trashed,
-                    trash_open: false,
                     settings_open: false,
                     settings_page: 0,
                     export_sheet: Default::default(),
                     wrapped: Default::default(),
                     welcome: None,
                     panel_hidden: false,
-                    kit_asked: false,
                     library_hidden: false,
                     strip_singles: false,
-                    split: None,
-                    history_shown: false,
-                    tool_entry: None,
-                    channel_tab: 0,
-                    typing: None,
-                    details: crate::editor::panel::details_band::DetailsBand::default(),
-                    levels: crate::editor::panel::levels::LevelsState::new(cx),
-                    editors: crate::editor::panel::plots::EditorsState::new(cx),
-                    copying: Default::default(),
-                    chosen: Vec::new(),
                     menus_laid: None,
                     year_last: Default::default(),
-                    drag: None,
-                    grip: Default::default(),
-                    dial: None,
                     listing: None,
-                    stock_search: None,
-                    reading: None,
                     notice: None,
                     unprepared: unprepared.clone(),
                     prepare: Default::default(),
                     prefs,
-                    viewport: Default::default(),
-                    hold: None,
-                    histogram,
                     editing: false,
                     tiles: Default::default(),
-                    drawer,
-                    sheet,
-                    sides: crate::library::navigator::Sides { bands, ..Default::default() },
-                    columns: oni_engine::gallery::kept_columns(&preferences),
-                    film_base: Default::default(),
-                    crop: Default::default(),
                     changes: 0,
-                    pointer: None,
                     support: support.clone(),
                     selected: std::collections::BTreeSet::new(),
                     popup: None,
-                    kept_press: None,
                     disk_busy: None,
                     exporting: None,
                     exported: (0, 0),
-                    medals,
-                    filter: Default::default(),
-                    gear,
                     shelf,
-                    finder,
                     apart: std::sync::Arc::default(),
                     updates: Default::default(),
                     report: Default::default(),
@@ -342,6 +306,8 @@ pub fn run() {
                     close_asked: None,
                     converting: Default::default(),
                     kit: crate::kit::Kit::load(&support),
+                    editor: crate::editor::Editor::new(folded.clone(), histogram, sheet, crate::editor::tools::dedust::auto::Finder::load(&support), cx),
+                    gallery,
                 };
                 // The open photo's last edits and the text typed in a field written as the window closes or the app quits,
                 // a close that would lose work asked first.

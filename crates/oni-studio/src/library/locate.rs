@@ -33,8 +33,8 @@ fn forget_prompt(folder: &str, count: usize) -> (String, String) {
 impl Studio {
     /// A library folder's reach, as its last listing and the disks mounted say.
     pub fn folder_presence(&self, folder: &str) -> Presence {
-        let facts = self.sides.nav.as_ref().and_then(|n| n.facts.get(folder));
-        crate::library::tree::presence(folder, facts, self.sides.mounted.as_deref(), &Computer::system())
+        let facts = self.gallery.sides.nav.as_ref().and_then(|n| n.facts.get(folder));
+        crate::library::tree::presence(folder, facts, self.gallery.sides.mounted.as_deref(), &Computer::system())
     }
 
     /// Locate…: the folder picker, then the photos the library knew under `gone` looked for there.
@@ -177,7 +177,7 @@ impl Studio {
     /// The library's folders and folds under a folder forgotten, the library written where it was read from a file.
     fn forgotten(&mut self, folder: &str) {
         let support = self.support.clone();
-        let Some(nav) = self.sides.nav.as_mut() else { return };
+        let Some(nav) = self.gallery.sides.nav.as_mut() else { return };
         let failed = (nav.library.forget(folder) > 0 && nav.kept).then(|| nav.library.save(&support).err()).flatten();
         nav.model.unfolded.retain(|p| !paths::holds(folder, p));
         nav.facts.retain(|p, _| !paths::holds(folder, p));

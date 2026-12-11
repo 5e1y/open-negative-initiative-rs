@@ -53,7 +53,7 @@ pub fn block_frame(
 impl Studio {
     pub fn panel(&self, cx: &Context<Self>) -> impl IntoElement {
         let list = div().flex().flex_col();
-        let list = match self.tab {
+        let list = match self.editor.tab {
             Tab::Crop => list.child(self.crop_pane(cx)),
             Tab::Dedust => list.child(self.dedust_pane(cx)),
             tab => {
@@ -69,9 +69,9 @@ impl Studio {
             .flex()
             .flex_col()
             .bg(c(theme::PANEL))
-            .child(match self.tab {
+            .child(match self.editor.tab {
                 Tab::Details => self.details_band(cx),
-                _ => self.histogram.clone().into_any_element(),
+                _ => self.editor.histogram.clone().into_any_element(),
             })
             .child(self.tabs(cx))
             .child(div().id("blocks").flex_1().min_h_0().overflow_y_scroll().child(list));
@@ -86,7 +86,7 @@ impl Studio {
                     window.on_mouse_event(move |ev: &MouseMoveEvent, phase, _w, cx| {
                         if phase == DispatchPhase::Bubble {
                             let _ = e.update(cx, |this, cx| match ev.pressed_button {
-                                _ if this.drag.is_none() => {}
+                                _ if this.editor.drag.is_none() => {}
                                 Some(MouseButton::Left) if this.editor_drag(ev.position, cx) => {}
                                 Some(MouseButton::Left) => this.drag_to(ev.position.x, cx),
                                 _ => this.release(cx),
@@ -96,7 +96,7 @@ impl Studio {
                     let e = entity.clone();
                     window.on_mouse_event(move |_ev: &MouseUpEvent, phase, _w, cx| {
                         if phase == DispatchPhase::Bubble {
-                            let _ = e.update(cx, |this, cx| if this.drag.is_some() { this.release(cx) });
+                            let _ = e.update(cx, |this, cx| if this.editor.drag.is_some() { this.release(cx) });
                         }
                     });
                 },
@@ -110,20 +110,20 @@ impl Studio {
     /// Roll, Colour and Details with the History's key beside them; a canvas tool's title and DONE in their place.
     fn tabs(&self, cx: &Context<Self>) -> impl IntoElement {
         let row = div().flex().items_center().gap(px(theme::SPACE_SM)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).border_b_1().border_color(c(theme::SEPARATOR));
-        let glyph = if self.history_shown { "archive-open" } else { "archive" };
+        let glyph = if self.editor.history_shown { "archive-open" } else { "archive" };
         let history = div().id("history").size(px(32.0)).flex_none().flex().items_center().justify_center().rounded(theme::radius_badge()).cursor_pointer();
         let history = history.hover(|s| s.bg(c(theme::HAND))).child(icon(glyph, theme::ICON, theme::TEXT_SECONDARY)).child(geom::probe("history"));
         let history = history.on_click(cx.listener(|this, _e, _w, cx| this.toggle_history(cx)));
-        if self.tab.is_tool() {
-            let id = if self.tab == Tab::Crop { "crop" } else { "dedust" };
+        if self.editor.tab.is_tool() {
+            let id = if self.editor.tab == Tab::Crop { "crop" } else { "dedust" };
             let done = ds::cap(format!("{id}-done"), None, tr("Done"), theme::ACCENT, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_tool(false, cx)));
             let cancel = ds::cap(format!("{id}-cancel"), None, tr("Cancel"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_tool(true, cx)));
-            let title = div().flex_1().flex().items_center().gap(px(theme::SPACE_SM)).child(ds::title(tr(self.tab.name())));
-            let note = (self.tab == Tab::Crop).then(|| crate::help::notes::mark("crop-help", "Crop", Some("crop"))).flatten();
+            let title = div().flex_1().flex().items_center().gap(px(theme::SPACE_SM)).child(ds::title(tr(self.editor.tab.name())));
+            let note = (self.editor.tab == Tab::Crop).then(|| crate::help::notes::mark("crop-help", "Crop", Some("crop"))).flatten();
             return row.child(title.children(note)).child(cancel).child(done).child(history);
         }
         let tabs = [Tab::Roll, Tab::Colour, Tab::Details].into_iter().map(|tab| {
-            let item = ds::segment(format!("tab-{}", tab.name()), tr(tab.name()), self.tab == tab);
+            let item = ds::segment(format!("tab-{}", tab.name()), tr(tab.name()), self.editor.tab == tab);
             item.on_click(cx.listener(move |this, _e, _w, cx| this.tab_to(tab, cx)))
         });
         row.child(ds::segmented().flex_1().children(tabs)).child(history)
@@ -195,7 +195,7 @@ impl Studio {
         let s = self.settings();
         let id = p.id;
         let v = k.knob.get(s);
-        let readout = match self.sheet.spans.get(id) {
+        let readout = match self.editor.sheet.spans.get(id) {
             Some(&(lo, hi)) => k.span_readout(v + lo, v + hi, None),
             None => k.level_name(s, v).map(|n| tr(n).to_string()).unwrap_or_else(|| k.readout(v, None)),
         };
@@ -205,7 +205,7 @@ impl Studio {
         let area = match id == crate::editor::tools::crop::dial::ANGLE {
             true => {
                 let (low, high) = oni_settings::frame::Geometry::ANGLE_RANGE;
-                let ring = crate::editor::tools::crop::dial::dial(id, v, (low.round() as i32, high.round() as i32), self.drag == Some(id));
+                let ring = crate::editor::tools::crop::dial::dial(id, v, (low.round() as i32, high.round() as i32), self.editor.drag == Some(id));
                 ring.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.grab_dial(e, cx)))
             }
             false => rail::rail(id, rail::Rail { levels, ..r })
@@ -234,7 +234,7 @@ impl Studio {
     /// or one tab of a row of them.
     fn auto_key(&self, a: &'static dyn oni_params::Automation, small: bool, cx: &Context<Self>) -> AnyElement {
         let s = self.settings();
-        let busy = self.reading == Some(a.id());
+        let busy = self.editor.reading == Some(a.id());
         let on = a.shown(s);
         let label = if busy { "…" } else { tr(a.label()) };
         let id = format!("auto-{}", a.id());

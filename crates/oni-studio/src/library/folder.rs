@@ -59,14 +59,14 @@ impl Studio {
         self.store.close();
         self.store.forget_measured();
         self.paths = listed;
-        self.sides.bands = bands;
+        self.gallery.sides.bands = bands;
         self.projects.showing = None;
         self.store.set_archive_paths(self.paths.clone());
-        (self.index, self.selected, self.filter) = (0, BTreeSet::from([0]), Default::default());
-        (self.prepare, self.roll, self.trash_open) = (Default::default(), None, false);
+        (self.index, self.selected, self.gallery.filter) = (0, BTreeSet::from([0]), Default::default());
+        (self.prepare, self.roll, self.gallery.trash_open) = (Default::default(), None, false);
         self.drop_tiles(cx);
         self.read_folder();
-        if self.sides.bands.is_none() {
+        if self.gallery.sides.bands.is_none() {
             self.resume_draft(cx);
         }
         self.ask_tree_tiles();
@@ -87,7 +87,7 @@ impl Studio {
     fn read_folder(&mut self) {
         self.unprepared_read();
         self.marks_read();
-        self.paths.iter().for_each(|p| self.drawer.ask(p));
+        self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
     }
 
     /// The Finder opened on the photo open, else the first selected.

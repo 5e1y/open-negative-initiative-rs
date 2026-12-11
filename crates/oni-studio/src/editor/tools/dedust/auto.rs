@@ -88,19 +88,19 @@ impl Finder {
 impl Studio {
     /// The specks standing on the photo as it reads now.
     fn standing(&self) -> Option<&Specks> {
-        let (read, found) = self.finder.found.as_ref()?;
+        let (read, found) = self.editor.finder.found.as_ref()?;
         (*read == Read::of(self.path(), self.settings())).then_some(found)
     }
 
     /// How many specks stand at the Sensitivity, none before a reading.
     pub fn dust_found(&self) -> Option<usize> {
-        self.standing().map(|f| f.count(self.finder.sensitivity))
+        self.standing().map(|f| f.count(self.editor.finder.sensitivity))
     }
 
     /// DETECT: the photo decoded whole and framed, then read for specks, all off the interface thread.
     pub fn detect(&mut self, cx: &mut Context<Self>) {
-        let Some(engine) = self.renderer.engine.get().cloned().filter(|_| !self.finder.busy) else { return };
-        self.finder.busy = true;
+        let Some(engine) = self.renderer.engine.get().cloned().filter(|_| !self.editor.finder.busy) else { return };
+        self.editor.finder.busy = true;
         cx.notify();
         let (path, s) = (self.path().to_string(), self.settings().clone());
         let (tx, rx) = futures::channel::oneshot::channel();
@@ -116,8 +116,8 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             let found = rx.await.ok().flatten();
             let _ = this.update(cx, |this, cx| {
-                this.finder.busy = false;
-                this.finder.found = found;
+                this.editor.finder.busy = false;
+                this.editor.finder.found = found;
                 this.veil_again(true, cx);
             });
         })
@@ -126,32 +126,32 @@ impl Studio {
 
     /// REMOVE: what the reading finds at the Sensitivity laid as one step, the reading gone with it.
     pub fn remove_found(&mut self, cx: &mut Context<Self>) {
-        let at = self.finder.sensitivity;
+        let at = self.editor.finder.sensitivity;
         let Some(next) = self.standing().filter(|f| f.count(at) > 0).map(|f| f.laid(at, self.settings())) else { return };
-        self.finder.found = None;
+        self.editor.finder.found = None;
         self.veil_again(true, cx);
         self.command(Command::Write(Box::new(next)), cx);
     }
 
     /// The Sensitivity set to `at`, kept for every photo and launch.
     pub fn sense(&mut self, at: f32, cx: &mut Context<Self>) {
-        self.finder.sensitivity = at.clamp(0.0, 1.0);
-        let _ = Preferences::load(&self.support).set(DUST_SENSITIVITY, f64::from(self.finder.sensitivity).into());
+        self.editor.finder.sensitivity = at.clamp(0.0, 1.0);
+        let _ = Preferences::load(&self.support).set(DUST_SENSITIVITY, f64::from(self.editor.finder.sensitivity).into());
         self.veil_again(false, cx);
     }
 
     /// The veil drawn again for a `fresh` reading or where its notch moved, the image it replaces let go.
     fn veil_again(&mut self, fresh: bool, cx: &mut Context<Self>) {
-        let at = self.finder.sensitivity;
+        let at = self.editor.finder.sensitivity;
         let notch = dust::notch(at);
-        let map = self.finder.found.as_ref().map(|(_, f)| &f.reading.map);
-        if fresh || map.map(|_| notch) != self.finder.veil.as_ref().map(|(n, _)| *n) {
+        let map = self.editor.finder.found.as_ref().map(|(_, f)| &f.reading.map);
+        if fresh || map.map(|_| notch) != self.editor.finder.veil.as_ref().map(|(n, _)| *n) {
             let colour = crate::ds::theme::hex(theme::SCRIM);
             let drawn = map.and_then(|m| {
                 let mask = oni_engine::display::dust_mask(&m.texels, notch, [colour.r, colour.g, colour.b, colour.a]);
                 crate::gallery::picture(mask, m.width as usize, m.height as usize).map(|p| (notch, p))
             });
-            if let Some((_, old)) = std::mem::replace(&mut self.finder.veil, drawn) {
+            if let Some((_, old)) = std::mem::replace(&mut self.editor.finder.veil, drawn) {
                 cx.drop_image(old, None);
             }
         }
@@ -160,15 +160,15 @@ impl Studio {
 
     /// Automatic's body: the Sensitivity, DETECT and REMOVE, and what the reading found.
     pub fn finder_block(&self, cx: &Context<Self>) -> gpui::Div {
-        let at = self.finder.sensitivity;
+        let at = self.editor.finder.sensitivity;
         let count = self.dust_found();
         let key = |id: &str, text: &str, on: bool| crate::ds::cap(format!("dedust-{id}"), None, text, crate::ds::theme::KEYCAP, on).flex_1();
-        let detect = if self.finder.busy { "…" } else { tr("DETECT") };
-        let detect = key("detect", detect, !self.finder.busy && count.is_none()).on_click(cx.listener(|this, _e, _w, cx| this.detect(cx)));
+        let detect = if self.editor.finder.busy { "…" } else { tr("DETECT") };
+        let detect = key("detect", detect, !self.editor.finder.busy && count.is_none()).on_click(cx.listener(|this, _e, _w, cx| this.detect(cx)));
         let remove = key("remove", tr("REMOVE"), count.is_some_and(|n| n > 0)).on_click(cx.listener(|this, _e, _w, cx| this.remove_found(cx)));
         let key = |up: bool| {
             let by = if up { STEP } else { -STEP };
-            crate::ds::rail::nudge(SENSITIVITY, up).on_click(cx.listener(move |this, _e, _w, cx| this.sense(this.finder.sensitivity + by, cx)))
+            crate::ds::rail::nudge(SENSITIVITY, up).on_click(cx.listener(move |this, _e, _w, cx| this.sense(this.editor.finder.sensitivity + by, cx)))
         };
         let rail = crate::ds::rail::rail(SENSITIVITY, crate::ds::rail::Rail { at, rest: Vec::new(), levels: Vec::new(), ground: None });
         let rail = rail.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, e: &gpui::MouseDownEvent, _w, cx| this.press_track(SENSITIVITY, e, cx)));
@@ -186,7 +186,7 @@ impl Studio {
 
     /// The frame under the veil but for what the reading standing reads, laid over the framed frame.
     pub fn found_veil(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let ((_, veil), Some((_, _, backing))) = (self.finder.veil.as_ref().filter(|_| self.standing().is_some())?, self.frame(cx)) else { return None };
+        let ((_, veil), Some((_, _, backing))) = (self.editor.finder.veil.as_ref().filter(|_| self.standing().is_some())?, self.frame(cx)) else { return None };
         let (x, y, w, h) = self.canvas.read(cx).shown.as_ref()?.placed;
         // The veil lies on the photo, on the screen's own pixels.
         let at = |v: f64| gpui::px((v / backing) as f32);
@@ -206,6 +206,6 @@ impl Studio {
             let d = div().absolute().left(px(left as f32)).top(px(top as f32)).w(px(wide as f32)).h(px(tall as f32));
             d.rounded_full().border_1().border_color(c(theme::SELECTED)).into_any_element()
         };
-        found.rings(self.finder.sensitivity).into_iter().map(ring).collect()
+        found.rings(self.editor.finder.sensitivity).into_iter().map(ring).collect()
     }
 }

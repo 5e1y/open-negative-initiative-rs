@@ -52,8 +52,8 @@ impl Studio {
     fn image_frame(&self, cx: &Context<Self>) -> Option<(f64, f64, f64, f64)> {
         let (full, view, backing) = self.frame(cx)?;
         let oriented = self.settings().geometry.oriented_size(self.scan(cx)?);
-        let scale = self.viewport.effective_scale(full, view) / backing;
-        let offset = (self.viewport.offset.0 / backing, self.viewport.offset.1 / backing);
+        let scale = self.editor.viewport.effective_scale(full, view) / backing;
+        let offset = (self.editor.viewport.offset.0 / backing, self.editor.viewport.offset.1 / backing);
         let (x, y) = Viewport::centre((view.0 / backing, view.1 / backing), offset);
         let (w, h) = (oriented.0 * scale, oriented.1 * scale);
         Some((x - w / 2.0, y - h / 2.0, w, h))
@@ -96,7 +96,7 @@ impl Studio {
 
     /// Escape in a drag: the framing back where the press found it; whether a frame was held.
     pub fn cancel_frame(&mut self, cx: &mut Context<Self>) -> bool {
-        let Some(Hold::Frame(h)) = self.hold.as_mut().filter(|h| matches!(h, Hold::Frame(f) if !f.spent)) else { return false };
+        let Some(Hold::Frame(h)) = self.editor.hold.as_mut().filter(|h| matches!(h, Hold::Frame(f) if !f.spent)) else { return false };
         h.spent = true;
         let before = h.before;
         let back = PipelineSettings { geometry: before, ..self.settings().clone() };

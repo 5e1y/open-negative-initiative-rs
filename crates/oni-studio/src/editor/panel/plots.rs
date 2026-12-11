@@ -86,23 +86,23 @@ impl Studio {
 
     fn editor_shown(&self, block: &str) -> bool {
         let shown = oni_params::all().iter().any(|p| p.block == block && (p.shown)(self.settings(), self.prefs));
-        self.editing && self.tab == Tab::Colour && !self.block_folded(block) && shown
+        self.editing && self.editor.tab == Tab::Colour && !self.block_folded(block) && shown
     }
 
     /// The output's count landed with a render: kept, and laid under each curve shown.
     pub fn editors_counted(&mut self, h: Histogram, cx: &mut Context<Self>) {
-        self.editors.counted = Some(h);
-        self.editors.generation += 1;
+        self.editor.plots.counted = Some(h);
+        self.editor.plots.generation += 1;
         self.editors_fed(cx);
     }
 
     /// Each curve shown takes the count it has not traced yet: one opened since lays the last one.
     pub fn editors_fed(&mut self, cx: &mut Context<Self>) {
-        let Some(h) = self.editors.counted.clone() else { return };
+        let Some(h) = self.editor.plots.counted.clone() else { return };
         for (i, block) in [CURVES, SATURATION].into_iter().enumerate() {
-            if self.editor_shown(block) && self.editors.fed[i] != self.editors.generation {
-                self.editors.fed[i] = self.editors.generation;
-                let plot = if i == 0 { &self.editors.curve_plot } else { &self.editors.saturation_plot };
+            if self.editor_shown(block) && self.editor.plots.fed[i] != self.editor.plots.generation {
+                self.editor.plots.fed[i] = self.editor.plots.generation;
+                let plot = if i == 0 { &self.editor.plots.curve_plot } else { &self.editor.plots.saturation_plot };
                 plot.update(cx, |p, cx| p.counted(h.clone(), cx));
             }
         }
@@ -118,21 +118,21 @@ impl Studio {
     /// The hand taking what it pressed: one step of the history until it lets go.
     pub fn editor_hold(&mut self, held: Held, cx: &mut Context<Self>) {
         self.store.hold();
-        (self.editors.held, self.drag) = (Some(held), Some(PLOT));
+        (self.editor.plots.held, self.editor.drag) = (Some(held), Some(PLOT));
         cx.notify();
     }
 
     /// The pointer moved with an editor's point or slider held; whether it was one.
     pub fn editor_drag(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) -> bool {
-        let Some(held) = self.editors.held else { return false };
+        let Some(held) = self.editor.plots.held else { return false };
         let s = self.settings();
         let next = match held {
-            Held::Curve(i) => local("plot:curves", at).map(|p| curves::dragged(s, self.editors.curve_tab, i, p, square())),
+            Held::Curve(i) => local("plot:curves", at).map(|p| curves::dragged(s, self.editor.plots.curve_tab, i, p, square())),
             Held::Saturation(i) => local("plot:saturation", at).map(|p| curves::saturation_dragged(s, i, p, band_plot())),
             Held::Wheel(grab, from) => local("plot:wheel", at).map(|p| mixer::dragged(wheel(), grab, (p.0 - from.0, p.1 - from.1), s)),
             Held::Band(field) => geom::get(&format!("track:{}", TRACKS[field])).map(|b| {
                 let along = f32::from(at.x - b.origin.x) / f32::from(b.size.width).max(1.0);
-                mixer::slid(s, Band::ALL[self.editors.band], field, along)
+                mixer::slid(s, Band::ALL[self.editor.plots.band], field, along)
             }),
         };
         if let Some(next) = next {
@@ -143,16 +143,16 @@ impl Studio {
 
     /// The hand off an editor: its moves one step of the history.
     pub fn editors_release(&mut self) {
-        if self.editors.held.take().is_some() {
+        if self.editor.plots.held.take().is_some() {
             self.store.release();
         }
     }
 
     /// A script's hand on a curve: a press at `x`, `y` of tab `tab`'s plot, 0 to 1 from the bottom left.
     pub fn curve_step(&mut self, tab: usize, x: f64, y: f64, cx: &mut Context<Self>) {
-        self.editors.curve_tab = tab.min(4);
+        self.editor.plots.curve_tab = tab.min(4);
         let at = (x * square().w, (1.0 - y) * square().h);
-        let next = curves::pressed(self.settings(), self.editors.curve_tab, at, square()).0;
+        let next = curves::pressed(self.settings(), self.editor.plots.curve_tab, at, square()).0;
         self.editor_write(next, cx);
     }
 
@@ -167,8 +167,8 @@ impl Studio {
 
     /// A script's hand on the mixer: band `band`'s `field` laid at `at` of its slider.
     pub fn mixer_step(&mut self, band: usize, field: usize, at: f32, cx: &mut Context<Self>) {
-        self.editors.band = band.min(7);
-        let next = mixer::slid(self.settings(), Band::ALL[self.editors.band], field.min(2), at);
+        self.editor.plots.band = band.min(7);
+        let next = mixer::slid(self.settings(), Band::ALL[self.editor.plots.band], field.min(2), at);
         self.editor_write(next, cx);
     }
 }

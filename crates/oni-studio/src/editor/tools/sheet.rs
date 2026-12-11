@@ -170,7 +170,7 @@ impl Studio {
         if self.together() {
             self.store.set_together(Vec::new());
         }
-        self.sheet.frames.drain().for_each(|(_, old)| cx.drop_image(old, None));
+        self.editor.sheet.frames.drain().for_each(|(_, old)| cx.drop_image(old, None));
     }
 
     /// Every frame together asked on the settings it shows, the open one's preview included, in the roll's order.
@@ -179,7 +179,7 @@ impl Studio {
         frames.push((self.path().to_string(), self.previewed()));
         let at = |p: &String| self.paths.iter().position(|q| q == p).unwrap_or(usize::MAX);
         frames.sort_by_key(|(p, _)| at(p));
-        self.sheet.ask(frames);
+        self.editor.sheet.ask(frames);
     }
 
     /// A frame drawn, laid on the sheet, the picture it replaces let go, and the sheet's count shown; one landing after
@@ -188,10 +188,10 @@ impl Studio {
         if !self.together() {
             return cx.drop_image(pic, None);
         }
-        if let Some(old) = self.sheet.frames.insert(path, pic) {
+        if let Some(old) = self.editor.sheet.frames.insert(path, pic) {
             cx.drop_image(old, None);
         }
-        self.histogram.update(cx, |v, cx| v.counted(sheet, cx));
+        self.editor.histogram.update(cx, |v, cx| v.counted(sheet, cx));
         cx.notify();
     }
 
@@ -209,7 +209,7 @@ impl Studio {
         for path in frames {
             let name = Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             // The gallery's tile stands in until the frame is drawn.
-            let shown = self.sheet.frames.get(path).or_else(|| self.tiles.get(path));
+            let shown = self.editor.sheet.frames.get(path).or_else(|| self.tiles.get(path));
             let ratio = |p: &Arc<RenderImage>| p.size(0).width.0 as f32 / p.size(0).height.0.max(1) as f32;
             let picture = shown.map(|p| div().w_full().aspect_ratio(ratio(p)).child(img(p.clone()).size_full().object_fit(ObjectFit::Contain)));
             let ink = if path == open { theme::ACCENT } else { theme::TEXT_SECONDARY };

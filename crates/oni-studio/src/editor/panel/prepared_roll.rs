@@ -30,7 +30,7 @@ impl Studio {
         self.store.join_roll(&paths);
         self.flush(cx);
         self.unprepared_read();
-        paths.iter().for_each(|p| self.drawer.ask(p));
+        paths.iter().for_each(|p| self.gallery.drawer.ask(p));
         self.read_scope();
         cx.notify();
     }

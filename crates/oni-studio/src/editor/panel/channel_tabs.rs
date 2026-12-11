@@ -28,13 +28,13 @@ impl Studio {
         let moved = |ch: Channel| shown.iter().filter(|p| channel_of(p) == Some(ch)).any(|p| crate::editor::panel::moved(p, s));
         let tabs = [oni_i18n::marked("R"), oni_i18n::marked("G"), oni_i18n::marked("B")].into_iter().enumerate().map(|(i, letter)| {
             let dot = div().absolute().top(px(theme::SPACE_XS)).right(px(theme::SPACE_SM)).size(px(theme::SPACE_XS)).rounded_full().bg(c(theme::ACCENT));
-            let tab = ds::segment(format!("channel-{letter}"), tr(letter), i == self.channel_tab).flex_1().when(moved(Channel::ALL[i]), |d| d.child(dot));
+            let tab = ds::segment(format!("channel-{letter}"), tr(letter), i == self.editor.channel_tab).flex_1().when(moved(Channel::ALL[i]), |d| d.child(dot));
             tab.on_click(cx.listener(move |this, _e, _w, cx| {
-                this.channel_tab = i;
+                this.editor.channel_tab = i;
                 cx.notify();
             }))
         });
-        let picked = Channel::ALL[self.channel_tab.min(2)];
+        let picked = Channel::ALL[self.editor.channel_tab.min(2)];
         let laid = shown.iter().copied().filter(|p| channel_of(p).is_none_or(|ch| ch == picked)).collect();
         (Some(ds::segmented().children(tabs).into_any_element()), laid)
     }

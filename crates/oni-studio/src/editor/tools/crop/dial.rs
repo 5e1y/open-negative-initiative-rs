@@ -57,14 +57,14 @@ impl Studio {
         }
         let Some(k) = Self::slider_of(ANGLE) else { return };
         self.store.hold();
-        self.dial = Some((e.position.x, k.knob.get(self.settings())));
-        self.drag = Some(ANGLE);
+        self.editor.dial = Some((e.position.x, k.knob.get(self.settings())));
+        self.editor.drag = Some(ANGLE);
         cx.notify();
     }
 
     /// The ring turned by the hand's travel since its press, a degree for each degree's span at the index.
     pub fn turn_dial(&mut self, x: Pixels, cx: &mut Context<Self>) -> bool {
-        let Some((from, angle)) = self.dial else { return false };
+        let Some((from, angle)) = self.editor.dial else { return false };
         let Some(b) = geom::get(&format!("track:{ANGLE}")) else { return true };
         let span = f32::from(b.size.width) / 2.0 * TURN.to_radians();
         let (low, high) = oni_settings::frame::Geometry::ANGLE_RANGE;

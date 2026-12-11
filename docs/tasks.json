@@ -18652,5 +18652,12 @@
     "status": "done",
     "title": "The GPU door and the histogram's sheet mode removed; de-dust costs on the GPU again",
     "detail": "The door every submission and upload band passed existed for a wgpu surface reconfigure the GPUI window never makes: no thread ever held it, so each submission paid a lock for nothing. It goes from oni-graph (Door, through) and oni-engine (render::Door, app_gpu, the gated engine's door); a reader's graph is a graph of its own on the process's one GPU. The heal's cost kernel asked for app_gpu, never set in the studio, so every dust patch's costs ran on the CPU reference; it now opens the one GPU itself. The histogram kernel's sheet mode, never asked by the studio, goes with its uniform, its CPU twin and its test. CLAUDE.md no longer names launch_ahead, which no build has."
+  },
+  {
+    "id": 5591,
+    "type": "refactor",
+    "status": "done",
+    "title": "Studio split by screen: the editor's state and the gallery's apart from what both share",
+    "detail": "Studio held 80 fields side by side. The editor's own state (tab, panel blocks, loupe, levels and plots, the canvas tools, the viewport and what the hand holds) is now crate::editor::Editor at studio.editor, the gallery's (drawer, columns, medals, gear, filter, trash, the roll's sides) crate::gallery::Gallery at studio.gallery, each built by its own new; Studio keeps what both screens share (the store, the folder's photos and selection, the renderer, the sheets and app chrome). The accesses were moved from the compiler's own reports, so every one is the field it was; editors became plots. Behaviour unchanged: the 156 flows pass."
   }
 ]

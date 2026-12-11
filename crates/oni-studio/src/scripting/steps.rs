@@ -131,7 +131,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Click(name, at) => crate::app::menus::drag_on(&name, at, at, cx),
             Step::DragOn(name, from, to) => crate::app::menus::drag_on(&name, from, to, cx),
             Step::Hover(name, at) => crate::app::menus::hover_on(&name, at, cx),
-            Step::Viewport => drop(studio.update(cx, |s, _| eprintln!("viewport {:?}", s.viewport))),
+            Step::Viewport => drop(studio.update(cx, |s, _| eprintln!("viewport {:?}", s.editor.viewport))),
             Step::Size(w, h) => cx.update(|cx| {
                 if let Some(window) = cx.windows().first().copied() {
                     let _ = window.update(cx, |_, window, _| window.resize(gpui::size(gpui::px(w), gpui::px(h))));
@@ -235,7 +235,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             }
             Step::Fold(name) => {
                 let _ = studio.update(cx, |s, cx| {
-                    if let Some(block) = oni_params::blocks(s.tab).into_iter().chain(crate::editor::panel::roll::OWN).find(|b| *b == name) {
+                    if let Some(block) = oni_params::blocks(s.editor.tab).into_iter().chain(crate::editor::panel::roll::OWN).find(|b| *b == name) {
                         s.fold(block, cx);
                     }
                 });
@@ -248,15 +248,15 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             }
             Step::ResetBlock(name) => {
                 let _ = studio.update(cx, |s, cx| {
-                    let block = oni_params::all().iter().find(|p| p.tab == s.tab && p.block == name).map(|p| p.block);
+                    let block = oni_params::all().iter().find(|p| p.tab == s.editor.tab && p.block == name).map(|p| p.block);
                     if let Some(block) = block {
-                        s.reset_block(s.tab, block, cx);
+                        s.reset_block(s.editor.tab, block, cx);
                     }
                 });
             }
             Step::Choose(label) => {
                 let _ = studio.update(cx, |s, cx| {
-                    if let Some(c) = crate::editor::tools::crop::choices::Choice::of(&label).filter(|_| s.tab == oni_params::Tab::Crop) {
+                    if let Some(c) = crate::editor::tools::crop::choices::Choice::of(&label).filter(|_| s.editor.tab == oni_params::Tab::Crop) {
                         s.choose_crop(c, cx);
                     }
                 });
@@ -270,7 +270,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Point(x, y) => {
                 let _ = studio.update(cx, |s, cx| {
                     let b = crate::ds::geom::get("canvas");
-                    s.pointer = b.map(|b| gpui::point(b.origin.x + b.size.width * x, b.origin.y + b.size.height * y));
+                    s.editor.pointer = b.map(|b| gpui::point(b.origin.x + b.size.width * x, b.origin.y + b.size.height * y));
                     cx.notify();
                 });
             }

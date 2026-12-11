@@ -9,7 +9,7 @@ impl Studio {
     /// Prepare or an export; the edit under way recorded first.
     pub fn disk_gesture(&mut self) -> Option<String> {
         self.store.settle_under_way();
-        let writing = self.reading.is_some() || self.store.deferring();
+        let writing = self.editor.reading.is_some() || self.store.deferring();
         self.disk_busy
             .clone()
             .or_else(|| writing.then(|| tr("Writing…").to_string()))

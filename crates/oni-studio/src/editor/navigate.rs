@@ -38,9 +38,9 @@ impl Studio {
     /// The viewport moved by `by`, the picture shown moved with it and the view rendered.
     fn navigate(&mut self, by: impl FnOnce(&mut Viewport, viewport::Size, viewport::Size), cx: &mut Context<Self>) {
         let Some((full, view, _)) = self.frame(cx) else { return };
-        let before = self.viewport.placement(full, view).image;
-        by(&mut self.viewport, full, view);
-        let after = self.viewport.placement(full, view).image;
+        let before = self.editor.viewport.placement(full, view).image;
+        by(&mut self.editor.viewport, full, view);
+        let after = self.editor.viewport.placement(full, view).image;
         if before == after {
             return;
         }
@@ -66,7 +66,7 @@ impl Studio {
     /// The zoom the canvas shows, as its readout says it; none before a render lands.
     pub fn zoom_shown(&self, cx: &Context<Self>) -> Option<String> {
         let (full, view, _) = self.frame(cx)?;
-        Some(viewport::zoom_label(self.viewport.effective_scale(full, view)))
+        Some(viewport::zoom_label(self.editor.viewport.effective_scale(full, view)))
     }
 
     pub fn zoom_fit(&mut self, cx: &mut Context<Self>) {
@@ -82,7 +82,7 @@ impl Studio {
 
     pub fn canvas_down(&mut self, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let at = e.position;
-        self.hold = if self.grab_split(at, window) {
+        self.editor.hold = if self.grab_split(at, window) {
             Some(Hold::Split)
         } else if let Some(held) = self.grab_frame(at, cx) {
             Some(Hold::Frame(held))
@@ -100,7 +100,7 @@ impl Studio {
     /// A point of the window as a fraction of the frame shown.
     fn framed(&self, at: Point<Pixels>, cx: &Context<Self>) -> Option<(f64, f64)> {
         let (full, view, backing) = self.frame(cx)?;
-        let (x, y, w, h) = self.viewport.placement(full, view).image;
+        let (x, y, w, h) = self.editor.viewport.placement(full, view).image;
         let (px, py) = self.on_canvas(at, backing);
         Some(((px - x) / w, (py - y) / h))
     }
@@ -108,7 +108,7 @@ impl Studio {
     /// The point under the hand joins the stroke, two points from the last at least.
     fn trace(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
         let Some(f) = self.framed(at, cx) else { return };
-        let Some(Hold::Stroke(points)) = self.hold.as_mut() else { return };
+        let Some(Hold::Stroke(points)) = self.editor.hold.as_mut() else { return };
         let near = |p: &Point<Pixels>| (p.x - at.x).abs() < px(2.0) && (p.y - at.y).abs() < px(2.0);
         if !points.last().is_some_and(|(p, _)| near(p)) {
             points.push((at, f));
@@ -138,7 +138,7 @@ impl Studio {
             crate::editor::disc::Disc::Picker => crate::editor::film_base::on_scan(self.prefs.base_radius, scan),
         };
         let (full, view, backing) = self.frame(cx)?;
-        let w = self.viewport.placement(full, view).image.2;
+        let w = self.editor.viewport.placement(full, view).image.2;
         Some(px((radius * w / full.0 / backing).round() as f32))
     }
 
@@ -146,18 +146,18 @@ impl Studio {
         let at = e.position;
         // The disc follows the pointer.
         if self.armed().and_then(Armed::disc).is_some() {
-            self.pointer = Some(at);
+            self.editor.pointer = Some(at);
             cx.notify();
         }
         if !e.dragging() {
             return;
         }
-        match self.hold {
+        match self.editor.hold {
             Some(Hold::Split) => self.move_split(at, window, cx),
             Some(Hold::Frame(held)) => self.drag_frame(held, at, cx),
             Some(Hold::Stroke(_)) => self.trace(at, cx),
             Some(Hold::Pan(from)) => {
-                self.hold = Some(Hold::Pan(at));
+                self.editor.hold = Some(Hold::Pan(at));
                 let b = f64::from(window.scale_factor());
                 let (dx, dy) = (f64::from(at.x - from.x), f64::from(at.y - from.y));
                 self.navigate(|v, full, view| v.pan(viewport::pan_step(dx, dy, b), full, view), cx);
@@ -167,7 +167,7 @@ impl Studio {
     }
 
     pub fn canvas_up(&mut self, _: &MouseUpEvent, _: &mut Window, cx: &mut Context<Self>) {
-        match self.hold.take() {
+        match self.editor.hold.take() {
             Some(Hold::Frame(_)) => self.release_frame(cx),
             Some(Hold::Stroke(points)) => self.lay_gesture(points.into_iter().map(|(at, _)| at).collect(), cx),
             _ => {}

@@ -62,10 +62,10 @@ impl Studio {
     /// Every target's balance, the reading kept for it or one made here, the open photo on its live settings, the
     /// others on their sidecars; laid as one step once all are read.
     pub fn run_balance(&mut self, targets: Vec<String>, strategy: Strategy, auto: Auto, cx: &mut Context<Self>) {
-        if self.reading.is_some() || self.store.deferring() {
+        if self.editor.reading.is_some() || self.store.deferring() {
             return;
         }
-        self.reading = Some("balance");
+        self.editor.reading = Some("balance");
         self.journal_note(oni_library::journal::Kind::Balanced, None, 0, 0);
         cx.notify();
         let open = (self.path().to_string(), self.settings().clone());
@@ -80,7 +80,7 @@ impl Studio {
     }
 
     fn lay_balance(&mut self, targets: &[String], strategy: Strategy, auto: Auto, found: &HashMap<String, Outcome>, cx: &mut Context<Self>) {
-        self.reading = None;
+        self.editor.reading = None;
         self.store.defer_rewrites(true);
         let laid = self.store.lay_balance(targets, strategy, auto, found);
         self.store.defer_rewrites(false);

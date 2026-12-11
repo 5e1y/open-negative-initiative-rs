@@ -112,13 +112,13 @@ impl Studio {
     /// A tile's own key: the medal on that photo alone, the one it wears taken off.
     pub fn tile_medal(&mut self, i: usize, medal: Medal, cx: &mut Context<Self>) {
         let Some(path) = self.paths.get(i).cloned() else { return };
-        let worn = self.medals.get(&path).copied().unwrap_or_default();
+        let worn = self.gallery.medals.get(&path).copied().unwrap_or_default();
         self.lay_medal_on(vec![path], if worn == medal { Medal::None } else { medal }, cx);
     }
 
     /// A tile's three medals, where its own lies, shown while the hand is on tile `group`; its own medal lit.
     pub fn tile_keys(&self, i: usize, group: SharedString, cx: &Context<Self>) -> Div {
-        let worn = self.paths.get(i).and_then(|p| self.medals.get(p)).copied().unwrap_or_default();
+        let worn = self.paths.get(i).and_then(|p| self.gallery.medals.get(p)).copied().unwrap_or_default();
         let keys = [Medal::Gold, Medal::Silver, Medal::Bronze].into_iter().enumerate().map(|(k, medal)| {
             let name = SharedString::from(format!("tile-{i}-medal-{}", k + 1));
             let key = div().id(name.clone()).group(name.clone()).size(px(TILE_KEY)).flex().items_center().justify_center().cursor_pointer();
@@ -137,7 +137,7 @@ impl Studio {
         self.notice = self.store.failure.take().or(self.notice.take());
         for path in written {
             self.journal_note(Kind::Medal, Some(&path), medal_detail(medal), 0);
-            self.medals.insert(path, medal);
+            self.gallery.medals.insert(path, medal);
         }
         cx.notify();
     }
@@ -146,7 +146,7 @@ impl Studio {
     pub fn medal_reread(&mut self) {
         let path = self.path().to_string();
         let medal = read(std::slice::from_ref(&path)).0.remove(&path).unwrap_or_default();
-        self.medals.insert(path, medal);
+        self.gallery.medals.insert(path, medal);
     }
 
     /// The gallery's Undo and Redo, on the history the editor shares: the medals read again, each tile it reached
@@ -165,7 +165,7 @@ impl Studio {
         self.relist();
         // The open photo's step is kept apart from the paths the history names.
         for path in touched.into_iter().chain([self.path().to_string()]) {
-            self.drawer.ask_first(&path);
+            self.gallery.drawer.ask_first(&path);
         }
         self.marks_read();
         cx.notify();

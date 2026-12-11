@@ -47,11 +47,11 @@ impl Studio {
             return;
         }
         let rows = self.remembered_carries();
-        if self.copying.at_once {
+        if self.editor.copying.at_once {
             return self.copy_now(&rows, cx);
         }
-        self.copying.rows = Some(rows);
-        self.copying.ticked = false;
+        self.editor.copying.rows = Some(rows);
+        self.editor.copying.ticked = false;
         cx.notify();
     }
 
@@ -62,7 +62,7 @@ impl Studio {
         self.store.copy_settings(from.as_deref(), rows);
         match (self.store.failure.take(), self.store.board.settings.clone()) {
             (Some(message), _) => self.notice = Some(message),
-            (None, Some(text)) => self.copying.count = clipboard::write(&text),
+            (None, Some(text)) => self.editor.copying.count = clipboard::write(&text),
             (None, None) => {}
         }
         cx.notify();
@@ -72,43 +72,43 @@ impl Studio {
     /// looked; a board holding none keeps the copy ONI holds.
     pub fn board_in(&mut self) {
         let count = clipboard::count();
-        if count == self.copying.count {
+        if count == self.editor.copying.count {
             return;
         }
-        self.copying.count = count;
+        self.editor.copying.count = count;
         if let Some(text) = clipboard::settings() {
             self.store.board.settings = Some(text);
         }
     }
 
     fn flip_copied(&mut self, entry: &'static carries::Entry, cx: &mut Context<Self>) {
-        if let Some(rows) = self.copying.rows.as_mut() {
+        if let Some(rows) = self.editor.copying.rows.as_mut() {
             *rows = carries::with_entry(entry, !carries::is_on(entry, rows), rows);
         }
         cx.notify();
     }
 
     fn close_copy(&mut self, cx: &mut Context<Self>) {
-        self.copying.rows = None;
+        self.editor.copying.rows = None;
         cx.notify();
     }
 
     /// The sheet's commit: nothing while no box is ticked; its "Don't ask again" kept till quit.
     fn copy_confirmed(&mut self, cx: &mut Context<Self>) {
-        let Some(rows) = self.copying.rows.take().filter(|r| !r.is_empty()) else { return };
-        self.copying.at_once = self.copying.ticked;
+        let Some(rows) = self.editor.copying.rows.take().filter(|r| !r.is_empty()) else { return };
+        self.editor.copying.at_once = self.editor.copying.ticked;
         self.copy_now(&rows, cx);
     }
 
     /// The sheet: its title, the boxes a copy offers, "Don't ask again this session", then Cancel and Copy.
     pub fn copy_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let rows = self.copying.rows.as_ref()?;
+        let rows = self.editor.copying.rows.as_ref()?;
         let head = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(tr("Copy Settings"));
         let boxes = crate::presets::view::carries_columns(rows, true, "copy-carry", Studio::flip_copied, cx);
-        let ticked = self.copying.ticked;
+        let ticked = self.editor.copying.ticked;
         let tick = ds::switch("copy-at-once", tr("Don’t ask again this session"), ticked).text_size(px(theme::LABEL_SIZE));
         let tick = tick.on_click(cx.listener(|this, _e, _w, cx| {
-            this.copying.ticked = !this.copying.ticked;
+            this.editor.copying.ticked = !this.editor.copying.ticked;
             cx.notify();
         }));
         let cancel = ds::cap("copy-cancel", None, tr("Cancel"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.close_copy(cx)));

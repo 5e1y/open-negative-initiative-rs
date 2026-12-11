@@ -21,21 +21,21 @@ impl Studio {
         if !self.shown().is_empty() {
             return None;
         }
-        let f = &self.filter;
+        let f = &self.gallery.filter;
         let project = self.projects.showing.is_some();
         Some(match f.medal {
-            Some(m) if !self.trash_open && (project || (f.body.is_none() && f.lens.is_none())) => {
+            Some(m) if !self.gallery.trash_open && (project || (f.body.is_none() && f.lens.is_none())) => {
                 let title = oni_i18n::tr!("No {medal} Photos", medal = oni_engine::medals::medal(m));
                 (title, tr("Choose All Photos in the rating filter to show every photo.").into(), None)
             }
-            _ if f.cuts() && !self.trash_open && !project => {
+            _ if f.cuts() && !self.gallery.trash_open && !project => {
                 (tr("No Photos Match").into(), tr("Set Medals, Camera and Lens back to All to show every photo.").into(), None)
             }
             _ if project => {
                 let said = tr("Make a project here, then add photos to it in the Archive: Add to Project is in their right-click menu.");
                 (tr("No Photos in a Project").into(), said.into(), Some(Next::NewProject))
             }
-            _ if self.trash_open => {
+            _ if self.gallery.trash_open => {
                 (tr("ONI Trash Is Empty").into(), tr("A photo deleted in ONI waits here, its file untouched, until it is restored.").into(), None)
             }
             _ => (tr("No Photos").into(), tr("No photo under this folder.").into(), Some(Next::OpenFolder)),

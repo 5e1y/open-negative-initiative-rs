@@ -59,7 +59,7 @@ impl Studio {
             self.notice = Some(trn("Crop pasted on one photo.", "Crop pasted on {n} photos of the roll.", rewritten as u64).to_string());
         }
         if !self.editing {
-            targets.iter().for_each(|t| self.drawer.ask_first(t));
+            targets.iter().for_each(|t| self.gallery.drawer.ask_first(t));
         }
     }
 }

@@ -33,7 +33,7 @@ pub(crate) fn glyph(name: &str) -> Div {
 impl Studio {
     /// The column: its tabs, then the archive's or the projects'.
     pub fn nav_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let nav = self.sides.nav.as_ref()?;
+        let nav = self.gallery.sides.nav.as_ref()?;
         let on_projects = self.projects.tab;
         let tab = |id: &'static str, words: &'static str, on: bool| {
             ds::segment(id, tr(words), on).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
@@ -48,7 +48,7 @@ impl Studio {
             return Some(column.child(self.projects_section(cx)).into_any_element());
         }
         let filter = (!self.editing).then(|| {
-            let pill = ds::pill("filter", crate::gallery::filter::face(&self.filter)).on_click(cx.listener(|this, e: &gpui::ClickEvent, _w, cx| this.filter_menu(e.position(), cx)));
+            let pill = ds::pill("filter", crate::gallery::filter::face(&self.gallery.filter)).on_click(cx.listener(|this, e: &gpui::ClickEvent, _w, cx| this.filter_menu(e.position(), cx)));
             div().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_SM)).child(pill)
         });
         let rows = div().id("nav-rows").px(px(theme::SPACE_MD)).flex().flex_col().overflow_y_scroll().children(self.nav_rows(nav, cx)).child(self.trash_row(cx));
@@ -75,7 +75,7 @@ impl Studio {
             let heading = is_heading(path);
             let open = if heading { !nav.model.folded.contains(LIBRARY_ROW) } else { nav.model.unfolded.contains(path) };
             let facts = nav.facts.get(path);
-            let away = crate::library::tree::row_words(crate::library::tree::presence(path, facts, self.sides.mounted.as_deref(), &computer), path, &computer);
+            let away = crate::library::tree::row_words(crate::library::tree::presence(path, facts, self.gallery.sides.mounted.as_deref(), &computer), path, &computer);
             // Out of reach, it promises no folder inside.
             let empty = away.is_some() || nav.model.listings.get(path).is_some_and(Vec::is_empty);
             let picked = nav.model.selected.as_deref() == Some(path.as_str()) && !heading && self.on_a_roll();
@@ -122,9 +122,9 @@ impl Studio {
 
     /// The ONI Trash, its count while it holds photos.
     fn trash_row(&self, cx: &Context<Self>) -> impl IntoElement {
-        let held = self.trashed.len() + if self.trash_open { 0 } else { self.trashed_elsewhere().len() };
+        let held = self.gallery.trashed.len() + if self.gallery.trash_open { 0 } else { self.trashed_elsewhere().len() };
         let count = (held > 0).then(|| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(held.to_string()));
-        let row = row(SharedString::from("oni-trash"), 0, self.trash_open).mt(px(theme::SPACE_SM)).child(div().w(px(10.0)).flex_none()).child(glyph("trash"));
+        let row = row(SharedString::from("oni-trash"), 0, self.gallery.trash_open).mt(px(theme::SPACE_SM)).child(div().w(px(10.0)).flex_none()).child(glyph("trash"));
         let row = row.child(div().flex_1().child(tr("ONI Trash"))).children(count);
         row.on_click(cx.listener(|this, _e, _w, cx| this.toggle_trash(cx)))
     }
@@ -136,7 +136,7 @@ impl Studio {
             this.strip_singles = !this.strip_singles;
             cx.notify();
         }));
-        let kept = ds::pill("strip-filter", if self.filter.cuts() { crate::gallery::filter::face(&self.filter) } else { tr("All").to_string() });
+        let kept = ds::pill("strip-filter", if self.gallery.filter.cuts() { crate::gallery::filter::face(&self.gallery.filter) } else { tr("All").to_string() });
         let head = div().px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).flex().gap(px(theme::SPACE_SM)).child(layout);
         head.child(kept.on_click(cx.listener(|this, e: &gpui::ClickEvent, _w, cx| this.filter_menu(e.position(), cx))))
     }

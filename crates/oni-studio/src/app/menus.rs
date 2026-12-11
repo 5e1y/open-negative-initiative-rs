@@ -205,7 +205,7 @@ impl Studio {
                 this.library_hidden = !this.library_hidden;
                 cx.notify();
             }))
-            .on_action(cx.listener(|this, _: &Dedust, _w, cx| match this.tab == Tab::Dedust {
+            .on_action(cx.listener(|this, _: &Dedust, _w, cx| match this.editor.tab == Tab::Dedust {
                 true => this.leave_tool(false, cx),
                 false if this.editing => this.tab_to(Tab::Dedust, cx),
                 false => {}
@@ -251,11 +251,11 @@ impl Studio {
         let (undo, redo) = (h.next_undo().and_then(name), h.next_redo().and_then(name));
         let mirrored = self.editing && self.settings().geometry.mirrored;
         let pasting = self.targets().len();
-        let (panel_hidden, trash_open) = (self.panel_hidden, self.trash_open);
-        let comparing = self.split.is_some();
-        let t = Titles { filter: self.filter.clone(), editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing, history: self.history_shown,
+        let (panel_hidden, trash_open) = (self.panel_hidden, self.gallery.trash_open);
+        let comparing = self.editor.split.is_some();
+        let t = Titles { filter: self.gallery.filter.clone(), editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing, history: self.editor.history_shown,
             stripes: crate::editor::stripes::on(), muted: crate::app::clicks::muted(), projects: self.project_names(), library_hidden: self.library_hidden,
-            dedusting: self.editing && self.tab == Tab::Dedust };
+            dedusting: self.editing && self.editor.tab == Tab::Dedust };
         if self.menus_laid.as_ref() != Some(&t) {
             lay(cx, &t);
             self.menus_laid = Some(t);

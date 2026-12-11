@@ -49,7 +49,7 @@ impl Studio {
     /// folders they unfold read.
     fn lay_nav(&mut self, cx: &mut Context<Self>) {
         let (support, due, folder) = (self.support.clone(), self.places_due, self.shown_folder());
-        let nav = self.sides.nav.get_or_insert_with(|| {
+        let nav = self.gallery.sides.nav.get_or_insert_with(|| {
             let read = Places::load(&support);
             let kept = read.is_some() && !due;
             let library = read.unwrap_or(Places { version: VERSION, places: Vec::new() });
@@ -77,7 +77,7 @@ impl Studio {
             cx.spawn(async move |this, cx| {
                 let Ok((listed, facts)) = rx.await else { return };
                 let _ = this.update(cx, |this, cx| {
-                    if let Some(nav) = this.sides.nav.as_mut() {
+                    if let Some(nav) = this.gallery.sides.nav.as_mut() {
                         nav.facts.insert(wanted.clone(), facts);
                         let _ = match listed {
                             Some(found) => nav.model.listed(&wanted, found),
@@ -93,7 +93,7 @@ impl Studio {
 
     /// A row pressed: the heading folds the library, a folder opens in the gallery.
     pub(crate) fn nav_clicked(&mut self, row: &str, cx: &mut Context<Self>) {
-        let Some(nav) = self.sides.nav.as_mut() else { return };
+        let Some(nav) = self.gallery.sides.nav.as_mut() else { return };
         if is_heading(row) {
             nav.model.toggle_section(row);
             self.remember_folds();
@@ -107,7 +107,7 @@ impl Studio {
 
     /// A row's chevron: its folders shown under it, or folded away.
     pub(crate) fn nav_folded(&mut self, row: &str, cx: &mut Context<Self>) {
-        if let Some(nav) = self.sides.nav.as_mut() {
+        if let Some(nav) = self.gallery.sides.nav.as_mut() {
             nav.model.toggle(row);
         }
         self.remember_folds();
@@ -116,7 +116,7 @@ impl Studio {
 
     /// A row pressed or folded by its folder's name, for a scripted step.
     pub fn nav_step(&mut self, name: &str, fold: bool, cx: &mut Context<Self>) {
-        let rows = self.sides.nav.as_ref().map(|n| n.rows.clone()).unwrap_or_default();
+        let rows = self.gallery.sides.nav.as_ref().map(|n| n.rows.clone()).unwrap_or_default();
         let named = |p: &String| if is_heading(p) { name == "library" } else { paths::name(p) == name };
         if let Some((row, _)) = rows.iter().find(|(p, _)| named(p)) {
             if fold { self.nav_folded(row, cx) } else { self.nav_clicked(row, cx) }
@@ -125,7 +125,7 @@ impl Studio {
 
     /// A folder made inside another: its parent unfolds and lists it again, the new row picked.
     pub fn nav_made(&mut self, folder: &str) {
-        if let Some(nav) = self.sides.nav.as_mut() {
+        if let Some(nav) = self.gallery.sides.nav.as_mut() {
             nav.model.made(folder);
             nav.model.renaming = None;
         }
@@ -133,25 +133,25 @@ impl Studio {
 
     /// The column's folders by name, as a check reads them.
     pub fn library_rows(&self) -> Vec<String> {
-        let rows = self.sides.nav.as_ref().map(|n| n.rows.clone()).unwrap_or_default();
+        let rows = self.gallery.sides.nav.as_ref().map(|n| n.rows.clone()).unwrap_or_default();
         rows.into_iter().filter(|(p, _)| !is_heading(p)).map(|(p, _)| paths::name(&p)).collect()
     }
 
     /// Whether the library lists `path` itself, which Remove from Library takes off it.
     pub fn listed(&self, path: &str) -> bool {
-        self.sides.nav.as_ref().is_some_and(|n| n.library.contains(path))
+        self.gallery.sides.nav.as_ref().is_some_and(|n| n.library.contains(path))
     }
 
     /// The row's folder the column names `name`, for a scripted step.
     pub fn folder_named(&self, name: &str) -> Option<String> {
-        let rows = &self.sides.nav.as_ref()?.rows;
+        let rows = &self.gallery.sides.nav.as_ref()?.rows;
         rows.iter().map(|(p, _)| p).find(|p| !is_heading(p) && paths::name(p) == name).cloned()
     }
 
     /// A library's own folder taken off it, its files left as they are.
     pub fn unlist(&mut self, path: &str, cx: &mut Context<Self>) {
         let support = self.support.clone();
-        let Some(nav) = self.sides.nav.as_mut() else { return };
+        let Some(nav) = self.gallery.sides.nav.as_mut() else { return };
         if nav.library.remove(path).is_none() {
             return;
         }
@@ -167,7 +167,7 @@ impl Studio {
     /// was read from a file.
     pub fn nav_followed(&mut self, old: &str, new: &str) -> Option<String> {
         let support = self.support.clone();
-        let nav = self.sides.nav.as_mut()?;
+        let nav = self.gallery.sides.nav.as_mut()?;
         nav.model.follow(old, new);
         nav.library.follow(old, new);
         if paths::holds(old, &nav.shown) {

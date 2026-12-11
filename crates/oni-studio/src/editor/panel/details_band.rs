@@ -22,19 +22,19 @@ impl Default for DetailsBand {
 impl Studio {
     /// The loupe the renders lay while Details shows it and no hand moves a value: a drag renders the canvas alone.
     pub fn loupe_wanted(&self) -> Option<((f64, f64), f64)> {
-        if self.tab != oni_params::Tab::Details || self.drag.is_some() {
+        if self.editor.tab != oni_params::Tab::Details || self.editor.drag.is_some() {
             return None;
         }
         let scale = f64::from(self.size.get().1);
         let drawable = (f64::from(theme::PANEL_WIDTH) * scale, f64::from(crate::editor::histogram::HEIGHT) * scale);
-        Some((drawable, self.details.ratio))
+        Some((drawable, self.editor.details.ratio))
     }
 
     /// What a render's landing hands the panel before the canvas shows it: the loupe's band, the levels' count, and
     /// whether the open photo's file names its colour profile.
     pub fn landing(&mut self, l: &mut crate::editor::canvas::Landed, cx: &mut Context<Self>) {
         if let Some(band) = l.loupe.take() {
-            self.details.shown = Some(band);
+            self.editor.details.shown = Some(band);
         }
         if let Some(h) = l.levels.take() {
             self.levels_counted(h, cx);
@@ -47,7 +47,7 @@ impl Studio {
 
     /// The band: the loupe's picture centred, its ratio's badge at its top right.
     pub fn details_band(&self, cx: &Context<Self>) -> AnyElement {
-        let shown = self.details.shown.clone();
+        let shown = self.editor.details.shown.clone();
         let picture = gpui::canvas(
             |_, _, _| (),
             move |bounds, (), window, _| {
@@ -61,8 +61,8 @@ impl Studio {
         );
         let badge = div().id("loupe-ratio").absolute().top(px(theme::SPACE_SM)).right(px(theme::SPACE_SM)).px(px(theme::SPACE_SM)).h(px(22.0));
         let badge = badge.flex().items_center().rounded(theme::radius_badge()).bg(c(theme::SOCKET)).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT));
-        let badge = badge.cursor_pointer().child(loupe::label(self.details.ratio)).child(crate::ds::geom::probe("loupe-ratio".to_string())).on_click(cx.listener(|this, _e, _w, cx| {
-            this.details.ratio = loupe::toggled(this.details.ratio);
+        let badge = badge.cursor_pointer().child(loupe::label(self.editor.details.ratio)).child(crate::ds::geom::probe("loupe-ratio".to_string())).on_click(cx.listener(|this, _e, _w, cx| {
+            this.editor.details.ratio = loupe::toggled(this.editor.details.ratio);
             this.offer();
             cx.notify();
         }));

@@ -13,7 +13,7 @@ use std::path::Path;
 impl Studio {
     /// The folder's name open to type in its row: Enter or a press elsewhere names it, Escape leaves it as it is.
     pub fn rename_folder(&mut self, folder: String, window: &mut Window, cx: &mut Context<Self>) {
-        if self.sides.nav.is_none() {
+        if self.gallery.sides.nav.is_none() {
             return;
         }
         // The row typed in stands in the Archive's tab, which a field must be drawn in to hold the focus.
@@ -30,7 +30,7 @@ impl Studio {
         })
         .detach();
         window.focus(&focus, cx);
-        if let Some(nav) = self.sides.nav.as_mut() {
+        if let Some(nav) = self.gallery.sides.nav.as_mut() {
             nav.renaming = Some((folder, field));
         }
         cx.notify();
@@ -61,7 +61,7 @@ impl Studio {
     /// The name committed for `from` while its row is open, once: an empty or unchanged one, or one a disk refuses,
     /// renames nothing; another gesture on the disk under way refuses it, said so.
     pub fn folder_renamed(&mut self, from: &str, typed: &str, cx: &mut Context<Self>) {
-        let open = self.sides.nav.as_mut().and_then(|n| n.renaming.take()).map(|(p, _)| p);
+        let open = self.gallery.sides.nav.as_mut().and_then(|n| n.renaming.take()).map(|(p, _)| p);
         cx.notify();
         let name = typed.trim();
         if open.as_deref() != Some(from) || name.is_empty() || name == paths::name(from) || self.busy_said() {

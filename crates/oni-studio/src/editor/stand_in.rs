@@ -115,7 +115,7 @@ impl Studio {
     pub fn stand_in(&mut self, cx: &mut Context<Self>) {
         let (path, geometry) = (self.path().to_string(), self.settings().geometry);
         let tile = self.tiles.get(&path).cloned();
-        let fitted = self.viewport.is_fitted();
+        let fitted = self.editor.viewport.is_fitted();
         let wanted = self.around();
         let reading = self.canvas.update(cx, |c, cx| {
             let s = &mut c.standing;

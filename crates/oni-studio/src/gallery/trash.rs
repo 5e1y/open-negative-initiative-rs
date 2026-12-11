@@ -10,22 +10,22 @@ use std::collections::BTreeSet;
 impl Studio {
     /// ⌘⌫: the targets marked off this thread as one step; in the editor the next photo shown opens.
     pub fn move_to_trash(&mut self, cx: &mut Context<Self>) {
-        if !self.trash_open {
+        if !self.gallery.trash_open {
             self.mark(self.targets(), Some(Date::now()), cx);
         }
     }
 
     /// ⇧⌘⌫: the photos the trash's view selects back in their folder, one step.
     pub fn restore(&mut self, cx: &mut Context<Self>) {
-        if self.trash_open {
-            let picked = self.targets().into_iter().filter(|p| self.trashed.contains(p)).collect();
+        if self.gallery.trash_open {
+            let picked = self.targets().into_iter().filter(|p| self.gallery.trashed.contains(p)).collect();
             self.mark(picked, None, cx);
         }
     }
 
     /// Every photo the ONI Trash holds, this folder's and the others' the library index knows.
     pub fn trash_held(&self) -> BTreeSet<String> {
-        self.trashed.iter().cloned().chain(self.trashed_elsewhere()).collect()
+        self.gallery.trashed.iter().cloned().chain(self.trashed_elsewhere()).collect()
     }
 
     /// Restore All…: every photo the ONI Trash holds back in its folder, once a key confirms.
@@ -53,12 +53,12 @@ impl Studio {
     /// The trash's view, the photos other folders hold in it laid after the folder's, or the folder's photos again.
     pub fn toggle_trash(&mut self, cx: &mut Context<Self>) {
         self.back(cx);
-        self.trash_open = !self.trash_open;
+        self.gallery.trash_open = !self.gallery.trash_open;
         self.relist();
         self.marks_read();
         let undrawn: Vec<String> = self.paths.iter().filter(|p| !self.tiles.contains_key(*p)).cloned().collect();
-        undrawn.iter().for_each(|p| self.drawer.ask(p));
-        if self.trash_open && self.shown().is_empty() {
+        undrawn.iter().for_each(|p| self.gallery.drawer.ask(p));
+        if self.gallery.trash_open && self.shown().is_empty() {
             self.notice = Some(tr("ONI Trash Is Empty").to_string());
         }
         cx.notify();
@@ -90,7 +90,7 @@ impl Studio {
                 this.marks_read();
                 // The index learns the marks, so the trash of another folder lists them.
                 this.index_shown(cx);
-                if editing && !this.trash_open && this.shown().contains(&this.index) {
+                if editing && !this.gallery.trash_open && this.shown().contains(&this.index) {
                     this.edit(cx);
                 }
                 cx.notify();
@@ -107,7 +107,7 @@ impl Studio {
 
     /// The medals and the trash's marks read again, the photo shown and the selection kept among those shown.
     pub fn marks_read(&mut self) {
-        (self.medals, self.trashed, self.gear) = crate::gallery::medals::read(&self.paths);
+        (self.gallery.medals, self.gallery.trashed, self.gallery.gear) = crate::gallery::medals::read(&self.paths);
         self.info_stale();
         self.keep_on_shown();
     }

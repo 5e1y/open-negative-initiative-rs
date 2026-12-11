@@ -30,7 +30,7 @@ impl Studio {
                         });
                     }
                     Ok(()) => {
-                        if let Some(nav) = this.sides.nav.as_mut() {
+                        if let Some(nav) = this.gallery.sides.nav.as_mut() {
                             nav.model.list(&folder, true);
                         }
                         this.info_stale();

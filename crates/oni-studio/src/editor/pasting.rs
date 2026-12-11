@@ -69,7 +69,7 @@ impl Studio {
     /// A paste landed: the open photo rendered and written at rest, each photo its step reached drawn again.
     pub(crate) fn pasted(&mut self, cx: &mut Context<Self>) {
         self.notice = self.store.failure.take().map(|f| crate::editor::reader::said(&f));
-        self.store.history().undo_paths().iter().for_each(|p| self.drawer.ask(p));
+        self.store.history().undo_paths().iter().for_each(|p| self.gallery.drawer.ask(p));
         self.offer();
         self.write_at_rest(cx);
         cx.notify();
@@ -91,7 +91,7 @@ impl Studio {
             self.offer();
             self.write_at_rest(cx);
         } else {
-            targets.iter().for_each(|t| self.drawer.ask_first(t));
+            targets.iter().for_each(|t| self.gallery.drawer.ask_first(t));
         }
         cx.notify();
     }
