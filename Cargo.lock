@@ -4914,7 +4914,6 @@ dependencies = [
  "oni-graph",
  "oni-hack",
  "oni-i18n",
- "oni-measure",
  "oni-pipeline",
  "oni-settings",
 ]

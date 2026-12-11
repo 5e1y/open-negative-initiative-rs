@@ -1,5 +1,5 @@
-//! A mode's finder in the editor: DETECT reads the framed frame at full resolution off the
-//! interface thread, its finds ringed on the canvas at the Sensitivity the hand sets, REMOVE lays them as one step.
+//! Auto De-dust: DETECT reads the framed frame at full resolution off the interface thread, the specks past the
+//! window's dense end ringed on the canvas at the Sensitivity the hand sets, REMOVE lays them as one step.
 
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
@@ -9,10 +9,10 @@ use std::sync::Arc;
 use oni_engine::preferences::{DUST_SENSITIVITY, Preferences};
 use oni_core::Command;
 use oni_i18n::{tr, trn};
-use oni_measure::dust::Limits;
-use oni_params::{Found, Mode};
+use oni_measure::dust::{self, Limits};
 use oni_settings::PipelineSettings;
 use oni_settings::frame::Geometry;
+use oni_settings::geometry::Placing;
 use oni_settings::id::Id;
 use std::path::Path;
 
@@ -20,6 +20,33 @@ use std::path::Path;
 const STEP: f32 = 0.1;
 /// The Sensitivity's rail, the studio's own value.
 pub const SENSITIVITY: &str = "dedust.sensitivity";
+
+/// The mask's long side the reading draws, about a 6K window's picture.
+const MASK_SIDE: usize = 3072;
+
+/// The specks a reading found, kept with the map from the framed frame back to the scan.
+struct Specks {
+    reading: dust::Reading,
+    placing: Placing,
+}
+
+impl Specks {
+    fn count(&self, sensitivity: f32) -> usize {
+        self.reading.at(sensitivity).len()
+    }
+
+    /// Each speck's bounds on the framed frame, in fractions: left, top, width, height.
+    fn rings(&self, sensitivity: f32) -> Vec<[f64; 4]> {
+        dust::rings(&self.reading.at(sensitivity), self.reading.width, self.reading.height)
+    }
+
+    /// The photo with a correction on each speck found at `sensitivity`.
+    fn laid(&self, sensitivity: f32, s: &PipelineSettings) -> PipelineSettings {
+        let mut next = s.clone();
+        next.corrections.extend(dust::corrections(&self.reading.at(sensitivity), self.reading.width, self.reading.height, &self.placing));
+        next
+    }
+}
 
 /// What a reading was made on: a change to any of it leaves its finds no longer standing.
 #[derive(PartialEq)]
@@ -38,7 +65,7 @@ impl Read {
 
 #[derive(Default)]
 pub struct Finder {
-    found: Option<(Read, Box<dyn Found>)>,
+    found: Option<(Read, Specks)>,
     /// The veil drawn for the reading standing, at the notch it was drawn at.
     veil: Option<(u32, Arc<RenderImage>)>,
     busy: bool,
@@ -59,14 +86,19 @@ impl Finder {
 }
 
 impl Studio {
-    /// The finds standing on the photo as it reads now.
-    pub fn standing(&self) -> Option<&dyn Found> {
+    /// The specks standing on the photo as it reads now.
+    fn standing(&self) -> Option<&Specks> {
         let (read, found) = self.finder.found.as_ref()?;
-        (*read == Read::of(self.path(), self.settings())).then_some(found.as_ref())
+        (*read == Read::of(self.path(), self.settings())).then_some(found)
     }
 
-    /// DETECT: the photo decoded whole and framed, then read by `m`'s finder, all off the interface thread.
-    pub fn detect(&mut self, m: &'static dyn Mode, cx: &mut Context<Self>) {
+    /// How many specks stand at the Sensitivity, none before a reading.
+    pub fn dust_found(&self) -> Option<usize> {
+        self.standing().map(|f| f.count(self.finder.sensitivity))
+    }
+
+    /// DETECT: the photo decoded whole and framed, then read for specks, all off the interface thread.
+    pub fn detect(&mut self, cx: &mut Context<Self>) {
         let Some(engine) = self.renderer.engine.get().cloned().filter(|_| !self.finder.busy) else { return };
         self.finder.busy = true;
         cx.notify();
@@ -77,8 +109,8 @@ impl Studio {
             let full = engine.full(decoded).ok()?;
             let scan = full.extent();
             let (width, framed) = engine.lock().and_then(|mut e| e.framed_whole(&full, &s)).ok()?;
-            let found = m.find(&framed, width, &s, &s.placing((f64::from(scan.w), f64::from(scan.h))))?;
-            Some((Read::of(&path, &s), found))
+            let reading = dust::read(&framed, width, &Limits::of(&s), MASK_SIDE);
+            Some((Read::of(&path, &s), Specks { reading, placing: s.placing((f64::from(scan.w), f64::from(scan.h))) }))
         };
         let _ = std::thread::Builder::new().name("finder".into()).spawn(move || drop(tx.send(read())));
         cx.spawn(async move |this, cx| {
@@ -95,7 +127,7 @@ impl Studio {
     /// REMOVE: what the reading finds at the Sensitivity laid as one step, the reading gone with it.
     pub fn remove_found(&mut self, cx: &mut Context<Self>) {
         let at = self.finder.sensitivity;
-        let Some(next) = self.standing().filter(|f| f.count(at) > 0).map(|f| f.lay(at, self.settings())) else { return };
+        let Some(next) = self.standing().filter(|f| f.count(at) > 0).map(|f| f.laid(at, self.settings())) else { return };
         self.finder.found = None;
         self.veil_again(true, cx);
         self.command(Command::Write(Box::new(next)), cx);
@@ -111,12 +143,13 @@ impl Studio {
     /// The veil drawn again for a `fresh` reading or where its notch moved, the image it replaces let go.
     fn veil_again(&mut self, fresh: bool, cx: &mut Context<Self>) {
         let at = self.finder.sensitivity;
-        let veil = self.finder.found.as_ref().and_then(|(_, f)| f.veil(at));
-        if fresh || veil.as_ref().map(|v| v.notch) != self.finder.veil.as_ref().map(|(n, _)| *n) {
+        let notch = dust::notch(at);
+        let map = self.finder.found.as_ref().map(|(_, f)| &f.reading.map);
+        if fresh || map.map(|_| notch) != self.finder.veil.as_ref().map(|(n, _)| *n) {
             let colour = crate::ds::theme::hex(theme::SCRIM);
-            let drawn = veil.and_then(|v| {
-                let mask = oni_engine::display::dust_mask(v.texels, v.notch, [colour.r, colour.g, colour.b, colour.a]);
-                crate::gallery::picture(mask, v.width as usize, v.height as usize).map(|p| (v.notch, p))
+            let drawn = map.and_then(|m| {
+                let mask = oni_engine::display::dust_mask(&m.texels, notch, [colour.r, colour.g, colour.b, colour.a]);
+                crate::gallery::picture(mask, m.width as usize, m.height as usize).map(|p| (notch, p))
             });
             if let Some((_, old)) = std::mem::replace(&mut self.finder.veil, drawn) {
                 cx.drop_image(old, None);
@@ -125,15 +158,14 @@ impl Studio {
         cx.notify();
     }
 
-    /// The finder's keys under the mode's: DETECT and REMOVE, the Sensitivity, and what the reading found.
-    pub fn finder_block(&self, m: &'static dyn Mode, cx: &Context<Self>) -> Option<gpui::Div> {
-        let label = m.finder()?;
+    /// Automatic's body: the Sensitivity, DETECT and REMOVE, and what the reading found.
+    pub fn finder_block(&self, cx: &Context<Self>) -> gpui::Div {
         let at = self.finder.sensitivity;
-        let count = self.standing().map(|f| f.count(at));
-        let key = |id: &str, text: &str, on: bool| crate::ds::cap(format!("{id}-{}", m.id()), None, text, crate::ds::theme::KEYCAP, on).flex_1();
-        let detect = if self.finder.busy { "…" } else { tr(label) };
-        let detect = key("detect", detect, !self.finder.busy && count.is_none()).on_click(cx.listener(move |this, _e, _w, cx| this.detect(m, cx)));
-        let remove = key("remove-found", tr("REMOVE"), count.is_some_and(|n| n > 0)).on_click(cx.listener(|this, _e, _w, cx| this.remove_found(cx)));
+        let count = self.dust_found();
+        let key = |id: &str, text: &str, on: bool| crate::ds::cap(format!("dedust-{id}"), None, text, crate::ds::theme::KEYCAP, on).flex_1();
+        let detect = if self.finder.busy { "…" } else { tr("DETECT") };
+        let detect = key("detect", detect, !self.finder.busy && count.is_none()).on_click(cx.listener(|this, _e, _w, cx| this.detect(cx)));
+        let remove = key("remove", tr("REMOVE"), count.is_some_and(|n| n > 0)).on_click(cx.listener(|this, _e, _w, cx| this.remove_found(cx)));
         let key = |up: bool| {
             let by = if up { STEP } else { -STEP };
             crate::ds::rail::nudge(SENSITIVITY, up).on_click(cx.listener(move |this, _e, _w, cx| this.sense(this.finder.sensitivity + by, cx)))
@@ -149,7 +181,7 @@ impl Studio {
         });
         let keys = div().flex().gap(px(theme::SPACE_SM)).child(detect).child(remove);
         let note = note.map(|n| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(n));
-        Some(div().flex().flex_col().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).child(sensitivity).child(keys).children(note))
+        div().flex().flex_col().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).child(sensitivity).child(keys).children(note)
     }
 
     /// The frame under the veil but for what the reading standing reads, laid over the framed frame.

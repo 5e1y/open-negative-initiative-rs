@@ -175,6 +175,13 @@ impl Studio {
         key.on_click(cx.listener(move |this, _e, _w, cx| if this.tab == tab { this.leave_tool(false, cx) } else { this.tab_to(tab, cx) }))
     }
 
+    /// Compare, lit while it shows; frames together compare none.
+    fn compare_key(&self, fold: bool, cx: &Context<Self>) -> gpui::Stateful<Div> {
+        let on = self.split.is_some();
+        let key = bar_key("compare", "arrow-expand-vertical", word(fold, tr("Compare")), !self.together(), on);
+        key.told(if on { tr("Close Comparison") } else { tr("Compare Before/After") }).on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx)))
+    }
+
     /// The editor's tools on the canvas, then what passes a photo's look to others.
     fn editor_tools(&self, fold: bool, cx: &Context<Self>) -> Div {
         let pastes = self.store.has_copied_settings();
@@ -187,8 +194,7 @@ impl Studio {
                 .on_click(cx.listener(|this, _e, _w, cx| this.show_sheet(cx))))
             .child(self.tool_key("crop", "crop", Tab::Crop, theme::CROP, fold, cx))
             .child(self.tool_key("dedust", "bandage", Tab::Dedust, theme::DUST, fold, cx))
-            .child(bar_key("compare", "arrow-expand-vertical", word(fold, tr("Compare")), true, false).told(if self.split.is_some() { tr("Close Comparison") } else { tr("Compare Before/After") })
-                .on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx))));
+            .child(self.compare_key(fold, cx));
         let looks = group()
             .child(bar_key("copy", "copy", word(fold, tr("Copy")), true, false).told(chord(tr("Copy Settings ({})"), &format!("{}C", keys().command))).on_click(cx.listener(|this, _e, _w, cx| {
                 this.copy_settings(cx);
@@ -231,7 +237,7 @@ impl Studio {
     /// ⌘A from the editor: every photo of the roll shown together, as film; pressed again, the open photo alone.
     pub fn show_sheet(&mut self, cx: &mut Context<Self>) {
         if self.together() {
-            self.leave_together();
+            self.leave_together(cx);
             self.selected = std::collections::BTreeSet::from([self.index]);
             self.offer();
             return cx.notify();

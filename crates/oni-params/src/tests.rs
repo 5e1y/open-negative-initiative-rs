@@ -59,10 +59,6 @@ impl Eyes for Held {
     fn kept_white(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
         None
     }
-
-    fn base(&self, _: &str, _: &PipelineSettings, _: oni_settings::cg::Point, _: f64) -> Option<[f32; 3]> {
-        None
-    }
 }
 
 /// Settings' modes are one for the process: a check that lays them holds this while it reads them.
@@ -114,10 +110,6 @@ impl Eyes for White {
 
     fn kept_white(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
         self.0
-    }
-
-    fn base(&self, _: &str, _: &PipelineSettings, _: oni_settings::cg::Point, _: f64) -> Option<[f32; 3]> {
-        None
     }
 }
 

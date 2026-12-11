@@ -7,7 +7,6 @@ pub mod curves;
 pub mod formula;
 pub mod levels;
 pub mod mixer;
-pub mod mode;
 pub mod readout;
 mod registry;
 pub mod rest;
@@ -17,7 +16,6 @@ pub mod typed;
 pub use automation::{Automation, Eyes, Finding, Opening};
 pub use control::{Bend, Choice, Control, Drawing, Drawn, Entry, Notches, Slider, Switch};
 pub use formula::Formula;
-pub use mode::{Disc, Found, Gesture, Hand, Laying, Mode, Picked, Veil};
 pub use readout::{Axis, Readout, Unit, number};
 pub use registry::{CURVES, LEVELS, MIXER, SATURATION};
 pub use rest::Rest;
@@ -50,7 +48,7 @@ impl Tab {
         }
     }
 
-    /// A canvas tool's pane, opened from its key in the bar and left by Done or Cancel, its mode held while it shows.
+    /// A canvas tool's pane, opened from its key in the bar and left by Done or Cancel.
     pub fn is_tool(self) -> bool {
         matches!(self, Tab::Crop | Tab::Dedust)
     }
@@ -191,17 +189,11 @@ pub const FOLDED: [&str; 11] = [
     registry::SATURATION,
 ];
 
-/// The blocks of `tab`, in the panel's order: a mode's first, as the photo may wait on it, the drawn editors last.
+/// The blocks of `tab`, in the panel's order, the drawn editors last.
 pub fn blocks(tab: Tab) -> Vec<&'static str> {
     let mut out: Vec<&'static str> = Vec::new();
-    for m in mode::all().iter().filter(|m| m.tab() == tab) {
-        if !out.contains(&m.block()) {
-            out.push(m.block());
-        }
-    }
     let (drawn, laid): (Vec<&Param>, Vec<&Param>) = all().iter().filter(|p| p.tab == tab).partition(|p| p.drawn().is_some());
-    let sections = mode::all().iter().filter(|m| m.tab() == tab).flat_map(|m| m.sections().iter().copied());
-    for block in laid.iter().map(|p| p.block).chain(sections).chain(drawn.iter().map(|p| p.block)) {
+    for block in laid.iter().map(|p| p.block).chain(drawn.iter().map(|p| p.block)) {
         if !out.contains(&block) {
             out.push(block);
         }

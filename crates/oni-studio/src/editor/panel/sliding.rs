@@ -63,6 +63,20 @@ impl Studio {
         }
     }
 
+    /// A pane's own slider dragged to `at` of its rail: Sensitivity, Per-Channel Levels, the export's quality, a disc.
+    fn slide_pane(&mut self, id: &str, at: f32, cx: &mut Context<Self>) {
+        match id {
+            crate::editor::tools::dedust::auto::SENSITIVITY => self.sense(at, cx),
+            super::levels::TRACK => self.levels_slide(at, cx),
+            crate::export::sheet::QUALITY_TRACK => self.quality_slide(at, cx),
+            id => {
+                if let Some(disc) = crate::editor::disc::Disc::of(id) {
+                    self.slide_disc(disc, at, cx);
+                }
+            }
+        }
+    }
+
     /// A press on a track: a double click lays the rest, a single one takes the knob where it lands.
     pub fn press_track(&mut self, id: &'static str, e: &MouseDownEvent, cx: &mut Context<Self>) {
         if oni_params::get(id).is_none() {

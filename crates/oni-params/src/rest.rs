@@ -57,8 +57,7 @@ pub fn block(tab: Tab, name: &str, prefs: Prefs, eyes: &dyn Eyes, path: &str, li
         next = (w.set)(&next, (w.rest)(live));
     }
     params.iter().filter_map(|p| p.clears).for_each(|clear| clear(&mut next));
-    let next = params.iter().flat_map(|p| &p.automations).fold(next, |next, a| a.rest(eyes, path, live, next));
-    crate::mode::all().iter().filter(|m| m.tab() == tab).fold(next, |next, m| m.rest(&next, name).unwrap_or(next))
+    params.iter().flat_map(|p| &p.automations).fold(next, |next, a| a.rest(eyes, path, live, next))
 }
 
 /// The photo `live` at `path` back to its imported state, each automation laying what it keeps on the state so far.

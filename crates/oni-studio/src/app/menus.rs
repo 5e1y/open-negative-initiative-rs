@@ -1,7 +1,8 @@
 //! The menu bar: each item a gesture the studio already has, its shortcut bound to the same action so
 //! the key and the item take one path; a key with no modifier (a medal, the brush) stays the window's own.
 
-use crate::studio::{BRUSH_STEP, Studio};
+use crate::editor::disc::BRUSH_STEP;
+use crate::studio::Studio;
 use gpui::{App, AsyncApp, Context, Div, InteractiveElement, KeyBinding, Keystroke, Menu, MenuItem, WeakEntity, actions};
 use oni_core::Command;
 use oni_i18n::tr;
@@ -268,9 +269,8 @@ impl Studio {
 
     /// Mirror Horizontally and Unmirror, the crop's own key: frames together take none, as they open no crop.
     fn mirror(&mut self, cx: &mut Context<Self>) {
-        let crop = oni_params::mode::all().iter().copied().find(|m| m.id() == "crop.frame");
-        if let (true, false, Some(m)) = (self.editing, self.together(), crop) {
-            self.choose_on_frame(m, "Mirror Horizontally", cx);
+        if self.editing && !self.together() {
+            self.choose_crop(crate::editor::tools::crop::choices::Choice::Mirror, cx);
         }
     }
 

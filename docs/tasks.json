@@ -18617,5 +18617,12 @@
     "status": "done",
     "title": "Studio: the sources in folders by the app's areas, CLAUDE.md says the Slint app is no reference",
     "detail": "The studio's 131 flat files are laid in folders that follow its screens and flows: app (window, bar, menus, sheets), ds (design system, text field), library, gallery, prepare, editor (canvas, panel, history) with editor/tools (Sheet, Crop, De-dust, Compare), export, welcome, wrapped, help, kit, presets, projects, scripting and checks; misleading names renamed on the way (eyes → reader, board → clipboard, field → text_field, rolling → reset_roll, year → wrapped::journal). Three files past 400 lines split where they hold two things: the text field's painted line, the Kit's account, the modes' panel keys. CLAUDE.md now says the Slint app is no reference, as the Swift app is not: the studio is built new, the rendered image alone must not move. No behaviour changes."
+  },
+  {
+    "id": 5586,
+    "type": "refactor",
+    "status": "done",
+    "title": "Studio: each canvas tool a module of its own, the parameters' registry holding parameters alone",
+    "detail": "oni_params::mode (the Mode trait, its Hand, Found, Choice and Veil, and the four modes crop, window, film_base and dedust) is gone, with Eyes::base: the parameters' registry holds parameters alone. Each feature is now a module of the studio shaped as the screen is: editor/film_base (the pick, its block, its loupe, Skip, the roll laid off the interface thread), editor/tools/crop (its pane: board, Aspect Ratio and Rotate & Mirror as a Choice enum, Straighten's dial, the frame and its handles, the measuring window's block), editor/tools/dedust (its pane: Automatic on concrete Specks, the brush, the corrections listed), editor/disc (the brush and the picker sized alike) and editor/reset. ds::frame draws the frame and finds its handle for Crop and for Prepare's window alike; Handle::anchor and handles::arrow serve both. The canvas holds one Hold (pan, split, frame, stroke) in place of six fields; armed() derives what a press serves from the tab, so no state can disagree with what the screen shows. Fixed on the way: Escape in a window drag wrote the crop; the Compare key never lit and Compare could open over the sheet; a sheet frame landing after the sheet closed stayed in memory, and the sheet's frames now leave with it; De-dust's Cancel forgets the patches of the corrections it takes away, as Remove does; the window's frame drew the crop's thirds; Crop and De-dust's blocks opened the Details help page."
   }
 ]

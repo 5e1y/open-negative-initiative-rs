@@ -22,10 +22,6 @@ impl Eyes for Reader {
     fn kept_white(&self, path: &str, s: &PipelineSettings) -> Option<f32> {
         oni_engine::measuring::white::kept(path, s)
     }
-
-    fn base(&self, path: &str, start: &PipelineSettings, unit: oni_settings::cg::Point, radius: f64) -> Option<[f32; 3]> {
-        oni_engine::measuring::measurer()?.base(path, start, unit, radius)
-    }
 }
 
 /// Eyes that see only what this session keeps for the photo as it reads now, read nothing: what a press lays at once.
@@ -45,10 +41,6 @@ impl Eyes for Held {
     }
 
     fn kept_white(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
-        None
-    }
-
-    fn base(&self, _: &str, _: &PipelineSettings, _: oni_settings::cg::Point, _: f64) -> Option<[f32; 3]> {
         None
     }
 }

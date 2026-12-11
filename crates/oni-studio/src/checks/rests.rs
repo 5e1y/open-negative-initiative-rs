@@ -29,10 +29,6 @@ impl Eyes for Kept {
     fn kept_white(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
         self.0.then_some(WHITE)
     }
-
-    fn base(&self, _: &str, _: &PipelineSettings, _: oni_settings::cg::Point, _: f64) -> Option<[f32; 3]> {
-        None
-    }
 }
 
 /// Photos moved on every slider, Settings laying Auto Soft and Auto White Point as they do at first.

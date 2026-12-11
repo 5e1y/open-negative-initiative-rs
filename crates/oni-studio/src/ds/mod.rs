@@ -7,6 +7,7 @@ pub mod rail;
 pub mod plot;
 pub mod text_field;
 pub mod geom;
+pub mod frame;
 pub mod canisters;
 
 use crate::ds::geom::probe;

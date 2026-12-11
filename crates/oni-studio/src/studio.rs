@@ -11,9 +11,6 @@ use std::cell::Cell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
-/// What a bracket key or a brush key moves the brush by, in pixels of the scan.
-pub const BRUSH_STEP: f64 = 4.0;
-
 pub struct Studio {
     pub store: EditorStore,
     pub paths: Vec<String>,
@@ -23,15 +20,12 @@ pub struct Studio {
     pub size: Rc<Cell<((u32, u32), f32)>>,
     pub focus: FocusHandle,
     pub tab: Tab,
-    /// Compare's split, a fraction of the canvas's width, none while Compare is off; whether the hand holds it.
+    /// Compare's split, a fraction of the canvas's width, none while Compare is off.
     pub split: Option<f32>,
-    pub splitting: bool,
     /// The history column shown, and the states its keys chose, two of them compared.
     pub history_shown: bool,
     /// The slider whose value is typed over, and its field.
     pub typing: Option<(&'static str, gpui::Entity<crate::ds::text_field::Field>)>,
-    /// The measuring window Copy Window took, for Paste Window.
-    pub window_board: Option<oni_settings::cg::Rect>,
     /// The channel More Colour Settings shows, 0 for red.
     pub channel_tab: usize,
     /// The tab a canvas tool opened from, with the open photo and its settings then, whose part the tool moves Cancel
@@ -39,8 +33,6 @@ pub struct Studio {
     pub tool_entry: Option<(Tab, usize, oni_settings::PipelineSettings)>,
     pub chosen: Vec<crate::editor::history::Choice>,
     pub folded: HashSet<&'static str>,
-    /// The open photo's folds of blocks its state decides, as the hand or a mode's step left them.
-    pub photo_folds: std::collections::HashMap<&'static str, bool>,
     /// Each photo's settings as the journal last read them, so a rest notes the rows it moved.
     pub year_last: std::collections::HashMap<String, PipelineSettings>,
     /// The slider a hand holds, and where it took its knob.
@@ -82,31 +74,24 @@ pub struct Studio {
     pub prefs: Prefs,
     /// The part of the photo the canvas shows.
     pub viewport: Viewport,
-    /// Where a hand pressed on the canvas last, in window points, while it pans.
-    pub grab: Option<Point<Pixels>>,
+    /// What the hand holds on the canvas, from its press to its release.
+    pub hold: Option<crate::editor::navigate::Hold>,
     pub histogram: Entity<crate::editor::histogram::HistogramView>,
     /// Whether the editor shows, else the gallery.
     pub editing: bool,
     pub tiles: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
     /// Edit Together's thread and the frames it drew.
     pub sheet: crate::editor::tools::sheet::Sheet,
-    pub sheet_frames: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
     pub sides: crate::library::navigator::Sides,
     pub drawer: crate::gallery::Drawer,
     /// The gallery's columns, a rung of `oni_engine::gallery::COLUMN_STEPS`.
     pub columns: usize,
-    /// The mode a press on the photo serves.
-    pub armed: Option<&'static str>,
+    pub film_base: crate::editor::film_base::FilmBase,
+    pub crop: crate::editor::tools::crop::Crop,
     /// Counts the changes, so a write waits `WRITE_DELAY` past the last.
     pub changes: u64,
-    /// The armed mode's gesture so far: each point on the window and in fractions of the frame shown.
-    pub stroke: Vec<(Point<Pixels>, (f64, f64))>,
-    /// A stroke under way, from its press to its release.
-    pub painting: bool,
     /// Where the pointer last was over the canvas, for the brush drawn under it.
     pub pointer: Option<Point<Pixels>>,
-    /// The frame a hand holds on the canvas.
-    pub held: Option<crate::editor::tools::crop::Held>,
     /// The gallery's selection, the photo at `index` always in it.
     pub selected: std::collections::BTreeSet<usize>,
     pub popup: Option<crate::app::popup::Popup>,
@@ -166,9 +151,9 @@ impl Studio {
         if self.together() {
             return self.ask_sheet();
         }
-        // A frame's mode shows the photo whole under the frame it moves.
+        // Crop shows the photo whole under the frame it moves.
         let mut settings = self.previewed();
-        if self.armed_mode().is_some_and(|m| m.hand() == oni_params::Hand::Frame) {
+        if self.tab == Tab::Crop {
             settings.geometry = settings.geometry.without_crop();
         }
         let reference = self.compared(&settings);
@@ -241,8 +226,8 @@ impl Studio {
     /// The photo at `index` opened, each automation laying what it lays as a photo opens on what is kept for it, those
     /// waiting on a reading read off the interface thread and laid as they land.
     pub fn open(&mut self, cx: &mut Context<Self>) {
-        self.leave_together();
-        self.photo_folds.clear();
+        self.leave_together(cx);
+        self.film_base.folded = None;
         self.chosen.clear();
         self.lay_split(None, cx);
         let path = self.path().to_string();
@@ -348,8 +333,8 @@ impl Studio {
             // Return is a tool's Done, as Escape is its Cancel.
             ("enter", false, _, true) if self.tab.is_tool() => self.leave_tool(false, cx),
             (n, false, false, _) if crate::gallery::medals::of_key(n).is_some() => self.lay_medal(crate::gallery::medals::of_key(n).unwrap_or_default(), cx),
-            ("]", false, _, true) => self.resize_brush(BRUSH_STEP, cx),
-            ("[", false, _, true) => self.resize_brush(-BRUSH_STEP, cx),
+            ("]", false, _, true) => self.resize_brush(crate::editor::disc::BRUSH_STEP, cx),
+            ("[", false, _, true) => self.resize_brush(-crate::editor::disc::BRUSH_STEP, cx),
             ("left" | "right" | "up" | "down", false, shift, false) if self.prepare.placing.is_some() => drop(self.window_key(&k.key, shift, k.modifiers.alt, cx)),
             ("left" | "right" | "up" | "down", false, shift, false) => self.select_by(&k.key, shift, cx),
             ("escape", false, _, false) if self.prepare.asked && self.unprepared.is_empty() => {
@@ -376,13 +361,12 @@ impl Studio {
         cx.notify();
     }
 
+    pub fn block_folded(&self, block: &str) -> bool {
+        self.folded.contains(block)
+    }
+
     /// A block's title pressed: it folds or opens, kept under the app's own key for every launch.
     pub fn fold(&mut self, block: &'static str, cx: &mut Context<Self>) {
-        if oni_params::mode::all().iter().any(|m| m.block() == block && m.folds(self.settings()).is_some()) {
-            let folded = !self.block_folded(block);
-            self.photo_folds.insert(block, folded);
-            return cx.notify();
-        }
         let folded = !self.folded.remove(block) && self.folded.insert(block);
         if !folded && self.levels_wanted() {
             self.offer();

@@ -3,10 +3,8 @@
 
 use crate::ds;
 use crate::studio::Studio;
-use crate::ds::theme::{self, c};
-use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Stateful, Styled, div, prelude::*};
-use crate::ds::theme::px;
-use oni_i18n::tr;
+use crate::ds::theme::{self, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, prelude::*};
 use oni_settings::ConversionMode;
 
 /// The blocks the panel lays itself, past the parameters': a roll's identity, which Prepare chose.
@@ -21,10 +19,10 @@ impl Studio {
             item.on_click(cx.listener(move |this, _e, _w, cx| this.film_type(mode, cx)))
         };
         let types = ds::segmented().children(ConversionMode::ALL.map(picked));
-        let mut out = vec![self.own_block(oni_i18n::marked("Film Type"), None, types, cx)];
+        let mut out = vec![self.own_block(oni_i18n::marked("Film Type"), "roll", None, types, cx)];
         let film = self.info_film().filter(|_| !s.mode.is_digital());
         let stock = |f| div().pb(px(theme::SPACE_XS)).child(self.roll_stock(&f, Some(s.mode), cx));
-        out.extend(film.map(|f| self.own_block("Film Stock", None, stock(f), cx)));
+        out.extend(film.map(|f| self.own_block("Film Stock", "roll", None, stock(f), cx)));
         out
     }
 
@@ -36,13 +34,10 @@ impl Studio {
         }
     }
 
-    /// A block the panel lays itself: its head folds it, its help mark and what `end` holds at its right.
-    pub fn own_block(&self, name: &'static str, end: Option<Stateful<Div>>, body: impl IntoElement, cx: &Context<Self>) -> AnyElement {
-        let open = !self.block_folded(name);
-        let help = crate::help::notes::mark(format!("help-{name}"), name, Some("roll"));
-        let head = ds::section_head(format!("block-{name}"), tr(name), Some(open)).children(help).child(div().flex_1()).children(end);
-        let head = head.on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
-        let block = div().flex().flex_col().p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head);
-        block.when(open, |d| d.child(div().pt(px(theme::SPACE_SM)).child(body))).into_any_element()
+    /// A block the panel lays itself, folded as the person leaves it for every launch: its help on `page` of the manual
+    /// and what `end` holds at its right.
+    pub fn own_block(&self, name: &'static str, page: &'static str, end: Option<AnyElement>, body: impl IntoElement, cx: &Context<Self>) -> AnyElement {
+        let fold = cx.listener(move |this, _e, _w, cx| this.fold(name, cx));
+        super::block_frame(name, page, Some((!self.block_folded(name), fold)), end, body)
     }
 }

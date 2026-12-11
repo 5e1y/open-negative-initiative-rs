@@ -54,7 +54,7 @@ impl Studio {
             "shown": canvas.shown.is_some(),
             "can_undo": self.store.can_undo(),
             "values": values,
-            "armed": self.armed,
+            "armed": self.armed().map(|a| a.id()),
             "unprepared": self.unprepared,
             "medals": medals,
             "filter": self.filter.medal.map(|m| format!("{m:?}")),
@@ -73,7 +73,7 @@ impl Studio {
             "shown_photos": self.shown().iter().map(|&i| name(&self.paths[i])).collect::<Vec<_>>(),
             "roll": roll,
             "columns": self.columns,
-            "dust_found": self.standing().map(|f| f.count(self.finder.sensitivity)),
+            "dust_found": self.dust_found(),
             "kit": {
                 "linked": self.kit.linked(),
                 "waiting": self.kit.waiting(),

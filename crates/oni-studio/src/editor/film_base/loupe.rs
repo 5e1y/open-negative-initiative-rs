@@ -1,5 +1,5 @@
-//! The loupe an armed mode shows under the pointer: the canvas's own surface painted again,
-//! magnified nearest neighbour about the pointer and clipped to a square, the mode's disc in it, what it asks above.
+//! The loupe the film base's pick shows under the pointer: the canvas's own surface painted again, magnified nearest
+//! neighbour about the pointer and clipped to a square, the picker's disc in it, what to do above.
 
 use crate::ds::geom;
 use crate::studio::Studio;
@@ -20,9 +20,9 @@ pub fn magnification(backing: f64, radius: f64) -> f64 {
 }
 
 impl Studio {
-    /// The loupe over the canvas while the armed mode asks for one and the pointer is over the photo.
+    /// The loupe over the canvas while the pick is armed and the pointer is over the photo.
     pub fn loupe(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let hint = self.armed_mode()?.loupe()?;
+        (self.armed() == Some(crate::editor::tools::Armed::FilmBase)).then_some(())?;
         let at = self.pointer?;
         let (buffer, (x, y, w, h)) = self.canvas.read(cx).shown.as_ref().map(|l| (l.buffer.clone(), l.placed))?;
         let (_, _, backing) = self.frame(cx)?;
@@ -74,7 +74,7 @@ impl Studio {
             .bg(c(theme::KEYCAP))
             .text_size(px(theme::LABEL_SIZE))
             .text_color(c(theme::TEXT))
-            .child(oni_i18n::tr(hint));
+            .child(oni_i18n::tr("Pick the film base"));
         let above = div()
             .absolute()
             .left(px((ax - SIDE) as f32))

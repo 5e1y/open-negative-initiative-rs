@@ -1,4 +1,5 @@
-//! Compare Before/After: the photo as a Reset lays it left of a split the hand moves, as it stands right of it.
+//! Compare Before/After: the photo as a Reset lays it left of a split the hand moves, as it stands right of it; frames
+//! together compare none, as the sheet stands in the canvas's place.
 
 use crate::studio::Studio;
 use gpui::{Context, Pixels, Point, Window};
@@ -10,7 +11,7 @@ const GRAB: f64 = 8.0;
 impl Studio {
     /// Compare on and off in the editor, the split at half the canvas.
     pub fn toggle_compare(&mut self, cx: &mut Context<Self>) {
-        if self.editing {
+        if self.editing && !self.together() {
             // Two states compared leave with it, the photo standing on the later.
             if self.split.is_some() {
                 self.chosen.drain(..self.chosen.len().saturating_sub(1));
@@ -41,13 +42,12 @@ impl Studio {
         Some(oni_core::auto::rest_white(before, white))
     }
 
-    /// A press near the split holds it.
-    pub fn grab_split(&mut self, at: Point<Pixels>, window: &Window) -> bool {
+    /// Whether a press at `at` takes the split.
+    pub fn grab_split(&self, at: Point<Pixels>, window: &Window) -> bool {
         let Some(split) = self.split else { return false };
         let b = f64::from(window.scale_factor());
         let (x, _) = self.on_canvas(at, b);
-        self.splitting = (x - f64::from(self.size.get().0.0) * f64::from(split)).abs() <= GRAB * b;
-        self.splitting
+        (x - f64::from(self.size.get().0.0) * f64::from(split)).abs() <= GRAB * b
     }
 
     /// The split under the hand, kept on the canvas.

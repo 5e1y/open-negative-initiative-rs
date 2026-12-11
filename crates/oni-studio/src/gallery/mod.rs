@@ -264,7 +264,7 @@ impl Studio {
             return;
         }
         self.store.close();
-        self.leave_together();
+        self.leave_together(cx);
         self.lay_split(None, cx);
         self.editing = false;
         self.canvas.update(cx, |c, _| c.standing.left());

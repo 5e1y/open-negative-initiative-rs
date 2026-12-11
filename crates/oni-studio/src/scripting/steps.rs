@@ -68,10 +68,10 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Frame(h, dx, dy) => {
                 let _ = studio.update(cx, |s, cx| {
                     let Some(at) = oni_settings::geometry::handles::Handle::from_index(h).and_then(|h| s.handle_point(h, cx)) else { return };
-                    if s.grab_frame(at, cx) {
+                    if let Some(held) = s.grab_frame(at, cx) {
                         for k in 1..=10 {
                             let t = k as f32 / 10.0;
-                            s.drag_frame(gpui::point(at.x + gpui::px(dx * t), at.y + gpui::px(dy * t)), cx);
+                            s.drag_frame(held, gpui::point(at.x + gpui::px(dx * t), at.y + gpui::px(dy * t)), cx);
                         }
                         s.release_frame(cx);
                     }
@@ -164,13 +164,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Split(f) => drop(studio.update(cx, |s, cx| s.lay_split(Some(f), cx))),
             Step::Settings => drop(studio.update(cx, |s, cx| s.toggle_settings(cx))),
             Step::Setting(name, i) => drop(studio.update(cx, |s, cx| s.setting(&name, i, cx))),
-            Step::Detect => {
-                let _ = studio.update(cx, |s, cx| {
-                    if let Some(m) = oni_params::mode::all().iter().copied().find(|m| m.finder().is_some()) {
-                        s.detect(m, cx);
-                    }
-                });
-            }
+            Step::Detect => drop(studio.update(cx, |s, cx| s.detect(cx))),
             Step::RemoveFound => drop(studio.update(cx, |s, cx| s.remove_found(cx))),
             Step::Sense(at) => drop(studio.update(cx, |s, cx| s.sense(at, cx))),
             Step::Keys(keys) => crate::app::menus::press(&keys, &studio, cx),
@@ -196,13 +190,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = w.update(cx, |_, window, cx| studio.update(cx, |s, cx| s.context_step(&what, &arg, window, cx)));
             }),
             Step::Folder(path) => drop(studio.update(cx, |s, cx| s.open_folder(std::path::Path::new(&path), cx))),
-            Step::Unlay(i) => {
-                let _ = studio.update(cx, |s, cx| {
-                    if let Some(m) = s.armed_mode() {
-                        s.unlay(m, i, cx);
-                    }
-                });
-            }
+            Step::Unlay(i) => drop(studio.update(cx, |s, cx| s.unlay(i, cx))),
             Step::Filter => {
                 let _ = studio.update(cx, |s, cx| s.cycle_filter(cx));
             }
@@ -268,19 +256,12 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             }
             Step::Choose(label) => {
                 let _ = studio.update(cx, |s, cx| {
-                    let Some(m) = s.armed_mode() else { return };
-                    if m.choices(s.settings()).concat().iter().any(|c| c.label == label) {
-                        s.choose_on_frame(m, &label, cx);
+                    if let Some(c) = crate::editor::tools::crop::choices::Choice::of(&label).filter(|_| s.tab == oni_params::Tab::Crop) {
+                        s.choose_crop(c, cx);
                     }
                 });
             }
-            Step::Arm(id) => {
-                let _ = studio.update(cx, |s, cx| {
-                    if let Some(m) = oni_params::mode::get(&id).filter(|_| s.armed != Some(id.as_str())) {
-                        s.arm(m, cx);
-                    }
-                });
-            }
+            Step::Arm(id) => drop(studio.update(cx, |s, cx| s.arm_named(&id, cx))),
             Step::Gesture(points) => {
                 if let Some(scan) = canvas.read_with(cx, |c, _| c.shown.as_ref().map(|l| l.scan)) {
                     let _ = studio.update(cx, |s, cx| s.gestured(&points, scan, cx));
@@ -295,8 +276,8 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             }
             Step::Pass => {
                 let _ = studio.update(cx, |s, cx| {
-                    if let Some(m) = oni_params::mode::all().iter().copied().find(|m| m.awaited(s.settings())) {
-                        s.pass(m, cx);
+                    if crate::editor::film_base::awaited(s.settings()) {
+                        s.skip_base(cx);
                     }
                 });
             }

@@ -47,6 +47,21 @@ impl Handle {
         if matches!(self, Handle::Top | Handle::Bottom) { Driving::Height } else { Driving::Width }
     }
 
+    /// Where the handle lies on its frame, in fractions from the top left.
+    pub fn anchor(self) -> (f64, f64) {
+        match self {
+            Handle::Body => (0.5, 0.5),
+            Handle::TopLeft => (0.0, 0.0),
+            Handle::TopRight => (1.0, 0.0),
+            Handle::BottomLeft => (0.0, 1.0),
+            Handle::BottomRight => (1.0, 1.0),
+            Handle::Left => (0.0, 0.5),
+            Handle::Right => (1.0, 0.5),
+            Handle::Top => (0.5, 0.0),
+            Handle::Bottom => (0.5, 1.0),
+        }
+    }
+
     /// The point that stays fixed, opposite the one held, in the frame's fractions, origin bottom.
     pub fn opposite(self, r: Rect) -> (f64, f64) {
         let x = if self.moves_left() { r.x + r.width } else if self.moves_right() { r.x } else { r.x + r.width / 2.0 };
@@ -59,14 +74,14 @@ impl Handle {
 pub const NUDGE: f64 = 1.0;
 pub const NUDGE_FAR: f64 = 10.0;
 
-/// An arrow on a frame the canvas draws: the body it moves, or with ⌥ the right and bottom edges,
-/// and its travel in points; any other key is none.
-pub fn arrow(text: &str, shift: bool, option: bool) -> Option<(Handle, Size)> {
-    let (dx, dy) = match text {
-        "\u{F702}" => (-1.0, 0.0),
-        "\u{F703}" => (1.0, 0.0),
-        "\u{F700}" => (0.0, -1.0),
-        "\u{F701}" => (0.0, 1.0),
+/// An arrow key, named `left`, `right`, `up` or `down`, on a frame the canvas draws: the body it moves, or with ⌥
+/// the right and bottom edges, and its travel in points; any other key is none.
+pub fn arrow(key: &str, shift: bool, option: bool) -> Option<(Handle, Size)> {
+    let (dx, dy) = match key {
+        "left" => (-1.0, 0.0),
+        "right" => (1.0, 0.0),
+        "up" => (0.0, -1.0),
+        "down" => (0.0, 1.0),
         _ => return None,
     };
     let step = if shift { NUDGE_FAR } else { NUDGE };
@@ -168,16 +183,16 @@ mod tests {
             apply(handle, from, (100.0, 100.0), by)
         };
         // → moves the body one point of the 100 shown, ⇧→ ten; ↓ lowers it, the fractions' y going up.
-        assert!((step("\u{F703}", false, false).x - 0.21).abs() < 1e-9);
-        assert!((step("\u{F703}", true, false).x - 0.3).abs() < 1e-9);
-        assert!((step("\u{F701}", false, false).y - 0.19).abs() < 1e-9);
+        assert!((step("right", false, false).x - 0.21).abs() < 1e-9);
+        assert!((step("right", true, false).x - 0.3).abs() < 1e-9);
+        assert!((step("down", false, false).y - 0.19).abs() < 1e-9);
         // ⌥→ draws the right edge out, the left kept; ⌥↓ the bottom edge down, the top kept.
-        let wider = step("\u{F703}", false, true);
+        let wider = step("right", false, true);
         assert!((wider.x - 0.2).abs() < 1e-9 && (wider.width - 0.61).abs() < 1e-9, "{wider:?}");
-        let taller = step("\u{F701}", false, true);
+        let taller = step("down", false, true);
         assert!((taller.y + taller.height - 0.8).abs() < 1e-9 && (taller.height - 0.61).abs() < 1e-9, "{taller:?}");
         // Twin: without ⌥ the arrow keeps the size and moves the left edge along.
-        let moved = step("\u{F703}", false, false);
+        let moved = step("right", false, false);
         assert!((moved.width - 0.6).abs() < 1e-9 && (moved.x - 0.2).abs() > 1e-3);
         assert!(arrow("a", false, false).is_none(), "a letter is no arrow");
     }

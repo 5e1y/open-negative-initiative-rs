@@ -1,5 +1,5 @@
-//! Copy Crop, Paste Crop and Paste Crop to Roll, atop the Crop tab: the framing whole (frame, ratio, angle,
-//! turns, mirrors and measuring window) carried, the open photo's fitted inside its own scan; and the window's own pair.
+//! Copy Crop, Paste Crop and Paste Crop to Roll, atop the Crop pane: the framing whole (frame, ratio, angle, turns,
+//! mirrors and measuring window) carried, the open photo's fitted inside its own scan; and the size the crop keeps.
 
 use crate::ds::{self, Told};
 use crate::ds::theme::c;
@@ -7,7 +7,6 @@ use crate::studio::Studio;
 use crate::ds::theme;
 use gpui::{Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder};
 use crate::ds::theme::px;
-use oni_core::Command;
 use oni_i18n::{tr, trn};
 use oni_settings::frame::Geometry;
 
@@ -22,11 +21,7 @@ impl Studio {
         let reset = (Geometry::reset_keeping(&g) != g).then(|| {
             let key = ds::mini("crop-reset", None, Some(tr("Reset").into()), true)
                 .told(tr("Puts the crop at rest: the whole photo, upright, unmirrored and level; the measuring window stays."));
-            key.on_click(cx.listener(|this, _e, _w, cx| {
-                if let Some(m) = oni_params::mode::all().iter().copied().find(|m| m.id() == "crop.frame") {
-                    this.choose_on_frame(m, "Reset", cx);
-                }
-            }))
+            key.on_click(cx.listener(|this, _e, _w, cx| this.choose_crop(super::choices::Choice::Reset, cx)))
         });
         let head = div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT_SECONDARY));
         let head = head.child(div().flex_1().child(tr("Kept"))).children(reset).child(badge);
@@ -66,26 +61,5 @@ impl Studio {
         if !self.editing {
             targets.iter().for_each(|t| self.drawer.ask_first(t));
         }
-    }
-
-    /// Copy Window and Paste Window, the measuring window alone carried from one photo to another.
-    pub fn window_board(&self, cx: &Context<Self>) -> impl IntoElement {
-        let (placed, can) = (self.settings().geometry.measure_window.is_some(), self.window_board.is_some());
-        let copy = ds::flat("copy-window", None, tr("Copy Window"), false, placed).flex_1().told(tr("Copy Measuring Window")).when(placed, |k| {
-            k.on_click(cx.listener(|this, _e, _w, cx| {
-                this.window_board = this.settings().geometry.measure_window;
-                cx.notify();
-            }))
-        });
-        let paste = ds::flat("paste-window", None, tr("Paste Window"), false, can).flex_1().told(tr("Paste Measuring Window")).when(can, |k| {
-            k.on_click(cx.listener(|this, _e, _w, cx| {
-                let mut next = this.settings().clone();
-                next.geometry.measure_window = this.window_board;
-                if next != *this.settings() {
-                    this.command(Command::Write(Box::new(next)), cx);
-                }
-            }))
-        });
-        div().flex().gap(px(theme::SPACE_SM)).child(copy).child(paste)
     }
 }

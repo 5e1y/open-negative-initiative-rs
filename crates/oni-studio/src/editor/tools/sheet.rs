@@ -25,10 +25,11 @@ type Ask = Vec<(String, PipelineSettings)>;
 const SIDE: usize = 1024;
 const COLUMNS: usize = 5;
 
-/// The interface's side of the sheet's thread: the latest ask waiting, an older one dropped.
-#[derive(Clone, Default)]
+/// The interface's side of the sheet's thread: the latest ask waiting, an older one dropped, and the frames it drew.
+#[derive(Default)]
 pub struct Sheet {
     slot: Arc<(Mutex<Option<Ask>>, Condvar)>,
+    frames: HashMap<String, Arc<RenderImage>>,
     /// Each slider's span over the frames together, read once a frame is laid out.
     pub spans: HashMap<&'static str, (f32, f32)>,
 }
@@ -157,17 +158,19 @@ impl Studio {
         }
         if self.store.set_together(others) {
             self.prepare.landed = None;
+            self.lay_split(None, cx);
             self.ask_sheet();
         }
         cx.notify();
     }
 
-    /// The open photo alone again, the frame a roll prepared landed on left.
-    pub fn leave_together(&mut self) {
+    /// The open photo alone again, the frame a roll prepared landed on left, the frames drawn let go.
+    pub fn leave_together(&mut self, cx: &mut Context<Self>) {
         self.prepare.landed = None;
         if self.together() {
             self.store.set_together(Vec::new());
         }
+        self.sheet.frames.drain().for_each(|(_, old)| cx.drop_image(old, None));
     }
 
     /// Every frame together asked on the settings it shows, the open one's preview included, in the roll's order.
@@ -179,9 +182,13 @@ impl Studio {
         self.sheet.ask(frames);
     }
 
-    /// A frame drawn, laid on the sheet, the picture it replaces let go, and the sheet's count shown.
+    /// A frame drawn, laid on the sheet, the picture it replaces let go, and the sheet's count shown; one landing after
+    /// the sheet closed let go at once.
     pub fn frame_landed(&mut self, (path, pic, sheet): Drawn, cx: &mut Context<Self>) {
-        if let Some(old) = self.sheet_frames.insert(path, pic) {
+        if !self.together() {
+            return cx.drop_image(pic, None);
+        }
+        if let Some(old) = self.sheet.frames.insert(path, pic) {
             cx.drop_image(old, None);
         }
         self.histogram.update(cx, |v, cx| v.counted(sheet, cx));
@@ -202,7 +209,7 @@ impl Studio {
         for path in frames {
             let name = Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             // The gallery's tile stands in until the frame is drawn.
-            let shown = self.sheet_frames.get(path).or_else(|| self.tiles.get(path));
+            let shown = self.sheet.frames.get(path).or_else(|| self.tiles.get(path));
             let ratio = |p: &Arc<RenderImage>| p.size(0).width.0 as f32 / p.size(0).height.0.max(1) as f32;
             let picture = shown.map(|p| div().w_full().aspect_ratio(ratio(p)).child(img(p.clone()).size_full().object_fit(ObjectFit::Contain)));
             let ink = if path == open { theme::ACCENT } else { theme::TEXT_SECONDARY };

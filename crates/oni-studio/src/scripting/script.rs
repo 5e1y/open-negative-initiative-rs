@@ -2,12 +2,12 @@
 //! open. `wait <ms>`, `until <prepared|shown|dust|kit|exported|editing|written> <ms at most>`, `edit`, `back`, `hundred`,
 //! `walk <n>`, `set <parameter> <value>`, `pick <parameter> <key|none>`, `sweep <parameter> <from> <to> <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the selection, no
 //! panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points),
-//! `choose <label>`, `arm <mode>`, `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures on the photo, in
-//! fractions of the frame shown, while a mode is armed), `pass` (the awaited mode's pass key), `reset`,
+//! `choose <label>` (Crop's), `arm <id>` (`tools::Armed`), `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures
+//! on the photo, in fractions of the frame shown, while the pick or the brush is armed), `pass` (Skip the Film Base), `reset`,
 //! `reset-block <block>`, `brush <px>`, `fold <block>`, `copy`, `paste`, `zoom <±1>`, `point <x> <y>` (the
 //! pointer on the canvas, in fractions of it), `stocks`, `stock <key>`, `stop-export`, `medal <0-3>`,
 //! `window-drag <handle 0-8> <dx> <dy>` and `window-show <±n>` (Prepare's window step), `undo`, `redo` (the
-//! gallery's), `filter` (⌃L), `unlay <i>` (the armed mode's entry taken away), `photo-flat <on|off|take|path>`
+//! gallery's), `filter` (⌃L), `unlay <i>` (De-dust's correction taken away), `photo-flat <on|off|take|path>`
 //! (the open photo's flat-field), `reset-roll` and `new-roll` (unasked), `join-roll`, `keys <stroke>`, `menu <action>`
 //! (a menu item by its action's name), `project <verb> [arg]` (`Studio::project_step`), `dng <verb>`, `kit <verb> [arg]`,
 //! `state <file>` (the studio's state as JSON, for a check), `folder <path>`, `detect`, `remove-found`, `sensitivity <0-1>` (Auto De-dust), `flat

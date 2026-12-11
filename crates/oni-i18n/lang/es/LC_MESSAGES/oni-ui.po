@@ -2069,11 +2069,11 @@ msgstr "Blanco"
 msgid "Roll"
 msgstr "Rollo"
 
-#: crates/oni-params/src/lib.rs crates/oni-params/src/mode/crop.rs
+#: crates/oni-params/src/lib.rs
 msgid "Crop"
 msgstr "Recorte"
 
-#: crates/oni-params/src/lib.rs crates/oni-params/src/mode/dedust.rs crates/oni-studio/src/app/bar.rs
+#: crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
 msgid "De-dust"
 msgstr "Polvo"
 
@@ -2112,126 +2112,6 @@ msgstr "Tono"
 #: crates/oni-params/src/mixer.rs
 msgid "Luminance"
 msgstr "Luminancia"
-
-#: crates/oni-params/src/mode/crop.rs
-msgid "Free"
-msgstr "Libre"
-
-#: crates/oni-params/src/mode/crop.rs
-msgid "Vertical"
-msgstr "Vertical"
-
-#: crates/oni-params/src/mode/crop.rs
-msgid "Rotate"
-msgstr "Girar"
-
-#: crates/oni-params/src/mode/crop.rs
-msgid "Mirror Vertically"
-msgstr "Reflejar verticalmente"
-
-#: crates/oni-params/src/mode/crop.rs
-msgid "Rotate & Mirror"
-msgstr "Girar y reflejar"
-
-#: crates/oni-params/src/mode/crop.rs crates/oni-params/src/mode/window.rs
-msgid "Aspect Ratio"
-msgstr "Proporción"
-
-#: crates/oni-params/src/mode/crop.rs
-msgid "Unmirror left for right"
-msgstr "Quitar el reflejo horizontal"
-
-#: crates/oni-params/src/mode/crop.rs
-msgid "Mirror left for right"
-msgstr "Reflejar horizontalmente"
-
-#: crates/oni-params/src/mode/crop.rs
-msgid "Unmirror top for bottom"
-msgstr "Quitar el reflejo vertical"
-
-#: crates/oni-params/src/mode/crop.rs
-msgid "Mirror top for bottom"
-msgstr "Reflejar verticalmente"
-
-#: crates/oni-params/src/mode/crop.rs
-msgid "Rotate 90° Clockwise"
-msgstr "Girar 90° a la derecha"
-
-#: crates/oni-params/src/mode/dedust.rs crates/oni-studio/src/help/notes.rs
-msgid "Paint over a speck or a scratch: a matching patch of the same photo covers it."
-msgstr "Pinta sobre una mota o un arañazo: un parche a juego de la misma foto lo cubre."
-
-#: crates/oni-params/src/mode/dedust.rs
-msgid "Correction {n}"
-msgstr "Corrección {n}"
-
-#: crates/oni-params/src/mode/dedust.rs
-msgid "DETECT"
-msgstr "DETECTAR"
-
-#: crates/oni-params/src/mode/film_base.rs
-msgid "PICK FILM BASE"
-msgstr "ELEGIR LA BASE DE LA PELÍCULA"
-
-#: crates/oni-params/src/mode/film_base.rs
-msgid "Click on bare film in the photo; Escape lets it go"
-msgstr "Haz clic sobre película sin imagen en la foto; Esc cancela"
-
-#: crates/oni-params/src/mode/film_base.rs
-msgid "Pick the Film Base"
-msgstr "Elegir la base de la película"
-
-#: crates/oni-params/src/mode/film_base.rs
-msgid "Nothing could be read there: click inside the photo, on bare film."
-msgstr "No se pudo leer nada ahí: haz clic dentro de la foto, sobre película sin imagen."
-
-#: crates/oni-params/src/mode/film_base.rs
-msgid "Film Base"
-msgstr "Base de la película"
-
-#: crates/oni-params/src/mode/film_base.rs
-msgid "Pick the film base for more accurate blacks across your roll"
-msgstr "Elige la base de la película para unos negros más precisos en todo tu rollo"
-
-#: crates/oni-params/src/mode/film_base.rs
-msgid "Pick the film base"
-msgstr "Elige la base de la película"
-
-#: crates/oni-params/src/mode/film_base.rs
-msgid "Skip the Film Base"
-msgstr "Omitir la base de la película"
-
-#: crates/oni-params/src/mode/window.rs
-msgid "Measuring Window"
-msgstr "Ventana de medición"
-
-#: crates/oni-params/src/mode/window.rs
-msgid "Set Window"
-msgstr "Ajustar ventana"
-
-#: crates/oni-params/src/mode/window.rs
-msgid "Acts on this photo alone: the balance keys and the histogram read only what it frames."
-msgstr "Solo actúa sobre esta foto: las teclas de balance y el histograma solo leen lo que encuadra."
-
-#: crates/oni-params/src/mode/window.rs
-msgid "Shows a frame on the photo; the balance keys and the histogram read only what it holds. Untouched, it follows the crop; the crop never moves it."
-msgstr "Muestra un marco sobre la foto; las teclas de balance y el histograma solo leen lo que contiene. Si no se toca, sigue al recorte; el recorte nunca la mueve."
-
-#: crates/oni-params/src/mode/window.rs
-msgid "Apply Window"
-msgstr "Aplicar ventana"
-
-#: crates/oni-params/src/mode.rs
-msgid "Brush size"
-msgstr "Tamaño del pincel"
-
-#: crates/oni-params/src/mode.rs
-msgid "Picker size"
-msgstr "Tamaño del selector"
-
-#: crates/oni-params/src/mode.rs
-msgid "Skip"
-msgstr "Omitir"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "Tone"
@@ -2393,7 +2273,7 @@ msgstr "Pegar todo"
 msgid "ADD FOLDER…"
 msgstr "AÑADIR CARPETA…"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/editor/tools/crop/board.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/editor/tools/crop/board.rs crates/oni-studio/src/editor/tools/crop/window.rs
 msgid "Reset"
 msgstr "Restablecer"
 
@@ -2995,7 +2875,7 @@ msgstr "Enviar"
 msgid "Your message and the app's version become a public issue on GitHub, so leave out anything personal. The log is encrypted on this computer before it leaves."
 msgstr "Tu mensaje y la versión de la app se convierten en una incidencia pública en GitHub, así que no incluyas nada personal. El registro se cifra en este ordenador antes de enviarse."
 
-#: crates/oni-studio/src/app/settings.rs
+#: crates/oni-studio/src/app/settings.rs crates/oni-studio/src/editor/tools/dedust/mod.rs
 msgid "Automatic"
 msgstr "Automático"
 
@@ -3356,6 +3236,50 @@ msgstr "Copiar ajustes"
 msgid "Don’t ask again this session"
 msgstr "No volver a preguntar en esta sesión"
 
+#: crates/oni-studio/src/editor/disc.rs
+msgid "Brush size"
+msgstr "Tamaño del pincel"
+
+#: crates/oni-studio/src/editor/disc.rs
+msgid "Picker size"
+msgstr "Tamaño del selector"
+
+#: crates/oni-studio/src/editor/film_base/loupe.rs
+msgid "Pick the film base"
+msgstr "Elige la base de la película"
+
+#: crates/oni-studio/src/editor/film_base/mod.rs
+msgid "PICK FILM BASE"
+msgstr "ELEGIR LA BASE DE LA PELÍCULA"
+
+#: crates/oni-studio/src/editor/film_base/mod.rs
+msgid "Click on bare film in the photo; Escape lets it go"
+msgstr "Haz clic sobre película sin imagen en la foto; Esc cancela"
+
+#: crates/oni-studio/src/editor/film_base/mod.rs
+msgid "Skip"
+msgstr "Omitir"
+
+#: crates/oni-studio/src/editor/film_base/mod.rs
+msgid "Pick the film base for more accurate blacks across your roll"
+msgstr "Elige la base de la película para unos negros más precisos en todo tu rollo"
+
+#: crates/oni-studio/src/editor/film_base/mod.rs
+msgid "Nothing could be read there: click inside the photo, on bare film."
+msgstr "No se pudo leer nada ahí: haz clic dentro de la foto, sobre película sin imagen."
+
+#: crates/oni-studio/src/editor/film_base/mod.rs
+msgid "Film Base"
+msgstr "Base de la película"
+
+#: crates/oni-studio/src/editor/film_base/mod.rs
+msgid "Pick the Film Base"
+msgstr "Elegir la base de la película"
+
+#: crates/oni-studio/src/editor/film_base/mod.rs
+msgid "Skip the Film Base"
+msgstr "Omitir la base de la película"
+
 #: crates/oni-studio/src/editor/history.rs
 msgid "Edits"
 msgstr "Ediciones"
@@ -3527,26 +3451,94 @@ msgid "Pastes the copied crop on every photo prepared with this roll."
 msgstr "Pega el recorte copiado en todas las fotos preparadas con este rollo."
 
 #: crates/oni-studio/src/editor/tools/crop/board.rs
-msgid "Copy Window"
-msgstr "Copiar ventana"
-
-#: crates/oni-studio/src/editor/tools/crop/board.rs
-msgid "Copy Measuring Window"
-msgstr "Copiar ventana de medición"
-
-#: crates/oni-studio/src/editor/tools/crop/board.rs
-msgid "Paste Window"
-msgstr "Pegar ventana"
-
-#: crates/oni-studio/src/editor/tools/crop/board.rs
-msgid "Paste Measuring Window"
-msgstr "Pegar ventana de medición"
-
-#: crates/oni-studio/src/editor/tools/crop/board.rs
 msgid "Crop pasted on one photo."
 msgid_plural "Crop pasted on {n} photos of the roll."
 msgstr[0] "Recorte pegado en una foto."
 msgstr[1] "Recorte pegado en {n} fotos del rollo."
+
+#: crates/oni-studio/src/editor/tools/crop/choices.rs
+msgid "Vertical"
+msgstr "Vertical"
+
+#: crates/oni-studio/src/editor/tools/crop/choices.rs
+msgid "Rotate 90° Clockwise"
+msgstr "Girar 90° a la derecha"
+
+#: crates/oni-studio/src/editor/tools/crop/choices.rs
+msgid "Unmirror left for right"
+msgstr "Quitar el reflejo horizontal"
+
+#: crates/oni-studio/src/editor/tools/crop/choices.rs
+msgid "Mirror left for right"
+msgstr "Reflejar horizontalmente"
+
+#: crates/oni-studio/src/editor/tools/crop/choices.rs
+msgid "Unmirror top for bottom"
+msgstr "Quitar el reflejo vertical"
+
+#: crates/oni-studio/src/editor/tools/crop/choices.rs
+msgid "Mirror top for bottom"
+msgstr "Reflejar verticalmente"
+
+#: crates/oni-studio/src/editor/tools/crop/choices.rs
+msgid "Free"
+msgstr "Libre"
+
+#: crates/oni-studio/src/editor/tools/crop/choices.rs
+msgid "Rotate"
+msgstr "Girar"
+
+#: crates/oni-studio/src/editor/tools/crop/choices.rs
+msgid "Mirror Vertically"
+msgstr "Reflejar verticalmente"
+
+#: crates/oni-studio/src/editor/tools/crop/choices.rs
+msgid "Aspect Ratio"
+msgstr "Proporción"
+
+#: crates/oni-studio/src/editor/tools/crop/choices.rs
+msgid "Rotate & Mirror"
+msgstr "Girar y reflejar"
+
+#: crates/oni-studio/src/editor/tools/crop/window.rs
+msgid "Shows a frame on the photo; the balance keys and the histogram read only what it holds. Untouched, it follows the crop; the crop never moves it."
+msgstr "Muestra un marco sobre la foto; las teclas de balance y el histograma solo leen lo que contiene. Si no se toca, sigue al recorte; el recorte nunca la mueve."
+
+#: crates/oni-studio/src/editor/tools/crop/window.rs
+msgid "Apply Window"
+msgstr "Aplicar ventana"
+
+#: crates/oni-studio/src/editor/tools/crop/window.rs
+msgid "Set Window"
+msgstr "Ajustar ventana"
+
+#: crates/oni-studio/src/editor/tools/crop/window.rs
+msgid "Acts on this photo alone: the balance keys and the histogram read only what it frames."
+msgstr "Solo actúa sobre esta foto: las teclas de balance y el histograma solo leen lo que encuadra."
+
+#: crates/oni-studio/src/editor/tools/crop/window.rs
+msgid "Copy Window"
+msgstr "Copiar ventana"
+
+#: crates/oni-studio/src/editor/tools/crop/window.rs
+msgid "Copy Measuring Window"
+msgstr "Copiar ventana de medición"
+
+#: crates/oni-studio/src/editor/tools/crop/window.rs
+msgid "Paste Window"
+msgstr "Pegar ventana"
+
+#: crates/oni-studio/src/editor/tools/crop/window.rs
+msgid "Paste Measuring Window"
+msgstr "Pegar ventana de medición"
+
+#: crates/oni-studio/src/editor/tools/crop/window.rs
+msgid "Measuring Window"
+msgstr "Ventana de medición"
+
+#: crates/oni-studio/src/editor/tools/dedust/auto.rs
+msgid "DETECT"
+msgstr "DETECTAR"
 
 #: crates/oni-studio/src/editor/tools/dedust/auto.rs
 msgid "REMOVE"
@@ -3569,6 +3561,10 @@ msgid "{n} speck of dust ringed"
 msgid_plural "{n} specks of dust ringed"
 msgstr[0] "{n} mota de polvo rodeada"
 msgstr[1] "{n} motas de polvo rodeadas"
+
+#: crates/oni-studio/src/editor/tools/dedust/corrections.rs
+msgid "Correction {n}"
+msgstr "Corrección {n}"
 
 #: crates/oni-studio/src/editor/tools/dedust/corrections.rs crates/oni-studio/src/kit/search.rs
 msgid "Remove"
@@ -4213,6 +4209,10 @@ msgstr "La parte de la foto que leen las teclas de balance y el histograma; sin 
 #: crates/oni-studio/src/help/notes.rs
 msgid "DETECT rings the specks of dust it finds, REMOVE patches each one. More Sensitivity finds fainter specks."
 msgstr "DETECTAR rodea las motas de polvo que encuentra, QUITAR parchea cada una. Más Sensibilidad encuentra motas más tenues."
+
+#: crates/oni-studio/src/help/notes.rs
+msgid "Paint over a speck or a scratch: a matching patch of the same photo covers it."
+msgstr "Pinta sobre una mota o un arañazo: un parche a juego de la misma foto lo cubre."
 
 #: crates/oni-studio/src/help/notes.rs
 msgid "Sharpens edges without colour fringes. Halo suppression keeps a bright or dark rim from forming along them."

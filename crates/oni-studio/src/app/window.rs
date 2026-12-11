@@ -79,7 +79,7 @@ impl Studio {
             .relative()
             .flex_1()
             .min_h_0()
-            .when(self.armed.is_some(), |d| d.cursor_crosshair())
+            .when(self.armed().is_some(), |d| d.cursor_crosshair())
             .on_mouse_down(MouseButton::Left, cx.listener(Studio::canvas_down)).on_mouse_down(MouseButton::Right, cx.listener(Studio::canvas_menu))
             .on_mouse_move(cx.listener(Studio::canvas_move))
             .on_mouse_up(MouseButton::Left, cx.listener(Studio::canvas_up))
@@ -121,7 +121,11 @@ impl Studio {
     fn brush_marks(&self, cx: &Context<Self>) -> Vec<gpui::AnyElement> {
         let (Some(r), Some(origin)) = (self.brush_shown(cx), geom::get("canvas").map(|b| b.origin)) else { return Vec::new() };
         let disc = |at: gpui::Point<gpui::Pixels>| div().absolute().left(at.x - origin.x - r).top(at.y - origin.y - r).size(r * 2.0).rounded_full();
-        let mut marks: Vec<gpui::AnyElement> = self.stroke.iter().map(|(at, _)| disc(*at).bg(theme::c(theme::BRUSH_FILL)).into_any_element()).collect();
+        let stroke = match &self.hold {
+            Some(crate::editor::navigate::Hold::Stroke(points)) => points.as_slice(),
+            _ => &[],
+        };
+        let mut marks: Vec<gpui::AnyElement> = stroke.iter().map(|(at, _)| disc(*at).bg(theme::c(theme::BRUSH_FILL)).into_any_element()).collect();
         if let Some(at) = self.pointer {
             marks.push(disc(at).border_1().border_color(theme::c(theme::TEXT)).into_any_element());
         }
@@ -270,7 +274,6 @@ pub fn run() {
                     focus,
                     tab: oni_params::Tab::Colour,
                     folded: folded.clone(),
-                    photo_folds: Default::default(),
                     roll: None,
                     trashed,
                     trash_open: false,
@@ -281,14 +284,12 @@ pub fn run() {
                     welcome: None,
                     panel_hidden: false,
                     kit_asked: false,
-            library_hidden: false,
+                    library_hidden: false,
                     strip_singles: false,
                     split: None,
-                    splitting: false,
                     history_shown: false,
                     tool_entry: None,
                     channel_tab: 0,
-                    window_board: None,
                     typing: None,
                     details: crate::editor::panel::details_band::DetailsBand::default(),
                     levels: crate::editor::panel::levels::LevelsState::new(cx),
@@ -308,21 +309,18 @@ pub fn run() {
                     prepare: Default::default(),
                     prefs,
                     viewport: Default::default(),
-                    grab: None,
+                    hold: None,
                     histogram,
                     editing: false,
                     tiles: Default::default(),
                     drawer,
                     sheet,
-                    sheet_frames: Default::default(),
                     sides: crate::library::navigator::Sides { bands, ..Default::default() },
                     columns: oni_engine::gallery::kept_columns(&preferences),
-                    armed: None,
+                    film_base: Default::default(),
+                    crop: Default::default(),
                     changes: 0,
-                    stroke: Vec::new(),
-                    painting: false,
                     pointer: None,
-                    held: None,
                     support: support.clone(),
                     selected: std::collections::BTreeSet::new(),
                     popup: None,

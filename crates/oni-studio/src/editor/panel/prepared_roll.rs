@@ -69,6 +69,6 @@ impl Studio {
                 body = body.child(ds::note(said, true).into_any_element()).child(key.on_click(cx.listener(|this, _e, _w, cx| this.join_roll(cx)))).child(moved);
             }
         }
-        Some(self.own_block(oni_i18n::marked("Prepared Roll"), None, body, cx))
+        Some(self.own_block(oni_i18n::marked("Prepared Roll"), "roll", None, body, cx))
     }
 }

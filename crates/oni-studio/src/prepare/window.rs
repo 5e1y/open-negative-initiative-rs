@@ -1,7 +1,7 @@
 //! Prepare's second step on a film roll: the measuring window drawn over each frame in turn, taken by its corners,
 //! edges and body or moved by the arrows, PREPARE ROLL then measuring every frame inside it.
 
-use crate::editor::tools::crop::{handle_at, marks};
+use crate::ds::frame::{handle_at, marks};
 use crate::ds::geom;
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
@@ -42,17 +42,6 @@ pub fn fitted(aspect: f64, (w, h): (f64, f64)) -> (f64, f64, f64, f64) {
     (((w - fw) / 2.0).round(), ((h - fh) / 2.0).round(), fw, fh)
 }
 
-/// GPUI's arrow keys as the AppKit characters `handles::arrow` reads.
-pub fn arrow_text(key: &str) -> Option<&'static str> {
-    Some(match key {
-        "left" => "\u{F702}",
-        "right" => "\u{F703}",
-        "up" => "\u{F700}",
-        "down" => "\u{F701}",
-        _ => return None,
-    })
-}
-
 impl Studio {
     /// The frame the card shows, in the card's points: its tile laid whole inside it.
     fn card_frame(&self) -> Option<(f64, f64, f64, f64)> {
@@ -68,17 +57,7 @@ impl Studio {
     pub fn window_handle_point(&self, handle: Handle) -> Option<Point<Pixels>> {
         let (x, y, w, h) = handles::shown(self.prepare.placing?.window, self.card_frame()?);
         let origin = geom::get("card")?.origin;
-        let (fx, fy) = match handle {
-            Handle::Body => (0.5, 0.5),
-            Handle::TopLeft => (0.0, 0.0),
-            Handle::TopRight => (1.0, 0.0),
-            Handle::BottomLeft => (0.0, 1.0),
-            Handle::BottomRight => (1.0, 1.0),
-            Handle::Left => (0.0, 0.5),
-            Handle::Right => (1.0, 0.5),
-            Handle::Top => (0.5, 0.0),
-            Handle::Bottom => (0.5, 1.0),
-        };
+        let (fx, fy) = handle.anchor();
         // A point on the photo, which lies on the screen's own pixels.
         Some(gpui::point(origin.x + gpui::px((x + w * fx) as f32), origin.y + gpui::px((y + h * fy) as f32)))
     }
@@ -109,8 +88,8 @@ impl Studio {
 
     /// An arrow moves the window as a drag does, ⌥ its right and bottom edges; whether it was the window's.
     pub fn window_key(&mut self, key: &str, shift: bool, option: bool, cx: &mut Context<Self>) -> bool {
-        let (Some(text), Some(frame)) = (arrow_text(key), self.card_frame()) else { return false };
-        let (Some(p), Some((handle, by))) = (self.prepare.placing.as_mut(), handles::arrow(text, shift, option)) else { return false };
+        let Some(frame) = self.card_frame() else { return false };
+        let (Some(p), Some((handle, by))) = (self.prepare.placing.as_mut(), handles::arrow(key, shift, option)) else { return false };
         p.window = handles::bounded(handles::apply(handle, p.window, (frame.2, frame.3), by));
         self.save_draft(cx);
         cx.notify();

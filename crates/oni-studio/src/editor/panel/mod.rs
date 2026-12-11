@@ -24,29 +24,44 @@ use gpui::{AnyElement, Context, CursorStyle, DispatchPhase, Hsla, IntoElement, M
 use crate::ds::theme::px;
 use oni_core::auto::Modes;
 use oni_i18n::tr;
-use oni_params::{Axis, Control, Mode, Param, Slider, Tab};
+use oni_params::{Axis, Control, Param, Slider, Tab};
 
 fn text(s: &'static str) -> SharedString {
     SharedString::from(tr(s).to_string())
 }
 
+/// A block a pane or a tool lays itself: its head, folding it while `fold` holds its state and its press, its help on
+/// `page` of the manual, what `end` holds at its right, and its body while open.
+pub fn block_frame(
+    name: &'static str,
+    page: &'static str,
+    fold: Option<(bool, impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static)>,
+    end: Option<AnyElement>,
+    body: impl IntoElement,
+) -> AnyElement {
+    let open = fold.as_ref().is_none_or(|(open, _)| *open);
+    let help = crate::help::notes::mark(format!("help-{name}"), name, Some(page));
+    let head = ds::section_head(format!("block-{name}"), tr(name), fold.as_ref().map(|(open, _)| *open)).children(help).child(div().flex_1()).children(end);
+    let head = match fold {
+        Some((_, press)) => head.on_click(press),
+        None => head,
+    };
+    let block = div().flex().flex_col().p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head);
+    block.when(open, |d| d.child(div().pt(px(theme::SPACE_SM)).child(body))).into_any_element()
+}
+
 impl Studio {
     pub fn panel(&self, cx: &Context<Self>) -> impl IntoElement {
-        let mut list = div().flex().flex_col();
-        if self.tab == Tab::Roll {
-            list = list.children(self.prepared_block(cx)).children(self.roll_blocks(cx));
-        }
-        if self.tab == Tab::Crop {
-            list = list.child(self.crop_board(cx));
-        }
-        if self.tab == Tab::Dedust {
-            list = list.child(self.dedust_pane(cx));
-        }
-        for block in oni_params::blocks(self.tab).into_iter().filter(|_| self.tab != Tab::Dedust) {
-            if let Some(b) = self.block(self.tab, block, cx) {
-                list = list.child(b);
+        let list = div().flex().flex_col();
+        let list = match self.tab {
+            Tab::Crop => list.child(self.crop_pane(cx)),
+            Tab::Dedust => list.child(self.dedust_pane(cx)),
+            tab => {
+                let list = if tab == Tab::Roll { list.children(self.prepared_block(cx)).children(self.roll_blocks(cx)) } else { list };
+                let list = list.children((tab == Tab::Colour).then(|| self.base_block(cx)).flatten());
+                list.children(oni_params::blocks(tab).into_iter().filter_map(|block| self.block(tab, block, cx)))
             }
-        }
+        };
         let mut root = div()
             .id("panel")
             .relative()
@@ -114,21 +129,18 @@ impl Studio {
         row.child(ds::segmented().flex_1().children(tabs)).child(history)
     }
 
-    fn block(&self, tab: Tab, name: &'static str, cx: &Context<Self>) -> Option<AnyElement> {
+    /// A block of the parameters' registry, none where the photo shows none of its parameters.
+    pub fn block(&self, tab: Tab, name: &'static str, cx: &Context<Self>) -> Option<AnyElement> {
         let s = self.settings();
         let prefs = self.prefs;
         let shown: Vec<&'static Param> = oni_params::in_block(tab, name).filter(|p| (p.shown)(s, prefs)).collect();
-        let modes: Vec<&'static dyn Mode> = oni_params::mode::in_block(tab, name).filter(|m| m.offered(s)).collect();
-        let sectioned = oni_params::mode::all().iter().copied().filter(|m| m.tab() == tab && m.sections().contains(&name) && m.offered(s));
-        let sectioned: Vec<&'static dyn Mode> = sectioned.collect();
-        if shown.is_empty() && modes.is_empty() && sectioned.is_empty() {
+        if shown.is_empty() {
             return None;
         }
-        // A block holding the step the photo waits on stays open; the tab's others wait on it, out of reach.
-        let waits = modes.iter().chain(&sectioned).any(|m| m.awaited(s));
-        let locked = !waits && oni_params::mode::all().iter().any(|m| m.tab() == tab && m.offered(s) && m.awaited(s));
-        let open = waits || !self.block_folded(name);
-        let moved = shown.iter().any(|p| moved(p, s)) || modes.iter().chain(&sectioned).any(|m| m.rest(s, name).is_some());
+        // While the photo waits on its film base, the Colour tab's blocks wait on it, out of reach.
+        let locked = tab == Tab::Colour && crate::editor::film_base::awaited(s);
+        let open = !self.block_folded(name);
+        let moved = shown.iter().any(|p| moved(p, s));
         let reset = ds::mini(format!("reset-{name}"), None, Some(text("Reset")), true).on_click(cx.listener(move |this, _e, _w, cx| {
             cx.stop_propagation();
             this.reset_block(tab, name, cx);
@@ -136,24 +148,17 @@ impl Studio {
         let autos = shown.iter().filter(|p| p.slider().is_some()).flat_map(|p| p.automations.iter()).map(|a| self.auto_key(&**a, true, cx));
         let page = match tab {
             Tab::Roll => "roll",
+            Tab::Crop => "crop",
             Tab::Colour => "color",
-            _ => "details",
+            Tab::Details => "details",
+            Tab::Dedust => "de-dust",
         };
         let help = crate::help::notes::mark(format!("help-{name}"), name, Some(page));
-        let head = ds::section_head(format!("block-{name}"), text(name), (!waits).then_some(open)).children(help).child(div().flex_1()).children(autos);
-        let head = head.when(moved, |d| d.child(reset)).when(!waits, |d| d.on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx))));
+        let head = ds::section_head(format!("block-{name}"), text(name), Some(open)).children(help).child(div().flex_1()).children(autos);
+        let head = head.when(moved, |d| d.child(reset)).on_click(cx.listener(move |this, _e, _w, cx| this.fold(name, cx)));
         let mut body = div().flex().flex_col().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM));
         if open {
             body = body.children(self.block_rows(tab, name, cx));
-            for m in modes {
-                body = body.child(self.mode_keys(m, None, cx));
-            }
-            for m in sectioned {
-                body = body.child(self.mode_keys(m, Some(name), cx));
-            }
-            if name == oni_params::mode::WINDOW {
-                body = body.child(self.window_board(cx));
-            }
             let (tabs, laid) = self.channel_split(&shown, cx);
             body = body.children(tabs);
             for p in laid {
