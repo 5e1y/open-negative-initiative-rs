@@ -20,8 +20,9 @@ use std::sync::{Arc, Condvar, Mutex};
 
 mod behind;
 mod loupe;
+mod rest;
 pub use loupe::Band;
-use behind::{Behind, Latest, Whole, whole_of};
+use behind::{Behind, Whole, whole_of};
 
 /// A CoreVideo buffer handed between the render thread and the interface; CoreVideo's retains are thread-safe.
 #[derive(Clone)]
@@ -111,21 +112,7 @@ impl Renderer {
                         return;
                     }
                 };
-                loop {
-                    let (seq, job) = {
-                        let mut held = thread_slot.job.lock().expect("slot");
-                        while held.is_none() {
-                            held = thread_slot.ready.wait(held).expect("slot");
-                        }
-                        held.take().expect("a job")
-                    };
-                    let rendered = gpu.render(seq, &job);
-                    let short = matches!(rendered, Ok((_, true)));
-                    if landed.unbounded_send(rendered.map(|(l, _)| l).map_err(|e| (job.path.clone(), e))).is_err() {
-                        return;
-                    }
-                    gpu.behind(Latest { seq, job, short }, &thread_slot);
-                }
+                gpu.serve(&thread_slot, &landed);
             })
             .expect("canvas thread");
         Renderer { slot, seq: Arc::default(), engine, proof }
@@ -170,6 +157,7 @@ struct Gpu {
     befores: Ring,
     loupes: Ring,
     counted: Option<std::time::Instant>,
+    rest: rest::Rest,
 }
 
 impl Gpu {
@@ -188,7 +176,8 @@ impl Gpu {
         std::thread::Builder::new().name("prewarm".into()).spawn(move || crate::app::starter::compile(|k| warm.prewarm_counted(k))).map_err(|e| e.to_string())?;
         let display = display::Gpu::writing(&device.device, wgpu::TextureFormat::Bgra8Unorm);
         let (whole, behind) = (Arc::default(), Behind::default());
-        Ok(Gpu { device, engine, display, open: None, whole, patches: folders.patches, behind, ring: Ring::default(), befores: Ring::default(), loupes: Ring::default(), counted: None })
+        let (ring, befores, loupes) = (Ring::default(), Ring::default(), Ring::default());
+        Ok(Gpu { device, engine, display, open: None, whole, patches: folders.patches, behind, ring, befores, loupes, counted: None, rest: Default::default() })
     }
 
     /// The photo decoded and laid on the GPU once, kept while the jobs name it under the same reading.

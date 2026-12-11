@@ -29,6 +29,41 @@ fn a_digital_photo_takes_more_grain_and_keeps_it() {
 }
 
 #[test]
+fn a_digital_photo_s_next_notch_is_scanned_ahead_and_100_percent_drawn_on_its_full_scan_once_the_hand_rests() {
+    let root = Root::new("digital-ahead");
+    // Past the preview's 2000 pixels, so 100 % reads past the preview's scan.
+    oni_fixtures::tiff::plain_tiff(&root.scans().join("A.tif"), 2400, 1600, 0.6);
+    let steps = [
+        "wait 2000",
+        "prepare digital",
+        "wait 1500",
+        "edit",
+        "until shown 4000",
+        "wait 3000",
+        "state fit",
+        "click key-film.grain-+ 0.5 0.5",
+        "wait 1000",
+        "state notched",
+        "set film.grain 0",
+        "wait 1000",
+        "state far",
+        "hundred",
+        "wait 4000",
+        "state sharp",
+    ];
+    common::run(&root, &steps, &[]);
+    let scans = |n: &str| root.state(n)["scans"].clone();
+    let made = |n: &str| number(&scans(n)["made"]);
+    assert_eq!(scans("fit")["provisional"], false, "at fit the preview's scan is the picture's own");
+    let grain = |n: &str| number(&root.state(n)["values"]["film.grain"]);
+    assert!(grain("notched") > grain("fit"), "+ moves the grain a notch");
+    assert_eq!(made("notched"), made("fit"), "the notch beside lands on the scan made ahead of the hand");
+    assert!(made("far") > made("notched"), "twin: a level three notches away is scanned anew");
+    assert!(made("sharp") > made("far"), "the full scan is made: {} → {}", scans("far"), scans("sharp"));
+    assert_eq!(scans("sharp")["provisional"], false, "twin: 100 % no longer stands on the preview's scan");
+}
+
+#[test]
 fn the_arrows_walk_the_gallery_and_shift_widens_the_selection() {
     let root = Root::new("arrows");
     common::roll(&root, &["A.tif", "B.tif", "C.tif"]);

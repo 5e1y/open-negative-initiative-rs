@@ -130,7 +130,7 @@ the code; a costly trap keeps its constraint and its number in two lines.
   named levels (`oni_settings::effect_levels`), each film's rests among them, ticked on the rail; a key, an arrow or the value editor moves
   one notch, the knob standing on it in the same turn, no spring; under a drag the knob rests on each notch it crosses, the readout with
   it; a number typed lands on the nearest. At rest the render thread makes the preview scans one notch either side of each of the six
-  fields, the one the hand moved last first, while no job waits (`render::ahead`, twelve kept, about 255 MB on a 47 Mpx photo), so the
+  fields, the one the hand moved last first, while no job waits (the studio's `canvas::rest`, twelve kept, about 255 MB on a 47 Mpx photo), so the
   notch beside lands in the next frame. Format 82 lays an older photo's values on their nearest levels, the person's own stock files
   read first.
 - **Every film stock and paper is its maker's data sheet** (owner's call, 2026-11-22): `scripts/datasheet-profiles.py` writes each profile

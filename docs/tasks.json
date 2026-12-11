@@ -18624,5 +18624,12 @@
     "status": "done",
     "title": "Studio: each canvas tool a module of its own, the parameters' registry holding parameters alone",
     "detail": "oni_params::mode (the Mode trait, its Hand, Found, Choice and Veil, and the four modes crop, window, film_base and dedust) is gone, with Eyes::base: the parameters' registry holds parameters alone. Each feature is now a module of the studio shaped as the screen is: editor/film_base (the pick, its block, its loupe, Skip, the roll laid off the interface thread), editor/tools/crop (its pane: board, Aspect Ratio and Rotate & Mirror as a Choice enum, Straighten's dial, the frame and its handles, the measuring window's block), editor/tools/dedust (its pane: Automatic on concrete Specks, the brush, the corrections listed), editor/disc (the brush and the picker sized alike) and editor/reset. ds::frame draws the frame and finds its handle for Crop and for Prepare's window alike; Handle::anchor and handles::arrow serve both. The canvas holds one Hold (pan, split, frame, stroke) in place of six fields; armed() derives what a press serves from the tab, so no state can disagree with what the screen shows. Fixed on the way: Escape in a window drag wrote the crop; the Compare key never lit and Compare could open over the sheet; a sheet frame landing after the sheet closed stayed in memory, and the sheet's frames now leave with it; De-dust's Cancel forgets the patches of the corrections it takes away, as Remove does; the window's frame drew the crop's thirds; Crop and De-dust's blocks opened the Details help page."
+  },
+  {
+    "id": 5587,
+    "type": "fix",
+    "status": "done",
+    "title": "Studio: a digital photo's full scan is made at rest, and the notches beside the hand's are scanned ahead",
+    "detail": "The studio's render thread never called the engine's scan_band, so a digital photo at 100 % or under Details' loupe stayed on its preview's scan stretched, and render::ahead's notches were made by a worker no one ran. The canvas thread now does both itself (editor/canvas/rest.rs): once no job waits and the hand has rested 150 ms, the full scan under way is made a band at a time, its last band asking the render again sharp, then the twelve notches beside the hand's (its slider first, the way it moved, then every notched slider's) are scanned one band at a time, the notched sliders read off oni_params. The flow digital::a_digital_photo_s_next_notch_is_scanned_ahead… proves the + press lands with no new scan and 100 % ends on the full scan; its twins fail without each."
   }
 ]
