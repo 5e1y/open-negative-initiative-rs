@@ -38,7 +38,14 @@ fn held(from: f32, to: f32, at: Option<f32>, width: f32) -> f32 {
 impl Studio {
     /// The value its paper marks on slider `k`'s track, its own black or white, which a drag holds on as on rest.
     pub(crate) fn paper_mark(k: &oni_params::Slider, s: &PipelineSettings) -> Option<f32> {
-        oni_engine::fields::Field::ALL.iter().find(|f| f.knob() == k.knob)?.mark(s)
+        let own = s.paper().and_then(|p| p.rests()).map(|r| r.lifts())?;
+        // A paper resting on none, as ONI's tones, marks nothing beside the rail's own rest.
+        match k.knob {
+            oni_core::knob::Knob::BlackLift => Some(own.0),
+            oni_core::knob::Knob::WhiteLift => Some(own.1),
+            _ => None,
+        }
+        .filter(|v| v.abs() > 1e-6)
     }
 
     pub(crate) fn slider_of(id: &str) -> Option<&'static oni_params::Slider> {
@@ -46,7 +53,7 @@ impl Studio {
     }
 
     /// The hand's value on the open frame, as a move from where it stands: frames together move as far, each keeping
-    /// its own offset, as `oni_engine::store::moved` says.
+    /// its own offset.
     pub fn set(&mut self, id: &str, value: f32, cx: &mut Context<Self>) {
         let Some(k) = Self::slider_of(id) else { return };
         let by = value - k.knob.get(self.settings());
@@ -106,14 +113,14 @@ impl Studio {
         cx.stop_propagation();
         let s = self.settings();
         let from = k.position(s, k.knob.get(s));
-        let at = oni_engine::track::asked(from, oni_engine::track::scroll_travel(dx, precise), f32::from(b.size.width), e.modifiers.alt);
-        let value = k.at(s, oni_engine::track::clamped(at));
+        let at = super::track::asked(from, super::track::scroll_travel(dx, precise), f32::from(b.size.width), e.modifiers.alt);
+        let value = k.at(s, super::track::clamped(at));
         self.store.hold();
         self.set(id, value, cx);
         self.editor.grip.scrolls = self.editor.grip.scrolls.wrapping_add(1);
         let mine = self.editor.grip.scrolls;
         cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(oni_engine::track::SCROLL_IDLE).await;
+            cx.background_executor().timer(super::track::SCROLL_IDLE).await;
             let _ = this.update(cx, |this, cx| {
                 if this.editor.grip.scrolls == mine && this.editor.drag.is_none() {
                     this.store.release();
@@ -152,7 +159,7 @@ impl Studio {
         let Some(b) = geom::get(&format!("track:{id}")) else { return };
         let Some(k) = Self::slider_of(id) else { return self.slide_pane(id, ((x - b.origin.x) / b.size.width).clamp(0.0, 1.0), cx) };
         let (s, g, reach) = (self.settings(), self.editor.grip, f32::from(b.size.width).max(1.0));
-        let to = g.start + (f32::from(x) - g.origin) / reach * if g.fine { oni_engine::track::FINE } else { 1.0 };
+        let to = g.start + (f32::from(x) - g.origin) / reach * if g.fine { super::track::FINE } else { 1.0 };
         // A drag landing on rest or the mark lays that value itself, never the track's round trip near it.
         let ends: Vec<f32> = oni_params::get(id).and_then(|p| p.rest(s, Modes::current())).into_iter().chain(Self::paper_mark(k, s)).collect();
         let at = match g.fine {

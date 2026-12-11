@@ -18666,5 +18666,12 @@
     "status": "done",
     "title": "An opening no longer waits on tiles nor decodes its RAW twice",
     "detail": "Measured on four NEFs of roll #8 in the studio: the canvas's decode of the photo opened waited 350 ms for its place, both taken by the tiles' thread, never marked as background work as the decode gate expects of thumbnails, and by the opening's automatic reading, which ran LibRaw on the same file at the preview's side beside the canvas's half-size decode. The tiles' thread now yields to the hand (decode_gate::in_background), the opening's reading goes through the half-size decode the canvas keeps (render::keep, under its flight) so one LibRaw run serves both, and in oni-decode a copy at a preview's side waits for a half-size decode of its file under way and reads it back (cache::Flight::landed), still keeping nothing of its own. The hand's wait fell to 8 ms. Unit test oni-decode a_shorter_copy_waits_for_the_half_decode_under_way, failing without the wait."
+  },
+  {
+    "id": 5593,
+    "type": "refactor",
+    "status": "done",
+    "title": "One parameter registry: the engine's copy of the panel's fields removed",
+    "detail": "oni_engine::fields (a registry of every slider copied from the Swift panes for the Slint store, 768 lines) stood beside oni_params, the studio's registry, a check holding the two equal. Its last uses move onto oni_params: a history step is named by the one slider shown at rest that it moved (editor::history::named), the lifts' paper marks read the paper in the slider code, the loupe's and the zoom's percentages and the export's readouts take oni_params::readout. The engine's block reset (store) and step naming (history), used by the equivalence check alone, go with it; the slider's gesture arithmetic (track) moves into the studio's panel, its dead Bend dropped. The rests check now holds oni_params' resets to oni_core's own balance and White point readings and to the flat field's clearing, with its twins. Behaviour unchanged: 156 flows, engine 286 tests."
   }
 ]

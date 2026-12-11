@@ -66,7 +66,7 @@ impl Studio {
     /// The zoom the canvas shows, as its readout says it; none before a render lands.
     pub fn zoom_shown(&self, cx: &Context<Self>) -> Option<String> {
         let (full, view, _) = self.frame(cx)?;
-        Some(viewport::zoom_label(self.editor.viewport.effective_scale(full, view)))
+        Some(oni_params::readout::number(self.editor.viewport.effective_scale(full, view) * 100.0, 0, false, oni_params::Unit::Percent))
     }
 
     pub fn zoom_fit(&mut self, cx: &mut Context<Self>) {

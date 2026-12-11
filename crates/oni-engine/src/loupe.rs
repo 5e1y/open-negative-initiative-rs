@@ -9,11 +9,6 @@ pub const REST: f64 = 1.5;
 /// The badge's other ratio.
 pub const CLOSE: f64 = 2.0;
 
-/// A named ratio, not a zoom percentage: what is judged is a radius in source pixels.
-pub fn label(magnification: f64) -> String {
-    crate::fields::number(magnification * 100.0, 0, false, crate::fields::Unit::Percent)
-}
-
 /// The badge's click: rest and close, one for the other.
 pub fn toggled(magnification: f64) -> f64 {
     if magnification == REST { CLOSE } else { REST }
@@ -87,9 +82,8 @@ mod tests {
     }
 
     #[test]
-    fn the_badge_names_the_ratio_and_swaps_rest_for_close() {
-        assert_eq!((label(REST), label(CLOSE)), ("150%".to_string(), "200%".to_string()));
+    fn the_badge_swaps_rest_for_close() {
         assert_eq!((toggled(REST), toggled(CLOSE)), (CLOSE, REST));
-        assert_ne!(label(1.0), label(REST), "twin: the label reads the ratio it is given");
+        assert_eq!(toggled(1.0), REST, "twin: a ratio of neither goes back to rest");
     }
 }

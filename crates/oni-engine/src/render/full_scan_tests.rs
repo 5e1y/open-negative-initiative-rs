@@ -25,7 +25,7 @@ fn compare_s_before_and_the_after_each_get_their_full_scan_at_rest() {
     let Ok(device) = Device::open() else { return eprintln!("no adapter: Compare's full scans are not exercised") };
     let mut engine = Engine::on(&device);
     let (negative, full) = photo(&mut engine, 0.2);
-    let after = crate::fields::Field::GrainAmount.knob().set(&rest(), 0.3783);
+    let after = oni_core::knob::Knob::GrainAmount.set(&rest(), 0.3783);
     let at = View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (0.0, 0.0) }, size: (600.0, 400.0), full: Some(full), coarse: false };
     let mut sharp = None;
     for round in 0..6 {

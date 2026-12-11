@@ -2,6 +2,7 @@
 //! parameter shown on this photo, drawn from what its module says of it.
 
 pub mod sliding;
+pub mod track;
 pub mod value_face;
 pub mod channel_tabs;
 pub mod curves;

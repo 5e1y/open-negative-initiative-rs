@@ -89,7 +89,7 @@ impl Studio {
     fn history_help(&self, undo: bool) -> String {
         let open = self.editing.then(|| self.path().to_string());
         let h = self.store.history();
-        let named = if undo { h.next_undo() } else { h.next_redo() }.and_then(|s| oni_engine::history::step_name(s, open.as_deref()));
+        let named = if undo { h.next_undo() } else { h.next_redo() }.and_then(|s| crate::editor::history::named(s, open.as_deref()));
         let (title, held) = match (undo, named) {
             (true, Some(l)) => (tr!("Undo {action}", action = l), keys().command),
             (true, None) => (tr("Undo").to_string(), keys().command),

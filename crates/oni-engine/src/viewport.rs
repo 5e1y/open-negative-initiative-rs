@@ -151,11 +151,6 @@ pub fn pan_step(dx: f64, dy: f64, backing: f64) -> Size {
     (dx * backing, dy * backing)
 }
 
-/// `AppBar.zoomLabel`, whose preview tag the canvas adds while the picture is its preview enlarged.
-pub fn zoom_label(scale: f64) -> String {
-    crate::fields::number(scale * 100.0, 0, false, crate::fields::Unit::Percent)
-}
-
 /// The picture shown is the preview stretched past its own pixels: the zoom asks more of the frame
 /// than the preview's share of it, `preview_ratio`, and the full resolution is not what it reads.
 pub fn enlarged(scale: f64, preview_ratio: f64, at_full_resolution: bool) -> bool {
@@ -303,8 +298,6 @@ mod tests {
         // Twin: a placement ignoring the offset shows the middle instead.
         let centred = Viewport { scale: Some(1.0), offset: (0.0, 0.0) }.placement((2000.0, 1000.0), view);
         assert_ne!(centred.visible, zoomed.visible);
-        assert_eq!(zoom_label(1.0), "100%");
-        assert_eq!(zoom_label(0.25), "25%");
     }
 
     #[test]

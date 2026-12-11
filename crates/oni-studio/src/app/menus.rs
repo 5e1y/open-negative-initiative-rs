@@ -247,7 +247,7 @@ impl Studio {
     pub fn lay_menus(&mut self, cx: &mut Context<Self>) {
         let open = self.editing.then(|| self.path().to_string());
         let h = self.store.history();
-        let name = |step| oni_engine::history::step_name(step, open.as_deref());
+        let name = |step| crate::editor::history::named(step, open.as_deref());
         let (undo, redo) = (h.next_undo().and_then(name), h.next_redo().and_then(name));
         let mirrored = self.editing && self.settings().geometry.mirrored;
         let pasting = self.targets().len();

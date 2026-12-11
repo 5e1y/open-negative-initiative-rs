@@ -61,7 +61,8 @@ impl Studio {
         );
         let badge = div().id("loupe-ratio").absolute().top(px(theme::SPACE_SM)).right(px(theme::SPACE_SM)).px(px(theme::SPACE_SM)).h(px(22.0));
         let badge = badge.flex().items_center().rounded(theme::radius_badge()).bg(c(theme::SOCKET)).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT));
-        let badge = badge.cursor_pointer().child(loupe::label(self.editor.details.ratio)).child(crate::ds::geom::probe("loupe-ratio".to_string())).on_click(cx.listener(|this, _e, _w, cx| {
+        let ratio = oni_params::readout::number(self.editor.details.ratio * 100.0, 0, false, oni_params::Unit::Percent);
+        let badge = badge.cursor_pointer().child(ratio).child(crate::ds::geom::probe("loupe-ratio".to_string())).on_click(cx.listener(|this, _e, _w, cx| {
             this.editor.details.ratio = loupe::toggled(this.editor.details.ratio);
             this.offer();
             cx.notify();

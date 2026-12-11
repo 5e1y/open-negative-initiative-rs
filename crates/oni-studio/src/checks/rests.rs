@@ -1,12 +1,11 @@
-//! The parameters' resets against the engine's, a block's and the photo's, on photos every slider of which a hand moved and
-//! whose balance and White point were read and kept, so each automation's rest is reached.
+//! The parameters' resets, a block's and the photo's, on photos every slider of which a hand moved and whose balance and
+//! White point were read and kept, so each automation's rest is reached.
 
-use oni_engine::fields::{Block, Field};
 use oni_core::auto::Modes;
 use oni_core::balance::{Auto, Outcome};
+use oni_core::knob::Knob;
 use oni_params::{Eyes, Prefs, Tab, rest};
 use oni_settings::{ConversionMode, PipelineSettings, VirtualStock};
-
 const READ: [f32; 3] = [0.12, -0.04, 0.03];
 const WHITE: f32 = 0.07;
 
@@ -39,49 +38,43 @@ fn edited() -> Vec<PipelineSettings> {
     negative.auto_white_point = Some(0.03);
     negative.flat_field.mask = oni_settings::frame::FlatFieldMask::ValoiEasy35V1;
     let digital = PipelineSettings::rest(ConversionMode::Digital, true).picking(VirtualStock::all()[2]);
-    [negative, digital]
-        .into_iter()
-        .map(|s| Field::ALL.iter().fold(s, |s, f| f.knob().set(&s, f.spec().range.0 * 0.3 + f.spec().range.1 * 0.7)))
-        .collect()
+    let sliders = || oni_params::all().iter().filter_map(|p| p.slider());
+    [negative, digital].into_iter().map(|s| sliders().fold(s, |s, k| k.knob.set(&s, k.range.0 * 0.3 + k.range.1 * 0.7))).collect()
 }
 
-/// The app's block reset on one photo, as its reset key lays it (`reset_block`).
-fn app_block(s: &PipelineSettings, b: Block) -> PipelineSettings {
-    let rested = oni_engine::store::rested(s, b);
-    let rested = if b == Block::Color { oni_core::balance::rest_read(rested, Some(&Outcome { reference: None, filters: READ })) } else { rested };
-    if b.fields().contains(&Field::WhitePoint) { oni_core::auto::rest_white(rested, Some(WHITE)) } else { rested }
+/// The block holding the slider moving `knob`.
+fn block_of(knob: Knob) -> (Tab, &'static str) {
+    let p = oni_params::all().iter().find(|p| p.slider().is_some_and(|k| k.knob == knob)).expect("a slider");
+    (p.tab, p.block)
 }
 
-/// The module's block holding the block's first slider shown.
-fn module_block(s: &PipelineSettings, b: Block) -> Option<(Tab, &'static str)> {
-    let f = b.fields().iter().find(|f| f.shown_in(s))?;
-    oni_params::all().iter().find(|p| p.slider().is_some_and(|k| k.knob == f.knob())).map(|p| (p.tab, p.block))
-}
-
-/// Every block's reset lays what the engine's lays, the flat field's clearing the mask picked. Twin: eyes that keep nothing
-/// miss the Colour and Lighting, and a flat field's sliders rested alone keep the mask.
+/// Colour's reset lays the balance kept for the photo on the block at rest, Lighting's the White point kept, the flat
+/// field's clears the mask picked. Twin: eyes that keep nothing lay neither, and the flat field's sliders alone keep the mask.
 #[test]
-fn a_blocks_reset_lays_what_the_apps_lays() {
+fn a_blocks_reset_lays_what_its_automations_keep() {
+    let outcome = Outcome { reference: None, filters: READ };
+    let reset = |knob, eyes: &Kept, s: &PipelineSettings| {
+        let (tab, name) = block_of(knob);
+        rest::block(tab, name, Prefs::default(), eyes, "photo", s)
+    };
     for s in edited() {
-        for b in Block::ALL {
-            let Some((tab, name)) = module_block(&s, b) else { continue };
-            let ours = rest::block(tab, name, Prefs::default(), &Kept(true), "photo", &s);
-            assert_eq!(format!("{ours:?}"), format!("{:?}", app_block(&s, b)), "{b:?} on {:?}", s.mode);
-        }
+        let none = reset(Knob::Temperature, &Kept(false), &s);
+        assert_eq!(reset(Knob::Temperature, &Kept(true), &s), oni_core::balance::rest_read(none, Some(&outcome)), "{:?}", s.mode);
     }
     let s = &edited()[0];
-    for b in [Block::Color, Block::Lighting] {
-        let (tab, name) = module_block(s, b).expect("shown");
-        assert_ne!(rest::block(tab, name, Prefs::default(), &Kept(false), "photo", s), app_block(s, b), "{b:?}");
-    }
-    let (tab, name) = module_block(s, Block::FlatField).expect("shown with its mask");
-    assert_eq!(rest::block(tab, name, Prefs::default(), &Kept(true), "photo", s), app_block(s, Block::FlatField));
+    let none = reset(Knob::WhitePoint, &Kept(false), s);
+    assert_eq!(reset(Knob::WhitePoint, &Kept(true), s), oni_core::auto::rest_white(none.clone(), Some(WHITE)));
+    assert_ne!(reset(Knob::WhitePoint, &Kept(true), s), none, "twin: the White point kept is laid");
+    assert_ne!(reset(Knob::Temperature, &Kept(true), s), reset(Knob::Temperature, &Kept(false), s), "twin: the balance kept is laid");
+    let flat = reset(Knob::FlatFieldAmount, &Kept(true), s);
+    assert_eq!(flat.flat_field, Default::default(), "the flat field's reset clears it whole");
+    let (tab, name) = block_of(Knob::FlatFieldAmount);
     let sliders = oni_params::in_block(tab, name).filter_map(|p| p.slider());
     let rested = sliders.fold(s.clone(), |next, k| k.knob.set(&next, k.rest.of(k.knob, s, Modes::current())));
-    assert_ne!(rested, app_block(s, Block::FlatField), "the mask stays without the block's clearing");
+    assert_ne!(rested.flat_field.mask, flat.flat_field.mask, "twin: the mask stays without the block's clearing");
 }
 
-/// The photo's reset lays what the engine's Reset lays (`reset_frames_read`); twin, eyes that keep nothing miss it.
+/// The photo's reset lays the blank photo, then the balance and White point kept; twin, eyes that keep nothing miss it.
 #[test]
 fn the_photos_reset_lays_what_the_apps_lays() {
     let outcome = Outcome { reference: None, filters: READ };

@@ -16,15 +16,7 @@ pub fn scroll_travel(along: f32, precise: bool) -> f32 {
     along * if precise { TRACKPAD_TRAVEL } else { WHEEL_LINE }
 }
 
-/// How a track lays its range under the hand.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Bend {
-    Even,
-    /// Piecewise even either side of this value, which stands at the middle of the travel.
-    Centre(f32),
-}
-
-/// `DSTrack.asked`, unclamped: the start plus the translation over the span, finer under Option.
+/// The start plus the translation over the span, finer under Option, unclamped.
 pub fn asked(start: f32, translation: f32, span: f32, fine: bool) -> f32 {
     if span <= 0.0 {
         return start;
@@ -49,12 +41,6 @@ mod tests {
         assert_ne!(asked(0.2, 10.0, 200.0, false), 10.0 / 200.0);
     }
 
-}
-
-#[cfg(test)]
-mod scroll_tests {
-    use super::*;
-
     #[test]
     fn a_wheel_line_travels_ten_points_and_a_trackpad_point_a_quarter() {
         assert_eq!(scroll_travel(1.0, false), 10.0);
@@ -64,8 +50,8 @@ mod scroll_tests {
         assert_eq!(SCROLL_IDLE.as_secs_f64(), 0.16);
     }
 
-    /// The drag follows the pointer point for point, the scroll a quarter of
-    /// it, and a wheel notch is 2 to 5 % of a block's track, `panelWidth - 2 × Space.md`.
+    /// The drag follows the pointer point for point, the scroll a quarter of it, and a wheel notch is 2 to 5 % of a block's
+    /// track, the panel's width less its two margins.
     #[test]
     fn the_drag_is_not_damped_and_a_notch_is_a_few_percent_of_the_track() {
         let (glide, width) = (100.0, 260.0);

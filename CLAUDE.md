@@ -78,7 +78,7 @@ the code; a costly trap keeps its constraint and its number in two lines.
   reset or a Prepare, while Settings keeps it on, as it does at first; a digital photo takes none, its white its sensor's saturation, so no
   film or exposure laid later clips a light a reading placed, and Lighting shows it no Auto key (owner's call, 2026-12-02, `auto::whitens`).
   A photo keeps both as its own values when Settings change. A double click centres White point, Temperature and Tint whatever the modes laid
-  (`Field::base_under`).
+  (`oni_params::Rest::Centred`).
 - **`wgpu` with WGSL** runs on Metal (macOS) and DirectX 12 (Windows). Kernels read with
   `textureLoad` or storage buffers and interpolate themselves: `rgba32float` filtering is optional.
 - **A digital photo is shot on a virtual film** (owner's call, 2026-11-21): no Digital pipeline of its own. Its scene, in the light its

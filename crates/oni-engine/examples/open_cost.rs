@@ -65,8 +65,8 @@ fn main() {
         sync(&mut e, &again);
         step("a second render at fit, scan kept", &mut at);
         // A notch at fit: made on the hand's press, then made ahead and rendered on its press.
-        let grain = oni_engine::fields::Field::GrainAmount;
-        let notch = |k: f32| grain.knob().set(&s, k);
+        let grain = oni_core::knob::Knob::GrainAmount;
+        let notch = |k: f32| grain.set(&s, k);
         let (pressed, _) = e.resident(&negative, &notch(0.1719), Some(&fit)).unwrap();
         sync(&mut e, &pressed);
         step("a grain notch made on its press", &mut at);
@@ -77,8 +77,8 @@ fn main() {
         let (ahead, _) = e.resident(&negative, &notch(0.3783), Some(&fit)).unwrap();
         sync(&mut e, &ahead);
         step("the neighbour's notch, made ahead", &mut at);
-        let exposure = oni_engine::fields::Field::FilmExposure;
-        e.preload(&negative, &exposure.knob().set(&s, 1.0 / 3.0)).unwrap();
+        let exposure = oni_core::knob::Knob::FilmExposure;
+        e.preload(&negative, &exposure.set(&s, 1.0 / 3.0)).unwrap();
         let (src, _) = e.resident(&negative, &s, Some(&fit)).unwrap();
         sync(&mut e, &src);
         step("an exposure third's scan made ahead", &mut at);

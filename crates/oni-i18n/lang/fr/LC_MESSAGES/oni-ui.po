@@ -137,186 +137,6 @@ msgstr "{n} px"
 msgid "{n} px on the short edge"
 msgstr "{n} px sur le petit côté"
 
-#: crates/oni-engine/src/fields/readout.rs crates/oni-params/src/readout.rs
-msgid "Cool"
-msgstr "Froid"
-
-#: crates/oni-engine/src/fields/readout.rs crates/oni-params/src/readout.rs crates/oni-studio/src/app/settings.rs
-msgid "Warm"
-msgstr "Chaud"
-
-#: crates/oni-engine/src/fields/readout.rs crates/oni-params/src/mixer.rs crates/oni-params/src/readout.rs
-msgid "Green"
-msgstr "Vert"
-
-#: crates/oni-engine/src/fields/readout.rs crates/oni-params/src/mixer.rs crates/oni-params/src/readout.rs
-msgid "Magenta"
-msgstr "Magenta"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs crates/oni-params/src/registry/roll.rs
-msgid "Temperature"
-msgstr "Température"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs crates/oni-params/src/registry/roll.rs
-msgid "Tint"
-msgstr "Teinte"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Exposure"
-msgstr "Exposition"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Highlights"
-msgstr "Hautes lumières"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/levels.rs crates/oni-params/src/registry/colour.rs
-msgid "Shadows"
-msgstr "Ombres"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "White point"
-msgstr "Point blanc"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Black point"
-msgstr "Point noir"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Contrast"
-msgstr "Contraste"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/roll.rs
-msgid "Ceiling"
-msgstr "Plafond"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/details.rs
-msgid "Angle"
-msgstr "Angle"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/details.rs crates/oni-params/src/registry/roll.rs
-msgid "Amount"
-msgstr "Quantité"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/details.rs
-msgid "Radius"
-msgstr "Rayon"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/details.rs
-msgid "Halo suppression"
-msgstr "Atténuation des halos"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/mixer.rs crates/oni-params/src/registry/colour.rs
-msgid "Red"
-msgstr "Rouge"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/mixer.rs crates/oni-params/src/registry/colour.rs
-msgid "Blue"
-msgstr "Bleu"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Red white point"
-msgstr "Point blanc rouge"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Green white point"
-msgstr "Point blanc vert"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Blue white point"
-msgstr "Point blanc bleu"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Red black point"
-msgstr "Point noir rouge"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Green black point"
-msgstr "Point noir vert"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Blue black point"
-msgstr "Point noir bleu"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Red mid"
-msgstr "Moyens rouges"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Green mid"
-msgstr "Moyens verts"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Blue mid"
-msgstr "Moyens bleus"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Red contrast"
-msgstr "Contraste rouge"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Green contrast"
-msgstr "Contraste vert"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Blue contrast"
-msgstr "Contraste bleu"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Grain size"
-msgstr "Taille du grain"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Halation size"
-msgstr "Taille du halo"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/roll.rs
-msgid "Distortion"
-msgstr "Distorsion"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/roll.rs
-msgid "Red fringe"
-msgstr "Frange rouge"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/roll.rs
-msgid "Blue fringe"
-msgstr "Frange bleue"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/roll.rs
-msgid "Vignetting"
-msgstr "Vignetage"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Shooting exposure"
-msgstr "Exposition à la prise de vue"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "C"
-msgstr "C"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "M"
-msgstr "M"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Y"
-msgstr "Y"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Colour compression"
-msgstr "Compression des couleurs"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Black lift"
-msgstr "Noir relevé"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "White lift"
-msgstr "Blanc abaissé"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Secret Sauce"
-msgstr "Sauce secrète"
-
 #: crates/oni-engine/src/flat_fields.rs
 msgid "This file could not be decoded as a picture."
 msgstr "Ce fichier n’a pas pu être décodé comme une image."
@@ -1775,6 +1595,10 @@ msgstr "B"
 msgid "Black"
 msgstr "Noir"
 
+#: crates/oni-params/src/levels.rs crates/oni-params/src/registry/colour.rs
+msgid "Shadows"
+msgstr "Ombres"
+
 #: crates/oni-params/src/levels.rs
 msgid "Mid"
 msgstr "Moyens"
@@ -1811,6 +1635,10 @@ msgstr "Filtration"
 msgid "Camera Matrix"
 msgstr "Matrice de l’appareil"
 
+#: crates/oni-params/src/mixer.rs crates/oni-params/src/registry/colour.rs
+msgid "Red"
+msgstr "Rouge"
+
 #: crates/oni-params/src/mixer.rs
 msgid "Orange"
 msgstr "Orange"
@@ -1819,13 +1647,25 @@ msgstr "Orange"
 msgid "Yellow"
 msgstr "Jaune"
 
+#: crates/oni-params/src/mixer.rs crates/oni-params/src/readout.rs
+msgid "Green"
+msgstr "Vert"
+
 #: crates/oni-params/src/mixer.rs
 msgid "Aqua"
 msgstr "Bleu-vert"
 
+#: crates/oni-params/src/mixer.rs crates/oni-params/src/registry/colour.rs
+msgid "Blue"
+msgstr "Bleu"
+
 #: crates/oni-params/src/mixer.rs
 msgid "Purple"
 msgstr "Violet"
+
+#: crates/oni-params/src/mixer.rs crates/oni-params/src/readout.rs
+msgid "Magenta"
+msgstr "Magenta"
 
 #: crates/oni-params/src/mixer.rs
 msgid "Hue"
@@ -1834,6 +1674,14 @@ msgstr "Teinte"
 #: crates/oni-params/src/mixer.rs
 msgid "Luminance"
 msgstr "Luminance"
+
+#: crates/oni-params/src/readout.rs
+msgid "Cool"
+msgstr "Froid"
+
+#: crates/oni-params/src/readout.rs crates/oni-studio/src/app/settings.rs
+msgid "Warm"
+msgstr "Chaud"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "Tone"
@@ -1847,6 +1695,110 @@ msgstr "Correction du profil ICC"
 msgid "Effects"
 msgstr "Effets"
 
+#: crates/oni-params/src/registry/colour.rs
+msgid "Shooting exposure"
+msgstr "Exposition à la prise de vue"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Grain size"
+msgstr "Taille du grain"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Halation size"
+msgstr "Taille du halo"
+
+#: crates/oni-params/src/registry/colour.rs crates/oni-params/src/registry/roll.rs
+msgid "Temperature"
+msgstr "Température"
+
+#: crates/oni-params/src/registry/colour.rs crates/oni-params/src/registry/roll.rs
+msgid "Tint"
+msgstr "Teinte"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "C"
+msgstr "C"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "M"
+msgstr "M"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Y"
+msgstr "Y"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Red white point"
+msgstr "Point blanc rouge"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Red black point"
+msgstr "Point noir rouge"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Red mid"
+msgstr "Moyens rouges"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Red contrast"
+msgstr "Contraste rouge"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Green white point"
+msgstr "Point blanc vert"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Green black point"
+msgstr "Point noir vert"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Green mid"
+msgstr "Moyens verts"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Green contrast"
+msgstr "Contraste vert"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Blue white point"
+msgstr "Point blanc bleu"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Blue black point"
+msgstr "Point noir bleu"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Blue mid"
+msgstr "Moyens bleus"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Blue contrast"
+msgstr "Contraste bleu"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Exposure"
+msgstr "Exposition"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Contrast"
+msgstr "Contraste"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Highlights"
+msgstr "Hautes lumières"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "White point"
+msgstr "Point blanc"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Black point"
+msgstr "Point noir"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Secret Sauce"
+msgstr "Sauce secrète"
+
 #: crates/oni-params/src/registry/colour.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/window.rs crates/oni-studio/src/welcome/view.rs
 msgid "ONI"
 msgstr "ONI"
@@ -1856,12 +1808,40 @@ msgid "ONI Flat"
 msgstr "ONI Flat"
 
 #: crates/oni-params/src/registry/colour.rs
+msgid "Colour compression"
+msgstr "Compression des couleurs"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Black lift"
+msgstr "Noir relevé"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "White lift"
+msgstr "Blanc abaissé"
+
+#: crates/oni-params/src/registry/colour.rs
 msgid "Light"
 msgstr "Léger"
 
 #: crates/oni-params/src/registry/details.rs
+msgid "Angle"
+msgstr "Angle"
+
+#: crates/oni-params/src/registry/details.rs
 msgid "Straighten"
 msgstr "Redresser"
+
+#: crates/oni-params/src/registry/details.rs crates/oni-params/src/registry/roll.rs
+msgid "Amount"
+msgstr "Quantité"
+
+#: crates/oni-params/src/registry/details.rs
+msgid "Radius"
+msgstr "Rayon"
+
+#: crates/oni-params/src/registry/details.rs
+msgid "Halo suppression"
+msgstr "Atténuation des halos"
 
 #: crates/oni-params/src/registry/roll.rs
 msgid "Per-Channel Levels"
@@ -1874,6 +1854,22 @@ msgstr "Lire comme"
 #: crates/oni-params/src/registry/roll.rs
 msgid "Camera colour matrix"
 msgstr "Matrice couleur de l’appareil"
+
+#: crates/oni-params/src/registry/roll.rs
+msgid "Distortion"
+msgstr "Distorsion"
+
+#: crates/oni-params/src/registry/roll.rs
+msgid "Red fringe"
+msgstr "Frange rouge"
+
+#: crates/oni-params/src/registry/roll.rs
+msgid "Blue fringe"
+msgstr "Frange bleue"
+
+#: crates/oni-params/src/registry/roll.rs
+msgid "Vignetting"
+msgstr "Vignetage"
 
 #: crates/oni-params/src/registry/roll.rs
 msgid "Blue ↔ Amber"
@@ -1902,6 +1898,10 @@ msgstr "Jaune ↔ Bleu"
 #: crates/oni-params/src/registry/roll.rs
 msgid "Blue ↔ Yellow"
 msgstr "Bleu ↔ Jaune"
+
+#: crates/oni-params/src/registry/roll.rs
+msgid "Ceiling"
+msgstr "Plafond"
 
 #: crates/oni-params/src/registry/roll.rs crates/oni-studio/src/export/screen.rs
 msgid "sRGB"

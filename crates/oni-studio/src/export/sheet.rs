@@ -6,7 +6,7 @@ use crate::app::settings::Pick;
 use crate::studio::Studio;
 use gpui::{Context, Entity, SharedString, Window, prelude::*};
 use oni_engine::export_card::{ARTIST, COPYRIGHT};
-use oni_engine::fields::{Unit, number};
+use oni_params::readout::{Unit, number};
 use oni_engine::preferences::Preferences;
 use oni_colour::{Proof, Space};
 use oni_export::presets::Preset;

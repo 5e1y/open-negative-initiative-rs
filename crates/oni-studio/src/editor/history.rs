@@ -20,9 +20,27 @@ pub enum Choice {
 /// The column's width, in points.
 const WIDTH: f32 = 52.0;
 
-/// A step's name as the menus and the column read it.
+/// A step's name as the column reads it.
 fn step_name(step: &oni_library::history::Step, path: &str) -> String {
-    oni_engine::history::step_name(step, Some(path)).unwrap_or_else(|| tr("Edits").to_owned())
+    named(step, Some(path)).unwrap_or_else(|| tr("Edits").to_owned())
+}
+
+/// A step's name: its gesture's own, else the one slider an edit moved, as the panel names it, read on the open frame
+/// when the step wrote it; an edit that moved several values keeps none.
+pub(crate) fn named(step: &oni_library::history::Step, open: Option<&str>) -> Option<String> {
+    if !step.label.is_empty() {
+        return Some(step.label.clone());
+    }
+    let ends = |p: &str| Some((step.before.get(p)?, step.after.get(p)?));
+    let (before, after) = open.and_then(ends).or_else(|| step.before.keys().find_map(|p| ends(p)))?;
+    // The panel at rest shows Temperature and Tint, of which C, M and Y are a reading: the step is named by the two it writes.
+    let shown = oni_params::all().iter().filter(|p| (p.shown)(after, oni_params::Prefs::default()));
+    let mut moved = shown.filter_map(|p| Some((p, p.slider()?.knob))).filter(|(_, k)| k.get(before) != k.get(after));
+    let (one, knob) = moved.next()?;
+    match moved.any(|(_, k)| k != knob) {
+        false => Some(tr(one.label_on(after)).to_owned()),
+        true => None,
+    }
 }
 
 /// One key of the column: its letters, lit when its state is shown, greyed when an undo left it.
@@ -192,5 +210,30 @@ impl Studio {
         if let Some(&mark) = marks.get(i) {
             self.step_chosen(mark, adding, cx);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::named;
+    use oni_core::knob::Knob;
+    use oni_library::history::{Settings, Step};
+    use oni_settings::PipelineSettings;
+
+    fn step(label: &str, moved: &[(Knob, f32)]) -> Step {
+        let before = PipelineSettings::default();
+        let after = moved.iter().fold(before.clone(), |s, (k, by)| k.set(&s, k.get(&s) + by));
+        let one = |s: PipelineSettings| Settings::from([("a".to_owned(), s)]);
+        Step { before: one(before), after: one(after), label: label.into(), ..Step::default() }
+    }
+
+    #[test]
+    fn an_edit_is_named_by_the_one_slider_it_moved() {
+        assert_eq!(named(&step("", &[(Knob::Exposure, 0.5)]), Some("a")).as_deref(), Some("Exposure"));
+        assert_eq!(named(&step("", &[(Knob::Temperature, 0.3)]), None).as_deref(), Some("Temperature"), "read off its one frame");
+        assert_eq!(named(&step("Reset 2 photos", &[(Knob::Exposure, 0.5)]), Some("a")).as_deref(), Some("Reset 2 photos"));
+        // Twins: an edit that moved two values, or none, keeps no name.
+        assert_eq!(named(&step("", &[(Knob::Exposure, 0.5), (Knob::Contrast, 0.2)]), Some("a")), None);
+        assert_eq!(named(&step("", &[]), Some("a")), None);
     }
 }

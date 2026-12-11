@@ -4,13 +4,21 @@ use super::*;
 
 /// `now` one notch either side on each field a digital photo's scan holds, as the canvas makes them ahead at rest.
 fn neighbours(now: &PipelineSettings) -> Vec<PipelineSettings> {
-    use crate::fields::Field;
-    let scanned = [Field::FilmExposure, Field::GrainAmount, Field::GrainSize, Field::HalationAmount, Field::HalationSize, Field::Bloom];
+    use oni_core::knob::Knob;
+    use oni_settings::effect_levels as l;
+    let Some(film) = now.film() else { return vec![] };
+    let scanned = [
+        (Knob::FilmExposure, l::exposure()),
+        (Knob::GrainAmount, l::GRAIN_AMOUNT.to_vec()),
+        (Knob::GrainSize, l::GRAIN_SIZE.to_vec()),
+        (Knob::HalationAmount, l::HALATION_AMOUNT.to_vec()),
+        (Knob::HalationSize, l::HALATION_SIZE.to_vec()),
+        (Knob::Bloom, l::bloom(film.stock).to_vec()),
+    ];
     let mut out = vec![];
-    for f in scanned {
-        let Some(levels) = f.levels(now) else { continue };
-        let at = oni_settings::effect_levels::nearest(&levels, f.knob().get(now));
-        out.extend([at.checked_sub(1), Some(at + 1)].into_iter().flatten().filter_map(|i| levels.get(i)).map(|v| f.knob().set(now, *v)));
+    for (k, levels) in scanned {
+        let at = l::nearest(&levels, k.get(now));
+        out.extend([at.checked_sub(1), Some(at + 1)].into_iter().flatten().filter_map(|i| levels.get(i)).map(|v| k.set(now, *v)));
     }
     out.truncate(AHEAD);
     out
@@ -52,7 +60,7 @@ fn a_pan_on_a_digital_photo_reads_its_scans_and_makes_none() {
         assert_eq!(engine.scans_made(), made, "pan {i} at {scale}× made no scan");
     }
     // Twin: a film effect moved is another scan, preview and full.
-    let grain = crate::fields::Field::GrainAmount.knob().set(&rest, 0.3783);
+    let grain = oni_core::knob::Knob::GrainAmount.set(&rest, 0.3783);
     engine.resident(&negative, &grain, Some(&at(1.0, 0.0, false))).unwrap();
     assert!(engine.scanning(), "twin: a film effect moved starts its full scan again");
     while engine.scan_band().unwrap() {}
@@ -126,7 +134,7 @@ fn a_pan_with_halation_draws_what_a_pan_with_none_does() {
     println!("four pan steps at 100 %: {with} pixels drawn with halation, {without} with none");
     assert!((with as f64) <= without as f64 * 1.02 + 1e4, "a pan with halation drew {with} pixels, with none {without}");
     // Twin: a halation notch the hand asks is a scan made, its glow drawn, which the same count sees.
-    let notch = crate::fields::Field::HalationAmount.knob().set(&halo, halo.halation.amount * 2.0);
+    let notch = oni_core::knob::Knob::HalationAmount.set(&halo, halo.halation.amount * 2.0);
     let before = engine.stats().pixels;
     let at = View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (0.0, 0.0) }, size: (600.0, 400.0), full: Some(full), coarse: false };
     engine.resident(&negative, &notch, Some(&at)).unwrap();
