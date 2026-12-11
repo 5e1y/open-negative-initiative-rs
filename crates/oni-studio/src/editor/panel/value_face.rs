@@ -18,7 +18,7 @@ impl Studio {
     /// The value of slider `id`, reading `readout`, which opens on its face while the hand rests on it.
     pub fn value_zone(&self, id: &'static str, readout: String, cx: &Context<Self>) -> AnyElement {
         let zone = SharedString::from(format!("value-{id}"));
-        let typing = self.editor.typing.as_ref().filter(|(t, _)| *t == id).map(|(_, f)| f.clone());
+        let typing = self.editor.panel.typing.as_ref().filter(|(t, _)| *t == id).map(|(_, f)| f.clone());
         let open = typing.is_some();
         let plain = rail::value(id, readout.clone().into()).group_hover(zone.clone(), |s| s.opacity(0.)).when(open, |d| d.opacity(0.));
         let key = |up: bool| {
@@ -62,18 +62,18 @@ impl Studio {
         field.update(cx, |f, _| f.look = Look::Bare);
         cx.subscribe(&field, move |this, _f, Committed(text), cx| this.value_typed(id, text, cx)).detach();
         cx.subscribe(&field, |this, _f, _: &Reverted, cx| {
-            this.editor.typing = None;
+            this.editor.panel.typing = None;
             cx.notify();
         })
         .detach();
         let focus = field.read(cx).focus_handle(cx);
         cx.on_focus_out(&focus, window, |this, _e, _w, cx| {
-            this.editor.typing = None;
+            this.editor.panel.typing = None;
             cx.notify();
         })
         .detach();
         window.focus(&focus, cx);
-        self.editor.typing = Some((id, field));
+        self.editor.panel.typing = Some((id, field));
         cx.notify();
     }
 
@@ -81,13 +81,13 @@ impl Studio {
     pub fn value_step(&mut self, id: &str, text: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(p) = oni_params::get(id) else { return };
         self.type_value(p.id, window, cx);
-        if let Some((_, field)) = self.editor.typing.clone() {
+        if let Some((_, field)) = self.editor.panel.typing.clone() {
             field.update(cx, |f, cx| f.typed(text, cx));
         }
     }
 
     fn value_typed(&mut self, id: &'static str, text: &str, cx: &mut Context<Self>) {
-        self.editor.typing = None;
+        self.editor.panel.typing = None;
         let Some(k) = oni_params::get(id).and_then(|p| p.slider()) else { return };
         let s = self.settings();
         let stored = k.knob.get(s);

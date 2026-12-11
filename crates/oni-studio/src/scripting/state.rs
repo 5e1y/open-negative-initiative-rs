@@ -32,8 +32,8 @@ impl Studio {
         let medals: Map<String, Value> = self.gallery.medals.iter().map(|(p, m)| (name(p), json!(format!("{m:?}")))).collect();
         let canvas = self.canvas.read(cx);
         let pieces = |kind| self.kit.kept.of(kind).map(|p| p.name.clone()).collect::<Vec<_>>();
-        let shown = self.editor.details.shown.as_ref().map(|(_, size, m)| json!({ "size": size, "ratio": m }));
-        let loupe = json!({ "ratio": self.editor.details.ratio, "shown": shown });
+        let shown = self.editor.panel.details.shown.as_ref().map(|(_, size, m)| json!({ "size": size, "ratio": m }));
+        let loupe = json!({ "ratio": self.editor.panel.details.ratio, "shown": shown });
         let mut state = json!({
             "editing": self.editing,
             "photos": self.paths.iter().map(|p| name(p)).collect::<Vec<_>>(),
@@ -65,7 +65,7 @@ impl Studio {
             "window_step": self.prepare.placing.is_some(),
             "preparing": self.prepare.progress,
             "split": self.editor.split,
-            "history_shown": self.editor.history_shown,
+            "history_shown": self.editor.history.shown,
             "presets": self.shelf.held.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
             "together": self.together(),
             "trash_open": self.gallery.trash_open,
@@ -98,7 +98,7 @@ impl Studio {
         state["geometry"] = json!(self.settings().geometry);
         state["corrections"] = json!(self.settings().corrections.len());
         let s = self.settings();
-        state["editors"] = json!({ "curves": s.manual_curves, "saturation": s.saturation.points, "mixer": s.spectrogram, "band": self.editor.plots.band });
+        state["editors"] = json!({ "curves": s.manual_curves, "saturation": s.saturation.points, "mixer": s.spectrogram, "band": self.editor.panel.plots.band });
         state["masks"] = json!(oni_engine::flat_fields::entries(&self.support).iter().map(|e| (e.id.clone(), json!(e.name))).collect::<Map<String, Value>>());
         state["project_info"] = json!(self.gallery.sides.project.as_ref().map(|p| p.state(cx)));
         (state["bands"], state["roll_waits"], state["tree"]) = (self.bands_state(), json!(self.roll_waits()), self.tree_state());
@@ -126,7 +126,7 @@ impl Studio {
         state["readings"] = json!(oni_engine::measuring::READINGS.load(std::sync::atomic::Ordering::SeqCst));
         state["failure_says"] = json!(self.converting.failure.as_ref().map(|f| (f.title.clone(), f.detail.clone())));
         state["spans"] = json!(self.together_spans());
-        state["stocks"] = json!({"chosen": self.prepare.stock, "open": self.listing, "first": self.editor.stock_search.as_ref().and_then(|s| s.first.get())});
+        state["stocks"] = json!({"chosen": self.prepare.stock, "open": self.listing, "first": self.editor.panel.stock_search.as_ref().and_then(|s| s.first.get())});
         state["panel"] = json!(oni_params::all().iter().filter(|p| (p.shown)(self.settings(), self.prefs)).map(|p| p.id).collect::<Vec<_>>());
         state["folder"] = json!(self.paths.get(self.index).map(|p| oni_library::paths::parent(p)));
         (state["manual"], state["wrapped"]) = (json!(crate::help::card::asked()), self.wrapped_state());

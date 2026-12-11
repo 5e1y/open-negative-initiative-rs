@@ -43,11 +43,11 @@ fn tab(id: String, label: &'static str, on: bool, marked: bool) -> gpui::Statefu
 impl Studio {
     pub fn curves_body(&self, cx: &Context<Self>) -> AnyElement {
         let s = self.settings();
-        let (marked, tab_on) = (curves::marked(s), self.editor.plots.curve_tab);
+        let (marked, tab_on) = (curves::marked(s), self.editor.panel.plots.curve_tab);
         let tabs = curves::NAMES.iter().enumerate().map(|(i, name)| {
             let t = tab(format!("curves-{name}"), name, i == tab_on, marked[i]);
             t.on_click(cx.listener(move |this, _e, _w, cx| {
-                this.editor.plots.curve_tab = i;
+                this.editor.panel.plots.curve_tab = i;
                 cx.notify();
             }))
         });
@@ -58,7 +58,7 @@ impl Studio {
         let dot = |p| Disc { at: curves::screen(p, plot_size), size: DOT, fill: tint(channel), edge: None };
         let discs = curves::curve(s, tab_on).points.iter().copied().map(dot).collect();
         let plot = div().relative().w(px(SIDE)).h(px(SIDE)).rounded(theme::radius_card()).overflow_hidden().cursor_crosshair();
-        let plot = plot.child(self.editor.plots.curve_plot.clone()).child(plot::overlay(strokes, discs)).child(geom::probe("plot:curves"));
+        let plot = plot.child(self.editor.panel.plots.curve_plot.clone()).child(plot::overlay(strokes, discs)).child(geom::probe("plot:curves"));
         let plot = plot.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.curve_press(e, cx)));
         div().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::segmented().children(tabs)).child(plot).into_any_element()
     }
@@ -66,7 +66,7 @@ impl Studio {
     /// A press on the curve: a double click removes the point under it, a press takes the point within reach or adds one.
     fn curve_press(&mut self, e: &MouseDownEvent, cx: &mut Context<Self>) {
         let Some(at) = local("plot:curves", e.position) else { return };
-        let tab = self.editor.plots.curve_tab;
+        let tab = self.editor.panel.plots.curve_tab;
         if e.click_count >= 2 {
             if let Some(next) = curves::removed(self.settings(), tab, at, square()) {
                 self.editor_write(next, cx);
@@ -82,7 +82,7 @@ impl Studio {
     pub fn saturation_body(&self, cx: &Context<Self>) -> AnyElement {
         let s = self.settings();
         let plot_size = band_plot();
-        let held = match self.editor.plots.held {
+        let held = match self.editor.panel.plots.held {
             Some(Held::Saturation(i)) => Some(i),
             _ => None,
         };
@@ -98,7 +98,7 @@ impl Studio {
         let sides = div().absolute().top(px(theme::SPACE_XS)).bottom(px(theme::SPACE_XS)).left(px(theme::SPACE_SM)).flex().flex_col().justify_between();
         let sides = sides.child(caption("Saturated")).child(caption("Desaturated"));
         let plot = div().relative().w(px(SIDE)).h(px(BAND_HEIGHT)).rounded(theme::radius_card()).overflow_hidden().cursor_crosshair();
-        let plot = plot.child(self.editor.plots.saturation_plot.clone()).child(sides).child(plot::overlay(strokes, discs.collect())).child(geom::probe("plot:saturation"));
+        let plot = plot.child(self.editor.panel.plots.saturation_plot.clone()).child(sides).child(plot::overlay(strokes, discs.collect())).child(geom::probe("plot:saturation"));
         let plot = plot.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.saturation_press(e, cx)));
         div().flex().flex_col().gap(px(theme::SPACE_XS)).child(ends).child(plot).into_any_element()
     }
@@ -107,13 +107,13 @@ impl Studio {
     fn saturation_press(&mut self, e: &MouseDownEvent, cx: &mut Context<Self>) {
         let Some(at) = local("plot:saturation", e.position) else { return };
         if e.click_count >= 2 {
-            let before = self.editor.plots.before.clone().unwrap_or_else(|| self.settings().saturation.clone());
+            let before = self.editor.panel.plots.before.clone().unwrap_or_else(|| self.settings().saturation.clone());
             if let Some(next) = curves::saturation_rested(self.settings(), &before, at, band_plot()) {
                 self.editor_write(next, cx);
             }
             return;
         }
-        self.editor.plots.before = Some(self.settings().saturation.clone());
+        self.editor.panel.plots.before = Some(self.settings().saturation.clone());
         let (next, index) = curves::saturation_pressed(self.settings(), at, band_plot());
         self.editor_hold(Held::Saturation(index), cx);
         self.editor_write(next, cx);

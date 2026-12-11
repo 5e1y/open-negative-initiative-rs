@@ -17,6 +17,13 @@ pub enum Choice {
     Step(u64),
 }
 
+/// The history column: shown or not, and the states its keys chose, two of them compared.
+#[derive(Default)]
+pub struct Column {
+    pub shown: bool,
+    pub chosen: Vec<Choice>,
+}
+
 /// The column's width, in points.
 const WIDTH: f32 = 52.0;
 
@@ -53,7 +60,7 @@ fn key(id: SharedString, letters: String, name: String, marked: bool, standing: 
 
 impl Studio {
     pub fn toggle_history(&mut self, cx: &mut Context<Self>) {
-        self.editor.history_shown = !self.editor.history_shown;
+        self.editor.history.shown = !self.editor.history.shown;
         cx.notify();
     }
 
@@ -70,7 +77,7 @@ impl Studio {
 
     /// Compare's before while two keys are chosen: the earlier one's state, on the framing shown.
     pub fn versus(&self, live: &PipelineSettings) -> Option<PipelineSettings> {
-        let [before, _] = self.editor.chosen[..] else { return None };
+        let [before, _] = self.editor.history.chosen[..] else { return None };
         Some(oni_core::compare::against(&self.chosen_state(before)?.1, live))
     }
 
@@ -137,7 +144,7 @@ impl Studio {
     /// A key pressed, `lay` laying the photo on its state: the one chosen; added with ⌘ to the one chosen, the two
     /// compared, the earlier on the before; added again, let go.
     fn pressed(&mut self, choice: Choice, adding: bool, cx: &mut Context<Self>, lay: impl FnOnce(&mut Self, &mut Context<Self>)) {
-        let chosen = self.editor.chosen.clone();
+        let chosen = self.editor.history.chosen.clone();
         if adding && chosen.contains(&choice) {
             return self.choose_states(|c| c.retain(|c| *c != choice), cx);
         }
@@ -148,9 +155,9 @@ impl Studio {
 
     /// The keys chosen as `change` leaves them, Compare with them: on as two are chosen, off as two no longer are.
     pub fn choose_states(&mut self, change: impl FnOnce(&mut Vec<Choice>), cx: &mut Context<Self>) {
-        let was = self.editor.chosen.len() == 2;
-        change(&mut self.editor.chosen);
-        match (was, self.editor.chosen.len() == 2, self.editor.split) {
+        let was = self.editor.history.chosen.len() == 2;
+        change(&mut self.editor.history.chosen);
+        match (was, self.editor.history.chosen.len() == 2, self.editor.split) {
             (_, true, None) => self.lay_split(Some(0.5), cx),
             (true, false, Some(_)) => self.lay_split(None, cx),
             _ => {}
@@ -161,11 +168,11 @@ impl Studio {
 
     /// The column: the pin, the versions, then the edits newest on top, those an undo left greyed.
     pub fn history_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        if !self.editor.history_shown {
+        if !self.editor.history.shown {
             return None;
         }
         let (path, settings, versions) = (self.path(), self.settings(), self.store.versions());
-        let before = match self.editor.chosen[..] {
+        let before = match self.editor.history.chosen[..] {
             [b, _] if self.editor.split.is_some() => Some(b),
             _ => None,
         };

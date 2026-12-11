@@ -14,7 +14,7 @@ impl Studio {
         if self.editing && !self.together() {
             // Two states compared leave with it, the photo standing on the later.
             if self.editor.split.is_some() {
-                self.editor.chosen.drain(..self.editor.chosen.len().saturating_sub(1));
+                self.editor.history.chosen.drain(..self.editor.history.chosen.len().saturating_sub(1));
             }
             self.lay_split(if self.editor.split.is_some() { None } else { Some(0.5) }, cx);
             self.offer();

@@ -40,21 +40,21 @@ fn width() -> f32 {
 
 impl Studio {
     pub fn levels_body(&self, cx: &Context<Self>) -> AnyElement {
-        let (s, channel) = (self.settings(), CHANNELS[self.editor.levels.tab.min(2)]);
+        let (s, channel) = (self.settings(), CHANNELS[self.editor.panel.levels.tab.min(2)]);
         let marked = levels::marked(s);
         let tabs = [oni_i18n::marked("R"), oni_i18n::marked("G"), oni_i18n::marked("B")].into_iter().enumerate().map(|(i, letter)| {
             let dot = div().absolute().top(px(theme::SPACE_XS)).right(px(theme::SPACE_SM)).size(px(theme::SPACE_XS)).rounded_full().bg(c(theme::ACCENT));
-            let tab = ds::segment(format!("levels-{letter}"), tr(letter), i == self.editor.levels.tab).flex_1().when(marked[i], |d| d.child(dot));
+            let tab = ds::segment(format!("levels-{letter}"), tr(letter), i == self.editor.panel.levels.tab).flex_1().when(marked[i], |d| d.child(dot));
             tab.on_click(cx.listener(move |this, _e, _w, cx| this.levels_tab(i, cx)))
         });
         let at = |g: Grip| (levels::place(s, channel, g) * width()).round();
         let dashes = |x: f32| div().absolute().top_0().left(px(x)).h_full().w(px(1.0)).flex().flex_col().gap(px(3.0)).children((0..14).map(|_| div().h(px(4.0)).bg(c(theme::TEXT_TERTIARY))));
-        let plot = div().relative().rounded(theme::radius_card()).overflow_hidden().child(self.editor.levels.plot.clone()).children(Grip::ALL.map(|g| dashes(at(g))));
+        let plot = div().relative().rounded(theme::radius_card()).overflow_hidden().child(self.editor.panel.levels.plot.clone()).children(Grip::ALL.map(|g| dashes(at(g))));
         let knob = |g: Grip| {
             let grey = hsla(0.0, 0.0, g.grey(), 1.0);
             let line = if g.grey() > 0.5 { c(theme::SOCKET) } else { c(theme::SELECTED) };
             let grip = || div().w(px(1.0)).h(px(12.0)).bg(line);
-            let held = self.editor.levels.held == Some(g);
+            let held = self.editor.panel.levels.held == Some(g);
             let face = div().w(px(theme::KNOB_WIDTH)).h(px(theme::SLIDER_HEIGHT)).rounded(px(5.0)).bg(grey).border_1().border_color(c(theme::SOCKET));
             let face = face.when(held, |d| d.border_color(c(theme::SELECTED))).flex().items_center().justify_center().gap(px(theme::SPACE_XS));
             div().absolute().top_0().left(px(at(g) - theme::KNOB_WIDTH / 2.0)).child(face.child(grip()).child(grip()))
@@ -81,16 +81,16 @@ impl Studio {
     }
 
     fn levels_tab(&mut self, tab: usize, cx: &mut Context<Self>) {
-        self.editor.levels.tab = tab;
+        self.editor.panel.levels.tab = tab;
         let focus = CHANNELS[tab].histogram_channel();
-        self.editor.levels.plot.update(cx, |p, cx| p.focus(focus, cx));
+        self.editor.panel.levels.plot.update(cx, |p, cx| p.focus(focus, cx));
         cx.notify();
     }
 
     /// A press on the track catches the handle under it, the front one first; a double click lays its rest alone.
     fn levels_press(&mut self, e: &MouseDownEvent, cx: &mut Context<Self>) {
         let Some(b) = geom::get(&format!("track:{TRACK}")) else { return };
-        let (s, channel) = (self.settings(), CHANNELS[self.editor.levels.tab.min(2)]);
+        let (s, channel) = (self.settings(), CHANNELS[self.editor.panel.levels.tab.min(2)]);
         let x = f32::from(e.position.x - b.origin.x);
         let caught = Grip::ALL.iter().rev().copied().find(|g| (levels::place(s, channel, *g) * width() - x).abs() <= GRAB);
         let Some(grip) = caught else { return };
@@ -99,14 +99,14 @@ impl Studio {
             return self.command(Command::Write(Box::new(rest)), cx);
         }
         self.store.hold();
-        (self.editor.levels.held, self.editor.drag) = (Some(grip), Some(TRACK));
+        (self.editor.panel.levels.held, self.editor.panel.drag) = (Some(grip), Some(TRACK));
         cx.notify();
     }
 
     /// The handle held moved to `at` of the track.
     pub fn levels_slide(&mut self, at: f32, cx: &mut Context<Self>) {
-        let Some(grip) = self.editor.levels.held else { return };
-        let channel = CHANNELS[self.editor.levels.tab.min(2)];
+        let Some(grip) = self.editor.panel.levels.held else { return };
+        let channel = CHANNELS[self.editor.panel.levels.tab.min(2)];
         let next = levels::moved(self.settings(), channel, grip, at);
         if next.levels != self.settings().levels {
             self.command(Command::Write(Box::new(next)), cx);
@@ -115,15 +115,15 @@ impl Studio {
 
     /// The hand off the track: its moves one step of the history.
     pub fn levels_release(&mut self) {
-        if self.editor.levels.held.take().is_some() {
+        if self.editor.panel.levels.held.take().is_some() {
             self.store.release();
         }
     }
 
     /// The block's input histogram landed with a render.
     pub fn levels_counted(&mut self, h: oni_measure::histogram::Histogram, cx: &mut Context<Self>) {
-        let focus = CHANNELS[self.editor.levels.tab.min(2)].histogram_channel();
-        self.editor.levels.plot.update(cx, |p, cx| {
+        let focus = CHANNELS[self.editor.panel.levels.tab.min(2)].histogram_channel();
+        self.editor.panel.levels.plot.update(cx, |p, cx| {
             p.focus(focus, cx);
             p.counted(h, cx);
         });

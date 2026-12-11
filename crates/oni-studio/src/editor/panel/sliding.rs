@@ -87,15 +87,15 @@ impl Studio {
     /// A press on a track: a double click lays the rest, a single one takes the knob where it lands.
     pub fn press_track(&mut self, id: &'static str, e: &MouseDownEvent, cx: &mut Context<Self>) {
         if oni_params::get(id).is_none() {
-            self.editor.drag = Some(id);
+            self.editor.panel.drag = Some(id);
             return self.drag_to(e.position.x, cx);
         }
         if self.rest_on_double(id, e, cx) {
             return;
         }
         self.store.hold();
-        self.editor.drag = Some(id);
-        self.editor.grip = Grip { scrolls: self.editor.grip.scrolls, ..self.grip_at(id, e) };
+        self.editor.panel.drag = Some(id);
+        self.editor.panel.grip = Grip { scrolls: self.editor.panel.grip.scrolls, ..self.grip_at(id, e) };
         self.drag_to(e.position.x, cx);
     }
 
@@ -117,12 +117,12 @@ impl Studio {
         let value = k.at(s, super::track::clamped(at));
         self.store.hold();
         self.set(id, value, cx);
-        self.editor.grip.scrolls = self.editor.grip.scrolls.wrapping_add(1);
-        let mine = self.editor.grip.scrolls;
+        self.editor.panel.grip.scrolls = self.editor.panel.grip.scrolls.wrapping_add(1);
+        let mine = self.editor.panel.grip.scrolls;
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(super::track::SCROLL_IDLE).await;
             let _ = this.update(cx, |this, cx| {
-                if this.editor.grip.scrolls == mine && this.editor.drag.is_none() {
+                if this.editor.panel.grip.scrolls == mine && this.editor.panel.drag.is_none() {
                     this.store.release();
                     this.write_at_rest(cx);
                     cx.notify();
@@ -144,7 +144,7 @@ impl Studio {
     /// A double click on a slider's track or label lays its rest; whether it was one.
     pub fn rest_on_double(&mut self, id: &'static str, e: &MouseDownEvent, cx: &mut Context<Self>) -> bool {
         let Some(p) = oni_params::get(id).filter(|_| e.click_count >= 2) else { return false };
-        self.editor.drag = None;
+        self.editor.panel.drag = None;
         if let Some(rest) = p.rest(self.settings(), Modes::current()) {
             self.lay_rest(id, rest, cx);
         }
@@ -155,10 +155,10 @@ impl Studio {
         if self.turn_dial(x, cx) {
             return;
         }
-        let Some(id) = self.editor.drag else { return };
+        let Some(id) = self.editor.panel.drag else { return };
         let Some(b) = geom::get(&format!("track:{id}")) else { return };
         let Some(k) = Self::slider_of(id) else { return self.slide_pane(id, ((x - b.origin.x) / b.size.width).clamp(0.0, 1.0), cx) };
-        let (s, g, reach) = (self.settings(), self.editor.grip, f32::from(b.size.width).max(1.0));
+        let (s, g, reach) = (self.settings(), self.editor.panel.grip, f32::from(b.size.width).max(1.0));
         let to = g.start + (f32::from(x) - g.origin) / reach * if g.fine { super::track::FINE } else { 1.0 };
         // A drag landing on rest or the mark lays that value itself, never the track's round trip near it.
         let ends: Vec<f32> = oni_params::get(id).and_then(|p| p.rest(s, Modes::current())).into_iter().chain(Self::paper_mark(k, s)).collect();
@@ -172,8 +172,8 @@ impl Studio {
     }
 
     pub fn release(&mut self, cx: &mut Context<Self>) {
-        self.editor.dial = None;
-        if self.editor.drag.take().is_some_and(|id| oni_params::get(id).is_none()) {
+        self.editor.crop.dial = None;
+        if self.editor.panel.drag.take().is_some_and(|id| oni_params::get(id).is_none()) {
             self.levels_release();
             self.editors_release();
             return cx.notify();

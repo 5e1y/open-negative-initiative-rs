@@ -122,7 +122,7 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(oni_settings::sidecar::WRITE_DELAY).await;
             let _ = this.update(cx, |this, cx| {
-                if this.changes == due && this.editor.drag.is_none() {
+                if this.changes == due && this.editor.panel.drag.is_none() {
                     this.flush(cx);
                     this.balance_at_rest();
                 }
@@ -166,7 +166,7 @@ impl Studio {
     pub fn open(&mut self, cx: &mut Context<Self>) {
         self.leave_together(cx);
         self.editor.film_base.folded = None;
-        self.editor.chosen.clear();
+        self.editor.history.chosen.clear();
         self.lay_split(None, cx);
         let path = self.path().to_string();
         let mut waiting = Vec::new();
@@ -301,12 +301,12 @@ impl Studio {
     }
 
     pub fn block_folded(&self, block: &str) -> bool {
-        self.editor.folded.contains(block)
+        self.editor.panel.folded.contains(block)
     }
 
     /// A block's title pressed: it folds or opens, kept under the app's own key for every launch.
     pub fn fold(&mut self, block: &'static str, cx: &mut Context<Self>) {
-        let folded = !self.editor.folded.remove(block) && self.editor.folded.insert(block);
+        let folded = !self.editor.panel.folded.remove(block) && self.editor.panel.folded.insert(block);
         if !folded && self.levels_wanted() {
             self.offer();
         }

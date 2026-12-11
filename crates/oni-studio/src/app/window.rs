@@ -111,7 +111,7 @@ impl Studio {
             .flex()
             .when(!self.editor.library_hidden, |d| d.children(self.nav_column(cx)))
             .child(div().flex_1().h_full().flex().flex_col().child(card).child(self.status_line(cx)))
-            .when(!self.editor.panel_hidden, |d| d.child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx))))
+            .when(!self.editor.panel.hidden, |d| d.child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx))))
             .children(self.history_column(cx))
     }
 }

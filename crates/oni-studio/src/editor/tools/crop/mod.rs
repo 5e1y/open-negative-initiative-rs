@@ -18,6 +18,8 @@ pub struct Crop {
     pub window: bool,
     /// The measuring window Copy Window took, for Paste Window.
     pub copied_window: Option<oni_settings::cg::Rect>,
+    /// Where the hand took Straighten's dial and the angle it held then.
+    pub dial: Option<(gpui::Pixels, f32)>,
 }
 
 impl Studio {

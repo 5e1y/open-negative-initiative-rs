@@ -303,7 +303,7 @@ impl Studio {
         self.editing = false;
         self.canvas.update(cx, |c, _| c.standing.left());
         self.selected = BTreeSet::from([self.index]);
-        self.editor.drag = None;
+        self.editor.panel.drag = None;
         self.listing = None;
         self.gallery.drawer.ask_first(self.path());
         cx.notify();

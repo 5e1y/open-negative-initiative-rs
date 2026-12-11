@@ -14,6 +14,7 @@ pub mod roll;
 pub mod prepared_roll;
 pub mod stock_search;
 pub mod details_band;
+mod state;
 
 use crate::ds::{self, Told};
 use crate::ds::icons::icon;
@@ -26,6 +27,8 @@ use crate::ds::theme::px;
 use oni_core::auto::Modes;
 use oni_i18n::tr;
 use oni_params::{Axis, Control, Param, Slider, Tab};
+
+pub use state::Panel;
 
 fn text(s: &'static str) -> SharedString {
     SharedString::from(tr(s).to_string())
@@ -87,7 +90,7 @@ impl Studio {
                     window.on_mouse_event(move |ev: &MouseMoveEvent, phase, _w, cx| {
                         if phase == DispatchPhase::Bubble {
                             let _ = e.update(cx, |this, cx| match ev.pressed_button {
-                                _ if this.editor.drag.is_none() => {}
+                                _ if this.editor.panel.drag.is_none() => {}
                                 Some(MouseButton::Left) if this.editor_drag(ev.position, cx) => {}
                                 Some(MouseButton::Left) => this.drag_to(ev.position.x, cx),
                                 _ => this.release(cx),
@@ -97,7 +100,7 @@ impl Studio {
                     let e = entity.clone();
                     window.on_mouse_event(move |_ev: &MouseUpEvent, phase, _w, cx| {
                         if phase == DispatchPhase::Bubble {
-                            let _ = e.update(cx, |this, cx| if this.editor.drag.is_some() { this.release(cx) });
+                            let _ = e.update(cx, |this, cx| if this.editor.panel.drag.is_some() { this.release(cx) });
                         }
                     });
                 },
@@ -111,7 +114,7 @@ impl Studio {
     /// Roll, Colour and Details with the History's key beside them; a canvas tool's title and DONE in their place.
     fn tabs(&self, cx: &Context<Self>) -> impl IntoElement {
         let row = div().flex().items_center().gap(px(theme::SPACE_SM)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).border_b_1().border_color(c(theme::SEPARATOR));
-        let glyph = if self.editor.history_shown { "archive-open" } else { "archive" };
+        let glyph = if self.editor.history.shown { "archive-open" } else { "archive" };
         let history = div().id("history").size(px(32.0)).flex_none().flex().items_center().justify_center().rounded(theme::radius_badge()).cursor_pointer();
         let history = history.hover(|s| s.bg(c(theme::HAND))).child(icon(glyph, theme::ICON, theme::TEXT_SECONDARY)).child(geom::probe("history"));
         let history = history.on_click(cx.listener(|this, _e, _w, cx| this.toggle_history(cx)));
@@ -206,7 +209,7 @@ impl Studio {
         let area = match id == crate::editor::tools::crop::dial::ANGLE {
             true => {
                 let (low, high) = oni_settings::frame::Geometry::ANGLE_RANGE;
-                let ring = crate::editor::tools::crop::dial::dial(id, v, (low.round() as i32, high.round() as i32), self.editor.drag == Some(id));
+                let ring = crate::editor::tools::crop::dial::dial(id, v, (low.round() as i32, high.round() as i32), self.editor.panel.drag == Some(id));
                 ring.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.grab_dial(e, cx)))
             }
             false => rail::rail(id, rail::Rail { levels, ..r })

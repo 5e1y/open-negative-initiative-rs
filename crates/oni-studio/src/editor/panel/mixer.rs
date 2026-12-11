@@ -37,14 +37,14 @@ impl Studio {
     pub fn mixer_body(&self, cx: &Context<Self>) -> AnyElement {
         let s = self.settings();
         let marked = mixer::marked(s);
-        let band = Band::ALL[self.editor.plots.band.min(7)];
+        let band = Band::ALL[self.editor.panel.plots.band.min(7)];
         let tabs = Band::ALL.into_iter().map(|b| {
             let i = b.index();
             let dot = div().absolute().top(px(theme::SPACE_XS)).right(px(theme::SPACE_XS)).size(px(theme::SPACE_XS)).rounded_full().bg(c(theme::ACCENT));
             let face = div().size(px(SWATCH)).rounded_full().bg(swatch(b, 1.0));
             let t = ds::segment(format!("mixer-{}", BANDS[i]), "", i == band.index()).flex_1().child(face).when(marked[i], |d| d.child(dot));
             t.told(tr(BANDS[i])).on_click(cx.listener(move |this, _e, _w, cx| {
-                this.editor.plots.band = i;
+                this.editor.panel.plots.band = i;
                 cx.notify();
             }))
         });
@@ -55,7 +55,7 @@ impl Studio {
     /// The ring, its dashed rest, a spoke per band and its two points, the chosen band's spoke whole.
     fn wheel(&self, cx: &Context<Self>) -> impl IntoElement {
         let (w, sp) = (wheel(), &self.settings().spectrogram);
-        let (centre, chosen) = (w.centre(), Band::ALL[self.editor.plots.band.min(7)]);
+        let (centre, chosen) = (w.centre(), Band::ALL[self.editor.panel.plots.band.min(7)]);
         let mut strokes = vec![Stroke::new(plot::ring(centre, w.outer()), c(TRACK), 1.0)];
         let rest = w.outer() * mixer::Wheel::fraction_of_saturation(0.0);
         strokes.push(Stroke { dash: Some(4.0), ..Stroke::new(plot::ring(centre, rest), Hsla { a: 0.5, ..c(TRACK) }, 1.0) });
@@ -65,7 +65,7 @@ impl Studio {
             strokes.push(Stroke::new(vec![centre, w.tip(band, sp)], swatch(band, spoke), 1.0));
             for part in [Part::Tip, Part::Luma] {
                 let grip = Grip { band, part };
-                let (at, lit) = (w.position(grip, sp), self.editor.plots.lit == Some(grip));
+                let (at, lit) = (w.position(grip, sp), self.editor.panel.plots.lit == Some(grip));
                 if lit {
                     discs.push(Disc { at, size: HALO, fill: swatch(band, 0.25), edge: None });
                 }
@@ -85,7 +85,7 @@ impl Studio {
     fn wheel_press(&mut self, e: &MouseDownEvent, cx: &mut Context<Self>) {
         let Some(at) = local("plot:wheel", e.position) else { return };
         let grab = mixer::grab(wheel(), at, self.settings());
-        (self.editor.plots.lit, self.editor.plots.band) = (Some(grab.grip), grab.grip.band.index());
+        (self.editor.panel.plots.lit, self.editor.panel.plots.band) = (Some(grab.grip), grab.grip.band.index());
         if e.click_count >= 2 {
             let next = mixer::reset(grab.grip, self.settings());
             return self.editor_write(next, cx);
@@ -107,7 +107,7 @@ impl Studio {
         let track = rail::rail(id, r).on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.band_press(field, e, cx)));
         let key = |up: bool| {
             rail::nudge(id, up).on_click(cx.listener(move |this, _e, _w, cx| {
-                let band = Band::ALL[this.editor.plots.band.min(7)];
+                let band = Band::ALL[this.editor.panel.plots.band.min(7)];
                 let next = mixer::nudged(this.settings(), band, field, up);
                 this.editor_write(next, cx);
             }))
@@ -118,7 +118,7 @@ impl Studio {
 
     /// A press on a band's slider takes the knob under the pointer; a double click lays its rest.
     fn band_press(&mut self, field: usize, e: &MouseDownEvent, cx: &mut Context<Self>) {
-        let band = Band::ALL[self.editor.plots.band.min(7)];
+        let band = Band::ALL[self.editor.panel.plots.band.min(7)];
         if e.click_count >= 2 {
             let next = mixer::with_value(self.settings(), band, field, 0.0);
             return self.editor_write(next, cx);

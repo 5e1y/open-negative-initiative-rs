@@ -21,50 +21,32 @@ pub mod histogram;
 pub mod panel;
 pub mod tools;
 
-/// The editor's own state, apart from the photo's store the gallery shares.
+/// The editor's own state, apart from the photo's store the gallery shares: the canvas and what the hand holds on it,
+/// the panel, the history column and the tools of the bar.
 pub struct Editor {
     pub tab: oni_params::Tab,
+    pub panel: panel::Panel,
+    pub history: history::Column,
     /// Compare's split, a fraction of the canvas's width, none while Compare is off.
     pub split: Option<f32>,
-    /// The history column shown, and the states its keys chose, two of them compared.
-    pub history_shown: bool,
-    /// The slider whose value is typed over, and its field.
-    pub typing: Option<(&'static str, gpui::Entity<crate::ds::text_field::Field>)>,
-    /// The channel More Colour Settings shows, 0 for red.
-    pub channel_tab: usize,
     /// The tab a canvas tool opened from, with the open photo and its settings then, whose part the tool moves Cancel
     /// puts back.
     pub tool_entry: Option<(oni_params::Tab, usize, oni_settings::PipelineSettings)>,
-    pub chosen: Vec<crate::editor::history::Choice>,
-    pub folded: std::collections::HashSet<&'static str>,
-    /// The slider a hand holds, and where it took its knob.
-    pub drag: Option<&'static str>,
-    pub grip: crate::editor::panel::sliding::Grip,
-    /// Where the hand took Straighten's dial and the angle it held then.
-    pub dial: Option<(gpui::Pixels, f32)>,
-    /// The Details tab's loupe: its ratio and the picture last landed.
-    pub details: crate::editor::panel::details_band::DetailsBand,
-    /// The Per-Channel Levels block's channel, handle held and plot.
-    pub levels: crate::editor::panel::levels::LevelsState,
-    pub plots: crate::editor::panel::plots::EditorsState,
     pub copying: crate::editor::copy_sheet::Copying,
-    pub stock_search: Option<crate::editor::panel::stock_search::StockSearch>,
     /// The automation reading the photo, its key shown busy.
     pub reading: Option<&'static str>,
     /// The part of the photo the canvas shows.
     pub viewport: oni_engine::viewport::Viewport,
     /// What the hand holds on the canvas, from its press to its release.
     pub hold: Option<crate::editor::navigate::Hold>,
+    /// Where the pointer last was over the canvas, for the brush and the loupe drawn under it.
+    pub pointer: Option<gpui::Point<gpui::Pixels>>,
     pub histogram: gpui::Entity<crate::editor::histogram::HistogramView>,
     /// Edit Together's thread and the frames it drew.
     pub sheet: crate::editor::tools::sheet::Sheet,
     pub film_base: crate::editor::film_base::FilmBase,
     pub crop: crate::editor::tools::crop::Crop,
-    /// Where the pointer last was over the canvas, for the brush drawn under it.
-    pub pointer: Option<gpui::Point<gpui::Pixels>>,
     pub finder: crate::editor::tools::dedust::auto::Finder,
-    /// The panel folded away.
-    pub panel_hidden: bool,
     /// The library column folded away by the canvas's toggle.
     pub library_hidden: bool,
     /// The film strip one photo a row, else two.
@@ -82,31 +64,20 @@ impl Editor {
     ) -> Editor {
         Editor {
             tab: oni_params::Tab::Colour,
-            folded,
+            panel: panel::Panel::new(folded, cx),
+            history: Default::default(),
             split: None,
-            history_shown: false,
             tool_entry: None,
-            channel_tab: 0,
-            typing: None,
-            details: Default::default(),
-            levels: panel::levels::LevelsState::new(cx),
-            plots: panel::plots::EditorsState::new(cx),
             copying: Default::default(),
-            chosen: Vec::new(),
-            drag: None,
-            grip: Default::default(),
-            dial: None,
-            stock_search: None,
             reading: None,
             viewport: Default::default(),
             hold: None,
+            pointer: None,
             histogram,
             sheet,
             film_base: Default::default(),
             crop: Default::default(),
-            pointer: None,
             finder,
-            panel_hidden: false,
             library_hidden: false,
             strip_singles: false,
         }
