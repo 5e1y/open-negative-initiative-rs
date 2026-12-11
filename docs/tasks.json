@@ -13640,7 +13640,7 @@
     "id": 3951,
     "type": "feature",
     "title": "While development pauses (2026-12-15 to 2027-01-15), the gallery's status bar says so in its quiet hint, and nothing on other days",
-    "status": "in progress",
+    "status": "done",
     "detail": "help::PAUSE and paused(), today in the machine's calendar; Help.pause-line feeds CardStatus's hint in the gallery."
   },
   {
@@ -18736,5 +18736,12 @@
     "status": "done",
     "title": "The gallery holds its tiles, the export its engine, the library's column its places still due",
     "detail": "Three more of the studio's flat fields go to the part of the app they belong to: the tiles GPUI shows by path into Gallery, beside the drawer that makes them; the engine the export's batches render on into Export; and whether the library's places are still due from the former app into the gallery's columns (Sides), where the library column that reads it lives. No behaviour moves."
+  },
+  {
+    "id": 5603,
+    "type": "fix",
+    "status": "done",
+    "title": "The gallery says again that development pauses from Dec 15 to Jan 15, on those days alone",
+    "detail": "The owner's pause line (#3951) lived in the Slint app's status bar and went with it: the GPUI studio said nothing, four days before the pause. oni_engine::welcome::PAUSE and paused() come back, both days included in the machine's calendar; the gallery's status line lays the sentence as its quiet hint on the right (Card::status_hint, which keeps the editor's Select All hint), translated again in French and Spanish. oni_library::wrapped::day() gives the day, which ONI_TODAY now sets to the day (2026-12-20) as well as to a month's first (2026-12). Checks: the pause's first and last days and their twins either side; a flow that reads the hint on 2026-12-20 and none on 2027-01-16."
   }
 ]

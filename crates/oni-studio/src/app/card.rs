@@ -58,12 +58,17 @@ impl Studio {
             let busy = div().flex_1().flex().items_center().gap(px(theme::SPACE_SM)).child(small(words, theme::TEXT_SECONDARY));
             return line.child(busy.child(div().flex_1().child(ds::progress(if total > 0 { done as f32 / total as f32 } else { -1.0 }))));
         }
-        let hint = self.landed_hint().map(|h| div().ml_auto().flex_none().child(small(h, theme::TEXT_SECONDARY)));
+        let hint = self.status_hint().map(|h| div().ml_auto().flex_none().child(small(h, theme::TEXT_SECONDARY)));
         line.child(small(self.status_words(cx), theme::TEXT_SECONDARY)).children(hint)
     }
 
-    /// Once a roll prepared opens on one frame alone, how to show every frame together.
-    pub fn landed_hint(&self) -> Option<String> {
+    /// Once a roll prepared opens on one frame alone, how to show every frame together; in the gallery, while the
+    /// development pauses, that it does.
+    pub fn status_hint(&self) -> Option<String> {
+        if !self.editing {
+            let paused = oni_engine::welcome::paused(oni_library::wrapped::day());
+            return paused.then(|| tr("Development and new features are paused from Dec 15 to Jan 15.").into());
+        }
         let alone = self.editing && !self.together() && self.prepare.landed.as_deref() == Some(self.path());
         let chord = format!("{}A", oni_engine::platform::keys(oni_engine::platform::Platform::THIS).command);
         alone.then(|| tr("Select All ({}) to edit the whole roll").replacen("{}", &chord, 1))

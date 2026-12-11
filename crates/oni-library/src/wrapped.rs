@@ -50,22 +50,31 @@ impl Moment {
     }
 }
 
-/// A bench's or a check's calendar: `ONI_TODAY=2026-12` is the year and month `today` gives.
+/// A bench's or a check's calendar: `ONI_TODAY=2026-12-20` is the day `day` gives, `2026-12` its month's first.
 pub(crate) const TODAY: &str = "ONI_TODAY";
 
-/// A year and a month as `TODAY` writes them; none for anything else.
-fn dated(text: &str) -> Option<(i32, u32)> {
-    let (year, month) = text.split_once('-')?;
-    Some((year.parse().ok()?, month.parse().ok().filter(|m| (1..=12).contains(m))?))
+/// A day as `TODAY` writes it, the month's first when it names none; none for anything else.
+fn dated(text: &str) -> Option<(i32, u32, u32)> {
+    let mut parts = text.splitn(3, '-');
+    let year = parts.next()?.parse().ok()?;
+    let month = parts.next()?.parse().ok().filter(|m| (1..=12).contains(m))?;
+    let day = parts.next().map_or(Some(1), |d| d.parse().ok().filter(|d| (1..=31).contains(d)))?;
+    Some((year, month, day))
 }
 
-/// This machine's year and month now, which the December offer and the season read.
-pub fn today() -> (i32, u32) {
+/// This machine's day now, which the December offer, the season and the development's pause read.
+pub fn day() -> (i32, u32, u32) {
     if let Some(set) = std::env::var(TODAY).ok().as_deref().and_then(dated) {
         return set;
     }
     let now = chrono::Local::now();
-    (now.year(), now.month())
+    (now.year(), now.month(), now.day())
+}
+
+/// This machine's year and month now.
+pub fn today() -> (i32, u32) {
+    let (year, month, _) = day();
+    (year, month)
 }
 
 /// The whole year: what the hands did, what the frames hold, their colours and the character.
@@ -99,9 +108,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_checks_calendar_is_a_year_and_a_month() {
-        assert_eq!((dated("2026-12"), dated("2027-1")), (Some((2026, 12)), Some((2027, 1))));
-        // Twin: a month no calendar holds, or no month at all, sets nothing.
-        assert_eq!((dated("2026-13"), dated("2026"), dated("december")), (None, None, None));
+    fn a_checks_calendar_is_a_day_or_a_month_s_first() {
+        assert_eq!((dated("2026-12-20"), dated("2027-1")), (Some((2026, 12, 20)), Some((2027, 1, 1))));
+        // Twin: a month or a day no calendar holds, or no month at all, sets nothing.
+        assert_eq!((dated("2026-13"), dated("2026-12-32"), dated("2026"), dated("december")), (None, None, None, None));
     }
 }

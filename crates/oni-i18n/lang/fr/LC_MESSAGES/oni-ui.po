@@ -2100,6 +2100,10 @@ msgid "Creating thumbnails"
 msgstr "Création des vignettes"
 
 #: crates/oni-studio/src/app/card.rs
+msgid "Development and new features are paused from Dec 15 to Jan 15."
+msgstr "Le développement et les nouveautés sont en pause du 15 décembre au 15 janvier."
+
+#: crates/oni-studio/src/app/card.rs
 msgid "Select All ({}) to edit the whole roll"
 msgstr "Tout sélectionner ({}) pour modifier toute la pellicule"
 

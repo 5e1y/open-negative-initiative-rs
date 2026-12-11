@@ -21,6 +21,8 @@ pub const MADE_WITH: &str = "#madewithoni";
 pub const KIT_GIFT: bool = true;
 /// Where the gifts opened on this computer are kept, so a welcome closed midway resumes where it was.
 pub const PROGRESS_KEY: &str = "welcomeProgress";
+/// Development pauses between these days, both included, local time; the gallery says so, then nothing.
+pub const PAUSE: ((i32, u32, u32), (i32, u32, u32)) = ((2026, 12, 15), (2027, 1, 15));
 
 /// `1.2` of `1.2.1`: the release an edition belongs to, as the menu and the sheet's heading name it.
 pub fn release(edition: &str) -> &str {
@@ -30,4 +32,19 @@ pub fn release(edition: &str) -> &str {
 /// Whether the sheet is due after `seen`, the edition last shown: one a patch wrote names its release.
 pub fn welcome_due(seen: Option<&str>) -> bool {
     seen.map(release) != Some(EDITION)
+}
+
+/// Whether `day`, as (year, month, day), falls in the development's pause.
+pub fn paused(day: (i32, u32, u32)) -> bool {
+    (PAUSE.0..=PAUSE.1).contains(&day)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_pause_holds_its_first_and_last_days() {
+        assert!(super::paused((2026, 12, 15)) && super::paused((2026, 12, 31)) && super::paused((2027, 1, 15)));
+        // Twin: the days either side of it, and the same days a year on, say nothing.
+        assert!(!super::paused((2026, 12, 14)) && !super::paused((2027, 1, 16)) && !super::paused((2027, 12, 20)));
+    }
 }

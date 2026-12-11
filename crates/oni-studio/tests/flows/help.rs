@@ -17,3 +17,15 @@ fn a_help_mark_s_card_asks_the_manual_s_section_on_its_block() {
     let url = asked.as_str().unwrap_or_else(|| panic!("Learn more asks a page: {asked}\n{}", root.said()));
     assert!(url.ends_with("/manual/color?app=1#lighting"), "the Lighting section, in the app: {url}");
 }
+
+#[test]
+fn the_gallery_says_the_development_pauses_on_its_days_alone() {
+    let root = Root::new("pause-line");
+    common::roll(&root, &["A.tif"]);
+    common::run(&root, &["wait 500", "state paused"], &[("ONI_TODAY", "2026-12-20")]);
+    let hint = root.state("paused")["hint"].clone();
+    assert!(hint.as_str().is_some_and(|h| h.contains("paused from Dec 15 to Jan 15")), "the pause said in the gallery: {hint}\n{}", root.said());
+    // Twin: the day after it, the status line says nothing of it.
+    common::run(&root, &["wait 500", "state after"], &[("ONI_TODAY", "2027-01-16")]);
+    assert!(root.state("after")["hint"].is_null(), "past the pause, no hint: {}", root.state("after")["hint"]);
+}
