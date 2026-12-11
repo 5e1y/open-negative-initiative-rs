@@ -1,56 +1,128 @@
-//! A measure lands on the roll it was started on, whatever the gallery shows by then: its frames written, its folder
-//! marked or its photos' film laid, its draft dropped, and the editor on its first frame while the roll is still shown.
+//! A measure lands on the roll it was started on, whatever the gallery shows by then: its frames written off this thread
+//! under "Writing the roll", its folder marked or its photos' film laid, its draft dropped, the frames it left said, and
+//! the editor on its first frame while the roll is still shown.
 
 use super::Heard;
 use crate::studio::Studio;
 use gpui::Context;
+use oni_core::EditorStore;
+use oni_core::store::Writing;
 use oni_core::store::roll::Beside;
-use oni_i18n::tr;
+use oni_i18n::{tr, trn};
 use oni_library::history::Marker;
 use oni_library::paths;
 use std::collections::BTreeSet;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-/// The roll a measure was started on: its folder, its photos, the stock picked and the frames it measures.
+/// The roll a measure was started on: its folder, its photos, the stock picked, the frames it measures and the frame
+/// kept out as its flat-field.
+#[derive(Clone)]
 pub struct Measuring {
     pub folder: String,
     pub paths: Vec<String>,
     pub stock: Option<String>,
     pub frames: Vec<String>,
+    pub mask: Option<String>,
 }
 
+/// What a roll's frames land with: its folder marked a roll, or the film its photos name laid beside them.
+pub type Landing = (Option<Marker>, Option<Beside>);
+
 impl Studio {
-    /// What the measure's thread says of `roll`: a frame read, or the measure ended and its frames landed on `roll`.
+    /// What the measure's thread says of `roll`: a frame read, the automatic modes laid, or the measure ended and its
+    /// frames landed on `roll`.
     pub(super) fn heard(&mut self, h: Heard, roll: &Measuring, cx: &mut Context<Self>) {
         match h {
-            Heard::Read => {
+            Heard::Read(landed) => {
                 if let Some(p) = self.prepare.progress.as_mut() {
                     p.0 += 1;
                 }
-                cx.notify();
-            }
-            Heard::Ended(ended) => {
-                self.prepare.progress = None;
-                match ended.written.filter(|w| !w.is_empty()) {
-                    Some(mut written) => {
-                        self.prepare.placing = None;
-                        let (marker, beside) = landing_of(roll);
-                        if let Some((_, lay)) = &beside {
-                            written.iter_mut().for_each(|(_, _, now)| *now = lay(now));
-                        }
-                        let landed = self.store.land_roll(&written, marker, beside).unwrap_or(0);
-                        self.passes_landed();
-                        self.journal_note(oni_library::journal::Kind::Measured, None, 0, landed as u32);
-                        self.measured_landed(roll, cx);
-                    }
-                    None if !ended.stopped => {
-                        self.notice.set(Some(tr("No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance.").to_string()));
-                        cx.notify();
-                    }
-                    None => cx.notify(),
+                for image in self.prepare.floor.landed(*landed, |b| crate::gallery::picture(b.rgba, b.width, b.height)) {
+                    cx.drop_image(image, None);
                 }
             }
+            Heard::Laying(done, total) => self.prepare.laying = Some((done, total)),
+            Heard::Ended(ended, (marker, beside)) => {
+                let Some(mut written) = ended.written.filter(|w| !w.is_empty()) else {
+                    self.measure_ended(cx);
+                    if !ended.stopped {
+                        self.notice.set(Some(tr("No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance.").to_string()));
+                    }
+                    return cx.notify();
+                };
+                if let Some((_, lay)) = &beside {
+                    written.iter_mut().for_each(|(_, _, now)| *now = lay(now));
+                }
+                let said = left_out(&roll.frames, &written, &ended.blank);
+                let photos = written.iter().map(|(p, _, _)| p.clone()).collect();
+                let roll = roll.clone();
+                let landed = move |this: &mut Studio, count: usize, cx: &mut Context<Studio>| {
+                    this.measure_ended(cx);
+                    this.prepare.placing = None;
+                    this.passes_landed();
+                    this.journal_note(oni_library::journal::Kind::Measured, None, 0, count as u32);
+                    this.measured_landed(&roll, cx);
+                    if let Some(said) = said.filter(|_| !this.notice.is_some()) {
+                        this.notice.tell(tr("Prepare the Roll"), said);
+                    }
+                };
+                self.land_off(photos, move |store| store.land_roll(&written, marker, beside), landed, cx);
+            }
+        }
+        cx.notify();
+    }
+
+    /// A roll's step laid on the store by `lay`, its sidecars rewritten off this thread as "Writing the roll", every other
+    /// gesture on the disk waiting, then `landed` with the frames it wrote; laid once the disk is free, as the store
+    /// refuses it under another gesture's writes.
+    pub(super) fn land_off(
+        &mut self,
+        photos: Vec<String>,
+        lay: impl FnOnce(&mut EditorStore) -> Result<usize, Writing> + 'static,
+        landed: impl FnOnce(&mut Studio, usize, &mut Context<Studio>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        if self.disk_busy.is_some() {
+            return self.after_disk(move |this, cx| this.land_off(photos, lay, landed, cx), cx);
+        }
+        self.store.defer_rewrites(true);
+        let laid = lay(&mut self.store);
+        self.store.defer_rewrites(false);
+        let Ok(count) = laid else {
+            self.busy_said();
+            return self.measure_ended(cx);
+        };
+        let Some(deferred) = self.store.parked() else { return landed(self, count, cx) };
+        self.prepare.writing = true;
+        let run = move || catch_unwind(AssertUnwindSafe(|| deferred.run())).ok();
+        let written = move |this: &mut Studio, done: Option<oni_core::store::Rewritten>, cx: &mut Context<Studio>| match done {
+            Some(done) => {
+                let (rewritten, _) = this.store.land_rewrite(done);
+                this.prepare.writing = false;
+                landed(this, count + rewritten, cx);
+            }
+            None => {
+                this.store.abandoned();
+                this.measure_ended(cx);
+                this.notice.tell(tr("Writing the roll"), tr("It stopped halfway: read the folder again to see where each file is."));
+            }
+        };
+        self.on_disk((tr("Writing the roll").to_string(), photos), run, written, cx);
+        // A thread that never started frees the disk at once, the gesture said lost.
+        if self.disk_busy.is_none() {
+            self.measure_ended(cx);
+        }
+        cx.notify();
+    }
+
+    /// The measure or the writing over: the screens dark, the column off its progress.
+    pub(super) fn measure_ended(&mut self, cx: &mut Context<Self>) {
+        let p = &mut self.prepare;
+        (p.progress, p.laying, p.writing) = (None, None, false);
+        for image in self.prepare.floor.cleared() {
+            cx.drop_image(image, None);
         }
     }
 
@@ -58,7 +130,7 @@ impl Studio {
     /// else the photos shown marked again.
     fn measured_landed(&mut self, roll: &Measuring, cx: &mut Context<Self>) {
         (self.prepare.draft_id, self.prepare.written) = (None, None);
-        let names = roll.frames.iter().map(|f| paths::name(f)).collect();
+        let names = super::draft::marked(&roll.frames, roll.mask.as_deref()).into_keys().collect();
         self.queue_draft_in(PathBuf::from(&roll.folder), names, None, cx);
         if self.roll_folder() == roll.folder {
             return self.roll_landed(cx);
@@ -74,7 +146,7 @@ impl Studio {
         self.drop_draft(cx);
         self.notice.set(self.store.failure.take().map(|f| crate::editor::reader::said(&f)));
         self.unprepared_read();
-        self.prepare.asked = false;
+        (self.prepare.asked, self.prepare.others) = (false, None);
         self.paths.iter().for_each(|p| self.gallery.drawer.ask_first(p));
         let whole = oni_engine::preferences::Preferences::load(&self.support).whole_roll_after_prepare();
         let prepared: BTreeSet<usize> = (0..self.paths.len()).filter(|i| !self.prepare.unprepared.contains(i)).collect();
@@ -87,9 +159,30 @@ impl Studio {
     }
 }
 
-/// What `roll`'s measure lands with: its folder's own roll; else the film every photo names, which takes the stock picked
-/// on each photo, no folder marked; else its folder marked a roll on that stock.
-fn landing_of(roll: &Measuring) -> (Option<Marker>, Option<Beside>) {
+/// The frames a measure could not read, then those that held nothing to read, each by its name.
+pub fn left_out(asked: &[String], written: &[oni_core::store::roll::WrittenFrame], blank: &[String]) -> Option<String> {
+    // A template's {names} laid as the frames' names, marked so the log never says them.
+    let named = |said: String, frames: &[&String]| {
+        let names = frames.iter().map(|p| paths::name(p)).collect::<Vec<_>>().join(", ");
+        said.replace("{names}", &oni_i18n::named(&names))
+    };
+    let unread: Vec<&String> = asked.iter().filter(|p| !written.iter().any(|(w, _, _)| w == *p)).collect();
+    let empty: Vec<&String> = blank.iter().filter(|p| written.iter().any(|(w, _, _)| w == *p)).collect();
+    let (n_unread, n_empty) = (unread.len() as u64, empty.len() as u64);
+    let lines: Vec<String> = [
+        (n_unread > 0).then(|| named(trn("{names} could not be read and was left as it was.", "{names} could not be read and were left as they were.", n_unread), &unread)),
+        (n_empty > 0).then(|| named(trn("{names} holds nothing to measure: it takes the roll's settings without weighing on them.",
+            "{names} hold nothing to measure: they take the roll's settings without weighing on them.", n_empty), &empty)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    (!lines.is_empty()).then(|| lines.join("\n\n"))
+}
+
+/// What `roll`'s measure lands with, read on the measure's thread: its folder's own roll; else the film every photo
+/// names, which takes the stock picked on each photo, no folder marked; else its folder marked a roll on that stock.
+pub fn landing_of(roll: &Measuring) -> Landing {
     let Some(folder) = Some(roll.folder.clone()).filter(|f| !f.is_empty()) else { return (None, None) };
     let before = oni_library::folders::roll(&folder);
     if let Some(film) = before.is_none().then(|| named_film(&roll.paths)).flatten() {
@@ -118,4 +211,22 @@ fn named_film(paths: &[String]) -> Option<oni_settings::Film> {
     let films: Vec<_> = paths.iter().map(film).collect();
     let first = films.first().cloned().flatten()?;
     films.iter().all(|f| f.as_ref().is_some_and(|f| f.id == first.id)).then_some(first)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use oni_settings::PipelineSettings;
+
+    /// A frame unread and a frame holding nothing are each said by name, a frame read and voting never; twin: every frame
+    /// read and voting, nothing is said.
+    #[test]
+    fn a_measure_names_the_frames_it_could_not_read_and_those_that_held_nothing() {
+        let asked: Vec<String> = ["/r/a.RW2", "/r/b.RW2", "/r/c.RW2"].map(String::from).into();
+        let written: Vec<_> = asked[..2].iter().map(|p| (p.clone(), PipelineSettings::default(), PipelineSettings::default())).collect();
+        let said = oni_i18n::spoken(&left_out(&asked, &written, &asked[1..2]).expect("two frames to name"));
+        assert!(said.contains("c.RW2 could not be read") && said.contains("b.RW2 holds nothing to measure"), "{said}");
+        assert!(!said.contains("a.RW2"));
+        assert_eq!(left_out(&asked[..2], &written, &[]), None);
+    }
 }

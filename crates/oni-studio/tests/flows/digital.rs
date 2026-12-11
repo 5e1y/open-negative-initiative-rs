@@ -81,7 +81,7 @@ fn the_arrows_walk_the_gallery_and_shift_widens_the_selection() {
 fn a_preset_saved_on_one_photo_lays_its_look_on_another() {
     let root = Root::new("presets");
     let frames = common::roll(&root, &["A.tif", "B.tif"]);
-    let steps = ["wait 2000", "edit", "wait 2500", "set lighting.contrast 0.4", "wait 800", "state shelf", "preset-save", "wait 800", "state saved"];
+    let steps = ["wait 2000", "edit", "wait 2500", "set lighting.contrast 0.4", "wait 800", "state shelf", "preset-save", "wait 400", "keys enter", "wait 800", "state saved"];
     common::run(&root, &steps, &[]);
     let names = |state: &serde_json::Value| -> Vec<String> { state["presets"].as_array().unwrap().iter().filter_map(|v| v.as_str().map(str::to_string)).collect() };
     let (before, saved) = (names(&root.state("shelf")), root.state("saved"));
@@ -112,7 +112,7 @@ fn a_paste_on_the_roll_reaches_every_photo() {
 fn a_preset_laid_on_two_photos_is_one_step_back_and_forth() {
     let root = Root::new("preset-step");
     let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
-    let steps = ["wait 2000", "edit", "until shown 4000", "set lighting.contrast 0.4", "state shelf", "preset-save", "wait 500", "state saved"];
+    let steps = ["wait 2000", "edit", "until shown 4000", "set lighting.contrast 0.4", "state shelf", "preset-save", "wait 400", "keys enter", "wait 500", "state saved"];
     common::run(&root, &steps, &[]);
     let names = |state: &serde_json::Value| -> Vec<String> { state["presets"].as_array().unwrap().iter().filter_map(|v| v.as_str().map(str::to_string)).collect() };
     let at = names(&root.state("saved")).iter().position(|n| !names(&root.state("shelf")).contains(n)).expect("the preset saved shows on the shelf");
@@ -305,4 +305,18 @@ fn a_stock_file_dropped_edited_broken_and_removed_while_the_studio_runs_is_follo
     let removed = root.state("removed");
     assert_eq!(removed["film"], "kodak-gold-200-mine (file missing)", "the removal names the key missing");
     assert!(number(&removed["renders"]) > number(&broken["renders"]), "the photo rendered again on the default stock");
+}
+
+/// A digital roll's frames written, Prepare is free again: the next roll's film step answers.
+#[test]
+fn a_digital_roll_written_leaves_prepare_free() {
+    let root = Root::new("digital-written");
+    digital_roll(&root, &["A.tif", "B.tif"]);
+    let steps = ["wait 2000", "slow-drive 1500", "prepare digital", "wait 400", "state writing", "slow-drive 0", "wait 5000", "state written"];
+    common::run(&root, &steps, &[]);
+
+    // Twin: while its frames are written, the roll's Prepare stands busy.
+    assert_eq!(root.state("writing")["prepare"]["writing"], true, "the frames written off this thread");
+    let written = root.state("written");
+    assert_eq!(written["prepare"]["writing"], false, "the writing over, Prepare is free: {}", written["prepare"]);
 }

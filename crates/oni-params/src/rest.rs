@@ -3,6 +3,7 @@
 
 use crate::{Eyes, Prefs, Tab};
 use oni_core::auto::{Found, Modes};
+use oni_core::balance::Outcome;
 use oni_core::knob::Knob;
 use oni_settings::PipelineSettings;
 
@@ -58,6 +59,27 @@ pub fn block(tab: Tab, name: &str, prefs: Prefs, eyes: &dyn Eyes, path: &str, li
     }
     params.iter().filter_map(|p| p.clears).for_each(|clear| clear(&mut next));
     params.iter().flat_map(|p| &p.automations).fold(next, |next, a| a.rest(eyes, path, live, next))
+}
+
+/// Eyes that read nothing and keep nothing by path: a frame shown with the open one rests on what its own settings keep.
+pub struct Unread;
+
+impl Eyes for Unread {
+    fn balance(&self, _: &str, _: &PipelineSettings) -> Option<Outcome> {
+        None
+    }
+
+    fn kept_balance(&self, _: &str, _: &PipelineSettings) -> Option<Outcome> {
+        None
+    }
+
+    fn white_point(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
+        None
+    }
+
+    fn kept_white(&self, _: &str, _: &PipelineSettings) -> Option<f32> {
+        None
+    }
 }
 
 /// The photo `live` at `path` back to its imported state, each automation laying what it keeps on the state so far.

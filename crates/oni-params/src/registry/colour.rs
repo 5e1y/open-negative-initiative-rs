@@ -187,6 +187,8 @@ fn tone() -> Vec<Param> {
     let ends = Formula::Kernel { kernel: "output_clip", equation: "past the clip, a crushed black lifted whole and a burnt white lowered whole, in the paper's tints" };
     let compression = Formula::Kernel { kernel: "finish", equation: "Oklab chroma past 0.10 eased toward a ceiling, lightness and hue kept" };
     let proof = Formula::Kernel { kernel: "stage47", equation: "each print channel × 2^EV, the proof's gains" };
+    // The gains act only where the picture is proofed on a paper.
+    let proofing = |_: &PipelineSettings, p: Prefs| p.proofing_paper;
     let effect = |kernel, equation| Formula::Kernel { kernel, equation };
     let vignette = effect("vignette", "the corners darkened by its stops, falling off from the centre");
     let chrome = effect("saturation_curve", "the saturation curve's sauce, neutral at 0 up to the double curve");
@@ -195,9 +197,9 @@ fn tone() -> Vec<Param> {
         slider("tone.compression", oni_i18n::marked("Colour compression"), TONE, Stage::Finish, compression, Slider::on(Knob::ColourCompression, Print::COMPRESSION_RANGE, Readout::Decimal)).rest(Rest::Paper),
         slider("tone.black-lift", oni_i18n::marked("Black lift"), TONE, Stage::Ends, ends, Slider::on(Knob::BlackLift, Print::BLACK_LIFT_RANGE, Readout::FinePercent)),
         slider("tone.white-lift", oni_i18n::marked("White lift"), TONE, Stage::Ends, ends, Slider::on(Knob::WhiteLift, Print::WHITE_LIFT_RANGE, Readout::Percent)),
-        slider("proof.red", oni_i18n::marked("Red"), PROOF, Stage::Paper, proof, gain(Channel::Red)),
-        slider("proof.green", "Green", PROOF, Stage::Paper, proof, gain(Channel::Green)),
-        slider("proof.blue", oni_i18n::marked("Blue"), PROOF, Stage::Paper, proof, gain(Channel::Blue)),
+        slider("proof.red", oni_i18n::marked("Red"), PROOF, Stage::Paper, proof, gain(Channel::Red)).shown(proofing),
+        slider("proof.green", "Green", PROOF, Stage::Paper, proof, gain(Channel::Green)).shown(proofing),
+        slider("proof.blue", oni_i18n::marked("Blue"), PROOF, Stage::Paper, proof, gain(Channel::Blue)).shown(proofing),
         slider("effects.vignette", "Vignette", EFFECTS, Stage::Effects, vignette, Slider::on(Knob::Vignette, Vignette::RANGE, Readout::Stops)),
         slider("effects.chrome", "Chrome", EFFECTS, Stage::Effects, chrome, Slider { fill: Fill::Metal, ..Slider::on(Knob::Chrome, SAUCE_RANGE, Readout::Percent) }).shown(coloured),
     ]
@@ -228,31 +230,32 @@ fn gain(c: Channel) -> Slider {
 
 /// The names of a film effect's levels, as its readout writes them after its number.
 mod names {
+    use oni_i18n::marked;
     use oni_settings::PipelineSettings;
 
     pub fn grain(_: &PipelineSettings, rank: usize) -> Option<&'static str> {
-        ["No grain", "Very light", oni_i18n::marked("Light"), "Medium", "Strong", "Very strong"].get(rank).copied()
+        [marked("No grain"), marked("Very light"), marked("Light"), marked("Medium"), marked("Strong"), marked("Very strong")].get(rank).copied()
     }
 
     pub fn grain_size(_: &PipelineSettings, rank: usize) -> Option<&'static str> {
-        ["Very fine", "Fine", "Medium", "Coarse", "Very coarse"].get(rank).copied()
+        [marked("Very fine"), marked("Fine"), marked("Medium"), marked("Coarse"), marked("Very coarse")].get(rank).copied()
     }
 
     pub fn halation(_: &PipelineSettings, rank: usize) -> Option<&'static str> {
-        ["No halation", "Low", "Moderate", "High"].get(rank).copied()
+        [marked("No halation"), marked("Low"), marked("Moderate"), marked("High")].get(rank).copied()
     }
 
     pub(crate) fn halation_size(_: &PipelineSettings, rank: usize) -> Option<&'static str> {
-        ["Narrow", "Average", "Wide"].get(rank).copied()
+        [marked("Narrow"), marked("Average"), marked("Wide")].get(rank).copied()
     }
 
     /// A film whose data sheet gives its MTF names its levels by it.
     pub fn bloom(s: &PipelineSettings, rank: usize) -> Option<&'static str> {
         let sheeted = s.film().is_some_and(|f| f.stock.effects().bloom.size > 0.0);
         let names = if sheeted {
-            ["No bloom", "Data sheet", "Data sheet ×1.5", "Data sheet ×2"]
+            [marked("No bloom"), marked("Data sheet"), marked("Data sheet ×1.5"), marked("Data sheet ×2")]
         } else {
-            ["No bloom", "Fine, no data sheet", "Medium, no data sheet", "Wide, no data sheet"]
+            [marked("No bloom"), marked("Fine, no data sheet"), marked("Medium, no data sheet"), marked("Wide, no data sheet")]
         };
         names.get(rank).copied()
     }

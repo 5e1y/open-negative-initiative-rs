@@ -1,81 +1,75 @@
-//! The export: the bar away, the photo or the selection on the card with the fields its files carry
-//! beside it, and the export's column on the right, its sections down to Cancel and Export.
+//! The export: the bar away, the card opening from the editor's or the gallery's place to the window's whole room with a
+//! line per photo, and the export's column travelling in on the right, its sections down to Cancel and Export.
 
 use crate::ds;
 use crate::app::settings::{segments, switch};
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
-use gpui::{AnyElement, Context, Div, ObjectFit, SharedString, StyleRefinement, div, img, point, prelude::*};
+use gpui::{AnyElement, Context, Div, SharedString, div, point, prelude::*};
 use crate::ds::theme::px;
 use oni_colour::Space;
 use oni_export::presets::Preset;
 use oni_export::settings::Format;
 use oni_i18n::tr;
 
-/// The caption's room under the picture, its gap included.
-const CAPTION_ROOM: f32 = theme::LABEL_LINE + theme::SPACE_SM;
+/// The words of the export's key: the photos it writes counted, or the contact sheet.
+pub fn key_title(count: usize, sheet: bool) -> String {
+    match count {
+        _ if sheet => tr("EXPORT CONTACT SHEET").into(),
+        n if n > 1 => oni_i18n::tr!("EXPORT {count} PHOTOS", count = n),
+        _ => tr("EXPORT").into(),
+    }
+}
+
+/// What the column warns of `count` sources of `of` holding 8 bits a channel: none, all of them, or how many.
+pub fn low_precision(count: usize, of: usize) -> String {
+    match count {
+        0 => String::new(),
+        n if n == of => tr("8-bit source: shadows may band once inverted").into(),
+        n => oni_i18n::tr!("{count} of {of} sources are 8-bit: their shadows may band once inverted", count = n, of = of),
+    }
+}
+
+/// The card's place in a room `w` by `h` at `t` of its travel, and its rest: it opens from where the editor's or the
+/// gallery's card stood between its columns shown, over its status line, to its rest inset in the room.
+pub fn card_place((w, h): (f32, f32), (library, panel): (bool, bool), t: f32) -> ([f32; 4], [f32; 4]) {
+    let rest = [theme::SPACE_SM, 0.0, w - theme::SPACE_SM, h - theme::SPACE_SM];
+    let left = if library { theme::LIBRARY_WIDTH } else { 0.0 };
+    let right = if panel { w } else { w + theme::PANEL_WIDTH };
+    let beside = [left, 0.0, right - left, h - theme::STATUS_HEIGHT - 2.0 * theme::SPACE_SM];
+    (std::array::from_fn(|i| (beside[i] + (rest[i] - beside[i]) * t).round()), rest)
+}
 
 impl Studio {
     /// The card and the column, in the editor's place or the gallery's.
     pub fn export_mode(&self, cx: &Context<Self>) -> AnyElement {
-        let card = crate::app::card::card().p(px(theme::SPACE_LG)).flex().items_center().gap(px(theme::SPACE_LG));
-        let fields = match self.export.sheet.line.line.is_some() {
-            true => self.line_card(cx).or_else(|| self.line_key(cx)),
-            false => self.export_fields(),
-        };
-        // The card's top level with the picture's.
-        let top = self.export_photo(cx).map_or(0.0, |(_, _, top)| top);
-        let fields = fields.map(|f| div().h_full().flex_none().pt(px(top)).child(f));
-        let card = card.children(fields).child(self.export_picture(cx));
-        let left = div().flex_1().h_full().flex().flex_col().pl(px(theme::SPACE_SM)).pb(px(theme::SPACE_SM)).child(card);
+        let room = div().relative().flex_1().h_full().child(ds::geom::anchor("export-room")).children(self.export_card(cx));
         // The export's column travels in from the window's right edge as the bar leaves.
         let arriving = ((1.0 - self.travel()) * theme::PANEL_WIDTH).round();
-        let column = div().relative().left(px(arriving)).w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.export_panel(cx));
-        div().flex_1().min_h_0().flex().child(left).child(column).into_any_element()
+        let panel = div().relative().left(px(arriving)).size_full().child(self.export_panel(cx));
+        let column = div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().overflow_hidden().child(panel);
+        div().flex_1().min_h_0().flex().child(room).child(column).into_any_element()
     }
 
-    /// The artist and the copyright every file carries, on a card left of the picture.
-    fn export_fields(&self) -> Option<Div> {
-        let fields = self.export.sheet.fields.as_ref()?;
-        let row = |title: &str, i: usize| div().flex().flex_col().gap(px(theme::SPACE_XS)).child(ds::caption(title.to_string())).child(fields[i].clone());
-        let card = div().w(px(theme::FIELDS_WIDTH)).flex_none().p(px(theme::SPACE_SM)).flex().flex_col().gap(px(theme::SPACE_SM));
-        Some(card.rounded(theme::radius_card()).bg(c(theme::PANEL)).child(row(tr("Artist"), 2)).child(row(tr("Copyright"), 3)))
+    /// The card's place in the room at the export's travel, and its rest.
+    pub(crate) fn export_card_place(&self) -> Option<([f32; 4], [f32; 4])> {
+        let b = ds::geom::get("export-room")?;
+        let gallery = !self.editing;
+        let beside = (gallery || !self.editor.library_hidden, gallery || !self.editor.panel.hidden);
+        Some(card_place((f32::from(b.size.width).round(), f32::from(b.size.height).round()), beside, self.travel()))
     }
 
-    /// The open photo as the canvas shows it, its box at its framed shape inside the room the last layout gave, its
-    /// pixels under it; or the selection's tiles.
-    fn export_picture(&self, cx: &Context<Self>) -> Div {
-        let area = div().relative().flex_1().h_full().min_w_0().flex().flex_col().items_center().justify_center().gap(px(theme::SPACE_SM));
-        let area = area.child(crate::ds::geom::probe("export-picture"));
-        if self.editing {
-            let kept = self.export_kept_size(cx);
-            let photo = match self.export_photo(cx) {
-                Some((w, h, _)) => div().w(px(w)).h(px(h)),
-                None => div().w_full().flex_1().min_h_0(),
-            };
-            let photo = photo.child(self.canvas.clone().cached(StyleRefinement::default().size_full()));
-            let folded = self.export.sheet.line.folded.then(|| self.export.sheet.line.fields.as_ref().map(|f| f[0].clone())).flatten();
-            let name = folded.map(|f| div().w(px(theme::FIELDS_WIDTH)).child(self.named_field(f, cx)));
-            let caption = kept.map(|(w, h)| ds::caption(format!("{w:.0} × {h:.0} px")));
-            return area.child(photo).child(div().flex().items_center().gap(px(theme::SPACE_MD)).children(name).children(caption));
-        }
-        let tile = |t: std::sync::Arc<gpui::RenderImage>| div().size(px(theme::EXPORT_TILE)).child(img(t).size_full().object_fit(ObjectFit::Contain));
-        let tiles = self.targets().into_iter().filter_map(|p| self.shown_tile(&p)).map(tile);
-        area.child(div().id("export-tiles").max_h_full().overflow_y_scroll().flex().flex_wrap().justify_center().gap(px(theme::SPACE_MD)).children(tiles))
+    /// The card at its place, its lines laid at their rest whatever its size on the way.
+    fn export_card(&self, cx: &Context<Self>) -> Option<Div> {
+        let ([x, y, w, h], rest) = self.export_card_place()?;
+        let lines = div().absolute().left(px(rest[0] - x)).top(px(rest[1] - y)).w(px(rest[2])).h(px(rest[3])).child(self.export_column(cx));
+        Some(div().absolute().left(px(x)).top(px(y)).w(px(w)).h(px(h)).flex().child(crate::app::card::card().child(lines)))
     }
 
-    /// The open photo's box at its framed shape inside the room the last layout gave, and how far its top stands down.
-    fn export_photo(&self, cx: &Context<Self>) -> Option<(f32, f32, f32)> {
-        let (w, h) = self.export_kept_size(cx).filter(|(w, h)| *w > 0.0 && *h > 0.0)?;
-        let room = crate::ds::geom::get("export-picture")?;
-        let (rw, rh) = (f32::from(room.size.width), f32::from(room.size.height));
-        let scale = (rw / w as f32).min((rh - CAPTION_ROOM) / h as f32);
-        (scale > 0.0).then(|| ((w as f32 * scale).floor(), (h as f32 * scale).floor(), ((rh - h as f32 * scale - CAPTION_ROOM) / 2.0).max(0.0).round()))
-    }
-
-    /// The open photo's pixels once framed: the full frame a size typed caps.
+    /// The first photo's pixels once framed, the full frame a size typed caps: the open photo's as the canvas holds it,
+    /// else the first line's as read.
     pub(crate) fn export_full(&self, cx: &Context<Self>) -> Option<(f64, f64)> {
-        self.export_kept_size(cx)
+        if self.editing { self.export_kept_size(cx) } else { self.first_size() }
     }
 
     /// The open photo's pixels once framed.
@@ -104,7 +98,7 @@ impl Studio {
             let at = crate::ds::geom::get("export-preset").map_or(point(px(0.0), px(0.0)), |b| point(b.origin.x, b.origin.y + b.size.height));
             this.preset_menu(at, cx);
         }));
-        let presets = ds::section("Presets").child(picker);
+        let presets = ds::section(oni_i18n::marked("Presets")).child(picker);
         let several = (!self.editing && self.selected.len() > 1).then(|| {
             let ways = [tr("Separate Photos"), tr("Contact Sheet")].map(str::to_string);
             ds::section(oni_i18n::marked("Export as")).child(segments("as", &ways, usize::from(self.export.sheet.contact), Studio::pick_as, cx))
@@ -122,7 +116,7 @@ impl Studio {
             true => switch("hdr", tr("Brighter on HDR screens"), s.hdr, Studio::flip_hdr, cx),
             false => ds::switch::switch_as("hdr", tr("Brighter on HDR screens"), false, false).into_any_element(),
         });
-        let pixels = self.export_kept_size(cx).map(|(w, h)| oni_settings::geometry::pixel_label(s.resize.output_size(w, h)));
+        let pixels = self.export_full(cx).map(|(w, h)| oni_settings::geometry::pixel_label(s.resize.output_size(w, h)));
         let pixels = (SharedString::from(tr("Pixels")), SharedString::from(pixels.unwrap_or_else(|| "—".into())));
         let bits = (SharedString::from(tr("Bit depth")), SharedString::from(oni_engine::export::bits(s.format())));
         let exif = ds::caption(tr("EXIF as set beside each photo; nothing of the scanner unless left there"));
@@ -132,16 +126,19 @@ impl Studio {
             (SharedString::from(label), SharedString::from(oni_engine::export::weight(self.export.sheet.weight.weighed, count)))
         });
         let facts = ds::facts([pixels, bits].into_iter().chain(weight));
-        let facts = div().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).child(facts).child(exif);
+        let low = low_precision(self.export.sheet.line.low, self.export.sheet.line.paths.len());
+        let low = (!low.is_empty()).then(|| ds::note(low, true));
+        let facts = div().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).child(facts).children(low).child(exif);
         let sections = several.into_iter().chain([presets, format, self.space_section(&s, cx), compression, size, hdr, facts]);
-        let body = div().id("export-column").flex_1().min_h_0().overflow_y_scroll().flex().flex_col().children(sections);
+        let body = ds::scroller::scrolled_on("export-column", div().flex().flex_col().children(sections)).flex_1().min_h_0();
         let head = div().flex().flex_col().gap(px(theme::SPACE_XS)).p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
         let head = head.child(ds::title(tr("Export"))).child(ds::note(self.export_subtitle(), false));
-        let cancel = ds::cap("export-cancel", None, tr("Cancel"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx)));
-        let go = ds::cap("export-go", None, tr("Export"), theme::ACCENT, true).on_click(cx.listener(|this, _e, window, cx| {
-            this.toggle_export_sheet(cx);
-            this.export(window, cx);
-        }));
+        // Cancel leaves the sheet, an export under way going on; Return writes nothing, the key alone does.
+        let cancel = ds::cap("export-cancel", None, tr("Cancel"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_export(cx)));
+        let exporting = self.export.running.is_some();
+        let title = if exporting { tr("Exporting…").to_string() } else { key_title(count, self.on_contact_sheet()) };
+        let ready = count > 0 && !exporting;
+        let go = ds::cap("export-go", None, &title, theme::ACCENT, ready).when(ready, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.export(cx))));
         let foot = div().flex().justify_between().p(px(theme::SPACE_MD)).child(cancel).child(go);
         div().size_full().flex().flex_col().bg(c(theme::PANEL)).child(head).child(body).child(foot)
     }
@@ -153,5 +150,44 @@ impl Studio {
         let space = Space::BUILT_IN.iter().position(|x| x == s.space()).unwrap_or(if custom { Space::BUILT_IN.len() } else { usize::MAX });
         let section = ds::section(oni_i18n::marked("Colour space")).child(segments("space", &spaces, space, Studio::pick_space, cx));
         section.child(self.space_notes(s.space())).children(self.profile_section(cx))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_key_names_what_the_export_writes() {
+        assert_eq!(key_title(1, false), "EXPORT");
+        assert_eq!(key_title(3, false), "EXPORT 3 PHOTOS");
+        assert_eq!(key_title(3, true), "EXPORT CONTACT SHEET", "a contact sheet is one file whatever its photos");
+        // Twin: one photo never reads as a count.
+        assert_ne!(key_title(1, false), "EXPORT 1 PHOTOS");
+    }
+
+    #[test]
+    fn the_warning_counts_the_8_bit_sources() {
+        assert_eq!(low_precision(0, 3), "", "no 8-bit source, no warning");
+        assert_eq!(low_precision(1, 1), "8-bit source: shadows may band once inverted");
+        assert_eq!(low_precision(1, 3), "1 of 3 sources are 8-bit: their shadows may band once inverted");
+        // Twin: every source 8-bit reads as the lone warning, never as a count.
+        assert_ne!(low_precision(3, 3), "3 of 3 sources are 8-bit: their shadows may band once inverted");
+    }
+
+    #[test]
+    fn the_card_opens_from_beside_the_columns_to_its_rest() {
+        let room = (1000.0, 700.0);
+        let (start, rest) = card_place(room, (true, true), 0.0);
+        let low = 700.0 - theme::STATUS_HEIGHT - 2.0 * theme::SPACE_SM;
+        assert_eq!(start, [theme::LIBRARY_WIDTH, 0.0, 1000.0 - theme::LIBRARY_WIDTH, low], "it starts where the card stood");
+        assert_eq!(card_place(room, (true, true), 1.0).0, rest, "it ends at its rest");
+        assert_eq!(rest, [theme::SPACE_SM, 0.0, 1000.0 - theme::SPACE_SM, 700.0 - theme::SPACE_SM]);
+        let half = card_place(room, (true, true), 0.5).0;
+        assert_eq!(half[0], ((theme::LIBRARY_WIDTH + theme::SPACE_SM) / 2.0).round(), "halfway, halfway across: {half:?}");
+        // A hidden panel had the card run under the export's column: it narrows as it opens.
+        assert_eq!(card_place(room, (false, false), 0.0).0[2], 1000.0 + theme::PANEL_WIDTH);
+        // Twin: the card laid at its rest from the start would never travel.
+        assert_ne!(start, rest);
     }
 }

@@ -194,10 +194,11 @@ impl Studio {
         Some(d.child(img(veil.clone()).size_full().object_fit(ObjectFit::Fill)).into_any_element())
     }
 
-    /// Each find standing ringed on the canvas, a few points clear of its bounds.
+    /// Each find standing ringed on the canvas, a few points clear of its bounds, over the corrections' own marks.
     pub fn found_rings(&self, cx: &Context<Self>) -> Vec<AnyElement> {
-        let (Some(found), Some((_, _, backing))) = (self.standing(), self.frame(cx)) else { return Vec::new() };
-        let Some((x, y, w, h)) = self.canvas.read(cx).shown.as_ref().map(|l| l.placed) else { return Vec::new() };
+        let marks: Vec<AnyElement> = self.correction_marks(cx).into_iter().chain(self.source_marks(cx)).collect();
+        let (Some(found), Some((_, _, backing))) = (self.standing(), self.frame(cx)) else { return marks };
+        let Some((x, y, w, h)) = self.canvas.read(cx).shown.as_ref().map(|l| l.placed) else { return marks };
         let clear = 3.0;
         let ring = |r: [f64; 4]| {
             let (left, top) = ((x + r[0] * w) / backing - clear, (y + r[1] * h) / backing - clear);
@@ -206,6 +207,6 @@ impl Studio {
             let d = div().absolute().left(px(left as f32)).top(px(top as f32)).w(px(wide as f32)).h(px(tall as f32));
             d.rounded_full().border_1().border_color(c(theme::SELECTED)).into_any_element()
         };
-        found.rings(self.editor.finder.sensitivity).into_iter().map(ring).collect()
+        marks.into_iter().chain(found.rings(self.editor.finder.sensitivity).into_iter().map(ring)).collect()
     }
 }

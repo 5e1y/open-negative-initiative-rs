@@ -34,6 +34,7 @@ pub mod render;
 pub mod report;
 pub mod scans;
 pub mod sheets;
+pub mod sidebar;
 pub mod sound;
 pub mod stage;
 pub mod stocks;

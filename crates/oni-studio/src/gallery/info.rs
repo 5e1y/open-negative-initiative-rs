@@ -264,7 +264,7 @@ impl Studio {
         let date = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(row).when(first, |d| d.child(note));
         let chevron = || div().absolute().right(px(theme::SPACE_MD)).top(px(10.0)).child(icon("chevron-down", theme::CHEVRON, theme::TEXT_TERTIARY));
         let well = |f: &Entity<Field>| div().relative().child(f.clone()).child(chevron());
-        let column = div().id("info").w(px(theme::PANEL_WIDTH)).flex_none().h_full().overflow_y_scroll().flex().flex_col().bg(c(theme::PANEL));
+        let column = div().flex().flex_col();
         // The title field's own inset brings its text onto the column's edge.
         let title = div().px(px(theme::SPACE_MD - theme::SPACE_XS)).py(px(theme::SPACE_SM + theme::SPACE_XS)).child(info.name.clone());
         let column = column.child(title);
@@ -274,7 +274,8 @@ impl Studio {
             (oni_i18n::marked("Camera Body"), "info.body", well(&info.body).into_any_element()),
             (oni_i18n::marked("Lens"), "info.lens", well(&info.lens).into_any_element()),
         ];
-        Some(column.children(sections.into_iter().map(|(name, key, body)| self.info_section(name, key, body, cx))).into_any_element())
+        let column = column.children(sections.into_iter().map(|(name, key, body)| self.info_section(name, key, body, cx)));
+        Some(ds::scroller::scrolled_on("info", column).w(px(theme::PANEL_WIDTH)).flex_none().h_full().bg(c(theme::PANEL)).into_any_element())
     }
 
     /// A section of the column: its head folds it, its "?" tells what it is for.
@@ -287,28 +288,25 @@ impl Studio {
     }
 
     /// The roll's stock on its card: the one a hand picked, else its first photo's film type's default, said so;
-    /// Change lists the stocks that type takes.
+    /// Change opens every stock that type takes on a sheet, or in the editor drops them under the card.
     pub(crate) fn roll_stock(&self, film: &Film, mode: Option<ConversionMode>, cx: &Context<Self>) -> impl IntoElement {
+        use crate::editor::panel::stock_search;
         use oni_settings::film::{default_stock_id, film_stock};
         let fallback = mode.and_then(|m| film_stock(default_stock_id(m)));
-        let (kind, said) = match (film_stock(film.stock.as_deref()), fallback, mode) {
-            (Some(k), _, _) => (Some(k), k.brand.to_string()),
+        let own = film_stock(film.stock.as_deref());
+        let (kind, said) = match (own, fallback, mode) {
+            (Some(k), _, _) => (Some(k), oni_engine::stocks::shown_brand(&k).to_string()),
             (None, Some(k), Some(m)) => (Some(k), oni_i18n::tr!("Default, from this roll's {mode} mode", mode = crate::prepare::mode_name(m))),
             _ => (None, tr("No film stock set").to_string()),
         };
-        let canister = div().size(px(32.0)).flex_none().children(kind.map(|k| crate::ds::canisters::icon(k.id, 32.0)));
-        let name = div().text_size(px(theme::LABEL_SIZE)).line_height(px(theme::LABEL_LINE)).text_color(c(theme::TEXT)).truncate();
-        let name = name.child(kind.as_ref().map(crate::prepare::named).unwrap_or_default());
-        let said = div().text_size(px(theme::CAPTION_SIZE)).line_height(px(theme::CAPTION_LINE)).text_color(c(theme::TEXT_TERTIARY)).truncate().child(said);
-        let change = ds::mini("info-stock-change", None, Some(tr("Change").into()), true).h(px(32.0)).px(px(theme::SPACE_MD)).text_size(px(theme::LABEL_SIZE));
         let pick: crate::prepare::Pick = |this, id, cx| this.info_committed(Writes::Stock, id, cx);
-        let change = change.on_click(cx.listener(move |this, _e, w, cx| this.toggle_stocks(ROLL_STOCKS, pick, w, cx)));
-        let words = div().flex_1().min_w_0().flex().flex_col().child(name).child(said);
-        let card = div().flex().items_center().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_SM)).rounded(theme::radius_card()).border_1().border_color(c(theme::SEPARATOR));
-        let listed = (self.listing == Some(ROLL_STOCKS)).then(|| {
-            let offered = crate::prepare::offered(mode.unwrap_or(ConversionMode::Negative));
-            self.stock_rows("info-stock", offered, kind.map(|k| k.id), |this, id, cx| this.info_committed(Writes::Stock, id, cx), cx)
-        });
-        div().flex().flex_col().gap(px(theme::SPACE_SM)).child(card.child(canister).child(words).child(change)).children(listed)
+        let (current, takes) = (own.map(|k| k.id), mode.unwrap_or(ConversionMode::Negative));
+        let change = stock_search::change_key("info-stock-change", true).on_click(cx.listener(move |this, _e, w, cx| match this.editing {
+            true => this.toggle_stocks(ROLL_STOCKS, pick, w, cx),
+            false => this.open_stock_sheet(crate::prepare::offered(takes), current, pick, w, cx),
+        }));
+        let card = stock_search::hero(kind.map(|k| k.id), kind.as_ref().map(crate::prepare::named).unwrap_or_default(), said, change);
+        let offered = if self.listing == Some(ROLL_STOCKS) { crate::prepare::offered(takes) } else { Vec::new() };
+        self.stock_rows_under("info-stock", ROLL_STOCKS, Some(card.into_any_element()), offered, current, pick, cx)
     }
 }

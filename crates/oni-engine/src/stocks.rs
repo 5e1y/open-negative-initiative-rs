@@ -12,9 +12,21 @@ pub(crate) fn shown_name(kind: &FilmStockKind) -> &'static str {
 }
 
 /// A brand as the screen shows it, the generic stocks' translated.
-pub(crate) fn shown_brand(kind: &FilmStockKind) -> &'static str {
+pub fn shown_brand(kind: &FilmStockKind) -> &'static str {
     if kind.generic { oni_i18n::tr(kind.brand) } else { kind.brand }
 }
+
+/// The shipped generic stocks' words, which their files hold and the screen shows translated.
+pub const GENERIC_WORDS: [&str; 8] = [
+    oni_i18n::marked("Generic"),
+    oni_i18n::marked("Generic Azure"),
+    oni_i18n::marked("Generic Black & White"),
+    oni_i18n::marked("Generic Colour Negative"),
+    oni_i18n::marked("Generic Colour Positive"),
+    oni_i18n::marked("Generic Redscale"),
+    oni_i18n::marked("Neutral"),
+    oni_i18n::marked("Digital"),
+];
 
 /// A key no file defines, as a menu or a hero names it: the key itself, marked missing.
 pub fn missing(key: &str) -> String {
@@ -40,4 +52,20 @@ pub fn grouped(entries: impl Iterator<Item = (usize, &'static str)>) -> Vec<(&'s
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every shipped generic stock's name and brand is marked, so the catalogue holds its translation; twin: a
+    /// generic word no mark lists is caught.
+    #[test]
+    fn every_generic_stock_s_words_are_marked_for_the_catalogue() {
+        let unmarked = |words: &[&str]| words.iter().filter(|w| !GENERIC_WORDS.contains(w)).count();
+        let generic: Vec<&str> = oni_settings::film::stocks().iter().filter(|k| k.generic).flat_map(|k| [k.display_name, k.brand]).collect();
+        assert!(generic.len() >= 10, "the generic stocks were found: {generic:?}");
+        assert_eq!(unmarked(&generic), 0, "{generic:?}");
+        assert_eq!(unmarked(&["Generic Sepia"]), 1, "twin: a generic word no mark lists is caught");
+    }
 }

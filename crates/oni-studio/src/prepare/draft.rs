@@ -36,6 +36,17 @@ fn writer() -> &'static Mutex<mpsc::Sender<Job>> {
     })
 }
 
+/// A draft's frames by file name: the roll's ticked, measured with it, and the frame taken as its flat-field not.
+pub fn marked(frames: &[String], mask: Option<&str>) -> std::collections::BTreeMap<String, Mark> {
+    let ticked = frames.iter().map(|f| (paths::name(f), Mark { ticked: true }));
+    ticked.chain(mask.map(|m| (paths::name(m), Mark { ticked: false }))).collect()
+}
+
+/// The frame a draft keeps out of the measure, taken as its flat-field.
+pub fn unticked(d: &Draft) -> Option<&str> {
+    d.frames.iter().find(|(_, m)| !m.ticked).map(|(n, _)| n.as_str())
+}
+
 fn send(job: Job) -> bool {
     writer().lock().unwrap_or_else(PoisonError::into_inner).send(job).is_ok()
 }
@@ -57,11 +68,11 @@ impl Studio {
     /// which holds no choice to resume.
     fn draft(&mut self) -> Option<Draft> {
         let p = &self.prepare;
-        if p.film == ConversionMode::Digital || p.progress.is_some() || (p.placing.is_none() && p.draft_id.is_none()) {
+        if p.film == ConversionMode::Digital || p.busy() || (p.placing.is_none() && p.draft_id.is_none()) {
             return None;
         }
         let id = *self.prepare.draft_id.get_or_insert_with(Id::new);
-        let frames = self.roll_frames().iter().map(|f| (paths::name(f), Mark { ticked: true })).collect();
+        let frames = marked(&self.roll_frames(), self.prepare.digitised.mask_frame.as_deref());
         let (capture, p) = (self.capture(), &self.prepare);
         Some(Draft {
             id,
@@ -102,7 +113,7 @@ impl Studio {
 
     fn queue_draft(&self, draft: Option<Draft>, cx: &mut Context<Self>) {
         let Some(folder) = Some(self.roll_folder()).filter(|f| !f.is_empty()).map(PathBuf::from) else { return };
-        let names: Vec<String> = self.roll_frames().iter().map(|f| paths::name(f)).collect();
+        let names = marked(&self.roll_frames(), self.prepare.digitised.mask_frame.as_deref()).into_keys().collect();
         self.queue_draft_in(folder, names, draft, cx);
     }
 
@@ -143,11 +154,12 @@ impl Studio {
         let lead = drafts.iter().map(here).max().filter(|&n| n > 0);
         let Some(d) = drafts.into_iter().find(|d| Some(here(d)) == lead) else { return };
         let p = &self.prepare;
-        if !self.paths.iter().map(|p| paths::name(p)).eq(names.iter().cloned()) || p.draft_id.is_some() || p.progress.is_some() || p.placing.is_some() {
+        if !self.paths.iter().map(|p| paths::name(p)).eq(names.iter().cloned()) || p.draft_id.is_some() || p.busy() || p.placing.is_some() {
             return;
         }
+        let mask = unticked(&d).and_then(|n| self.paths.iter().find(|p| paths::name(p) == n).cloned());
         let p = &mut self.prepare;
-        (p.film, p.stock, p.draft_id) = (d.film, d.stock, Some(d.id));
+        (p.film, p.stock, p.draft_id, p.digitised.mask_frame) = (d.film, d.stock.clone(), Some(d.id), mask);
         p.digitised.capture = Capture::from_raw(&d.capture);
         (p.digitised.order, p.digitised.offset, p.digitised.flat) = (d.pass_order, d.pass_offset.unwrap_or(0), d.flat_field);
         match Step::named(&d.step) {
@@ -156,5 +168,35 @@ impl Studio {
         }
         self.prepare.written = self.draft();
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The frame taken as flat-field is kept in the draft unticked and read back as the mask's frame; twin: a draft of
+    /// ticked frames alone names none.
+    #[test]
+    fn a_draft_keeps_the_flat_field_frame_out_of_the_measure() {
+        let frames = ["/r/A.NEF".to_string(), "/r/B.NEF".to_string()];
+        let marks = marked(&frames, Some("/r/F.NEF"));
+        assert_eq!(marks.len(), 3);
+        assert_eq!(marks["F.NEF"], Mark { ticked: false });
+        assert_eq!(marks["A.NEF"], Mark { ticked: true });
+        let d = |frames| Draft {
+            id: Id::new(),
+            step: "window".into(),
+            film: ConversionMode::Negative,
+            stock: None,
+            capture: "camera".into(),
+            pass_order: None,
+            pass_offset: None,
+            flat_field: None,
+            window: None,
+            frames,
+        };
+        assert_eq!(unticked(&d(marks)), Some("F.NEF"));
+        assert_eq!(unticked(&d(marked(&frames, None))), None, "twin: no frame taken, none left out");
     }
 }

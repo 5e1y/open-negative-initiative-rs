@@ -1,8 +1,10 @@
 //! Move into a New Roll…: a dated folder in the photos' folder, the photos, their
 //! passes and every file beside them moved in, one step that ⌘Z walks back; the gallery follows the photos moved.
 
+use crate::app::asking::Ask;
+use crate::ds::ask::Role;
 use crate::studio::Studio;
-use gpui::{Context, PromptLevel, Window};
+use gpui::{Context, Window};
 use oni_i18n::{tr, trn};
 use oni_library::paths;
 use oni_library::history::Move;
@@ -11,8 +13,8 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 /// The confirm a planned roll asks: its title naming the photos, its message the folder made and the files moved, and
-/// its answers, the move first.
-fn asked(plan: &Plan) -> (String, String, [String; 2]) {
+/// its key the move.
+fn asked(plan: &Plan) -> Ask {
     let title = trn("Move This Photo into a New Roll?", "Move {n} Photos into a New Roll?", plan.picked as u64);
     let mut message = oni_i18n::tr!(
         "ONI makes the folder “{folder}” in “{parent}” and moves {files} into it: the photos, their sidecars and what other apps keep beside them. Undo puts them back.",
@@ -24,7 +26,7 @@ fn asked(plan: &Plan) -> (String, String, [String; 2]) {
         message.push(' ');
         message.push_str(&trn("One photo stays out: its original cannot be found.", "{n} photos stay out: their originals cannot be found.", plan.absent as u64));
     }
-    (title, message, [trn("Move Photo", "Move {n} Photos", plan.picked as u64), tr("Cancel").to_string()])
+    Ask::confirm(title, message, &trn("Move Photo", "Move {n} Photos", plan.picked as u64), Role::Confirm)
 }
 
 impl Studio {
@@ -58,19 +60,18 @@ impl Studio {
         });
         cx.spawn_in(window, async move |this, cx| {
             let Ok(plan) = rx.await else { return };
-            if plan.units.is_empty() {
-                let why = if plan.absent > 0 { oni_library::refusal::left_out(plan.absent) } else { tr("Nothing could move: every name is taken in the roll's folder.").into() };
-                let _ = this.update(cx, |this, cx| this.say(why, cx));
-                return;
-            }
-            let (title, message, answers) = asked(&plan);
-            let keys: Vec<&str> = answers.iter().map(String::as_str).collect();
-            let Ok(answer) = cx.update(|window, cx| window.prompt(PromptLevel::Info, &title, Some(message.as_str()), &keys, cx)) else { return };
-            if answer.await == Ok(0) {
-                let _ = this.update(cx, |this, cx| this.lay_new_roll(plan, cx));
-            }
+            let _ = this.update(cx, |this, cx| this.planned(plan, cx));
         })
         .detach();
+    }
+
+    /// A roll planned: refused in words where nothing can move, else asked, and laid once its key goes ahead.
+    fn planned(&mut self, plan: Plan, cx: &mut Context<Self>) {
+        if plan.units.is_empty() {
+            let why = if plan.absent > 0 { oni_library::refusal::left_out(plan.absent) } else { tr("Nothing could move: every name is taken in the roll's folder.").into() };
+            return self.say(why, cx);
+        }
+        self.ask(asked(&plan), move |this, at, cx| if at == Some(0) { this.lay_new_roll(plan, cx) }, cx);
     }
 
     /// The roll planned and laid with no confirm, for a scripted step.
@@ -214,6 +215,7 @@ impl Studio {
 #[cfg(test)]
 mod tests {
     use super::asked;
+    use crate::ds::ask::Role;
     use oni_library::roll_folder;
 
     #[test]
@@ -227,14 +229,14 @@ mod tests {
         let parent = scans.to_string_lossy().into_owned();
         let now = oni_settings::Date::now();
         let plan = roll_folder::plan(&[photo("A.tif"), photo("B.tif")], now, &parent);
-        let (title, message, [key, _]) = asked(&plan);
-        assert_eq!(title, "Move 2 Photos into a New Roll?");
-        assert!(message.contains(&format!("“{}” in “Scans”", roll_folder::dated(now))) && message.contains("moves 4 files into it"), "{message}");
-        assert_eq!(key, "Move 2 Photos");
+        let two = asked(&plan);
+        assert_eq!(two.title, "Move 2 Photos into a New Roll?");
+        assert!(two.message.contains(&format!("“{}” in “Scans”", roll_folder::dated(now))) && two.message.contains("moves 4 files into it"), "{}", two.message);
+        assert_eq!(two.keys, [("Move 2 Photos".to_string(), Role::Confirm)], "the move is the question's confirm");
         // Twin: one photo is named alone, with the two files that move with it.
-        let (title, message, [key, _]) = asked(&roll_folder::plan(&[photo("A.tif")], now, &parent));
-        assert_eq!((title.as_str(), key.as_str()), ("Move This Photo into a New Roll?", "Move Photo"));
-        assert!(message.contains("moves 2 files into it"), "{message}");
+        let one = asked(&roll_folder::plan(&[photo("A.tif")], now, &parent));
+        assert_eq!((one.title.as_str(), one.keys[0].0.as_str()), ("Move This Photo into a New Roll?", "Move Photo"));
+        assert!(one.message.contains("moves 2 files into it"), "{}", one.message);
         let _ = std::fs::remove_dir_all(scans.parent().unwrap());
     }
 }

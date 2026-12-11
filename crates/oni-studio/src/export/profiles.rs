@@ -142,8 +142,9 @@ impl Studio {
             d.on_click(cx.listener(move |this, _e, _w, cx| this.pick_profile(i, cx)))
         };
         let walking = self.export.sheet.profiles.listed.is_none();
-        let list = div().id("profiles").max_h(px(160.0)).overflow_y_scroll().flex().flex_col().text_size(px(theme::LABEL_SIZE));
+        let list = div().flex().flex_col().text_size(px(theme::LABEL_SIZE));
         let list = list.children(titles.into_iter().enumerate().map(row)).when(walking, |l| l.child("…"));
+        let list = crate::ds::scroller::scrolled_on("profiles", list).max_h(px(160.0));
         let load = div().id("load-profile").h(px(28.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
         let load = load.font_weight(FontWeight::SEMIBOLD).cursor_pointer().child(tr("Load a Profile…").to_string());
         // A key opening a window of its own closes the chooser it lies in first.

@@ -20,6 +20,7 @@ mod tiles;
 pub use tiles::Laid;
 mod view;
 mod scans;
+mod originals;
 mod edge;
 use edge::rebuilt_edge;
 pub use view::AHEAD;

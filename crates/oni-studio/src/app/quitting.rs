@@ -3,7 +3,8 @@
 //! holds Escape; no key answers Quit Anyway, so a stray Return discards nothing.
 
 use crate::studio::Studio;
-use gpui::{App, Context, PromptButton, PromptLevel, Window};
+use crate::app::asking::Ask;
+use gpui::{App, Context};
 use oni_i18n::{tr, trn};
 use std::cell::Cell;
 use std::sync::atomic::Ordering;
@@ -33,8 +34,8 @@ impl Question {
 /// ⌘Q: the window asked as its close is, the app ending at once when it shows none.
 pub fn asked(cx: &mut App) {
     let Some(w) = cx.windows().first().and_then(|w| w.downcast::<Studio>()) else { return cx.quit() };
-    let _ = w.update(cx, |s, window, cx| {
-        if s.may_close(window, cx) {
+    let _ = w.update(cx, |s, _window, cx| {
+        if s.may_close(cx) {
             cx.quit();
         }
     });
@@ -89,15 +90,10 @@ impl Studio {
 
     /// The window may close: the typing and the open photo's edits written first, a gesture on the disk waited for, then
     /// a question where the quit would lose work, Quit Anyway stopping an export and ending the app.
-    pub fn may_close(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+    pub fn may_close(&mut self, cx: &mut Context<Self>) -> bool {
         let Some(Question { title, message, waits }) = self.close_asks(cx) else { return !self.close_waits(cx) };
-        let answers = [PromptButton::cancel(tr("Cancel")), PromptButton::new(tr("Quit Anyway"))];
-        let answer = window.prompt(PromptLevel::Warning, &title, Some(&message), &answers, cx);
-        cx.spawn(async move |this, cx| {
-            let quits = answer.await == Ok(1);
-            let _ = this.update(cx, |this, cx| this.close_answered(quits, waits, cx));
-        })
-        .detach();
+        let asked = Ask::cancel_default(title, message, tr("Quit Anyway"));
+        self.ask(asked, move |this, at, cx| this.close_answered(at == Some(0), waits, cx), cx);
         false
     }
 

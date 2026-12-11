@@ -1,8 +1,10 @@
 //! Locate… and Remove from Library… on a folder gone from a disk that answers: it follows the folder picked once one of
 //! its photos is recognised there, or the library forgets it; no file is touched.
 
+use crate::app::asking::Ask;
+use crate::ds::ask::Role;
 use crate::studio::Studio;
-use gpui::{Context, PathPromptOptions, PromptLevel, Window};
+use gpui::{Context, PathPromptOptions, Window};
 use oni_i18n::{tr, trn};
 use oni_library::history::Move;
 use oni_library::index::LibraryIndex;
@@ -16,8 +18,8 @@ fn index() -> Option<LibraryIndex> {
     LibraryIndex::open(&LibraryIndex::default_path(&oni_engine::system::caches()))
 }
 
-/// Remove from Library…'s title and words, counting the photos the library forgets.
-fn forget_prompt(folder: &str, count: usize) -> (String, String) {
+/// Remove from Library…'s question, counting the photos the library forgets; its key removes.
+fn forget_asked(folder: &str, count: usize) -> Ask {
     let message = match count {
         0 => oni_i18n::tr!("ONI holds no photo under “{folder}”: only the folder is forgotten. No file is touched.", folder = oni_i18n::named(folder)),
         n => trn(
@@ -27,7 +29,8 @@ fn forget_prompt(folder: &str, count: usize) -> (String, String) {
         )
         .replace("{folder}", &oni_i18n::named(folder)),
     };
-    (oni_i18n::tr!("Remove “{name}” from the Library?", name = oni_i18n::named(&paths::name(folder))), message)
+    let title = oni_i18n::tr!("Remove “{name}” from the Library?", name = oni_i18n::named(&paths::name(folder)));
+    Ask::confirm(title, message, tr("Remove from Library"), Role::Destructive)
 }
 
 impl Studio {
@@ -50,7 +53,7 @@ impl Studio {
     }
 
     /// The photos the index holds under `from` looked for at their places under `to` off this thread: the folder follows
-    /// once one is recognised there, else a prompt asks first.
+    /// once one is recognised there, else a question asks first.
     pub fn check_place(&mut self, from: String, to: String, window: &mut Window, cx: &mut Context<Self>) {
         if paths::holds(&from, &to) {
             self.notice.set(Some(oni_i18n::tr!("“{name}” cannot stand in for itself.", name = oni_i18n::named(&paths::name(&from)))));
@@ -65,12 +68,12 @@ impl Studio {
         });
         cx.spawn_in(window, async move |this, cx| {
             let recognised = checked.await;
-            let _ = this.update_in(cx, |this, window, cx| this.place_checked(from, to, recognised, window, cx));
+            let _ = this.update(cx, |this, cx| this.place_checked(from, to, recognised, cx));
         })
         .detach();
     }
 
-    fn place_checked(&mut self, from: String, to: String, recognised: Option<Recognised>, window: &mut Window, cx: &mut Context<Self>) {
+    fn place_checked(&mut self, from: String, to: String, recognised: Option<Recognised>, cx: &mut Context<Self>) {
         let (gone, place) = (oni_i18n::named(&paths::name(&from)), oni_i18n::named(&paths::name(&to)));
         let Some(recognised) = recognised else {
             self.notice.set(Some(oni_i18n::tr!("“{name}” is there again: it stays where it is.", name = gone)));
@@ -91,13 +94,8 @@ impl Studio {
             .replace("{gone}", &gone)
             .replace("{place}", &place),
         };
-        let answer = window.prompt(PromptLevel::Warning, tr("No Photo Recognised"), Some(&message), &[tr("Follow Anyway"), tr("Cancel")], cx);
-        cx.spawn(async move |this, cx| {
-            if answer.await == Ok(0) {
-                let _ = this.update(cx, |this, cx| this.follow_located(from, to, recognised, cx));
-            }
-        })
-        .detach();
+        let asked = Ask::confirm(tr("No Photo Recognised"), message, tr("Follow Anyway"), Role::Confirm);
+        self.ask(asked, move |this, at, cx| if at == Some(0) { this.follow_located(from, to, recognised, cx) }, cx);
     }
 
     /// A row whose place under `to` holds another file loses its row off this thread, so that file is stamped afresh;
@@ -128,16 +126,8 @@ impl Studio {
         let counted = cx.background_executor().spawn(async move { index().map_or(0, |i| i.under(&under).len()) });
         cx.spawn_in(window, async move |this, cx| {
             let count = counted.await;
-            let _ = this.update_in(cx, |_, window, cx| {
-                let (title, message) = forget_prompt(&folder, count);
-                let answer = window.prompt(PromptLevel::Warning, &title, Some(&message), &[tr("Remove from Library"), tr("Cancel")], cx);
-                cx.spawn(async move |this, cx| {
-                    if answer.await == Ok(0) {
-                        let _ = this.update(cx, |this, cx| this.forget_folder(folder, cx));
-                    }
-                })
-                .detach();
-            });
+            let asked = forget_asked(&folder, count);
+            let _ = this.update(cx, |this, cx| this.ask(asked, move |this, at, cx| if at == Some(0) { this.forget_folder(folder, cx) }, cx));
         })
         .detach();
     }
@@ -166,7 +156,10 @@ impl Studio {
             let _ = this.update(cx, |this, cx| {
                 match forgot {
                     Err(why) => this.notice.set(Some(why)),
-                    Ok(()) => this.forgotten(&folder),
+                    Ok(()) => {
+                        this.forgotten(&folder);
+                        this.unreached_forgotten(&folder, cx);
+                    }
                 }
                 cx.notify();
             });

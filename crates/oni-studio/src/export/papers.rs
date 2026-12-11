@@ -188,9 +188,10 @@ impl Studio {
             d.when(i == p.source, |d| d.bg(c(theme::KEYCAP)).font_weight(FontWeight::SEMIBOLD)).cursor_pointer().child(s.name)
                 .on_click(cx.listener(move |this, _e, _w, cx| this.pick_paper_source(i, cx)))
         };
-        let side = div().id("makers").w(px(200.0)).flex().flex_col().overflow_y_scroll().text_size(px(theme::LABEL_SIZE));
+        let side = div().flex().flex_col().text_size(px(theme::LABEL_SIZE));
         let side = side.child(heading(oni_i18n::marked("Download Here"))).children(all.iter().enumerate().filter(|(_, s)| direct(s)).map(maker));
         let side = side.child(heading(oni_i18n::marked("On the Maker’s Site"))).children(all.iter().enumerate().filter(|(_, s)| !direct(s)).map(maker));
+        let side = ds::scroller::scrolled_on("makers", side).w(px(200.0));
         let key = |id: SharedString, label: String| {
             let d = div().id(id).h(px(26.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
             d.font_weight(FontWeight::SEMIBOLD).cursor_pointer().child(label)
@@ -216,7 +217,8 @@ impl Studio {
             };
             div().flex().items_center().gap(px(theme::SPACE_SM)).child(div().flex_1().text_size(px(theme::LABEL_SIZE)).child(PaperSource::title(&u))).child(state)
         };
-        let rows = div().id("paper-rows").flex_1().overflow_y_scroll().flex().flex_col().gap(px(theme::SPACE_XS)).children(self.shown_links(cx).into_iter().map(row));
+        let rows = div().flex().flex_col().gap(px(theme::SPACE_XS)).children(self.shown_links(cx).into_iter().map(row));
+        let rows = ds::scroller::scrolled_on("paper-rows", rows).flex_1().min_h_0();
         let filter = (direct(source) && !p.offered.is_empty()).then(|| p.filter.clone()).flatten();
         let body = body.children(filter).child(rows).children(p.message.clone().map(note));
         let done = key("papers-done".into(), tr("Done").into()).bg(c(theme::ACCENT)).on_click(cx.listener(|this, _e, _w, cx| {

@@ -20,6 +20,8 @@ pub struct Tiles {
     asked: Rc<RefCell<HashSet<String>>>,
     /// The photos whose tile landed since the folder was laid, held still or let go.
     made: HashSet<String>,
+    /// The photos whose tile could not be made since the folder was laid, asked no more.
+    failed: HashSet<String>,
     limit: usize,
 }
 
@@ -37,7 +39,8 @@ fn note(used: &RefCell<HashMap<String, u64>>, clock: &Cell<u64>, path: &str) {
 
 impl Tiles {
     fn holding(limit: usize) -> Tiles {
-        Tiles { held: HashMap::new(), used: Rc::default(), clock: Rc::default(), asked: Rc::default(), made: HashSet::new(), limit }
+        let (made, failed) = (HashSet::new(), HashSet::new());
+        Tiles { held: HashMap::new(), used: Rc::default(), clock: Rc::default(), asked: Rc::default(), made, failed, limit }
     }
 
     pub fn get(&self, path: &str) -> Option<&Arc<RenderImage>> {
@@ -52,9 +55,14 @@ impl Tiles {
         self.held.len()
     }
 
-    /// Whether `path`'s tile landed since the folder was laid, held still or let go.
+    /// Whether `path`'s tile landed since the folder was laid, held still or let go, or could not be made.
     pub fn made(&self, path: &str) -> bool {
-        self.made.contains(path)
+        self.made.contains(path) || self.failed.contains(path)
+    }
+
+    /// `path`'s tile found impossible to make, so the count of tiles made ends and no view asks it again.
+    pub fn failed(&mut self, path: String) {
+        self.failed.insert(path);
     }
 
     /// `path`'s tile noted shown, so a tile on screen outlives one scrolled past.
@@ -68,6 +76,7 @@ impl Tiles {
         if self.asked.borrow_mut().remove(&path) || in_view {
             note(&self.used, &self.clock, &path);
         }
+        self.failed.remove(&path);
         self.made.insert(path.clone());
         let mut gone: Vec<Arc<RenderImage>> = self.held.insert(path.clone(), tile).into_iter().collect();
         if self.held.len() > self.limit {
@@ -91,6 +100,7 @@ impl Tiles {
         self.used.borrow_mut().clear();
         self.asked.borrow_mut().clear();
         self.made.clear();
+        self.failed.clear();
         self.held.drain().map(|(_, t)| t).collect()
     }
 
@@ -103,11 +113,12 @@ impl Tiles {
 }
 
 impl Studio {
-    /// `path`'s tile as the screen shows it, noted shown; one let go asked again.
+    /// `path`'s tile as the screen shows it, noted shown; one let go asked again, one that cannot be made never.
     pub(crate) fn shown_tile(&self, path: &str) -> Option<Arc<RenderImage>> {
         let tile = self.gallery.tiles.get(path).cloned();
         match tile {
             Some(_) => self.gallery.tiles.seen(path),
+            None if self.gallery.tiles.failed.contains(path) => {}
             None => self.ask_shown(path),
         }
         tile
@@ -124,14 +135,14 @@ impl Studio {
     pub(crate) fn tile_watch(&self, path: &str) -> impl IntoElement + use<> {
         let tiles = &self.gallery.tiles;
         let (used, clock, asked, drawer) = (tiles.used.clone(), tiles.clock.clone(), tiles.asked.clone(), self.gallery.drawer.clone());
-        let (path, held) = (path.to_string(), tiles.contains_key(path));
+        let (path, held, lost) = (path.to_string(), tiles.contains_key(path), tiles.failed.contains(path));
         let watch = move |bounds: Bounds<Pixels>, window: &mut Window, _: &mut App| {
             if !window.content_mask().bounds.intersects(&bounds) {
                 return;
             }
             if held {
                 note(&used, &clock, &path);
-            } else if asked.borrow_mut().insert(path.clone()) {
+            } else if !lost && asked.borrow_mut().insert(path.clone()) {
                 drawer.ask_first(&path);
             }
         };
@@ -168,5 +179,18 @@ mod tests {
         assert_eq!(held(&tiles, &["A", "E", "F", "G", "H"]), [false, false, true, false, true]);
         assert!(["B", "C", "D"].iter().all(|p| tiles.made(p)), "a tile let go still counts as made");
         assert!(tiles.drain().len() == 2 && !tiles.made("A"), "a folder laid anew forgets them all");
+    }
+
+    #[test]
+    fn a_tile_that_cannot_be_made_counts_made_until_one_lands_or_the_folder_goes() {
+        let mut tiles = Tiles::holding(4);
+        assert!(!tiles.made("X"), "twin: a tile never landed is not made");
+        tiles.failed("X".into());
+        assert!(tiles.made("X") && !tiles.contains_key("X"), "a tile that cannot be made ends the count, held nowhere");
+        tiles.insert("X".into(), tile(), false);
+        assert!(tiles.made("X") && !tiles.failed.contains("X"), "a tile landing at last is made");
+        tiles.failed("Y".into());
+        tiles.drain();
+        assert!(!tiles.made("Y"), "a folder laid anew asks it again");
     }
 }

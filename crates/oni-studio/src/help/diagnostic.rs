@@ -4,7 +4,7 @@
 use crate::ds::theme::{self, c, px};
 use crate::ds::{Height, Tone, key_as, note, readout};
 use crate::studio::Studio;
-use gpui::{App, AppContext, Bounds, Context, InteractiveElement, IntoElement, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, Window};
+use gpui::{App, AppContext, Bounds, Context, IntoElement, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, Window};
 use gpui::{WindowHandle, div, size};
 use oni_engine::timing;
 use oni_i18n::{tr, trn};
@@ -157,7 +157,7 @@ impl Render for Console {
         let head = div().flex().items_center().gap(px(theme::SPACE_SM)).child(readout(counted)).child(div().flex_1()).child(copy).child(reveal);
         let text = if self.text.is_empty() { tr("Nothing recorded yet.").into() } else { self.text.clone() };
         let lines = div().p(px(theme::SPACE_SM)).font_family(MONO).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(text);
-        let scroller = div().id("log-lines").flex_1().min_h_0().overflow_y_scroll().rounded(theme::radius_card()).bg(c(theme::PANEL)).child(lines);
+        let scroller = crate::ds::scroller::scrolled("log-lines", lines).flex_1().min_h_0().rounded(theme::radius_card()).bg(c(theme::PANEL));
         let words = tr("Keep this open, reproduce the fault, then Copy. If the app has to be forced to quit, the file above still holds everything.");
         div()
             .size_full()

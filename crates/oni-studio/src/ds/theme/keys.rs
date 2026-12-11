@@ -29,5 +29,11 @@ pub const KEY: f32 = 28.0;
 pub const KEY_LARGE: f32 = 32.0;
 /// A mini key: a row's, a block head's or the canvas's.
 pub const MINI_KEY: f32 = 24.0;
-/// A step's key in the history column, as wide as its letters.
-pub const STEP_KEY: f32 = 34.0;
+/// A key of the history column, square on no face, and its tag's corner; the column holds one between its insets past
+/// its rule.
+pub const STEP_KEY: f32 = 32.0;
+pub const TAG_RADIUS: f32 = 4.0;
+pub const HISTORY_WIDTH: f32 = super::RULE + STEP_KEY + 2.0 * super::SPACE_SM;
+/// The cross on a tag's corner that removes what it names: its disc and its glyph.
+pub const CROSS_DISC: f32 = 16.0;
+pub const CROSS_GLYPH: f32 = 8.0;

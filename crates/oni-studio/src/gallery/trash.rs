@@ -1,8 +1,10 @@
 //! The ONI Trash: ⌘⌫ marks the selection, or the open photo, in its sidecar and
 //! hides it, its file never touched; the trash's view lists the library's photos marked, ⇧⌘⌫ putting them back.
 
+use crate::app::asking::Ask;
+use crate::ds::ask::Role;
 use crate::studio::Studio;
-use gpui::{Context, PromptLevel, Window};
+use gpui::Context;
 use oni_i18n::{tr, trn};
 use oni_settings::Date;
 use std::collections::BTreeSet;
@@ -29,25 +31,25 @@ impl Studio {
     }
 
     /// Restore All…: every photo the ONI Trash holds back in its folder, once a key confirms.
-    pub fn ask_restore_all(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn ask_restore_all(&mut self, cx: &mut Context<Self>) {
         let n = self.trash_held().len() as u64;
         if n == 0 {
             return;
         }
         let (title, key) = (trn("Restore This Photo?", "Restore {n} Photos?", n), trn("Restore Photo", "Restore {n} Photos", n));
         let said = tr("Every photo in the ONI Trash goes back to its folder, roll and project.");
-        let answer = window.prompt(PromptLevel::Info, &title, Some(said), &[key.as_str(), tr("Cancel")], cx);
-        cx.spawn(async move |this, cx| {
-            if answer.await == Ok(0) {
-                let _ = this.update(cx, |this, cx| this.restore_all(cx));
-            }
-        })
-        .detach();
+        let asked = Ask::confirm(title, said, &key, Role::Confirm);
+        self.ask(asked, |this, at, cx| if at == Some(0) { this.restore_all(cx) }, cx);
     }
 
     /// Every photo the ONI Trash holds back in its folder, one step.
     pub fn restore_all(&mut self, cx: &mut Context<Self>) {
         self.mark(self.trash_held().into_iter().collect(), None, cx);
+    }
+
+    /// The photos a trash's folder row holds back in their folder, one step.
+    pub fn restore_paths(&mut self, paths: Vec<String>, cx: &mut Context<Self>) {
+        self.mark(paths, None, cx);
     }
 
     /// The trash's view, the photos other folders hold in it laid after the folder's, or the folder's photos again.

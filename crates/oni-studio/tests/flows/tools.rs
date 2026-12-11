@@ -185,7 +185,7 @@ fn a_mask_renamed_keeps_its_id_on_the_photo_choosing_it() {
     common::prepared(&[&photo]);
     let mut steps: Vec<String> = ["wait 1500", "edit", "until shown 20000", "tab roll"].map(String::from).into();
     steps.extend([format!("photo-flat {}", flat.display()), "wait 2500".into(), "state loaded".into(), "fold Flat-Field".into()]);
-    steps.extend(["wait 300", "click photo-flat-rename 0.5 0.5", "wait 300"].map(String::from));
+    steps.extend(["wait 300", "photo-flat options", "wait 300", "click photo-flat-rename 0.5 0.5", "wait 300"].map(String::from));
     steps.extend(["stroke cmd-a".to_string()].into_iter().chain("Valoi".chars().map(|c| format!("stroke {c}"))));
     steps.extend(["stroke enter", "wait 300", "back", "wait 600", "state renamed"].map(String::from));
     common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);

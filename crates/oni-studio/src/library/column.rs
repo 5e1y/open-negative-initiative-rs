@@ -1,22 +1,31 @@
-//! The library's column: Archive and Projects as tabs, the gallery's filter, the library's folders
-//! under their heading and the ONI Trash; in the editor the folders over the roll's film strip, a rule between them.
+//! The library's column: Archive and Projects as tabs, the gallery's filter, the library's folders under their heading
+//! and the ONI Trash; beside a photo the folder's tree rises from the column's foot under the folders, and the projects'
+//! tree rises over the archive as its tab is picked.
+
+mod archive;
+mod folders;
+mod head;
+pub(crate) mod rows;
+mod trash_rows;
+
+pub(crate) use head::{Choice, stored};
 
 use crate::ds;
 use crate::ds::icons::icon;
+use crate::ds::motion;
+use crate::ds::theme::{self, c, px};
 use crate::studio::{self, Studio};
-use crate::ds::theme::{self, c};
-use gpui::{AnyElement, Context, Div, FontWeight, MouseButton, MouseDownEvent, ObjectFit, SharedString, Stateful, div, img, prelude::*};
-use crate::ds::theme::px;
+use gpui::{AnyElement, Bounds, Context, Div, ObjectFit, Pixels, SharedString, Stateful, canvas, div, img, prelude::*};
 use oni_i18n::tr;
-use oni_library::navigator::{LIBRARY_ROW, is_heading};
-use oni_library::paths;
 
 /// Each level of the tree steps its row this far right.
 pub(crate) const STEP: f32 = 16.0;
-/// The editor's folders over the film strip, the app's rest.
-const EDITOR_ROWS: f32 = 200.0;
+/// The folders' scrolled list, its rows the items its scroller's handle brings into view.
+pub(crate) const FOLDERS: &str = "nav-rows";
 /// The column's room inside its edges.
 pub(crate) const INNER: f32 = theme::LIBRARY_WIDTH - 2.0 * theme::SPACE_MD;
+/// The gallery's filter over the folders, its pill and the space under it.
+const FILTER_ROW: f32 = theme::MINI_KEY + theme::SPACE_SM;
 
 /// A row's ground: its fold's room, its glyph's slot and its words, lit while picked.
 pub(crate) fn row(id: SharedString, depth: usize, picked: bool) -> gpui::Stateful<Div> {
@@ -30,8 +39,14 @@ pub(crate) fn glyph(name: &str) -> Div {
     div().w(px(theme::STOCK_SLOT)).flex_none().flex().items_center().justify_center().child(icon(name, theme::ICON, theme::TEXT_SECONDARY))
 }
 
+/// A part of the column laid at `top`, `height` tall, its content laid at `inner`'s height from its top and clipped.
+fn part(top: f32, height: f32, inner: f32, content: impl IntoElement) -> Div {
+    let laid = div().absolute().top_0().left_0().w_full().h(px(inner.round())).flex().flex_col().child(content);
+    div().absolute().left_0().w_full().top(px(top.round())).h(px(height.round().max(0.0))).overflow_hidden().child(laid)
+}
+
 impl Studio {
-    /// The column: its tabs, then the archive's or the projects'.
+    /// The column: its tabs, then its room holding the archive and the projects, each in its part as they move.
     pub fn nav_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let nav = self.gallery.sides.nav.as_ref()?;
         let on_projects = self.projects.tab;
@@ -44,121 +59,68 @@ impl Studio {
         let tabs = ds::segmented().child(tab("archive-tab", oni_i18n::marked("Archive"), !on_projects)).child(tab("projects-tab", oni_i18n::marked("Projects"), on_projects));
         let column = div().id("nav-column").w(px(theme::LIBRARY_WIDTH)).flex_none().h_full().flex().flex_col().bg(c(theme::PANEL));
         let column = column.child(div().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_SM)).child(tabs));
-        if on_projects {
-            return Some(column.child(self.projects_section(cx)).into_any_element());
+        // The folder's photos rise from the column's foot as the editor opens; the projects over the archive.
+        let unfold = motion::eased("library-unfold", if self.editing { 1.0 } else { 0.0 }, motion::TRAVEL, motion::WEIGHTED);
+        let lift = motion::eased("library-lift", if on_projects { 1.0 } else { 0.0 }, motion::TRAVEL, motion::WEIGHTED);
+        let (u, l) = (unfold.at.clamp(0.0, 1.0), lift.at.clamp(0.0, 1.0));
+        let (room, rows) = (nav.room, nav.height);
+        let drawer = self.editing || u > 0.0;
+        let rise_from = if drawer { room - u * (room - rows).max(0.0) } else { room };
+        let edge = rise_from * (1.0 - l);
+        let projects = on_projects || l > 0.0;
+        let archive = !on_projects || l < 1.0;
+        let me = cx.weak_entity();
+        // The room's height measured as laid, a change laying the parts again at once.
+        let measure = canvas(
+            move |bounds: Bounds<Pixels>, _w, cx| {
+                let height = f32::from(bounds.size.height).round();
+                let _ = me.update(cx, |s, cx| {
+                    if let Some(nav) = s.gallery.sides.nav.as_mut().filter(|n| n.room != height) {
+                        nav.room = height;
+                        cx.notify();
+                    }
+                });
+            },
+            |_, (), _, _| {},
+        )
+        .absolute()
+        .size_full();
+        let mut parts = div().relative().flex_1().min_h_0().w_full().child(measure);
+        if archive {
+            parts = parts.child(part(0.0, if projects { edge } else { room }, room, self.archive_part(u, drawer, cx)));
         }
-        let filter = (!self.editing).then(|| {
+        if projects {
+            parts = parts.child(part(edge, room - edge, room, self.projects_section(cx)));
+        }
+        let frames = unfold.frames().into_iter().chain(lift.frames());
+        Some(column.child(parts.children(frames)).into_any_element())
+    }
+
+    /// The archive's part: in the gallery its filter, then the folders and the ONI Trash; beside a photo the folders
+    /// keep their own height over the photos' tree, its filter tucked away under the tabs as the photos rise.
+    fn archive_part(&self, unfold: f32, drawer: bool, cx: &Context<Self>) -> Div {
+        let nav = self.gallery.sides.nav.as_ref();
+        let (room, rows) = nav.map_or((0.0, theme::NAVIGATOR_REST), |n| (n.room, n.height));
+        let tucked = ((1.0 - unfold) * FILTER_ROW).round();
+        let filter = (unfold < 1.0).then(|| {
             let open = self.popup_under("filter");
             let pill = ds::menu::picker("filter", ds::menu::Face::Pill, crate::gallery::filter::face(&self.gallery.filter), true, open, true);
             let pill = pill.on_click(cx.listener(|this, _e, _w, cx| this.filter_menu(crate::app::popup::Spot::Under("filter".into()), cx)));
-            div().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_SM)).child(pill)
+            let row = div().absolute().left_0().bottom_0().w_full().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_SM)).child(pill).opacity(1.0 - unfold);
+            div().relative().flex_none().w_full().h(px(tucked)).overflow_hidden().child(row)
         });
-        let rows = div().id("nav-rows").px(px(theme::SPACE_MD)).flex().flex_col().overflow_y_scroll().children(self.nav_rows(nav, cx)).child(self.trash_row(cx));
-        let rows = match self.editing {
-            true => rows.h(px(EDITOR_ROWS)).flex_none(),
-            false => rows.flex_1().min_h_0(),
-        };
-        let strip = self.editing.then(|| {
-            let rule = div().h(px(9.0)).flex_none().flex().items_center().child(div().w_full().h(px(1.0)).bg(c(theme::SEPARATOR)));
-            div().flex_1().min_h_0().flex().flex_col().child(rule).child(self.strip(cx))
+        let body = (room - tucked).max(0.0);
+        let rest = (body - rows).max(0.0);
+        let shut = (body - unfold * rest).round();
+        let folders = div().absolute().top_0().left_0().w_full().h(px(shut)).flex().flex_col().child(self.folder_rows(cx));
+        let photos = drawer.then(|| {
+            let open = (unfold * rest).round();
+            let laid = div().absolute().top_0().left_0().w_full().h(px(rest.round())).flex().flex_col();
+            let laid = laid.child(self.rows_divider(cx)).child(self.list_head(rows::Which::Archive, cx)).child(self.tree_view(rows::Which::Archive, cx));
+            div().absolute().left_0().w_full().top(px(body.round() - open)).h(px(open)).overflow_hidden().child(laid)
         });
-        Some(column.children(filter).child(rows).children(strip).into_any_element())
-    }
-
-    /// The library's heading, then its folders, each under the one it lies in.
-    fn nav_rows(&self, nav: &crate::library::navigator::Nav, cx: &Context<Self>) -> Vec<AnyElement> {
-        let computer = oni_library::navigator::Computer::system();
-        // Two of the library's folders named alike carry the folders above them.
-        let trails = oni_library::navigator::trails(&nav.library.by_name());
-        nav.rows.iter().enumerate().map(|(i, (path, depth))| {
-            if let Some((_, field)) = nav.renaming.as_ref().filter(|(p, f)| p == path && !self.band_renames(f)) {
-                return div().pl(px(theme::SPACE_XS + STEP * *depth as f32)).child(field.clone()).into_any_element();
-            }
-            let heading = is_heading(path);
-            let open = if heading { !nav.model.folded.contains(LIBRARY_ROW) } else { nav.model.unfolded.contains(path) };
-            let facts = nav.facts.get(path);
-            let away = crate::library::tree::row_words(crate::library::tree::presence(path, facts, self.gallery.sides.mounted.as_deref(), &computer), path, &computer);
-            // Out of reach, it promises no folder inside.
-            let empty = away.is_some() || nav.model.listings.get(path).is_some_and(Vec::is_empty);
-            let picked = nav.model.selected.as_deref() == Some(path.as_str()) && !heading && self.on_a_roll();
-            let (fold, click, asked) = (path.clone(), path.clone(), path.clone());
-            let chevron = div().id(SharedString::from(format!("nav-fold-{i}"))).w(px(10.0)).flex_none().when(!empty, |d| d.child(ds::fold_mark(open)));
-            let chevron = chevron.on_click(cx.listener(move |this, _e, _w, cx| {
-                cx.stop_propagation();
-                if is_heading(&fold) { this.nav_clicked(&fold, cx) } else { this.nav_folded(&fold, cx) }
-            }));
-            let id = SharedString::from(format!("nav-{i}"));
-            if heading {
-                let words = div().text_size(px(theme::CAPTION_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT_TERTIARY)).child(tr("Library"));
-                let row = div().id(id).h(px(theme::ROW)).pl(px(theme::SPACE_XS)).flex().items_center().gap(px(theme::SPACE_XS)).cursor_pointer();
-                return row.child(chevron).child(words).on_click(cx.listener(move |this, _e, _w, cx| this.nav_clicked(&click, cx))).into_any_element();
-            }
-            let name = div().flex_1().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(paths::name(path));
-            let trail = trails.get(path).filter(|_| *depth == 0).map(|t| div().flex_none().text_color(c(theme::TEXT_TERTIARY)).child(t.clone()));
-            let canister = facts.and_then(|f| f.roll).filter(|id| away.is_none() && crate::ds::canisters::of(id).is_some());
-            let mark = match canister {
-                Some(id) => crate::ds::canisters::icon(id, theme::STOCK_SLOT).into_any_element(),
-                None => glyph(if picked { "folder-open" } else { "folder" }).into_any_element(),
-            };
-            let unprepared = away.is_none() && facts.is_some_and(|f| f.unprepared);
-            let (caption, help) = away.map_or((None, None), |(caption, help)| (Some(caption), Some(help)));
-            let help = help.or_else(|| unprepared.then(|| tr("Not prepared yet").to_string()));
-            let warned = unprepared.then(|| div().flex_none().child(crate::ds::icons::icon("warning", theme::ICON, theme::WARNING)));
-            let caption = caption.map(|w| div().flex_none().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(w));
-            let row = row(id, *depth, picked).when(caption.is_some(), |r| r.text_color(c(theme::TEXT_TERTIARY)));
-            let row = match help {
-                Some(help) => ds::Told::told(row, help),
-                None => row,
-            };
-            row.child(chevron)
-                .child(mark)
-                .child(name)
-                .children(trail)
-                .children(caption)
-                .children(warned)
-                .on_click(cx.listener(move |this, _e, _w, cx| this.nav_clicked(&click, cx)))
-                .on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.folder_menu(asked.clone(), e.position, cx)))
-                .into_any_element()
-        }).collect()
-    }
-
-    /// The ONI Trash, its count while it holds photos.
-    fn trash_row(&self, cx: &Context<Self>) -> impl IntoElement {
-        let held = self.gallery.trashed.len() + if self.gallery.trash_open { 0 } else { self.trashed_elsewhere().len() };
-        let count = (held > 0).then(|| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(held.to_string()));
-        let row = row(SharedString::from("oni-trash"), 0, self.gallery.trash_open).mt(px(theme::SPACE_SM)).child(div().w(px(10.0)).flex_none()).child(glyph("trash"));
-        let row = row.child(div().flex_1().child(tr("ONI Trash"))).children(count);
-        row.on_click(cx.listener(|this, _e, _w, cx| this.toggle_trash(cx)))
-    }
-
-    /// A list's layout and its filter, over the editor's strip and the projects alike.
-    pub(crate) fn list_head(&self, cx: &Context<Self>) -> Div {
-        let layout = ds::pill("strip-layout", tr(if self.editor.strip_singles { oni_i18n::marked("One per row") } else { oni_i18n::marked("Two per row") })).flex_1();
-        let layout = layout.on_click(cx.listener(|this, _e, _w, cx| {
-            this.editor.strip_singles = !this.editor.strip_singles;
-            cx.notify();
-        }));
-        let words = if self.gallery.filter.cuts() { crate::gallery::filter::face(&self.gallery.filter) } else { tr("All").to_string() };
-        let kept = ds::menu::picker("strip-filter", ds::menu::Face::Pill, words, true, self.popup_under("strip-filter"), true);
-        let head = div().px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).flex().gap(px(theme::SPACE_SM)).child(layout);
-        head.child(kept.on_click(cx.listener(|this, _e, _w, cx| this.filter_menu(crate::app::popup::Spot::Under("strip-filter".into()), cx))))
-    }
-
-    /// The film strip in the editor: its layout and its filter, then each roll's heading and count over its photos.
-    fn strip(&self, cx: &Context<Self>) -> impl IntoElement {
-        let columns = if self.editor.strip_singles { 1 } else { 2 };
-        let head = self.list_head(cx);
-        let cell = (INNER - (columns - 1) as f32 * theme::SPACE_SM) / columns as f32;
-        let mut list = div().id("strip").flex_1().min_h_0().px(px(theme::SPACE_MD)).overflow_y_scroll();
-        for (k, (title, photos)) in self.strip_rolls().into_iter().enumerate() {
-            let count = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(photos.len().to_string());
-            let roll = row(SharedString::from(format!("strip-roll-{k}")), 0, false).text_color(c(theme::TEXT)).child(div().w(px(10.0)).child(ds::fold_mark(true)));
-            let roll = roll.child(glyph("folder-open")).child(div().flex_1().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(title)).child(count);
-            let cells = photos.into_iter().map(|(i, number)| self.strip_cell(i, number, cell, cx));
-            let grid = div().flex().flex_wrap().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).pb(px(theme::SPACE_SM)).children(cells);
-            list = list.child(roll).child(grid);
-        }
-        div().flex_1().min_h_0().flex().flex_col().child(head).child(list)
+        let body = div().relative().flex_1().min_h_0().w_full().child(folders).children(photos);
+        div().size_full().flex().flex_col().children(filter).child(body)
     }
 
     /// A photo's tile in a list: its picture three by two, ringed while open, its number and name under it.
@@ -172,21 +134,8 @@ impl Studio {
         let full = studio::name_of(path).to_string();
         let stem = full.rsplit_once('.').map_or(full.as_str(), |(s, _)| s).to_string();
         let name = div().min_w_0().overflow_hidden().text_ellipsis().text_color(c(if open { theme::TEXT } else { theme::TEXT_SECONDARY })).child(stem);
-        let caption = div().h(px(14.0)).mt(px(theme::SPACE_XXS)).flex().justify_center().gap(px(theme::SPACE_XS)).text_size(px(theme::CAPTION_SIZE)).whitespace_nowrap();
+        let caption = div().h(px(theme::CAPTION_LINE)).mt(px(theme::SPACE_XXS)).flex().justify_center().gap(px(theme::SPACE_XS)).text_size(px(theme::CAPTION_SIZE)).whitespace_nowrap();
         let caption = caption.child(div().flex_none().text_color(c(theme::TEXT_TERTIARY)).child(number.to_string())).child(name);
         div().id(id).relative().w(px(width)).flex().flex_col().cursor_pointer().child(picture).child(caption)
-    }
-
-    /// One photo of the strip, numbered on its roll, a press walking to it.
-    fn strip_cell(&self, i: usize, number: usize, width: f32, cx: &Context<Self>) -> AnyElement {
-        let cell = self.tile_cell(SharedString::from(format!("strip-{i}")), &self.paths[i], width, i == self.index, number);
-        cell.on_click(cx.listener(move |this, _e, _w, cx| {
-            let shown = this.shown();
-            let at = |k: usize| shown.iter().position(|&j| j == k);
-            if let (Some(from), Some(to)) = (at(this.index), at(i)) {
-                this.walk(to as isize - from as isize, cx);
-            }
-        }))
-        .into_any_element()
     }
 }

@@ -65,6 +65,8 @@ pub struct Prefs {
     pub brush: f64,
     /// The open photo's file names no colour profile, `Some(true)` where it is grey; none until its decode lands.
     pub undeclared: Option<bool>,
+    /// The canvas and the export proof the picture on a paper's profile.
+    pub proofing_paper: bool,
 }
 
 /// One parameter, whole.

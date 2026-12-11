@@ -61,3 +61,34 @@ fn the_knob_grows_in_whole_points() {
     // Twin: the grow unrounded lays a fraction mid-way.
     assert_ne!((theme::KNOB_GROW * 0.37).fract(), 0.0);
 }
+
+#[test]
+fn a_knob_springs_to_a_value_from_elsewhere_and_stands_under_the_hand() {
+    let t0 = Instant::now();
+    motion::hold(Some(t0));
+    assert_eq!(knob_at("test-knob", 0.2, false).at, 0.2, "first drawn, it stands where it is");
+    let sprung = knob_at("test-knob", 0.8, false);
+    assert!(sprung.moving && sprung.at == 0.2, "a value from elsewhere sets it off from where it shows");
+    motion::hold(Some(t0 + Duration::from_millis(100)));
+    let midway = knob_at("test-knob", 0.8, false).at;
+    assert!(midway > 0.2 && midway < 0.8, "midway: {midway}");
+    // Twin: the hand's value stands at once.
+    assert_eq!(knob_at("test-knob", 0.5, true).at, 0.5);
+    knob_at("test-knob", 0.9, false);
+    place_all();
+    assert_eq!(knob_at("test-knob", 0.1, false).at, 0.1, "a photo opened lays it at once");
+    motion::hold(None);
+}
+
+#[test]
+fn a_scroll_or_a_key_stirs_its_slider_a_settle_long() {
+    let t0 = Instant::now();
+    motion::hold(Some(t0));
+    stir("test-stir", true);
+    assert_eq!(stirred("test-stir"), Some(true));
+    motion::hold(Some(t0 + motion::SETTLE.full()));
+    assert_eq!(stirred("test-stir"), None, "a settle later it rests");
+    // Twin: a slider never stirred reads none at once.
+    assert_eq!(stirred("test-never"), None);
+    motion::hold(None);
+}

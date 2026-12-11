@@ -1,9 +1,10 @@
 //! Updates: on a build the release stamped, the feed read on a schedule off this thread; the bar's key
-//! while an update waits; a check asked for answered in an alert; a verified archive laid in place as the studio quits.
+//! while an update waits; a check asked for answered on a sheet; a verified archive laid in place as the studio quits.
 
+use crate::app::asking::Ask;
 use crate::ds;
 use crate::studio::Studio;
-use gpui::{Context, Div, PromptLevel, Stateful, StatefulInteractiveElement, Task, Window};
+use gpui::{Context, Div, Stateful, StatefulInteractiveElement, Task, Window};
 use oni_engine::preferences::Preferences;
 use oni_engine::updates::{self as feed, Item};
 use oni_engine::{system, timing, web};
@@ -92,20 +93,19 @@ impl Studio {
         if !asked {
             return;
         }
-        let ((title, message), level) = match &found {
-            Ok(Some(item)) => (feed::found(item), PromptLevel::Info),
-            Ok(None) => (feed::up_to_date(), PromptLevel::Info),
-            Err(_) => ((tr(feed::ERROR_TITLE).to_string(), tr(feed::CHECK_FAILED).to_string()), PromptLevel::Warning),
-        };
         let offered = matches!(found, Ok(Some(_)));
-        let answers: &[&str] = if offered { &[tr("Download"), tr("Cancel")] } else { &[tr("OK")] };
-        let answer = window.prompt(level, &title, Some(&message), answers, cx);
-        cx.spawn(async move |this, cx| {
-            if offered && answer.await == Ok(0) {
-                let _ = this.update(cx, |this, cx| this.download_update(cx));
+        let asked = match &found {
+            Ok(Some(item)) => {
+                let (title, message) = feed::found(item);
+                Ask::confirm(title, message, tr("Download"), ds::ask::Role::Confirm)
             }
-        })
-        .detach();
+            Ok(None) => {
+                let (title, message) = feed::up_to_date();
+                Ask::advice(title, message)
+            }
+            Err(_) => Ask::advice(tr(feed::ERROR_TITLE), tr(feed::CHECK_FAILED)),
+        };
+        self.ask(asked, move |this, at, cx| if offered && at == Some(0) { this.download_update(cx) }, cx);
     }
 
     /// The archive downloaded and checked against the EdDSA key off this thread, then laid in place.

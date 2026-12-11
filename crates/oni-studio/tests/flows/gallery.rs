@@ -89,6 +89,22 @@ fn a_file_that_cannot_be_decoded_shows_a_card() {
     assert_eq!(failed["shown"], false, "no picture stands for it");
 }
 
+/// A tile that cannot be made counts as done, so the line under the card ends its count rather than stand on it.
+#[test]
+fn a_tile_that_cannot_be_made_ends_the_thumbnails_count() {
+    let root = Root::new("tile-failed");
+    common::roll(&root, &["A.tif"]);
+    let broken = root.scans().join("X.tif");
+    std::fs::write(&broken, b"II*\0not a tiff at all").unwrap();
+    common::prepared(&[&broken]);
+    common::run(&root, &["wait 4000", "state drawn"], &[]);
+
+    let drawn = root.state("drawn");
+    assert!(drawn["load_bar"].is_null(), "the count of thumbnails ends: {}", drawn["load_bar"]);
+    // Twin: one tile alone stands, so the count did not end on a tile made for the broken file.
+    assert_eq!(drawn["tiles"], 1, "{drawn}");
+}
+
 #[test]
 fn the_gallery_zooms_by_columns() {
     let root = Root::new("zoom");

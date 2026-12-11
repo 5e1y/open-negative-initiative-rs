@@ -31,14 +31,13 @@ pub fn seal_words(seal: &Seal) -> (String, Metal, Option<String>) {
 /// Where an original out of reach was, and why it cannot be reached; its state's glyph.
 pub fn away_words(presence: Presence, path: &str, computer: &Computer) -> (String, &'static str) {
     let disk = computer.volume_root(path).map(|r| paths::name(&r)).filter(|n| !n.is_empty());
-    let shown = oni_i18n::named(path);
     match presence {
         Presence::Offline(Away::Disconnected) => match disk {
-            Some(disk) => (oni_i18n::tr!("Original on “{disk}”, which is not connected: {path}", disk = disk, path = shown), "cross"),
-            None => (oni_i18n::tr!("Original on a disk not connected: {path}", path = shown), "cross"),
+            Some(disk) => (oni_i18n::tr!("Original on “{disk}”, which is not connected: {path}", disk = disk, path = oni_i18n::named(path)), "offline"),
+            None => (oni_i18n::tr!("Original on a disk not connected: {path}", path = oni_i18n::named(path)), "offline"),
         },
-        Presence::Offline(Away::Denied) => (oni_i18n::tr!("ONI is refused access to the original at {path}", path = shown), "warning"),
-        Presence::Missing | Presence::Present => (oni_i18n::tr!("Original not found at {path}", path = shown), "question"),
+        Presence::Offline(Away::Denied) => (oni_i18n::tr!("ONI is refused access to the original at {path}", path = oni_i18n::named(path)), "warning"),
+        Presence::Missing | Presence::Present => (oni_i18n::tr!("Original not found at {path}", path = oni_i18n::named(path)), "question"),
     }
 }
 

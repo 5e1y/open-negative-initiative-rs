@@ -1,8 +1,10 @@
 //! A folder asked for by hand, looked at off the interface thread before it opens: gone or denied, another app's
 //! library, or a whole disk or the home, asked first since every folder on it is read.
 
+use crate::app::asking::Ask;
+use crate::ds::ask::Role;
 use crate::studio::Studio;
-use gpui::{Context, PromptLevel, Window};
+use gpui::{Context, Window};
 use oni_i18n::{named, tr};
 use oni_library::navigator::Computer;
 use oni_library::paths;
@@ -36,15 +38,15 @@ impl Studio {
         let seen = cx.background_executor().spawn(async move { looked(&asked, &Computer::system()) });
         cx.spawn_in(window, async move |this, cx| {
             let seen = seen.await;
-            let _ = this.update_in(cx, |this, window, cx| this.looked(seen, window, cx));
+            let _ = this.update(cx, |this, cx| this.looked(seen, cx));
         })
         .detach();
     }
 
-    fn looked(&mut self, seen: Looked, window: &mut Window, cx: &mut Context<Self>) {
+    fn looked(&mut self, seen: Looked, cx: &mut Context<Self>) {
         self.notice.set(match seen {
             Looked::Open { folder, wide: false } => return self.open_folder(Path::new(&folder), cx),
-            Looked::Open { folder, wide: true } => return self.ask_wide(folder, window, cx),
+            Looked::Open { folder, wide: true } => return self.ask_wide(folder, cx),
             Looked::Refused { path, state: Presence::Offline(Away::Denied) } => Some(oni_i18n::tr!("Not opened: ONI has no access to {path}", path = named(&path))),
             Looked::Refused { path, .. } => Some(oni_i18n::tr!("Not found: {path}", path = named(&path))),
             Looked::Package(package) => Some(oni_i18n::tr!(
@@ -56,15 +58,10 @@ impl Studio {
     }
 
     /// A whole disk or the home, opened once a key says so: every folder on it is read.
-    fn ask_wide(&mut self, folder: String, window: &mut Window, cx: &mut Context<Self>) {
+    fn ask_wide(&mut self, folder: String, cx: &mut Context<Self>) {
         let title = oni_i18n::tr!("Show Every Photo on “{name}”?", name = named(&Computer::system().name(&folder)));
         let message = tr("ONI reads every folder on it, which takes long on a full disk. A folder of scans inside it opens at once: pick one under it.");
-        let answer = window.prompt(PromptLevel::Info, &title, Some(message), &[tr("Show Every Photo"), tr("Cancel")], cx);
-        cx.spawn(async move |this, cx| {
-            if answer.await == Ok(0) {
-                let _ = this.update(cx, |this, cx| this.open_folder(Path::new(&folder), cx));
-            }
-        })
-        .detach();
+        let asked = Ask::confirm(title, message, tr("Show Every Photo"), Role::Confirm);
+        self.ask(asked, move |this, at, cx| if at == Some(0) { this.open_folder(Path::new(&folder), cx) }, cx);
     }
 }

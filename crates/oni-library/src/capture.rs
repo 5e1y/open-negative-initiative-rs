@@ -23,7 +23,7 @@ impl CaptureExposure {
     }
 
     /// The aperture as a photographer writes it: `f/5.6`, `f/11`.
-    pub(crate) fn f_number(&self) -> String {
+    pub fn f_number(&self) -> String {
         if self.aperture < 10.0 { format!("f/{:.1}", self.aperture) } else { format!("f/{:.0}", self.aperture) }
     }
 

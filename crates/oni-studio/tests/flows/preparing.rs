@@ -298,3 +298,28 @@ fn a_preparation_left_at_its_window_as_the_app_quits_resumes_there_and_is_droppe
     assert!(frames.iter().all(|f| common::sidecar(f).roll_reference.is_some()), "the roll measured on it");
     assert!(oni_settings::prepare::read(&root.scans()).is_empty(), "a roll measured keeps no draft");
 }
+
+/// PREPARE ROLL pressed twice while the frames another roll holds are read for the photo just picked goes on once, to the
+/// window step; a double click's second press on the window step's key, which lies under the film step's, measures nothing.
+#[test]
+fn prepare_roll_pressed_twice_stops_on_the_window_step() {
+    let root = Root::new("prepare-twice");
+    let frames: Vec<_> = ["A.tif", "B.tif"].iter().map(|n| root.scans().join(n)).collect();
+    for (i, f) in frames.iter().enumerate() {
+        oni_fixtures::tiff::graded_tiff(f, 96, 64, 0.9 - 0.1 * i as f32);
+    }
+    let steps = [
+        "wait 2000", "select 1", "prepare negative", "prepare negative", "wait 2000", "state twice", "click prepare-roll 0.5 0.5 2", "wait 2000",
+        "state doubled",
+        "click prepare-roll 0.5 0.5", "until prepared 20000", "state measured",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let measured = |f: &std::path::PathBuf| common::sidecar(f).roll_reference.is_some();
+    for n in ["twice", "doubled"] {
+        let s = root.state(n);
+        assert!(s["window_step"] == true && s["preparing"].is_null(), "{n}: the window step waits, nothing measured: {s}");
+    }
+    // Twin: one press on the window step's key measures the roll.
+    assert!(frames.iter().all(measured), "{}", root.said());
+}

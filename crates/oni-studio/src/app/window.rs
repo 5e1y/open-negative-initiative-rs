@@ -42,7 +42,10 @@ impl Render for Studio {
         self.lay_chrome(window);
         self.lay_menus(cx);
         self.lay_columns(window, cx);
+        self.lay_floating();
+        self.lay_panel();
         self.lay_export(window, cx);
+        self.lay_load_bar(cx);
         self.editors_fed(cx);
         self.editor.sheet.spans = self.together_spans();
         let exporting = self.export.sheet.open;
@@ -115,18 +118,13 @@ impl Studio {
         // The card squares its corners where no column stands beside it, and its rings with it.
         let (left, right) = (self.editor.library_hidden, self.editor.panel.hidden);
         let card = card.when(left, |d| d.rounded_l(px(0.0))).when(right, |d| d.rounded_br(px(0.0))).child(mode_rings::mark(mode_rings::CARD));
+        let card = card.children(self.floating(cx));
         // Back from the export, the columns travel in from the window's sides as the bar comes down.
         let away = self.travel();
-        let nav = self.nav_column(cx).map(|n| div().relative().left(px((-away * theme::LIBRARY_WIDTH).round())).child(n));
-        let panel = div().relative().left(px((away * theme::PANEL_WIDTH).round())).w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx));
-        div()
-            .flex_1()
-            .min_h_0()
-            .flex()
-            .when(!left, |d| d.children(nav))
-            .child(div().flex_1().h_full().flex().flex_col().child(card).child(self.status_line(cx)))
-            .when(!right, |d| d.child(panel))
-            .children(self.history_column(cx))
+        let nav = (!left).then(|| self.nav_column(cx)).flatten().map(|n| div().relative().left(px((-away * theme::LIBRARY_WIDTH).round())).child(n));
+        let panel = (!right).then(|| div().relative().left(px((away * theme::PANEL_WIDTH).round())).w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx)));
+        let area = self.card_area(div().id("card-area").flex_1().h_full().flex().flex_col().child(card).child(self.status_line(cx)), cx);
+        div().flex_1().min_h_0().flex().children(nav).child(area).children(panel).children(self.history_column(cx))
     }
 }
 
@@ -191,7 +189,7 @@ pub fn run() {
     let stored = preferences.value(oni_measure::roll::BASE_RADIUS_KEY).and_then(|v| v.as_f64());
     let base_radius = oni_measure::pipette::radius(stored.unwrap_or(oni_measure::roll::BASE_RADIUS));
     let brush = preferences.value(oni_engine::preferences::BRUSH_RADIUS).and_then(|v| v.as_f64()).unwrap_or(oni_settings::frame::Correction::DEFAULT_RADIUS);
-    let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius, brush, undeclared: None };
+    let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius, brush, undeclared: None, proofing_paper: false };
     let folded = folds(&preferences);
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
     let shown = opened(&preferences);
@@ -295,22 +293,25 @@ pub fn run() {
                     selected: std::collections::BTreeSet::new(),
                     popup: None,
                     disk_busy: None,
+                    after_disk: Vec::new(),
                     shelf,
                     updates: Default::default(),
                     report: Default::default(),
                     projects: Default::default(),
                     migrating: Default::default(),
                     close_asked: None,
+                    ask: None,
                     converting: Default::default(),
                     kit: crate::kit::Kit::load(&support),
                     editor: crate::editor::Editor::new(folded.clone(), histogram, sheet, crate::editor::tools::dedust::auto::Finder::load(&support), cx),
                     gallery,
                     chrome: chrome::Chrome { lights, ..chrome::Chrome::new(small) },
+                    loading: Default::default(),
                 };
                 // The open photo's last edits and the text typed in a field written as the window closes or the app quits,
                 // a close that would lose work asked first.
                 let me = cx.entity().downgrade();
-                window.on_window_should_close(cx, move |window, cx| me.update(cx, |s, cx| s.may_close(window, cx)).unwrap_or(true));
+                window.on_window_should_close(cx, move |_window, cx| me.update(cx, |s, cx| s.may_close(cx)).unwrap_or(true));
                 cx.on_app_quit(|s, cx| {
                     let _ = s.closing(cx);
                     async {}

@@ -1,18 +1,18 @@
-//! Prepare's Digitised with and Flat-field: a scanner's light is even, so only a
-//! camera's roll takes a mask, one kept chosen, or the photo selected taken as one and left out of the measure.
+//! Prepare's Digitised with and Flat-field: a scanner's light is even, so only a camera's roll takes a mask, one kept
+//! chosen, or the one photo selected taken as one and left out of the measure.
 
-use crate::ds::self;
+use crate::ds::theme::{self, px};
+use crate::ds::{self, tip::Told};
+use crate::editor::panel::flat_field::Onto;
 use crate::studio::Studio;
-use crate::ds::theme::{self, c};
-use gpui::{AnyElement, Context, IntoElement, SharedString, div, prelude::*};
-use crate::ds::theme::px;
-use oni_engine::prepare::Capture;
-use oni_engine::masks::{self, MaskLine};
+use gpui::{AnyElement, Context, IntoElement, div, prelude::*};
 use oni_engine::flat_fields;
+use oni_engine::masks::{self, MaskLine};
+use oni_engine::prepare::Capture;
 use oni_i18n::tr;
 use oni_settings::ConversionMode;
 use oni_settings::frame::FlatField;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The captures offered, with their labels.
 const CAPTURES: [(Capture, &str); 3] = [(Capture::Scanner, oni_i18n::marked("Scanner")), (Capture::Camera, oni_i18n::marked("DSLR Scan")), (Capture::RgbPasses, oni_i18n::marked("RGB Passes"))];
@@ -23,7 +23,9 @@ pub struct Digitised {
     pub capture: Option<Capture>,
     pub flat: Option<FlatField>,
     pub mask_frame: Option<String>,
+    /// A picture on its way to being a mask: taken from a photo, or loaded from a file.
     pub taking: bool,
+    pub loading: bool,
     /// RGB Passes' order and the files skipped before the first triplet, from 0 to 2.
     pub order: Option<oni_settings::frame::PassOrder>,
     pub offset: usize,
@@ -33,6 +35,11 @@ pub struct Digitised {
     pub read: std::cell::OnceCell<FlatField>,
     /// The mask whose name is open to type, by its id, in the editor's Flat-Field block.
     pub renaming: Option<(String, gpui::Entity<crate::ds::text_field::Field>)>,
+    /// Amount and Colour shown under the roll's mask, and under the open photo's.
+    pub options: bool,
+    pub photo_options: bool,
+    /// The roll's flat-field slider a hand drags.
+    pub sliding: Option<&'static str>,
 }
 
 impl Studio {
@@ -59,96 +66,81 @@ impl Studio {
         (offered && !flat.is_neutral()).then_some(flat)
     }
 
-    fn lay_flat(&mut self, flat: FlatField, cx: &mut Context<Self>) {
+    pub(crate) fn lay_flat(&mut self, flat: FlatField, cx: &mut Context<Self>) {
         self.prepare.digitised.flat = Some(flat);
         self.save_draft(cx);
         cx.notify();
     }
 
-    /// Use This Frame as Flat-Field: the photo selected decoded off this thread as the roll's mask at the whole amount.
-    pub fn take_mask(&mut self, cx: &mut Context<Self>) {
-        let Some(engine) = self.renderer.engine.get().cloned() else { return };
-        if self.prepare.digitised.taking {
-            return;
+    /// The one photo selected, which Use This Frame as Flat-Field takes; none while the selection holds more or none.
+    pub fn flat_pick(&self) -> Option<String> {
+        let mut picked = self.selected.iter();
+        match (picked.next(), picked.next()) {
+            (Some(&i), None) => self.paths.get(i).cloned(),
+            _ => None,
         }
-        let (path, support) = (self.paths[self.index].clone(), self.support.clone());
-        self.prepare.digitised.taking = true;
-        cx.notify();
-        let (tx, rx) = futures::channel::oneshot::channel();
-        let read = path.clone();
-        let _ = std::thread::Builder::new().name("mask".into()).spawn(move || {
-            drop(tx.send(flat_fields::load(&support, Path::new(&read), |p| oni_engine::masks::picture(&engine, p))));
-        });
-        cx.spawn(async move |this, cx| {
-            let Ok(taken) = rx.await else { return };
-            let _ = this.update(cx, |this, cx| {
-                this.prepare.digitised.taking = false;
-                match taken {
-                    Ok(entry) => {
-                        let flat = masks::chose(&this.flat(), MaskLine::Custom(entry.id));
-                        this.prepare.digitised.mask_frame = Some(path);
-                        this.lay_flat(FlatField { amount: FlatField::default().amount, ..flat }, cx);
-                    }
-                    Err(failure) => {
-                        this.notice.set(Some(tr(failure.message()).to_string()));
-                        cx.notify();
-                    }
-                }
-            });
-        })
-        .detach();
     }
 
-    /// The film step's Digitised with, then a camera roll's Flat-field.
+    /// Use This Frame as Flat-Field: the one photo selected decoded off this thread as the roll's mask at the whole
+    /// amount, then left out of the measure.
+    pub fn take_mask(&mut self, cx: &mut Context<Self>) {
+        if let Some(path) = self.flat_pick() {
+            self.read_mask(PathBuf::from(&path), Onto::Roll(Some(path)), cx);
+        }
+    }
+
+    /// The film step's Digitised with, then a camera roll's Flat-field, each a section.
     pub fn digitised_section(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         if self.prepare.film == ConversionMode::Digital {
             return Vec::new();
         }
         let held = self.capture();
-        let captures = CAPTURES.iter().map(|&(capture, label)| {
-            ds::segment(SharedString::from(format!("capture-{label}")), tr(label), held == capture).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
-                this.prepare.digitised.capture = Some(capture);
+        let taken = CAPTURES.iter().position(|&(capture, _)| capture == held);
+        let tabs = ds::tabs("capture", CAPTURES.map(|(_, label)| tr(label))).selected(taken);
+        let tabs = tabs.on_pick(cx.listener(|this, i: &usize, _w, cx| {
+            if !this.prepare.busy() {
+                this.prepare.digitised.capture = Some(CAPTURES[*i].0);
                 this.read_pass_order(cx);
                 this.save_draft(cx);
                 cx.notify();
-            }))
-        });
-        let mut out = vec![
-            ds::heading(tr("Digitised with")).into_any_element(),
-            ds::segmented().children(captures).into_any_element(),
-        ];
-        out.extend(self.passes_section(cx));
-        if held == Capture::Scanner {
-            return out;
+            }
+        }));
+        let digitised = ds::section(oni_i18n::marked("Digitised with")).child(tabs).children(self.passes_section(cx)).children(self.differ_caution());
+        let mut out = vec![digitised.into_any_element()];
+        if held != Capture::Scanner {
+            out.push(self.flat_section(cx));
         }
+        out
+    }
+
+    /// Flat-field: the switch and the key showing Amount and Colour, the mask, the photo selected taken as one, then
+    /// under the key the mask's sliders and Load….
+    fn flat_section(&self, cx: &Context<Self>) -> AnyElement {
         let flat = self.flat();
         let on = flat.mask != oni_settings::frame::FlatFieldMask::None;
-        out.push(ds::heading(tr("Flat-field")).into_any_element());
+        let d = &self.prepare.digitised;
         let toggled = flat.clone();
-        let switch = ds::segment("flat-on", tr("Even out the light"), on)
-            .on_click(cx.listener(move |this, _e, _w, cx| this.lay_flat(masks::toggled(&toggled, !on), cx)));
-        out.push(div().flex().child(switch.flex_1()).into_any_element());
-        if on {
-            let entries = flat_fields::entries(&self.support);
-            let chosen = masks::chosen(&flat);
-            for (i, (line, title)) in masks::mask_options(&flat, &entries).into_iter().enumerate() {
-                let (from, lit) = (flat.clone(), line == chosen);
-                out.push(
-                    ds::segment(SharedString::from(format!("mask-{i}")), title, lit)
-                        .justify_start()
-                        .px(px(theme::SPACE_SM))
-                        .on_click(cx.listener(move |this, _e, _w, cx| this.lay_flat(masks::chose(&from, line.clone()), cx)))
-                        .into_any_element(),
-                );
-            }
-            if entries.is_empty() {
-                let note = tr("No mask yet: take a frame of the empty light panel, shot on this rig.");
-                out.push(div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(note.to_string()).into_any_element());
-            }
+        let switch = ds::switch("flat-on", tr("Even out the light"), on).on_click(cx.listener(move |this, _e, _w, cx| this.lay_flat(masks::toggled(&toggled, !on), cx)));
+        let words = if d.options { tr("Hide Amount and Colour") } else { tr("Show Amount and Colour") };
+        let options = ds::mini("flat-options", Some("sliders-horizontal"), None, true).told(words).on_click(cx.listener(|this, _e, _w, cx| {
+            this.prepare.digitised.options = !this.prepare.digitised.options;
+            cx.notify();
+        }));
+        let row = div().flex().items_center().justify_between().child(switch).child(options);
+        let section = ds::section(oni_i18n::marked("Flat-field")).child(row);
+        let section = section.when(on, |s| s.child(self.mask_field("flat-mask", &flat, cx)));
+        let label = if d.taking { tr("Setting…") } else { tr("Use This Frame as Flat-Field") };
+        let can_take = self.flat_pick().is_some() && !d.taking && !d.loading && !self.prepare.busy();
+        let take = ds::flat("flat-take", None, label, false, can_take).w_full().when(can_take, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.take_mask(cx))));
+        let section = section.child(take);
+        if !d.options {
+            return section.into_any_element();
         }
-        let label = if self.prepare.digitised.taking { tr("Setting…") } else { tr("Use This Frame as Flat-Field") };
-        let take = ds::segment("flat-take", label.to_string(), true).on_click(cx.listener(|this, _e, _w, cx| this.take_mask(cx)));
-        out.push(take.into_any_element());
-        out
+        let masked = on && masks::chosen(&flat) != MaskLine::None;
+        let sliders = self.roll_flat_sliders(&flat, masked, cx);
+        let label = if d.loading { tr("Loading…") } else { tr("Load…") };
+        let can_load = !d.taking && !d.loading;
+        let load = ds::flat("flat-load", None, label, false, can_load).w_full().when(can_load, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.load_mask(true, cx))));
+        section.child(div().flex().flex_col().gap(px(theme::SPACE_XS)).children(sliders)).child(load).into_any_element()
     }
 }

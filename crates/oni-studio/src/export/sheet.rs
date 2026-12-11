@@ -1,18 +1,16 @@
-//! The export's sheet: a preset, the format, the colour space every picture is proofed
-//! in, the size, the JPEG's quality and gain map or the TIFF's compression, the artist and the copyright; Export writes.
+//! The export's sheet: a preset, the format, the colour space every picture is proofed in, the size, the JPEG's quality
+//! and gain map or the TIFF's compression; Export writes, the menu's, the bar's and ⌘E confirming it while it shows.
 
 use crate::ds::text_field::{Committed, Field};
 use crate::app::settings::Pick;
 use crate::studio::Studio;
 use gpui::{Context, Entity, SharedString, Window, prelude::*};
-use oni_engine::export_card::{ARTIST, COPYRIGHT};
 use oni_params::readout::{Unit, number};
 use oni_engine::preferences::Preferences;
 use oni_colour::{Proof, Space};
 use oni_export::presets::Preset;
 use oni_export::resize::Resize;
 use oni_export::settings::{Format, PREFERENCE_KEY};
-use oni_i18n::tr;
 use serde_json::Value;
 
 /// The sheet, open or not, and its typed fields, made once a window holds them.
@@ -21,7 +19,7 @@ pub struct Sheet {
     pub open: bool,
     /// The selection written as one contact sheet rather than a file each.
     pub contact: bool,
-    pub(crate) fields: Option<[Entity<Field>; 4]>,
+    pub(crate) fields: Option<[Entity<Field>; 2]>,
     /// The name a preset is saved or renamed under.
     pub name: Option<Entity<Field>>,
     pub profiles: crate::export::profiles::Profiles,
@@ -32,23 +30,55 @@ pub struct Sheet {
     pub weight: crate::export::weight::Weight,
     /// The name sheet while open: a new preset's, or the saved one's renamed.
     pub naming: Option<Option<usize>>,
-    pub line: crate::export::line::LineCard,
+    pub line: crate::export::line::Lines,
+    /// The contact sheet's logo, drawn at its band's width.
+    pub logo: Option<(usize, std::sync::Arc<gpui::RenderImage>)>,
     /// The canvas's colour-space chooser open under its chip, holding the keys while it shows.
     pub chooser: Option<gpui::FocusHandle>,
 }
 
-/// What a typed field writes: the file's width or height, the artist, the copyright.
-const TYPED: [&str; 4] = ["width", "height", "artist", "copyright"];
+/// What a typed field writes: the file's width or height.
+const TYPED: [&str; 2] = ["width", "height"];
 
 /// The JPEG quality's range, and its slider's drag.
 const QUALITY: (f64, f64) = (0.3, 1.0);
 pub const QUALITY_TRACK: &str = "export.quality";
 
 impl Studio {
+    /// The sheet opened on the photos at hand, each written as its own file until Export As lays them on one sheet; or
+    /// closed.
     pub fn toggle_export_sheet(&mut self, cx: &mut Context<Self>) {
-        self.export.sheet.open = !self.export.sheet.open;
-        self.export.sheet.edited_in = self.export.sheet.open.then(|| self.export_kept().space().clone());
-        self.read_line();
+        if self.export.sheet.open {
+            return self.leave_export(cx);
+        }
+        (self.export.sheet.open, self.export.sheet.contact) = (true, false);
+        self.export.sheet.edited_in = Some(self.export_kept().space().clone());
+        self.read_lines(cx);
+        cx.notify();
+    }
+
+    /// The menu's Export and ⌘E: on the sheet they confirm it, everywhere else they open it.
+    pub fn export_act(&mut self, cx: &mut Context<Self>) {
+        match self.export.sheet.open {
+            true => self.export(cx),
+            false => self.toggle_export_sheet(cx),
+        }
+    }
+
+    /// Back where the sheet was opened from; an export under way goes on.
+    pub fn leave_export(&mut self, cx: &mut Context<Self>) {
+        self.export.sheet.open = false;
+        self.export.sheet.edited_in = None;
+        cx.notify();
+    }
+
+    /// Escape on the sheet closes its own sheet first, the papers' or a preset's name, else the sheet itself.
+    pub fn export_escape(&mut self, cx: &mut Context<Self>) {
+        match () {
+            _ if self.export.sheet.papers.shown => self.export.sheet.papers.shown = false,
+            _ if self.export.sheet.naming.is_some() => self.close_naming(cx),
+            _ => self.leave_export(cx),
+        }
         cx.notify();
     }
 
@@ -56,11 +86,10 @@ impl Studio {
         crate::export::kept(&self.support)
     }
 
-    /// What each field shows: the file's pixels at the size kept, then the artist and copyright the preferences hold.
-    fn export_texts(&self, cx: &Context<Self>) -> [String; 4] {
-        let (s, prefs) = (self.export_kept(), Preferences::load(&self.support));
-        let (width, height) = oni_engine::export::size_texts(self.export_full(cx), s.resize);
-        [width, height, prefs.string(ARTIST).unwrap_or_default().into(), prefs.string(COPYRIGHT).unwrap_or_default().into()]
+    /// What each field shows: the file's pixels at the size kept.
+    fn export_texts(&self, cx: &Context<Self>) -> [String; 2] {
+        let (width, height) = oni_engine::export::size_texts(self.export_full(cx), self.export_kept().resize);
+        [width, height]
     }
 
     /// The JPEG quality's readout and where its knob stands.
@@ -95,17 +124,16 @@ impl Studio {
             return;
         }
         if self.export.sheet.fields.is_none() {
-            let holders = ["", "", tr("e.g. Jane Doe"), tr("e.g. © 2026 Jane Doe")];
             self.export.sheet.fields = Some(std::array::from_fn(|i| {
-                let made = cx.new(|cx| Field::new("", SharedString::from(holders[i].to_string()), window, cx));
-                let look = if i < 2 { crate::ds::text_field::lines::Look::Bare } else { crate::ds::text_field::lines::Look::Well };
-                made.update(cx, |f, _| f.look = look);
+                let made = cx.new(|cx| Field::new("", SharedString::default(), window, cx));
+                made.update(cx, |f, _| f.look = crate::ds::text_field::lines::Look::Bare);
                 cx.subscribe(&made, move |this, _f, Committed(text), cx| this.export_typed(i, text, cx)).detach();
                 made
             }));
         }
         self.weigh_export(cx);
         self.lay_line(window, cx);
+        self.lay_sheet_logo();
         self.lay_preset_name(window, cx);
         self.list_profiles(cx);
         self.lay_paper_filter(window, cx);
@@ -115,25 +143,14 @@ impl Studio {
         }
     }
 
-    /// A typed field committed: the width or the height, whose edge the ceiling then rides, or the artist and
-    /// copyright the files carry.
+    /// A typed field committed: the width or the height, whose edge the ceiling then rides.
     fn export_typed(&mut self, i: usize, text: &str, cx: &mut Context<Self>) {
         let (mut s, t) = (self.export_kept(), text.trim());
-        match TYPED[i] {
-            edge @ ("width" | "height") => {
-                let Some(full) = self.export_full(cx) else { return };
-                let (w, h) = oni_engine::export::size_texts(Some(full), s.resize);
-                let typed = if edge == "width" { (t, h.as_str()) } else { (w.as_str(), t) };
-                match oni_engine::export::typed_size(typed.0, typed.1, (&w, &h), full) {
-                    Some(resize) => s.resize = resize,
-                    None => return,
-                }
-            }
-            key => {
-                let _ = Preferences::load(&self.support).set(if key == "artist" { ARTIST } else { COPYRIGHT }, Value::from(t));
-                return cx.notify();
-            }
-        }
+        let Some(full) = self.export_full(cx) else { return };
+        let (w, h) = oni_engine::export::size_texts(Some(full), s.resize);
+        let typed = if TYPED[i] == "width" { (t, h.as_str()) } else { (w.as_str(), t) };
+        let Some(resize) = oni_engine::export::typed_size(typed.0, typed.1, (&w, &h), full) else { return };
+        s.resize = resize;
         self.export_saved(s, cx);
     }
 
@@ -219,6 +236,11 @@ impl Studio {
         }
         if let Some(i) = crate::export::line::LINE.iter().position(|t| *t == name) {
             return self.line_typed(i, value, cx);
+        }
+        // The line a field typed next writes, as a chevron's press picks it.
+        if name == "line" {
+            self.export.sheet.line.picking = value.trim().parse().unwrap_or(0);
+            return cx.notify();
         }
         // A script's long edge, which the gallery's selection takes before any photo's pixels are known.
         if name == "size" {

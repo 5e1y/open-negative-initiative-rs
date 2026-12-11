@@ -1,5 +1,5 @@
 //! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is
-//! open. `wait <ms>`, `until <prepared|shown|dust|kit|exported|editing|written> <ms at most>`, `edit`, `back`, `hundred`,
+//! open. `wait <ms>`, `until <prepared|landing|shown|dust|kit|exported|editing|written|tiles|healed> <ms at most>`, `edit`, `back`, `hundred`,
 //! `walk <n>`, `set <parameter> <value>`, `pick <parameter> <key|none>`, `sweep <parameter> <from> <to> <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the selection, no
 //! panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points),
 //! `choose <label>` (Crop's), `arm <id>` (`tools::Armed`), `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures
@@ -11,7 +11,7 @@
 //! (the open photo's flat-field), `reset-roll` and `new-roll` (unasked), `join-roll`, `keys <stroke>`, `menu <action>`
 //! (a menu item by its action's name), `project <verb> [arg]` (`Studio::project_step`), `dng <verb>`, `kit <verb> [arg]`,
 //! `state <file>` (the studio's state as JSON, for a check), `folder <path>`, `detect`, `remove-found`, `sensitivity <0-1>` (Auto De-dust), `flat
-//! <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and Flat-field), `preset-save`, `preset
+//! <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and Flat-field), `preset-save` (Save a Preset's sheet), `preset
 //! <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
 //! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`. `compare`
 //! turns Compare Before/After on and off, `split <fraction>` lays its split. `balance <choice> <0 Each|1
@@ -29,9 +29,9 @@
 //! `export-set <size|quality|artist|copyright|preset-name|paper-filter> <text>` sets it, `export-set
 //! <save-preset|rename-preset|remove-preset> 0` saves, renames or removes a preset of the person's, `export-set
 //! load <file>` loads an ICC profile as Load a Profile… does. `wrapped 0` opens WRAPPED, `wrapped <n>` moves it
-//! n scenes. `click <probe> <x> <y>` clicks the element probed under that name, at fractions of it. `welcome`
+//! n scenes. `click <probe> <x> <y> [n]` clicks the element probed under that name, at fractions of it, the n-th of a run. `welcome`
 //! opens the welcome, its gifts wrapped. `presets` opens Edit Presets…, `preset-name <name>` names the preset
-//! picked, `log` shows the Diagnostic Log. `nav <folder name>` presses the library column's row of that name
+//! saved or picked, `log` shows the Diagnostic Log. `nav <folder name>` presses the library column's row of that name
 //! (`library` its heading) and `nav-fold <folder name>` its chevron. `mouse <x> <y> <x2> <y2>` drags a press
 //! across the canvas, in fractions of it, through the system's own mouse events, and `viewport` writes the
 //! canvas's viewport to stderr.
@@ -107,7 +107,8 @@ pub enum Step {
     Presets,
     Log,
     PresetName(String),
-    Click(String, (f32, f32)),
+    /// A press on the element probed as the name, at fractions of its size, the system counting it the click'th.
+    Click(String, (f32, f32), usize),
     /// A press on the element probed as the name, dragged between two fractions of its size.
     DragOn(String, (f32, f32), (f32, f32)),
     /// The pointer resting on the element probed as its name, at fractions of its size.
@@ -153,6 +154,8 @@ pub enum Step {
     Quit,
     /// What a close would ask, read without its window; `close cancel` answers its question Cancel.
     Close(bool),
+    /// `close ask`: ⌘Q as the menu answers it, its question on the sheet or the app ending.
+    CloseAsked,
 }
 
 /// The steps the environment asks for; a step it cannot read is said and left out.
@@ -225,7 +228,8 @@ fn read(text: &str) -> Option<Step> {
             let n: Option<Vec<f32>> = words[2..].iter().map(|w| w.parse().ok()).collect();
             n.map(|n| Step::DragOn(name.to_string(), (n[0], n[1]), (n[2], n[3])))
         }
-        ["click", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Click(name.to_string(), at)),
+        ["click", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Click(name.to_string(), at, 1)),
+        ["click", name, x, y, n] => x.parse().ok().zip(y.parse().ok()).zip(n.parse().ok()).map(|(at, n)| Step::Click(name.to_string(), at, n)),
         ["hover", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Hover(name.to_string(), at)),
         ["export-set", name, value @ ..] => Some(Step::ExportSet(name.to_string(), value.join(" "))),
         ["stroke", key] => Some(Step::Stroke(key.to_string())),
@@ -282,6 +286,7 @@ fn read(text: &str) -> Option<Step> {
         ["quit"] => Some(Step::Quit),
         ["close"] => Some(Step::Close(false)),
         ["close", "cancel"] => Some(Step::Close(true)),
+        ["close", "ask"] => Some(Step::CloseAsked),
         _ => None,
     };
     if step.is_none() {

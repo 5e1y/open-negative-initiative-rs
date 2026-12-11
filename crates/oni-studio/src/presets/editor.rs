@@ -8,7 +8,7 @@ use oni_core::preset_parameters::{self as carries, WhiteBalance};
 use oni_core::presets::{self, Preset, Tint};
 use oni_i18n::{tr, trn};
 use oni_settings::Id;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 #[derive(Default)]
 pub struct Editor {
@@ -95,8 +95,13 @@ impl Studio {
         }
     }
 
-    /// The picked preset changed by `change`, for the form's keys.
+    /// The form's preset changed by `change`: the draft while Save a Preset stands, which writes nothing, else the
+    /// picked preset, written.
     fn edit_picked(&mut self, change: impl FnOnce(&mut Preset), cx: &mut Context<Self>) {
+        if let Some(s) = self.shelf.saving.as_mut() {
+            change(&mut s.draft);
+            return cx.notify();
+        }
         if let Some(id) = self.picked_preset().map(|p| p.id) {
             self.edit_preset(id, change, cx);
         }
@@ -134,49 +139,35 @@ impl Studio {
         }
     }
 
-    /// The name a script types in the editor's field, committed as Return commits it.
+    /// The name a script types in the form's field, the save sheet's or the editor's, committed as Return commits it.
     pub fn type_preset_name(&mut self, text: &str, cx: &mut Context<Self>) {
-        if let Some((name, _)) = self.shelf.editor.as_ref().and_then(|e| e.fields.clone()) {
+        let saving = self.shelf.saving.as_ref().and_then(|s| s.name.clone());
+        if let Some(name) = saving.or_else(|| self.shelf.editor.as_ref().and_then(|e| e.fields.clone()).map(|(name, _)| name)) {
             name.update(cx, |f, cx| f.typed(text, cx));
         }
     }
 
     pub fn duplicate_preset(&mut self, cx: &mut Context<Self>) {
         self.settle_preset(cx);
-        let Some(copy) = self.picked_preset().map(Preset::duplicated) else { return };
-        if let Err(e) = presets::save(&copy, &self.presets_folder()) {
-            return self.advise(&e.to_string(), "", cx);
-        }
-        self.repick(copy.id);
+        let Some(copy) = self.picked_preset().map(|p| p.id).and_then(|id| self.duplicate_preset_of(id, cx)) else { return };
+        self.repick(copy);
         if let Some(e) = self.shelf.editor.as_mut() {
             e.fields = None;
         }
         cx.notify();
     }
 
-    /// Share…: the preset's own file, wherever the save panel says.
     pub fn share_preset(&mut self, cx: &mut Context<Self>) {
         self.settle_preset(cx);
-        let Some(p) = self.picked_preset().cloned() else { return };
-        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
-        let asked = cx.prompt_for_new_path(&home, Some(&presets::file_name(&p)));
-        cx.spawn(async move |this, cx| {
-            let Ok(Ok(Some(path))) = asked.await else { return };
-            let written = presets::shareable(&p).and_then(|t| std::fs::write(&path, t).map_err(|e| e.to_string()));
-            if let Err(e) = written {
-                let _ = this.update(cx, |s, cx| s.advise(&e, "", cx));
-            }
-        })
-        .detach();
+        if let Some(id) = self.picked_preset().map(|p| p.id) {
+            self.share_preset_of(id, cx);
+        }
     }
 
-    /// Copy Preset Code: the general clipboard on purpose, the code being for another person.
     pub fn copy_preset_code(&mut self, cx: &mut Context<Self>) {
         self.settle_preset(cx);
-        match self.picked_preset().map(presets::share_code) {
-            Some(Ok(code)) => oni_engine::system::set_text(&code),
-            Some(Err(e)) => self.advise(&e, "", cx),
-            None => {}
+        if let Some(id) = self.picked_preset().map(|p| p.id) {
+            self.copy_preset_code_of(id, cx);
         }
     }
 
@@ -189,9 +180,8 @@ impl Studio {
 
     /// Delete confirmed: every file of the preset to the trash, its neighbour picked.
     pub fn delete_preset(&mut self, cx: &mut Context<Self>) {
-        let Some((p, at)) = self.picked_preset().cloned().zip(self.shelf.editor.as_ref().and_then(|e| e.selected)) else { return };
-        presets::delete(&p, &self.presets_folder(), &mut |f: &Path| oni_engine::system::trash(f));
-        self.shelf.held = presets::load_shelf(&self.support);
+        let Some((id, at)) = self.picked_preset().map(|p| p.id).zip(self.shelf.editor.as_ref().and_then(|e| e.selected)) else { return };
+        self.delete_preset_of(id, cx);
         let left = self.shelf.held.len();
         if let Some(e) = self.shelf.editor.as_mut() {
             (e.selected, e.fields, e.asking) = ((left > 0).then(|| at.min(left - 1)), None, false);
@@ -199,7 +189,7 @@ impl Studio {
         cx.notify();
     }
 
-    /// Paste Preset Code: a code adopted as an import is, or a notice saying why not.
+    /// Paste Preset Code: a code adopted as an import is, or advice saying why not.
     pub fn paste_preset_code(&mut self, cx: &mut Context<Self>) {
         let text = oni_engine::system::get_text().unwrap_or_default();
         let Some(incoming) = presets::from_share_code(&text) else {
@@ -219,7 +209,7 @@ impl Studio {
         cx.notify();
     }
 
-    /// Import Presets…: files from the open panel, never overwriting, and a notice for those left out.
+    /// Import Presets…: files from the open panel, never overwriting, and advice counting those left out.
     pub fn import_presets(&mut self, cx: &mut Context<Self>) {
         let prompt = Some(tr("Import Presets").into());
         let asked = cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: true, prompt });
@@ -257,9 +247,8 @@ impl Studio {
         oni_engine::system::reveal(&folder);
     }
 
-    /// A title and what it means, said in the bar.
-    fn advise(&mut self, title: &str, message: &str, cx: &mut Context<Self>) {
-        self.notice.set(Some(if message.is_empty() { title.to_string() } else { format!("{title} {message}") }));
-        cx.notify();
+    /// A title and what it means, on a sheet its OK closes.
+    pub(crate) fn advise(&mut self, title: &str, message: &str, cx: &mut Context<Self>) {
+        self.ask(crate::app::asking::Ask::advice(title, message), |_, _, _| {}, cx);
     }
 }

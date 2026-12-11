@@ -70,22 +70,24 @@ pub fn companions(paths: &[String]) -> HashMap<String, String> {
     raws.filter_map(|p| Some((p.clone(), jpegs.get(&stem(Path::new(p)))?.clone()))).collect()
 }
 
-/// What a folder's read sends: a roll's photos and marks under the folder of rolls, or the words for a folder out of reach.
+/// What a folder's read sends: a roll's photos and marks under the folder of rolls with the rolls looked at of all, what
+/// the library kept of a folder out of reach, or why a folder there shows no photo.
 pub enum Landing {
-    Roll { root: String, photos: Vec<String>, band: Option<Band>, marks: Marks },
+    Roll { root: String, photos: Vec<String>, band: Option<Band>, marks: Marks, read: (usize, usize) },
+    Unreached(crate::gallery::reach::Unreached),
     Unshown(String),
 }
 
 /// `folder` read and sent a roll at a time while `send` takes it; a folder holding no photo sends why it shows none.
 pub fn read(folder: &Path, mut send: impl FnMut(Landing) -> bool) {
     let mut any = false;
-    crate::gallery::bands::each_roll(folder, |root, photos, band| {
+    crate::gallery::bands::each_roll(folder, |root, photos, band, read| {
         any = true;
         let marks = Marks::of(&photos);
-        send(Landing::Roll { root: root.to_string(), photos, band, marks })
+        send(Landing::Roll { root: root.to_string(), photos, band, marks, read })
     });
     if !any {
-        send(Landing::Unshown(crate::library::tree::unshown(folder, &oni_library::navigator::Computer::system())));
+        send(crate::gallery::reach::unshown(folder, &oni_library::navigator::Computer::system()));
     }
 }
 
@@ -122,27 +124,45 @@ impl Studio {
             eprintln!("oni-studio: no thread to read a folder: {e}");
             return;
         }
+        self.loading.reading = Some(crate::app::load_bar::Read { generation, began: std::time::Instant::now(), rolls: (0, 0) });
         cx.spawn(async move |this, cx| {
-            let (mut first, mut held) = (true, Vec::new());
+            let (mut first, mut held, mut whole) = (true, Vec::new(), true);
             while let Some(landing) = rx.next().await {
+                if let Landing::Roll { read, .. } = landing {
+                    let _ = this.update(cx, |this, cx| this.rolls_read(generation, Some(read), cx));
+                }
                 if kept.is_some() && matches!(landing, Landing::Roll { .. }) {
                     held.push(landing);
                     continue;
                 }
-                let laid = this.update(cx, |this, cx| this.land(&asked, generation, landing, first, cx));
-                if !laid.unwrap_or(false) {
-                    return;
+                whole = this.update(cx, |this, cx| this.land(&asked, generation, landing, first, cx)).unwrap_or(false);
+                if !whole {
+                    break;
                 }
                 first = false;
             }
-            let _ = this.update(cx, |this, cx| match kept {
-                _ if this.gallery.reading != generation => {}
-                Some(kept) => this.read_again(held, kept, cx),
-                None if !first => this.folder_read(cx),
-                None => {}
+            let _ = this.update(cx, |this, cx| {
+                this.rolls_read(generation, None, cx);
+                match kept {
+                    _ if this.gallery.reading != generation || !whole => {}
+                    Some(kept) => this.read_again(held, kept, cx),
+                    None if !first => this.folder_read(cx),
+                    None => {}
+                }
             });
         })
         .detach();
+    }
+
+    /// Read `generation`'s rolls looked at so far of all, which the load bar counts, none once it ended; a read a newer
+    /// one left counts nothing.
+    fn rolls_read(&mut self, generation: u64, read: Option<(usize, usize)>, cx: &mut Context<Self>) {
+        let Some(r) = self.loading.reading.as_mut().filter(|r| r.generation == generation) else { return };
+        match read {
+            Some(rolls) => r.rolls = rolls,
+            None => self.loading.reading = None,
+        }
+        cx.notify();
     }
 
     /// A landing of read `generation`: the first lays the folder in place of the one shown, each roll joins it; whether
@@ -152,14 +172,21 @@ impl Studio {
             return false;
         }
         match landing {
+            Landing::Unreached(kept) => {
+                self.unreached_landed(folder, kept, cx);
+                cx.notify();
+                return false;
+            }
             Landing::Unshown(said) => {
                 self.notice.set(Some(said));
                 cx.notify();
                 return false;
             }
-            Landing::Roll { root, photos, band, marks } => {
+            Landing::Roll { root, photos, band, marks, .. } => {
                 if first {
-                    self.lay_folder(folder, band.is_some().then_some(root), cx);
+                    // A launch opens the folder that last showed photos, never one out of reach.
+                    let _ = oni_engine::preferences::Preferences::load(&self.support).set(oni_engine::preferences::OPENED_FOLDER, folder.to_string_lossy().into());
+                    self.lay_folder(band.is_some().then_some(root), cx);
                 }
                 self.join_roll_read(photos, band, marks);
                 crate::scripting::records::rec("landed", self.paths.len() as u64);
@@ -169,9 +196,8 @@ impl Studio {
         true
     }
 
-    /// The gallery emptied for `folder`, the open photo's edits written first, `rolls` its folder of rolls when it is one.
-    fn lay_folder(&mut self, folder: &Path, rolls: Option<String>, cx: &mut Context<Self>) {
-        let _ = oni_engine::preferences::Preferences::load(&self.support).set(oni_engine::preferences::OPENED_FOLDER, folder.to_string_lossy().into());
+    /// The gallery emptied for a folder, the open photo's edits written first, `rolls` its folder of rolls when it is one.
+    pub(super) fn lay_folder(&mut self, rolls: Option<String>, cx: &mut Context<Self>) {
         self.back(cx);
         self.flush(cx);
         self.store.close();
@@ -180,7 +206,7 @@ impl Studio {
         self.gallery.drawer.forget();
         self.gallery.viewed.clear();
         self.gallery.sides.bands = rolls.map(|folder| Bands { folder, rolls: Vec::new() });
-        self.projects.showing = None;
+        (self.projects.showing, self.gallery.unreached) = (None, None);
         (self.index, self.selected, self.gallery.filter) = (0, BTreeSet::from([0]), Default::default());
         self.prepare.clear();
         self.roll = None;
@@ -305,13 +331,16 @@ mod tests {
         let root = folder("rolls", &["2024/Roll 1/A.tif", "2024/Roll 1/B.tif", "2024/Roll 2/C.tif"]);
         let landed = std::cell::RefCell::new(Vec::new());
         read(&root, |l| {
-            if let Landing::Roll { photos, band, .. } = l {
-                landed.borrow_mut().push((band.map(|b| b.title), photos.iter().map(|p| oni_library::paths::name(p)).collect::<Vec<_>>()));
+            if let Landing::Roll { photos, band, read, .. } = l {
+                landed.borrow_mut().push((band.map(|b| b.title), photos.iter().map(|p| oni_library::paths::name(p)).collect::<Vec<_>>(), read));
             }
             true
         });
         let landed = landed.into_inner();
         assert_eq!(landed.len(), 2, "one landing a roll: {landed:?}");
+        // Each landing counts the rolls read of all, which the load bar shows.
+        assert_eq!((landed[0].2, landed[1].2), ((1, 2), (2, 2)));
+        assert_ne!(landed[0].2, landed[1].2, "twin: a count standing still never shows the read moving");
         // In the gallery's order, the last roll first.
         assert_eq!(landed[0].1, vec!["C.tif"]);
         assert_eq!(landed[1].1, vec!["A.tif", "B.tif"]);

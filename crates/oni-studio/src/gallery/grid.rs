@@ -162,6 +162,10 @@ impl Studio {
             tile = tile.child(marks::focused());
         }
         tile = tile.child(marks::hovered().invisible().group_hover(group, |s| s.visible()));
+        // Only a project rearranges its photos by drag; a folder and the ONI Trash keep their own order.
+        if self.projects.showing.is_some() {
+            tile = self.beside_drops(tile, &format!("tile-{i}"), path, true, cx);
+        }
         Some(tile.into_any_element())
     }
 }

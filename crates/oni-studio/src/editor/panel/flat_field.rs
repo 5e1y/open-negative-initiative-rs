@@ -1,19 +1,25 @@
-//! The editor's Flat-Field block over its sliders: the switch, the masks to choose among, the open photo
-//! taken as a mask or a picture of the empty panel loaded, each laid on the photo as one step.
+//! The editor's Flat-Field block over its sliders: the switch and the key showing Amount and Colour, the mask chosen,
+//! the open photo taken as a mask or a picture of the empty panel loaded, each laid on the photo as one step.
 
-use crate::ds::self;
 use crate::ds::text_field::{Committed, Field, Reverted};
+use crate::ds::theme::{self, px};
+use crate::ds::{self, tip::Told};
 use crate::studio::Studio;
-use crate::ds::theme::{self, c};
-use gpui::{AnyElement, Context, IntoElement, PathPromptOptions, SharedString, Window, div, prelude::*};
-use crate::ds::theme::px;
-use oni_engine::masks::{self, MaskLine};
-use oni_engine::flat_fields;
+use gpui::{AnyElement, Context, Div, IntoElement, PathPromptOptions, SharedString, Window, div, prelude::*};
 use oni_core::Command;
+use oni_engine::flat_fields;
+use oni_engine::masks::{self, MaskLine};
 use oni_i18n::tr;
 use oni_params::Tab;
 use oni_settings::frame::{FlatField, FlatFieldMask};
 use std::path::{Path, PathBuf};
+
+/// Where a mask read lands: on the open photo at its path, or on the roll Prepare measures, with the photo taken as
+/// its mask when one was.
+pub enum Onto {
+    Photo(String),
+    Roll(Option<String>),
+}
 
 impl Studio {
     pub(crate) fn lay_photo_flat(&mut self, flat: FlatField, cx: &mut Context<Self>) {
@@ -22,11 +28,35 @@ impl Studio {
         self.command(Command::Write(Box::new(next)), cx);
     }
 
-    /// The picture in `file` decoded off this thread and kept as a mask, then chosen on the photo still open.
-    pub fn read_mask(&mut self, file: PathBuf, cx: &mut Context<Self>) {
-        let Some(engine) = self.renderer.engine.get().cloned().filter(|_| !self.prepare.digitised.taking) else { return };
-        let (path, support) = (self.path().to_string(), self.support.clone());
-        self.prepare.digitised.taking = true;
+    /// The flat-field the mask's picker shows: the roll's while Prepare's column holds it, else the open photo's.
+    pub fn mask_shown(&self) -> FlatField {
+        if self.editing { self.settings().flat_field.clone() } else { self.flat() }
+    }
+
+    /// The picker the masks' menu drops from.
+    pub fn mask_picker(&self) -> &'static str {
+        if self.editing { "photo-mask" } else { "flat-mask" }
+    }
+
+    /// A mask chosen in its menu, on what its picker shows.
+    pub fn mask_chosen(&mut self, line: MaskLine, cx: &mut Context<Self>) {
+        match self.editing {
+            true => self.lay_photo_flat(masks::chose(&self.settings().flat_field, line), cx),
+            false => self.lay_flat(masks::chose(&self.flat(), line), cx),
+        }
+    }
+
+    /// The picture in `file` decoded off this thread and kept as a mask, then chosen where `onto` says.
+    pub fn read_mask(&mut self, file: PathBuf, onto: Onto, cx: &mut Context<Self>) {
+        let d = &self.prepare.digitised;
+        let Some(engine) = self.renderer.engine.get().cloned().filter(|_| !d.taking && !d.loading) else { return };
+        let support = self.support.clone();
+        // A photo taken sets the mask; a file chosen in the system's panel loads one.
+        let taken = matches!(onto, Onto::Roll(Some(_))) || matches!(&onto, Onto::Photo(p) if Path::new(p) == file);
+        match taken {
+            true => self.prepare.digitised.taking = true,
+            false => self.prepare.digitised.loading = true,
+        }
         cx.notify();
         let (tx, rx) = futures::channel::oneshot::channel();
         let _ = std::thread::Builder::new().name("mask".into()).spawn(move || {
@@ -35,11 +65,20 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             let Ok(read) = rx.await else { return };
             let _ = this.update(cx, |this, cx| {
-                this.prepare.digitised.taking = false;
-                match read {
-                    Ok(entry) if this.path() == path => this.lay_photo_flat(masks::chose(&this.settings().flat_field, MaskLine::Custom(entry.id)), cx),
-                    Ok(_) => {}
-                    Err(failure) => this.notice.set(Some(format!("{} {}", tr("No Mask Loaded"), tr(failure.message())))),
+                (this.prepare.digitised.taking, this.prepare.digitised.loading) = (false, false);
+                match (read, onto) {
+                    (Ok(entry), Onto::Photo(path)) if this.path() == path => {
+                        this.lay_photo_flat(masks::chose(&this.settings().flat_field, MaskLine::Custom(entry.id)), cx)
+                    }
+                    (Ok(_), Onto::Photo(_)) => {}
+                    (Ok(entry), Onto::Roll(frame)) => {
+                        let flat = masks::chose(&this.flat(), MaskLine::Custom(entry.id));
+                        if frame.is_some() {
+                            this.prepare.digitised.mask_frame = frame;
+                        }
+                        this.lay_flat(FlatField { amount: FlatField::default().amount, ..flat }, cx);
+                    }
+                    (Err(failure), _) => this.notice.tell(tr(if taken { oni_i18n::marked("No Mask Set") } else { oni_i18n::marked("No Mask Loaded") }), tr(failure.message())),
                 }
                 cx.notify();
             });
@@ -47,13 +86,16 @@ impl Studio {
         .detach();
     }
 
-    /// Load…: a picture of the empty panel chosen in the system's panel.
-    fn load_mask(&mut self, cx: &mut Context<Self>) {
+    /// Load…: a picture of the empty panel chosen in the system's panel, for the roll or the open photo.
+    pub(crate) fn load_mask(&mut self, roll: bool, cx: &mut Context<Self>) {
         let chosen = cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: false, prompt: Some(tr("Load…").into()) });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(paths))) = chosen.await else { return };
             let Some(file) = paths.into_iter().next() else { return };
-            let _ = this.update(cx, |this, cx| this.read_mask(file, cx));
+            let _ = this.update(cx, |this, cx| {
+                let onto = if roll { Onto::Roll(None) } else { Onto::Photo(this.path().to_string()) };
+                this.read_mask(file, onto, cx)
+            });
         })
         .detach();
     }
@@ -91,57 +133,63 @@ impl Studio {
         }
     }
 
+    /// Mask: its picker naming the mask `flat` chooses, its name typed there while renamed; a note while none is kept.
+    pub(crate) fn mask_field(&self, id: &'static str, flat: &FlatField, cx: &Context<Self>) -> Div {
+        let entries = flat_fields::entries(&self.support);
+        let chosen = masks::chosen(flat);
+        let renamed = self.prepare.digitised.renaming.as_ref().filter(|(id, _)| MaskLine::Custom(id.clone()) == chosen).map(|(_, field)| field.clone());
+        let mask = match renamed {
+            Some(field) => field.into_any_element(),
+            None => {
+                let options = masks::mask_options(flat, &entries);
+                let title = options.into_iter().find(|(line, _)| *line == chosen).map_or_else(|| tr("None selected").to_string(), |(_, title)| title);
+                let picker = ds::menu::picker(id, ds::menu::Face::Field, title, true, self.popup_under(id), !self.prepare.busy());
+                picker.on_click(cx.listener(|this, _e, _w, cx| this.mask_menu(cx))).into_any_element()
+            }
+        };
+        let note = entries.is_empty().then(|| ds::note(tr("No mask yet: take a frame of the empty light panel, shot on this rig."), false));
+        div().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::field(tr("Mask"), mask, "")).children(note)
+    }
+
     /// The rows a block lays over its parameters that no parameter's module holds yet.
     pub fn block_rows(&self, tab: Tab, name: &str, cx: &Context<Self>) -> Vec<AnyElement> {
         if tab != Tab::Roll || name != "Flat-Field" || self.settings().mode.is_digital() {
             return Vec::new();
         }
+        let d = &self.prepare.digitised;
         let flat = self.settings().flat_field.clone();
         let on = flat.mask != FlatFieldMask::None;
         let toggled = flat.clone();
-        let switch = ds::segment("photo-flat-on", tr("Flat-field"), on)
-            .on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(masks::toggled(&toggled, !on), cx)));
-        let mut rows = vec![div().flex().child(switch.flex_1()).into_any_element()];
+        let switch = ds::switch("photo-flat-on", tr("Flat-field"), on).on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(masks::toggled(&toggled, !on), cx)));
+        let words = if d.photo_options { tr("Hide Amount and Colour") } else { tr("Show Amount and Colour") };
+        let options = ds::mini("photo-flat-options", Some("sliders-horizontal"), None, true).told(words).on_click(cx.listener(|this, _e, _w, cx| {
+            this.prepare.digitised.photo_options = !this.prepare.digitised.photo_options;
+            cx.notify();
+        }));
+        let mut rows = vec![div().flex().items_center().justify_between().child(switch).child(options).into_any_element()];
         if on {
-            let entries = flat_fields::entries(&self.support);
-            let chosen = masks::chosen(&flat);
-            // The mask renamed is the one chosen: its name is typed where the picker names it.
-            let renamed = self.prepare.digitised.renaming.as_ref().filter(|(id, _)| MaskLine::Custom(id.clone()) == chosen).map(|(_, field)| field.clone());
-            let mask = match renamed {
-                Some(field) => field.into_any_element(),
-                None => {
-                    let options = masks::mask_options(&flat, &entries);
-                    let title = options.into_iter().find(|(line, _)| *line == chosen).map_or_else(|| tr("None selected").to_string(), |(_, title)| title);
-                    let picker = ds::menu::picker("photo-mask", ds::menu::Face::Field, title, true, self.popup_under("photo-mask"), true);
-                    picker.on_click(cx.listener(|this, _e, _w, cx| this.mask_menu(cx))).into_any_element()
-                }
-            };
-            let label = div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).child(tr("Mask").to_string());
-            rows.push(div().flex().flex_col().gap(px(theme::SPACE_XS)).child(label).child(mask).into_any_element());
-            if entries.is_empty() {
-                let note = tr("No mask yet: take a frame of the empty light panel, shot on this rig.");
-                rows.push(div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(note.to_string()).into_any_element());
-            }
+            rows.push(self.mask_field("photo-mask", &flat, cx).into_any_element());
         }
-        let busy = self.prepare.digitised.taking;
-        let take = ds::segment("photo-flat-take", tr(if busy { "Setting…" } else { oni_i18n::marked("Use This Photo as Flat-Field") }), true)
-            .flex_1()
-            .on_click(cx.listener(|this, _e, _w, cx| this.read_mask(PathBuf::from(this.path()), cx)));
-        let load = ds::segment("photo-flat-load", tr(if busy { oni_i18n::marked("Loading…") } else { "Load…" }), true)
-            .on_click(cx.listener(|this, _e, _w, cx| this.load_mask(cx)))
-            .px(px(theme::SPACE_SM));
-        rows.push(div().flex().gap(px(theme::SPACE_XS)).child(take).child(load).into_any_element());
+        let label = if d.taking { tr("Setting…") } else { tr("Use This Photo as Flat-Field") };
+        let free = !d.taking && !d.loading;
+        let take = ds::flat("photo-flat-take", None, label, false, free).w_full();
+        rows.push(take.when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.photo_flat("take", cx)))).into_any_element());
+        if !d.photo_options {
+            return rows;
+        }
+        let label = if d.loading { tr("Loading…") } else { tr("Load…") };
+        let load = ds::flat("photo-flat-load", None, label, false, free).when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.load_mask(false, cx))));
         let own = match masks::chosen(&flat) {
             MaskLine::Custom(id) if on => Some(id),
             _ => None,
         };
-        let rename = own.map(|id| ds::segment("photo-flat-rename", tr("Rename"), true).flex_1().on_click(cx.listener(move |this, _e, window, cx| this.rename_mask(id.clone(), window, cx))));
-        let folder = ds::segment("photo-flat-folder", tr("Folder"), true).flex_1().on_click(cx.listener(|this, _e, _w, _cx| this.mask_folder()));
-        rows.push(div().flex().gap(px(theme::SPACE_XS)).children(rename).child(folder).into_any_element());
-        if on && !self.flat_picked().is_empty() {
-            let apply = ds::segment("photo-flat-apply", tr("Apply to Selection"), true);
-            rows.push(apply.on_click(cx.listener(|this, _e, _w, cx| this.apply_flat(cx))).into_any_element());
-        }
+        let rename = ds::flat("photo-flat-rename", None, tr("Rename"), false, own.is_some());
+        let rename = rename.on_click(cx.listener(move |this, _e, window, cx| own.clone().into_iter().for_each(|id| this.rename_mask(id, window, cx))));
+        let folder = ds::flat("photo-flat-folder", None, tr("Folder"), false, true).on_click(cx.listener(|this, _e, _w, _cx| this.mask_folder()));
+        rows.push(ds::button_group([load, rename, folder]).into_any_element());
+        let picked = !self.flat_picked().is_empty();
+        let apply = ds::flat("photo-flat-apply", None, tr("Apply to Selection"), false, picked).w_full();
+        rows.push(apply.when(picked, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.apply_flat(cx)))).into_any_element());
         rows
     }
 
@@ -153,18 +201,24 @@ impl Studio {
     /// The open photo's flat-field written on the rest of the selection as one step, off the interface thread.
     pub fn apply_flat(&mut self, cx: &mut Context<Self>) {
         let picked = self.flat_picked();
+        if picked.is_empty() {
+            return;
+        }
         self.store.defer_rewrites(true);
         self.store.apply_flat_field(&picked);
         self.store.defer_rewrites(false);
         self.parked_off(picked, cx);
     }
 
-    /// A script's word on the open photo's flat-field: `on`, `off`, `take`, or a picture's path to load.
+    /// A script's word on the open photo's flat-field: `on`, `off`, `options`, `take`, or a picture's path to load.
     pub fn photo_flat(&mut self, what: &str, cx: &mut Context<Self>) {
+        let path = self.path().to_string();
         match what {
             "on" | "off" => self.lay_photo_flat(masks::toggled(&self.settings().flat_field, what == "on"), cx),
-            "take" => self.read_mask(PathBuf::from(self.path()), cx),
-            file => self.read_mask(Path::new(file).to_path_buf(), cx),
+            "options" => self.prepare.digitised.photo_options = !self.prepare.digitised.photo_options,
+            "take" => self.read_mask(PathBuf::from(&path), Onto::Photo(path), cx),
+            file => self.read_mask(Path::new(file).to_path_buf(), Onto::Photo(path), cx),
         }
+        cx.notify();
     }
 }

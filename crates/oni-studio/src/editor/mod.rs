@@ -50,10 +50,13 @@ pub struct Editor {
     pub film_base: crate::editor::film_base::FilmBase,
     pub crop: crate::editor::tools::crop::Crop,
     pub finder: crate::editor::tools::dedust::auto::Finder,
+    pub dust: crate::editor::tools::dedust::Dust,
     /// The library column folded away by the canvas's toggle.
     pub library_hidden: bool,
-    /// The film strip one photo a row, else two.
-    pub strip_singles: bool,
+    /// The columns folded away, slid back over the card from its sides.
+    pub floating: crate::app::floating::Floating,
+    /// The blocks whose reset would move a frame shown beside the open one.
+    pub beside: std::cell::RefCell<panel::Beside>,
 }
 
 impl Editor {
@@ -82,8 +85,10 @@ impl Editor {
             film_base: Default::default(),
             crop: Default::default(),
             finder,
+            dust: Default::default(),
             library_hidden: false,
-            strip_singles: false,
+            floating: Default::default(),
+            beside: Default::default(),
         }
     }
 }

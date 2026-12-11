@@ -3,7 +3,6 @@
 
 pub const SLIDER_HEIGHT: f32 = 26.0;
 pub const TRACK_HEIGHT: f32 = 8.0;
-pub const KNOB: f32 = 14.0;
 /// A slider's knob, and a switch's.
 pub const KNOB_WIDTH: f32 = 20.0;
 /// A slider's rail and its fill up to the value.
@@ -57,3 +56,7 @@ pub const KNOB_GROW: f32 = 2.0;
 /// A job's progress: its track's thickness, and the share of it a segment sweeps while no count is known.
 pub const PROGRESS_HEIGHT: f32 = 3.0;
 pub const PROGRESS_SEGMENT: f32 = 0.25;
+/// An editor's recessed plot: its quarter lines, and each handle's place marked over it, dashed this long and apart.
+pub const PLOT_GRID: u32 = 0xffffff1f;
+pub const MARKER: u32 = 0xffffff77;
+pub const MARKER_DASH: f32 = 3.0;

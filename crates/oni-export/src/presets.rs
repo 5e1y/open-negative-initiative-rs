@@ -24,10 +24,10 @@ impl Preset {
     /// The key's name, also its identity.
     pub fn raw_value(self) -> &'static str {
         match self {
-            Preset::Instagram => "Instagram",
-            Preset::FullDisplay => "Display",
-            Preset::FullPrint => "Print",
-            Preset::Web => "Web",
+            Preset::Instagram => oni_i18n::marked("Instagram"),
+            Preset::FullDisplay => oni_i18n::marked("Display"),
+            Preset::FullPrint => oni_i18n::marked("Print"),
+            Preset::Web => oni_i18n::marked("Web"),
         }
     }
 

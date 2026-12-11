@@ -13,6 +13,9 @@ thread_local! {
     static FLYING: RefCell<Option<(Vec<String>, Instant)>> = const { RefCell::new(None) };
 }
 
+/// Steps waiting for the disk gesture under way to land.
+pub type AfterDisk = Vec<Box<dyn FnOnce(&mut Studio, &mut Context<Studio>)>>;
+
 /// The photos the gesture on the disk under way acts on and when it began; none while the disk is free.
 pub fn flying() -> Option<(Vec<String>, Instant)> {
     FLYING.with(|f| f.borrow().clone())
@@ -42,6 +45,14 @@ impl Studio {
     /// it, it would show and keep what they replace.
     pub fn writes_said(&mut self) -> bool {
         self.store.deferring() && self.busy_said()
+    }
+
+    /// `then` once no gesture runs on the disk, at once while none does: a step the store refuses under another's writes.
+    pub fn after_disk(&mut self, then: impl FnOnce(&mut Studio, &mut Context<Studio>) + 'static, cx: &mut Context<Self>) {
+        match self.disk_busy {
+            None => then(self, cx),
+            Some(_) => self.after_disk.push(Box::new(then)),
+        }
     }
 
     /// `run` off the interface thread as the gesture `busy` on `photos`, every other gesture on the disk waiting, then
@@ -78,6 +89,9 @@ impl Studio {
                 self.store.abandoned();
                 self.told_in(&gesture, lost.to_string(), None);
             }
+        }
+        for then in std::mem::take(&mut self.after_disk) {
+            self.after_disk(then, cx);
         }
         crate::app::quitting::close_goes_on(cx);
         cx.notify();

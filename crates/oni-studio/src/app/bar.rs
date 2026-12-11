@@ -297,13 +297,9 @@ impl Studio {
             .child(held(settings.on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)))))
     }
 
-    /// EXPORT, the accent unless the gallery's roll waits on its preparation or a canvas tool is open; STOP while an
-    /// export runs, the update's title while one waits; its word cut short of its slot's edges.
+    /// EXPORT, the accent unless the gallery's roll waits on its preparation or a canvas tool is open; the update's title
+    /// while one waits; its word cut short of its slot's edges. An export's Stop lies in the status line.
     fn export_key(&self, cx: &Context<Self>) -> AnyElement {
-        if let Some(stop) = self.export.running.clone() {
-            let key = cap("export-stop", Some("cross"), tr("Stop"), theme::KEYCAP, true).w(px(theme::EXPORT_WIDTH));
-            return held(key.on_click(move |_e, _w, _cx| stop.store(true, std::sync::atomic::Ordering::Relaxed))).into_any_element();
-        }
         if let Some(update) = self.update_key(cx) {
             return held(update.w(px(theme::EXPORT_WIDTH)).text_ellipsis()).into_any_element();
         }

@@ -10,7 +10,8 @@ use oni_engine::loupe;
 
 pub struct DetailsBand {
     pub ratio: f64,
-    pub shown: Option<Band>,
+    /// The loupe's picture and the photo it was read on.
+    pub shown: Option<(String, Band)>,
 }
 
 impl Default for DetailsBand {
@@ -34,7 +35,7 @@ impl Studio {
     /// whether the open photo's file names its colour profile.
     pub fn landing(&mut self, l: &mut crate::editor::canvas::Landed, cx: &mut Context<Self>) {
         if let Some(band) = l.loupe.take() {
-            self.editor.panel.details.shown = Some(band);
+            self.editor.panel.details.shown = Some((l.path.clone(), band));
         }
         if let Some(h) = l.levels.take() {
             self.levels_counted(h, cx);
@@ -45,9 +46,14 @@ impl Studio {
         cx.notify();
     }
 
+    /// The loupe's picture while it shows the open photo: another photo's never stands in until this one's lands.
+    pub fn loupe_shown(&self) -> Option<&Band> {
+        self.editor.panel.details.shown.as_ref().filter(|(of, _)| of == self.path()).map(|(_, band)| band)
+    }
+
     /// The band: the loupe's picture centred, its ratio's badge at its top right.
     pub fn details_band(&self, cx: &Context<Self>) -> AnyElement {
-        let shown = self.editor.panel.details.shown.clone();
+        let shown = self.loupe_shown().cloned();
         let picture = gpui::canvas(
             |_, _, _| (),
             move |bounds, (), window, _| {

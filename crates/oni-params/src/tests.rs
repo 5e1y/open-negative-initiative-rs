@@ -168,3 +168,14 @@ fn a_file_naming_no_profile_is_read_as_the_encoding_chosen_and_its_block_rests_o
     // Twin: sRGB chosen writes no encoding, as it lays nothing.
     assert_eq!((c.choose)(&linear, None).source_encoding, None);
 }
+
+#[test]
+fn the_icc_gains_are_offered_only_while_the_picture_is_proofed_on_a_paper() {
+    let s = PipelineSettings::rest(ConversionMode::default(), true);
+    let (screen, paper) = (Prefs::default(), Prefs { proofing_paper: true, ..Prefs::default() });
+    let gains: Vec<_> = all().iter().filter(|p| p.block == "ICC Profile Correction").collect();
+    assert_eq!(gains.len(), 3, "red, green and blue");
+    assert!(gains.iter().all(|p| (p.shown)(&s, paper)), "proofed on a paper, the three gains show");
+    // Twin: on a screen's space the gains act on nothing, so the block shows none of them.
+    assert!(gains.iter().all(|p| !(p.shown)(&s, screen)));
+}

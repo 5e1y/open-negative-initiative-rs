@@ -45,7 +45,11 @@ impl Studio {
 
     /// Settings and the export's sheet closed, as Escape closes them.
     pub fn close_sheets(&mut self, cx: &mut Context<Self>) {
-        (self.settings_sheet.open, self.export.sheet.open, self.popup) = (false, false, None);
+        // A menu over the export closes alone; under none, the export's own sheet closes before the export.
+        if self.popup.take().is_none() && self.export.sheet.open {
+            self.export_escape(cx);
+        }
+        self.settings_sheet.open = false;
         if self.kit.picking {
             self.kit_done(cx);
         }
@@ -54,6 +58,9 @@ impl Studio {
         }
         if self.report_open() {
             self.close_report(cx);
+        }
+        if self.stock_sheet_open() {
+            self.close_stocks(cx);
         }
         cx.notify();
     }
@@ -64,8 +71,8 @@ impl Studio {
             self.settings_sheet.prefs = None;
         }
         let laid = [self.settings_sheet(cx), self.papers_view(cx), self.presets_editor_view(window, cx)];
-        let laid = laid.into_iter().chain([self.report_view(cx), self.converting_view(cx), self.kit_sheet(cx), self.naming_view(cx), self.copy_view(cx)]);
-        let laid = laid.chain([self.migration_sheet(cx), self.unsaved_sheet(cx)]);
+        let laid = laid.into_iter().chain([self.report_view(cx), self.converting_view(cx), self.kit_sheet(cx), self.stock_sheet(cx), self.naming_view(cx), self.copy_view(cx)]);
+        let laid = laid.chain([self.migration_sheet(cx), self.unsaved_sheet(cx), self.ask_view(window, cx)]);
         laid.flatten().collect()
     }
 
@@ -132,7 +139,7 @@ impl Studio {
         let pages = pages.into_iter().enumerate().map(|(i, parts)| (i, laid_page(parts, i == chosen)));
         let (unseen, seen): (Vec<_>, Vec<_>) = pages.partition(|(i, _)| *i != chosen);
         let cell = div().grid().grid_cols(1).grid_rows(1).children(unseen.into_iter().chain(seen).map(|(_, page)| page));
-        let shown = div().id("settings-page").flex_1().min_w_0().overflow_y_scroll().p(px(theme::SPACE_LG)).pl(px(theme::SPACE_MD)).child(cell);
+        let shown = ds::scroller::scrolled_on("settings-page", div().p(px(theme::SPACE_LG)).pl(px(theme::SPACE_MD)).child(cell)).flex_1().min_w_0();
         let body = div().flex_1().min_h_0().flex().child(rail.border_r_1().border_color(c(theme::SEPARATOR))).child(shown);
         let card = div()
             .id("settings-card")

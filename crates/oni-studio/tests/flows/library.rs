@@ -103,6 +103,33 @@ fn a_prepare_among_rolls_keeps_its_choices_and_lands_on_its_own_roll() {
     assert_eq!((landed["editing"].clone(), landed["photo"].clone()), (true.into(), "F1.tif".into()), "the editor opens on the roll measured");
 }
 
+/// A measure landing after a project was opened over its roll drops the roll's draft whole, the frame taken as its
+/// flat-field included, as the measure carries that frame from its start.
+#[test]
+fn a_measure_landing_under_a_project_drops_its_roll_s_whole_draft() {
+    let root = Root::new("rolls-mask-draft");
+    let frames = roll(&root, "2024/Roll", 4, false);
+    frames.iter().enumerate().for_each(|(i, f)| oni_fixtures::tiff::linear_tiff(f, 96, 64, 1.0 - 0.2 * i as f32));
+    roll(&root, "2024/Other", 1, true);
+    common::run(&root, &["wait 2000", "state rolls"], &[]);
+    let mask = format!("select {}", index_of(&root, "rolls", "Roll/F0.tif"));
+    let lead = format!("select {}", index_of(&root, "rolls", "Roll/F1.tif"));
+    let other = format!("select {}", index_of(&root, "rolls", "Other/F0.tif"));
+    let steps = ["wait 2000", &mask, "flat camera", "flat take", "wait 1500", &lead, "prepare negative", "wait 800", "state window", "slow-drive 1500"];
+    let during = ["prepare negative", "wait 300", &other, "project new", "wait 300", "project open 0", "wait 300", "state project", "slow-drive 0"];
+    let steps: Vec<&str> = steps.into_iter().chain(during).chain(["wait 8000", "state landed"]).collect();
+    common::run(&root, &steps, &[]);
+
+    assert_eq!(root.state("window")["mask_frame"], "F0.tif", "the frame taken as the flat-field\n{}", root.said());
+    assert_eq!(root.state("project")["project"], true, "a project shown over the roll as it is measured\n{}", root.said());
+    let prepared = |f: &PathBuf| oni_settings::sidecar::read(f, false).is_ok_and(|l| l.settings.roll_reference.is_some());
+    assert!(frames[1..].iter().all(prepared), "the roll's frames are measured\n{}", root.said());
+    let draft = oni_settings::prepare::read(&root.scans().join("2024/Roll"));
+    assert!(draft.is_empty(), "the roll's draft dropped whole: {} left\n{}", draft.len(), root.said());
+    // Twin: the flat-field's frame was kept out of the measure, so its draft entry stood apart from the frames measured.
+    assert!(!prepared(&frames[0]));
+}
+
 /// A roll renamed among rolls keeps every roll in the gallery, the renamed one under its new name.
 #[test]
 fn a_roll_renamed_among_rolls_keeps_every_roll_shown() {

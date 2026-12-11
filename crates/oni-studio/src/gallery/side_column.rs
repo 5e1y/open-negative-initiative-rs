@@ -97,9 +97,9 @@ impl Studio {
             (oni_i18n::marked("Film Stocks"), "info.stocks", films.into_any_element()),
             (oni_i18n::marked("Description"), "info.description", info.description.clone().into_any_element()),
         ];
-        let column = div().id("project-info").w(px(theme::PANEL_WIDTH)).flex_none().h_full().overflow_y_scroll().flex().flex_col().bg(c(theme::PANEL));
-        let column = column.child(title).child(stack);
-        Some(column.children(sections.into_iter().map(|(name, key, body)| self.info_section(name, key, body, cx))).into_any_element())
+        let column = div().flex().flex_col().child(title).child(stack);
+        let column = column.children(sections.into_iter().map(|(name, key, body)| self.info_section(name, key, body, cx)));
+        Some(ds::scroller::scrolled_on("project-info", column).w(px(theme::PANEL_WIDTH)).flex_none().h_full().bg(c(theme::PANEL)).into_any_element())
     }
 
     /// The trash's column: its name, how many photos it holds, what it is, and Restore on the photos picked.
@@ -111,7 +111,7 @@ impl Studio {
         });
         let all = (!self.trash_held().is_empty()).then(|| {
             let key = ds::mini("trash-restore-all", None, Some(tr("Restore All…").into()), true).told(tr("Restore every photo in the ONI Trash"));
-            key.h(px(32.0)).px(px(theme::SPACE_MD)).on_click(cx.listener(|this, _e, window, cx| this.ask_restore_all(window, cx)))
+            key.h(px(32.0)).px(px(theme::SPACE_MD)).on_click(cx.listener(|this, _e, _w, cx| this.ask_restore_all(cx)))
         });
         let column = div().id("trash-info").w(px(theme::PANEL_WIDTH)).flex_none().h_full().p(px(theme::SPACE_MD)).flex().flex_col().gap(px(theme::SPACE_SM));
         let column = column.bg(c(theme::PANEL)).child(ds::title(tr("ONI Trash"))).child(trn("{n} photo", "{n} photos", self.gallery.trashed.len() as u64));

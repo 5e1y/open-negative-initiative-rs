@@ -184,7 +184,7 @@ impl Step<'_> {
                 Took::Set(knob, value) if reaches(knob.field()) => out = knob.set(&out, *value),
                 Took::Wrote(was, now) => FieldSet::between(was, now).iter().filter(|f| reaches(*f)).for_each(|f| f.patch(was, now, &mut out)),
                 Took::Each(each) => {
-                    let next = each.on(&out);
+                    let next = each.on(path, &out);
                     FieldSet::between(&out, &next).iter().filter(|f| reaches(*f)).for_each(|f| f.carry(&next, &mut out));
                 }
                 Took::Mode(mode) if reaches(Field::Mode) => out = out.carried(*mode),
@@ -237,6 +237,21 @@ impl EditorStore {
 
     pub fn together(&self) -> &[String] {
         &self.together.paths
+    }
+
+    /// What the frames together hold, counted: it moves as a write reaches one of them or they are read again.
+    pub fn together_generation(&self) -> u64 {
+        self.together.generation
+    }
+
+    /// Whether a frame together that takes writes stands `off` and `each`, read off its own settings, moves it where a step
+    /// reaches it: a block's reset key reads the frames beside the open one by the open frame's own rule.
+    pub fn together_moved_by(&self, each: &Each, off: impl Fn(&PipelineSettings) -> bool) -> bool {
+        let (none, key) = (BTreeSet::new(), self.roll_key());
+        let step = Step { took: &[], after: &self.settings, key: key.as_ref(), fields: &none };
+        let frames = self.together.paths.iter().zip(&self.together.held).zip(&self.together.takes);
+        let moves = |path: &str, held: &PipelineSettings| FieldSet::between(held, &each.on(path, held)).iter().any(step.reaches(path, held));
+        frames.filter(|(_, takes)| **takes).any(|((path, held), _)| off(held) && moves(path, held))
     }
 
     /// Each frame together as it shows now: as written, with the step still under the hand laid on it.

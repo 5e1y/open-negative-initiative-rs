@@ -25,6 +25,7 @@ pub use sheet::{Contact, Together};
 pub(crate) use target::target;
 pub use view::{CanvasView, Resized};
 pub(crate) use view::Shown;
+pub use behind::{Copied, Patched};
 use behind::{Behind, Whole, whole_of};
 use target::Ring;
 
@@ -107,17 +108,20 @@ pub struct Renderer {
     /// The engine, once the render thread has made it, which the tiles' engine is made beside.
     pub engine: Arc<std::sync::OnceLock<render::Shared>>,
     pub proof: oni_engine::proof::Wanted,
+    /// Each patch made behind the renders, by its correction.
+    pub patched: Patched,
 }
 
 impl Renderer {
     /// Starts the render thread; each render landed is sent on `landed`, each failure on `failed`.
     pub fn start(folders: Folders, landed: futures::channel::mpsc::UnboundedSender<Result<Landed, (String, String)>>) -> Renderer {
         let (slot, engine, proof) = (Arc::new(Slot::default()), Arc::new(std::sync::OnceLock::new()), folders.proof.clone());
-        let (thread_slot, made) = (slot.clone(), engine.clone());
+        let (thread_slot, made, patched) = (slot.clone(), engine.clone(), Patched::default());
+        let kept = patched.clone();
         std::thread::Builder::new()
             .name("canvas".into())
             .spawn(move || {
-                let mut gpu = match Gpu::open(folders) {
+                let mut gpu = match Gpu::open(folders, kept) {
                     Ok(gpu) => {
                         let _ = made.set(gpu.engine.clone());
                         gpu
@@ -130,7 +134,7 @@ impl Renderer {
                 gpu.serve(&thread_slot, &landed);
             })
             .expect("canvas thread");
-        Renderer { slot, seq: Arc::default(), engine, proof }
+        Renderer { slot, seq: Arc::default(), engine, proof, patched }
     }
 
     /// Offers a job, replacing any still waiting.
@@ -178,7 +182,7 @@ struct Gpu {
 }
 
 impl Gpu {
-    fn open(folders: Folders) -> Result<Gpu, String> {
+    fn open(folders: Folders, patched: Patched) -> Result<Gpu, String> {
         let device = Device::open()?;
         let engine = Engine::shared(&device);
         {
@@ -192,7 +196,7 @@ impl Gpu {
         let warm = engine.clone();
         std::thread::Builder::new().name("prewarm".into()).spawn(move || crate::app::starter::compile(|k| warm.prewarm_counted(k))).map_err(|e| e.to_string())?;
         let display = display::Gpu::writing(&device.device, wgpu::TextureFormat::Bgra8Unorm);
-        let (whole, behind) = (Arc::default(), Behind::default());
+        let (whole, behind) = (Arc::default(), Behind::keeping(patched));
         let (ring, befores, loupes) = (Ring::default(), Ring::default(), Ring::default());
         Ok(Gpu { device, engine, display, open: Vec::new(), whole, patches: folders.patches, behind, ring, befores, loupes, counted: None, rest: Default::default(), sheet: Default::default() })
     }

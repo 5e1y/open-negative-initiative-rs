@@ -82,7 +82,7 @@ impl EditorStore {
             Command::Set { knob, value } => knob.set(s, value),
             Command::Step { knob, by } => knob.set(s, knob.get(s) + by),
             Command::Write(next) => *next,
-            Command::Each(each) => each.on(s),
+            Command::Each(each) => each.on(self.path().unwrap_or_default(), s),
             Command::Mode(mode) => s.carried(mode),
             Command::Reset => parameters::reset_blank(s),
             // Taken before: a walk handed on, an undo or a redo laid, never commanded.

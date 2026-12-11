@@ -15,6 +15,7 @@ pub mod striking;
 pub mod grid;
 pub mod heading;
 pub mod keys;
+pub mod reach;
 pub mod reading;
 pub mod tile_marks;
 pub mod tiles;
@@ -61,6 +62,8 @@ pub struct Gallery {
     pub seals: std::collections::HashMap<String, reading::Seal>,
     pub away: std::collections::HashMap<String, oni_library::presence::Presence>,
     pub companions: std::collections::HashMap<String, String>,
+    /// The folder opened out of reach and its state as read, its kept thumbnails under the banner that says so.
+    pub unreached: Option<(String, oni_library::presence::Presence)>,
     /// The library's field for a folder's name while a band's heading holds it.
     pub band_field: Option<gpui::EntityId>,
     /// The tile the grid's keys stand on, ringed, since the last arrow; a press puts it down.
@@ -94,6 +97,7 @@ impl Gallery {
             seals: Default::default(),
             away: Default::default(),
             companions: Default::default(),
+            unreached: None,
             band_field: None,
             cursor: None,
             struck: Default::default(),
@@ -126,9 +130,17 @@ impl Studio {
         self.lay_grid(self.gallery.area.map_or(estimate, |a| f32::from(a.size.width)));
         let tiles = match self.prepare.placing {
             Some(_) => self.window_card(cx),
-            None => div().flex_1().h_full().flex().flex_col().child(crate::app::card::card().child(self.grid(window, cx))).child(self.status_line(cx)).into_any_element(),
+            None => {
+                let grid = div().relative().flex_1().min_h_0().child(self.grid(window, cx));
+                let card = crate::app::card::card().flex().flex_col().children(self.reach_banner(cx)).child(grid);
+                div().flex_1().h_full().flex().flex_col().child(card).child(self.status_line(cx)).into_any_element()
+            }
         };
-        div().flex_1().min_h_0().flex().children(self.nav_column(cx)).child(tiles).when(column, |d| d.child(self.prepare_column(cx))).children(info)
+        // Back from the export, the columns travel in from the window's sides as the bar comes down.
+        let away = self.travel();
+        let nav = self.nav_column(cx).map(|n| div().relative().left(theme::px((-away * theme::LIBRARY_WIDTH).round())).child(n));
+        let info = info.map(|i| div().relative().left(theme::px((away * theme::PANEL_WIDTH).round())).child(i));
+        div().flex_1().min_h_0().flex().children(nav).child(tiles).when(column, |d| d.child(self.prepare_column(cx))).children(info)
     }
 
     /// A press on a tile: it alone is selected, a double click opening it; ⌘ adds or takes it away, ⇧ selects every
@@ -200,8 +212,12 @@ impl Studio {
         }
     }
 
-    /// A tile landed, shown.
+    /// A tile landed, shown; one that cannot be made counted done, never asked again.
     pub fn tile_landed(&mut self, (path, tile): Tile, cx: &mut Context<Self>) {
+        let Some(tile) = tile else {
+            self.gallery.tiles.failed(path);
+            return cx.notify();
+        };
         // GPUI's atlas keeps a picture until it is let go.
         let in_view = self.gallery.viewed.contains(&path);
         for gone in self.gallery.tiles.insert(path, tile, in_view) {

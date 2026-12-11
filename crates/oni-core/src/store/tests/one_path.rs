@@ -48,7 +48,7 @@ fn a_roll_block_reset_with_part_of_the_roll_together_reaches_the_whole_roll_and_
     let laid = vec![("a.tif", ceiling(r, 2.5)), ("b.tif", ceiling(r, 2.5)), ("c.tif", ceiling(r, 2.5)), ("d.tif", ceiling(other, 2.2))];
     let (mut store, dir, p) = frames("roll-reset", laid);
     store.set_together(vec![p[1].clone(), p[3].clone()]);
-    let rest = Each::new(|s| PipelineSettings { density_ceiling: 2.3, ..s.clone() });
+    let rest = Each::new(|_, s| PipelineSettings { density_ceiling: 2.3, ..s.clone() });
     store.apply_at(Command::Each(rest.clone()), 0.0);
     let at = |p: &str| read(p).density_ceiling;
     assert_eq!((at(&p[1]), at(&p[2])), (2.3, 2.3), "the frame together and the roll's frame left unselected, as a slider move");
@@ -56,7 +56,7 @@ fn a_roll_block_reset_with_part_of_the_roll_together_reaches_the_whole_roll_and_
     store.undo();
     assert_eq!([at(&p[1]), at(&p[2]), at(&p[3])], [2.5, 2.5, 2.2], "one undo takes every frame back");
     // Twin: the gesture laid on the selection alone splits the roll, the frame left out on the old value.
-    store.reset_each(&[p[0].clone(), p[1].clone(), p[3].clone()], move |s| rest.on(s));
+    store.reset_each(&[p[0].clone(), p[1].clone(), p[3].clone()], move |s| rest.on("", s));
     assert_eq!((at(&p[2]), at(&p[3])), (2.5, 2.3));
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -72,7 +72,7 @@ fn a_stock_reset_lays_the_open_roll_s_stock_on_its_roll_alone() {
     let (mut store, dir, p) = frames("dyes", laid);
     store.set_together(vec![p[1].clone()]);
     let rest = |s: &PipelineSettings| PipelineSettings { dye_set: DyeSet::of("kodak-portra-400"), ..s.clone() };
-    store.apply_at(Command::Each(Each::new(rest)), 0.0);
+    store.apply_at(Command::Each(Each::new(move |_, s| rest(s))), 0.0);
     assert_eq!(read(&p[2]).dye_set, DyeSet::of("kodak-portra-400"), "the Portra roll's frame left out takes its stock");
     assert_eq!(read(&p[1]).dye_set, DyeSet::of("fujifilm-xtra-400"), "the Fuji frame keeps its own stock");
     // Twin: one stock laid on every frame shown gives the Fuji frame Kodak's.
@@ -91,7 +91,7 @@ fn an_action_the_open_frame_stands_still_for_still_reaches_the_frames_together()
     store.set_together(vec![p[1].clone()]);
     let set = store.apply_at(Command::Set { knob: Knob::Vignette, value: 0.0 }, 0.0);
     let warmth = store.apply_at(Command::Set { knob: Knob::Temperature, value: 0.0 }, 5.0);
-    let curves = store.apply_at(Command::Each(Each::new(|s| PipelineSettings { manual_curves: Default::default(), ..s.clone() })), 15.0);
+    let curves = store.apply_at(Command::Each(Each::new(|_, s| PipelineSettings { manual_curves: Default::default(), ..s.clone() })), 15.0);
     // Twin: the open frame stood each time, so a step read off its own change alone would land nowhere.
     assert!([set, warmth, curves].iter().all(|a| a.changed.is_empty()));
     let b = read(&p[1]);
@@ -102,6 +102,21 @@ fn an_action_the_open_frame_stands_still_for_still_reaches_the_frames_together()
         store.undo();
     }
     assert_eq!(read(&p[1]), own, "the undos lay its own settings back, exactly");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_edit_read_off_each_frame_reads_that_frame_s_own_path() {
+    let (mut store, dir, p) = frames("each-path", vec![("a.tif", PipelineSettings::default()), ("b.tif", PipelineSettings::default())]);
+    store.set_together(vec![p[1].clone()]);
+    // What is kept for each photo, as a block's reset reads its own readings by path.
+    let kept = |path: &str| if path.ends_with("b.tif") { -0.6 } else { -0.2 };
+    let each = Each::new(move |path, s| PipelineSettings { vignette: oni_settings::blocks::Vignette { stops: kept(path) }, ..s.clone() });
+    store.apply_at(Command::Each(each), 0.0);
+    assert_eq!(store.settings().vignette.stops, -0.2, "the open frame takes what is kept for its own path");
+    assert_eq!(read(&p[1]).vignette.stops, -0.6, "the frame together takes its own");
+    // Twin: an edit handed one path for every frame lays the open frame's value on the other.
+    assert_ne!(store.settings().vignette.stops, read(&p[1]).vignette.stops);
     let _ = std::fs::remove_dir_all(&dir);
 }
 

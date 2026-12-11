@@ -129,7 +129,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 crate::app::menus::stroke("", focus, cx);
             }
             Step::Mouse(from, to) => crate::app::menus::drag(from, to, cx),
-            Step::Click(name, at) => crate::app::menus::drag_on(&name, at, at, cx),
+            Step::Click(name, at, n) => crate::app::menus::click_on(&name, at, n, cx),
             Step::DragOn(name, from, to) => crate::app::menus::drag_on(&name, from, to, cx),
             Step::Hover(name, at) => crate::app::menus::hover_on(&name, at, cx),
             Step::Viewport => drop(studio.update(cx, |s, _| eprintln!("viewport {:?}", s.editor.viewport))),
@@ -302,6 +302,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             }
             Step::Close(false) => drop(studio.update(cx, |s, cx| s.close_asks(cx))),
             Step::Close(true) => drop(studio.update(cx, |s, cx| s.close_cancelled(cx))),
+            Step::CloseAsked => cx.update(crate::app::quitting::asked),
             Step::Quit => {
                 crate::scripting::records::flush();
                 cx.update(|cx| cx.quit());

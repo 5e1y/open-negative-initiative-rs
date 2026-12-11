@@ -83,21 +83,6 @@ pub fn row_words(presence: Presence, path: &str, computer: &Computer) -> Option<
     })
 }
 
-/// Why a folder clicked shows nothing.
-pub fn unshown(folder: &Path, computer: &Computer) -> String {
-    let path = folder.to_string_lossy();
-    let name = oni_i18n::named(&paths::name(&path));
-    match presence::of(&path, computer) {
-        Presence::Offline(Away::Disconnected) => match computer.volume_root(&path).map(|r| paths::name(&r)) {
-            Some(volume) => tr!("“{name}” cannot be shown: its disk “{volume}” is not connected.", name = name, volume = volume),
-            None => tr!("{path} is on a disk that is not connected.", path = oni_i18n::named(&path)),
-        },
-        Presence::Offline(Away::Denied) => tr!("“{name}” cannot be shown: ONI has no access to it.", name = name),
-        Presence::Missing => tr!("Not found: {path}", path = oni_i18n::named(&path)),
-        Presence::Present => tr("No Photo Recognised").to_string(),
-    }
-}
-
 impl Studio {
     /// The folds written to the preferences once they moved, so the next launch walks the tree as this one left it.
     pub fn remember_folds(&mut self) {
@@ -113,12 +98,14 @@ impl Studio {
         nav.remembered = Some(now);
     }
 
-    /// The disks mounted as read: the rows on them answer again, and the folders the disk refused are listed anew.
+    /// The disks mounted as read: the rows on them answer again, the folders the disk refused are listed anew, and a
+    /// folder shown away on a disk come back is read.
     pub fn volumes_read(&mut self, volumes: Vec<String>, cx: &mut Context<Self>) {
         self.gallery.sides.mounted = Some(volumes);
         if let Some(nav) = self.gallery.sides.nav.as_mut() {
             nav.model.retry();
         }
+        self.unreached_mounted(cx);
         cx.notify();
     }
 

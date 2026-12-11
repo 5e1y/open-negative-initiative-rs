@@ -39,4 +39,9 @@ impl SlideRoll {
         (0..3).filter_map(at).max().map(|i| (i as f32 + 0.5) / BINS as f32)
     }
 
+    /// The readings summed so far and the slides they hold, none until a slide was read.
+    pub fn summed(&self) -> Option<(&[[f32; 3]], usize)> {
+        (self.slides > 0).then_some((&self.sum[..], self.slides))
+    }
+
 }

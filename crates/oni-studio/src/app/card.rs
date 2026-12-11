@@ -1,11 +1,11 @@
 //! The centre's card, the gallery's grid or the editor's photo on the canvas's grey, and the status line under it: the
-//! medals that rate what it shows, then what it says of it. The editor's card carries its band of keys and its Presets tab.
+//! medals that rate what it shows, then what it says of it, or the load under way. The editor's card carries its band of keys.
 
 use crate::ds::icons::icon;
 use crate::ds::{self, Told, mini};
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
-use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
+use gpui::{Context, Div, ParentElement, SharedString, Styled, div, prelude::*};
 use crate::ds::theme::px;
 use oni_i18n::{tr, trn};
 use oni_settings::Medal;
@@ -42,24 +42,15 @@ impl Studio {
         folder.map(|f| oni_library::paths::name(&f)).unwrap_or_default()
     }
 
-    /// The status line: Rating's medals, then what the card shows, or the thumbnails under way.
+    /// The status line: Rating's medals, then what loads with its count and progress, or what the card shows and the
+    /// hint at its far end.
     pub fn status_line(&self, cx: &Context<Self>) -> Div {
         let line = div().h(px(theme::STATUS_HEIGHT + 2.0 * theme::SPACE_SM)).flex_none().flex().items_center().pl(px(theme::SPACE_LG)).pr(px(theme::SPACE_LG));
         let line = line.gap(px(theme::SPACE_LG)).overflow_hidden().when(!self.targets().is_empty(), |d| d.child(self.medal_keys(cx)));
-        let shown = self.shown();
-        let drawn = shown.iter().filter(|&&i| self.gallery.tiles.made(&self.paths[i])).count();
-        if !self.editing && drawn < shown.len() {
-            let readout = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XXS)).rounded(theme::radius_track()).bg(c(theme::CANVAS));
-            let readout = readout.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT)).child(format!("{drawn}/{}", shown.len()));
-            let busy = div().flex_1().flex().items_center().gap(px(theme::SPACE_SM)).child(small(tr("Creating thumbnails"), theme::TEXT_SECONDARY)).child(readout);
-            return line.child(busy.child(div().flex_1().child(ds::progress(drawn as f32 / shown.len().max(1) as f32))));
+        if let Some(busy) = self.busy_line(cx) {
+            return line.child(busy);
         }
-        if let Some((done, total)) = self.migrating.line {
-            let words = oni_i18n::tr!("Bringing settings up to date: {done} of {total} folders", done = done, total = total);
-            let busy = div().flex_1().flex().items_center().gap(px(theme::SPACE_SM)).child(small(words, theme::TEXT_SECONDARY));
-            return line.child(busy.child(div().flex_1().child(ds::progress(if total > 0 { done as f32 / total as f32 } else { -1.0 }))));
-        }
-        let hint = self.status_hint().map(|h| div().ml_auto().flex_none().child(small(h, theme::TEXT_SECONDARY)));
+        let hint = self.status_hint().map(|h| div().ml_auto().flex_none().child(small(h, theme::TEXT_TERTIARY)));
         line.child(small(self.status_words(cx), theme::TEXT_SECONDARY)).children(hint)
     }
 
@@ -91,7 +82,7 @@ impl Studio {
         }
         match self.selected.len() {
             0 => trn("{n} photo", "{n} photos", self.shown().len() as u64),
-            n => trn("{n} selected", oni_i18n::marked("{n} selected"), n as u64),
+            n => trn("{n} selected", "{n} selected", n as u64),
         }
     }
 
@@ -116,7 +107,10 @@ impl Studio {
 
     /// The band over the photo: the library's toggle at its left, the zoom and the panel's toggle at its right.
     pub fn canvas_band(&self, cx: &Context<Self>) -> Div {
-        let band = div().absolute().top_0().left_0().right_0().h(px(theme::CARD_PAD)).px(px(theme::SPACE_SM)).flex().items_center();
+        // A folded column leaves its key where it stood, so the hand finds it again where it pressed it.
+        let room = |folded: bool, width: f32| px(if folded { width } else { 0.0 });
+        let band = div().absolute().top_0().left(room(self.editor.library_hidden, theme::LIBRARY_WIDTH)).right(room(self.editor.panel.hidden, theme::PANEL_WIDTH));
+        let band = band.h(px(theme::CARD_PAD)).px(px(theme::SPACE_SM)).flex().items_center();
         let keys = oni_engine::platform::keys(oni_engine::platform::Platform::THIS);
         let told = |words: &str, chord: String| words.replacen("{}", &chord, 1);
         let library_tip = if self.editor.library_hidden { tr("Show the Library ({})") } else { tr("Hide the Library ({})") };
@@ -149,22 +143,5 @@ impl Studio {
         });
         let band = band.children(chip).children(self.space_chooser(cx)).child(library).child(div().flex_1()).child(right);
         band.child(div().w(px(theme::SPACE_MD))).child(panel)
-    }
-
-    /// Presets: the tab on the card's foot, the deck of presets over the foot while it stands open.
-    pub fn presets_tab(&self, cx: &Context<Self>) -> Vec<AnyElement> {
-        let open = self.shelf.deck;
-        let tab = div().id("presets-tab").absolute().bottom_0().left(px(theme::SPACE_LG)).w(px(96.0)).h(px(theme::MINI_KEY)).flex().items_center().justify_center();
-        let tab = tab.rounded_t(theme::radius_card()).border_t_1().border_l_1().border_r_1().border_color(c(if open { theme::TEXT } else { theme::TEXT_SECONDARY }));
-        let tab = tab.cursor_pointer().text_size(px(theme::CAPTION_SIZE)).text_color(c(if open { theme::TEXT } else { theme::TEXT_SECONDARY })).child(tr("Presets"));
-        let tab = tab.child(crate::ds::geom::probe("presets-tab")).on_click(cx.listener(|this, _e, _w, cx| {
-            this.shelf.deck = !this.shelf.deck;
-            cx.notify();
-        }));
-        let deck = open.then(|| self.shelf_strip(cx)).flatten().map(|strip| {
-            let deck = div().absolute().left_0().right_0().bottom(px(theme::MINI_KEY)).bg(c(theme::PANEL)).font_weight(FontWeight::NORMAL);
-            deck.child(strip).into_any_element()
-        });
-        deck.into_iter().chain([tab.into_any_element()]).collect()
     }
 }

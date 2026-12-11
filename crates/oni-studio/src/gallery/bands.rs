@@ -30,7 +30,7 @@ pub type Listed = (Vec<String>, Option<Bands>);
 /// `folder`'s own photos, else every photo of the rolls under it, each roll's together. Reads the disk.
 pub fn listed(folder: &Path) -> Listed {
     let (mut photos, mut rolls, mut root) = (Vec::new(), Vec::new(), String::new());
-    each_roll(folder, |under, held, band| {
+    each_roll(folder, |under, held, band, _| {
         root = under.to_string();
         photos.extend(held);
         rolls.extend(band);
@@ -41,21 +41,24 @@ pub fn listed(folder: &Path) -> Listed {
 }
 
 /// `folder`'s own photos, else each roll's under it in the gallery's order with its band and the folder of rolls,
-/// handed to `each` as each is listed until it says stop. Reads the disk.
-pub fn each_roll(folder: &Path, mut each: impl FnMut(&str, Vec<String>, Option<Band>) -> bool) {
+/// handed to `each` as each is listed until it says stop, with the rolls looked at so far of all. Reads the disk.
+pub fn each_roll(folder: &Path, mut each: impl FnMut(&str, Vec<String>, Option<Band>, (usize, usize)) -> bool) {
     let own = crate::library::folder::photos(folder);
     if !own.is_empty() || !folder.is_dir() {
         if !own.is_empty() {
-            each("", own, None);
+            each("", own, None, (1, 1));
         }
         return;
     }
     let root = paths::normal(&folder.to_string_lossy()).into_owned();
     let survey = oni_library::roots::surveyed(std::slice::from_ref(&root), &|| true, &Computer::system());
     let entries: Vec<Entry> = survey.images.iter().map(|p| Entry::new(p, survey.dated.get(p).copied().unwrap_or_else(Date::now), "")).collect();
-    for g in folders::groups(&root, &entries, &survey.rolls, &survey.made) {
+    let groups = folders::groups(&root, &entries, &survey.rolls, &survey.made);
+    let of = groups.len();
+    for (at, g) in groups.into_iter().enumerate() {
         let held = crate::library::folder::photos(Path::new(&g.folder));
-        if !held.is_empty() && !each(&root, held, Some(Band { title: g.heading_title(), trail: g.trail().unwrap_or_default(), folder: g.folder })) {
+        let band = Band { title: g.heading_title(), trail: g.trail().unwrap_or_default(), folder: g.folder };
+        if !held.is_empty() && !each(&root, held, Some(band), (at + 1, of)) {
             return;
         }
     }

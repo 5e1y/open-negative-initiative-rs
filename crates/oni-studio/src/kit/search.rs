@@ -7,7 +7,7 @@ use crate::kit::{Mark, off};
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
 use gpui::prelude::FluentBuilder;
-use gpui::{AnyElement, AppContext, Context, Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, PromptLevel, SharedString};
+use gpui::{AnyElement, AppContext, Context, Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString};
 use gpui::{StatefulInteractiveElement, Styled, Window, div, px};
 use oni_engine::kit::words;
 use oni_engine::system;
@@ -136,7 +136,7 @@ impl Studio {
 
     /// A removal erases what the person noted of the piece on The Lens DB: asked first, then sent at once. A pick,
     /// listed after the service's pieces, goes at once: nothing of it was sent.
-    pub fn kit_remove(&mut self, kind: Kind, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn kit_remove(&mut self, kind: Kind, at: usize, _window: &mut Window, cx: &mut Context<Self>) {
         let held = self.kit.kept.of(kind).count();
         if at >= held {
             let Some(i) = self.kit.picks.iter().enumerate().filter(|(_, p)| p.kind == kind).nth(at - held).map(|(i, _)| i) else { return };
@@ -145,13 +145,8 @@ impl Studio {
         }
         let Some(key) = self.kit.kept.of(kind).nth(at).map(Piece::key) else { return };
         let message = tr("The piece leaves your Kit on The Lens DB, with the condition, price, serial number and notes kept there for it.");
-        let answer = window.prompt(PromptLevel::Warning, tr("Remove From Your Kit?"), Some(message), &[tr("Remove"), tr("Cancel")], cx);
-        cx.spawn(async move |this, cx| {
-            if answer.await == Ok(0) {
-                let _ = this.update(cx, |s, cx| s.kit_change(Vec::new(), vec![key], false, cx));
-            }
-        })
-        .detach();
+        let asked = crate::app::asking::Ask::confirm(tr("Remove From Your Kit?"), message, tr("Remove"), ds::ask::Role::Destructive);
+        self.ask(asked, move |s, at, cx| if at == Some(0) { s.kit_change(Vec::new(), vec![key], false, cx) }, cx);
     }
 
     /// One change sent; `closing` the sheet's Done, which closes it once the service answers.
@@ -223,7 +218,8 @@ impl Studio {
                 card = card.child(ds::caption(none)).child(div().child(suggest));
             }
             let rows = kit.found.iter().enumerate().map(|(i, p)| found_row(i, p, kit.mark(p), cx));
-            card = card.child(div().id("kit-found").flex().flex_col().gap(px(theme::SPACE_XS)).max_h(px(360.0)).overflow_y_scroll().children(rows));
+            let found = div().flex().flex_col().gap(px(theme::SPACE_XS)).children(rows);
+            card = card.child(ds::scroller::scrolled_on("kit-found", found).max_h(px(360.0)));
         }
         let note = (!kit.note.is_empty()).then(|| ds::note(kit.note.clone(), true));
         let cancel = ds::key("kit-cancel", tr("Cancel")).on_click(cx.listener(|s, _e, _w, cx| s.kit_close_search(cx)));

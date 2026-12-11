@@ -18,6 +18,14 @@ pub struct Grip {
     origin: f32,
     fine: bool,
     scrolls: u32,
+    scrolling: bool,
+}
+
+impl Grip {
+    /// Whether a scroll runs along a slider: its knobs stand where it lays them, never springing there.
+    pub fn scrolling(&self) -> bool {
+        self.scrolling
+    }
 }
 
 /// A drag from `from` to `to` held at `at` for `width` of the track once it reaches it, then going on less that
@@ -74,7 +82,6 @@ impl Studio {
     fn slide_pane(&mut self, id: &str, at: f32, cx: &mut Context<Self>) {
         match id {
             crate::editor::tools::dedust::auto::SENSITIVITY => self.sense(at, cx),
-            super::levels::TRACK => self.levels_slide(at, cx),
             crate::export::sheet::QUALITY_TRACK => self.quality_slide(at, cx),
             id => {
                 if let Some(disc) = crate::editor::disc::Disc::of(id) {
@@ -95,7 +102,8 @@ impl Studio {
         }
         self.store.hold();
         self.editor.panel.drag = Some(id);
-        self.editor.panel.grip = Grip { scrolls: self.editor.panel.grip.scrolls, ..self.grip_at(id, e) };
+        let Grip { scrolls, scrolling, .. } = self.editor.panel.grip;
+        self.editor.panel.grip = Grip { scrolls, scrolling, ..self.grip_at(id, e) };
         self.drag_to(e.position.x, cx);
     }
 
@@ -115,18 +123,30 @@ impl Studio {
         let from = k.position(s, k.knob.get(s));
         let at = super::track::asked(from, super::track::scroll_travel(dx, precise), f32::from(b.size.width), e.modifiers.alt);
         let value = k.at(s, super::track::clamped(at));
-        self.store.hold();
+        self.scroll_held(cx);
+        crate::ds::rail::stir(id, true);
         self.set(id, value, cx);
-        self.editor.panel.grip.scrolls = self.editor.panel.grip.scrolls.wrapping_add(1);
-        let mine = self.editor.panel.grip.scrolls;
+    }
+
+    /// A scroll's event along a track: the hand held from its first, and one step recorded once `SCROLL_IDLE` passes
+    /// with no other, unless a press has taken the hand since.
+    pub(super) fn scroll_held(&mut self, cx: &mut Context<Self>) {
+        self.store.hold();
+        let grip = &mut self.editor.panel.grip;
+        (grip.scrolls, grip.scrolling) = (grip.scrolls.wrapping_add(1), true);
+        let mine = grip.scrolls;
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(super::track::SCROLL_IDLE).await;
             let _ = this.update(cx, |this, cx| {
-                if this.editor.panel.grip.scrolls == mine && this.editor.panel.drag.is_none() {
+                if this.editor.panel.grip.scrolls != mine {
+                    return;
+                }
+                this.editor.panel.grip.scrolling = false;
+                if this.editor.panel.drag.is_none() {
                     this.store.release();
                     this.write_at_rest(cx);
-                    cx.notify();
                 }
+                cx.notify();
             });
         })
         .detach();
@@ -138,7 +158,7 @@ impl Studio {
         let start = k.position(self.settings(), k.knob.get(self.settings()));
         let (x, knob) = (f32::from(e.position.x), f32::from(b.origin.x + b.size.width * start));
         let (fine, over) = (e.modifiers.alt, (x - knob).abs() <= crate::ds::theme::KNOB_WIDTH / 2.0);
-        Grip { start, origin: if fine || over { x } else { knob }, fine, scrolls: 0 }
+        Grip { start, origin: if fine || over { x } else { knob }, fine, ..Grip::default() }
     }
 
     /// A double click on a slider's track or label lays its rest; whether it was one.
@@ -156,6 +176,9 @@ impl Studio {
             return;
         }
         let Some(id) = self.editor.panel.drag else { return };
+        if id == super::levels::TRACK {
+            return self.levels_slide(f32::from(x), cx);
+        }
         let Some(b) = geom::get(&format!("track:{id}")) else { return };
         let Some(k) = Self::slider_of(id) else { return self.slide_pane(id, ((x - b.origin.x) / b.size.width).clamp(0.0, 1.0), cx) };
         let (s, g, reach) = (self.settings(), self.editor.panel.grip, f32::from(b.size.width).max(1.0));
@@ -174,8 +197,9 @@ impl Studio {
     pub fn release(&mut self, cx: &mut Context<Self>) {
         self.editor.crop.dial = None;
         if self.editor.panel.drag.take().is_some_and(|id| oni_params::get(id).is_none()) {
-            self.levels_release();
-            self.editors_release();
+            if self.levels_release() | self.editors_release() {
+                self.write_at_rest(cx);
+            }
             return cx.notify();
         }
         self.store.release();
@@ -188,6 +212,7 @@ impl Studio {
         let Some(k) = Self::slider_of(id) else { return };
         let s = self.settings();
         let v = k.shown_steps(s, k.knob.get(s), if up { 3 } else { -3 });
+        crate::ds::rail::stir(id, false);
         self.set(id, v, cx);
     }
 

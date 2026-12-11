@@ -36,6 +36,8 @@ pub struct Studio {
     pub popup: Option<crate::app::popup::Popup>,
     /// The gesture moving or renaming files off the interface thread, which every other gesture on the disk waits for.
     pub disk_busy: Option<String>,
+    /// What waits for the disk gesture under way to land, each run in turn once it has.
+    pub after_disk: crate::library::disk_gate::AfterDisk,
     /// The support folder, where the export settings and the ledger of earlier exports live.
     pub support: std::path::PathBuf,
     pub export: crate::export::Export,
@@ -48,6 +50,8 @@ pub struct Studio {
     pub migrating: crate::app::migrating::Migrating,
     /// The title of the question the last close asked, for the state a check reads.
     pub close_asked: Option<String>,
+    /// The question standing over the window, over every sheet.
+    pub ask: Option<crate::app::asking::Ask>,
     pub converting: crate::library::converting::Converting,
     pub kit: crate::kit::Kit,
     /// The editor's own state: its tab, panel, canvas tools and what the hand holds on them.
@@ -56,13 +60,15 @@ pub struct Studio {
     pub gallery: crate::gallery::Gallery,
     /// The window's chrome: the lights' room, the bar's widths, the canvas tools' rings and the export's travel.
     pub chrome: crate::app::chrome::Chrome,
+    /// What the load bar under the card follows: the opening, the full resolution, the balance run.
+    pub loading: crate::app::load_bar::Loading,
 }
 
 impl Studio {
     /// A sheet holds the keys while it is open, Escape closing it.
     pub fn sheet_up(&self) -> bool {
-        let (settings, export, presets) = (self.settings_sheet.open, self.export.sheet.open, self.shelf.editor.is_some());
-        settings || export || presets || self.kit.picking || self.report_open() || self.popup.is_some()
+        let (settings, export, presets) = (self.settings_sheet.open, self.export.sheet.open, self.shelf.editor.is_some() || self.shelf.saving.is_some());
+        settings || export || presets || self.kit.picking || self.report_open() || self.popup.is_some() || self.ask.is_some() || self.stock_sheet_open()
     }
 
     pub fn path(&self) -> &str {
@@ -156,10 +162,20 @@ impl Studio {
         self.open(cx);
     }
 
+    /// Photo `i` opened by walking to it among the photos shown; none while either is not shown.
+    pub fn walk_to(&mut self, i: usize, cx: &mut Context<Self>) {
+        let shown = self.shown();
+        let at = |k: usize| shown.iter().position(|&j| j == k);
+        if let (Some(from), Some(to)) = (at(self.index), at(i)) {
+            self.walk(to as isize - from as isize, cx);
+        }
+    }
+
     /// The photo at `index` opened, each automation laying what it lays as a photo opens on what is kept for it, those
     /// waiting on a reading read off the interface thread and laid as they land.
     pub fn open(&mut self, cx: &mut Context<Self>) {
         self.leave_together(cx);
+        crate::ds::rail::place_all();
         self.editor.film_base.folded = None;
         self.editor.history.chosen.clear();
         self.lay_split(None, cx);
@@ -237,10 +253,17 @@ impl Studio {
     pub fn key(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let k = &e.keystroke;
         match (k.key.as_str(), k.modifiers.platform, k.modifiers.shift, self.editing) {
+            // A question holds every key, a field behind it included.
+            _ if self.ask.is_some() => self.ask_key(k, e.is_held, cx),
             // A field typed in keeps its keys.
             _ if crate::ds::text_field::typing(window) => {}
+            // Save a Preset saves on Return and puts itself away on Escape.
+            ("enter", false, _, _) if self.shelf.saving.is_some() => self.confirm_save(window, cx),
+            ("escape", false, _, _) if self.shelf.saving.is_some() => self.cancel_save(window, cx),
             // The sheet holds the keys while it is open, Escape closing it.
             (key, false, _, _) if self.sheet_up() => drop((key == "escape").then(|| self.close_sheets(cx))),
+            // A menu dropped holds the keys its field does not take.
+            (key, false, _, _) if self.stock_menu_open() => self.stock_menu_key(key, cx),
             (key, false, _, _) if self.wrapped.shown || self.welcome.is_some() => self.overlay_key(key, window, cx),
             // A notice takes Escape before the view under it, as a sheet does.
             ("escape", false, _, _) if self.notice.is_some() => {
@@ -273,6 +296,8 @@ impl Studio {
             ("[", false, _, true) => self.resize_brush(-crate::editor::disc::BRUSH_STEP, cx),
             ("left" | "right" | "up" | "down", false, shift, false) if self.prepare.placing.is_some() => drop(self.window_key(&k.key, shift, k.modifiers.alt, cx)),
             ("left" | "right" | "up" | "down", false, shift, false) => self.select_by(&k.key, shift, cx),
+            // On the window step Escape is its Cancel, Stop while the roll measures.
+            ("escape", false, _, false) if self.prepare.placing.is_some() => self.roll_cancel(cx),
             ("escape", false, _, false) if self.prepare.asked && self.prepare.unprepared.is_empty() => {
                 self.prepare.asked = false;
                 cx.notify();

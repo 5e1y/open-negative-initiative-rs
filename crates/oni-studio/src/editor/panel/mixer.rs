@@ -8,14 +8,14 @@ use crate::ds::theme::{self, c, px};
 use crate::ds;
 use crate::ds::geom;
 use crate::ds::rail;
+use crate::editor::histogram::screen;
 use ds::Told;
 use gpui::{AnyElement, Context, Hsla, MouseButton, MouseDownEvent, div, hsla, prelude::*};
 use oni_i18n::tr;
 use oni_params::mixer::{self, BANDS, Grip, Part, SWATCHES};
 use oni_settings::spectrogram::Band;
 
-/// The ring's ink, and a spoke's opacity while its band is not the one chosen.
-const TRACK: u32 = 0xffffff27;
+/// A spoke's opacity while its band is not the one chosen.
 const SPOKE_REST: f32 = 0.65;
 /// A point's size at rest and lit, and the halo round a lit one.
 const MARK: f32 = 6.0;
@@ -56,9 +56,9 @@ impl Studio {
     fn wheel(&self, cx: &Context<Self>) -> impl IntoElement {
         let (w, sp) = (wheel(), &self.settings().spectrogram);
         let (centre, chosen) = (w.centre(), Band::ALL[self.editor.panel.plots.band.min(7)]);
-        let mut strokes = vec![Stroke::new(plot::ring(centre, w.outer()), c(TRACK), 1.0)];
+        let mut strokes = vec![Stroke::new(plot::ring(centre, w.outer()), c(theme::TRACK), 1.0)];
         let rest = w.outer() * mixer::Wheel::fraction_of_saturation(0.0);
-        strokes.push(Stroke { dash: Some(4.0), ..Stroke::new(plot::ring(centre, rest), Hsla { a: 0.5, ..c(TRACK) }, 1.0) });
+        strokes.push(Stroke { dash: Some(4.0), ..Stroke::new(plot::ring(centre, rest), Hsla { a: 0.5, ..c(theme::TRACK) }, 1.0) });
         let mut discs = Vec::new();
         for band in Band::ALL {
             let spoke = if band == chosen { 1.0 } else { SPOKE_REST };
@@ -76,8 +76,7 @@ impl Studio {
                 });
             }
         }
-        let plot = div().relative().w(px(SIDE)).h(px(SIDE)).rounded(theme::radius_card()).overflow_hidden().bg(theme::glass()).cursor_crosshair();
-        let plot = plot.child(plot::overlay(strokes, discs)).child(geom::probe("plot:wheel"));
+        let plot = screen(SIDE, SIDE, false, [plot::overlay(strokes, discs).into_any_element()]).cursor_crosshair().child(geom::probe("plot:wheel"));
         plot.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.wheel_press(e, cx)))
     }
 

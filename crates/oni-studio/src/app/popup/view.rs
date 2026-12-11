@@ -43,10 +43,11 @@ impl Studio {
             },
             |_, (), _, _| {},
         );
-        let panel = menu::surface("popup").min_w(px(least)).max_h(px(tallest)).overflow_y_scroll().track_focus(&p.focus);
+        let lines = crate::ds::scroller::scrolled_on("popup-lines", div().flex().flex_col().children(lines)).min_h_0();
+        let panel = menu::surface("popup").min_w(px(least)).max_h(px(tallest)).track_focus(&p.focus);
         let panel = panel.on_key_down(cx.listener(|this, e: &KeyDownEvent, window, cx| this.popup_key(e, window, cx)));
         let panel = panel.on_mouse_down_out(cx.listener(|this, e: &MouseDownEvent, _w, cx| this.popup_pressed_out(e.position, SUB, cx)));
-        let panel = panel.children(lines).child(geom::probe(PANEL)).child(menu::view_probe()).child(hold.absolute().size_0());
+        let panel = panel.child(lines).child(geom::probe(PANEL)).child(menu::view_probe()).child(hold.absolute().size_0());
         let main = deferred(anchored().position(at).snap_to_window().child(menu::fading(panel, p.serial))).with_priority(1);
         let sub = self.sub_view(cx).map(|s| deferred(s).with_priority(2));
         Some(div().absolute().size_0().child(main).children(sub).into_any_element())

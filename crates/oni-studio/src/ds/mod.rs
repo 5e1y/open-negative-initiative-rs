@@ -17,11 +17,15 @@ pub mod tip;
 pub mod motion;
 pub mod keycap;
 pub mod switch;
+pub mod fold;
+pub mod scroller;
+pub mod ask;
 
 pub use tabs::{segment, segmented, tabs};
 pub use tip::{Told, told_last};
 pub use keycap::{Height, Tone, button, button_group, cap, key, key_as, mini, plate, small_key};
 pub use switch::switch;
+pub use scroller::scrolled;
 
 use crate::ds::geom::probe;
 use crate::ds::icons::icon;
@@ -81,16 +85,13 @@ pub fn flat(id: impl Into<SharedString>, glyph: Option<&str>, word: impl Into<Sh
     key.whitespace_nowrap().child(word.into()).child(probe(id.to_string()))
 }
 
-/// A fold's chevron, turned down while what it governs stands open.
-pub fn fold_mark(open: bool) -> gpui::Svg {
-    icon(if open { "chevron-down" } else { "chevron-right" }, 10.0, theme::TEXT)
-}
-
 /// A block's head: its fold's chevron and its title, the help mark and what it holds at its right laid by its owner.
 pub fn section_head(id: impl Into<SharedString>, title: impl Into<SharedString>, open: Option<bool>) -> Stateful<Div> {
-    let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(title.into());
-    let head = div().id(id.into()).flex().items_center().gap(px(theme::SPACE_SM)).min_h(px(theme::MINI_KEY));
-    head.when(open.is_some(), |d| d.cursor_pointer()).children(open.map(fold_mark)).child(title)
+    let (id, title): (SharedString, SharedString) = (id.into(), title.into());
+    let fold = open.map(|o| fold::turning(&id, o, oni_i18n::tr(if o { "Hide {}" } else { "Show {}" }).replacen("{}", &title, 1)));
+    let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(title);
+    let head = div().id(id).flex().items_center().gap(px(theme::SPACE_SM)).min_h(px(theme::MINI_KEY));
+    head.when(open.is_some(), |d| d.cursor_pointer()).children(fold).child(title)
 }
 
 /// The "?" beside a title: its card opened as the hand reaches it, standing while the hand rests on it or on the card.
@@ -137,6 +138,11 @@ pub fn note(words: impl Into<SharedString>, warning: bool) -> Div {
 #[track_caller]
 pub fn progress(fraction: f32) -> Div {
     let at = std::panic::Location::caller();
+    progress_of(&format!("progress:{}:{}", at.file(), at.line()), fraction)
+}
+
+/// `progress` eased under `key`, which `motion::forget` clears so a new job's bar rises from its own share.
+pub fn progress_of(key: &str, fraction: f32) -> Div {
     let track = div().relative().w_full().h(px(theme::PROGRESS_HEIGHT)).rounded_full().overflow_hidden().bg(c(theme::TRACK));
     let lit = |d: Div| d.absolute().top_0().h_full().rounded_full().bg(c(theme::SELECTED));
     if fraction < 0.0 {
@@ -144,7 +150,7 @@ pub fn progress(fraction: f32) -> Div {
         let segment = lit(div()).w(gpui::relative(theme::PROGRESS_SEGMENT)).left(gpui::relative(along));
         return track.child(segment).child(motion::next_frame());
     }
-    let shown = motion::eased(&format!("progress:{}:{}", at.file(), at.line()), fraction.min(1.0), motion::PROGRESS, motion::EASE_OUT);
+    let shown = motion::eased(key, fraction.min(1.0), motion::PROGRESS, motion::EASE_OUT);
     track.child(lit(div()).left_0().w(gpui::relative(shown.at))).children(shown.frames())
 }
 

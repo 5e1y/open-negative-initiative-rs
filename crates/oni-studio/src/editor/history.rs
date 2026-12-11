@@ -1,10 +1,12 @@
 //! The history column beside the panel: the pin keeping the state shown as a version, the photo's versions, then its
 //! edits newest on top; a key pressed lays the photo on its state, ⌘ added compares the two.
 
-use crate::ds::{Height, Tone, key_as};
+use crate::ds::geom::probe;
+use crate::ds::Told;
+use crate::ds::icons::icon;
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
-use gpui::{AnyElement, ClickEvent, Context, IntoElement, SharedString, div, prelude::*};
+use gpui::{AnyElement, ClickEvent, Context, Div, FontWeight, IntoElement, SharedString, Stateful, div, prelude::*};
 use crate::ds::theme::px;
 use oni_core::versions::{letters, next_name, stands_on};
 use oni_i18n::tr;
@@ -24,9 +26,6 @@ pub struct Column {
     pub chosen: Vec<Choice>,
 }
 
-/// The column's width, in points.
-const WIDTH: f32 = 52.0;
-
 /// A step's name as the column reads it.
 fn step_name(step: &oni_library::history::Step, path: &str) -> String {
     named(step, Some(path)).unwrap_or_else(|| tr("Edits").to_owned())
@@ -41,7 +40,8 @@ pub(crate) fn named(step: &oni_library::history::Step, open: Option<&str>) -> Op
     let ends = |p: &str| Some((step.before.get(p)?, step.after.get(p)?));
     let (before, after) = open.and_then(ends).or_else(|| step.before.keys().find_map(|p| ends(p)))?;
     // The panel at rest shows Temperature and Tint, of which C, M and Y are a reading: the step is named by the two it writes.
-    let shown = oni_params::all().iter().filter(|p| (p.shown)(after, oni_params::Prefs::default()));
+    let every = oni_params::Prefs { proofing_paper: true, ..Default::default() };
+    let shown = oni_params::all().iter().filter(|p| (p.shown)(after, every));
     let mut moved = shown.filter_map(|p| Some((p, p.slider()?.knob))).filter(|(_, k)| k.get(before) != k.get(after));
     let (one, knob) = moved.next()?;
     match moved.any(|(_, k)| k != knob) {
@@ -50,12 +50,33 @@ pub(crate) fn named(step: &oni_library::history::Step, open: Option<&str>) -> Op
     }
 }
 
-/// One key of the column: its letters, lit when its state is shown, greyed when an undo left it.
-fn key(id: SharedString, letters: String, name: String, marked: bool, standing: bool) -> gpui::Stateful<gpui::Div> {
-    let name = SharedString::from(name);
-    let key = key_as(id, letters, if marked { Tone::On } else { Tone::Bare }, Height::Small).w(px(theme::STEP_KEY)).px_0();
-    let key = crate::ds::Told::told(key, name);
-    if standing { key } else { key.opacity(0.4) }
+/// A key's help: the state it names, then how to compare it with another.
+fn compares(name: &str) -> String {
+    let command = oni_engine::platform::keys(oni_engine::platform::Platform::THIS).command;
+    tr("{}: {}click another key to compare the two").replacen("{}", name, 1).replacen("{}", command, 1)
+}
+
+/// A square key of the column on no face, the hand's veil under the pointer: its ink tertiary, the text's under the hand
+/// and while `marked`, which also lays the column's tab at its left edge.
+fn square(id: SharedString, face: impl IntoElement, marked: bool, enabled: bool) -> Stateful<Div> {
+    let ink = if marked { theme::TEXT } else { theme::TEXT_TERTIARY };
+    let key = div().id(id.clone()).size(px(theme::STEP_KEY)).flex().items_center().justify_center().rounded(px(theme::TAG_RADIUS));
+    let key = key.text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::NORMAL).text_color(c(ink)).whitespace_nowrap();
+    let key = key.when(enabled, |k| k.cursor_pointer().hover(|s| s.bg(c(theme::HAND)).text_color(c(theme::TEXT))));
+    let face = div().flex().items_center().when(!enabled, |d| d.opacity(theme::DISABLED)).child(face);
+    let tab = marked.then(|| div().absolute().left_0().top_0().h(px(theme::STEP_KEY)).w(px(theme::RING_TAB)).rounded_r(px((theme::RING_TAB / 2.0).round())).bg(c(theme::TEXT)));
+    let row = div().relative().w_full().flex().justify_center().children(tab);
+    row.id(SharedString::from(format!("{id}-row"))).child(key.relative().child(face).child(probe(id.to_string())))
+}
+
+/// The cross on a version's corner, shown while the hand is on the key or on it: it forgets the version.
+fn corner_cross(id: SharedString, group: SharedString, help: String) -> Stateful<Div> {
+    let left = (theme::HISTORY_WIDTH - theme::RULE + theme::STEP_KEY) / 2.0 - theme::CROSS_DISC / 2.0 - theme::SPACE_XXS;
+    let cross = div().id(id.clone()).absolute().left(px(left)).top(px(theme::SPACE_XXS - theme::CROSS_DISC / 2.0)).size(px(theme::CROSS_DISC));
+    let cross = cross.flex().items_center().justify_center().rounded_full().bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SEPARATOR));
+    let glyph = icon("cross", theme::CROSS_GLYPH, theme::TEXT_SECONDARY).group_hover(id.clone(), |s| s.text_color(c(theme::DESTRUCTIVE)));
+    let cross = cross.group(id.clone()).cursor_pointer().opacity(0.0).group_hover(group, |s| s.opacity(1.0)).hover(|s| s.opacity(1.0));
+    cross.child(glyph).child(probe(id.to_string())).told(help)
 }
 
 impl Studio {
@@ -177,26 +198,27 @@ impl Studio {
             [b, _] if self.editor.split.is_some() => Some(b),
             _ => None,
         };
-        let kept = versions.iter().any(|v| stands_on(&v.settings, settings));
-        let pin = key("history-pin".into(), (if kept { "◆" } else { "◇" }).into(), tr(if kept { oni_i18n::marked("Unpin This Version") } else { oni_i18n::marked("Pin This Version") }).into(), kept, true);
-        let column = div().w(px(WIDTH)).flex_none().flex().flex_col().items_center().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_SM));
-        let mut column = column.bg(c(theme::PANEL)).border_l_1().border_color(c(theme::SEPARATOR));
-        column = column.child(pin.on_click(cx.listener(|this, _e, _w, cx| this.keep_version(cx))));
+        let (kept, keeps) = (versions.iter().any(|v| stands_on(&v.settings, settings)), self.store.takes_hands());
+        let help = tr(if kept { oni_i18n::marked("Unpin This Version") } else { oni_i18n::marked("Pin This Version") });
+        let pin = square("history-pin".into(), icon("pin", theme::ICON, if kept { theme::TEXT } else { theme::TEXT_TERTIARY }), kept, keeps).told(help);
+        let column = div().w(px(theme::HISTORY_WIDTH - theme::RULE)).h_full().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_SM));
+        let mut column = column.child(pin.when(keeps, |p| p.on_click(cx.listener(|this, _e, _w, cx| this.keep_version(cx)))));
         for (at, v) in versions.iter().enumerate() {
             let shown = before == Some(Choice::Version(at)) || stands_on(&v.settings, settings);
             let pick = cx.listener(move |this, e: &ClickEvent, _w, cx| this.version_chosen(at, e.modifiers().platform, cx));
-            let version = key(format!("version-{at}").into(), letters(&v.name), v.name.clone(), shown, true).on_click(pick);
-            // The cross shows under the hand alone.
-            let cross = div().id(SharedString::from(format!("forget-{at}"))).text_size(px(theme::CAPTION_SIZE)).text_color(gpui::transparent_black());
-            let cross = cross.group_hover("version", |s| s.text_color(c(theme::TEXT_TERTIARY))).cursor_pointer().child("×");
-            let cross = cross.on_click(cx.listener(move |this, _e, _w, cx| this.forget_version(at, cx)));
-            column = column.child(div().group("version").flex().items_center().child(version).child(cross));
+            let group = SharedString::from(format!("version-{at}-row"));
+            let version = square(format!("version-{at}").into(), letters(&v.name), shown, true).told(compares(&v.name)).on_click(pick).group(group.clone());
+            let cross = keeps.then(|| {
+                let forget = cx.listener(move |this, _e, _w, cx| this.forget_version(at, cx));
+                corner_cross(format!("forget-{at}").into(), group, tr("Delete {}").replacen("{}", &v.name, 1)).on_click(forget)
+            });
+            column = column.child(version.children(cross));
         }
-        column = column.child(div().w(px(WIDTH - 2.0 * theme::SPACE_SM)).h(px(1.0)).bg(c(theme::SEPARATOR)));
+        column = column.child(div().px(px(theme::SPACE_SM)).child(div().h(px(theme::RULE)).bg(c(theme::SEPARATOR))));
         let shown = self.store.history().shown(path);
         let current = shown.standing.checked_sub(1);
         let names: Vec<&str> = versions.iter().map(|v| v.name.as_str()).collect();
-        let mut steps = div().id("history-steps").flex_1().min_h_0().overflow_y_scroll().flex().flex_col().items_center().gap(px(theme::SPACE_XS));
+        let mut steps = div().flex().flex_col().gap(px(theme::SPACE_XS));
         for (at, entry) in shown.steps.iter().enumerate().rev() {
             let name = step_name(entry.step, path);
             // A version laid reads as the version's own key does.
@@ -205,9 +227,14 @@ impl Studio {
             let named = if several > 1 { tr!("{setting}, {n} photos", setting = name, n = several) } else { name };
             let (mark, marked) = (entry.mark, Some(at) == current || before == Some(Choice::Step(entry.mark)));
             let pick = cx.listener(move |this, e: &ClickEvent, _w, cx| this.step_chosen(mark, e.modifiers().platform, cx));
-            steps = steps.child(key(format!("step-{mark}").into(), short, named, marked, at < shown.standing).on_click(pick));
+            // Past the state shown, an edit a new one would drop: faded, still a key that brings it back.
+            let step = square(format!("step-{mark}").into(), short, marked, true).told(compares(&named)).on_click(pick);
+            steps = steps.child(step.when(at >= shown.standing, |s| s.opacity(theme::DISABLED)));
         }
-        Some(column.child(steps).into_any_element())
+        let ruled = div().flex_none().h_full().flex().bg(c(theme::PANEL)).border_t_1().border_l_1().border_color(c(theme::SEPARATOR));
+        // Its knob in the column's right inset, off the keys.
+        let steps = crate::ds::scroller::reaching("history-steps", steps, theme::SPACE_SM).flex_1().min_h_0();
+        Some(ruled.child(column.child(steps)).into_any_element())
     }
 }
 
@@ -224,7 +251,7 @@ impl Studio {
 #[cfg(test)]
 mod tests {
     use super::named;
-    use oni_core::knob::Knob;
+    use oni_core::knob::{Channel, Knob};
     use oni_library::history::{Settings, Step};
     use oni_settings::PipelineSettings;
 
@@ -243,5 +270,12 @@ mod tests {
         // Twins: an edit that moved two values, or none, keeps no name.
         assert_eq!(named(&step("", &[(Knob::Exposure, 0.5), (Knob::Contrast, 0.2)]), Some("a")), None);
         assert_eq!(named(&step("", &[]), Some("a")), None);
+    }
+
+    #[test]
+    fn a_proof_gain_is_named_whatever_space_proofs_the_picture() {
+        assert_eq!(named(&step("", &[(Knob::Paper(Channel::Red), 0.2)]), Some("a")).as_deref(), Some("Red"));
+        // Twin: two gains moved keep no name.
+        assert_eq!(named(&step("", &[(Knob::Paper(Channel::Red), 0.2), (Knob::Paper(Channel::Blue), 0.1)]), Some("a")), None);
     }
 }

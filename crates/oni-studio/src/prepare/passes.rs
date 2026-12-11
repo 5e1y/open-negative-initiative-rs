@@ -1,9 +1,10 @@
 //! Prepare's RGB Passes: the roll's files grouped by threes in their pass order from
 //! an offset, each triplet's lead the frame measured, its passes joined to it as the roll lands and kept off the gallery.
 
-use crate::ds::self;
+use crate::ds;
+use crate::ds::theme::{self, c, px};
 use crate::studio::Studio;
-use gpui::{AnyElement, Context, IntoElement, SharedString, prelude::*};
+use gpui::{AnyElement, Context, IntoElement, SharedString, div, prelude::*};
 use oni_engine::prepare::Capture;
 use oni_engine::prepare::passes::{grouping_note, grouping_remark};
 use oni_i18n::tr;
@@ -22,10 +23,10 @@ pub fn is_pass(path: &str) -> bool {
 }
 
 impl Studio {
-    /// The files the roll is prepared from: every photo but one taken as its mask.
-    fn roll_files(&self) -> Vec<String> {
-        let mask = self.prepare.digitised.mask_frame.as_ref();
-        self.paths.iter().filter(|p| Some(*p) != mask && self.in_roll(p)).cloned().collect()
+    /// The files the roll is prepared from: every photo of its roll but one taken as its mask and those of other rolls.
+    pub(super) fn roll_files(&self) -> Vec<String> {
+        let (mask, others) = (self.prepare.digitised.mask_frame.as_ref(), self.others());
+        self.paths.iter().filter(|p| Some(*p) != mask && self.in_roll(p) && !others.contains(*p)).cloned().collect()
     }
 
     fn pass_order(&self) -> PassOrder {
@@ -103,34 +104,43 @@ impl Studio {
         .detach();
     }
 
-    /// RGB Passes' pass order and Shift by One File, the count of frames and what the grouping leaves out.
+    /// RGB Passes' pass order under its help, the grouping said beside Shift by One File, and a caution where the
+    /// grouping looks wrong.
     pub fn passes_section(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let Some(g) = self.grouping() else { return Vec::new() };
         let held = self.pass_order();
         let orders = PassOrder::ALL.into_iter().map(|order| {
             let id = SharedString::from(format!("pass-order-{}", order.label()));
             ds::segment(id, order.label(), order == held).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
-                this.prepare.digitised.order = Some(order);
+                if !this.prepare.busy() {
+                    this.prepare.digitised.order = Some(order);
+                    this.save_draft(cx);
+                    cx.notify();
+                }
+            }))
+        });
+        let help = crate::help::notes::mark("help-pass-order", "Pass order", None);
+        let title = div().flex().items_center().gap(px(theme::SPACE_SM)).font_weight(gpui::FontWeight::SEMIBOLD).child(tr("Pass order")).children(help);
+        let order = div().flex().flex_col().gap(px(theme::SPACE_XS)).child(title).child(ds::segmented().children(orders));
+        let free = !self.prepare.busy();
+        let shift = ds::flat("pass-shift", None, tr("Shift by One File"), false, free).when(free, |k| {
+            k.on_click(cx.listener(|this, _e, _w, cx| {
+                this.prepare.digitised.offset = (this.prepare.digitised.offset + 1) % 3;
+                this.read_pass_order(cx);
                 this.save_draft(cx);
                 cx.notify();
             }))
         });
-        let shift = ds::segment("pass-shift", tr("Shift by One File"), true).on_click(cx.listener(|this, _e, _w, cx| {
-            this.prepare.digitised.offset = (this.prepare.digitised.offset + 1) % 3;
-            this.read_pass_order(cx);
-            this.save_draft(cx);
-            cx.notify();
-        }));
-        let mut out = vec![
-            ds::heading(tr("Pass order")).into_any_element(),
-            ds::segmented().children(orders).into_any_element(),
-            shift.into_any_element(),
-            ds::caption(grouping_note(&g)).into_any_element(),
-        ];
+        let grouping = div().flex().items_center().gap(px(theme::SPACE_SM)).child(ds::note(grouping_note(&g), false).flex_1()).child(shift);
         let remark = grouping_remark(&g);
-        if !remark.is_empty() {
-            out.push(ds::caption(remark).into_any_element());
-        }
-        out
+        let caution = (!remark.is_empty()).then(|| caution(tr("Check the grouping"), remark).into_any_element());
+        [order.into_any_element(), grouping.into_any_element()].into_iter().chain(caution).collect()
     }
+}
+
+/// What a step asks to check: the warning's triangle beside its title, the reason under it.
+pub fn caution(title: &str, words: impl Into<SharedString>) -> gpui::Div {
+    let head = div().flex().items_center().gap(px(theme::SPACE_XS)).text_color(c(theme::TEXT));
+    let head = head.text_size(px(theme::LABEL_SIZE)).child(crate::ds::icons::icon("warning", theme::ICON, theme::WARNING)).child(title.to_string());
+    div().flex().flex_col().gap(px(theme::SPACE_XS)).child(head).child(ds::note(words, false))
 }

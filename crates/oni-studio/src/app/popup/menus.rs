@@ -21,13 +21,20 @@ impl Studio {
         self.cell_menu(self.index, e.position, false, cx);
     }
 
-    /// A photo's menu on the selection holding it, or on it alone; Edit offered from the gallery.
+    /// A photo's menu on the photos the gestures reach, `i` made one of them first: selected alone outside the gallery's
+    /// selection, opened in the editor as its row's click opens it; Edit offered from the gallery.
     pub(super) fn cell_menu(&mut self, i: usize, at: Point<Pixels>, edit: bool, cx: &mut Context<Self>) {
-        if !self.selected.contains(&i) {
+        if self.editing && i != self.index {
+            self.walk_to(i, cx);
+            if !self.editing || self.index != i {
+                return;
+            }
+        } else if !self.editing && !self.selected.contains(&i) {
             self.selected = [i].into();
             self.index = i;
         }
-        let n = self.selected.len();
+        let edit = edit && !self.editing;
+        let n = self.targets().len();
         let counted = |one: &'static str, many: String| SharedString::from(if n > 1 { many } else { tr(one).to_string() });
         let reveal = if n > 1 { platform::reveal_photos(Platform::THIS, n) } else { platform::reveal(Platform::THIS).to_string() };
         if self.gallery.trash_open {
@@ -140,13 +147,13 @@ impl Studio {
         cx.notify();
     }
 
-    /// The open photo's flat-field masks under their picker: none, the shipped one while it is the photo's, a missing
-    /// one, then each loaded.
+    /// The flat-field masks under their picker, the open photo's or the roll's: none, the shipped one while it is
+    /// chosen, a missing one, then each loaded.
     pub fn mask_menu(&mut self, cx: &mut Context<Self>) {
-        let entries = oni_engine::flat_fields::entries(&self.support);
-        let lines = oni_engine::masks::mask_options(&self.settings().flat_field, &entries).into_iter();
+        let (entries, shown) = (oni_engine::flat_fields::entries(&self.support), self.mask_shown());
+        let lines = oni_engine::masks::mask_options(&shown, &entries).into_iter();
         let lines = lines.map(|(line, title)| Entry::new(title, Act::Mask(line))).collect();
-        self.popup = Some(Popup::new(Spot::Under("photo-mask".into()), lines, cx));
+        self.popup = Some(Popup::new(Spot::Under(self.mask_picker().into()), lines, cx));
         cx.notify();
     }
 

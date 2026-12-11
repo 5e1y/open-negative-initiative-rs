@@ -24,17 +24,18 @@ pub enum Command {
     Redo,
 }
 
-/// An edit of the stored settings, read off the frame it lands on; two are equal when they are one.
+/// An edit of the stored settings, read off the frame it lands on and its path, so what is kept for that photo reaches
+/// it; two are equal when they are one.
 #[derive(Clone)]
-pub struct Each(Arc<dyn Fn(&PipelineSettings) -> PipelineSettings + Send + Sync>);
+pub struct Each(Arc<dyn Fn(&str, &PipelineSettings) -> PipelineSettings + Send + Sync>);
 
 impl Each {
-    pub fn new(edit: impl Fn(&PipelineSettings) -> PipelineSettings + Send + Sync + 'static) -> Each {
+    pub fn new(edit: impl Fn(&str, &PipelineSettings) -> PipelineSettings + Send + Sync + 'static) -> Each {
         Each(Arc::new(edit))
     }
 
-    pub fn on(&self, settings: &PipelineSettings) -> PipelineSettings {
-        (self.0)(settings)
+    pub fn on(&self, path: &str, settings: &PipelineSettings) -> PipelineSettings {
+        (self.0)(path, settings)
     }
 }
 

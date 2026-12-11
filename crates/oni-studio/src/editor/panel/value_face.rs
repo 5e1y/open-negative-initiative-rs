@@ -25,7 +25,8 @@ impl Studio {
             let by = if up { 1 } else { -1 };
             let k = div().id(SharedString::from(format!("value-{id}-{by}"))).size(px(theme::MINI_KEY)).flex_none().flex().items_center().justify_center();
             let k = k.rounded(theme::radius_badge()).cursor_pointer().hover(|s| s.bg(c(theme::HAND)));
-            let k = k.child(icon(if up { "plus" } else { "minus" }, 10.0, theme::TEXT_SECONDARY)).told(oni_i18n::tr(if up { "One step higher" } else { "One step lower" }));
+            let help = if up { oni_i18n::marked("One step higher") } else { oni_i18n::marked("One step lower") };
+            let k = k.child(icon(if up { "plus" } else { "minus" }, 10.0, theme::TEXT_SECONDARY)).told(oni_i18n::tr(help));
             k.on_click(cx.listener(move |this, _e, _w, cx| this.step_value(id, by, cx)))
         };
         let middle = div().flex_1().h_full().overflow_hidden().flex().items_center().justify_center();
@@ -51,6 +52,7 @@ impl Studio {
         let Some(k) = oni_params::get(id).and_then(|p| p.slider()) else { return };
         let s = self.settings();
         let next = k.shown_steps(s, k.knob.get(s), by);
+        rail::stir(id, false);
         self.set(id, next, cx);
     }
 
@@ -92,6 +94,10 @@ impl Studio {
         let s = self.settings();
         let stored = k.knob.get(s);
         let next = k.typed(s, stored, &k.readout(stored, None), text);
+        // A number that moves the value lights the rail's hues a settle long, as every step but a drag's.
+        if next != stored {
+            rail::stir(id, false);
+        }
         self.set(id, next, cx);
         cx.notify();
     }

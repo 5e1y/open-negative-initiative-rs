@@ -4,6 +4,8 @@
 pub mod screen;
 pub mod sheet;
 pub mod line;
+pub mod column;
+pub mod contact;
 pub mod rows;
 pub mod weight;
 pub mod presets;
@@ -11,8 +13,10 @@ pub mod profiles;
 pub mod papers;
 pub mod invite;
 
+use crate::app::asking::Ask;
+use crate::ds::ask::Role;
 use crate::studio::Studio;
-use gpui::{AsyncWindowContext, Context, PathPromptOptions, PromptLevel, Window};
+use gpui::{Context, PathPromptOptions};
 use oni_engine::contact::{ContactSheet, Inks, Lettering, write_contact_sheet};
 use oni_engine::export_card::{ARTIST, COPYRIGHT};
 use oni_engine::export::{self, Line, Target, batch, clash};
@@ -43,12 +47,14 @@ pub struct Photo {
     line: Line,
 }
 
-/// What an export writes: its photos and the person's export settings, artist and copyright.
+/// What an export writes: its photos and the person's export settings, artist and copyright, and whether its lines are
+/// the sheet's, whose first artist and copyright are then remembered.
 pub struct Batch {
     photos: Vec<Photo>,
     export: oni_export::Settings,
     artist: String,
     copyright: String,
+    lined: bool,
 }
 
 impl Batch {
@@ -86,35 +92,37 @@ pub fn proof(support: &Path) -> oni_engine::proof::Wanted {
 }
 
 impl Studio {
-    /// The photo open, written to its sidecar first, or the gallery's selection as their sidecars keep them.
+    /// The photo open, written to its sidecar first, or the gallery's selection as their sidecars keep them, each on
+    /// its line as the sheet shows it, a line not yet read read now.
     pub fn prepared(&mut self, cx: &mut Context<Self>) -> Batch {
         let prefs = Preferences::load(&self.support);
         let export = kept(&self.support);
         let (artist, copyright) = (prefs.string(ARTIST).unwrap_or_default().to_string(), prefs.string(COPYRIGHT).unwrap_or_default().to_string());
         let defaults = self.kit_defaults();
-        let photo = |path: PathBuf, settings: PipelineSettings| {
-            let line = export::opening_line(&path, None, &artist, &copyright, &defaults);
-            Photo { path, settings, line }
-        };
-        let photos = if self.editing {
-            self.flush(cx);
-            let mut open = photo(PathBuf::from(self.path()), self.settings().clone());
-            if let Some(line) = self.export.sheet.line.line.clone().filter(|_| self.export.sheet.open) {
-                open.line = line;
+        let paths: Vec<PathBuf> = self.targets().into_iter().map(PathBuf::from).collect();
+        let l = &self.export.sheet.line;
+        let lined = self.export.sheet.open && l.paths == paths;
+        let shown = |i: usize| l.rows.get(i).cloned().flatten().filter(|_| lined);
+        let line = |i: usize, p: &Path| shown(i).unwrap_or_else(|| export::opening_line(p, None, &artist, &copyright, &defaults));
+        let lines: Vec<Line> = paths.iter().enumerate().map(|(i, p)| line(i, p)).collect();
+        let settings: Vec<PipelineSettings> = match self.editing {
+            true => {
+                self.flush(cx);
+                vec![self.settings().clone()]
             }
-            vec![open]
-        } else {
-            let paths: Vec<PathBuf> = self.selected.iter().map(|&i| PathBuf::from(&self.paths[i])).collect();
-            let kept = |p: &Path| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).map(|l| l.settings).unwrap_or_default();
-            paths.into_iter().map(|p| (kept(&p), p)).map(|(s, p)| photo(p, s)).collect()
+            false => paths.iter().map(|p| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).map(|l| l.settings).unwrap_or_default()).collect(),
         };
-        Batch { photos, export, artist, copyright }
+        let photos: Vec<Photo> = paths.into_iter().zip(settings).zip(lines).map(|((path, settings), line)| Photo { path, settings, line }).collect();
+        // The first line's artist and copyright are the ones remembered, which every line's own is told from.
+        let first = photos.first().filter(|_| lined).map(|p| (p.line.row.metadata.artist.clone(), p.line.row.metadata.copyright.clone()));
+        let (artist, copyright) = first.unwrap_or((artist, copyright));
+        Batch { photos, export, artist, copyright, lined }
     }
 
     /// Its key: a save panel for one photo, a folder for several, a clash asked about, then the files written; none while
-    /// a gesture on the disk runs, as it would read the settings that gesture is replacing.
-    pub fn export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.busy_said() {
+    /// a gesture on the disk runs, as it would read the settings that gesture is replacing, nor while an export runs.
+    pub fn export(&mut self, cx: &mut Context<Self>) {
+        if self.busy_said() || self.export.running.is_some() {
             return cx.notify();
         }
         let b = self.prepared(cx);
@@ -128,7 +136,7 @@ impl Studio {
         let file = panel.map(|name| cx.prompt_for_new_path(&folder.unwrap_or_default(), Some(&name)));
         let options = PathPromptOptions { files: false, directories: true, multiple: false, prompt: Some(tr("Export").into()) };
         let folder = file.is_none().then(|| cx.prompt_for_paths(options));
-        cx.spawn_in(window, async move |this, cx| {
+        cx.spawn(async move |this, cx| {
             let named = match (file, folder) {
                 (Some(file), _) => match file.await {
                     Ok(Ok(Some(path))) => vec![path],
@@ -140,10 +148,22 @@ impl Studio {
                 },
                 _ => return,
             };
-            let Some((destinations, replacing)) = landed(&b, named, one, &ledger, cx).await else { return };
-            let _ = this.update(cx, |this, cx| this.write_export(b, destinations, replacing, cx));
+            let _ = this.update(cx, |this, cx| this.export_lands(b, named, one, &ledger, cx));
         })
         .detach();
+    }
+
+    /// Where the batch lands: as named where nothing stands in the way, else as the person answers the clash, Replace
+    /// destructive and Rename the confirm; an earlier export of ONI's replaced unasked once a save panel asked.
+    fn export_lands(&mut self, b: Batch, named: Vec<PathBuf>, asked: bool, ledger: &Ledger, cx: &mut Context<Self>) {
+        let Some(n) = b.clash(&named, ledger) else { return self.write_export(b, named, false, cx) };
+        if n.replaces && asked {
+            return self.write_export(b, named, true, cx);
+        }
+        let key = if n.replaces { (tr("Replace"), Role::Destructive) } else { (tr("Rename"), Role::Confirm) };
+        let (destinations, replaces) = (n.destinations, n.replaces);
+        let question = Ask::confirm(n.title, n.message, key.0, key.1);
+        self.ask(question, move |this, at, cx| if at == Some(0) { this.write_export(b, destinations, replaces, cx) }, cx);
     }
 
     /// The batch written into `folder` with no panel, a clash answered by its key: for checks and benches.
@@ -161,16 +181,21 @@ impl Studio {
         self.write_export(b, destinations, replacing, cx);
     }
 
-    /// The files written off the interface thread on an engine apart from the canvas's, the bar counting them and saying
-    /// how it ended; each file written is noted in the year's journal.
+    /// The files written off the interface thread on an engine apart from the canvas's, the sheet closed and the bar
+    /// counting them and saying how it ended; each file written is noted in the year's journal.
     pub fn write_export(&mut self, b: Batch, destinations: Vec<PathBuf>, replacing: bool, cx: &mut Context<Self>) {
         // The folder named is made, as a save makes it, so one typed or gone since is written into; one that cannot be
-        // made says why.
+        // made says why, the sheet open for another.
         if let Some(Err(e)) = destinations.first().and_then(|d| d.parent()).map(std::fs::create_dir_all) {
-            self.notice.set(Some(format!("{}: {}", tr("Export Failed"), oni_export::Failure::Write(e.kind()))));
-            return cx.notify();
+            return self.ask(Ask::advice(tr("Export Failed"), oni_export::Failure::Write(e.kind()).to_string()), |_, _, _| {}, cx);
         }
-        if self.on_contact_sheet() {
+        if b.lined {
+            let mut prefs = Preferences::load(&self.support);
+            let _ = prefs.set(ARTIST, b.artist.clone().into()).and_then(|_| prefs.set(COPYRIGHT, b.copyright.clone().into()));
+        }
+        let sheet = self.on_contact_sheet();
+        self.leave_export(cx);
+        if sheet {
             return self.write_sheet(b, destinations, replacing, cx);
         }
         let Some(editor) = self.renderer.engine.get().cloned() else { return };
@@ -178,7 +203,6 @@ impl Studio {
         self.export.running = Some(stop.clone());
         self.export.written = (0, b.photos.len());
         let targets: Vec<Target> = b.photos.iter().map(|p| Target { path: p.path.clone(), settings: p.settings.clone() }).collect();
-        self.notice.set(Some(export::subtitle(&targets, true, 0, None)));
         cx.notify();
         let (artist, copyright, kept) = (b.artist, b.copyright, self.kit.kept.clone());
         let jobs: Vec<batch::Job> = b
@@ -214,29 +238,28 @@ impl Studio {
             let mut written = 0;
             while let Some(heard) = futures::StreamExt::next(&mut rx).await {
                 let finished = matches!(heard, Err(batch::End::Done));
-                let _ = this.update(cx, |this, cx| {
-                    this.notice.set(Some(match heard {
-                        Ok(done) => {
-                            written = done;
-                            this.export.written.0 = done;
-                            export::subtitle(&targets, true, done, None)
-                        }
-                        Err(end) => {
-                            this.export.running = None;
-                            match end {
-                                batch::End::Failed(i, e) => {
-                                    let name = targets[i].path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                                    format!("{}: {e}", oni_i18n::named(&name))
-                                }
-                                batch::End::Stopped => export::subtitle(&targets, false, written, Some(written)),
-                                batch::End::Done => oni_i18n::trn("{n} photo exported", "{n} photos exported", written as u64),
-                            }
-                        }
-                    }));
-                    if finished && written > 0 {
-                        this.invite();
+                let _ = this.update(cx, |this, cx| match heard {
+                    // The status line counts the files as they land; the end alone is said.
+                    Ok(done) => {
+                        written = done;
+                        this.export.written.0 = done;
+                        cx.notify();
                     }
-                    cx.notify();
+                    Err(end) => {
+                        this.export.running = None;
+                        this.notice.set(Some(match end {
+                            batch::End::Failed(i, e) => {
+                                let name = targets[i].path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                                format!("{}: {e}", oni_i18n::named(&name))
+                            }
+                            batch::End::Stopped => export::subtitle(&targets, false, written, Some(written)),
+                            batch::End::Done => oni_i18n::trn("{n} photo exported", "{n} photos exported", written as u64),
+                        }));
+                        if finished && written > 0 {
+                            this.invite();
+                        }
+                        cx.notify();
+                    }
                 });
             }
         })
@@ -251,8 +274,9 @@ impl Studio {
         let (Some(editor), Some(destination)) = (self.renderer.engine.get().cloned(), destinations.into_iter().next()) else { return };
         let stop = std::sync::Arc::new(AtomicBool::new(false));
         self.export.running = Some(stop.clone());
+        // One sheet counts no photos: the status line sweeps while it is written.
+        self.export.written = (0, 0);
         let targets = b.targets();
-        self.notice.set(Some(export::subtitle(&targets, true, 0, None)));
         cx.notify();
         let mut folders: HashMap<String, Vec<String>> = HashMap::new();
         for t in &targets {
@@ -295,16 +319,4 @@ impl Studio {
         })
         .detach();
     }
-}
-
-/// Where the batch lands: as named where nothing stands in the way, else as the person answers the clash; an earlier
-/// export of ONI's replaced unasked once a save panel asked.
-async fn landed(b: &Batch, named: Vec<PathBuf>, asked: bool, ledger: &Ledger, cx: &mut AsyncWindowContext) -> Option<(Vec<PathBuf>, bool)> {
-    let Some(n) = b.clash(&named, ledger) else { return Some((named, false)) };
-    if n.replaces && asked {
-        return Some((named, true));
-    }
-    let answers = [if n.replaces { tr("Replace") } else { tr("Rename") }, tr("Cancel")];
-    let answer = cx.update(|window, cx| window.prompt(PromptLevel::Warning, &n.title, Some(&n.message), &answers, cx)).ok()?;
-    (answer.await == Ok(0)).then_some((n.destinations, n.replaces))
 }

@@ -1,8 +1,10 @@
 //! Reset the Roll…: the reach of the selection's rolls read off the interface thread,
 //! a confirm naming what goes, then every frame back as scanned in one step, a triplet split into its three shots.
 
+use crate::app::asking::Ask;
+use crate::ds::ask::Role;
 use crate::studio::Studio;
-use gpui::{Context, PromptLevel, Window};
+use gpui::{Context, Window};
 use oni_i18n::{tr, trn};
 use oni_library::roll_membership::{self, ResetReach};
 use std::path::Path;
@@ -18,21 +20,22 @@ impl Studio {
         let _ = std::thread::Builder::new().name("reach".into()).spawn(move || drop(tx.send(roll_membership::reset_reach(&picked, &library))));
         cx.spawn_in(window, async move |this, cx| {
             let Ok(reach) = rx.await else { return };
-            let n = reach.frames.len() as u64;
-            if n == 0 {
-                return;
-            }
-            let title = trn("Reset the Roll of This Photo?", "Reset the Roll of {n} Photos?", n);
-            let message = tr("Every photo of the roll goes back as it was scanned: the roll's preparation, the crops and every setting of the look go, \
-                a frame shot in RGB passes splits back into its three shots. Dust corrections, flat-fields, medals and EXIF stay. Undo brings them back.");
-            let answers = [trn("Reset Photo", "Reset {n} Photos", n), tr("Cancel").to_string()];
-            let keys: Vec<&str> = answers.iter().map(String::as_str).collect();
-            let Ok(answer) = cx.update(|window, cx| window.prompt(PromptLevel::Warning, &title, Some(message), &keys, cx)) else { return };
-            if answer.await == Ok(0) {
-                let _ = this.update(cx, |this, cx| this.reset_roll(&reach, cx));
-            }
+            let _ = this.update(cx, |this, cx| this.reach_read(reach, cx));
         })
         .detach();
+    }
+
+    /// The reach read: nothing on a roll of no frame, else the confirm naming what goes, its key resetting.
+    fn reach_read(&mut self, reach: ResetReach, cx: &mut Context<Self>) {
+        let n = reach.frames.len() as u64;
+        if n == 0 {
+            return;
+        }
+        let title = trn("Reset the Roll of This Photo?", "Reset the Roll of {n} Photos?", n);
+        let message = tr("Every photo of the roll goes back as it was scanned: the roll's preparation, the crops and every setting of the look go, \
+            a frame shot in RGB passes splits back into its three shots. Dust corrections, flat-fields, medals and EXIF stay. Undo brings them back.");
+        let asked = Ask::confirm(title, message, &trn("Reset Photo", "Reset {n} Photos", n), Role::Destructive);
+        self.ask(asked, move |this, at, cx| if at == Some(0) { this.reset_roll(&reach, cx) }, cx);
     }
 
     /// Every frame `reach` holds back as scanned, one step; the photos listed again, as a triplet's passes come back.

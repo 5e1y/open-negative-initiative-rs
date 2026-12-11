@@ -136,10 +136,11 @@ impl Studio {
             marks.push(size_badge(format!("{w:.0} × {h:.0}"), shown, room));
         }
         if self.editor.gesture.keys && held.is_none() {
+            let k = oni_engine::platform::keys(oni_engine::platform::Platform::THIS);
             let told = if crop {
-                tr!("Arrows move the crop, {option}-arrows its right or bottom edge, {shift} ten times as far. Return keeps it.", option = "⌥", shift = "⇧")
+                tr!("Arrows move the crop, {option}-arrows its right or bottom edge, {shift} ten times as far. Return keeps it.", option = k.option, shift = k.shift)
             } else {
-                tr!("Arrows move the measuring window, {option}-arrows its right or bottom edge, {shift} ten times as far. Return applies it.", option = "⌥", shift = "⇧")
+                tr!("Arrows move the measuring window, {option}-arrows its right or bottom edge, {shift} ten times as far. Return applies it.", option = k.option, shift = k.shift)
             };
             marks.push(badge(told.to_string(), (room.0 / 2.0, f64::from(theme::KEYS_HINT_TOP))));
         }

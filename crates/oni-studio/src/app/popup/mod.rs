@@ -47,8 +47,12 @@ pub(crate) enum Act {
     /// A part's name over its lines, out of reach.
     Heading,
     Filter(crate::gallery::filter::Pick),
-    /// The open photo's flat-field mask.
+    /// The flat-field mask of the open photo, or of the roll Prepare measures.
     Mask(oni_engine::masks::MaskLine),
+    /// A line of the library column's menus: its trees' layouts, the projects' rows, the ONI Trash's.
+    Library(crate::library::column::Choice),
+    /// A line of a preset card's menu, on the preset it was opened on.
+    PresetCard(oni_settings::Id, crate::presets::deck::CardAct),
 }
 
 /// One line of a menu: what it shows, what it does, the medal it names and the submenu it opens.
@@ -211,17 +215,19 @@ impl Studio {
             Act::Ungroup => self.ungroup(cx),
             Act::NewProject => self.new_project_named(false, window, cx),
             Act::AddTo | Act::Heading => {}
-            Act::AddToProject(i) => self.add_to_project(i, window, cx),
+            Act::AddToProject(i) => self.add_to_project(i, cx),
             Act::RemoveFromProject => self.remove_from_project(cx),
             Act::Export => self.toggle_export_sheet(cx),
             Act::Reset => self.reset_targets(cx),
             Act::Filter(pick) => self.filter_pick(pick, cx),
-            Act::Mask(line) => self.lay_photo_flat(oni_engine::masks::chose(&self.settings().flat_field, line), cx),
+            Act::Mask(line) => self.mask_chosen(line, cx),
+            Act::Library(choice) => self.library_chosen(choice, window, cx),
+            Act::PresetCard(id, act) => self.card_menu_chosen(id, act, cx),
         }
         cx.notify();
     }
 
-    /// A menu asked by a scripted step: `tile <i>`, `folder <name>`, `pick <n>` and `sub <n>` on the menu open, or
+    /// A menu asked by a scripted step: `tile <i>`, `folder <name>`, `card <i>` (a preset's), `pick <n>` and `sub <n>` on the menu open, or
     /// `key <down|up|left|right|enter|escape>` as the keyboard walks it.
     pub fn context_step(&mut self, what: &str, arg: &str, window: &mut Window, cx: &mut Context<Self>) {
         let at = point(px(120.0), px(120.0));
@@ -230,8 +236,10 @@ impl Studio {
             "canvas" => self.cell_menu(self.index, at, false, cx),
             "folder" => self.folder_named(arg).into_iter().for_each(|p| self.folder_menu(p, at, cx)),
             "presets" => self.preset_menu(at, cx),
+            "card" => arg.parse().ok().and_then(|i: usize| self.shelf.held.get(i)).map(|p| p.id).into_iter().for_each(|id| self.card_menu(id, at, cx)),
             "filter" => self.filter_menu(Spot::Under(if self.editing { "strip-filter" } else { "filter" }.into()), cx),
             "mask" => self.mask_menu(cx),
+            "library" => self.library_menu_step(arg, at, cx),
             "line" => crate::export::line::LINE.iter().position(|l| *l == arg).into_iter().for_each(|i| self.line_menu(i, at, cx)),
             "pick" => arg.parse().into_iter().for_each(|n| self.popup_chosen(n, window, cx)),
             "sub" => arg.parse().into_iter().for_each(|j| self.popup_sub_chosen(j, window, cx)),

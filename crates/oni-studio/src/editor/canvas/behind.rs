@@ -4,7 +4,8 @@
 use super::{Gpu, Job, Slot};
 use oni_engine::render::{self, Reading};
 use oni_pipeline::corrections::PatchKey;
-use std::collections::HashSet;
+use oni_settings::id::Id;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -16,15 +17,33 @@ pub(super) struct Latest {
     pub(super) short: bool,
 }
 
-/// The work behind the renders: whether it runs, the patches that failed once, and the latest render, which it serves.
+/// Where a correction's patch was copied from, in fractions of the scan y down, and whether its search found no match
+/// and laid the tile beside the stroke.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Copied {
+    pub offset: (f64, f64),
+    pub fallback: bool,
+}
+
+/// Each patch made this session, by its correction, which the pane and the canvas read.
+pub type Patched = Arc<Mutex<HashMap<Id, Copied>>>;
+
+/// The work behind the renders: whether it runs, the patches that failed once, those made, and the latest render,
+/// which it serves.
 #[derive(Clone, Default)]
 pub(super) struct Behind {
     running: Arc<AtomicBool>,
     skip: Arc<Mutex<HashSet<PatchKey>>>,
+    patched: Patched,
     latest: Arc<Mutex<Option<Latest>>>,
 }
 
 impl Behind {
+    /// The work behind the renders, the patches it makes kept in `patched`.
+    pub(super) fn keeping(patched: Patched) -> Behind {
+        Behind { patched, ..Behind::default() }
+    }
+
     /// The latest render while it lacks its full resolution or a patch, none once it lacks nothing.
     fn wanted(&self, whole: &Whole, patches: &Path) -> Option<Latest> {
         let latest = self.latest.lock().ok()?;
@@ -39,7 +58,12 @@ impl Behind {
     fn heal(&self, engine: &render::Shared, full: &oni_graph::Source, patches: &Path, path: &str) {
         let latest = || self.latest.lock().ok().and_then(|l| l.as_ref().filter(|l| l.job.path == path).map(|l| l.job.settings.clone()));
         let mut skip = self.skip.lock().map(|s| s.clone()).unwrap_or_default();
-        oni_engine::heal::ensure(engine, full, patches, &mut skip, latest, |_| ());
+        let made = |tried: Result<oni_engine::heal::Made, _>| {
+            if let (Ok((key, fallback, offset)), Ok(mut patched)) = (tried, self.patched.lock()) {
+                patched.insert(key.id, Copied { offset, fallback });
+            }
+        };
+        oni_engine::heal::ensure(engine, full, patches, &mut skip, latest, made);
         if let Ok(mut s) = self.skip.lock() {
             *s = skip;
         }

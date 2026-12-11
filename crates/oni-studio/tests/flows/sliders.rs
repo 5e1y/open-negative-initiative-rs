@@ -131,6 +131,7 @@ fn secret_sauce_takes_a_number_typed_holds_its_ends_and_lighting_s_reset_lays_no
         "wait 600",
         "state rest",
         "value lighting.shoulder 25",
+        "state stirred",
         "wait 800",
         "state typed",
         "value lighting.shoulder -80",
@@ -149,6 +150,9 @@ fn secret_sauce_takes_a_number_typed_holds_its_ends_and_lighting_s_reset_lays_no
     assert_eq!(sauce("typed"), 25.0, "a number typed is taken whole");
     assert_ne!(sauce("typed"), sauce("rest"), "twin: the typed value moved it");
     assert!(number(&root.state("typed")["renders"]) > number(&rest["renders"]), "and renders anew");
+    let stirred = |n: &str| root.state(n)["stirred"].as_array().unwrap().iter().any(|id| id == "lighting.shoulder");
+    assert!(stirred("stirred"), "the number typed lights its rail's hues");
+    assert!(!stirred("typed") && !stirred("rest"), "twin: a settle later, and before it, they rest");
     assert_eq!(sauce("past"), -50.0, "one past the track lands on its end");
     assert_eq!(sauce("reset"), 0.0, "Lighting's reset lays none");
     assert_eq!(common::kept(&frames[0], "lighting.shoulder"), 0.0, "the sidecar keeps none");

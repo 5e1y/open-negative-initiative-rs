@@ -1,25 +1,29 @@
-//! Prepare's second step on a film roll: the measuring window drawn over each frame in turn, taken by its corners,
-//! edges and body or moved by the arrows, PREPARE ROLL then measuring every frame inside it.
+//! Prepare's second step on a film roll: the measuring window drawn over each frame in turn on the canvas's card, taken
+//! by its corners, edges and body or moved by the arrows, PREPARE ROLL then measuring every frame inside it.
 
 use crate::ds::frame::{handle_at, marks};
 use crate::ds::geom;
+use crate::ds::motion;
+use crate::ds::theme::{self, px};
 use crate::studio::Studio;
-use crate::ds::theme::{self, c};
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit,
-    ParentElement, Pixels, Point, SharedString, StatefulInteractiveElement, Styled, StyledImage, div, img, relative,
+    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit, ParentElement, Pixels, Point,
+    Styled, StyledImage, div, img,
 };
-use crate::ds::theme::px;
-use oni_engine::prepare::Step;
-use oni_i18n::tr;
 use oni_settings::cg::Rect;
 use oni_settings::geometry::handles::{self, Handle};
 
-/// The step under way: the window in the scan's fractions, the frame the card shows and the hand on the window.
+/// The room inside the card the frame is laid whole in.
+const ROOM: &str = "prepare-card";
+
+/// The step under way: the window in the scan's fractions, the frame the card shows and the one it dissolves from, the
+/// steps a key took so far, and the hand on the window.
 #[derive(Clone, Copy)]
 pub struct Placing {
     pub window: Rect,
     pub shown: usize,
+    pub before: Option<usize>,
+    pub stepped: u32,
     held: Option<(Handle, Rect, (f64, f64), Point<Pixels>)>,
 }
 
@@ -31,7 +35,7 @@ impl Placing {
 
 impl Default for Placing {
     fn default() -> Self {
-        Placing { window: oni_settings::geometry::proposal(Rect::UNIT, false), shown: 0, held: None }
+        Placing { window: oni_settings::geometry::proposal(Rect::UNIT, false), shown: 0, before: None, stepped: 0, held: None }
     }
 }
 
@@ -42,21 +46,30 @@ pub fn fitted(aspect: f64, (w, h): (f64, f64)) -> (f64, f64, f64, f64) {
     (((w - fw) / 2.0).round(), ((h - fh) / 2.0).round(), fw, fh)
 }
 
+/// The share of the frame stepped to shown over the one before, `eased` the steps' count as it eases toward `stepped`.
+pub fn dissolved(eased: f32, stepped: u32) -> f32 {
+    (1.0 - (stepped as f32 - eased)).clamp(0.0, 1.0)
+}
+
 impl Studio {
-    /// The frame the card shows, in the card's points: its tile laid whole inside it.
-    fn card_frame(&self) -> Option<(f64, f64, f64, f64)> {
-        let placing = self.prepare.placing?;
-        let tile = self.gallery.tiles.get(self.paths.get(placing.shown)?)?;
+    /// Frame `i` of the roll in the card's room: its tile laid whole inside it.
+    fn frame_laid(&self, i: usize) -> Option<(f64, f64, f64, f64)> {
+        let tile = self.gallery.tiles.get(self.paths.get(i)?)?;
         let size = tile.size(0);
-        let bounds = geom::get("card")?;
-        let card = (f64::from(bounds.size.width), f64::from(bounds.size.height));
-        Some(fitted(f64::from(size.width.0) / f64::from(size.height.0).max(1.0), card))
+        let bounds = geom::get(ROOM)?;
+        let room = (f64::from(bounds.size.width), f64::from(bounds.size.height));
+        Some(fitted(f64::from(size.width.0) / f64::from(size.height.0).max(1.0), room))
+    }
+
+    /// The frame the card shows, in the room's points.
+    fn card_frame(&self) -> Option<(f64, f64, f64, f64)> {
+        self.frame_laid(self.prepare.placing?.shown)
     }
 
     /// Where `handle` of the window lies on the window, for a scripted drag.
     pub fn window_handle_point(&self, handle: Handle) -> Option<Point<Pixels>> {
         let (x, y, w, h) = handles::shown(self.prepare.placing?.window, self.card_frame()?);
-        let origin = geom::get("card")?.origin;
+        let origin = geom::get(ROOM)?.origin;
         let (fx, fy) = handle.anchor();
         // A point on the photo, which lies on the screen's own pixels.
         Some(gpui::point(origin.x + gpui::px((x + w * fx) as f32), origin.y + gpui::px((y + h * fy) as f32)))
@@ -64,10 +77,14 @@ impl Studio {
 
     /// The press takes the window's handle under it.
     pub fn grab_window(&mut self, at: Point<Pixels>) {
-        let (Some(frame), Some(origin)) = (self.card_frame(), geom::get("card").map(|b| b.origin)) else { return };
-        let Some(p) = self.prepare.placing.as_mut() else { return };
+        let (Some(frame), Some(origin)) = (self.card_frame(), geom::get(ROOM).map(|b| b.origin)) else { return };
+        let busy = self.prepare.busy();
+        let Some(p) = self.prepare.placing.as_mut().filter(|_| !busy) else { return };
         let point = (f64::from(at.x - origin.x), f64::from(at.y - origin.y));
         p.held = handle_at(handles::shown(p.window, frame), point).map(|h| (h, p.window, (frame.2, frame.3), at));
+        if p.held.is_some() {
+            crate::app::clicks::press();
+        }
     }
 
     /// The handle held moved to `at`, the window kept inside the whole scan, never under 5 %.
@@ -80,15 +97,16 @@ impl Studio {
     }
 
     pub fn release_window(&mut self, cx: &mut Context<Self>) {
-        if let Some(p) = self.prepare.placing.as_mut() {
+        if let Some(p) = self.prepare.placing.as_mut().filter(|p| p.held.is_some()) {
             p.held = None;
+            crate::app::clicks::release();
+            self.save_draft(cx);
         }
-        self.save_draft(cx);
     }
 
     /// An arrow moves the window as a drag does, ⌥ its right and bottom edges; whether it was the window's.
     pub fn window_key(&mut self, key: &str, shift: bool, option: bool, cx: &mut Context<Self>) -> bool {
-        let Some(frame) = self.card_frame() else { return false };
+        let Some(frame) = self.card_frame().filter(|_| !self.prepare.busy()) else { return false };
         let (Some(p), Some((handle, by))) = (self.prepare.placing.as_mut(), handles::arrow(key, shift, option)) else { return false };
         p.window = handles::bounded(handles::apply(handle, p.window, (frame.2, frame.3), by));
         self.save_draft(cx);
@@ -96,94 +114,67 @@ impl Studio {
         true
     }
 
-    /// The card shows another frame of the roll, by `by` frames.
+    /// The card shows another frame of the roll, by `by` frames: a key's step dissolves into it, a scrub lays it at once.
     pub fn show_frame(&mut self, by: isize, cx: &mut Context<Self>) {
-        let last = self.paths.len().saturating_sub(1);
-        if let Some(p) = self.prepare.placing.as_mut() {
-            p.shown = p.shown.saturating_add_signed(by).min(last);
-            self.gallery.drawer.ask_first(&self.paths[p.shown]);
+        self.frame_shown(by, true, cx);
+    }
+
+    pub(crate) fn frame_shown(&mut self, by: isize, dissolving: bool, cx: &mut Context<Self>) {
+        let (last, busy) = (self.paths.len().saturating_sub(1), self.prepare.busy());
+        if let Some(p) = self.prepare.placing.as_mut().filter(|_| !busy) {
+            let to = p.shown.saturating_add_signed(by).min(last);
+            if to != p.shown {
+                p.before = dissolving.then_some(p.shown);
+                p.stepped += u32::from(dissolving);
+                p.shown = to;
+                self.gallery.drawer.ask_first(&self.paths[to]);
+            }
         }
         cx.notify();
     }
 
-    /// The card: the frame shown laid whole, the window over it.
+    /// The card on the canvas's grey: the measure's screens while it runs, else the frame shown laid whole in its room,
+    /// the one before dissolving out under it, and the window over it, its outside veiled.
     pub fn window_card(&self, cx: &Context<Self>) -> AnyElement {
-        let mut card = div().id("card").flex_1().h_full().relative().m(px(theme::SPACE_MD)).child(geom::probe("card"));
-        let path = self.prepare.placing.and_then(|p| self.paths.get(p.shown));
-        if let (Some(tile), Some(frame), Some(p)) = (path.and_then(|p| self.gallery.tiles.get(p)), self.card_frame(), self.prepare.placing) {
-            let (x, y, w, h) = frame;
-            let picture = img(tile.clone()).absolute().left(px(x as f32)).top(px(y as f32)).w(px(w as f32)).h(px(h as f32)).object_fit(ObjectFit::Fill);
-            let inside = div().absolute().left(px(x as f32)).top(px(y as f32)).w(px(w as f32)).h(px(h as f32));
-            let shown = handles::shown(p.window, (0.0, 0.0, w, h));
-            card = card.child(picture).child(inside.children(marks(shown, (w, h), false, None, false)));
+        let card = crate::app::card::card().p(px(theme::CARD_PAD)).flex();
+        if self.prepare.progress.is_some() {
+            return card.child(self.measure_floor(cx)).into_any_element();
         }
-        card.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, _cx| this.grab_window(e.position)))
+        let mut room = div().id(ROOM).relative().size_full().child(geom::anchor(ROOM));
+        if let Some(p) = self.prepare.placing {
+            let shown = motion::eased("prepare-dissolve", p.stepped as f32, motion::DISSOLVE, motion::EASE);
+            let over = dissolved(shown.at, p.stepped);
+            let layers = p.before.filter(|_| over < 1.0).into_iter().map(|i| (i, 1.0)).chain([(p.shown, over)]);
+            for (i, opacity) in layers {
+                let (Some(tile), Some((x, y, w, h))) = (self.paths.get(i).and_then(|path| self.gallery.tiles.get(path)), self.frame_laid(i)) else { continue };
+                let picture = img(tile.clone()).absolute().left(px(x as f32)).top(px(y as f32)).w(px(w as f32)).h(px(h as f32));
+                room = room.child(picture.object_fit(ObjectFit::Fill).opacity(opacity));
+            }
+            if let Some((x, y, w, h)) = self.card_frame() {
+                let inside = div().absolute().left(px(x as f32)).top(px(y as f32)).w(px(w as f32)).h(px(h as f32));
+                let held = p.held.map(|(handle, ..)| handle);
+                room = room.child(inside.children(marks(handles::shown(p.window, (0.0, 0.0, w, h)), (w, h), false, held, held.is_some())));
+            }
+            room = room.children(shown.frames());
+        }
+        let room = room
+            .on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| {
+                this.grab_window(e.position);
+                cx.notify();
+            }))
             .on_mouse_move(cx.listener(|this, e: &MouseMoveEvent, _w, cx| {
                 if e.pressed_button == Some(MouseButton::Left) {
                     this.drag_window(e.position, cx);
                 }
             }))
-            .on_mouse_up(MouseButton::Left, cx.listener(|this, _e, _w, cx| this.release_window(cx)))
-            .into_any_element()
-    }
-
-    /// The slider through the roll's frames, one notch a frame, the knob on the frame the card shows.
-    fn frames_slider(&self, cx: &Context<Self>) -> impl IntoElement {
-        let (count, shown) = (self.paths.len(), self.prepare.placing.map_or(0, |p| p.shown));
-        let at = |i: usize| if count > 1 { i as f32 / (count - 1) as f32 } else { 0.5 };
-        let (height, track, knob) = (theme::SLIDER_HEIGHT, theme::TRACK_HEIGHT, theme::KNOB);
-        let top = (height - track) / 2.0;
-        let mut area = div().id("window-frames").relative().h(px(height)).cursor_pointer().child(geom::probe("window-frames"));
-        area = area.child(div().absolute().left_0().right_0().top(px(top)).h(px(track)).rounded(theme::radius_track()).bg(c(theme::TRACK)));
-        for i in 0..count {
-            area = area.child(div().absolute().top(px(top + track + 3.0)).h(px(4.0)).w(px(1.0)).left(relative(at(i))).bg(c(theme::TEXT_TERTIARY)));
-        }
-        let knob = div().ml(px(-knob / 2.0)).size(px(knob)).rounded_full().bg(c(theme::SELECTED)).border_2().border_color(c(theme::PANEL));
-        area = area.child(div().absolute().top(px((height - theme::KNOB) / 2.0)).left(relative(at(shown))).child(knob));
-        area.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.slide_frames(e.position, cx)))
-            .on_mouse_move(cx.listener(|this, e: &MouseMoveEvent, _w, cx| {
-                if e.pressed_button == Some(MouseButton::Left) {
-                    this.slide_frames(e.position, cx);
-                }
-            }))
-    }
-
-    /// The frame nearest the hand on the slider shown.
-    fn slide_frames(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
-        let (Some(b), Some(p)) = (geom::get("window-frames"), self.prepare.placing) else { return };
-        let t = f64::from((at.x - b.origin.x) / b.size.width).clamp(0.0, 1.0);
-        let wanted = (t * self.paths.len().saturating_sub(1) as f64).round() as isize;
-        self.show_frame(wanted - p.shown as isize, cx);
-    }
-
-    /// The column on the window step: what to do, the frame shown and its neighbours, Back and PREPARE ROLL.
-    pub fn window_column(&self, key: impl Fn(&'static str, String) -> gpui::Stateful<gpui::Div>, cx: &Context<Self>) -> Vec<AnyElement> {
-        let shown = self.prepare.placing.map_or(0, |p| p.shown);
-        let count = self.paths.len();
-        let frames = div()
-            .flex()
-            .flex_col()
-            .gap(px(theme::SPACE_XS))
-            .child(self.frames_slider(cx))
-            .child(div().text_center().text_color(c(theme::TEXT_SECONDARY)).child(oni_i18n::tr!("{done} of {total}", done = shown + 1, total = count)));
-        let back = key("window-back", tr("Back").to_string()).flex_1().on_click(cx.listener(|this, _e, _w, cx| {
-            this.prepare.drawn = this.prepare.placing.take().map(|p| p.window);
-            this.save_draft(cx);
-            cx.notify();
-        }));
-        let go = key("prepare-roll", tr("PREPARE ROLL").to_string()).flex_1().text_color(c(theme::ACCENT)).on_click(cx.listener(|this, _e, _w, cx| this.prepare_roll(cx)));
-        vec![
-            div().text_size(px(theme::LABEL_SIZE)).font_weight(gpui::FontWeight::SEMIBOLD).child(SharedString::from(Step::Window.title())).into_any_element(),
-            div().text_color(c(theme::TEXT_SECONDARY)).child(SharedString::from(Step::Window.detail(self.prepare.film))).into_any_element(),
-            frames.into_any_element(),
-            div().flex().gap(px(theme::SPACE_SM)).child(back).child(go).into_any_element(),
-        ]
+            .on_mouse_up(MouseButton::Left, cx.listener(|this, _e, _w, cx| this.release_window(cx)));
+        card.child(room).into_any_element()
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::fitted;
+    use super::{dissolved, fitted};
 
     #[test]
     fn a_frame_is_laid_whole_and_centred_in_the_card() {
@@ -192,5 +183,16 @@ mod tests {
         // Twin: laid by its width alone, a portrait frame would spill past the card's foot.
         let (_, y, _, h) = fitted(0.5, (600.0, 600.0));
         assert!(y + h <= 600.0 && (600.0 / 0.5) > 600.0);
+    }
+
+    /// A key's step shows the new frame from nothing to whole as the count eases one step on, never past either end;
+    /// twin: the count arrived, the frame stands whole, not still dissolving.
+    #[test]
+    fn a_frame_stepped_to_dissolves_in_over_one_step() {
+        assert_eq!(dissolved(2.0, 3), 0.0);
+        assert!((dissolved(2.5, 3) - 0.5).abs() < 1e-6);
+        assert_eq!(dissolved(3.0, 3), 1.0);
+        assert_eq!(dissolved(0.0, 3), 0.0, "steps faster than the dissolve start each from nothing");
+        assert_ne!(dissolved(3.0, 3), 0.5);
     }
 }

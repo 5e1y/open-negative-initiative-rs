@@ -54,8 +54,6 @@ pub const POP: Pace = stilled(160);
 /// An overlay, a sheet or a notice, coming in, and leaving faster.
 pub const OVERLAY_IN: Pace = stilled(220);
 pub const OVERLAY_OUT: Pace = stilled(160);
-/// A pass's chips sliding.
-pub const SLIDE: Pace = kept(200);
 /// The editor walking to a neighbour, on `FIRM`.
 pub const WALK: Pace = stilled(200);
 /// A pane taken from the tab bar sliding in from the side the tabs were crossed.
@@ -76,9 +74,6 @@ pub const DISSOLVE: Pace = kept(67);
 pub const TIP_DELAY: Pace = kept(1000);
 /// A progress that cannot count: its segment's way across, then back.
 pub const SWEEP: Pace = kept(1200);
-/// The step between two cells of a roll landing on its sheet, `WAVE_CELLS` of them staggered.
-pub const WAVE_STEP: Pace = stilled(14);
-pub const WAVE_CELLS: usize = 40;
 /// A knob growing under the hand, on `EASE_OUT_BACK`.
 pub const RISE: Pace = kept(120);
 /// A key going down on `SINKING`, coming up on `RISING`, and held down `HOLD` at least however short the tap.
@@ -97,7 +92,6 @@ pub enum Curve {
 pub const LINEAR: Curve = Curve::Bezier(0.0, 0.0, 1.0, 1.0);
 pub const EASE: Curve = Curve::Bezier(0.25, 0.1, 0.25, 1.0);
 pub const EASE_OUT: Curve = Curve::Bezier(0.0, 0.0, 0.58, 1.0);
-pub const EASE_IN_OUT: Curve = Curve::Bezier(0.42, 0.0, 0.58, 1.0);
 pub const EASE_OUT_BACK: Curve = Curve::Bezier(0.34, 1.56, 0.64, 1.0);
 /// Starts at once and settles softly into place.
 pub const OUT: Curve = Curve::Bezier(0.16, 1.0, 0.3, 1.0);
@@ -242,6 +236,11 @@ pub fn eased(key: &str, to: f32, pace: Pace, curve: Curve) -> Shown {
         tween.aim(to, pace.get(), curve, now);
         Shown { at: tween.at(now), moving: tween.moving(now) }
     })
+}
+
+/// `key`'s value forgotten, so its next showing stands at its own value, eased from nothing earlier.
+pub fn forget(key: &str) {
+    SHOWN.with(|s| s.borrow_mut().remove(key));
 }
 
 /// An invisible element asking its window for the next frame: laid only while a motion runs.

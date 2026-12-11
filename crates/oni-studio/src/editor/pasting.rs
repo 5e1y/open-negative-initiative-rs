@@ -2,25 +2,27 @@
 //! another asked first in the app's words.
 
 use crate::studio::Studio;
-use gpui::{Context, PromptLevel, Window};
+use crate::app::asking::Ask;
+use crate::ds::ask::Role;
+use gpui::{Context, Window};
 use oni_core::store::{PasteCheck, RollPaste};
 use oni_i18n::{tr, trn};
 
 impl Studio {
     /// ⌘V: the copy laid on the open photo or the gallery's selection, one step; another roll's look asked first.
-    pub fn paste_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn paste_settings(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         self.board_in();
         let targets = self.targets();
         match self.store.paste_check(&targets) {
             PasteCheck::Nothing => {}
             PasteCheck::Ready => self.lay_paste(&targets, cx),
-            PasteCheck::AnotherRoll => another_roll(tr("Paste Settings"), window, cx, move |this, cx| this.lay_paste(&targets, cx)),
+            PasteCheck::AnotherRoll => self.another_roll(tr("Paste Settings"), move |this, cx| this.lay_paste(&targets, cx), cx),
         }
     }
 
     /// ⌥⌘V: the copy on the open photo and on every photo of its roll as one step, the others rewritten off this
     /// thread; another roll's look asked first.
-    pub fn paste_to_roll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn paste_to_roll(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         self.board_in();
         if !self.editing || !self.store.has_copied_settings() {
             return;
@@ -29,7 +31,7 @@ impl Studio {
         match if on_roll { self.store.paste_check(&[self.path().to_string()]) } else { PasteCheck::Ready } {
             PasteCheck::Nothing => {}
             PasteCheck::Ready => self.lay_paste_to_roll(cx),
-            PasteCheck::AnotherRoll => another_roll(tr("Paste to Roll"), window, cx, |this, cx| this.lay_paste_to_roll(cx)),
+            PasteCheck::AnotherRoll => self.another_roll(tr("Paste to Roll"), |this, cx| this.lay_paste_to_roll(cx), cx),
         }
     }
 
@@ -95,15 +97,11 @@ impl Studio {
     }
 }
 
-/// One roll's look about to be laid on another, asked first in the app's words; `then` once the key is pressed.
-fn another_roll(key: &str, window: &mut Window, cx: &mut Context<Studio>, then: impl FnOnce(&mut Studio, &mut Context<Studio>) + 'static) {
-    let (title, message) = oni_engine::sheets::ANOTHER_ROLL;
-    let answers = [key, tr("Cancel")];
-    let answer = window.prompt(PromptLevel::Warning, tr(title), Some(tr(message)), &answers, cx);
-    cx.spawn(async move |this, cx| {
-        if answer.await == Ok(0) {
-            let _ = this.update(cx, then);
-        }
-    })
-    .detach();
+impl Studio {
+    /// One roll's look about to be laid on another, asked first in the app's words; `then` once the key is pressed.
+    fn another_roll(&mut self, key: &str, then: impl FnOnce(&mut Studio, &mut Context<Studio>) + 'static, cx: &mut Context<Self>) {
+        let (title, message) = oni_engine::sheets::ANOTHER_ROLL;
+        let asked = Ask::confirm(tr(title), tr(message), key, Role::Confirm);
+        self.ask(asked, move |this, at, cx| if at == Some(0) { then(this, cx) }, cx);
+    }
 }

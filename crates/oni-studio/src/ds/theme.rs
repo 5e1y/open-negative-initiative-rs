@@ -4,21 +4,31 @@
 use gpui::{Hsla, Pixels, Rgba};
 
 mod canvas;
+mod dust;
 mod keys;
 mod layout;
 mod medals;
 mod menus;
 mod palette;
+mod prepare;
+mod presets;
+mod scroll;
 mod sliders;
+mod stocks;
 mod surfaces;
 mod text;
 pub use canvas::*;
+pub use dust::*;
 pub use keys::*;
 pub use layout::*;
 pub use medals::*;
 pub use menus::*;
 pub use palette::*;
+pub use prepare::*;
+pub use presets::*;
+pub use scroll::*;
 pub use sliders::*;
+pub use stocks::*;
 pub use surfaces::*;
 pub use text::*;
 

@@ -1,25 +1,30 @@
 //! The presets' editor: the shelf's presets listed on the left, the one picked edited on the right
 //! (name, colour, description, white balance and the rows it carries), Delete and the keys that keep it along the foot.
 
+use crate::ds::text_field::Field;
 use crate::ds::{self, Height, Tone, key_as};
 use crate::presets::shelf::tinted;
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
 use gpui::prelude::FluentBuilder;
-use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div};
+use gpui::{AnyElement, Context, Entity, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div};
 use crate::ds::theme::px;
 use oni_core::preset_parameters::{self as carries, WhiteBalance};
 use oni_core::presets::{Preset, Tint};
 use oni_i18n::tr;
 
 impl Studio {
+    /// Save a Preset while it stands, else Edit Presets… while it is open.
     pub fn presets_editor_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if self.shelf.saving.is_some() {
+            return self.save_view(window, cx);
+        }
         self.shelf.editor.as_ref()?;
         self.lay_presets_fields(window, cx);
         let editor = self.shelf.editor.as_ref()?;
         let rows = self.shelf.held.iter().enumerate().map(|(i, p)| {
             let (face, ink) = tinted(p.tint);
-            let badge = div().size(px(28.0)).flex_none().flex().items_center().justify_center().rounded(theme::radius_badge()).bg(face).text_color(c(ink));
+            let badge = div().size(px(28.0)).flex_none().flex().items_center().justify_center().rounded(theme::radius_badge()).bg(c(face)).text_color(c(ink));
             let badge = badge.text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::BOLD).child(p.abbreviation());
             let carried = ds::caption(carries::label(&p.parameters)).text_color(c(theme::TEXT_TERTIARY)).truncate();
             let words = div().flex().flex_col().min_w_0().child(div().truncate().child(p.name.clone())).child(carried);
@@ -38,9 +43,10 @@ impl Studio {
                 .child(crate::ds::geom::probe(&format!("preset-row-{i}")))
                 .on_click(cx.listener(move |this, _e, _w, cx| this.pick_shelf_preset(i, cx)))
         });
-        let list = div().id("presets-list").w(px(260.0)).flex_none().h_full().overflow_y_scroll().p(px(theme::SPACE_SM)).flex().flex_col().gap(px(2.0)).children(rows);
+        let list = div().p(px(theme::SPACE_SM)).flex().flex_col().gap(px(2.0)).children(rows);
+        let list = ds::scroller::scrolled_on("presets-list", list).w(px(260.0)).flex_none().h_full();
         let form = match (self.picked_preset(), editor.fields.clone()) {
-            (Some(p), Some((name, note))) => self.preset_form(p, name, note, cx),
+            (Some(p), Some((name, note))) => ds::scrolled("preset-fields", self.preset_form(p, name, Some(note), cx).p(px(theme::SPACE_MD))).flex_1().h_full().into_any_element(),
             _ => div()
                 .flex_1()
                 .flex()
@@ -100,14 +106,16 @@ impl Studio {
         Some(veil.into_any_element())
     }
 
-    /// The picked preset's form: its name and colour side by side, its description, then what it carries.
-    fn preset_form(&self, p: &Preset, name: gpui::Entity<crate::ds::text_field::Field>, note: gpui::Entity<crate::ds::text_field::Field>, cx: &Context<Self>) -> AnyElement {
+    /// A preset's form, the one picked or a draft: its name and colour side by side, its description where it has a
+    /// field, then what it carries.
+    pub(crate) fn preset_form(&self, p: &Preset, name: Entity<Field>, note: Option<Entity<Field>>, cx: &Context<Self>) -> gpui::Stateful<gpui::Div> {
         let label = |t: &'static str| ds::caption(tr(t));
         let swatches = Tint::ALL.iter().enumerate().map(|(i, &t)| {
             let (face, _) = tinted(t);
+            let face = c(face);
             div()
                 .id(SharedString::from(format!("tint-{i}")))
-                .size(px(22.0))
+                .size(px(theme::PRESET_SWATCH))
                 .rounded_full()
                 .bg(face)
                 .border_2()
@@ -147,19 +155,14 @@ impl Studio {
                 .into_any_element(), tr(carries::CARRIES_HELP)).into_any_element();
         div()
             .id("preset-form")
-            .flex_1()
             .min_w_0()
             .overflow_x_hidden()
-            .h_full()
-            .overflow_y_scroll()
-            .p(px(theme::SPACE_MD))
             .flex()
             .flex_col()
             .gap(px(theme::SPACE_MD))
             .child(div().flex().gap(px(theme::SPACE_MD)).child(named).child(tints))
-            .child(div().flex().flex_col().gap(px(theme::SPACE_XS)).child(label(oni_i18n::marked("Description"))).child(note))
+            .children(note.map(|note| div().flex().flex_col().gap(px(theme::SPACE_XS)).child(label(oni_i18n::marked("Description"))).child(note)))
             .child(carried)
-            .into_any_element()
     }
 }
 

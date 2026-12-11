@@ -1,59 +1,109 @@
-//! The presets' shelf: each preset a card at the foot of the canvas or the gallery, a hover
-//! previewing it on the photo shown, a press laying it on the open photo or the selection as one step, and in the
-//! editor Save as Preset keeping the open photo's look as a new one.
+//! The presets' shelf: the presets of the support folder, a hover previewing one on the photo shown, a press laying it
+//! on the open photo or the selection as one step, an automatic one measuring each photo's balance after.
 
 use crate::studio::Studio;
-use crate::ds::theme::{self, c};
-use gpui::{Context, InteractiveElement, IntoElement, ParentElement, Rgba, SharedString, StatefulInteractiveElement, Styled, div};
-use crate::ds::theme::px;
-use oni_core::balance::{Auto, Strategy};
+use crate::ds::theme;
+use gpui::Context;
+use oni_core::balance::{self, Auto, Outcome, Strategy};
 use oni_core::presets::{self, Preset, Tint};
-use oni_i18n::tr;
 use oni_library::journal::Kind;
 use oni_settings::PipelineSettings;
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::atomic::Ordering;
 
-/// The presets of the support folder, and the card under the pointer, which only a render previews.
+/// The presets of the support folder, the card under the pointer, which only a render previews, and the deck's state.
 #[derive(Default)]
 pub struct Shelf {
     pub held: Vec<Preset>,
     pub hovered: Option<usize>,
     /// Edit Presets… while it is open.
     pub editor: Option<crate::presets::editor::Editor>,
-    /// The deck over the card's foot, opened by its Presets tab.
+    /// Save a Preset while it is open.
+    pub saving: Option<crate::presets::save::Saving>,
+    /// The deck over the card's foot, opened by its Presets tab, and its "+" card under the hand.
     pub deck: bool,
+    pub new_lit: bool,
+    /// What an automatic card previews: the open photo's balance, measured on the settings it had, which no card changes.
+    hover_balance: Option<(String, PipelineSettings, Outcome)>,
+    measuring: bool,
 }
 
 impl Shelf {
     pub fn load(support: &Path) -> Shelf {
-        Shelf { held: presets::load_shelf(support), hovered: None, editor: None, deck: false }
+        Shelf { held: presets::load_shelf(support), ..Shelf::default() }
     }
 }
 
 /// A card's face and ink: its tint, and the ink its tint reads in.
-pub fn tinted(tint: Tint) -> (Rgba, u32) {
-    let [r, g, b] = tint.components().map(|v| v as f32);
-    (Rgba { r, g, b, a: 1.0 }, if tint.wants_dark_ink() { theme::MEDAL_INK } else { theme::SELECTED })
+pub fn tinted(tint: Tint) -> (u32, u32) {
+    let byte = |v: f64| (v.clamp(0.0, 1.0) * 255.0).round() as u32;
+    let [r, g, b] = tint.components().map(byte);
+    ((r << 24) | (g << 16) | (b << 8) | 0xff, if tint.wants_dark_ink() { theme::MEDAL_INK } else { theme::SELECTED })
 }
 
 impl Studio {
-    /// The preset a hover previews, laid over the open photo's settings by the render alone.
+    /// The preset a hover previews, laid over the open photo's settings by the render alone, an automatic one with the
+    /// balance measured on those very settings.
     pub fn previewed(&self) -> PipelineSettings {
-        presets::previewed(self.shelf.hovered.and_then(|i| self.shelf.held.get(i)), self.settings())
+        // A menu's line lit stands where no preset is hovered: the hand is on one or the other.
+        let Some(preset) = self.shelf.hovered.and_then(|i| self.shelf.held.get(i)) else { return self.lit_over(self.settings().clone()) };
+        let laid = presets::previewed(Some(preset), self.settings());
+        match &self.shelf.hover_balance {
+            Some((on, through, outcome)) if on == self.path() && through == self.settings() && oni_core::parameters::auto_balances(&preset.parameters) => {
+                balance::pressed(outcome, &laid, Auto::Neutral)
+            }
+            _ => laid,
+        }
     }
 
     /// What a press lays a preset on: the open photo, else the gallery's selection.
-    fn preset_targets(&self) -> Vec<String> {
+    pub fn preset_targets(&self) -> Vec<String> {
         if self.editing { vec![self.path().to_string()] } else { self.selected.iter().map(|&i| self.paths[i].clone()).collect() }
     }
 
     pub fn hover_preset(&mut self, card: Option<usize>, cx: &mut Context<Self>) {
         if self.shelf.hovered != card {
             self.shelf.hovered = card;
+            self.measure_hover_balance(cx);
             self.offer();
             cx.notify();
         }
+    }
+
+    /// The open photo measured once on its settings for an automatic card, checked again as it lands, so the newest
+    /// hover always wins; dropped if a slider or the photo moved meanwhile.
+    fn measure_hover_balance(&mut self, cx: &mut Context<Self>) {
+        let automatic = self.shelf.hovered.and_then(|i| self.shelf.held.get(i)).is_some_and(|p| oni_core::parameters::auto_balances(&p.parameters));
+        if !automatic || !self.editing || self.shelf.measuring {
+            return;
+        }
+        let (path, settings) = (self.path().to_string(), self.settings().clone());
+        if self.shelf.hover_balance.as_ref().is_some_and(|(on, through, _)| *on == path && *through == settings) {
+            return;
+        }
+        self.shelf.measuring = true;
+        let (tx, rx) = futures::channel::oneshot::channel();
+        let asked = (path.clone(), settings.clone());
+        let _ = std::thread::Builder::new().name("hover balance".into()).spawn(move || drop(tx.send(oni_engine::measuring::balance_outcomes(&[asked]))));
+        cx.spawn(async move |this, cx| {
+            let outcome = rx.await.ok().and_then(|mut o| o.remove(&path));
+            let _ = this.update(cx, |this, cx| {
+                this.shelf.measuring = false;
+                let moved = !this.editing || this.path() != path || *this.settings() != settings;
+                match (outcome, moved) {
+                    (Some(o), false) => {
+                        this.shelf.hover_balance = Some((path, settings, o));
+                        this.offer();
+                    }
+                    (_, true) => this.measure_hover_balance(cx),
+                    // A frame that cannot be measured is not asked again until the hover moves.
+                    (None, false) => {}
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// The preset on every target as one step; one naming the balance key measures each target after.
@@ -87,18 +137,32 @@ impl Studio {
         cx.notify();
     }
 
-    /// Each target's Auto White Balance read off this thread on the settings the preset left, then laid as Neutral.
+    /// Each target's Auto White Balance read off this thread on the settings the preset left, counted in the status bar,
+    /// then laid as Neutral.
     fn balance_each(&mut self, targets: Vec<String>, cx: &mut Context<Self>) {
         let open = self.editing.then(|| (self.path().to_string(), self.settings().clone()));
         let read = |p: &String| oni_settings::sidecar::read(Path::new(p), oni_decode::decodes_via_mosaic(Path::new(p))).map(|l| l.settings).unwrap_or_default();
         let frames: Vec<(String, PipelineSettings)> = targets.iter().map(|p| (p.clone(), open.clone().filter(|o| o.0 == *p).map_or_else(|| read(p), |o| o.1))).collect();
-        let (tx, rx) = futures::channel::oneshot::channel::<HashMap<String, oni_core::balance::Outcome>>();
+        let (tx, rx) = futures::channel::oneshot::channel::<HashMap<String, Outcome>>();
         self.editor.reading = Some("balance");
-        let _ = std::thread::Builder::new().name("preset balance".into()).spawn(move || drop(tx.send(oni_engine::measuring::balance_outcomes(&frames))));
+        let run = crate::app::load_bar::Run::new(frames.len());
+        let counted = run.read.clone();
+        self.loading.balance = Some(run);
+        let measure = move || {
+            let each = |f: &(String, PipelineSettings)| {
+                let outcome = oni_engine::measuring::balance_outcomes(std::slice::from_ref(f));
+                counted.fetch_add(1, Ordering::Relaxed);
+                outcome
+            };
+            frames.iter().flat_map(each).collect()
+        };
+        let _ = std::thread::Builder::new().name("preset balance".into()).spawn(move || drop(tx.send(measure())));
         cx.spawn(async move |this, cx| {
-            let Ok(outcomes) = rx.await else { return };
+            let outcomes = rx.await;
             let _ = this.update(cx, |this, cx| {
-                this.editor.reading = None;
+                (this.editor.reading, this.loading.balance) = (None, None);
+                // A reading that died lays nothing.
+                let Ok(outcomes) = outcomes else { return cx.notify() };
                 let measure = |path: &str, _: &PipelineSettings| outcomes.get(path).cloned();
                 if let Some(refused) = this.store.auto_balance(&targets, Strategy::Each, Auto::Neutral, &measure) {
                     this.notice.set(Some(refused));
@@ -109,59 +173,12 @@ impl Studio {
         .detach();
     }
 
-    /// Save as Preset: the open photo's look kept under the next free name, carrying the rows its settings propose.
-    pub fn save_preset(&mut self, cx: &mut Context<Self>) {
-        if !self.editing {
-            return;
+    /// The shelf read back from its folder after a write: the screen is what is on disk; a hover on a card gone left.
+    pub fn reload_presets(&mut self) {
+        self.shelf.held = presets::load_shelf(&self.support);
+        if self.shelf.hovered.is_some_and(|i| i >= self.shelf.held.len()) {
+            self.shelf.hovered = None;
+            self.offer();
         }
-        let names: Vec<&str> = self.shelf.held.iter().map(|p| p.name.as_str()).collect();
-        let settings = self.settings().clone();
-        let preset = Preset::new(&presets::default_name(&names), oni_core::preset_parameters::proposed(&settings), Tint::default(), settings);
-        if let Err(e) = presets::save(&preset, &presets::directory(&self.support)) {
-            self.notice.set(Some(e.to_string()));
-        }
-        self.shelf = Shelf::load(&self.support);
-        cx.notify();
-    }
-
-    /// The shelf: a card per preset, then Save as Preset in the editor; nothing in a gallery with no preset.
-    pub fn shelf_strip(&self, cx: &Context<Self>) -> Option<impl IntoElement> {
-        if self.shelf.held.is_empty() && !self.editing {
-            return None;
-        }
-        let mut row = div().id("shelf").flex().gap(px(theme::SPACE_XS)).p(px(theme::SPACE_SM)).overflow_x_scroll().border_t_1().border_color(c(theme::SEPARATOR));
-        for (i, preset) in self.shelf.held.iter().enumerate() {
-            let (face, ink) = tinted(preset.tint);
-            let card = div()
-                .id(SharedString::from(format!("preset-{i}")))
-                .flex_none()
-                .px(px(theme::SPACE_SM))
-                .py(px(theme::SPACE_XS))
-                .rounded(theme::radius_badge())
-                .bg(face)
-                .text_color(c(ink))
-                .text_size(px(theme::LABEL_SIZE))
-                .font_weight(gpui::FontWeight::SEMIBOLD)
-                .cursor_pointer()
-                .child(preset.name.clone())
-                .on_hover(cx.listener(move |this, over: &bool, _w, cx| this.hover_preset(over.then_some(i), cx)))
-                .on_click(cx.listener(move |this, _e, _w, cx| this.apply_preset(i, cx)));
-            row = row.child(card);
-        }
-        if self.editing {
-            let save = div()
-                .id("preset-save")
-                .flex_none()
-                .px(px(theme::SPACE_SM))
-                .py(px(theme::SPACE_XS))
-                .rounded(theme::radius_badge())
-                .bg(c(theme::KEYCAP))
-                .text_size(px(theme::LABEL_SIZE))
-                .cursor_pointer()
-                .child(tr("Save as Preset…"))
-                .on_click(cx.listener(|this, _e, _w, cx| this.save_preset(cx)));
-            row = row.child(save);
-        }
-        Some(row)
     }
 }

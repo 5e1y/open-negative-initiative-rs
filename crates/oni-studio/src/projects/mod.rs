@@ -1,11 +1,15 @@
 //! Projects: a curated selection across rolls kept in `State/projects.json` (`oni_library::project`), each
 //! member by its path and its print, resolved against the library index this studio keeps for the folders it reads.
 
+pub mod drops;
+mod tree;
 pub mod view;
 
+use crate::app::asking::Ask;
+use crate::ds::ask::Role;
 use crate::ds::text_field::{Committed, Field, Reverted};
 use crate::studio::Studio;
-use gpui::{AppContext, Context, Entity, PromptLevel, SharedString, Window};
+use gpui::{AppContext, Context, Entity, SharedString, Window};
 use oni_i18n::{tr, trn};
 use oni_library::index::{Entry, LibraryIndex};
 use oni_library::project::{self, Joined, Project, ProjectsFile, Reach};
@@ -43,6 +47,9 @@ pub struct Projects {
     pub renaming: Option<(Id, Entity<Field>)>,
     /// The projects the column's tree lays open onto their photos.
     pub expanded: HashSet<Id>,
+    /// The tree laid, and each of its rows' project and photo.
+    pub tree: crate::library::column::rows::Tree,
+    pub nodes: Vec<(Id, Option<String>)>,
     /// The former projects' import the launch could not finish: their file is never written until it is.
     pub due: bool,
 }
@@ -137,8 +144,6 @@ impl Studio {
         resolved.into_iter().flatten().flatten().filter(|e| e.trashed_at.is_none()).cloned().collect()
     }
 
-    /// A gesture on the projects written at once, one step of the history where it moves members; a file a newer ONI
-    /// wrote is shown and never changed.
     /// Whether the projects' file may not be written, said: its import unfinished, or written by a newer build.
     pub(crate) fn projects_held(&mut self, cx: &mut Context<Self>) -> bool {
         if !self.projects.due && !self.projects.file.is_newer() {
@@ -157,6 +162,8 @@ impl Studio {
         }
     }
 
+    /// A gesture on the projects written at once, one step of the history where it moves members; a file a newer ONI
+    /// wrote is shown and never changed.
     fn regroup(&mut self, label: &str, change: impl FnOnce(&mut Vec<Project>, &Reach) -> bool, cx: &mut Context<Self>) -> bool {
         if self.projects_held(cx) {
             return false;
@@ -239,7 +246,7 @@ impl Studio {
     }
 
     /// Add to Project, asked first when it takes photos from another project, as a photo sits in one.
-    pub fn add_to_project(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn add_to_project(&mut self, at: usize, cx: &mut Context<Self>) {
         let Some(id) = self.projects.file.projects.get(at).map(|p| p.id) else { return };
         let picked = self.picked_set();
         let target = self.project_named(id);
@@ -253,13 +260,8 @@ impl Studio {
         }
         let title = oni_i18n::tr!("Move to “{project}”?", project = target);
         let message = oni_i18n::tr!("{lines} A photo sits in one project at a time; a project left empty stays.", lines = lines.join(" "));
-        let answer = window.prompt(PromptLevel::Info, &title, Some(&message), &[tr("Move"), tr("Cancel")], cx);
-        cx.spawn(async move |this, cx| {
-            if answer.await == Ok(0) {
-                let _ = this.update(cx, |this, cx| this.join(id, picked, cx));
-            }
-        })
-        .detach();
+        let asked = Ask::confirm(title, message, tr("Move"), Role::Confirm);
+        self.ask(asked, move |this, at, cx| if at == Some(0) { this.join(id, picked, cx) }, cx);
     }
 
     pub fn join(&mut self, id: Id, picked: HashSet<String>, cx: &mut Context<Self>) {
@@ -305,20 +307,14 @@ impl Studio {
     }
 
     /// Delete Project, asked first as real curation work, counting what it shows; the photos stay where they are.
-    pub fn ask_delete_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn ask_delete_project(&mut self, cx: &mut Context<Self>) {
         let Some(id) = self.projects.open else { return };
         let shadowed = project::shadowed(&self.projects.file.projects, &self.reach());
         let Some((title, message, key)) = self.projects.file.projects.iter().zip(shadowed).find(|(p, _)| p.id == id).map(|(p, n)| project::delete_prompt(p, n))
         else {
             return;
         };
-        let answer = window.prompt(PromptLevel::Warning, &title, Some(&message), &[key, tr("Cancel")], cx);
-        cx.spawn(async move |this, cx| {
-            if answer.await == Ok(0) {
-                let _ = this.update(cx, |this, cx| this.delete_project(id, cx));
-            }
-        })
-        .detach();
+        self.ask(Ask::confirm(title, message, key, Role::Destructive), move |this, at, cx| if at == Some(0) { this.delete_project(id, cx) }, cx);
     }
 
     pub fn delete_project(&mut self, id: Id, cx: &mut Context<Self>) {

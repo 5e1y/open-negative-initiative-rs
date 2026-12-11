@@ -19681,5 +19681,663 @@
     "status": "done",
     "title": "A scripted run's Manual menu opens no page",
     "detail": "Cause: only a help card's Learn more recorded its page under ONI_STUDIO_STEPS; the Manual menu built the webview and loaded the site. Fix: manual::open records the page for every caller under a script, and the state's manual key reads it. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5738,
+    "type": "fix",
+    "status": "done",
+    "title": "Floats a folded column back over the photo from the window's side",
+    "detail": "Cause: a folded library or panel left the editor completely, with nothing laid over the card, so moving the pointer to the window's edge brought nothing back. Fix: a folded column now floats (app/floating.rs). Within 64 pt of the card's side its edge peeks 16 pt. Meeting that edge slides the whole column out over the card on an inset, rounded surface (REVEAL 150 ms, OUT curve). It goes back at once when the pointer returns to the photo; a press inside it, a menu, keeps it out until the card is met. Floating resets whenever the fold changes, and the canvas keys stay where they stood. Checked by unit tests (peek zone, hold, slide, each with a twin), the floating flow and real-app shots of the panel and library floated. Slint port, wave 2 (panel lane, motion:floating-columns)."
+  },
+  {
+    "id": 5739,
+    "type": "fix",
+    "status": "done",
+    "title": "Slides a block's rows open and shut under a turning chevron",
+    "detail": "Cause: a block's body appeared and vanished at once, and its chevron swapped between two glyphs. Fix: the body slides over TRAVEL (420 ms) on the FIRM spring from the hand's fold. It keeps its own height and is clipped only while it slides, then leaves the tree once shut (editor/panel/folding.rs, applied in block() and block_frame()). Every section head's chevron is now one chevron turning a quarter over QUICK (140 ms) ease-out, on a ghost mini key's hover veil, with the tip Show/Hide {block} (ds/fold.rs). Checked by unit tests of the fold's height and the turn, each with a twin, and a real-app shot taken mid-fold. Slint port, wave 2 (panel lane, motion:fold-height)."
+  },
+  {
+    "id": 5740,
+    "type": "fix",
+    "status": "done",
+    "title": "Slides the panel's pane in from the side the tabs were crossed",
+    "detail": "Cause: changing tabs swapped the pane in place. Fix: the panel follows the tab it shows (Panel::follow, laid each render), so every way of changing tabs slides it. A pane taken from Roll, Colour or Details comes in from ±340 pt on the side crossed, on the LIVELY spring over PANE (220 ms, stilled under Reduce Motion), clipped by the panel. A canvas tool's pane and the first pane a photo opens on stay in place. Checked by a unit test (direction, overshoot, settle, with twins for a tool and the same tab) and a real-app shot taken mid-slide. Slint port, wave 2 (panel lane, motion:pane-slide)."
+  },
+  {
+    "id": 5741,
+    "type": "fix",
+    "status": "done",
+    "title": "Brings back the overlay scroller, on the panel's blocks first",
+    "detail": "Cause: the studio's scroll surfaces showed no knob. Fix: new ds::scrolled(key, content) lays Slint's overlay scroller over a surface. It shows only when the content overflows. It lights while the wheel or trackpad scrolls, for 800 ms after, or when the pointer is within 17 pt of the edge. Over that strip it widens from 6 to 10 pt with its track ground, fading over 250 ms. A press on the strip grabs the knob, pages toward the pointer (repeating after 400 ms, then every 75 ms), or jumps there with Option. The panel's blocks are laid in it. Checked by unit tests (track geometry, paging, presses, lighting, each with a twin), the scrolling flow and a real-app shot. Slint port, wave 2 (panel lane, motion:scrollers)."
+  },
+  {
+    "id": 5742,
+    "type": "fix",
+    "status": "done",
+    "title": "Shows ICC Profile Correction only on a paper proof, with its AUTO ICC CORRECTION key",
+    "detail": "Cause: the three proof gains showed on every colour space, though they act only when the canvas and the export proof on a paper (oni_colour::paper::laid), and the key that reads them off the profile was missing. Fix: Prefs carries proofing_paper, set each render from the proof's space. The gains show only then, and an AUTO ICC CORRECTION keycap above them writes oni_colour::paper::automatic's gains in one undoable Command::Write. Checked by an oni-params test with its twin. It was not driven in the real app, because the isolated run had no paper profile. Slint port, wave 2 (panel lane, completeness:icc-correction)."
+  },
+  {
+    "id": 5743,
+    "type": "fix",
+    "status": "done",
+    "title": "A levels handle is taken where it stands and moves by the pointer's travel, ⌥ a fifth as far",
+    "detail": "Cause: the press kept no start and the panel's drag laid the handle at the pointer's absolute place on the track, so a press 10 pt off centre jumped the white by +0.116 D. Fix: the press keeps a Held {grip, start = levels::place, from = pointer x, fine = ⌥}, drag_to routes the raw x to levels_slide, which asks track::clamped(track::asked(start, x − from, width, fine)); levels::moved now returns the settings untouched when a handle is laid where it stands, so a press in place writes nothing and a white past the axis is not pulled back. A pane drag's release (levels, curves, saturation, wheel) now also writes the sidecar at rest, which it skipped. Checks: knob probes knob:levels-{grip}; flow a_levels_handle_moves_by_the_pointer_s_travel_and_a_press_in_place_leaves_it (slide −20 pt = −20/288 exactly, ⌥ +4/288, a press 9 pt off the black's centre leaves it bit for bit, its twin the absolute jump); unit tests on Held::asked and moved with twins. Slint port, wave 2 (levels lane, levels:levels-drag-absolute)."
+  },
+  {
+    "id": 5744,
+    "type": "fix",
+    "status": "done",
+    "title": "Frames edited together move their levels by the hand's distance from their own window",
+    "detail": "Cause: the drag, the double click and the script step wrote Command::Write of the open photo's whole settings, which take_together turns into an absolute leaf patch, so a slide together took the open slide's white. Fix: oni_params::levels gains knob(grip, channel) and steps(before, after), one Command::Step per handle that moved; a double click and the `levels <t> <g> rest` step lay Command::Set {knob, rest}, as Slint did. The only writes are those steps (and that Set), on the together frames their roll lets them reach. Check: flow slides_together_each_move_by_the_hand_s_distance_from_their_own_white (two slides at 0.7 and 0.5, a 20 pt slide, B = B0 + Δ); with the old Write it fails (B became A's 2.112); unit test a_handle_moved_is_one_step_of_its_own_knob with its twin. Slint port, wave 2 (levels lane, levels:levels-together-steps)."
+  },
+  {
+    "id": 5745,
+    "type": "feature",
+    "status": "done",
+    "title": "Levels handles are the design system's 2.5D knobs, growing as the pointer nears or the hand holds them",
+    "detail": "Cause: the handles were flat grey divs. Fix: each handle is rail::handle(levels-{grip}, its grey, grown) placed at its whole-point x; grown while held or while the pointer is within 12 pt (a sensed zone per handle), the grab cursor over a zone and grabbing while held, the ends painted in front. Checked in the real app on Roll #8 copies and a JPEG (grown black under hover, grown white while dragged). Slint port, wave 2 (levels lane, levels:levels-knob-component)."
+  },
+  {
+    "id": 5746,
+    "type": "feature",
+    "status": "done",
+    "title": "The levels track lies in the sunk rail well, overhanging half a knob each side and deepening under the hand",
+    "detail": "Cause: the track was a flat 8 pt bar. Fix: the outer track (ml −10, width + 20) carries rail::well(levels, handled, RAIL ground), handled = pointer over it, pressed or a handle held, as Slint's Rail {x −10, width w+20, deep: hover || pressed}. Checked in real-app shots. Slint port, wave 2 (levels lane, levels:levels-rail-well)."
+  },
+  {
+    "id": 5747,
+    "type": "feature",
+    "status": "done",
+    "title": "A horizontal scroll along the levels track moves the handle under the pointer, else the nearest, as one step",
+    "detail": "Cause: the track took no scroll. Fix: on_scroll on the track, dx > |dy| only (the panel keeps vertical scrolls), the handle caught within 12 pt front first else the nearest (oni_params::levels::caught/scrolled), moved by track::scroll_travel (wheel line 10 pt, trackpad point 0.25, ⌥ ×0.2); sliding::scroll_held is shared with the registry sliders, so the events are one history step written once they stop. Checks: flow part `scroll-on levels-white 2 lines` moves it exactly 20/288 and the black stays (twin); unit test a_press_catches_the_front_handle_and_a_scroll_the_nearest with twins; real app: 3 lines moved a JPEG's black 0 → 0.3488 D (30 pt). Slint port, wave 2 (levels lane, levels:levels-scroll)."
+  },
+  {
+    "id": 5748,
+    "type": "feature",
+    "status": "done",
+    "title": "Levels handles spring to a value come from elsewhere and stand at once under the hand, a scroll or a new photo",
+    "detail": "Cause: each render read the value and drew it there. Fix: each handle is rail::knob_at(levels-{grip}) on Slint's SETTLE spring (0.38 s, damping 0.72, Curve::Spring(0.28)), placed at once for the held handle, during a scroll and when a photo opens (rail::place_all from Studio::open); a channel tab, an undo or a reset spring. Checked in the real app: 120 ms after the block's reset the handles stand midway, at rest 900 ms later; unit test a_knob_springs_to_a_value_from_elsewhere_and_stands_under_the_hand with its twin. Slint port, wave 2 (levels lane, levels:levels-springs)."
+  },
+  {
+    "id": 5749,
+    "type": "feature",
+    "status": "done",
+    "title": "Editor plots lie on a recessed screen with quarter lines, and the levels' markers are 3/3 dashes",
+    "detail": "Cause: the histogram sat in a plain rounded card with no grid, hollow or edge, and the markers were 14 tertiary bars. Fix: histogram::screen(w, h, grid, over) lays the glass, the quarter lines (PLOT_GRID), the inner shade (TABS_SHADE/REACH/DROP), the WELL_EDGE border and the lit lower lip, shared by Levels, Curves, Saturation and the wheel (no grid there, as Slint's); HistogramView::on_screen leaves the glass to it; markers are ds::plot strokes dashed MARKER_DASH 3 in MARKER #ffffff77, width 1; curves' and the mixer's literal inks became theme tokens (CHANNEL_*, TEXT_SECONDARY, TRACK). Checked on real-app shots of Roll #8 copies. Slint port, wave 2 (levels lane, levels:levels-plot-markers)."
+  },
+  {
+    "id": 5750,
+    "type": "feature",
+    "status": "done",
+    "title": "An 8-bit source shows its warning badge under Per-Channel Levels",
+    "detail": "Cause: oni_decode::is_low_precision was called nowhere in the studio. Fix: levels_body adds the warning capsule (WARNING ground, ON_AWAITED ink) with tr(\"8-bit source — 256 levels per channel\") while the open photo's file holds 8 bits a channel, its header read once a photo; the state exposes low_precision. Check: flow an_eight_bit_source_is_flagged_under_the_levels_and_a_deeper_one_not (JPEG true, 16-bit TIFF false as twin); real-app shot on a JPEG shows the badge. Slint port, wave 2 (levels lane, levels:levels-8bit-badge)."
+  },
+  {
+    "id": 5751,
+    "type": "fix",
+    "status": "done",
+    "title": "A block's reset with frames together rests each frame on its own rest",
+    "detail": "Cause: reset_block sent Command::Write of the open photo's rested settings, an absolute patch that did nothing when the open photo already rested, leaving the others off. Fix: alone it still writes the open photo's rest with the Reader's readings; together it sends Command::Each, each frame resting the block off its own settings through rest::Unread eyes (they read nothing, so a frame keeps the readings its settings keep). Writes: only the together frames, only that block's fields as rest::block lays them. Check: flow the_block_s_reset_rests_each_slide_together_on_its_own_rest (A at rest open, B off rest, both rest after); with the old Write it fails. Slint port, wave 2 (levels lane, levels:levels-reset-together)."
+  },
+  {
+    "id": 5752,
+    "type": "fix",
+    "status": "done",
+    "title": "A handle at either end of the track can be taken by its outer half",
+    "detail": "Cause: the press listener covered the 288 pt travel only. Fix: it sits on the outer track, half a knob past either end, and the press is read against the travel's probe, so a press in the overhang catches an end handle within 12 pt. Covered by the same press path as the drag flow; seen in real-app shots of the overhang. Slint port, wave 2 (levels lane, levels:levels-grab-ends)."
+  },
+  {
+    "id": 5753,
+    "type": "feature",
+    "status": "done",
+    "title": "Slider knobs spring to values come from elsewhere, and a slider's hues light while a key, a −/+ step or a scroll moves it",
+    "detail": "Cause: ds/rail drew the knob at the value and lit hues only under the hand. Fix: rail::lit draws the knob at rail::knob_at (SETTLE spring), placed at once while held or pressed, for notched sliders, after a scroll and once a photo opened (place_all in Studio::open); its hues come out while a −/+ key is held and for SETTLE after sliding::nudge or a scroll (rail::stir), frames asked while either moves. Mixer band sliders and pane sliders take it through rail::rail. Checks: unit tests a_knob_springs_to_a_value_from_elsewhere_and_stands_under_the_hand and a_scroll_or_a_key_stirs_its_slider_a_settle_long with twins; real app: 90 ms after Lighting's reset the Exposure knob stands midway, at rest after. Slint port, wave 2 (levels lane, motion:slider-motion)."
+  },
+  {
+    "id": 5754,
+    "type": "fix",
+    "status": "done",
+    "title": "Prepare's film type and capture choices sit inside their well as segments",
+    "detail": "The film step drew its film type and Digitised with choices as loose pills outside any well. Both are now ds::tabs segments inside their recessed well, and the stock card shows the id it holds. The real-app shots p3-film.png and p4-film.png show both rows in their wells in French. Slint port, wave 2 (prepare lane, prepare:prep-segments-hors-puits)."
+  },
+  {
+    "id": 5755,
+    "type": "fix",
+    "status": "done",
+    "title": "Prepare's selection tabs follow the 2.5D tabs of the design system",
+    "detail": "The film step's tabs were flat pills that did not follow the 2.5D look. They now use ds::tabs: a recessed track with a raised selected segment, picked through on_pick and refused while a Prepare runs. The window-step chips in the bar are unchanged. Checked in the real app and by the Prepare flows. Slint port, wave 2 (prepare lane, prepare:prep-onglets-2-5d)."
+  },
+  {
+    "id": 5756,
+    "type": "fix",
+    "status": "done",
+    "title": "The editor's flat-field block uses flat buttons and an options key",
+    "detail": "The editor's flat-field block showed giant keycap pills for Use This Photo as Flat-Field, Load…, Rename, Folder and Apply to Selection. It now has wide flat ds::flat buttons as Slint had: Load, Rename and Folder share one row, Apply to Selection takes the full width, and a disabled button takes no click. The rest sits behind the options key, now drawn with Slint's sliders-horizontal glyph. The tools flow for the mask rename opens the options first; the real-app shot is p2-editor-flat.png. Slint port, wave 2 (prepare lane, prepare:flat-editeur-boutons)."
+  },
+  {
+    "id": 5757,
+    "type": "fix",
+    "status": "done",
+    "title": "Prepare's actions across the column are wide flat buttons",
+    "detail": "Use This Frame as Flat-Field, Load… and Shift by One File were keycaps in capitals. Slint drew them as flat buttons; a keycap is kept for mode switches and commits. They are now ds::flat at full width, take no click while disabled, and the options key wears sliders-horizontal, restored from da9b9d90's Trinil set. PREPARE ROLL stays the accent keycap. Seen in p3-film.png. Slint port, wave 2 (prepare lane, ds:wide-flat-buttons)."
+  },
+  {
+    "id": 5758,
+    "type": "perf",
+    "status": "done",
+    "title": "PREPARE ROLL no longer freezes the window while the roll is written",
+    "detail": "The Prepare's writes ran on the interface thread and froze the window after a press:\n- the roll's landing (land_roll);\n- a digital roll's make_digital;\n- the sidecar reads of landing_of and named_film.\nNow each write is deferred and runs off the thread under Writing the roll, the column showing a progress bar, and the reads run on the measure thread. A press while another disk task runs is refused with its notice. The flow a_roll_measures_its_own_frames_written_off_the_interface_thread… reads writing=true while the window still answers; the real app was shot during the writing. Slint port, wave 2 (prepare lane, prepare:prep-attente-preparer)."
+  },
+  {
+    "id": 5759,
+    "type": "feature",
+    "status": "done",
+    "title": "The measuring screen is back as Slint's bank of scanner screens",
+    "detail": "The measure ran over a blank card. The bank of CRT screens is restored and fed by the measure thread:\n- a FRAME nn/nn line with the frame's name;\n- each frame's negative, bloomed on scanlines, crossfading into the next;\n- three channel histograms that morph from the frame before, trailing three echoes;\n- the roll summed so far, with its ends, for negatives and slides.\nEvery size is a token in ds/theme/prepare.rs and every length a whole point. Unit tests with twins cover trace, negative, floor and bank fitting; shots are p1-measure2.png and p1-writing.png. Slint port, wave 2 (prepare lane, prepare:prep-ecran-mesure)."
+  },
+  {
+    "id": 5760,
+    "type": "feature",
+    "status": "done",
+    "title": "The window step has its own panel again",
+    "detail": "The window step reused the film step's column. It now has its own panel:\n- the Measuring Window title, its help mark and its advice;\n- the measure's progress line;\n- a Frames section with a notched Frame slider and ‹ › with the frame's name;\n- a foot with Cancel or Stop, Back and PREPARE ROLL.\nWhile the roll measures, the slider and keys are out of reach. Shot in p1-window.png and checked by the preparing and library flows. Slint port, wave 2 (prepare lane, prepare:prep-etape-fenetre-ecran)."
+  },
+  {
+    "id": 5761,
+    "type": "feature",
+    "status": "done",
+    "title": "The film step's column shows the one-roll note and the capture caution",
+    "detail": "The film step lost three things:\n- the one-roll note and the frames of another roll left out;\n- Slint's caution 'Settings differ across the roll' when frames were shot at other camera settings, naming the light panel's aperture when it differs;\n- PREPARE ROLL across the column's foot.\nThe captures (EXIF) and the other rolls' frames are read off the thread, asked once the column is drawn. PREPARE ROLL is pinned to the foot while the sections scroll. On roll #8's NEF copies the caution says '4 of 6 … 1/250 s, f/2.8, ISO 100', as Slint did (p3-film.png); a unit test with a twin covers its text. Slint port, wave 2 (prepare lane, prepare:prep-colonne-film)."
+  },
+  {
+    "id": 5762,
+    "type": "fix",
+    "status": "done",
+    "title": "Leaving the window step asks first only when a window was drawn",
+    "detail": "Cancel and Escape dropped a drawn window without a word. On the window step, Escape is now Cancel, and Stop while the roll measures. A window never moved is left at once. A drawn one asks 'Discard This Roll's Preparation?' with a destructive Discard, then drops the draft and returns to the film step. The flow escape_leaves_the_window_step_asking_first_only_for_a_window_drawn has its twin; real-app shot p4-asked.png. Slint port, wave 2 (prepare lane, prepare:prep-quitter-confirmer)."
+  },
+  {
+    "id": 5763,
+    "type": "fix",
+    "status": "done",
+    "title": "A landed roll names the frames it could not read or measure",
+    "detail": "A landing was silent about frames that failed to read or held nothing to measure. It now tells it in a Prepare the Roll notice, with plurals, each name through oni_i18n::named so the log masks it. A roll with no frame measured says so, unless the hand stopped it. A unit test with a twin covers left_out. Slint port, wave 2 (prepare lane, prepare:prep-notices-atterrissage)."
+  },
+  {
+    "id": 5764,
+    "type": "fix",
+    "status": "done",
+    "title": "Prepare's draft keeps the frame taken as flat-field",
+    "detail": "The draft dropped the frame taken as flat-field (mask_frame), so a resumed draft measured that frame with the roll. The frame is now kept in the folder's .oni-prepare.json as an unticked entry; that Mark{ticked:false} field already existed, so there is no format change and older drafts still read. Resuming takes the first unticked entry as the mask frame. Covered by the unit test a_draft_keeps_the_flat_field_frame_out_of_the_measure with a twin, and by library.rs's mask_frame assertion. Slint port, wave 2 (prepare lane, prepare:prep-masque-cadre)."
+  },
+  {
+    "id": 5765,
+    "type": "fix",
+    "status": "done",
+    "title": "Prepare measures and writes only its own roll's frames",
+    "detail": "A Prepare measured every frame of the folder, including frames measured with another roll. The frames whose roll reference differs from the picked photo's are now read off the thread, and PREPARE ROLL waits for that read before measuring. The marks-based guess wrongly left out unprepared slides. Those frames are kept out of the measure, the roll's writes and the film written beside. The flow a_roll_measures_its_own_frames… checks that another roll's references are untouched, with a twin; the slide flow passes again. Slint port, wave 2 (prepare lane, files:own-roll-prepare)."
+  },
+  {
+    "id": 5766,
+    "type": "fix",
+    "status": "done",
+    "title": "Prepare's titles have their help marks again",
+    "detail": "The window step's title, Pass order and the film step's sections had no '?' card. The Measuring Window title has its mark and card again; Pass order has its mark and a note in help/notes.rs; the film step's sections take their marks through ds::section. Seen in p1-window.png and p3-film.png. Slint port, wave 2 (prepare lane, help:help-marks-prepare)."
+  },
+  {
+    "id": 5767,
+    "type": "feature",
+    "status": "done",
+    "title": "The measure's screens move as Slint's did",
+    "detail": "The measure had no motion. Each landed frame now morphs its channel traces from the frame before on a cubic in-out over motion::SETTLE, and the negative crossfades into the next. Three echoes fade behind the trace, and the screens ask for the next frame only while something moves. The unit test each_frame_morphs_from_the_one_before_and_the_trail_keeps_three carries a twin. Slint port, wave 2 (prepare lane, motion:prepare-motion)."
+  },
+  {
+    "id": 5768,
+    "type": "fix",
+    "status": "done",
+    "title": "Restores the History column as Slint drew it: square keys in a ruled column, the chosen tab, a corner cross and faded steps",
+    "detail": "The column is now 49 pt wide with top and left rules. It holds the pin, the versions and then the steps, newest on top. Each key is a 32 pt square on no face, in tertiary ink that turns to TEXT when marked or hovered, over the hand's veil. A marked key wears the 5 pt chosen tab on the column's left. A version shows its corner cross (a 16 pt disc with an 8 pt cross that turns destructive on hover, tip 'Delete {name}') while the hand is on its row, only where the store takes hands. Steps past the standing one are faded to 0.36, and tips read '{name}: ⌘click another key to compare the two'. Slint port, wave 2 (bars lane, header:barre-historique)."
+  },
+  {
+    "id": 5769,
+    "type": "fix",
+    "status": "done",
+    "title": "Brings back the load bar in the status line: the opening's hope, the full resolution, Auto white balance counted, thumbnails, the export with its Stop, the migration",
+    "detail": "The new app/load_bar.rs follows Slint's priority: the disk sweep, then the balance run once it passes 300 ms (counted frame by frame, from both the Auto keys and an automatic preset), then Creating thumbnails, then the photo's opening hope (shown past 120 ms, climbing and filling on landing, skipped on a decode failure), then Loading full resolution, then the export job, then the migration line. Busy, the line shows the words, the LCD count, a progress track keyed per job (motion::forget, so a new job never eases back from the last one), and Stop. Idle, it shows its words and the hint. The status line in app/card.rs now lays this line, and a 'load_bar' state key exposes title, count and fraction to scripts. Slint port, wave 2 (bars lane, header:barre-chargement)."
+  },
+  {
+    "id": 5770,
+    "type": "fix",
+    "status": "done",
+    "title": "Animates each progress bar on a key of its own, so a bar eases between values and starts fresh for each job",
+    "detail": "ds::progress now delegates to a new ds::progress_of(key, fraction), which eases the fill through motion::eased at the PROGRESS pace. The load bar uses one key, and motion::forget drops its tween whenever the job changes, so a new export or opening starts at its own value instead of sliding back from the last bar. Slint port, wave 2 (bars lane, motion:progress-bars)."
+  },
+  {
+    "id": 5771,
+    "type": "fix",
+    "status": "done",
+    "title": "Replaces the presets strip with Slint's deck: a Presets tab on the canvas foot, a row of tinted cards, a '+' card, a hint, a wheel roll and a card menu",
+    "detail": "presets/deck.rs lays the 96×24 Presets tab and, while open, a zone 102 pt tall. Inside it are the outlined '+' card (lit under the hand, tip 'Save this photo’s settings as a preset…'), then one Outward card (96×64) per preset with its name at the foot in its tint's ink, faded to 0.36 when there is nothing to lay it on. The hint badge reads: no presets yet, hover to preview, or click applies to N photos. A wheel rolls the row sideways and never reaches the canvas, and the deck closes when the hand leaves. A right press opens the card menu: Edit…, Update with Current Settings (asked first), Duplicate, Share Preset…, Copy Preset Code, and Delete “name” (asked first). Hovering an automatic preset previews it with the open photo's balance, measured off-thread once per photo and settings. The old shelf_strip and the card.rs tab are gone; the editor's keys and the deck share id-based actions in presets/acts.rs. Slint port, wave 2 (bars lane, header:barre-prereglages)."
+  },
+  {
+    "id": 5772,
+    "type": "fix",
+    "status": "done",
+    "title": "Animates the deck: its cards rise out of the tab over 140 ms and the hovered card lifts 6 pt",
+    "detail": "The band of cards eases from the tab's top edge to its full height on motion::QUICK (linear, as Slint), stays drawn while it sinks back, and takes no hand until it is open again. Each card and the '+' card lift 6 pt under the hand on their own tween, and the Outward lift deepens the shadow. Slint port, wave 2 (bars lane, motion:preset-deck)."
+  },
+  {
+    "id": 5773,
+    "type": "fix",
+    "status": "done",
+    "title": "Turns Save as Preset into Slint's Save a Preset sheet: name proposed and selected, colour, white balance and carries, Cancel or Save",
+    "detail": "save_preset no longer writes at once. It opens presets/save.rs on a draft (the next free name, the rows proposed from the photo, the default tint), with the name field focused and selected whole. The sheet reuses the editor's form (preset_form, now shared, without a description field). Swatches, balance and boxes change the draft only, and the sheet notes when nothing is carried. Return (in the field or on the window) saves; Escape or Cancel writes nothing. Save is out of reach while the name is blank. On Save, exactly one new file is written in the support folder's Presets directory: presets::save of Preset::new(trimmed name, draft rows, draft tint, the open photo's settings). The shelf is then read back. Slint port, wave 2 (bars lane, header:feuille-enregistrer-prereglage)."
+  },
+  {
+    "id": 5774,
+    "type": "fix",
+    "status": "done",
+    "title": "Moves the export's Stop from the bar into the status line and leaves the end of an export as the only notice",
+    "detail": "The bar's EXPORT slot no longer turns into a Stop cap while an export runs. The status line's load bar shows 'Exporting… n of N' (or 'Stopping after this photo…') with a mini Stop key, disabled once pressed. write_export no longer sets a notice at the start or on each file; it only counts written.0, and its end still says done, stopped or failed and invites. A contact sheet's job counts no photos, so its bar sweeps. The other parts of this item were already in place: the accent rules for EXPORT and ADD FOLDER, EXPORT hidden during the Prepare window, and UPDATING while downloading. Slint port, wave 2 (bars lane, header:export-ajouter-stop)."
+  },
+  {
+    "id": 5775,
+    "type": "feature",
+    "status": "done",
+    "title": "Beside a photo, the archive tree holds the open roll's or folder's row under its top while its photos scroll beneath, the next roll pushing it up",
+    "detail": "The editor's library column had no tree, so it had no pinned heading. The tree is now laid by hand on shared frames (oni_engine::sidebar: frames, near, centred, clamped, pinned, split_end). The open row whose children pass under the top is drawn over them on the panel's ground with a rule at its foot; pressing it opens its row and centres it. Checked by the sidebar unit tests (with twins) and the column flow, which asserts the last roll is pinned for the last photo and another (twin) for the first, and in the real app (shots/2-editor.png, 6-singles.png). Slint port, wave 2 (library lane, gallery:editor-tree-pin)."
+  },
+  {
+    "id": 5776,
+    "type": "feature",
+    "status": "done",
+    "title": "Beside a photo, the library column lays the archive as a tree of folders, rolls with their canister and photos, as names, two per row or one per row, and follows the open photo",
+    "detail": "The editor's column now shows the folders over a draggable divider and the archive tree under it. A pill opens Names only, Two per row, One per row and Show the Selected Photo; the layout is kept per mode, and the divider's height is kept once let go. The tree unfolds the open photo's folders and centres its row each time another photo opens. A press opens a photo, ⌘ adds or removes it from the photos shown together, starting from those already together (else the open photo alone), and ⇧ adds the run. A roll's stock is read off its marker, once per folder, off the interface thread. It writes only preferences.json in the support folder (keys sidebarLayout.editor, sidebarLayout.gallery, navigatorEditorHeight). Checked by the column flow (follow, layout menu and preference written, ⌘ pick joining then leaving, each with a twin) and by real-app shots 2 to 6. Slint port, wave 2 (library lane, gallery:editor-archive-tree)."
+  },
+  {
+    "id": 5777,
+    "type": "feature",
+    "status": "done",
+    "title": "Opening a photo raises the photos drawer over the folders in 420 ms on the weighted ease, and the Projects tab lifts its tree over the archive the same way",
+    "detail": "The column had no motion between the gallery and the editor. Now motion::eased(\"library-unfold\") moves the folders' height from the whole column down to the kept rest as the editor opens, and the gallery's filter pill tucks away as it does. motion::eased(\"library-lift\") raises the projects part over the archive when its tab is chosen. All three use TRAVEL with WEIGHTED, and none plays under Reduce Motion through the motion module. Checked in the real app (shots 1 to 2 and 8 to 9) and by the column and projects flows, which read the laid heights. Slint port, wave 2 (library lane, motion:library-drawer)."
+  },
+  {
+    "id": 5778,
+    "type": "feature",
+    "status": "done",
+    "title": "The projects lie on the archive's frames as a tree with their own layout; a project dragged onto another lands above it, and Rename… or Return renames",
+    "detail": "The projects were a flat list. They are now laid on the same frames as the archive: a project row, then its photos one level down when unfolded, in the gallery's or the editor's layout. The pill's menu folds or opens every project and centres the selection, and the open row stays pinned. A press opens the project, a second press does the same, and a press never renames: Rename… in the row's menu does, and so does Return while the tree holds the keys. Dragging a project shows its name under the pointer and a line across the row it would land above. The drop writes the new order to State/projects.json in the support folder through projects_saved, after projects_held refuses a newer or unmigrated file, and a drop in place writes nothing. Checked by a unit test with a twin (lands_above), two column flows (layout and fold, reorder written then a drop in place kept, Return renaming without opening a photo), and a real-app run (shots2/1 to 3, projects.json read back in the new order). Slint port, wave 2 (library lane, gallery:projects-tree)."
+  },
+  {
+    "id": 5779,
+    "type": "feature",
+    "status": "done",
+    "title": "The ONI Trash shows its count and folds onto the folders its photos came from, each row restoring its own photos from a hover key or its menu",
+    "detail": "The trash was one row with no folders. It now has its own row with a count, a chevron that only folds (its fold kept as \"oni-trash\" in navigatorUnfolded), and a row per source folder, latest first, each with its count. Under the pointer each row shows Restore with its help; a right click opens Open the ONI Trash, Restore N Photos and the platform's reveal. A folder's Restore clears the trashed mark in each of its photos' sidecars through gallery::trash::restore_paths, which is the same write as Restore All, and nothing else. Checked by a unit test with a twin (trash_folders) and the column flow (two photos trashed, folded onto one folder, restored from its menu, sidecar trashed_at cleared), and in the real app (shots/8-trash.png). Slint port, wave 2 (library lane, gallery:trash-tree)."
+  },
+  {
+    "id": 5780,
+    "type": "feature",
+    "status": "done",
+    "title": "Long folder names keep their end whole, and after a press on the folders the arrows walk them with a focus ring before giving the keys back",
+    "detail": "Folder and tree titles are now cut in the middle by split_end, which keeps the last characters whole. The folders' list tracks its own keys after a press on it: ↑↓ walk, ←→ fold and climb, Space folds, Return renames and ⌘↓/⌘↑ open and climb, with a ring on the row once a key has acted. A press anywhere else gives the keys back to the window. A folder asked for is scrolled into view, and the gallery's filter pill tucks away as the editor opens. Checked by a unit test with twins (row_key), the column flow (keys walk into the unfolded folder and ring it, and a twin where they are back with the window), and split_end's unit test. Slint port, wave 2 (library lane, gallery:navigator-details)."
+  },
+  {
+    "id": 5781,
+    "type": "feature",
+    "status": "done",
+    "title": "Questions open on ONI's own sheet instead of macOS alerts",
+    "detail": "The studio was asking its questions through window.prompt (NSAlert), where Slint had its own sheets. A new ds::ask sheet (veil, card, Cancel then keys, keycaps when a key confirms) is driven by app::asking::Ask on Studio, with roles Confirm (accent, takes Return), Destructive (red under the hand, ignores Return) and Option. Each site keeps its index-to-action mapping: quit is cancel-default ([Quit Anyway, Cancel], Return = Cancel), export Replace is destructive, Rename confirms, balance-several is a wide Choice, kit removal is destructive, another roll's paste and the update check confirm. A failed export folder now ends on an advice sheet. While a question stands it takes every key, chords included, and menu_actions binds no action, so the menu items are greyed. Checked by a unit test with a twin, a new flow (Escape and Return keep the app, ⌘E is held under the question and works once it is gone, and only Quit Anyway quits) and the real app in French (screenshot of the quit question). Slint port, wave 2 (export-ask lane, ask-sheets)."
+  },
+  {
+    "id": 5782,
+    "type": "feature",
+    "status": "done",
+    "title": "The export card lays a line per photo with its own EXIF card",
+    "detail": "The studio showed one line, for the open photo only. export::line::Lines now reads every target's line off the UI thread: its name, EXIF, framed pixels and 8-bit flag. Stale readings are dropped. Each line has its own 8 fields (camera, lens, film and ISO have chevron menus) and a fold key. Pictures keep their shape (floor 160 pt, unknown shapes 3:2), a lone photo is centred and several start from the top. The export uses the card's lines when the card is open on the same photos and remembers the first line's artist and copyright, as Slint did. Writes to the person's files go through the existing paths only: write_batch's keep_line (sidecar::set_exif) keeps each line's typed EXIF in that photo's own sidecar (now any typed line of a gallery batch, not only the open photo's), and ARTIST/COPYRIGHT go to the support folder's preferences. Checked by a flow: 3 lines, and a camera typed on line 2 reaches B's sidecar and not A's (twin). Unit tests with twins cover picture_box and picture_room. Also checked in the real app (screenshots of the lines and of the folded card). Slint port, wave 2 (export-ask lane, export-lines)."
+  },
+  {
+    "id": 5783,
+    "type": "feature",
+    "status": "done",
+    "title": "The contact sheet is previewed on the card and the key reads EXPORT CONTACT SHEET",
+    "detail": "On a contact sheet the card showed nothing of the sheet, and the key never named it. export::contact lays the engine's own sheet (laid, under, MARGIN, NUMBER) fitted and centred in the room: black paper, each frame's tile, amber roll numbers in the sheet's weight, and the logo band drawn once at the band's width and unmultiplied for GPUI. The key reads EXPORT CONTACT SHEET; opening the card again resets the choice to separate files. Checked by a unit test with a twin (fit on the narrower side, centred), by the flow's key states, and by a real-app screenshot of a 3-photo sheet. Slint port, wave 2 (export-ask lane, export-sheet-preview)."
+  },
+  {
+    "id": 5784,
+    "type": "fix",
+    "status": "done",
+    "title": "The export column warns of 8-bit sources and its key counts, waits and confirms as Slint's did",
+    "detail": "The column had no 8-bit warning, a fixed key title and no busy state, and Escape closed the whole export. The column now lists the 8-bit warning (one source or 'n of m'). The key reads EXPORT, EXPORT n PHOTOS or EXPORT CONTACT SHEET, and reads 'Exporting…' (disabled) while a batch runs. Return never commits. ⌘E opens the card and confirms once it is open (export_act, wired in menus.rs). Escape closes a menu first, then the paper sheet, then the preset naming, then the card. Cancel leaves the card and lets a running export go on, as in Slint. Checked by unit tests with twins for key_title and low_precision, and by a flow with a JPEG source ('1 of 3' and the lone warning, and no warning on 16-bit sources). Slint port, wave 2 (export-ask lane, export-panel-details)."
+  },
+  {
+    "id": 5785,
+    "type": "feature",
+    "status": "done",
+    "title": "The export card opens from beside the columns and the gallery's columns travel back",
+    "detail": "The card appeared at once at its rest. card_place now interpolates from where the editor's or gallery's card stood (between the library and the panel, above the status line) to its rest inset 8 pt in the room. The lines are laid at rest and clipped, so nothing reflows on the way. The export column slides in from the right. Coming back, the gallery's library and info columns slide in from the window's sides by the same travel. Checked by a unit test with a twin (start, half, rest, hidden panel) and by mid-travel real-app screenshots on the way in and back. Slint port, wave 2 (export-ask lane, motion:export-travel)."
+  },
+  {
+    "id": 5786,
+    "type": "feature",
+    "status": "done",
+    "title": "Restores the canister hero card with its dropped StockMenu and the Select Film Stock sheet",
+    "detail": "The studio had lost Slint's stock picking. A digital photo's Film block and a roll's Film Stock block showed a small card or segments with inline rows, and the gallery had no Select Film Stock sheet. Now a hero card (canister 64, name, brand, Change) drops a StockMenu under its search field: 30-pt lines under brand headers, 22-pt canister art, the stock in use checked, the lit line banded, at least six lines tall. The menu opens over its field only where six lines do not fit under it, so it never lies on the field. Return, arrows and Escape work, and a press beside it closes it; Paper uses the same menu without a field, ONI Flat first. In the gallery, Change opens the sheet: search field, Every Brand / brand pills with counts, cards three a row (canister 32, brand, Select, or Current), the two empty texts, Done picks nothing. Checked by unit tests with twins (word search, sheet filtering and widths), the flow the_sheet_picks_a_rolls_stock_by_brand_and_words_and_done_takes_none_away, the existing prepare combobox flows, and real-app shots on copies of a digital RW2 and Roll #8. Slint port, wave 2 (stock-dedust lane, completeness:stock-picker)."
+  },
+  {
+    "id": 5787,
+    "type": "feature",
+    "status": "done",
+    "title": "Shows a hovered film or paper on the open photo unwritten and writes only a pick of another",
+    "detail": "A menu line under the hand (or lit by the arrows) is laid on the open photo by Studio::lit_over, which presets/shelf.rs previewed() applies only while no preset is hovered. The canvas renders what a pick would, the settings and sidecar untouched; leaving the menu lights none, and closing it renders the photo's own look again. On the first light, a 'bake ahead' thread bakes each laid line's film and paper tables. A pick writes one step through Studio::choose; picking the stock in use writes nothing. Checked by two flows (film and paper) asserting lit == shown, own film/paper and store revision unchanged until the pick, a re-render on close, Escape staying in the editor, and the sidecar keeping the pick, each with a twin. Slint port, wave 2 (stock-dedust lane, completeness:lit-preview)."
+  },
+  {
+    "id": 5788,
+    "type": "feature",
+    "status": "done",
+    "title": "Lays De-dust's corrections as tiles of the dust each covers, numbered, hover-isolated and removable",
+    "detail": "The studio listed corrections as text. Engine::originals and its reminder square are restored from da9b9d90 (with their test). A thread renders each correction's unpatched dust once per look and photo, kept until the look moves, and the tiles sit in a grid (floor((w+4)/60) columns widened to fill the pane), faded to 0.36 while a patch is pending. Each tile's number sits under it as an 11-pt caption, stable as others go. A destructive mini key 'Remove This Correction' shows under the hand and unlays the correction as one step. Canvas marks (WARNING ring, numbered badge) show every correction, or only the hovered tile's. Checked by unit tests with twins (grid, mark bounds, numbering, reminder square), a flow waiting on the new `until tiles` (two tiles drawn and ringed, hover rings one, its key removes it, the other keeps its number), and a real-app run on a Roll #8 copy holding 24 corrections. Slint port, wave 2 (stock-dedust lane, completeness:dedust-tiles)."
+  },
+  {
+    "id": 5789,
+    "type": "feature",
+    "status": "done",
+    "title": "Asks No Photo Recognised on ONI's own sheet before a located folder follows",
+    "detail": "Locate… asked through the system's window.prompt when no photo of the gone folder was recognised under the place picked. It now asks with Ask::confirm(\"No Photo Recognised\", the same count message, \"Follow Anyway\", Role::Confirm); Follow Anyway follows and Cancel or Escape leaves everything as it was. When the folder follows, the library index rows and the library entry are rewritten exactly as before (follow_located is unchanged). The flow questions::locate_where_no_photo_is_recognised_follows_only_on_its_key answers it both ways: Escape keeps the gone folder listed, and the key moves the library onto the new place. Slint port, wave 2 integration (asks)."
+  },
+  {
+    "id": 5790,
+    "type": "feature",
+    "status": "done",
+    "title": "Asks Remove from Library on ONI's own sheet, its key destructive",
+    "detail": "Remove from Library… used window.prompt. It now asks Ask::confirm with the same title (“Remove “name” from the Library?”), the same counting message and the key \"Remove from Library\" as Role::Destructive, so Return does not press it, as in Slint. The key forgets the index rows, the thumbnails and the library entry exactly as before (forget_folder is unchanged), and no file is touched. The flow questions::remove_from_library_forgets_the_folder_only_on_its_key checks four things: Return leaves the question standing, Cancel keeps the folder, the key forgets it, and the photo file still exists. Slint port, wave 2 integration (asks)."
+  },
+  {
+    "id": 5791,
+    "type": "feature",
+    "status": "done",
+    "title": "Asks before showing every photo of a wide folder on ONI's own sheet",
+    "detail": "Opening a whole home or disk asked through window.prompt. It now asks Ask::confirm(\"Show Every Photo on “name”?\", the same message, \"Show Every Photo\", Role::Confirm); the key opens the folder, and Cancel leaves the gallery where it was. Nothing is written. The flow questions::a_whole_home_opens_only_once_show_every_photo_says_so shows that Cancel keeps the shown photos and Return opens the home. A real-app run in French showed the sheet as “Afficher toutes les photos de « Home » ?”, with the name bare. Slint port, wave 2 integration (asks)."
+  },
+  {
+    "id": 5792,
+    "type": "feature",
+    "status": "done",
+    "title": "Asks Move Photos into a New Roll on ONI's own sheet",
+    "detail": "New Roll… asked through window.prompt off the plan's thread. The answer now lands in Studio::planned, which still says why nothing can move when the plan holds nothing, and otherwise asks Ask::confirm with the same title and message and the key \"Move Photo\" or \"Move {n} Photos\" (Role::Confirm). The key moves the photos, their sidecars and their companions into the dated folder exactly as before (lay_new_roll is unchanged). Checks: the unit test the_confirm_names… now reads the Ask's keys, and the flow questions::a_new_roll_moves_the_photos_only_on_its_key confirms that Escape keeps both files and the key moves them into one new folder. A real-app run in French showed “Déplacer 2 photos dans une nouvelle pellicule ?” and Annuler left the files in place. Slint port, wave 2 integration (asks)."
+  },
+  {
+    "id": 5793,
+    "type": "feature",
+    "status": "done",
+    "title": "Asks Reset the Roll on ONI's own sheet, its key destructive",
+    "detail": "Reset the Roll… used window.prompt once the reach was read. Studio::reach_read now asks with the same title and message and the key \"Reset Photo\" or \"Reset {n} Photos\" as Role::Destructive, and says nothing on a roll with no frame, as before. The key writes the sidecars back as scanned in one undoable step, exactly as before (reset_roll is unchanged). The flow questions::reset_the_roll_resets_only_on_its_key shows that Return and Escape leave every roll reference in place and the key clears them all. Slint port, wave 2 integration (asks)."
+  },
+  {
+    "id": 5794,
+    "type": "feature",
+    "status": "done",
+    "title": "Asks Restore All on ONI's own sheet",
+    "detail": "The trash's Restore All asked through window.prompt. It now asks Ask::confirm with the same title and message and the key \"Restore Photo\" or \"Restore {n} Photos\" (Role::Confirm); the key restores and Cancel keeps the trash. The key writes the same sidecar trash marks as before (restore_all is unchanged). The flow questions::restore_all_restores_only_on_its_key presses trash-restore-all: after Cancel both photos are still trashed, and after Return none is. Slint port, wave 2 integration (asks)."
+  },
+  {
+    "id": 5795,
+    "type": "feature",
+    "status": "done",
+    "title": "Asks before moving photos between projects and before deleting a project on ONI's own sheet",
+    "detail": "Adding photos that already belong to another project, and Delete Project, both asked through window.prompt. They now ask Ask::confirm: “Move to “name”?” with Move (Role::Confirm), and “Delete “name”?” with Delete Project (Role::Destructive). Each uses oni_library's same title and message. Their keys write projects.json exactly as before (join and delete_project are unchanged). The flow questions::a_move_between_projects_and_a_deletion_happen_only_on_their_keys checks: Cancel keeps the members; Move moves them; Return and Escape keep both projects; the Delete Project key leaves only Project 1. Slint port, wave 2 integration (asks)."
+  },
+  {
+    "id": 5796,
+    "type": "feature",
+    "status": "done",
+    "title": "Tells a preset that cannot be written, pasted or imported on an advice sheet with OK",
+    "detail": "The presets editor's advise said its title in the bar's notice, where Slint showed an advice sheet. It now opens Ask::advice(title, message), whose single OK closes it. This covers the errors from Duplicate, Share, Copy Preset Code, Paste Preset Code and Import Presets. Nothing is written. The flow questions::a_preset_write_refused_is_told_on_a_sheet duplicates a preset into a read-only presets folder: the error stands on a sheet with the single key OK and not in the notice, Return closes it, and the folder still holds one file. Slint port, wave 2 integration (asks)."
+  },
+  {
+    "id": 5797,
+    "type": "feature",
+    "status": "done",
+    "title": "Shows a name inside a question bare while the log still masks it",
+    "detail": "A question's title and message carry names marked by oni_i18n::named so the log masks them, and window.prompt used to show them as given. ask_view and ask_state now pass the title and message through oni_i18n::spoken, as notices do, so the sheet and the scripted state read the name without its isolation marks. Nothing is written. Checks: every questions flow compares exact titles such as “Remove “Other” from the Library?”, and the French real-app screenshot shows « Home » bare. Slint port, wave 2 integration (asks)."
+  },
+  {
+    "id": 5798,
+    "type": "feature",
+    "status": "done",
+    "title": "Every list and page outside the editor's blocks scrolls under the overlay scroller",
+    "detail": "These surfaces scrolled on GPUI's bare overflow with no knob, where Slint's Scroller had one: Settings, Info, the project's info, the export screen and its photos, makers, papers and profiles lists, the kit column and its search, the log lines, the prepare column and panel, the presets list and forms, the stock sheet, the stock menus, the panel's choice lists and the popup. Each now lies in ds::scroller, through scrolled, or scrolled_on where its rows are the items its handle scrolls to. Each is sized by its caller, and the knob shows only on overflow. Checked by clippy on these files, the flow suite (211 of 213; the two failures are another lane's levels flow and a sliders flow that passes alone) and a real-app shot of the prepare column's stock menu, its knob lit and widened at the edge. Slint port, wave 2 integration (scrollers)."
+  },
+  {
+    "id": 5799,
+    "type": "feature",
+    "status": "done",
+    "title": "The library tree's knob moves the tree's own scroll",
+    "detail": "The archive and project trees lay their rows by hand at a scroll of their own, so no scroller could show their length or move them. The tree's scroll is now its scroller's handle, and ds::scroller::over lays the knob over the rows at the tree's whole length, the pinned roll row passing the wheel alone. Checked by a new flow on 40 photos: the tree overflows, its knob lights and widens at the edge, a press below the knob pages the tree, and the column's top equals the knob's offset (twin: the top moved). Also checked by a real-app shot on 38 photos (offset 1276.67, tree top the same). Slint port, wave 2 integration (scrollers)."
+  },
+  {
+    "id": 5800,
+    "type": "feature",
+    "status": "done",
+    "title": "The folders' list scrolls to a folder through its scroller's one handle",
+    "detail": "The navigator kept a scroll handle of its own beside the folders list's, two stores for one scroll. Nav.scroll is gone: the navigator and the list both scroll through ds::scroller::handle(FOLDERS), the rows direct children of the scrolled surface so scroll_to_item reaches each one. Checked by the column flows (13 passed) and the library flows in the full suite. Slint port, wave 2 integration (scrollers)."
+  },
+  {
+    "id": 5801,
+    "type": "feature",
+    "status": "done",
+    "title": "The History column's knob lies in its inset, off the step keys",
+    "detail": "The steps scrolled with no knob, where Slint's History scroller reached Space.s in from the edge. They now lie in ds::scroller::reaching with SPACE_SM, so the knob and its strip keep to the column's right inset. Checked by a new flow on 32 steps: the column overflows, the knob lights in the inset, and a press pages it. Its twin, the pointer 12 points in on the keys, stays unlit; run with the default 17-point reach it failed (lit true). Also checked by a real-app shot. Slint port, wave 2 integration (scrollers)."
+  },
+  {
+    "id": 5802,
+    "type": "feature",
+    "status": "done",
+    "title": "The library's chevrons turn as their folders open and fold",
+    "detail": "The tree rows, the folders and the ONI Trash swapped a still glyph (ds::fold_mark). They now lay ds::fold::turning through rows::chevron, with a Show or Hide tooltip and keys hashed so no folder's name rides in an element id; fold_mark is gone. Checked by the fold unit tests (16 passed), the column flows (13 passed) and the shots, which show the chevrons. Slint port, wave 2 integration (scrollers)."
+  },
+  {
+    "id": 5803,
+    "type": "feature",
+    "status": "done",
+    "title": "The History names a step that moves only a paper proof's gain after that gain",
+    "detail": "named() only looked at parameters shown under Prefs::default(). The proof gains show only while a paper proofs the picture, so a step that moved one of them fell back to \"Edits\". It now names steps with every space shown (Prefs { proofing_paper: true, .. }). Checked by the unit test a_proof_gain_is_named_whatever_space_proofs_the_picture, with a twin where two gains move and no single name is given. Slint port, wave 2 integration (editor leftovers)."
+  },
+  {
+    "id": 5804,
+    "type": "feature",
+    "status": "done",
+    "title": "The editor keeps no strip state that nothing reads",
+    "detail": "editor.strip_singles was set up and never read. The field and its initialiser are gone. Checked with a build and a clean clippy. Slint port, wave 2 integration (editor leftovers)."
+  },
+  {
+    "id": 5805,
+    "type": "feature",
+    "status": "done",
+    "title": "A block's Reset key also shows while a frame shown beside the open one stands off that block's rest",
+    "detail": "block() read only the open photo, so with frames together, a reset that would move a frame beside showed no key. The store now answers whether a frame together that takes writes stands off by the panel's own moved rule on a field the block's reset reaches (together_moved_by). The panel reads this per block, cached on the frames' generation, roll, prefs and modes, which mirrors Slint's Beside. block() and a new script readout \"resets\" share one rule (block_off). The flow levels::the_block_s_reset_rests_each_slide_together_on_its_own_rest asserts that only Levels' key shows beside and that none shows after the reset; with the beside reading switched off, the flow fails. Slint port, wave 2 integration (editor leftovers)."
+  },
+  {
+    "id": 5806,
+    "type": "feature",
+    "status": "done",
+    "title": "A value typed or stepped in the value editor lights the slider's hues for 380 ms",
+    "detail": "value_typed and step_value set the value without stirring the rail, so a typed number never lit the hues the way Slint's stepping glow did. Both now call rail::stir(id, false): a typed number only when it moves the stored value. The flow sliders::secret_sauce_takes_a_number_typed... reads a new \"stirred\" state right after typing, and its twins assert that nothing is stirred before typing or once the value settles. Slint port, wave 2 integration (editor leftovers)."
+  },
+  {
+    "id": 5807,
+    "type": "feature",
+    "status": "done",
+    "title": "De-dust's tiles colour a fallback patch's number in the warning ink with its tip, and hovering a correction shows where its patch was copied from",
+    "detail": "The render thread's heal threw away each patch's Made (the fallback flag and the offset), so the interface had nothing to draw. Behind now keeps the fallback flag and offset for each correction id, in a map it shares with the Renderer. A fallback tile's number takes WARNING with Slint's tip, and the hovered correction gets a source ring plus a dashed line from its stroke (SOURCE_DASH, GUIDE_LINE). Checked by the unit test a_source_lies_its_patch_s_offset_away_y_down with its twin, and by the flow stocks::de_dust_lays_its_corrections_as_tiles..., which waits on `until healed` and asserts two patches made, two source marks while hovered and none otherwise. Slint port, wave 2 integration (editor leftovers)."
+  },
+  {
+    "id": 5808,
+    "type": "feature",
+    "status": "done",
+    "title": "Prepare's film step shows the stock as the editor's stock hero with its Change key",
+    "detail": "The column drew an older stock card of its own. It now lays stock_search::hero with stock_search::change_key(\"prepare-stock\"). Change opens the stock list through toggle_stocks with pick_stock and is disabled while the roll prepares. Checked with a build and all 213 studio flows passing. Slint port, wave 2 integration (editor leftovers)."
+  },
+  {
+    "id": 5809,
+    "type": "feature",
+    "status": "done",
+    "title": "The load bar shows 'Reading the library' with how many rolls are read out of all while a folder is read",
+    "detail": "A folder's read carried no count, and the load bar had no line for it. each_roll now passes each roll's place among the rolls surveyed, and the landing carries it. The studio keeps the read (generation, start, count). Past 120 ms the bar shows hope until the rolls are known, then their count. The line goes when the read ends or a newer read takes over. Checked by the unit test a_folder_s_read_counts_its_rolls_once_it_outlasts_a_quick_one (its twins: a quick read and a superseded read show nothing) and by the reading test, which asserts counts (1,2) then (2,2) with a twin. Slint port, wave 2 integration (editor leftovers)."
+  },
+  {
+    "id": 5810,
+    "type": "feature",
+    "status": "done",
+    "title": "The design system holds no motion or knob token that nothing reads",
+    "detail": "SLIDE, WAVE_STEP, WAVE_CELLS, EASE_IN_OUT and theme KNOB had no reader. Slint never used the wave pair, and Slint had no 14 px knob (its knob is 20 x 26, which is KNOB_WIDTH). SLIDE and ease-in-out drove Slint's PassReorder chips and seal glint, neither ported yet, so those tokens are deleted until those parts return. ds::button (the PREPARE ROLL key) and ds::button_group (flat field) are in use and stay. `cargo clippy -p oni-studio --all-targets -- -D warnings` and the same for oni-core now pass clean. Slint port, wave 2 integration (editor leftovers)."
+  },
+  {
+    "id": 5811,
+    "type": "feature",
+    "status": "done",
+    "title": "Photos in a project and projects among their siblings reorder by drag",
+    "detail": "The studio had no drop that reordered a project's photos, and a project dropped on another was laid by a hand-made rule. Slint's `reorder_drop` and `reorder_root` now live in oni-library. Projects lay newest first or where a drop placed them. A photo dragged in a project's tree, or a tile dragged in the gallery while it shows a project, gets a drop line before or after the target and lands there as one \"Move\" undo step through `regroup`.\n\nWhat each drop writes: a project dropped on a sibling rewrites projects.json with only that project's `manualOrder` changed, and it is no undo step, as in Slint. A photo dropped writes the target project's member list in the order shown, plus the source project's list when the photo joins from another project. A drop that changes nothing writes nothing, and a folder or the ONI Trash takes no drop.\n\nChecked by library unit tests with twins and by flows `project_drops` (tree and gallery, undo and redo, the file's members, twins for a drop in place and a folder's gallery) and `column` (a root drop writes `manualOrder` and is no step). I also drove a reorder, undo and redo in the real app with isolated folders. Slint port, wave 2 integration (library leftovers)."
+  },
+  {
+    "id": 5812,
+    "type": "feature",
+    "status": "done",
+    "title": "A folder out of reach shows its kept thumbnails under a banner again",
+    "detail": "Before, opening a folder that is gone, on a disconnected disk or refused only raised a notice. Now the read sends what the library index kept of it, leaving out photos in the ONI Trash. The gallery lays those photos with their kept thumbnails, faded and greyed to Rec. 709 luma once the folder is gone, under Slint's banner: glyph, title, words, and for a folder gone the keys Locate… and Remove from Library…. The keys call the existing `ask_locate` and `ask_forget`, so no new writer.\n\nForgetting the folder shown returns the gallery to the folder that last showed photos. A disk mounted again re-reads the folder. A folder out of reach no longer becomes the folder the next launch opens.\n\nChecked by unit tests with twins (each state's words and keys, the luma), by flows `reach_banner` (gone, refused with no keys, and one the library kept nothing of, which is said in a notice) and the full flows suite (216 pass). I also drove the real app in French: banner, read-only opening of a tile, forget, and back to the previous folder. Slint port, wave 2 integration (library leftovers)."
+  },
+  {
+    "id": 5813,
+    "type": "feature",
+    "status": "done",
+    "title": "Tile marks show Slint's offline glyph and mask the original's path for the log",
+    "detail": "A tile whose original sits on a disconnected disk showed a plain cross instead of Slint's offline glyph. Its four notes also failed oni-engine's anonymity check, because they named `{path}` bare with the name marked on another line. The Trinil offline icon is restored, and each template now marks its path with `oni_i18n::named` on its own line. The four templates have left the check's list, and the tile_marks unit tests pass. Slint port, wave 2 integration (library leftovers)."
+  },
+  {
+    "id": 5814,
+    "type": "fix",
+    "status": "done",
+    "title": "The French and Spanish catalogues translate every text of the port's second wave",
+    "detail": "Wave 2 added about 75 tr()/trn()/marked() texts, and the earlier catalogue prune had dropped translations the restored screens need again (Frame, Measuring…, One folder, one roll…, Settings differ across the roll, Reading the library). So French and Spanish showed English in Prepare, the load bar, the stock sheet, the export screen and the presets deck. scripts/i18n laid the texts in both catalogues. Every empty entry took 2.0.5's translation where it had one, and the four texts 2.0.5 never had were translated in the catalogue's own terms (vue, pellicule; fotograma, rollo). The catalogue check (cargo test -p oni-i18n --test catalogue) passes, and a French real-app run of a two-NEF roll shows Prepare's « Un dossier, une pellicule… », the Frames section's « Vue » and the load bar's « Chargement de la photo ». Slint port, wave 2 integration (catalogues)."
+  },
+  {
+    "id": 5815,
+    "type": "fix",
+    "status": "done",
+    "title": "The gallery's Lens placeholder says « p. ex. » as Body's does",
+    "detail": "Only the French entry for « e.g. Summicron 35mm f/2 » used « ex. ». Every other French example placeholder, in 2.0.5 and now, uses « p. ex. », so the Info column showed two forms one above the other. The entry now reads « p. ex. Summicron 35mm f/2 ». Spanish already used « p. ej. » throughout, and the catalogue check passes. Slint port, wave 2 integration (catalogues)."
+  },
+  {
+    "id": 5816,
+    "type": "fix",
+    "status": "done",
+    "title": "A block's reset lays each frame's own readings",
+    "detail": "A block's reset on the open photo and the frames shown with it read rest::Unread and the open photo's values, so Auto White Point and the balance a frame keeps were laid from the open photo, or not at all. Command::Each now hands each frame its own path (oni-core: command.rs, store/commands.rs, store/together.rs), and reset_block lays block_rest(tab, name, prefs, Reader): each frame back to its rests on its own settings and the readings kept for its own photo. The block's key keeps Unread only to judge whether it shows. Checks: oni-core store/tests/one_path.rs (Each reaches each frame with its own path, its twin failing when the path is dropped) and checks/rests.rs a_blocks_reset_reads_each_frames_own_readings (twin: Unread eyes lay one White point on both frames); passing an empty path made the check fail, then the fix was restored. Slint port, wave 2 integration (review finding)."
+  },
+  {
+    "id": 5817,
+    "type": "fix",
+    "status": "done",
+    "title": "A digital roll's Prepare frees Prepare once written",
+    "detail": "A digital roll's Prepare writes its frames through the same deferred rewrite as a measure, but the landing of that rewrite never set prepare.writing back to false, so Prepare stayed busy after the roll was written. The rewrite's landing in land_off now clears it before saying what was written. Flow digital.rs a_digital_roll_written_leaves_prepare_free (twin: writing is true while the drive is held); it failed with the line removed, then passed once it was restored. Slint port, wave 2 integration (review finding)."
+  },
+  {
+    "id": 5818,
+    "type": "fix",
+    "status": "done",
+    "title": "A measure ending under another gesture's writes lands once they have",
+    "detail": "A measure that ended while a paste or another gesture's frames were being rewritten met the store's refusal and was dropped, its whole reading lost. The studio now keeps an after-disk queue (library/disk_gate.rs after_disk, studio.rs field, drained in disk_freed), and land_off waits there while a gesture runs on the disk, as Slint's landing did. Flow prepare_screens.rs a_measure_ending_under_another_gestures_writes_lands_once_they_have: the measure ends while a held paste writes, waits, then lands on both frames (twin: the paste lands too); it failed with the wait removed, then passed once restored. Slint port, wave 2 integration (review finding)."
+  },
+  {
+    "id": 5819,
+    "type": "fix",
+    "status": "done",
+    "title": "A measure drops its roll's draft with the flat-field frame it started with",
+    "detail": "The draft entries dropped when a measure landed were read from the mask frame shown at landing, so a project or folder opened meanwhile changed which frame was taken as the flat-field and part of the roll's draft stayed behind. Measuring now carries the mask frame from its start, and measured_landed reads it. Flow library.rs a_measure_landing_under_a_project_drops_its_roll_s_whole_draft (twin: the flat-field frame is not measured); it failed when the landing read the current mask, then passed once restored. Slint port, wave 2 integration (review finding)."
+  },
+  {
+    "id": 5820,
+    "type": "fix",
+    "status": "done",
+    "title": "PREPARE ROLL goes to the window step once, whatever the presses",
+    "detail": "The window step's key lies under the film step's, so a double click's second press measured the roll at once on the default window. Also, each press made before the frames of other rolls had been read started its own read, and each landing pushed Prepare on, so the second one measured too. The window step's key now ignores a press past the first of a run (click_count of 2 or more). Presses during a read set one goes_on flag that the read's landing takes once. Scripted clicks gained a click count (script.rs, steps.rs, app/menus.rs, app/menus/scripted.rs). Flow preparing.rs prepare_roll_pressed_twice_stops_on_the_window_step: two presses, then a double click, leave the window step waiting with nothing measured, and the twin is one press that measures the roll. Each half failed when reverted on its own, then passed once restored. Slint port, wave 2 integration (review finding)."
+  },
+  {
+    "id": 5821,
+    "type": "fix",
+    "status": "done",
+    "title": "Return on the Paper menu picks the lit line, or nothing",
+    "detail": "On a menu without a search field, Return with no line lit picked the first paper. As Slint's StockMenu did, Return now picks the line lit, and falls back to the first line only from a field's search. Flow stocks.rs return_on_the_paper_menu_picks_the_line_lit_and_nothing_while_none_is (twin: a lit line is picked); it failed when the fallback was restored for every menu, then passed once the fix was back. Slint port, wave 2 integration (review finding)."
+  },
+  {
+    "id": 5822,
+    "type": "fix",
+    "status": "done",
+    "title": "A thumbnail that cannot be made ends the thumbnails' count",
+    "detail": "A tile whose render failed was never counted, so the load bar's 'Creating thumbnails' count stopped one short and stayed on screen. As in Slint, a failed tile now counts as done (gallery/tiles.rs failed, called from the gallery's landing; drawer.rs and reach.rs read it), and the bar ends. Unit test in gallery/tiles.rs and flow gallery.rs a_tile_that_cannot_be_made_ends_the_thumbnails_count (twin: the bar shows while tiles are made); it failed with the failed tile uncounted, then passed once restored. Slint port, wave 2 integration (review finding)."
+  },
+  {
+    "id": 5823,
+    "type": "fix",
+    "status": "done",
+    "title": "A floating column met at its edge and never entered goes back",
+    "detail": "A folded column slid out where the pointer met its edge strip, but went back only when the pointer left the column itself. If the pointer moved back over the photo before the column slid under it, the column was never entered and stayed out for good. The window's pointer hook now sends a revealed, unheld, unentered column back once the pointer lies on the card past where the column stands out whole, with no button down (Slid::strayed, past, read on fresh card geometry). Unit test app/floating/tests.rs and flow floating.rs a_panel_met_at_its_edge_and_never_entered_goes_back_on_the_photo (twin: the edge met with the pointer kept there slides the panel out whole). The flow failed with the call removed (the panel stayed out at 358 pt over the photo), then passed once restored. Slint port, wave 2 integration (review finding)."
+  },
+  {
+    "id": 5824,
+    "type": "fix",
+    "status": "done",
+    "title": "A photo's menu in the editor acts on the photo it was asked on and counts what it acts on",
+    "detail": "In the editor, a tree row's photo menu (archive or project tree, through tile_menu and cell_menu) set index and selection to the row's photo without opening it. Reset, Copy Settings… and Export… then mixed that path with the open photo's settings: Reset laid the row photo's rests on the photo open before. A selection left over from photos edited together was counted ('Move 2 Photos to ONI Trash') while Trash acted on the open photo alone. cell_menu now counts targets(), the photos every line acts on. A photo outside them is first made one of them: selected alone in the gallery, and opened in the editor through the new Studio::walk_to, as a click on its row opens it. If the walk is refused, no menu opens. Edit is no longer offered in the editor. walk_to replaces the two copies of that walk in archive.rs and projects/view.rs. Flows context.rs a_row_s_menu_in_the_editor_acts_on_its_own_photo (Reset resets the row's photo, and the twin is the photo open before keeping its edit) and a_row_s_menu_in_the_editor_counts_what_it_acts_on (one photo counted and the row's photo trashed, the twin showing another photo was open). Both failed with the old selection logic, then passed once restored. Also checked in the real app on copies of roll #8, in French. Slint port, wave 2 integration (review finding)."
+  },
+  {
+    "id": 5825,
+    "type": "fix",
+    "status": "done",
+    "title": "Crop and window keys hint names the platform's own keys",
+    "detail": "The arrows hint in crop/frame.rs hard-coded the Mac signs, which failed oni-engine's platform test. This predates wave 2. The hint now takes its keys from oni_engine::platform::keys(Platform::THIS), using .option and .shift as tr! arguments. Slint port, wave 2 integration (final check)."
+  },
+  {
+    "id": 5826,
+    "type": "fix",
+    "status": "done",
+    "title": "A measure's left-out frames are named through oni_i18n::named",
+    "detail": "The {names} templates in prepare/landing.rs::left_out failed the anonymity check, which is new in wave 2. Each template's line now goes through a `named` closure that lays the joined names with oni_i18n::named, so the log masks them. Its unit test passes. Slint port, wave 2 integration (final check)."
+  },
+  {
+    "id": 5827,
+    "type": "fix",
+    "status": "done",
+    "title": "Generic stocks' words marked again and their brand translated on every film card",
+    "detail": "Dead-code removal in #5588 dropped GENERIC_WORDS, so the generic stocks' names and brand left the catalogue. The constant is back in oni-engine/stocks.rs, with a test and its twin. shown_brand is now pub. The film hero, the gallery's roll card and the Prepare column used the raw k.brand and showed 'Generic' in French; they now use shown_brand. Verified 'Générique' in shots-c/30-gallery-two.png. Slint port, wave 2 integration (final check)."
+  },
+  {
+    "id": 5828,
+    "type": "fix",
+    "status": "done",
+    "title": "Texts the extractor could not see are marked, and their 2.0.5 translations restored",
+    "detail": "The extractor missed these texts because they were passed through a variable or an `if`:\n- the section titles: Film type, Digitised with, Flat-field, Frames, Presets;\n- the effect level names in oni-params registry/colour.rs;\n- the export preset names in oni-export presets.rs;\n- One step higher/lower;\n- No Mask Set/Loaded;\n- Saturated/Desaturated;\n- the four nudge-key templates.\n\nEach is now wrapped in oni_i18n::marked. After scripts/i18n, 45 entries per language were filled from the 2.0.5 catalogue (da9b9d90), 2.0.5 wording first. Spanish has the same entries. Slint port, wave 2 integration (final check)."
+  },
+  {
+    "id": 5829,
+    "type": "fix",
+    "status": "done",
+    "title": "The selection count is a real plural",
+    "detail": "card.rs called trn(\"{n} selected\", marked(\"{n} selected\"), n). The extractor could not read the second argument, so the catalogue held no plural form and two or more photos read '2 selected' in English (shots-b/24-undo.png). The call is now trn(\"{n} selected\", \"{n} selected\", n), with fr '{n} sélectionnée/sélectionnées' and es '{n} seleccionada/seleccionadas'. Verified in shots-c/30-gallery-two.png. Slint port, wave 2 integration (final check)."
+  },
+  {
+    "id": 5830,
+    "type": "fix",
+    "status": "done",
+    "title": "The Details loupe shows only the open photo",
+    "detail": "The loupe band was never tied to a photo. After walking on Details, it kept showing the previous photo's picture until the new full resolution landed (shots-b/19-details.png and 20-next.png are identical). DetailsBand.shown now holds (path, Band), and Studio::loupe_shown returns the band only when it shows the open photo; the band and the scripted state both read it. Verified: the band is empty right after the walk (shots-c/28-next-details.png, state loupe.shown null), then shows DSC_6433's region (shots-c/29-next-loupe.png). Slint port, wave 2 integration (final check)."
+  },
+  {
+    "id": 5831,
+    "type": "check",
+    "status": "done",
+    "title": "Two lines past 200 characters broken; WIDE_LINES lowered to 25",
+    "detail": "There were 27 lines past 200 characters against 26 allowed:\n- value_face.rs:28, from the marks above, now split through a `help` binding;\n- tests/flows/bars.rs:65, from wave 2, its steps array now on three lines.\n\nThe count is now 25, so WIDE_LINES went from 26 to 25. No file is over 400 lines. Slint port, wave 2 integration (final check)."
   }
 ]

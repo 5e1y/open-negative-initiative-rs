@@ -4,16 +4,24 @@
 use crate::editor::reader::Reader;
 use crate::studio::Studio;
 use gpui::Context;
-use oni_core::Command;
+use oni_core::{Command, Each};
+use oni_params::{Eyes, Prefs, Tab, rest};
 
 impl Studio {
     pub fn reset_photo(&mut self, cx: &mut Context<Self>) {
-        let next = oni_params::rest::photo(&Reader, self.path(), self.settings());
+        let next = rest::photo(&Reader, self.path(), self.settings());
         self.command(Command::Write(Box::new(next)), cx);
     }
 
-    pub fn reset_block(&mut self, tab: oni_params::Tab, name: &str, cx: &mut Context<Self>) {
-        let next = oni_params::rest::block(tab, name, self.prefs, &Reader, self.path(), self.settings());
-        self.command(Command::Write(Box::new(next)), cx);
+    /// The block back to its rests on the open photo and on each frame shown with it, each read off its own settings
+    /// and the readings kept for it, never on the open photo's values.
+    pub fn reset_block(&mut self, tab: Tab, name: &str, cx: &mut Context<Self>) {
+        self.command(Command::Each(block_rest(tab, name, self.prefs, Reader)), cx);
     }
+}
+
+/// The block at rest on each frame it lands on, what `eyes` keep for that frame's own photo laid.
+pub fn block_rest(tab: Tab, name: &str, prefs: Prefs, eyes: impl Eyes + Send + Sync + 'static) -> Each {
+    let name = name.to_string();
+    Each::new(move |path, s| rest::block(tab, &name, prefs, &eyes, path, s))
 }

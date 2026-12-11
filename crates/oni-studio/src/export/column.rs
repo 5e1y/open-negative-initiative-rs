@@ -1,0 +1,152 @@
+//! The export's card: a line per photo, its EXIF's card or key left of its picture, its name and its pixels under it;
+//! a lone photo stands in the middle of the room, several start from the top; on a contact sheet, the sheet itself.
+
+use crate::ds::{self, Told};
+use crate::ds::text_field::Field;
+use crate::ds::theme::{self, c, px};
+use crate::export::line::LINE;
+use crate::studio::Studio;
+use gpui::{AnyElement, Context, Div, Entity, MouseButton, MouseDownEvent, ObjectFit, SharedString, StyleRefinement, div, img, prelude::*};
+use oni_i18n::tr;
+
+/// A frame's shape before its pixels are known, 3:2's.
+const UNKNOWN: f32 = 1.5;
+
+/// The room a line's picture takes in a column `room` wide and high: the width the EXIF's card or key leaves beside it,
+/// the height its name's row leaves under it.
+pub fn picture_room(room: (f32, f32), folded: bool) -> (f32, f32) {
+    let beside = if folded { theme::MINI_KEY } else { theme::FIELDS_WIDTH };
+    (room.0 - 2.0 * theme::SPACE_LG - beside - theme::SPACE_MD, room.1 - 2.0 * theme::SPACE_LG - theme::NAME_ROW - theme::SPACE_SM)
+}
+
+/// A picture's height and the width it shows at: its shape as tall as the room lets, never under the floor, so the list
+/// never jumps as a shape lands.
+pub fn picture_box(room: (f32, f32), aspect: f32) -> (f32, f32) {
+    let tall = room.1.min(room.0 / aspect).max(theme::PREVIEW_FLOOR);
+    (tall.round(), room.0.min(tall * aspect).max(0.0).round())
+}
+
+impl Studio {
+    /// The column inside the card, at the card's rest whatever its travel.
+    pub(crate) fn export_column(&self, cx: &Context<Self>) -> Div {
+        let room = ds::geom::get("export-lines").map_or((0.0, 0.0), |b| (f32::from(b.size.width), f32::from(b.size.height)));
+        let column = div().p(px(theme::SPACE_LG)).flex().flex_col().gap(px(theme::SPACE_LG));
+        // Drawn again once the room is measured, so the pictures never stay laid on a room they no longer have.
+        let probe = ds::geom::anchor("export-lines");
+        let body = if self.on_contact_sheet() {
+            let inner = (room.0 - 2.0 * theme::SPACE_LG, room.1 - 2.0 * theme::SPACE_LG);
+            div().relative().w_full().h(px(inner.1.max(0.0).round())).child(self.sheet_preview(inner)).into_any_element()
+        } else {
+            let lone = self.export.sheet.line.paths.len() == 1;
+            let lines = (0..self.export.sheet.line.paths.len()).map(|at| self.export_line(at, picture_room(room, self.export.sheet.line.folded), cx));
+            let lines = column.when(lone, |d| d.justify_center()).children(lines);
+            return div().relative().size_full().child(probe).child(ds::scroller::scrolled_on("export-photos", lines).size_full());
+        };
+        div().relative().size_full().child(probe).child(ds::scroller::scrolled_on("export-photos", column.child(body)).size_full())
+    }
+
+    /// Line `at`: the EXIF's key or card, then the picture over its name's row.
+    fn export_line(&self, at: usize, room: (f32, f32), cx: &Context<Self>) -> Div {
+        let l = &self.export.sheet.line;
+        let aspect = l.sizes.get(at).copied().flatten().filter(|(w, h)| *w > 0.0 && *h > 0.0).map_or(UNKNOWN, |(w, h)| (w / h) as f32);
+        let (tall, shown) = picture_box(room, aspect);
+        let fields = l.fields.get(at);
+        let beside = match (l.folded, fields) {
+            (true, _) => Some(self.exif_key(cx)),
+            (false, Some(fields)) => Some(self.fields_card(at, fields, cx)),
+            (false, None) => None,
+        };
+        let picture = div().w(px(shown)).h(px(tall)).flex_none().overflow_hidden().child(self.line_picture(at));
+        let picture = div().w(px(room.0.max(0.0).round())).h(px(tall)).flex().justify_center().child(picture);
+        let size = l.sizes.get(at).copied().flatten().map(|(w, h)| oni_settings::geometry::pixel_label(self.export_kept().resize.output_size(w, h)));
+        let caption = div().flex_1().min_w_0().flex().justify_center().text_color(c(theme::TEXT_SECONDARY)).child(size.unwrap_or_default());
+        let named = (l.folded).then(|| fields.map(|f| self.frame_name(f[0].clone(), shown.min(theme::FIELDS_WIDTH)))).flatten();
+        let inset = ((room.0 - shown) / 2.0).max(0.0).round();
+        let row = div().h(px(theme::NAME_ROW)).px(px(inset)).flex().items_center().gap(px(theme::SPACE_MD)).children(named).child(caption);
+        let stack = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(picture).child(row);
+        div().flex().items_start().gap(px(theme::SPACE_MD)).children(beside).child(stack)
+    }
+
+    /// The open photo as the canvas renders it, or a gallery's photo as its tile shows it.
+    fn line_picture(&self, at: usize) -> AnyElement {
+        if self.editing {
+            return self.canvas.clone().cached(StyleRefinement::default().size_full()).into_any_element();
+        }
+        let path = self.export.sheet.line.paths.get(at).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+        match self.shown_tile(&path) {
+            Some(tile) => img(tile).size_full().object_fit(ObjectFit::Contain).into_any_element(),
+            None => div().size_full().into_any_element(),
+        }
+    }
+
+    /// The key that opens the EXIF's card on every line.
+    fn exif_key(&self, cx: &Context<Self>) -> Div {
+        let key = ds::mini("exif-unfold", Some("camera-rangefinder"), None, true).told(tr("Show the EXIF"));
+        div().flex_none().child(key.on_click(cx.listener(|this, _e, _w, cx| this.fold_line(false, cx))))
+    }
+
+    /// Line `at`'s card: its name, then the EXIF it will carry, each label over its field; its cross folds every card.
+    fn fields_card(&self, at: usize, fields: &[Entity<Field>; 8], cx: &Context<Self>) -> Div {
+        let cross = ds::mini(format!("exif-fold-{at}"), Some("cross"), None, true).told(tr("Hide the EXIF"));
+        let cross = cross.on_click(cx.listener(|this, _e, _w, cx| this.fold_line(true, cx)));
+        let head = div().flex().items_center().justify_between().child(ds::note(tr("Name").to_string(), false)).child(cross);
+        let row = |title: &str, field: AnyElement| div().flex().flex_col().gap(px(theme::SPACE_XS)).child(ds::note(title.to_string(), false)).child(field);
+        let picked = |i: usize| self.chevroned(at, i, fields[i].clone(), cx);
+        let plain = |i: usize| fields[i].clone().into_any_element();
+        let card = div().w(px(theme::FIELDS_WIDTH)).flex_none().p(px(theme::SPACE_SM)).flex().flex_col().gap(px(theme::SPACE_XS));
+        let card = card.rounded(theme::radius_card()).bg(c(theme::PANEL)).child(head).child(self.named_field(fields[0].clone()));
+        let card = card.child(row(tr("Camera"), picked(1))).child(row(tr("Lens"), picked(2))).child(row(tr("Film stock"), picked(3)));
+        card.child(row(tr("ISO"), picked(4))).child(row(tr("Date"), plain(5))).child(row(tr("Artist"), plain(6))).child(row(tr("Copyright"), plain(7)))
+    }
+
+    /// The file's name under its picture while the EXIF is folded, on a band of the card's ground.
+    fn frame_name(&self, field: Entity<Field>, width: f32) -> Div {
+        div().w(px(width)).flex_none().p(px(theme::SPACE_SM)).rounded(theme::radius_card()).bg(c(theme::PANEL)).child(self.named_field(field))
+    }
+
+    /// The file's name as its field shows it, the format's extension after it.
+    fn named_field(&self, field: Entity<Field>) -> Div {
+        let extension = format!(".{}", self.export_kept().format().file_extension());
+        let suffix = div().absolute().right(px(theme::SPACE_SM)).top_0().bottom_0().flex().items_center().child(ds::note(extension, false));
+        div().relative().w_full().child(field).child(suffix)
+    }
+
+    /// Field `i` of line `at` with its chevron, whose menu lists what the field may take.
+    fn chevroned(&self, at: usize, i: usize, field: Entity<Field>, cx: &Context<Self>) -> AnyElement {
+        let id = format!("line-{at}-{}", LINE[i]);
+        let chevron = div().id(SharedString::from(id.clone())).absolute().right(px(theme::SPACE_MD)).top_0().bottom_0().flex().items_center();
+        let chevron = chevron.cursor_pointer().child(ds::icons::icon("chevron-down", theme::CHEVRON, theme::TEXT_SECONDARY)).child(ds::geom::probe(id));
+        let chevron = chevron.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
+            cx.stop_propagation();
+            this.export.sheet.line.picking = at;
+            this.line_menu(i, e.position, cx);
+        }));
+        div().relative().w_full().child(field).child(chevron).into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_picture_fills_the_room_at_its_shape_and_never_falls_under_the_floor() {
+        // A 3:2 frame in a wide room is as tall as the room, its width following its shape.
+        assert_eq!(picture_box((1200.0, 600.0), 1.5), (600.0, 900.0));
+        // A 2:3 frame in a narrow room fills the width's share of the height.
+        assert_eq!(picture_box((300.0, 900.0), 2.0 / 3.0), (450.0, 300.0));
+        // A room smaller than the floor keeps the floor's height, the width the room's.
+        assert_eq!(picture_box((100.0, 50.0), 1.5), (theme::PREVIEW_FLOOR, 100.0));
+        // Twin: a picture laid at the room's full width whatever its shape would overflow a narrow room's height.
+        assert_ne!(picture_box((1200.0, 600.0), 1.5).1, 1200.0);
+    }
+
+    #[test]
+    fn the_card_beside_a_picture_takes_its_width_from_the_room() {
+        let (open, folded) = (picture_room((1000.0, 800.0), false), picture_room((1000.0, 800.0), true));
+        assert_eq!(open, (1000.0 - 48.0 - theme::FIELDS_WIDTH - 16.0, 800.0 - 48.0 - theme::NAME_ROW - 8.0));
+        assert_eq!(folded.0 - open.0, theme::FIELDS_WIDTH - theme::MINI_KEY, "folded, the key leaves the card's width to the picture");
+        // Twin: the height never depends on the fold.
+        assert_eq!(open.1, folded.1);
+    }
+}

@@ -17,8 +17,7 @@ impl Studio {
     /// The column, in the place of a roll's while no photo is picked.
     pub fn kit_column(&self, cx: &Context<Self>) -> AnyElement {
         let kit = &self.kit;
-        let column = div().id("kit-column").w(px(theme::PANEL_WIDTH)).flex_none().h_full().flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_MD));
-        let column = column.overflow_y_scroll().bg(c(theme::PANEL)).border_l_1().border_color(c(theme::SEPARATOR));
+        let column = div().flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_MD));
         let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).child(tr("My Kit"));
         let mut column = column.child(title);
         if kit.waiting() {
@@ -37,7 +36,9 @@ impl Studio {
         if kit.linked() || !kit.kept.items.is_empty() {
             column = column.child(self.pieces(Kind::Camera, cx)).child(self.pieces(Kind::Lens, cx));
         }
-        column.children((!kit.note.is_empty()).then(|| ds::note(kit.note.clone(), true))).into_any_element()
+        let column = column.children((!kit.note.is_empty()).then(|| ds::note(kit.note.clone(), true)));
+        let column = ds::scroller::scrolled_on("kit-column", column).w(px(theme::PANEL_WIDTH)).flex_none().h_full();
+        column.bg(c(theme::PANEL)).border_l_1().border_color(c(theme::SEPARATOR)).into_any_element()
     }
 
     /// One kind's pieces, the Kit's then the sheet's picks, or the words saying there are none.

@@ -45,11 +45,11 @@ impl Studio {
     }
 
     /// The selection dropped on project `at`, as Add to Project lays it; a tile dragged out of the selection carries itself.
-    pub fn dropped_on_project(&mut self, at: usize, dragged: &Dragged, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn dropped_on_project(&mut self, at: usize, dragged: &Dragged, cx: &mut Context<Self>) {
         self.gallery.kept_press = None;
         if !self.selected.contains(&dragged.0) {
             self.selected = [dragged.0].into();
         }
-        self.add_to_project(at, window, cx);
+        self.add_to_project(at, cx);
     }
 }

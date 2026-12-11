@@ -49,8 +49,8 @@ pub struct EditorsState {
 
 impl EditorsState {
     pub fn new<T>(cx: &mut Context<T>) -> EditorsState {
-        let curve_plot = cx.new(|_| HistogramView::new(SIDE, SIDE));
-        let saturation_plot = cx.new(|_| HistogramView::new(SIDE, BAND_HEIGHT));
+        let curve_plot = cx.new(|_| HistogramView::on_screen(SIDE, SIDE));
+        let saturation_plot = cx.new(|_| HistogramView::on_screen(SIDE, BAND_HEIGHT));
         EditorsState { curve_tab: 0, band: 0, held: None, lit: None, before: None, curve_plot, saturation_plot, counted: None, generation: 0, fed: [0; 2] }
     }
 }
@@ -141,11 +141,13 @@ impl Studio {
         true
     }
 
-    /// The hand off an editor: its moves one step of the history.
-    pub fn editors_release(&mut self) {
-        if self.editor.panel.plots.held.take().is_some() {
+    /// The hand off an editor, whether it held one: its moves one step of the history.
+    pub fn editors_release(&mut self) -> bool {
+        let held = self.editor.panel.plots.held.take().is_some();
+        if held {
             self.store.release();
         }
+        held
     }
 
     /// A script's hand on a curve: a press at `x`, `y` of tab `tab`'s plot, 0 to 1 from the bottom left.

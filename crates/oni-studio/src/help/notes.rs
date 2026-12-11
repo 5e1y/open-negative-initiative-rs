@@ -159,6 +159,7 @@ pub fn note_in(title: &str, shown: Shown) -> Option<&'static str> {
             "Select a shot of the empty light panel in the gallery, then Use This Frame as Flat-Field. Without it, uneven light darkens or tints \
                 every frame's corners.",
         ),
+        "Pass order" => tr("The order each frame's three files were shot in, through red, green and blue. A wrong order swaps the whole roll's colours."),
         _ => return None,
     })
 }

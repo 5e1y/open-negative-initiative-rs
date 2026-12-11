@@ -10,8 +10,8 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
-/// A tile landed: its photo and its picture.
-pub type Tile = (String, Arc<RenderImage>);
+/// A tile landed: its photo and its picture, none where it cannot be made.
+pub type Tile = (String, Option<Arc<RenderImage>>);
 
 /// The tiles rendered since launch, a tile read back from the disk's cache left out, which the flows read.
 pub static DRAWN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -79,9 +79,14 @@ impl Drawer {
                         q = ready.wait(q).expect("tiles");
                     }
                 };
-                let Some(fingerprint) = oni_library::relink::fingerprint(Path::new(&path)) else { continue };
+                let Some(fingerprint) = oni_library::relink::fingerprint(Path::new(&path)) else {
+                    if landed.unbounded_send((path, None)).is_err() {
+                        return;
+                    }
+                    continue;
+                };
                 seed = seed.wrapping_add(1);
-                match thumbnails::drawn(&engine, &previews, &path, Screen::DisplayP3, seed, (&support, &fingerprint)) {
+                let tile = match thumbnails::drawn(&engine, &previews, &path, Screen::DisplayP3, seed, (&support, &fingerprint)) {
                     Ok((jpeg, (rgba, w, h))) => {
                         if jpeg.is_some() {
                             DRAWN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -91,13 +96,15 @@ impl Drawer {
                         {
                             eprintln!("oni-studio: a tile not kept: {e}");
                         }
-                        if let Some(tile) = super::picture(rgba, w, h)
-                            && landed.unbounded_send((path, tile)).is_err()
-                        {
-                            return;
-                        }
+                        super::picture(rgba, w, h)
                     }
-                    Err(e) => eprintln!("oni-studio: a tile: {}", reader::said(&e)),
+                    Err(e) => {
+                        eprintln!("oni-studio: a tile: {}", reader::said(&e));
+                        None
+                    }
+                };
+                if landed.unbounded_send((path, tile)).is_err() {
+                    return;
                 }
             }
         };

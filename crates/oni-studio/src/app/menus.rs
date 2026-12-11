@@ -11,7 +11,7 @@ use oni_i18n::{tr, trn};
 use oni_params::Tab;
 
 mod scripted;
-pub use scripted::{choose, drag, drag_between, drag_on, hover_on, press, stroke};
+pub use scripted::{choose, click_on, drag, drag_between, drag_on, hover_on, press, stroke};
 
 actions!(
     studio,
@@ -223,8 +223,12 @@ impl Studio {
     pub fn menu_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
         // Zoom Out and Zoom In stand greyed where the editor's zoom has no rung left that way.
         let (_, zoom_out, zoom_in) = if self.editing { self.zoom_reach(cx) } else { (false, true, true) };
+        // A question over the window answers its own keys alone: every item stands dark under it.
+        if self.ask.is_some() {
+            return root;
+        }
         let root = root
-            .on_action(cx.listener(|this, _: &Export, _w, cx| this.toggle_export_sheet(cx)))
+            .on_action(cx.listener(|this, _: &Export, _w, cx| this.export_act(cx)))
             .on_action(cx.listener(|this, _: &OpenSettings, _w, cx| this.toggle_settings(cx)))
             .on_action(cx.listener(|_this, _: &Manual, window, cx| crate::help::manual::open(oni_engine::manual::home(), window, cx)))
             .on_action(cx.listener(|this, _: &DiagnosticLog, _w, cx| this.show_log(cx)))
@@ -250,9 +254,9 @@ impl Studio {
             .on_action(cx.listener(|this, _: &Welcome, _w, cx| this.open_welcome(true, cx)))
             .on_action(cx.listener(|this, _: &WhatsNewAgain, _w, cx| this.whats_new_again(cx)))
             .when(n > 0 && !self.gallery.trash_open, |d| d.on_action(cx.listener(|this, _: &NewProject, window, cx| this.new_project_named(false, window, cx))))
-            .on_action(cx.listener(|this, a: &AddToProject, window, cx| this.add_to_project(a.at, window, cx)))
+            .on_action(cx.listener(|this, a: &AddToProject, _w, cx| this.add_to_project(a.at, cx)))
             .on_action(cx.listener(|this, _: &RemoveFromProject, _w, cx| this.remove_from_project(cx)))
-            .on_action(cx.listener(|this, _: &DeleteProject, window, cx| this.ask_delete_project(window, cx)))
+            .on_action(cx.listener(|this, _: &DeleteProject, _w, cx| this.ask_delete_project(cx)))
             .on_action(cx.listener(|this, _: &Stripes, _w, cx| this.toggle_stripes(cx)))
             .when(!self.wrapped.shown, |d| d.on_action(cx.listener(|this, _: &Year, _w, cx| this.show_wrapped(cx))))
             .when(editing, |d| d.on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx))))
@@ -372,6 +376,7 @@ impl Studio {
     pub fn ask_prepare(&mut self, cx: &mut Context<Self>) {
         self.back(cx);
         self.prepare.asked = true;
+        self.read_others(cx);
         cx.notify();
     }
 }

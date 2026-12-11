@@ -24,6 +24,22 @@ pub struct Nav {
     pub(crate) facts: HashMap<String, crate::library::tree::Facts>,
     /// The folds as last written to the preferences.
     pub(crate) remembered: Option<(Vec<String>, Vec<String>)>,
+    /// The archive's tree beside a photo, the folders a hand folded in it, each roll's stock once read.
+    pub(crate) archive: crate::library::column::rows::Tree,
+    pub(crate) folded: std::collections::HashSet<String>,
+    pub(crate) stocks: HashMap<String, Option<&'static str>>,
+    /// The trees' layouts in the gallery and beside a photo, each kept in the preferences.
+    pub(crate) layouts: [oni_engine::sidebar::Layout; 2],
+    /// The column's room under its tabs, and the folders' height over the photos beside a photo, with where a drag of
+    /// the line under them began and their height then.
+    pub(crate) room: f32,
+    pub(crate) height: f32,
+    pub(crate) dividing: Option<(f32, f32)>,
+    /// The keys the folders hold after a press on them, and whether a key has acted since, ringing its row.
+    pub(crate) focus: gpui::FocusHandle,
+    pub(crate) ringed: bool,
+    /// The keys the projects' tree holds after a press on it.
+    pub(crate) project_keys: gpui::FocusHandle,
 }
 
 /// The gallery's two columns, the library on the left and the roll's Info on the right, and the rolls between them.
@@ -45,6 +61,8 @@ impl Studio {
         self.lay_info(window, cx);
         self.lay_project_info(window, cx);
         self.lay_nav(cx);
+        self.lay_archive(cx);
+        self.lay_projects_tree();
     }
 
     /// The walk made once, the folder shown joining the library as one opened in the app does, the rows laid and the
@@ -57,9 +75,17 @@ impl Studio {
             let library = read.unwrap_or(Places { version: VERSION, places: Vec::new() });
             let model = crate::library::tree::remembered(&oni_engine::preferences::Preferences::load(&support));
             let remembered = Some(model.remembered());
-            Nav { model, library, kept, shown: String::new(), rows: Vec::new(), renaming: None, facts: HashMap::new(), remembered }
+            let (layouts, height) = crate::library::column::stored(&support);
+            let archive = crate::library::column::rows::Tree::new(crate::library::column::rows::Which::Archive, layouts[1]);
+            let (folded, stocks, facts, focus) = (Default::default(), HashMap::new(), HashMap::new(), cx.focus_handle());
+            let (room, dividing, ringed, project_keys) = (0.0, None, false, cx.focus_handle());
+            let (rows, shown) = (Vec::new(), String::new());
+            Nav { model, library, kept, shown, rows, renaming: None, facts, remembered, archive, folded, stocks, layouts, room, height, dividing, focus, ringed, project_keys }
         });
-        if nav.shown != folder {
+        let revealed = nav.shown != folder;
+        if revealed {
+            // Another folder opens with every one of its folders unfolded.
+            nav.folded.clear();
             if nav.library.admit(&folder) && nav.kept {
                 let _ = nav.library.save(&support);
             }
@@ -67,6 +93,10 @@ impl Studio {
             nav.shown = folder;
         }
         nav.rows = nav.model.rows(&nav.library.by_name());
+        // The folder asked brought into the list's view.
+        if let Some(i) = nav.rows.iter().position(|(p, _)| *p == nav.shown).filter(|_| revealed) {
+            crate::ds::scroller::handle(crate::library::column::FOLDERS).scroll_to_item(i);
+        }
         // Each row shown is read ahead, so a folder holding none shows no chevron.
         for (path, _) in nav.rows.iter().filter(|(p, _)| !is_heading(p)) {
             nav.model.list(path, false);
@@ -96,6 +126,7 @@ impl Studio {
     /// A row pressed: the heading folds the library, a folder opens in the gallery.
     pub(crate) fn nav_clicked(&mut self, row: &str, cx: &mut Context<Self>) {
         let Some(nav) = self.gallery.sides.nav.as_mut() else { return };
+        nav.ringed = false;
         if is_heading(row) {
             nav.model.toggle_section(row);
             self.remember_folds();

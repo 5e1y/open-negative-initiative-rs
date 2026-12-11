@@ -7,6 +7,7 @@ use crate::studio::Studio;
 use crate::ds::theme::{self, c, px};
 use crate::ds;
 use crate::ds::geom;
+use crate::editor::histogram::screen;
 use gpui::{AnyElement, Context, Hsla, MouseButton, MouseDownEvent, div, prelude::*};
 use oni_i18n::tr;
 use oni_params::curves;
@@ -17,18 +18,12 @@ const STEPS: usize = 128;
 /// A curve's point and a saturation point, in points across.
 const DOT: f32 = 8.0;
 const HANDLE: f32 = 10.0;
-/// The plot's inks: its quarter lines, the handles at rest, the channels' own.
-const QUARTER: u32 = 0xffffff1f;
-const IDLE: u32 = 0xffffff8c;
-const RED: u32 = 0xff453aff;
-const GREEN: u32 = 0x30d158ff;
-const BLUE: u32 = 0x0a84ffff;
 
 fn tint(channel: LevelsChannel) -> Hsla {
     c(match channel {
-        LevelsChannel::Red => RED,
-        LevelsChannel::Green => GREEN,
-        LevelsChannel::Blue => BLUE,
+        LevelsChannel::Red => theme::CHANNEL_RED,
+        LevelsChannel::Green => theme::CHANNEL_GREEN,
+        LevelsChannel::Blue => theme::CHANNEL_BLUE,
         _ => theme::TEXT,
     })
 }
@@ -52,13 +47,12 @@ impl Studio {
             }))
         });
         let (plot_size, channel) = (square(), curves::CHANNELS[tab_on]);
-        let mut strokes = plot::quarters(plot_size.w, plot_size.h, c(QUARTER));
-        strokes.push(Stroke::new(vec![(0.0, plot_size.h), (plot_size.w, 0.0)], c(theme::SEPARATOR), 1.0));
+        let mut strokes = vec![Stroke::new(vec![(0.0, plot_size.h), (plot_size.w, 0.0)], c(theme::SEPARATOR), 1.0)];
         strokes.push(Stroke::new(curves::trace(s, tab_on, plot_size, STEPS), tint(channel), 2.0));
         let dot = |p| Disc { at: curves::screen(p, plot_size), size: DOT, fill: tint(channel), edge: None };
         let discs = curves::curve(s, tab_on).points.iter().copied().map(dot).collect();
-        let plot = div().relative().w(px(SIDE)).h(px(SIDE)).rounded(theme::radius_card()).overflow_hidden().cursor_crosshair();
-        let plot = plot.child(self.editor.panel.plots.curve_plot.clone()).child(plot::overlay(strokes, discs)).child(geom::probe("plot:curves"));
+        let over = [self.editor.panel.plots.curve_plot.clone().into_any_element(), plot::overlay(strokes, discs).into_any_element()];
+        let plot = screen(SIDE, SIDE, true, over).cursor_crosshair().child(geom::probe("plot:curves"));
         let plot = plot.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.curve_press(e, cx)));
         div().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::segmented().children(tabs)).child(plot).into_any_element()
     }
@@ -86,19 +80,18 @@ impl Studio {
             Some(Held::Saturation(i)) => Some(i),
             _ => None,
         };
-        let mut strokes = plot::quarters(plot_size.w, plot_size.h, c(QUARTER));
-        strokes.push(Stroke::new(vec![(0.0, plot_size.h / 2.0), (plot_size.w, plot_size.h / 2.0)], c(theme::SEPARATOR), 1.0));
+        let mut strokes = vec![Stroke::new(vec![(0.0, plot_size.h / 2.0), (plot_size.w, plot_size.h / 2.0)], c(theme::SEPARATOR), 1.0)];
         strokes.push(Stroke::new(curves::saturation_trace(s, plot_size, 256), c(theme::SELECTED), 2.0));
         let discs = s.saturation.points.iter().enumerate().map(|(i, p)| {
-            let edge = if held == Some(i) { theme::SELECTED } else { IDLE };
+            let edge = if held == Some(i) { theme::SELECTED } else { theme::TEXT_SECONDARY };
             Disc { at: curves::saturation_screen(*p, plot_size), size: HANDLE, fill: c(theme::CANVAS), edge: Some((c(edge), 2.0)) }
         });
         let caption = |words: &'static str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(tr(words));
         let ends = div().flex().justify_between().child(caption("Black point")).child(caption("White point"));
         let sides = div().absolute().top(px(theme::SPACE_XS)).bottom(px(theme::SPACE_XS)).left(px(theme::SPACE_SM)).flex().flex_col().justify_between();
-        let sides = sides.child(caption("Saturated")).child(caption("Desaturated"));
-        let plot = div().relative().w(px(SIDE)).h(px(BAND_HEIGHT)).rounded(theme::radius_card()).overflow_hidden().cursor_crosshair();
-        let plot = plot.child(self.editor.panel.plots.saturation_plot.clone()).child(sides).child(plot::overlay(strokes, discs.collect())).child(geom::probe("plot:saturation"));
+        let sides = sides.child(caption(oni_i18n::marked("Saturated"))).child(caption(oni_i18n::marked("Desaturated")));
+        let over = [self.editor.panel.plots.saturation_plot.clone().into_any_element(), sides.into_any_element(), plot::overlay(strokes, discs.collect()).into_any_element()];
+        let plot = screen(SIDE, BAND_HEIGHT, true, over).cursor_crosshair().child(geom::probe("plot:saturation"));
         let plot = plot.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.saturation_press(e, cx)));
         div().flex().flex_col().gap(px(theme::SPACE_XS)).child(ends).child(plot).into_any_element()
     }

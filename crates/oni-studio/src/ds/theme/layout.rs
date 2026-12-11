@@ -28,17 +28,30 @@ pub const SPLASH_LINE: f32 = 16.0;
 pub const LIBRARY_WIDTH: f32 = 260.0;
 pub const ROW: f32 = 32.0;
 pub const PANEL_WIDTH: f32 = 340.0;
+/// A folded column beside the photo: the pointer within `PEEK_ZONE` of the card's side slides its edge `PEEK` out, its
+/// inset included; floated, the library's rows start `COLUMN_INSET` under its surface's top.
+pub const PEEK_ZONE: f32 = 64.0;
+pub const PEEK: f32 = 16.0;
+pub const COLUMN_INSET: f32 = 16.0;
 /// A sheet's width over the window.
 pub const SHEET_WIDTH: f32 = 560.0;
 /// A notice's card over the canvas.
 pub const NOTICE_WIDTH: f32 = 420.0;
 /// A popover holding a form, as the canvas's colour-space chooser.
 pub const POPOVER_WIDTH: f32 = 400.0;
-/// The export's card of fields left of the picture, and a selection's tile beside it.
+/// The export's card of fields left of each picture, the shortest a picture stands, and the row of its name under it.
 pub const FIELDS_WIDTH: f32 = 260.0;
-pub const EXPORT_TILE: f32 = 200.0;
+pub const PREVIEW_FLOOR: f32 = 160.0;
+pub const NAME_ROW: f32 = 48.0;
 /// A stock's canister in a row, square.
 pub const STOCK_SLOT: f32 = 22.0;
+/// A tree row's fold, the chevron's own room.
+pub const CHEVRON_ZONE: f32 = 10.0;
+/// The library's rows over the photos beside a photo: their height at rest and at most, the line under them dragged.
+pub const NAVIGATOR_REST: f32 = 200.0;
+pub const NAVIGATOR_MAX: f32 = 640.0;
+/// Where a dragged row would land: the line across the row it lands above.
+pub const DROP_LINE: f32 = 2.0;
 /// A column's well, a field or a row of them sunk in it.
 pub const WELL: f32 = 32.0;
 /// A menu's chevron at a field's or a choice's right end.

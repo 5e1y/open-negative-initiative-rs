@@ -6,22 +6,32 @@ pub mod flat;
 pub mod passes;
 pub mod draft;
 pub mod landing;
+pub mod column;
+pub mod flat_slider;
+pub mod panel;
+pub mod measure_floor;
+pub mod floor;
+pub mod negative;
+pub mod trace;
+pub mod differ;
 
 use crate::studio::Studio;
-use crate::ds::theme::{self, c};
 use futures::StreamExt;
-use gpui::{Context, IntoElement, div, prelude::*};
-use crate::ds::theme::px;
+use gpui::Context;
 use oni_engine::prepare::{digital_base, prepared_on, roll_measure};
 use oni_i18n::tr;
 use oni_settings::ConversionMode;
 use std::collections::BTreeSet;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 
 /// The film types a roll is prepared as, with their labels.
-const FILMS: [(ConversionMode, &str); 4] =
-    [(ConversionMode::Negative, oni_i18n::marked("Negative")), (ConversionMode::Positive, oni_i18n::marked("Positive")), (ConversionMode::Monochrome, oni_i18n::marked("B&W")), (ConversionMode::Digital, oni_i18n::marked("Digital"))];
+pub(crate) const FILMS: [(ConversionMode, &str); 4] = [
+    (ConversionMode::Negative, oni_i18n::marked("Negative")),
+    (ConversionMode::Positive, oni_i18n::marked("Positive")),
+    (ConversionMode::Monochrome, oni_i18n::marked("B&W")),
+    (ConversionMode::Digital, oni_i18n::marked("Digital")),
+];
 
 /// The roll's Prepare: the film type and the stock picked, and while a measure runs, frames read of frames and its Stop.
 pub struct Prepare {
@@ -45,6 +55,17 @@ pub struct Prepare {
     pub unprepared: std::collections::BTreeSet<usize>,
     /// Whether `unprepared` was read for the photos listed: until then each photo's own sidecar says.
     pub marks_read: bool,
+    /// The photo picked and the folder's frames measured on another roll than its, which the roll leaves out; none
+    /// while they are read.
+    pub others: Option<(String, Option<BTreeSet<String>>)>,
+    /// PREPARE ROLL pressed while those frames are read: the Prepare goes on once they are, however many presses.
+    pub goes_on: bool,
+    /// The automatic modes laid on the roll measured, done of total; its frames being written once measured.
+    pub laying: Option<(usize, usize)>,
+    pub writing: bool,
+    /// What the measure's screens hold.
+    pub floor: crate::prepare::floor::Floor,
+    pub exposures: differ::Exposures,
 }
 
 impl Default for Prepare {
@@ -52,7 +73,10 @@ impl Default for Prepare {
         let (drawn, draft_id, written) = (None, None, None);
         let (film, digitised, landed) = (ConversionMode::Negative, Default::default(), None);
         let (unprepared, marks_read) = (Default::default(), false);
-        Prepare { film, stock: None, progress: None, stop: Arc::default(), placing: None, digitised, asked: false, drawn, draft_id, written, landed, unprepared, marks_read }
+        let (others, laying, floor, exposures) = (None, None, Default::default(), Default::default());
+        let (progress, stop, placing, asked, writing) = (None, Arc::default(), None, false, false);
+        let goes_on = false;
+        Prepare { film, stock: None, progress, stop, placing, digitised, asked, drawn, draft_id, written, landed, unprepared, marks_read, others, goes_on, laying, writing, floor, exposures }
     }
 }
 
@@ -60,6 +84,11 @@ impl Default for Prepare {
 pub const STOCKS: &str = "prepare.stock";
 
 impl Prepare {
+    /// Whether a roll is measured or written, which no choice may change.
+    pub fn busy(&self) -> bool {
+        self.progress.is_some() || self.writing
+    }
+
     /// The stock the roll is prepared on: the one picked, else its film type's generic one.
     pub fn stock_or_default(&self) -> Option<String> {
         self.stock.clone().or_else(|| oni_settings::film::default_stock_id(self.film).map(str::to_string))
@@ -88,10 +117,11 @@ pub(crate) fn offered(film: ConversionMode) -> Offered {
     by_brand.filter(|(_, list)| !list.is_empty()).collect()
 }
 
-/// What the measure's thread says: a frame read, or the measure ended.
+/// What the measure's thread says: a frame read, the automatic modes laid so far, or the measure ended.
 enum Heard {
-    Read,
-    Ended(roll_measure::Ended),
+    Read(Box<floor::Landed>),
+    Laying(usize, usize),
+    Ended(roll_measure::Ended, landing::Landing),
 }
 
 /// The photos of `paths` that wait on a Prepare, by index, read off their sidecars.
@@ -102,8 +132,8 @@ pub fn unprepared(paths: &[String]) -> BTreeSet<usize> {
 impl Prepare {
     /// The choices let go for other photos; a measure under way is kept, as it lands on the roll it was started on.
     pub fn clear(&mut self) {
-        let (progress, stop) = (self.progress.take(), self.stop.clone());
-        *self = Prepare { progress, stop, ..Default::default() };
+        let (progress, stop, laying, writing) = (self.progress.take(), self.stop.clone(), self.laying, self.writing);
+        *self = Prepare { progress, stop, laying, writing, floor: std::mem::take(&mut self.floor), ..Default::default() };
     }
 }
 
@@ -124,6 +154,53 @@ impl Studio {
         (self.prepare.unprepared, self.prepare.marks_read) = (read, true);
     }
 
+    /// The folder's frames this roll leaves out, measured on another roll than the photo picked, as read.
+    pub fn others(&self) -> BTreeSet<String> {
+        let read = self.prepare.others.as_ref().filter(|(picked, _)| picked == self.path());
+        read.and_then(|(_, others)| others.clone()).unwrap_or_default()
+    }
+
+    /// Whether the frames another roll holds were read for the photo picked, or are being read.
+    pub fn others_asked(&self) -> Option<bool> {
+        self.prepare.others.as_ref().filter(|(picked, _)| picked == self.path()).map(|(_, read)| read.is_some())
+    }
+
+    /// The frames measured on another roll than the photo picked's, read off this thread.
+    pub fn read_others(&mut self, cx: &mut Context<Self>) {
+        self.read_others_then(false, cx);
+    }
+
+    /// The frames of another roll read, then the Prepare gone on with when `go_on`, once the photo picked is the same;
+    /// one read at a time for a photo.
+    fn read_others_then(&mut self, go_on: bool, cx: &mut Context<Self>) {
+        if self.others_asked() == Some(false) {
+            self.prepare.goes_on |= go_on;
+            return;
+        }
+        self.prepare.goes_on = go_on;
+        let picked = self.path().to_string();
+        self.prepare.others = Some((picked.clone(), None));
+        let roll: Vec<String> = self.paths.iter().filter(|p| self.in_roll(p) && **p != picked).cloned().collect();
+        let read = cx.background_executor().spawn(async move {
+            let own = oni_library::roll_membership::reference(&picked);
+            let others = roll.into_iter().filter(|p| oni_library::roll_membership::reference(p).is_some_and(|r| Some(r) != own)).collect();
+            (picked, Some(others))
+        });
+        cx.spawn(async move |this, cx| {
+            let read = read.await;
+            let _ = this.update(cx, |this, cx| {
+                if this.path() == read.0 {
+                    this.prepare.others = Some(read);
+                    if std::mem::take(&mut this.prepare.goes_on) {
+                        this.prepare_roll(cx);
+                    }
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
     /// Whether photo `i` waits on a Prepare, which opens it nothing: as the marks read say, else as its own sidecar says
     /// while they are read.
     pub fn waits_on_prepare(&self, i: usize) -> bool {
@@ -133,88 +210,8 @@ impl Studio {
         }
     }
 
-    /// The gallery's column while a photo waits on a Prepare: the film type, then the key, or the measure's progress.
-    pub fn prepare_column(&self, cx: &Context<Self>) -> impl IntoElement {
-        let key = |id: &'static str, label: String| {
-            div()
-                .id(id)
-                .relative()
-                .child(crate::ds::geom::probe(id))
-                .h(px(28.0))
-                .px(px(theme::SPACE_SM))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::radius_badge())
-                .bg(c(theme::KEYCAP))
-                .text_size(px(theme::LABEL_SIZE))
-                .font_weight(gpui::FontWeight::SEMIBOLD)
-                .cursor_pointer()
-                .hover(|s| s.text_color(c(theme::TEXT)))
-                .child(label)
-        };
-        let taken = FILMS.iter().position(|&(film, _)| self.prepare.film == film);
-        let tabs = crate::ds::tabs("film", FILMS.map(|(_, label)| tr(label))).selected(taken);
-        let tabs = tabs.on_pick(cx.listener(|this, i: &usize, _w, cx| this.pick_film(FILMS[*i].0, cx)));
-        let stock = self.stock_choice(cx);
-        let foot = match self.prepare.progress {
-            Some((done, total)) => div()
-                .flex()
-                .flex_col()
-                .gap(px(theme::SPACE_XS))
-                .child(div().text_color(c(theme::TEXT_SECONDARY)).child(tr!("Measuring {done} of {total}…", done = done, total = total).to_string()))
-                .child(key("prepare-stop", tr("Stop").to_string()).on_click(cx.listener(|this, _e, _w, _cx| this.prepare.stop.store(true, Ordering::Relaxed)))),
-            None => div().child(key("prepare-roll", tr("PREPARE ROLL").to_string()).text_color(c(theme::ACCENT)).on_click(cx.listener(|this, _e, _w, cx| this.prepare_roll(cx)))),
-        };
-        div()
-            .w(px(theme::PANEL_WIDTH))
-            .flex_none()
-            .h_full()
-            .flex()
-            .flex_col()
-            .gap(px(theme::SPACE_SM))
-            .p(px(theme::SPACE_MD))
-            .bg(c(theme::PANEL))
-            .border_l_1()
-            .border_color(c(theme::SEPARATOR))
-            .child(div().text_size(px(theme::TITLE_SIZE)).font_weight(gpui::FontWeight::SEMIBOLD).child(tr("Prepare the Roll").to_string()))
-            .children(match (self.prepare.placing.is_some(), self.prepare.progress.is_some()) {
-                (_, true) => vec![foot.into_any_element()],
-                (true, false) => self.window_column(key, cx),
-                _ => [tabs.into_any_element(), stock.into_any_element()].into_iter().chain(self.digitised_section(cx)).chain([foot.into_any_element()]).collect(),
-            })
-    }
-
-    /// The stock's button, and the stocks the film type takes under it while it is open.
-    fn stock_choice(&self, cx: &Context<Self>) -> impl IntoElement {
-        let chosen = self.prepare.stock_or_default();
-        let all = oni_settings::film::stocks();
-        let name = all.iter().find(|k| Some(k.id) == chosen.as_deref()).map_or_else(|| "—".to_string(), named);
-        let open = self.listing == Some(STOCKS);
-        let button = div()
-            .id("prepare-stock")
-            .flex()
-            .items_center()
-            .justify_between()
-            .h(px(30.0))
-            .px(px(theme::SPACE_SM))
-            .rounded(theme::radius_badge())
-            .bg(c(theme::KEYCAP))
-            .text_size(px(theme::LABEL_SIZE))
-            .cursor_pointer()
-            .child(name)
-            .child(div().text_color(c(theme::TEXT_TERTIARY)).child(if open { "▴" } else { "▾" }))
-            .child(crate::ds::geom::probe("prepare-stock"))
-            .on_click(cx.listener(|this, _e, w, cx| this.toggle_stocks(STOCKS, Studio::pick_stock, w, cx)));
-        let mut col = div().flex().flex_col().gap(px(theme::SPACE_XS)).child(div().text_size(px(theme::LABEL_SIZE)).child(tr("Film Stock").to_string())).child(button);
-        if open {
-            col = col.child(self.stock_rows("prepare-stock", offered(self.prepare.film), chosen.as_deref(), Studio::pick_stock, cx));
-        }
-        col
-    }
-
     pub fn pick_stock(&mut self, id: &str, cx: &mut Context<Self>) {
-        if self.prepare.progress.is_none() {
+        if !self.prepare.busy() {
             self.prepare.stock = Some(id.to_string());
             self.listing = None;
             self.save_draft(cx);
@@ -224,7 +221,7 @@ impl Studio {
 
     /// A film type pressed: the stock picked kept where that type takes it, else its generic one.
     pub fn pick_film(&mut self, film: ConversionMode, cx: &mut Context<Self>) {
-        if self.prepare.progress.is_none() {
+        if !self.prepare.busy() {
             self.prepare.film = film;
             self.prepare.stock = self.prepare.stock.take().filter(|s| prepared_on(s, film) == s);
             self.save_draft(cx);
@@ -234,16 +231,21 @@ impl Studio {
 
     /// PREPARE ROLL: every photo of the folder written digital as one step, or measured on its film off this thread.
     pub fn prepare_roll(&mut self, cx: &mut Context<Self>) {
-        if self.prepare.progress.is_some() {
-            return;
+        if self.prepare.busy() || self.busy_said() {
+            return cx.notify();
         }
         self.narrow_to_roll(cx);
+        // The frames another roll holds are known before any frame is measured or written.
+        if self.others_asked() != Some(true) {
+            return self.read_others_then(true, cx);
+        }
         let frames = self.roll_frames();
         let film = self.prepare.film;
         if film == ConversionMode::Digital {
-            // The studio never defers its writes, so no landing waits on one.
-            let _ = self.store.make_digital(&frames, digital_base(self.prepare.stock.as_deref()));
-            return self.roll_landed(cx);
+            let base = digital_base(self.prepare.stock.as_deref());
+            let laid = frames.clone();
+            let lay = move |store: &mut oni_core::EditorStore| store.make_digital(&laid, base);
+            return self.land_off(frames.clone(), lay, |this, _, cx| this.roll_landed(cx), cx);
         }
         let Some(placing) = self.prepare.placing else {
             self.prepare.placing = Some(self.prepare.drawn.map_or_else(Default::default, crate::prepare::window::Placing::at));
@@ -254,8 +256,12 @@ impl Studio {
         self.leave_read();
         let stop = Arc::new(AtomicBool::new(false));
         self.prepare.stop = stop.clone();
+        self.measure_ended(cx);
         self.prepare.progress = Some((0, frames.len()));
-        let roll = landing::Measuring { folder: self.roll_folder(), paths: self.paths.clone(), stock: self.prepare.stock_or_default(), frames: frames.clone() };
+        let others = self.others();
+        let paths = self.paths.iter().filter(|p| !others.contains(*p)).cloned().collect();
+        let (folder, stock, mask) = (self.roll_folder(), self.prepare.stock_or_default(), self.prepare.digitised.mask_frame.clone());
+        let roll = landing::Measuring { folder, paths, stock, frames: frames.clone(), mask };
         let asked = roll_measure::Asked {
             frames,
             film,
@@ -266,9 +272,11 @@ impl Studio {
             open: None,
         };
         let (tx, mut heard) = futures::channel::mpsc::unbounded::<Heard>();
+        let on = roll.clone();
         let _ = std::thread::Builder::new().name("prepare".into()).spawn(move || {
-            let ended = roll_measure::measure(asked, &stop, |_| drop(tx.unbounded_send(Heard::Read)), &|_, _| {});
-            let _ = tx.unbounded_send(Heard::Ended(ended));
+            let read = |l: roll_measure::Landed<'_>| drop(tx.unbounded_send(Heard::Read(Box::new(floor::Landed::of(l, film)))));
+            let ended = roll_measure::measure(asked, &stop, read, &|done, total| drop(tx.unbounded_send(Heard::Laying(done, total))));
+            let _ = tx.unbounded_send(Heard::Ended(ended, landing::landing_of(&on)));
         });
         cx.spawn(async move |this, cx| {
             while let Some(h) = heard.next().await {

@@ -4,13 +4,26 @@
 use crate::ds::geom;
 use crate::ds::icons::icon;
 use crate::ds::keycap::{sense, touch};
-use crate::ds::motion;
+use crate::ds::motion::{self, Curve, Shown, Tween};
 use crate::ds::theme::{self, c, px};
 use gpui::{Div, Hsla, IntoElement, ParentElement, Rgba, SharedString, Stateful, Styled, div, linear_color_stop, linear_gradient, prelude::*, relative};
 use oni_params::control::{Fill as Lit, Hue};
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 /// How far the knob's centre stands in from each end of the rail, in points.
 const TRAVEL: f32 = 10.0;
+/// A knob springing to a value come from elsewhere over `motion::SETTLE`: damped 0.72, overshooting 4 % once.
+pub const SETTLING: Curve = Curve::Spring(0.28);
+
+thread_local! {
+    /// Each knob's place as shown, and the photos opened when it was last drawn.
+    static KNOBS: RefCell<HashMap<String, (Tween, u32)>> = RefCell::new(HashMap::new());
+    static OPENED: Cell<u32> = const { Cell::new(0) };
+    /// When each slider's keys or a scroll last moved it, and whether a scroll did.
+    static STIRRED: RefCell<HashMap<String, (Instant, bool)>> = RefCell::new(HashMap::new());
+}
 /// What a rail shows: where its knob stands, the tall ticks of its rest and its paper's mark, its levels' ticks, and its
 /// ground, two inks' gradient or the rail lit from its left end to the knob.
 pub struct Rail {
@@ -78,8 +91,9 @@ pub fn rail(id: &str, r: Rail) -> Stateful<Div> {
 /// The rail of slider `id` in `look`, its travel probed as `track:{id}` for the hand that drags it: its hollow deepens
 /// and its knob grows under the hand or held, its hues come out while the hand is on its row.
 pub fn lit(id: &str, r: Rail, look: Look) -> Stateful<Div> {
-    let handled = handled(id, look.held);
-    let vivid = handled || touch(&format!("slider:{id}"), true).over;
+    let (handled, stirred, notched) = (handled(id, look.held), stirred(id), !r.levels.is_empty());
+    let keyed = ["−", "+"].iter().any(|glyph| touch(&format!("key-{id}-{glyph}"), true).held);
+    let vivid = handled || keyed || stirred.is_some() || touch(&format!("slider:{id}"), true).over;
     let hues = motion::eased(&format!("rail-hues:{id}"), if vivid { 1.0 } else { 0.0 }, motion::RISE, motion::EASE_OUT);
     let ends = theme::HUE_REST + (1.0 - theme::HUE_REST) * hues.at;
     let ground = match look.fill {
@@ -95,10 +109,53 @@ pub fn lit(id: &str, r: Rail, look: Look) -> Stateful<Div> {
     let tick = |x: f32, tall: f32, ink: u32| div().absolute().top(px((height - tall) / 2.0)).h(px(tall)).w(px(1.0)).left(relative(x)).bg(c(ink));
     let travel = travel.children(r.rest.into_iter().map(|x| tick(x, theme::TICKS.0, theme::TEXT_SECONDARY)));
     let travel = travel.children(r.levels.into_iter().map(|x| tick(x, theme::TICKS.1, theme::NOTCH_INK)));
+    // Notched knobs step from notch to notch; the hand's knob and a scroll's stand where they lay it.
+    let placed = look.held || touch(&format!("rail:{id}"), true).held || notched || stirred == Some(true);
+    let shown = knob_at(id, r.at, placed);
     let knob = handle(id, look.knob, handled).child(geom::probe(format!("knob:{id}")));
-    let travel = travel.child(div().absolute().top_0().left(relative(r.at)).child(knob));
+    let travel = travel.child(div().absolute().top_0().left(relative(shown.at)).child(knob));
     let track = div().id(SharedString::from(format!("track-{id}"))).relative().flex_1().h(px(height)).cursor_pointer();
-    track.child(well(id, handled, ground)).child(travel).children(hues.frames())
+    let frames = (hues.moving || shown.moving || stirred.is_some()).then(motion::next_frame);
+    track.child(well(id, handled, ground)).child(travel).children(frames)
+}
+
+/// Where knob `id` shows its place `at`: there at once when `placed`, at its first drawing or once a photo opened,
+/// else sprung there from where it shows, as a value come from elsewhere does.
+pub fn knob_at(id: &str, at: f32, placed: bool) -> Shown {
+    let (now, opened) = (motion::now(), OPENED.get());
+    KNOBS.with(|k| {
+        let mut knobs = k.borrow_mut();
+        let (tween, seen) = knobs.entry(id.to_owned()).or_insert((Tween::at_rest(at), opened));
+        let pace = if placed || *seen != opened { Duration::ZERO } else { motion::SETTLE.get() };
+        tween.aim(at, pace, SETTLING, now);
+        *seen = opened;
+        Shown { at: tween.at(now), moving: tween.moving(now) }
+    })
+}
+
+/// Every knob stands at its new place at its next drawing, none springing there: a photo opened.
+pub fn place_all() {
+    OPENED.set(OPENED.get().wrapping_add(1));
+}
+
+/// Slider `id` moved by one of its keys, or by a scroll when `scrolled`: its hues come out a settle long, and a
+/// scroll's knob stands where it lays it.
+pub fn stir(id: &str, scrolled: bool) {
+    STIRRED.with(|s| s.borrow_mut().insert(id.to_owned(), (motion::now(), scrolled)));
+}
+
+/// Whether slider `id` was stirred less than a settle ago, and whether by a scroll.
+pub fn stirred(id: &str) -> Option<bool> {
+    let now = motion::now();
+    STIRRED.with(|s| {
+        let mut stirred = s.borrow_mut();
+        let &(at, scrolled) = stirred.get(id)?;
+        let fresh = now.saturating_duration_since(at) < motion::SETTLE.full();
+        if !fresh {
+            stirred.remove(id);
+        }
+        fresh.then_some(scrolled)
+    })
 }
 
 /// Whether a hand is on rail `id`'s well, or `held` drags it.
