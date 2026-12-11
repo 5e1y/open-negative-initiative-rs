@@ -42,6 +42,7 @@ scan ─▶ oni-decode ─▶ oni-pipeline ─▶ oni-graph + oni-render ─▶ 
 |---|---|
 | **The render** | |
 | `oni-decode` | RAW decoding through LibRaw, pinned; routes a file onto its branch from its bytes |
+| `oni-libraw` | LibRaw, vendored at one version and built with every automatic knob pinned |
 | `oni-render` | Every GPU kernel in WGSL, beside the scalar reference that judges it |
 | `oni-graph` | The render graph: chains of WGSL stages over `rgba32float`, evaluated by region |
 | `oni-pipeline` | A frame's settings to its working-space image, on the render graph |
@@ -57,13 +58,8 @@ scan ─▶ oni-decode ─▶ oni-pipeline ─▶ oni-graph + oni-render ─▶ 
 | `oni-params` | Every parameter of the editor declared once: its control, stage, rest and automations |
 | `oni-studio` | The app and its `oni` binary on GPUI: window, bar, panel, canvas, gallery, and its design system (`ds.rs`, `theme.rs`) |
 | `oni-i18n` | The gettext catalogues the app reads |
-| `oni-lab` | The 2.5D lab, where the design system is seen and tuned live |
+| `oni-tldb` | The Lens DB: a person's Kit of bodies and lenses, its partner API and sign-in |
 | **The phone link** | |
-| `oni-keys` | The Scanner face's keys, one vocabulary for the editor and the phone |
-| `oni-link` | ONI Link, the remote-control protocol over any byte stream |
-| `oni-link-ffi` | The phone side of ONI Link for Swift and Kotlin, through UniFFI |
-| `oni-link-demo` | A stand-in desktop and phone to try ONI Link from a terminal |
-| `oni-localsend` | LocalSend protocol v2: receiver, sender and discovery |
 | **The tooling** | |
 | `oni-fixtures` | Where the checks find their reference files, and when they skip |
 | `oni-hack` | The `cargo-hakari` workspace-hack: one feature set for every command |
