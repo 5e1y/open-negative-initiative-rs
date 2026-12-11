@@ -18715,5 +18715,12 @@
     "status": "done",
     "title": "The library crates' surface narrowed to what other crates read, and the dead code it showed gone",
     "detail": "Every pub item of oni-colour, oni-core, oni-decode, oni-export, oni-graph, oni-i18n, oni-library, oni-measure, oni-params, oni-pipeline, oni-render, oni-settings and oni-tldb that no other crate names is pub(crate), re-exports trimmed to what is read; a type a public signature hands out stays pub. What the compiler then showed unused goes: the index's Keeper and Line (no caller since the Slint app), its stamps table code (written and read by nothing; moved no longer deletes from it), History::amend and walk_to, relink::is_stale, geometry's window_stored, PipelineSettings::owes_channels, the store's together_where; set_marker and paths_under, and the store's take_changes, serve the checks alone under cfg(test). Kept on purpose: the sidecar Writer (attach_writer, take_heard), and the index's prune, forget_rows and drop_invented, the launch's tidy the studio still lacks. paper-looks.py reads the CIE tables whatever their visibility. Behaviour unchanged: every workspace test binary green, clippy clean on every target."
+  },
+  {
+    "id": 5600,
+    "type": "fix",
+    "status": "done",
+    "title": "The studio tidies the library index and the thumbnails once a launch, as the app before it did",
+    "detail": "The GPUI studio only ever added rows to the library index: a photo deleted or moved outside ONI stayed a row for good, counted by Wrapped and the projects, and its thumbnail stayed in the support folder; the tidy that pruned them went with the Slint app's launch, and #5588 then removed it as code nothing called. oni_engine::library::tidy and thumbnails::sweep come back from history with their checks; the tidy now also drops the rows an older build invented (library::drop_invented, which only the removed folder read ran). The studio runs it once a launch, off the interface thread, right after the gallery's first rows land in the index: rows of files gone from a disk that answers are pruned, the folder shown and the library's places keeping the rows of a folder gone for Locate and Forget, and on an index older than a day the thumbnails no row claims are swept, 5000 at most, none younger than ten minutes. Checked live: a NEF moved out of the folder between two launches loses its row on the second (tidy: 1 rows pruned)."
   }
 ]

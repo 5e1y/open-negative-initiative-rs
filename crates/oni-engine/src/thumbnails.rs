@@ -39,6 +39,11 @@ pub fn key(fingerprint: &str, path: &str, copies: &HashSet<String>) -> String {
     format!("{fingerprint}~{hash:016x}")
 }
 
+/// The files a row keeps from the sweep: its print's and its own key's.
+pub(crate) fn claims(fingerprint: &str, key: &str) -> [String; 2] {
+    [file_name(fingerprint), file_name(key)]
+}
+
 /// Where a thumbnail is written.
 pub fn file(support: &Path, fingerprint: &str) -> PathBuf {
     directory(support).join(file_name(fingerprint))
@@ -99,6 +104,10 @@ pub use drawing::{Drawn, developed, drawn};
 mod screen;
 pub(crate) use screen::{ToScreen, to_screen};
 mod depiction;
+mod sweep;
+pub(crate) use sweep::{SWEPT, sweep};
+#[cfg(test)]
+pub(crate) use sweep::FRESH;
 pub use depiction::{DRAWN, current, stamped};
 pub(crate) use depiction::{depicted, of_look, of_scan};
 

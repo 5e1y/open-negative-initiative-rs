@@ -15,7 +15,7 @@ pub fn dead(paths: &[String], computer: &Computer, kept: &[String]) -> Vec<Strin
 }
 
 /// Whether `path` is still gone, the look `forget_rows` repeats inside its transaction.
-pub(crate) fn still_gone(path: &str) -> bool {
+pub fn still_gone(path: &str) -> bool {
     crate::presence::looked(path);
     std::fs::symlink_metadata(path).is_err_and(|e| e.kind() == ErrorKind::NotFound)
 }

@@ -17,6 +17,7 @@ pub(crate) const GENERIC_NEGATIVE: &str = "generic-color-negative";
 
 mod filter;
 mod reading;
+pub mod tidy;
 pub use filter::{Filter, gear_names};
 pub use reading::{Said, refresh, refreshed};
 

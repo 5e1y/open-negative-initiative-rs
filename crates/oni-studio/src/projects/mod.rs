@@ -13,6 +13,20 @@ use oni_core::store::Members;
 use oni_settings::{Date, Id};
 use std::collections::{BTreeSet, HashSet};
 
+/// The tidy runs once a launch, on the first rows the gallery laid.
+static TIDIED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The index's dead rows pruned and the thumbnails no row claims swept (`oni_engine::library::tidy`); the folder shown
+/// and the library's places keep their rows for Locate and Forget.
+fn tidied(index: &LibraryIndex, at: &std::path::Path, support: &std::path::Path, shown: String) {
+    use oni_engine::library::tidy;
+    let places = oni_library::places::Places::load(support).map(|p| p.paths()).unwrap_or_default();
+    let kept: Vec<String> = std::iter::once(shown).chain(places).filter(|p| !p.is_empty()).collect();
+    let computer = oni_library::navigator::Computer::system();
+    let done = tidy::tidy(index, support, &computer, &kept, tidy::settled(index, at));
+    oni_engine::timing::line(&format!("tidy: {} rows pruned, {} thumbnails swept", done.pruned, done.swept));
+}
+
 #[derive(Default)]
 pub struct Projects {
     pub file: ProjectsFile,
@@ -57,16 +71,22 @@ impl Studio {
         self.index_shown_after(Vec::new(), cx);
     }
 
-    /// `index_shown`, the index's rows first carried where the disk moved them, `from` to `to`.
+    /// `index_shown`, the index's rows first carried where the disk moved them, `from` to `to`; the first of a launch
+    /// tidies the index and the thumbnails after.
     pub fn index_shown_after(&mut self, moves: Vec<(String, String)>, cx: &mut Context<Self>) {
         let paths = self.paths.clone();
+        let tidy = (!TIDIED.swap(true, std::sync::atomic::Ordering::Relaxed)).then(|| (self.support.clone(), self.shown_folder()));
         let read = cx.background_executor().spawn(async move {
-            let index = LibraryIndex::open(&LibraryIndex::default_path(&oni_engine::system::caches()))?;
+            let at = LibraryIndex::default_path(&oni_engine::system::caches());
+            let index = LibraryIndex::open(&at)?;
             if !moves.is_empty() {
                 let _ = index.moved(&moves);
             }
             let rows: Vec<Entry> = paths.iter().filter_map(|p| oni_library::library::indexed(p)).collect();
             let _ = index.upsert_all(&rows);
+            if let Some((support, shown)) = tidy {
+                tidied(&index, &at, &support, shown);
+            }
             Some(index.all())
         });
         cx.spawn(async move |this, cx| {
