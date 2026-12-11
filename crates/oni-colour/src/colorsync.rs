@@ -1,5 +1,4 @@
-//! `ColorSyncIterateInstalledProfiles`: the profiles the system knows of beyond the folders walked,
-//! as the Swift app adds them to its walk.
+//! `ColorSyncIterateInstalledProfiles`: the profiles the system knows of beyond the folders walked, added to the walk.
 
 use std::path::PathBuf;
 

@@ -112,7 +112,7 @@ fn stat(path: &Path) -> Option<Metadata> {
     std::fs::metadata(path).ok().filter(|m| !in_cloud(m))
 }
 
-/// A file's print, `size-date-digest`, as Swift's `Relink` spells it: `no-date` fills the date's
+/// A file's print, `size-date-digest`, as the projects keep it: `no-date` fills the date's
 /// place, so it cannot collide with one. `None` for a file unread or kept away by the cloud.
 pub fn print(path: &Path) -> Option<(String, Option<String>)> {
     let metadata = stat(path)?;

@@ -246,7 +246,7 @@ pub(crate) fn remove_if_left(folder: &str, film: Option<&Film>) -> bool {
     std::fs::remove_dir(folder).is_ok()
 }
 
-/// What an undo or a redo of a roll says for the `missed` items it could not move, as Swift's `takeBack`.
+/// What an undo or a redo of a roll says for the `missed` items it could not move.
 pub(crate) fn shortfall(missed: usize, undoing: bool) -> String {
     if undoing {
         trn(

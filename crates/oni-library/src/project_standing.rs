@@ -1,4 +1,4 @@
-//! A project's members wherever they lie, as Swift's `standing`, found again by their prints where
+//! A project's members wherever they lie, found again by their prints where
 //! their paths went stale, so a project never shrinks unseen; each read looks again, writing nothing.
 
 use crate::index::{Entry, LibraryIndex};
@@ -17,7 +17,7 @@ pub struct Standing {
 
 /// What a member looked for by its print left at its own place.
 enum Left {
-    /// No path: a Swift print no gesture has placed.
+    /// No path: a member an older project keeps by its print alone, no gesture having placed it.
     Unplaced,
     /// No file at its path.
     Gone,

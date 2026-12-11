@@ -114,8 +114,8 @@ const COLUMNS: &str = "path, imported_at, captured_at, fingerprint, label, film_
     leads_passes, trashed_at, sheet, kept_camera, kept_lens, marker_body, sidecar_format, film_lens, marker_lens, roll_reference";
 
 impl LibraryIndex {
-    /// Lives in the caches folder, which the system may purge, named by its schema: 1.5.6 and the Swift
-    /// app keep schema 9 in `index.sqlite`. `ONI_INDEX` gives a probe its own.
+    /// Lives in the caches folder, which the system may purge, named by its schema so an older build's index
+    /// beside it is left alone. `ONI_INDEX` gives a probe its own.
     pub fn default_path(caches: &Path) -> PathBuf {
         std::env::var_os("ONI_INDEX").map(PathBuf::from).unwrap_or_else(|| caches.join(format!("index-{SCHEMA_VERSION}.sqlite")))
     }

@@ -64,8 +64,7 @@ pub fn epoch() -> Date {
 }
 
 pub struct Journal {
-    /// Every file touch happens on the journal's own thread, so the interface thread only hands a
-    /// gesture over, as Swift's utility queue does.
+    /// Every file touch happens on the journal's own thread, so the interface thread only hands a gesture over.
     queue: Mutex<mpsc::Sender<Job>>,
 }
 

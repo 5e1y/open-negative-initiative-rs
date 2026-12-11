@@ -159,7 +159,7 @@ pub fn medians(counted: &Plane, grid: &Grid) -> Cells {
     cells
 }
 
-/// Each cell's median counted in `bins`; an index is truncated toward zero, as Swift's `Int` is.
+/// Each cell's median counted in `bins`; an index is truncated toward zero.
 pub fn histogram(rgb: &[[f32; 3]], luma: &[f32], bins: usize) -> Histogram {
     let mut counts = vec![[0.0f32; 3]; bins];
     let mut trace = vec![0.0f32; bins];

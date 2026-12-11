@@ -12,7 +12,7 @@ use std::collections::HashMap;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Member {
-    /// Where the photo was last seen; none for a Swift print no gesture has placed yet.
+    /// Where the photo was last seen; none for a member an older project keeps by its print alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
     /// The file's fingerprint; none for a photo still being read when it joined, or one a version 1

@@ -195,7 +195,7 @@ fn scanned(path: &Path) -> ExifMetadata {
     out
 }
 
-/// The model alone when it already names its maker, as Swift joins them.
+/// The model alone when it already names its maker, else the maker before it.
 fn camera(make: &str, model: &str) -> String {
     if model.starts_with(make) || make.is_empty() { model.to_owned() } else { format!("{make} {model}") }
 }

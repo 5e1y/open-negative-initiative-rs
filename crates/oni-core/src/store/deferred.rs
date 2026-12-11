@@ -256,7 +256,7 @@ pub(super) fn rewrite(
 }
 
 /// `work` on each item, a few threads at once, the results in the items' order: a roll's sidecars
-/// read and written side by side, each file its own, as Swift's batch moves them off the main thread.
+/// read and written side by side, each file its own, off the interface thread.
 fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(usize, &T) -> R + Sync) -> Vec<R> {
     const THREADS: usize = 8;
     if items.len() < 2 {

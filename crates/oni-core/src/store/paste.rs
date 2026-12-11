@@ -101,7 +101,7 @@ impl EditorStore {
     /// Lays the copied Color and Details tabs, or the rows the copy carries of them, on every target, one step.
     pub fn paste_settings(&mut self, targets: &[String]) -> usize {
         let Some(copied) = self.paste_source() else { return 0 };
-        // `before.count`: Swift counts the open frame among the targets whether or not the paste moved it.
+        // The open frame counts among the targets whether or not the paste moved it.
         let open_unmoved = self.path().is_some_and(|p| targets.iter().any(|t| t == p)) && copied.laid(&self.settings) == self.settings;
         let laid = self.lay_on(targets, move |_, s| copied.laid(s), |n| {
             trn("Paste settings", "Paste settings to {n} photos", n as u64)

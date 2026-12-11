@@ -1,4 +1,4 @@
-//! Readers for the types whose Swift decoder tolerates absent keys: each reads a JSON object
+//! Readers for the types an older file may hold with keys absent: each reads a JSON object
 //! key by key, absent or null giving `None`, a value of the wrong type an error.
 
 use serde::de::DeserializeOwned;
@@ -28,7 +28,7 @@ pub(crate) fn ns_number(value: Option<&Value>) -> Option<f64> {
     }
 }
 
-/// A raw JSON value as Swift's `NSNumber.floatValue` reads it; `None` for anything else.
+/// A raw JSON value as `ns_number` reads it, in single float; `None` for anything else.
 pub(crate) fn number_f32(value: Option<&Value>) -> Option<f32> {
     ns_number(value).map(|v| v as f32)
 }
