@@ -93,31 +93,6 @@ mod tests {
     use oni_settings::ConversionMode;
     use oni_settings::sidecar::{self, WriteOptions};
 
-    /// A photo not open keeps its reading in this session alone; twin, opened as it was read, it reaches its sidecar.
-    #[test]
-    fn only_the_open_photos_reading_reaches_its_sidecar() {
-        let dir = std::env::temp_dir().join(format!("oni-app-white-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("A.tif");
-        oni_fixtures::tiff::graded_tiff(&file, 240, 160, 0.45);
-        let rest = PipelineSettings::rest(ConversionMode::Negative, false);
-        sidecar::write(&rest, &file, WriteOptions::default()).unwrap();
-        let path = file.to_string_lossy().into_owned();
-        if super::super::measurer().is_none() {
-            return eprintln!("no adapter: the White point's reading is not exercised");
-        }
-        let white = read(&path, &rest, false).expect("the photo reads a White point");
-        assert_eq!(sidecar::auto_white(&file, false), None, "a photo not open keeps its reading in this session alone");
-        assert_eq!(read(&path, &rest, true), Some(white), "twin: opened as it was read, it reaches its sidecar");
-        assert_eq!(sidecar::auto_white(&file, false).map(|w| w.white), Some(white));
-        // A digital photo is never read, open or not: its white is its sensor's saturation.
-        let digital = PipelineSettings::rest(ConversionMode::Digital, false);
-        assert_eq!((read(&path, &digital, true), super::super::white_point(&path, &digital)), (None, None));
-        assert!(super::super::white_point(&path, &rest).is_some(), "twin: the same file as a negative is");
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
     /// The open photo's reading of a state it has since left stays out of its sidecar; twin, the state asked is written.
     #[test]
     fn a_reading_of_a_state_left_never_reaches_the_sidecar() {

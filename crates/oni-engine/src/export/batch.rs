@@ -1,5 +1,5 @@
 //! A batch written as a pipeline: two frames decoding, one on the GPU, one encoded and written, each
-//! handed on in order, so a 24 Mpx batch runs at the decode's pace and never holds more than `IN_FLIGHT` frames.
+//! handed on in order, so a 24 Mpx batch runs at the decode's pace and holds two frames past its `DECODERS`.
 
 use super::{Target, full_decode, render_full_beside};
 use crate::render::{Reading, Shared};
@@ -12,10 +12,6 @@ use std::sync::{Condvar, Mutex, mpsc};
 
 /// Frames decoded at once: LibRaw demosaics on one core, and the app's decode gate admits two.
 pub const DECODERS: usize = crate::decode_gate::DECODES;
-
-/// Frames held at once from their decode to their file, about 0.5 GB each at 24 Mpx: the decoders',
-/// the GPU's and the writer's.
-pub const IN_FLIGHT: usize = DECODERS + 2;
 
 /// One frame of a batch: its photo, its file, the line written into it and what a hand set of it.
 #[derive(Clone, Debug)]
@@ -195,7 +191,7 @@ impl<T> Sender<T> {
 }
 
 /// `writeExport`'s files: each frame decoded whole, rendered unproofed, written and its line kept in
-/// its sidecar, the same bytes as `write_one` writes; `landed(i)` once frame i is on disk.
+/// its sidecar; `landed(i)` once frame i is on disk.
 pub fn write_batch(engine: &Shared, jobs: &[Job], export: &Settings, ledger: &mut Ledger, replacing: bool, stop: &AtomicBool, landed: impl FnMut(usize)) -> (End<Failure>, usize) {
     let ledger = Mutex::new(ledger);
     let decode = |i: usize| {
@@ -222,6 +218,10 @@ pub fn write_batch(engine: &Shared, jobs: &[Job], export: &Settings, ledger: &mu
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    /// Frames held at once from their decode to their file, about 0.5 GB each at 24 Mpx: the decoders',
+    /// the GPU's and the writer's.
+    const IN_FLIGHT: usize = DECODERS + 2;
 
     /// Ten frames whose writes are slow: the decoders would run ahead were nothing holding them back.
     fn run(hand: Hand, stop_after: Option<usize>, fail_at: Option<usize>) -> (End<usize>, usize, Vec<usize>) {
@@ -269,6 +269,14 @@ mod tests {
         file
     }
 
+    /// One frame written alone: its full render, its file, then the line a hand set of it.
+    fn write_one(engine: &Shared, target: &Target, to: Landing<'_>, export: &Settings) -> Result<(), Failure> {
+        let render = || render_full_beside(engine, full_decode(&target.path, Reading::of(&target.settings))?, &target.settings);
+        oni_export::write(&target.path, to, render, &target.settings.paper_correction, export, &ExifMetadata::default())?;
+        super::super::keep_line(&target.path, &Default::default());
+        Ok(())
+    }
+
     /// The batch writes, byte for byte, what one frame at a time writes, in either format.
     #[test]
     fn a_batch_writes_the_bytes_one_frame_at_a_time_writes() {
@@ -301,7 +309,7 @@ mod tests {
             let named = |dir: &std::path::Path, t: &Target| dir.join(oni_export::name(&t.path, "", format));
             for t in &targets {
                 let to = Landing { path: &named(&one, t), ledger: &mut Ledger::none(), replacing: false };
-                super::super::write_one(&engine, t, to, &export, &ExifMetadata::default(), &Default::default()).unwrap();
+                write_one(&engine, t, to, &export).unwrap();
             }
             let jobs: Vec<Job> = targets.iter().map(|t| Job { target: t.clone(), destination: named(&many, t), metadata: ExifMetadata::default(), typed: Default::default() }).collect();
             let (end, _) = write_batch(&engine, &jobs, &export, &mut Ledger::none(), false, &AtomicBool::new(false), |_| {});

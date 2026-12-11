@@ -295,16 +295,6 @@ impl Measurer {
         self.with(path, start, |r, copy| base(r, copy, start, unit, radius))
     }
 
-    /// Where on the frame a disc of `radius` reads `picked` on `start`, the decode it was picked on: the point reading
-    /// nearest and how far it reads, if within `BASE_FOUND` on every channel.
-    pub fn base_found(&self, path: &str, start: &PipelineSettings, picked: [f32; 3], radius: f64) -> Option<(Point, f32)> {
-        self.with(path, start, |r, copy| {
-            let graduated = r.plane(copy, &bare(start), Stage::Levels)?;
-            let (width, height, pixels) = graduated.bitmap(&graduated.extent());
-            let step = (radius.ceil() as usize).max(2);
-            pipette::nearest(&pixels, width, height, picked, radius, step).filter(|(_, gap)| *gap <= BASE_FOUND)
-        })
-    }
 }
 
 impl balance::Measure for Measurer {

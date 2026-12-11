@@ -110,30 +110,6 @@ fn nearest(centres: &[Lab], tone: Lab) -> usize {
     centres.iter().enumerate().fold((0, f32::MAX), |best, (i, c)| if distance(*c, tone) < best.1 { (i, distance(*c, tone)) } else { best }).0
 }
 
-/// A tone as an ink that stands out on black: its hue kept, lit and saturated as far as sRGB holds; none
-/// for a tone with no colour of its own.
-pub fn vivid(tone: Lab) -> Option<[u8; 3]> {
-    let c = chroma(tone);
-    if c < NEUTRAL * 2.0 {
-        return None;
-    }
-    let inside = |lab: Lab| {
-        let l = (lab[0] + 0.396_337_78 * lab[1] + 0.215_803_76 * lab[2]).powi(3);
-        let m = (lab[0] - 0.105_561_346 * lab[1] - 0.063_854_17 * lab[2]).powi(3);
-        let s = (lab[0] - 0.089_484_18 * lab[1] - 1.291_485_5 * lab[2]).powi(3);
-        let linear = [4.076_741_7 * l - 3.307_711_6 * m + 0.230_969_94 * s, -1.268_438 * l + 2.609_757_4 * m - 0.341_319_38 * s, -0.004_196_086_3 * l - 0.703_418_6 * m + 1.707_614_7 * s];
-        linear.iter().all(|v| (-0.001..=1.001).contains(v))
-    };
-    // The most chroma this hue takes at this lightness, by halving steps down from a chroma no screen holds.
-    let at = |k: f32| [VIVID_LIGHT, tone[1] / c * k, tone[2] / c * k];
-    let most = (0..40).map(|i| VIVID_CHROMA * (1.0 - i as f32 / 40.0)).find(|k| inside(at(*k)))?;
-    Some(rgb(at(most)))
-}
-
-/// An ink's lightness on black, and the chroma it is asked: a pastel reads as a tint, this as a colour.
-pub const VIVID_LIGHT: f32 = 0.82;
-pub const VIVID_CHROMA: f32 = 0.2;
-
 impl Palette {
     /// The `count` colours `tones` gather around, each photo counting once: those of the photos that have
     /// a colour, the greys among them left out of a year in colour. The first centre is the tone nearest
@@ -234,21 +210,6 @@ mod tests {
         let grey = dominant(&flat([90, 90, 90], 64), 8, 8).unwrap();
         assert!(chroma(grey) == 0.0 && (grey[0] - lab([90, 90, 90])[0]).abs() < 1e-4);
         assert_eq!((dominant(&[], 0, 0), dominant(&[0; 8], 4, 4)), (None, None));
-    }
-
-    #[test]
-    fn a_photos_tone_becomes_an_ink_that_stands_out_on_black_in_its_own_hue() {
-        let hue = |lab: Lab| lab[2].atan2(lab[1]);
-        for dull in [[150, 110, 80], [60, 80, 120], [70, 110, 75], [140, 60, 70]] {
-            let ink = vivid(lab(dull)).unwrap();
-            let (from, to) = (lab(dull), lab(ink));
-            assert!((hue(from) - hue(to)).abs() < 0.12, "{dull:?} -> {ink:?}: the hue is kept");
-            // The ink is lit at VIVID_LIGHT with what chroma sRGB holds there: a red may hold less than the dull one.
-            assert!(to[0] > 0.75 && to[0] > from[0] && chroma(to) > 0.07, "{dull:?} -> {ink:?}: lit and saturated");
-        }
-        // Twin: a grey has no ink of its own, and the dull tone itself is no ink for black.
-        assert_eq!(vivid(lab([120, 120, 120])), None);
-        assert!(lab([60, 80, 120])[0] < 0.5);
     }
 
     #[test]

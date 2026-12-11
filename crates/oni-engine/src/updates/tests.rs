@@ -96,7 +96,6 @@ fn a_signed_archive_verifies_and_a_forged_or_truncated_one_does_not() {
     let key = b64(pair.public_key().as_ref());
     let archive = b"PK\x03\x04 the app, zipped".to_vec();
     let signature = b64(pair.sign(&archive).as_ref());
-    assert!(valid_public_key(&key) && valid_public_key(PUBLIC_KEY));
     assert!(verify(&key, &signature, &archive));
     let mut forged = archive.clone();
     forged[5] ^= 1;
@@ -106,7 +105,6 @@ fn a_signed_archive_verifies_and_a_forged_or_truncated_one_does_not() {
     let other = ring::signature::Ed25519KeyPair::from_pkcs8(ring::signature::Ed25519KeyPair::generate_pkcs8(&rng).unwrap().as_ref()).unwrap();
     assert!(!verify(&b64(other.public_key().as_ref()), &signature, &archive), "another key");
     assert!(!verify(PUBLIC_KEY, &signature, &archive), "signed by anyone but the releases' key");
-    assert!(!valid_public_key(&PUBLIC_KEY[..PUBLIC_KEY.len() - 4]) && !valid_public_key(""), "a truncated or empty key");
     // Twin: the length check refuses what the signature would have refused anyway, and more.
     let enclosure = Enclosure { url: "x".into(), length: Some(archive.len() as u64 + 1), signature };
     assert_eq!(checked(&enclosure, &archive, &key), Err(IMPROPERLY_SIGNED));
@@ -148,7 +146,6 @@ fn the_key_and_the_dialogs_say_what_sparkle_says() {
     assert_eq!(file_name("https://x/releases/download/v1.3.1/OpenNegative-1.3.1.zip?raw=1"), "OpenNegative-1.3.1.zip");
     assert_eq!(file_name("https://x/../"), "OpenNegative.zip", "never a name that leaves the folder");
     assert_eq!(up_to_date().0, "You\u{2019}re up-to-date!");
-    assert!(CHECKS_AUTOMATICALLY && !INSTALLS_AUTOMATICALLY);
     assert!((3_600..=86_400).contains(&CHECK_INTERVAL.as_secs()));
     assert!(FEED.starts_with("https://"));
 }

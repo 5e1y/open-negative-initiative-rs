@@ -179,37 +179,6 @@ impl Engine {
         Ok((from, side as f64 / from_long as f64))
     }
 
-    /// The whole picture `COUNTED_SIDE` long from the preview, for the histogram, which so reads the same
-    /// pixels at fit and zoomed; the kept one while its recipe holds, so a picture counted is known by its id.
-    pub fn counted(&mut self, negative: &Negative, settings: &PipelineSettings) -> Result<Source, String> {
-        let (w, h) = negative.size();
-        let scale = (COUNTED_SIDE / w.max(h) as f64).min(1.0);
-        let request = Request { scale, full_width: Some(negative.full_width), ..Request::default() };
-        self.read_custom(settings);
-        // A digital photo's read off the scan the canvas keeps.
-        let image = match settings.mode.is_digital() {
-            true => {
-                let (preview, _) = self.scanned(negative, settings, None, false)?;
-                self.pipeline.on_scan(&mut self.graph, &preview, settings, &request)
-            }
-            false => {
-                let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, None);
-                self.pipeline.image(&mut self.graph, &negative.preview, settings, &request, &inputs)
-            }
-        };
-        let image = image.map_err(|e| e.to_string())?;
-        let image = self.proof.laid(&mut self.graph, image, settings)?;
-        let key = image.key();
-        if let Some((k, source)) = &self.fitted.counted
-            && *k == key
-        {
-            return Ok(source.clone());
-        }
-        let source = self.graph.materialise(&image).map_err(|e| e.to_string())?;
-        self.fitted.counted = Some((key, source.clone()));
-        Ok(source)
-    }
-
     /// `level` reduced by `reduce` whole, the last one kept.
     fn reduced(&mut self, level: &Source, reduce: f64) -> Result<Source, String> {
         let key = (level.id(), reduce.to_bits());
@@ -240,8 +209,6 @@ fn kept_whole(whole: f64, size: (f64, f64), lighter: f64) -> bool {
 const PAN_MARGIN: f64 = 0.125;
 /// The pixels a view rendered during a gesture holds at most, about what a 1440p window's view does.
 const GESTURE_PIXELS: f64 = 4.0e6;
-/// The long side of the picture the histogram counts.
-const COUNTED_SIDE: f64 = 1024.0;
 /// A reduction kept whole when it holds at most this many canvases of pixels.
 const KEPT_WHOLE: f64 = 2.0;
 
@@ -257,13 +224,12 @@ const SHOWN: usize = 2;
 pub struct Fitting {
     pub(super) halves: Vec<(u64, Vec<Source>)>,
     pub(super) kept: Option<((u64, u64), Source)>,
-    /// The histogram's picture and Compare's before, each with the recipe it was made from.
-    pub(super) counted: Option<(u64, Source)>,
+    /// Compare's before, with the recipe it was made from.
     pub(super) before: Option<((u64, Option<Rect>), Source)>,
     /// The canvas's last renders, each with its recipe.
     pub(super) shown: Vec<(u64, Source)>,
-    /// A digital photo's scans, from the preview and from the full frame, each with its recipe; whether a hand holds
-    /// the setting rendered and whether the last render stood the preview's scan in for a full one.
+    /// A digital photo's scans, from the preview and from the full frame, each with its recipe, and whether the last
+    /// render stood the preview's scan in for a full one.
     pub(super) scan: Option<(u64, Source)>,
     /// The full scans kept, each by its recipe: the after's and Compare's before's.
     pub(super) full_scans: Vec<(u64, Source)>,
@@ -276,7 +242,6 @@ pub struct Fitting {
     pub(super) ahead_for: Option<u64>,
     /// The scan ahead under way, a band at a time, with the recipe it is kept under.
     pub(super) ahead_build: Option<(u64, oni_graph::HalfBuild)>,
-    pub(super) held: bool,
     pub(super) provisional: bool,
     /// The scans made since the engine began, preview and full: a pan makes none.
     pub(super) made: u32,
@@ -284,8 +249,9 @@ pub struct Fitting {
 
 /// The preview scans kept ahead, a notch either side of each scanned field: twelve hold about 255 MB on a 47 Mpx photo.
 pub const AHEAD: usize = 12;
+
 /// The full scans kept, the after's and Compare's before's: about 376 MB each on a 47 Mpx photo.
-pub const FULL_SCANS: usize = 2;
+pub(super) const FULL_SCANS: usize = 2;
 
 impl Fitting {
     /// Another photo's scans dropped as `photo` renders: those made ahead, the full ones kept and the one under way.

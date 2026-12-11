@@ -74,7 +74,7 @@ fn a_rest_and_an_opening_return_while_the_disk_holds_their_writes() {
     let _ = done.send(());
     assert!(!fired.load(Ordering::SeqCst), "a rest or an opening waited for the disk");
     assert!(!on_disk(a) && !on_disk(b), "the disk took nothing yet");
-    assert!(store.take_heard().is_empty() && !store.kept());
+    assert!(store.take_heard() == Heard::default() && !store.kept());
     (0..8).for_each(|_| open.send(()).unwrap());
     writer.settle(&[Path::new(a), Path::new(b)]);
     let heard = store.take_heard();

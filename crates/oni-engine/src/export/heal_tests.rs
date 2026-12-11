@@ -82,17 +82,17 @@ fn an_export_heals_strokes_whose_patch_was_never_made() {
     let bare = render_full(&mut engine.lock().unwrap(), decoded(), &s).unwrap();
     let kept = speck(&bare.pixels, W, H);
     assert!(kept > 0.2, "the speck shows on the bare render: {kept}");
-    assert!(!crate::patches::made(&caches, &s, &s.corrections[0]));
+    assert!(!crate::patches::tests::made(&caches, &s, &s.corrections[0]));
     let healed = |what: &str| {
         let out: Image = render_full_beside(&engine, decoded(), &s).unwrap();
         let left = speck(&out.pixels, W, H);
         assert!(left.abs() < kept / 20.0, "{what}: the speck stays in the file: {left} (bare {kept})");
-        assert!(crate::patches::made(&caches, &s, &s.corrections[0]), "{what}: no patch made");
+        assert!(crate::patches::tests::made(&caches, &s, &s.corrections[0]), "{what}: no patch made");
     };
     healed("never made");
-    // A quit purges the patches: the next export makes them again.
-    crate::patches::purge(&caches);
-    healed("purged at a quit");
+    // The patches gone, the next export makes them again.
+    std::fs::remove_dir_all(caches.join("Corrections")).unwrap();
+    healed("gone");
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -119,7 +119,7 @@ fn a_contact_sheet_heals_strokes_whose_patch_was_never_made() {
     let kept = tile();
     assert!(kept > 0.2, "the speck shows on the bare tile: {kept}");
     heal_ahead(&engine, &target).unwrap();
-    assert!(crate::patches::made(&root.join("caches"), &target.settings, &target.settings.corrections[0]), "no patch made");
+    assert!(crate::patches::tests::made(&root.join("caches"), &target.settings, &target.settings.corrections[0]), "no patch made");
     let left = tile();
     assert!(left.abs() < kept / 20.0, "the speck stays on the sheet: {left} (bare {kept})");
     let _ = std::fs::remove_dir_all(&root);
@@ -144,6 +144,6 @@ fn a_retouched_jpeg_heals_again_on_its_new_reading_and_keeps_its_strokes() {
     // Twin: the same render from what is on disk alone keeps the speck.
     let bare = speck(&render_full(&mut engine.lock().unwrap(), decoded(), &PipelineSettings { corrections: Vec::new(), ..s.clone() }).unwrap().pixels, W, H);
     assert!(bare > 0.2 && left.abs() < bare / 20.0, "the speck stays: {left} (bare {bare})");
-    assert!(crate::patches::made(&root.join("caches"), &s, &s.corrections[0]) && s.corrections.len() == 1, "its stroke is kept and patched again");
+    assert!(crate::patches::tests::made(&root.join("caches"), &s, &s.corrections[0]) && s.corrections.len() == 1, "its stroke is kept and patched again");
     let _ = std::fs::remove_dir_all(&root);
 }

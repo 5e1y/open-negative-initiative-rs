@@ -8,7 +8,7 @@ pub mod marks;
 pub mod oauth;
 pub mod piece;
 
-pub use api::{Account, Client, Failure, Kit, Read, Service};
+pub use api::{Client, Failure, Kit, Read, Service};
 pub use copy::Kept;
 pub use piece::{Aperture, Key, Kind, Piece, Span};
 

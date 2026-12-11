@@ -11,20 +11,6 @@ pub fn listed(file: &Path) -> Vec<String> {
     statement.query_map([], |row| row.get::<_, String>(0)).map(|rows| rows.flatten().collect()).unwrap_or_default()
 }
 
-/// The folders of every index file in `caches` holding a photo with a sidecar, out of the ONI Trash:
-/// those ONI converted, as each build recorded them; read-only, a file that does not open naming none.
-pub fn converted(caches: &Path) -> Vec<String> {
-    let query = "SELECT p.path FROM photos p JOIN stamps s ON s.path = p.path WHERE s.sidecar IS NOT NULL AND p.trashed_at IS NULL";
-    let mut folders = std::collections::BTreeSet::new();
-    for file in files(caches) {
-        let Ok(connection) = Connection::open_with_flags(&file, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX) else { continue };
-        let Ok(mut statement) = connection.prepare(query) else { continue };
-        let Ok(rows) = statement.query_map([], |row| row.get::<_, String>(0)) else { continue };
-        folders.extend(rows.flatten().map(|p| crate::paths::parent(&p)));
-    }
-    folders.into_iter().collect()
-}
-
 /// Every index file of the caches folder: `index.sqlite` and each `index-<schema>.sqlite`.
 pub fn files(caches: &Path) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(caches) else { return Vec::new() };
@@ -58,28 +44,7 @@ mod tests {
         assert_eq!(files(&dir), [dir.join("index-10.sqlite"), file.clone()]);
         // Twin: a file that is no index lists nothing.
         assert!(listed(&dir.join("index-10.sqlite")).is_empty());
-        assert!(converted(&dir).is_empty(), "an index of no stamps names no folder converted");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    #[test]
-    fn a_folder_is_converted_where_a_photo_kept_a_sidecar_outside_the_trash() {
-        let dir = std::env::temp_dir().join(format!("oni-index-converted-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let c = Connection::open(dir.join("index-15.sqlite")).unwrap();
-        c.execute_batch(
-            "CREATE TABLE photos (path TEXT, trashed_at REAL); CREATE TABLE stamps (path TEXT, sidecar REAL);
-            INSERT INTO photos VALUES ('/Scans/Roll 3/a.NEF', NULL), ('/Scans/Roll 3/b.NEF', NULL), ('/Downloads/c.jpg', NULL), ('/Old/d.NEF', 8e8);
-            INSERT INTO stamps VALUES ('/Scans/Roll 3/a.NEF', 8e8), ('/Scans/Roll 3/b.NEF', NULL), ('/Downloads/c.jpg', NULL), ('/Old/d.NEF', 8e8);",
-        )
-        .unwrap();
-        drop(c);
-        assert_eq!(converted(&dir), ["/Scans/Roll 3"]);
-        // Twin: every folder the index lists, the one merely opened and the trashed one too.
-        let mut all: Vec<String> = listed(&dir.join("index-15.sqlite")).iter().map(|p| crate::paths::parent(p)).collect();
-        all.dedup();
-        assert_eq!(all, ["/Scans/Roll 3", "/Downloads", "/Old"]);
-        let _ = std::fs::remove_dir_all(&dir);
-    }
 }

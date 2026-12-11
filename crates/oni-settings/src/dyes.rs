@@ -2,7 +2,7 @@
 //! maker's data sheet, and a generic colour negative, their mean, for a stock no profile measures; each defined by a
 //! stock's file (`crate::stocks`).
 
-use crate::stocks::{DyeEntry, DyeSource};
+use crate::stocks::DyeEntry;
 
 crate::stocks::keyed!(
     /// A scanned stock by the key a sidecar stores, whose curve Lighting reads the negative back through. A key no file
@@ -22,15 +22,6 @@ impl DyeSet {
         catalogue.dye_set(self).or_else(|| catalogue.dye_set(DyeSet::default())).cloned().expect("the generic set is shipped")
     }
 
-    /// The stock whose profile measured the dyes; a mean names none.
-    pub fn stock_name(self) -> Option<&'static str> {
-        self.entry().name
-    }
-
-    /// No profile measured these dyes: they stand for any colour negative, approximately.
-    pub fn is_generic(self) -> bool {
-        matches!(self.entry().source, DyeSource::Mean(_))
-    }
 }
 
 /// The measured dyes `stock_id` writes on its roll's frames: none in black and white, on a slide or for a key the

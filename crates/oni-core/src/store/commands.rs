@@ -16,7 +16,7 @@ impl EditorStore {
     }
 
     pub fn release_at(&mut self, now: f64) {
-        if std::mem::take(&mut self.held) || self.deferred.is_some() {
+        if std::mem::take(&mut self.held) {
             self.settle(now);
         }
     }
@@ -24,52 +24,10 @@ impl EditorStore {
     /// The step under way recorded as it stands, a hand still down holding on: what comes next, frames
     /// regrouped, is never part of it.
     pub fn settle_under_way(&mut self) {
-        if self.held || self.deferred.is_some() {
+        if self.held {
             let now = self.now();
             self.settle(now);
         }
-    }
-
-    /// The hand lifts and the step waits `SETTLE_DELAY` past the last change, so a press landing
-    /// sooner, a double click's second, joins it.
-    pub fn release_deferred(&mut self) {
-        let now = self.now();
-        self.release_deferred_at(now);
-    }
-
-    pub fn release_deferred_at(&mut self, now: f64) {
-        if std::mem::take(&mut self.held) {
-            self.deferred = Some(now + SETTLE_DELAY);
-        }
-    }
-
-    /// The next unheld change waits `SETTLE_DELAY` like a lifted hand's; a hand on a control
-    /// records it at its own release.
-    pub fn defer(&mut self) {
-        let now = self.now();
-        self.defer_at(now);
-    }
-
-    pub fn defer_at(&mut self, now: f64) {
-        if !self.held && self.deferred.is_none() {
-            self.deferred = Some(now + SETTLE_DELAY);
-        }
-    }
-
-    /// Records the waiting step once due; how long it still waits, `None` when nothing waits
-    /// unheld, a hand back on a control recording it at its own release.
-    pub fn settle_if_due(&mut self) -> Option<std::time::Duration> {
-        let now = self.now();
-        self.settle_if_due_at(now).map(std::time::Duration::from_secs_f64)
-    }
-
-    pub fn settle_if_due_at(&mut self, now: f64) -> Option<f64> {
-        let due = self.deferred.filter(|_| !self.held)?;
-        if now < due {
-            return Some(due - now);
-        }
-        self.settle(now);
-        None
     }
 
     pub fn apply(&mut self, command: Command) -> Applied {
@@ -113,10 +71,7 @@ impl EditorStore {
             self.roll_touched = true;
         }
         if !self.held {
-            match self.deferred {
-                Some(_) => self.deferred = Some(now + SETTLE_DELAY),
-                None => self.settle(now),
-            }
+            self.settle(now);
         }
         Applied { changed, walk: None }
     }
@@ -138,7 +93,6 @@ impl EditorStore {
     /// Records the open frame's step, with the step on the frames together and a Roll Settings gesture on
     /// the roll, as that one step.
     pub(super) fn settle(&mut self, now: f64) {
-        self.deferred = None;
         let touched = std::mem::take(&mut self.roll_touched);
         let took = self.step_taken();
         let Some(path) = self.path().map(str::to_string) else { return };
@@ -148,34 +102,11 @@ impl EditorStore {
             step.0.insert(path.clone(), before.clone());
             step.1.insert(path.clone(), after.clone());
         }
-        let planned = self.step_planned(&before, &after, &took, touched, &[]);
-        let roll = match planned {
-            // The frames together written now, as they show; the roll's other frames off the host's thread after.
-            Some((reached, transform)) if self.defers_rolls => {
-                let (here, later): (Vec<String>, Vec<String>) = reached.into_iter().partition(|p| self.together.paths.contains(p));
-                let transform = std::sync::Arc::new(transform);
-                let laid = transform.clone();
-                gather(&mut step, self.modify(&here, |p, s| laid(p, s)));
-                Some((later, transform))
-            }
-            Some((reached, transform)) => {
-                gather(&mut step, self.modify(&reached, |p, s| transform(p, s)));
-                None
-            }
-            None => None,
-        };
-        self.recorded = after;
-        let mark = self.history.record_edit(&path, step.0, step.1, now);
-        if let Some((later, transform)) = roll.filter(|(later, _)| !later.is_empty()) {
-            let step: deferred::Steps = vec![(mark, transform.clone())];
-            let roll = Deferred { steps: step, ..self.planned(&later, Box::new(move |p, s| transform(p, s))) };
-            // A pass not begun takes the next, so a run of notches is one pass of the roll.
-            let roll = match self.rolls.pop_back() {
-                Some((_, waiting)) => waiting.absorbed(roll),
-                None => roll,
-            };
-            self.rolls.push_back((mark, roll));
+        if let Some((reached, transform)) = self.step_planned(&before, &after, &took, touched, &[]) {
+            gather(&mut step, self.modify(&reached, |p, s| transform(p, s)));
         }
+        self.recorded = after;
+        self.history.record_edit(&path, step.0, step.1, now);
     }
 
     /// The open frame laid as part of a gesture's own step, after the gesture's `release`; the frames
@@ -197,11 +128,6 @@ impl EditorStore {
     /// The roll the open frame stands on, as its settings in memory say.
     pub fn roll_key(&self) -> Option<RollKey> {
         RollKey::of(self.path()?, &self.settings)
-    }
-
-    /// The frames already found on roll `key`, never scanning: what a menu title may read.
-    pub fn measured_group(&self, key: impl Into<RollKey>) -> Option<&BTreeSet<String>> {
-        self.measured.get(&key.into())
     }
 
     /// Whether Copy Settings and the framing's Copy have filled the board.

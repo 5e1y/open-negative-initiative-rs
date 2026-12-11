@@ -23,16 +23,15 @@ mod mosaic;
 // Links LibRaw's archive; that crate holds no Rust to name.
 use oni_libraw as _;
 pub use size::full_size;
-pub use neutral::{Neutral, SLIDE_KELVIN};
+pub use neutral::Neutral;
 
-pub use balance::working_from_camera;
 pub(crate) use balance::NEUTRAL_UV;
 use balance::{baseline, converted_on};
 #[cfg(test)]
 use balance::{Conversion, D65_XY, bradford, rec2020_from_xyz, white_xyz, xyz};
 #[cfg(test)]
 use m3::apply;
-pub use branch::{Branch, PLAIN_EXTENSIONS, decodes_via_mosaic, is_low_precision, is_raw, named_decodable, route, unsupported_format, unsupported_on};
+pub use branch::{Branch, decodes_via_mosaic, is_low_precision, is_raw, route, unsupported_on};
 use ffi::{Session, oni_inset, oni_open, oni_process};
 pub use mosaic::{Mosaic, is_nikon_he, mosaic, reads};
 

@@ -36,18 +36,6 @@ impl Band {
         (-(down - Spectrogram::HUE_MARGIN), up - Spectrogram::HUE_MARGIN)
     }
 
-    /// Round the wheel as drawn: the centres climb anticlockwise, so a clockwise step is the previous.
-    pub fn clockwise(self) -> Band {
-        Self::ALL[(self.index() + 7) % 8]
-    }
-
-    pub fn anticlockwise(self) -> Band {
-        Self::ALL[(self.index() + 1) % 8]
-    }
-
-    pub fn label(self) -> &'static str {
-        ["Red", "Orange", "Yellow", "Green", "Aqua", "Blue", "Purple", "Magenta"][self.index()]
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]

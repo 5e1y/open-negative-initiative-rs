@@ -122,12 +122,6 @@ impl Sheet {
     }
 }
 
-/// The share of the full sheet worth drawing for a view showing it `shown` wide in screen pixels:
-/// never past the full sheet, in steps of an eighth so a zoom redraws only when it crosses one.
-pub fn scale_for(shown: f64, full: f64) -> f64 {
-    ((shown / full.max(1.0) * 8.0).ceil() / 8.0).clamp(0.125, 1.0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -224,12 +218,4 @@ mod tests {
         assert_eq!(source_side(&s, (6000, 4000)), TILE);
     }
 
-    #[test]
-    fn a_sheet_is_drawn_at_the_size_it_is_shown_in_eighths_never_past_its_own() {
-        assert_eq!(scale_for(1230.0, 2460.0), 0.5);
-        assert_eq!(scale_for(1231.0, 2460.0), 0.625, "a pixel past a step draws the next one");
-        assert_eq!(scale_for(9000.0, 2460.0), 1.0, "zoomed past the sheet: its own pixels, no more");
-        // Twin: a tiny view still draws an eighth rather than nothing.
-        assert_eq!(scale_for(10.0, 2460.0), 0.125);
-    }
 }

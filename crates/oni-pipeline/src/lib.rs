@@ -231,17 +231,6 @@ impl Pipeline {
     }
 }
 
-/// The tables a render of `s` bakes at their first use, baked now: its virtual film's stock and its paper's, so a render
-/// asked next finds them ready.
-pub fn bake_ahead(s: &PipelineSettings) {
-    if let Some(f) = s.film().filter(|f| !f.stock.entry().neutral) {
-        film::stock(f.stock);
-    }
-    if let Some(paper) = s.paper().filter(|_| !s.print.bypassed) {
-        let _ = paper::sheet(paper);
-    }
-}
-
 fn saturation(curve: &SaturationCurve) -> Option<stages::PerPixel> {
     finishing::saturation(curve).map(|k| stages::saturation(&k))
 }

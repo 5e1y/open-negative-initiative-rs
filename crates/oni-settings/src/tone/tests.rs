@@ -60,8 +60,6 @@ fn each_channel_holds_its_own_sum_and_black_and_white_reads_the_global_pair() {
     assert_ne!(points[0], (0.4, 2.0 / 3.0));
     // Black and white shows no channel: every window takes the global pair, and red's alone at rest.
     assert_eq!(print.channel_points(true), [print.held_points(); 3]);
-    let red_only = Print { channel_white: [0.1, 0.0, 0.0], ..Print::default() };
-    assert!(red_only.points_at_rest(true) && !red_only.points_at_rest(false));
 }
 
 #[test]

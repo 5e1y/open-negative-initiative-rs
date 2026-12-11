@@ -2,10 +2,9 @@
 //! typed by hand and clamped on the calendar, and the project a selection stands on.
 
 use crate::index::Entry;
-use crate::project::{self, Project, ProjectGroup, Reach};
 use chrono::{Datelike, Local, NaiveDate, TimeZone};
 use oni_settings::film::{FilmStockKind, film_stock};
-use oni_settings::{Date, Film, Id};
+use oni_settings::{Date, Film};
 use std::collections::HashMap;
 
 /// The roll a photo stands in, as the archive reads it: its folder's marker, else the roll its
@@ -48,18 +47,6 @@ pub fn ymd(date: Date) -> (i32, u32, u32) {
     let unix = date.unix_seconds();
     let at = chrono::DateTime::from_timestamp(unix.floor() as i64, 0).unwrap_or_default().with_timezone(&Local);
     (at.year(), at.month(), at.day())
-}
-
-/// `resolvedProjectGroup`: the project a click on its row named, else the anchor photo's.
-pub fn resolved_project(projects: &[Project], reach: &Reach, selected: Option<Id>, anchor: Option<&str>) -> Option<ProjectGroup> {
-    let made = project::grouped(projects, reach);
-    match selected {
-        Some(id) => made.into_iter().find(|g| g.id == id),
-        None => {
-            let anchor = anchor?;
-            made.into_iter().find(|g| g.entries.iter().any(|e| e.path == anchor))
-        }
-    }
 }
 
 #[cfg(test)]
@@ -115,13 +102,4 @@ mod tests {
         assert_ne!(made(2026, 2, 30).map(ymd), Some((2026, 2, 30)));
     }
 
-    #[test]
-    fn the_sidebar_stands_on_the_anchor_s_project() {
-        let trip = Project::new("Trip", Date::since_reference_date(0.0), vec![project::Member::new(Some("/d/a"), None)]);
-        let entries = [shot("/d/a", None)];
-        let entries = Reach::rows(&entries);
-        assert_eq!(resolved_project(std::slice::from_ref(&trip), &entries, None, Some("/d/a")).map(|g| g.id), Some(trip.id));
-        // Twin: an anchor in no project resolves to none.
-        assert!(resolved_project(std::slice::from_ref(&trip), &entries, None, Some("/r/a")).is_none());
-    }
 }

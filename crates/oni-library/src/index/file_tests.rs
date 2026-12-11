@@ -77,7 +77,7 @@ fn a_read_into_the_new_file_gives_every_row_the_shared_one_held() {
     let ours = LibraryIndex::open(&LibraryIndex::default_path(scratch.path())).unwrap();
     read(&ours);
     assert_eq!(ours.all(), shared.all());
-    assert!(ours.all().iter().any(|e| e.label == Medal::Gold && e.film.is_some()) && ours.trashed_frames().len() == 1);
+    assert!(ours.all().iter().any(|e| e.label == Medal::Gold && e.film.is_some()) && trashed(&ours.all()).len() == 1);
     // Twin: a value written to one file's rows alone sets the two apart.
     shared.set_label(Medal::Silver, &members[0]).unwrap();
     assert_ne!(ours.all(), shared.all());

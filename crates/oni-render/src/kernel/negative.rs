@@ -91,11 +91,6 @@ impl Development {
         (pull, n.map(|v| v.1))
     }
 
-    /// The node at the speed's log exposure, 0, where a grey exposes the three layers alike.
-    pub fn at_speed(&self) -> usize {
-        clamp((-self.log_low / self.log_step).round(), 0.0, (NEGATIVE_CURVE_NODES - 1) as f32) as usize
-    }
-
     /// Each layer's log exposure less the couplers' pull: what it develops on.
     pub fn inhibited(&self, log: V3) -> V3 {
         let (pull, _) = self.pulled(log);
@@ -108,6 +103,7 @@ impl Development {
     }
 
     /// Each layer's density developed from its log exposure.
+    #[cfg(test)]
     pub fn developed(&self, log: V3) -> V3 {
         self.developed_on(self.inhibited(log))
     }

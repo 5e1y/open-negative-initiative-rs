@@ -12,28 +12,13 @@ pub use print::{Captions, printed};
 
 use crate::export::Target;
 use crate::render::{self, Negative, Shared};
-use crate::ticket::Asked;
 use oni_colour::PaperCorrection;
 use oni_export::{ExifMetadata, Failure, Settings};
 use oni_settings::PipelineSettings;
 use sheet::{Area, laid, reduced, source_side};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-
-/// Where frames of these sizes lie on their contact sheet, one still unmeasured on 3:2, the logo's
-/// band from a full row on and the sheet's size, in the full sheet's pixels.
-pub fn sheet_places(sizes: &[Option<(f64, f64)>]) -> (Vec<(f64, f64, f64, f64)>, Option<(f64, f64, f64, f64)>, (f64, f64)) {
-    let s = laid(&sizes.iter().map(|s| s.unwrap_or(UNKNOWN)).collect::<Vec<_>>());
-    (s.pictures, s.band, s.size)
-}
-
-/// The full sheet's size in whole pixels for frames of these sizes, as their contact sheet is drawn.
-pub fn sheet_size(sizes: &[(f64, f64)]) -> (f64, f64) {
-    let (w, h) = laid(sizes).drawn(1.0);
-    (f64::from(w), f64::from(h))
-}
 
 /// Tiles a row, each tile's longest side and the gap between them, in pixels.
 pub const COLUMNS: usize = 5;
@@ -48,8 +33,6 @@ pub const NUMBER: usize = 56;
 /// The logo's band across the sheet's bottom, under the foot and inside the margin: the logo a tile
 /// wide, 246 by 64, stands 266 px tall.
 pub const BAND: usize = 270;
-/// A frame's proportions until its thumbnail or its source lands: 35 mm's.
-pub const UNKNOWN: (f64, f64) = (3.0, 2.0);
 /// Each frame's place on its roll from 1, its rank in its folder's shooting order; a frame its
 /// folder does not list has none.
 pub fn ranks(paths: &[String], folders: &HashMap<String, Vec<String>>) -> Vec<Option<usize>> {

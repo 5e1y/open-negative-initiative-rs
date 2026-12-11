@@ -236,7 +236,7 @@ fn export_against_canvas(encoded_for: Screen, shown_as: &[u8]) -> f64 {
 #[test]
 fn the_canvas_on_its_tagged_drawable_shows_the_exported_colours() {
     assert_eq!(oni_export::Settings::default().space(), &oni_colour::Space::DisplayP3);
-    let gap = export_against_canvas(WINDOW, &tag(WINDOW));
+    let gap = export_against_canvas(Screen::DisplayP3, &tag(Screen::DisplayP3));
     assert!(gap <= 2.0, "the canvas sits {gap:.2} ΔE from the export");
     // Twin: sRGB numbers on an untagged layer, which a Display P3 panel shows as its own, saturate.
     let stretched = export_against_canvas(Screen::Srgb, &tag(Screen::DisplayP3));

@@ -1,15 +1,13 @@
 //! `CustomFlatFields`: the masks loaded by hand, kept as float TIFFs named by their content and laid
-//! on every frame naming them; `FlatField.remember`, the three sliders a hand last left, per machine.
+//! on every frame naming them; `remembered`, the three sliders a hand last left, per machine.
 
 use crate::preferences::Preferences;
 use oni_i18n::tr;
-use oni_library::index::LibraryIndex;
 use oni_pipeline::flat_field::Mask;
 use oni_settings::frame::{FlatField, RgbPasses};
 use oni_settings::sidecar;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 /// One mask in `masks.json`: its content id, the name it shows, and whether it is made of passes.
@@ -122,19 +120,6 @@ pub fn load(support: &Path, source: &Path, decode: impl FnOnce(&Path) -> Option<
     Ok(entry)
 }
 
-/// Whether `path` is the very file a mask was loaded from: its name first, which costs nothing,
-/// then its content's hash, which reads the file only when a name matched.
-pub fn is_mask_source(support: &Path, path: &Path) -> bool {
-    let stem = stem(path);
-    let named: Vec<Entry> = entries(support).into_iter().filter(|e| e.name == stem).collect();
-    if named.is_empty() {
-        return false;
-    }
-    let Ok(data) = std::fs::read(path) else { return false };
-    let id = id_of(&data, None);
-    named.iter().any(|e| e.id == id)
-}
-
 /// A mask's name changed in the list; its id, hence every frame naming it, stays as it was.
 pub fn rename(support: &Path, id: &str, name: &str) {
     let mut list = entries(support);
@@ -143,107 +128,9 @@ pub fn rename(support: &Path, id: &str, name: &str) {
     write_entries(support, &list);
 }
 
-pub fn forget(support: &Path, ids: &HashSet<String>) {
-    let list: Vec<Entry> = entries(support).into_iter().filter(|e| !ids.contains(&e.id)).collect();
-    for id in ids {
-        let _ = std::fs::remove_file(file(support, id));
-    }
-    write_entries(support, &list);
-}
-
-/// How a move reaches the disk; a check swaps them to force a move across volumes.
-pub struct Moving<'a> {
-    pub rename: fn(&Path, &Path) -> std::io::Result<()>,
-    pub copy: fn(&Path, &Path) -> std::io::Result<()>,
-    pub trash: &'a dyn Fn(&Path) -> std::io::Result<()>,
-}
-
-impl<'a> Moving<'a> {
-    /// A rename that never replaces and a copy handed to the drive, then `trash`, the app's discard.
-    pub fn through(trash: &'a dyn Fn(&Path) -> std::io::Result<()>) -> Moving<'a> {
-        Moving { rename: oni_library::roll_folder::rename_new, copy: synced_copy, trash }
-    }
-}
-
-/// The original moved into `folder` under a free name, its sidecar sent to the
-/// system Trash and its index row cleared; the one case where the app moves an original, once confirmed.
-pub fn move_out(path: &str, folder: &Path, index: Option<&LibraryIndex>, how: &Moving) -> Option<PathBuf> {
-    let url = Path::new(path);
-    std::fs::create_dir_all(folder).ok()?;
-    let name = url.file_name()?.to_string_lossy().into_owned();
-    let target = (1..).map(|rank| folder.join(oni_library::paths::numbered(&name, rank))).find(|t| t.symlink_metadata().is_err())?;
-    moved(url, &target, how).ok()?;
-    let settings = sidecar::url_for(url);
-    if settings.exists() {
-        let _ = (how.trash)(&settings);
-    }
-    if let Some(index) = index {
-        let _ = index.remove(path);
-    }
-    Some(target)
-}
-
-/// `FileManager.moveItem`, safer across volumes: a copy handed to the drive, read back equal to
-/// the original byte for byte, and only then the original sent to the system Trash.
-fn moved(from: &Path, to: &Path, how: &Moving) -> std::io::Result<()> {
-    match (how.rename)(from, to) {
-        Err(e) if e.kind() == std::io::ErrorKind::CrossesDevices => {
-            let checked = (how.copy)(from, to).and_then(|()| {
-                if same_content(from, to)? { Ok(()) } else { Err(std::io::Error::other(tr("the copy does not match the original"))) }
-            });
-            let gone = checked.and_then(|()| (how.trash)(from));
-            if gone.is_err() {
-                let _ = std::fs::remove_file(to);
-            }
-            gone
-        }
-        other => other,
-    }
-}
-
-/// A copy into a new file, handed to the drive with its folder before it counts.
-fn synced_copy(from: &Path, to: &Path) -> std::io::Result<()> {
-    let mut source = std::fs::File::open(from)?;
-    let mut copy = std::fs::OpenOptions::new().write(true).create_new(true).open(to)?;
-    std::io::copy(&mut source, &mut copy)?;
-    copy.sync_all()?;
-    // The new name reaches the disk with the folder; a system that cannot sync a folder skips it.
-    if let Some(folder) = to.parent()
-        && let Ok(folder) = std::fs::File::open(folder)
-    {
-        let _ = folder.sync_all();
-    }
-    Ok(())
-}
-
-/// Both files read again, chunk by chunk, and compared whole.
-fn same_content(a: &Path, b: &Path) -> std::io::Result<bool> {
-    use std::io::Read;
-    let (mut a, mut b) = (std::io::BufReader::new(std::fs::File::open(a)?), std::io::BufReader::new(std::fs::File::open(b)?));
-    let (mut x, mut y) = (vec![0u8; 1 << 16], vec![0u8; 1 << 16]);
-    loop {
-        let n = a.read(&mut x)?;
-        if n == 0 {
-            return Ok(b.read(&mut y[..1])? == 0);
-        }
-        match b.read_exact(&mut y[..n]) {
-            Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(false),
-            other => other?,
-        }
-        if x[..n] != y[..n] {
-            return Ok(false);
-        }
-    }
-}
-
 /// The three sliders as a hand last left them, kept across sessions,
 /// since a rig is dialled once and every frame scanned on it wants the same dose and colour.
 pub const SLIDERS_KEY: &str = "flatFieldSliders";
-
-pub fn remember(preferences: &mut Preferences, f: &FlatField) -> std::io::Result<()> {
-    let kept = [f.amount, f.temperature, f.tint].map(f64::from);
-    preferences.set(SLIDERS_KEY, serde_json::json!(kept))
-}
 
 pub fn remembered(preferences: &Preferences) -> Option<[f64; 3]> {
     let list = preferences.value(SLIDERS_KEY)?.as_array()?;

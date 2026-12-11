@@ -5,6 +5,7 @@ use crate::viewport::Viewport;
 use oni_i18n::tr;
 
 mod inputs;
+pub use inputs::InputHistograms;
 mod kept;
 pub use kept::{inputs_of, patches_for};
 #[cfg(test)]
@@ -15,14 +16,14 @@ use kept::Kept;
 use oni_pipeline::corrections::PatchKey;
 pub mod prewarm;
 pub use prewarm::Kernels;
-mod originals;
 mod tiles;
 pub use tiles::Laid;
 mod view;
 mod scans;
 mod edge;
 pub use edge::rebuilt_edge;
-pub use view::{AHEAD, FULL_SCANS};
+pub use view::AHEAD;
+use view::FULL_SCANS;
 
 /// A frame's preview, resident on the GPU, and the full frame it was reduced from.
 pub struct Negative {
@@ -129,25 +130,12 @@ impl Shared {
         locked.map(EngineGuard).map_err(|_| tr("the render engine failed earlier").into())
     }
 
-    /// Whether another thread holds the engine now, read without waiting: a check of who holds it, which no
-    /// scheduling delay can blur as a timed lock can.
-    pub fn held(&self) -> bool {
-        matches!(self.0.engine.try_lock(), Err(std::sync::TryLockError::WouldBlock))
-    }
-
     /// Waits until no other thread waits for the engine: the mutex is not fair, and a job relocking at
     /// once would keep the window waiting for all its steps.
     pub fn give_way(&self) {
         while self.0.wanted.load(std::sync::atomic::Ordering::SeqCst) > 0 {
             std::thread::sleep(Duration::from_millis(1));
         }
-    }
-
-    /// The engine's device and door made the whole app's: every other graph records on that device.
-    pub fn adopt(&self) -> Result<(), String> {
-        let device = self.lock()?.device();
-        door::adopt(device, self.0.door.clone());
-        Ok(())
     }
 
     /// The decode laid on the GPU beside the engine, band by band through the gate: a 24 MP upload
@@ -174,15 +162,6 @@ impl Shared {
     /// A frame's full-resolution decode laid on the GPU as it is, for a zoom past the preview.
     pub fn full(&self, decoded: Decoded) -> Result<Source, String> {
         self.upload(&decoded.linear)
-    }
-
-    /// Closes the gate and waits for the threads inside to leave, so nothing submits until `release`.
-    pub fn hold(&self) {
-        self.0.door.hold();
-    }
-
-    pub fn release(&self) {
-        self.0.door.release();
     }
 
     /// An engine of its own on this one's device and door, reading the same masks and patches: a long
@@ -237,19 +216,6 @@ impl Engine {
         engine.graph.through(door.clone());
         let uploader = engine.graph.uploader();
         Shared(Arc::new(Gated { engine: Mutex::new(engine), wanted: Default::default(), door, uploader }))
-    }
-
-    /// What only the open frame's editor uses, dropped once it is left: the fitted copy, the masks and
-    /// patches read, the measuring copies and the pool's idle textures, a few hundred MB on a 24 MP frame.
-    pub fn trim(&mut self) {
-        self.fitted = Default::default();
-        self.custom.clear();
-        self.patches.clear();
-        self.measures = None;
-        self.read = [None, None];
-        self.cache.clear();
-        self.pipeline.trim();
-        self.graph.purge();
     }
 
     /// The graph and the pipeline, for a render the canvas never shows: an export reads them unproofed.

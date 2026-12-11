@@ -13,10 +13,6 @@ pub enum Step {
 impl Step {
     pub const ALL: [Step; 2] = [Step::Film, Step::Window];
 
-    pub fn index(self) -> usize {
-        Step::ALL.iter().position(|s| *s == self).unwrap_or(0)
-    }
-
     pub fn title(self) -> &'static str {
         match self {
             Step::Film => tr("Select the Film Type"),
@@ -53,35 +49,4 @@ impl Step {
         }
     }
 
-    /// A digital photo has no film to measure: its roll walks the film step alone.
-    pub fn skipped(self, film: ConversionMode) -> bool {
-        self == Step::Window && film == ConversionMode::Digital
-    }
-}
-
-/// One step either way past the skipped ones, held at either end.
-pub fn neighbour(step: Step, way: i32, film: ConversionMode) -> Step {
-    let at = |i: i32| usize::try_from(i).ok().and_then(|i| Step::ALL.get(i).copied());
-    let mut next = at(step.index() as i32 + way).unwrap_or(step);
-    while next.skipped(film)
-        && let Some(further) = at(next.index() as i32 + way)
-    {
-        next = further;
-    }
-    if next.skipped(film) { step } else { next }
-}
-
-/// A step behind the current one the roll walks.
-pub fn done(step: Step, current: Step, film: ConversionMode) -> bool {
-    step.index() < current.index() && !step.skipped(film)
-}
-
-/// The last step the roll walks, where its keycap prepares the roll.
-pub fn walk_ends(step: Step, film: ConversionMode) -> bool {
-    neighbour(step, 1, film) == step
-}
-
-/// The step's keycap, in one place on every step: PREPARE ROLL ends the walk, NEXT goes on.
-pub fn key(step: Step, film: ConversionMode) -> &'static str {
-    if walk_ends(step, film) { tr("PREPARE ROLL") } else { tr("NEXT") }
 }

@@ -15,22 +15,6 @@ fn roll(body: Option<&str>) -> Film {
     film
 }
 
-#[test]
-fn the_rolls_bodies_come_out_once_each_the_most_photos_first() {
-    let scratch = Scratch::new("index-gear");
-    let index = LibraryIndex::open(&scratch.path().join("index.sqlite")).unwrap();
-    assert_eq!(index.camera_bodies().unwrap(), None, "an empty index answers nothing yet");
-    for (i, body) in [Some("Leica M6"), Some("Nikon F3"), Some(" Nikon F3 "), None, Some("")].iter().enumerate() {
-        let path = format!("/negs/{i}.RW2");
-        index.upsert(&Entry::new(&path, day(), &format!("f-{i}"))).unwrap();
-        index.set_film(Some(&roll(*body)), &path).unwrap();
-    }
-    assert_eq!(index.camera_bodies().unwrap(), Some(vec!["Nikon F3".to_string(), "Leica M6".to_string()]));
-    // Twin: a roll without a body names none, and the index still answers.
-    index.set_film(Some(&roll(None)), "/negs/0.RW2").unwrap();
-    assert_eq!(index.camera_bodies().unwrap(), Some(vec!["Nikon F3".to_string()]));
-}
-
 /// A row of `path` in a roll of `body`, its line keeping `camera` and `lens`.
 fn photo(index: &LibraryIndex, path: &str, body: Option<&str>, camera: Option<&str>, lens: Option<&str>) {
     let kept = |v: Option<&str>| v.map(str::to_owned);

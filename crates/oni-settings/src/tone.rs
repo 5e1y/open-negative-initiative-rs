@@ -6,9 +6,6 @@ use serde::Serialize;
 
 type V3 = [f32; 3];
 
-/// Kodak CC a stop of filter: a stop halves its band's light, a density of log10 2.
-pub const CC_PER_STOP: f32 = 100.0 * std::f32::consts::LOG10_2;
-
 pub mod color_density;
 pub mod contrast;
 mod on_negative;
@@ -225,7 +222,6 @@ impl Print {
     pub const CHANNEL_WHITE_RANGE: (f32, f32) = (-1.0 / 3.0, 1.0 / 3.0);
     pub const CHANNEL_BLACK_RANGE: (f32, f32) = (-0.2, 0.2);
     pub const MINIMUM_SPAN: f32 = 0.02;
-    pub const POINT_SATURATION_GAIN: f32 = 2.25;
     pub const RESTING_BLACK_POINT: f32 = 0.0;
     pub const HUNT_EXPONENT: f32 = 0.19;
 
@@ -283,11 +279,6 @@ impl Print {
             return [self.held_points(); 3];
         }
         std::array::from_fn(|c| Self::held_points_of(self.black_point + self.channel_black[c], self.white_point + self.channel_white[c]))
-    }
-
-    /// No point moves any window: the global pair at zero and, on colour, every channel's own.
-    pub fn points_at_rest(&self, mono: bool) -> bool {
-        self.black_point == 0.0 && self.white_point == 0.0 && (mono || (at_rest(&self.channel_white) && at_rest(&self.channel_black)))
     }
 
     /// `black` and `white` as a window takes them: a sum past `1 − MINIMUM_SPAN` is held back.

@@ -155,10 +155,10 @@ fn every_column_reads_back_into_its_own_field() {
     // Twin: the same instant in seconds since 1970 is not what the column holds.
     assert_ne!(imported, row.imported_at.unix_seconds());
 
-    assert_eq!(index.in_trash().len(), 1, "a trashed row is the ONI Trash's");
+    assert_eq!(index.all().iter().filter(|e| e.trashed_at.is_some()).count(), 1, "a trashed row is the ONI Trash's");
     index.set_passes(None, false, &row.path).unwrap();
     index.set_trashed(None, &row.path).unwrap();
-    assert!(index.in_trash().is_empty(), "twin: restored, it leaves the ONI Trash's rows");
+    assert!(index.all().iter().all(|e| e.trashed_at.is_none()), "twin: restored, it leaves the ONI Trash's rows");
     let cleared = index.all().remove(0);
     assert_eq!((cleared.pass_of, cleared.leads_passes, cleared.trashed_at), (None, false, None));
     assert_eq!(cleared.film, row.film, "a write to one column leaves the roll alone");
@@ -233,15 +233,14 @@ fn the_trash_lists_a_triplet_once_whichever_folder_holds_it() {
     for path in ["/A/t-r.ARW", "/A/t-g.ARW", "/A/t-b.ARW"] {
         index.set_trashed(Some(when), path).unwrap();
     }
-    let listed: Vec<String> = index.trashed_frames().into_iter().map(|e| e.path).collect();
+    let listed: Vec<String> = trashed(&index.all()).into_iter().map(|e| e.path).collect();
     assert_eq!(listed, ["/A/t-r.ARW"], "a triplet as its lead");
-    assert_eq!(listed, trashed(&index.all()).into_iter().map(|e| e.path).collect::<Vec<_>>());
 
     // The lead restored while its passes' rows still carry the mark: no pass is listed alone.
     index.set_trashed(None, "/A/t-r.ARW").unwrap();
-    assert!(index.trashed_frames().is_empty());
+    assert!(trashed(&index.all()).is_empty());
     // Twin: cut on the trashed rows alone, the passes would stand in the trash without their lead.
-    let alone: Vec<String> = trashed(&index.in_trash()).into_iter().map(|e| e.path).collect();
+    let alone: Vec<String> = trashed(&index.all().into_iter().filter(|e| e.trashed_at.is_some()).collect::<Vec<_>>()).into_iter().map(|e| e.path).collect();
     assert_eq!(alone.len(), 2, "{alone:?}");
 }
 

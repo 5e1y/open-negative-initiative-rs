@@ -14,7 +14,7 @@ mod carry;
 mod renaming;
 mod units;
 
-pub use carry::{Carried, PAUSES, Rename, carry, rename_new, retried, said};
+pub use carry::{Carried, PAUSES, Rename, carry, rename_new, said};
 pub use renaming::rename_folder;
 pub use units::{Unit, files, plan_units};
 
@@ -81,12 +81,6 @@ pub struct Plan {
     pub files: usize,
     /// The photos picked whose original is not there, left out.
     pub absent: usize,
-}
-
-impl Plan {
-    pub fn folder(&self) -> String {
-        paths::join(&self.parent, &self.name)
-    }
 }
 
 /// New Roll laid out on the disk as it stands: the folder's name, each frame and the files it carries.

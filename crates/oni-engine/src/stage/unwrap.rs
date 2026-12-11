@@ -37,18 +37,9 @@ pub fn length(gift: usize) -> f32 {
     LENGTH[gift]
 }
 
-pub fn pop(gift: usize) -> f32 {
-    POP[gift]
-}
-
 /// The second a gift's title arrives: once its lid is down, or its walls open.
 pub fn title(gift: usize) -> f32 {
     POP[gift] + [0.7, 0.8, 1.1, 1.3][gift]
-}
-
-/// Where the camera starts round each gift and how far it turns while the gift comes undone, in radians.
-pub fn orbit(gift: usize) -> (f32, f32) {
-    [(-0.5, 0.42), (0.5, -0.5), (-0.85, 1.4), (0.35, -0.7)][gift]
 }
 
 /// Where a tossed lid rests: leaning against the back of its box.

@@ -13,66 +13,6 @@ impl Region {
     }
 }
 
-/// A textured frame whose neighbourhood of the dust is a copy of a block `known` away: the search
-/// must find that block, and the patch must carry its pixels, not the dust's.
-#[test]
-fn the_search_finds_the_place_the_surroundings_were_copied_from() {
-    let (w, h) = (1600usize, 1200usize);
-    // White noise smoothed over 17 pixels: no period, and a basin wider than the coarse step.
-    let hash = |x: usize, y: usize| {
-        let mut v = (x as u32).wrapping_mul(73_856_093) ^ (y as u32).wrapping_mul(19_349_663);
-        v ^= v >> 13;
-        v = v.wrapping_mul(1_274_126_177);
-        (v >> 8) as f32 / 16_777_216.0
-    };
-    let noise: Vec<f32> = (0..w * h).map(|i| hash(i % w, i / w)).collect();
-    let r = 8usize;
-    let smooth: Vec<f32> = (0..w * h)
-        .map(|i| {
-            let (x, y) = (i % w, i / w);
-            let (mut sum, mut n) = (0.0, 0.0);
-            for yy in y.saturating_sub(r)..(y + r + 1).min(h) {
-                for xx in x.saturating_sub(r)..(x + r + 1).min(w) {
-                    sum += noise[yy * w + xx];
-                    n += 1.0;
-                }
-            }
-            sum / n
-        })
-        .collect();
-    // Stretched back to a photograph's contrast: a mean of 0.4 and a spread of 0.08.
-    let mean = smooth.iter().sum::<f32>() / smooth.len() as f32;
-    let spread = (smooth.iter().map(|v| (v - mean) * (v - mean)).sum::<f32>() / smooth.len() as f32).sqrt();
-    let smooth: Vec<f32> = smooth.iter().map(|v| 0.4 + 0.08 * (v - mean) / spread).collect();
-    let texture = |x: usize, y: usize| smooth[y * w + x];
-    let mut pixels: Vec<[f32; 4]> = (0..w * h).map(|i| { let v = smooth[i]; [v, v * 0.9, v * 0.8, 1.0] }).collect();
-    let (dot_x, dot_y) = (800usize, 600usize);
-    let known = (-288i64, 168i64);
-    for y in dot_y - 200..dot_y + 200 {
-        for x in dot_x - 200..dot_x + 200 {
-            let from = ((y as i64 + known.1) as usize) * w + (x as i64 + known.0) as usize;
-            pixels[y * w + x] = pixels[from];
-        }
-    }
-    for y in dot_y - 20..=dot_y + 20 {
-        for x in dot_x - 20..=dot_x + 20 {
-            pixels[y * w + x] = [0.02, 0.02, 0.02, 1.0];
-        }
-    }
-    let src = Region { x: 0, y: 0, width: w, height: h, pixels, frame_width: w as f64, frame_height: h as f64, awaited: Vec::new() };
-    let c = Correction { id: Id::new(), stroke: vec![Point { x: dot_x as f64 / w as f64, y: dot_y as f64 / h as f64 }], radius: 30.0, gesture: None };
-    let (dx, dy) = best_offset(&src, &c, w as f64, h as f64);
-    // The offset is y up: a block lower on the frame (y down + 168) is 168 under, −168 up.
-    assert_eq!((dx, dy), (known.0 as f64, -known.1 as f64), "found {dx}, {dy}");
-    let patch = generate(&src, &c, w as f64, h as f64);
-    let (px, py) = (dot_x - patch.rect[0] as usize, dot_y - patch.rect[1] as usize);
-    let healed = patch.pixels[py * patch.width + px][0];
-    let want = texture((dot_x as i64 + known.0) as usize, (dot_y as i64 + known.1) as usize);
-    assert!((healed - want).abs() < 0.02, "healed to {healed}, the copied block holds {want}");
-    // Twin: the frame still holds the dust there, so a patch copied in place would be seen.
-    assert!((src.pixels[dot_y * w + dot_x][0] - want).abs() > 0.2);
-}
-
 /// White noise box-smoothed over `2r + 1` pixels by a summed table, at a photograph's contrast.
 pub(super) fn textured(w: usize, h: usize, r: usize) -> Vec<[f32; 4]> {
     let hash = |x: usize, y: usize| {

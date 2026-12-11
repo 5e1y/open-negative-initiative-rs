@@ -99,8 +99,8 @@ impl Drop for Finishing<'_> {
 }
 
 impl Shared {
-    /// `Engine::prewarm`, the engine taken for one variant at a time: the window and the first render
-    /// wait one variant at most, never the whole compilation.
+    /// A small frame rendered through each branch the editor can reach, and strips long enough for Texture's blurs, the
+    /// engine taken for one variant at a time: the window and the first render wait one variant, never the whole.
     pub fn prewarm(&self) {
         self.prewarm_counted(&Kernels::default());
     }
@@ -129,33 +129,6 @@ impl Shared {
 }
 
 impl Engine {
-    /// Renders a small frame through each face, film and finishing branch the editor can reach, then
-    /// strips long enough for Texture at both its blurs' reaches.
-    pub fn prewarm(&mut self) {
-        self.prewarm_where(&|_| true);
-    }
-
-    /// `prewarm` on the variants `keep` takes.
-    pub fn prewarm_where(&mut self, keep: &dyn Fn(&PipelineSettings) -> bool) {
-        for (width, height) in SIZES {
-            self.prewarm_at(width, height, keep);
-        }
-        // What it left is keyed by its own small previews, so the open frame's copies stand.
-        self.graph.purge();
-    }
-
-    /// The pipelines compiled so far, which a prewarmed engine's first notch adds none to.
-    pub fn compiled(&self) -> usize {
-        self.graph.stats().pipelines
-    }
-
-    pub fn prewarm_at(&mut self, width: usize, height: usize, keep: &dyn Fn(&PipelineSettings) -> bool) {
-        let Some(negative) = self.prewarm_frame(width, height) else { return };
-        for s in variants().iter().filter(|s| keep(s)) {
-            self.prewarm_variant(&negative, s);
-        }
-    }
-
     fn prewarm_frame(&mut self, width: usize, height: usize) -> Option<Negative> {
         let pixels = (0..width * height).map(|i| [0.2 + (i % 13) as f32 * 0.05, 0.4, 0.6, 1.0]).collect();
         let decoded = Decoded { linear: Linear { width, height, pixels }, full_width: width as f64, undeclared: None, seed: [0, 0] };
@@ -165,6 +138,34 @@ impl Engine {
     fn prewarm_variant(&mut self, negative: &Negative, s: &PipelineSettings) {
         let _ = self.resident(negative, s, None);
         let _ = self.inputs(negative, s, false, [true; 2]);
+    }
+}
+
+/// The prewarm with the engine held throughout, and its parts: a check's measure of what each one compiles.
+#[cfg(test)]
+impl Engine {
+    pub(crate) fn prewarm(&mut self) {
+        self.prewarm_where(&|_| true);
+    }
+
+    /// `prewarm` on the variants `keep` takes.
+    pub(crate) fn prewarm_where(&mut self, keep: &dyn Fn(&PipelineSettings) -> bool) {
+        for (width, height) in SIZES {
+            self.prewarm_at(width, height, keep);
+        }
+        self.graph.purge();
+    }
+
+    /// The pipelines compiled so far, which a prewarmed engine's first notch adds none to.
+    pub(crate) fn compiled(&self) -> usize {
+        self.graph.stats().pipelines
+    }
+
+    pub(crate) fn prewarm_at(&mut self, width: usize, height: usize, keep: &dyn Fn(&PipelineSettings) -> bool) {
+        let Some(negative) = self.prewarm_frame(width, height) else { return };
+        for s in variants().iter().filter(|s| keep(s)) {
+            self.prewarm_variant(&negative, s);
+        }
     }
 }
 

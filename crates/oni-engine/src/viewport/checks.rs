@@ -120,29 +120,3 @@ fn each_device_s_zoom_dose_is_its_own_and_a_notch_undoes_its_opposite() {
     assert!(zoom_factor(1.0, false) > 1.0 && zoom_factor(-1.0, false) < 1.0);
     assert!((zoom_factor(1.0, false) * zoom_factor(-1.0, false) - 1.0).abs() < 1e-12);
 }
-
-#[test]
-fn a_pan_inside_the_margin_rendered_needs_no_render_and_one_past_it_does() {
-    let (full, view) = ((6000.0, 4000.0), (1000.0, 800.0));
-    let v = Viewport { scale: Some(0.5), offset: (0.0, 0.0) };
-    // The view and an eighth of it rendered each side; a pan moves that picture with the hand.
-    let rendered = (-125.0, -100.0, 1250.0, 1000.0);
-    let moved = |dx: f64, dy: f64| (Viewport { offset: (dx, dy), ..v }.placement(full, view), (rendered.0 + dx, rendered.1 + dy, rendered.2, rendered.3));
-    assert!(v.placement(full, view).covered_by(rendered));
-    let (inside, laid) = moved(100.0, -80.0);
-    assert!(inside.covered_by(laid), "a pan within the margin still shows only rendered pixels");
-    // Twin: past the margin an edge of the view has nothing rendered under it.
-    let (past, laid) = moved(200.0, 0.0);
-    assert!(!past.covered_by(laid));
-}
-
-#[test]
-fn a_fraction_of_a_line_on_windows_is_a_touch_surface_that_pans() {
-    let touch = lines(0.25, -0.5, true);
-    assert_eq!(touch, Wheel { dx: 15.0, dy: -30.0, precise: true });
-    assert!(!zooms(touch.precise, false), "a two-finger scroll pans");
-    // Twin: a wheel's whole notch still zooms, and a Mac's fractional lines stay a wheel's.
-    let notch = lines(0.0, 1.0, true);
-    assert!(!notch.precise && zooms(notch.precise, false));
-    assert!(!lines(0.25, -0.5, false).precise);
-}

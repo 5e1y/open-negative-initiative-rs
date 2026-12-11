@@ -122,11 +122,6 @@ impl History {
         History { steps: Vec::new(), kept: Vec::new(), made: 0, cursor: 0, ceiling, last: None, revision: 0 }
     }
 
-    /// The bytes of settings the steps hold now.
-    pub fn bytes(&self) -> usize {
-        self.kept.iter().map(|k| k.size).sum()
-    }
-
     pub fn can_undo(&self) -> bool {
         self.cursor > 0
     }
@@ -384,9 +379,6 @@ impl History {
         self.undo_step().map(|s| s.before)
     }
 
-    pub fn redo(&mut self) -> Option<Settings> {
-        self.redo_step().map(|s| s.after)
-    }
 }
 
 #[cfg(test)]

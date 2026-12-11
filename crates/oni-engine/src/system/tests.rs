@@ -1,14 +1,7 @@
-//! The system calls a check can make: the double click, the Trash, Explorer's spelling, helpers reaped.
+//! The system calls a check can make: the Trash, Explorer's spelling, helpers reaped.
 
 use super::*;
-
-#[test]
-fn the_double_click_is_the_systems_and_never_zero() {
-    let d = double_click();
-    assert!(d > Duration::ZERO && d <= Duration::from_secs(5), "{d:?}");
-    // Twin: a system answering zero would make every second press a double click; it falls back.
-    assert_eq!(Some(Duration::ZERO).filter(|d| !d.is_zero()).unwrap_or(DEFAULT_DOUBLE_CLICK), DEFAULT_DOUBLE_CLICK);
-}
+use std::time::Duration;
 
 #[test]
 fn a_missing_file_is_never_reported_trashed() {
@@ -76,12 +69,4 @@ fn a_helper_program_leaves_no_zombie_once_it_ends() {
     // SAFETY: reaps the twin's own child, which nothing else waits for.
     unsafe { libc::waitpid(pid as i32, std::ptr::null_mut(), 0) };
     assert!(gone(pid));
-}
-
-#[test]
-fn a_key_the_system_no_longer_holds_never_reaches_a_click() {
-    assert_eq!(super::kept((true, true), Some((false, false))), (false, false), "a stuck Command and Shift dropped");
-    assert_eq!(super::kept((false, true), Some((true, true))), (false, true), "a key held but not sent stays unsent");
-    // Twin: where the system says nothing, the click's own keys stand.
-    assert_eq!(super::kept((true, true), None), (true, true));
 }

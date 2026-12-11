@@ -131,7 +131,7 @@ fn the_rows_walk_the_library_s_unfolded_folders_and_ask_each_listing_once() {
     assert_eq!(flat(nav.rows(&library)), laid(&[(LIBRARY_ROW, 0)]));
     nav.toggle_section(LIBRARY_ROW);
     assert_eq!(flat(nav.rows(&library)), laid(&unfolded));
-    assert!(is_heading(LIBRARY_ROW) && !is_heading("/f") && !is_heading(TRASH_ROW));
+    assert!(is_heading(LIBRARY_ROW) && !is_heading("/f") && !is_heading("oni-trash"));
 }
 
 #[test]

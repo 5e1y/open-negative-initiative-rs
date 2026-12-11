@@ -3,74 +3,11 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
-
-/// Slint's and AppKit's default, where the system names none.
-pub const DEFAULT_DOUBLE_CLICK: Duration = Duration::from_millis(500);
-
-/// `NSEvent.doubleClickInterval` on macOS, `GetDoubleClickTime` on Windows, as the person set it.
-pub fn double_click() -> Duration {
-    platform::double_click().filter(|d| !d.is_zero()).unwrap_or(DEFAULT_DOUBLE_CLICK)
-}
 
 mod about;
-mod answers;
 mod motion;
 pub use about::described;
 pub use motion::reduce_motion;
-
-static VERIFIED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// The app's own window asks the system which keys are down; a check's synthetic clicks carry keys
-/// no hand holds, so they are taken as sent.
-pub fn verify_held_keys() {
-    VERIFIED.store(true, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// A click's Command and Shift kept only while the system still holds them down: a release another
-/// app took, a screenshot's shortcut's, never leaves the window believing the key held.
-pub fn held(command: bool, shift: bool) -> (bool, bool) {
-    let down = VERIFIED.load(std::sync::atomic::Ordering::Relaxed).then(platform::modifiers).flatten();
-    kept((command, shift), down)
-}
-
-fn kept(asked: (bool, bool), down: Option<(bool, bool)>) -> (bool, bool) {
-    down.map_or(asked, |(c, s)| (asked.0 && c, asked.1 && s))
-}
-
-/// `NSOpenPanel` for one folder, or the system's own dialog; `None` when the hand cancels or no
-/// dialog exists on this system.
-pub fn pick_folder(message: &str) -> Option<PathBuf> {
-    match answers::folder() {
-        Some(folder) => answers::taken(&folder),
-        None => platform::pick_folder(message),
-    }
-}
-
-/// `NSOpenPanel` for several files with one of `extensions` (bare, without the dot; empty takes any
-/// file); empty when the hand cancels.
-pub fn pick_files(message: &str, extensions: &[&str]) -> Vec<PathBuf> {
-    match answers::folder() {
-        Some(folder) => answers::taken(&folder).into_iter().collect(),
-        None => platform::pick_files(message, extensions),
-    }
-}
-
-/// `NSOpenPanel` for one file with one of `extensions`; `None` when the hand cancels.
-pub fn pick_file(message: &str, extensions: &[&str]) -> Option<PathBuf> {
-    match answers::folder() {
-        Some(folder) => answers::taken(&folder),
-        None => platform::pick_file(message, extensions),
-    }
-}
-
-/// `NSSavePanel` opened on `suggested_name`, limited to `extensions`; `None` when the hand cancels.
-pub fn save_file(message: &str, suggested_name: &str, extensions: &[&str]) -> Option<PathBuf> {
-    match answers::folder() {
-        Some(folder) => answers::taken(&folder).map(|answer| answers::saved(answer, suggested_name)),
-        None => platform::save_file(message, suggested_name, extensions),
-    }
-}
 
 /// The person's Downloads folder, where what the app hands them lands: an update's archive, the year's cards.
 pub fn downloads() -> PathBuf {
@@ -157,9 +94,6 @@ pub fn set_text(text: &str) {
 pub fn get_text() -> Option<String> {
     arboard::Clipboard::new().ok()?.get_text().ok()
 }
-
-/// Whether this system has a folder picker at all, so the app says so instead of doing nothing.
-pub const HAS_PICKER: bool = cfg!(any(target_os = "macos", target_os = "windows"));
 
 /// The folder every platform's support directory holds for this app.
 pub const FOLDER: &str = oni_i18n::marked("Open Negative Initiative");

@@ -7,9 +7,6 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 /// Two gestures further apart than this are two sittings, the gap between them not counted.
 pub const SESSION_BREAK: u32 = 600;
 
-/// `Medal::Gold`'s rank, the detail a gold medal's record carries.
-pub const GOLD: u16 = crate::journal::medal_detail(oni_settings::Medal::Gold);
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Darkroom {
     /// Distinct photos opened in the editor.
@@ -139,13 +136,6 @@ impl Darkroom {
         if all == 0 { 0.0 } else { night as f64 / all as f64 }
     }
 
-    /// The share made between 05:00 and 08:59.
-    pub fn morning_share(&self) -> f64 {
-        let all: usize = self.by_hour.iter().sum();
-        let morning: usize = self.by_hour[5..9].iter().sum();
-        if all == 0 { 0.0 } else { morning as f64 / all as f64 }
-    }
-
     /// The hour most gestures were made at, the earlier on a tie.
     pub fn favourite_hour(&self) -> Option<u32> {
         let (hour, count) = self.by_hour.iter().enumerate().fold((0, 0), |best, (h, n)| if *n > best.1 { (h, *n) } else { best });
@@ -180,7 +170,7 @@ mod tests {
             record(Kind::Edited, 4, june + 90, 0, 0),
             record(Kind::Edited, 4, june + 120, 0, 0),
             record(Kind::Edited, 9, june + 150, 1, 0),
-            record(Kind::Medal, GOLD, june + 200, 1, 0),
+            record(Kind::Medal, crate::journal::medal_detail(oni_settings::Medal::Gold), june + 200, 1, 0),
             record(Kind::Preset, 0, june + 300, 0, 2),
             record(Kind::Exported, 0, june + 400, 0, 0),
             record(Kind::Pasted, 0, june + 410, NOTHING, 7),
@@ -237,7 +227,6 @@ mod tests {
         assert_eq!((year.days, year.streak), (6, 3), "June 1 to 3 in a row, 6 and 7, then July 1");
         assert_eq!(year.busiest_day, Some((6, 3, 2)));
         assert!((year.night_share() - 4.0 / 7.0).abs() < 1e-9);
-        assert!((year.morning_share() - 2.0 / 7.0).abs() < 1e-9);
         assert_eq!(year.favourite_hour(), Some(23));
         // Twin: a day skipped breaks the run.
         assert_eq!(longest_run(&BTreeSet::from([1, 2, 4, 5, 6])), 3);

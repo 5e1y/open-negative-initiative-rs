@@ -235,18 +235,8 @@ impl EditorStore {
         Joined::Joined
     }
 
-    /// Whether the last read of frames to edit together asked is still on its way.
-    pub fn together_reading(&self) -> bool {
-        self.together.answered != self.together.asked.0
-    }
-
     pub fn together(&self) -> &[String] {
         &self.together.paths
-    }
-
-    /// Moves on whenever the frames together or what they hold change.
-    pub fn together_generation(&self) -> u64 {
-        self.together.generation
     }
 
     /// Each frame together as it shows now: as written, with the step still under the hand laid on it.

@@ -64,11 +64,6 @@ pub fn measurer() -> Option<&'static Measurer> {
         .as_ref()
 }
 
-/// Auto White Point on a frame, read on its measuring copy; `None` where nothing reads.
-pub fn white_point(path: &str, s: &PipelineSettings) -> Option<f32> {
-    oni_core::auto::Reads::white_point(measurer().filter(|_| oni_core::auto::whitens(s))?, path, s)
-}
-
 /// Every frame's Auto White Balance outcome on the settings given, the one kept when it still holds;
 /// one read here is not kept, as these settings may be a preview's. A frame that reads nothing is absent.
 pub fn balance_outcomes(frames: &[(String, PipelineSettings)]) -> HashMap<String, Outcome> {
@@ -138,36 +133,6 @@ pub fn kept(path: &str, s: &PipelineSettings) -> Option<Outcome> {
 /// `kept` from this session alone, no sidecar read: what a press may lay within itself on the interface thread.
 pub fn held(path: &str, s: &PipelineSettings) -> Option<Outcome> {
     found(path, s, false)
-}
-
-/// What an opening read for its balance off the interface thread: the settings looked at, their `facts`, and the
-/// balance the photo's sidecar keeps.
-pub struct Looked {
-    settings: PipelineSettings,
-    facts: Option<String>,
-    stored: Option<oni_settings::AutoBalance>,
-}
-
-impl Looked {
-    /// `s` looked at on disk for `path`, beside the balance its sidecar read gave.
-    pub fn of(path: &str, s: PipelineSettings, stored: Option<oni_settings::AutoBalance>) -> Looked {
-        Looked { facts: facts(path, &s), settings: s, stored }
-    }
-}
-
-/// `kept` on what was `looked` at off the interface thread: no disk read here unless the files `facts` reads moved since.
-pub fn kept_looked(path: &str, s: &PipelineSettings, looked: &Looked) -> Option<Outcome> {
-    if read_on(&looked.settings) != read_on(s) {
-        return kept(path, s);
-    }
-    let print = oni_measure::key::balance_fingerprint(s, looked.facts.as_ref()?);
-    held_by(path, s, &print, || looked.stored.clone())
-}
-
-/// What `facts` reads for `s` besides the original: its passes, its custom mask and its patches.
-fn read_on(s: &PipelineSettings) -> (Option<oni_settings::frame::RgbPasses>, Option<Option<String>>, Vec<PatchKey>) {
-    let mask = (s.flat_field.mask == oni_settings::frame::FlatFieldMask::Custom).then(|| s.flat_field.custom.clone());
-    (s.rgb_passes.clone(), mask, s.corrections.iter().map(|c| PatchKey::of(s, c)).collect::<Vec<_>>())
 }
 
 fn found(path: &str, s: &PipelineSettings, read: bool) -> Option<Outcome> {
@@ -303,12 +268,12 @@ fn kept_written(path: &str, s: &PipelineSettings) -> bool {
 /// measuring copy is made even when its balance is kept, as the other keys read it, and whose reading is heard.
 pub type Ahead = (String, Option<PipelineSettings>, bool);
 
-static AHEAD: Latest<(Vec<Ahead>, fn(String, Looked))> = Latest::new();
+static AHEAD: Latest<(Vec<Ahead>, fn(String, PipelineSettings))> = Latest::new();
 static WARMER: std::sync::Once = std::sync::Once::new();
 
-/// Reads the frames' balances ahead of a press, one at a time off the interface thread and behind any decode the hand
-/// waits on; a newer list replaces this one, from its next frame. `heard` hears the open frame once it is kept, as looked.
-pub fn ahead(frames: Vec<Ahead>, heard: fn(String, Looked)) {
+/// Reads the frames' balances ahead of a press, one at a time off the interface thread behind the hand's decodes; a newer
+/// list replaces this one from its next frame, and `heard` hears the open frame once it is kept, with its settings.
+pub fn ahead(frames: Vec<Ahead>, heard: fn(String, PipelineSettings)) {
     for (path, s, open) in &frames {
         if let (true, Some(s)) = (*open, s) {
             white::asked(path, s);
@@ -338,8 +303,7 @@ pub fn ahead(frames: Vec<Ahead>, heard: fn(String, Looked)) {
                     }
                     if open {
                         if read.unwrap_or(false) {
-                            let stored = oni_settings::sidecar::auto_balance(Path::new(&path), mosaic);
-                            heard(path.clone(), Looked::of(&path, s.clone(), stored));
+                            heard(path.clone(), s.clone());
                         }
                         prepared = Some((path, s));
                     }

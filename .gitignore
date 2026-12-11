@@ -5,4 +5,4 @@
 target.noindex/
 
 # The welcome films composer's packages
-crates/oni-app/welcome-motion/node_modules/
+crates/oni-engine/welcome-motion/node_modules/

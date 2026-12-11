@@ -7,7 +7,7 @@ pub mod frames;
 pub mod palette;
 pub mod persona;
 
-pub use darkroom::{Darkroom, GOLD, SESSION_BREAK};
+pub use darkroom::Darkroom;
 pub use frames::{Frame, Frames, Picks};
 pub use palette::Palette;
 pub use persona::{Persona, Trait};
@@ -33,14 +33,15 @@ impl Moment {
         Moment { year: at.year(), month: at.month(), day: at.day(), ordinal: at.ordinal(), hour: at.hour() }
     }
 
+    /// The same moment read in UTC, as the checks read it.
+    #[cfg(test)]
+    pub(crate) fn utc(unix: f64) -> Moment {
+        Moment::of(unix, &chrono::Utc)
+    }
+
     /// A date's moment on this machine's clock.
     pub fn local(unix: f64) -> Moment {
         Moment::of(unix, &chrono::Local)
-    }
-
-    /// The same moment read in UTC, as the checks read it.
-    pub fn utc(unix: f64) -> Moment {
-        Moment::of(unix, &chrono::Utc)
     }
 
     /// A journal record's time, seconds since the journal's epoch, as a Unix time.

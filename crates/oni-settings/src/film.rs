@@ -106,16 +106,6 @@ pub mod roll_folder {
         }
     }
 
-    /// The folder made and marked a roll; nothing is left behind when the disk refuses.
-    pub fn make(name: &str, parent: &Path, film: &Film) -> io::Result<PathBuf> {
-        let folder = parent.join(name);
-        std::fs::create_dir(&folder)?;
-        if let Err(e) = set_roll(Some(film), &folder) {
-            let _ = std::fs::remove_dir_all(&folder);
-            return Err(e);
-        }
-        Ok(folder)
-    }
 }
 
 #[cfg(test)]
@@ -139,6 +129,7 @@ mod tests {
 
     #[test]
     fn foma_401_is_no_longer_offered_yet_a_roll_on_it_still_reads() {
+        let offered_stocks = || -> Vec<(usize, FilmStockKind)> { stocks().iter().copied().enumerate().filter(|(_, k)| k.offered).collect() };
         let offered: Vec<&str> = offered_stocks().into_iter().map(|(_, k)| k.id).collect();
         assert!(!offered.contains(&"foma-fomapan401"), "the picker no longer lists Foma 401");
         let lines = stocks().iter().filter(|k| k.line).count();

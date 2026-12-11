@@ -239,11 +239,6 @@ fn classify(r: &Reader) -> Option<Kind> {
     Some(Kind::LinearRgb)
 }
 
-/// The kind of the bytes, `None` when they are no classic TIFF container.
-pub fn kind(bytes: &[u8]) -> Option<Kind> {
-    classify(&reader(Bytes::Slice(bytes))?)
-}
-
 /// The header alone decides: only the directories are read, never the samples.
 pub fn probe(path: &Path) -> Option<Kind> {
     classify(&of_file(path)?)

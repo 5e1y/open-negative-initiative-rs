@@ -12,11 +12,11 @@ mod resolve;
 
 pub use file::{FORMAT, ProjectsFile, file_path, load, save};
 pub use gestures::{
-    Joined, Rosters, add_to, carried, delete, leaving, member_projects, moved, moved_member, new_empty, new_from, regroup, remove_from,
-    rename, reorder_drop, reorder_root, rosters, set_description, shown_in,
+    Joined, Rosters, add_to, carried, delete, leaving, moved, moved_member, new_empty, new_from, regroup, remove_from, rename, rosters,
+    set_description, shown_in,
 };
-pub use member::{Member, distinct, exclusive, holder, learnt, printed};
-pub use resolve::{Found, ProjectGroup, Reach, grouped, holders, resolve, shadowed};
+pub use member::{Member, distinct, exclusive, holder};
+pub use resolve::{Found, ProjectGroup, Reach, grouped, resolve, shadowed};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Project {
@@ -36,10 +36,6 @@ impl Project {
         Project { id: Id::new(), name: name.to_owned(), description: String::new(), created_at, manual_order: None, members }
     }
 
-    /// The paths its members were last seen at, in order; a member never placed has none.
-    pub fn paths(&self) -> Vec<&str> {
-        self.members.iter().filter_map(|m| m.path.as_deref()).collect()
-    }
 }
 
 pub const UNTITLED_STEM: &str = "Project ";
@@ -95,12 +91,18 @@ pub fn removed_said(project: &str, removed: usize, showing: &[(&Project, usize)]
 }
 
 #[cfg(test)]
+impl Project {
+    /// The paths its members were last seen at, in order; a member never placed has none.
+    pub(crate) fn paths(&self) -> Vec<&str> {
+        self.members.iter().filter_map(|m| m.path.as_deref()).collect()
+    }
+}
+
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod file_tests;
 #[cfg(test)]
 mod shipped_tests;
-#[cfg(test)]
-mod drop_tests;
 #[cfg(test)]
 mod placeholder_tests;

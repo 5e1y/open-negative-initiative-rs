@@ -31,38 +31,3 @@ pub enum Stage {
     Display,
 }
 
-impl Stage {
-    pub const ALL: [Stage; 13] = [
-        Stage::Decode,
-        Stage::Heal,
-        Stage::Capture,
-        Stage::Film,
-        Stage::Frame,
-        Stage::Window,
-        Stage::Negative,
-        Stage::Shoulder,
-        Stage::Paper,
-        Stage::Finish,
-        Stage::Effects,
-        Stage::Ends,
-        Stage::Display,
-    ];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Stage::Decode => "Decode",
-            Stage::Heal => "Heal",
-            Stage::Capture => "Capture",
-            Stage::Film => oni_i18n::marked("Film"),
-            Stage::Frame => oni_i18n::marked("Frame"),
-            Stage::Window => oni_i18n::marked("Window"),
-            Stage::Negative => oni_i18n::marked("Negative"),
-            Stage::Shoulder => "Shoulder",
-            Stage::Paper => "Paper",
-            Stage::Finish => "Finish",
-            Stage::Effects => oni_i18n::marked("Effects"),
-            Stage::Ends => "Ends",
-            Stage::Display => oni_i18n::marked("Display"),
-        }
-    }
-}

@@ -1,6 +1,6 @@
 //! A slide roll's readings summed, from which its black is laid.
 
-use super::trace::{BINS, Drawn};
+use super::trace::BINS;
 
 /// The share of a slide roll's pixels under its black: the densest its scan still resolves, under it the sensor's noise.
 const RESOLVED: f32 = 0.02;
@@ -39,7 +39,4 @@ impl SlideRoll {
         (0..3).filter_map(at).max().map(|i| (i as f32 + 0.5) / BINS as f32)
     }
 
-    pub fn drawn(&self) -> Option<(Drawn, usize)> {
-        (self.slides > 0).then(|| (Drawn::stacked((0..3).map(|c| self.sum.iter().map(|b| b[c]).collect()).collect(), None), self.slides))
-    }
 }

@@ -12,28 +12,6 @@ impl LibraryIndex {
         rows.filter_map(Result::ok).collect()
     }
 
-    /// The ONI Trash's rows alone, in `all`'s order, so the trash is read without the whole index.
-    pub fn in_trash(&self) -> Vec<Entry> {
-        let _wait = oni_settings::waits::wait(super::READ);
-        let sql = format!("SELECT {COLUMNS} FROM photos WHERE trashed_at IS NOT NULL ORDER BY COALESCE(captured_at, imported_at) ASC, path ASC");
-        let Ok(mut statement) = self.connection.prepare_cached(&sql) else { return Vec::new() };
-        let Ok(rows) = statement.query_map([], entry) else { return Vec::new() };
-        rows.filter_map(Result::ok).collect()
-    }
-
-    /// The ONI Trash as `trashed(&all())` lists it, whichever folder holds each photo, read
-    /// without the whole index: a pass whose lead the index holds is left to its lead.
-    pub fn trashed_frames(&self) -> Vec<Entry> {
-        let _wait = oni_settings::waits::wait(super::READ);
-        let rows = self.in_trash();
-        let held = |lead: &str| rows.iter().any(|r| r.path == lead) || self.row(lead).is_some();
-        let picked: Vec<&Entry> = rows
-            .iter()
-            .filter(|e| e.pass_of.as_ref().is_none_or(|lead| !held(&crate::paths::join(&crate::paths::parent(&e.path), lead))))
-            .collect();
-        frames::latest_first(picked.into_iter().cloned().collect())
-    }
-
     /// The row at `path`, keyed in the archive's spelling.
     pub fn row(&self, path: &str) -> Option<Entry> {
         let _wait = oni_settings::waits::wait(super::READ);

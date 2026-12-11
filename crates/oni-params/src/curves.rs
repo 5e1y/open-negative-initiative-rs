@@ -3,7 +3,7 @@
 
 use oni_settings::PipelineSettings;
 use oni_settings::cg::Point;
-use oni_settings::curves::{Curve, CurveSet, SaturationCurve};
+use oni_settings::curves::{Curve, SaturationCurve};
 use oni_settings::levels::LevelsChannel;
 use oni_settings::tone::Print;
 
@@ -86,10 +86,6 @@ pub fn marked(s: &PipelineSettings) -> [bool; 5] {
     CHANNELS.map(|c| !s.manual_curves.get(c).is_neutral())
 }
 
-pub fn rest(s: &PipelineSettings) -> PipelineSettings {
-    PipelineSettings { manual_curves: CurveSet::default(), ..s.clone() }
-}
-
 /// The curve drawn on the plot in `steps` segments.
 pub fn trace(s: &PipelineSettings, tab: usize, plot: Plot, steps: usize) -> Vec<(f64, f64)> {
     let evaluated = curve(s, tab).evaluated();
@@ -131,10 +127,6 @@ pub fn saturation_rested(s: &PipelineSettings, before: &SaturationCurve, at: (f6
     let x = next.saturation.points[index].x;
     next.saturation.move_point(index, Point::new(x, 0.5));
     Some(next)
-}
-
-pub fn saturation_rest(s: &PipelineSettings) -> PipelineSettings {
-    PipelineSettings { saturation: SaturationCurve::default(), ..s.clone() }
 }
 
 pub fn saturation_trace(s: &PipelineSettings, plot: Plot, steps: usize) -> Vec<(f64, f64)> {

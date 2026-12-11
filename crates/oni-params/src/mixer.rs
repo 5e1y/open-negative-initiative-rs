@@ -171,10 +171,6 @@ pub fn marked(s: &PipelineSettings) -> [bool; 8] {
     Band::ALL.map(|b| s.spectrogram.band(b) != (0.0, 0.0, 0.0))
 }
 
-pub fn rest(s: &PipelineSettings) -> PipelineSettings {
-    PipelineSettings { spectrogram: Spectrogram::default(), ..s.clone() }
-}
-
 /// A slider's range: the band's hue room, then saturation's and luminance's.
 pub fn range(field: usize, band: Band) -> (f32, f32) {
     match field {

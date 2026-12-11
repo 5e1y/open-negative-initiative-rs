@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// The kind of the bytes, `None` when they are no classic TIFF container.
+fn kind(bytes: &[u8]) -> Option<Kind> {
+    classify(&reader(Bytes::Slice(bytes))?)
+}
+
 /// A little-endian LinearRaw TIFF of `w` by `h`, 16-bit RGB in one strip, with an optional table.
 fn tiff(w: usize, h: usize, samples: &[u16], table: Option<&[u16]>, cfa: bool, photometric: u16) -> Vec<u8> {
     let data_at = 8usize;

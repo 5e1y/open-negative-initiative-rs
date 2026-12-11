@@ -160,14 +160,6 @@ impl Field {
         Field::Shoulder,
     ];
 
-    pub fn index(self) -> i32 {
-        Self::ALL.iter().position(|f| *f == self).unwrap_or(0) as i32
-    }
-
-    pub fn from_index(i: i32) -> Option<Field> {
-        Self::ALL.get(usize::try_from(i).ok()?).copied()
-    }
-
     pub fn block(self) -> Option<Block> {
         Block::ALL.into_iter().find(|b| b.fields().contains(&self))
     }
@@ -275,12 +267,6 @@ impl Field {
         }
     }
 
-    /// The value's one rest on this frame: where its track's tick stands, where a double click lands
-    /// and what its block's reset writes, the frame's import state in its own mode and decode.
-    pub fn base(self, settings: &oni_settings::PipelineSettings) -> f32 {
-        self.base_under(settings, oni_core::auto::Modes::current())
-    }
-
     /// `base` under the automatic modes `modes`: the filters rest where they lay them, White point, Temperature and Tint centred.
     pub fn base_under(self, settings: &oni_settings::PipelineSettings, modes: oni_core::auto::Modes) -> f32 {
         let bare = oni_settings::PipelineSettings::rest(settings.mode, settings.decoded_from_mosaic);
@@ -321,22 +307,6 @@ impl Field {
         })
     }
 
-    /// The name of the `rank`th of this field's levels on these settings, which its readout writes after its number.
-    pub fn level_name(self, settings: &oni_settings::PipelineSettings, rank: usize) -> Option<String> {
-        use oni_i18n::{marked, tr};
-        let sheeted = settings.film().is_some_and(|f| f.stock.effects().bloom.size > 0.0);
-        let names: &[&str] = match self {
-            Field::GrainAmount => &[marked("No grain"), marked("Very light"), marked("Light"), marked("Medium"), marked("Strong"), marked("Very strong")],
-            Field::GrainSize => &[marked("Very fine"), marked("Fine"), marked("Medium"), marked("Coarse"), marked("Very coarse")],
-            Field::HalationAmount => &[marked("No halation"), marked("Low"), marked("Moderate"), marked("High")],
-            Field::HalationSize => &[marked("Narrow"), marked("Average"), marked("Wide")],
-            Field::Bloom if sheeted => &[marked("No bloom"), marked("Data sheet"), marked("Data sheet ×1.5"), marked("Data sheet ×2")],
-            Field::Bloom => &[marked("No bloom"), marked("Fine, no data sheet"), marked("Medium, no data sheet"), marked("Wide, no data sheet")],
-            _ => return None,
-        };
-        names.get(rank).map(|n| tr(n).to_string())
-    }
-
     /// What the track shows for a stored value: flipped where the track runs the other way.
     pub fn shown(self, stored: f32) -> f32 {
         if self.spec().inverted { -stored } else { stored }
@@ -354,18 +324,6 @@ impl Field {
         readout.along(self.spec().axis, figure)
     }
 
-    /// The readout of stored values from `low` to `high` in the sense the slider shows them, as the
-    /// frames shown together span them.
-    pub fn span_readout(self, low: f32, high: f32) -> String {
-        self.span_readout_on(low, high, None)
-    }
-
-    /// `span_readout` on a photo whose scan's long side is `long` full-resolution pixels, once known.
-    pub fn span_readout_on(self, low: f32, high: f32, long: Option<f64>) -> String {
-        let ((readout, a), (_, b)) = (self.figure(low, long), self.figure(high, long));
-        readout.span(self.spec().axis, a.min(b), a.max(b))
-    }
-
     /// How the readout writes `stored` and the figure it writes, in the shown sense: Grain size in pixels of a
     /// scan whose long side is `long` pixels, so its readout follows the photo's resolution, on the film
     /// while none is known.
@@ -376,24 +334,11 @@ impl Field {
         }
     }
 
-    /// The value, in the shown sense, whose readout writes `figure` on a scan whose long side is `long` pixels.
-    pub fn unfigured(self, figure: f32, long: Option<f64>) -> f32 {
-        match (self, long) {
-            (Field::GrainSize, Some(long)) => Grain::microns(f64::from(figure), long),
-            _ => figure,
-        }
-    }
-
     /// The travel the track lays on these settings: the knob's own range.
     pub fn travel(self, settings: &oni_settings::PipelineSettings) -> (f32, f32) {
         self.knob().range(settings).unwrap_or(self.spec().range)
     }
 
-    /// The range the track spans, in the shown sense.
-    pub fn track(self) -> (f32, f32) {
-        let spec = self.spec();
-        if spec.inverted { (-spec.range.1, -spec.range.0) } else { spec.range }
-    }
 }
 
 #[cfg(test)]

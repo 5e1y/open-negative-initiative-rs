@@ -25,4 +25,3 @@ pub mod truncate;
 pub mod window;
 
 pub use histogram::Histogram;
-pub use plane::Plane;

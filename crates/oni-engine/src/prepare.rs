@@ -2,7 +2,6 @@
 
 pub mod autos;
 pub mod model;
-pub mod negative;
 pub mod passes;
 pub mod roll_measure;
 pub mod slides;
@@ -10,16 +9,16 @@ pub mod trace;
 
 pub use model::*;
 
-use oni_i18n::{tr, trn};
+use oni_i18n::tr;
 use oni_library::capture::CaptureExposure;
 use oni_library::rgb_passes;
 use oni_measure::{key, roll};
 use oni_settings::cg::Rect;
 use oni_settings::dyes::dye_set;
-use oni_settings::frame::{FlatField, Geometry, RgbPasses};
+use oni_settings::frame::{FlatField, RgbPasses};
 use oni_settings::sidecar;
-use oni_settings::{ConversionMode, Id, PipelineSettings};
-use std::collections::{HashMap, HashSet};
+use oni_settings::{ConversionMode, PipelineSettings};
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;

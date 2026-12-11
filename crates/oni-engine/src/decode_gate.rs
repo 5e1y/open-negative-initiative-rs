@@ -1,20 +1,16 @@
-//! One full decode at a time, the latest asked winning: walking a roll never piles decodes up, each
-//! 0.4 to 0.7 GB of pixels at 24 MP. Across every kind, at most `DECODES` decode at once, one of them
-//! always left to the hand, so an 8 GB Mac never holds a thumbnail pass and an open's decodes together.
+//! At most `DECODES` decodes at once across the app, one always left to the hand: each holds 0.4 to 0.7 GB
+//! of pixels at 24 MP, so an 8 GB Mac never holds a thumbnail pass and an open's decodes together.
 
 use std::cell::Cell;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex};
 
 /// Decodes running at once across the app, background work taking at most one less.
 pub const DECODES: usize = 2;
 
-/// Whose decode a thread asks: the hand's goes first, then the roll being prepared, then the rest.
+/// Whose decode a thread asks: the hand's goes first, then the rest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Hand,
-    /// Prepare the Roll's previews and scans: never held, and decoded beside the hand's.
-    Roll,
     Background,
 }
 
@@ -24,15 +20,9 @@ thread_local! {
 }
 
 /// Marks the calling thread's decodes as background work: thumbnails, measuring copies, neighbours,
-/// dust patches, which yield to any decode the hand waits on and stand still while a roll is prepared.
+/// dust patches, which yield to any decode the hand waits on.
 pub fn in_background() {
     KIND.with(|k| k.set(Kind::Background));
-}
-
-/// Marks the calling thread's decodes as the roll being prepared's: its tiles, card and scans, which
-/// yield to the hand's alone.
-pub fn for_the_roll() {
-    KIND.with(|k| k.set(Kind::Roll));
 }
 
 /// The calling thread's decodes are wanted while `wanted` holds: one superseded while it waited for
@@ -49,12 +39,6 @@ struct Places {
     running: usize,
     /// The hand's decodes waiting for a place.
     hands: usize,
-    /// The roll's decodes running, at most one less than `DECODES` beside the hand's.
-    roll: usize,
-    /// The rolls being prepared, each holding every background decode back.
-    held: usize,
-    /// Background decodes that took a place, which a check counts.
-    background: u64,
 }
 
 pub struct Slots {
@@ -65,38 +49,13 @@ pub struct Slots {
 static SLOTS: Slots = Slots::new();
 
 /// A place among the decodes running, given back when dropped.
-pub struct Slot<'a>(&'a Slots, Kind);
+pub struct Slot<'a>(&'a Slots);
 
 impl Drop for Slot<'_> {
     fn drop(&mut self) {
-        let mut p = self.0.places();
-        p.running -= 1;
-        if self.1 == Kind::Roll {
-            p.roll -= 1;
-        }
-        drop(p);
+        self.0.places().running -= 1;
         self.0.turn.notify_all();
     }
-}
-
-/// A roll being prepared: no background decode takes a place until it is dropped.
-pub struct Held<'a>(&'a Slots);
-
-impl Drop for Held<'_> {
-    fn drop(&mut self) {
-        self.0.places().held -= 1;
-        self.0.turn.notify_all();
-    }
-}
-
-/// The app's decodes held for the roll being prepared, until the guard is dropped.
-pub fn hold_for_roll() -> Held<'static> {
-    SLOTS.hold()
-}
-
-/// How many background decodes took a place so far, which a check counts.
-pub fn background_taken() -> u64 {
-    SLOTS.places().background
 }
 
 /// A place among the app's decodes, for the calling thread's kind of work; none when the thread's
@@ -108,7 +67,6 @@ pub fn slot() -> Option<Slot<'static>> {
     if waited > std::time::Duration::from_millis(5) {
         let kind = match kind {
             Kind::Hand => "the hand's",
-            Kind::Roll => "the roll's",
             Kind::Background => "a background",
         };
         crate::timing::line(&format!("{kind} decode waited {:.0} ms for its place", waited.as_secs_f64() * 1000.0));
@@ -124,15 +82,15 @@ impl Default for Slots {
 
 impl Slots {
     pub const fn new() -> Slots {
-        Slots { state: Mutex::new(Places { running: 0, hands: 0, roll: 0, held: 0, background: 0 }), turn: Condvar::new() }
+        Slots { state: Mutex::new(Places { running: 0, hands: 0 }), turn: Condvar::new() }
     }
 
     fn places(&self) -> std::sync::MutexGuard<'_, Places> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Waits for a place: the hand's while one is free; the roll's while one is, no hand waits and one more
-    /// stays beside its own; background work while one more stays beside every decode, no hand waits, no roll held.
+    /// Waits for a place: the hand's while one is free; background work while one more stays beside every
+    /// decode and no hand waits.
     pub fn take(&self, kind: Kind) -> Slot<'_> {
         let mut p = self.places();
         match kind {
@@ -143,21 +101,14 @@ impl Slots {
                 }
                 p.hands -= 1;
             }
-            Kind::Roll => {
-                while p.running >= DECODES || p.hands > 0 || p.roll + 1 >= DECODES {
-                    p = self.turn.wait(p).unwrap_or_else(|e| e.into_inner());
-                }
-                p.roll += 1;
-            }
             Kind::Background => {
-                while p.running + 1 >= DECODES || p.hands > 0 || p.held > 0 {
+                while p.running + 1 >= DECODES || p.hands > 0 {
                     p = self.turn.wait(p).unwrap_or_else(|e| e.into_inner());
                 }
-                p.background += 1;
             }
         }
         p.running += 1;
-        Slot(self, kind)
+        Slot(self)
     }
 
     /// `take`, then the place given back at once when the calling thread's work is no longer wanted.
@@ -165,54 +116,12 @@ impl Slots {
         let slot = self.take(kind);
         wanted().then_some(slot)
     }
-
-    /// Every background decode held back until the guard is dropped; one already running ends.
-    pub fn hold(&self) -> Held<'_> {
-        self.places().held += 1;
-        Held(self)
-    }
-}
-
-pub struct Gate {
-    latest: AtomicU64,
-    running: Mutex<()>,
-}
-
-/// The open frame's preview and its full resolution.
-pub static PREVIEW: Gate = Gate::new();
-pub static FULL: Gate = Gate::new();
-
-impl Default for Gate {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl Gate {
-    pub const fn new() -> Gate {
-        Gate { latest: AtomicU64::new(0), running: Mutex::new(()) }
-    }
-
-    /// A ticket for the decode just asked, which supersedes every one asked before.
-    pub fn ask(&self) -> u64 {
-        self.latest.fetch_add(1, Ordering::SeqCst) + 1
-    }
-
-    /// How many decodes were asked so far, which a check counts.
-    pub fn asked(&self) -> u64 {
-        self.latest.load(Ordering::SeqCst)
-    }
-
-    /// Runs `decode` once the one before it is done, unless a later ask has come meanwhile.
-    pub fn run<T>(&self, ticket: u64, decode: impl FnOnce() -> T) -> Option<T> {
-        let _turn = self.running.lock().unwrap_or_else(|e| e.into_inner());
-        (self.latest.load(Ordering::SeqCst) == ticket).then(decode)
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::Ordering;
     use std::sync::mpsc;
     use std::time::Duration;
 
@@ -253,43 +162,6 @@ mod tests {
     }
 
     #[test]
-    fn a_roll_held_stills_every_background_decode_and_never_its_own() {
-        static OWN: Slots = Slots::new();
-        let (short, long) = (Duration::from_millis(200), Duration::from_secs(5));
-        let held = OWN.hold();
-        // Twin: the roll's work asked as background work waits, as the gallery's does, every place free.
-        let (gallery, free_gallery) = took(&OWN, Kind::Background);
-        assert!(gallery.recv_timeout(short).is_err(), "the gallery's decode stands still while the roll is held");
-        let (roll, free_roll) = took(&OWN, Kind::Roll);
-        assert!(roll.recv_timeout(long).is_ok(), "the roll's decode takes its place");
-        free_roll.send(()).unwrap();
-        let (roll, free_roll) = took(&OWN, Kind::Roll);
-        assert!(roll.recv_timeout(long).is_ok(), "and the next, ahead of the gallery's waiting");
-        free_roll.send(()).unwrap();
-        assert!(gallery.recv_timeout(short).is_err(), "the places free, the gallery still waits");
-        assert_eq!(OWN.places().background, 0, "no background decode took a place");
-        // The roll's decode beside the hand's: its scan never waits for the loupe's full resolution.
-        let (hand, free_hand) = took(&OWN, Kind::Hand);
-        assert!(hand.recv_timeout(long).is_ok());
-        let (roll, free_roll) = took(&OWN, Kind::Roll);
-        assert!(roll.recv_timeout(long).is_ok(), "the roll's decode runs beside the hand's");
-        free_hand.send(()).unwrap();
-        // Twin: a second of the roll's waits, the place beside it left to the hand.
-        let (second, free_second) = took(&OWN, Kind::Roll);
-        assert!(second.recv_timeout(short).is_err(), "the roll never takes the hand's last place");
-        let (hand, free_hand) = took(&OWN, Kind::Hand);
-        assert!(hand.recv_timeout(long).is_ok(), "the hand finds it");
-        free_hand.send(()).unwrap();
-        free_roll.send(()).unwrap();
-        assert!(second.recv_timeout(long).is_ok());
-        free_second.send(()).unwrap();
-        drop(held);
-        assert!(gallery.recv_timeout(long).is_ok(), "the roll left, the gallery resumes");
-        assert_eq!(OWN.places().background, 1);
-        free_gallery.send(()).unwrap();
-    }
-
-    #[test]
     fn a_decode_superseded_while_it_waits_takes_no_place() {
         static OWN: Slots = Slots::new();
         let held = [OWN.take(Kind::Hand), OWN.take(Kind::Hand)];
@@ -316,29 +188,5 @@ mod tests {
         drop(again);
         assert_eq!(wanted.recv_timeout(Duration::from_secs(5)), Ok(true));
         drop(second);
-    }
-
-    #[test]
-    fn only_the_latest_ask_decodes_and_one_runs_at_a_time() {
-        let gate = Gate::new();
-        let (first, second) = (gate.ask(), gate.ask());
-        // Twin: the earlier ticket, superseded before its turn, decodes nothing.
-        assert_eq!(gate.run(first, || 1), None);
-        assert_eq!(gate.run(second, || 2), Some(2));
-        let busy = std::sync::Arc::new(AtomicU64::new(0));
-        let ticket = gate.ask();
-        let gate = &gate;
-        std::thread::scope(|s| {
-            for _ in 0..4 {
-                let busy = busy.clone();
-                // The count is given back inside the turn, so no other turn can find it raised.
-                s.spawn(move || {
-                    gate.run(ticket, || {
-                        assert_eq!(busy.fetch_add(1, Ordering::SeqCst), 0, "two decodes at once");
-                        busy.fetch_sub(1, Ordering::SeqCst);
-                    });
-                });
-            }
-        });
     }
 }

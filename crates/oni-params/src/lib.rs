@@ -14,10 +14,10 @@ pub mod stage;
 pub mod typed;
 
 pub use automation::{Automation, Eyes, Finding, Opening};
-pub use control::{Bend, Choice, Control, Drawing, Drawn, Entry, Notches, Slider, Switch};
+pub use control::{Bend, Choice, Control, Drawing, Drawn, Entry, Slider, Switch};
 pub use formula::Formula;
-pub use readout::{Axis, Readout, Unit, number};
-pub use registry::{CURVES, LEVELS, MIXER, SATURATION};
+pub use readout::{Axis, Readout, Unit};
+pub use registry::{CURVES, LEVELS, SATURATION};
 pub use rest::Rest;
 pub use stage::Stage;
 
@@ -137,19 +137,6 @@ impl Param {
             Control::Choice(c) => Some(c),
             _ => None,
         }
-    }
-
-    /// The stages its automations read, in the render's order.
-    pub fn looks_at(&self) -> Vec<Stage> {
-        let mut stages: Vec<Stage> = self.automations.iter().map(|a| a.looks_at()).collect();
-        stages.sort();
-        stages.dedup();
-        stages
-    }
-
-    /// A slider's value on the photo.
-    pub fn value(&self, s: &PipelineSettings) -> Option<f32> {
-        self.slider().map(|k| k.knob.get(s))
     }
 
     /// A slider's rest on the photo under the automatic modes `modes`.

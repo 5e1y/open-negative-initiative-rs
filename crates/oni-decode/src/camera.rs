@@ -52,17 +52,6 @@ pub struct Camera {
     pub dng: bool,
 }
 
-impl Camera {
-    /// "Nikon Z f": the model alone when it already starts with the maker's name.
-    pub fn name(&self) -> String {
-        if self.model.to_lowercase().starts_with(&self.make.to_lowercase()) || self.make.is_empty() {
-            self.model.clone()
-        } else {
-            format!("{} {}", self.make, self.model)
-        }
-    }
-}
-
 /// The camera `path` was made by; an error for a file LibRaw cannot open.
 pub fn identify(path: &Path) -> Result<Camera, DecodeError> {
     identify_by(path, Route::PLATFORM)
@@ -85,12 +74,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_model_naming_its_maker_is_not_prefixed_twice() {
-        let z = Camera { make: "Nikon".into(), model: "Z f".into(), dng: false };
-        assert_eq!(z.name(), "Nikon Z f");
-        let lumix = Camera { make: "Panasonic".into(), model: "Panasonic DC-S1R".into(), dng: false };
-        assert_eq!(lumix.name(), "Panasonic DC-S1R");
-        // Twin: a file that is not a RAW names no camera.
+    fn a_file_that_is_no_raw_names_no_camera() {
         let dir = std::env::temp_dir().join(format!("oni-identify-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let text = dir.join("scan.NEF");

@@ -24,15 +24,6 @@ pub fn joined(pass: &PipelineSettings, lead: &str, framing: Geometry) -> Pipelin
     PipelineSettings { pass_of: Some(lead.to_string()), geometry: framing, ..pass.clone() }
 }
 
-/// Back to unconverted on the lead's framing, `None` keeping the pass's own.
-pub fn split(pass: &PipelineSettings, framing: Option<Geometry>) -> PipelineSettings {
-    let mut out = parameters::unconverted(pass);
-    if let Some(framing) = framing {
-        out.geometry = framing;
-    }
-    out
-}
-
 /// Reset the Roll: back to unconverted, a pass split from its lead, every crop gone (owner's call).
 fn defaulted(settings: &PipelineSettings) -> PipelineSettings {
     PipelineSettings { geometry: Geometry::default(), ..parameters::unconverted(settings) }

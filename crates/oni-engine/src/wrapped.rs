@@ -5,11 +5,8 @@ use oni_i18n::{named, tr, trn};
 use oni_library::wrapped::Year;
 use oni_library::wrapped::persona::ENOUGH;
 
-pub mod backdrop;
-pub mod cover;
 pub mod fit;
 pub mod gather;
-pub mod sample;
 pub mod share;
 mod staging;
 mod words;
@@ -17,14 +14,6 @@ mod words;
 use staging::{Pool, counted_scene, upper, worded};
 pub use words::{MONTHS, figure, film_name, persona_words, row_name};
 use words::{counted, day_name, kinds, named_rows, palette_words, paper_name, percent, trait_name};
-
-/// `ONI_WRAPPED_ONLY`: the year on film alone, shown at launch over an app that opens no folder, shows no
-/// launch sheet and runs no sweep, and quits as it closes: a year looked at with nothing written in the library.
-pub const ALONE: &str = "ONI_WRAPPED_ONLY";
-
-pub fn alone() -> bool {
-    std::env::var_os(ALONE).is_some()
-}
 
 /// The colours a year's palette gathers its photos around.
 pub const SWATCHES: usize = 5;

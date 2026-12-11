@@ -48,7 +48,7 @@ impl EditorStore {
             Some(_) => paths.into_iter().partition(|p| self.together.paths.contains(p)),
             None => (Vec::new(), paths),
         };
-        let mut done = rewrite(&read, &*self.mosaic_rule(), (preserving, false), &transform, (&AtomicUsize::new(0), false, writer.as_ref().map(|w| (w, true))));
+        let mut done = rewrite(&read, &*self.mosaic_rule(), (preserving, false), &transform, (&AtomicUsize::new(0), writer.as_ref().map(|w| (w, true))));
         let laid = together.iter().filter_map(|p| self.together.held(p).map(|(was, stamp)| (p, was.clone(), stamp)));
         for (path, was, stamp) in laid.collect::<Vec<_>>() {
             let Some(next) = transform(path, &was) else { continue };
@@ -59,11 +59,6 @@ impl EditorStore {
             done.written.1.insert(path.clone(), next);
         }
         self.rewritten(done)
-    }
-
-    /// A rewrite of `paths`, each once, by `transform`, planned here and run on any thread.
-    pub(super) fn planned(&self, paths: &[String], transform: deferred::Transform) -> Deferred {
-        Deferred { writer: self.writer.clone(), ..Deferred::of(once_each(paths), self.mosaic_rule(), transform) }
     }
 
     /// A rewrite's outcome laid on the store: its refusal said, the rolls a frame left or joined found again.
@@ -150,17 +145,6 @@ impl EditorStore {
         (count, reached.into_iter().collect())
     }
 
-    /// A deferred gesture whose rewrite never ran or never ended: hands free again, what it laid already, the open
-    /// frame and the frames together, recorded as its step so Undo still reaches it.
-    pub fn abandoned(&mut self) {
-        // A roll's writes that never ended free the queue, or nothing would open nor undo again.
-        self.rolling = false;
-        let Some(landing) = self.deferring.take() else { return };
-        if !landing.open.0.is_empty() {
-            self.finished(landing.finish, &landing.open, BTreeMap::new());
-        }
-    }
-
     /// `step` recorded as `finish` asks: its frames counted, a roll joined, its name and its marker, or the medals
     /// `worn` before it; the count.
     fn finished(&mut self, finish: Finish, step: &Written, worn: BTreeMap<String, Medal>) -> usize {
@@ -187,59 +171,17 @@ impl EditorStore {
         count
     }
 
-    /// Whether a gesture's frames or a roll's are being rewritten off the host's thread, or wait to be: no gesture on
-    /// many photos, no undo and no other photo opened meanwhile, as each would write or show the frames they write.
+    /// Whether a gesture's frames are being rewritten off the host's thread: no gesture on many photos, no undo and no
+    /// other photo opened meanwhile, as each would write or show the frames they write.
     pub fn deferring(&self) -> bool {
-        self.rewriting() || self.rolling || !self.rolls.is_empty()
+        self.rewriting()
     }
 
     /// A landing's door: the step under way recorded, a hand still down keeping its hold; refused while frames are
-    /// written, the roll's writes that step leaves included.
+    /// written.
     pub fn landing(&mut self) -> Result<(), Writing> {
         self.settle_under_way();
         if self.deferring() { Err(Writing) } else { Ok(()) }
-    }
-
-    /// The host runs a roll's writes, the fields an edit of its open photo shares, off its thread, one at a time.
-    pub fn defer_roll_writes(&mut self) {
-        self.defers_rolls = true;
-    }
-
-    /// The next roll's writes to run, the mark of the step they join; none while one runs.
-    pub fn next_roll(&mut self) -> Option<(Option<u64>, Deferred)> {
-        if self.rolling {
-            return None;
-        }
-        let next = self.rolls.pop_front()?;
-        self.rolling = true;
-        Some(next)
-    }
-
-    /// A roll's writes back from their run, gathered into the step of the edit they follow, or a step of their own
-    /// where that edit moved nothing of its photo; every frame they reached.
-    pub fn roll_landed(&mut self, mark: Option<u64>, mut done: Rewritten) -> Vec<String> {
-        self.rolling = false;
-        let reached = done.reached().to_vec();
-        let (steps, read) = (std::mem::take(&mut done.steps), std::mem::take(&mut done.read));
-        let (before, after) = self.rewritten(done);
-        let each: Vec<(Option<u64>, Written)> = if steps.len() > 1 { deferred::replayed(&read, steps) } else { vec![(mark, (before, after))] };
-        for (mark, (before, after)) in each {
-            let gathered = mark.is_some_and(|mark| self.history.amend(mark, before.clone(), after.clone()));
-            if !gathered {
-                self.history.record(&before, &after, "", None);
-            }
-        }
-        reached
-    }
-
-    /// Every roll's writes still waiting, run here after the one under way has ended: what a host leaving runs before
-    /// it goes.
-    pub fn rolls_here(&mut self) {
-        self.rolling = false;
-        while let Some((mark, deferred)) = self.next_roll() {
-            let done = self.run_here(deferred);
-            self.roll_landed(mark, done);
-        }
     }
 
     /// Sidecars just written, kept for the frames together: one that moved changes what the editor shows.

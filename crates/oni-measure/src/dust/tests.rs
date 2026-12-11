@@ -1,4 +1,5 @@
 use super::*;
+use super::stroke::strokes;
 use oni_settings::ConversionMode;
 use oni_settings::levels::Levels;
 

@@ -62,13 +62,6 @@ fn folder(language: Language) -> Option<&'static str> {
     }
 }
 
-/// Whether `path` is one of the manual's, in any language the site speaks.
-fn in_manual(path: &str) -> bool {
-    let within = |folder: &str| path.strip_prefix('/')?.strip_prefix(folder).filter(|rest| rest.starts_with('/'));
-    let bare = Language::ALL.into_iter().filter_map(folder).find_map(within).unwrap_or(path);
-    bare == "/manual" || bare.starts_with("/manual/")
-}
-
 /// `url` as the app's window asks it: `app=1` in its query, before its anchor, once; the site then shows the page alone.
 pub fn in_app(url: &str) -> String {
     let Ok(mut parsed) = url::Url::parse(url) else { return url.to_owned() };
@@ -80,36 +73,6 @@ pub fn in_app(url: &str) -> String {
 
 fn asks_in_app(url: &url::Url) -> bool {
     url.query_pairs().any(|(k, v)| k == "app" && v == "1")
-}
-
-/// What the manual's window does with a page its webview is asked to go to.
-#[derive(Debug, PartialEq)]
-pub enum Visit {
-    /// One of the manual's pages as the app asks it, or the webview's own blank page.
-    Show,
-    /// A manual's page reached by a link of the site, which carries no `app=1`: this page instead.
-    InApp(String),
-    /// Any other page of the web, or a mail: the person's browser or mail.
-    Browser,
-    /// Anything else, which nothing opens.
-    Refuse,
-}
-
-pub fn visit(url: &str) -> Visit {
-    let Ok(parsed) = url::Url::parse(url) else { return Visit::Refuse };
-    if parsed.scheme() == "https" && parsed.host_str() == Some(HOST) && in_manual(parsed.path()) {
-        return if asks_in_app(&parsed) { Visit::Show } else { Visit::InApp(in_app(url)) };
-    }
-    match parsed.scheme() {
-        "about" => Visit::Show,
-        _ if elsewhere(url) => Visit::Browser,
-        _ => Visit::Refuse,
-    }
-}
-
-/// Whether the person's browser or mail opens `url`, as a page the manual sends out of its window.
-pub fn elsewhere(url: &str) -> bool {
-    url::Url::parse(url).is_ok_and(|u| matches!(u.scheme(), "http" | "https" | "mailto"))
 }
 
 #[cfg(test)]

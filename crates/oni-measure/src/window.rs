@@ -14,10 +14,6 @@ pub fn max_y(r: &Rect) -> f64 {
     r.y + r.height
 }
 
-pub fn is_empty(r: &Rect) -> bool {
-    !(r.width > 0.0 && r.height > 0.0)
-}
-
 /// `CGRect.intersection`; disjoint rectangles give an empty one.
 pub fn intersection(a: &Rect, b: &Rect) -> Rect {
     let (x0, y0) = (a.x.max(b.x), a.y.max(b.y));

@@ -4,8 +4,7 @@
 use oni_settings::axis::graduation;
 use oni_settings::blocks::chroma_decompression;
 use oni_settings::frame::RollReference;
-use oni_settings::geometry::proposal;
-use oni_settings::levels::{Levels, LevelsChannel};
+use oni_settings::levels::Levels;
 use oni_settings::{AutoBalance, ConversionMode, PipelineSettings};
 
 /// A channel's handles as fractions of the graduation window, not the densities the handles store.
@@ -90,47 +89,6 @@ pub fn rebased(reference: &RollReference, settings: &PipelineSettings) -> Pipeli
     }
     out.roll_reference = Some(reference.clone());
     out
-}
-
-/// A frame of its roll measured again: its gains and each channel's ends moved by what the roll's moved, so a move of
-/// the hand rides on the new measure, every other setting kept, read as the new measure reads.
-pub fn remeasured(old: &RollReference, new: &RollReference, settings: &PipelineSettings) -> PipelineSettings {
-    const SPAN: f32 = 0.02;
-    let (mut out, mode) = (settings.clone(), settings.mode);
-    for (c, levels) in [&mut out.levels.red, &mut out.levels.green, &mut out.levels.blue].into_iter().enumerate() {
-        let black = (graduation::fraction(levels.black, mode) + new.black[c] - old.black[c]).clamp(0.0, 1.0 - SPAN);
-        let white = (graduation::fraction(levels.white, mode) + new.white[c] - old.white[c]).clamp(black + SPAN, 1.0);
-        (levels.black, levels.white) = (graduation::value(black, mode), graduation::value(white, mode));
-    }
-    let (low, high) = oni_settings::blocks::Gains::RANGE;
-    out.gains.stops = [0, 1, 2].map(|c| (settings.gains.stops[c] + new.stops[c] - old.stops[c]).clamp(low, high));
-    out.camera_channels = new.camera_channels;
-    out.roll_reference = Some(new.clone());
-    out
-}
-
-/// No balance key named, the gains and per-channel windows at rest.
-pub fn unbalanced(settings: &PipelineSettings) -> bool {
-    let rest = PipelineSettings::rest(settings.mode, settings.decoded_from_mosaic);
-    settings.balance_method.is_none()
-        && settings.gains == rest.gains
-        && LevelsChannel::PER_CHANNEL.iter().all(|&c| settings.levels.get(c) == rest.levels.get(c))
-}
-
-/// `adopt`: a frame never balanced opens where a balance begins, the window its key proposes armed;
-/// a sheet drops the margin an earlier opening proposed, so it reads its grid. Whether it is armed.
-/// A slide or a digital photo is never measured, so it never opens on a window (owner's call).
-pub fn opening_window(settings: &mut PipelineSettings) -> bool {
-    let sheet = settings.sheet.is_some();
-    let armed = unbalanced(settings) && !sheet && settings.mode.is_measured();
-    let g = &mut settings.geometry;
-    if armed {
-        g.propose_measure_window(false);
-    }
-    if sheet && g.measure_window == Some(proposal(g.crop, false)) {
-        g.measure_window = None;
-    }
-    armed
 }
 
 /// What the balance key found on one frame: the roll it stands on, none for a slide, which is read

@@ -40,6 +40,7 @@ pub fn measure(pixels: &[[f32; 4]], width: usize, height: usize, screen: Screen)
 }
 
 /// `measure` on a sheet of pictures, whose clear gaps are left out.
+#[cfg(test)]
 pub fn measure_sheet(pixels: &[[f32; 4]], width: usize, height: usize, screen: Screen) -> Histogram {
     counted_of(pixels, width, height, screen, true)
 }

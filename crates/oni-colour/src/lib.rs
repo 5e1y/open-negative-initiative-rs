@@ -16,7 +16,7 @@ pub mod space;
 pub mod working;
 
 pub use gamut::Display;
-pub use legs::{Back, Leg, Legs, Quantised};
+pub use legs::{Back, Leg, Quantised};
 pub use paper::PaperCorrection;
 pub use paper_source::{InstallRecord, PaperSource, Reach};
 /// A maker's link, as `PaperSource` lists them.

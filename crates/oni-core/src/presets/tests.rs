@@ -86,12 +86,12 @@ fn names_and_files_are_formed_as_the_shelf_expects() {
 /// Every card's text is readable.
 #[test]
 fn every_tint_carries_a_readable_ink() {
-    let worst = Tint::ALL.iter().map(|t| t.contrast()).fold(f64::MAX, f64::min);
+    let worst = Tint::ALL.iter().map(|t| t.contrast_against(0.0).max(t.contrast_against(1.0))).fold(f64::MAX, f64::min);
     assert!(worst >= 4.5, "the worst tint reads at {worst:.2}:1");
     let inks: BTreeSet<bool> = Tint::ALL.iter().map(|t| t.wants_dark_ink()).collect();
     assert_eq!(inks.len(), 2, "twin: both inks serve, so a constant ink would fail");
     assert_eq!(Tint::from_raw("chartreuse"), None);
-    assert_eq!((Tint::default(), Tint::Slate.label()), (Tint::Slate, "Slate".to_string()));
+    assert_eq!(Tint::default(), Tint::Slate);
 }
 
 #[test]
@@ -201,36 +201,6 @@ fn importing_never_overwrites_a_held_preset() {
     for d in [dir, outside, naive] {
         let _ = std::fs::remove_dir_all(&d);
     }
-}
-
-#[test]
-fn untouched_shipped_presets_are_taken_back_once() {
-    let dir = folder("retire");
-    let shipped = retired();
-    assert_eq!(shipped.len(), RETIRED.len(), "every retired file is a readable preset");
-    for p in &shipped {
-        save(p, &dir).unwrap();
-    }
-    let mut renamed = shipped[0].clone();
-    renamed.name += " mine";
-    save(&renamed, &dir).unwrap();
-    let own = Preset::new("Own", BTreeSet::from(["gains".to_string()]), Tint::Slate, PipelineSettings::default());
-    save(&own, &dir).unwrap();
-    let mut trashed = Vec::new();
-    let gone = retire_shipped(&shipped, &dir, false, &mut |f| {
-        trashed.push(f.to_path_buf());
-        std::fs::remove_file(f)
-    });
-    let left = load(&dir);
-    assert_eq!((gone.len(), left.len(), trashed.len()), (shipped.len() - 1, 2, shipped.len() - 1));
-    assert!(left.iter().any(|p| p.name == renamed.name) && left.iter().any(|p| p.id == own.id));
-    // Twin: once recorded, the pass leaves a preset laid back afterwards alone.
-    for p in &shipped {
-        save(p, &dir).unwrap();
-    }
-    assert!(retire_shipped(&shipped, &dir, true, &mut |f| std::fs::remove_file(f)).is_empty());
-    assert!(!retire_shipped(&shipped, &dir, false, &mut |f| std::fs::remove_file(f)).is_empty());
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

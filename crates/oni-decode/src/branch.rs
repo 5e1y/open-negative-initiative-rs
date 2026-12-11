@@ -38,21 +38,7 @@ pub fn route(path: &Path) -> Branch {
     }
 }
 
-/// The extensions the image reader takes, its features in `Cargo.toml`: a file named otherwise
-/// that no RAW engine reads is looked at for `unsupported_format`.
-pub const PLAIN_EXTENSIONS: &[&str] = &["jpg", "jpeg", "jpe", "jfif", "png", "tif", "tiff", "gif", "bmp", "ico", "webp", "heic", "heif", "hif"];
-
-/// Whether `path`'s name alone says a reader of ONI takes it; its bytes still decide (`route`).
-pub fn named_decodable(path: &Path) -> bool {
-    is_raw(path) || path.extension().and_then(|e| e.to_str()).is_some_and(|e| PLAIN_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
-}
-
-/// The format of a file neither LibRaw, the linear container nor an image reader takes: `AVIF`, `PSD`.
-pub fn unsupported_format(path: &Path) -> Option<String> {
-    unsupported_on(path, route(path))
-}
-
-/// `unsupported_format` of a file `route` already sorted on `branch`.
+/// The format no reader takes of a file `route` already sorted on `branch`, by its extension in capitals.
 pub fn unsupported_on(path: &Path, branch: Branch) -> Option<String> {
     (branch == Branch::Plain).then(|| plain::unsupported(path)).flatten()
 }

@@ -238,7 +238,6 @@ pub enum Channel {
 }
 
 impl Channel {
-    pub const ALL: [Channel; 3] = [Channel::Red, Channel::Green, Channel::Blue];
 
     pub fn index(self) -> usize {
         self as usize
@@ -280,11 +279,6 @@ impl PassOrder {
     /// `label`: the letters spaced, "B G R".
     pub fn label(self) -> String {
         self.channels().map(Channel::letter).join(" ")
-    }
-
-    /// `init?(_ channels:)`: `None` for two of one band.
-    pub fn from_channels(channels: &[Channel]) -> Option<PassOrder> {
-        PassOrder::ALL.into_iter().find(|o| o.channels().as_slice() == channels)
     }
 
     /// `init?(fitting:)`: the order whose bands carry most of each file's own light, the shares in
@@ -374,8 +368,6 @@ mod tests {
         // Twin: the same files taken in another order read as that order.
         assert_eq!(PassOrder::fitting(&[lit[1], lit[0], lit[2]]), Some(PassOrder::Rgb));
         assert_eq!(PassOrder::fitting(&lit[..2]), None);
-        assert!(PassOrder::ALL.iter().all(|o| PassOrder::from_channels(&o.channels()) == Some(*o)));
-        assert_eq!(PassOrder::from_channels(&[Channel::Red, Channel::Red, Channel::Blue]), None, "two of one band are no order");
         assert_eq!(PassOrder::Bgr.label(), "B G R");
         assert_eq!(serde_json::to_string(&PassOrder::Grb).unwrap(), "\"grb\"");
     }

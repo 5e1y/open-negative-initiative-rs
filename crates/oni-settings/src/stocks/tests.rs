@@ -1,10 +1,20 @@
 use super::file::{self, File};
+use super::order::natural;
 use super::*;
 use crate::{DyeSet, PaperStock, VirtualStock};
 use std::cmp::Ordering;
 
 fn shipped_json() -> impl Iterator<Item = (&'static str, &'static [u8])> {
     shipped_files().iter().copied().filter(|(n, _)| n.ends_with(".json"))
+}
+
+/// A file as the catalogue writes it.
+fn to_json(file: &File) -> String {
+    match file {
+        File::Film(f) => serde_json::to_string_pretty(f),
+        File::Paper(p) => serde_json::to_string_pretty(p),
+    }
+    .unwrap_or_default()
 }
 
 fn value(bytes: &[u8]) -> serde_json::Value {
@@ -37,14 +47,14 @@ fn every_shipped_file_reads_and_round_trips() {
     let mut count = 0;
     for (name, bytes) in shipped_json() {
         let file = file::read(bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
-        assert_eq!(value(file.to_json().as_bytes()), value(bytes), "{name} round-trips");
+        assert_eq!(value(to_json(&file).as_bytes()), value(bytes), "{name} round-trips");
         assert_eq!(format!("{}.json", file.key()), name, "a file is named by its key");
         count += 1;
     }
     assert_eq!(count, 118, "104 film stocks and 14 papers");
     // Twin: a field dropped on the way is seen.
     let file = file::read(shipped_json().next().unwrap().1).unwrap();
-    let mut lost = value(file.to_json().as_bytes());
+    let mut lost = value(to_json(&file).as_bytes());
     lost.as_object_mut().unwrap().remove("brand");
     assert_ne!(lost, value(shipped_json().next().unwrap().1));
 }
@@ -82,7 +92,7 @@ fn the_shipped_catalogue_holds_every_stock_and_its_defaults() {
     assert_eq!((c.films().len(), c.virtuals().len(), c.dye_sets().len(), c.papers().len()), (106, 77, 47, 14));
     assert!([crate::migrate::sixteen::PRO, crate::migrate::sixteen::SCANNER_ONI, crate::migrate::sixteen::SCANNER_FRONTIER].iter().all(|p| p.is_known()), "the 1.6 papers ship");
     assert!(VirtualStock::default().is_known() && PaperStock::of("kodak-endura-premier").is_known());
-    assert!(DyeSet::default().is_generic() && c.dye_set(DyeSet::default()).is_some());
+    assert!(matches!(DyeSet::default().entry().source, crate::stocks::DyeSource::Mean(_)) && c.dye_set(DyeSet::default()).is_some());
     assert_eq!(c.virtual_film(VirtualStock::of("kodak-portra-800-push-2")).map(|v| (v.catalogue, v.dyes)), Some(("kodak-portra800-push2", DyeSet::of("kodak-portra-800"))));
     for v in c.virtuals() {
         assert!(c.dye_set(v.dyes).is_some() && c.film(v.catalogue).is_some_and(|k| k.film == Some(v.stock)), "{:?}", v.stock);

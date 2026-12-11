@@ -7,10 +7,6 @@ use oni_settings::levels::Levels;
 use oni_settings::tone::Print;
 use oni_settings::PipelineSettings;
 
-pub type M3 = [[f32; 3]; 3];
-
-pub const IDENTITY: M3 = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-
 /// The light a positive read as its own negative is inverted about: a slide's densest film, about
 /// 1e-3 of a camera scan's light, lands near a negative's clear base (owner's experiment).
 pub const INVERSION: f32 = 5e-4;

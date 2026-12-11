@@ -3,7 +3,7 @@
 
 use super::{Target, BAND_ROWS};
 use crate::render::{Decoded, Engine, Negative, Shared};
-use oni_export::{ExifMetadata, Failure, Image, Settings};
+use oni_export::{Failure, Image};
 use oni_graph::Image as Recipe;
 use oni_pipeline::Request;
 use oni_settings::PipelineSettings;
@@ -109,16 +109,3 @@ pub fn sample(engine: &Shared, negative: &Negative, settings: &PipelineSettings,
     let image = engine.unproofed(&negative.preview, negative.seed, settings, &request).ok()?;
     read_back(engine.parts().0, &image).ok()
 }
-
-/// One frame written: its full render, its file, then what a hand set of its line kept in its sidecar;
-/// a batch writes the same bytes through `batch::write_batch`.
-pub fn write_one(engine: &Shared, target: &Target, to: oni_export::Landing<'_>, export: &Settings, metadata: &ExifMetadata, typed: &oni_settings::ExifLine) -> Result<(), Failure> {
-    let render = || {
-        let decoded = full_decode(&target.path, crate::render::Reading::of(&target.settings))?;
-        render_full_beside(engine, decoded, &target.settings)
-    };
-    oni_export::write(&target.path, to, render, &target.settings.paper_correction, export, metadata)?;
-    super::keep_line(&target.path, typed);
-    Ok(())
-}
-

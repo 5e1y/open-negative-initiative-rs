@@ -25,11 +25,6 @@ const STANDARD: [(&str, &str); 6] = [
     ("Pictures", oni_i18n::marked("Pictures")),
 ];
 
-/// A title cut in two: the end kept whole, so two names alike up to their last characters stay apart.
-const KEPT_END: usize = 8;
-/// Names this short are never cut: the elision would hide as much as it keeps.
-const CUT_FROM: usize = 2 * KEPT_END;
-
 impl Computer {
     /// A row's or the pill's title: a standard folder of the home in the reader's words, from the
     /// path alone; any other folder by its name on the disk.
@@ -87,25 +82,6 @@ pub fn trails(folders: &[String]) -> HashMap<String, String> {
     out
 }
 
-/// `truncationMode(.middle)`: a long name's head, which elides, and its last characters, which
-/// never do; a short one whole, with no end apart. A mark joining a letter stays with it.
-pub fn split_end(name: &str) -> (String, String) {
-    let chars: Vec<char> = name.chars().collect();
-    if chars.len() < CUT_FROM {
-        return (name.to_owned(), String::new());
-    }
-    let mut cut = chars.len() - KEPT_END;
-    while cut > 0 && is_joining(chars[cut]) {
-        cut -= 1;
-    }
-    (chars[..cut].iter().collect(), chars[cut..].iter().collect())
-}
-
-/// The combining marks a decomposed name carries after its letter, `É` as `E` and U+0301.
-fn is_joining(c: char) -> bool {
-    matches!(c, '\u{300}'..='\u{36F}' | '\u{1AB0}'..='\u{1AFF}' | '\u{1DC0}'..='\u{1DFF}' | '\u{20D0}'..='\u{20FF}' | '\u{FE20}'..='\u{FE2F}')
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,17 +115,4 @@ mod tests {
         assert_eq!(paths::name(&paths::parent(&folders[0])), paths::name(&paths::parent(&folders[1])));
     }
 
-    #[test]
-    fn a_long_name_keeps_its_end_whole() {
-        let (head, end) = split_end("2026-06-18 Lisbon Portra 400 roll 37");
-        assert_eq!((head.as_str(), end.as_str()), ("2026-06-18 Lisbon Portra 400", " roll 37"));
-        let other = split_end("2026-06-18 Lisbon Portra 400 roll 38");
-        assert_ne!(end, other.1, "two rolls alike to their end differ in what stays");
-        assert_eq!(split_end("Roll 12"), ("Roll 12".to_string(), String::new()), "twin: a short name is never cut");
-        // A decomposed letter is never parted from its accent.
-        let name = "abcdefghijklmnopqre\u{301}1234567";
-        let (head, end) = split_end(name);
-        assert_eq!((head.as_str(), end.as_str()), ("abcdefghijklmnopqr", "e\u{301}1234567"));
-        assert_eq!(format!("{head}{end}"), name);
-    }
 }

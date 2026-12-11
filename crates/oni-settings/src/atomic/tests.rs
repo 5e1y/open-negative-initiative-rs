@@ -120,7 +120,7 @@ fn a_write_cut_short_by_a_quit_leaves_nothing_once_its_file_is_written_again() {
     quit(&key);
     quit(&list);
     assert_eq!(listing(&dir).len(), 2, "one leftover a file, however many quits: {:?}", listing(&dir));
-    write_private(&key, b"secret").unwrap();
+    write_atomically(&key, b"secret").unwrap();
     let left = listing(&dir);
     assert_eq!(left.len(), 2, "the key's leftover gone: {left:?}");
     // Twin: another file's leftover is not the key's, and stays until that file is written.
@@ -190,24 +190,6 @@ fn a_temporary_another_process_holds_is_never_reclaimed() {
     reclaimed(&dir);
     assert!(!theirs.exists() && ours.exists(), "{:?}", listing(&dir));
     drop(ours);
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[cfg(unix)]
-#[test]
-fn a_private_file_is_readable_by_its_owner_alone() {
-    use std::os::unix::fs::PermissionsExt;
-    let dir = std::env::temp_dir().join(format!("oni-atomic-private-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let (key, plain) = (dir.join("host.key"), dir.join("plain.json"));
-    write_private(&key, b"secret").unwrap();
-    let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
-    assert_eq!((std::fs::read(&key).unwrap(), mode(&key)), (b"secret".to_vec(), 0o600));
-    // Twin: a plain write takes the mask's mode as any new file does, open to others under the usual one.
-    write_atomically(&plain, b"{}").unwrap();
-    let reference = dir.join("reference");
-    File::create(&reference).unwrap();
-    assert_eq!(mode(&plain), mode(&reference));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

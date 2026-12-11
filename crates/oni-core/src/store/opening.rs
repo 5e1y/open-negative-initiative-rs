@@ -31,8 +31,6 @@ pub struct Read {
     pub stamp: Option<Stamp>,
     pub mosaic: bool,
     pub loaded: Result<sidecar::Loaded, sidecar::Error>,
-    /// The writes of the photo's sidecar since its opening was asked, which a read made on another thread may miss.
-    posted: Option<sidecar::pending::Watch>,
 }
 
 impl Read {
@@ -44,13 +42,7 @@ impl Read {
             None => Err(sidecar::Error::Io(std::io::Error::new(std::io::ErrorKind::NotFound, tr(UNREACHABLE)))),
             Some(_) => sidecar::read(Path::new(path), mosaic),
         };
-        Read { stamp, mosaic, loaded, posted: None }
-    }
-
-    /// `of`, made off the interface thread: the writes `posted` watched since the opening was asked are laid as it opens,
-    /// as one landed before then has left its slot.
-    pub fn watched(path: &str, mosaic: bool, posted: sidecar::pending::Watch) -> Read {
-        Read { posted: Some(posted), ..Read::of(path, mosaic) }
+        Read { stamp, mosaic, loaded }
     }
 }
 
@@ -69,24 +61,13 @@ impl EditorStore {
         self.opened(path, read, adjust)
     }
 
-    /// `open_adjusted` on what `Read::of` read off this thread: the writes posted since, the frame left's included,
-    /// are laid over it from memory, so the store touches no disk.
-    pub fn open_read(&mut self, path: &str, read: Read, adjust: impl FnOnce(&mut PipelineSettings)) -> Result<(), sidecar::Error> {
-        self.leave_for_opening();
-        self.opened(path, read, adjust)
-    }
-
     fn leave_for_opening(&mut self) {
         let _flow = oni_settings::waits::flow("open's flush");
         self.leave();
     }
 
     fn opened(&mut self, path: &str, read: Read, adjust: impl FnOnce(&mut PipelineSettings)) -> Result<(), sidecar::Error> {
-        let Read { stamp: original, mosaic, loaded, posted } = read;
-        let loaded = match &posted {
-            Some(posted) => sidecar::since(loaded, posted, original),
-            None => loaded,
-        };
+        let Read { stamp: original, mosaic, loaded } = read;
         let absent = original.is_none();
         let (mut settings, writable, persisted, fresh, result, versions) = match sidecar::served_as(loaded, Path::new(path), original) {
             Ok(loaded) => {
@@ -243,13 +224,9 @@ impl EditorStore {
         shown
     }
 
-    /// Writes what the store shows, a step whose hand has lifted recorded first, one still down left alone; the failure's
-    /// message. With a writer the settings are posted, and its answers say how it went (`take_heard`).
+    /// Writes what the store shows, a step still under a hand left alone; the failure's message. With a writer the
+    /// settings are posted, and its answers say how it went (`take_heard`).
     pub fn flush(&mut self) -> Option<String> {
-        if !self.held && self.deferred.is_some() {
-            let now = self.now();
-            self.settle(now);
-        }
         if let Some(writer) = self.writer.clone() {
             self.post_open(&writer);
             return None;

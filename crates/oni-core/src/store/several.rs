@@ -51,23 +51,6 @@ impl EditorStore {
         self.lay_on(&members, based, move |_| label.clone())
     }
 
-    /// A roll measured again in the camera's own channels: each of `members` still on its earlier measure moved onto
-    /// `reference`, its hand's moves kept (`balance::remeasured`), then `then` on each, one step named `label`.
-    pub fn lay_remeasured(
-        &mut self,
-        reference: &oni_settings::frame::RollReference,
-        members: &[String],
-        label: &str,
-        then: impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
-    ) -> usize {
-        let (reference, label) = (reference.clone(), label.to_string());
-        let moved = move |p: &str, s: &PipelineSettings| match s.roll_reference.as_ref() {
-            Some(old) if old.id == reference.id && s.owes_channels() => then(p, balance::remeasured(old, &reference, s)),
-            _ => s.clone(),
-        };
-        self.lay_on(members, moved, move |_| label.clone())
-    }
-
     /// The conversion mode on every target; the open frame alone takes it as its own edit.
     pub fn apply_mode(&mut self, mode: ConversionMode, targets: &[String]) -> usize {
         if targets.len() == 1 && self.path() == Some(targets[0].as_str()) {
@@ -160,15 +143,6 @@ impl EditorStore {
         Ok(failure.map(|f| f.to_string()))
     }
 
-    /// Auto White Point, each frame's own as `found` holds it, laid as one step: nothing else moves, and a frame `found`
-    /// leaves out keeps its own.
-    pub fn auto_white_point(&mut self, found: &HashMap<String, f32>) -> usize {
-        let targets: Vec<String> = found.keys().cloned().collect();
-        let found = found.clone();
-        let whitened = move |path: &str, s: &PipelineSettings| found.get(path).map_or_else(|| s.clone(), |&white| crate::auto::whitened(s, white));
-        self.lay_on(&targets, whitened, |n| trn("Auto White Point on {n} photo", "Auto White Point on {n} photos", n as u64))
-    }
-
     /// The roll's settings and reference on the frames of its folder never measured with it.
     /// `applyFlatField(to:)`: the open frame's flat-field written on others, one step.
     pub fn apply_flat_field(&mut self, paths: &[String]) -> usize {
@@ -204,13 +178,6 @@ impl EditorStore {
             Some(joined)
         });
         self.launched(deferred)
-    }
-
-    /// `updateRoll`: the roll on every target, the open frame's in memory and written at rest, the
-    /// others' sidecars at once as one step, the open frame in it too.
-    pub fn set_film(&mut self, paths: &[String], film: Option<oni_settings::Film>, label: &str) -> usize {
-        let label = label.to_string();
-        self.film_on(paths, film, move |_| label.clone())
     }
 
     /// `applyFilm`: `set_film`, its step counting the photos; `None` ungroups.

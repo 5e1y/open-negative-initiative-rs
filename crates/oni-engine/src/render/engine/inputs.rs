@@ -8,6 +8,17 @@ use oni_measure::histogram::Histogram;
 use oni_measure::reader::{Copy, Laying, Reader};
 use oni_measure::truncate::{Stage, truncated};
 
+/// What the levels and the manual curves are drawn over: the distributions in front of each, none
+/// for a plot off screen, which keeps what it last showed.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct InputHistograms {
+    pub levels: Option<Histogram>,
+    pub curves: Option<Histogram>,
+}
+
+/// `Negative.measureSmall`'s scale of the measuring copy.
+const MEASURE_SMALL: f64 = 0.35;
+
 /// One stage's last reading: the settings entering the stage, whose windows it is read through, and
 /// the recipe read, which names the copy, the mask and every patch laid.
 pub(super) struct Read {

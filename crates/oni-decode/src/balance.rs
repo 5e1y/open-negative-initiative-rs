@@ -64,11 +64,6 @@ pub(crate) fn working_from(cam_xyz: &M3, neutral: Neutral) -> Option<M3> {
     Some(mul(&to_2020, &inverse(cam_xyz)?))
 }
 
-/// `working_from` for a negative's 5000 K, as a scanned negative's RAW is decoded: what ONI's own scanner reads through.
-pub fn working_from_camera(cam_xyz: &[[f64; 3]; 3]) -> Option<[[f64; 3]; 3]> {
-    working_from(cam_xyz, Neutral::Swift)
-}
-
 /// The 5000 K balance of a camera whose `cam_xyz` maps XYZ to its channels: the neutral there reads
 /// (1, 1, 1) when its most sensitive channel reaches the white level, times `2^stops`.
 pub(crate) fn converted_on(cam_xyz: &M3, stops: f64, neutral: Neutral) -> Option<Conversion> {

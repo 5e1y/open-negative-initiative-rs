@@ -108,10 +108,6 @@ impl NameKey {
         NameKey { name: name.to_owned(), weighed: Default::default(), composed: Default::default() }
     }
 
-    pub fn name(&self) -> &str {
-        &self.name
-    }
-
     fn weighed(&self) -> &Weighed {
         self.weighed.get_or_init(|| weigh(&self.name))
     }

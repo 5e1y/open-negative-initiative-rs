@@ -66,49 +66,35 @@ fn every_unit_sits_where_the_others_do() {
 #[test]
 fn a_value_rests_on_the_frames_own_import_state_and_measure() {
     use oni_settings::{ConversionMode, PipelineSettings};
+    let base = |f: Field, s: &PipelineSettings| f.base_under(s, oni_core::auto::Modes::current());
     let slide = PipelineSettings::rest(ConversionMode::Positive, true);
-    assert_eq!(Field::DensityCeiling.base(&slide), slide.density_ceiling);
+    assert_eq!(base(Field::DensityCeiling, &slide), slide.density_ceiling);
     let negative = PipelineSettings::rest(ConversionMode::Negative, true);
     let plain = PipelineSettings::rest(ConversionMode::Negative, false);
-    assert_eq!(Field::DensityCeiling.base(&plain), plain.density_ceiling);
+    assert_eq!(base(Field::DensityCeiling, &plain), plain.density_ceiling);
     // Twin: the two rests differ, so a base read for the plain file alone fails on the slide.
     assert_ne!(slide.density_ceiling, plain.density_ceiling);
     // Exposure rests at zero in every mode: the departure from its pipe's rest.
-    assert_eq!((Field::Exposure.base(&negative), Field::Exposure.base(&slide)), (0.0, 0.0));
+    assert_eq!((base(Field::Exposure, &negative), base(Field::Exposure, &slide)), (0.0, 0.0));
     let mut measured = negative.clone();
     let id = oni_settings::Id::new();
     measured.roll_reference = Some(oni_settings::frame::RollReference { id, stops: [0.3, 0.0, -0.2], black: [0.0; 3], white: [1.0; 3],
         base: None, median: None, awaiting_base: false, camera_channels: false });
-    assert_eq!(Field::GainRed.base(&measured), 0.3, "a gain rests on the roll's stops");
+    assert_eq!(base(Field::GainRed, &measured), 0.3, "a gain rests on the roll's stops");
     // Twin: the frame's own stops are not its rest.
     measured.gains.stops = [0.5, 0.0, 0.0];
-    assert_eq!(Field::GainRed.base(&measured), 0.3);
+    assert_eq!(base(Field::GainRed, &measured), 0.3);
     // A slide's temperature and tint rest on its measured gains'.
     let mut gained = slide.clone();
     gained.measured_gains = Some([0.4, 0.1, -0.2]);
-    assert!((Field::GainTemperature.base(&gained) - 0.3).abs() < 1e-6 && (Field::GainTint.base(&gained) - 0.0).abs() < 1e-6);
-    assert!(Field::GainTint.base(&PipelineSettings { measured_gains: Some([0.0, 0.3, 0.0]), ..slide }) > 0.29, "twin: green raised reads as tint");
+    assert!((base(Field::GainTemperature, &gained) - 0.3).abs() < 1e-6 && (base(Field::GainTint, &gained) - 0.0).abs() < 1e-6);
+    assert!(base(Field::GainTint, &PipelineSettings { measured_gains: Some([0.0, 0.3, 0.0]), ..slide }) > 0.29, "twin: green raised reads as tint");
 }
 #[test]
 fn the_black_point_runs_the_other_way() {
     let f = Field::BlackPoint;
-    assert_eq!(f.track(), (-Print::POINT_RANGE.1, -Print::POINT_RANGE.0));
     assert_eq!(f.shown(0.1), -0.1);
     assert_eq!(Field::WhitePoint.shown(0.1), 0.1);
-}
-
-#[test]
-fn frames_together_read_as_their_span_in_the_slider_s_sense() {
-    assert_eq!(Field::Temperature.span_readout(0.37, 1.21), "Warm +0.37 \u{2026} +1.21 EV");
-    assert_eq!(Field::Tint.span_readout(-0.4, -0.1), "Green \u{2212}0.40 \u{2026} \u{2212}0.10 EV");
-    // Across rest the signs tell the ends apart, and no end is named.
-    assert_eq!(Field::Temperature.span_readout(-0.2, 0.4), "\u{2212}0.20 \u{2026} +0.40 EV");
-    // Frames reading the same show one value.
-    assert_eq!(Field::Exposure.span_readout(0.5, 0.501), "+0.50 EV");
-    // The black point runs the other way: its lowest shown is its highest stored.
-    assert_eq!(Field::BlackPoint.span_readout(-0.1, 0.2), "\u{2212}20 \u{2026} +10%");
-    // Twin: read in the stored sense, the black point's span would run the wrong way.
-    assert_ne!(Field::BlackPoint.span_readout(-0.1, 0.2), Field::WhitePoint.span_readout(-0.1, 0.2));
 }
 
 #[test]

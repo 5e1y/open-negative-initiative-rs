@@ -20,19 +20,16 @@ swash = "0.2"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 rustls.workspace = true
 tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
-lcms2.workspace = true
 oni-colour.workspace = true
 oni-core = { path = "../oni-core" }
 oni-decode.workspace = true
 oni-export = { path = "../oni-export" }
-oni-fixtures.workspace = true
 oni-graph = { path = "../oni-graph" }
 oni-i18n = { path = "../oni-i18n" }
 oni-library = { path = "../oni-library" }
 oni-measure = { path = "../oni-measure" }
 oni-pipeline = { path = "../oni-pipeline" }
 oni-settings.workspace = true
-pollster.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 sha2 = "0.11"
@@ -66,6 +63,9 @@ windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Media_
 rfd = { version = "0.18", default-features = false }
 
 [dev-dependencies]
+lcms2.workspace = true
+oni-fixtures.workspace = true
+pollster.workspace = true
 image = { version = "0.25", default-features = false, features = ["jpeg", "tiff"] }
 oni-render = { path = "../oni-render" }
 png = "0.18"

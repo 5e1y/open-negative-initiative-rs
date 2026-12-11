@@ -282,48 +282,5 @@ pub fn registration(lead: &str, passes: &RgbPasses, magnification: (f64, f64), p
     Some(Registration { red: fit_of(&red, magnification.0)?, blue: fit_of(&blue, magnification.1)? })
 }
 
-/// `Fit.transform(on:)` over a `w` × `h` frame: `[a, b, c, d, tx, ty]`, y up as Core Image counts.
-pub fn transform(fit: &Fit, w: usize, h: usize) -> [f64; 6] {
-    let (fw, fh) = (w as f64, h as f64);
-    let (mx, my) = (fw / 2.0, fh / 2.0);
-    let (cs, sn) = (fit.rotation.cos() * fit.scale, fit.rotation.sin() * fit.scale);
-    let (a, b, c, d) = (cs, sn, -sn, cs);
-    [a, b, c, d, mx - (a * mx + c * my) + fit.dx * fw, my - (b * mx + d * my) + fit.dy * fw]
-}
-
-pub fn inverted(t: &[f64; 6]) -> [f64; 6] {
-    let [a, b, c, d, tx, ty] = *t;
-    let det = a * d - b * c;
-    let (ia, ib, ic, id) = (d / det, -b / det, -c / det, a / det);
-    [ia, ib, ic, id, -(ia * tx + ic * ty), -(ib * tx + id * ty)]
-}
-
-/// `clampedToExtent().transformed(by:).cropped(to:)`: the plane carried by `t`, sampled bilinearly
-/// at pixel centres with its edge held past it.
-pub fn transformed(p: &Plane, t: &[f64; 6]) -> Plane {
-    let [a, b, c, d, tx, ty] = inverted(t);
-    let (w, h) = (p.width, p.height);
-    let texel = |x: i64, y_up: i64| -> f32 {
-        let col = x.clamp(0, w as i64 - 1) as usize;
-        let row = (h as i64 - 1 - y_up).clamp(0, h as i64 - 1) as usize;
-        p.values[row * w + col]
-    };
-    let mut values = Vec::with_capacity(w * h);
-    for row in 0..h {
-        let qy = h as f64 - row as f64 - 0.5;
-        for col in 0..w {
-            let qx = col as f64 + 0.5;
-            let (ix, iy) = (a * qx + c * qy + tx - 0.5, b * qx + d * qy + ty - 0.5);
-            let (x0, y0) = (ix.floor(), iy.floor());
-            let (fx, fy) = ((ix - x0) as f32, (iy - y0) as f32);
-            let (x0, y0) = (x0 as i64, y0 as i64);
-            let low = texel(x0, y0) * (1.0 - fx) + texel(x0 + 1, y0) * fx;
-            let up = texel(x0, y0 + 1) * (1.0 - fx) + texel(x0 + 1, y0 + 1) * fx;
-            values.push(low * (1.0 - fy) + up * fy);
-        }
-    }
-    Plane { width: w, height: h, values }
-}
-
 #[cfg(test)]
 mod tests;

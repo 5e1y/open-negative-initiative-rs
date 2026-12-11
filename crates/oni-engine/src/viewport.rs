@@ -8,8 +8,6 @@ pub type Size = (f64, f64);
 pub const RANGE: (f64, f64) = (0.02, 4.0);
 /// The ladder the bar's − / + walk above fit, ascending; the top rung is the range's ceiling.
 pub const ZOOM_STEPS: [f64; 5] = [0.25, 0.5, 1.0, 2.0, RANGE.1];
-/// Debounce after the last resize before the canvas renders at its new size.
-pub const SETTLE: std::time::Duration = std::time::Duration::from_millis(150);
 /// The zoom kept from one photo to the next, a choice in Settings; off, each photo opens fitted.
 pub static KEEP_ZOOM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -153,42 +151,6 @@ pub fn pan_step(dx: f64, dy: f64, backing: f64) -> Size {
     (dx * backing, dy * backing)
 }
 
-/// A wheel event as the platform gave it: notches from a wheel, points from a touch surface,
-/// whose phases Slint's own event drops; the touch surface's precise deltas stand for its phases.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Wheel {
-    pub dx: f64,
-    pub dy: f64,
-    pub precise: bool,
-}
-
-/// Slint's points for one line of a wheel, as its winit backend scales a `LineDelta`.
-pub const POINTS_PER_LINE: f64 = 60.0;
-
-/// A platform's lines as a wheel event: on Windows a touch surface speaks in fractions of a line,
-/// a wheel in whole ones, so a fraction stands for the touch surface's points.
-pub fn lines(dx: f32, dy: f32, fractions_touch: bool) -> Wheel {
-    let (dx, dy) = (f64::from(dx), f64::from(dy));
-    if fractions_touch && (dx.fract() != 0.0 || dy.fract() != 0.0) {
-        Wheel { dx: dx * POINTS_PER_LINE, dy: dy * POINTS_PER_LINE, precise: true }
-    } else {
-        Wheel { dx, dy, precise: false }
-    }
-}
-
-thread_local! {
-    static WHEEL: std::cell::Cell<Option<Wheel>> = const { std::cell::Cell::new(None) };
-}
-
-/// Noted by the window's event hook just before Slint dispatches the same event to the canvas.
-pub fn note_wheel(wheel: Wheel) {
-    WHEEL.with(|w| w.set(Some(wheel)));
-}
-
-pub fn take_wheel() -> Option<Wheel> {
-    WHEEL.with(|w| w.take())
-}
-
 /// `AppBar.zoomLabel`, whose preview tag the canvas adds while the picture is its preview enlarged.
 pub fn zoom_label(scale: f64) -> String {
     crate::fields::number(scale * 100.0, 0, false, crate::fields::Unit::Percent)
@@ -207,17 +169,6 @@ pub struct Placement {
     pub image: (f64, f64, f64, f64),
     /// The visible part, in the image's own drawable pixels from its corner; empty when off screen.
     pub visible: (f64, f64, f64, f64),
-}
-
-impl Placement {
-    /// Whether a picture laid at `rect`, in view pixels, covers all the image the view shows: a pan that
-    /// keeps it so needs no render, the picture moved being the one a render would give.
-    pub fn covered_by(&self, rect: (f64, f64, f64, f64)) -> bool {
-        let (x, y) = (self.image.0 + self.visible.0, self.image.1 + self.visible.1);
-        let (w, h) = (self.visible.2, self.visible.3);
-        const SLACK: f64 = 0.5;
-        rect.0 <= x + SLACK && rect.1 <= y + SLACK && rect.0 + rect.2 >= x + w - SLACK && rect.1 + rect.3 >= y + h - SLACK
-    }
 }
 
 impl Viewport {

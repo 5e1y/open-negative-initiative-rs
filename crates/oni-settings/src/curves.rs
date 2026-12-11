@@ -131,9 +131,6 @@ impl Curve {
         m
     }
 
-    pub fn value(&self, x: f64) -> f64 {
-        self.evaluated().value(x)
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -225,7 +222,6 @@ impl<'de> Deserialize<'de> for SaturationCurve {
 }
 
 impl SaturationCurve {
-    pub const SPACING: f64 = SPACING;
 
     pub fn resting() -> Vec<Point> {
         [0.0, 0.25, 0.5, 0.75, 1.0].iter().map(|&x| Point::new(x, 0.5)).collect()
@@ -310,7 +306,7 @@ mod tests {
         s.move_point(0, Point::new(0.3, 1.5));
         assert_eq!(s.points[0], Point::new(0.0, 1.0));
         s.move_point(2, Point::new(0.9, -1.0));
-        assert_eq!(s.points[2], Point::new(0.75 - SaturationCurve::SPACING, 0.0));
+        assert_eq!(s.points[2], Point::new(0.75 - SPACING, 0.0));
         s.move_point(4, Point::new(0.1, 0.4));
         assert_eq!(s.points[4], Point::new(1.0, 0.4));
         // Twin: an inner point inside its room moves freely.
@@ -321,8 +317,8 @@ mod tests {
     #[test]
     fn the_spline_passes_through_its_points() {
         let curve = Curve { points: vec![Point::new(0.0, 0.0), Point::new(0.4, 0.55), Point::new(1.0, 1.0)] };
-        assert!((curve.value(0.4) - 0.55).abs() < 1e-12);
-        assert!(curve.value(0.2) > 0.2);
-        assert!((Curve::default().value(0.3) - 0.3).abs() < 1e-12);
+        assert!((curve.evaluated().value(0.4) - 0.55).abs() < 1e-12);
+        assert!(curve.evaluated().value(0.2) > 0.2);
+        assert!((Curve::default().evaluated().value(0.3) - 0.3).abs() < 1e-12);
     }
 }

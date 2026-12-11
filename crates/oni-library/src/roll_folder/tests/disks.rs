@@ -1,6 +1,7 @@
 //! A roll folder on a disk's own terms: exFAT's AppleDouble twins and a file another program holds.
 
 use super::*;
+use crate::roll_folder::carry::retried;
 
 /// A disk image formatted exFAT like the T7, attached in the scratch folder, detached on drop.
 #[cfg(target_os = "macos")]

@@ -14,7 +14,6 @@ mod naming;
 mod document;
 mod migrate;
 mod shelf;
-mod retired;
 mod share_code;
 
 pub use tint::*;
@@ -22,7 +21,6 @@ pub use naming::*;
 pub use document::*;
 pub use migrate::*;
 pub use shelf::*;
-pub use retired::*;
 pub use share_code::*;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -52,11 +50,6 @@ impl Preset {
     /// Geometry is protected by being absent from the rows, never by a branch.
     pub fn apply(&self, destination: &PipelineSettings) -> PipelineSettings {
         parameters::apply(&self.parameters, &self.settings, destination)
-    }
-
-    /// The card's help: the name, then its description when it has one.
-    pub fn help(&self) -> String {
-        if self.note.is_empty() { self.name.clone() } else { format!("{} \u{2014} {}", self.name, self.note) }
     }
 
     /// A copy under a fresh identifier, so the two evolve apart and each keeps its own file.

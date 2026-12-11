@@ -86,16 +86,6 @@ pub enum SourceEncoding {
     DisplayP3,
 }
 
-impl SourceEncoding {
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Srgb => "sRGB",
-            Self::Linear => "Linear",
-            Self::DisplayP3 => "Display P3",
-        }
-    }
-}
-
 /// A frame's label; an enum makes the four exclusive by construction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -105,17 +95,6 @@ pub enum Medal {
     Bronze,
     Silver,
     Gold,
-}
-
-impl Medal {
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::None => "None",
-            Self::Bronze => "Bronze",
-            Self::Silver => "Silver",
-            Self::Gold => "Gold",
-        }
-    }
 }
 
 #[cfg(test)]

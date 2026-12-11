@@ -19,10 +19,6 @@ static CURRENT: AtomicU8 = AtomicU8::new(0);
 impl Modes {
     pub const OFF: Modes = Modes { white: false, balance: None };
 
-    pub fn any(self) -> bool {
-        self.white || self.balance.is_some()
-    }
-
     /// The modes Settings holds, which a photo's rest lays.
     pub fn current() -> Modes {
         Modes::of_bits(CURRENT.load(Ordering::Relaxed))

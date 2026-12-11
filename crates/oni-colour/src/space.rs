@@ -48,10 +48,6 @@ impl Space {
         *self == Space::ProPhoto
     }
 
-    pub fn id(&self) -> String {
-        self.key()
-    }
-
     pub fn paper(&self) -> Option<&OutputProfile> {
         match self {
             Space::Profile(p) if OutputProfile::is_printer_at(Path::new(&p.path)) => Some(p),

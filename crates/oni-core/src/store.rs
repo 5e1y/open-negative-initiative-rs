@@ -45,41 +45,29 @@ pub use oni_trash::mark_run;
 
 pub mod roll;
 
-/// Seconds an unheld edit rests before its step is recorded, on the deferred release.
-pub const SETTLE_DELAY: f64 = 0.15;
-
 type Settings = BTreeMap<String, PipelineSettings>;
 
 /// The host's view of the library: every frame's path, and which decode through the RAW mosaic,
 /// which the host reads off the bytes.
 pub struct Archive {
     pub paths: Vec<String>,
-    /// Each path's roll as the host's index rows cache it; none given, each sidecar is read for it.
-    pub rolls: Option<std::collections::HashMap<String, Option<RollKey>>>,
     /// Shared, so a mark run off the host's thread reads the same rule.
     pub mosaic: std::sync::Arc<dyn Fn(&Path) -> bool + Send + Sync>,
 }
 
 impl Archive {
     pub fn new(paths: Vec<String>, mosaic: impl Fn(&Path) -> bool + Send + Sync + 'static) -> Archive {
-        Archive { paths, rolls: None, mosaic: std::sync::Arc::new(mosaic) }
+        Archive { paths, mosaic: std::sync::Arc::new(mosaic) }
     }
 
-    /// The frames among the paths standing on roll `key`, told off the rows when the host gave them.
+    /// The frames among the paths standing on roll `key`.
     pub fn members(&self, key: &RollKey) -> std::collections::HashSet<String> {
-        match &self.rolls {
-            Some(rolls) => self.paths.iter().filter(|p| rolls.get(*p).is_some_and(|k| k.as_ref() == Some(key))).cloned().collect(),
-            None => roll_membership::members(key, &self.paths),
-        }
+        roll_membership::members(key, &self.paths)
     }
 
-    /// The reference `path` stands on, off its row when the host gave one, else off its sidecar.
+    /// The reference `path` stands on, off its sidecar.
     pub fn reference(&self, path: &str) -> Option<oni_settings::Id> {
-        match self.rolls.as_ref().and_then(|rolls| rolls.get(path)) {
-            Some(Some(RollKey::Measured(id))) => Some(*id),
-            Some(_) => None,
-            None => roll_membership::reference(path),
-        }
+        roll_membership::reference(path)
     }
 }
 
@@ -136,8 +124,6 @@ pub struct EditorStore {
     archive: Archive,
     pub board: Board,
     held: bool,
-    /// When a lifted hand's step is recorded; every change before it moves it on.
-    deferred: Option<f64>,
     /// A hand edit of a Roll Settings field waiting for its step, to write the roll with it.
     roll_touched: bool,
     /// A look laid on the open frame waiting for its step, to lay it on the rest of the roll.
@@ -146,13 +132,6 @@ pub struct EditorStore {
     /// Whether the host runs the gesture under way's rewrite off its thread, and the one it parked for it.
     defers: bool,
     parked: Option<Deferred>,
-    /// The roll's writes each edit of the open photo leaves, run one at a time off the host's thread where it
-    /// runs them, with the mark of the step each joins; whether one runs.
-    defers_rolls: bool,
-    rolls: std::collections::VecDeque<(Option<u64>, Deferred)>,
-    rolling: bool,
-    /// Files move off the host's thread: the paths every write would name are changing.
-    moving: bool,
     /// Frames edited together with the open one, every step laid on them too.
     together: together::Together,
     measured: HashMap<RollKey, BTreeSet<String>>,
@@ -189,15 +168,10 @@ impl EditorStore {
             archive,
             board: Board::default(),
             held: false,
-            deferred: None,
             roll_touched: false,
             deferring: None,
             defers: false,
             parked: None,
-            defers_rolls: false,
-            rolls: std::collections::VecDeque::new(),
-            rolling: false,
-            moving: false,
             together: together::Together::default(),
             measured: HashMap::new(),
             pending: FieldSet::EMPTY,
@@ -248,11 +222,6 @@ impl EditorStore {
         self.open.as_ref().is_some_and(|o| o.writable && o.persisted.as_ref() == Some(&self.settings))
     }
 
-    /// The open frame shows edits kept for the hand that it did not take, read-only until they land or go.
-    pub fn shows_kept(&self) -> bool {
-        self.open.as_ref().is_some_and(|o| o.kept)
-    }
-
     /// Why the open frame's last write was refused, while none of its later ones is on its way.
     pub fn refused(&self) -> Option<&str> {
         let open = self.open.as_ref()?;
@@ -281,15 +250,9 @@ impl EditorStore {
         }
     }
 
-    /// A gesture's frames are rewritten or moved off the host's thread: no hand changes the open frame until they land,
-    /// so no write is planned on a path the move changes.
+    /// A gesture's frames are rewritten off the host's thread: no hand changes the open frame until they land.
     pub fn rewriting(&self) -> bool {
-        self.deferring.is_some() || self.moving
-    }
-
-    /// Files moving off the host's thread, from the move's start to its landing.
-    pub fn set_moving(&mut self, moving: bool) {
-        self.moving = moving;
+        self.deferring.is_some()
     }
 
     /// Bumped by every change, from whatever hand.
@@ -318,21 +281,10 @@ impl EditorStore {
     /// found, so a lay reads no sidecar; any path come or gone, another folder's, scans them again.
     pub fn set_archive_paths(&mut self, paths: Vec<String>) {
         let held = |p: &[String]| p.iter().cloned().collect::<std::collections::HashSet<String>>();
-        if held(&paths) != held(&self.archive.paths) || self.archive.rolls.take().is_some() {
+        if held(&paths) != held(&self.archive.paths) {
             self.measured.clear();
         }
         self.archive.paths = paths;
-    }
-
-    /// `set_archive_paths` with each path's roll as the host's rows cache it, which every roll is then told by, no
-    /// sidecar read; a roll moved on any row finds every roll again.
-    pub fn set_archive_rows(&mut self, rows: Vec<(String, Option<RollKey>)>) {
-        let rolls: std::collections::HashMap<String, Option<RollKey>> = rows.iter().cloned().collect();
-        if self.archive.rolls.as_ref() != Some(&rolls) {
-            self.measured.clear();
-        }
-        self.archive.paths = rows.into_iter().map(|(path, _)| path).collect();
-        self.archive.rolls = Some(rolls);
     }
 
     /// The fields moved since the last call: what a view re-reads, and nothing else.

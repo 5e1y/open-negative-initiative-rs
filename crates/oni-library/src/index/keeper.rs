@@ -7,9 +7,6 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-/// Work on the index, `None` where SQLite refused to open it.
-pub type Job = Box<dyn FnOnce(Option<&LibraryIndex>) + Send>;
-
 /// A thread running what it is handed in the order handed, on what it made first; posting returns at once, and the
 /// thread ends once every handle is gone.
 pub struct Line<S: 'static> {
@@ -151,32 +148,9 @@ impl Keeper {
         self.0.settled();
     }
 
-    /// `settled`, or the job running has run for `silent`.
-    pub fn drain(&self, silent: Duration) {
-        self.0.drain(silent);
-    }
-
     /// Whether a job waits or runs, but for one that has run for `silent`.
     pub fn busy(&self, silent: Duration) -> bool {
         self.0.busy(silent)
-    }
-}
-
-/// The index's write lock held until dropped, as another process's write holds it: what a check holds to see that no
-/// gesture of the window waits behind it.
-pub struct Held<'a>(&'a LibraryIndex);
-
-impl LibraryIndex {
-    /// `Held` on this connection: every other connection's write waits for it, up to `BUSY`.
-    pub fn held(&self) -> rusqlite::Result<Held<'_>> {
-        self.connection.execute_batch("BEGIN IMMEDIATE")?;
-        Ok(Held(self))
-    }
-}
-
-impl Drop for Held<'_> {
-    fn drop(&mut self) {
-        let _ = self.0.connection.execute_batch("COMMIT");
     }
 }
 

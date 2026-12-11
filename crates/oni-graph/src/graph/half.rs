@@ -62,13 +62,6 @@ pub struct HalfBuild {
     half: Option<FloatTexture>,
 }
 
-impl HalfBuild {
-    /// The recipe built, by which a caller knows the build is the one it wants.
-    pub fn key(&self) -> u64 {
-        self.image.key()
-    }
-}
-
 impl Graph {
     /// `materialise` held in half floats: what a decode's reductions keep, at half the memory. It is evaluated in bands
     /// of at most `BAND_PIXELS`, so a full frame's chain holds a band's textures, not the frame's; past one texture it

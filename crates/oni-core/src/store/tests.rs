@@ -7,15 +7,12 @@ mod digital;
 mod history_list;
 mod kept;
 mod kept_gestures;
-mod lighting;
 mod manual;
 mod modes;
 mod narrowed;
 mod one_history;
 mod one_path;
 mod reset_reach;
-mod rolls_queued;
-mod rows_roll;
 mod slides;
 mod together;
 mod unwritten;
@@ -47,56 +44,6 @@ fn a_notch_reports_its_field_once_and_an_unmoved_value_reports_nothing() {
     assert_eq!(store.revision(), revision + 1);
     store.undo();
     assert!(!store.can_undo());
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// Two presses on two settings, the second landing `gap` seconds after the first lifts.
-fn two_presses(store: &mut EditorStore, gap: f64) {
-    store.hold();
-    store.apply_at(Command::Set { knob: Knob::Vignette, value: 0.5 }, 0.0);
-    store.release_deferred_at(0.1);
-    let pressed = 0.1 + gap;
-    let _ = store.settle_if_due_at(pressed);
-    store.hold();
-    store.apply_at(Command::Set { knob: Knob::Texture, value: 0.3 }, pressed);
-    store.release_deferred_at(pressed + 0.05);
-    assert!(store.settle_if_due_at(pressed + 0.05 + SETTLE_DELAY - 0.01).is_some(), "still waiting");
-    assert_eq!(store.settle_if_due_at(pressed + 0.05 + SETTLE_DELAY + 0.01), None);
-}
-
-#[test]
-fn a_press_within_the_settle_delay_joins_the_step_before_it() {
-    let (mut store, dir) = fresh("settle");
-    let rest = (Knob::Vignette.get(store.settings()), Knob::Texture.get(store.settings()));
-    two_presses(&mut store, 0.1);
-    store.undo();
-    assert_eq!((Knob::Vignette.get(store.settings()), Knob::Texture.get(store.settings())), rest, "one step for both presses");
-    assert!(!store.can_undo());
-    // Twin: the second press after the delay makes a step of its own.
-    let (mut apart, dir2) = fresh("settle-apart");
-    two_presses(&mut apart, SETTLE_DELAY + 0.05);
-    apart.undo();
-    assert_eq!((Knob::Vignette.get(apart.settings()), Knob::Texture.get(apart.settings())), (0.5, rest.1));
-    assert!(apart.can_undo());
-    let _ = std::fs::remove_dir_all(&dir);
-    let _ = std::fs::remove_dir_all(&dir2);
-}
-
-#[test]
-fn an_unheld_change_moves_the_waiting_step_on_and_a_plain_release_records_it() {
-    let (mut store, dir) = fresh("settle-moved");
-    store.hold();
-    store.apply_at(Command::Set { knob: Knob::Vignette, value: 0.5 }, 0.0);
-    store.release_deferred_at(0.0);
-    store.apply_at(Command::Set { knob: Knob::Texture, value: 0.3 }, 0.1);
-    assert!(store.settle_if_due_at(0.2).is_some(), "the key's change restarted the delay");
-    assert!(!store.can_undo(), "twin: nothing recorded before the delay");
-    // An open or a slider's release records what waits, so it never reaches the next frame.
-    store.release_at(0.2);
-    assert!(store.can_undo());
-    assert_eq!(store.settle_if_due_at(1.0), None);
-    store.undo();
-    assert!(!store.can_undo(), "both edits are one step");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -134,41 +81,6 @@ fn an_untouched_frame_gains_no_sidecar_and_a_written_edit_keeps_one() {
     // Twin: the next edit is not kept until its own write.
     store.apply_at(Command::Step { knob: Knob::Texture, by: 0.4 }, 2.0);
     assert!(!store.kept());
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn a_roll_set_on_its_frames_writes_the_others_at_once_keeps_their_dates_and_undoes_as_one_step() {
-    let dir = std::env::temp_dir().join(format!("oni-core-store-film-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    let [a, b, c] = ["a.tif", "b.tif", "c.tif"].map(|n| dir.join(n).to_string_lossy().into_owned());
-    std::fs::write(&a, b"").unwrap();
-    for p in [&b, &c] {
-        std::fs::write(p, b"").unwrap();
-        sidecar::write(&PipelineSettings::default(), Path::new(p), WriteOptions::default()).unwrap();
-    }
-    let stamp = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
-    std::fs::File::options().write(true).open(sidecar::url_for(Path::new(&b))).unwrap().set_modified(stamp).unwrap();
-    let mut store = EditorStore::new(Archive::new(vec![a.clone(), b.clone(), c.clone()], |_: &Path| false));
-    store.open(&a).unwrap();
-    let film = oni_settings::Film::new("Roll 3");
-    let read = |p: &str| sidecar::read(Path::new(p), false).unwrap().settings.film;
-    assert_eq!(store.set_film(&[a.clone(), b.clone()], Some(film.clone()), "Rename Roll"), 2);
-    assert_eq!(store.settings().film.as_ref(), Some(&film), "the open frame takes it in memory");
-    assert!(!sidecar::url_for(Path::new(&a)).exists(), "and writes it at rest, not at once");
-    assert_eq!(read(&b), Some(film.clone()));
-    let kept = std::fs::metadata(sidecar::url_for(Path::new(&b))).unwrap().modified().unwrap();
-    assert_eq!(kept, stamp, "the revision holds, so the thumbnail key does");
-    assert_eq!(read(&c), None, "twin: a frame not named keeps its roll");
-    assert_eq!(store.history().undo_label(), Some("Rename Roll"));
-    assert_eq!(store.set_film(std::slice::from_ref(&b), Some(film.clone()), "Rename Roll"), 0, "an unchanged roll writes nothing");
-    store.undo();
-    assert_eq!(read(&b), None, "one undo takes the others back");
-    // Twin: `None` ungroups.
-    store.set_film(std::slice::from_ref(&b), Some(film.clone()), "Set Film Stock");
-    store.set_film(std::slice::from_ref(&b), None, "Ungroup");
-    assert_eq!(read(&b), None);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -342,27 +254,6 @@ fn a_flush_taken_on_switch_stays_silent() {
     let written = sidecar::read(Path::new(&a), false).unwrap().settings;
     assert_eq!(Knob::Vignette.get(&written), 0.5);
     let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// The library's paths laid again keep every roll found, so a lay reads no sidecar; a path come or
-/// gone has every roll scanned again on the next ask.
-#[test]
-fn a_roll_s_frames_found_outlive_a_lay_of_the_same_paths_alone() {
-    let paths: Vec<String> = ["/r/a.tif", "/r/b.tif", "/r/c.tif"].iter().map(|p| p.to_string()).collect();
-    let mut store = EditorStore::new(Archive::new(paths.clone(), |_: &Path| false));
-    let roll = oni_settings::Id::new();
-    let found = |store: &mut EditorStore| _ = store.measured.insert(roll.into(), ["/r/a.tif".to_string()].into());
-    found(&mut store);
-    store.set_archive_paths(paths.iter().rev().cloned().collect());
-    assert!(store.measured_group(roll).is_some(), "the same paths in another order keep the roll found");
-    // Twins: a path come, or one gone, has the roll scanned again.
-    let mut more = paths.clone();
-    more.push("/r/d.tif".into());
-    store.set_archive_paths(more);
-    assert!(store.measured_group(roll).is_none());
-    found(&mut store);
-    store.set_archive_paths(paths[..2].to_vec());
-    assert!(store.measured_group(roll).is_none());
 }
 
 /// A roll asked for while another folder is laid finds none of its frames there; laid again, its

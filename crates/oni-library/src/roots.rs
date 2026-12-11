@@ -25,13 +25,6 @@ impl Default for Roots {
 }
 
 impl Roots {
-    /// The root on screen: the one picked, else the first added.
-    pub fn current(&self) -> Option<&str> {
-        match &self.active {
-            Some(active) if self.paths.contains(active) => Some(active),
-            _ => self.paths.first().map(String::as_str),
-        }
-    }
 
     pub fn file_path(support: &Path) -> PathBuf {
         support.join("roots.json")
@@ -127,9 +120,7 @@ impl Survey {
 }
 
 mod finder;
-pub use finder::{PACKAGE_EXTENSIONS, alias_target, is_package, package_holding};
-#[cfg(target_os = "macos")]
-pub use finder::macos::make_alias;
+pub use finder::{alias_target, is_package, package_holding};
 
 pub(crate) fn is_hidden(path: &Path, metadata: &std::fs::Metadata) -> bool {
     let dotted = path.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'));

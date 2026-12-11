@@ -32,13 +32,6 @@ impl Tint {
         Tint::ALL.into_iter().find(|t| t.raw_value() == raw)
     }
 
-    /// The swatch's name, the raw value capitalised, in the language spoken.
-    pub fn label(self) -> String {
-        use oni_i18n::marked;
-        let names = [marked("Slate"), marked("Rust"), marked("Amber"), marked("Moss"), marked("Teal"), marked("Indigo"), marked("Plum"), marked("Rose")];
-        oni_i18n::tr(names[self as usize]).to_string()
-    }
-
     /// Components rather than a colour, so the ink is derived.
     pub fn components(self) -> [f64; 3] {
         match self {
@@ -64,8 +57,4 @@ impl Tint {
         (high + 0.05) / (low + 0.05)
     }
 
-    /// The contrast of the ink the card writes in.
-    pub fn contrast(self) -> f64 {
-        self.contrast_against(0.0).max(self.contrast_against(1.0))
-    }
 }

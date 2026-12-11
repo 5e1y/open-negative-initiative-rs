@@ -76,9 +76,6 @@ pub const CARRIES_HELP: &str = marked("A preset never carries the crop, straight
 /// What the copy sheet says of the rows it does not offer, which each photo keeps.
 pub const COPY_CARRIES_HELP: &str = marked("A copy never carries the roll's settings, the crop, straightening, rotation or the film type.");
 
-/// Shown under the boxes when none is ticked.
-pub const CARRIES_NOTHING: &str = marked("Carries nothing \u{2014} applying it would change no setting.");
-
 pub fn entries() -> impl Iterator<Item = &'static Entry> {
     BLOCKS.iter().flat_map(|b| b.entries.iter())
 }

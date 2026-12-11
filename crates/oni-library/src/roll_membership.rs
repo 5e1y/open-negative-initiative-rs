@@ -135,6 +135,11 @@ mod tests {
     use oni_settings::frame::RollReference;
     use oni_settings::sidecar::WriteOptions;
 
+    /// The roll a row stands on, read off its columns as `RollKey::of` reads it off its sidecar.
+    fn roll_key(row: &crate::index::Entry) -> Option<RollKey> {
+        RollKey::of_row(&row.path, row.roll_reference, row.mode.unwrap_or_default(), row.pass_of.is_some())
+    }
+
     /// "Roll 8" and its Finder copy name one reference: a reset or a Roll Settings gesture on one
     /// reaches its own folder's frames, never the copy's.
     #[test]
@@ -176,13 +181,13 @@ mod tests {
             std::fs::write(&path, b"").unwrap();
             sidecar::write(settings, Path::new(&path), WriteOptions::default()).unwrap();
             let row = crate::library::indexed(&path).expect("a row");
-            assert_eq!(row.roll_key(), RollKey::of(&path, settings), "{name}");
+            assert_eq!(roll_key(&row), RollKey::of(&path, settings), "{name}");
         }
         let row = crate::library::indexed(&paths::join(&paths::join(&root, "Roll"), "a.ARW")).unwrap();
         assert_eq!(row.roll_reference, Some(id));
         // Twin: a negative never measured stands on no roll, a slide on its folder.
         let none = crate::library::indexed(&paths::join(&paths::join(&root, "Roll"), "c.ARW")).unwrap();
-        assert_eq!((none.roll_reference, none.roll_key()), (None, None));
+        assert_eq!((none.roll_reference, roll_key(&none)), (None, None));
     }
 
     /// A slide roll, which no measure gives a reference, is its folder's slides: a negative never

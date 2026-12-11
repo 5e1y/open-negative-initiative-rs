@@ -8,7 +8,7 @@ use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 mod landing;
 pub use landing::land;
@@ -136,13 +136,6 @@ struct Queue {
     laying: Vec<(Instant, PathBuf)>,
 }
 
-impl Queue {
-    /// Whether its writes wait or run, but for those under way for `silent`: that disk does not answer.
-    fn busy(&self, silent: Duration) -> bool {
-        (self.laying.is_empty() && !self.originals.is_empty()) || self.laying.iter().any(|(t, _)| t.elapsed() < silent)
-    }
-}
-
 struct Volume {
     name: Option<String>,
     queue: Mutex<Queue>,
@@ -196,26 +189,6 @@ impl Writer {
 
     fn volumes(&self) -> Vec<Arc<Volume>> {
         lock(&self.inner.volumes).values().cloned().collect()
-    }
-
-    /// Whether a volume's writes wait or run, but for one whose write has run for `silent`: that disk does not answer.
-    pub fn busy(&self, silent: Duration) -> bool {
-        self.volumes().iter().any(|v| lock(&v.queue).busy(silent))
-    }
-
-    /// Returns once no write waits or runs but on a volume whose write has run for `silent`: that disk does not answer.
-    pub fn drain(&self, silent: Duration) {
-        let _wait = crate::waits::wait("sidecar::drain");
-        loop {
-            let beat = pending::beat();
-            if !self.busy(silent) {
-                return;
-            }
-            // Until the next write under way turns silent, unless a write ends first.
-            let now = Instant::now();
-            let due = self.volumes().iter().filter_map(|v| lock(&v.queue).laying.iter().filter_map(|(t, _)| t.checked_add(silent)).filter(|d| *d > now).min()).min();
-            pending::wait_beat(beat, due);
-        }
     }
 
     /// Each volume's write under way, as long as it lasts, with the writes waiting behind it.

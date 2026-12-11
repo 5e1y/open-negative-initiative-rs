@@ -13,7 +13,7 @@ use std::collections::VecDeque;
 use std::ops::{Deref, DerefMut};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 
 mod decode;
@@ -21,21 +21,16 @@ mod door;
 mod engine;
 mod view;
 mod previews;
-mod worker;
-mod busy;
-mod ahead;
 mod histogram;
 pub use door::graph;
 pub use door::app_gpu;
 pub use door::Door;
-pub use {decode::*, engine::*, view::*, previews::*, worker::*, histogram::*};
+pub use {decode::*, engine::*, view::*, previews::*, histogram::*};
 
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod scan_tests;
-#[cfg(test)]
-mod ahead_tests;
 #[cfg(test)]
 mod full_scan_tests;
 #[cfg(test)]
@@ -50,10 +45,6 @@ mod corrections_tests;
 mod prewarm_tests;
 #[cfg(test)]
 mod inputs_tests;
-#[cfg(test)]
-mod cadence_tests;
-#[cfg(test)]
-mod ran_tests;
 #[cfg(test)]
 mod tiles_tests;
 #[cfg(test)]

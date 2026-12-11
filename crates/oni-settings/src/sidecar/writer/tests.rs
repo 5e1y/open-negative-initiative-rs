@@ -2,6 +2,7 @@ use super::*;
 use crate::modes::ConversionMode;
 use crate::sidecar::{WriteOptions, read, url_for};
 use std::sync::mpsc;
+use std::time::Duration;
 
 fn folder(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("oni-writer-{name}-{}", std::process::id()));
@@ -88,18 +89,8 @@ fn a_post_returns_at_once_and_a_silent_volume_holds_only_its_own() {
     writer.settle(&[&heard]);
     assert_eq!(filed(&heard), 0.5, "another volume writes while one is silent");
     laying(&writer, Some("silent"));
-    assert!(writer.busy(Duration::MAX) && !writer.busy(Duration::ZERO), "a write under way is busy until its disk is silent");
     let stall = writer.under_way().into_iter().find(|s| s.volume.as_deref() == Some("silent")).unwrap();
     assert_eq!(stall.originals, std::slice::from_ref(&quiet), "the silent disk names the photo it holds");
-    writer.drain(Duration::from_millis(50));
-    // Twin: a drain that waits on every disk is held by the silent one.
-    let (drained, gone) = mpsc::channel();
-    let waiting = writer.clone();
-    std::thread::spawn(move || {
-        waiting.drain(Duration::MAX);
-        let _ = drained.send(());
-    });
-    assert!(gone.recv_timeout(Duration::from_millis(300)).is_err(), "a drain past no silence waits for the disk");
     let (done, finished) = mpsc::channel();
     let path = quiet.clone();
     std::thread::spawn(move || done.send(crate::sidecar::write(&edited(0.6), &path, WriteOptions::default()).is_ok()).unwrap());
@@ -162,30 +153,6 @@ fn a_read_across_a_write_s_landing_gives_the_settings_posted_before_it() {
     let served = |posted| crate::sidecar::served(Ok(file.clone()), &a, posted).unwrap().settings.density;
     assert_eq!(served(posted), 0.5, "the read gives the write posted before it");
     assert_eq!(served(None), 0.3, "twin: the file as it was, the slot gone");
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// A write posted after a photo's read began and landed before the read is laid has left its slot: the watch begun
-/// before the read lays it. Twin: the slot alone gives the file as the read found it.
-#[test]
-fn a_write_landed_between_a_read_and_its_laying_is_laid_through_the_watch() {
-    let dir = folder("watched");
-    let a = photo(&dir, "A.tif");
-    crate::sidecar::write(&edited(0.3), &a, WriteOptions::default()).unwrap();
-    let (watch, now) = (pending::watch(&a), stamp(&a));
-    let file = crate::sidecar::read_stored(&a, false).unwrap();
-    let writer = Writer::new(|_| None, || {});
-    writer.post(Snapshot::new(a.clone(), edited(0.5)).made_over(now));
-    writer.settle(&[&a]);
-    assert!(pending::served(&a).is_none() && filed(&a) == 0.5, "the write landed, its slot gone");
-    let laid = |read| crate::sidecar::served_as(read, &a, now).unwrap().settings.density;
-    assert_eq!(laid(crate::sidecar::since(Ok(file.clone()), &watch, now)), 0.5, "the read lays the write posted since");
-    assert_eq!(laid(Ok(file)), 0.3, "twin: the slot alone gives the file as it was read");
-    crate::sidecar::write(&edited(0.7), &a, WriteOptions::default()).unwrap();
-    assert_eq!(watch.posted(now).map(|s| s.settings.density), Some(0.7), "a write made on the spot since is the newest");
-    drop(watch);
-    let late = pending::watch(&a);
-    assert_eq!(late.posted(now), None, "a watch begun after the write sees none of it");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -271,42 +238,6 @@ fn a_move_settles_the_writes_under_its_folders_first() {
     assert_eq!(moved.recv_timeout(Duration::from_secs(5)), Ok(Some(0.4)), "the write landed before the move goes");
     open.send(()).unwrap();
     writer.settle(&[&b]);
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// A write taken off its volume's queue counts under way from that instant: a drain never returns between the two, even
-/// where the writer's thread would be held there.
-#[test]
-fn a_drain_never_returns_while_a_write_leaves_its_queue_for_the_disk() {
-    let dir = folder("drain-gap");
-    let a = photo(&dir, "A.tif");
-    #[derive(Debug, PartialEq)]
-    enum Seen {
-        Held,
-        Called,
-    }
-    let (seen, heard) = mpsc::channel();
-    let (free, freed) = mpsc::channel::<()>();
-    let (to_disk, freed) = (Mutex::new(seen.clone()), Mutex::new(freed));
-    let disk: Arc<Disk> = Arc::new(move |s: &Snapshot| {
-        let _ = lock(&to_disk).send(Seen::Called);
-        land(s)
-    });
-    let to_held = Mutex::new(seen);
-    let volume_of = move |_: &Path| {
-        if std::thread::current().name() == Some("sidecar writes") {
-            let _ = lock(&to_held).send(Seen::Held);
-            let _ = lock(&freed).recv_timeout(Duration::from_secs(3));
-        }
-        None
-    };
-    let writer = Writer::on(disk, volume_of, || {});
-    writer.post(Snapshot::new(a.clone(), edited(0.4)));
-    let first = heard.recv_timeout(Duration::from_secs(5)).unwrap();
-    writer.drain(Duration::from_secs(2));
-    let called = first == Seen::Called || heard.try_iter().any(|s| s == Seen::Called);
-    drop(free);
-    assert!(called, "the drain returned before the disk was called");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

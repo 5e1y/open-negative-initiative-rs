@@ -8,7 +8,7 @@ use crate::scratch::Scratch;
 use oni_settings::frame::RgbPasses;
 use oni_settings::sidecar::{ExifLine, WriteOptions};
 use oni_settings::PipelineSettings;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 /// Every file under `folder` by its name and its bytes, so a check proves the mark moved nothing.
 fn listing(folder: &Path) -> BTreeMap<String, Vec<u8>> {

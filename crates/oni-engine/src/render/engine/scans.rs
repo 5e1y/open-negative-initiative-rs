@@ -8,8 +8,8 @@ const SCAN_BAND: u64 = 1_000_000;
 
 impl Engine {
     /// A digital photo's scan from its preview, and from its full frame when one is given; each made once while the
-    /// film's settings hold, in half floats as a decode is. While the scan is held back the preview's stands in for a
-    /// full one not yet made, marked provisional, so a gesture or a film lit in its menu renders at the preview's cost.
+    /// film's settings hold, in half floats as a decode is. Until the full scan is made the preview's stands in for it,
+    /// marked provisional, so a gesture or a film lit in its menu renders at the preview's cost.
     /// A full scan is kept by its recipe, Compare's before's beside the after's; the after's, `primary`, takes the build
     /// under way over another's, the before's waiting for its turn.
     pub(super) fn scanned(&mut self, negative: &Negative, settings: &PipelineSettings, full: Option<&Source>, primary: bool) -> Result<(Source, Option<Source>), String> {
@@ -49,7 +49,7 @@ impl Engine {
             None => true,
             Some((k, _)) => *k != key && primary,
         };
-        if !self.fitted.held && started {
+        if started {
             let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
             let image = self.pipeline.scan(&mut self.graph, full, settings, &request, &inputs).map_err(|e| e.to_string())?;
             self.fitted.building = Some((key, self.graph.half_build(&image, SCAN_BAND)));
@@ -126,11 +126,6 @@ impl Engine {
         self.fitted.ahead_build = None;
         self.fitted.keep_ahead((key, made));
         Ok(Some(false))
-    }
-
-    /// Whether the next render holds a digital photo's full scan back for a rest; a render's own when none runs it.
-    pub fn hold_scan(&mut self, held: bool) {
-        self.fitted.held = held;
     }
 
     /// The digital photos' scans the canvas has made, preview and full, ahead of the hand left out.

@@ -26,11 +26,6 @@ pub fn file(caches: &Path, key: PatchKey) -> PathBuf {
     caches.join("Corrections").join(format!("{}-{:016x}-h{HEALER}.tiff", key.id, key.reading))
 }
 
-/// Whether the patch of `c` under the frame's settings `s` is on disk.
-pub fn made(caches: &Path, s: &oni_settings::PipelineSettings, c: &oni_settings::frame::Correction) -> bool {
-    file(caches, PatchKey::of(s, c)).exists()
-}
-
 /// Written where the render looks for it, in single float.
 pub fn write(caches: &Path, key: PatchKey, width: u32, height: u32, pixels: &[[f32; 4]]) -> Result<(), String> {
     let path = file(caches, key);
@@ -46,22 +41,20 @@ pub fn write(caches: &Path, key: PatchKey, width: u32, height: u32, pixels: &[[f
     .map_err(|e| e.to_string())
 }
 
-/// `CorrectionCache.purgeAll`, run at quit on this instance's folder: each of its patches is generated
-/// again when its frame opens or is written to a file, and the folder goes once empty.
-pub fn purge(caches: &Path) {
-    let _ = std::fs::remove_dir_all(caches.join("Corrections"));
-    let _ = std::fs::remove_dir(caches);
-}
-
 /// The patch's pixels and size; `None` while it has not been generated.
 pub fn read(caches: &Path, key: PatchKey) -> Option<(u32, u32, Vec<[f32; 4]>)> {
     crate::flat_fields::read_tiff(&file(caches, key))
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use oni_settings::id::Id;
+
+    /// Whether the patch of `c` under the frame's settings `s` is on disk.
+    pub(crate) fn made(caches: &Path, s: &oni_settings::PipelineSettings, c: &oni_settings::frame::Correction) -> bool {
+        file(caches, PatchKey::of(s, c)).exists()
+    }
 
     fn key(id: &str, reading: u64) -> PatchKey {
         PatchKey { id: Id::parse(id).unwrap(), reading }
@@ -91,23 +84,4 @@ mod tests {
         let _ = std::fs::remove_dir_all(&caches);
     }
 
-    #[test]
-    fn a_quit_purges_its_own_patches_and_leaves_another_instance_s() {
-        let root = std::env::temp_dir().join(format!("oni-patches-instances-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let (mine, theirs) = (instance(&root, Path::new("/a/Open Negative Initiative")), instance(&root, Path::new("/b/scratch support")));
-        let id = key("0F2B6E4C-9A1D-4E7B-8C3A-5D6E7F809A1B", 7);
-        for folder in [&mine, &theirs] {
-            write(folder, id, 2, 2, &[[0.5; 4]; 4]).unwrap();
-        }
-        assert_eq!(instance(&root, Path::new("/a/Open Negative Initiative")), mine, "a launch finds its own folder again");
-        purge(&mine);
-        assert!(read(&mine, id).is_none() && !mine.exists(), "the quitting instance's patches and folder go");
-        assert!(read(&theirs, id).is_some(), "another instance's patch went with them");
-        // Twin: two instances on one folder, as before, lose each other's patches at a quit.
-        let shared = instance(&root, Path::new("/b/scratch support"));
-        purge(&shared);
-        assert!(read(&theirs, id).is_none(), "a purge of the shared folder left the patch");
-        let _ = std::fs::remove_dir_all(&root);
-    }
 }

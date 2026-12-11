@@ -1,7 +1,8 @@
 //! 1.5.6's placeholder beside a print of the same photo, as 1.5.6 leaves it when a photo that joined while
 //! its tile loaded is filed elsewhere once read: the photo shows once, at the print, the placeholder kept as given.
 
-use super::shipped_tests::{learned_off, old, old_path, row, shipped};
+use super::resolve::holders;
+use super::shipped_tests::{old, old_path, row, shipped};
 use super::*;
 use crate::index::LibraryIndex;
 use crate::library::WAITING_MARK;
@@ -99,8 +100,6 @@ fn a_later_move_to_portfolio_stands_over_the_placeholder() {
     for (index, shown) in [(index(&[]), vec!["Trip", "Portfolio"]), (read_roll(), vec!["Portfolio"])] {
         let print = index.row(A).map_or(waits.clone(), |r| r.fingerprint);
         assert_eq!(showing(&read, &index, A), shown.into_iter().map(|name| (name.to_string(), print.clone())).collect::<Vec<_>>());
-        let mut learned = read.clone();
-        assert!(!learned_off(&mut learned, &index), "a placeholder beside a print learns nothing");
     }
     // Twin: read as a member with no print, the newer Trip keeps a and Portfolio loses it.
     assert!(!exclusive(&printless(&read))[0].paths().contains(&A));
@@ -167,27 +166,6 @@ fn a_rescan_shows_in_trip_and_the_stale_print_as_a_missing_tile() {
     let bare = |m: &Member| if m.placeholder().is_some() { m.clone() } else { Member::new(m.path.as_deref(), None) };
     let blind: Vec<Project> = read.iter().map(|p| Project { members: p.members.iter().map(bare).collect(), ..p.clone() }).collect();
     assert_eq!(showing(&blind, &rescanned, twelve), [("Portfolio".to_string(), "2-12".to_string())]);
-}
-
-/// Review 6: before Roll 9 is read, a shows in Portfolio and in Trip, so a drop beside it lands in neither;
-/// once read, a shows once, in Portfolio, and b dropped past it lands there.
-#[test]
-fn a_drop_beside_the_pair_waits_for_its_file_then_lands_in_portfolio() {
-    let scratch = Scratch::new("projects-pair-drop");
-    pair(scratch.path());
-    let unread = index(&[]);
-    let mut read = old(scratch.path());
-    assert_eq!(showing(&read, &unread, A).len(), 2, "a tile for a in each");
-    let st = standing(&read, &unread);
-    let reach = Reach::new(&st.rows, &st.found);
-    assert_eq!(member_projects(&read, &reach, &picked(&[A])).iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Portfolio", "Trip"]);
-    assert!(!reorder_drop(&mut read.clone(), &reach, &picked(&[B]), A, true), "no one project to land in");
-    // Twin: by its holder alone, the drop would land in Portfolio though the line stood at Trip's tile too.
-    assert_eq!(holders(&read, &reach).get(A), Some(&(0, 1)));
-    let roll = read_roll();
-    let st = standing(&read, &roll);
-    assert!(reorder_drop(&mut read, &Reach::new(&st.rows, &st.found), &picked(&[B]), A, true));
-    assert_eq!(members(&read), [vec![of(A, "1-a"), of(B, "1-b")], vec![of(A, &mark()), of(C, "1-c")]], "b past a in Portfolio, Trip as given");
 }
 
 /// Review 6: an undo of a step in Trip holds its placeholder as it was, lent no print, so a stays in Portfolio.
@@ -271,32 +249,6 @@ fn adding_the_photo_to_client_takes_the_hidden_placeholder_with_it() {
     assert_eq!(showing(&removed, &roll, A), [("Trip".to_string(), "1-a".to_string())]);
 }
 
-/// A project naming a twice, by a placeholder its print hides, loses both when a is removed from it,
-/// and takes its hidden placeholder away when a joins it from Client, each place kept.
-#[test]
-fn a_gesture_in_one_project_takes_its_own_hidden_placeholder_with_the_photo() {
-    let scratch = Scratch::new("projects-pair-own");
-    let w = mark();
-    wrote(scratch.path(), vec![made("Client", 7e8, &[("1-c", C)]), made("Portfolio", 8e8, &[(&w, A), ("1-b", B), ("1-a", A)])]);
-    let read = old(scratch.path());
-    let roll = read_roll();
-    let st = standing(&read, &roll);
-    let reach = Reach::new(&st.rows, &st.found);
-    let mut removed = read.clone();
-    assert_eq!(remove_from(&mut removed, &reach, &picked(&[A]), read[1].id), [A]);
-    assert_eq!(removed[1].members, [of(B, "1-b")]);
-    assert!(showing(&removed, &roll, A).is_empty(), "a in no project");
-    // Twin: the member shown removed alone leaves a in Portfolio, by its placeholder.
-    let mut alone = read.clone();
-    alone[1].members.remove(2);
-    assert_eq!(showing(&alone, &roll, A), [("Portfolio".to_string(), "1-a".to_string())]);
-    // a held by Client, Portfolio's placeholder of it hidden: dropped before b in Portfolio, it joins once.
-    let mut filed = vec![Project { members: vec![of(A, "1-a")], ..read[0].clone() }, Project { members: vec![of(A, &w), of(B, "1-b")], ..read[1].clone() }];
-    let st = standing(&filed, &roll);
-    assert!(reorder_drop(&mut filed, &Reach::new(&st.rows, &st.found), &picked(&[A]), B, false));
-    assert_eq!(members(&filed), [vec![], vec![of(A, "1-a"), of(B, "1-b")]]);
-}
-
 /// A project naming a only by a placeholder Portfolio's print hides shows no photo, holds none in any
 /// count or menu, and its delete prompt says its photo stands in another project.
 #[test]
@@ -311,7 +263,7 @@ fn a_project_holding_only_a_hidden_placeholder_claims_no_photo_and_says_so() {
     let trip = grouped(&read, &reach).into_iter().find(|g| g.project.name == "Trip").unwrap();
     assert!(trip.entries.is_empty(), "its caption reads 0, nothing to open");
     assert_eq!(holders(&read, &reach).get(A), Some(&(0, 0)));
-    assert_eq!(member_projects(&read, &reach, &picked(&[A])).len(), 1);
+    assert_eq!(shown_in(&read, &reach, &picked(&[A])).len(), 1);
     assert_eq!(shadowed(&read, &reach), [0, 1]);
     let said = delete_prompt(&read[1], 1).1;
     assert_eq!(said, "It shows no photo: the one it names stands in another project, which keeps it. Nothing else is affected.");
@@ -323,7 +275,7 @@ fn a_project_holding_only_a_hidden_placeholder_claims_no_photo_and_says_so() {
     let reach = Reach::new(&st.rows, &st.found);
     assert_eq!(grouped(&read, &reach).iter().map(|g| (g.project.name.as_str(), g.entries.len())).collect::<Vec<_>>(), [("Trip", 1), ("Portfolio", 1)]);
     assert_eq!(shadowed(&read, &reach), [0, 0]);
-    assert_eq!(member_projects(&read, &reach, &picked(&[A])).len(), 2, "Remove from Project offers both");
+    assert_eq!(shown_in(&read, &reach, &picked(&[A])).len(), 2, "Remove from Project offers both");
     let mut out = read.clone();
     assert_eq!(remove_from(&mut out, &reach, &picked(&[A]), read[1].id), [A], "out of Trip, its own placeholder goes");
     assert!(out[1].members.is_empty() && out[0].members == read[0].members);

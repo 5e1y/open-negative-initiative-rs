@@ -38,11 +38,6 @@ impl PaperStock {
         self.entry().map_or("", |e| e.brand)
     }
 
-    /// Its box's SVG beside its file, none where it has none or no file defines it.
-    pub fn canister(self) -> Option<&'static str> {
-        self.entry().and_then(|e| e.canister)
-    }
-
     /// The finish its file's look rests on: its compression, its black and its white.
     pub fn rests(self) -> Option<Rests> {
         self.entry()?.rests

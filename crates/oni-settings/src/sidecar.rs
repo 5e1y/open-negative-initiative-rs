@@ -167,11 +167,6 @@ pub fn served_as(read: Result<Loaded, Error>, original: &Path, now: Option<write
     laid(read, pending::waiting_as(original, now))
 }
 
-/// `read` under the newest write posted since `watch` began over the file `now` describes, landed or not.
-pub fn since(read: Result<Loaded, Error>, watch: &pending::Watch, now: Option<writer::Stamp>) -> Result<Loaded, Error> {
-    laid(read, watch.posted(now))
-}
-
 fn laid(read: Result<Loaded, Error>, written: Option<writer::Snapshot>) -> Result<Loaded, Error> {
     let Some(written) = written else { return read };
     let mut loaded = read?;
@@ -213,7 +208,7 @@ fn refused(why: Refusal) -> Error {
 
 /// The sidecar's bytes, `None` when absent; a name too long for the file system names none.
 fn stored(original: &Path) -> Result<Option<Vec<u8>>, Error> {
-    crate::atomic::drive_held(original);
+    crate::atomic::drive_held();
     match std::fs::read(url_for(original)) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(e) if matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::InvalidFilename) => Ok(None),

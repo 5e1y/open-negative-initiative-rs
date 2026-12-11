@@ -176,65 +176,6 @@ fn adding_to_a_project_never_drops_another_silently() {
     assert_eq!(remove_from(&mut projects, &reach, &picked(&["/r/a", "/r/c"]), target_id).len(), 1, "only the member there is counted");
 }
 
-#[test]
-fn a_drop_lands_before_its_target_members_first_then_the_joining_ones() {
-    let library = rows(&["/r/a", "/r/b", "/r/c", "/r/d", "/r/x"]);
-    let reach = Reach::rows(&library);
-    let trip = Project::new("Trip", stamp(), members(&["/r/a", "/r/b", "/r/c", "/r/d"]));
-    let other = Project::new("Other", stamp(), members(&["/r/x"]));
-    let trip_id = trip.id;
-    let mut projects = vec![other, trip];
-    // d and x dragged before b: d already a member moves first, x joins after it and leaves Other.
-    assert!(reorder_drop(&mut projects, &reach, &picked(&["/r/x", "/r/d"]), "/r/b", false));
-    assert!(projects[0].name == "Other" && projects[0].members.is_empty(), "Other held only x and stays, empty");
-    assert_eq!(projects[1].id, trip_id);
-    assert_eq!(projects[1].members, members(&["/r/a", "/r/d", "/r/x", "/r/b", "/r/c"]));
-    // Twin: the target dragged onto itself moves nothing.
-    assert!(!reorder_drop(&mut projects, &reach, &picked(&["/r/b"]), "/r/b", false));
-    // A drop on a photo in no project lands nowhere.
-    assert!(!reorder_drop(&mut projects, &reach, &picked(&["/r/a"]), "/r/loose", false));
-}
-
-/// P holds a and b, Q holds c; X joins Q, then a is dragged before c. Undoing the drag puts a back
-/// in P; undoing the add then takes X alone out of Q, whatever came since, never another member.
-#[test]
-fn an_undo_turns_back_what_its_step_changed_and_nothing_else() {
-    let library = rows(&["/r/a", "/r/b", "/r/c", "/r/x"]);
-    let reach = Reach::rows(&library);
-    let p = Project::new("P", stamp(), members(&["/r/a", "/r/b"]));
-    let q = Project::new("Q", stamp(), members(&["/r/c"]));
-    let (p_id, q_id) = (p.id, q.id);
-    let mut projects = vec![p, q];
-    let changed = |before: &Rosters, after: &Rosters| -> (Rosters, Rosters) {
-        let ids: Vec<Id> = after.iter().filter(|(id, list)| before.get(*id) != Some(*list)).map(|(id, _)| *id).collect();
-        let keep = |r: &Rosters| r.iter().filter(|(id, _)| ids.contains(id)).map(|(id, l)| (*id, l.clone())).collect();
-        (keep(before), keep(after))
-    };
-    let start = rosters(&projects);
-    add_to(&mut projects, &reach, &picked(&["/r/x"]), q_id);
-    let (add_from, add_to_) = changed(&start, &rosters(&projects));
-    let added = rosters(&projects);
-    assert!(reorder_drop(&mut projects, &reach, &picked(&["/r/a"]), "/r/c", false));
-    let (drag_from, drag_to) = changed(&added, &rosters(&projects));
-    assert_eq!(drag_from.len(), 2, "the drag's step names both projects it changed");
-    let find = |projects: &[Project], id: Id| projects.iter().find(|p| p.id == id).unwrap().members.clone();
-    regroup(&mut projects, &drag_to, &drag_from);
-    assert_eq!((find(&projects, p_id), find(&projects, q_id)), (members(&["/r/a", "/r/b"]), members(&["/r/c", "/r/x"])));
-    regroup(&mut projects, &add_to_, &add_from);
-    assert_eq!((find(&projects, p_id), find(&projects, q_id)), (members(&["/r/a", "/r/b"]), members(&["/r/c"])));
-    // Redo lays both again.
-    regroup(&mut projects, &add_from, &add_to_);
-    regroup(&mut projects, &drag_from, &drag_to);
-    assert_eq!((find(&projects, p_id), find(&projects, q_id)), (members(&["/r/b"]), members(&["/r/a", "/r/c", "/r/x"])));
-    // The drag never recorded, the add's undo turned back over it keeps a in Q.
-    regroup(&mut projects, &add_to_, &add_from);
-    assert_eq!(find(&projects, q_id), members(&["/r/a", "/r/c"]), "only X leaves");
-    // Twin: Q's list from before the add laid whole, as a step's end once was, loses a from every project.
-    let mut laid = projects.clone();
-    laid.iter_mut().filter(|p| p.id == q_id).for_each(|p| p.members = add_from[&q_id].members.clone());
-    assert!(!laid.iter().any(|p| p.members.contains(&of("/r/a"))));
-}
-
 /// New Project from a and b, which sat in P: its undo gives them back to P and takes the project
 /// away, its redo makes it again, the same project; one holding a photo since stays.
 #[test]
@@ -266,46 +207,6 @@ fn an_undo_of_new_project_takes_the_project_away_and_its_redo_brings_it_back() {
     add_to(&mut projects, &reach, &picked(&["/r/c"]), made);
     regroup(&mut projects, &to, &from);
     assert_eq!(projects.iter().find(|p| p.id == made).map(|p| p.members.clone()), Some(members(&["/r/c"])));
-}
-
-/// a dragged from P to Q, then Q deleted by hand: the drag's redo leaves a in P, never in no project.
-#[test]
-fn a_redo_toward_a_project_deleted_since_leaves_the_photo_where_it_stands() {
-    let library = rows(&["/r/a", "/r/b", "/r/c"]);
-    let reach = Reach::rows(&library);
-    let p = Project::new("P", stamp(), members(&["/r/a", "/r/b"]));
-    let q = Project::new("Q", stamp(), members(&["/r/c"]));
-    let (p_id, q_id) = (p.id, q.id);
-    let mut projects = vec![p, q];
-    let before = rosters(&projects);
-    assert!(reorder_drop(&mut projects, &reach, &picked(&["/r/a"]), "/r/c", false));
-    let after = rosters(&projects);
-    regroup(&mut projects, &after, &before);
-    delete(&mut projects, q_id);
-    regroup(&mut projects, &before, &after);
-    assert_eq!(projects.iter().find(|p| p.id == p_id).unwrap().members, members(&["/r/a", "/r/b"]), "a stays in P");
-    // Twin: P's end laid alone takes a out of every project.
-    assert!(!after[&p_id].members.contains(&of("/r/a")));
-}
-
-#[test]
-fn a_project_dragged_among_its_siblings_takes_an_order_between_the_target_and_the_one_above() {
-    let old = Project::new("Old", Date::since_reference_date(0.0), vec![]);
-    let mid = Project::new("Mid", Date::since_reference_date(100.0), vec![]);
-    let new = Project::new("New", Date::since_reference_date(200.0), vec![]);
-    let (old_id, mid_id, new_id) = (old.id, mid.id, new.id);
-    let mut projects = vec![old, mid, new];
-    let order = |p: &[Project]| -> Vec<String> { grouped(p, &Reach::rows(&[])).into_iter().map(|g| g.project.name).collect() };
-    assert_eq!(order(&projects), ["New", "Mid", "Old"]);
-    assert!(reorder_root(&mut projects, &HashSet::from([old_id]), mid_id));
-    assert_eq!(order(&projects), ["New", "Old", "Mid"], "dropped before Mid, it shows above it");
-    assert_eq!(projects[0].manual_order, Some(150.0));
-    // Before the head, a day above it frames the step.
-    assert!(reorder_root(&mut projects, &HashSet::from([mid_id]), new_id));
-    assert_eq!(order(&projects), ["Mid", "New", "Old"]);
-    assert_eq!(projects[1].manual_order, Some(200.0 + 86_400.0 / 2.0));
-    // Twin: the target alone dragged onto itself is refused.
-    assert!(!reorder_root(&mut projects, &HashSet::from([new_id]), new_id));
 }
 
 /// An undo's step laid over the members as they stand: both sides' changes kept.

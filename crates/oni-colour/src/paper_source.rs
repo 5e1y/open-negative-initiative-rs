@@ -31,9 +31,6 @@ fn source(name: &'static str, page: &'static str, reach: Reach, note: &'static s
 }
 
 impl PaperSource {
-    pub fn id(&self) -> &str {
-        self.name
-    }
 
     pub fn all() -> Vec<PaperSource> {
         use Reach::*;

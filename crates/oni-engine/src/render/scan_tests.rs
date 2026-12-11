@@ -2,7 +2,21 @@
 
 use super::*;
 
-/// A digital photo panned at 100 % and past it, the hand moving then resting each step, as the worker drives it: its
+/// `now` one notch either side on each field a digital photo's scan holds, as the canvas makes them ahead at rest.
+fn neighbours(now: &PipelineSettings) -> Vec<PipelineSettings> {
+    use crate::fields::Field;
+    let scanned = [Field::FilmExposure, Field::GrainAmount, Field::GrainSize, Field::HalationAmount, Field::HalationSize, Field::Bloom];
+    let mut out = vec![];
+    for f in scanned {
+        let Some(levels) = f.levels(now) else { continue };
+        let at = oni_settings::effect_levels::nearest(&levels, f.knob().get(now));
+        out.extend([at.checked_sub(1), Some(at + 1)].into_iter().flatten().filter_map(|i| levels.get(i)).map(|v| f.knob().set(now, *v)));
+    }
+    out.truncate(AHEAD);
+    out
+}
+
+/// A digital photo panned at 100 % and past it, the hand moving then resting each step, as the canvas drives it: its
 /// scans are made once, and every pan only reads them; twin, a film effect moved makes them again.
 #[test]
 fn a_pan_on_a_digital_photo_reads_its_scans_and_makes_none() {
@@ -16,20 +30,17 @@ fn a_pan_on_a_digital_photo_reads_its_scans_and_makes_none() {
     let rest = PipelineSettings::rest(oni_settings::ConversionMode::Digital, true).picking(oni_settings::VirtualStock::NEUTRAL);
     let size = (600.0, 400.0);
     let at = |scale: f64, x: f64, coarse: bool| View { viewport: crate::viewport::Viewport { scale: Some(scale), offset: (x, 0.0) }, size, full: Some(full.clone()), coarse };
-    // The worker's order: a gesture's render on the preview's scan, then the sharp one once the hand rests, the full
+    // The render thread's order: a gesture's render on the preview's scan, then the sharp one once the hand rests, the full
     // scan made a band at a time before the render it sharpens.
     let step = |engine: &mut Engine, scale: f64, x: f64| {
-        engine.hold_scan(true);
         engine.resident(&negative, &rest, Some(&at(scale, x, true))).unwrap();
-        engine.hold_scan(false);
         engine.resident(&negative, &rest, Some(&at(scale, x, false))).unwrap();
         while engine.scan_band().unwrap() {}
         let (_, placed) = engine.resident(&negative, &rest, Some(&at(scale, x, false))).unwrap();
         assert!(placed.unwrap().at_full_resolution && !engine.provisional(), "sharp on the full scan once it is made");
-        engine.counted(&negative, &rest).unwrap();
         let _ = engine.inputs(&negative, &rest, false, [true; 2]);
-        // At rest the notches beside are made ahead, as the worker does while no job waits.
-        for notch in super::ahead::neighbours(&rest, None) {
+        // At rest the notches beside are made ahead, as the render thread does while no job waits.
+        for notch in neighbours(&rest) {
             engine.preload(&negative, &notch).unwrap();
         }
     };
@@ -42,7 +53,6 @@ fn a_pan_on_a_digital_photo_reads_its_scans_and_makes_none() {
     }
     // Twin: a film effect moved is another scan, preview and full.
     let grain = crate::fields::Field::GrainAmount.knob().set(&rest, 0.3783);
-    engine.hold_scan(false);
     engine.resident(&negative, &grain, Some(&at(1.0, 0.0, false))).unwrap();
     assert!(engine.scanning(), "twin: a film effect moved starts its full scan again");
     while engine.scan_band().unwrap() {}
@@ -63,20 +73,17 @@ fn a_full_scan_is_made_a_band_at_a_time_and_a_pan_between_reads_the_preview() {
     let mut rest = PipelineSettings::rest(oni_settings::ConversionMode::Digital, true).picking(oni_settings::VirtualStock::NEUTRAL);
     (rest.halation.amount, rest.halation.size) = (0.31, 200.0);
     let at = |x: f64, coarse: bool| View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (x, 0.0) }, size: (600.0, 400.0), full: Some(full.clone()), coarse };
-    engine.hold_scan(false);
     let (_, placed) = engine.resident(&negative, &rest, Some(&at(0.0, false))).unwrap();
     assert!(!placed.unwrap().at_full_resolution && engine.provisional() && engine.scanning(), "the rest starts the full scan and shows the preview's");
     let made = engine.scans_made();
     let mut bands = 1u32;
     while engine.scan_band().unwrap() {
         bands += 1;
-        engine.hold_scan(true);
         let (_, placed) = engine.resident(&negative, &rest, Some(&at(10.0 * f64::from(bands), true))).unwrap();
         assert!(!placed.unwrap().at_full_resolution && engine.scanning(), "band {bands}: a pan reads the preview's scan, the full one still under way");
         assert_eq!(engine.scans_made(), made, "band {bands}: no scan made whole meanwhile");
     }
     assert!(bands as usize >= fw * fh / 1_000_000, "a band of at most a million pixels at a time: {bands} bands");
-    engine.hold_scan(false);
     let (_, placed) = engine.resident(&negative, &rest, Some(&at(0.0, false))).unwrap();
     assert!(placed.unwrap().at_full_resolution && !engine.provisional() && engine.scans_made() == made + 1, "twin: its last band laid, the render reads it");
 }
@@ -92,20 +99,18 @@ fn a_pan_with_halation_draws_what_a_pan_with_none_does() {
     let halo = PipelineSettings::rest(oni_settings::ConversionMode::Digital, true).picking(oni_settings::VirtualStock::of("kodak-portra-800"));
     let none = PipelineSettings { halation: oni_settings::blocks::Halation { amount: 0.0, ..halo.halation }, ..halo.clone() };
     assert!(oni_pipeline::halation::lays(&halo) && !oni_pipeline::halation::lays(&none));
-    // The worker's order at each step: the gesture's render, the sharp one, the full scan's bands, the notches ahead.
+    // The render thread's order at each step: the gesture's render, the sharp one, the full scan's bands, the notches ahead.
     let pan = |s: &PipelineSettings| -> (u64, Engine, Negative, Source) {
         let mut engine = Engine::on(&device);
         let negative = engine.prepare(decoded(400, 250)).unwrap();
         let full = engine.full(decoded(fw, fh)).unwrap();
         let step = |engine: &mut Engine, s: &PipelineSettings, x: f64| {
             let at = |coarse| View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (x, 0.0) }, size: (600.0, 400.0), full: Some(full.clone()), coarse };
-            engine.hold_scan(true);
             engine.resident(&negative, s, Some(&at(true))).unwrap();
-            engine.hold_scan(false);
             engine.resident(&negative, s, Some(&at(false))).unwrap();
             while engine.scan_band().unwrap() {}
             engine.resident(&negative, s, Some(&at(false))).unwrap();
-            for notch in super::ahead::neighbours(s, None) {
+            for notch in neighbours(s) {
                 engine.preload(&negative, &notch).unwrap();
             }
         };

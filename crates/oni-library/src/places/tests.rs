@@ -1,7 +1,5 @@
 use super::*;
 use crate::scratch::Scratch;
-use std::sync::{Arc, Condvar, Mutex, mpsc};
-use std::time::{Duration, Instant};
 
 fn strings(items: &[&str]) -> Vec<String> {
     items.iter().map(|s| s.to_string()).collect()
@@ -45,20 +43,6 @@ fn a_folder_opened_lies_under_the_one_holding_it_or_takes_those_it_holds_and_fol
 }
 
 #[test]
-fn a_folder_put_back_keeps_its_disk_and_file_id() {
-    let mut library = at(&["/t7/scans", "/home/roll 8"]);
-    library.places[0].file_id = Some(9);
-    let removed = library.remove("/t7/scans").unwrap();
-    assert!(library.put_back(removed));
-    assert_eq!(library.places.last().map(|p| (p.path.as_str(), p.file_id)), Some(("/t7/scans", Some(9))));
-    // Twin: admitted by its path alone, it would come back knowing nothing of itself.
-    let mut bare = at(&["/home/roll 8"]);
-    assert!(bare.admit("/t7/scans"));
-    assert_eq!(bare.places.last().and_then(|p| p.file_id), None);
-    assert!(!library.put_back(Place::at("/t7/scans/roll 2")), "put back under a folder listed, it stays under it");
-}
-
-#[test]
 fn forgetting_a_folder_takes_its_favourites_and_those_inside_alone() {
     let mut favourites = at(&["/r/trip", "/r/trip/day2", "/r/tripod", "/s"]);
     assert_eq!(favourites.forget("/r/trip"), 2);
@@ -78,50 +62,6 @@ fn the_file_is_indented_json_under_state() {
     let text = std::fs::read_to_string(scratch.path().join("State/library.json")).unwrap();
     assert_eq!(text, "{\n  \"version\": 1,\n  \"places\": [\n    {\n      \"path\": \"/Users/a/Scans\",\n      \"fileId\": 42\n    }\n  ]\n}\n");
     assert_eq!(Places::load(scratch.path()), Some(favourites));
-}
-
-/// A starred folder on a NAS asleep: its read hangs in the disk, and every other folder lands all
-/// the same, on the very pool the navigator lists its rows with.
-#[test]
-fn a_stuck_favourite_does_not_block_the_others() {
-    let run = |stuck: Duration, patience: Duration| {
-        let release = Arc::new((Mutex::new(false), Condvar::new()));
-        let (send, landed) = mpsc::channel::<String>();
-        let held = release.clone();
-        let folders = strings(&["/Volumes/NAS/Scans", "/a", "/b", "/c"]);
-        read_apart(
-            folders,
-            1,
-            stuck,
-            move |folder| {
-                if folder.starts_with("/Volumes/NAS") {
-                    let (lock, wake) = &*held;
-                    let mut free = lock.lock().unwrap();
-                    while !*free {
-                        free = wake.wait(free).unwrap();
-                    }
-                }
-                folder.len()
-            },
-            move |batch| batch.into_iter().for_each(|(f, _)| {
-                let _ = send.send(f);
-            }),
-        );
-        let began = Instant::now();
-        let mut got = Vec::new();
-        while got.len() < 3 && began.elapsed() < patience {
-            if let Ok(f) = landed.recv_timeout(Duration::from_millis(20)) {
-                got.push(f);
-            }
-        }
-        let (lock, wake) = &*release;
-        *lock.lock().unwrap() = true;
-        wake.notify_all();
-        got
-    };
-    assert_eq!(run(STUCK, Duration::from_secs(5)), ["/a", "/b", "/c"], "the others land while the NAS sleeps");
-    // Twin: a pool that waits for every read it started holds the others behind the stuck one.
-    assert!(run(Duration::from_secs(3600), Duration::from_millis(600)).is_empty());
 }
 
 /// The Finder renames `roll 8` to `Roll 8`: the library keeps its row and its photos stay inside it.

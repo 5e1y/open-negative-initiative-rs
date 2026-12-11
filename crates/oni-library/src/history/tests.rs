@@ -27,7 +27,7 @@ fn a_gesture_undoes_and_redoes_whole_and_an_idle_one_opens_no_step() {
     let undone = h.undo().unwrap();
     assert_eq!((undone.len(), undone.get("/a")), (2, Some(&edited)));
     assert!(!h.can_undo() && h.can_redo());
-    assert_eq!(h.redo().unwrap().get("/a"), Some(&neutral));
+    assert_eq!(h.redo_step().map(|s| s.after).unwrap().get("/a"), Some(&neutral));
 
     let mut h2 = History::default();
     h2.record(
@@ -109,24 +109,18 @@ fn a_members_step_keeps_the_projects_it_changed_and_follows_a_rename() {
     assert!(!idle.can_undo());
 }
 
-/// A project's name and place are no step: a reorder opens none, so ⌘Z after it takes back New
-/// Project, whose undo keeps the project it took away as it went; the redo brings back the name typed.
+/// A project's name is no step: ⌘Z after a rename takes back New Project, whose undo keeps the
+/// project it took away as it went; the redo brings back the name typed.
 #[test]
-fn a_reorder_opens_no_step_and_a_redo_of_new_project_keeps_the_name_typed_since() {
+fn a_redo_of_new_project_keeps_the_name_typed_since() {
     use crate::project::{self, Project};
     let day = oni_settings::Date::since_reference_date(8e8);
     let mut projects = vec![Project::new("Old", day, Vec::new())];
-    let old = projects[0].id;
     let mut h = History::default();
     let before = project::rosters(&projects);
     let made = project::new_empty(&mut projects, crate::later(day, 60.0));
     h.record_members(Members { before, after: project::rosters(&projects) }, "New Project");
-    let before = project::rosters(&projects);
-    assert!(project::reorder_root(&mut projects, &std::collections::HashSet::from([old]), made));
-    h.record_members(Members { before: before.clone(), after: project::rosters(&projects) }, "Move");
-    assert_eq!(h.undo_label(), Some("New Project"), "the reorder opened no step");
-    // Twin: compared whole, the reordered projects differ.
-    assert_ne!(before, project::rosters(&projects));
+    assert_eq!(h.undo_label(), Some("New Project"));
     project::rename(&mut projects, made, "Client");
     let step = h.undo_step().and_then(|s| s.members).expect("New Project's step");
     let found = projects.clone();
@@ -248,7 +242,7 @@ fn the_stack_keeps_its_steps_under_a_ceiling_of_bytes() {
     };
     let mut probe = History::default();
     gesture(&mut probe, 50);
-    let step = probe.bytes();
+    let step = probe.kept.iter().map(|k| k.size).sum::<usize>();
     let mut h = History::bounded(step * 3);
     for _ in 0..10 {
         gesture(&mut h, 50);
@@ -267,7 +261,7 @@ fn the_stack_keeps_its_steps_under_a_ceiling_of_bytes() {
     for _ in 0..10 {
         gesture(&mut counted, 50);
     }
-    assert_eq!(counted.bytes(), step * 10);
+    assert_eq!(counted.kept.iter().map(|k| k.size).sum::<usize>(), step * 10);
 }
 
 fn exposed(by: f32) -> PipelineSettings {

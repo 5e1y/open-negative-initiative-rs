@@ -249,16 +249,6 @@ pub fn pixel_label(size: Size) -> String {
     format!("{:.0} × {:.0} px", size.0, size.1)
 }
 
-/// The largest same-proportion rectangle inscribed in the straightened image, as a factor.
-pub fn straighten_scale(angle: f32, size: Size) -> f64 {
-    if angle == 0.0 || size.0 <= 0.0 || size.1 <= 0.0 {
-        return 1.0;
-    }
-    let t = f64::from(angle).abs().to_radians();
-    let (c, s) = (libm::cos(t), libm::sin(t));
-    (size.0 / (size.0 * c + size.1 * s)).min(size.1 / (size.0 * s + size.1 * c))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -328,7 +318,8 @@ mod tests {
         let g = Geometry::default();
         let s = g.straightened(5.0, RAW);
         // The full frame shrinks by the inscribed factor, about the centre.
-        let k = straighten_scale(5.0, RAW);
+        let (c, s5) = (5f64.to_radians().cos(), 5f64.to_radians().sin());
+        let k = (RAW.0 / (RAW.0 * c + RAW.1 * s5)).min(RAW.1 / (RAW.0 * s5 + RAW.1 * c));
         assert!((s.crop.width - k).abs() < 1e-6 && (s.crop.height - k).abs() < 1e-6, "{:?} for {k}", s.crop);
         assert!((s.crop.x + s.crop.width / 2.0 - 0.5).abs() < 1e-9);
         // Every corner of the kept frame lies inside the turned photo.

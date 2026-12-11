@@ -35,11 +35,6 @@ pub fn white_of(spd: &[f64; WAVELENGTHS]) -> [f64; 3] {
     [sum(&cie::X) / y, 1.0, sum(&cie::Z) / y]
 }
 
-pub fn xy_of(xyz: [f64; 3]) -> [f64; 2] {
-    let s = xyz[0] + xyz[1] + xyz[2];
-    [xyz[0] / s, xyz[1] / s]
-}
-
 /// A full von Kries adaptation from white `from` to white `to` in the cone space `m`.
 fn adaptation(m: &M3, from: [f64; 3], to: [f64; 3]) -> M3 {
     let (a, b) = (apply(m, from), apply(m, to));
@@ -69,26 +64,9 @@ pub fn to_film(reference: &[f64; WAVELENGTHS]) -> M3 {
     mul(&adaptation(&CAT16, xyz_of_xy(D65_XY), white_of(reference)), &rec2020_to_xyz())
 }
 
-/// Abramowitz and Stegun's 7.1.26, within 1.5e-7 of the error function.
-pub fn erf(x: f64) -> f64 {
-    let t = 1.0 / (1.0 + 0.327_591_1 * x.abs());
-    let poly = t * (0.254_829_592 + t * (-0.284_496_736 + t * (1.421_413_741 + t * (-1.453_152_027 + t * 1.061_405_429))));
-    (1.0 - poly * (-x * x).exp()).copysign(x)
-}
-
-pub fn wavelength(l: usize) -> f64 {
-    cie::FIRST_NM + cie::STEP_NM * l as f64
-}
-
 /// The film's sensitivities, linear.
 pub fn sensitivity(p: &Profile) -> Vec<[f64; 3]> {
     p.log_sensitivity.iter().map(|s| s.map(|v| 10f64.powf(v))).collect()
-}
-
-/// The table's square coordinates to CIE xy, and back, each held on 0…1.
-pub fn xy_of_square(t: [f64; 2]) -> [f64; 2] {
-    let r = t[0].max(0.0).sqrt();
-    [1.0 - r, t[1] * r]
 }
 
 pub fn square_of_xy(xy: [f64; 2]) -> [f64; 2] {

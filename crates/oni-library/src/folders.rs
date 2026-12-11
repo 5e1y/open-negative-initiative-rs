@@ -6,7 +6,6 @@ use crate::film_group::{self, FilmGroup};
 use crate::index::Entry;
 use crate::paths::{self, NameKey, holds};
 use oni_settings::{Date, Film, roll_folder};
-use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -48,21 +47,6 @@ pub fn rolls(holding: &[String]) -> HashMap<String, Film> {
 
 pub use crate::paths::{name, parent};
 
-/// Two paths in the Finder's order of their names.
-pub fn ordered(a: &str, b: &str) -> bool {
-    paths::standard_order(&name(a), &name(b)) == Ordering::Less
-}
-
-fn by_name(a: &str, b: &str) -> Ordering {
-    paths::standard_order(&name(a), &name(b))
-}
-
-/// Shooting order, the name breaking a tie.
-pub fn shot(a: &Entry, b: &Entry) -> Ordering {
-    let (ta, tb) = (film_group::capture(a), film_group::capture(b));
-    if ta != tb { crate::seconds(ta).total_cmp(&crate::seconds(tb)) } else { by_name(&a.path, &b.path) }
-}
-
 pub fn group(folder: &str, root: &str, entries: Vec<Entry>, roll: Option<Film>) -> FilmGroup {
     FilmGroup {
         folder: folder.to_owned(),
@@ -72,9 +56,9 @@ pub fn group(folder: &str, root: &str, entries: Vec<Entry>, roll: Option<Film>) 
     }
 }
 
-/// `shot`'s order, each photo's time and name read once rather than at every comparison.
+/// The photos by the time they were shot, then the Finder's name order, each one's time and name read once.
 fn in_shooting_order(entries: Vec<Entry>) -> Vec<Entry> {
-    // `shot` takes 0 and -0 for one time, which `total_cmp` tells apart.
+    // Adding 0 lays -0 on 0, two times `total_cmp` would tell apart.
     let at = |e: &Entry| crate::seconds(film_group::capture(e)) + 0.0;
     let mut keyed: Vec<(f64, NameKey, Entry)> = entries.into_iter().map(|e| (at(&e), NameKey::new(&name(&e.path)), e)).collect();
     keyed.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
@@ -230,6 +214,13 @@ pub fn paired(entries: &[Entry], images: &[String], sidecars: &HashMap<String, D
 mod tests {
     use super::*;
     use crate::archive_tree::NodeId;
+    use std::cmp::Ordering;
+
+    /// Shooting order, the name breaking a tie.
+    fn shot(a: &Entry, b: &Entry) -> Ordering {
+        let (ta, tb) = (film_group::capture(a), film_group::capture(b));
+        if ta != tb { crate::seconds(ta).total_cmp(&crate::seconds(tb)) } else { paths::standard_order(&name(&a.path), &name(&b.path)) }
+    }
 
     fn entry(path: &str, at: f64) -> Entry {
         let mut e = Entry::new(&format!("/R/{path}"), crate::distant_past(), path);

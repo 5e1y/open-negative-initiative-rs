@@ -43,7 +43,6 @@ fn roll(label: &str) -> (EditorStore, PathBuf, [String; 4], Writer, Arc<Steer>) 
     });
     let writer = Writer::on(disk, |_| None, || {});
     let mut store = EditorStore::new(Archive::new(paths.to_vec(), |_: &Path| false));
-    store.defer_roll_writes();
     store.attach_writer(writer.clone());
     store.open(&paths[0]).unwrap();
     (store, dir, paths, writer, steer)

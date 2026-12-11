@@ -20,12 +20,6 @@ pub struct Heard {
     pub retried: Option<bool>,
 }
 
-impl Heard {
-    pub fn is_empty(&self) -> bool {
-        *self == Heard::default()
-    }
-}
-
 /// An answer's refusal in the hand's words; `None` for a write that landed.
 pub(super) fn said(outcome: &Outcome) -> Option<String> {
     match outcome {

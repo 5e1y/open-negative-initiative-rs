@@ -7,14 +7,6 @@ use crate::state::{self, Read};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-mod apart;
-mod identity;
-mod import;
-
-pub use apart::{STUCK, read_apart};
-pub use import::{imported, listable};
-pub use identity::{Identify, Lead, Volume, place, system};
-
 /// Moved at every change of the file's shape; a newer one is shown and never written.
 pub const VERSION: i64 = 1;
 
@@ -22,6 +14,14 @@ pub const VERSION: i64 = 1;
 pub struct Places {
     pub version: i64,
     pub places: Vec<Place>,
+}
+
+/// The volume a favourite was last seen on: its UUID where the system gives one, and where it mounted.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Volume {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uuid: Option<String>,
+    pub mount: String,
 }
 
 /// A library's folder: its path, the volume it was last seen on and its file id, which find it once moved.
@@ -51,13 +51,13 @@ impl Places {
         state::folder(support).join("library.json")
     }
 
-    /// The favourites builds before the library kept, which seed it once and are never written again.
+    /// The favourites builds before the library kept, read where no library stands and never written again.
     pub fn favourites_path(support: &Path) -> PathBuf {
         state::folder(support).join("places.json")
     }
 
-    /// `None` while the file was never written or could not be read, which seeds it once (`library::imported`);
-    /// a newer build's file as far as this one reads it, which `save` then refuses to write over.
+    /// `None` while the file was never written or could not be read; a newer build's file as far as this one reads
+    /// it, which `save` then refuses to write over.
     pub fn load(support: &Path) -> Option<Places> {
         Self::read(&Self::file_path(support))
     }
@@ -130,33 +130,12 @@ impl Places {
         true
     }
 
-    /// A folder the import found: kept only where it neither lies under a folder of the library nor holds
-    /// one, so no folder a person keeps is folded under another; whether it was kept.
-    pub fn admit_beside(&mut self, path: &str) -> bool {
-        if self.holding(path).is_some() || self.places.iter().any(|p| holds(path, &p.path)) {
-            return false;
-        }
-        self.places.push(Place::at(&paths::normal(path)));
-        true
-    }
-
     /// A library's folder taken off the list, its own spelling first, else the one a case-only rename
     /// outside ONI left behind; nothing on the disk moves. The place as it was known, for an Undo.
     pub fn remove(&mut self, path: &str) -> Option<Place> {
         let spelt = paths::normal(path).into_owned();
         let at = self.places.iter().position(|p| p.path == spelt).or_else(|| self.places.iter().position(|p| same(&p.path, path)))?;
         Some(self.places.remove(at))
-    }
-
-    /// A place put back by the hand's rule, keeping its disk and file id; whether the list changed.
-    pub fn put_back(&mut self, place: Place) -> bool {
-        if !self.admit(&place.path) {
-            return false;
-        }
-        if let Some(last) = self.places.last_mut() {
-            *last = place;
-        }
-        true
     }
 
     /// The folders by their names as the Finder sorts them, as the navigator lists them.
@@ -190,42 +169,7 @@ impl Places {
         before - self.places.len()
     }
 
-    /// Each place read again by `read` where its folder answers, else kept as known: a disk away, or
-    /// another volume now under the same path, never erases the identity known.
-    pub fn noted(&self, read: impl Fn(&str) -> Option<Place>) -> Places {
-        let uuid = |p: &Place| p.volume.as_ref().and_then(|v| v.uuid.clone());
-        let places = self
-            .places
-            .iter()
-            .map(|known| match read(&known.path) {
-                Some(now) if uuid(known).is_none() || uuid(known) == uuid(&now) => Place { path: known.path.clone(), ..now },
-                _ => known.clone(),
-            })
-            .collect();
-        Places { version: self.version, places }
-    }
-
-    /// Each identity of `noted` laid on the place of its path still held; whether one changed.
-    pub fn take_identities(&mut self, noted: &Places) -> bool {
-        let mut changed = false;
-        for place in &mut self.places {
-            let Some(now) = noted.places.iter().find(|n| n.path == place.path) else { continue };
-            if (&now.volume, now.file_id) != (&place.volume, place.file_id) {
-                (place.volume, place.file_id) = (now.volume.clone(), now.file_id);
-                changed = true;
-            }
-        }
-        changed
-    }
-}
-
-/// Each place's identity read off the interface thread, as a volume asleep can hold a `statfs`;
-/// `land` takes what was read, for the holder of the places to keep and write.
-pub fn record(places: Places, identify: Identify, land: impl FnOnce(Places) + Send + 'static) {
-    std::thread::spawn(move || land(places.noted(|p| place(p, &identify))));
 }
 
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod identity_tests;

@@ -196,10 +196,6 @@ impl FieldSet {
         self.0 == 0
     }
 
-    pub fn len(self) -> usize {
-        self.0.count_ones() as usize
-    }
-
     pub fn iter(self) -> impl Iterator<Item = Field> {
         Field::ALL.iter().copied().filter(move |f| self.contains(*f))
     }

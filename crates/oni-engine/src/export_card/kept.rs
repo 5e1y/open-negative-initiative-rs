@@ -1,6 +1,6 @@
 //! The export presets the hand saves: each a name and every setting it writes, kept in the preferences.
 
-use oni_export::{Format, Preset, Resize, Settings};
+use oni_export::{Format, Resize, Settings};
 use oni_i18n::tr;
 use serde_json::Value;
 
@@ -11,13 +11,6 @@ pub const KEPT: &str = "exportPresets";
 pub struct Kept {
     pub name: String,
     pub settings: Settings,
-}
-
-/// What the name sheet names: the settings as they stand, or the saved preset at that place.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Naming {
-    Save,
-    Rename(usize),
 }
 
 /// The preference's value: each preset's name and its settings as the settings' own preference writes them.
@@ -35,16 +28,6 @@ pub fn from_value(value: Option<&Value>) -> Vec<Kept> {
         (!name.is_empty()).then(|| Kept { name: name.to_owned(), settings })
     };
     items.iter().filter_map(read).collect()
-}
-
-/// A built-in preset's name as the picker shows it.
-pub fn title(preset: Preset) -> &'static str {
-    match preset {
-        Preset::Instagram => tr("Instagram"),
-        Preset::FullDisplay => tr("Display"),
-        Preset::FullPrint => tr("Print"),
-        Preset::Web => tr("Web"),
-    }
 }
 
 /// What a preset writes, as its line and the picker at rest say it: format, space and size.
@@ -65,6 +48,7 @@ pub fn summary(settings: &Settings) -> String {
 mod tests {
     use super::*;
     use crate::preferences::Preferences;
+    use oni_export::Preset;
     use oni_colour::Space;
 
     fn web() -> Settings {

@@ -38,22 +38,3 @@ impl Engine {
 
 }
 
-impl Engine {
-    /// A frame's preview reduced to `side` on its longest side, laid as a source of its own: a tile
-    /// from what the editor already holds, with no decode.
-    pub fn tile_of(&mut self, negative: &Negative, side: usize) -> Result<Negative, String> {
-        let (w, h) = negative.size();
-        let long = w.max(h) as f64;
-        let mut image = Image::new(&negative.preview);
-        if long > side as f64 {
-            image = image.lanczos(side as f64 / long);
-        }
-        let preview = self.graph.materialise_half(&image).map_err(|e| e.to_string())?;
-        Ok(Negative { preview, full_width: negative.full_width, full_height: negative.full_height, undeclared: negative.undeclared, seed: negative.seed })
-    }
-
-    /// A picture in linear Rec. 2020 laid on the GPU as it is, for a sheet to show.
-    pub fn picture(&mut self, width: u32, height: u32, pixels: &[[f32; 4]]) -> Result<Source, String> {
-        self.graph.upload_half(width, height, pixels).map_err(|e| e.to_string())
-    }
-}

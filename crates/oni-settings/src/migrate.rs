@@ -62,7 +62,7 @@ mod corpus;
 mod kept_versions;
 
 pub use matrices::M3;
-pub use on_disk::{Folder, Outcome, file, file_with, folder, marked, sidecar_of};
+pub use on_disk::{Folder, Outcome, file, file_with, folder};
 #[cfg(test)]
 use on_disk::file_through;
 

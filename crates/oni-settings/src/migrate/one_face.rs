@@ -44,9 +44,6 @@ impl Clicks {
         Clicks { d: d.clamp(lo, hi), c: c.clamp(lo, hi), m: m.clamp(lo, hi), y: y.clamp(lo, hi), w }
     }
 
-    pub fn is_neutral(&self) -> bool {
-        *self == Clicks::default()
-    }
 }
 
 /// Tolerant of absent or unreadable keys, and a count past its range lands on its stop.

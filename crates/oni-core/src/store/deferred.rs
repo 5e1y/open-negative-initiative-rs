@@ -13,9 +13,6 @@ pub type Mosaic = Arc<dyn Fn(&Path) -> bool + Send + Sync>;
 
 pub(super) type Transform = Box<dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings> + Send + Sync>;
 
-/// A roll pass's steps, each its mark and what it lays, so its landing gives every step its own before and after.
-pub(super) type Steps = Vec<(Option<u64>, Arc<dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings> + Send + Sync>)>;
-
 /// A step's name from the number of frames it changed.
 pub(super) type Label = Box<dyn Fn(usize) -> String + Send>;
 
@@ -35,7 +32,6 @@ pub struct Deferred {
     pub(super) candidates: bool,
     pub(super) transform: Transform,
     pub(super) done: Arc<AtomicUsize>,
-    pub(super) steps: Steps,
     /// The store's writer, through whose one landing its sidecars go: posted where it runs on the host's thread (`here`),
     /// laid side by side on the thread that runs it elsewhere.
     pub(super) writer: Option<Writer>,
@@ -95,43 +91,12 @@ impl Finish {
     }
 }
 
-impl Rewritten {
-    /// Every frame it reached, changed or not, with the medals it laid.
-    pub fn reached(&self) -> &[String] {
-        &self.reached
-    }
-}
-
 impl Deferred {
     /// The rewrite of `paths` by `transform`, nothing else laid.
     pub(super) fn of(paths: Vec<String>, mosaic: Mosaic, transform: Transform) -> Deferred {
         let (labels, done) = (Vec::new(), Arc::default());
-        let (marks, steps, writer) = (None, Vec::new(), None);
-        Deferred { paths, mosaic, labels, marks, preserving: false, candidates: false, transform, done, steps, writer, here: false }
-    }
-
-    /// This rewrite, not begun, and `then` laid after it on each frame in the one pass, which reads and writes each once;
-    /// a frame either leaves keeps the other's. Their steps follow one another.
-    pub(super) fn absorbed(self, then: Deferred) -> Deferred {
-        let ours: std::collections::HashSet<String> = self.paths.iter().cloned().collect();
-        let theirs: std::collections::HashSet<String> = then.paths.iter().cloned().collect();
-        let (first, second) = (self.transform, then.transform);
-        let mut paths = self.paths;
-        paths.extend(then.paths.into_iter().filter(|p| !ours.contains(p)));
-        let transform: Transform = Box::new(move |p, s| {
-            let laid = if ours.contains(p) { first(p, s) } else { None };
-            if !theirs.contains(p) {
-                return laid;
-            }
-            second(p, laid.as_ref().unwrap_or(s)).or(laid)
-        });
-        let steps = self.steps.into_iter().chain(then.steps).collect();
-        Deferred { steps, writer: self.writer, here: self.here, ..Deferred::of(paths, self.mosaic, transform) }
-    }
-
-    /// The frames it rewrites.
-    pub fn paths(&self) -> &[String] {
-        &self.paths
+        let (marks, writer) = (None, None);
+        Deferred { paths, mosaic, labels, marks, preserving: false, candidates: false, transform, done, writer, here: false }
     }
 
     /// The frames it rewrites, and how many are done, read as it runs.
@@ -157,9 +122,8 @@ impl Deferred {
             self.done.fetch_add(1, Ordering::Relaxed);
             (worn, laid)
         });
-        let keep = self.steps.len() > 1;
         let writer = self.writer.as_ref().map(|w| (w, self.here));
-        let mut done = rewrite(&self.paths, mosaic, (self.preserving, self.candidates), &*self.transform, (&self.done, keep, writer));
+        let mut done = rewrite(&self.paths, mosaic, (self.preserving, self.candidates), &*self.transform, (&self.done, writer));
         for ((path, _), (worn, laid)) in self.labels.into_iter().zip(labelled) {
             match laid {
                 Ok(()) => {
@@ -171,7 +135,6 @@ impl Deferred {
             }
         }
         done.marked = marked;
-        done.steps = self.steps;
         done
     }
 
@@ -210,38 +173,16 @@ pub struct Rewritten {
     pub(super) marked: Option<(trash::Outcome, bool)>,
     pub(super) gone: usize,
     pub(super) failure: Option<String>,
-    /// The steps of a roll pass that took more than one, and each frame it reached as it read it, where it stands.
-    pub(super) steps: Steps,
-    pub(super) read: Settings,
-}
-
-/// A pass's steps laid again in memory on what it read, in turn: each step's own before and after, the last after being
-/// what the pass wrote.
-pub(super) fn replayed(read: &Settings, steps: Steps) -> Vec<(Option<u64>, Written)> {
-    let mut states = read.clone();
-    let mut out = Vec::new();
-    for (mark, lay) in steps {
-        let (mut before, mut after) = (Settings::new(), Settings::new());
-        for (path, was) in &states {
-            if let Some(next) = lay(path, was).filter(|next| next != was) {
-                before.insert(path.clone(), was.clone());
-                after.insert(path.clone(), next);
-            }
-        }
-        states.extend(after.clone());
-        out.push((mark, (before, after)));
-    }
-    out
 }
 
 /// Each of `paths`' sidecars read, `transform` laid and what moved written, through `writer` where one is; `done` counts
-/// each frame, `keep` keeps each as read; a newer version's sidecar is left alone, a missing original is no photo.
+/// each frame; a newer version's sidecar is left alone, a missing original is no photo.
 pub(super) fn rewrite(
     paths: &[String],
     mosaic: &(dyn Fn(&Path) -> bool + Sync),
     (preserving, candidates): (bool, bool),
     transform: &dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
-    (done, keep, writer): (&AtomicUsize, bool, Option<(&Writer, bool)>),
+    (done, writer): (&AtomicUsize, Option<(&Writer, bool)>),
 ) -> Rewritten {
     // Each original's stamp taken with its read: the write made of it lands on that file alone.
     let loaded = in_parallel(paths, |_, path| {
@@ -250,7 +191,7 @@ pub(super) fn rewrite(
         sidecar::read(path, mosaic(path)).map(|loaded| (loaded, stamp))
     });
     let (mut gone, mut failure) = (0, None);
-    let (mut writes, mut reached, mut read) = (Vec::new(), Vec::new(), Settings::new());
+    let (mut writes, mut reached) = (Vec::new(), Vec::new());
     for (path, loaded) in paths.iter().zip(loaded) {
         let (loaded, stamp) = match loaded {
             Ok((loaded, stamp)) if loaded.writable => (loaded, stamp),
@@ -276,9 +217,6 @@ pub(super) fn rewrite(
         match next.filter(|next| *next != loaded.settings) {
             Some(next) => writes.push((path.clone(), loaded.settings, next, stamp)),
             None => {
-                if keep && reached.last() == Some(path) {
-                    read.insert(path.clone(), loaded.settings);
-                }
                 done.fetch_add(1, Ordering::Relaxed);
             }
         }
@@ -307,9 +245,6 @@ pub(super) fn rewrite(
     for ((path, was, next, _), result) in writes.into_iter().zip(written) {
         match result {
             Ok(()) => {
-                if keep {
-                    read.insert(path.clone(), was.clone());
-                }
                 before.insert(path.clone(), was);
                 after.insert(path, next);
             }
@@ -317,7 +252,7 @@ pub(super) fn rewrite(
             Err(e) => failure = Some(refusal::said(&e)),
         }
     }
-    Rewritten { written: (before, after), reached, worn: BTreeMap::new(), marked: None, gone, failure, steps: Vec::new(), read }
+    Rewritten { written: (before, after), reached, worn: BTreeMap::new(), marked: None, gone, failure }
 }
 
 /// `work` on each item, a few threads at once, the results in the items' order: a roll's sidecars

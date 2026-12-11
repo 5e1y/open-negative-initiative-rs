@@ -1,12 +1,12 @@
-//! The shared engine's uploads: through the surface's gate, never behind a render.
+//! The shared engine's uploads: never behind a render.
 use super::*;
 use std::sync::mpsc;
 use std::time::Duration;
 
-/// An upload from another thread lands while a render holds the engine, and waits while the
-/// window's surface is reconfigured; the preview it makes is the one the engine alone makes.
+/// An upload from another thread lands while a render holds the engine; the preview it makes is the one the engine
+/// alone makes.
 #[test]
-fn an_upload_lands_beside_a_held_engine_and_waits_on_the_gate() {
+fn an_upload_lands_beside_a_held_engine() {
     let Ok(device) = Device::open() else {
         eprintln!("no adapter: the uploads are not exercised");
         return;
@@ -36,13 +36,6 @@ fn an_upload_lands_beside_a_held_engine_and_waits_on_the_gate() {
     assert!(locked.recv_timeout(Duration::from_millis(300)).is_err(), "a lock waits on the held engine");
     drop(held);
     assert!(locked.recv_timeout(Duration::from_secs(5) * super::tests::stretch()).is_ok());
-
-    shared.hold();
-    let other = shared.clone();
-    let gated = started(Box::new(move || drop(other.full(Decoded { linear: Linear { width: 4, height: 4, pixels: vec![[0.5; 4]; 16] }, full_width: 4.0, undeclared: None, seed: [0, 0] }).unwrap())));
-    assert!(gated.recv_timeout(Duration::from_millis(300)).is_err(), "no upload while the surface is reconfigured");
-    shared.release();
-    assert!(gated.recv_timeout(Duration::from_secs(5) * super::tests::stretch()).is_ok(), "the upload lands once the gate opens");
 
     let apart = shared.prepare(decoded()).unwrap();
     let mut engine = shared.lock().unwrap();

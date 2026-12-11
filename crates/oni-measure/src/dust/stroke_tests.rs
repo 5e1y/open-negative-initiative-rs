@@ -1,6 +1,6 @@
 //! A speck's strokes on shapes whose walks are known.
 
-use super::stroke::{HALO, distance_to_segment};
+use super::stroke::{HALO, distance_to_segment, strokes};
 use super::*;
 use oni_settings::frame::Correction;
 

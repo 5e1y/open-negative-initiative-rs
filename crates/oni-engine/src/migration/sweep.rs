@@ -9,7 +9,7 @@ use oni_library::index::LibraryIndex;
 use oni_library::navigator::Computer;
 use oni_library::presence::{self, Away, Presence};
 use oni_library::{library, paths, roots};
-use oni_settings::migrate::{self, Refusal, Standing};
+use oni_settings::migrate::{self};
 use oni_settings::{document, sidecar};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
@@ -255,28 +255,6 @@ fn brought(folder: &str, index: Option<&LibraryIndex>, known: &BTreeMap<String, 
 pub(crate) fn reread(index: &LibraryIndex, photos: &[String]) {
     let held: Vec<String> = photos.iter().filter(|p| index.row(p).is_some()).cloned().collect();
     crate::library::refresh(index, &held);
-}
-
-/// A photo's sidecar of an earlier format brought, sweep or not; whether it was. Its row in the library,
-/// read off the earlier format, is read again at its folder's next read.
-pub fn bring(photo: &str) -> bool {
-    std::fs::read(sidecar::url_for(Path::new(photo))).is_ok_and(|bytes| bring_bytes(photo, &bytes))
-}
-
-/// `bring` off the sidecar's `bytes` a read already took; once brought, the file says what those
-/// bytes no longer do.
-pub fn bring_bytes(photo: &str, bytes: &[u8]) -> bool {
-    if !matches!(migrate::standing(bytes), Standing::Older(_)) || !migrate::marked(bytes) {
-        return false;
-    }
-    match migrate::file(Path::new(photo), None) {
-        Ok(outcome) => matches!(outcome, migrate::Outcome::Migrated { .. }),
-        Err(Refusal::Moved | Refusal::Newer(_) | Refusal::Foreign) => false,
-        Err(why) => {
-            timing::line(&format!("migration: {} left as it is: {}", token(photo), why.kind()));
-            false
-        }
-    }
 }
 
 /// A sweep handle around `work`, for the checks of its quit.

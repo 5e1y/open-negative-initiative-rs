@@ -39,27 +39,6 @@ impl Door {
         self.turn.notify_all();
     }
 
-    /// Closes the door and waits for the threads inside to leave.
-    pub fn hold(&self) {
-        let _wait = oni_settings::waits::wait("Door::hold");
-        let Ok(mut g) = self.gate.lock() else { return };
-        g.held = true;
-        g.holder = Some(std::thread::current().id());
-        while g.inside > 0 {
-            match self.turn.wait(g) {
-                Ok(next) => g = next,
-                Err(_) => return,
-            }
-        }
-    }
-
-    pub fn release(&self) {
-        if let Ok(mut g) = self.gate.lock() {
-            g.held = false;
-            g.holder = None;
-        }
-        self.turn.notify_all();
-    }
 }
 
 /// The bytes a reader's graph keeps idle: its reads are not on the hand's path.
@@ -67,11 +46,6 @@ const READER_IDLE: u64 = 64 << 20;
 
 /// The window's engine's device and door, once a window is made.
 static APP: OnceLock<(wgpu::Device, wgpu::Queue, Arc<Door>)> = OnceLock::new();
-
-/// Makes `device` and `door` the ones every other graph of the app records on and passes through.
-pub fn adopt(device: (wgpu::Device, wgpu::Queue), door: Arc<Door>) {
-    let _ = APP.set((device.0, device.1, door));
-}
 
 /// The app's device, queue and door once a window made them, for a kernel run beside the graphs.
 pub fn app_gpu() -> Option<(wgpu::Device, wgpu::Queue, Arc<Door>)> {

@@ -12,7 +12,6 @@ type V3 = [f32; 3];
 
 mod lighting;
 mod printing;
-pub use lighting::*;
 pub use printing::*;
 
 /// A paper's look as its file holds it: the window's share its curves span, each layer's dye amount at each node, the

@@ -63,11 +63,6 @@ const SCANNED: [(VirtualStock, StockReference); 48] = [
     (VirtualStock::of("kodak-vision3-50d"), reference([-0.8358752, 0.0, 0.711386], [0.26140577, 0.26134527, 0.2612577], [0.523322, 0.5722243, 0.59109336])),
 ];
 
-/// The reference a document of format 80 laid for `stock`; a stock this step leaves unmoved, its own.
-pub fn scanned(stock: VirtualStock) -> StockReference {
-    SCANNED.iter().find(|(s, _)| *s == stock).map_or_else(|| stock.reference(), |(_, r)| *r)
-}
-
 /// `settings` of `version` on its stock's reference read off its sheet, where the scanner read that stock; one older than
 /// format 80 is moved there by the earlier steps, which land on the stock's reference of today.
 pub fn caught_up(version: i64, settings: PipelineSettings) -> PipelineSettings {
@@ -83,6 +78,11 @@ mod tests {
     use super::*;
     use crate::ConversionMode;
     use crate::migrate::chain::UNIVERSAL_SCANNER_VERSION;
+
+    /// The reference a document of format 80 laid for `stock`; a stock this step leaves unmoved, its own.
+    fn scanned(stock: VirtualStock) -> StockReference {
+        SCANNED.iter().find(|(s, _)| *s == stock).map_or_else(|| stock.reference(), |(_, r)| *r)
+    }
 
     fn stored(s: &PipelineSettings, version: i64) -> Vec<u8> {
         serde_json::to_vec(&super::super::reshape::as_stored(&crate::Document::of(s.clone()), version)).unwrap()

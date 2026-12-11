@@ -71,11 +71,6 @@ impl Entry {
         }
     }
 
-    /// The roll the row stands on, as `RollKey::of` reads it off its sidecar.
-    pub fn roll_key(&self) -> Option<crate::roll_membership::RollKey> {
-        crate::roll_membership::RollKey::of_row(&self.path, self.roll_reference, self.mode.unwrap_or_default(), self.pass_of.is_some())
-    }
-
     /// The body the photo was shot with: the camera its EXIF line keeps, else its folder's roll's, else its
     /// sidecar's roll's; a folder's roll naming none names none, over its sidecar's.
     pub fn body(&self) -> Option<&str> {
@@ -194,7 +189,6 @@ impl LibraryIndex {
         Ok(())
     }
 
-
     /// `body` inside one transaction, committed whole or rolled back.
     fn in_one(&self, body: impl FnOnce() -> rusqlite::Result<()>) -> rusqlite::Result<()> {
         let _wait = oni_settings::waits::wait(WRITE);
@@ -304,9 +298,9 @@ mod frames;
 mod gear;
 pub mod keeper;
 mod moved;
-pub use columns::{MarkerGear, marker_gear};
+pub use columns::marker_gear;
 pub use gear::{GearCounts, key as gear_key};
-pub use keeper::{Held, Keeper, Line};
+pub use keeper::{Keeper, Line};
 pub mod listed;
 pub use frames::{shown, trashed};
 pub mod prune;

@@ -6,7 +6,6 @@ pub mod papers;
 use std::path::{Path, PathBuf};
 
 pub const PROOF_COLOUR_ONLY: &str = "proofColourOnly";
-pub const SCREEN_GAMUT: &str = "screenGamutWarning";
 pub const ARTIST: &str = "exportArtist";
 pub const COPYRIGHT: &str = "exportCopyright";
 pub const LAST_PROFILE: &str = "exportLastProfile";

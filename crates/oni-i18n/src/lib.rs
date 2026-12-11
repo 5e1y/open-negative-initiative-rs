@@ -17,15 +17,6 @@ pub enum Language {
 impl Language {
     pub const ALL: [Language; 3] = [Language::English, Language::French, Language::Spanish];
 
-    /// The catalogue's folder; empty for English.
-    pub fn code(self) -> &'static str {
-        match self {
-            Language::English => "",
-            Language::French => "fr",
-            Language::Spanish => "es",
-        }
-    }
-
     /// The preference's word for it, and the language a word names; none for an unknown word.
     pub fn key(self) -> &'static str {
         match self {

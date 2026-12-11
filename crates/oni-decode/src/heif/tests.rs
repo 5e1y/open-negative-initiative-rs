@@ -179,7 +179,7 @@ fn a_cameras_hif_reads_as_its_heic_does() {
     let hif = dir.join("IMG_0001.HIF");
     std::fs::copy(fixture("chart.heic"), &hif).unwrap();
     let (named, read) = (plain::read(&hif, None).expect("a .HIF reads"), plain::read(&fixture("chart.heic"), None).unwrap());
-    assert!(crate::named_decodable(&hif) && claims(&hif));
+    assert!(claims(&hif));
     assert_eq!((named.width, named.height, named.pixels == read.pixels), (read.width, read.height, true));
     // Twin: a PNG named .HIF is not Heifer's.
     let png = dir.join("chart.HIF");

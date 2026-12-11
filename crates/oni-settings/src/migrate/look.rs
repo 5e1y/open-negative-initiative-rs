@@ -24,10 +24,6 @@ pub enum LookModel {
     Frontier,
 }
 
-impl LookModel {
-    pub const ALL: [LookModel; 3] = [Self::Oni, Self::Noritsu, Self::Frontier];
-}
-
 /// The retired Scanner Emulation as a stored document carries it.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
 pub struct ScannerLook {
@@ -44,19 +40,16 @@ impl<'de> Deserialize<'de> for ScannerLook {
     }
 }
 
-/// A look as the machine's capture then its own Lighting, offsets from rest.
+/// A look as its machine's own Lighting, offsets from rest.
 pub struct Recipe {
     pub master: Tone,
     pub red: Tone,
     pub green: Tone,
     pub blue: Tone,
     pub density: f32,
-    pub capture: [V3; 3],
     pub low: V3,
     pub high: V3,
 }
-
-const IDENTITY_ROWS: [V3; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
 
 fn tone(exposure: f32, contrast: f32, blacks: f32, shadows: f32, highlights: f32, whites: f32, mids: f32) -> Tone {
     Tone { exposure, contrast, blacks, shadows, highlights, whites, mids }
@@ -75,7 +68,6 @@ impl ScannerLook {
                 green: Tone::NEUTRAL,
                 blue: tone(0.0, 0.0, 0.045, -0.0075, -0.0227, 0.0, 0.0034),
                 density: 0.0,
-                capture: IDENTITY_ROWS,
                 low: [0.035; 3],
                 high: [1.0, 1.0, 0.9861],
             },
@@ -85,7 +77,6 @@ impl ScannerLook {
                 green: Tone::NEUTRAL,
                 blue: tone(0.0, 0.0, 0.08, 0.06, -0.07, 0.0, 0.0),
                 density: 0.15,
-                capture: [[0.9074, 0.0862, 0.0064], [0.0030, 0.9950, 0.0020], [0.0095, 0.0390, 0.9515]],
                 low: [0.0; 3],
                 high: [1.0; 3],
             },
@@ -95,7 +86,6 @@ impl ScannerLook {
                 green: tone(0.0, 0.0, 0.0, 0.03, -0.03, 0.0, 0.0),
                 blue: tone(-0.19, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
                 density: -0.12,
-                capture: [[1.0081, -0.0081, 0.0], [-0.0070, 1.0111, -0.0040], [0.0, -0.0020, 1.0020]],
                 low: [0.0; 3],
                 high: [1.0; 3],
             },
@@ -113,23 +103,10 @@ impl ScannerLook {
         [r.master.scaled(a), r.red.scaled(a), r.green.scaled(a), r.blue.scaled(a)]
     }
 
-    pub fn capture_rows(&self) -> [V3; 3] {
-        let c = Self::recipe(self.model).capture;
-        let a = self.dose();
-        std::array::from_fn(|r| std::array::from_fn(|k| IDENTITY_ROWS[r][k] + a * (c[r][k] - IDENTITY_ROWS[r][k])))
-    }
-
     pub fn ends(&self) -> (V3, V3) {
         let r = Self::recipe(self.model);
         let a = self.dose();
         (r.low.map(|v| a * v), r.high.map(|v| 1.0 + a * (v - 1.0)))
-    }
-
-    pub fn captured(&self, n: V3) -> V3 {
-        if !self.is_active() {
-            return n;
-        }
-        self.capture_rows().map(|row| row[0] * n[0] + row[1] * n[1] + row[2] * n[2])
     }
 
     /// The curves and ends on display values, over the hand's print.
@@ -248,15 +225,15 @@ mod tests {
         let folded = hand.folding(&colour);
         assert_eq!(folded.contrast, 0.0);
         let composed = |x: f64| {
-            let bent = contrast::apply(hand.linked.value(x) as f32, hand.contrast, 0.5);
-            colour.linked.value(f64::from(bent)).clamp(0.0, 1.0)
+            let bent = contrast::apply(hand.linked.evaluated().value(x) as f32, hand.contrast, 0.5);
+            colour.linked.evaluated().value(f64::from(bent)).clamp(0.0, 1.0)
         };
         let mut worst: f64 = 0.0;
         let mut unfolded: f64 = 0.0;
         for i in 0..=200 {
             let x = i as f64 / 200.0;
-            worst = worst.max((folded.linked.value(x) - composed(x)).abs());
-            unfolded = unfolded.max((hand.linked.value(x) - composed(x)).abs());
+            worst = worst.max((folded.linked.evaluated().value(x) - composed(x)).abs());
+            unfolded = unfolded.max((hand.linked.evaluated().value(x) - composed(x)).abs());
         }
         assert!(worst < 0.01, "the fold departs from the two passes by {worst}");
         // Twin: the hand's curve alone is far from the two passes, so the fold is doing work.
@@ -275,7 +252,7 @@ mod tests {
     #[test]
     fn a_folded_look_grades_the_curves_as_its_replica_did() {
         let probe = PipelineSettings::default();
-        for model in LookModel::ALL {
+        for model in [LookModel::Oni, LookModel::Noritsu, LookModel::Frontier] {
             let look = ScannerLook { model, amount: 1.0 };
             let folded = look.folded(&probe);
             let mut worst: f32 = 0.0;
@@ -284,7 +261,7 @@ mod tests {
                 let v = i as f32 / 100.0;
                 let want = look.graded([v; 3]);
                 for (c, channel) in LevelsChannel::PER_CHANNEL.into_iter().enumerate() {
-                    let got = folded.manual_curves.get(channel).value(f64::from(v)) as f32;
+                    let got = folded.manual_curves.get(channel).evaluated().value(f64::from(v)) as f32;
                     let display = |x: f32| x.max(0.0).powf(1.0 / Print::DISPLAY_GAMMA);
                     worst = worst.max((display(got) - display(want[c].clamp(0.0, 1.0))).abs());
                     dropped = dropped.max((display(v) - display(want[c].clamp(0.0, 1.0))).abs());

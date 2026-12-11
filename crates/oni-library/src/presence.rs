@@ -4,7 +4,6 @@
 
 use crate::absence::{self, Absence};
 use crate::navigator::Computer;
-use crate::paths::holds;
 use std::sync::RwLock;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -34,13 +33,6 @@ impl Presence {
 type Hook = Box<dyn Fn(&str) + Send + Sync>;
 
 static LOOKING: RwLock<Option<Hook>> = RwLock::new(None);
-
-/// Hands every look at the disk to `hook` first, so a check can refuse one on a thread that must not read.
-pub fn on_look(hook: Option<Hook>) {
-    if let Ok(mut held) = LOOKING.write() {
-        *held = hook;
-    }
-}
 
 /// Called before each read of `path` the archive makes to tell what is there.
 pub fn looked(path: &str) {
@@ -73,15 +65,6 @@ impl From<&Absence> for Presence {
             Absence::Denied => Presence::Offline(Away::Denied),
             Absence::Gone => Presence::Missing,
             Absence::Empty => Presence::Present,
-        }
-    }
-}
-
-/// Each known path under a volume that left turns offline, from the paths alone.
-pub fn left<'a>(known: impl Iterator<Item = (&'a String, &'a mut Presence)>, volumes: &[String]) {
-    for (path, presence) in known {
-        if volumes.iter().any(|v| holds(v, path)) {
-            *presence = Presence::Offline(Away::Disconnected);
         }
     }
 }
@@ -135,15 +118,4 @@ mod tests {
         assert_eq!(of(&inside, &computer), Presence::Present);
     }
 
-    #[test]
-    fn a_volume_leaving_turns_only_its_own_paths_offline() {
-        let mut known: std::collections::HashMap<String, Presence> =
-            [("/Volumes/T7/a.NEF", Presence::Present), ("/Volumes/T70/b.NEF", Presence::Present), ("/Users/a/c.NEF", Presence::Missing)]
-                .map(|(p, s)| (p.to_owned(), s))
-                .into();
-        left(known.iter_mut(), &["/Volumes/T7".to_owned()]);
-        assert_eq!(known["/Volumes/T7/a.NEF"], Presence::Offline(Away::Disconnected));
-        // Twin: a volume whose name only starts like it, and the home, keep their state.
-        assert_eq!((known["/Volumes/T70/b.NEF"], known["/Users/a/c.NEF"]), (Presence::Present, Presence::Missing));
-    }
 }

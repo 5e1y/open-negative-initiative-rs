@@ -1,7 +1,5 @@
-//! The render module's checks: decodes, the engine against the CPU reference, the slot.
+//! The render module's checks: decodes and the engine against the CPU reference.
 use super::*;
-use std::sync::mpsc;
-use std::time::Duration;
 
 #[test]
 fn a_pass_shrunk_to_a_side_keeps_its_mean_and_a_smaller_one_is_kept() {
@@ -56,57 +54,10 @@ fn a_plain_image_opens_linearised_on_its_own_primaries_and_reduced_to_the_previe
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Counts its renders and holds each one long enough for jobs to pile up behind it.
-struct Slow(Arc<Mutex<Vec<u64>>>, Shared);
-
-impl Renderer for Slow {
-    fn resident(&mut self, negative: &Negative, settings: &PipelineSettings, view: Option<&View>) -> Result<(Source, Option<Placed>), String> {
-        std::thread::sleep(Duration::from_millis(60));
-        self.0.lock().unwrap().push(settings.print.exposure.to_bits() as u64);
-        self.1.resident(negative, settings, view)
-    }
-}
-
 /// How much longer a real-time window lasts on a software adapter, whose renders take seconds.
 pub(super) fn stretch() -> u32 {
     static STRETCH: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
     *STRETCH.get_or_init(|| if oni_graph::gpu().is_ok_and(|gpu| gpu.software()) { 10 } else { 1 })
-}
-
-/// A small frame laid on the GPU, or none where no adapter is.
-fn tiny() -> Option<(Shared, Arc<Negative>)> {
-    let engine = Engine::shared(&Device::open().ok()?);
-    let decoded = Decoded { linear: Linear { width: 2, height: 1, pixels: vec![[0.5; 4]; 2] }, full_width: 2.0, undeclared: None, seed: [0, 0] };
-    let negative = engine.prepare(decoded).ok()?;
-    Some((engine, Arc::new(negative)))
-}
-
-#[test]
-fn a_burst_of_notches_renders_the_first_and_the_last_only() {
-    let Some((engine, negative)) = tiny() else { return eprintln!("no adapter: the slot is not exercised") };
-    let seen = Arc::new(Mutex::new(Vec::new()));
-    let (tx, rx) = mpsc::channel();
-    let worker = Worker::new(Box::new(Slow(seen.clone(), engine)), move |d| {
-        if let Delivery::Render(d) = d {
-            tx.send(d.map(|d| d.revision)).unwrap();
-        }
-    });
-    for revision in 1..=20u64 {
-        let mut settings = PipelineSettings::default();
-        settings.print.exposure = revision as f32;
-        let (kind, asked) = (crate::timing::Kind::Notch, Instant::now());
-        // At once: a timer's sleep lasts 15 ms on Windows, which would spread the burst over four renders.
-        worker.submit(Job { revision, path: PathBuf::new(), negative: negative.clone(), settings, kind, asked, view: None, reference: None, held: false, counted: true, inputs: [true; 2] });
-    }
-    let mut revisions = Vec::new();
-    // The first render compiles the pipeline's kernels; the slot is judged on what follows.
-    while let Ok(r) = rx.recv_timeout(Duration::from_millis(if revisions.is_empty() { 30_000 } else { 500 }) * stretch()) {
-        revisions.push(r.unwrap());
-    }
-    assert_eq!(revisions.last(), Some(&20), "the latest settings are always rendered");
-    assert!(revisions.len() <= 3, "{revisions:?}: the slot replaced the waiting jobs");
-    // Twin: twenty submissions, so a queue would have rendered twenty.
-    assert!(seen.lock().unwrap().len() < 20);
 }
 
 #[test]
@@ -146,7 +97,7 @@ fn previews_keep_the_last_four_used() {
     assert!(kept.get("0", &negative).is_some(), "twin: the frame used just before the insertion stayed");
     // A frame read as a negative is no slide's preview, and read as a slide replaces it.
     let slide = Reading { slide: true, ..Reading::default() };
-    assert!(kept.get("0", &slide).is_none() && kept.holds("0"));
+    assert!(kept.get("0", &slide).is_none());
     kept.insert("0".into(), slide.clone(), one(&mut engine));
     assert!(kept.get("0", &negative).is_none() && kept.get("0", &slide).is_some());
     // Nor is a preview read under one encoding another's, though both read it as a slide; twin: the
@@ -305,31 +256,6 @@ fn a_reduced_preview_rebuilds_its_two_outer_rows_from_the_third() {
     // Twin: the decode itself had other values on its border.
     graph_out = pixels;
     assert_ne!(graph_out[0][..2], [2.0, 2.0]);
-}
-
-struct Failing;
-
-impl Renderer for Failing {
-    fn resident(&mut self, _: &Negative, _: &PipelineSettings, _: Option<&View>) -> Result<(Source, Option<Placed>), String> {
-        Err("unreadable".into())
-    }
-}
-
-#[test]
-fn a_failed_render_names_its_frame() {
-    let Some((_, negative)) = tiny() else { return eprintln!("no adapter: the failure is not exercised") };
-    let (tx, rx) = mpsc::channel();
-    let worker = Worker::new(Box::new(Failing), move |d| {
-        if let Delivery::Render(Err((path, _))) = d {
-            tx.send(path).unwrap();
-        }
-    });
-    let (kind, asked) = (crate::timing::Kind::Notch, Instant::now());
-    worker.submit(Job { revision: 1, path: "A.tif".into(), negative, settings: Default::default(), kind, asked, view: None, reference: None, held: false, counted: true, inputs: [true; 2] });
-    let failed = rx.recv_timeout(Duration::from_secs(10)).expect("a failure delivered");
-    assert_eq!(failed, PathBuf::from("A.tif"));
-    // Twin: the frame opened since is not the one that failed, so the landing drops it.
-    assert_ne!(failed, PathBuf::from("B.tif"));
 }
 
 /// A frame's picture as `resident` leaves it, read back.

@@ -75,9 +75,9 @@ fn a_tile_is_found_only_under_its_portable_name() {
     std::fs::create_dir_all(thumbnails::directory(&support)).unwrap();
     std::fs::write(thumbnails::directory(&support).join(format!("{DATED}.jpg")), b"dated").unwrap();
     // Twin: with the tiles not renamed, the old name is not found, so the tile would be drawn again.
-    assert!(!thumbnails::is_held(&support, DATED));
+    assert!(!thumbnails::held(&support, DATED).is_some());
     brought(&support, None);
-    assert!(thumbnails::is_held(&support, DATED), "the rename is what keeps the tile");
+    assert!(thumbnails::held(&support, DATED).is_some(), "the rename is what keeps the tile");
 }
 
 fn fixture(scratch: &Scratch, edit: impl Fn(String) -> String) -> PathBuf {

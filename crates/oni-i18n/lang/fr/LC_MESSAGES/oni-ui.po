@@ -61,14 +61,6 @@ msgid_plural "{n} Files Already Exist in That Folder"
 msgstr[0] "{n} fichier existe déjà dans ce dossier"
 msgstr[1] "{n} fichiers existent déjà dans ce dossier"
 
-#: crates/oni-engine/src/export.rs crates/oni-studio/src/app/menus.rs
-msgid "Export…"
-msgstr "Exporter…"
-
-#: crates/oni-engine/src/export.rs
-msgid "EXPORT"
-msgstr "EXPORTER"
-
 #: crates/oni-engine/src/export.rs
 msgid "16 bits per channel"
 msgstr "16 bits par canal"
@@ -86,24 +78,12 @@ msgid "Writing…"
 msgstr "Écriture…"
 
 #: crates/oni-engine/src/export.rs
-msgid "8-bit source: shadows may band once inverted"
-msgstr "Source 8 bits : cassures possibles dans les ombres après inversion"
-
-#: crates/oni-engine/src/export.rs
 msgid "No Profile Installed"
 msgstr "Aucun profil installé"
 
 #: crates/oni-engine/src/export.rs
 msgid "No ICC profile was found in what you chose."
 msgstr "Aucun profil ICC n’a été trouvé dans votre sélection."
-
-#: crates/oni-engine/src/export.rs
-msgid "EXPORT {count} PHOTOS"
-msgstr "EXPORTER {count} PHOTOS"
-
-#: crates/oni-engine/src/export.rs crates/oni-studio/src/app/popup.rs
-msgid "Export… ({count} photos)"
-msgstr "Exporter… ({count} photos)"
 
 #: crates/oni-engine/src/export.rs
 msgid "≈ {size} GB"
@@ -122,18 +102,8 @@ msgid "{count} photos. You will be asked for a folder; each file takes the name 
 msgstr "{count} photos. Un dossier vous sera demandé ; chaque fichier prend le nom affiché sous son aperçu."
 
 #: crates/oni-engine/src/export.rs
-msgid "{count} of {of} sources are 8-bit: their shadows may band once inverted"
-msgstr "{count} sources sur {of} sont en 8 bits : cassures possibles dans leurs ombres après inversion"
-
-#: crates/oni-engine/src/export.rs
 msgid "{refused} left out: Custom takes RGB printer and paper profiles. CMYK profiles are not supported, and sRGB, Display P3, Adobe RGB and ProPhoto have their own tabs."
 msgstr "Fichiers écartés : {refused}. Profil accepte les profils RGB d’imprimante et de papier. Les profils CMYK ne sont pas pris en charge, et sRGB, Display P3, Adobe RGB et ProPhoto ont leurs propres onglets."
-
-#: crates/oni-engine/src/export.rs
-msgid "Export Photo…"
-msgid_plural "Export {n} Photos…"
-msgstr[0] "Exporter la photo…"
-msgstr[1] "Exporter {n} photos…"
 
 #: crates/oni-engine/src/export.rs
 msgid "Stopped after {n} file was written."
@@ -146,22 +116,6 @@ msgid "{n} Profile Installed"
 msgid_plural "{n} Profiles Installed"
 msgstr[0] "{n} profil installé"
 msgstr[1] "{n} profils installés"
-
-#: crates/oni-engine/src/export_card/kept.rs
-msgid "Instagram"
-msgstr "Instagram"
-
-#: crates/oni-engine/src/export_card/kept.rs crates/oni-params/src/stage.rs
-msgid "Display"
-msgstr "Écran"
-
-#: crates/oni-engine/src/export_card/kept.rs
-msgid "Print"
-msgstr "Impression"
-
-#: crates/oni-engine/src/export_card/kept.rs
-msgid "Web"
-msgstr "Web"
 
 #: crates/oni-engine/src/export_card/kept.rs
 msgid "TIFF 16-bit"
@@ -363,102 +317,6 @@ msgstr "Blanc abaissé"
 msgid "Secret Sauce"
 msgstr "Sauce secrète"
 
-#: crates/oni-engine/src/fields.rs
-msgid "No grain"
-msgstr "Aucun grain"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Very light"
-msgstr "Très léger"
-
-#: crates/oni-engine/src/fields.rs crates/oni-params/src/registry/colour.rs
-msgid "Light"
-msgstr "Léger"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Medium"
-msgstr "Moyen"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Strong"
-msgstr "Fort"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Very strong"
-msgstr "Très fort"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Very fine"
-msgstr "Très fin"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Fine"
-msgstr "Fin"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Coarse"
-msgstr "Gros"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Very coarse"
-msgstr "Très gros"
-
-#: crates/oni-engine/src/fields.rs
-msgid "No halation"
-msgstr "Aucun halo"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Low"
-msgstr "Faible"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Moderate"
-msgstr "Modéré"
-
-#: crates/oni-engine/src/fields.rs
-msgid "High"
-msgstr "Fort"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Narrow"
-msgstr "Étroit"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Average"
-msgstr "Moyen"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Wide"
-msgstr "Large"
-
-#: crates/oni-engine/src/fields.rs
-msgid "No bloom"
-msgstr "Aucune diffusion"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Data sheet"
-msgstr "Fiche"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Data sheet ×1.5"
-msgstr "Fiche ×1,5"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Data sheet ×2"
-msgstr "Fiche ×2"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Fine, no data sheet"
-msgstr "Fine, hors fiche"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Medium, no data sheet"
-msgstr "Moyenne, hors fiche"
-
-#: crates/oni-engine/src/fields.rs
-msgid "Wide, no data sheet"
-msgstr "Large, hors fiche"
-
 #: crates/oni-engine/src/flat_fields.rs
 msgid "This file could not be decoded as a picture."
 msgstr "Ce fichier n’a pas pu être décodé comme une image."
@@ -466,10 +324,6 @@ msgstr "Ce fichier n’a pas pu être décodé comme une image."
 #: crates/oni-engine/src/flat_fields.rs
 msgid "The mask could not be saved in the app's folder."
 msgstr "Le masque n’a pas pu être enregistré dans le dossier de l’app."
-
-#: crates/oni-engine/src/flat_fields.rs
-msgid "the copy does not match the original"
-msgstr "la copie ne correspond pas à l’original"
 
 #: crates/oni-engine/src/kit/landing.rs
 msgid "You’re connected"
@@ -575,28 +429,6 @@ msgstr "Choisissez le type de film, l’émulsion et ce qui a numérisé le roul
 msgid "Draw the window inside the picture, clear of the holder and the film's edges, and use the slider to check it on every scan. An edge caught inside skews the whole roll."
 msgstr "Tracez la fenêtre à l’intérieur de l’image, à l’écart du passe-vue et des bords du film, et vérifiez-la sur chaque scan avec le curseur. Un bord pris dedans fausse toute la pellicule."
 
-#: crates/oni-engine/src/prepare/model/step.rs crates/oni-studio/src/prepare/mod.rs crates/oni-studio/src/prepare/window.rs
-msgid "PREPARE ROLL"
-msgstr "PRÉPARER"
-
-#: crates/oni-engine/src/prepare/model/step.rs
-msgid "NEXT"
-msgstr "SUIVANT"
-
-#: crates/oni-engine/src/prepare/model.rs
-msgid "{apart} of {count} frames were digitised with other settings than the roll's {capture}. Their exposure is evened out to it: nothing to do."
-msgstr "{apart} vues sur {count} ont été numérisées avec d’autres réglages que ceux de la pellicule ({capture}). Leur exposition est alignée sur ceux-ci : rien à faire."
-
-#: crates/oni-engine/src/prepare/model.rs
-msgid "{apart} of {count} frames were digitised with other settings than the roll's {capture}. Their exposure is evened out to it. Shoot the light panel at {aperture}, as most of the roll; a frame at another aperture may keep slightly uneven corners."
-msgstr "{apart} vues sur {count} ont été numérisées avec d’autres réglages que ceux de la pellicule ({capture}). Leur exposition est alignée sur ceux-ci. Photographiez la table lumineuse à {aperture}, comme la plupart de la pellicule ; une vue prise à une autre ouverture peut garder des coins légèrement inégaux."
-
-#: crates/oni-engine/src/prepare/model.rs
-msgid "{n} frame of this folder, prepared with another roll, is left out."
-msgid_plural "{n} frames of this folder, prepared with another roll, are left out."
-msgstr[0] "{n} vue de ce dossier, préparée avec une autre pellicule, est écartée."
-msgstr[1] "{n} vues de ce dossier, préparées avec une autre pellicule, sont écartées."
-
 #: crates/oni-engine/src/prepare/passes.rs
 msgid "Shift the grouping by one file, or leave a stray file out of the selection before preparing the roll."
 msgstr "Décalez le regroupement d’un fichier, ou retirez de la sélection un fichier isolé avant de préparer la pellicule."
@@ -694,10 +526,6 @@ msgid "You are trying to apply settings from one roll to another: results may va
 msgstr "Vous essayez d’appliquer les réglages d’une pellicule à une autre : les résultats peuvent varier."
 
 #: crates/oni-engine/src/stock_files.rs
-msgid "Stock files"
-msgstr "Fichiers d’émulsions"
-
-#: crates/oni-engine/src/stock_files.rs
 msgid "{file} is not used as it stands, its last version that read stays in use: {why}"
 msgstr "{file} n’est pas pris tel quel, sa dernière version lisible reste en usage : {why}"
 
@@ -706,44 +534,8 @@ msgid "{file} is not used: {why}"
 msgstr "{file} n’est pas pris : {why}"
 
 #: crates/oni-engine/src/stocks.rs
-msgid "Stock not specified"
-msgstr "Émulsion non précisée"
-
-#: crates/oni-engine/src/stocks.rs
 msgid "{key} (file missing)"
 msgstr "{key} (fichier absent)"
-
-#: crates/oni-engine/src/stocks.rs
-msgid "Generic"
-msgstr "Générique"
-
-#: crates/oni-engine/src/stocks.rs
-msgid "Generic Azure"
-msgstr "Azur générique"
-
-#: crates/oni-engine/src/stocks.rs
-msgid "Generic Black & White"
-msgstr "Noir et blanc générique"
-
-#: crates/oni-engine/src/stocks.rs
-msgid "Generic Colour Negative"
-msgstr "Négatif couleur générique"
-
-#: crates/oni-engine/src/stocks.rs
-msgid "Generic Colour Positive"
-msgstr "Positif couleur générique"
-
-#: crates/oni-engine/src/stocks.rs
-msgid "Generic Redscale"
-msgstr "Redscale générique"
-
-#: crates/oni-engine/src/stocks.rs crates/oni-studio/src/app/settings.rs
-msgid "Neutral"
-msgstr "Neutre"
-
-#: crates/oni-engine/src/stocks.rs crates/oni-studio/src/prepare/mod.rs
-msgid "Digital"
-msgstr "Numérique"
 
 #: crates/oni-engine/src/system.rs crates/oni-engine/src/updates.rs crates/oni-studio/src/app/settings.rs
 msgid "Open Negative Initiative"
@@ -768,10 +560,6 @@ msgstr "MISE À JOUR"
 #: crates/oni-engine/src/updates.rs
 msgid "You’re up-to-date!"
 msgstr "Vous êtes à jour !"
-
-#: crates/oni-engine/src/updates.rs
-msgid "Download version {version} · export stays on {key}"
-msgstr "Télécharger la version {version} · l’export reste sur {key}"
 
 #: crates/oni-engine/src/updates.rs
 msgid "A new version of {app} is available!"
@@ -804,22 +592,6 @@ msgstr "La mise à jour n’est pas correctement signée et n’a pas pu être v
 #: crates/oni-engine/src/web.rs
 msgid "the download ended before the file did"
 msgstr "le téléchargement s’est arrêté avant la fin du fichier"
-
-#: crates/oni-engine/src/welcome.rs
-msgid "Updated"
-msgstr "Mis à jour"
-
-#: crates/oni-engine/src/welcome.rs
-msgid "Shadows and Highlights reach ±0.50, the curve still rising at the ends. Auto Exposure is gone; Auto White Balance stays."
-msgstr "Ombres et Hautes lumières atteignent ±0.50, la courbe montant encore aux extrémités. L’exposition auto disparaît ; la balance des blancs auto reste."
-
-#: crates/oni-engine/src/welcome.rs
-msgid "New"
-msgstr "Nouveau"
-
-#: crates/oni-engine/src/welcome.rs
-msgid "ProPhoto RGB, the widest space, in 16-bit TIFF: it keeps colours Adobe RGB clips."
-msgstr "ProPhoto RGB, l’espace le plus large, en TIFF 16 bits : il garde les couleurs qu’Adobe RGB écrête."
 
 #: crates/oni-core/src/preset_parameters.rs crates/oni-engine/src/wrapped/words.rs crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/settings.rs
 msgid "Settings"
@@ -1195,7 +967,7 @@ msgstr "Vues"
 msgid "Rolls"
 msgstr "Pellicules"
 
-#: crates/oni-engine/src/wrapped.rs crates/oni-params/src/registry/colour.rs crates/oni-params/src/stage.rs
+#: crates/oni-engine/src/wrapped.rs crates/oni-params/src/registry/colour.rs
 msgid "Film"
 msgstr "Pellicule"
 
@@ -1505,42 +1277,6 @@ msgstr "Un préréglage n’emporte jamais le recadrage, le redressement, la rot
 msgid "A copy never carries the roll's settings, the crop, straightening, rotation or the film type."
 msgstr "Une copie n’emporte jamais les réglages de la pellicule, le recadrage, le redressement, la rotation ni le type de film."
 
-#: crates/oni-core/src/preset_parameters.rs
-msgid "Carries nothing — applying it would change no setting."
-msgstr "Ne contient rien — l’appliquer ne modifierait aucun réglage."
-
-#: crates/oni-core/src/presets/tint.rs
-msgid "Slate"
-msgstr "Ardoise"
-
-#: crates/oni-core/src/presets/tint.rs
-msgid "Rust"
-msgstr "Rouille"
-
-#: crates/oni-core/src/presets/tint.rs
-msgid "Amber"
-msgstr "Ambre"
-
-#: crates/oni-core/src/presets/tint.rs
-msgid "Moss"
-msgstr "Mousse"
-
-#: crates/oni-core/src/presets/tint.rs
-msgid "Teal"
-msgstr "Sarcelle"
-
-#: crates/oni-core/src/presets/tint.rs
-msgid "Indigo"
-msgstr "Indigo"
-
-#: crates/oni-core/src/presets/tint.rs
-msgid "Plum"
-msgstr "Prune"
-
-#: crates/oni-core/src/presets/tint.rs
-msgid "Rose"
-msgstr "Rose"
-
 #: crates/oni-core/src/store/oni_trash.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/gallery/trash.rs
 msgid "Move to ONI Trash"
 msgid_plural "Move {n} Photos to ONI Trash"
@@ -1618,12 +1354,6 @@ msgstr[0] "Balance de {n} photo"
 msgstr[1] "Balance de {n} photos"
 
 #: crates/oni-core/src/store/several.rs
-msgid "Auto White Point on {n} photo"
-msgid_plural "Auto White Point on {n} photos"
-msgstr[0] "Point blanc auto sur {n} photo"
-msgstr[1] "Point blanc auto sur {n} photos"
-
-#: crates/oni-core/src/store/several.rs
 msgid "Flat-field on {n} photo"
 msgid_plural "Flat-field on {n} photos"
 msgstr[0] "Flat-field sur {n} photo"
@@ -1666,10 +1396,6 @@ msgstr "Rien n'a été modifié : les photos sont encore en cours d'écriture."
 #: crates/oni-core/src/versions.rs
 msgid "Version {n}"
 msgstr "Version {n}"
-
-#: crates/oni-library/src/lib.rs
-msgid "{file} cannot be read, so it is kept as it is: {error}"
-msgstr "{file} est illisible, il est donc gardé tel quel : {error}"
 
 #: crates/oni-library/src/names.rs
 msgid "A name starting with a dot would hide the folder."
@@ -2121,7 +1847,7 @@ msgstr "Tonalité"
 msgid "ICC Profile Correction"
 msgstr "Correction du profil ICC"
 
-#: crates/oni-params/src/registry/colour.rs crates/oni-params/src/stage.rs
+#: crates/oni-params/src/registry/colour.rs
 msgid "Effects"
 msgstr "Effets"
 
@@ -2132,6 +1858,10 @@ msgstr "ONI"
 #: crates/oni-params/src/registry/colour.rs
 msgid "ONI Flat"
 msgstr "ONI Flat"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Light"
+msgstr "Léger"
 
 #: crates/oni-params/src/registry/details.rs
 msgid "Straighten"
@@ -2188,18 +1918,6 @@ msgstr "Linéaire"
 #: crates/oni-params/src/registry/roll.rs
 msgid "Display P3"
 msgstr "Display P3"
-
-#: crates/oni-params/src/stage.rs
-msgid "Frame"
-msgstr "Vue"
-
-#: crates/oni-params/src/stage.rs
-msgid "Window"
-msgstr "Fenêtre"
-
-#: crates/oni-params/src/stage.rs crates/oni-studio/src/prepare/mod.rs
-msgid "Negative"
-msgstr "Négatif"
 
 #: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/prepare/window.rs crates/oni-studio/src/welcome/view.rs crates/oni-studio/src/wrapped/view.rs
 msgid "Back"
@@ -2313,14 +2031,6 @@ msgstr "Recadrer et redresser ({})"
 msgid "Leave De-dust"
 msgstr "Quitter le dépoussiérage"
 
-#: crates/oni-studio/src/app/bar.rs
-msgid "Back to One Photo"
-msgstr "Revenir à une seule photo"
-
-#: crates/oni-studio/src/app/bar.rs
-msgid "Show the Whole Roll Together ({})"
-msgstr "Afficher toute la pellicule ensemble ({})"
-
 #: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus.rs
 msgid "Close Comparison"
 msgstr "Fermer la comparaison"
@@ -2328,6 +2038,14 @@ msgstr "Fermer la comparaison"
 #: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus.rs
 msgid "Compare Before/After"
 msgstr "Comparer avant/après"
+
+#: crates/oni-studio/src/app/bar.rs
+msgid "Back to One Photo"
+msgstr "Revenir à une seule photo"
+
+#: crates/oni-studio/src/app/bar.rs
+msgid "Show the Whole Roll Together ({})"
+msgstr "Afficher toute la pellicule ensemble ({})"
 
 #: crates/oni-studio/src/app/bar.rs
 msgid "Copy Settings ({})"
@@ -2568,6 +2286,10 @@ msgid "Open Folder…"
 msgstr "Ouvrir un dossier…"
 
 #: crates/oni-studio/src/app/menus.rs
+msgid "Export…"
+msgstr "Exporter…"
+
+#: crates/oni-studio/src/app/menus.rs
 msgid "Refresh"
 msgstr "Actualiser"
 
@@ -2806,6 +2528,10 @@ msgid "New Project from {count} Photos"
 msgstr "Nouveau projet à partir de {count} photos"
 
 #: crates/oni-studio/src/app/popup.rs
+msgid "Export… ({count} photos)"
+msgstr "Exporter… ({count} photos)"
+
+#: crates/oni-studio/src/app/popup.rs
 msgid "Reset Settings ({count} photos)"
 msgstr "Réinitialiser les réglages ({count} photos)"
 
@@ -2894,6 +2620,10 @@ msgstr "Non"
 #: crates/oni-studio/src/app/settings.rs
 msgid "Original"
 msgstr "Original"
+
+#: crates/oni-studio/src/app/settings.rs
+msgid "Neutral"
+msgstr "Neutre"
 
 #: crates/oni-studio/src/app/settings.rs
 msgid "Soft"
@@ -4850,6 +4580,10 @@ msgstr "Appareil photo"
 msgid "RGB Passes"
 msgstr "Passes RGB"
 
+#: crates/oni-studio/src/prepare/mod.rs crates/oni-studio/src/prepare/window.rs
+msgid "PREPARE ROLL"
+msgstr "PRÉPARER"
+
 #: crates/oni-studio/src/prepare/mod.rs
 msgid "No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance."
 msgstr "Aucune vue de cette pellicule n’a pu être mesurée : les fichiers n’ont pas pu être lus, ou la fenêtre de mesure ne contient rien à équilibrer."
@@ -4859,12 +4593,20 @@ msgid "Measuring {done} of {total}…"
 msgstr "Mesure : {done} sur {total}…"
 
 #: crates/oni-studio/src/prepare/mod.rs
+msgid "Negative"
+msgstr "Négatif"
+
+#: crates/oni-studio/src/prepare/mod.rs
 msgid "Positive"
 msgstr "Positif"
 
 #: crates/oni-studio/src/prepare/mod.rs
 msgid "B&W"
 msgstr "N&B"
+
+#: crates/oni-studio/src/prepare/mod.rs
+msgid "Digital"
+msgstr "Numérique"
 
 #: crates/oni-studio/src/prepare/passes.rs
 msgid "Shift by One File"

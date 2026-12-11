@@ -32,9 +32,6 @@ pub const PUBLIC_KEY_BYTES: usize = 32;
 pub const CHECK_INTERVAL: Duration = Duration::from_secs(43_200);
 /// `SULastCheckTime`, Sparkle's own key, kept under the same name.
 pub const LAST_CHECK_KEY: &str = "SULastCheckTime";
-/// `SUEnableAutomaticChecks` and `SUAutomaticallyUpdate`: it looks on its own, never installs unasked.
-pub const CHECKS_AUTOMATICALLY: bool = true;
-pub const INSTALLS_AUTOMATICALLY: bool = false;
 const SPARKLE: &str = "http://www.andymatuschak.org/xml-namespaces/sparkle";
 const APP: &str = oni_i18n::marked("Open Negative Initiative");
 
@@ -222,11 +219,6 @@ pub fn newest(items: &[Item], build: &str, system: Option<&str>) -> Option<Item>
         .cloned()
 }
 
-/// A missing or truncated key fails silently elsewhere: no archive would ever verify.
-pub fn valid_public_key(key: &str) -> bool {
-    base64::engine::general_purpose::STANDARD.decode(key).is_ok_and(|k| k.len() == PUBLIC_KEY_BYTES)
-}
-
 /// `sparkle:edSignature`: the Ed25519 signature of the archive's bytes, against the public key.
 pub fn verify(public_key: &str, signature: &str, archive: &[u8]) -> bool {
     let decode = |text: &str| base64::engine::general_purpose::STANDARD.decode(text.trim()).ok();
@@ -256,11 +248,6 @@ pub fn file_name(url: &str) -> String {
 /// export's width.
 pub fn key_title() -> String {
     tr("UPDATE").into()
-}
-
-pub fn key_help(display: &str) -> String {
-    let key = format!("{}E", crate::platform::keys(crate::platform::Platform::THIS).command);
-    tr!("Download version {version} · export stays on {key}", version = display, key = key)
 }
 
 /// Sparkle's own wording for the dialogs a check that was asked for ends on.

@@ -39,14 +39,6 @@ impl TldbSite {
         }
     }
 
-    /// `launch`'s simulated service alone, nothing asked of thelensdb.com whatever `ONI_TLDB` says: a bench's.
-    pub fn simulated(support: &std::path::Path) -> TldbSite {
-        match TldbSite::launch(support) {
-            TldbSite::Real => TldbSite::None,
-            site => site,
-        }
-    }
-
     /// The simulated service `launch` started, which a bench signs in on in the browser's place.
     pub fn simulated_service() -> Option<&'static oni_tldb::fake::Fake> {
         FAKE.get().and_then(Option::as_ref)

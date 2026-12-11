@@ -34,21 +34,6 @@ fn counted(counts: &mut HashMap<String, usize>, name: Option<&str>) {
 }
 
 impl LibraryIndex {
-    /// Each body a roll names, the one on the most photos first; `None` while the index holds no photo,
-    /// so a first launch, before any folder is read, takes nothing in yet.
-    pub fn camera_bodies(&self) -> rusqlite::Result<Option<Vec<String>>> {
-        let _wait = oni_settings::waits::wait(super::READ);
-        if self.count() == 0 {
-            return Ok(None);
-        }
-        let mut statement = self.connection.prepare(
-            "SELECT TRIM(film_camera_body) AS body, COUNT(*) AS photos FROM photos \
-             WHERE film_camera_body IS NOT NULL AND TRIM(film_camera_body) != '' \
-             GROUP BY body ORDER BY photos DESC, body",
-        )?;
-        let bodies = statement.query_map([], |row| row.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
-        Ok(Some(bodies))
-    }
 
     /// The photos of each body and lens, the ONI Trash's, passes and contact sheets left out: a photo's body
     /// is the camera its EXIF line keeps, else its folder's roll's, else its sidecar's roll's. Reads no disk.

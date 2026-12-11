@@ -65,12 +65,8 @@ impl Batch {
         Batch(Arc::new(BatchInner { key: hasher.finish(), source: source.clone(), at: Arc::new(at), steps: Vec::new(), extents: vec![Arc::new(extents)] }))
     }
 
-    pub fn len(&self) -> usize {
+    pub(crate) fn len(&self) -> usize {
         self.0.at.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
     }
 
     /// Each member's extent after the last step.
@@ -156,14 +152,6 @@ impl Laid {
             b.0.key.hash(&mut hasher);
         }
         Laid(Arc::new(LaidInner { key: hasher.finish(), stages: Arc::new(stages), layers: layers(&areas), areas, aux: aux.to_vec() }))
-    }
-
-    pub fn len(&self) -> usize {
-        self.0.areas.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
     }
 
     pub(super) fn key(&self) -> u64 {

@@ -167,11 +167,6 @@ pub fn converted(image: &Image, export: &Settings) -> Result<Rendered, Failure> 
     Ok(Rendered { width: w, height: h, pixels, icc })
 }
 
-/// Renders through the output space so a switch of space shows on screen; encodes nothing.
-pub fn preview(image: &Image, export: &Settings) -> Result<Rendered, Failure> {
-    converted(image, export)
-}
-
 /// One function for the written file and the estimate, so the estimate weighs what the file carries.
 pub fn encoded(rendered: &Rendered, export: &Settings, metadata: &ExifMetadata) -> Option<Vec<u8>> {
     let (primary, exif) = metadata::stated(metadata);

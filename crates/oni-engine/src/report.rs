@@ -5,8 +5,8 @@ use base64::Engine;
 use chacha20poly1305::aead::{Aead, Generate, KeyInit};
 use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 use oni_i18n::tr;
-use std::io::{Read, Write};
-use x25519_dalek::{EphemeralSecret, PublicKey, StaticSecret};
+use std::io::Write;
+use x25519_dalek::{EphemeralSecret, PublicKey};
 
 /// Matches the site's own bound, so an accepted message is never refused on arrival.
 pub const MESSAGE_LIMIT: usize = 5_000;
@@ -48,21 +48,6 @@ pub fn seal(text: &str, recipient: &PublicKey) -> Result<String, String> {
     let sealed = cipher.encrypt(&nonce, packed.as_slice()).map_err(|e| e.to_string())?;
     let blob = [sender.as_bytes().as_slice(), nonce.as_slice(), sealed.as_slice()].concat();
     Ok(format!("{PREFIX}{}", base64::engine::general_purpose::STANDARD.encode(blob)))
-}
-
-/// The maintainers' side, for checks: a blob opened with the private key.
-pub fn open(blob: &str, key: &StaticSecret) -> Option<String> {
-    let raw = base64::engine::general_purpose::STANDARD.decode(blob.trim().strip_prefix(PREFIX)?).ok()?;
-    if raw.len() <= 32 + 12 {
-        return None;
-    }
-    let sender = PublicKey::from(<[u8; 32]>::try_from(&raw[..32]).ok()?);
-    let shared = key.diffie_hellman(&sender);
-    let cipher = ChaCha20Poly1305::new(&derived(shared.as_bytes(), &sender, &PublicKey::from(key)).into());
-    let packed = cipher.decrypt(&Nonce::try_from(&raw[32..44]).ok()?, &raw[44..]).ok()?;
-    let mut text = String::new();
-    flate2::read::DeflateDecoder::new(packed.as_slice()).read_to_string(&mut text).ok()?;
-    Some(text)
 }
 
 /// Cut from its oldest end, a quarter of the lines at a time, until the seal fits.
@@ -109,6 +94,23 @@ pub fn body(message: &str, version: &str, log: Option<&str>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Read;
+    use x25519_dalek::StaticSecret;
+
+    /// The maintainers' side: a blob opened with the private key.
+    fn open(blob: &str, key: &StaticSecret) -> Option<String> {
+        let raw = base64::engine::general_purpose::STANDARD.decode(blob.trim().strip_prefix(PREFIX)?).ok()?;
+        if raw.len() <= 32 + 12 {
+            return None;
+        }
+        let sender = PublicKey::from(<[u8; 32]>::try_from(&raw[..32]).ok()?);
+        let shared = key.diffie_hellman(&sender);
+        let cipher = ChaCha20Poly1305::new(&derived(shared.as_bytes(), &sender, &PublicKey::from(key)).into());
+        let packed = cipher.decrypt(&Nonce::try_from(&raw[32..44]).ok()?, &raw[44..]).ok()?;
+        let mut text = String::new();
+        flate2::read::DeflateDecoder::new(packed.as_slice()).read_to_string(&mut text).ok()?;
+        Some(text)
+    }
 
     #[test]
     fn a_sealed_log_opens_with_the_private_key_alone() {

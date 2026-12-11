@@ -88,16 +88,6 @@ impl Plate {
         }
     }
 
-    /// The plate as straight RGBA8, as the canvas shows it.
-    pub fn rgba8(&self) -> Vec<u8> {
-        let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
-        self.pixels.iter().flat_map(|p| {
-            let a = p[3];
-            let straight = |v: f32| if a > 0.0 { v / a } else { 0.0 };
-            [byte(straight(p[0])), byte(straight(p[1])), byte(straight(p[2])), byte(a)]
-        }).collect()
-    }
-
     /// The plate laid over `sheet` at `at`, on its `ground` in sRGB: each inked pixel blended over the
     /// ground as the screen blends it, then linearised to the working space.
     pub fn lay_on(&self, sheet: &mut Picture, at: (i64, i64), ground: [f32; 3]) {
@@ -186,8 +176,6 @@ mod tests {
     fn a_plate_lays_its_ink_linearised_over_its_ground_and_shows_straight() {
         let mut plate = Plate::clear(2, 1);
         plate.cover(0, 0, 0.5, ORANGE.ink);
-        let rgba = plate.rgba8();
-        assert_eq!(&rgba[..4], &[255, 159, 10, 128], "straight ink, its coverage in alpha");
         let mut sheet = Picture { width: 2, height: 1, pixels: vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] };
         plate.lay_on(&mut sheet, (0, 0), [0.0; 3]);
         assert!(sheet.pixels[0] > 0.1 && sheet.pixels[0] < 0.5, "half covered, darker than the ink: {:?}", &sheet.pixels[..4]);

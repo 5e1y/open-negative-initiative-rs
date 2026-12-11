@@ -75,13 +75,6 @@ impl MatrixProof {
         Some(MatrixProof { to: f(m), back: f(back) })
     }
 
-    /// The kernel's CPU reference, which `Proof::proofed` also is.
-    pub fn apply(&self, p: [f32; 4]) -> [f32; 4] {
-        let mul = |m: &[[f32; 3]; 3], v: [f32; 3]| std::array::from_fn::<f32, 3, _>(|r| m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2]);
-        let clipped = mul(&self.to, [p[0], p[1], p[2]]).map(|v| v.clamp(0.0, 1.0));
-        let out = mul(&self.back, clipped);
-        [out[0], out[1], out[2], p[3]]
-    }
 }
 
 const MATRIX_SHADER: &str = r#"

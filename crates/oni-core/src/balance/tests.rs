@@ -67,33 +67,6 @@ fn average_gives_every_frame_the_mean_and_an_unreadable_frame_stops_the_run() {
 }
 
 #[test]
-fn a_frame_never_balanced_opens_with_its_window_proposed_and_armed() {
-    let mut fresh = PipelineSettings::rest(ConversionMode::Negative, true);
-    assert!(opening_window(&mut fresh));
-    assert_eq!(fresh.geometry.measure_window, Some(proposal(fresh.geometry.crop, false)));
-    // A slide, never measured, opens as it stands: no window proposed, none armed.
-    let mut slide = PipelineSettings::rest(ConversionMode::Positive, true);
-    assert!(unbalanced(&slide) && !opening_window(&mut slide) && slide.geometry.measure_window.is_none());
-    let mut balanced = written(&reference(), &PipelineSettings::rest(ConversionMode::Negative, true));
-    assert!(!unbalanced(&balanced));
-    assert!(!opening_window(&mut balanced) && balanced.geometry.measure_window.is_none(), "a balanced frame opens as it was");
-    let mut named = PipelineSettings::rest(ConversionMode::Negative, true);
-    named.balance_method = Some("balance".into());
-    assert!(!unbalanced(&named), "a key named is a balance");
-    // A sheet reads its grid: the margin an earlier opening proposed is dropped, never proposed again.
-    let mut sheet = PipelineSettings::rest(ConversionMode::Negative, true);
-    sheet.sheet = Some(oni_settings::frame::ContactSheetGrid { columns: 2, rows: 1, frames: 2, tile: oni_settings::cg::Size { width: 1.0, height: 1.0 }, margin: 0.0, windows: None });
-    sheet.geometry.measure_window = Some(proposal(sheet.geometry.crop, false));
-    assert!(!opening_window(&mut sheet));
-    assert_eq!(sheet.geometry.measure_window, None);
-    // Twin: a window the hand drew on the sheet stays.
-    let drawn = oni_settings::cg::Rect { x: 0.2, y: 0.2, width: 0.3, height: 0.3 };
-    sheet.geometry.measure_window = Some(drawn);
-    opening_window(&mut sheet);
-    assert_eq!(sheet.geometry.measure_window, Some(drawn));
-}
-
-#[test]
 fn a_photo_opens_on_its_own_choice_or_the_default_and_the_hand_s_balance_stays() {
     let (read, again) = (Outcome { reference: None, filters: [0.3, -0.1, -0.2] }, Outcome { reference: None, filters: [-0.2, 0.0, 0.2] });
     let on_roll = PipelineSettings { roll_reference: Some(reference()), ..PipelineSettings::rest(ConversionMode::Negative, true) };
@@ -154,26 +127,4 @@ fn a_reset_lays_its_choice_on_the_reading_as_a_press_does() {
         assert_eq!((bits(&reset), &reset), (bits(&click), &click), "a Reset and a press on Warm, one picture");
         assert_ne!(bits(&rest_read(kept_rest, None)), bits(&click), "twin: the kept correction is another picture");
     }
-}
-
-#[test]
-fn a_roll_measured_again_moves_each_frame_by_what_the_roll_moved_and_keeps_the_hands_moves() {
-    let old = reference();
-    let new = RollReference { stops: [0.5, 0.0, 0.4], black: [0.12, 0.13, 0.11], white: [0.81, 0.84, 0.86], camera_channels: true, ..old.clone() };
-    let mode = ConversionMode::Negative;
-    let mut hand = written(&old, &PipelineSettings::rest(mode, true));
-    hand.gains.stops[2] += 0.25;
-    hand.levels.blue.black = graduation::value(0.15 - 0.03, mode);
-    hand.levels.blue.mid = 0.62;
-    hand.print.exposure = 0.4;
-    let moved = remeasured(&old, &new, &hand);
-    assert!((moved.gains.stops[2] - (0.4 + 0.25)).abs() < 1e-6, "{:?}", moved.gains.stops);
-    assert!((graduation::fraction(moved.levels.blue.black, mode) - (0.11 - 0.03)).abs() < 1e-5);
-    assert!((graduation::fraction(moved.levels.green.white, mode) - 0.84).abs() < 1e-5);
-    assert_eq!((moved.levels.blue.mid, moved.print.exposure), (0.62, 0.4));
-    assert!(moved.camera_channels && moved.roll_reference.as_ref() == Some(&new));
-    // Twin: laid as a base pick lays a reference, the hand's blue black and gains would be lost.
-    let based = rebased(&new, &hand);
-    assert!((graduation::fraction(based.levels.blue.black, mode) - 0.11).abs() < 1e-5);
-    assert_ne!(based.gains.stops, moved.gains.stops);
 }

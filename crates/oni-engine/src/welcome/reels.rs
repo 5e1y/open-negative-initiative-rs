@@ -232,7 +232,8 @@ impl Reel {
     }
 
     /// The frame due at `t` on a clock that stands, as a check holds it: that frame alone is decoded, then given.
-    pub fn held(&mut self, t: f32) -> Option<Arc<Frame>> {
+    #[cfg(test)]
+    pub(crate) fn held(&mut self, t: f32) -> Option<Arc<Frame>> {
         let due = self.cut.index(t, false);
         self.asked(due, Ask::Still(due))
     }

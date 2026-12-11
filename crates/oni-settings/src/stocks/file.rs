@@ -237,14 +237,6 @@ impl File {
         }
     }
 
-    pub fn to_json(&self) -> String {
-        match self {
-            File::Film(f) => serde_json::to_string_pretty(f),
-            File::Paper(p) => serde_json::to_string_pretty(p),
-        }
-        .unwrap_or_default()
-    }
-
     fn checked(self) -> Result<File, String> {
         match &self {
             File::Film(f) => {

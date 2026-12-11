@@ -88,7 +88,9 @@ pub(crate) mod macos {
         fn CFURLCreateBookmarkDataFromFile(alloc: Ref, file: Ref, error: *mut Ref) -> Ref;
         fn CFURLCreateByResolvingBookmarkData(alloc: Ref, data: Ref, options: usize, relative: Ref, keys: Ref, stale: *mut u8, error: *mut Ref) -> Ref;
         fn CFURLGetFileSystemRepresentation(url: Ref, resolve: u8, buffer: *mut u8, len: isize) -> u8;
+        #[cfg(test)]
         fn CFURLCreateBookmarkData(alloc: Ref, url: Ref, options: usize, keys: Ref, relative: Ref, error: *mut Ref) -> Ref;
+        #[cfg(test)]
         fn CFURLWriteBookmarkDataToFile(data: Ref, file: Ref, options: usize, error: *mut Ref) -> u8;
         fn CFRelease(cf: Ref);
     }
@@ -157,6 +159,7 @@ pub(crate) mod macos {
     }
 
     /// A Finder alias to `target` written at `alias`, as Make Alias writes one: for the checks.
+    #[cfg(test)]
     pub fn make_alias(target: &Path, alias: &Path) -> bool {
         let Some(data) = url(target, true).map(|t| {
             // SAFETY: `t` is live; 1 << 10 is `kCFURLBookmarkCreationSuitableForBookmarkFile`.

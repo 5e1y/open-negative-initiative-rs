@@ -77,15 +77,6 @@ pub fn median(sorted: &[f32]) -> f32 {
     if sorted.is_empty() { 0.0 } else { sorted[sorted.len() / 2] }
 }
 
-/// The value `TAIL` of the sorted values lie beyond, at either end; the depth is figured in f32.
-pub fn tail(sorted: &[f32], low: bool) -> f32 {
-    if sorted.is_empty() {
-        return 0.0;
-    }
-    let depth = ((TAIL * sorted.len() as f32) as usize).min(sorted.len() - 1);
-    if low { sorted[depth] } else { sorted[sorted.len() - 1 - depth] }
-}
-
 /// The low tail, the median and the high tail `tail` and `median` read on the sorted values, found
 /// by selection: three ranks of a cell, never the whole cell sorted.
 pub fn ranked(values: &mut [f32]) -> (f32, f32, f32) {
@@ -223,6 +214,15 @@ pub fn reading(counted: &Plane, windows: &[Rect], bins: usize) -> Reading {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The value `TAIL` of the sorted values lie beyond, at either end; the depth is figured in f32.
+    fn tail(sorted: &[f32], low: bool) -> f32 {
+        if sorted.is_empty() {
+            return 0.0;
+        }
+        let depth = ((TAIL * sorted.len() as f32) as usize).min(sorted.len() - 1);
+        if low { sorted[depth] } else { sorted[sorted.len() - 1 - depth] }
+    }
 
     #[test]
     fn the_median_takes_the_upper_middle_and_the_tail_its_share_of_the_cell() {

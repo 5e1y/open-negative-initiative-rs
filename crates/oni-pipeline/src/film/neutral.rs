@@ -2,7 +2,7 @@
 //! the log exposure Lighting reads a negative back through.
 
 use super::{CEILING, GREY, saturation};
-use oni_render::{NEUTRAL_NODES, NeutralNegative, cpu};
+use oni_render::{NEUTRAL_NODES, NeutralNegative};
 use oni_settings::VirtualStock;
 use oni_settings::axis::{density_axis, pipeline};
 use serde::Deserialize;
@@ -20,9 +20,6 @@ struct Data {
     log_exposure: Vec<f64>,
     density: Vec<f64>,
 }
-
-/// The log exposure about a grey the curve Lighting reads spans: from a hundred-thousandth of the white to four stops past it.
-const CURVE_SPAN: (f64, f64) = (-4.0, 2.1);
 
 /// The kernel at rest exposure a neutral film's `profile` states, or why it does not read: a range over none and within the
 /// density axis, which keeps its scan over the pedestal taken off it, and a curve rising from nought past the white.
@@ -56,12 +53,4 @@ pub fn kernel(stock: VirtualStock) -> Option<NeutralNegative> {
 /// `k` at `stops` of film exposure.
 pub fn exposed(k: NeutralNegative, stops: f32) -> NeutralNegative {
     NeutralNegative { per_white: k.per_white * stops.exp2(), ..k }
-}
-
-/// The film of `k`'s density on `nodes` log exposures about a grey, the three layers alike, as a data sheet's curves are
-/// held.
-pub fn curve(k: &NeutralNegative, nodes: usize) -> (Vec<f64>, Vec<[f64; 3]>) {
-    let le: Vec<f64> = (0..nodes).map(|i| CURVE_SPAN.0 + (CURVE_SPAN.1 - CURVE_SPAN.0) * i as f64 / (nodes - 1) as f64).collect();
-    let density = le.iter().map(|e| [f64::from(cpu::neutral_dyes([GREY * 10f32.powf(*e as f32); 4], k)[1]); 3]).collect();
-    (le, density)
 }

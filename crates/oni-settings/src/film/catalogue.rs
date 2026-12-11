@@ -83,11 +83,6 @@ pub fn film_stock(id: Option<&str>) -> Option<FilmStockKind> {
     crate::stocks::current().film(id?).copied()
 }
 
-/// The stocks the picker lists, each with its place in `stocks()`, which a pick names.
-pub fn offered_stocks() -> Vec<(usize, FilmStockKind)> {
-    stocks().iter().copied().enumerate().filter(|(_, k)| k.offered).collect()
-}
-
 /// A roll's generic stock while nobody picked one, read off the mode a hand already set; a digital
 /// photo was shot on no film.
 pub fn default_stock_id(mode: ConversionMode) -> Option<&'static str> {

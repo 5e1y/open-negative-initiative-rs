@@ -126,11 +126,6 @@ impl Readout {
         number(self.scaled(v), places, signed, unit)
     }
 
-    /// The places after the point `format` writes.
-    pub fn places(self) -> usize {
-        self.shape().0
-    }
-
     /// The places, the sign and the unit `format` writes.
     fn shape(self) -> (usize, bool, Unit) {
         match self {
@@ -150,18 +145,4 @@ impl Readout {
         }
     }
 
-    /// Values from `low` to `high`, as frames shown together span them: the unit once, after the
-    /// higher, and the end of `axis` named when both lean to it; one value where both read the same.
-    pub fn span(self, axis: Option<Axis>, low: f32, high: f32) -> String {
-        let (from, to) = (self.format(low), self.format(high));
-        if from == to {
-            return self.along(axis, low);
-        }
-        let bare = from.strip_suffix(self.shape().2.symbol()).unwrap_or(&from);
-        let text = format!("{bare} \u{2026} {to}");
-        match axis {
-            Some(axis) if from.chars().next() == to.chars().next() => axis.named(text),
-            _ => text,
-        }
-    }
 }

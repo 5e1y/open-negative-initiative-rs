@@ -8,11 +8,10 @@ use std::path::Path;
 mod computer;
 mod names;
 mod probe;
-pub use computer::{Computer, DRIVES, home_folder, is_drive_root};
-pub use names::{split_end, trails};
-
-/// The ONI Trash's row in `selected` and `unfolded`: never a folder's path, which starts with `/`.
-pub const TRASH_ROW: &str = "oni-trash";
+pub use computer::{Computer, home_folder, is_drive_root};
+#[cfg(test)]
+pub(crate) use computer::DRIVES;
+pub use names::trails;
 
 /// The library's heading row in `rows` and `folded`, never a folder's path.
 pub const LIBRARY_ROW: &str = "oni-library";
@@ -118,11 +117,6 @@ impl Navigation {
         rows.iter().position(|r| r == folder)
     }
 
-    /// The picked row among `rows`.
-    pub fn picked_row(&self, rows: &[String]) -> Option<usize> {
-        self.row_of(rows, self.selected.as_deref()?)
-    }
-
     /// Row `i` of `rows` picked.
     pub fn pick(&mut self, rows: &[String], i: usize) {
         self.selected = rows.get(i).cloned();
@@ -162,11 +156,6 @@ impl Navigation {
         for folder in self.refused.clone() {
             self.list(&folder, true);
         }
-    }
-
-    /// The home and the volumes as the disk lists them now, the former returned.
-    pub fn set_volumes(&mut self, volumes: Vec<String>) -> Vec<String> {
-        std::mem::replace(&mut self.volumes, volumes)
     }
 
     /// The rows laid flat with their depth, each unfolded row's children under it: the library's heading,

@@ -86,13 +86,12 @@ fn roots_never_hold_a_photo_twice() {
     let mut roots = Roots::default();
     roots.add("/r/Roll 1");
     roots.add("/r");
-    assert_eq!((roots.paths.clone(), roots.current()), (vec!["/r".to_owned()], Some("/r")));
+    assert_eq!(roots.paths, ["/r"]);
     roots.add("/r/Roll 1/Deep");
     assert_eq!(roots.paths, ["/r"]);
     // Twin: a sibling sharing a prefix is a root of its own.
     roots.add("/ro");
     assert_eq!(roots.paths, ["/r", "/ro"]);
-    assert_eq!(roots.current(), Some("/ro"));
 }
 
 fn files(root: &Path, relatives: &[&str]) {
@@ -174,6 +173,7 @@ fn a_symlinked_folder_is_listed_and_a_loop_is_not_followed() {
 #[cfg(target_os = "macos")]
 #[test]
 fn a_finder_alias_to_a_folder_is_listed_by_its_folder() {
+    use super::finder::macos::make_alias;
     let scratch = Scratch::new("roots-alias");
     files(scratch.path(), &["Home/note.txt", "T7/Scans/b.NEF"]);
     let scans = scratch.path().join("T7/Scans");

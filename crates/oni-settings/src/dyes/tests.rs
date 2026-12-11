@@ -1,6 +1,16 @@
 use super::*;
 use crate::film::stocks;
 
+/// No profile measured the set's dyes: it stands for any colour negative.
+fn is_generic(set: DyeSet) -> bool {
+    matches!(set.entry().source, crate::stocks::DyeSource::Mean(_))
+}
+
+/// The stock whose profile measured the dyes; a mean names none.
+fn stock_name(set: DyeSet) -> Option<&'static str> {
+    set.entry().name
+}
+
 #[test]
 fn every_colour_negative_names_its_measured_dyes_and_only_a_colour_negative_does() {
     use crate::film::FilmType;
@@ -22,14 +32,14 @@ fn every_colour_negative_names_its_measured_dyes_and_only_a_colour_negative_does
 #[test]
 fn a_stock_separates_on_its_own_profile_and_a_line_on_the_one_it_stood_for() {
     for kind in stocks().iter().filter(|k| k.offered && !k.id.starts_with("cinestill")) {
-        if let Some(set) = dye_set(kind.id).filter(|s| !s.is_generic()) {
+        if let Some(set) = dye_set(kind.id).filter(|s| !is_generic(*s)) {
             // A push is its stock developed longer, on the stock's own dyes.
             let stock = kind.display_name.split(" (Push").next();
-            assert_eq!(set.stock_name(), stock, "{}", kind.id);
+            assert_eq!(stock_name(set), stock, "{}", kind.id);
         }
     }
     assert_eq!(dye_set("kodak-portra800-push2"), Some(DyeSet::of("kodak-portra-800")));
-    for set in DyeSet::all().into_iter().filter(|s| !s.is_generic()) {
+    for set in DyeSet::all().into_iter().filter(|s| !is_generic(*s)) {
         let named = stocks().iter().filter(|k| k.offered && !k.line && dye_set(k.id) == Some(set)).count();
         assert!(named >= 1, "{set:?}: no stock the picker lists separates on it");
     }
@@ -53,7 +63,7 @@ fn a_stock_separates_on_its_own_profile_and_a_line_on_the_one_it_stood_for() {
 #[test]
 fn every_set_but_the_generic_names_its_stock_and_reads_by_its_key() {
     for set in DyeSet::all() {
-        assert_eq!(set.stock_name().is_some(), !set.is_generic(), "{set:?}");
+        assert_eq!(stock_name(set).is_some(), !is_generic(set), "{set:?}");
         let key = serde_json::to_string(&set).unwrap();
         assert_eq!(serde_json::from_str::<DyeSet>(&key).unwrap(), set);
     }
@@ -62,7 +72,7 @@ fn every_set_but_the_generic_names_its_stock_and_reads_by_its_key() {
     assert_eq!((twin, serde_json::to_string(&twin).unwrap().as_str()), (DyeSet::of("kodak-portra-800"), "\"kodak-portra-800\""));
     // Twin: a key no set carries is kept as stored, never read as another, and unmixes the generic set.
     let lost: DyeSet = serde_json::from_str("\"kodak-portra-900\"").unwrap();
-    assert_eq!((lost.key(), lost.is_generic()), ("kodak-portra-900", true));
+    assert_eq!((lost.key(), is_generic(lost)), ("kodak-portra-900", true));
     let reala: DyeSet = serde_json::from_str("\"fujifilm-superia-reala-datasheet\"").unwrap();
     assert_ne!(reala, DyeSet::of("fujifilm-superia-reala"), "a twin's key only where the set had one");
 }

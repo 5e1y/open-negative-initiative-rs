@@ -4,7 +4,6 @@
 
 pub mod bake;
 pub mod cie;
-pub mod dyes;
 pub mod neutral;
 pub mod profile;
 pub mod status;

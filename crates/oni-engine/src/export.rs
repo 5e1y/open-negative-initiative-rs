@@ -5,7 +5,6 @@ use oni_colour::OutputProfile;
 use oni_export::{Format, Resize};
 use oni_i18n::{tr, trn};
 use oni_settings::PipelineSettings;
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub use oni_export::PREVIEW_SIDE;
@@ -30,32 +29,10 @@ pub struct Target {
     pub settings: PipelineSettings,
 }
 
-/// `exportNow`: the gallery's selection in the gallery's order, else the open photo.
-pub fn targets(order: &[String], selection: &BTreeSet<usize>, open: Option<&str>) -> Vec<String> {
-    if selection.is_empty() {
-        return open.map(str::to_owned).into_iter().collect();
-    }
-    selection.iter().filter_map(|i| order.get(*i)).cloned().collect()
-}
-
 /// The four places an export names its count, each as the Swift app words it.
 pub mod label {
-    use oni_i18n::{tr, trn};
+    
 
-    /// `exportLabel`, the File menu's item and the gallery bar's key, which keeps the width of its plural.
-    pub fn menu(count: usize) -> String {
-        if count > 1 { trn("Export Photo…", "Export {n} Photos…", count as u64) } else { tr("Export…").into() }
-    }
-
-    /// `AppBar.ExportButton.title`, which the card's own key reads; the bar's key keeps one word.
-    pub fn key(count: usize) -> String {
-        if count > 1 { tr!("EXPORT {count} PHOTOS", count = count) } else { tr("EXPORT").into() }
-    }
-
-    /// `GalleryView.label`, the photo's context menu.
-    pub fn context(count: usize) -> String {
-        if count > 1 { tr!("Export… ({count} photos)", count = count) } else { tr("Export…").into() }
-    }
 }
 
 /// The frame's size with its quarter turns and crop applied, rounded.
@@ -92,15 +69,6 @@ pub fn subtitle(targets: &[Target], exporting: bool, progress: usize, stopped: O
         return tr!("{count} photos. You will be asked for a folder; each file takes the name under its preview.", count = targets.len());
     }
     targets.first().and_then(|t| t.path.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
-}
-
-/// The low-precision warning, or nothing.
-pub fn low_precision(count: usize, of: usize) -> String {
-    match count {
-        0 => String::new(),
-        n if n == of => tr("8-bit source: shadows may band once inverted").into(),
-        n => tr!("{count} of {of} sources are 8-bit: their shadows may band once inverted", count = n, of = of),
-    }
 }
 
 /// The two size fields' text: the first target's output size, empty before it is measured.
@@ -188,34 +156,10 @@ mod tests {
     use oni_export::Image;
 
     #[test]
-    fn the_target_is_the_selection_else_the_open_photo() {
-        let order: Vec<String> = ["a", "b", "c", "d"].map(String::from).to_vec();
-        assert_eq!(targets(&order, &BTreeSet::new(), Some("c")), ["c"]);
-        assert_eq!(targets(&order, &BTreeSet::from([3, 0]), Some("c")), ["a", "d"], "the gallery's order, not the set's");
-        assert!(targets(&order, &BTreeSet::new(), None).is_empty());
-        // Twin: the open photo outside the selection is not added to it.
-        assert!(!targets(&order, &BTreeSet::from([1]), Some("c")).contains(&"c".to_string()));
-    }
-
-    #[test]
-    fn every_label_counts_its_photos_past_one() {
-        assert_eq!(label::menu(1), "Export…");
-        assert_eq!(label::menu(3), "Export 3 Photos…");
-        assert_eq!(label::key(0), "EXPORT");
-        assert_eq!(label::key(12), "EXPORT 12 PHOTOS");
-        assert_eq!(label::context(2), "Export… (2 photos)");
-        // Twin: one photo is never counted.
-        assert!(!label::key(1).contains('1') && !label::context(1).contains('1'));
-    }
-
-    #[test]
     fn the_summary_reads_as_the_panel_reads() {
         assert_eq!(weight(None, 3), "estimating…");
         assert_eq!(weight(Some(12_400_000), 1), "≈ 12 MB");
         assert_eq!(weight(Some(400_000_000), 3), "≈ 1.2 GB");
-        assert_eq!(low_precision(2, 2), "8-bit source: shadows may band once inverted");
-        assert_eq!(low_precision(1, 3), "1 of 3 sources are 8-bit: their shadows may band once inverted");
-        assert_eq!(low_precision(0, 3), "");
         let one = [Target { path: PathBuf::from("/r/DSC_1.NEF"), settings: PipelineSettings::default() }];
         assert_eq!(subtitle(&one, false, 0, None), "DSC_1.NEF");
         let two = [one[0].clone(), one[0].clone()];

@@ -222,11 +222,6 @@ impl LevelsSet {
         }
     }
 
-    /// The per-channel windows a hand moved off their rest.
-    pub fn touched(&self, mode: ConversionMode, ceiling: f32) -> Vec<LevelsChannel> {
-        LevelsChannel::PER_CHANNEL.into_iter().filter(|c| self.get(*c) != Self::resting(*c, mode, ceiling)).collect()
-    }
-
     pub fn windows(&self) -> [Levels; 3] {
         [self.red, self.green, self.blue]
     }

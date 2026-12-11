@@ -43,10 +43,6 @@ impl Loader {
         Loader { folder, shipped, shipped_svgs, checked: HashMap::new(), in_use: HashMap::new(), told: HashSet::new(), seen: None }
     }
 
-    pub fn folder(&self) -> &Path {
-        &self.folder
-    }
-
     /// The folder read again whole: every `.json` a stock or a paper, every `.svg` a canister, hidden files left out;
     /// none where its files and their contents are as last read.
     pub fn reload(&mut self) -> Option<Reloaded> {

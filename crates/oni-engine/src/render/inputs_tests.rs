@@ -1,5 +1,5 @@
 //! The plots' readings: the input histograms read the frame the canvas shows, its custom mask and dust
-//! patches laid, the curves' what enters them; the picture is counted for a plot on screen alone.
+//! patches laid, the curves' what enters them.
 use super::*;
 use oni_pipeline::corrections::PatchKey;
 
@@ -113,73 +113,26 @@ fn the_curves_read_what_enters_them_and_no_render_moves() {
     assert_ne!(shown(&curved, &mut engine), pro_shown);
 }
 
-/// A render counts its whole picture only for a plot on screen; one counted for nothing is counted
-/// once a plot shows, the same settings or not.
-#[test]
-fn a_render_counts_its_picture_only_for_a_plot_on_screen() {
-    let Ok(device) = Device::open() else {
-        eprintln!("no adapter: the count is not exercised");
-        return;
-    };
-    let engine = Engine::shared(&device);
-    let linear = Linear { width: 8, height: 8, pixels: vec![[0.3, 0.2, 0.1, 1.0]; 64] };
-    let negative = Arc::new(engine.prepare(Decoded { linear, full_width: 8.0, undeclared: None, seed: [0, 0] }).unwrap());
-    let (tx, rx) = std::sync::mpsc::channel();
-    let worker = Worker::new(Box::new(engine), move |d| match d {
-        Delivery::Render(_) => tx.send("render").unwrap(),
-        Delivery::Counted { .. } => tx.send("counted").unwrap(),
-        Delivery::Inputs { .. } => {}
-    });
-    let job = |revision: u64, counted: bool| {
-        let (kind, asked) = (crate::timing::Kind::Notch, Instant::now());
-        Job { revision, path: PathBuf::new(), negative: negative.clone(), settings: PipelineSettings::default(), kind, asked, view: None, reference: None, held: false, counted, inputs: [true; 2] }
-    };
-    let landed = || std::iter::from_fn(|| rx.recv_timeout(Duration::from_secs(10)).ok()).take_while(|d| *d != "render").count();
-    let drained = || std::iter::from_fn(|| rx.recv_timeout(Duration::from_millis(500)).ok()).collect::<Vec<_>>();
-    worker.submit(job(1, false));
-    assert_eq!((landed(), drained()), (0, vec![]), "rendered, counted for nothing on screen");
-    // Twin: the same picture asked with a plot on screen is counted.
-    worker.submit(job(2, true));
-    assert_eq!((landed(), drained()), (0, vec!["counted"]));
-}
-
-/// What one job delivered: the before's and the counted picture's sources, and the distributions.
+/// What one render delivered: Compare's before and the distributions.
 struct Delivered {
     before: Source,
-    counted: Option<Source>,
     inputs: InputHistograms,
 }
 
-/// A worker on `engine` that renders `negative` under `settings`, Compare and a plot on screen.
+/// The canvas's asks of `engine` for `negative` under `settings`: its render, Compare's before and the distributions.
 fn asking(engine: &Shared, negative: Negative, settings: PipelineSettings) -> impl FnMut() -> Delivered {
-    let (tx, rx) = std::sync::mpsc::channel();
-    let worker = Worker::new(Box::new(engine.clone()), move |d| drop(tx.send(d)));
-    let negative = Arc::new(negative);
-    let mut revision = 0;
+    let engine = engine.clone();
     move || {
-        revision += 1;
-        let (kind, asked) = (crate::timing::Kind::Notch, Instant::now());
-        let (reference, negative) = (Some(settings.clone()), negative.clone());
-        worker.submit(Job { revision, path: PathBuf::new(), negative, settings: settings.clone(), kind, asked, view: None, reference, held: false, counted: true, inputs: [true; 2] });
-        let (mut before, mut counted, mut drawn) = (None, None, Instant::now());
-        // A job alone in the slot ends on its distributions, however long a CPU adapter takes to read them.
-        loop {
-            match rx.recv().expect("the render thread runs") {
-                Delivery::Render(done) => {
-                    (before, drawn) = (done.expect("the render").before, Instant::now());
-                }
-                Delivery::Counted { picture, .. } => counted = Some(picture),
-                Delivery::Inputs { inputs, .. } => {
-                    println!("the distributions landed {:.0} ms after the render", drawn.elapsed().as_secs_f64() * 1000.0);
-                    return Delivered { before: before.expect("the before"), counted, inputs };
-                }
-            }
-        }
+        let mut e = engine.lock().unwrap();
+        e.resident(&negative, &settings, None).expect("the render");
+        let before = e.before(&negative, Some(&settings), None).expect("the before").expect("a before for a reference");
+        let inputs = e.inputs(&negative, &settings, false, [true; 2]).expect("the distributions");
+        Delivered { before, inputs }
     }
 }
 
-/// A new proof asked with the settings unchanged reaches the histogram's picture and Compare's before;
-/// the same job asked again with nothing changed delivers the same sources.
+/// A new proof asked with the settings unchanged reaches Compare's before; the same render asked again with nothing
+/// changed delivers the same source.
 #[test]
 fn a_proof_changed_under_the_same_settings_counts_and_compares_again() {
     let Ok(device) = Device::open() else {
@@ -194,18 +147,13 @@ fn a_proof_changed_under_the_same_settings_counts_and_compares_again() {
     let first = ask();
     engine.lock().unwrap().proof.wanted = Some(crate::proof::wanted(oni_colour::Space::Srgb, false));
     let proofed = ask();
-    let (Some(was), Some(now)) = (&first.counted, &proofed.counted) else { panic!("a count for each proof") };
-    let read = engine.lock().unwrap().graph.read_back(&[was, now, &first.before, &proofed.before]).unwrap();
-    assert_ne!(read[1], read[0], "the histogram counts the new proof");
-    assert_ne!(read[3], read[2], "the before is drawn in the new proof");
-    // Twin: nothing changed since, the same sources.
-    let again = ask();
-    let id = |d: &Delivered| (d.before.id(), d.counted.as_ref().map(Source::id));
-    assert_eq!(id(&again), id(&proofed));
+    let read = engine.lock().unwrap().graph.read_back(&[&first.before, &proofed.before]).unwrap();
+    assert_ne!(read[1], read[0], "the before is drawn in the new proof");
+    // Twin: nothing changed since, the same source.
+    assert_eq!(ask().before.id(), proofed.before.id());
 }
 
-/// A patch landing under unchanged settings reaches the histogram's picture and the distributions; with
-/// no patch landing, both stay.
+/// A patch landing under unchanged settings reaches the distributions; with no patch landing, they stay.
 #[test]
 fn a_patch_landing_under_the_same_settings_counts_and_reads_again() {
     let Ok(device) = Device::open() else {
@@ -229,12 +177,9 @@ fn a_patch_landing_under_the_same_settings_counts_and_reads_again() {
     let bright: Vec<f32> = (0..w * h).flat_map(|_| [0.9f32, 0.9, 0.9, 1.0]).collect();
     tiff(&crate::patches::file(&root, key), w as u32, h as u32, &bright);
     let healed = ask();
-    let counted = |d: &Delivered| d.counted.as_ref().map(Source::id);
-    assert!(counted(&healed).is_some() && counted(&healed) != counted(&first), "the histogram counts the patch");
     assert_ne!(healed.inputs, first.inputs, "the distributions read the patch");
-    // Twin: nothing landed since, the same picture and distributions.
-    let again = ask();
-    assert_eq!((counted(&again), &again.inputs), (counted(&healed), &healed.inputs));
+    // Twin: nothing landed since, the same distributions.
+    assert_eq!(ask().inputs, healed.inputs);
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -269,12 +214,12 @@ fn a_patch_follows_the_exposure_and_flat_field_it_sits_under() {
     turned.geometry.rotate(1, (w as f64, h as f64));
     turned.geometry.crop = oni_settings::cg::Rect::new(0.1, 0.1, 0.8, 0.8);
     for (name, s) in [("rest", &made), ("a capture stop", &stopped), ("a flat-field", &evened), ("a framing", &turned)] {
-        assert!(crate::patches::made(&caches, s, &c), "{name}: the patch is not found");
+        assert!(crate::patches::tests::made(&caches, s, &c), "{name}: the patch is not found");
         assert!((centre(&mut engine, s) - centre(&mut engine, &bare(s))).abs() > 1e-2, "{name}: the patch was not laid");
     }
     // Twin: another reading of the file is another decode, on which the patch was never cut.
     let reread = PipelineSettings { primaries_converted: !made.primaries_converted, ..made.clone() };
-    assert!(!crate::patches::made(&caches, &reread, &c), "a patch of another decode counts as made");
+    assert!(!crate::patches::tests::made(&caches, &reread, &c), "a patch of another decode counts as made");
     assert!((centre(&mut engine, &reread) - centre(&mut engine, &bare(&reread))).abs() < 1e-5, "a patch of another decode was laid");
     let _ = std::fs::remove_dir_all(&caches);
 }

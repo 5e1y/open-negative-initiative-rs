@@ -11,4 +11,4 @@ pub use texture::{IDLE_RENDERS, Precision, STEP};
 
 pub use graph::{Batch, Cache, Door, Error, Gpu, Graph, HalfBuild, Image, Laid, Source, Stats, TEXTURE_SIDE, Uploader, gpu, ran};
 pub use rect::Rect;
-pub use stage::{MAX_AUX, Stage};
+pub use stage::Stage;

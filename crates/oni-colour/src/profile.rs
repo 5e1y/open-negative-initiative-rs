@@ -88,10 +88,6 @@ impl OutputProfile {
         OutputProfile { path, name }
     }
 
-    pub fn id(&self) -> &str {
-        &self.path
-    }
-
     /// `None` once gone or unreadable, which an export reports instead of writing sRGB.
     pub fn loaded(&self) -> Option<Arc<Loaded>> {
         let stamp = stamp(Path::new(&self.path))?;
@@ -197,10 +193,6 @@ impl OutputProfile {
             roots.push(PathBuf::from("/usr/share/color/icc"));
         }
         roots
-    }
-
-    pub fn last_installed() -> Vec<OutputProfile> {
-        HELD.lock().unwrap().clone()
     }
 
     /// Every RGB printer profile in the folders, sorted by name; `remember` keeps the list for

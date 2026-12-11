@@ -2,25 +2,13 @@
 //! the memory over it. A tile reads that folder; a render runs only in the pass or after an edit.
 
 use crate::display::Screen;
-use std::cell::Cell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 /// The long side in pixels, the only size produced or held.
 pub const SIDE: usize = 320;
-/// `Thumbnails.renderVersion`, out of every name: a thumbnail is written once, and only an edit or
-/// the pass redraws it.
-pub const RENDER_VERSION: u32 = 11;
-/// Longer than the sidecar's write delay, or the redraw races the write.
-pub const REFRESH_DELAY: Duration = Duration::from_millis(2000);
 /// Not told from 0.8 at a tile's size, and 37 % lighter.
 pub const COMPRESSION: f64 = 0.6;
-/// Tiles held in memory: 273 KB each at 320 x 213, so about 270 MB, which an 8 GB Mac can spare;
-/// one past it is read again from its JPEG.
-pub const MEMORY_LIMIT: usize = 1000;
-/// `Library.waitingMark`'s photos are not read yet and have no file.
-pub const PENDING: &str = oni_library::library::WAITING_MARK;
 
 /// Durable, not the purgeable caches, or a large library redraws for hours;
 /// kept off a Windows profile that roams.
@@ -51,23 +39,14 @@ pub fn key(fingerprint: &str, path: &str, copies: &HashSet<String>) -> String {
     format!("{fingerprint}~{hash:016x}")
 }
 
-/// The files a row keeps from the sweep: its print's and its own key's.
-pub fn claims(fingerprint: &str, key: &str) -> [String; 2] {
-    [file_name(fingerprint), file_name(key)]
-}
-
 /// Where a thumbnail is written.
 pub fn file(support: &Path, fingerprint: &str) -> PathBuf {
     directory(support).join(file_name(fingerprint))
 }
 
 /// The file a tile reads, when one was written.
-fn held(support: &Path, fingerprint: &str) -> Option<PathBuf> {
+pub(crate) fn held(support: &Path, fingerprint: &str) -> Option<PathBuf> {
     Some(file(support, fingerprint)).filter(|p| p.is_file())
-}
-
-pub fn is_held(support: &Path, fingerprint: &str) -> bool {
-    held(support, fingerprint).is_some()
 }
 
 /// The tile gone, so none older than the photo's settings shows.
@@ -115,72 +94,10 @@ pub fn decoded(data: &[u8], screen: Screen) -> Option<(Vec<u8>, usize, usize)> {
     Some((to_screen(rgba, screen), w, h))
 }
 
-/// The tiles in memory by photo path, the least recently shown half dropped past `MEMORY_LIMIT`,
-/// never what just arrived, which a scroll would fetch again.
-pub struct Memory<T> {
-    held: HashMap<String, (T, Cell<u64>)>,
-    clock: Cell<u64>,
-    limit: usize,
-}
-
-impl<T: Clone> Memory<T> {
-    pub fn new(limit: usize) -> Memory<T> {
-        Memory { held: HashMap::new(), clock: Cell::new(0), limit }
-    }
-
-    fn tick(&self) -> u64 {
-        self.clock.set(self.clock.get() + 1);
-        self.clock.get()
-    }
-
-    /// The tile, its use noted so a tile on screen outlives one scrolled past.
-    pub fn get(&self, path: &str) -> Option<T> {
-        let (tile, used) = self.held.get(path)?;
-        used.set(self.tick());
-        Some(tile.clone())
-    }
-
-    pub fn contains(&self, path: &str) -> bool {
-        self.held.contains_key(path)
-    }
-
-    pub fn len(&self) -> usize {
-        self.held.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.held.is_empty()
-    }
-
-    pub fn insert(&mut self, path: String, tile: T) {
-        let used = Cell::new(self.tick());
-        self.held.insert(path, (tile, used));
-        if self.held.len() <= self.limit {
-            return;
-        }
-        let mut uses: Vec<(u64, String)> = self.held.iter().map(|(p, (_, u))| (u.get(), p.clone())).collect();
-        uses.sort_unstable();
-        let stale = self.held.len() - self.limit / 2;
-        for (_, old) in uses.into_iter().take(stale) {
-            self.held.remove(&old);
-        }
-    }
-
-    pub fn remove(&mut self, path: &str) {
-        self.held.remove(path);
-    }
-
-    pub fn clear(&mut self) {
-        self.held.clear();
-    }
-}
-
 mod drawing;
 pub use drawing::{Drawn, developed, drawn};
 mod screen;
-pub use screen::{ToScreen, from_screen, to_screen};
-mod sweep;
-pub use sweep::{FRESH, SWEPT, sweep};
+pub use screen::{ToScreen, to_screen};
 mod depiction;
 pub use depiction::{DRAWN, current, depicted, of_look, of_scan, stamped};
 
@@ -190,14 +107,15 @@ mod criterion;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashSet;
 
     #[test]
     fn a_thumbnails_file_is_its_photos_fingerprint_and_nothing_else() {
-        // A date, a size or the version in the name would redraw a library on every edit.
+        // A date or a size in the name would redraw a library on every edit.
         let name = file_name("4096-2026:06:18 14:32:10");
         assert_eq!(name, "4096-2026_3a06_3a18 14_3a32_3a10.jpg");
         assert_ne!(file_name("9999-2026:06:18 15:00:00"), name);
-        assert!(!name.contains(&RENDER_VERSION.to_string()) && !name.contains(&SIDE.to_string()));
+        assert!(!name.contains(&SIDE.to_string()));
         // Twin: a separator in a fingerprint never reaches the name, which would open a folder.
         assert!(!file_name("a/b").trim_end_matches(".jpg").contains('/'));
         // Two fingerprints never share a name: the escape's own `_` is escaped.
@@ -223,23 +141,14 @@ mod tests {
         let rgba = vec![200u8; 16 * 16 * 4];
         let data = jpeg(&rgba, 16, 16).unwrap();
         persist(&support, dated, &data).expect("a dated fingerprint persists");
-        assert!(is_held(&support, dated) && load(&support, dated, Screen::Srgb).is_some());
+        assert!(held(&support, dated).is_some() && load(&support, dated, Screen::Srgb).is_some());
         let name = file_name(dated);
         assert!(name.bytes().all(|b| b.is_ascii_alphanumeric() || b"-. _".contains(&b)), "{name}");
         // Twin: the fingerprint itself as a name keeps the colons, which every Windows volume refuses.
         assert!(format!("{dated}.jpg").contains(':'));
         forget(&support, dated);
-        assert!(!is_held(&support, dated));
+        assert!(!held(&support, dated).is_some());
         let _ = std::fs::remove_dir_all(&support);
-    }
-
-    #[test]
-    fn the_redraw_waits_past_the_sidecars_write() {
-        // A redraw sooner than the write renders settings the disk does not hold yet.
-        assert!(REFRESH_DELAY > oni_settings::sidecar::WRITE_DELAY, "{REFRESH_DELAY:?} against {:?}", oni_settings::sidecar::WRITE_DELAY);
-        assert_eq!((SIDE, REFRESH_DELAY, oni_settings::sidecar::WRITE_DELAY), (320, Duration::from_millis(2000), Duration::from_millis(400)));
-        // Twin: a refresh shorter than the write is refused by the same comparison.
-        assert!(!(Duration::from_millis(300) > oni_settings::sidecar::WRITE_DELAY));
     }
 
     #[test]
@@ -251,7 +160,7 @@ mod tests {
         let rgba: Vec<u8> = (0..w * h).flat_map(|i| [(i % w * 255 / w) as u8, 128, 64, 255]).collect();
         let data = jpeg(&rgba, w, h).unwrap();
         persist(&support, "123-no-date-abc", &data).unwrap();
-        assert!(is_held(&support, "123-no-date-abc"));
+        assert!(held(&support, "123-no-date-abc").is_some());
         let (back, bw, bh) = load(&support, "123-no-date-abc", Screen::Srgb).unwrap();
         assert_eq!((bw, bh, back.len()), (w, h, w * h * 4));
         let error = back.chunks_exact(4).zip(rgba.chunks_exact(4)).map(|(a, b)| (i32::from(a[1]) - i32::from(b[1])).abs()).max().unwrap();
@@ -261,27 +170,4 @@ mod tests {
         let _ = std::fs::remove_dir_all(&support);
     }
 
-    #[test]
-    fn memory_drops_its_oldest_half_and_never_the_newest() {
-        let mut m = Memory::new(4);
-        for i in 0..5 {
-            m.insert(format!("p{i}"), i);
-        }
-        assert_eq!(m.len(), 2, "past the ceiling the oldest go down to half");
-        assert!(m.contains("p4") && m.contains("p3"));
-        // A tile shown again outlives newer ones scrolled past.
-        let mut r = Memory::new(4);
-        for i in 0..4 {
-            r.insert(format!("p{i}"), i);
-        }
-        r.get("p0");
-        r.insert("p4".to_string(), 4);
-        assert!(r.contains("p0") && r.contains("p4") && !r.contains("p1"), "the shown tile is kept");
-        // Twin: a re-insert does not count twice towards the ceiling.
-        let mut n = Memory::new(4);
-        for _ in 0..10 {
-            n.insert("same".to_string(), 1);
-        }
-        assert_eq!(n.len(), 1);
-    }
 }

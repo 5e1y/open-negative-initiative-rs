@@ -4,7 +4,6 @@
 use crate::stocks::FOLDER;
 use crate::timing;
 use notify::{RecursiveMode, Watcher};
-use oni_i18n::tr;
 use oni_pipeline::stocks::{Loader, Reloaded, Told};
 use std::path::Path;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
@@ -101,9 +100,4 @@ pub fn told(told: &Told) -> String {
     } else {
         oni_i18n::tr!("{file} is not used: {why}", file = oni_i18n::named(name), why = why)
     }
-}
-
-/// The title a refusal is told under.
-pub fn title() -> String {
-    tr("Stock files").to_string()
 }

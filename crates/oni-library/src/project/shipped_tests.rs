@@ -2,8 +2,7 @@
 //! import: every member it named, placeholders and copies included.
 
 use super::*;
-use crate::index::{Entry, LibraryIndex};
-use crate::project_standing;
+use crate::index::Entry;
 use crate::scratch::Scratch;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -41,12 +40,6 @@ fn stamp() -> Date {
 
 pub(super) fn row(path: &str, print: &str) -> Entry {
     Entry { captured_at: Some(stamp()), ..Entry::new(path, stamp(), print) }
-}
-
-/// `project_standing::learn` on a first read of `index`, nothing open.
-pub(super) fn learned_off(projects: &mut [Project], index: &LibraryIndex) -> bool {
-    let stood = project_standing::standing(projects, &[], index, &Found::new());
-    project_standing::learn(projects, &[], index, &stood)
 }
 
 /// Where builds before `State/` kept the projects.
@@ -117,88 +110,4 @@ fn a_file_from_a_newer_build_is_never_set_aside_or_written() {
     std::fs::write(file_path(support), serde_json::to_vec(&known).unwrap()).unwrap();
     assert!(load(support).projects.is_empty());
     assert!(!file_path(support).exists());
-}
-
-/// 1.5.6 names a photo added while its tile loaded by its placeholder, its path beside: alone at its file
-/// once read, it takes that file's print and is written with it.
-#[test]
-fn a_placeholder_alone_at_its_read_file_takes_its_print_and_is_written_so() {
-    let scratch = Scratch::new("projects-placeholder");
-    let support = scratch.path();
-    let (a, b) = ("/r/a.NEF", "/r/b.NEF");
-    let waiting = format!("{}{a}", crate::library::WAITING_MARK);
-    let recorded = BTreeMap::from([(waiting.clone(), a.to_owned()), ("1-b".to_owned(), b.to_owned())]);
-    let members = vec![waiting.clone(), "1-b".into()];
-    let trip = shipped::Project { id: Id::new(), name: "Trip".into(), description: String::new(), created_at: stamp(), manual_order: None, members, paths: Some(recorded) };
-    let file = shipped::ProjectsFile { version: 1, projects: vec![trip.clone()] };
-    std::fs::write(old_path(support), serde_json::to_vec(&file).unwrap()).unwrap();
-    let read = old(support);
-    assert_eq!(read[0].members, [Member::new(Some(a), Some(&waiting)), Member::new(Some(b), Some("1-b"))], "the placeholder is its text");
-    let mut waited = read.clone();
-    assert!(!learned_off(&mut waited, &LibraryIndex::open(Path::new(":memory:")).unwrap()), "its file unread, it learns nothing");
-    let rows = [row(a, "1-a"), row(b, "1-b")];
-    let index = LibraryIndex::open(Path::new(":memory:")).unwrap();
-    rows.iter().for_each(|r| index.upsert(r).unwrap());
-    let mut learned = read.clone();
-    assert!(learned_off(&mut learned, &index));
-    assert_eq!(learned[0].members, [Member::new(Some(a), Some("1-a")), Member::new(Some(b), Some("1-b"))]);
-    let found = project_standing::standing(&learned, &[], &index, &Found::new());
-    assert!(found.found.is_empty() && found.rows.iter().all(|e| Member::of(e, None).print.is_some()), "each stands at its own file");
-    save(support, &ProjectsFile { version: FORMAT, projects: learned.clone() }).unwrap();
-    assert_eq!(load(support).projects[0].members, learned[0].members, "written with the print learned");
-    // Twin: written as given, the text is one no read tile's print matches.
-    assert!(!trip.members.contains(&rows[0].fingerprint));
-}
-
-/// 1.5.6 leaves by text, so Trip's placeholder for a and Portfolio's print 1-a both held it: whatever the
-/// dates, the load keeps both, the file at a tells once read which one shows it, and unread both do.
-#[test]
-fn the_file_at_its_place_tells_a_placeholder_from_a_print() {
-    let scratch = Scratch::new("projects-placeholder-moved");
-    let support = scratch.path();
-    let a = "/r/a.NEF";
-    let waiting = format!("{}{a}", crate::library::WAITING_MARK);
-    let made = |name: &str, at: f64, text: &str| shipped::Project {
-        id: Id::new(),
-        name: name.into(),
-        description: String::new(),
-        created_at: Date::since_reference_date(at),
-        manual_order: None,
-        members: vec![text.into()],
-        paths: Some(BTreeMap::from([(text.to_owned(), a.to_owned())])),
-    };
-    let members = |projects: &[Project]| projects.iter().map(|p| p.members.clone()).collect::<Vec<_>>();
-    let both = vec![vec![Member::new(Some(a), Some(&waiting))], vec![Member::new(Some(a), Some("1-a"))]];
-    // Portfolio joined a once its tile was read; or held 1-a before a was scanned again, Trip naming the new
-    // scan, whose print Trip's placeholder learns; or a not read yet, shown in both.
-    for (carried, holding) in [(Some("1-a"), vec!["Portfolio"]), (Some("2-a"), vec!["Trip"]), (None, vec!["Portfolio", "Trip"])] {
-        let index = LibraryIndex::open(Path::new(":memory:")).unwrap();
-        if let Some(print) = carried {
-            index.upsert(&row(a, print)).unwrap();
-        }
-        let kept = match carried {
-            Some("2-a") => vec![vec![Member::new(Some(a), Some("2-a"))], both[1].clone()],
-            _ => both.clone(),
-        };
-        for (trip, portfolio) in [(9e8, 8e8), (8e8, 9e8)] {
-            let file = shipped::ProjectsFile { version: 1, projects: vec![made("Trip", trip, &waiting), made("Portfolio", portfolio, "1-a")] };
-            std::fs::write(old_path(support), serde_json::to_vec(&file).unwrap()).unwrap();
-            let read = old(support);
-            assert_eq!(members(&read), both, "the file alone tells nothing: both kept");
-            let mut now = read.clone();
-            assert_eq!(learned_off(&mut now, &index), kept != both, "{carried:?}: a print learned alone at its file");
-            assert_eq!(members(&now), kept);
-            let standing = project_standing::standing(&now, &[], &index, &Found::new());
-            let mut at_a: Vec<String> = grouped(&now, &Reach::new(&standing.rows, &standing.found)).into_iter().filter(|g| g.entries.iter().any(|e| e.path == a)).map(|g| g.project.name).collect();
-            at_a.sort();
-            assert_eq!(at_a, holding, "{carried:?} at a");
-            let mut renamed = now.clone();
-            renamed[0].name = "Tour".into();
-            save(support, &ProjectsFile { version: FORMAT, projects: renamed }).unwrap();
-            assert_eq!(members(&load(support).projects), kept, "the next save keeps both");
-        }
-    }
-    // Twin: once Trip's member has learned 1-a, the dates alone give a to the newer Trip.
-    let printed = |name: &str, at: f64| Project::new(name, Date::since_reference_date(at), vec![Member::new(Some(a), Some("1-a"))]);
-    assert!(exclusive(&[printed("Trip", 9e8), printed("Portfolio", 8e8)])[1].members.is_empty());
 }

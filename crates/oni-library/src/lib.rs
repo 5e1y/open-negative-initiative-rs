@@ -23,7 +23,6 @@ pub mod places;
 pub mod presence;
 pub mod project;
 pub mod project_standing;
-pub mod project_tree;
 pub mod refusal;
 pub mod relink;
 pub mod rgb_passes;
@@ -32,12 +31,10 @@ pub mod roll_membership;
 pub mod roots;
 pub mod state;
 pub mod trash;
-pub mod watching;
 pub mod wrapped;
 
-pub use film_group::FilmGroup;
 pub use index::{Entry, LibraryIndex};
-pub use oni_settings::{Date, Film, Id, Medal};
+pub use oni_settings::{Date, Film, Id};
 
 /// `Date.distantPast`, the date an undated value sorts before every real one with.
 pub const DISTANT_PAST_SECONDS: f64 = -63_114_076_800.0;
@@ -52,7 +49,8 @@ pub(crate) fn seconds(date: Date) -> f64 {
 }
 
 /// `date.addingTimeInterval(seconds)`.
-pub fn later(date: Date, by: f64) -> Date {
+#[cfg(test)]
+pub(crate) fn later(date: Date, by: f64) -> Date {
     Date::since_reference_date(date.time_interval_since_reference_date() + by)
 }
 

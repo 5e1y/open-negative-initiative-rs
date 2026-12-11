@@ -2,8 +2,8 @@
 //! for, so a member found by its print moves, joins or leaves as the photo shown does.
 
 use super::member::{Member, distinct, printed};
-use super::resolve::{Reach, holders, place, resolve, showing};
-use super::{Project, root_order, untitled};
+use super::resolve::{Reach, holders, place, showing};
+use super::{Project, untitled};
 use crate::index::Entry;
 use crate::paths::holds;
 use oni_settings::{Date, Id};
@@ -163,77 +163,9 @@ pub fn remove_from(projects: &mut [Project], reach: &Reach, paths: &HashSet<Stri
     gone
 }
 
-/// The projects showing any of `paths`, in the file's order.
-pub fn member_projects<'a>(projects: &'a [Project], reach: &Reach, paths: &HashSet<String>) -> Vec<&'a Project> {
-    shown_in(projects, reach, paths).into_iter().map(|(project, _)| project).collect()
-}
-
 /// The projects showing any of `paths`, each with how many, in the file's order.
 pub fn shown_in<'a>(projects: &'a [Project], reach: &Reach, paths: &HashSet<String>) -> Vec<(&'a Project, usize)> {
     counted(projects, showing(projects, reach).into_iter().filter(|(path, _)| paths.contains(path)).map(|(_, members)| members))
-}
-
-/// `reorderProjectDrop`: the dragged photos land before `target`, or past it, in its project's
-/// order, which is written back; those already members first, in that order.
-pub fn reorder_drop(projects: &mut [Project], reach: &Reach, dragged: &HashSet<String>, target: &str, past: bool) -> bool {
-    let (holders, shown) = (holders(projects, reach), showing(projects, reach));
-    // A tile two projects show, as one whose file is not read yet, names no one project to land in.
-    let Some(&[(at, aim)]) = shown.get(target).map(Vec::as_slice) else { return false };
-    let rows = picked(reach, dragged);
-    if rows.is_empty() {
-        return false;
-    }
-    let mine: HashMap<&str, usize> = shown.iter().filter_map(|(path, members)| Some((path.as_str(), members.iter().find(|(p, _)| *p == at)?.1))).collect();
-    let (inside, outside): (Vec<&Entry>, Vec<&Entry>) = rows.into_iter().partition(|row| mine.contains_key(row.path.as_str()));
-    let moving: HashSet<usize> = inside.iter().filter_map(|row| mine.get(row.path.as_str()).copied()).collect();
-    let shown: Vec<(usize, &Entry)> = resolve(projects, reach).swap_remove(at).into_iter().enumerate().filter_map(|(m, row)| Some((m, row?))).collect();
-    let order: Vec<usize> = shown.into_iter().map(|(m, _)| m).collect();
-    let Some(aimed) = order.iter().position(|m| *m == aim) else { return false };
-    let (joining, leaving) = taking(projects, reach, &outside, &holders);
-    let members = &projects[at].members;
-    let end = aimed + usize::from(past);
-    let place = end - order[..end].iter().filter(|m| moving.contains(m)).count();
-    let mut laid: Vec<Member> = order.iter().filter(|m| !moving.contains(m)).map(|m| members[*m].clone()).collect();
-    let brought: Vec<Member> = order.iter().filter(|m| moving.contains(m)).map(|m| members[*m].clone()).chain(joining).collect();
-    laid.splice(place..place, brought);
-    // Each place a photo shows takes the next of the order laid; a member none shows keeps its own,
-    // but a placeholder at a joining photo's file.
-    let placed: HashSet<usize> = order.iter().copied().collect();
-    let mut next = laid.into_iter();
-    let kept = members.iter().enumerate().filter(|(m, _)| !leaving.contains(&(at, *m)));
-    let mut written: Vec<Member> = kept.filter_map(|(m, member)| if placed.contains(&m) { next.next() } else { Some(member.clone()) }).collect();
-    written.extend(next);
-    let written = distinct(written);
-    let moved = !outside.is_empty() || written != projects[at].members;
-    leave(projects, &leaving);
-    projects[at].members = written;
-    moved
-}
-
-/// `reorderProjectsRoot`: projects sort newest first, so the dragged ones take orders stepping
-/// down from the target's towards the sibling above it, or a day above when it heads the list;
-/// a drop that leaves the order as it stands writes nothing.
-pub fn reorder_root(projects: &mut [Project], dragged: &HashSet<Id>, target: Id) -> bool {
-    let descending = |list: &mut Vec<(Id, f64)>| list.sort_by(|a, b| b.1.total_cmp(&a.1));
-    let mut siblings: Vec<(Id, f64)> = projects.iter().map(|p| (p.id, root_order(p))).collect();
-    descending(&mut siblings);
-    let Some(target_at) = siblings.iter().position(|(id, _)| *id == target) else { return false };
-    let movable: Vec<Id> = siblings.iter().map(|(id, _)| *id).filter(|id| *id != target && dragged.contains(id)).collect();
-    let ahead = siblings[target_at].1;
-    let behind = if target_at > 0 { siblings[target_at - 1].1 } else { ahead + 86_400.0 };
-    let step = (ahead - behind) / (movable.len() + 1) as f64;
-    let placed: HashMap<Id, f64> = movable.iter().enumerate().map(|(i, id)| (*id, ahead - step * (i + 1) as f64)).collect();
-    let mut after: Vec<(Id, f64)> = siblings.iter().map(|(id, order)| (*id, placed.get(id).copied().unwrap_or(*order))).collect();
-    descending(&mut after);
-    if after.iter().map(|(id, _)| id).eq(siblings.iter().map(|(id, _)| id)) {
-        return false;
-    }
-    for project in projects.iter_mut() {
-        if let Some(order) = placed.get(&project.id) {
-            project.manual_order = Some(*order);
-        }
-    }
-    true
 }
 
 /// `path` carried by the first of `moves` holding it, else as it is.

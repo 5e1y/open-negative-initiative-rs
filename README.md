@@ -169,8 +169,8 @@ and reports on the project's feeds and website until you change those constants 
 
 GPL-3.0-or-later, see [`LICENSE`](LICENSE). Under their own licences, each kept beside its copy: LibRaw
 (LGPL-2.1 or CDDL-1.0, `crates/oni-libraw/libraw`), GPUI (Apache-2.0, `vendor/gpui-pre-apple`), wgpu-core (MIT or
-Apache-2.0, `vendor/wgpu-core`), notify (CC0-1.0, `vendor/notify`), and the Zalando Sans, Inter and Enriqueta fonts
-(OFL, `assets/fonts`).
+Apache-2.0, `vendor/wgpu-core`), notify (CC0-1.0, `vendor/notify`), and the Zalando Sans and Inter fonts (OFL,
+`assets/fonts`).
 
 The virtual films and the papers are written from each film's and paper's data sheet as its maker publishes it (one
 file a stock or a paper in `crates/oni-settings/stocks`, `SOURCES.txt` there), developed and printed after the model of

@@ -30,7 +30,7 @@ const NOTCHES: f32 = 254.0;
 mod speck;
 mod stroke;
 pub use speck::speck;
-pub use stroke::{corrections, rings, strokes};
+pub use stroke::{corrections, rings};
 
 /// The slider's position as a notch: a texel shows at its own notch and every one above.
 pub fn notch(sensitivity: f32) -> u32 {
@@ -220,11 +220,6 @@ fn gathered(runs: &[Run]) -> Vec<Speck> {
         s.bounds = [s.bounds[0].min(run.start), s.bounds[1].min(run.row), s.bounds[2].max(run.end), s.bounds[3].max(run.row + 1)];
     }
     out
-}
-
-/// Every shape past `limits`, before any rule: what the veil shows.
-pub fn shapes(pixels: &[[f32; 4]], width: usize, limits: &Limits) -> Vec<Speck> {
-    gathered(&runs_of(pixels, width, limits))
 }
 
 /// The sensitivity a shape read at `level` with this jump shows from: its level reached, its jump asked no more.

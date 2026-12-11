@@ -175,10 +175,5 @@ fn frame(entry: &Entry, roll: Option<&Film>, unix: f64) -> Frame {
     frame
 }
 
-/// `Gathered::tones` with nothing gathered before.
-pub fn tones(support: &Path, paths: &[(String, String)]) -> (Vec<String>, Vec<Lab>) {
-    Gathered::default().tones(support, paths)
-}
-
 #[cfg(test)]
 mod tests;

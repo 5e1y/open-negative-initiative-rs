@@ -111,7 +111,7 @@ mod tests {
         on.saturation.points[2] = Point::new(0.3, 0.8);
         let own = on.clone();
         Field::Saturation.patch(&was, &now, &mut on);
-        assert!((on.saturation.points[1].x - (0.3 - SaturationCurve::SPACING)).abs() < 1e-12, "{:?}", on.saturation.points);
+        assert!((on.saturation.points[1].x - (0.3 - crate::curves::SPACING)).abs() < 1e-12, "{:?}", on.saturation.points);
         let mut leaves = own;
         Field::Saturation.patched_leaves(&was, &now, &mut leaves);
         assert!(leaves.saturation.points[1].x > leaves.saturation.points[2].x, "twin: {:?}", leaves.saturation.points);

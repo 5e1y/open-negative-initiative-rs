@@ -157,31 +157,3 @@ fn a_lost_member_stands_on_its_nearest_copy_and_keeps_it() {
     // Twin: by date then path, as before, the backup copy wins.
     assert_eq!(index.with_fingerprint("1-12")[0].path, earliest);
 }
-
-/// A photo added while its tile was being read joined without a print: once its file is read it
-/// takes the print, so a later read finds it by that print once it moves; a member's own print stays.
-#[test]
-fn a_member_without_a_print_learns_it_from_its_file() {
-    let index = LibraryIndex::open(Path::new(":memory:")).unwrap();
-    let (a, b) = ("/Roll/a.tif", "/Roll/b.tif");
-    for (path, print) in [(a, "1-a"), (b, "1-other")] {
-        index.upsert(&row(path, print)).unwrap();
-    }
-    let mut trip = vec![Project::new("Trip", Date::since_reference_date(8e8), vec![Member::new(Some(a), None), of(b, "1-b")])];
-    let unlearned = trip.clone();
-    let held = [row(a, "waiting-/Roll/a.tif")];
-    let stood = standing(&trip, &held, &index, &Found::new());
-    assert!(!learn(&mut trip, &held, &index, &stood), "a tile still being read teaches nothing");
-    let stood = standing(&trip, &[], &index, &Found::new());
-    assert!(learn(&mut trip, &[], &index, &stood));
-    assert_eq!(trip[0].members, [of(a, "1-a"), of(b, "1-b")], "b keeps its print over the other file at its place");
-    let stood = standing(&trip, &[], &index, &Found::new());
-    assert!(!learn(&mut trip, &[], &index, &stood), "learnt once");
-    // Moved outside ONI, the photo is found by its print.
-    let moved = "/Roll moved/a.tif";
-    index.upsert(&row(moved, "1-a")).unwrap();
-    index.remove(a).unwrap();
-    assert_eq!(shown(&trip, &[], &standing(&trip, &[], &index, &Found::new()))[0][0], moved);
-    // Twin: without its print, the moved photo stands missing at its old place.
-    assert_eq!(shown(&unlearned, &[], &standing(&unlearned, &[], &index, &Found::new()))[0][0], a);
-}

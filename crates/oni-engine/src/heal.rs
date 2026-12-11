@@ -136,12 +136,6 @@ fn context_ring(centre: (f64, f64), hole: Rect, e: Rect) -> Rect {
     Rect { x: centre.0 - side / 2.0, y: centre.1 - side / 2.0, w: side, h: side }
 }
 
-/// `bestSourceRect`'s offset from the tile: a coarse pass over a wide window, then a fine pass at
-/// a pixel's step about its best, refined on the parabola and rounded to whole pixels; y up.
-pub fn best_offset(src: &Region, c: &Correction, width: f64, height: f64) -> (f64, f64) {
-    search(src, c, width, height).0
-}
-
 /// The two passes' grids: the coarse ring, radius and step about the stroke, the fine about its best.
 struct Plan {
     half: (f64, f64),

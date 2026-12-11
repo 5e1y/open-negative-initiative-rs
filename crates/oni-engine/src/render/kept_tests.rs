@@ -1,10 +1,9 @@
-//! The masks and patches the engine reads stay under their budget, never losing one a render names,
-//! and go with the editor's memory.
+//! The masks and patches the engine reads stay under their budget, never losing one a render names.
 use super::*;
 use oni_settings::frame::Correction;
 
 #[test]
-fn the_patches_kept_stay_under_their_budget_and_go_with_the_editor() {
+fn the_patches_kept_stay_under_their_budget() {
     let Ok(device) = Device::open() else {
         eprintln!("no adapter: the kept inputs are not exercised");
         return;
@@ -40,8 +39,6 @@ fn the_patches_kept_stay_under_their_budget_and_go_with_the_editor() {
     let many = corrections(10);
     engine.render(&negative, &with(&many), Some(32)).unwrap();
     assert!(engine.inputs_kept() >= 10 * patch, "a patch the render names was let go");
-    engine.trim();
-    assert_eq!(engine.inputs_kept(), 0, "the editor's memory takes them with it");
     let _ = std::fs::remove_dir_all(&caches);
 }
 

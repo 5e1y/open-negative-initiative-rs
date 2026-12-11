@@ -1,8 +1,9 @@
 //! `ONI_DUST_PROBE=<folder>`: the canvas's renders timed on a frame holding dust patches, each drained
 //! on the GPU; without the variable it returns at once. `ONI_DUST_PROBE_FILE` names the frame in the
 //! folder, `ONI_DUST_PROBE_COUNTS` how many of its corrections each round lays (`0,20,164`).
-use oni_pipeline::corrections::PatchKey;
 use super::*;
+use oni_pipeline::corrections::PatchKey;
+use std::time::Instant;
 use crate::viewport::Viewport;
 use oni_settings::frame::Correction;
 
@@ -97,23 +98,20 @@ fn the_canvas_s_renders_timed_on_a_frame_holding_dust_patches() {
         // Warm: every kernel compiled, the levels built.
         for k in 0..3 {
             engine.resident(&negative, &notch(100 + k), Some(&view(None, false))).expect("a render");
-            engine.counted(&negative, &notch(100 + k)).expect("the counted picture");
             engine.inputs(&negative, &notch(100 + k), true, [true; 2]);
         }
         let fit = view(None, false);
         let mut at_fit = Vec::new();
-        let (mut counted, mut inputs, mut inputs_rest) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut inputs, mut inputs_rest) = (Vec::new(), Vec::new());
         for k in 0..24 {
             let s = notch(k);
             at_fit.push(timed(&mut engine, |e| e.resident(&negative, &s, Some(&fit)).map(|_| ())).1);
-            counted.push(timed(&mut engine, |e| e.counted(&negative, &s).map(|_| ())).1);
             inputs.push(timed(&mut engine, |e| e.inputs(&negative, &s, true, [true; 2]).map(|_| ())).1);
         }
         for k in 0..6 {
             inputs_rest.push(timed(&mut engine, |e| e.inputs(&negative, &notch(50 + k), false, [true; 2]).map(|_| ())).1);
         }
         said("notch at fit", &at_fit);
-        said("its histogram picture", &counted);
         said("its input readings, held", &inputs);
         said("its input readings, at rest", &inputs_rest);
         // A zoom changes no setting: the notch stays the same through it.
@@ -148,11 +146,6 @@ fn the_canvas_s_renders_timed_on_a_frame_holding_dust_patches() {
         }
         if !landings.is_empty() {
             said("render after a patch landed", &landings);
-            // The De-dust tab's reminders, which hold the engine while they render.
-            let placing = settings.placing(negative.full());
-            let strokes: Vec<(Vec<(f64, f64)>, f64)> = settings.corrections.iter().map(|c| (c.stroke.iter().map(|p| placing.on_frame(*p)).map(|p| (p.x, p.y)).collect(), c.radius)).collect();
-            let reminders = timed(&mut engine, |e| e.originals(&negative, &s, &strokes).map(|_| ())).1;
-            said("the tab's reminders, all at once", &[reminders]);
         }
     }
     together_against_in_turn(&mut engine, &full, &all, &caches);

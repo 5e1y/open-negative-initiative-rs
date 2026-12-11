@@ -10,7 +10,6 @@ mod tests;
 
 pub use catalogue::*;
 pub use entries::*;
-pub use order::natural;
 
 use std::collections::HashSet;
 use std::path::PathBuf;

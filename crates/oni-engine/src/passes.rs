@@ -3,11 +3,18 @@
 
 use crate::display::{Params, Screen};
 use crate::render;
-use crate::roll_previews::Bitmap;
 use oni_library::rgb_passes;
 use oni_measure::registration::{self, Plane};
 use oni_settings::frame::{Channel, RgbPasses};
 use std::path::Path;
+
+/// An 8-bit sRGB picture, straight alpha, row-major.
+#[derive(Clone, Debug)]
+pub struct Bitmap {
+    pub rgba: Vec<u8>,
+    pub width: usize,
+    pub height: usize,
+}
 
 /// One file of the first frame as the chips show it: its light per channel and its picture.
 #[derive(Clone, Debug)]

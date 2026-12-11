@@ -207,35 +207,6 @@ fn a_file_refused_is_said_once_owes_no_sweep_and_is_taken_again_once_it_changed(
 }
 
 #[test]
-fn an_opened_folder_lands_its_rows_first_and_brings_a_new_rows_sidecar_as_it_reads_it() {
-    let scratch = Scratch::new("gate");
-    let files = library(&scratch.0.join("Never"), 1, 4);
-    let folder = files[0].parent().unwrap().to_path_buf();
-    let old = std::fs::read(&files[0]).unwrap();
-    // Twin: an earlier sidecar reaching the live decoder is refused, which the gate prevents.
-    assert!(oni_settings::document::decode(&old).is_err());
-    let index = oni_library::index::LibraryIndex::open(Path::new(":memory:")).unwrap();
-    let place = crate::library::Place { computer: &Computer::none(), kept: None };
-    let folder = oni_library::paths::canonical(&folder);
-    let mut landings: Vec<(usize, usize)> = Vec::new();
-    crate::library::read_rows(&folder, &index, &place, &|| true, &mut |landed, _, _| landings.push((landed.len(), current(&files))));
-    assert_eq!(landings.first(), Some(&(files.len(), 0)), "every row shown, waiting, before any sidecar is brought");
-    assert_eq!(landings.last().map(|l| l.0), Some(files.len()));
-    assert_eq!(current(&files), files.len(), "each new row's sidecar brought as it was read");
-    // Rows standing, unchanged: a second opening reads no sidecar, so one of an earlier format laid
-    // under an unchanged stamp stays as it is for the sweep.
-    let stamp = std::fs::metadata(&files[0]).unwrap().modified().unwrap();
-    std::fs::write(&files[0], &old).unwrap();
-    std::fs::File::options().write(true).open(&files[0]).unwrap().set_modified(stamp).unwrap();
-    crate::library::read_rows(&folder, &index, &place, &|| true, &mut |_, _, _| {});
-    assert_eq!(std::fs::read(&files[0]).unwrap(), old, "no sidecar of a standing row read at an opening");
-    // Twin: the same file under a stamp that moved is read again, and brought.
-    std::fs::File::options().write(true).open(&files[0]).unwrap().set_modified(SystemTime::now()).unwrap();
-    crate::library::read_rows(&folder, &index, &place, &|| true, &mut |_, _, _| {});
-    assert_eq!(current(&files), files.len());
-}
-
-#[test]
 fn a_quit_never_waits_on_a_sweep_held_by_a_disk_that_stopped_answering() {
     let ended = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let quick = ended.clone();
@@ -253,15 +224,13 @@ fn a_quit_never_waits_on_a_sweep_held_by_a_disk_that_stopped_answering() {
     assert_eq!(super::walk::planned(&place.support, &place.caches, &[], &|| true).trees.len(), 2);
 }
 
-/// Whether the check's cloud keeps its originals away, for the paths it marks.
-static CLOUD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-
+/// Whether the check's cloud keeps an original away: those of the paths it marks.
 fn in_check_cloud(path: &Path) -> bool {
-    CLOUD.load(std::sync::atomic::Ordering::Relaxed) && path.to_string_lossy().contains("check-cloud")
+    path.to_string_lossy().contains("check-cloud")
 }
 
 #[test]
-fn an_original_in_the_cloud_is_said_once_owes_no_sweep_and_is_brought_once_opened() {
+fn an_original_in_the_cloud_is_said_once_and_owes_no_sweep() {
     let scratch = Scratch::new("check-cloud");
     let folder = scratch.0.join("Roll");
     std::fs::create_dir_all(&folder).unwrap();
@@ -284,14 +253,10 @@ fn an_original_in_the_cloud_is_said_once_owes_no_sweep_and_is_brought_once_opene
     let ledger = ledger::read(&place.support).unwrap();
     let owed = sweep::start(place.clone()).is_some();
     let left: Vec<_> = ledger.left.values().map(|l| l.why).collect();
-    // Downloaded, then opened: the gate brings it.
-    CLOUD.store(false, std::sync::atomic::Ordering::Relaxed);
-    sweep::bring(&photo.to_string_lossy());
     migrate::install(None);
     assert!(ledger.pending.is_empty(), "no folder pending for an original in the cloud: {:?}", ledger.pending);
     assert_eq!(left, [ledger::Why::Away], "said once, with its reason");
     assert!(!owed, "no sweep owed at each launch");
-    assert_eq!(migrate::standing(&std::fs::read(sidecar::url_for(&photo)).unwrap()), Standing::Current, "twin: once downloaded, the gate brings it");
 }
 
 /// A sweep reads again the rows of the files it brings: a step moves what a row caches of its sidecar,
