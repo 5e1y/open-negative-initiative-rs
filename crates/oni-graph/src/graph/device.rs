@@ -116,7 +116,6 @@ impl Graph {
             copies: 0,
             uniforms,
             packer: None,
-            door: None,
             adapter,
             last: None,
         }
@@ -125,11 +124,6 @@ impl Graph {
     /// The device and queue the graph records on, for a kernel beside it on the same GPU.
     pub fn device(&self) -> (wgpu::Device, wgpu::Queue) {
         (self.device.clone(), self.queue.clone())
-    }
-
-    /// Every later submission and upload passes `door`.
-    pub fn through(&mut self, door: Arc<dyn Door>) {
-        self.door = Some(door);
     }
 
     /// The device and the graph's last submission, which `ran` waits on with the graph let go.

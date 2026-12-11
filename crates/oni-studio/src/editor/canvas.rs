@@ -222,7 +222,7 @@ impl Gpu {
         let before = self.before(&negative, job.reference.as_ref(), &laid, (seq, placed.as_ref().map(|p| (p.x, p.y, p.width)), job.size.1))?;
         // The histogram counts at 30 fps at most, on a render holding the whole picture.
         let due = self.counted.is_none_or(|t| t.elapsed() >= std::time::Duration::from_millis(33));
-        let counting = due && placed.is_none_or(|p| p.whole) && self.display.count(&self.device.device, &self.device.queue, view, (e.w, e.h), Screen::DisplayP3, false, || {});
+        let counting = due && placed.is_none_or(|p| p.whole) && self.display.count(&self.device.device, &self.device.queue, view, (e.w, e.h), Screen::DisplayP3, || {});
         let _ = self.device.device.poll(wgpu::PollType::wait_indefinitely());
         let histogram = counting.then(|| self.display.histogram()).flatten();
         if histogram.is_some() {

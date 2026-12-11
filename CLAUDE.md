@@ -252,8 +252,7 @@ the code; a costly trap keeps its constraint and its number in two lines.
   31.
 - **The version's picture stays 3.4 s at every launch a person makes** (owner's call, 2026-11-27): a launch is the picture's showing, so
   the starter gives way once the kernels are compiled and `starter::HELD` has passed, longer only after an update while the kernels
-  compile (6 to 8 s on an M2 Max); meanwhile it prepares, off the interface thread, the default film and the photo opened last, decoded,
-  laid and scanned (`launch_ahead`), none of it holding the starter. A bench and the flows hold no picture.
+  compile (6 to 8 s on an M2 Max). A bench and the flows hold no picture.
 
 ## Build
 

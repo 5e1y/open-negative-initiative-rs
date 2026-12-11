@@ -12,19 +12,15 @@ use oni_settings::PipelineSettings;
 use std::collections::VecDeque;
 use std::ops::{Deref, DerefMut};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 
 mod decode;
-mod door;
 mod engine;
 mod view;
 mod previews;
 mod histogram;
-pub use door::graph;
-pub use door::app_gpu;
-pub use door::Door;
 pub use {decode::*, engine::*, view::*, previews::*, histogram::*};
 
 #[cfg(test)]
@@ -36,7 +32,7 @@ mod full_scan_tests;
 #[cfg(test)]
 mod upload_tests;
 #[cfg(test)]
-mod door_tests;
+mod apart_tests;
 #[cfg(test)]
 mod kept_tests;
 #[cfg(test)]

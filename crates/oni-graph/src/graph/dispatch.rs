@@ -143,17 +143,12 @@ impl Graph {
         at
     }
 
-    /// Hands `encoder` to the queue, the uniforms it reads first, through the graph's door when it has one;
-    /// the submission's index, which a readback waits on.
+    /// Hands `encoder` to the queue, the uniforms it reads first; the submission's index, which a readback waits on.
     pub(super) fn submit(&mut self, encoder: wgpu::CommandEncoder) -> wgpu::SubmissionIndex {
-        let door = self.door.clone().filter(|d| d.enter());
         self.flush_uniforms();
         (self.uniforms.first, self.uniforms.wrapped) = (self.uniforms.at, false);
         let index = self.queue.submit([encoder.finish()]);
         self.last = Some(index.clone());
-        if let Some(d) = door {
-            d.leave();
-        }
         index
     }
 

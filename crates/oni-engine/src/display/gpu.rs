@@ -16,7 +16,6 @@ struct Measure {
     to: [[f32; 4]; 3],
     back: [[f32; 4]; 3],
     grid: [u32; 4],
-    clear: [u32; 4],
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -136,9 +135,8 @@ impl Gpu {
         queue.submit([encoder.finish()]);
     }
 
-    /// Counts `picture`, `width` by `height`, its clear samples left out on a `sheet`, unless the last
-    /// count is still being read; says whether it did. `read` runs once the count can be read, on whichever thread the device was polled.
-    #[allow(clippy::too_many_arguments)]
+    /// Counts `picture`, `width` by `height`, unless the last count is still being read; says whether it did. `read`
+    /// runs once the count can be read, on whichever thread the device was polled.
     pub fn count(
         &self,
         device: &wgpu::Device,
@@ -146,7 +144,6 @@ impl Gpu {
         picture: &wgpu::TextureView,
         (width, height): (u32, u32),
         screen: Screen,
-        sheet: bool,
         read: impl FnOnce() + Send + 'static,
     ) -> bool {
         use wgpu::util::DeviceExt;
@@ -159,7 +156,7 @@ impl Gpu {
         }
         let (gw, gh) = crate::histogram::grid(width as usize, height as usize);
         let row = |r: [f32; 3]| [r[0], r[1], r[2], 0.0];
-        let k = Measure { to: screen.matrix().map(row), back: screen.back().map(row), grid: [gw as u32, gh as u32, width, height], clear: [u32::from(sheet), 0, 0, 0] };
+        let k = Measure { to: screen.matrix().map(row), back: screen.back().map(row), grid: [gw as u32, gh as u32, width, height] };
         let block = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("histogram params"), contents: bytemuck::bytes_of(&k), usage: wgpu::BufferUsages::UNIFORM });
         let counting = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("histogram"),

@@ -497,10 +497,6 @@ msgstr "su pasada roja: {error}"
 msgid "its blue pass: {error}"
 msgstr "su pasada azul: {error}"
 
-#: crates/oni-engine/src/render/door.rs
-msgid "the render gate failed earlier"
-msgstr "la compuerta de renderizado falló antes"
-
 #: crates/oni-engine/src/render/engine/view.rs
 msgid "the image is off the canvas"
 msgstr "la imagen está fuera del lienzo"

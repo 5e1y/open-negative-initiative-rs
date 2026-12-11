@@ -18645,5 +18645,12 @@
     "status": "done",
     "title": "Studio: an open photo's neighbours decoded ahead, the last three negatives kept on the GPU",
     "detail": "The studio had lost both: a photo walked to was decoded by LibRaw as it opened, and walking back to the photo left decoded it again. editor/decode_ahead.rs decodes the open photo's neighbours, two either side, the next first, and the photo a gallery press leaves selected, into the disk cache on one background thread behind the hand's decodes (render::keep), a newer list replacing one under way; the canvas keeps the last three negatives rendered (canvas::KEPT). Flows editing::an_open_photo_s_neighbours_are_decoded_ahead… and editing::walking_back_to_the_photo_left_decodes_nothing, each failing without its fix."
+  },
+  {
+    "id": 5590,
+    "type": "refactor",
+    "status": "done",
+    "title": "The GPU door and the histogram's sheet mode removed; de-dust costs on the GPU again",
+    "detail": "The door every submission and upload band passed existed for a wgpu surface reconfigure the GPUI window never makes: no thread ever held it, so each submission paid a lock for nothing. It goes from oni-graph (Door, through) and oni-engine (render::Door, app_gpu, the gated engine's door); a reader's graph is a graph of its own on the process's one GPU. The heal's cost kernel asked for app_gpu, never set in the studio, so every dust patch's costs ran on the CPU reference; it now opens the one GPU itself. The histogram kernel's sheet mode, never asked by the studio, goes with its uniform, its CPU twin and its test. CLAUDE.md no longer names launch_ahead, which no build has."
   }
 ]

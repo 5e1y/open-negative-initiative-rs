@@ -56,12 +56,12 @@ impl Graph {
 
     fn laid_through(&mut self, extent: Rect, pixels: &[[f32; 4]], precision: Precision) -> Result<Source, Error> {
         let (queue, pool) = (&self.queue, &mut self.pool);
-        laid(queue, self.door.as_ref(), self.max_side, extent, pixels, precision, |w, h, p| pool.create_owned(w, h, p))
+        laid(queue, self.max_side, extent, pixels, precision, |w, h, p| pool.create_owned(w, h, p))
     }
 
-    /// What lays pixels beside the graph, from any thread, through the graph's door.
+    /// What lays pixels beside the graph, from any thread.
     pub fn uploader(&self) -> Uploader {
-        Uploader { device: self.device.clone(), queue: self.queue.clone(), door: self.door.clone(), max_side: self.max_side, meter: self.pool.meter.clone() }
+        Uploader { device: self.device.clone(), queue: self.queue.clone(), max_side: self.max_side, meter: self.pool.meter.clone() }
     }
 }
 
@@ -71,7 +71,6 @@ impl Graph {
 pub struct Uploader {
     device: wgpu::Device,
     queue: wgpu::Queue,
-    door: Option<Arc<dyn Door>>,
     max_side: u32,
     meter: Arc<Meter>,
 }
@@ -80,7 +79,7 @@ impl Uploader {
     /// As `Graph::upload_half`: a decode is held in half floats.
     pub fn upload(&self, width: u32, height: u32, pixels: &[[f32; 4]]) -> Result<Source, Error> {
         let make = |w, h, p| crate::texture::made(&self.device, &self.meter, w, h, false, p);
-        laid(&self.queue, self.door.as_ref(), self.max_side, Rect::new(0, 0, width, height), pixels, Precision::Half, make)
+        laid(&self.queue, self.max_side, Rect::new(0, 0, width, height), pixels, Precision::Half, make)
     }
 }
 
@@ -88,21 +87,12 @@ impl Uploader {
 /// floats when asked and one tile holds them, as only like formats copy across tiles.
 fn laid(
     queue: &wgpu::Queue,
-    door: Option<&Arc<dyn Door>>,
     max_side: u32,
     extent: Rect,
     pixels: &[[f32; 4]],
     asked: Precision,
     mut make: impl FnMut(u32, u32, Precision) -> FloatTexture,
 ) -> Result<Source, Error> {
-    // Each band passes the door on its own: a window reconfiguring waits one band, never a whole frame.
-    let passing = |write: &dyn Fn()| {
-        let entered = door.filter(|d| d.enter());
-        write();
-        if let Some(d) = entered {
-            d.leave();
-        }
-    };
     if pixels.len() as u64 != extent.area() {
         return Err(Error::Size { expected: extent.area(), got: pixels.len() });
     }
@@ -131,11 +121,11 @@ fn laid(
                     halves.clear();
                     halves.extend(floats.iter().map(|&v| ::half::f16::from_f32(v).to_bits()));
                     let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 8), rows_per_image: None };
-                    passing(&|| queue.write_texture(at, bytemuck::cast_slice(&halves), layout, size));
+                    queue.write_texture(at, bytemuck::cast_slice(&halves), layout, size);
                     continue;
                 }
                 let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row as u32), rows_per_image: None };
-                passing(&|| queue.write_texture(at, &bytes[start as usize..end as usize], layout, size));
+                queue.write_texture(at, &bytes[start as usize..end as usize], layout, size);
             }
             tiles.push((Rect::new(extent.x + tx as i32, extent.y + ty as i32, w, h), texture));
         }

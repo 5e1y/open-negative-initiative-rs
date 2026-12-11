@@ -91,8 +91,7 @@ pub struct Engine {
     cache: oni_graph::Cache,
 }
 
-/// The engine every thread shares; its graph's submissions pass a gate the interface thread closes
-/// while the window's surface is reconfigured, as wgpu refuses a reconfigure that another thread submits work during.
+/// The engine every thread shares.
 #[derive(Clone)]
 pub struct Shared(Arc<Gated>);
 
@@ -100,7 +99,6 @@ pub struct Gated {
     engine: Mutex<Engine>,
     /// The threads waiting for the engine, which a background job gives way to between its steps.
     wanted: std::sync::atomic::AtomicUsize,
-    door: Arc<Door>,
     uploader: oni_graph::Uploader,
 }
 
@@ -164,8 +162,8 @@ impl Shared {
         self.upload(&decoded.linear)
     }
 
-    /// An engine of its own on this one's device and door, reading the same masks and patches: a long
-    /// job renders beside the editor, whose renders then wait one submission, never a whole frame.
+    /// An engine of its own on this one's device, reading the same masks and patches: a long job renders beside the
+    /// editor, whose renders then wait one submission, never a whole frame.
     pub fn apart(&self) -> Result<Shared, String> {
         let (graph, support, caches) = {
             let e = self.lock()?;
@@ -175,13 +173,18 @@ impl Shared {
         let mut engine = Engine::with(graph);
         engine.support = support;
         engine.caches = caches;
-        Ok(Engine::gated(engine, self.0.door.clone()))
+        Ok(Engine::gated(engine))
     }
+}
 
-    #[cfg(test)]
-    pub fn door(&self) -> Arc<Door> {
-        self.0.door.clone()
-    }
+/// The bytes a reader's graph keeps idle: its reads are not on the hand's path.
+const READER_IDLE: u64 = 64 << 20;
+
+/// A graph of its own on the process's one GPU, so a reader keeps its textures apart from the canvas's.
+pub fn graph() -> Option<Graph> {
+    let mut graph = Graph::new().ok()?;
+    graph.idle_budget(READER_IDLE);
+    Some(graph)
 }
 
 impl Engine {
@@ -209,13 +212,12 @@ impl Engine {
     }
 
     pub fn shared(d: &Device) -> Shared {
-        Engine::gated(Engine::on(d), Arc::default())
+        Engine::gated(Engine::on(d))
     }
 
-    fn gated(mut engine: Engine, door: Arc<Door>) -> Shared {
-        engine.graph.through(door.clone());
+    fn gated(engine: Engine) -> Shared {
         let uploader = engine.graph.uploader();
-        Shared(Arc::new(Gated { engine: Mutex::new(engine), wanted: Default::default(), door, uploader }))
+        Shared(Arc::new(Gated { engine: Mutex::new(engine), wanted: Default::default(), uploader }))
     }
 
     /// The graph and the pipeline, for a render the canvas never shows: an export reads them unproofed.

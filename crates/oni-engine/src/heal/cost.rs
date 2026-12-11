@@ -2,7 +2,7 @@
 //! with the CPU's `cost_map` as its reference and its fallback where no GPU answers.
 
 use super::{Frame, Region};
-use std::sync::{Arc, OnceLock};
+use std::sync::OnceLock;
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Candidate {
@@ -82,7 +82,6 @@ struct Laid {
 struct Gpu {
     device: wgpu::Device,
     queue: wgpu::Queue,
-    door: Arc<crate::render::Door>,
     pipeline: wgpu::ComputePipeline,
     layout: wgpu::BindGroupLayout,
 }
@@ -111,14 +110,14 @@ const SHADER: &str = include_str!("cost.wgsl");
 fn gpu() -> Option<&'static Gpu> {
     static GPU: OnceLock<Option<Gpu>> = OnceLock::new();
     GPU.get_or_init(|| {
-        let (device, queue, door) = crate::render::app_gpu()?;
-        Some(Gpu::on(device, queue, door))
+        let d = crate::render::Device::open().ok()?;
+        Some(Gpu::on(d.device, d.queue))
     })
     .as_ref()
 }
 
 impl Gpu {
-    fn on(device: wgpu::Device, queue: wgpu::Queue, door: Arc<crate::render::Door>) -> Gpu {
+    fn on(device: wgpu::Device, queue: wgpu::Queue) -> Gpu {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("correction cost"), source: wgpu::ShaderSource::Wgsl(SHADER.into()) });
         let storage = |binding, read_only| wgpu::BindGroupLayoutEntry {
             binding,
@@ -142,7 +141,7 @@ impl Gpu {
             compilation_options: Default::default(),
             cache: None,
         });
-        Gpu { device, queue, door, pipeline, layout }
+        Gpu { device, queue, pipeline, layout }
     }
 }
 
@@ -233,9 +232,7 @@ impl Laid {
             pass.dispatch_workgroups(groups.min(65_535), groups.div_ceil(65_535), 1);
         }
         encoder.copy_buffer_to_buffer(&out, 0, &read, 0, bytes);
-        gpu.door.enter().ok()?;
         let index = gpu.queue.submit([encoder.finish()]);
-        gpu.door.leave();
         read.slice(..).map_async(wgpu::MapMode::Read, |_| {});
         // On this submission alone, in slices: a whole-queue wait holds the lock a window's present takes.
         oni_graph::ran(&gpu.device, &index).ok()?;
@@ -268,7 +265,7 @@ mod tests {
 
     fn gpu_or_skip() -> Option<&'static Gpu> {
         let device = crate::render::Device::open().ok()?;
-        Some(Box::leak(Box::new(Gpu::on(device.device, device.queue, Arc::default()))))
+        Some(Box::leak(Box::new(Gpu::on(device.device, device.queue))))
     }
 
     #[test]
