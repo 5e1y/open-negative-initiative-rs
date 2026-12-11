@@ -18785,5 +18785,12 @@
     "status": "done",
     "title": "The workspace hack's dependencies no longer read as unused on every lint, and the roadmap drops the Scanner face",
     "detail": "Cargo's unused_dependencies lint warned on each of oni-hack's own dependencies, 160 lines on every clippy run burying any real warning; the hack, whose dependencies no code names by design, allows it in its own manifest, which hakari leaves alone. Four crates still name oni-hack without needing it in their code, kept for the one feature set. CLAUDE.md's milestone 4 no longer lists the Scanner face, gone in November."
+  },
+  {
+    "id": 5610,
+    "type": "perf",
+    "status": "done",
+    "title": "A gallery tile's decode averaged down on the CPU before the GPU takes it: no stutter while a digital folder's tiles fill",
+    "detail": "Measured on the app profile at 1728 x 1117 points, scripted sweeps of 240 notches: on a 97-photo S1R folder opened cold, every slider sweep showed 4 to 5 paint gaps over 34 ms (p95 step to photon 28 to 47 ms) while the tiles filled, none once warm. Each digital tile held the GPU about 70 ms in one go (its 11.7 MP half-size decode laid and reduced to the 2000 px preview, then rendered), and a canvas render queued behind it. The tile's decode is now averaged down on the tile thread to three tiles' side (960 px) before it is laid: 8 ms of GPU, the tile within half a level of the preview's (0.4 on DSC_6432, 0.02 to 0.09 on S1R photos), and its preview kept for a redraw whatever its read. Cold sweeps now show no gap over 34 ms and p95 15 to 16 ms. Scripted runs record each step's start (`step`) so a bench reads an opening's or a walk's time to its first picture; the decode gate's wait line names its thread. `examples/tile_cost` times a tile from each source side."
   }
 ]

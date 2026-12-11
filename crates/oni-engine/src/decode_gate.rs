@@ -69,7 +69,8 @@ pub fn slot() -> Option<Slot<'static>> {
             Kind::Hand => "the hand's",
             Kind::Background => "a background",
         };
-        crate::timing::line(&format!("{kind} decode waited {:.0} ms for its place", waited.as_secs_f64() * 1000.0));
+        let thread = std::thread::current().name().unwrap_or("unnamed").to_owned();
+        crate::timing::line(&format!("{kind} decode waited {:.0} ms for its place, on {thread}", waited.as_secs_f64() * 1000.0));
     }
     slot
 }

@@ -10,22 +10,22 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+/// A tile's decode averaged down on its own thread to this many tiles' side before the GPU takes it: a 47 MP photo's
+/// tile then holds the GPU 8 ms, not 70, which a canvas render would wait behind; the tile moves under half a level.
+const SOURCE_TILES: usize = 3;
+
 /// The photo through the per-pixel pipeline on `settings`, `side` on its long side, in linear light,
 /// and the pipeline's own time.
 pub fn developed(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, settings: &oni_settings::PipelineSettings, side: usize) -> Result<(render::Linear, Duration), String> {
-    let mosaic = oni_decode::decodes_via_mosaic(Path::new(path));
     let reading = render::Reading::of(settings);
     let known = previews.lock().expect("previews").get(path, &reading);
     let negative = match known {
         Some(n) => n,
         None => {
-            // A RAW read at half size, a third of the second: kept for the editor only when it was read whole.
-            let decoded = render::decode_for(Path::new(path), reading.clone(), render::PREVIEW_SIDE)?;
-            let halved = mosaic && decoded.full_width > decoded.linear.width as f64;
+            let mut decoded = render::decode_for(Path::new(path), reading.clone(), render::PREVIEW_SIDE)?;
+            decoded.linear = render::shrunk(&decoded.linear, (side * SOURCE_TILES) as f64);
             let n = Arc::new(engine.prepare(decoded)?);
-            if !halved {
-                previews.lock().expect("previews").insert(path.to_string(), reading, n.clone());
-            }
+            previews.lock().expect("previews").insert(path.to_string(), reading, n.clone());
             n
         }
     };
@@ -69,3 +69,44 @@ pub fn drawn(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, scree
     made(jpeg, super::of_look(&settings), pipeline)
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::SOURCE_TILES;
+    use crate::display::{Params, Screen};
+    use crate::render::{self, Decoded, Device, Engine, Reading};
+    use crate::thumbnails::SIDE;
+    use oni_settings::{ConversionMode, PipelineSettings, VirtualStock};
+
+    /// The mean distance of two tiles in 8-bit sRGB levels.
+    fn levels_apart(a: &render::Linear, b: &render::Linear) -> f64 {
+        assert_eq!((a.width, a.height), (b.width, b.height));
+        let srgb = |l: &render::Linear| render::encoded(l, &Params::new(Screen::Srgb, l.width as u32, l.height as u32, 0), 1);
+        let (a, b) = (srgb(a), srgb(b));
+        let d: u64 = a.chunks(4).zip(b.chunks(4)).flat_map(|(p, q)| (0..3).map(move |c| u64::from(p[c].abs_diff(q[c])))).sum();
+        d as f64 / (a.len() / 4 * 3) as f64
+    }
+
+    /// A tile drawn from its decode averaged down to `SOURCE_TILES` tiles reads within a level of one drawn from the
+    /// preview, a negative's and a digital photo's; twin: one drawn from a source a tile long does not.
+    #[test]
+    fn a_tile_from_its_reduced_decode_reads_as_one_from_the_preview() {
+        let path = oni_fixtures::folder(oni_fixtures::RAW_DIR).join("DSC_6432.NEF");
+        let Ok(device) = Device::open() else { return eprintln!("no adapter: the tiles are not compared") };
+        let engine = Engine::shared(&device);
+        let digital = PipelineSettings::rest(ConversionMode::Digital, true).picking(VirtualStock::of("kodak-portra-800"));
+        for s in [PipelineSettings::rest(ConversionMode::Negative, true), digital] {
+            let Ok(decoded) = render::decode_for(&path, Reading::of(&s), render::PREVIEW_SIDE) else { return eprintln!("SKIPPED: no {}", path.display()) };
+            let tile = |side: Option<usize>| {
+                let linear = side.map_or_else(|| decoded.linear.clone(), |side| render::shrunk(&decoded.linear, side as f64));
+                let n = engine.prepare(Decoded { linear, full_width: decoded.full_width, undeclared: None, seed: decoded.seed }).expect("prepared");
+                engine.lock().expect("engine").render(&n, &s.per_pixel_only(), Some(SIDE)).expect("a tile")
+            };
+            let preview = tile(None);
+            let (kept, short) = (levels_apart(&preview, &tile(Some(SIDE * SOURCE_TILES))), levels_apart(&preview, &tile(Some(SIDE))));
+            println!("{:?}: {kept:.2} levels from the preview's tile, {short:.2} from a tile-long source", s.mode);
+            assert!(kept < 1.0, "{kept:.2} levels apart");
+            assert!(short > 1.0, "twin: a source a tile long reads {short:.2} levels apart");
+        }
+    }
+}

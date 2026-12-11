@@ -20,8 +20,9 @@ fn drawn(cx: &mut AsyncApp) {
 /// The steps run in turn on the window's studio and canvas.
 pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<CanvasView>, cx: &mut AsyncApp) {
     let pause = |ms: u64, cx: &mut AsyncApp| cx.background_executor().timer(Duration::from_millis(ms));
-    for step in steps {
+    for (i, step) in steps.into_iter().enumerate() {
         drawn(cx);
+        crate::scripting::records::rec("step", i as u64);
         match step {
             Step::Wait(ms) => pause(ms, cx).await,
             Step::Pick(id, key) => drop(studio.update(cx, |s, cx| s.choose(&id, key.as_deref(), cx))),

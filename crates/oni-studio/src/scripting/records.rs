@@ -1,5 +1,6 @@
 //! The latency records a bench reads, one JSON object a line in the file `ONI_STUDIO_RECORDS` names, none without it:
-//! each hand's tick, each value offered to the canvas, each render landed and each frame with the render it shows.
+//! each step begun, each hand's tick, each value offered to the canvas, each render landed and each frame with the render it
+//! shows.
 
 use std::io::{BufWriter, Write};
 use std::sync::{Mutex, OnceLock};
