@@ -210,7 +210,7 @@ impl Studio {
         group()
             .child(bar_key("feedback", "bug", word(fold, tr("Feedback")), true, false).told(tr("Report a Bug / Give Feedback"))
                 .on_click(cx.listener(|this, _e, window, cx| this.open_report(window, cx))))
-            .child(bar_key("settings", "gear", word(fold, tr("Settings")), true, self.settings_open).told(tr("Settings")).on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx))))
+            .child(bar_key("settings", "gear", word(fold, tr("Settings")), true, self.settings_sheet.open).told(tr("Settings")).on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx))))
     }
 
     /// EXPORT, the accent unless a roll waits on its preparation or a canvas tool is open; STOP while an export runs,
@@ -224,7 +224,7 @@ impl Studio {
             return update.w(px(theme::EXPORT_WIDTH)).into_any_element();
         }
         let tool = self.editing && self.editor.tab.is_tool();
-        let face = if !tool && !self.unprepared.contains(&self.index) { theme::ACCENT } else { theme::KEYCAP };
+        let face = if !tool && !self.prepare.unprepared.contains(&self.index) { theme::ACCENT } else { theme::KEYCAP };
         let key = cap("export", Some("share-ios"), tr("Export"), face, self.exportable()).w(px(theme::EXPORT_WIDTH)).told(self.export_help());
         key.when(self.exportable(), |k| k.on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx)))).into_any_element()
     }

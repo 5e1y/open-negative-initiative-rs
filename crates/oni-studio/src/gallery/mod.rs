@@ -279,7 +279,7 @@ impl Studio {
         if self.editing {
             return;
         }
-        if self.unprepared.contains(&self.index) {
+        if self.prepare.unprepared.contains(&self.index) {
             self.notice = Some(oni_i18n::tr("To edit this photograph, prepare the roll first").to_string());
             return cx.notify();
         }

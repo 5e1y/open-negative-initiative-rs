@@ -40,13 +40,16 @@ pub struct Prepare {
     pub written: Option<oni_settings::prepare::Draft>,
     /// The frame a roll prepared opened on alone, until the editor leaves it.
     pub landed: Option<String>,
+    /// The photos waiting on a Prepare, by index.
+    pub unprepared: std::collections::BTreeSet<usize>,
 }
 
 impl Default for Prepare {
     fn default() -> Self {
         let (drawn, draft_id, written) = (None, None, None);
         let (film, digitised, landed) = (ConversionMode::Negative, Default::default(), None);
-        Prepare { film, stock: None, progress: None, stop: Arc::default(), placing: None, digitised, asked: false, drawn, draft_id, written, landed }
+        let unprepared = Default::default();
+        Prepare { film, stock: None, progress: None, stop: Arc::default(), placing: None, digitised, asked: false, drawn, draft_id, written, landed, unprepared }
     }
 }
 
@@ -97,13 +100,13 @@ impl Studio {
     /// The photos shown that wait on a Prepare read again; once they change, the library's row of their folder too.
     pub fn unprepared_read(&mut self) {
         let read = unprepared(&self.paths);
-        if read != self.unprepared {
+        if read != self.prepare.unprepared {
             let folder = self.shown_folder();
             if let Some(nav) = self.gallery.sides.nav.as_mut() {
                 nav.model.list(&folder, true);
             }
         }
-        self.unprepared = read;
+        self.prepare.unprepared = read;
     }
 
     /// The gallery's column while a photo waits on a Prepare: the film type, then the key, or the measure's progress.
@@ -329,7 +332,7 @@ impl Studio {
         self.prepare.asked = false;
         self.paths.iter().for_each(|p| self.gallery.drawer.ask_first(p));
         let whole = oni_engine::preferences::Preferences::load(&self.support).whole_roll_after_prepare();
-        let prepared: BTreeSet<usize> = (0..self.paths.len()).filter(|i| !self.unprepared.contains(i)).collect();
+        let prepared: BTreeSet<usize> = (0..self.paths.len()).filter(|i| !self.prepare.unprepared.contains(i)).collect();
         if !whole || !prepared.contains(&self.index) {
             self.index = prepared.first().copied().unwrap_or(0);
         }

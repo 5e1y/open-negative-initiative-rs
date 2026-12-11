@@ -17,18 +17,13 @@ pub struct Studio {
     pub canvas: Entity<CanvasView>,
     pub size: Rc<Cell<((u32, u32), f32)>>,
     pub focus: FocusHandle,
-    /// Each photo's settings as the journal last read them, so a rest notes the rows it moved.
-    pub year_last: std::collections::HashMap<String, PipelineSettings>,
     /// The choice whose list is open.
     pub listing: Option<&'static str>,
     pub notice: Option<String>,
-    /// The photos waiting on a Prepare, by index, and the roll's Prepare.
-    pub unprepared: std::collections::BTreeSet<usize>,
+    /// The roll's Prepare, and the photos waiting on one.
     pub prepare: crate::prepare::Prepare,
     pub roll: Option<crate::editor::panel::prepared_roll::Scope>,
-    pub settings_open: bool,
-    /// The page Settings shows, kept while the app runs so the sheet opens where it was left.
-    pub settings_page: usize,
+    pub settings_sheet: crate::app::settings::Sheet,
     pub menus_laid: Option<crate::app::menus::Titles>,
     /// The choices Settings holds that a parameter's showing reads.
     pub prefs: Prefs,
@@ -68,7 +63,7 @@ pub struct Studio {
 impl Studio {
     /// A sheet holds the keys while it is open, Escape closing it.
     pub fn sheet_up(&self) -> bool {
-        let (settings, export, presets) = (self.settings_open, self.export.sheet.open, self.shelf.editor.is_some());
+        let (settings, export, presets) = (self.settings_sheet.open, self.export.sheet.open, self.shelf.editor.is_some());
         settings || export || presets || self.kit.picking || crate::help::diagnostic::shown() || self.report_open() || self.popup.is_some()
     }
 
@@ -152,7 +147,7 @@ impl Studio {
         }
         self.index = next;
         self.editor.reading = None;
-        if self.unprepared.contains(&next) {
+        if self.prepare.unprepared.contains(&next) {
             // A photo whose roll waits on a Prepare opens nothing: the gallery comes back on it, its column on the film
             // saying what to do, so no notice says it twice.
             return self.back(cx);
@@ -276,7 +271,7 @@ impl Studio {
             ("[", false, _, true) => self.resize_brush(-crate::editor::disc::BRUSH_STEP, cx),
             ("left" | "right" | "up" | "down", false, shift, false) if self.prepare.placing.is_some() => drop(self.window_key(&k.key, shift, k.modifiers.alt, cx)),
             ("left" | "right" | "up" | "down", false, shift, false) => self.select_by(&k.key, shift, cx),
-            ("escape", false, _, false) if self.prepare.asked && self.unprepared.is_empty() => {
+            ("escape", false, _, false) if self.prepare.asked && self.prepare.unprepared.is_empty() => {
                 self.prepare.asked = false;
                 cx.notify();
             }

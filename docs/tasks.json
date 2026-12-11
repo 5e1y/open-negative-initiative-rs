@@ -18694,5 +18694,12 @@
     "status": "done",
     "title": "The editor's state laid as its screen is: the panel, the history column and Crop's dial in their own modules",
     "detail": "Editor held the panel's state (blocks folded, the slider held or typed over, the grip, the channel shown, the Details loupe, Levels, the plots, the stock search, the panel hidden) beside the canvas's: they are editor::panel::Panel (panel/state.rs) at editor.panel. The history column's shown and chosen states are editor::history::Column at editor.history; Straighten's dial, Crop's alone, moves into tools::crop::Crop. Editor keeps the canvas, what the hand holds on it and the tools. Accesses moved from the compiler's reports. Behaviour unchanged: 156 flows."
+  },
+  {
+    "id": 5597,
+    "type": "refactor",
+    "status": "done",
+    "title": "Studio: Settings' sheet, the photos awaiting Prepare and the journal's last reading in their own modules",
+    "detail": "settings_open and settings_page become app::settings::Sheet (open, page) at studio.settings_sheet; the photos waiting on a Prepare move into prepare::Prepare (unprepared); the journal's last reading of each photo, Wrapped's alone, moves into wrapped::Wrapped (year_last). Accesses moved from the compiler's reports. Behaviour unchanged: 156 flows."
   }
 ]

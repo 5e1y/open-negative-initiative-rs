@@ -13,7 +13,7 @@ impl Studio {
     pub fn reached(&self, what: &str, cx: &Context<Self>) -> bool {
         match what {
             "written" => !self.store.deferring(),
-            "prepared" => self.unprepared.is_empty() && self.prepare.progress.is_none() && self.prepare.placing.is_none(),
+            "prepared" => self.prepare.unprepared.is_empty() && self.prepare.progress.is_none() && self.prepare.placing.is_none(),
             "shown" => self.canvas.read(cx).shown.is_some(),
             "dust" => !self.editor.finder.busy(),
             "kit" => !self.kit.sending && !self.kit.searching,
@@ -42,7 +42,7 @@ impl Studio {
             "selected": self.selected,
             "tab": format!("{:?}", self.editor.tab),
             "notice": self.notice.as_deref().map(oni_i18n::spoken),
-            "sheets": { "settings": self.settings_open, "export": self.export.sheet.open, "kit": self.kit.picking, "report": self.report_open() },
+            "sheets": { "settings": self.settings_sheet.open, "export": self.export.sheet.open, "kit": self.kit.picking, "report": self.report_open() },
             "report_message": self.report_message(cx),
             "overlays": {
                 "welcome": self.welcome.is_some(),
@@ -55,7 +55,7 @@ impl Studio {
             "can_undo": self.store.can_undo(),
             "values": values,
             "armed": self.armed().map(|a| a.id()),
-            "unprepared": self.unprepared,
+            "unprepared": self.prepare.unprepared,
             "medals": medals,
             "filter": self.gallery.filter.medal.map(|m| format!("{m:?}")),
             "failure": self.converting.failure.as_ref().map(|f| f.path.clone()),
@@ -83,7 +83,7 @@ impl Studio {
                 "picks": self.kit.picks.len(),
             },
         });
-        state["settings_page"] = self.settings_page.into();
+        state["settings_page"] = self.settings_sheet.page.into();
         state["bar_key"] = crate::ds::geom::get("paste-all").map(|b| f32::from(b.size.width)).into();
         state["loupe"] = loupe;
         let presets: Vec<String> = self.kept_presets().into_iter().map(|k| k.name).collect();

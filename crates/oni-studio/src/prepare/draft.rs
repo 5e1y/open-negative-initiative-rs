@@ -137,7 +137,7 @@ impl Studio {
         p.digitised.capture = Capture::from_raw(&d.capture);
         (p.digitised.order, p.digitised.offset, p.digitised.flat) = (d.pass_order, d.pass_offset.unwrap_or(0), d.flat_field);
         match Step::named(&d.step) {
-            Some(Step::Window) if self.unprepared.contains(&self.index) => p.placing = Some(d.window.map_or_else(Placing::default, Placing::at)),
+            Some(Step::Window) if p.unprepared.contains(&self.index) => p.placing = Some(d.window.map_or_else(Placing::default, Placing::at)),
             _ => p.drawn = d.window,
         }
         self.prepare.written = self.draft();

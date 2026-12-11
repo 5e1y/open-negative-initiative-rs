@@ -13,6 +13,13 @@ use oni_i18n::{Language, tr, trc};
 use serde_json::Value;
 use std::sync::atomic::Ordering;
 
+/// The Settings sheet: open or not, and the page it shows, kept while the app runs so it opens where it was left.
+#[derive(Default)]
+pub struct Sheet {
+    pub open: bool,
+    pub page: usize,
+}
+
 pub type Pick = fn(&mut Studio, usize, &mut Context<Studio>);
 
 /// The sheet's pages on its rail, the app's order; the Colour block's key for the default balance opens Automatic Modes.
@@ -31,13 +38,13 @@ const RAIL: f32 = 160.0;
 
 impl Studio {
     pub fn toggle_settings(&mut self, cx: &mut Context<Self>) {
-        self.settings_open = !self.settings_open;
+        self.settings_sheet.open = !self.settings_sheet.open;
         cx.notify();
     }
 
     /// Settings and the export's sheet closed, as Escape closes them.
     pub fn close_sheets(&mut self, cx: &mut Context<Self>) {
-        (self.settings_open, self.export.sheet.open, self.popup) = (false, false, None);
+        (self.settings_sheet.open, self.export.sheet.open, self.popup) = (false, false, None);
         if self.kit.picking {
             self.kit_done(cx);
         }
@@ -61,7 +68,7 @@ impl Studio {
 
     /// The sheet over the window while it is open.
     pub fn settings_sheet(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        if !self.settings_open {
+        if !self.settings_sheet.open {
             return None;
         }
         let prefs = Preferences::load(&self.support);
@@ -99,7 +106,7 @@ impl Studio {
                 tr("Each colour photo opens on this balance, read on its own light, unless you set its balance yourself; a photo's Reset and \
                     Compare's before return to it. Off leaves every balance to you.")).into_any_element(),
         ];
-        let page = match self.settings_page {
+        let page = match self.settings_sheet.page {
             0 => general,
             1 => editor(),
             AUTOMATIC_MODES => automatic(),
@@ -114,9 +121,9 @@ impl Studio {
         let head = div().flex().items_center().justify_between().px(px(theme::SPACE_LG)).py(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
         let head = head.child(ds::title(tr("Settings"))).child(done);
         let rows = PAGES.iter().enumerate().map(|(i, name)| {
-            let row = crate::library::column::row(SharedString::from(format!("settings-page-{i}")), 0, i == self.settings_page).child(tr(name).to_string());
+            let row = crate::library::column::row(SharedString::from(format!("settings-page-{i}")), 0, i == self.settings_sheet.page).child(tr(name).to_string());
             row.child(crate::ds::geom::probe(format!("settings-page-{i}"))).on_click(cx.listener(move |this, _e, _w, cx| {
-                this.settings_page = i;
+                this.settings_sheet.page = i;
                 cx.notify();
             }))
         });
@@ -252,7 +259,7 @@ fn about(cx: &Context<Studio>) -> AnyElement {
     let version = ds::readout(oni_engine::updates::version());
     let check = ds::key("settings-updates", tr("Check for Updates")).on_click(cx.listener(|this, _e, window, cx| this.check_for_updates(true, window, cx)));
     let news = ds::key("settings-whats-new", tr("What's New")).on_click(cx.listener(|this, _e, _w, cx| {
-        this.settings_open = false;
+        this.settings_sheet.open = false;
         this.whats_new_again(cx);
     }));
     let keys = div().flex().flex_wrap().gap(px(theme::SPACE_XS)).child(check).child(news);
@@ -290,15 +297,15 @@ fn part(title: &str, control: impl IntoElement, said: &str) -> gpui::Div {
 /// Help's keys, each closing the sheet for its own: the welcome, a report, the diagnostic log.
 fn help(cx: &Context<Studio>) -> AnyElement {
     let welcome = ds::key("settings-welcome", tr("Welcome")).on_click(cx.listener(|this, _e, _w, cx| {
-        this.settings_open = false;
+        this.settings_sheet.open = false;
         this.open_welcome(true, cx);
     }));
     let report = ds::key("settings-report", tr("Report a Problem…")).on_click(cx.listener(|this, _e, window, cx| {
-        this.settings_open = false;
+        this.settings_sheet.open = false;
         this.open_report(window, cx);
     }));
     let log = ds::key("settings-log", tr("Diagnostic Log")).on_click(cx.listener(|this, _e, _w, cx| {
-        this.settings_open = false;
+        this.settings_sheet.open = false;
         this.show_log(cx);
     }));
     div().flex().flex_wrap().gap(px(theme::SPACE_XS)).child(welcome).child(report).child(log).into_any_element()

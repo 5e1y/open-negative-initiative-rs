@@ -263,7 +263,7 @@ impl Studio {
             let key = ds::mini("default-balance", None, Some(tr("Change default balance").into()), true)
                 .told(tr("Choose in Settings the balance a photo opens on before any choice of its own"));
             key.on_click(cx.listener(|this, _e, _w, cx| {
-                this.settings_page = crate::app::settings::AUTOMATIC_MODES;
+                this.settings_sheet.page = crate::app::settings::AUTOMATIC_MODES;
                 this.toggle_settings(cx);
             }))
         });

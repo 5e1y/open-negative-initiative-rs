@@ -74,7 +74,7 @@ impl Studio {
 
     /// Whether the roll a roll's step acts on holds a photo waiting on its Prepare.
     pub fn roll_waits(&self) -> bool {
-        self.unprepared.iter().any(|&i| self.paths.get(i).is_some_and(|p| self.in_roll(p)))
+        self.prepare.unprepared.iter().any(|&i| self.paths.get(i).is_some_and(|p| self.in_roll(p)))
     }
 
     /// The gallery's bands of the photos `shown`: each roll's heading and its photos, else the folder's one.

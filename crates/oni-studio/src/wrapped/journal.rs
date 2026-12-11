@@ -23,13 +23,13 @@ impl Studio {
     pub fn journal_opened(&mut self) {
         let path = self.path().to_string();
         self.journal_note(Kind::Opened, Some(&path), 0, 0);
-        self.year_last.insert(path, self.settings().clone());
+        self.wrapped.year_last.insert(path, self.settings().clone());
     }
 
     /// One record per settings row the rest moved since the last, never one per notch.
     pub fn journal_settled(&mut self) {
         let (path, settings) = (self.path().to_string(), self.settings().clone());
-        if let Some(before) = self.year_last.get(&path).filter(|b| **b != settings) {
+        if let Some(before) = self.wrapped.year_last.get(&path).filter(|b| **b != settings) {
             for (rank, row) in oni_core::parameters::all().iter().enumerate() {
                 let mut probe = before.clone();
                 (row.carry)(&settings, &mut probe);
@@ -38,6 +38,6 @@ impl Studio {
                 }
             }
         }
-        self.year_last.insert(path, settings);
+        self.wrapped.year_last.insert(path, settings);
     }
 }

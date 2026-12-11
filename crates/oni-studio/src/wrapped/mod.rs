@@ -40,6 +40,8 @@ pub struct Wrapped {
     /// The cards being taken, the brand's band laid and the keys gone; what was done, said beside the keys.
     pub sharing: bool,
     pub said: Option<String>,
+    /// Each photo's settings as the journal last read them, so a rest notes the rows it moved.
+    pub year_last: HashMap<String, oni_settings::PipelineSettings>,
     /// The story told to its end: every card laid out to share.
     pub board: bool,
     /// The scene whose card a scripted run copied, which a check reads in place of the clipboard.
