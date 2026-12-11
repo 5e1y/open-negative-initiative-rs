@@ -46,7 +46,7 @@ impl Studio {
         let line = div().h(px(theme::STATUS_HEIGHT + 2.0 * theme::SPACE_SM)).flex_none().flex().items_center().pl(px(theme::SPACE_LG)).pr(px(theme::SPACE_LG));
         let line = line.gap(px(theme::SPACE_LG)).overflow_hidden().when(!self.targets().is_empty(), |d| d.child(self.medal_keys(cx)));
         let shown = self.shown();
-        let drawn = shown.iter().filter(|&&i| self.tiles.contains_key(&self.paths[i])).count();
+        let drawn = shown.iter().filter(|&&i| self.gallery.tiles.contains_key(&self.paths[i])).count();
         if !self.editing && drawn < shown.len() {
             let readout = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XXS)).rounded(theme::radius_track()).bg(c(theme::CANVAS));
             let readout = readout.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT)).child(format!("{drawn}/{}", shown.len()));

@@ -108,7 +108,7 @@ impl Studio {
 
     /// One scene: its pictures laid by its kind, its words over or under them, `told` of the way through telling.
     fn scene(&self, s: &Scene, u: f32, told: f32) -> AnyElement {
-        let (pictures, tiles) = (&self.wrapped.pictures, &self.tiles);
+        let (pictures, tiles) = (&self.wrapped.pictures, &self.gallery.tiles);
         let photo = |i: usize| s.photos.get(i).and_then(|p| pictures.get(p).or_else(|| tiles.get(p))).cloned();
         let full = matches!(s.kind, Kind::Title | Kind::Hero);
         let mut scene = div().absolute().inset_0();

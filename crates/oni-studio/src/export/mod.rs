@@ -32,6 +32,8 @@ pub struct Export {
     pub running: Option<std::sync::Arc<AtomicBool>>,
     /// The photos the batch under way has written, and how many it writes.
     pub written: (usize, usize),
+    /// The engine the batches render on, apart from the canvas's, made by the first.
+    pub engine: std::sync::Arc<std::sync::OnceLock<oni_engine::render::Shared>>,
 }
 
 /// One photo an export writes, read as its key is pressed.
@@ -190,7 +192,7 @@ impl Studio {
                 batch::Job { target: Target { path: p.path, settings: p.settings }, destination, metadata, typed }
             })
             .collect();
-        let (apart, support, export) = (self.apart.clone(), self.support.clone(), b.export);
+        let (apart, support, export) = (self.export.engine.clone(), self.support.clone(), b.export);
         let (tx, mut rx) = futures::channel::mpsc::unbounded();
         std::thread::Builder::new()
             .name("export".into())
@@ -264,7 +266,7 @@ impl Studio {
         let sheet = ContactSheet { targets: targets.clone(), folders, sizes: None, metadata, destination };
         let [ground, ink, logo] = crate::ds::theme::SHEET_INKS.map(crate::ds::theme::hex).map(|x| [x.r, x.g, x.b]);
         let inks = Inks { ground, numbers: Lettering { ink, weight: crate::ds::theme::SHEET_NUMBER_WEIGHT }, logo };
-        let (apart, support, export) = (self.apart.clone(), self.support.clone(), b.export);
+        let (apart, support, export) = (self.export.engine.clone(), self.support.clone(), b.export);
         let (tx, rx) = futures::channel::oneshot::channel();
         std::thread::Builder::new()
             .name("export sheet".into())

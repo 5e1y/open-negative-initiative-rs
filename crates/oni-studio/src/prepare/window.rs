@@ -46,7 +46,7 @@ impl Studio {
     /// The frame the card shows, in the card's points: its tile laid whole inside it.
     fn card_frame(&self) -> Option<(f64, f64, f64, f64)> {
         let placing = self.prepare.placing?;
-        let tile = self.tiles.get(self.paths.get(placing.shown)?)?;
+        let tile = self.gallery.tiles.get(self.paths.get(placing.shown)?)?;
         let size = tile.size(0);
         let bounds = geom::get("card")?;
         let card = (f64::from(bounds.size.width), f64::from(bounds.size.height));
@@ -110,7 +110,7 @@ impl Studio {
     pub fn window_card(&self, cx: &Context<Self>) -> AnyElement {
         let mut card = div().id("card").flex_1().h_full().relative().m(px(theme::SPACE_MD)).child(geom::probe("card"));
         let path = self.prepare.placing.and_then(|p| self.paths.get(p.shown));
-        if let (Some(tile), Some(frame), Some(p)) = (path.and_then(|p| self.tiles.get(p)), self.card_frame(), self.prepare.placing) {
+        if let (Some(tile), Some(frame), Some(p)) = (path.and_then(|p| self.gallery.tiles.get(p)), self.card_frame(), self.prepare.placing) {
             let (x, y, w, h) = frame;
             let picture = img(tile.clone()).absolute().left(px(x as f32)).top(px(y as f32)).w(px(w as f32)).h(px(h as f32)).object_fit(ObjectFit::Fill);
             let inside = div().absolute().left(px(x as f32)).top(px(y as f32)).w(px(w as f32)).h(px(h as f32));

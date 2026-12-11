@@ -58,7 +58,7 @@ impl Studio {
             return area.child(photo).child(div().flex().items_center().gap(px(theme::SPACE_MD)).children(name).children(caption));
         }
         let tile = |t: std::sync::Arc<gpui::RenderImage>| div().size(px(theme::EXPORT_TILE)).child(img(t).size_full().object_fit(ObjectFit::Contain));
-        let tiles = self.targets().into_iter().filter_map(|p| self.tiles.get(&p).cloned()).map(tile);
+        let tiles = self.targets().into_iter().filter_map(|p| self.gallery.tiles.get(&p).cloned()).map(tile);
         area.child(div().id("export-tiles").max_h_full().overflow_y_scroll().flex().flex_wrap().justify_center().gap(px(theme::SPACE_MD)).children(tiles))
     }
 

@@ -209,7 +209,7 @@ impl Studio {
         for path in frames {
             let name = Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             // The gallery's tile stands in until the frame is drawn.
-            let shown = self.editor.sheet.frames.get(path).or_else(|| self.tiles.get(path));
+            let shown = self.editor.sheet.frames.get(path).or_else(|| self.gallery.tiles.get(path));
             let ratio = |p: &Arc<RenderImage>| p.size(0).width.0 as f32 / p.size(0).height.0.max(1) as f32;
             let picture = shown.map(|p| div().w_full().aspect_ratio(ratio(p)).child(img(p.clone()).size_full().object_fit(ObjectFit::Contain)));
             let ink = if path == open { theme::ACCENT } else { theme::TEXT_SECONDARY };

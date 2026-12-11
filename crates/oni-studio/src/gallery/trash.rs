@@ -56,7 +56,7 @@ impl Studio {
         self.gallery.trash_open = !self.gallery.trash_open;
         self.relist();
         self.marks_read();
-        let undrawn: Vec<String> = self.paths.iter().filter(|p| !self.tiles.contains_key(*p)).cloned().collect();
+        let undrawn: Vec<String> = self.paths.iter().filter(|p| !self.gallery.tiles.contains_key(*p)).cloned().collect();
         undrawn.iter().for_each(|p| self.gallery.drawer.ask(p));
         if self.gallery.trash_open && self.shown().is_empty() {
             self.notice = Some(tr("ONI Trash Is Empty").to_string());

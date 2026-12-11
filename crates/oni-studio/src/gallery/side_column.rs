@@ -78,7 +78,7 @@ impl Studio {
         let info = self.gallery.sides.project.as_ref()?;
         let title = div().px(px(theme::SPACE_MD - theme::SPACE_XS)).py(px(theme::SPACE_SM + theme::SPACE_XS)).child(info.name.clone());
         // The first photo lies on top, the others behind it, each a step down and to the right.
-        let cards: Vec<_> = self.shown().into_iter().take(STACKED).filter_map(|i| self.tiles.get(&self.paths[i]).cloned()).enumerate().collect();
+        let cards: Vec<_> = self.shown().into_iter().take(STACKED).filter_map(|i| self.gallery.tiles.get(&self.paths[i]).cloned()).enumerate().collect();
         let cards = cards.into_iter().rev().map(|(k, t)| {
             let card = div().absolute().left(px(16.0 * k as f32)).top(px(8.0 * k as f32)).w(px(160.0)).h(px(108.0)).rounded(theme::radius_card());
             card.overflow_hidden().border_1().border_color(c(theme::SEPARATOR)).bg(c(theme::TILE)).child(img(t).size_full().object_fit(ObjectFit::Cover))

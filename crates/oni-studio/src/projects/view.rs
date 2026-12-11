@@ -102,7 +102,7 @@ impl Studio {
     /// The open projects' tiles the column lacks, asked after the gallery's own.
     pub fn ask_tree_tiles(&self) {
         let open = self.projects.expanded.iter().flat_map(|id| self.project_paths(*id));
-        open.filter(|p| !self.tiles.contains_key(p)).for_each(|p| self.gallery.drawer.ask(&p));
+        open.filter(|p| !self.gallery.tiles.contains_key(p)).for_each(|p| self.gallery.drawer.ask(&p));
     }
 
     /// A photo of the tree: its project shown in the gallery and the photo picked there, a double click opening it;

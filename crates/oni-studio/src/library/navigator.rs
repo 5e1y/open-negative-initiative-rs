@@ -35,6 +35,8 @@ pub struct Sides {
     pub nav: Option<Nav>,
     pub info: Option<crate::gallery::info::Info>,
     pub project: Option<crate::gallery::side_column::ProjectInfo>,
+    /// The library's places the launch could not bring from the former app, never written this run.
+    pub places_due: bool,
 }
 
 impl Studio {
@@ -48,7 +50,7 @@ impl Studio {
     /// The walk made once, the folder shown joining the library as one opened in the app does, the rows laid and the
     /// folders they unfold read.
     fn lay_nav(&mut self, cx: &mut Context<Self>) {
-        let (support, due, folder) = (self.support.clone(), self.places_due, self.shown_folder());
+        let (support, due, folder) = (self.support.clone(), self.gallery.sides.places_due, self.shown_folder());
         let nav = self.gallery.sides.nav.get_or_insert_with(|| {
             let read = Places::load(&support);
             let kept = read.is_some() && !due;

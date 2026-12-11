@@ -18729,5 +18729,12 @@
     "status": "done",
     "title": "The gallery's tile engine gives its textures back to the GPU once no tile waits",
     "detail": "The tiles thread renders on an engine of its own, whose texture pool stays sized to the last photo decoded: on a session of 97 Lumix S1R RAWs it held 292 MB of GPU memory for as long as the gallery stayed open, every tile already drawn. The thread now purges that pool each time its queue runs dry, as an export does after each render; the next tile lays its textures again. Measured on that session: the process's footprint at rest falls from 919 MB to 717 MB, the graphics share from 292 MB to 62 MB. The rest is freed decode buffers the system allocator keeps for reuse and hands back under memory pressure; it does not grow with the folder."
+  },
+  {
+    "id": 5602,
+    "type": "refactor",
+    "status": "done",
+    "title": "The gallery holds its tiles, the export its engine, the library's column its places still due",
+    "detail": "Three more of the studio's flat fields go to the part of the app they belong to: the tiles GPUI shows by path into Gallery, beside the drawer that makes them; the engine the export's batches render on into Export; and whether the library's places are still due from the former app into the gallery's columns (Sides), where the library column that reads it lives. No behaviour moves."
   }
 ]

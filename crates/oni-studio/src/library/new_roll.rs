@@ -171,7 +171,7 @@ impl Studio {
         if self.projects.showing.is_none() {
             (self.gallery.filter, self.roll) = (Default::default(), None);
         }
-        self.tiles.retain(|p, _| self.paths.contains(p));
+        self.gallery.tiles.retain(|p, _| self.paths.contains(p));
         self.unprepared_read();
         (self.gallery.medals, self.gallery.trashed, self.gallery.gear) = crate::gallery::medals::read(&self.paths);
         self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));

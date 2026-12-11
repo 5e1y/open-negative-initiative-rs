@@ -52,7 +52,7 @@ impl Studio {
     /// then the sweep of sidecars, and the volumes watched so a disk back takes up what it held.
     pub fn brought(&mut self, brought: oni_engine::migration::Brought, cx: &mut Context<Self>) {
         self.projects.due = brought.projects_due;
-        self.places_due = brought.places_due;
+        self.gallery.sides.places_due = brought.places_due;
         if let Some(notice) = brought.notice {
             self.notice = Some(tr(notice).to_string());
         }

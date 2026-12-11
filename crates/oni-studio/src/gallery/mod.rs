@@ -38,6 +38,8 @@ pub struct Gallery {
     /// The Kit asked by a press on the gallery's ground, in the roll's column until a photo is picked.
     pub kit_asked: bool,
     pub sides: crate::library::navigator::Sides,
+    /// Each photo's tile by its path, as GPUI holds it until it is let go.
+    pub tiles: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
     pub drawer: crate::gallery::Drawer,
     /// The gallery's columns, a rung of `oni_engine::gallery::COLUMN_STEPS`.
     pub columns: usize,
@@ -55,7 +57,7 @@ impl Gallery {
     pub fn new(paths: &[String], drawer: Drawer, bands: Option<crate::gallery::bands::Bands>, columns: usize) -> Gallery {
         let (medals, trashed, gear) = medals::read(paths);
         let sides = crate::library::navigator::Sides { bands, ..Default::default() };
-        Gallery { trashed, trash_open: false, kit_asked: false, sides, drawer, columns, kept_press: None, medals, filter: Default::default(), gear }
+        Gallery { trashed, trash_open: false, kit_asked: false, sides, tiles: Default::default(), drawer, columns, kept_press: None, medals, filter: Default::default(), gear }
     }
 }
 
@@ -221,7 +223,7 @@ impl Studio {
                         cx.stop_propagation();
                         this.tile_menu(i, e.position, cx);
                     }));
-                if let Some(t) = self.tiles.get(path) {
+                if let Some(t) = self.gallery.tiles.get(path) {
                     tile = tile.child(img(t.clone()).size_full().object_fit(ObjectFit::Contain));
                 }
                 let group = SharedString::from(format!("tile-group-{i}"));
@@ -317,7 +319,7 @@ impl Studio {
 
     /// Every tile let go of, in GPUI's atlas too, which keeps a picture until told.
     pub fn drop_tiles(&mut self, cx: &mut Context<Self>) {
-        for (_, tile) in self.tiles.drain() {
+        for (_, tile) in self.gallery.tiles.drain() {
             cx.drop_image(tile, None);
         }
     }
@@ -325,7 +327,7 @@ impl Studio {
     /// A tile landed, shown.
     pub fn tile_landed(&mut self, (path, tile): Tile, cx: &mut Context<Self>) {
         // GPUI's atlas keeps a picture until it is let go.
-        if let Some(old) = self.tiles.insert(path, tile) {
+        if let Some(old) = self.gallery.tiles.insert(path, tile) {
             cx.drop_image(old, None);
         }
         cx.notify();

@@ -29,7 +29,6 @@ pub struct Studio {
     pub prefs: Prefs,
     /// Whether the editor shows, else the gallery.
     pub editing: bool,
-    pub tiles: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
     /// Counts the changes, so a write waits `WRITE_DELAY` past the last.
     pub changes: u64,
     /// The gallery's selection, the photo at `index` always in it.
@@ -43,12 +42,9 @@ pub struct Studio {
     pub wrapped: crate::wrapped::Wrapped,
     pub welcome: Option<crate::welcome::Welcome>,
     pub shelf: crate::presets::shelf::Shelf,
-    pub apart: std::sync::Arc<std::sync::OnceLock<oni_engine::render::Shared>>,
     pub updates: crate::app::updating::Updates,
     pub report: crate::app::reporting::Report,
     pub projects: crate::projects::Projects,
-    /// The library's places the launch could not bring from the former app, never written this run.
-    pub places_due: bool,
     pub migrating: crate::app::migrating::Migrating,
     /// The title of the question the last close asked, for the state a check reads.
     pub close_asked: Option<String>,

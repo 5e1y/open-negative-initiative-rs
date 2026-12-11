@@ -160,7 +160,7 @@ impl Studio {
     /// A photo's tile in a list: its picture three by two, ringed while open, its number and name under it.
     pub(crate) fn tile_cell(&self, id: SharedString, path: &str, width: f32, open: bool, number: usize) -> Stateful<Div> {
         let picture = div().relative().w(px(width)).h(px((width * 2.0 / 3.0).round())).rounded(theme::radius_card()).bg(c(theme::TILE)).overflow_hidden();
-        let picture = picture.children(self.tiles.get(path).map(|t| img(t.clone()).size_full().object_fit(ObjectFit::Contain)));
+        let picture = picture.children(self.gallery.tiles.get(path).map(|t| img(t.clone()).size_full().object_fit(ObjectFit::Contain)));
         let picture = picture.when(open, |d| d.border_2().border_color(c(theme::SELECTED)));
         let full = studio::name_of(path).to_string();
         let stem = full.rsplit_once('.').map_or(full.as_str(), |(s, _)| s).to_string();

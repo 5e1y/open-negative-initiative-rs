@@ -116,7 +116,7 @@ impl Studio {
         let scans = self.renderer.engine.get().and_then(|e| e.lock().ok()).map(|e| (e.scans_made(), e.provisional()));
         state["scans"] = json!(scans.map(|(made, provisional)| json!({ "made": made, "provisional": provisional })));
         state["stood"] = json!(standing.stood);
-        state["tiles"] = json!(self.tiles.len());
+        state["tiles"] = json!(self.gallery.tiles.len());
         state["drawn"] = json!(crate::gallery::DRAWN.load(std::sync::atomic::Ordering::Relaxed));
         state["decoded"] = json!(crate::editor::canvas::DECODED.load(std::sync::atomic::Ordering::Relaxed));
         let film = oni_params::all().iter().find(|p| p.id == "film.stock").and_then(|p| p.choice());
