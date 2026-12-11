@@ -102,6 +102,7 @@ impl Studio {
         state["masks"] = json!(oni_engine::flat_fields::entries(&self.support).iter().map(|e| (e.id.clone(), json!(e.name))).collect::<Map<String, Value>>());
         state["project_info"] = json!(self.sides.project.as_ref().map(|p| p.state(cx)));
         (state["bands"], state["roll_waits"], state["tree"]) = (self.bands_state(), json!(self.roll_waits()), self.tree_state());
+        state["hint"] = json!(self.landed_hint());
         state["read_only"] = json!(self.editing && self.store.path().is_some() && !self.store.writable());
         state["migration"] = self.migration_state();
         state["unsaved"] = self.unsaved_state();

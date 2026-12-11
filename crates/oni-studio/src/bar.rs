@@ -179,7 +179,11 @@ impl Studio {
     fn editor_tools(&self, fold: bool, cx: &Context<Self>) -> Div {
         let pastes = self.store.has_copied_settings();
         let canvas = group()
-            .child(bar_key("sheet", "orthographic-view", word(fold, tr("Sheet")), self.paths.len() > 1, false).told(chord(tr("Show the Whole Roll Together ({})"), &format!("{}A", keys().command)))
+            .child(bar_key("sheet", "orthographic-view", word(fold, tr("Sheet")), self.paths.len() > 1, self.together()).told(if self.together() {
+                tr("Back to One Photo").to_string()
+            } else {
+                chord(tr("Show the Whole Roll Together ({})"), &format!("{}A", keys().command))
+            })
                 .on_click(cx.listener(|this, _e, _w, cx| this.show_sheet(cx))))
             .child(self.tool_key("crop", "crop", Tab::Crop, theme::CROP, fold, cx))
             .child(self.tool_key("dedust", "bandage", Tab::Dedust, theme::DUST, fold, cx))
@@ -224,8 +228,14 @@ impl Studio {
         !self.paths.is_empty() && (self.editing || !self.selected.is_empty())
     }
 
-    /// ⌘A from the editor: every photo of the roll shown together, as film.
+    /// ⌘A from the editor: every photo of the roll shown together, as film; pressed again, the open photo alone.
     pub fn show_sheet(&mut self, cx: &mut Context<Self>) {
+        if self.together() {
+            self.leave_together();
+            self.selected = std::collections::BTreeSet::from([self.index]);
+            self.offer();
+            return cx.notify();
+        }
         self.selected = self.shown().into_iter().collect();
         self.join_selection(cx);
     }

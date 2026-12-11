@@ -57,7 +57,15 @@ impl Studio {
             let busy = div().flex_1().flex().items_center().gap(px(theme::SPACE_SM)).child(small(words, theme::TEXT_SECONDARY));
             return line.child(busy.child(div().flex_1().child(ds::progress(if total > 0 { done as f32 / total as f32 } else { -1.0 }))));
         }
-        line.child(small(self.status_words(cx), theme::TEXT_SECONDARY))
+        let hint = self.landed_hint().map(|h| div().ml_auto().flex_none().child(small(h, theme::TEXT_SECONDARY)));
+        line.child(small(self.status_words(cx), theme::TEXT_SECONDARY)).children(hint)
+    }
+
+    /// Once a roll prepared opens on one frame alone, how to show every frame together.
+    pub fn landed_hint(&self) -> Option<String> {
+        let alone = self.editing && !self.together() && self.prepare.landed.as_deref() == Some(self.path());
+        let chord = format!("{}A", oni_engine::platform::keys(oni_engine::platform::Platform::THIS).command);
+        alone.then(|| tr("Select All ({}) to edit the whole roll").replacen("{}", &chord, 1))
     }
 
     /// The open photo's name, place and size; in the gallery the photos shown or the count selected.

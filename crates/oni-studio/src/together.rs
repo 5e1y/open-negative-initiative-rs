@@ -156,13 +156,15 @@ impl Studio {
             return;
         }
         if self.store.set_together(others) {
+            self.prepare.landed = None;
             self.ask_sheet();
         }
         cx.notify();
     }
 
-    /// The open photo alone again.
+    /// The open photo alone again, the frame a roll prepared landed on left.
     pub fn leave_together(&mut self) {
+        self.prepare.landed = None;
         if self.together() {
             self.store.set_together(Vec::new());
         }

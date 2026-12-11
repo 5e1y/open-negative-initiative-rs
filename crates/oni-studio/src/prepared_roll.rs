@@ -29,7 +29,7 @@ impl Studio {
         let Some(paths) = self.roll.as_ref().map(|s| s.unmeasured.clone()).filter(|p| !p.is_empty()) else { return };
         self.store.join_roll(&paths);
         self.flush(cx);
-        self.unprepared = crate::preparing::unprepared(&self.paths);
+        self.unprepared_read();
         paths.iter().for_each(|p| self.drawer.ask(p));
         self.read_scope();
         cx.notify();

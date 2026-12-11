@@ -62,7 +62,7 @@ impl Studio {
             listed.extend(self.trashed_elsewhere().into_iter().filter(|p| !here.contains(p) && Path::new(p).exists()));
         }
         if listed == self.paths || listed.is_empty() {
-            self.unprepared = crate::preparing::unprepared(&self.paths);
+            self.unprepared_read();
             return;
         }
         let shown = self.path().to_string();
@@ -70,6 +70,6 @@ impl Studio {
         self.store.set_archive_paths(self.paths.clone());
         self.index = self.paths.iter().position(|p| *p == shown).unwrap_or(0);
         self.selected = std::collections::BTreeSet::from([self.index]);
-        self.unprepared = crate::preparing::unprepared(&self.paths);
+        self.unprepared_read();
     }
 }

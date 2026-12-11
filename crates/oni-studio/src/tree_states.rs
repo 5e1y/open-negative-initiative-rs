@@ -16,10 +16,12 @@ pub const FOLDED: &str = "navigatorFoldedSections";
 /// The rows unfolded, kept in the preferences.
 pub const UNFOLDED: &str = "navigatorUnfolded";
 
-/// What a listing found of a folder beyond its folders: the stock of the roll it holds, and its reach.
+/// What a listing found of a folder beyond its folders: the stock of the roll it holds, whether it waits on its Prepare,
+/// and its reach.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Facts {
     pub roll: Option<&'static str>,
+    pub unprepared: bool,
     pub presence: Presence,
 }
 
@@ -29,9 +31,26 @@ pub fn listed(folder: &str) -> (Option<Vec<String>>, Facts) {
     // The disk's own refusal tells a folder denied from one gone: a folder denied still answers a look at it.
     let refused = found.is_none().then(|| std::fs::read_dir(folder).err()).flatten();
     let presence = refused.map_or(Presence::Present, |e| presence::refused(folder, &e, &Computer::system()));
-    let holds = found.is_some() && !crate::folder::photos(Path::new(folder)).is_empty();
-    let roll = holds.then(|| oni_engine::library::roll_stock(folders::roll(folder).as_ref(), None));
-    (found, Facts { roll, presence })
+    let photos = if found.is_some() { crate::folder::photos(Path::new(folder)) } else { Vec::new() };
+    let roll = (!photos.is_empty()).then(|| oni_engine::library::roll_stock(folders::roll(folder).as_ref(), None));
+    (found, Facts { roll, unprepared: unprepared(&photos), presence })
+}
+
+/// A roll waits on its Prepare while a photo lies in it out of the ONI Trash and none is prepared. Reads the disk.
+fn unprepared(photos: &[String]) -> bool {
+    let mut held = false;
+    for photo in photos {
+        let path = Path::new(photo);
+        let read = oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path));
+        if read.is_ok_and(|l| l.trashed_at.is_some()) {
+            continue;
+        }
+        if oni_engine::prepare::roll_measure::prepared(photo) {
+            return false;
+        }
+        held = true;
+    }
+    held
 }
 
 /// The walk as the last launch left it: its heading folded or not, its rows unfolded.
@@ -110,7 +129,8 @@ impl Studio {
         let row = |(path, depth): &(String, usize)| {
             let facts = nav.facts.get(path);
             let caption = row_words(presence(path, facts, self.sides.mounted.as_deref(), &computer), path, &computer).map(|w| w.0);
-            serde_json::json!({ "name": paths::name(path), "depth": depth, "roll": facts.and_then(|f| f.roll), "away": caption })
+            let unprepared = facts.is_some_and(|f| f.unprepared);
+            serde_json::json!({ "name": paths::name(path), "depth": depth, "roll": facts.and_then(|f| f.roll), "unprepared": unprepared, "away": caption })
         };
         let rows = nav.rows.iter().filter(|(p, _)| !oni_library::navigator::is_heading(p)).map(row).collect::<Vec<_>>();
         serde_json::json!({ "rows": rows, "folded": nav.model.folded, "unfolded": nav.model.unfolded })

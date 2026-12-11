@@ -98,9 +98,12 @@ impl Studio {
                 Some(art) => div().w(px(22.0)).h(px(theme::ICON)).flex_none().child(img(art).size_full().object_fit(ObjectFit::Contain)),
                 None => glyph(if picked { "folder-open" } else { "folder" }),
             };
+            let unprepared = away.is_none() && facts.is_some_and(|f| f.unprepared);
             let (caption, help) = away.map_or((None, None), |(caption, help)| (Some(caption), Some(help)));
+            let help = help.or_else(|| unprepared.then(|| tr("Not prepared yet").to_string()));
+            let warned = unprepared.then(|| div().flex_none().child(crate::icons::icon("warning", theme::ICON, theme::WARNING)));
             let caption = caption.map(|w| div().flex_none().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(w));
-            let row = row(id, *depth, picked).when(help.is_some(), |r| r.text_color(c(theme::TEXT_TERTIARY)));
+            let row = row(id, *depth, picked).when(caption.is_some(), |r| r.text_color(c(theme::TEXT_TERTIARY)));
             let row = match help {
                 Some(help) => ds::Told::told(row, help),
                 None => row,
@@ -110,6 +113,7 @@ impl Studio {
                 .child(name)
                 .children(trail)
                 .children(caption)
+                .children(warned)
                 .on_click(cx.listener(move |this, _e, _w, cx| this.nav_clicked(&click, cx)))
                 .on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.folder_menu(asked.clone(), e.position, cx)))
                 .into_any_element()

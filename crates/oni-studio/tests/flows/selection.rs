@@ -247,13 +247,18 @@ fn the_whole_roll_together_ends_when_another_roll_opens() {
     common::prepared(&second);
     let folder = format!("folder {}", other.display());
     let steps = [
-        "wait 2000", "edit", "until shown 6000", "keys cmd-a", "wait 500", "state together", "set lighting.exposure 0.5", "wait 1500",
+        "wait 2000", "edit", "until shown 6000", "hover sheet 0.5 0.5", "wait 1200", "state one", "keys cmd-a", "wait 500", "state together",
+        "set lighting.exposure 0.5", "wait 1500", "hover sheet 0.5 0.5", "wait 1200", "state sheet", "keys cmd-a", "wait 500", "state alone",
         &folder, "wait 2000", "state opened", "edit", "until shown 6000", "set lighting.exposure 0.5", "wait 1500", "back", "wait 1000",
     ];
     common::run(&root, &steps, &[]);
 
     let exposure = |p: &std::path::Path| common::sidecar(p).print.exposure;
     assert_eq!(root.state("together")["together"], true, "the whole roll shown together");
+    assert_eq!(root.state("sheet")["tip"], "Back to One Photo", "the sheet's key says how to leave it");
+    // Twin: one photo open, the key offers the whole roll, and pressed again it leaves the sheet.
+    assert_eq!(root.state("one")["tip"], "Show the Whole Roll Together (⌘A)");
+    assert_eq!(root.state("alone")["together"], false, "⌘A again shows the open photo alone");
     // Twin: together, the step reached every frame of the roll.
     assert!(first.iter().all(|f| exposure(f) != 0.0), "the step reached the frames together");
     assert_eq!(root.state("opened")["together"], false, "another roll opened ends the group");

@@ -18603,5 +18603,12 @@
     "status": "done",
     "title": "Studio: the export counts what it wrote, at its end and in the quit guard",
     "detail": "An export ending says how many photos it wrote, {n} photos exported, and a quit asked while it runs says how many of how many are written before Quit Anyway stops it, as the app's. Checks: the numbered export's flow reads 2 photos exported once it lands."
+  },
+  {
+    "id": 5584,
+    "type": "feature",
+    "status": "done",
+    "title": "Studio: the Sheet key toggles back to one photo, a roll prepared alone hints at ⌘A, the library marks a roll not prepared",
+    "detail": "The editor's Sheet key and ⌘A show the whole roll together and, pressed again, the open photo alone, its tip Back to One Photo while the sheet shows. A roll prepared that opens on its first frame alone says on the status line Select All (⌘A) to edit the whole roll, until the editor leaves that frame. A library row whose folder holds photos out of the ONI Trash and none prepared wears the warning mark and the tip Not prepared yet; the shown folder's row is read again whenever its photos waiting on a Prepare change (Studio::unprepared_read, the one place that reads them). Flows: whole roll together (both tips, ⌘A twice), negative roll prepared (hint alone, gone together; mark before, gone after)."
   }
 ]

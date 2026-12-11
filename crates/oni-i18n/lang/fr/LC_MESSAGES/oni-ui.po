@@ -2510,6 +2510,10 @@ msgid "Leave De-dust"
 msgstr "Quitter le dépoussiérage"
 
 #: crates/oni-studio/src/bar.rs
+msgid "Back to One Photo"
+msgstr "Revenir à une seule photo"
+
+#: crates/oni-studio/src/bar.rs
 msgid "Show the Whole Roll Together ({})"
 msgstr "Afficher toute la pellicule ensemble ({})"
 
@@ -2576,6 +2580,10 @@ msgstr "Corbeille ONI"
 #: crates/oni-studio/src/card.rs
 msgid "Creating thumbnails"
 msgstr "Création des vignettes"
+
+#: crates/oni-studio/src/card.rs
+msgid "Select All ({}) to edit the whole roll"
+msgstr "Tout sélectionner ({}) pour modifier toute la pellicule"
 
 #: crates/oni-studio/src/card.rs
 msgid "Settings saved"
@@ -3808,6 +3816,10 @@ msgstr "Vos photos ne quittent jamais votre ordinateur"
 #: crates/oni-studio/src/library_column.rs
 msgid "Library"
 msgstr "Bibliothèque"
+
+#: crates/oni-studio/src/library_column.rs
+msgid "Not prepared yet"
+msgstr "Pas encore préparée"
 
 #: crates/oni-studio/src/library_column.rs
 msgid "All"

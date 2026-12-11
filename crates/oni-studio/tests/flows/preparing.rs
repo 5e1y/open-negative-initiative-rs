@@ -27,6 +27,9 @@ fn a_negative_roll_is_prepared_its_base_skipped_and_edited() {
         "pass",
         "wait 2000",
         "state skipped",
+        "keys cmd-a",
+        "wait 500",
+        "state whole",
     ];
     common::run(&root, &steps, &[]);
 
@@ -36,11 +39,19 @@ fn a_negative_roll_is_prepared_its_base_skipped_and_edited() {
     assert_eq!(root.state("window")["window_step"], true, "Prepare goes on to the window");
     let prepared = root.state("prepared");
     assert_eq!(prepared["window_step"], false, "the window step ends once the roll is written");
+    let row = |state: &str| root.state(state)["tree"]["rows"].as_array().and_then(|r| r.iter().find(|w| w["name"] == "Scans").cloned());
+    assert_eq!(row("refused").map(|r| r["unprepared"].clone()), Some(true.into()), "the library marks the roll never prepared");
+    // Twin: prepared, its row loses the mark.
+    assert_eq!(row("prepared").map(|r| r["unprepared"].clone()), Some(false.into()), "the roll prepared is marked no more");
     for f in &frames {
         assert!(common::sidecar(f).roll_reference.is_some(), "{} carries its roll's reference", f.display());
     }
     let awaiting = root.state("awaiting");
     assert_eq!(awaiting["editing"], true, "the prepared photo opens");
+    assert_eq!(awaiting["hint"], "Select All (⌘A) to edit the whole roll", "alone, the status line says how to edit the whole roll");
+    // Twin: the whole roll shown together needs no word on it.
+    let whole = root.state("whole");
+    assert!(whole["together"] == true && whole["hint"].is_null(), "together, the hint goes: {}", whole["hint"]);
     assert_eq!(awaiting["armed"], "film_base.pick", "the editor waits on the bare film");
     let skipped = root.state("skipped");
     assert!(skipped["armed"].is_null(), "Skip lets the roll go on: {}", skipped["armed"]);

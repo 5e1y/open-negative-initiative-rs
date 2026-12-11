@@ -172,7 +172,7 @@ impl Studio {
             (self.filter, self.roll) = (Default::default(), None);
         }
         self.tiles.retain(|p, _| self.paths.contains(p));
-        self.unprepared = crate::preparing::unprepared(&self.paths);
+        self.unprepared_read();
         (self.medals, self.trashed, self.gear) = crate::medals::read(&self.paths);
         self.paths.iter().for_each(|p| self.drawer.ask(p));
         cx.notify();

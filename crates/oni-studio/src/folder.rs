@@ -85,7 +85,7 @@ impl Studio {
     }
 
     fn read_folder(&mut self) {
-        self.unprepared = crate::preparing::unprepared(&self.paths);
+        self.unprepared_read();
         self.marks_read();
         self.paths.iter().for_each(|p| self.drawer.ask(p));
     }

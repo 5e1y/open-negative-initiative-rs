@@ -2510,6 +2510,10 @@ msgid "Leave De-dust"
 msgstr "Salir de Eliminar polvo"
 
 #: crates/oni-studio/src/bar.rs
+msgid "Back to One Photo"
+msgstr "Volver a una sola foto"
+
+#: crates/oni-studio/src/bar.rs
 msgid "Show the Whole Roll Together ({})"
 msgstr "Mostrar todo el rollo junto ({})"
 
@@ -2576,6 +2580,10 @@ msgstr "Papelera de ONI"
 #: crates/oni-studio/src/card.rs
 msgid "Creating thumbnails"
 msgstr "Creando miniaturas"
+
+#: crates/oni-studio/src/card.rs
+msgid "Select All ({}) to edit the whole roll"
+msgstr "Seleccionar todo ({}) para editar todo el rollo"
 
 #: crates/oni-studio/src/card.rs
 msgid "Settings saved"
@@ -3808,6 +3816,10 @@ msgstr "Tus fotos nunca salen de tu ordenador"
 #: crates/oni-studio/src/library_column.rs
 msgid "Library"
 msgstr "Biblioteca"
+
+#: crates/oni-studio/src/library_column.rs
+msgid "Not prepared yet"
+msgstr "Aún sin preparar"
 
 #: crates/oni-studio/src/library_column.rs
 msgid "All"

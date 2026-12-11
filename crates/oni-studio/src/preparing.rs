@@ -33,12 +33,15 @@ pub struct Prepare {
     pub drawn: Option<oni_settings::cg::Rect>,
     pub draft_id: Option<oni_settings::Id>,
     pub written: Option<oni_settings::prepare::Draft>,
+    /// The frame a roll prepared opened on alone, until the editor leaves it.
+    pub landed: Option<String>,
 }
 
 impl Default for Prepare {
     fn default() -> Self {
         let (drawn, draft_id, written) = (None, None, None);
-        Prepare { film: ConversionMode::Negative, stock: None, progress: None, stop: Arc::default(), placing: None, digitised: Default::default(), asked: false, drawn, draft_id, written }
+        let (film, digitised, landed) = (ConversionMode::Negative, Default::default(), None);
+        Prepare { film, stock: None, progress: None, stop: Arc::default(), placing: None, digitised, asked: false, drawn, draft_id, written, landed }
     }
 }
 
@@ -86,6 +89,18 @@ pub fn unprepared(paths: &[String]) -> BTreeSet<usize> {
 }
 
 impl Studio {
+    /// The photos shown that wait on a Prepare read again; once they change, the library's row of their folder too.
+    pub fn unprepared_read(&mut self) {
+        let read = unprepared(&self.paths);
+        if read != self.unprepared {
+            let folder = self.shown_folder();
+            if let Some(nav) = self.sides.nav.as_mut() {
+                nav.model.list(&folder, true);
+            }
+        }
+        self.unprepared = read;
+    }
+
     /// The gallery's column while a photo waits on a Prepare: the film type, then the key, or the measure's progress.
     pub fn prepare_column(&self, cx: &Context<Self>) -> impl IntoElement {
         let key = |id: &'static str, label: String| {
@@ -305,7 +320,7 @@ impl Studio {
     fn roll_landed(&mut self, cx: &mut Context<Self>) {
         self.drop_draft(cx);
         self.notice = self.store.failure.take().map(|f| crate::eyes::said(&f));
-        self.unprepared = unprepared(&self.paths);
+        self.unprepared_read();
         self.prepare.asked = false;
         self.paths.iter().for_each(|p| self.drawer.ask_first(p));
         let whole = oni_engine::preferences::Preferences::load(&self.support).whole_roll_after_prepare();
@@ -315,6 +330,7 @@ impl Studio {
         }
         self.selected = if whole { prepared } else { BTreeSet::from([self.index]) };
         self.edit(cx);
+        self.prepare.landed = (!whole && self.paths.len() > 1).then(|| self.path().to_string());
     }
 }
 
