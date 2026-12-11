@@ -221,7 +221,7 @@ const SHOWN: usize = 2;
 
 /// The halvings of the bases the canvas reads, and the last whole reduction made from one.
 #[derive(Default)]
-pub struct Fitting {
+pub(crate) struct Fitting {
     pub(super) halves: Vec<(u64, Vec<Source>)>,
     pub(super) kept: Option<((u64, u64), Source)>,
     /// Compare's before, with the recipe it was made from.

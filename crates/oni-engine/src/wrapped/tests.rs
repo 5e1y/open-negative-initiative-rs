@@ -1,4 +1,5 @@
 use super::*;
+use super::words::row_name;
 use oni_library::wrapped::palette::Swatch;
 use oni_library::wrapped::{Darkroom, Frames, Palette, Persona, Picks, Trait};
 

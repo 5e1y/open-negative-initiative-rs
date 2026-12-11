@@ -13,7 +13,7 @@ pub fn roll_stock(film: Option<&oni_settings::Film>, first: Option<&Entry>) -> &
 }
 
 /// The canister a folder shows while nothing names its film: the generic negative's.
-pub const GENERIC_NEGATIVE: &str = "generic-color-negative";
+pub(crate) const GENERIC_NEGATIVE: &str = "generic-color-negative";
 
 mod filter;
 mod reading;

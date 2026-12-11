@@ -136,7 +136,7 @@ pub fn caches() -> PathBuf {
 
 /// Where the support folder's durable but rebuildable files go: on Windows the local application
 /// data, as the roaming one syncs at every sign-in; elsewhere, and for a check's folder, `support`.
-pub fn local_support(support: &Path) -> PathBuf {
+pub(crate) fn local_support(support: &Path) -> PathBuf {
     local_of(support, cfg!(windows), std::env::var_os("APPDATA"), std::env::var_os("LOCALAPPDATA"))
 }
 

@@ -9,7 +9,7 @@ pub struct Previews {
     kept: VecDeque<(String, Reading, Arc<Negative>)>,
 }
 
-pub const KEPT_PREVIEWS: usize = 4;
+pub(crate) const KEPT_PREVIEWS: usize = 4;
 
 impl Default for Previews {
     fn default() -> Self {

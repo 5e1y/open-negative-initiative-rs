@@ -72,7 +72,7 @@ fn stem(path: &Path) -> String {
 
 /// The first 8 bytes of the content's SHA-256 in hex; a triplet's pass names enter it, so its
 /// mask is not its lead pass's.
-pub fn id_of(source: &[u8], passes: Option<&RgbPasses>) -> String {
+pub(crate) fn id_of(source: &[u8], passes: Option<&RgbPasses>) -> String {
     let mut hash = Sha256::new();
     hash.update(source);
     if let Some(p) = passes {
@@ -82,7 +82,7 @@ pub fn id_of(source: &[u8], passes: Option<&RgbPasses>) -> String {
 }
 
 /// The passes a lead's sidecar names; a sidecar naming none is not parsed.
-pub fn passes_named_by(lead: &Path) -> Option<RgbPasses> {
+pub(crate) fn passes_named_by(lead: &Path) -> Option<RgbPasses> {
     let data = sidecar::pending::encoded(lead).or_else(|| std::fs::read(sidecar::url_for(lead)).ok())?;
     let key = b"\"rgbPasses\"";
     if !data.windows(key.len()).any(|w| w == key) {
@@ -130,7 +130,7 @@ pub fn rename(support: &Path, id: &str, name: &str) {
 
 /// The three sliders as a hand last left them, kept across sessions,
 /// since a rig is dialled once and every frame scanned on it wants the same dose and colour.
-pub const SLIDERS_KEY: &str = "flatFieldSliders";
+pub(crate) const SLIDERS_KEY: &str = "flatFieldSliders";
 
 pub fn remembered(preferences: &Preferences) -> Option<[f64; 3]> {
     let list = preferences.value(SLIDERS_KEY)?.as_array()?;

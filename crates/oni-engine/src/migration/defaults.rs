@@ -6,7 +6,7 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 /// The former app's preferences on this Mac; read, never written.
-pub fn plist() -> Option<PathBuf> {
+pub(crate) fn plist() -> Option<PathBuf> {
     let home = std::env::var_os("HOME").filter(|_| cfg!(target_os = "macos"))?;
     Some(PathBuf::from(home).join("Library/Preferences/fr.courtillon.open-negative-initiative.plist"))
 }

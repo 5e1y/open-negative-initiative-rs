@@ -37,7 +37,7 @@ pub const AUTO_WHITE_POINT: &str = "autoWhitePoint";
 /// `DEFAULT_BALANCE` without it, none on `off`.
 pub const AUTO_BALANCE: &str = "autoBalance";
 /// The balance a photo never balanced opens on until Settings choose another or turn it off.
-pub const DEFAULT_BALANCE: Auto = Auto::Soft;
+pub(crate) const DEFAULT_BALANCE: Auto = Auto::Soft;
 /// What `AUTO_BALANCE` holds once Settings turns the automatic balance off.
 pub const BALANCE_OFF: &str = "off";
 /// The export's notice keeps its invitation to share off for good, until Settings brings it back.
@@ -93,7 +93,7 @@ impl Preferences {
         self.values.get(key)?.as_bool()
     }
 
-    pub fn int(&self, key: &str) -> Option<i64> {
+    pub(crate) fn int(&self, key: &str) -> Option<i64> {
         self.values.get(key)?.as_i64()
     }
 

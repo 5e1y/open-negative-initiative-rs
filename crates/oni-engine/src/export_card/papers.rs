@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-pub type Fetch = Arc<dyn Fn(&str) -> Result<String, String> + Send + Sync>;
+pub(crate) type Fetch = Arc<dyn Fn(&str) -> Result<String, String> + Send + Sync>;
 pub type Download = Arc<dyn Fn(&str, &Path) -> Result<PathBuf, String> + Send + Sync>;
 
 /// What the sheet asks of the world: a page, a file, the browser, the Trash. A check gives its own.

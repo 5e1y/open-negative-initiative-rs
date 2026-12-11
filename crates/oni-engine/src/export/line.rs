@@ -124,7 +124,7 @@ pub fn opening_line(path: &Path, roll: Option<&Film>, artist: &str, copyright: &
 }
 
 /// What a hand set on `path`'s line kept in its sidecar, once its file is written.
-pub fn keep_line(path: &Path, typed: &ExifLine) {
+pub(crate) fn keep_line(path: &Path, typed: &ExifLine) {
     let _ = oni_settings::sidecar::set_exif(typed.clone(), path, oni_decode::decodes_via_mosaic(path));
 }
 

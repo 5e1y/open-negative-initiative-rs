@@ -7,11 +7,11 @@ use oni_i18n::tr;
 mod inputs;
 pub use inputs::InputHistograms;
 mod kept;
-pub use kept::{inputs_of, patches_for};
+pub(crate) use kept::{inputs_of, patches_for};
 #[cfg(test)]
 mod dedust_inquiry;
 #[cfg(test)]
-pub use kept::INPUTS_KEPT;
+pub(crate) use kept::INPUTS_KEPT;
 use kept::Kept;
 use oni_pipeline::corrections::PatchKey;
 pub mod prewarm;
@@ -21,7 +21,7 @@ pub use tiles::Laid;
 mod view;
 mod scans;
 mod edge;
-pub use edge::rebuilt_edge;
+use edge::rebuilt_edge;
 pub use view::AHEAD;
 use view::FULL_SCANS;
 
@@ -95,7 +95,7 @@ pub struct Engine {
 #[derive(Clone)]
 pub struct Shared(Arc<Gated>);
 
-pub struct Gated {
+pub(crate) struct Gated {
     engine: Mutex<Engine>,
     /// The threads waiting for the engine, which a background job gives way to between its steps.
     wanted: std::sync::atomic::AtomicUsize,
@@ -130,7 +130,7 @@ impl Shared {
 
     /// Waits until no other thread waits for the engine: the mutex is not fair, and a job relocking at
     /// once would keep the window waiting for all its steps.
-    pub fn give_way(&self) {
+    pub(crate) fn give_way(&self) {
         while self.0.wanted.load(std::sync::atomic::Ordering::SeqCst) > 0 {
             std::thread::sleep(Duration::from_millis(1));
         }
@@ -149,7 +149,7 @@ impl Shared {
 
     /// `prepare`, and the decode laid as it is when it was the frame's full resolution, so the full
     /// frame costs no second decode.
-    pub fn prepare_keeping(&self, decoded: Decoded) -> Result<(Negative, Option<Source>), String> {
+    pub(crate) fn prepare_keeping(&self, decoded: Decoded) -> Result<(Negative, Option<Source>), String> {
         let source = self.upload(&decoded.linear)?;
         let (w, h) = (decoded.linear.width, decoded.linear.height);
         drop(decoded.linear);
@@ -293,7 +293,7 @@ impl Engine {
 
     /// `Pipeline.correctionSource` read back where a search for `c` looks: the decoded scan at full resolution with
     /// every other correction healed, those of its own gesture awaiting their patch marked, never a gain, and the scan's size.
-    pub fn search_region(&mut self, full: &Source, settings: &PipelineSettings, c: &oni_settings::frame::Correction) -> Result<(crate::heal::Region, (f64, f64)), String> {
+    pub(crate) fn search_region(&mut self, full: &Source, settings: &PipelineSettings, c: &oni_settings::frame::Correction) -> Result<(crate::heal::Region, (f64, f64)), String> {
         let mut others = settings.clone();
         others.corrections.retain(|other| other.id != c.id);
         self.read_custom(&others);

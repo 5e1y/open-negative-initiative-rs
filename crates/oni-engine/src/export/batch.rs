@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Condvar, Mutex, mpsc};
 
 /// Frames decoded at once: LibRaw demosaics on one core, and the app's decode gate admits two.
-pub const DECODERS: usize = crate::decode_gate::DECODES;
+pub(crate) const DECODERS: usize = crate::decode_gate::DECODES;
 
 /// One frame of a batch: its photo, its file, the line written into it and what a hand set of it.
 #[derive(Clone, Debug)]

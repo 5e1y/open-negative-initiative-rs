@@ -4,7 +4,7 @@
 use oni_i18n::{Language, marked, tr, trn};
 use oni_library::wrapped::{Trait, Year};
 
-pub const MONTHS: [&str; 12] = [
+pub(crate) const MONTHS: [&str; 12] = [
     marked("January"),
     marked("February"),
     marked("March"),
@@ -48,7 +48,7 @@ pub(super) fn percent(share: f64) -> String {
 
 /// A row's rank in `Parameters.all`, named as the preset editor's box that carries it; the two rows
 /// of the white balance are named as it.
-pub fn row_name(rank: usize) -> String {
+pub(crate) fn row_name(rank: usize) -> String {
     let Some(row) = oni_core::parameters::all().get(rank) else { return tr("Settings").into() };
     if oni_core::parameters::WHITE_BALANCE_ROWS.contains(&row.id) {
         return tr("White balance").into();
@@ -70,7 +70,7 @@ pub(super) fn day_name(month: u32, day: u32) -> String {
 }
 
 /// A persona's name, the line that draws it, and the measure behind it.
-pub fn persona_words(year: &Year) -> (String, String, String) {
+pub(crate) fn persona_words(year: &Year) -> (String, String, String) {
     let measure = year.persona.measure;
     let share = percent(measure);
     let count = figure(measure.round().max(0.0) as usize);

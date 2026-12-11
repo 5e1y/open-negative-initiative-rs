@@ -62,13 +62,13 @@ enum Laid {
 
 /// A matrix space: the working light into the space's own, clipped there, then back.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct MatrixProof {
+pub(crate) struct MatrixProof {
     pub to: [[f32; 3]; 3],
     pub back: [[f32; 3]; 3],
 }
 
 impl MatrixProof {
-    pub fn for_space(space: &Space) -> Option<MatrixProof> {
+    pub(crate) fn for_space(space: &Space) -> Option<MatrixProof> {
         let m = space.from_working()?;
         let back = pcs::inverse(&m)?;
         let f = |m: pcs::Mat3| m.map(|r| r.map(|v| v as f32));
@@ -110,7 +110,7 @@ impl Stage for MatrixProof {
 /// A profile: the paper's gains on a paper, then its cube on gamma-encoded Rec. 2020, read
 /// trilinearly with red fastest, as `CIColorCubeWithColorSpace` reads it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct CubeProof {
+pub(crate) struct CubeProof {
     pub side: usize,
     pub gain: [f32; 3],
 }

@@ -16,12 +16,12 @@ const HEAD: u64 = 512;
 
 /// The scan as its file holds it, an unconverted photo's tile whatever its settings, under the app's version so an
 /// update draws a tile again at its next gesture.
-pub fn of_scan() -> String {
+pub(crate) fn of_scan() -> String {
     format!("{} scan", env!("CARGO_PKG_VERSION"))
 }
 
 /// The look `settings` develop on the per-pixel pipeline, every field a tile's render reads.
-pub fn of_look(settings: &PipelineSettings) -> String {
+pub(crate) fn of_look(settings: &PipelineSettings) -> String {
     let bytes = serde_json::to_vec(&settings.per_pixel_only()).unwrap_or_default();
     let hash = bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3));
     format!("{} look {hash:016x}", env!("CARGO_PKG_VERSION"))
@@ -47,7 +47,7 @@ pub fn stamped(jpeg: &[u8], depicts: &str) -> Vec<u8> {
 }
 
 /// What the file kept under `key` depicts; `None` for none, or one written before its files said.
-pub fn depicted(support: &Path, key: &str) -> Option<String> {
+pub(crate) fn depicted(support: &Path, key: &str) -> Option<String> {
     let mut head = Vec::new();
     std::fs::File::open(super::file(support, key)).ok()?.take(HEAD).read_to_end(&mut head).ok()?;
     said(&head)

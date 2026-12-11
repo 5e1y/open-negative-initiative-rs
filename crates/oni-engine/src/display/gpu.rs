@@ -2,10 +2,10 @@
 
 use super::*;
 
-pub const KERNEL: &str = include_str!("encode.wgsl");
+pub(crate) const KERNEL: &str = include_str!("encode.wgsl");
 
 /// Counts the picture as `histogram::measure` does, its CPU reference.
-pub const HISTOGRAM_KERNEL: &str = include_str!("histogram.wgsl");
+pub(crate) const HISTOGRAM_KERNEL: &str = include_str!("histogram.wgsl");
 
 pub(super) const BINS: u64 = crate::histogram::BINS as u64 * 4 * 4;
 

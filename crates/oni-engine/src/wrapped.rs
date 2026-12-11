@@ -12,16 +12,17 @@ mod staging;
 mod words;
 
 use staging::{Pool, counted_scene, upper, worded};
-pub use words::{MONTHS, figure, film_name, persona_words, row_name};
+pub use words::{figure, film_name};
+pub(crate) use words::{MONTHS, persona_words};
 use words::{counted, day_name, kinds, named_rows, palette_words, paper_name, percent, trait_name};
 
 /// The colours a year's palette gathers its photos around.
 pub const SWATCHES: usize = 5;
 
 /// The gold medals a frame shows, three rows of two; the lines its summary holds; the habits a look's note tells.
-pub const GOLD_SHOWN: usize = 6;
-pub const SUMMARY_LINES: usize = 4;
-pub const HABITS: usize = 3;
+pub(crate) const GOLD_SHOWN: usize = 6;
+pub(crate) const SUMMARY_LINES: usize = 4;
+pub(crate) const HABITS: usize = 3;
 
 /// How a scene is laid on its frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

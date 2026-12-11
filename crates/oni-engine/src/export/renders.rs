@@ -17,7 +17,7 @@ pub fn full_decode(path: &Path, reading: crate::render::Reading) -> Result<Decod
 /// `Pipeline.apply` at full resolution and unproofed on an engine already held, with the masks and the
 /// patches on disk alone, read back in bands of rows; the decode held in half floats, as the canvas holds it.
 #[cfg(test)]
-pub fn render_full(engine: &mut Engine, decoded: Decoded, settings: &PipelineSettings) -> Result<Image, Failure> {
+pub(crate) fn render_full(engine: &mut Engine, decoded: Decoded, settings: &PipelineSettings) -> Result<Image, Failure> {
     let l = decoded.linear;
     let source = engine.parts().0.upload_half(l.width as u32, l.height as u32, &l.pixels).map_err(|_| Failure::Render)?;
     drop(l.pixels);
@@ -58,7 +58,7 @@ pub fn heal(engine: &Shared, full: &oni_graph::Source, settings: &PipelineSettin
 
 /// `heal` for a render that reads a reduced decode, a contact sheet's: the frame decoded whole only
 /// when one of its strokes has no patch on disk.
-pub fn heal_ahead(engine: &Shared, target: &Target) -> Result<(), Failure> {
+pub(crate) fn heal_ahead(engine: &Shared, target: &Target) -> Result<(), Failure> {
     let Some(caches) = engine.lock().map_err(|_| Failure::Render)?.caches.clone() else { return Ok(()) };
     if crate::heal::pending(&caches, &target.settings, &Default::default()).is_empty() {
         return Ok(());
@@ -92,7 +92,7 @@ fn read_back(graph: &mut oni_graph::Graph, image: &Recipe) -> Result<Image, Fail
 }
 
 /// A sheet laid on the GPU read back in bands of rows, then let go.
-pub fn read_laid(engine: &mut Engine, sheet: oni_graph::Source) -> Result<Image, Failure> {
+pub(crate) fn read_laid(engine: &mut Engine, sheet: oni_graph::Source) -> Result<Image, Failure> {
     let (graph, _) = engine.parts();
     let out = read_back(graph, &Recipe::new(&sheet));
     drop(sheet);

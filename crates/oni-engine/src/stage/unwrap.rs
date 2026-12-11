@@ -74,7 +74,7 @@ fn hinged(angle: f32) -> [f32; 4] {
 
 /// A gift opened `t` seconds into its act: a hairline of light under its lid grows as the box fills, the lid
 /// trembles, then lifts away its own way, and the light stands up in the box.
-pub fn untied(gift: usize, t: f32) -> Parts {
+pub(crate) fn untied(gift: usize, t: f32) -> Parts {
     let pop = POP[gift];
     let mut parts = Parts::tied();
     parts.seam = glide(span(t, 0.1, pop - 0.05)) * (1.0 - span(t, pop, pop + 0.15));

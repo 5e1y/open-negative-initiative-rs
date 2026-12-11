@@ -10,7 +10,7 @@ pub fn busy() -> PipelineSettings {
 }
 
 /// A digital photo's busy edit: its film's effects and its virtual negative on top of every finishing kernel.
-pub fn digital_busy() -> PipelineSettings {
+pub(crate) fn digital_busy() -> PipelineSettings {
     let mut busy = busied(PipelineSettings::rest(ConversionMode::Digital, true));
     busy.grain.amount = 0.5;
     busy.halation.amount = 0.5;

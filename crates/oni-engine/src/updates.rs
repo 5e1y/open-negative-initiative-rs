@@ -10,10 +10,10 @@ use std::cmp::Ordering;
 use std::time::Duration;
 
 /// `SUFeedURL`: the site proxies the Pages feed byte for byte, so a check is counted.
-pub const FEED: &str = "https://open-negative-initiative.com/appcast.xml";
+pub(crate) const FEED: &str = "https://open-negative-initiative.com/appcast.xml";
 /// Windows' feed, proxied by the site like `FEED`, each item holding the Windows archive alone: no Mac
 /// reader of `FEED`, an older build's Sparkle included, ever meets an enclosure it cannot run.
-pub const WINDOWS_FEED: &str = "https://open-negative-initiative.com/appcast-windows.xml";
+pub(crate) const WINDOWS_FEED: &str = "https://open-negative-initiative.com/appcast-windows.xml";
 /// The Windows every build runs on at least, DirectX 12's; the Windows feed names no minimum.
 const WINDOWS_FLOOR: &str = "10.0";
 
@@ -27,7 +27,7 @@ fn feed_for(windows: bool) -> &'static str {
 }
 /// `SUPublicEDKey`: the public half of the pair the releases are signed with.
 pub const PUBLIC_KEY: &str = "Sn54zBsnQ9IN6MZEyfAzYn4fQi03aUihVjaA5Ejn7qM=";
-pub const PUBLIC_KEY_BYTES: usize = 32;
+pub(crate) const PUBLIC_KEY_BYTES: usize = 32;
 /// `SUScheduledCheckInterval`: twelve hours, half Sparkle's default, for a fast release cadence.
 pub const CHECK_INTERVAL: Duration = Duration::from_secs(43_200);
 /// `SULastCheckTime`, Sparkle's own key, kept under the same name.
@@ -39,7 +39,7 @@ const APP: &str = oni_i18n::marked("Open Negative Initiative");
 pub const INSTALLED: &str = "https://open-negative-initiative.com/installed";
 pub const LAST_LAUNCHED_KEY: &str = "lastLaunchedVersion";
 /// The prior version of a copy that checked before it ever reported: unknown, never guessed.
-pub const UNKNOWN_PRIOR: &str = "inconnue";
+pub(crate) const UNKNOWN_PRIOR: &str = "inconnue";
 
 /// `/installed?v=…[&from=…]&os=…`: no `from` is a first installation, one is an update carried out;
 /// `os` is the system's family alone, which millions of machines share.
@@ -266,7 +266,7 @@ pub fn up_to_date() -> (String, String) {
 pub const ERROR_TITLE: &str = marked("Update Error!");
 pub const CHECK_FAILED: &str = marked("An error occurred in retrieving update information. Please try again later.");
 pub const DOWNLOAD_FAILED: &str = marked("An error occurred while downloading the update. Please try again later.");
-pub const IMPROPERLY_SIGNED: &str = marked("The update is improperly signed and could not be validated. Please try again later or contact the app developer.");
+pub(crate) const IMPROPERLY_SIGNED: &str = marked("The update is improperly signed and could not be validated. Please try again later or contact the app developer.");
 
 #[cfg(test)]
 mod tests;

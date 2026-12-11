@@ -7,12 +7,12 @@ pub const FOLDER: &str = "Stocks";
 
 /// The stock's name as the screen shows it: a trade name as its file writes it, a generic stock's description
 /// translated where the catalogue holds it.
-pub fn shown_name(kind: &FilmStockKind) -> &'static str {
+pub(crate) fn shown_name(kind: &FilmStockKind) -> &'static str {
     if kind.generic { oni_i18n::tr(kind.display_name) } else { kind.display_name }
 }
 
 /// A brand as the screen shows it, the generic stocks' translated.
-pub fn shown_brand(kind: &FilmStockKind) -> &'static str {
+pub(crate) fn shown_brand(kind: &FilmStockKind) -> &'static str {
     if kind.generic { oni_i18n::tr(kind.brand) } else { kind.brand }
 }
 

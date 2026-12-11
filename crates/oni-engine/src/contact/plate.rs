@@ -69,7 +69,7 @@ impl Plate {
     }
 
     /// `text` in `face` at `size` pixels and in `ink`, its baseline at `at.1`, from its pen at `at.0`.
-    pub fn text_in(&mut self, face: &Face, at: (f32, f32), text: &str, size: f32, ink: [f32; 3], context: &mut ScaleContext) {
+    pub(crate) fn text_in(&mut self, face: &Face, at: (f32, f32), text: &str, size: f32, ink: [f32; 3], context: &mut ScaleContext) {
         let font = face.font();
         let mut scaler = context.builder(font).size(size).normalized_coords(&face.coords).build();
         let advances = font.glyph_metrics(&face.coords).scale(size);
@@ -128,7 +128,7 @@ impl Face {
     }
 
     /// How far `text` at `size` pixels moves its pen.
-    pub fn advance(&self, text: &str, size: f32) -> f32 {
+    pub(crate) fn advance(&self, text: &str, size: f32) -> f32 {
         let font = self.font();
         let advances = font.glyph_metrics(&self.coords).scale(size);
         text.chars().map(|c| advances.advance_width(font.charmap().map(c))).sum()
@@ -144,7 +144,7 @@ impl Face {
 
 /// A bold lettering in a saturated orange, whose channels the checks tell apart.
 #[cfg(test)]
-pub const ORANGE: Lettering = Lettering { ink: [1.0, 159.0 / 255.0, 10.0 / 255.0], weight: 700.0 };
+pub(crate) const ORANGE: Lettering = Lettering { ink: [1.0, 159.0 / 255.0, 10.0 / 255.0], weight: 700.0 };
 
 #[cfg(test)]
 mod tests {

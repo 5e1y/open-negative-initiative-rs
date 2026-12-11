@@ -5,7 +5,7 @@ use oni_core::auto::{Found, Modes, Reads};
 use oni_measure::key::Measurer;
 
 /// Each frame's reading kept from the roll's measure, by path, which Auto White Point reads instead of the frame.
-pub type Readings = HashMap<String, oni_measure::lighting_kept::Kept>;
+pub(crate) type Readings = HashMap<String, oni_measure::lighting_kept::Kept>;
 
 /// Every frame `written` read for the modes and laid on what the Prepare wrote, until Stop is pressed; Auto White Point
 /// on the `readings` the measure kept, `progress` hearing photos done of photos.
@@ -35,7 +35,7 @@ impl Reads for Carried<'_> {
 /// What the modes find on each of `frames`, read on the settings given; none with the modes off or no reader. The
 /// white reads the `readings` kept where there are, the frame's copy elsewhere; a frame whose copy is read has the
 /// next one's decoded meanwhile, as a decode costs about what a reading does. `progress` hears photos done of photos.
-pub fn found_on(frames: Vec<(String, PipelineSettings)>, modes: Modes, readings: Option<&Readings>, stop: &AtomicBool, progress: &(dyn Fn(usize, usize) + Sync)) -> HashMap<String, Found> {
+pub(crate) fn found_on(frames: Vec<(String, PipelineSettings)>, modes: Modes, readings: Option<&Readings>, stop: &AtomicBool, progress: &(dyn Fn(usize, usize) + Sync)) -> HashMap<String, Found> {
     let mut out = HashMap::new();
     let Some(m) = crate::measuring::measurer().filter(|_| modes.white && !frames.is_empty()) else { return out };
     let carried = readings.map(|readings| Carried { m, readings });

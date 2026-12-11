@@ -275,7 +275,7 @@ pub fn generate(src: &Region, c: &Correction, width: f64, height: f64) -> Patch 
 
 /// The rectangle of the framed frame, y down, a search for `c` reads: the farthest candidate's
 /// rings, the patch's source and the bilinear taps' two pixels, inside the frame.
-pub fn search_window(c: &Correction, width: f64, height: f64) -> Area {
+pub(crate) fn search_window(c: &Correction, width: f64, height: f64) -> Area {
     let extent = [0.0, 0.0, width, height];
     let tile = corrections::context_rect(c, extent);
     let (cx, cy, reach) = match frame(c, width, height) {

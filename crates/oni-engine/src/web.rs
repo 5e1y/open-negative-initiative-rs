@@ -95,7 +95,7 @@ pub fn download(url: &str, folder: &Path) -> Result<PathBuf, String> {
 
 /// `download` streamed for a file too large to hold: `going` hears the bytes written and the length
 /// announced, and stops it by answering false; the file shows under its name only once whole.
-pub fn download_counted(url: &str, folder: &Path, going: &dyn Fn(u64, Option<u64>) -> bool) -> Result<PathBuf, String> {
+pub(crate) fn download_counted(url: &str, folder: &Path, going: &dyn Fn(u64, Option<u64>) -> bool) -> Result<PathBuf, String> {
     use std::io::Write;
     let path = landing(url, folder);
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;

@@ -13,7 +13,7 @@ use std::path::Path;
 pub type Made = (PatchKey, bool, (f64, f64));
 
 /// A patch written, or the key of one that could not be and why.
-pub type Tried = Result<Made, (PatchKey, String)>;
+pub(crate) type Tried = Result<Made, (PatchKey, String)>;
 
 /// The corrections of `s` holding a stroke whose patch is neither in `caches` nor in `skip`.
 pub fn pending(caches: &Path, s: &PipelineSettings, skip: &HashSet<PatchKey>) -> Vec<usize> {

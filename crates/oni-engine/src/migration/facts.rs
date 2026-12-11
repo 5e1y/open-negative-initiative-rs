@@ -33,7 +33,7 @@ struct Entry {
     matrix: M3,
 }
 
-pub type Matrices = HashMap<(String, String), M3>;
+pub(crate) type Matrices = HashMap<(String, String), M3>;
 
 /// The matrices this computer's former version fitted, by camera.
 #[derive(Default)]
@@ -104,7 +104,7 @@ pub fn install(support: &Path) {
 }
 
 /// `install` with `away` telling a file the cloud keeps, which a check stands in for iCloud's.
-pub fn install_with(support: &Path, away: fn(&Path) -> bool) {
+pub(crate) fn install_with(support: &Path, away: fn(&Path) -> bool) {
     migrate::install(Some(Arc::new(lookup(known(support), away))));
 }
 

@@ -37,7 +37,7 @@ pub use oni_settings::Reading;
 
 /// The reading `path`'s sidecar asks for, a new photo's its roll's: what its opening decodes under, so a decode ahead
 /// is the one its opening reads back.
-pub fn sidecar_reading(path: &Path) -> Reading {
+pub(crate) fn sidecar_reading(path: &Path) -> Reading {
     let mosaic = oni_decode::decodes_via_mosaic(path);
     oni_settings::sidecar::read(path, mosaic).map(|l| Reading::of(&l.settings)).unwrap_or_default()
 }
@@ -142,7 +142,7 @@ fn neutral(reading: &Reading) -> oni_decode::Neutral {
 }
 
 /// One file, never its passes, no longer than `side` (`None`: whole).
-pub fn decode_alone(path: &Path, side: Option<f64>) -> Result<Decoded, String> {
+pub(crate) fn decode_alone(path: &Path, side: Option<f64>) -> Result<Decoded, String> {
     let reading = Reading::default();
     let mut d = match oni_decode::route(path) {
         oni_decode::Branch::Mosaic => mosaic(path, side.map_or(0, |s| s.ceil() as usize), &reading)?,
@@ -259,7 +259,7 @@ pub fn laid(pass: &Linear, fit: &oni_settings::frame::Fit, w: usize, h: usize, c
 
 /// The container's own channels, or converted from its ColorMatrix1 when the windows were measured
 /// so; a file naming no matrix is in the working space already. `full` 0 reads the decode's width.
-pub fn linear_scan(path: &Path, side: Option<f64>, reading: Reading, full: usize) -> Result<Decoded, String> {
+pub(crate) fn linear_scan(path: &Path, side: Option<f64>, reading: Reading, full: usize) -> Result<Decoded, String> {
     let _slot = place()?;
     let mut d = oni_decode::container::linear(path, side).ok_or(tr("its samples are unreadable"))?;
     if reading.primaries_converted {

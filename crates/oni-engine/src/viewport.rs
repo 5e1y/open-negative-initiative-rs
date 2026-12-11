@@ -7,7 +7,7 @@ pub type Size = (f64, f64);
 /// Past pixel-exact, since dialling in a denoise can call for more than 100 %.
 pub const RANGE: (f64, f64) = (0.02, 4.0);
 /// The ladder the bar's − / + walk above fit, ascending; the top rung is the range's ceiling.
-pub const ZOOM_STEPS: [f64; 5] = [0.25, 0.5, 1.0, 2.0, RANGE.1];
+pub(crate) const ZOOM_STEPS: [f64; 5] = [0.25, 0.5, 1.0, 2.0, RANGE.1];
 /// The zoom kept from one photo to the next, a choice in Settings; off, each photo opens fitted.
 pub static KEEP_ZOOM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -78,7 +78,7 @@ impl Viewport {
     }
 
     /// To an absolute scale, so a rung lands on its number rather than an ulp beside it.
-    pub fn zoom_to(&mut self, wanted: f64, around: (f64, f64), full: Size, view: Size) {
+    pub(crate) fn zoom_to(&mut self, wanted: f64, around: (f64, f64), full: Size, view: Size) {
         let current = self.effective_scale(full, view);
         let target = clamped(wanted);
         if target == current {
@@ -106,7 +106,7 @@ impl Viewport {
         }
     }
 
-    pub fn recentre(&mut self) {
+    pub(crate) fn recentre(&mut self) {
         self.offset = (0.0, 0.0);
     }
 
@@ -134,8 +134,8 @@ impl Viewport {
 }
 
 /// One dose per device: a wheel counts notches and a touch surface counts points.
-pub const WHEEL_ZOOM_PER_NOTCH: f64 = 1.10;
-pub const TRACKPAD_ZOOM_PER_POINT: f64 = 1.0025;
+pub(crate) const WHEEL_ZOOM_PER_NOTCH: f64 = 1.10;
+pub(crate) const TRACKPAD_ZOOM_PER_POINT: f64 = 1.0025;
 
 pub fn zoom_factor(delta: f64, precise: bool) -> f64 {
     (if precise { TRACKPAD_ZOOM_PER_POINT } else { WHEEL_ZOOM_PER_NOTCH }).powf(delta)

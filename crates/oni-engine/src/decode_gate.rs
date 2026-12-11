@@ -5,7 +5,7 @@ use std::cell::Cell;
 use std::sync::{Condvar, Mutex};
 
 /// Decodes running at once across the app, background work taking at most one less.
-pub const DECODES: usize = 2;
+pub(crate) const DECODES: usize = 2;
 
 /// Whose decode a thread asks: the hand's goes first, then the rest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,7 +41,7 @@ struct Places {
     hands: usize,
 }
 
-pub struct Slots {
+pub(crate) struct Slots {
     state: Mutex<Places>,
     turn: Condvar,
 }

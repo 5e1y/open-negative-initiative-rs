@@ -13,7 +13,7 @@ use std::path::Path;
 use std::time::SystemTime;
 
 /// The thumbnails read for the year's colours: past this many, one in every few, spread over the year.
-pub const TONES: usize = 400;
+pub(crate) const TONES: usize = 400;
 
 /// A stock that names a film: none for a generic one, which says only that nobody picked one.
 fn named(key: &str) -> Option<String> {

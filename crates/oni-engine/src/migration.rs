@@ -18,14 +18,14 @@ pub use sweep::{Place, Sweep, start};
 
 /// The support folder's layout: 2 keeps the places and the projects under `State/` and each tile
 /// under `thumbnails::file_name`.
-pub const SUPPORT: i64 = 2;
+pub(crate) const SUPPORT: i64 = 2;
 
 /// Said while an import is due, at the launch and at each change refused.
 pub const NOT_BROUGHT: &str = marked(
     "The favourites or projects of an earlier version of ONI could not be brought over. They are shown as they were and brought at the next launch; until then, changes to them are not kept.",
 );
-pub const UNPARSED: &str = marked("A file of favourites or projects of an earlier version of ONI could not be read, so nothing was taken from it. It is left as it was.");
-pub const OLDER_SINCE: &str = marked("An earlier version of ONI changed favourites or projects after this version brought them over. Those changes are not carried over.");
+pub(crate) const UNPARSED: &str = marked("A file of favourites or projects of an earlier version of ONI could not be read, so nothing was taken from it. It is left as it was.");
+pub(crate) const OLDER_SINCE: &str = marked("An earlier version of ONI changed favourites or projects after this version brought them over. Those changes are not carried over.");
 
 /// What a launch's bringing leaves the app: an import due is shown from its old file and never
 /// written, so the next launch imports it; a notice to say once.

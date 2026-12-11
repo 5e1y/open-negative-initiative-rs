@@ -266,7 +266,7 @@ fn kept_written(path: &str, s: &PipelineSettings) -> bool {
 
 /// A frame read ahead: its path, its settings or `None` for its sidecar's, and whether it is the open frame, whose
 /// measuring copy is made even when its balance is kept, as the other keys read it, and whose reading is heard.
-pub type Ahead = (String, Option<PipelineSettings>, bool);
+pub(crate) type Ahead = (String, Option<PipelineSettings>, bool);
 
 static AHEAD: Latest<(Vec<Ahead>, fn(String, PipelineSettings))> = Latest::new();
 static WARMER: std::sync::Once = std::sync::Once::new();

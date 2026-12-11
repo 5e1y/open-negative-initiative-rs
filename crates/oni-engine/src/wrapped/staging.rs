@@ -7,8 +7,8 @@ use super::{Kind, Scene};
 use oni_library::wrapped::Year;
 
 /// The box a figure holds in, and the sizes it is set between, in the frame's units.
-pub const ACROSS: f32 = 292.0;
-pub const DOWN: f32 = 112.0;
+pub(crate) const ACROSS: f32 = 292.0;
+pub(crate) const DOWN: f32 = 112.0;
 pub const MOST: f32 = 124.0;
 pub const LEAST: f32 = 30.0;
 /// The photos spread over the year that follow its gold in the pool.
@@ -19,7 +19,7 @@ pub fn upper(text: &str) -> String {
 }
 
 /// A scene whose figure is a number, counted up as it shows.
-pub fn counted_scene(eyebrow: &str, count: usize, unit: &str, headline: &str, note: String, photo: Option<String>) -> Scene {
+pub(crate) fn counted_scene(eyebrow: &str, count: usize, unit: &str, headline: &str, note: String, photo: Option<String>) -> Scene {
     let whole = format!("{}{unit}", figure(count));
     // A number and its unit stand on one line: the space between them breaks nothing.
     let (size, _) = fit(&whole.replace(' ', "\u{a0}"), ACROSS, DOWN, MOST, LEAST);
@@ -79,7 +79,7 @@ impl Pool {
 
     /// Several photos for one scene, each the pool's next: the year's best first, then those shown
     /// longest ago.
-    pub fn deal(&mut self, count: usize) -> Vec<String> {
+    pub(crate) fn deal(&mut self, count: usize) -> Vec<String> {
         let mut dealt: Vec<String> = Vec::new();
         while dealt.len() < count.min(self.photos.len()) {
             let Some(next) = self.take() else { break };

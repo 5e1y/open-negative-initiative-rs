@@ -34,7 +34,7 @@ pub(super) fn transfer(v: f32) -> f32 {
 }
 
 /// One pixel as the kernel writes it: a triangular dither of one step, then the nearest of 256 levels.
-pub fn encode_pixel(p: [f32; 4], x: u32, y: u32, k: &Params) -> [u8; 4] {
+pub(crate) fn encode_pixel(p: [f32; 4], x: u32, y: u32, k: &Params) -> [u8; 4] {
     let alpha = p[3].clamp(0.0, 1.0);
     let p = if k.zebra > 0.5 && beyond(p, k) && on_stripe(x, y, k) { k.tint } else { p };
     let h = pcg(x ^ pcg(y ^ pcg(k.seed)));

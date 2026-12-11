@@ -17,7 +17,7 @@ fn encoded(v: f32) -> u8 {
 const TO_P3: [[f32; 3]; 3] = [[0.822_462, 0.177_538, 0.0], [0.033_194, 0.966_806, 0.0], [0.017_083, 0.072_397, 0.910_520]];
 
 /// `to_screen` a pixel at a time, its tables read once: none on an sRGB screen.
-pub struct ToScreen(Option<(Vec<f32>, &'static Codes)>);
+pub(crate) struct ToScreen(Option<(Vec<f32>, &'static Codes)>);
 
 impl ToScreen {
     pub fn new(screen: Screen) -> ToScreen {
@@ -32,7 +32,7 @@ impl ToScreen {
 }
 
 /// sRGB bytes on the screen's primaries; Display P3 shares sRGB's transfer and white.
-pub fn to_screen(mut rgba: Vec<u8>, screen: Screen) -> Vec<u8> {
+pub(crate) fn to_screen(mut rgba: Vec<u8>, screen: Screen) -> Vec<u8> {
     if screen == Screen::Srgb {
         return rgba;
     }

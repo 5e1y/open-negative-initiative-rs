@@ -9,11 +9,11 @@ use std::sync::Mutex;
 
 /// The installer ONI fetches, about 1.8 GB; Adobe keeps each version's link, so this one never moves.
 #[cfg(target_os = "macos")]
-pub const INSTALLER: &str = "https://download.adobe.com/pub/adobe/dng/mac/DNGConverter_18_0.dmg";
+pub(crate) const INSTALLER: &str = "https://download.adobe.com/pub/adobe/dng/mac/DNGConverter_18_0.dmg";
 #[cfg(target_os = "windows")]
-pub const INSTALLER: &str = "https://download.adobe.com/pub/adobe/dng/win/AdobeDNGConverter_x64_18_0.exe";
+pub(crate) const INSTALLER: &str = "https://download.adobe.com/pub/adobe/dng/win/AdobeDNGConverter_x64_18_0.exe";
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub const INSTALLER: &str = "";
+pub(crate) const INSTALLER: &str = "";
 /// Files handed to one run: few enough that the count moves, enough that its start-up is shared.
 const BATCH: usize = 4;
 

@@ -40,7 +40,7 @@ pub fn mosaic(path: &str) -> bool {
 
 /// The settings a frame of a negative's roll is read from, its RGB passes aside: on the roll's film, window and mask,
 /// read through its stock's curve, as the base picked on it in the editor later is.
-pub fn measuring_start(
+pub(crate) fn measuring_start(
     before: &PipelineSettings,
     film: ConversionMode,
     window: Rect,
@@ -55,7 +55,7 @@ pub fn measuring_start(
 }
 
 /// A frame the roll card counts as needing no measure: measured with its roll, a slide or a digital photo.
-pub fn measured_or_slide(s: &oni_settings::PipelineSettings) -> bool {
+pub(crate) fn measured_or_slide(s: &oni_settings::PipelineSettings) -> bool {
     s.roll_reference.is_some() || !s.mode.is_measured()
 }
 

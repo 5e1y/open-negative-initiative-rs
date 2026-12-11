@@ -18,14 +18,14 @@ pub fn prepare(archive: &Path) -> Result<(), String> {
 
 #[cfg(target_os = "macos")]
 /// The `.app` an executable runs from, `X.app/Contents/MacOS/exe`; none for a bare binary.
-pub fn bundle_of(exe: &Path) -> Option<PathBuf> {
+pub(crate) fn bundle_of(exe: &Path) -> Option<PathBuf> {
     let app = exe.parent()?.parent()?.parent()?;
     (app.extension()? == "app").then(|| app.to_path_buf())
 }
 
 #[cfg(target_os = "macos")]
 /// The team `codesign -dv` names; an ad-hoc or unsigned build names none.
-pub fn team_in(codesign_says: &str) -> Option<String> {
+pub(crate) fn team_in(codesign_says: &str) -> Option<String> {
     codesign_says.lines().find_map(|l| l.strip_prefix("TeamIdentifier=")).map(str::trim).filter(|t| !t.is_empty() && *t != "not set").map(str::to_string)
 }
 
@@ -38,7 +38,7 @@ fn team(app: &Path) -> Option<String> {
 #[cfg(target_os = "macos")]
 /// Waits for the app's process to end, swaps the bundles and opens the new one; the old one is
 /// deleted only once the new one runs, else it goes back in place and opens. `ALIVE` and `WAIT` let a check stand in.
-pub const SWAP: &str = r#"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
+pub(crate) const SWAP: &str = r#"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
 if mv "$3" "$4"; then
   if mv "$2" "$3"; then
     ${OPEN:-open} "$3"; sleep ${WAIT:-8}

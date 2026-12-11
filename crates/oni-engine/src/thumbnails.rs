@@ -97,9 +97,10 @@ pub fn decoded(data: &[u8], screen: Screen) -> Option<(Vec<u8>, usize, usize)> {
 mod drawing;
 pub use drawing::{Drawn, developed, drawn};
 mod screen;
-pub use screen::{ToScreen, to_screen};
+pub(crate) use screen::{ToScreen, to_screen};
 mod depiction;
-pub use depiction::{DRAWN, current, depicted, of_look, of_scan, stamped};
+pub use depiction::{DRAWN, current, stamped};
+pub(crate) use depiction::{depicted, of_look, of_scan};
 
 #[cfg(test)]
 mod criterion;

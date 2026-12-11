@@ -158,7 +158,7 @@ mod tests {
 
     #[test]
     fn a_line_keeps_its_part_and_lets_it_go_when_picked_again() {
-        let leica = picked(&Filter::of_medal(Medal::Gold), Pick::Body("Leica M6".into()));
+        let leica = picked(&Filter { medal: Some(Medal::Gold), ..Filter::default() }, Pick::Body("Leica M6".into()));
         assert_eq!((leica.medal, leica.body.as_deref()), (Some(Medal::Gold), Some("Leica M6")), "a part picked keeps the others");
         let again = picked(&leica, Pick::Body("leica m6".into()));
         assert_eq!(again.body, None, "the body it keeps, picked again in another spelling, lets it go");

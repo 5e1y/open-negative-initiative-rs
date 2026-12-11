@@ -27,7 +27,7 @@ impl PlotSize {
 }
 
 /// `coarsen`: neighbouring bins summed until there are no more columns than `target`.
-pub fn coarsened(values: &[f32], target: usize) -> Vec<f32> {
+pub(crate) fn coarsened(values: &[f32], target: usize) -> Vec<f32> {
     if values.len() <= target || target == 0 {
         return values.to_vec();
     }
@@ -36,7 +36,7 @@ pub fn coarsened(values: &[f32], target: usize) -> Vec<f32> {
 }
 
 /// 0 to 1, the peak sought off the two bins at each end.
-pub fn heights(counts: &[f32]) -> Vec<f32> {
+pub(crate) fn heights(counts: &[f32]) -> Vec<f32> {
     let n = counts.len();
     let interior = if n > 4 { &counts[2..n - 2] } else { counts };
     let peak = interior.iter().copied().fold(0.0, f32::max);

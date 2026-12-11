@@ -5,8 +5,8 @@ use std::cell::Cell;
 use std::hash::{BuildHasher, RandomState};
 
 /// The pitch's wander either way, and the loudness.
-pub const PITCH_JITTER_CENTS: f64 = 120.0;
-pub const VOLUME: f32 = 0.5;
+pub(crate) const PITCH_JITTER_CENTS: f64 = 120.0;
+pub(crate) const VOLUME: f32 = 0.5;
 
 const DOWN: &[u8] = include_bytes!("../resources/click-down.wav");
 const UP: &[u8] = include_bytes!("../resources/click-up.wav");
@@ -45,7 +45,7 @@ pub fn read(wav: &[u8]) -> Option<Pcm> {
 
 /// `AVAudioUnitVarispeed`: played `speed` times as fast, so pitch and length move together, each
 /// channel read between its two nearest samples; then scaled by `volume`.
-pub fn varied(pcm: &Pcm, speed: f64, volume: f32) -> Pcm {
+pub(crate) fn varied(pcm: &Pcm, speed: f64, volume: f32) -> Pcm {
     let channels = pcm.channels.max(1) as usize;
     let frames = pcm.samples.len() / channels;
     let out_frames = ((frames as f64) / speed).floor() as usize;
@@ -63,7 +63,7 @@ pub fn varied(pcm: &Pcm, speed: f64, volume: f32) -> Pcm {
 }
 
 /// The samples as a RIFF WAVE again, for a player that takes a file in memory.
-pub fn wav(pcm: &Pcm) -> Vec<u8> {
+pub(crate) fn wav(pcm: &Pcm) -> Vec<u8> {
     let data = pcm.samples.len() as u32 * 2;
     let block = pcm.channels as u32 * 2;
     let mut out = Vec::with_capacity(44 + data as usize);

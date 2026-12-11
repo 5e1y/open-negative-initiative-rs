@@ -8,7 +8,7 @@ const LOWER: u16 = 800;
 const SIGN: u16 = 600;
 const SPACE: u16 = 276;
 /// Lines of capitals set solid: the face's capitals stand 0.714 em tall.
-pub const LEADING: f32 = 0.9;
+pub(crate) const LEADING: f32 = 0.9;
 
 /// A character's advance; an accented capital is its letter's, a narrow space a space's.
 fn advance(c: char) -> u16 {

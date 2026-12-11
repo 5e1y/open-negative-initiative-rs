@@ -63,7 +63,7 @@ fn folder(language: Language) -> Option<&'static str> {
 }
 
 /// `url` as the app's window asks it: `app=1` in its query, before its anchor, once; the site then shows the page alone.
-pub fn in_app(url: &str) -> String {
+pub(crate) fn in_app(url: &str) -> String {
     let Ok(mut parsed) = url::Url::parse(url) else { return url.to_owned() };
     if !asks_in_app(&parsed) {
         parsed.query_pairs_mut().append_pair("app", "1");

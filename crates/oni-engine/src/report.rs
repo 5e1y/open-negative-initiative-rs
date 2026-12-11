@@ -18,11 +18,11 @@ pub const ENDPOINT: &str = "https://open-negative-initiative.com/report";
 pub const PUBLIC_KEY: &str = "THO8Dl7aIWKvLe/Nxi4ZK/HrjMM6/iLGqKOydzmbshQ=";
 pub const PREFIX: &str = "oni-log-v1:";
 /// Leaves room for a 5 000-character message under GitHub's 65 536-character issue body.
-pub const BLOB_LIMIT: usize = 58_000;
+pub(crate) const BLOB_LIMIT: usize = 58_000;
 const INFO: &[u8] = b"ONI report log v1";
 
 /// The recipient's key from its raw base64.
-pub fn recipient(raw: &str) -> Option<PublicKey> {
+pub(crate) fn recipient(raw: &str) -> Option<PublicKey> {
     let bytes: [u8; 32] = base64::engine::general_purpose::STANDARD.decode(raw).ok()?.try_into().ok()?;
     Some(PublicKey::from(bytes))
 }

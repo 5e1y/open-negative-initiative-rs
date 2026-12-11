@@ -12,7 +12,7 @@ pub enum Laid<'a> {
 impl Engine {
     /// Each tile at `side` on its longest side, laid at the place `place` gives its size on one clear
     /// sheet of `size`, which stays on the GPU.
-    pub fn render_laid(&mut self, tiles: &[Laid], side: usize, place: &dyn Fn(usize, (u32, u32)) -> (i32, i32), size: (u32, u32)) -> Result<Source, String> {
+    pub(crate) fn render_laid(&mut self, tiles: &[Laid], side: usize, place: &dyn Fn(usize, (u32, u32)) -> (i32, i32), size: (u32, u32)) -> Result<Source, String> {
         let mut images = Vec::with_capacity(tiles.len());
         for tile in tiles {
             let (negative, settings) = match tile {

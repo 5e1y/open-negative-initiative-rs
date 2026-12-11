@@ -13,11 +13,6 @@ pub struct Filter {
 }
 
 impl Filter {
-    /// The photos wearing `medal` alone, whatever their gear.
-    pub fn of_medal(medal: Medal) -> Filter {
-        Filter { medal: Some(medal), ..Filter::default() }
-    }
-
     pub fn admits(&self, entry: &Entry) -> bool {
         let named = |wanted: &Option<String>, has: Option<&str>| {
             wanted.as_deref().is_none_or(|w| has.is_some_and(|h| oni_library::index::gear_key(h) == oni_library::index::gear_key(w)))

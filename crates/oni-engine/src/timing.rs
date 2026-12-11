@@ -69,7 +69,7 @@ pub fn flush() {
 }
 
 /// The last run's log, beside this run's.
-pub const PREVIOUS_LOG: &str = "oni.previous.log";
+pub(crate) const PREVIOUS_LOG: &str = "oni.previous.log";
 
 /// Opens a fresh log file for the rest of the run, the last run's kept beside it as `PREVIOUS_LOG`
 /// and never sent: a report seals this run alone. Without it, lines go to stderr alone.

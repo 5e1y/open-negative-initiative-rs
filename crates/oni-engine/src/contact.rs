@@ -8,7 +8,8 @@ pub mod sheet;
 pub mod tiles;
 
 pub use plate::{Inks, Lettering};
-pub use print::{Captions, printed};
+pub use print::printed;
+pub(crate) use print::Captions;
 
 use crate::export::Target;
 use crate::render::{self, Negative, Shared};
@@ -27,9 +28,9 @@ pub const GAP: usize = 30;
 /// The sheet's margin and the band under each picture where its number lies, the rows' spacing,
 /// the margin under the last row, and the numbers' size.
 pub const MARGIN: usize = 2 * GAP;
-pub const ROWS_APART: usize = 4 * GAP;
+pub(crate) const ROWS_APART: usize = 4 * GAP;
 pub const FOOT: usize = 4 * MARGIN;
-pub const NUMBER: usize = 56;
+pub(crate) const NUMBER: usize = 56;
 /// The logo's band across the sheet's bottom, under the foot and inside the margin: the logo a tile
 /// wide, 246 by 64, stands 266 px tall.
 pub const BAND: usize = 270;

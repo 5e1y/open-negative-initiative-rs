@@ -31,7 +31,7 @@ pub fn reduced(linear: render::Linear, side: usize) -> render::Linear {
 
 /// The longest side a frame's source is reduced to, so that its crop still spans `TILE` pixels: a
 /// frame cropped to half its width keeps twice as many.
-pub fn source_side(settings: &PipelineSettings, size: (usize, usize)) -> usize {
+pub(crate) fn source_side(settings: &PipelineSettings, size: (usize, usize)) -> usize {
     let (w, h) = (size.0 as f64, size.1 as f64);
     let (cw, ch) = crate::export::cropped_size((w, h), settings);
     (TILE as f64 * w.max(h) / cw.max(ch).max(1.0)).ceil() as usize
