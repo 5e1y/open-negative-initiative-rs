@@ -92,3 +92,34 @@ fn settings_copied_land_on_the_next_photo_and_reset_takes_them_away() {
     assert!((exposure(&root.state("reset")) - exposure(&before)).abs() < 1e-6, "Reset lays B's rest again");
     assert!((common::kept(&frames[0], EXPOSURE) - 0.75).abs() < 1e-6, "A keeps its move");
 }
+
+#[test]
+fn an_open_photo_s_neighbours_are_decoded_ahead_into_the_disk_cache() {
+    let root = Root::new("decode-ahead");
+    let frames: Vec<_> = ["A", "B", "C", "D", "E", "F"].iter().map(|n| root.scans().join(format!("{n}.dng"))).collect();
+    for f in &frames {
+        oni_fixtures::dng::mosaic_dng(f);
+    }
+    common::prepared(&frames);
+    common::run(&root, &["wait 1500", "edit", "until shown 8000", "wait 3000", "state open"], &[]);
+    assert_eq!(root.state("open")["index"], 0);
+    // The half-size decodes share one length; the open photo's whole decode, made for a view past its preview, another.
+    let mut sizes = std::collections::HashMap::new();
+    for e in std::fs::read_dir(root.caches().join("Decodes")).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "decode")) {
+        *sizes.entry(e.metadata().unwrap().len()).or_insert(0) += 1;
+    }
+    let halves = sizes.values().copied().max().unwrap_or(0);
+    assert_eq!(halves, 3, "twin: the open photo alone, or the whole roll, when its two next are not the ones decoded ahead: {sizes:?}");
+}
+
+#[test]
+fn walking_back_to_the_photo_left_decodes_nothing() {
+    let root = Root::new("walk-back");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = ["wait 1500", "edit", "wait 2500", "walk 1", "wait 2500", "state walked", "walk -1", "wait 2500", "state back"];
+    common::run(&root, &steps, &[]);
+    let decoded = |n: &str| number(&root.state(n)["decoded"]);
+    assert_eq!(root.state("back")["index"], 0);
+    assert!(decoded("walked") >= 2.0, "twin: each photo walked to is decoded once: {}", decoded("walked"));
+    assert_eq!(decoded("back"), decoded("walked"), "the photo left is still on the GPU");
+}

@@ -237,8 +237,8 @@ the code; a costly trap keeps its constraint and its number in two lines.
 - **The editor reads a RAW at LibRaw's half size** (owner's call, 2026-10-22): 3 to 5 times faster to open, no
   difference on screen; the whole decode is a Settings choice, and Details, De-dust and every export read it.
 - **A photo is decoded on its selection**: a plain press leaving one photo selected decodes it into the disk cache behind the hand's work;
-  an open photo's neighbours are decoded ahead, two either side (the next first), the photo after and the photo before kept on the GPU
-  (`IN_MEMORY`), the farther two in the disk cache; an opening whose decode another thread runs waits for it and reads it back
+  an open photo's neighbours are decoded ahead into the disk cache, two either side, the next first
+  (`editor::decode_ahead`), the last three photos rendered kept on the GPU (`canvas::KEPT`); an opening whose decode another thread runs waits for it and reads it back
   (`cache::Flight`), never LibRaw twice. The full resolution is built only once it serves (owner's call, 2026-11-29): De-dust, Details'
   loupe, the whole decode Settings asks, a view showing more pixels than the preview holds, and at fit past the preview only after the
   neighbours.

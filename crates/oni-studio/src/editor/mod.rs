@@ -10,6 +10,7 @@ pub mod film_base;
 pub mod reset;
 pub mod reader;
 pub mod balance_ahead;
+pub mod decode_ahead;
 pub mod balancing;
 pub mod pasting;
 pub mod copy_sheet;

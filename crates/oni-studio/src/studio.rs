@@ -249,6 +249,7 @@ impl Studio {
         self.opening_shown(cx);
         self.read_scope();
         self.balance_ahead();
+        self.decode_neighbours();
         for a in waiting {
             self.read_for_opening(a, cx);
         }

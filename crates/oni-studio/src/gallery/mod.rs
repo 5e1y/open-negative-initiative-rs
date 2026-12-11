@@ -234,7 +234,10 @@ impl Studio {
             self.index = i;
             match clicks >= 2 {
                 true => self.edit(cx),
-                false => self.balance_selected(),
+                false => {
+                    self.balance_selected();
+                    self.decode_selected();
+                }
             }
         }
         cx.notify();

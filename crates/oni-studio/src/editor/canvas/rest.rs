@@ -96,7 +96,7 @@ impl Gpu {
             }
             return;
         }
-        let open = self.open.as_ref().filter(|(path, ..)| self.rest.last.as_ref().is_some_and(|(_, j, _)| j.path == *path));
+        let open = self.open.first().filter(|(path, ..)| self.rest.last.as_ref().is_some_and(|(_, j, _)| j.path == *path));
         let (Some((.., negative)), Some(next)) = (open, self.rest.ahead.first()) else { return self.rest.ahead.clear() };
         let band = engine.preload_band(negative, next);
         drop(engine);

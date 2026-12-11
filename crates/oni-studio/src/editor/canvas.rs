@@ -143,12 +143,19 @@ pub(crate) struct Target {
     pub(crate) texture: wgpu::Texture,
 }
 
+/// Negatives kept on the GPU: the open photo's and the two left last, about 50 MB each at the editor's size.
+const KEPT: usize = 3;
+
+/// The files the canvas decoded, which a check reads.
+pub(crate) static DECODED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// The engine, the display kernel and the targets, all on the render thread.
 struct Gpu {
     device: Device,
     engine: render::Shared,
     display: display::Gpu,
-    open: Option<(String, Reading, Arc<Negative>)>,
+    /// The negatives last rendered, the open photo's first: walking back to the photo left decodes nothing.
+    open: Vec<(String, Reading, Arc<Negative>)>,
     /// The open photo's full resolution once a view reads past its preview or a stroke wants its patch, by its reading.
     whole: Whole,
     patches: PathBuf,
@@ -177,21 +184,23 @@ impl Gpu {
         let display = display::Gpu::writing(&device.device, wgpu::TextureFormat::Bgra8Unorm);
         let (whole, behind) = (Arc::default(), Behind::default());
         let (ring, befores, loupes) = (Ring::default(), Ring::default(), Ring::default());
-        Ok(Gpu { device, engine, display, open: None, whole, patches: folders.patches, behind, ring, befores, loupes, counted: None, rest: Default::default() })
+        Ok(Gpu { device, engine, display, open: Vec::new(), whole, patches: folders.patches, behind, ring, befores, loupes, counted: None, rest: Default::default() })
     }
 
     /// The photo decoded and laid on the GPU once, kept while the jobs name it under the same reading.
     fn negative(&mut self, job: &Job) -> Result<Arc<Negative>, String> {
         let reading = Reading::of(&job.settings);
-        if let Some((path, read, n)) = &self.open
-            && *path == job.path
-            && *read == reading
-        {
-            return Ok(n.clone());
+        if let Some(i) = self.open.iter().position(|(path, read, _)| *path == job.path && *read == reading) {
+            let kept = self.open.remove(i);
+            let negative = kept.2.clone();
+            self.open.insert(0, kept);
+            return Ok(negative);
         }
         let decoded = render::decode(Path::new(&job.path), reading.clone())?;
+        DECODED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let negative = Arc::new(self.engine.prepare(decoded)?);
-        self.open = Some((job.path.clone(), reading, negative.clone()));
+        self.open.insert(0, (job.path.clone(), reading, negative.clone()));
+        self.open.truncate(KEPT);
         Ok(negative)
     }
 
