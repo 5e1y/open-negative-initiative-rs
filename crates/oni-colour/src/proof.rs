@@ -4,10 +4,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
-use moxcms::ColorProfile;
-
-use crate::gamut::Display;
-use crate::legs::{self, Leg};
+use crate::legs;
 use crate::paper::PaperCorrection;
 use crate::pcs;
 use crate::profile::OutputProfile;
@@ -68,33 +65,6 @@ impl Proof {
     /// The proof, or the picture as it is when the profile cannot be read rather than a blank.
     pub fn applied(&self, pixels: &[f32]) -> Vec<f32> {
         self.proofed(pixels).unwrap_or_else(|| pixels.to_vec())
-    }
-
-    /// True when a primary of the space lands outside the display's gamut. Reads the two
-    /// profiles, never the picture.
-    pub fn shows_less(display: &ColorProfile, than: &Space) -> bool {
-        // Borrowed, not cloned: the bar asks on every pass and a paper's tables run to 10 MB.
-        let loaded = match than {
-            Space::Profile(p) => p.loaded(),
-            _ => None,
-        };
-        let source = match (&loaded, than.written()) {
-            (Some(l), _) => &l.profile,
-            (None, Some(w)) => &w.1,
-            (None, None) => return false,
-        };
-        let Some(display) = Display::new(display) else { return false };
-        let primaries = [[1.0, 0.0, 0.0, 1.0], [0.0, 1.0, 0.0, 1.0], [0.0, 0.0, 1.0, 1.0]];
-        let xyz: Vec<[f32; 3]> = if source.is_matrix_shaper() && source.lut_a_to_b_colorimetric.is_none() {
-            let m = source.rgb_to_xyz_matrix().v;
-            primaries.iter().map(|p| pcs::mul_f32(&m, [p[0], p[1], p[2]])).collect()
-        } else {
-            let Some(out) = Leg::to_xyz(source).and_then(|l| l.xyz(primaries.as_flattened())) else {
-                return false;
-            };
-            out.chunks_exact(4).map(|p| [p[0], p[1], p[2]]).collect()
-        };
-        xyz.iter().any(|x| display.beyond_xyz(*x))
     }
 
     // MARK: - A paper profile as a cube

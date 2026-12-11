@@ -96,7 +96,7 @@ fn trimmed_median(sorted: &[f32]) -> f32 {
 }
 
 /// Gains on the median, each end's chroma on the trimmed median and its
-/// depth on `DEPTH` (beyond Swift); a picked base is every channel's black, moved to the roll's gains.
+/// depth on `DEPTH`; a picked base is every channel's black, moved to the roll's gains.
 pub fn combined(frames: &[Measured], mode: ConversionMode, base: Option<[f32; 3]>) -> Option<RollReference> {
     if frames.is_empty() {
         return None;
@@ -194,33 +194,3 @@ pub struct Job {
     pub start: PipelineSettings,
 }
 
-/// What a roll's measuring writes: the reference and every frame's settings before and after.
-#[derive(Clone, Debug)]
-pub struct Written {
-    pub reference: RollReference,
-    pub frames: Vec<(String, PipelineSettings, PipelineSettings)>,
-}
-
-/// `measureRoll` without its sheet: each frame measured, the roll combined, every frame written onto it; a frame
-/// that reads nothing is left out, and no measured frame writes nothing.
-pub fn measure_roll(
-    jobs: &[Job],
-    film: ConversionMode,
-    base: Option<[f32; 3]>,
-    mut measure: impl FnMut(&Job) -> Option<Measured>,
-) -> Option<Written> {
-    let mut measured = Vec::new();
-    let mut kept = Vec::new();
-    for job in jobs {
-        if let Some(frame) = measure(job) {
-            measured.push(frame);
-            kept.push(job);
-        }
-    }
-    let reference = combined(&measured, film, base)?;
-    let frames = kept
-        .iter()
-        .map(|j| (j.path.clone(), j.before.clone(), oni_core::balance::written(&reference, &j.start)))
-        .collect();
-    Some(Written { reference, frames })
-}

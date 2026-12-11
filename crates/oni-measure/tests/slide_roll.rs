@@ -56,13 +56,15 @@ fn a_negative_roll_of_the_same_frames_still_combines_into_one_reference_and_alig
     let jobs: Vec<roll::Job> = (0..3)
         .map(|i| roll::Job { path: format!("f{i}"), before: rest.clone(), start: roll::start(&rest, film, WINDOW, None, 0.0) })
         .collect();
-    let written = roll::measure_roll(&jobs, film, None, |j| m.with(&j.path, &j.start, |r, copy| key::roll_measured(r, copy, &j.path, &j.start))).expect("the roll reads");
-    let ids: Vec<_> = written.frames.iter().map(|(_, _, s)| s.roll_reference.as_ref().map(|r| r.id)).collect();
-    assert!(ids.iter().all(|id| *id == Some(written.reference.id)), "{ids:?}");
-    assert!(written.frames.iter().all(|(_, _, s)| s.levels == written.frames[0].2.levels), "one roll, one set of windows");
+    let measured: Vec<_> = jobs.iter().filter_map(|j| m.with(&j.path, &j.start, |r, copy| key::roll_measured(r, copy, &j.path, &j.start))).collect();
+    let reference = roll::combined(&measured, film, None).expect("the roll reads");
+    let frames: Vec<PipelineSettings> = jobs.iter().map(|j| oni_core::balance::written(&reference, &j.start)).collect();
+    let ids: Vec<_> = frames.iter().map(|s| s.roll_reference.as_ref().map(|r| r.id)).collect();
+    assert!(ids.iter().all(|id| *id == Some(reference.id)), "{ids:?}");
+    assert!(frames.iter().all(|s| s.levels == frames[0].levels), "one roll, one set of windows");
     // Twin: the negative's gains align its channels, where a slide's stay at rest.
-    assert_ne!(written.reference.stops, [0.0; 3]);
-    assert!(!alike(&written.frames[0].2), "{:?}", written.frames[0].2.levels);
+    assert_ne!(reference.stops, [0.0; 3]);
+    assert!(!alike(&frames[0]), "{:?}", frames[0].levels);
 }
 
 #[test]

@@ -61,15 +61,6 @@ fn the_proof_clips_what_the_export_space_cannot_hold() {
 }
 
 #[test]
-fn a_screen_shows_less_than_a_wider_space() {
-    let (srgb, p3) = (ColorProfile::new_srgb(), ColorProfile::new_display_p3());
-    assert!(Proof::shows_less(&srgb, &Space::DisplayP3));
-    // Twin: the same space on a P3 screen, and a narrower one on sRGB.
-    assert!(!Proof::shows_less(&p3, &Space::DisplayP3) && !Proof::shows_less(&srgb, &Space::Srgb));
-    assert!(Proof::shows_less(&p3, &Space::AdobeRgb), "even a P3 screen shows less than Adobe RGB's greens");
-}
-
-#[test]
 fn colour_only_drops_the_paper_black_to_the_screen_s() {
     let dir = common::sandbox("colour-only");
     let file = dir.join("Lustre.icc");

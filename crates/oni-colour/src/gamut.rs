@@ -20,7 +20,7 @@ pub const FRAMES_PER_SECOND: u32 = 30;
 /// The key's own tint, sRGB-encoded, so the stripes and the key can never differ.
 pub const LIME: [f32; 3] = [0xC8 as f32 / 255.0, 0xF0 as f32 / 255.0, 0x3C as f32 / 255.0];
 
-/// A truncated remainder, as the Swift clock reads it: a time under zero gives a phase under zero.
+/// A truncated remainder: a time under zero gives a phase under zero.
 pub fn phase(time: f64) -> f32 {
     ((time / SECONDS_PER_PERIOD) % 1.0) as f32 * PERIOD
 }
@@ -77,10 +77,6 @@ impl Display {
 
     pub(crate) fn beyond_linear(&self, linear: [f32; 3]) -> bool {
         (0..3).any(|c| linear[c] < self.low[c] || linear[c] > self.high[c])
-    }
-
-    pub(crate) fn beyond_xyz(&self, xyz: [f32; 3]) -> bool {
-        self.beyond_linear(pcs::mul_f32(&self.from_pcs, xyz))
     }
 }
 
