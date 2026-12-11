@@ -18,6 +18,8 @@ use std::sync::atomic::Ordering;
 pub struct Sheet {
     pub open: bool,
     pub page: usize,
+    /// The preferences read as the sheet opens and written through while it stands, so no frame reads the disk.
+    prefs: Option<Preferences>,
 }
 
 pub type Pick = fn(&mut Studio, usize, &mut Context<Studio>);
@@ -33,7 +35,6 @@ const PAGES: [&str; 5] = [
 pub const AUTOMATIC_MODES: usize = 2;
 /// The sheet's card and its rail of pages, the app's; the card stands at its tallest page's height whichever is shown.
 const WIDTH: f32 = 640.0;
-const HEIGHT: f32 = 720.0;
 const RAIL: f32 = 160.0;
 
 impl Studio {
@@ -51,7 +52,6 @@ impl Studio {
         if self.shelf.editor.is_some() {
             self.close_presets_editor(cx);
         }
-        self.close_log(cx);
         if self.report_open() {
             self.close_report(cx);
         }
@@ -60,19 +60,23 @@ impl Studio {
 
     /// Every sheet over the window, those open drawn.
     pub fn sheets(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let laid = [self.settings_sheet(cx), self.papers_view(cx), self.presets_editor_view(window, cx), self.log_view(cx)];
+        if !self.settings_sheet.open {
+            self.settings_sheet.prefs = None;
+        }
+        let laid = [self.settings_sheet(cx), self.papers_view(cx), self.presets_editor_view(window, cx)];
         let laid = laid.into_iter().chain([self.report_view(cx), self.converting_view(cx), self.kit_sheet(cx), self.naming_view(cx), self.copy_view(cx)]);
         let laid = laid.chain([self.migration_sheet(cx), self.unsaved_sheet(cx)]);
         laid.flatten().collect()
     }
 
     /// The sheet over the window while it is open.
-    pub fn settings_sheet(&self, cx: &Context<Self>) -> Option<AnyElement> {
+    pub fn settings_sheet(&mut self, cx: &Context<Self>) -> Option<AnyElement> {
         if !self.settings_sheet.open {
             return None;
         }
-        let prefs = Preferences::load(&self.support);
-        let spoken = oni_engine::language::chosen(&prefs).and_then(|l| Language::ALL.iter().position(|x| *x == l)).map_or(0, |i| i + 1);
+        let prefs = self.preferences();
+        let (spoken, invite, whole_roll) = (oni_engine::language::chosen(prefs), prefs.export_invite(), prefs.whole_roll_after_prepare());
+        let spoken = spoken.and_then(|l| Language::ALL.iter().position(|x| *x == l)).map_or(0, |i| i + 1);
         let modes = Modes::current();
         let balance = modes.balance.and_then(|a| Auto::ALL.iter().position(|x| *x == a)).map_or(0, |i| i + 1);
         let whole = oni_engine::render::FULL_DECODE.load(Ordering::Relaxed);
@@ -87,10 +91,10 @@ impl Studio {
             part(tr("Appearance"), segments("appearance", &looks, look, Studio::pick_appearance, cx), "").into_any_element(),
             part(tr("Sound"), switch("clicks", tr("Key clicks"), !crate::app::clicks::muted(), Studio::flip_clicks, cx),
                 tr("A click as each key is pressed and released.")).into_any_element(),
-            part(tr("Sharing"), self.sharing(cx), "").into_any_element(),
+            part(tr("Sharing"), sharing(invite, cx), "").into_any_element(),
         ];
         let editor = || vec![
-            part(tr("Viewing"), self.viewing(cx), "").into_any_element(),
+            part(tr("Viewing"), viewing(whole_roll, cx), "").into_any_element(),
             part(tr("Colour Filtration"), segments("filtration", &filters, usize::from(self.prefs.enlarger), Studio::pick_filtration, cx),
                 tr("How the Colour block shows each photo's filters: as Temperature and Tint, or as an enlarger's cyan, magenta and yellow in CC, \
                     a stop thirty CC, the least at none. Either writes the same values: switching moves no photo.")).into_any_element(),
@@ -106,17 +110,13 @@ impl Studio {
                 tr("Each colour photo opens on this balance, read on its own light, unless you set its balance yourself; a photo's Reset and \
                     Compare's before return to it. Off leaves every balance to you.")).into_any_element(),
         ];
-        let page = match self.settings_sheet.page {
-            0 => general,
-            1 => editor(),
-            AUTOMATIC_MODES => automatic(),
-            3 => vec![part(tr("The Lens DB"), self.lens_db(cx), "").into_any_element()],
-            _ => vec![
-                part(tr("Open Negative Initiative"), about(cx), "").into_any_element(),
-                part(tr("Credits"), credits(), "").into_any_element(),
-                part(tr("Help"), help(cx), "").into_any_element(),
-            ],
-        };
+        let about = vec![
+            part(tr("Open Negative Initiative"), about(cx), "").into_any_element(),
+            part(tr("Credits"), credits(), "").into_any_element(),
+            part(tr("Help"), help(cx), "").into_any_element(),
+        ];
+        let pages = [general, editor(), automatic(), vec![part(tr("The Lens DB"), self.lens_db(cx), "").into_any_element()], about];
+        let chosen = self.settings_sheet.page.min(PAGES.len() - 1);
         let done = ds::cap("settings-done", None, tr("Done"), theme::ACCENT, true).on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)));
         let head = div().flex().items_center().justify_between().px(px(theme::SPACE_LG)).py(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
         let head = head.child(ds::title(tr("Settings"))).child(done);
@@ -128,14 +128,15 @@ impl Studio {
             }))
         });
         let rail = div().w(px(RAIL + theme::SPACE_LG + theme::SPACE_MD)).flex_none().flex().flex_col().p(px(theme::SPACE_LG)).pr(px(theme::SPACE_MD)).children(rows);
-        let shown = div().id("settings-page").flex_1().min_w_0().overflow_y_scroll().p(px(theme::SPACE_LG)).pl(px(theme::SPACE_MD)).flex().flex_col();
-        let page = page.into_iter().enumerate().map(|(i, part)| div().when(i > 0, |d| d.mt(px(theme::SPACE_MD)).pt(px(theme::SPACE_MD)).border_t_1()).border_color(c(theme::SEPARATOR)).child(part));
-        let shown = shown.children(page);
+        // Every page in one cell, the one chosen laid last and the others unseen, so the card keeps the tallest's height.
+        let pages = pages.into_iter().enumerate().map(|(i, parts)| (i, laid_page(parts, i == chosen)));
+        let (unseen, seen): (Vec<_>, Vec<_>) = pages.partition(|(i, _)| *i != chosen);
+        let cell = div().grid().grid_cols(1).grid_rows(1).children(unseen.into_iter().chain(seen).map(|(_, page)| page));
+        let shown = div().id("settings-page").flex_1().min_w_0().overflow_y_scroll().p(px(theme::SPACE_LG)).pl(px(theme::SPACE_MD)).child(cell);
         let body = div().flex_1().min_h_0().flex().child(rail.border_r_1().border_color(c(theme::SEPARATOR))).child(shown);
         let card = div()
             .id("settings-card")
             .w(px(WIDTH))
-            .h(px(HEIGHT))
             .max_h_full()
             .flex()
             .flex_col()
@@ -146,8 +147,7 @@ impl Studio {
             .on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation())
             .child(head)
             .child(body);
-        let veil = ds::veil("settings-veil", card).on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)));
-        Some(veil.into_any_element())
+        Some(ds::veil("settings-veil", card).into_any_element())
     }
 
     /// A choice made by its section's name, for a scripted step.
@@ -194,32 +194,6 @@ impl Studio {
         cx.notify();
     }
 
-    /// Sharing's one choice, the export's invitation.
-    fn sharing(&self, cx: &Context<Self>) -> AnyElement {
-        let shown = Preferences::load(&self.support).export_invite();
-        let said = tr("A quiet line under an export's notice: post your photos on Instagram with {}.").replace("{}", oni_engine::welcome::MADE_WITH);
-        let note = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(said);
-        let switch = switch("invite", tr("Invite me to share my exports"), shown, Studio::flip_invite, cx);
-        div().flex().flex_col().gap(px(theme::SPACE_XS)).child(switch).child(note).into_any_element()
-    }
-
-    /// Viewing's choices, each said under its switch.
-    fn viewing(&self, cx: &Context<Self>) -> AnyElement {
-        let said = |t: &str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(t.to_string());
-        let whole = Preferences::load(&self.support).whole_roll_after_prepare();
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(theme::SPACE_XS))
-            .child(switch("keep-zoom", tr("Keep the zoom from one photo to the next"), oni_engine::viewport::KEEP_ZOOM.load(Ordering::Relaxed), Studio::flip_keep_zoom, cx))
-            .child(said(tr("Off, each photo opens fitted to the canvas. On, it opens at the zoom of the last one, centred, to compare grain across a roll.")))
-            .child(switch("whole-roll", tr("After Prepare, open the whole roll"), whole, Studio::flip_whole_roll, cx))
-            .child(said(tr("Off, a prepared roll opens on its first frame alone. On, it opens with every frame together, each edit reaching them all.")))
-            .child(switch("gamut", tr("Show what this screen cannot show"), crate::editor::stripes::on(), Studio::flip_stripes, cx))
-            .child(said(tr("Stripes over the colours this screen cannot show.")))
-            .into_any_element()
-    }
-
     fn flip_keep_zoom(&mut self, _: usize, cx: &mut Context<Self>) {
         let keep = !oni_engine::viewport::KEEP_ZOOM.load(Ordering::Relaxed);
         oni_engine::viewport::KEEP_ZOOM.store(keep, Ordering::Relaxed);
@@ -228,7 +202,8 @@ impl Studio {
     }
 
     fn flip_whole_roll(&mut self, _: usize, cx: &mut Context<Self>) {
-        self.remember(keys::WHOLE_ROLL_AFTER_PREPARE, (!Preferences::load(&self.support).whole_roll_after_prepare()).into());
+        let whole = self.preferences().whole_roll_after_prepare();
+        self.remember(keys::WHOLE_ROLL_AFTER_PREPARE, (!whole).into());
         cx.notify();
     }
 
@@ -245,30 +220,71 @@ impl Studio {
 
     /// Settings' automatic modes made the ones every rest lays, the panel's rests shown on them.
     fn modes_read(&mut self, cx: &mut Context<Self>) {
-        Preferences::load(&self.support).auto_modes().make_current();
+        self.preferences().auto_modes().make_current();
         cx.notify();
     }
 
-    fn remember(&self, key: &str, value: Value) {
-        let _ = Preferences::load(&self.support).set(key, value);
+    fn remember(&mut self, key: &str, value: Value) {
+        let _ = self.preferences().set(key, value);
+    }
+
+    /// The preferences Settings holds, read from the disk when it holds none: every choice it shows is written through
+    /// them, wherever the hand makes it, so the sheet never shows one the disk no longer holds.
+    pub(crate) fn preferences(&mut self) -> &mut Preferences {
+        self.settings_sheet.prefs.get_or_insert_with(|| Preferences::load(&self.support))
     }
 }
 
-/// The version the app reports of itself on its glass, then the keys that look for a newer one and replay its notes.
+/// A page's sections, a rule between two; unseen, it still holds its height in the cell the pages share.
+fn laid_page(parts: Vec<AnyElement>, seen: bool) -> gpui::Div {
+    let parts = parts.into_iter().enumerate().map(|(i, part)| {
+        div().when(i > 0, |d| d.mt(px(theme::SPACE_MD)).pt(px(theme::SPACE_MD)).border_t_1()).border_color(c(theme::SEPARATOR)).child(part)
+    });
+    div().row_start(1).col_start(1).min_w_0().flex().flex_col().when(!seen, |d| d.invisible()).children(parts)
+}
+
+/// Sharing's one choice, the export's invitation.
+fn sharing(shown: bool, cx: &Context<Studio>) -> AnyElement {
+    let said = tr("A quiet line under an export's notice: post your photos on Instagram with {}.").replace("{}", oni_engine::welcome::MADE_WITH);
+    let switch = switch("invite", tr("Invite me to share my exports"), shown, Studio::flip_invite, cx);
+    div().flex().flex_col().gap(px(theme::SPACE_XS)).child(switch).child(ds::note(said, false)).into_any_element()
+}
+
+/// Viewing's choices, each said under its switch.
+fn viewing(whole_roll: bool, cx: &Context<Studio>) -> AnyElement {
+    let said = |t: &str| ds::note(t.to_string(), false);
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(theme::SPACE_XS))
+        .child(switch("keep-zoom", tr("Keep the zoom from one photo to the next"), oni_engine::viewport::KEEP_ZOOM.load(Ordering::Relaxed), Studio::flip_keep_zoom, cx))
+        .child(said(tr("Off, each photo opens fitted to the canvas. On, it opens at the zoom of the last one, centred, to compare grain across a roll.")))
+        .child(switch("whole-roll", tr("After Prepare, open the whole roll"), whole_roll, Studio::flip_whole_roll, cx))
+        .child(said(tr("Off, a prepared roll opens on its first frame alone. On, it opens with every frame together, each edit reaching them all.")))
+        .child(switch("gamut", tr("Show what this screen cannot show"), crate::editor::stripes::on(), Studio::flip_stripes, cx))
+        .child(said(tr("Stripes over the colours this screen cannot show.")))
+        .into_any_element()
+}
+
+/// The version the app reports of itself on its glass, then the keys that look for a newer one and replay its notes,
+/// each closing Settings first so two sheets never stack.
 fn about(cx: &Context<Studio>) -> AnyElement {
-    let version = ds::readout(oni_engine::updates::version());
-    let check = ds::key("settings-updates", tr("Check for Updates")).on_click(cx.listener(|this, _e, window, cx| this.check_for_updates(true, window, cx)));
+    let version = ds::readout(oni_i18n::tr!("Version {n}", n = oni_engine::updates::version()));
+    let check = ds::key("settings-updates", tr("Check for Updates")).on_click(cx.listener(|this, _e, window, cx| {
+        this.settings_sheet.open = false;
+        this.check_for_updates(true, window, cx);
+    }));
     let news = ds::key("settings-whats-new", tr("What's New")).on_click(cx.listener(|this, _e, _w, cx| {
         this.settings_sheet.open = false;
         this.whats_new_again(cx);
     }));
-    let keys = div().flex().flex_wrap().gap(px(theme::SPACE_XS)).child(check).child(news);
+    let keys = div().flex().flex_wrap().gap(px(theme::SPACE_SM)).child(check).child(news);
     div().flex().flex_col().items_start().gap(px(theme::SPACE_SM)).child(version).child(keys).into_any_element()
 }
 
 /// About's credits: what each borrowed work gives, then a key to each one's page.
 fn credits() -> AnyElement {
-    let note = |t: &str| div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(t.to_string());
+    let note = |t: &str| ds::note(t.to_string(), false);
     let names = ["spektrafilm", "vkdt", "Cube++", "Heifer"];
     let keys = names.iter().zip(oni_engine::sheets::CREDITS).enumerate().map(|(i, (name, url))| {
         ds::key(format!("credit-{i}"), tr(name).to_string()).on_click(move |_e, _w, _cx| oni_engine::system::open_url(url))
@@ -276,21 +292,21 @@ fn credits() -> AnyElement {
     div()
         .flex()
         .flex_col()
-        .gap(px(theme::SPACE_XS))
+        .gap(px(theme::SPACE_SM))
         .child(note(tr("The virtual films and the papers are made from each film's and paper's data sheet, which ONI develops and prints its own way after \
             spektrafilm's model by Andrea Volpato, and from the spectra of Wenzel Jakob and Johannes Hanika's spectral upsampling, under the BSD 2-clause \
             licence, shipped unchanged with its licence.")))
         .child(note(tr("Auto White Balance reads the light with Fast Fourier Color Constancy, after Jonathan T. Barron and Yun-Ta Tsai, its model learned on \
             the Cube++ dataset by Egor Ershov and his co-authors, under the Creative Commons Attribution 4.0 licence.")))
         .child(note(tr("HEIC and HEIF photos are read by Heifer, by the Heifer contributors, under the MIT licence.")))
-        .child(div().flex().flex_wrap().gap(px(theme::SPACE_XS)).children(keys))
+        .child(div().flex().flex_wrap().gap(px(theme::SPACE_SM)).children(keys))
         .into_any_element()
 }
 
 /// A section of a page: its title at a section's size, its control, then what it does.
 fn part(title: &str, control: impl IntoElement, said: &str) -> gpui::Div {
     let title = div().text_size(px(theme::TITLE_SIZE)).line_height(px(theme::TITLE_LINE)).font_weight(gpui::FontWeight::SEMIBOLD).child(title.to_string());
-    let said = (!said.is_empty()).then(|| ds::caption(said.to_string()));
+    let said = (!said.is_empty()).then(|| ds::note(said.to_string(), false));
     div().flex().flex_col().gap(px(theme::SPACE_SM)).child(title).child(control).children(said)
 }
 
@@ -308,7 +324,7 @@ fn help(cx: &Context<Studio>) -> AnyElement {
         this.settings_sheet.open = false;
         this.show_log(cx);
     }));
-    div().flex().flex_wrap().gap(px(theme::SPACE_XS)).child(welcome).child(report).child(log).into_any_element()
+    div().flex().flex_wrap().gap(px(theme::SPACE_SM)).child(welcome).child(report).child(log).into_any_element()
 }
 
 /// Segments, the one `on` lit; a press picks its index.

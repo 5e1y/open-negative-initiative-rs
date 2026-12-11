@@ -13,32 +13,23 @@ impl Studio {
             return cx.notify();
         }
         let film = make.then(|| oni_settings::Film::new(&paths::name(&folder)));
-        self.disk_busy = Some(if make { tr("Make a Roll") } else { tr("Back to a Folder") }.to_string());
-        let (tx, rx) = futures::channel::oneshot::channel();
+        let busy = if make { tr("Make a Roll") } else { tr("Back to a Folder") };
         let at = folder.clone();
-        let _ = std::thread::Builder::new().name("marking a roll".into()).spawn(move || drop(tx.send(folders::set_roll(film.as_ref(), &at))));
-        cx.spawn(async move |this, cx| {
-            let Ok(set) = rx.await else { return };
-            let _ = this.update(cx, |this, cx| {
-                this.disk_busy = None;
-                match set {
-                    Err(e) => {
-                        let cause = oni_library::refusal::cause(&e);
-                        this.notice = Some(match make {
-                            true => oni_i18n::tr!("The folder could not be made a roll: {cause}.", cause = cause),
-                            false => oni_i18n::tr!("The roll could not be made a folder again: {cause}.", cause = cause),
-                        });
-                    }
-                    Ok(()) => {
-                        if let Some(nav) = this.gallery.sides.nav.as_mut() {
-                            nav.model.list(&folder, true);
-                        }
-                        this.info_stale();
-                    }
+        self.on_disk((busy.to_string(), vec![folder.clone()]), move || folders::set_roll(film.as_ref(), &at), move |this, set, _cx| match set {
+            Err(e) => {
+                let cause = oni_library::refusal::cause(&e);
+                let said = match make {
+                    true => oni_i18n::tr!("The folder could not be made a roll: {cause}.", cause = cause),
+                    false => oni_i18n::tr!("The roll could not be made a folder again: {cause}.", cause = cause),
+                };
+                this.told_in(busy, said, None);
+            }
+            Ok(()) => {
+                if let Some(nav) = this.gallery.sides.nav.as_mut() {
+                    nav.model.list(&folder, true);
                 }
-                cx.notify();
-            });
-        })
-        .detach();
+                this.info_stale();
+            }
+        }, cx);
     }
 }

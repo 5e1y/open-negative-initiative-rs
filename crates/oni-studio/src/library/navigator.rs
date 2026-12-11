@@ -158,10 +158,10 @@ impl Studio {
             return;
         }
         let failed = if nav.kept { nav.library.save(&support).err() } else { None };
-        self.notice = Some(match failed {
+        self.notice.set(Some(match failed {
             Some(e) => oni_i18n::tr!("The library cannot be saved: {error}", error = e),
             None => oni_i18n::tr!("“{name}” is no longer in the library. No file was touched.", name = paths::name(path)),
-        });
+        }));
         cx.notify();
     }
 

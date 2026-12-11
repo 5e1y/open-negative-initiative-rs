@@ -1,5 +1,5 @@
 //! The gallery's flows: a medal laid from the selection or a tile's own keys, the filter and Select All under it, the tile size kept,
-//! a roll prepared as a digital one, and a file that cannot be decoded said on a card rather than a crash.
+//! a roll prepared as a digital one, a file that cannot be decoded said on a card rather than a crash, and the editor's strip by roll.
 
 use crate::common::{self, Root, number};
 
@@ -182,9 +182,90 @@ fn an_empty_gallery_says_what_holds_its_photos_back() {
 fn option_command_bracket_hides_the_library_and_shows_it_again() {
     let root = Root::new("library-key");
     common::roll(&root, &["A.tif"]);
-    let steps = ["wait 2000", "state shown", "keys cmd-alt-[", "wait 300", "state hidden", "keys cmd-alt-[", "wait 300", "state back"];
+    let steps = [
+        "wait 2000", "keys cmd-alt-[", "wait 300", "state gallery", "edit", "until shown 30000", "state shown", "keys cmd-alt-[", "wait 300", "state hidden",
+        "keys cmd-alt-[", "wait 300", "state back",
+    ];
     common::run(&root, &steps, &[]);
-    assert_eq!(root.state("shown")["library_hidden"], false, "twin: the library shows at first\n{}", root.said());
-    assert_eq!(root.state("hidden")["library_hidden"], true, "⌥⌘[ hides it, as its key's tip says");
+    // The gallery always lays its library: its menu line is out of reach there.
+    assert_eq!(root.state("gallery")["library_hidden"], false, "twin: ⌥⌘[ hides nothing in the gallery\n{}", root.said());
+    assert_eq!(root.state("shown")["editing"], true, "the editor opened");
+    assert_eq!(root.state("shown")["library_hidden"], false, "twin: the library shows at first");
+    assert_eq!(root.state("hidden")["library_hidden"], true, "⌥⌘[ hides it beside the photo, as its key's tip says");
     assert_eq!(root.state("back")["library_hidden"], false, "and shows it again");
+}
+
+#[test]
+fn the_grid_keys_walk_rows_band_by_band_shift_selects_from_the_anchor_and_select_all_completes_the_bands() {
+    let root = Root::new("grid-keys");
+    let mut frames = Vec::new();
+    for (roll, names) in [("Roll 1", &["A.tif", "B.tif", "C.tif", "D.tif", "E.tif"][..]), ("Roll 2", &["F.tif", "G.tif", "H.tif"][..])] {
+        std::fs::create_dir_all(root.scans().join(roll)).unwrap();
+        for n in names {
+            let f = root.scans().join(roll).join(n);
+            oni_fixtures::tiff::linear_tiff(&f, 96, 64, 0.8);
+            frames.push(f);
+        }
+    }
+    common::prepared(&frames);
+    let steps = [
+        "wait 2500", "select 1", "keys down", "state crossed", "keys down", "state short", "keys shift-left", "keys shift-up", "state ranged",
+        "select 6", "keys cmd-a", "state band",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let selected = |n: &str| root.state(n)["selected"].clone();
+    // Four columns, the last roll first: Roll 2 lies on row F G H (0 to 2), Roll 1 on A B C D and E (3 to 7).
+    assert_eq!(selected("crossed"), serde_json::json!([4]), "a row down from G crosses into the next band in its column: {}", root.said());
+    assert_eq!(selected("short"), serde_json::json!([7]), "a row down onto a short row lands on its last cell");
+    assert_eq!(selected("ranged"), serde_json::json!([2, 3, 4, 5, 6, 7]), "⇧ adds from the anchor to the tile reached, up across the band");
+    assert_eq!(selected("band"), serde_json::json!([3, 4, 5, 6, 7]), "⌘A completes the band the selection touches");
+    // Twin: a flat jump of the columns would have landed on C, past the band's edge unseen.
+    assert_ne!(selected("crossed"), serde_json::json!([5]));
+}
+
+#[test]
+fn a_tile_menu_shows_out_of_reach_what_its_photos_cannot_take() {
+    let root = Root::new("tile-menu-reach");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = ["wait 2000", "select 0", "keys shift-right", "context tile 1", "state two", "context pick 1", "state kept", "keys escape"];
+    let steps = [&steps[..], &["select 2", "context tile 2", "context pick 1", "state one"]].concat();
+    common::run(&root, &steps, &[]);
+    let two = root.state("two");
+    assert_eq!(two["selected"], serde_json::json!([0, 1]), "the menu acts on the selection holding the tile");
+    let lines: Vec<&str> = two["popup"].as_array().unwrap().iter().filter_map(|l| l.as_str()).collect();
+    assert_eq!(lines.get(1..3), Some(&["Copy Settings…", "Paste Settings to 2 Photos"][..]), "Copy stays in its place on two photos: {lines:?}");
+    assert!(!root.state("kept")["popup"].is_null(), "Copy Settings… out of reach on two photos: choosing it keeps the menu");
+    assert!(root.state("one")["popup"].is_null(), "twin: on one photo Copy Settings… acts and the menu closes");
+}
+
+#[test]
+fn the_editor_s_strip_heads_each_roll_with_its_own_name_and_count_and_numbers_its_photos_on_it() {
+    let root = Root::new("strip-rolls");
+    let mut frames = Vec::new();
+    for (roll, names) in [("Roll A", &["A.tif", "B.tif", "C.tif"][..]), ("Roll B", &["D.tif", "E.tif"][..])] {
+        std::fs::create_dir_all(root.scans().join(roll)).unwrap();
+        for n in names {
+            let f = root.scans().join(roll).join(n);
+            oni_fixtures::tiff::linear_tiff(&f, 96, 64, 0.8);
+            frames.push(f);
+        }
+    }
+    common::prepared(&frames);
+    common::run(&root, &["wait 2500", "select 3", "edit", "until shown 30000", "state rolls"], &[]);
+    let rolls = root.state("rolls");
+    let strip = serde_json::json!([
+        { "title": "Roll B", "count": 2, "photos": [["D.tif", 1], ["E.tif", 2]] },
+        { "title": "Roll A", "count": 3, "photos": [["A.tif", 1], ["B.tif", 2], ["C.tif", 3]] },
+    ]);
+    assert_eq!(rolls["strip"], strip, "each roll under its own heading, the last first\n{}", root.said());
+    assert_eq!((&rolls["photo"], &rolls["place"]), (&serde_json::json!("B.tif"), &serde_json::json!([2, 3])), "the open photo's place on its roll");
+
+    // Twin: a roll's own folder lays one heading over all its photos.
+    let one = Root::new("strip-roll");
+    common::roll(&one, &["A.tif", "B.tif"]);
+    common::run(&one, &["wait 2000", "select 1", "edit", "until shown 30000", "state roll"], &[]);
+    let roll = one.state("roll");
+    assert_eq!(roll["strip"], serde_json::json!([{ "title": "Scans", "count": 2, "photos": [["A.tif", 1], ["B.tif", 2]] }]), "{}", one.said());
+    assert_eq!(roll["place"], serde_json::json!([2, 2]));
 }

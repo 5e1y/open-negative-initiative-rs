@@ -297,7 +297,7 @@ impl Studio {
         let Some(job) = self.converting.job.take() else { return };
         let refused = if dngs_only { job.converted.iter().filter(|raw| system::trash(raw).is_err()).count() } else { 0 };
         if refused > 0 {
-            self.notice = Some(trn("One NEF file could not be moved to the Trash.", "{n} NEF files could not be moved to the Trash.", refused as u64));
+            self.notice.set(Some(trn("One NEF file could not be moved to the Trash.", "{n} NEF files could not be moved to the Trash.", refused as u64)));
         }
         self.refresh(cx);
         let Some(from) = job.from else { return cx.notify() };

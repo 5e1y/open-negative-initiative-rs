@@ -90,7 +90,7 @@ impl Studio {
                         this.lay_flat(FlatField { amount: FlatField::default().amount, ..flat }, cx);
                     }
                     Err(failure) => {
-                        this.notice = Some(tr(failure.message()).to_string());
+                        this.notice.set(Some(tr(failure.message()).to_string()));
                         cx.notify();
                     }
                 }
@@ -115,7 +115,7 @@ impl Studio {
         });
         let mut out = vec![
             ds::heading(tr("Digitised with")).into_any_element(),
-            div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).children(captures).into_any_element(),
+            ds::segmented().children(captures).into_any_element(),
         ];
         out.extend(self.passes_section(cx));
         if held == Capture::Scanner {

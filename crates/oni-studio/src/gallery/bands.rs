@@ -1,14 +1,12 @@
 //! A folder of rolls in the gallery: every photo under it, each roll's under a heading
 //! naming the folders above it. A roll's own steps (its Info, its Prepare) act on the roll of the photo shown.
 
-use crate::ds;
 use crate::studio::Studio;
-use crate::ds::theme::{self, c, px};
-use gpui::{Context, ParentElement, Styled, div};
+use gpui::Context;
 use oni_library::navigator::Computer;
 use oni_library::{Entry, folders, paths};
 use oni_settings::Date;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 /// The folder the gallery shows and its rolls in the gallery's order.
@@ -31,23 +29,36 @@ pub type Listed = (Vec<String>, Option<Bands>);
 
 /// `folder`'s own photos, else every photo of the rolls under it, each roll's together. Reads the disk.
 pub fn listed(folder: &Path) -> Listed {
+    let (mut photos, mut rolls, mut root) = (Vec::new(), Vec::new(), String::new());
+    each_roll(folder, |under, held, band| {
+        root = under.to_string();
+        photos.extend(held);
+        rolls.extend(band);
+        true
+    });
+    let bands = (!rolls.is_empty()).then_some(Bands { folder: root, rolls });
+    (photos, bands)
+}
+
+/// `folder`'s own photos, else each roll's under it in the gallery's order with its band and the folder of rolls,
+/// handed to `each` as each is listed until it says stop. Reads the disk.
+pub fn each_roll(folder: &Path, mut each: impl FnMut(&str, Vec<String>, Option<Band>) -> bool) {
     let own = crate::library::folder::photos(folder);
     if !own.is_empty() || !folder.is_dir() {
-        return (own, None);
+        if !own.is_empty() {
+            each("", own, None);
+        }
+        return;
     }
     let root = paths::normal(&folder.to_string_lossy()).into_owned();
     let survey = oni_library::roots::surveyed(std::slice::from_ref(&root), &|| true, &Computer::system());
     let entries: Vec<Entry> = survey.images.iter().map(|p| Entry::new(p, survey.dated.get(p).copied().unwrap_or_else(Date::now), "")).collect();
-    let (mut photos, mut rolls) = (Vec::new(), Vec::new());
     for g in folders::groups(&root, &entries, &survey.rolls, &survey.made) {
         let held = crate::library::folder::photos(Path::new(&g.folder));
-        if !held.is_empty() {
-            rolls.push(Band { title: g.heading_title(), trail: g.trail().unwrap_or_default(), folder: g.folder });
-            photos.extend(held);
+        if !held.is_empty() && !each(&root, held, Some(Band { title: g.heading_title(), trail: g.trail().unwrap_or_default(), folder: g.folder })) {
+            return;
         }
     }
-    let bands = (!rolls.is_empty()).then_some(Bands { folder: root, rolls });
-    (photos, bands)
 }
 
 impl Studio {
@@ -80,8 +91,44 @@ impl Studio {
     /// The gallery's bands of the photos `shown`: each roll's heading and its photos, else the folder's one.
     pub fn gallery_bands(&self, shown: &[usize]) -> Vec<(String, String, Vec<usize>)> {
         let Some(bands) = self.bands() else { return vec![(self.gallery_title(), String::new(), shown.to_vec())] };
-        let of = |r: &Band| shown.iter().copied().filter(|&i| paths::parent(&self.paths[i]) == r.folder).collect::<Vec<_>>();
-        bands.rolls.iter().map(|r| (r.title.clone(), r.trail.clone(), of(r))).filter(|b| !b.2.is_empty()).collect()
+        let at: std::collections::HashMap<&str, usize> = bands.rolls.iter().enumerate().map(|(k, r)| (r.folder.as_str(), k)).collect();
+        let mut each = vec![Vec::new(); bands.rolls.len()];
+        for &i in shown {
+            if let Some(&k) = at.get(paths::parent(&self.paths[i]).as_str()) {
+                each[k].push(i);
+            }
+        }
+        bands.rolls.iter().zip(each).map(|(r, b)| (r.title.clone(), r.trail.clone(), b)).filter(|b| !b.2.is_empty()).collect()
+    }
+
+    /// Each photo's place on its roll from 1 and the roll's count, whatever the filter keeps: among rolls each roll's own,
+    /// else the photos listed.
+    pub fn places(&self) -> Vec<(usize, usize)> {
+        let n = self.paths.len();
+        let mut places: Vec<(usize, usize)> = (0..n).map(|i| (i + 1, n)).collect();
+        for (_, _, photos) in self.gallery_bands(&(0..n).collect::<Vec<_>>()) {
+            photos.iter().enumerate().for_each(|(k, &i)| places[i] = (k + 1, photos.len()));
+        }
+        places
+    }
+
+    /// Photo `i`'s place on its roll from 1 and the roll's count.
+    pub fn place(&self, i: usize) -> (usize, usize) {
+        self.places().get(i).copied().unwrap_or((i + 1, self.paths.len()))
+    }
+
+    /// The editor's film strip: each band's heading over its photos shown, each with its place on its roll.
+    pub fn strip_rolls(&self) -> Vec<(String, Vec<(usize, usize)>)> {
+        let places = self.places();
+        let band = |(title, _, photos): (String, String, Vec<usize>)| (title, photos.into_iter().map(|i| (i, places[i].0)).collect());
+        self.gallery_bands(&self.shown()).into_iter().map(band).collect()
+    }
+
+    /// The film strip's state, which the checks read: each heading, its count and its photos by name and place.
+    pub fn strip_state(&self) -> serde_json::Value {
+        let named = |photos: &[(usize, usize)]| photos.iter().map(|&(i, n)| serde_json::json!([paths::name(&self.paths[i]), n])).collect::<Vec<_>>();
+        let roll = |(title, photos): (String, Vec<(usize, usize)>)| serde_json::json!({ "title": title, "count": photos.len(), "photos": named(&photos) });
+        serde_json::json!(self.strip_rolls().into_iter().map(roll).collect::<Vec<_>>())
     }
 
     /// Every roll's photos listed again, in the bands' order, the ONI Trash open or not.
@@ -89,25 +136,55 @@ impl Studio {
         Some(self.gallery.sides.bands.as_ref()?.rolls.iter().flat_map(|r| crate::library::folder::photos(Path::new(&r.folder))).collect())
     }
 
-    /// The roll of the photo shown opened alone, the Prepare's choices kept and that photo picked, so a Prepare
-    /// measures one roll.
+    /// The roll of the photo shown laid alone out of the rolls listed, the Prepare's choices kept and that photo picked,
+    /// so a Prepare measures one roll; a read under way is left, as it would lay the folder of rolls back.
     pub fn narrow_to_roll(&mut self, cx: &mut Context<Self>) {
         if self.bands().is_none() {
             return;
         }
-        let (kept, shown, roll) = (std::mem::take(&mut self.prepare), self.path().to_string(), self.roll_folder());
-        self.open_folder(Path::new(&roll), cx);
-        self.prepare = kept;
-        if let Some(i) = self.paths.iter().position(|p| *p == shown) {
-            (self.index, self.selected) = (i, BTreeSet::from([i]));
-        }
+        let (roll, shown) = (self.roll_folder(), self.path().to_string());
+        self.leave_read();
+        let _ = oni_engine::preferences::Preferences::load(&self.support).set(oni_engine::preferences::OPENED_FOLDER, roll.clone().into());
+        let kept: Vec<usize> = (0..self.paths.len()).filter(|&i| paths::parent(&self.paths[i]) == roll).collect();
+        let at: HashMap<usize, usize> = kept.iter().enumerate().map(|(n, &i)| (i, n)).collect();
+        self.prepare.unprepared = self.prepare.unprepared.iter().filter_map(|i| at.get(i).copied()).collect();
+        self.paths = kept.into_iter().map(|i| std::mem::take(&mut self.paths[i])).collect();
+        self.gallery.sides.bands = None;
+        self.store.set_archive_paths(self.paths.clone());
+        let listed: HashSet<&String> = self.paths.iter().collect();
+        let g = &mut self.gallery;
+        g.medals.retain(|p, _| listed.contains(p));
+        g.trashed.retain(|p| listed.contains(p));
+        g.gear.retain(|p, _| listed.contains(p));
+        g.seals.retain(|p, _| listed.contains(p));
+        g.away.retain(|p, _| listed.contains(p));
+        g.companions.retain(|p, _| listed.contains(p));
+        let i = self.paths.iter().position(|p| *p == shown).unwrap_or(0);
+        (self.index, self.selected, self.gallery.scroll) = (i, BTreeSet::from([i]), 0.0);
+        self.info_stale();
+        self.index_shown(cx);
+        cx.notify();
     }
 
-    /// A band's heading: the folders above its roll in the secondary ink, then the roll's name.
-    pub fn band_heading(&self, title: String, trail: String, m: oni_engine::gallery::Metrics) -> gpui::Div {
-        let above = (!trail.is_empty()).then(|| ds::title(format!("{trail} / ")).text_color(c(theme::TEXT_SECONDARY)).flex_none());
-        let row = div().h(px(m.header)).mb(px(m.gutter)).mx(px(m.margin)).flex().items_end().overflow_hidden().whitespace_nowrap();
-        row.children(above).child(ds::title(title).min_w_0().text_ellipsis())
+    /// The folder of rolls shown carried where `moved` sends its folders, then read again, the photo shown and those
+    /// `picked` kept, so a roll renamed or made among them keeps its band and no roll's listing stands for the folder.
+    pub fn rolls_followed(&mut self, moved: &dyn Fn(&str) -> Option<String>, picked: BTreeSet<String>, cx: &mut Context<Self>) {
+        let Some(bands) = self.gallery.sides.bands.as_mut() else { return };
+        if let Some(to) = moved(&bands.folder) {
+            bands.folder = to;
+        }
+        for r in &mut bands.rolls {
+            if let Some(to) = moved(&r.folder) {
+                (r.title, r.folder) = (paths::name(&to), to);
+            }
+        }
+        let (root, shown) = (bands.folder.clone(), self.path().to_string());
+        let listed: HashSet<&String> = self.paths.iter().collect();
+        for gone in self.gallery.tiles.retain(|p| listed.contains(p)) {
+            cx.drop_image(gone, None);
+        }
+        self.read_folder(Path::new(&root), Some(crate::gallery::reading::Kept { shown, selected: picked }), cx);
+        cx.notify();
     }
 
     /// The bands' state, which the checks read: each roll's title, trail and photos by name.

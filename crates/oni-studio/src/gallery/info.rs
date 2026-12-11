@@ -7,7 +7,7 @@ use crate::ds::text_field::lines::Look;
 use crate::ds::icons::icon;
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
-use gpui::{AnyElement, Context, Entity, SharedString, Window, div, img, prelude::*};
+use gpui::{AnyElement, Context, Entity, SharedString, Window, div, prelude::*};
 use crate::ds::theme::px;
 use oni_i18n::tr;
 use oni_library::folders;
@@ -47,10 +47,9 @@ pub struct Info {
     mode: Option<ConversionMode>,
 }
 
-/// The film `photos` all name, as their sidecars keep it; none where one names none or another.
-fn named(photos: &[String]) -> Option<Film> {
-    let film = |p: &String| oni_settings::sidecar::read(Path::new(p), oni_decode::decodes_via_mosaic(Path::new(p))).ok().and_then(|l| l.settings.film);
-    let mut films = photos.iter().map(film);
+/// The film `photos` all name, as their sidecars were last read into `gear`; none where one names none or another.
+fn named(photos: &[String], gear: &std::collections::HashMap<String, oni_library::Entry>) -> Option<Film> {
+    let mut films = photos.iter().map(|p| gear.get(p).and_then(|e| e.film.clone()));
     let first = films.next()??;
     films.all(|f| f.is_some_and(|f| f.id == first.id)).then_some(first)
 }
@@ -92,8 +91,9 @@ impl Studio {
             return Some((film, true));
         }
         let members = self.members(&folder);
-        let info = self.gallery.sides.info.as_mut()?;
-        let named = info.named.get_or_insert_with(|| named(&members)).clone();
+        let gallery = &mut self.gallery;
+        let info = gallery.sides.info.as_mut()?;
+        let named = info.named.get_or_insert_with(|| named(&members, &gallery.gear)).clone();
         Some(named.map_or_else(|| (Film::new(&folders::name(&folder)), true), |film| (film, false)))
     }
 
@@ -124,7 +124,8 @@ impl Studio {
                 cx.subscribe(&made, move |this, _f, Committed(text), cx| this.info_committed(writes, text, cx)).detach();
                 made
             };
-            let (name, body, lens) = (field(oni_i18n::marked("Roll name"), Writes::Name, cx), field(oni_i18n::marked("e.g. Leica M6"), Writes::Body, cx), field(oni_i18n::marked("e.g. Summicron 35mm f/2"), Writes::Lens, cx));
+            let name = field(oni_i18n::marked("Roll name"), Writes::Name, cx);
+            let (body, lens) = (field(oni_i18n::marked("e.g. Leica M6"), Writes::Body, cx), field(oni_i18n::marked("e.g. Summicron 35mm f/2"), Writes::Lens, cx));
             let date = [field(oni_i18n::marked("Month"), Writes::Date, cx), field(oni_i18n::marked("Day"), Writes::Date, cx), field(oni_i18n::marked("Year"), Writes::Date, cx)];
             let look = |f: &Entity<Field>, look: Look, cx: &mut Context<Self>| f.update(cx, |f, _| f.look = look);
             look(&name, Look::Title, cx);
@@ -216,6 +217,9 @@ impl Studio {
             self.store.lay_roll(&[], Some(marker), |_| {}, label);
         } else if film != roll {
             let photos = self.members(&folder);
+            for p in &photos {
+                self.gallery.gear.entry(p.clone()).and_modify(|e| e.film = Some(film.clone()));
+            }
             self.store.lay_roll(&photos, None, move |s| s.film = Some(film.clone()), label);
             self.info_stale();
         }
@@ -292,7 +296,7 @@ impl Studio {
             (None, Some(k), Some(m)) => (Some(k), oni_i18n::tr!("Default, from this roll's {mode} mode", mode = crate::prepare::mode_name(m))),
             _ => (None, tr("No film stock set").to_string()),
         };
-        let canister = div().size(px(32.0)).flex_none().children(kind.and_then(|k| crate::ds::canisters::of(k.id)).map(|a| img(a).size_full()));
+        let canister = div().size(px(32.0)).flex_none().children(kind.map(|k| crate::ds::canisters::icon(k.id, 32.0)));
         let name = div().text_size(px(theme::LABEL_SIZE)).line_height(px(theme::LABEL_LINE)).text_color(c(theme::TEXT)).truncate();
         let name = name.child(kind.as_ref().map(crate::prepare::named).unwrap_or_default());
         let said = div().text_size(px(theme::CAPTION_SIZE)).line_height(px(theme::CAPTION_LINE)).text_color(c(theme::TEXT_TERTIARY)).truncate().child(said);

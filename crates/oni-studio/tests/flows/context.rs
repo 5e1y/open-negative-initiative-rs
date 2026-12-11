@@ -260,8 +260,13 @@ fn a_folder_gone_is_located_where_its_photos_went() {
     let steps = ["wait 2000", "context folder Other", "state gone", "keys escape", "context folder Scans", "state here", "keys escape", &locate, "wait 1500", "state located"];
     common::run(&root, &steps, &[]);
     let menu = |name: &str| root.state(name)["popup"].clone();
-    assert_eq!(menu("gone"), serde_json::json!(["Open", "Locate…", "Show the Parent Folder", "Remove from Library…"]), "a folder gone offers Locate\n{}", root.said());
+    let off = |name: &str| root.state(name)["popup_off"].clone();
+    let gone = ["Open", "Locate…", "Rename…", "Make a Roll", "New Folder Inside", "Show the Parent Folder", "Remove from Library…"];
+    assert_eq!(menu("gone"), serde_json::json!(gone), "a folder gone offers Locate\n{}", root.said());
+    // What would write in it is shown out of reach while it is gone, Locate… within it.
+    assert_eq!(off("gone"), serde_json::json!(["Rename…", "Make a Roll", "New Folder Inside"]), "its writing lines greyed");
     assert!(!menu("here").as_array().unwrap().contains(&serde_json::json!("Locate…")), "twin: a folder there offers none");
+    assert_eq!(off("here"), serde_json::json!([]), "twin: a folder there greys no line");
     let located = root.state("located");
     assert!(located["notice"].as_str().unwrap_or_default().contains("1 photo of 1 recognised"), "said as it follows: {}", located["notice"]);
     let library = located["library"].as_array().unwrap().iter().map(|n| n.as_str().unwrap().to_string()).collect::<Vec<_>>();

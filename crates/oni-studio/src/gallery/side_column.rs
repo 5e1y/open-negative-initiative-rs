@@ -78,7 +78,7 @@ impl Studio {
         let info = self.gallery.sides.project.as_ref()?;
         let title = div().px(px(theme::SPACE_MD - theme::SPACE_XS)).py(px(theme::SPACE_SM + theme::SPACE_XS)).child(info.name.clone());
         // The first photo lies on top, the others behind it, each a step down and to the right.
-        let cards: Vec<_> = self.shown().into_iter().take(STACKED).filter_map(|i| self.gallery.tiles.get(&self.paths[i]).cloned()).enumerate().collect();
+        let cards: Vec<_> = self.shown().into_iter().take(STACKED).filter_map(|i| self.shown_tile(&self.paths[i])).enumerate().collect();
         let cards = cards.into_iter().rev().map(|(k, t)| {
             let card = div().absolute().left(px(16.0 * k as f32)).top(px(8.0 * k as f32)).w(px(160.0)).h(px(108.0)).rounded(theme::radius_card());
             card.overflow_hidden().border_1().border_color(c(theme::SEPARATOR)).bg(c(theme::TILE)).child(img(t).size_full().object_fit(ObjectFit::Cover))
@@ -86,7 +86,7 @@ impl Studio {
         let stack = div().relative().h(px(124.0)).mx(px(theme::SPACE_MD)).mb(px(theme::SPACE_SM)).children(cards);
         let stocks = info.stocks.as_ref().map(|(_, s)| s.as_slice()).unwrap_or_default();
         let rows = stocks.iter().map(|(kind, n)| {
-            let canister = div().size(px(24.0)).flex_none().children(crate::ds::canisters::of(kind.id).map(|a| img(a).size_full()));
+            let canister = crate::ds::canisters::icon(kind.id, 24.0);
             let name = div().flex_1().min_w_0().truncate().child(crate::prepare::named(kind));
             let count = div().text_color(c(theme::TEXT_SECONDARY)).child(n.to_string());
             div().flex().items_center().gap(px(theme::SPACE_SM)).child(canister).child(name).child(count).into_any_element()

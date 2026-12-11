@@ -115,7 +115,7 @@ impl Studio {
             let picture = img(tile.clone()).absolute().left(px(x as f32)).top(px(y as f32)).w(px(w as f32)).h(px(h as f32)).object_fit(ObjectFit::Fill);
             let inside = div().absolute().left(px(x as f32)).top(px(y as f32)).w(px(w as f32)).h(px(h as f32));
             let shown = handles::shown(p.window, (0.0, 0.0, w, h));
-            card = card.child(picture).child(inside.children(marks(shown, (w, h), false)));
+            card = card.child(picture).child(inside.children(marks(shown, (w, h), false, None, false)));
         }
         card.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, _cx| this.grab_window(e.position)))
             .on_mouse_move(cx.listener(|this, e: &MouseMoveEvent, _w, cx| {

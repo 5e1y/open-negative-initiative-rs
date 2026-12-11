@@ -1,7 +1,7 @@
 //! The Kit's column, where the gallery picks no photo: The Lens DB offered while signed out, the browser awaited while a
 //! sign-in runs, then the bodies and lenses kept, each with the photos that name it, its default and its removal.
 
-use crate::ds::{self, Height, Tone};
+use crate::ds::{self, Height, Told, Tone};
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
 use gpui::prelude::FluentBuilder;
@@ -10,6 +10,8 @@ use crate::ds::theme::px;
 use oni_engine::kit::words;
 use oni_i18n::tr;
 use oni_tldb::{Kind, Piece};
+use std::cell::RefCell;
+use std::sync::Arc;
 
 impl Studio {
     /// The column, in the place of a roll's while no photo is picked.
@@ -74,7 +76,8 @@ impl Studio {
 }
 
 impl Studio {
-    /// Settings' The Lens DB: who is connected and the key that changes it.
+    /// Settings' The Lens DB: its credited mark, who is connected, and the key that changes it; Connect closes Settings
+    /// first, as the sign-in goes on in the browser and the Kit's column.
     pub fn lens_db(&self, cx: &Context<Self>) -> AnyElement {
         let kit = &self.kit;
         let (said, key) = if kit.waiting() {
@@ -82,13 +85,54 @@ impl Studio {
         } else if kit.linked() {
             let account = kit.kept.account.clone().unwrap_or_default();
             let said = tr("Connected as {}: your Kit fills the camera and the lens of your exports.").replace("{}", &account);
-            (said, Some(ds::key("tldb-disconnect", tr("Disconnect")).on_click(cx.listener(|s, _e, _w, cx| s.kit_disconnect(cx)))))
+            let disconnect = ds::key("tldb-disconnect", tr("Disconnect")).told(tr("Signs ONI out of The Lens DB; your Kit stays there"));
+            (said, Some(disconnect.on_click(cx.listener(|s, _e, _w, cx| s.kit_disconnect(cx)))))
         } else {
-            let connect = ds::key("tldb-connect", tr("Connect The Lens DB")).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(false, cx)));
+            let connect = ds::key("tldb-connect", tr("Connect The Lens DB")).on_click(cx.listener(|s, _e, _w, cx| {
+                s.settings_sheet.open = false;
+                s.kit_connect(false, cx);
+            }));
             (tr("Not connected: your Kit shows where nothing is picked in the archive.").to_string(), Some(connect))
         };
-        div().flex().flex_col().items_start().gap(px(theme::SPACE_XS)).child(ds::caption(said)).children(key).into_any_element()
+        let column = div().flex().flex_col().items_start().gap(px(theme::SPACE_SM)).child(tldb_mark(cx));
+        column.child(ds::note(said, false)).children(key).into_any_element()
     }
+}
+
+/// The Lens DB's mark as the contract credits it: the mention, its aperture in the text's ink cut by the panel's, and its
+/// name in capitals, as tall as a note's line; a press opens its site.
+fn tldb_mark(cx: &Context<Studio>) -> impl IntoElement {
+    let size = theme::NOTE_LINE;
+    let aperture = gpui::img(gpui::ImageSource::Image(aperture())).size(px(size)).flex_none();
+    let name = div().text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::BOLD).text_color(c(theme::TEXT)).child(tr("THE LENS DB"));
+    let mark = div().id("tldb-mark").flex().items_center().gap(px((size / 3.0).round())).cursor_pointer();
+    let mark = mark.child(ds::caption(tr("Catalogue provided by"))).child(aperture).child(name);
+    mark.on_click(cx.listener(|s, _e, _w, _cx| s.kit_page(|service| service.page(&service.site))))
+}
+
+/// The aperture in the theme's inks as the appearance lays them, the disc in the text's and the blades in the panel's,
+/// drawn again only when the appearance changes them.
+fn aperture() -> Arc<gpui::Image> {
+    let code = |token: u32| {
+        let v = gpui::Rgba::from(c(token));
+        let byte = |x: f32| (x * 255.0).round() as u8;
+        (format!("#{:02x}{:02x}{:02x}", byte(v.r), byte(v.g), byte(v.b)), v.a)
+    };
+    let ((ink, alpha), (ground, _)) = (code(theme::TEXT), code(theme::PANEL));
+    let key = format!("{ink}{alpha}{ground}");
+    thread_local! {
+        static MARK: RefCell<Option<(String, Arc<gpui::Image>)>> = const { RefCell::new(None) };
+    }
+    MARK.with_borrow_mut(|mark| match mark {
+        Some((laid, image)) if *laid == key => image.clone(),
+        _ => {
+            let svg = include_str!("../../resources/tldb-mark.svg").replace("{ink-opacity}", &format!("{alpha:.3}"));
+            let svg = svg.replace("{ink}", &ink).replace("{ground}", &ground);
+            let image = Arc::new(gpui::Image::from_bytes(gpui::ImageFormat::Svg, svg.into_bytes()));
+            *mark = Some((key, image.clone()));
+            image
+        }
+    })
 }
 
 impl Studio {

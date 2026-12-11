@@ -2,6 +2,7 @@
 //! each tile wears its own.
 
 use crate::studio::Studio;
+use crate::ds::marks;
 use crate::ds::theme::{self, c};
 use gpui::{Context, Div, EdgesRefinement, FontWeight, Hsla, InteractiveElement, MouseButton, ParentElement, Rgba, SharedString, Styled, div, linear_color_stop, linear_gradient};
 use crate::ds::theme::px;
@@ -13,25 +14,40 @@ use std::path::Path;
 /// Each photo's medal as its sidecar holds it, the photos its sidecar marks as in the ONI Trash, and the gear each was
 /// shot with as the library's rows read it: its own EXIF, else its roll's marker, else its film.
 pub fn read(paths: &[String]) -> (HashMap<String, Medal>, BTreeSet<String>, HashMap<String, oni_library::Entry>) {
-    let (mut medals, mut trashed, mut gear) = (HashMap::new(), BTreeSet::new(), HashMap::new());
+    let m = marked(paths);
+    (m.medals, m.trashed, m.gear)
+}
+
+/// What each photo's sidecar marks, `read`'s and its tile's seal, and where an original out of reach stands.
+pub fn marked(paths: &[String]) -> crate::gallery::reading::Marks {
+    let mut m = crate::gallery::reading::Marks::default();
     let mut rolls: HashMap<String, Option<oni_settings::Film>> = HashMap::new();
     for p in paths {
-        let read = oni_settings::sidecar::read(Path::new(p), oni_decode::decodes_via_mosaic(Path::new(p))).ok();
+        let read = oni_settings::sidecar::read(Path::new(p), oni_decode::decodes_via_mosaic(Path::new(p)));
         let folder = Path::new(p).parent().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
         let roll = rolls.entry(folder.clone()).or_insert_with(|| oni_library::folders::roll(&folder));
         let mut entry = oni_library::Entry::new(p, oni_settings::Date::now(), p);
         (entry.marker_body, entry.marker_lens) = oni_library::index::marker_gear(roll.as_ref());
-        if let Some(l) = &read {
-            (entry.label, entry.trashed_at, entry.film) = (l.label, l.trashed_at, l.settings.film.clone());
-            (entry.kept_camera, entry.kept_lens) = (l.exif.camera.clone(), l.exif.lens.clone());
+        match &read {
+            Ok(l) => {
+                (entry.label, entry.trashed_at, entry.film) = (l.label, l.trashed_at, l.settings.film.clone());
+                (entry.kept_camera, entry.kept_lens) = (l.exif.camera.clone(), l.exif.lens.clone());
+                if let Some(passes) = &l.settings.rgb_passes {
+                    m.seals.insert(p.clone(), crate::gallery::reading::Seal::of(&folder, passes));
+                }
+            }
+            Err(oni_settings::sidecar::Error::Unreachable) => {
+                m.away.insert(p.clone(), oni_library::presence::of(p, &oni_library::navigator::Computer::system()));
+            }
+            Err(_) => {}
         }
-        medals.insert(p.clone(), entry.label);
+        m.medals.insert(p.clone(), entry.label);
         if entry.trashed_at.is_some() {
-            trashed.insert(p.clone());
+            m.trashed.insert(p.clone());
         }
-        gear.insert(p.clone(), entry);
+        m.gear.insert(p.clone(), entry);
     }
-    (medals, trashed, gear)
+    m
 }
 
 /// The medal a key lays, the menu's: 0 takes it off, 1 gold, 2 silver, 3 bronze.
@@ -46,7 +62,7 @@ pub fn of_key(key: &str) -> Option<Medal> {
 }
 
 /// Its podium place, the figure struck on it: gold 1, silver 2, bronze 3.
-fn place(medal: Medal) -> Option<usize> {
+pub fn place(medal: Medal) -> Option<usize> {
     match medal {
         Medal::None => None,
         Medal::Gold => Some(1),
@@ -76,7 +92,11 @@ fn tone(at: usize, t: f32) -> Hsla {
 /// A medal by its place on the podium, `size` across: its bevel lit on top, its face, a ruled ring and its figure
 /// struck, lit while given, in the shade otherwise, lifted under the hand of `group`.
 pub fn disc(at: usize, size: f32, given: bool, group: Option<SharedString>) -> Div {
-    let light = if given { 1.0 } else { SHADE };
+    coin(at, size, given, if given { 1.0 } else { SHADE }, group)
+}
+
+/// `disc` in `light`: a given medal's is 1, more while a glint crosses it as it lands.
+pub fn coin(at: usize, size: f32, given: bool, light: f32, group: Option<SharedString>) -> Div {
     let (bevel, ring, rule) = (theme::MEDAL_BEVEL, theme::MEDAL_RING, theme::MEDAL_RULE);
     let rim = linear_gradient(180.0, linear_color_stop(tone(at, LIP), 0.0), linear_color_stop(tone(at, 0.35 * light), 1.0));
     let face = div().absolute().inset(px(bevel)).rounded_full().bg(tone(at, 0.7 * light));
@@ -92,15 +112,10 @@ pub fn disc(at: usize, size: f32, given: bool, group: Option<SharedString>) -> D
     div().relative().size(px(size)).flex_none().rounded_full().bg(rim).child(face).child(ruled).child(figure)
 }
 
-/// A tile's medal at its foot, none without one; it gives way to the tile's keys under the hand of `group`.
-pub fn badge(medal: Medal, group: SharedString) -> Option<Div> {
-    let at = place(medal)?;
-    let badge = div().absolute().left(px(theme::SPACE_SM)).bottom(px(10.0)).child(disc(at, theme::MEDAL_SIZE, true, None));
-    Some(badge.group_hover(group, |s| s.invisible()))
-}
-
 /// A tile's medal key: its medal and a hair round it.
-const TILE_KEY: f32 = theme::MEDAL_SIZE + theme::SPACE_XS;
+pub const TILE_KEY: f32 = theme::MEDAL_SIZE + theme::SPACE_XS;
+/// A tile's medal over its foot, its middle level with a seal's.
+pub const FOOT: f32 = marks::INSET + (marks::SEAL - theme::MEDAL_SIZE) / 2.0;
 
 impl Studio {
     /// The medal on the open photo, or on every photo the gallery selects.
@@ -128,16 +143,19 @@ impl Studio {
                 this.tile_medal(i, medal, cx);
             }))
         });
-        let at = theme::SPACE_SM - (TILE_KEY - theme::MEDAL_SIZE) / 2.0;
-        div().absolute().left(px(at)).bottom(px(10.0 - (TILE_KEY - theme::MEDAL_SIZE) / 2.0)).flex().invisible().group_hover(group, |s| s.visible()).children(keys)
+        let at = marks::INSET - (TILE_KEY - theme::MEDAL_SIZE) / 2.0;
+        div().absolute().left(px(at)).bottom(px(FOOT - (TILE_KEY - theme::MEDAL_SIZE) / 2.0)).flex().invisible().group_hover(group, |s| s.visible()).children(keys)
     }
 
     fn lay_medal_on(&mut self, targets: Vec<String>, medal: Medal, cx: &mut Context<Self>) {
         let written = self.store.lay_medal(&targets, medal);
-        self.notice = self.store.failure.take().or(self.notice.take());
+        if let Some(failure) = self.store.failure.take() {
+            self.notice.set(Some(failure));
+        }
         for path in written {
             self.journal_note(Kind::Medal, Some(&path), medal_detail(medal), 0);
-            self.gallery.medals.insert(path, medal);
+            let worn = self.gallery.medals.insert(path.clone(), medal).unwrap_or_default();
+            self.strike(path, worn, medal);
         }
         cx.notify();
     }
@@ -157,7 +175,9 @@ impl Studio {
         if self.walk_handed(cx) {
             return;
         }
-        self.notice = self.store.failure.take().or(self.notice.take());
+        if let Some(failure) = self.store.failure.take() {
+            self.notice.set(Some(failure));
+        }
         let history = self.store.history();
         let touched = if undo { history.redo_paths() } else { history.undo_paths() };
         // The open photo's step lies in memory until written, and the listing and the tiles read the disk.

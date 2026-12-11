@@ -22,11 +22,11 @@ use crate::ds::rail;
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
 use crate::ds::geom;
-use gpui::{AnyElement, Context, CursorStyle, DispatchPhase, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, SharedString, canvas, div, prelude::*};
+use gpui::{AnyElement, Context, CursorStyle, DispatchPhase, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, SharedString, canvas, div, prelude::*};
 use crate::ds::theme::px;
 use oni_core::auto::Modes;
 use oni_i18n::tr;
-use oni_params::{Axis, Control, Param, Slider, Tab};
+use oni_params::{Control, Param, Slider, Tab};
 
 pub use state::Panel;
 
@@ -204,7 +204,7 @@ impl Studio {
             None => k.level_name(s, v).map(|n| tr(n).to_string()).unwrap_or_else(|| k.readout(v, None)),
         };
         let rest = p.rest(s, Modes::current()).into_iter().chain(Self::paper_mark(k, s)).map(|r| k.position(s, r)).collect();
-        let r = rail::Rail { at: k.position(s, v), rest, levels: Vec::new(), ground: k.axis.map(ends) };
+        let r = rail::Rail { at: k.position(s, v), rest, levels: Vec::new(), ground: None };
         let levels = k.levels(s).unwrap_or_default().into_iter().map(|l| k.position(s, l)).collect();
         let area = match id == crate::editor::tools::crop::dial::ANGLE {
             true => {
@@ -212,7 +212,7 @@ impl Studio {
                 let ring = crate::editor::tools::crop::dial::dial(id, v, (low.round() as i32, high.round() as i32), self.editor.panel.drag == Some(id));
                 ring.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.grab_dial(e, cx)))
             }
-            false => rail::rail(id, rail::Rail { levels, ..r })
+            false => rail::lit(id, rail::Rail { levels, ..r }, rail::look(k, self.editor.panel.drag == Some(id)))
                 .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)))
                 .on_scroll(cx.listener(move |this, e: &gpui::ScrollEvent, _w, cx| this.scroll_track(id, e, cx))),
         };
@@ -293,20 +293,7 @@ impl Studio {
         }
         let name = chosen_name(choice, s, self.prefs);
         let open = self.listing == Some(id);
-        let button = div()
-            .id(SharedString::from(format!("choice-{id}")))
-            .flex()
-            .items_center()
-            .justify_between()
-            .h(px(30.0))
-            .px(px(theme::SPACE_SM))
-            .rounded(theme::radius_badge())
-            .bg(c(theme::KEYCAP))
-            .text_size(px(theme::LABEL_SIZE))
-            .text_color(c(theme::TEXT))
-            .cursor_pointer()
-            .child(name)
-            .child(div().text_color(c(theme::TEXT_TERTIARY)).child(if open { "▴" } else { "▾" }))
+        let button = ds::menu::picker(format!("choice-{id}"), ds::menu::Face::Field, name, true, open, true)
             .on_click(cx.listener(move |this, _e, _w, cx| {
                 this.listing = if this.listing == Some(id) { None } else { Some(id) };
                 cx.notify();
@@ -342,15 +329,6 @@ impl Studio {
             col = col.child(list);
         }
         col.into_any_element()
-    }
-}
-
-/// The two ends of an axis's rail, blue to yellow, green to magenta, softened so the rail stays calm beside the photo.
-fn ends(axis: Axis) -> (Hsla, Hsla) {
-    let soft = |v: u32| Hsla { a: 0.55, ..theme::hex(v).into() };
-    match axis {
-        Axis::Warmth => (soft(0x0a84ffff), soft(0xffd60aff)),
-        Axis::Tint => (soft(0x30d158ff), soft(0xff00ffff)),
     }
 }
 

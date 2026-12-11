@@ -3,9 +3,7 @@
 
 use crate::ds::self;
 use crate::studio::Studio;
-use crate::ds::theme::{self, c};
-use gpui::{AnyElement, Context, IntoElement, SharedString, div, prelude::*};
-use crate::ds::theme::px;
+use gpui::{AnyElement, Context, IntoElement, SharedString, prelude::*};
 use oni_engine::prepare::Capture;
 use oni_engine::prepare::passes::{grouping_note, grouping_remark};
 use oni_i18n::tr;
@@ -125,7 +123,7 @@ impl Studio {
         }));
         let mut out = vec![
             ds::heading(tr("Pass order")).into_any_element(),
-            div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).children(orders).into_any_element(),
+            ds::segmented().children(orders).into_any_element(),
             shift.into_any_element(),
             ds::caption(grouping_note(&g)).into_any_element(),
         ];

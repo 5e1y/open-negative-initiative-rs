@@ -81,37 +81,46 @@ impl Studio {
         }
     }
 
-    /// The confirmed roll: the open photo's edits written, its folder made and each frame moved whole off this thread.
+    /// The confirmed roll: the open photo left, its folder made and each frame moved whole off this thread; refused while
+    /// a photo it moves keeps settings no disk took, which would stay behind.
     pub fn lay_new_roll(&mut self, plan: Plan, cx: &mut Context<Self>) {
         if self.busy_said() {
             return cx.notify();
         }
         self.back(cx);
-        if let Some(error) = self.store.flush() {
-            return self.say(oni_i18n::tr!("Nothing was moved, as the open photo's settings could not be saved: {error}", error = error), cx);
+        let moving: Vec<Move> = plan.units.iter().flat_map(|u| u.moves.iter().cloned()).collect();
+        if let Some(said) = self.unsaved_among(&moving) {
+            return self.say(said, cx);
         }
-        self.disk_busy = Some(tr("New Roll").to_string());
-        let (tx, rx) = futures::channel::oneshot::channel();
-        let _ = std::thread::Builder::new().name("new roll".into()).spawn(move || {
-            let moving: Vec<&Path> = plan.units.iter().flat_map(|u| u.moves.iter().map(|m| Path::new(&m.from))).collect();
-            oni_settings::sidecar::pending::settle_under(&moving);
-            drop(tx.send(roll_folder::carry_out(&plan, &roll_folder::rename_new).map_err(|e| oni_library::refusal::cause(&e))));
-        });
-        cx.spawn(async move |this, cx| {
-            let Ok(made) = rx.await else { return };
-            let _ = this.update(cx, |this, _| this.disk_busy = None);
-            let _ = this.update(cx, |this, cx| match made {
-                Err(e) => this.say(oni_i18n::tr!("The roll's folder could not be made: {e}", e = e), cx),
-                Ok(made) => {
-                    this.notice = roll_folder::said(&made.carried);
-                    let moves = made.disk.moves.clone();
-                    this.store.record_disk(made.disk, tr("New Roll"));
-                    this.store.forget_measured();
-                    this.follow(&moves, cx);
+        let photos = moving.iter().filter(|m| oni_library::library::is_importable(Path::new(&m.from))).map(|m| m.from.clone()).collect();
+        let plan_parent = plan.parent.clone();
+        let drafts = crate::prepare::draft::drafts_drained();
+        let run = move || {
+            // The drafts queued and the sidecar writes posted for the photos land before they move.
+            drafts();
+            oni_settings::sidecar::pending::settle_under(&moving.iter().map(|m| Path::new(&m.from)).collect::<Vec<_>>());
+            roll_folder::carry_out(&plan, &roll_folder::rename_new).map_err(|e| oni_library::refusal::cause(&e))
+        };
+        self.on_disk((tr("Moving the photos into the roll").to_string(), photos), run, move |this, made, cx| match made {
+            Err(e) => this.say(oni_i18n::tr!("The roll's folder could not be made: {e}", e = e), cx),
+            Ok(made) => {
+                if let Some(said) = roll_folder::said(&made.carried) {
+                    this.told_in(tr("New Roll"), said, Some(plan_parent));
                 }
-            });
-        })
-        .detach();
+                let moves = made.disk.moves.clone();
+                this.store.record_disk(made.disk, tr("New Roll"));
+                this.store.forget_measured();
+                this.follow(&moves, cx);
+            }
+        }, cx);
+    }
+
+    /// The refusal of a move carrying a photo whose latest settings a disk refused, named: its sidecar would move without
+    /// them. A photo kept unsaved that stays where it is refuses nothing.
+    fn unsaved_among(&self, moving: &[Move]) -> Option<String> {
+        let kept = self.store.unsaved().into_iter().find(|u| moving.iter().any(|m| paths::holds(&m.from, &u.path)))?;
+        let name = oni_i18n::named(&paths::name(&kept.path));
+        Some(oni_i18n::tr!("Nothing was moved, as the settings of “{name}” could not be saved: {error}", name = name, error = kept.message))
     }
 
     /// An undo or a redo whose step moved files, handed by the store: the walk run off this thread, the gallery
@@ -120,27 +129,24 @@ impl Studio {
         let Some(walk) = self.store.walking.take() else { return false };
         self.back(cx);
         let undoing = walk.undoing;
-        self.disk_busy = Some(if undoing { tr("Undo") } else { tr("Redo") }.to_string());
-        let (tx, rx) = futures::channel::oneshot::channel();
-        let _ = std::thread::Builder::new().name("walk".into()).spawn(move || {
+        let busy = if undoing { tr("Putting the photos back") } else { tr("Moving the photos into the roll again") };
+        let photos = walk.disk.moves.iter().filter(|m| oni_library::library::is_importable(Path::new(&m.from))).map(|m| m.from.clone()).collect();
+        let run = move || {
             let moved: Vec<&Path> = walk.disk.moves.iter().flat_map(|m| [Path::new(&m.from), Path::new(&m.to)]).collect();
             oni_settings::sidecar::pending::settle_under(&moved);
-            drop(tx.send(roll_folder::walk(&walk, &roll_folder::rename_new)));
-        });
-        cx.spawn(async move |this, cx| {
-            let Ok(walked) = rx.await else { return };
-            let _ = this.update(cx, |this, cx| this.walked(undoing, walked, cx));
-        })
-        .detach();
+            roll_folder::walk(&walk, &roll_folder::rename_new)
+        };
+        self.on_disk((busy.to_string(), photos), run, move |this, walked, cx| this.walked(undoing, walked, cx), cx);
         true
     }
 
     fn walked(&mut self, undoing: bool, walked: Walked, cx: &mut Context<Self>) {
-        self.disk_busy = None;
         if walked.refused {
             self.store.walk_refused(undoing);
         }
-        self.notice = walked.said;
+        if let Some(said) = walked.said {
+            self.told_in(if undoing { tr("Undo") } else { tr("Redo") }, said, walked.left_in);
+        }
         self.store.forget_measured();
         self.follow(&walked.made, cx);
     }
@@ -156,9 +162,13 @@ impl Studio {
         let moved = |p: &str| moves.iter().find(|m| paths::holds(&m.from, p)).map(|m| paths::moved(p, &m.from, &m.to));
         let went: Vec<(usize, String)> = self.paths.iter().enumerate().filter_map(|(i, p)| Some((i, moved(p)?))).collect();
         let Some((_, lead)) = went.iter().find(|(i, _)| *i == self.index).or(went.first()).cloned() else { return };
-        // A project shown stays shown, its photos where they went; a folder is listed again, never left empty.
+        self.leave_read();
+        // A project shown stays shown, its photos where they went, as a folder of rolls does until it is read again; a
+        // folder is listed again, never left empty.
         let carried: Vec<String> = self.paths.iter().map(|p| moved(p).unwrap_or_else(|| p.clone())).collect();
+        let rolls = self.projects.showing.is_none() && self.gallery.sides.bands.is_some();
         let listed = match self.projects.showing {
+            _ if rolls => carried,
             Some(_) => carried,
             None => Some(crate::library::folder::photos(Path::new(&paths::parent(&lead)))).filter(|l| !l.is_empty()).unwrap_or(carried),
         };
@@ -171,16 +181,33 @@ impl Studio {
         if self.projects.showing.is_none() {
             (self.gallery.filter, self.roll) = (Default::default(), None);
         }
-        self.gallery.tiles.retain(|p, _| self.paths.contains(p));
+        if rolls {
+            return self.rolls_followed(&moved, picked, cx);
+        }
+        let paths = &self.paths;
+        for gone in self.gallery.tiles.retain(|p| paths.contains(p)) {
+            cx.drop_image(gone, None);
+        }
         self.unprepared_read();
         (self.gallery.medals, self.gallery.trashed, self.gallery.gear) = crate::gallery::medals::read(&self.paths);
         self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
         cx.notify();
     }
 
+    /// A New Roll refused, said under its name.
     fn say(&mut self, said: String, cx: &mut Context<Self>) {
-        self.notice = Some(said);
+        self.told_in(tr("New Roll"), said, None);
         cx.notify();
+    }
+
+    /// The notice of a gesture on the disk, titled with it, its Show in Finder key on `folder` where what it moved, or
+    /// could not, lies.
+    pub fn told_in(&mut self, title: &str, said: String, folder: Option<String>) {
+        self.notice.tell(title, said);
+        if let Some(folder) = folder {
+            let word = oni_engine::platform::reveal(oni_engine::platform::Platform::THIS);
+            self.notice.act(word, move |_, _| oni_engine::system::reveal(Path::new(&folder)));
+        }
     }
 }
 

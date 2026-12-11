@@ -5,11 +5,12 @@ pub mod window;
 pub mod flat;
 pub mod passes;
 pub mod draft;
+pub mod landing;
 
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
 use futures::StreamExt;
-use gpui::{Context, IntoElement, SharedString, div, prelude::*};
+use gpui::{Context, IntoElement, div, prelude::*};
 use crate::ds::theme::px;
 use oni_engine::prepare::{digital_base, prepared_on, roll_measure};
 use oni_i18n::tr;
@@ -42,14 +43,16 @@ pub struct Prepare {
     pub landed: Option<String>,
     /// The photos waiting on a Prepare, by index.
     pub unprepared: std::collections::BTreeSet<usize>,
+    /// Whether `unprepared` was read for the photos listed: until then each photo's own sidecar says.
+    pub marks_read: bool,
 }
 
 impl Default for Prepare {
     fn default() -> Self {
         let (drawn, draft_id, written) = (None, None, None);
         let (film, digitised, landed) = (ConversionMode::Negative, Default::default(), None);
-        let unprepared = Default::default();
-        Prepare { film, stock: None, progress: None, stop: Arc::default(), placing: None, digitised, asked: false, drawn, draft_id, written, landed, unprepared }
+        let (unprepared, marks_read) = (Default::default(), false);
+        Prepare { film, stock: None, progress: None, stop: Arc::default(), placing: None, digitised, asked: false, drawn, draft_id, written, landed, unprepared, marks_read }
     }
 }
 
@@ -96,17 +99,38 @@ pub fn unprepared(paths: &[String]) -> BTreeSet<usize> {
     paths.iter().enumerate().filter(|(_, p)| !roll_measure::prepared(p)).map(|(i, _)| i).collect()
 }
 
+impl Prepare {
+    /// The choices let go for other photos; a measure under way is kept, as it lands on the roll it was started on.
+    pub fn clear(&mut self) {
+        let (progress, stop) = (self.progress.take(), self.stop.clone());
+        *self = Prepare { progress, stop, ..Default::default() };
+    }
+}
+
 impl Studio {
     /// The photos shown that wait on a Prepare read again; once they change, the library's row of their folder too.
     pub fn unprepared_read(&mut self) {
-        let read = unprepared(&self.paths);
+        self.unprepared_laid(unprepared(&self.paths));
+    }
+
+    /// The photos shown that wait on a Prepare, as `read`; once they change, the library's row of their folder read again.
+    pub fn unprepared_laid(&mut self, read: BTreeSet<usize>) {
         if read != self.prepare.unprepared {
             let folder = self.shown_folder();
             if let Some(nav) = self.gallery.sides.nav.as_mut() {
                 nav.model.list(&folder, true);
             }
         }
-        self.prepare.unprepared = read;
+        (self.prepare.unprepared, self.prepare.marks_read) = (read, true);
+    }
+
+    /// Whether photo `i` waits on a Prepare, which opens it nothing: as the marks read say, else as its own sidecar says
+    /// while they are read.
+    pub fn waits_on_prepare(&self, i: usize) -> bool {
+        match self.prepare.marks_read {
+            true => self.prepare.unprepared.contains(&i),
+            false => self.paths.get(i).is_some_and(|p| !roll_measure::prepared(p)),
+        }
     }
 
     /// The gallery's column while a photo waits on a Prepare: the film type, then the key, or the measure's progress.
@@ -129,25 +153,9 @@ impl Studio {
                 .hover(|s| s.text_color(c(theme::TEXT)))
                 .child(label)
         };
-        let films = FILMS.iter().map(|&(film, label)| {
-            let on = self.prepare.film == film;
-            div()
-                .id(SharedString::from(format!("film-{label}")))
-                .flex_1()
-                .h(px(28.0))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::radius_badge())
-                .when(on, |d| d.bg(c(theme::KEYCAP)))
-                .text_size(px(theme::LABEL_SIZE))
-                .font_weight(gpui::FontWeight::SEMIBOLD)
-                .text_color(c(if on { theme::TEXT } else { theme::TEXT_SECONDARY }))
-                .cursor_pointer()
-                .child(tr(label).to_string())
-                .on_click(cx.listener(move |this, _e, _w, cx| this.pick_film(film, cx)))
-        });
-        let tabs = div().flex().gap(px(2.0)).p(px(2.0)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).children(films);
+        let taken = FILMS.iter().position(|&(film, _)| self.prepare.film == film);
+        let tabs = crate::ds::tabs("film", FILMS.map(|(_, label)| tr(label))).selected(taken);
+        let tabs = tabs.on_pick(cx.listener(|this, i: &usize, _w, cx| this.pick_film(FILMS[*i].0, cx)));
         let stock = self.stock_choice(cx);
         let foot = match self.prepare.progress {
             Some((done, total)) => div()
@@ -242,15 +250,18 @@ impl Studio {
             self.save_draft(cx);
             return cx.notify();
         };
+        // The measure acts on the roll shown: a folder asked meanwhile is never laid over it.
+        self.leave_read();
         let stop = Arc::new(AtomicBool::new(false));
         self.prepare.stop = stop.clone();
         self.prepare.progress = Some((0, frames.len()));
+        let roll = landing::Measuring { folder: self.roll_folder(), paths: self.paths.clone(), stock: self.prepare.stock_or_default(), frames: frames.clone() };
         let asked = roll_measure::Asked {
             frames,
             film,
             window: placing.window,
             mask: self.roll_mask(),
-            stock: self.prepare.stock_or_default(),
+            stock: roll.stock.clone(),
             modes: oni_core::auto::Modes::current(),
             open: None,
         };
@@ -261,96 +272,12 @@ impl Studio {
         });
         cx.spawn(async move |this, cx| {
             while let Some(h) = heard.next().await {
-                let _ = this.update(cx, |this, cx| this.heard(h, cx));
+                let _ = this.update(cx, |this, cx| this.heard(h, &roll, cx));
             }
         })
         .detach();
         cx.notify();
     }
-
-    fn heard(&mut self, h: Heard, cx: &mut Context<Self>) {
-        match h {
-            Heard::Read => {
-                if let Some(p) = self.prepare.progress.as_mut() {
-                    p.0 += 1;
-                }
-                cx.notify();
-            }
-            Heard::Ended(ended) => {
-                self.prepare.progress = None;
-                match ended.written.filter(|w| !w.is_empty()) {
-                    Some(mut written) => {
-                        self.prepare.placing = None;
-                        let (marker, beside) = self.roll_landing();
-                        if let Some((_, lay)) = &beside {
-                            written.iter_mut().for_each(|(_, _, now)| *now = lay(now));
-                        }
-                        let landed = self.store.land_roll(&written, marker, beside).unwrap_or(0);
-                        self.passes_landed();
-                        self.journal_note(oni_library::journal::Kind::Measured, None, 0, landed as u32);
-                        self.roll_landed(cx);
-                    }
-                    None if !ended.stopped => {
-                        self.notice = Some(tr("No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance.").to_string());
-                        cx.notify();
-                    }
-                    None => cx.notify(),
-                }
-            }
-        }
-    }
-
-    /// The roll the measure lands on, as the gallery reads it: its folder's own; else the film every photo names, which
-    /// takes the stock picked on each photo, no folder marked; else its folder marked a roll on that stock.
-    fn roll_landing(&self) -> (Option<oni_library::history::Marker>, Option<oni_core::store::roll::Beside>) {
-        let Some(folder) = Some(self.roll_folder()).filter(|f| !f.is_empty()) else { return (None, None) };
-        let before = oni_library::folders::roll(&folder);
-        let stock = self.prepare.stock_or_default();
-        if let Some(film) = before.is_none().then(|| named_film(&self.paths)).flatten() {
-            let Some(stock) = stock else { return (None, None) };
-            let dyes = (film.stock.as_deref() != Some(&stock)).then(|| stock.clone());
-            let film = oni_settings::Film { stock: Some(stock), ..film };
-            let lay = move |s: &oni_settings::PipelineSettings| {
-                let mut s = s.clone();
-                s.film = Some(film.clone());
-                oni_engine::prepare::dyed(&mut s, dyes.as_deref());
-                s
-            };
-            return (None, Some((self.paths.clone(), Arc::new(lay))));
-        }
-        let mut film = before.clone().unwrap_or_else(|| oni_settings::Film::new(&oni_library::paths::name(&folder)));
-        film.stock = stock.or(film.stock);
-        (Some(oni_library::history::Marker { folder, before, after: Some(film) }), None)
-    }
-
-    /// The roll landed: the tiles drawn again, and the editor on its first frame, whose film base it waits on; Settings
-    /// may ask for every frame together instead, led by the photo shown when it was prepared.
-    fn roll_landed(&mut self, cx: &mut Context<Self>) {
-        self.drop_draft(cx);
-        self.notice = self.store.failure.take().map(|f| crate::editor::reader::said(&f));
-        self.unprepared_read();
-        self.prepare.asked = false;
-        self.paths.iter().for_each(|p| self.gallery.drawer.ask_first(p));
-        let whole = oni_engine::preferences::Preferences::load(&self.support).whole_roll_after_prepare();
-        let prepared: BTreeSet<usize> = (0..self.paths.len()).filter(|i| !self.prepare.unprepared.contains(i)).collect();
-        if !whole || !prepared.contains(&self.index) {
-            self.index = prepared.first().copied().unwrap_or(0);
-        }
-        self.selected = if whole { prepared } else { BTreeSet::from([self.index]) };
-        self.edit(cx);
-        self.prepare.landed = (!whole && self.paths.len() > 1).then(|| self.path().to_string());
-    }
-}
-
-/// The film every photo at `paths` names in its sidecar, when they all name one.
-fn named_film(paths: &[String]) -> Option<oni_settings::Film> {
-    let film = |p: &String| {
-        let path = std::path::Path::new(p);
-        oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path)).ok().and_then(|l| l.settings.film)
-    };
-    let films: Vec<_> = paths.iter().map(film).collect();
-    let first = films.first().cloned().flatten()?;
-    films.iter().all(|f| f.as_ref().is_some_and(|f| f.id == first.id)).then_some(first)
 }
 
 #[cfg(test)]

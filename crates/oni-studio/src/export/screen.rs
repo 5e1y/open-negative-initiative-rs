@@ -28,7 +28,9 @@ impl Studio {
         let fields = fields.map(|f| div().h_full().flex_none().pt(px(top)).child(f));
         let card = card.children(fields).child(self.export_picture(cx));
         let left = div().flex_1().h_full().flex().flex_col().pl(px(theme::SPACE_SM)).pb(px(theme::SPACE_SM)).child(card);
-        let column = div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.export_panel(cx));
+        // The export's column travels in from the window's right edge as the bar leaves.
+        let arriving = ((1.0 - self.travel()) * theme::PANEL_WIDTH).round();
+        let column = div().relative().left(px(arriving)).w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.export_panel(cx));
         div().flex_1().min_h_0().flex().child(left).child(column).into_any_element()
     }
 
@@ -58,7 +60,7 @@ impl Studio {
             return area.child(photo).child(div().flex().items_center().gap(px(theme::SPACE_MD)).children(name).children(caption));
         }
         let tile = |t: std::sync::Arc<gpui::RenderImage>| div().size(px(theme::EXPORT_TILE)).child(img(t).size_full().object_fit(ObjectFit::Contain));
-        let tiles = self.targets().into_iter().filter_map(|p| self.gallery.tiles.get(&p).cloned()).map(tile);
+        let tiles = self.targets().into_iter().filter_map(|p| self.shown_tile(&p)).map(tile);
         area.child(div().id("export-tiles").max_h_full().overflow_y_scroll().flex().flex_wrap().justify_center().gap(px(theme::SPACE_MD)).children(tiles))
     }
 
@@ -118,7 +120,7 @@ impl Studio {
         let size = ds::section(oni_i18n::marked("Size")).child(self.size_row(s.resize, cx));
         let hdr = ds::section(oni_i18n::marked("HDR")).child(match jpeg {
             true => switch("hdr", tr("Brighter on HDR screens"), s.hdr, Studio::flip_hdr, cx),
-            false => ds::switch("hdr", tr("Brighter on HDR screens"), false).opacity(theme::DISABLED).into_any_element(),
+            false => ds::switch::switch_as("hdr", tr("Brighter on HDR screens"), false, false).into_any_element(),
         });
         let pixels = self.export_kept_size(cx).map(|(w, h)| oni_settings::geometry::pixel_label(s.resize.output_size(w, h)));
         let pixels = (SharedString::from(tr("Pixels")), SharedString::from(pixels.unwrap_or_else(|| "—".into())));

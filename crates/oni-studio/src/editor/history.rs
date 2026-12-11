@@ -125,7 +125,7 @@ impl Studio {
         let path = self.path().to_string();
         self.pressed(Choice::Version(at), adding, cx, move |this, cx| {
             this.store.lay_version(&path, v.settings, v.name);
-            this.parked_off(cx);
+            this.parked_off(vec![path], cx);
         });
     }
 
@@ -133,11 +133,12 @@ impl Studio {
     pub fn step_chosen(&mut self, mark: u64, adding: bool, cx: &mut Context<Self>) {
         let Some(step) = self.store.history().step(mark) else { return };
         let label = tr!("Back to {setting}", setting = step_name(step, self.path()));
+        let photos = step.paths().into_iter().collect();
         self.pressed(Choice::Step(mark), adding, cx, move |this, cx| {
             this.store.defer_rewrites(true);
             this.store.back_to(mark, label);
             this.store.defer_rewrites(false);
-            this.parked_off(cx);
+            this.parked_off(photos, cx);
         });
     }
 

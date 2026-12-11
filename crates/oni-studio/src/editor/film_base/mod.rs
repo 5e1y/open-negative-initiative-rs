@@ -19,7 +19,7 @@ use oni_settings::{ConversionMode, PipelineSettings};
 
 /// Its block, laid first in the Colour tab.
 pub const BLOCK: &str = oni_i18n::marked("Film Base");
-/// The reading a pick runs, its key shown busy meanwhile.
+/// The reading a pick runs.
 const PICK: &str = "film_base.pick";
 
 /// The pick on the open photo.
@@ -79,16 +79,19 @@ fn read(path: &str, s: &PipelineSettings, at: Point, radius: f64) -> Option<[f32
 }
 
 impl Studio {
-    /// Its block: PICK FILM BASE, lit while armed and on the awaited step's face while the photo waits on it, Skip
-    /// beside it then; what it is for, and the picker's size.
+    /// Its block: PICK FILM BASE on the awaited step's orange, its pick armed shown by the card's ring and the tab
+    /// joining it to the key, Skip beside it while the photo waits on it; what it is for, and the picker's size.
     pub fn base_block(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let waits = awaited(self.settings());
         reference(self.settings())?;
-        let face = if waits { theme::AWAITED } else if self.editor.film_base.armed { theme::ACCENT } else { theme::KEYCAP };
-        let label = if self.editor.reading == Some(PICK) { "…" } else { tr("PICK FILM BASE") };
-        let pick = ds::cap(format!("mode-{PICK}"), None, label, face, true).flex_1().told(tr("Click on bare film in the photo; Escape lets it go"));
+        let help = if self.editor.film_base.armed { tr("Click on bare film in the photo; Escape lets it go") } else { tr("Pick the bare film on the photo") };
+        let pick = ds::cap(format!("mode-{PICK}"), None, tr("PICK FILM BASE"), theme::AWAITED, true).flex_1().told(help);
+        let pick = pick.child(crate::app::mode_rings::mark(crate::app::mode_rings::BASE_KEY));
         let pick = pick.on_click(cx.listener(|this, _e, _w, cx| this.toggle_pick(cx)));
-        let skip = waits.then(|| ds::cap(format!("pass-{PICK}"), None, tr("Skip"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.skip_base(cx))));
+        let skip = waits.then(|| {
+            let key = ds::cap(format!("pass-{PICK}"), None, tr("Skip"), theme::KEYCAP, true).told(tr("Go on without the film base: the roll keeps the blacks read off its frames"));
+            key.on_click(cx.listener(|this, _e, _w, cx| this.skip_base(cx)))
+        });
         let note = ds::note(tr("Pick the film base for more accurate blacks across your roll"), false);
         let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::plate(std::iter::once(pick).chain(skip))).child(note);
         let fold = (!waits).then(|| (!self.base_folded(), cx.listener(|this, _e, _w, cx| this.fold_base(cx))));
@@ -114,6 +117,7 @@ impl Studio {
     pub fn pick_base(&mut self, at: Point, cx: &mut Context<Self>) {
         let radius = self.prefs.base_radius;
         self.editor.film_base.armed = false;
+        crate::app::clicks::press();
         self.settle_roll(oni_i18n::marked("Pick the Film Base"), None, move |path, s| picked(s, read(path, s, at, radius)?), cx);
     }
 
@@ -155,7 +159,7 @@ impl Studio {
                         this.lay_roll(&reference, outcome, step, cx);
                     }
                     Some(_) => {}
-                    None => this.notice = Some(reader::said(tr("Nothing could be read there: click inside the photo, on bare film."))),
+                    None => this.notice.set(Some(reader::said(tr("Nothing could be read there: click inside the photo, on bare film.")))),
                 }
                 cx.notify();
             });

@@ -67,7 +67,9 @@ impl Studio {
         }
         self.shelf.hovered = None;
         self.store.apply_preset(&preset, &targets, None);
-        self.notice = self.store.failure.take().or(self.notice.take());
+        if let Some(failure) = self.store.failure.take() {
+            self.notice.set(Some(failure));
+        }
         if oni_core::parameters::auto_balances(&preset.parameters) {
             self.balance_each(targets.clone(), cx);
         }
@@ -99,7 +101,7 @@ impl Studio {
                 this.editor.reading = None;
                 let measure = |path: &str, _: &PipelineSettings| outcomes.get(path).cloned();
                 if let Some(refused) = this.store.auto_balance(&targets, Strategy::Each, Auto::Neutral, &measure) {
-                    this.notice = Some(refused);
+                    this.notice.set(Some(refused));
                 }
                 this.laid_on(&targets, cx);
             });
@@ -116,7 +118,7 @@ impl Studio {
         let settings = self.settings().clone();
         let preset = Preset::new(&presets::default_name(&names), oni_core::preset_parameters::proposed(&settings), Tint::default(), settings);
         if let Err(e) = presets::save(&preset, &presets::directory(&self.support)) {
-            self.notice = Some(e.to_string());
+            self.notice.set(Some(e.to_string()));
         }
         self.shelf = Shelf::load(&self.support);
         cx.notify();

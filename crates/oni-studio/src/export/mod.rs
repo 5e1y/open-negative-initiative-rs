@@ -167,7 +167,7 @@ impl Studio {
         // The folder named is made, as a save makes it, so one typed or gone since is written into; one that cannot be
         // made says why.
         if let Some(Err(e)) = destinations.first().and_then(|d| d.parent()).map(std::fs::create_dir_all) {
-            self.notice = Some(format!("{}: {}", tr("Export Failed"), oni_export::Failure::Write(e.kind())));
+            self.notice.set(Some(format!("{}: {}", tr("Export Failed"), oni_export::Failure::Write(e.kind()))));
             return cx.notify();
         }
         if self.on_contact_sheet() {
@@ -178,7 +178,7 @@ impl Studio {
         self.export.running = Some(stop.clone());
         self.export.written = (0, b.photos.len());
         let targets: Vec<Target> = b.photos.iter().map(|p| Target { path: p.path.clone(), settings: p.settings.clone() }).collect();
-        self.notice = Some(export::subtitle(&targets, true, 0, None));
+        self.notice.set(Some(export::subtitle(&targets, true, 0, None)));
         cx.notify();
         let (artist, copyright, kept) = (b.artist, b.copyright, self.kit.kept.clone());
         let jobs: Vec<batch::Job> = b
@@ -215,7 +215,7 @@ impl Studio {
             while let Some(heard) = futures::StreamExt::next(&mut rx).await {
                 let finished = matches!(heard, Err(batch::End::Done));
                 let _ = this.update(cx, |this, cx| {
-                    this.notice = Some(match heard {
+                    this.notice.set(Some(match heard {
                         Ok(done) => {
                             written = done;
                             this.export.written.0 = done;
@@ -232,7 +232,7 @@ impl Studio {
                                 batch::End::Done => oni_i18n::trn("{n} photo exported", "{n} photos exported", written as u64),
                             }
                         }
-                    });
+                    }));
                     if finished && written > 0 {
                         this.invite();
                     }
@@ -252,7 +252,7 @@ impl Studio {
         let stop = std::sync::Arc::new(AtomicBool::new(false));
         self.export.running = Some(stop.clone());
         let targets = b.targets();
-        self.notice = Some(export::subtitle(&targets, true, 0, None));
+        self.notice.set(Some(export::subtitle(&targets, true, 0, None)));
         cx.notify();
         let mut folders: HashMap<String, Vec<String>> = HashMap::new();
         for t in &targets {
@@ -285,11 +285,11 @@ impl Studio {
             let written = rx.await.unwrap_or_else(|_| Err(String::new()));
             let _ = this.update(cx, |this, cx| {
                 this.export.running = None;
-                this.notice = Some(match written {
+                this.notice.set(Some(match written {
                     Ok(true) => tr("Done").to_string(),
                     Ok(false) => export::subtitle(&targets, false, 0, Some(0)),
                     Err(e) => format!("{}: {e}", tr("Export Failed")),
-                });
+                }));
                 cx.notify();
             });
         })

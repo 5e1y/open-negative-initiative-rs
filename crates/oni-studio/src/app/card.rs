@@ -14,7 +14,8 @@ const PODIUM: [Medal; 3] = [Medal::Gold, Medal::Silver, Medal::Bronze];
 
 /// The card's ground: the canvas's grey, rounded on the column's ground.
 pub fn card() -> Div {
-    div().relative().flex_1().min_h_0().bg(c(theme::CANVAS)).rounded(theme::radius_card()).overflow_hidden()
+    let card = div().relative().flex_1().min_h_0().bg(c(theme::CANVAS)).rounded(theme::radius_card()).overflow_hidden();
+    card.child(ds::geom::anchor("card"))
 }
 
 /// What a space is for, in a few words beside its name; a profile's own name already says it.
@@ -46,7 +47,7 @@ impl Studio {
         let line = div().h(px(theme::STATUS_HEIGHT + 2.0 * theme::SPACE_SM)).flex_none().flex().items_center().pl(px(theme::SPACE_LG)).pr(px(theme::SPACE_LG));
         let line = line.gap(px(theme::SPACE_LG)).overflow_hidden().when(!self.targets().is_empty(), |d| d.child(self.medal_keys(cx)));
         let shown = self.shown();
-        let drawn = shown.iter().filter(|&&i| self.gallery.tiles.contains_key(&self.paths[i])).count();
+        let drawn = shown.iter().filter(|&&i| self.gallery.tiles.made(&self.paths[i])).count();
         if !self.editing && drawn < shown.len() {
             let readout = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XXS)).rounded(theme::radius_track()).bg(c(theme::CANVAS));
             let readout = readout.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT)).child(format!("{drawn}/{}", shown.len()));
@@ -78,7 +79,8 @@ impl Studio {
     fn status_words(&self, cx: &Context<Self>) -> String {
         if self.editing {
             let stem = std::path::Path::new(self.path()).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-            let mut words = format!("{stem} · {}", oni_i18n::tr!("Frame {number} of {count}", number = self.index + 1, count = self.paths.len()));
+            let (number, count) = self.place(self.index);
+            let mut words = format!("{stem} · {}", oni_i18n::tr!("Frame {number} of {count}", number = number, count = count));
             if let Some((w, h)) = self.canvas.read(cx).shown.as_ref().map(|s| s.full) {
                 words += &format!(" · {w:.0} × {h:.0}");
             }
@@ -123,21 +125,29 @@ impl Studio {
             this.editor.library_hidden = !this.editor.library_hidden;
             cx.notify();
         }));
+        // A zoom past the preview's own pixels says so: its grain and sharpness are not the file's.
+        let (enlarged, can_out, can_in) = self.zoom_reach(cx);
         let zoom = self.zoom_shown(cx).unwrap_or_default();
-        let out = mini("zoom-out", Some("minus"), None, true).told(told(tr("Zoom Out ({})"), format!("{}−", keys.command))).on_click(cx.listener(|this, _e, _w, cx| this.zoom_step(-1, cx)));
-        let into = mini("zoom-in", Some("plus"), None, true).told(told(tr("Zoom In ({})"), format!("{}+", keys.command))).on_click(cx.listener(|this, _e, _w, cx| this.zoom_step(1, cx)));
+        let zoom = if enlarged { oni_i18n::tr!("{zoom} · preview", zoom = zoom) } else { zoom };
+        let zoom = div().id("zoom-readout").child(small(zoom, theme::TEXT));
+        let zoom = zoom.when(enlarged, |d| d.told(tr("Enlarged from its preview: the grain and sharpness are not the file’s own")));
+        let out = mini("zoom-out", Some("minus"), None, can_out).told(told(tr("Zoom Out ({})"), format!("{}−", keys.command)));
+        let out = out.when(can_out, |d| d.on_click(cx.listener(|this, _e, _w, cx| this.zoom_step(-1, cx))));
+        let into = mini("zoom-in", Some("plus"), None, can_in).told(told(tr("Zoom In ({})"), format!("{}+", keys.command)));
+        let into = into.when(can_in, |d| d.on_click(cx.listener(|this, _e, _w, cx| this.zoom_step(1, cx))));
         let panel = mini("panel-toggle", Some("menu-right"), None, true).told(told(panel_tip, format!("{}]", keys.option_command))).on_click(cx.listener(|this, _e, _w, cx| {
             this.editor.panel.hidden = !this.editor.panel.hidden;
             cx.notify();
         }));
-        let right = div().flex().items_center().gap(px(theme::SPACE_SM)).child(small(zoom, theme::TEXT)).child(out).child(into);
+        let right = div().flex().items_center().gap(px(theme::SPACE_SM)).child(zoom).child(out).child(into);
         let chip = self.renderer.proof.lock().ok().map(|p| p.space.clone()).map(|space| {
             let chip = div().id("profile-chip").flex().items_center().gap(px(theme::SPACE_XS)).cursor_pointer().child(small(space.title(), theme::TEXT).text_size(px(theme::LABEL_SIZE)));
             let chip = chip.child(small(format!("· {}", hint(&space)), theme::TEXT_SECONDARY).text_size(px(theme::LABEL_SIZE))).child(icon("chevron-down", 10.0, theme::TEXT_SECONDARY));
-            let chip = chip.on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx)));
+            let chip = chip.relative().child(crate::ds::geom::probe(crate::export::profiles::CHIP)).told(tr("Colour space, shared by the canvas and the export"));
+            let chip = chip.on_click(cx.listener(|this, _e, window, cx| this.toggle_space_chip(window, cx)));
             div().absolute().inset_0().flex().items_center().justify_center().child(chip)
         });
-        let band = band.children(chip).child(library).child(div().flex_1()).child(right);
+        let band = band.children(chip).children(self.space_chooser(cx)).child(library).child(div().flex_1()).child(right);
         band.child(div().w(px(theme::SPACE_MD))).child(panel)
     }
 

@@ -1,6 +1,6 @@
-//! The screens laid over the studio, each opened and closed without leaving a trace: WRAPPED, the Diagnostic Log, the
-//! report's sheet, the presets' editor, then the welcome, which Escape only hurries past its overture; and the export's
-//! sheet, whose format and size the next export writes.
+//! The screens laid over the studio, each opened and closed without leaving a trace: WRAPPED, the report's sheet, the
+//! presets' editor, then the welcome, which Escape only hurries past its overture; the Diagnostic Log, a window of its
+//! own, stays open through them; and the export's sheet, whose format and size the next export writes.
 
 use crate::common::{self, Root};
 
@@ -46,10 +46,13 @@ fn every_overlay_opens_and_closes() {
     let log = root.state("log");
     assert!(log["overlays"]["log"] == true && log["overlays"]["wrapped"] == false, "Escape closed WRAPPED, the log shows: {}", log["overlays"]);
     let report = root.state("report");
-    assert!(report["sheets"]["report"] == true && report["overlays"]["log"] == false, "the report's sheet opens: {report}");
+    // The log is its own window: neither the main window's Escape nor the report's sheet closes it.
+    assert!(report["sheets"]["report"] == true && report["overlays"]["log"] == true, "the report's sheet opens beside the log: {report}");
     assert_eq!(root.state("presets")["overlays"]["presets_editor"], true, "the presets' editor opens");
     let closed = root.state("closed");
-    assert!(closed["overlays"].as_object().unwrap().values().all(|v| v == false), "each closed: {}", closed["overlays"]);
+    let laid = |v: &serde_json::Value| v["overlays"].as_object().unwrap().iter().filter(|(k, v)| *k != "log" && **v != false).count();
+    assert_eq!(laid(&closed), 0, "each closed: {}", closed["overlays"]);
+    assert_eq!(closed["overlays"]["log"], true, "the log's window left open: {}", closed["overlays"]);
     assert!(closed["sheets"].as_object().unwrap().values().all(|v| v == false), "and no sheet left: {}", closed["sheets"]);
     assert_eq!(closed["editing"], true, "Escape on the editor's sheet leaves the editor shown");
     assert_eq!(root.state("welcome")["overlays"]["welcome"], true, "the welcome opens");

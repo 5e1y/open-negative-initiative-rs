@@ -145,6 +145,16 @@ impl EditorStore {
         (count, reached.into_iter().collect())
     }
 
+    /// A deferred gesture whose run never came back: the store takes hands again, the open frame's part recorded as
+    /// its step, the others' writes unknown until the folder is read again.
+    pub fn abandoned(&mut self) {
+        let Some(landing) = self.deferring.take() else { return };
+        if !landing.open.0.is_empty() {
+            self.finished(landing.finish, &landing.open, BTreeMap::new());
+        }
+        self.measured.clear();
+    }
+
     /// `step` recorded as `finish` asks: its frames counted, a roll joined, its name and its marker, or the medals
     /// `worn` before it; the count.
     fn finished(&mut self, finish: Finish, step: &Written, worn: BTreeMap<String, Medal>) -> usize {

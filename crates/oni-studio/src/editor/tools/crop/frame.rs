@@ -5,7 +5,9 @@ use crate::ds::geom;
 use crate::editor::navigate::Hold;
 use crate::editor::tools::Armed;
 use crate::studio::Studio;
-use gpui::{AnyElement, Context, Pixels, Point};
+use crate::ds::theme::{self, c, px};
+use gpui::{AnyElement, Context, Pixels, Point, div, prelude::*};
+use oni_i18n::tr;
 use oni_core::Command;
 use oni_engine::viewport::Viewport;
 use oni_settings::PipelineSettings;
@@ -115,13 +117,60 @@ impl Studio {
         true
     }
 
-    /// The frame drawn: the outside veiled, its border, the crop's thirds, a cursor at each handle.
+    /// The frame drawn: the outside veiled, its border, the crop's thirds, a cursor at each handle, the handle held or
+    /// under the hand lit, and while a crop's handle is held its size in pixels over it.
     pub fn frame_marks(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let Some(rect) = self.frame_rect() else { return Vec::new() };
         let (Some(image), Some(bounds)) = (self.image_frame(cx), geom::get("canvas")) else { return Vec::new() };
         let shown = handles::shown(rect, image);
-        crate::ds::frame::marks(shown, (f64::from(bounds.size.width), f64::from(bounds.size.height)), self.armed() == Some(Armed::Crop))
+        let held = match self.editor.hold {
+            Some(Hold::Frame(h)) => Some(h.handle),
+            _ => None,
+        };
+        let crop = self.armed() == Some(Armed::Crop);
+        let room = (f64::from(bounds.size.width), f64::from(bounds.size.height));
+        let mut marks = crate::ds::frame::marks(shown, room, crop, held.or(self.editor.gesture.over), held.is_some());
+        let full = self.canvas.read(cx).shown.as_ref().map(|s| s.full);
+        if let (Some(full), true, true) = (full, held.is_some(), crop) {
+            let (w, h) = self.settings().geometry.kept_pixels(full);
+            marks.push(size_badge(format!("{w:.0} × {h:.0}"), shown, room));
+        }
+        if self.editor.gesture.keys && held.is_none() {
+            let told = if crop {
+                tr!("Arrows move the crop, {option}-arrows its right or bottom edge, {shift} ten times as far. Return keeps it.", option = "⌥", shift = "⇧")
+            } else {
+                tr!("Arrows move the measuring window, {option}-arrows its right or bottom edge, {shift} ten times as far. Return applies it.", option = "⌥", shift = "⇧")
+            };
+            marks.push(badge(told.to_string(), (room.0 / 2.0, f64::from(theme::KEYS_HINT_TOP))));
+        }
+        marks
     }
+
+    /// The frame's handle under the hand, kept while no button is down, so its marks light before the press.
+    pub fn hover_frame(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        let over = (|| {
+            let (rect, image, origin) = (self.frame_rect()?, self.image_frame(cx)?, geom::get("canvas")?.origin);
+            crate::ds::frame::handle_at(handles::shown(rect, image), (f64::from(at.x - origin.x), f64::from(at.y - origin.y)))
+        })();
+        if over != self.editor.gesture.over {
+            self.editor.gesture.over = over;
+            cx.notify();
+        }
+    }
+}
+
+/// The crop's size over its frame's top middle, kept inside the canvas.
+fn size_badge(text: String, (x, y, w, _): (f64, f64, f64, f64), (cw, ch): (f64, f64)) -> AnyElement {
+    let (margin, rise) = (f64::from(theme::BADGE_MARGIN), f64::from(theme::BADGE_RISE));
+    badge(text, ((x + w / 2.0).clamp(margin, (cw - margin).max(margin)), (y - rise).clamp(rise, (ch - rise).max(rise))))
+}
+
+/// A badge of `text` centred on `(bx, by)` on the canvas.
+fn badge(text: String, (bx, by): (f64, f64)) -> AnyElement {
+    let badge = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS / 2.0)).rounded(theme::radius_badge()).bg(c(theme::FLAT)).whitespace_nowrap();
+    let badge = badge.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT)).child(text);
+    let anchor = div().absolute().left(px(bx.round() as f32)).top(px(by.round() as f32)).w(px(0.0)).h(px(0.0)).flex().items_center().justify_center();
+    anchor.child(badge).into_any_element()
 }
 
 #[cfg(test)]

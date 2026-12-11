@@ -32,6 +32,8 @@ wgpu.workspace = true
 [target.'cfg(target_os = "macos")'.dependencies]
 futures = "0.3"
 image = { version = "0.25", default-features = false }
+# The watchdog reads the footprint the system charges the process.
+libc = "0.2"
 oni-measure = { path = "../oni-measure" }
 gpui = { package = "gpui-pre", version = "=0.3.16", default-features = false, features = ["font-kit"] }
 gpui_platform = { package = "gpui-pre-platform", version = "=0.3.16", default-features = false, features = ["font-kit", "runtime_shaders"] }
@@ -45,6 +47,8 @@ objc2-core-foundation = { version = "0.3", features = ["CFDictionary", "CFNumber
 objc2-core-video = { version = "0.3", features = ["CVPixelBuffer", "CVImageBuffer", "CVBuffer", "CVReturn", "objc2-io-surface"] }
 objc2-io-surface = { version = "0.3", features = ["IOSurfaceRef", "objc2-core-foundation"] }
 objc2-metal = { version = "0.3", features = ["MTLDevice", "MTLTexture", "MTLResource", "MTLPixelFormat", "MTLTypes", "objc2-io-surface"] }
+# The manual's window: the site's pages in the system's own webview, WebKit here and WebView2 on Windows.
+wry = { version = "0.58.2", default-features = false }
 
 [dev-dependencies]
 oni-fixtures = { path = "../oni-fixtures" }

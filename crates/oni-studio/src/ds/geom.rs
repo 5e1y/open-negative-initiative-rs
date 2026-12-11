@@ -12,12 +12,30 @@ pub fn get(name: &str) -> Option<Bounds<Pixels>> {
     GEOM.with(|g| g.borrow().get(name).copied())
 }
 
+/// Every element recorded, by name, as a scripted run reads them back.
+pub fn all() -> Vec<(String, Bounds<Pixels>)> {
+    GEOM.with(|g| g.borrow().iter().map(|(n, b)| (n.clone(), *b)).collect())
+}
+
 /// An invisible element filling its parent that records the parent's bounds under `name` at each layout.
 pub fn probe(name: impl Into<String>) -> impl IntoElement {
+    record(name, false)
+}
+
+/// `probe` for an overlay laid from the bounds in the window: the view is drawn again once they move, so the overlay
+/// never stands where they were a frame before.
+pub fn anchor(name: impl Into<String>) -> impl IntoElement {
+    record(name, true)
+}
+
+fn record(name: impl Into<String>, followed: bool) -> impl IntoElement {
     let name = name.into();
     canvas(
-        move |bounds, _window, _cx| {
-            GEOM.with(|g| g.borrow_mut().insert(name, bounds));
+        move |bounds, window, _cx| {
+            let was = GEOM.with(|g| g.borrow_mut().insert(name, bounds));
+            if followed && was != Some(bounds) {
+                window.request_animation_frame();
+            }
         },
         |_, (), _, _| {},
     )

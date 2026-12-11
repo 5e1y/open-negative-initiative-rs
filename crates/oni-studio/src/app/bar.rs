@@ -1,11 +1,12 @@
 //! The window's bar: the mode's key and the year's at its left, the history, the mode's tools and the keys that reset
-//! and remove centred on the window, the app's own keys and EXPORT at its right; a notice passes over the window's foot.
+//! and remove centred on the window, the app's own keys and EXPORT at its right.
+//! Its empty room stands for the title bar: a press drags the window, a second does what the system's double click does.
 
+use crate::app::chrome::{self, Fold};
 use crate::ds::{Told, bar_key, bar_key_inked, cap, rule};
 use crate::studio::Studio;
-use crate::ds::theme::{self, c};
-use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*};
-use crate::ds::theme::px;
+use crate::ds::theme::{self, c, px};
+use gpui::{AnyElement, App, Context, Div, IntoElement, MouseDownEvent, ParentElement, SharedString, Stateful, Styled, Window, div, prelude::*};
 use oni_i18n::tr;
 use oni_params::Tab;
 
@@ -19,21 +20,9 @@ fn gap() -> Div {
     div().w(px(theme::SPACE_LG)).flex_none()
 }
 
-/// The width `words` take in the interface's face at `size` and `weight`.
-fn width(window: &Window, words: &str, size: f32, weight: FontWeight) -> f32 {
-    let font = gpui::Font { weight, ..gpui::font(theme::FAMILY) };
-    let run = gpui::TextRun { len: words.len(), font, color: gpui::black(), background_color: None, underline: None, strikethrough: None };
-    window.text_system().shape_line(SharedString::from(words.to_string()), px(size), &[run], None).width.into()
-}
-
-/// A bar key's width with its word under its glyph.
-fn key_width(window: &Window, word: &str) -> f32 {
-    theme::BAR_KEY.max(width(window, word, theme::LABEL_SIZE, FontWeight::SEMIBOLD) + 12.0)
-}
-
-/// A keycap's width with its legend, the bar's caps keeping theirs.
-fn cap_width(window: &Window, legend: &str) -> f32 {
-    theme::BAR_KEY.max(width(window, &legend.to_uppercase(), theme::CAPTION_SIZE, FontWeight::BOLD) + 2.0 * theme::SPACE_SM + 2.0)
+/// A key of the bar takes its own press: the bar's room under it never moves the window for it.
+fn held(key: Stateful<Div>) -> Stateful<Div> {
+    key.occlude()
 }
 
 /// The modifier keys as this system names them.
@@ -47,42 +36,115 @@ fn chord(words: &str, keys: &str) -> String {
 }
 
 /// A bar key's word, none while the bar is folded to glyphs.
-fn word(fold: bool, word: &str) -> SharedString {
-    if fold { SharedString::default() } else { SharedString::from(word.to_string()) }
+fn word(fold: Fold, word: &str) -> SharedString {
+    if fold == Fold::Whole { SharedString::from(word.to_string()) } else { SharedString::default() }
+}
+
+/// What a press on the bar's empty room does: its first drags the window, a second within the system's interval does
+/// what the person set for a title bar's double click.
+#[derive(Debug, PartialEq, Eq)]
+pub enum RoomPress {
+    Drag,
+    TitleBar,
+}
+
+impl RoomPress {
+    pub fn of(clicks: usize) -> RoomPress {
+        if clicks > 0 && clicks % 2 == 0 { RoomPress::TitleBar } else { RoomPress::Drag }
+    }
+}
+
+/// The bar's room pressed where no key stands, as the title bar it stands for, the bar shown or gone for the export.
+pub fn room_pressed(e: &MouseDownEvent, window: &mut Window, _: &mut App) {
+    match RoomPress::of(e.click_count) {
+        RoomPress::Drag => window.start_window_move(),
+        RoomPress::TitleBar => window.titlebar_double_click(),
+    }
 }
 
 impl Studio {
-    pub fn bar(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement {
-        let fold = self.bar_folds(window);
-        let photo = !self.paths.is_empty();
-        let mode = match self.editing {
-            true => cap("gallery", Some("arrow-left"), tr("Back"), theme::KEYCAP, true).told(tr("Gallery (Esc)")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))),
-            false => cap("edit", Some("pencil"), tr("Edit"), theme::KEYCAP, photo).told(tr("Editor (Return)")).on_click(cx.listener(|this, _e, _w, cx| this.edit(cx))),
+    /// The bar's room, standing for the title bar: the bar in it, sliding up out of it while the export shows and down
+    /// again as it closes; a press on the room left bare drags or zooms the window as the title bar's would.
+    pub fn bar_room(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement {
+        let gone = (self.travel() * theme::BAR_HEIGHT).round();
+        let room = div().id("bar-room").h(px(theme::BAR_HEIGHT)).flex_none().overflow_hidden().bg(c(theme::PANEL));
+        let room = room.on_mouse_down(gpui::MouseButton::Left, room_pressed);
+        room.when(gone < theme::BAR_HEIGHT, |d| d.child(div().relative().w_full().top(px(-gone)).child(self.bar(window, cx))))
+    }
+
+    pub fn bar(&self, window: &Window, cx: &Context<Self>) -> Stateful<Div> {
+        let fit = &self.chrome.fit;
+        let preparing = self.prepare.placing.is_some();
+        let year_shown = !self.editing && !preparing && Studio::wrapped_title().is_some();
+        let (wide, start) = (f32::from(window.viewport_size().width), chrome::bar_start(window, self.chrome.lights.room));
+        let fold = fit.fold(wide, start, year_shown);
+        let year = year_shown.then(|| self.year_key(fold, cx)).flatten();
+        let (centre, keys) = match (preparing, self.editing) {
+            (true, _) => (self.step_keys(fold, cx), fit.steps.at(fold)),
+            (false, true) => (self.centre_keys(self.editor_tools(fold, cx), fold, cx), fit.editor.at(fold)),
+            (false, false) => (self.centre_keys(self.gallery_tools(fold, cx), fold, cx), fit.gallery.at(fold)),
         };
-        let year = (!self.editing).then(Studio::wrapped_title).flatten().map(|t| {
-            let key = cap("wrapped", Some("film"), t, theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.show_wrapped(cx)));
-            div().flex().child(gap()).child(key)
-        });
-        // The sides' paddings sit inside them: a flex side's own padding counts in its share, which would push the
-        // centre keys off the window's middle by half their difference.
-        let left = div().flex().items_center().pl(px(theme::BAR_LEAD)).child(mode.w(px(57.0))).children(year);
-        let right = div().flex().items_center().pr(px(theme::SPACE_MD)).child(self.app_keys(fold, cx)).child(gap()).child(self.export_key(cx));
-        let (left, right) = (div().flex_1().flex().child(left), div().flex_1().flex().justify_end().child(right));
+        // The centre sits on the window's middle while its zone, between the year's key and the app's, leaves it room.
+        let zone = start + fit.mode + theme::SPACE_LG + if year.is_some() { fit.year.unwrap_or_default() + theme::SPACE_LG } else { 0.0 };
+        let room = wide - zone - 2.0 * theme::SPACE_LG - fit.own.at(fold) - theme::EXPORT_WIDTH - theme::BAR_END;
+        let centre = div().flex_1().min_w_0().flex().items_center().pl(px(chrome::centred(wide, zone, room, keys))).child(centre);
+        // EXPORT's slot stays while a roll is prepared, so the bar holds still between its modes.
+        let export = match preparing {
+            true => div().w(px(theme::EXPORT_WIDTH)).flex_none().into_any_element(),
+            false => self.export_key(cx),
+        };
         div()
             .id("bar")
+            .w_full()
             .h(px(theme::BAR_HEIGHT))
             .flex_none()
             .flex()
             .items_center()
+            .gap(px(theme::SPACE_LG))
+            .pl(px(start))
+            .pr(px(theme::BAR_END))
             .bg(c(theme::PANEL))
-            .on_mouse_down(gpui::MouseButton::Left, |e, window, _| {
-                if e.click_count == 1 {
-                    window.start_window_move();
-                }
-            })
-            .child(left)
-            .child(self.centre_keys(fold, cx))
-            .child(right)
+            .child(self.mode_key(preparing, cx).w(px(fit.mode)))
+            .children(year)
+            .child(centre)
+            .child(self.app_keys(fold, cx))
+            .child(export)
+    }
+
+    /// The mode's key, as wide as EDIT or BACK so the bar holds still: back to the gallery out of it, the roll's
+    /// window step left while it is prepared, except while it measures.
+    fn mode_key(&self, preparing: bool, cx: &Context<Self>) -> Stateful<Div> {
+        let key = match (preparing, self.editing) {
+            (true, _) => {
+                let free = self.prepare.progress.is_none();
+                let key = cap("gallery", Some("arrow-left"), tr("Back"), theme::KEYCAP, free).told(tr("Gallery (Esc)"));
+                key.when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.leave_window(cx))))
+            }
+            (false, true) => cap("gallery", Some("arrow-left"), tr("Back"), theme::KEYCAP, true).told(tr("Gallery (Esc)")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))),
+            (false, false) => {
+                let key = cap("edit", Some("pencil"), tr("Edit"), theme::KEYCAP, !self.paths.is_empty()).told(tr("Editor (Return)"));
+                key.on_click(cx.listener(|this, _e, _w, cx| this.edit(cx)))
+            }
+        };
+        held(key)
+    }
+
+    /// The year on film's key through its season, out of reach while the year shows; bare, its glyph alone.
+    fn year_key(&self, fold: Fold, cx: &Context<Self>) -> Option<Stateful<Div>> {
+        let title = Studio::wrapped_title()?;
+        let free = !self.wrapped.shown;
+        let key = cap("wrapped", Some("film"), if fold == Fold::Bare { "" } else { title }, theme::KEYCAP, free).told(title);
+        Some(held(key.when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.show_wrapped(cx))))))
+    }
+
+    /// The roll's window step left for its film type, its choices kept, as the column's Back leaves it.
+    pub fn leave_window(&mut self, cx: &mut Context<Self>) {
+        if self.prepare.progress.is_some() {
+            return;
+        }
+        self.prepare.drawn = self.prepare.placing.take().map(|p| p.window);
+        self.save_draft(cx);
+        cx.notify();
     }
 
     /// Undo's or Redo's help: the step it takes back or again, then its chord.
@@ -99,11 +161,17 @@ impl Studio {
         format!("{title} ({held}Z)")
     }
 
-    /// Paste's, Trash's and Export's helps, the photos they reach counted past one.
+    /// Paste's, Paste All's, Trash's and Export's helps, the photos they reach counted past one.
     fn paste_help(&self) -> String {
         let (n, chord) = (self.targets().len(), format!("{}V", keys().command));
         let words = if n > 1 { tr("Paste settings to {} photos ({})").replacen("{}", &n.to_string(), 1) } else { tr("Paste settings ({})").to_string() };
         words.replacen("{}", &chord, 1)
+    }
+
+    fn paste_all_help(&self) -> String {
+        let reach = self.chrome.reach;
+        let title = if reach > 0 { tr!("Paste to {count} Photos of the Roll", count = reach + 1) } else { tr("Paste to Roll").to_string() };
+        format!("{title} ({}V)", keys().option_command)
     }
 
     fn trash_help(&self) -> String {
@@ -118,115 +186,132 @@ impl Studio {
         words.replacen("{}", &chord, 1)
     }
 
-    /// Whether the bar folds its keys to their glyphs: the window narrower than the bar with every word, the centre
-    /// standing in the middle of the two sides, the wider of them taken twice.
-    fn bar_folds(&self, window: &Window) -> bool {
-        let keys = |words: &[&str]| words.iter().map(|w| key_width(window, w)).sum::<f32>();
-        let tools = match self.editing {
-            true => keys(&[tr("Sheet"), tr(Tab::Crop.name()), tr(Tab::Dedust.name()), tr("Compare")]) + theme::SPACE_LG + keys(&[tr("Copy"), tr("Paste"), tr("Paste All")]),
-            false => cap_width(window, tr("ADD FOLDER…")),
-        };
-        let ends = keys(&[tr("Reset")]) + if self.editing { 0.0 } else { keys(&[tr("Trash")]) };
-        let centre = keys(&[tr("Undo"), tr("Redo")]) + tools + ends + 2.0 * (2.0 * theme::SPACE_LG + 1.0);
-        let year = (!self.editing).then(Studio::wrapped_title).flatten().map_or(0.0, |t| theme::SPACE_LG + cap_width(window, t));
-        let left = theme::BAR_LEAD + 57.0 + year;
-        let right = keys(&[tr("Feedback"), tr("Settings")]) + theme::SPACE_LG + theme::EXPORT_WIDTH + theme::SPACE_MD;
-        f32::from(window.viewport_size().width) < centre + 2.0 * left.max(right)
+    /// Whether Reset has anything to lay: photos picked, unless the open photo alone already rests.
+    fn can_reset(&self) -> bool {
+        let n = self.targets().len();
+        n > 0 && (n != 1 || !self.editing || *self.settings() != oni_core::parameters::reset_blank(self.settings()))
     }
 
     /// The history, the mode's tools between two rules, then the keys that reset and remove; folded, the rules give way
     /// to the gaps alone.
-    fn centre_keys(&self, fold: bool, cx: &Context<Self>) -> Div {
-        let (undo, redo) = (self.store.can_undo(), self.store.can_redo());
-        let history = group()
-            .child(bar_key("undo", "undo", word(fold, tr("Undo")), undo, false).told(self.history_help(true)).on_click(cx.listener(|this, _e, _w, cx| this.history_step(true, cx))))
-            .child(bar_key("redo", "redo", word(fold, tr("Redo")), redo, false).told(self.history_help(false)).on_click(cx.listener(|this, _e, _w, cx| this.history_step(false, cx))));
-        let tools = match self.editing {
-            true => self.editor_tools(fold, cx),
-            false => {
-                let add = cap("add-folder", Some("folder-plus"), tr("ADD FOLDER…"), if self.exportable() { theme::KEYCAP } else { theme::ACCENT }, true).told(tr("Star a folder of scans and open it"));
-                group().child(add.on_click(cx.listener(|this, _e, window, cx| this.ask_folder(window, cx))))
-            }
-        };
-        let picked = !self.targets().is_empty();
-        let reset = bar_key("reset", "history", word(fold, tr("Reset")), picked, false).told(chord(tr("Reset the settings ({})"), &format!("{}R", keys().command_shift)))
-            .on_click(cx.listener(|this, _e, _w, cx| this.reset_targets(cx)));
+    fn centre_keys(&self, tools: Div, fold: Fold, cx: &Context<Self>) -> Div {
+        let reset = bar_key("reset", "history", word(fold, tr("Reset")), self.can_reset(), false).told(chord(tr("Reset the settings ({})"), &format!("{}R", keys().command_shift)));
+        let reset = held(reset.on_click(cx.listener(|this, _e, _w, cx| this.reset_targets(cx))));
         let trash = (!self.editing).then(|| {
-            let key = bar_key_inked("trash", "trash", word(fold, tr("Trash")), picked, false, theme::DESTRUCTIVE).told(self.trash_help());
-            key.on_click(cx.listener(|this, _e, _w, cx| this.move_to_trash(cx)))
+            let key = bar_key_inked("trash", "trash", word(fold, tr("Trash")), !self.targets().is_empty(), false, theme::DESTRUCTIVE).told(self.trash_help());
+            held(key.on_click(cx.listener(|this, _e, _w, cx| this.move_to_trash(cx))))
         });
-        let ends = group().child(reset).children(trash);
-        let rule = || (!fold).then(|| div().flex().child(rule()).child(gap()));
-        let centre = div().flex().items_center().flex_none().child(history).child(gap()).children(rule()).child(tools).child(gap()).children(rule());
-        centre.child(ends)
+        let rule = || (fold == Fold::Whole).then(|| div().flex().child(rule()).child(gap()));
+        let centre = div().flex().items_center().flex_none().child(self.history_keys(fold, cx)).child(gap()).children(rule()).child(tools).child(gap()).children(rule());
+        centre.child(group().child(reset).children(trash))
     }
 
-    /// A canvas tool's key: its pane opened, or left as Done leaves it; its tab hanging toward the card while it shows.
-    fn tool_key(&self, id: &'static str, glyph: &str, tab: Tab, ink: u32, fold: bool, cx: &Context<Self>) -> gpui::Stateful<Div> {
-        let key = held(bar_key(id, glyph, word(fold, tr(tab.name())), !self.together(), false), self.editor.tab == tab, ink);
+    /// Undo and Redo, at the head of the centre in every mode: the history is the app's, never one screen's.
+    fn history_keys(&self, fold: Fold, cx: &Context<Self>) -> Div {
+        let (undo, redo) = (self.store.can_undo(), self.store.can_redo());
+        let undo = bar_key("undo", "undo", word(fold, tr("Undo")), undo, false).told(self.history_help(true));
+        let redo = bar_key("redo", "redo", word(fold, tr("Redo")), redo, false).told(self.history_help(false));
+        group()
+            .child(held(undo.on_click(cx.listener(|this, _e, _w, cx| this.history_step(true, cx)))))
+            .child(held(redo.on_click(cx.listener(|this, _e, _w, cx| this.history_step(false, cx)))))
+    }
+
+    /// The gallery's tool: ADD FOLDER…, the primary on the archive while there is no roll to prepare, nothing to export
+    /// and no update; bare, its glyph alone.
+    fn gallery_tools(&self, fold: Fold, cx: &Context<Self>) -> Div {
+        let archive = self.projects.showing.is_none() && !self.gallery.trash_open;
+        let first = archive && !self.roll_waits() && !self.exportable() && self.updates.available.is_none();
+        let legend = if fold == Fold::Bare { "" } else { tr("ADD FOLDER…") };
+        let add = cap("add-folder", Some("folder-plus"), legend, if first { theme::ACCENT } else { theme::KEYCAP }, true).told(tr("Star a folder of scans and open it"));
+        group().child(held(add.on_click(cx.listener(|this, _e, window, cx| this.ask_folder(window, cx)))))
+    }
+
+    /// The roll's steps while it is prepared, the history at their head past a rule: its film type, done, and its window,
+    /// shown; out of reach while it measures.
+    fn step_keys(&self, fold: Fold, cx: &Context<Self>) -> Div {
+        let free = self.prepare.progress.is_none();
+        // The window is the step on screen, the film type behind it, done.
+        const WINDOW: usize = 2;
+        let step = |n: usize, words: &str| {
+            let tab = crate::ds::tabs::step(SharedString::from(format!("step-{n}")), n, words.to_string(), n == WINDOW, n < WINDOW, free);
+            tab.w(px(theme::STEP_TAB)).flex_none()
+        };
+        let film = step(1, tr("Film Type")).when(free, |t| t.on_click(cx.listener(|this, _e, _w, cx| this.leave_window(cx))));
+        let tabs = crate::ds::segmented().flex_none().child(held(film)).child(held(step(WINDOW, tr("Window"))));
+        let rule = (fold == Fold::Whole).then(|| div().flex().child(rule()).child(gap()));
+        div().flex().items_center().flex_none().child(self.history_keys(fold, cx)).child(gap()).children(rule).child(tabs)
+    }
+
+    /// A canvas tool's key: its pane opened, or left as Done leaves it; the ring round the card and its tab under the key
+    /// show it held, never its own face.
+    fn tool_key(&self, id: &'static str, glyph: &str, tab: Tab, fold: Fold, cx: &Context<Self>) -> Stateful<Div> {
+        let single = self.editing && !self.paths.is_empty() && !self.together();
+        let key = bar_key(id, glyph, word(fold, tr(tab.name())), single, false);
         let key = key.told(match (tab, self.editor.tab == tab) {
-            (Tab::Crop, _) if self.together() => tr("Select one photo to crop it").to_string(),
-            (_, _) if self.together() => tr("Select one photo to de-dust it").to_string(),
+            (Tab::Crop, _) if !single => tr("Select one photo to crop it").to_string(),
+            (_, _) if !single => tr("Select one photo to de-dust it").to_string(),
             (Tab::Crop, true) => tr("Leave Crop").to_string(),
             (Tab::Crop, false) => chord(tr("Crop and Straighten ({})"), &format!("{}K", keys().command)),
             (_, true) => tr("Leave De-dust").to_string(),
             (_, false) => tr("De-dust").to_string(),
         });
-        key.on_click(cx.listener(move |this, _e, _w, cx| if this.editor.tab == tab { this.leave_tool(false, cx) } else { this.tab_to(tab, cx) }))
+        held(key.on_click(cx.listener(move |this, _e, _w, cx| if this.editor.tab == tab { this.leave_tool(false, cx) } else { this.tab_to(tab, cx) })))
     }
 
-    /// Compare, lit while it shows; frames together compare none.
-    fn compare_key(&self, fold: bool, cx: &Context<Self>) -> gpui::Stateful<Div> {
+    /// Compare, a photo shown alone or frames together: its ring and tab show it on.
+    fn compare_key(&self, fold: Fold, cx: &Context<Self>) -> Stateful<Div> {
         let on = self.editor.split.is_some();
-        let key = bar_key("compare", "arrow-expand-vertical", word(fold, tr("Compare")), !self.together(), on);
-        key.told(if on { tr("Close Comparison") } else { tr("Compare Before/After") }).on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx)))
+        let key = bar_key("compare", "arrow-expand-vertical", word(fold, tr("Compare")), !self.paths.is_empty(), false);
+        held(key.told(if on { tr("Close Comparison") } else { tr("Compare Before/After") }).on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx))))
     }
 
     /// The editor's tools on the canvas, then what passes a photo's look to others.
-    fn editor_tools(&self, fold: bool, cx: &Context<Self>) -> Div {
+    fn editor_tools(&self, fold: Fold, cx: &Context<Self>) -> Div {
         let pastes = self.store.has_copied_settings();
+        let sheet = bar_key("sheet", "orthographic-view", word(fold, tr("Sheet")), self.paths.len() > 1, false).told(if self.together() {
+            tr("Back to One Photo").to_string()
+        } else {
+            chord(tr("Show the Whole Roll Together ({})"), &format!("{}A", keys().command))
+        });
         let canvas = group()
-            .child(bar_key("sheet", "orthographic-view", word(fold, tr("Sheet")), self.paths.len() > 1, self.together()).told(if self.together() {
-                tr("Back to One Photo").to_string()
-            } else {
-                chord(tr("Show the Whole Roll Together ({})"), &format!("{}A", keys().command))
-            })
-                .on_click(cx.listener(|this, _e, _w, cx| this.show_sheet(cx))))
-            .child(self.tool_key("crop", "crop", Tab::Crop, theme::CROP, fold, cx))
-            .child(self.tool_key("dedust", "bandage", Tab::Dedust, theme::DUST, fold, cx))
+            .child(held(sheet.on_click(cx.listener(|this, _e, _w, cx| this.show_sheet(cx)))))
+            .child(self.tool_key("crop", "crop", Tab::Crop, fold, cx))
+            .child(self.tool_key("dedust", "bandage", Tab::Dedust, fold, cx))
             .child(self.compare_key(fold, cx));
+        let copy = bar_key("copy", "copy", word(fold, tr("Copy")), !self.paths.is_empty(), false).told(chord(tr("Copy Settings ({})"), &format!("{}C", keys().command)));
+        let paste = bar_key("paste", "paste", word(fold, tr("Paste")), pastes, false).told(self.paste_help());
+        let all = bar_key("paste-all", "film-roll", word(fold, tr("Paste All")), pastes, false).told(self.paste_all_help());
         let looks = group()
-            .child(bar_key("copy", "copy", word(fold, tr("Copy")), true, false).told(chord(tr("Copy Settings ({})"), &format!("{}C", keys().command))).on_click(cx.listener(|this, _e, _w, cx| {
-                this.copy_settings(cx);
-            })))
-            .child(bar_key("paste", "paste", word(fold, tr("Paste")), pastes, false).told(self.paste_help()).on_click(cx.listener(|this, _e, window, cx| this.paste_settings(window, cx))))
-            .child(bar_key("paste-all", "film-roll", word(fold, tr("Paste All")), pastes, false).told(format!("{} ({}V)", tr("Paste to Roll"), keys().option_command))
-                .on_click(cx.listener(|this, _e, window, cx| this.paste_to_roll(window, cx))));
+            .child(held(copy.on_click(cx.listener(|this, _e, _w, cx| this.copy_settings(cx)))))
+            .child(held(paste.on_click(cx.listener(|this, _e, window, cx| this.paste_settings(window, cx)))))
+            .child(held(all.on_click(cx.listener(|this, _e, window, cx| this.paste_to_roll(window, cx)))));
         group().child(canvas).child(gap()).child(looks)
     }
 
-    /// Feedback and Settings.
-    fn app_keys(&self, fold: bool, cx: &Context<Self>) -> Div {
+    /// Feedback and Settings, the same in every mode.
+    fn app_keys(&self, fold: Fold, cx: &Context<Self>) -> Div {
+        let feedback = bar_key("feedback", "bug", word(fold, tr("Feedback")), true, false).told(tr("Report a Bug / Give Feedback"));
+        let settings = bar_key("settings", "gear", word(fold, tr("Settings")), true, false).told(tr("Settings"));
         group()
-            .child(bar_key("feedback", "bug", word(fold, tr("Feedback")), true, false).told(tr("Report a Bug / Give Feedback"))
-                .on_click(cx.listener(|this, _e, window, cx| this.open_report(window, cx))))
-            .child(bar_key("settings", "gear", word(fold, tr("Settings")), true, self.settings_sheet.open).told(tr("Settings")).on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx))))
+            .child(held(feedback.on_click(cx.listener(|this, _e, window, cx| this.open_report(window, cx)))))
+            .child(held(settings.on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)))))
     }
 
-    /// EXPORT, the accent unless a roll waits on its preparation or a canvas tool is open; STOP while an export runs,
-    /// the update's title while one waits.
+    /// EXPORT, the accent unless the gallery's roll waits on its preparation or a canvas tool is open; STOP while an
+    /// export runs, the update's title while one waits; its word cut short of its slot's edges.
     fn export_key(&self, cx: &Context<Self>) -> AnyElement {
         if let Some(stop) = self.export.running.clone() {
-            let key = cap("export-stop", Some("cross"), tr("Stop"), theme::KEYCAP, true);
-            return key.w(px(theme::EXPORT_WIDTH)).on_click(move |_e, _w, _cx| stop.store(true, std::sync::atomic::Ordering::Relaxed)).into_any_element();
+            let key = cap("export-stop", Some("cross"), tr("Stop"), theme::KEYCAP, true).w(px(theme::EXPORT_WIDTH));
+            return held(key.on_click(move |_e, _w, _cx| stop.store(true, std::sync::atomic::Ordering::Relaxed))).into_any_element();
         }
         if let Some(update) = self.update_key(cx) {
-            return update.w(px(theme::EXPORT_WIDTH)).into_any_element();
+            return held(update.w(px(theme::EXPORT_WIDTH)).text_ellipsis()).into_any_element();
         }
+        let first = !self.editing && self.roll_waits();
         let tool = self.editing && self.editor.tab.is_tool();
-        let face = if !tool && !self.prepare.unprepared.contains(&self.index) { theme::ACCENT } else { theme::KEYCAP };
-        let key = cap("export", Some("share-ios"), tr("Export"), face, self.exportable()).w(px(theme::EXPORT_WIDTH)).told(self.export_help());
-        key.when(self.exportable(), |k| k.on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx)))).into_any_element()
+        let face = if !first && !tool { theme::ACCENT } else { theme::KEYCAP };
+        let key = cap("export", Some("share-ios"), tr("Export"), face, self.exportable()).w(px(theme::EXPORT_WIDTH)).text_ellipsis().told(self.export_help());
+        held(key.when(self.exportable(), |k| k.on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx))))).into_any_element()
     }
 
     /// Something to export: the open photo, or the gallery's selection; else Add Folder takes the accent.
@@ -257,19 +342,18 @@ impl Studio {
         cx.notify();
     }
 
-    /// The notice that passes, over the window's foot, the export's invitation beside it; a name in it shown without
-    /// the marks that keep it out of the log.
-    pub fn notice_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let words: SharedString = oni_i18n::spoken(self.notice.as_deref()?).into();
-        // The card lies over the gallery: a press on it, its invitation's keys included, never reaches a tile below.
-        let card = div().occlude().flex().items_center().gap(px(theme::SPACE_MD)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).rounded(theme::radius_card());
-        let card = card.bg(c(theme::KEYCAP)).border_1().border_color(c(theme::SEPARATOR)).text_color(c(theme::TEXT)).child(words).children(self.invite_view(cx));
-        Some(div().absolute().bottom(px(theme::SPACE_LG + theme::STATUS_HEIGHT)).left_0().right_0().flex().justify_center().child(card).into_any_element())
-    }
 }
 
-/// A canvas tool's key while it is held: its tab, in the ring's ink, hanging from the key toward the card.
-fn held(key: gpui::Stateful<gpui::Div>, on: bool, ink: u32) -> gpui::Stateful<gpui::Div> {
-    let tab = div().absolute().bottom(px(-theme::SPACE_SM)).left(px(theme::SPACE_SM)).right(px(theme::SPACE_SM)).h(px(3.0)).rounded_t(px(2.0)).bg(c(ink));
-    key.when(on, |k| k.child(tab))
+#[cfg(test)]
+mod tests {
+    use super::RoomPress;
+
+    #[test]
+    fn a_second_press_on_the_bar_s_room_is_the_title_bar_s_double_click() {
+        assert_eq!(RoomPress::of(1), RoomPress::Drag);
+        assert_eq!(RoomPress::of(2), RoomPress::TitleBar);
+        assert_eq!(RoomPress::of(3), RoomPress::Drag, "a third press starts a pair of its own");
+        // Twin: a second press taken for a drag would never zoom the window.
+        assert_ne!(RoomPress::of(2), RoomPress::Drag);
+    }
 }

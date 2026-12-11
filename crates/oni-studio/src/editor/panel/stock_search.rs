@@ -71,7 +71,9 @@ impl Studio {
         for (brand, stocks) in &groups {
             list = list.child(div().pt(px(theme::SPACE_SM)).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(brand.to_string()));
             for &(id, ref name) in stocks {
-                let row = div().id(SharedString::from(format!("{prefix}-{id}"))).h(px(26.0)).px(px(theme::SPACE_SM)).flex().items_center();
+                // Each stock beside its canister, a slot kept where it draws none so the names stand in line.
+                let row = div().id(SharedString::from(format!("{prefix}-{id}"))).h(px(theme::STOCK_SLOT + 2.0 * theme::SPACE_XS)).px(px(theme::SPACE_SM));
+                let row = row.flex().items_center().gap(px(theme::SPACE_SM)).child(crate::ds::canisters::icon(id, theme::STOCK_SLOT));
                 let row = row.rounded(theme::radius_badge()).text_size(px(theme::LABEL_SIZE)).cursor_pointer().hover(|s| s.bg(c(theme::KEYCAP)));
                 let row = row.text_color(c(if Some(id) == chosen { theme::ACCENT } else { theme::TEXT })).child(name.clone());
                 list = list.child(row.on_click(cx.listener(move |this, _e, _w, cx| {

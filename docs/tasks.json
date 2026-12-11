@@ -18799,5 +18799,887 @@
     "status": "done",
     "title": "CLAUDE.md: the Slint app (2.0.5, da9b9d90) is the bar the studio's port must reach",
     "detail": "Owner's call of 2026-12-11, evening, after testing the studio: it is to be the Slint app translated to GPUI, and every feature, look, animation, interaction and flow lost in the transition comes back; it departs from Slint only on his word or a bench. Replaces the same day's 'Slint is no reference'. The 2.0.5 build's benches still give reference captures. The port was not finished: this finishes it. Once the owner judges it finished, Slint is deprecated again and binds nothing (his words, same evening). Scope: UX and UI alone, on the studio's own improved architecture and back end (no Slint-era internals come back), within a margin: roundings and spacings need not match to the point."
+  },
+  {
+    "id": 5612,
+    "type": "feature",
+    "status": "done",
+    "title": "Adds the design system's motion layer: paces, Bézier and spring curves, eased keyed values and a sweep",
+    "detail": "ds/motion.rs publishes Slint's paces as `Pace` tokens; each is kept, or stilled under Reduce Motion, which is read once per launch. It also provides Bézier curves (EASE_OUT, EASE_OUT_BACK, SINKING, RISING…), springs (LIVELY 0.38, WEIGHTED, FIRM) evaluated analytically with their speed carried when turned back, a `Tween`, the keyed `eased(key, to, pace, curve)` with `next_frame()`, and `sweep()` for indeterminate progress. A test clock (`hold`) lets checks read exact frames. Other lanes already use it: tabs, rail, chrome, mode rings, the veil, notices, tips, help cards, stand-in and canvas walk. Slint port, wave 1 (ds-keycap lane, motion:motion-layer)."
+  },
+  {
+    "id": 5613,
+    "type": "feature",
+    "status": "done",
+    "title": "Gives every keycap Slint's depth: a quarter sunk under the pointer, the whole way pressed, travel and squeeze in whole points",
+    "detail": "`cap`, `small_key` and `mini` read the hand's depth through `keycap::touch`. Pressing moves the face down by KEY_TRAVEL and shrinks it toward 0.95 of its size, rounded to whole points (`Press::of`). The walls and the dished face are drawn inside the socket's ring, and the hand's veil (HAND, or PRESSED when held) lies over the face. Callers needed no edit: each keycap carries its own `sense` element. Slint port, wave 1 (ds-keycap lane, ds:keycap-depth)."
+  },
+  {
+    "id": 5614,
+    "type": "feature",
+    "status": "done",
+    "title": "Animates a keycap's press and release on Slint's curves with its minimum hold and clicks",
+    "detail": "A key sinks over 100 ms on (0,0,0,1) and rises over 20 ms on (0.79,0.03,0.43,1). A tap keeps the key down for its 140 ms hold before it rises. A key lifted while still hovered sinks back to the hover depth on the release curve; once the pointer leaves, the next hover sinks it on the press curve again. The press click plays on the way down and the release click on lift, including when the key goes out of reach while held. Slint port, wave 1 (ds-keycap lane, motion:keycap-depth)."
+  },
+  {
+    "id": 5615,
+    "type": "feature",
+    "status": "done",
+    "title": "Shows the hand's veil on every header keycap under the pointer and nothing else",
+    "detail": "The bar's keycaps (add folder, export, edit…) take the HAND veil and a quarter of their depth under the pointer. Flat keys and mini keys take the same veil, and a bare key shows only the veil. In the real app (run1), hovering add-folder changes only that key's face; pressing export lightens it with the PRESSED veil and lowers the cap (run8). Slint port, wave 1 (ds-keycap lane, header:survol-keycaps)."
+  },
+  {
+    "id": 5616,
+    "type": "feature",
+    "status": "done",
+    "title": "Draws the switch as Slint's toggle: a slider's knob in a 14 pt hollow lit up to it, a lamp while off",
+    "detail": "`ds::switch` / `switch_as` draw the slot on the canvas colour with its lip, lit with LCD ink up to the knob. A dark lamp shows while the switch is off, and the tabs' hollow edge and inner shade lie over the slot. The knob is the rail's own `handle` and grows under the hand. A disabled switch fades and takes no press, whatever its caller listens for. Slint port, wave 1 (ds-keycap lane, ds:switch-toggle)."
+  },
+  {
+    "id": 5617,
+    "type": "feature",
+    "status": "done",
+    "title": "Slides the switch's knob on Slint's lively spring and clicks on the flip",
+    "detail": "The knob's travel is eased per switch over GRAB (220 ms) on the LIVELY spring (bounce 0.38), so it passes its end slightly and settles there. The press click sounds on the flip. In the real app (run5 and run6, Settings' keep-zoom), the knob grows under the hand, slides across in about 200 ms, and stays grown while the pointer rests on it. Slint port, wave 1 (ds-keycap lane, motion:switch-toggle)."
+  },
+  {
+    "id": 5618,
+    "type": "feature",
+    "status": "done",
+    "title": "Restores Slint's progress bar and LCD readout",
+    "detail": "`ds::progress` draws a 3 pt track with a white fill whose width eases over 240 ms ease-out, with no easing under Reduce Motion. A negative fraction sweeps a 25 % segment back and forth on a cosine. `ds::readout` is the LCD: glass ground, track radius, LCD ink at caption size. In the real app, the thumbnail-making line shows the counter on the LCD and the bar growing from 0/2 to 1/2 (run9). Slint port, wave 1 (ds-keycap lane, header:progress-et-lcd)."
+  },
+  {
+    "id": 5619,
+    "type": "feature",
+    "status": "done",
+    "title": "Provides the keycap form for wide actions: a full-width keycap and a group sharing its column",
+    "detail": "`ds::button(id, legend, face, enabled)` is a keycap across its column, with the same depth, veil, clicks and disabled fade as any cap. `ds::button_group(keys)` sets wide keys side by side, each taking an equal share of the width. Screens adopt these in their own lanes. Slint port, wave 1 (ds-keycap lane, ds:wide-flat-buttons)."
+  },
+  {
+    "id": 5620,
+    "type": "fix",
+    "status": "done",
+    "title": "Keeps the keycap's own width rule on the design system side: never narrower than tall, its legend inside its pads",
+    "detail": "`cap` sets min_w to its height and pads its legend by CAP_PAD, or BAR_CAP_PAD with a glyph, so a short word such as Back keeps a square key and a long one grows. The bar's measured width lives in the window-bar lane's `chrome::cap`, so the DS keeps no second measure. The press squeeze uses the width the key was actually laid out at (`geom::get`). Slint port, wave 1 (ds-keycap lane, ds:back-key-width)."
+  },
+  {
+    "id": 5621,
+    "type": "fix",
+    "status": "done",
+    "title": "Tabs no longer shift when the choice changes",
+    "detail": "segmented()/segment() keep their API but no longer give the chosen segment an in-flow border. That border was what pushed the words along. The chosen tab is now marked by a pill painted as its own layer in ds/tabs.rs, so no tab moves when another is picked. Slint port, wave 1 (ds-tabs lane, ds:tabs-shift)."
+  },
+  {
+    "id": 5622,
+    "type": "feature",
+    "status": "done",
+    "title": "The pill slides between tabs",
+    "detail": "The pill slides from the tab it stood on to the one picked, with x and width on GRAB/LIVELY tweens. If the layout itself moves (a resize, the panel width), the pill is placed at once instead of sliding. A frame of the real app 70 ms after a press shows the pill between Positif and N&B. Slint port, wave 1 (ds-tabs lane, motion:tabs-pill)."
+  },
+  {
+    "id": 5623,
+    "type": "feature",
+    "status": "done",
+    "title": "Prepare's film-type tabs use ds::tabs",
+    "detail": "ds::tabs(id, labels).selected(i).on_pick(..) is a component Prepare can call. The film-type row (Négatif, Positif, N&B, Numérique) now uses it, and the Digitised with and passes rows use ds::segmented(). Tab ids are now \"{id}-{i}\", for example film-0 to film-3. Slint port, wave 1 (ds-tabs lane, ds:prepare-tabs-flat)."
+  },
+  {
+    "id": 5624,
+    "type": "feature",
+    "status": "done",
+    "title": "Tooltip component, ported from Slint",
+    "detail": "New ds/tip.rs. The tip appears after TIP_DELAY (1 s) with the hand still, fades in over QUICK with ease-out, and goes at once when the hand leaves or presses. Its card is Outward on the TIP fill (light variant included), radius of the track, padding 8/4, at most 320 pt wide, caption size. It is placed at the control's left edge, TIP_OFFSET (4 pt) under its foot, and kept 8 pt inside the window. Slint port, wave 1 (ds-tabs lane, ds:tooltips)."
+  },
+  {
+    "id": 5625,
+    "type": "feature",
+    "status": "done",
+    "title": "Any element can carry a tip",
+    "detail": "A `Told` trait (re-exported from ds) gives every element `.told(words)`. Each tip uses its own hitbox, so GPUI's single on_hover slot stays free for the element and the innermost tipped element wins. A scripted run reads the tip shown as state[\"tip\"]. Slint port, wave 1 (ds-tabs lane, help:tips-tooltip)."
+  },
+  {
+    "id": 5626,
+    "type": "feature",
+    "status": "done",
+    "title": "Tip and help-card motion",
+    "detail": "The tip fades in over QUICK with ease-out after its delay. The help card comes in over POP on the WEIGHTED spring: it rises SHEET_RISE (16 pt) and its opacity is 2 × progress, as in Slint's HelpLayer. Both follow motion::now(), so a check can hold the clock, and both respect Reduce Motion through Pace::get(). Slint port, wave 1 (ds-tabs lane, motion:tips-help)."
+  },
+  {
+    "id": 5627,
+    "type": "feature",
+    "status": "done",
+    "title": "Help card look restored",
+    "detail": "The card is an Outward panel with the card radius, 300 pt wide, with 16 pt padding and gap. It shows the demo, square on its tile, then the note in primary ink, then Learn more: underlined on hover, with its arrow turning to primary ink. Slint port, wave 1 (ds-tabs lane, ds:help-card)."
+  },
+  {
+    "id": 5628,
+    "type": "feature",
+    "status": "done",
+    "title": "Help card placement and linger",
+    "detail": "The card stands HELP_GAP (8 pt) left of its mark's column and level with the mark, kept 8 pt inside the view and the window. If it is taller than the room under the mark, it rises to stay inside. It stays while the hand is on the mark or on the card, whichever reports first, and waits HELP_LINGER (400 ms) for the hand crossing between them. A press on the card closes it, and the mark's ink is primary while its card is open. Slint port, wave 1 (ds-tabs lane, help:help-card-placement)."
+  },
+  {
+    "id": 5629,
+    "type": "feature",
+    "status": "done",
+    "title": "The notice component, and every existing notice routed to it",
+    "detail": "New ds/notice.rs (`Told`): an optional title, the message (secondary ink under a title, primary when alone), a Dismiss key and an optional accent action key, through set(), tell() and act(). It is a raised Outward card, 24 pt in from the view's bottom right, width min(420, room − 48), placed from an anchor on the view card. The `notice` field moved from Option<String> to `Told`, with localized `.set(...)` edits at the 31 existing call sites. Escape dismisses a notice before the view under it, and new_roll's disk-gesture notice carries its Show in Finder action. Slint port, wave 1 (ds-tabs lane, help:told-notice)."
+  },
+  {
+    "id": 5630,
+    "type": "feature",
+    "status": "done",
+    "title": "Notice timing: 8 s stay, held while hovered, slide in and out",
+    "detail": "A notice slides 24 pt in from the right and fades in over OVERLAY_IN, and goes back out over OVERLAY_OUT with ease-out. It stays LINGER (8 s); the hand resting on it holds it, and leaving starts the 8 s again. A new notice takes the place and the whole time without sliding again. The export's invitation now stands as its own raised card above the notice, as in Slint (#madewithoni in the display face at 24 pt, a note, Regular keys), and leaves at half the stay. Slint port, wave 1 (ds-tabs lane, motion:notice-life)."
+  },
+  {
+    "id": 5631,
+    "type": "feature",
+    "status": "done",
+    "title": "Sheet and scrim motion",
+    "detail": "ds::veil(id, card) brings the scrim and the card in over OVERLAY_IN on the WEIGHTED spring, the card rising SHEET_RISE (16 pt) and fading in. ds::scrim_fade() keeps the scrim fading over OVERLAY_OUT with ease-out once the last sheet has gone (the card goes at once, as in Slint), without blocking presses. One scrim tween is shared, so a sheet opened during the fade carries on from where the scrim stood. The scrim colour is theme::sheet_scrim(), lighter in the light appearance. Slint port, wave 1 (ds-tabs lane, help:sheet-scrim-motion)."
+  },
+  {
+    "id": 5632,
+    "type": "feature",
+    "status": "done",
+    "title": "Overlay motion for sheets and the veil",
+    "detail": "Every sheet goes through ds::veil, so sheets share one entry and exit motion and one scrim. The raised-surface top light now starts six tenths of the corner radius in from each side, as Slint's Outward did (RAISE_LIGHT_END), on Outward surfaces and on the pill. Menus are not part of this item: they belong to the ds-menu-rail lane. Slint port, wave 1 (ds-tabs lane, motion:overlay-motion)."
+  },
+  {
+    "id": 5633,
+    "type": "feature",
+    "status": "done",
+    "title": "Menus and pickers rebuilt as Slint's: raised surface, check slot, disabled lines, chords, submenus, keyboard, motion",
+    "detail": "The studio's popup was a plain list placed at the pointer. It is now one DS menu in ds/menu.rs: a raised surface that fades in, anchored under its picker at the picker's width or wider, or at the pointer. Its lines have a hover tint, a check or medal slot, glyphs, notes and disabled lines, and the menu-bar chords are printed on the photo menu. A submenu opens after 200 ms with a cone test, or on → and Enter, and the arrows walk the lines. There is one ds::menu::picker (Field and Pill faces, lit while open), now used by the filter pills, the export presets, the panel's choices and a new Mask picker. The preset menu now notes each preset's settings, checks the one in use, and shows Save as Preset… disabled while a preset already holds the settings, as Slint did. Checked by the stepped/heading/lead unit tests, a chord test that reads app/menus.rs's key bindings (with a twin), the context/exporting/tools flows, and real-app shots (folder, filter, photo menu with chords, submenu, mask menu). Slint port, wave 1 (ds-menu-rail lane, ds:menus-dropdowns)."
+  },
+  {
+    "id": 5634,
+    "type": "fix",
+    "status": "done",
+    "title": "A library folder's menu lays Slint's lines, glyphs and rules, the lines that would write disabled when the folder is out of reach",
+    "detail": "The folder menu dropped lines rather than disabling them and had no glyphs. It now follows Slint's order: Open; Locate… when the folder is gone; Rename…, Make a Roll / Back to a Folder and New Folder Inside, disabled while the folder is not present; Show in Finder or Show the Parent Folder; then Remove from Library(…). Each line has its glyph and rules. Every line calls the same act as before, so nothing new is written. Checked in the real app (shot 03-folder-menu). The context flow at context.rs:263 still expects the old four-line list, so it fails (see concerns). Slint port, wave 1 (ds-menu-rail lane, files:folder-menu-lines)."
+  },
+  {
+    "id": 5635,
+    "type": "feature",
+    "status": "done",
+    "title": "A slider's rail deepens and its knob grows under the hand, its hues come out while the hand is on its row",
+    "detail": "The rail had a single fixed look. rail::lit now reads the hand through keycap::touch on the rail and on the row. Under the hand or while held, the well's shade deepens and the knob grows by KNOB_GROW in whole points, with an overshoot ease. While the hand is anywhere on the row, the hue ramps and bipolar ends go from 0.2 to full. Both changes ease over motion::RISE. The rest and notch ticks are drawn in TICKS with NOTCH_INK. Checked by the rail unit tests (knob growth in whole points, hued vs grey, hue clearing toward the middle, each with a twin), the sliders/colour flows, and real-app hover shots (run5/03-temp-hover, run2/02-white-hover). Slint port, wave 1 (ds-menu-rail lane, ds:slider-states)."
+  },
+  {
+    "id": 5636,
+    "type": "feature",
+    "status": "done",
+    "title": "White and Black point rails and knobs lit in white and black; every parameter's fill and knob named in oni-params",
+    "detail": "The look of each rail was guessed in the panel (fn ends). oni-params' Slider now carries its fill (Level, Ramp, Bipolar, Metal) and its knob hue. The registry gives White point and Black point white and black ramps and knobs, the filters and channel gains their bipolar or ramp hues, and Chrome metal. rail::look turns these into DS inks. The panel passes only look(k, held), and its own ends() is gone. Checked by the oni-params test, the rail test reading the registry's points (with a twin), and real-app shots of Point blanc and Point noir. Slint port, wave 1 (ds-menu-rail lane, levels:points-lighting-colours)."
+  },
+  {
+    "id": 5637,
+    "type": "feature",
+    "status": "done",
+    "title": "One 2.5D knob for every slider: a small level keycap with a black edge and grips that turn dark on a light cap",
+    "detail": "The knob was a flat rectangle. rail::handle(key, albedo, handled) now draws a small keycap face of any albedo inside a black edge that darkens under the hand. Its grips are dark ink when the cap's OKLab lightness is above 0.6, otherwise white. It eases to its grown size in whole points. Checked by the grip-ink and growth unit tests (with twins) and in the real app. Slint port, wave 1 (ds-menu-rail lane, ds:levels-knobs)."
+  },
+  {
+    "id": 5638,
+    "type": "refactor",
+    "status": "done",
+    "title": "The levels' handles can take the sliders' knob as is",
+    "detail": "rail::handle(key, albedo, handled) is public and draws on its parent's left edge, so each levels handle can be laid with its grey as the albedo and 'held or near' as handled. Every slider already uses it, so there is no dead code. editor/panel/levels.rs belongs to the levels lane, which adopts it in wave 2. Slint port, wave 1 (ds-menu-rail lane, levels:levels-knob-component)."
+  },
+  {
+    "id": 5639,
+    "type": "refactor",
+    "status": "done",
+    "title": "The rail's well is its own DS piece, as under Slint's levels handles",
+    "detail": "The well (its lit lower lip, the ground laid in it, and the shade under its top that deepens under the hand) was built inside rail::lit only. It is now rail::well(id, handled, ground), with rail::handled(id, held) reading the hand. rail::lit is built from them, and the levels track can lay rail::well(TRACK, rail::handled(TRACK, held), RAIL ground) across its overhang, as Slint's LevelsTrack did with a fill-less Rail. Checked by re-shooting the sliders in the real app after the split (run5): no visual change. Slint port, wave 1 (ds-menu-rail lane, levels:levels-rail-well)."
+  },
+  {
+    "id": 5640,
+    "type": "fix",
+    "status": "done",
+    "title": "A canister is drawn on its slot's own pixels, square, centred as its artwork",
+    "detail": "GPUI draws an SVG image at its own size and resamples it. The row also put the 48-point art in a 22×16 box with Contain, so the canister came out shrunk and soft. ds::canisters::icon(id, side) now draws the SVG once per screen-pixel size through the SVG renderer (ExactSize) and caches it by (id, pixels). It paints that image into a square side × side canvas, so the art keeps the centring of its own artwork. Checked by a unit test: drawn at 2× STOCK_SLOT it is exactly 44 px square with its ink centred within 1 px, and the twin shows the intrinsic-size path lands on other pixels. A zoomed real-app shot (run2/row-canister.png) shows it crisp and centred on the words. Slint port, wave 1 (ds-menu-rail lane, ds:canister-centring)."
+  },
+  {
+    "id": 5641,
+    "type": "fix",
+    "status": "done",
+    "title": "A roll's library row and the stock lists show the canister in Slint's square 22-point slot",
+    "detail": "The library row now shows a prepared roll's canister through canisters::icon in a square STOCK_SLOT (22 points), the same width as a folder glyph's slot. The stock lists (Prepare, Info, the panel's stock search) show each stock's canister beside its name, as Slint's rows did. Checked in the real app on a digital and a negative roll (Roll A and Roll B rows), and by the library flows. Slint port, wave 1 (ds-menu-rail lane, gallery:row-canister)."
+  },
+  {
+    "id": 5642,
+    "type": "fix",
+    "status": "done",
+    "title": "Lay each landed render where the view stands now, not where it was asked",
+    "detail": "A landing kept the placement of the view it was asked for, so after a zoom or pan it jumped or overflowed (the owner's 'sizes or positions overflow'). The render now carries its view and canvas size, and viewport::moved re-lays it at landing and on every navigate (CanvasView::landed/follow). Checked by the follow/moved/covering tests in viewport/follow.rs, each with a wrong twin, and by scripted zoom runs. Slint port, wave 1 (canvas lane, canvas:landing-stale-view)."
+  },
+  {
+    "id": 5643,
+    "type": "perf",
+    "status": "done",
+    "title": "Render coarse while a hand moves the view and sharp once it rests 150 ms",
+    "detail": "Every scroll, pinch and pan step asked a full sharp render with its histogram. Studio::by_hand now marks the gesture coarse (Job.coarse: no histogram) and restarts a SETTLE (150 ms) task that asks the sharp render once the hand rests. Checked in scripted zoom runs: an offer lands in 5 ms and the sharp one follows the settle. Slint port, wave 1 (canvas lane, canvas:gesture-settle-coarse)."
+  },
+  {
+    "id": 5644,
+    "type": "fix",
+    "status": "done",
+    "title": "Keep the picture covering the canvas through a resize and render once at rest",
+    "detail": "A resize re-rendered on every step and did not move the picture shown. Studio::canvas_resized keeps the view from the resize's start, lays the shown texture by viewport::covering at once, blocks offers while resizing, and asks one render after the settle. The covering test and its twin check the arithmetic. Slint port, wave 1 (canvas lane, canvas:resize-covering)."
+  },
+  {
+    "id": 5645,
+    "type": "perf",
+    "status": "done",
+    "title": "Stop rendering on every step of a live window resize",
+    "detail": "Each resize step offered a full render, so the whole interface stuttered (the owner's report). Offers now wait while gesture.resizing() holds; the canvas moves the shown texture by arithmetic and renders once the size rests. Measured in runs/canvas/d: a 20-step resize asked 0 renders during it and 1 after. An earlier window-lane run (runs/window/resize1) asked one per step (61 offers). Slint port, wave 1 (canvas lane, window:live-resize-stutter)."
+  },
+  {
+    "id": 5646,
+    "type": "fix",
+    "status": "done",
+    "title": "Keep a drag on the canvas alive when the pointer leaves it",
+    "detail": "A drag (pan, split, frame handle, brush) dropped once the pointer left the canvas. While a hold is on, the canvas registers window-level move and up listeners for positions outside its bounds, routed to canvas_move and canvas_up; the div handlers still serve the inside, as scripted drags dispatch without draws. Checked by the flows' drag cases. Slint port, wave 1 (canvas lane, canvas:pointer-capture)."
+  },
+  {
+    "id": 5647,
+    "type": "fix",
+    "status": "done",
+    "title": "Open the colour space chooser as a popover under the canvas chip",
+    "detail": "The chip at the canvas centre did nothing useful (the owner's report): it went to the Export screen. It now toggles a 400-pt popover under it with the Colour space title, its note, the space segments, notes and profile section. Escape or a press outside closes it, and its keys that open windows close it first. Seen in scripted shots. Slint port, wave 1 (canvas lane, canvas:proof-chip-popover)."
+  },
+  {
+    "id": 5648,
+    "type": "fix",
+    "status": "done",
+    "title": "Render Edit Together's contact sheet on the canvas so it zooms, pans and resizes",
+    "detail": "The sheet was a GPUI grid on its own thread laid over the canvas, so no zoom (the owner's report). While together, the canvas thread now lays the frames as the contact sheet (contact::sheet::laid; scale_for in eighths; only the tiles the view meets, via seen). It draws them with Engine::render_laid (made public), decodes sources on 3 threads (tile_decoded made public), and lands a normal Landed whose full is the sheet. Checked by scale_for and canvas::sheet::framed tests with twins, and a real run (runs/canvas/c): first sheet 1.9 s, all 6 frames by 2.8 s, a zoom's render landing 5 ms after its offer. Slint port, wave 1 (canvas lane, canvas:sheet-viewport)."
+  },
+  {
+    "id": 5649,
+    "type": "fix",
+    "status": "done",
+    "title": "Print the contact sheet on black with amber roll numbers and its logo",
+    "detail": "The grid showed file names on the canvas grey. The sheet now has Slint's black ground over its whole box, each frame's rank on its roll in amber (SHEET_INKS, weight 700, NUMBER × scale) under its picture, and the #madewithoni logo under a full row, all laid as the view lays the sheet. Seen in runs/canvas/c shots at fit and 50 %. Slint port, wave 1 (canvas lane, canvas:sheet-look)."
+  },
+  {
+    "id": 5650,
+    "type": "fix",
+    "status": "done",
+    "title": "Compare each frame's before on the contact sheet and count the sheet at an eighth",
+    "detail": "Frames together compared nothing. toggle_compare now runs while together, and the sheet render draws each visible frame's compare::reference into the befores ring, laid with the afters. The histogram counts the whole sheet at COUNTED_SCALE 0.125, only when the frames or their sources move. Seen in the runs/canvas/c compare shot. Slint port, wave 1 (canvas lane, canvas:sheet-compare)."
+  },
+  {
+    "id": 5651,
+    "type": "fix",
+    "status": "done",
+    "title": "Show '· preview' in the zoom readout and disable zoom keys at their limits",
+    "detail": "The zoom bubble was not ported. zoom_reach reports when the view enlarges the preview past its pixels (from Landed.enlarges) and whether zoom out or in is possible. The readout shows '{zoom} · preview' with its tip, and the minis and the menu's Zoom In and Zoom Out are disabled at the limits. Checked by scripted runs reading the readout. Slint port, wave 1 (canvas lane, canvas:zoom-bubble)."
+  },
+  {
+    "id": 5652,
+    "type": "fix",
+    "status": "done",
+    "title": "Pan with Space held (or Cmd) while painting in De-dust, with the hand cursor",
+    "detail": "Space only fitted the view. In De-dust, Space held (or Cmd) now takes a press as a pan past the brush, with an open hand that closes while dragging. Space elsewhere still fits, as in Slint. Slint port, wave 1 (canvas lane, canvas:space-pan)."
+  },
+  {
+    "id": 5653,
+    "type": "fix",
+    "status": "done",
+    "title": "Draw Compare's split guide with its knob, side names and a 24-pt grab",
+    "detail": "The split was an 8-pt-grab hairline painted with the photo. It is now an overlay: a 24-pt band with the ew-resize cursor, a line that doubles and lights under the hand or while held, the slider knob across its middle, and Before and After 34 pt either side, 8 pt from the top. A press jumps the split to the hand, as Slint did. Seen in the compare shot. Slint port, wave 1 (canvas lane, canvas:split-guide)."
+  },
+  {
+    "id": 5654,
+    "type": "fix",
+    "status": "done",
+    "title": "Show the crop's pixel size over the frame while a handle is held",
+    "detail": "No W × H badge existed. While a crop handle is held, frame_marks adds the kept size (geometry.kept_pixels of the full frame), centred at clamp(cx, 32, w−32) and clamp(top−16, 16, h−16) as in Slint. Slint port, wave 1 (canvas lane, canvas:crop-badge)."
+  },
+  {
+    "id": 5655,
+    "type": "fix",
+    "status": "done",
+    "title": "Give the crop frame Slint's scrim, hover and held states, and the window its teal",
+    "detail": "The frame had one state and a darker veil. ds::frame::marks now takes the active handle (held, else hovered: hover_frame tracks it on button-less moves) and whether it is held. It lays Slint's scrim #0000008c, a lit 2-pt border, the active handle's bar a pixel thicker, a body hand cursor that closes while held, and the measuring window's teal #1abc9c. Slint's 0.5/1.5 strokes become 1/2 under the whole-point rule. Slint port, wave 1 (canvas lane, canvas:frame-states)."
+  },
+  {
+    "id": 5656,
+    "type": "fix",
+    "status": "done",
+    "title": "Show the canvas's arrow-key hint once a press gives the arrows to the crop or window",
+    "detail": "The hint was missing. A press on the canvas while Crop or the measuring window is armed now shows Slint's hint, 48 pt from the top, until a handle is held. Arrows still only move the frame, as in Slint (the diagnosis's pan was wrong). Slint port, wave 1 (canvas lane, canvas:canvas-keys)."
+  },
+  {
+    "id": 5657,
+    "type": "feature",
+    "status": "done",
+    "title": "Walk between photos with a sideways step and fly a photo from its tile into the editor",
+    "detail": "The studio cut between photos and opened from the gallery with no motion. A walk now waits until the incoming picture is ready, then steps the photo left 24 pt aside and fades it while the next comes in from the far side (motion::WALK; none under Reduce Motion or from the gallery). Opening from the gallery flies the tile's picture into the canvas place, a spring of 0.1 over TRAVEL, its clip opening from the tile to the canvas, the render dissolving in once it lands. Each spring runs whole within its pace, as Slint's did. Checked by walk.rs tests with twins and the stand-in dissolve flow, which passes. Slint port, wave 1 (canvas lane, canvas:walk-flight)."
+  },
+  {
+    "id": 5658,
+    "type": "feature",
+    "status": "done",
+    "title": "Run the walk and the flight on the design system's motion tokens",
+    "detail": "Same work as canvas:walk-flight, on motion's side: WALK, TRAVEL and DISSOLVE_IN paces, Spring::of, and the motion::now() clock a check may hold, all from ds::motion, with nothing under Reduce Motion. Slint port, wave 1 (canvas lane, motion:walk-flight)."
+  },
+  {
+    "id": 5659,
+    "type": "fix",
+    "status": "done",
+    "title": "Lay the stand-in where the current zoom will lay its photo",
+    "detail": "The JPEG or tile stand-in always lay at fit, so a zoomed walk jumped when the render landed. The stand-in is placed by the view's placement on a guessed full size (guessed_full from the photo left). Checked by a_stand_in_lies_where_the_zoom_will_put_its_photo and its twin. Slint port, wave 1 (canvas lane, canvas:stand-in-zoom)."
+  },
+  {
+    "id": 5660,
+    "type": "perf",
+    "status": "done",
+    "title": "Opens a folder off the interface thread, a roll at a time, laying only the cells in view",
+    "detail": "Cause: open_folder listed every roll and read every photo's sidecar (medals, unprepared, gear) on the interface thread, then built every tile's element on each render. Now a 'folder' thread lists the rolls through bands::each_roll and reads each roll's marks (medals, seals, photos out of reach, +JPG companions, gear) off-thread, sending them roll by roll. The first roll swaps the gallery in at once and each next roll joins it. The grid lays oni_engine::gallery::Layout on a scroll the studio keeps and builds only the cells in view; the drawer draws those first and forgets a folder left. Measured in the real app, scripted polls every 100 ms: Big (1620 TIFFs) showed its first roll at 106 ms (before: 514 ms after a 200 ms stall), worst gap 18 ms (before: 119 to 126 ms per poll for over 5 s); a folder of 465 RAWs on an external SSD landed its first roll at 185 ms, worst gap 9 ms (before: a 1124 ms stall, shown at 1.4 s). Slint port, wave 1 (gallery lane, gallery:slow-folder-open)."
+  },
+  {
+    "id": 5661,
+    "type": "perf",
+    "status": "done",
+    "title": "Reads a folder's sidecars and listing on a thread of their own, never on the interface's",
+    "detail": "Same work as gallery:slow-folder-open, seen from the files side. Cause: lay_folder and refresh read each photo's sidecar synchronously; at launch the unprepared set was read in window.rs. Now Marks::of (medals::marked, prepare::unprepared, companions) runs off-thread at opening, refresh and launch (read_marks), and lays its result only if the folder shown has not changed. Checked by reading::tests (rolls land one at a time; twin: an empty folder lands no roll, only why) and by the measures above. Slint port, wave 1 (gallery lane, files:slow-folder-open)."
+  },
+  {
+    "id": 5662,
+    "type": "fix",
+    "status": "done",
+    "title": "Rounds every tile's picture at the card's radius",
+    "detail": "Cause: overflow_hidden clips rectangles only in GPUI, so a tile's image painted square corners over its rounded cell. The image now paints its own corners (img.rounded) in the grid's cells and in the library column's tile cell, there 2 pt tighter inside an open tile's ring. Checked in the real app: rounded tiles beside the old binary's square ones (shots under runs/gallery/shots1 and shots0). Slint port, wave 1 (gallery lane, gallery:tile-corners)."
+  },
+  {
+    "id": 5663,
+    "type": "feature",
+    "status": "done",
+    "title": "Shows Slint's hover ring round the tile under the hand",
+    "detail": "Restored Slint's outset ring: 4 pt (SPACE_XS) outside the tile, radius card+4, 2 pt, #ffffff77. It is drawn by the new ds::marks::hovered and shown through the cell's group hover. The keyboard's accent ring (ds::marks::focused) sits a hair further out, as Slint's FocusRing did. A scripted shot cannot show a hover: its resize makes gpui reset the mouse to the real cursor. The tile keys share the cell group's hover, which the medal flow proves (hover tile-2, click tile-2-medal-2); there is no flow on the ring itself. Slint port, wave 1 (gallery lane, gallery:tile-hover-ring)."
+  },
+  {
+    "id": 5664,
+    "type": "feature",
+    "status": "done",
+    "title": "Holds each band's heading at the top on the canvas ground while its photos pass under it",
+    "detail": "The grid lays the headings in view, then the band Layout::pinned names, at its pinned y on the canvas ground, so tiles pass under it as in Slint's TileHeading. Checked by oni-engine's gallery tests (10 pass, pinned included) and in the real app: after 11 arrow presses, '2014 / Roll 44' stays pinned over the tiles scrolled under it (runs/gallery/shots1/c.png). Slint port, wave 1 (gallery lane, gallery:gallery-pinned-heading)."
+  },
+  {
+    "id": 5665,
+    "type": "feature",
+    "status": "done",
+    "title": "Renames a roll from a double click on its heading, in place",
+    "detail": "A double click on a band's heading opens the studio's existing rename field in place of its title: Title look, placeholder 'Roll name'. It goes through rename_folder and folder_renamed, which rename the folder on disk and the roll's name. The navigator hides its own copy of the field while the band holds it (band_renames). No new write path; scripted clicks send one click, so the double click has no flow. Slint port, wave 1 (gallery lane, gallery:band-rename)."
+  },
+  {
+    "id": 5666,
+    "type": "feature",
+    "status": "done",
+    "title": "Elides a band's trail and title and tips the whole title when cut",
+    "detail": "The heading reads 'trail / ' in the secondary ink, then the title, each elided on its own as in Slint's TileHeading. Both are measured in the display face (layout_line) and the heading tips the whole words when they do not fit. Checked by heading::tests (cut and whole, with twins). Slint port, wave 1 (gallery lane, gallery:cut-title-tips)."
+  },
+  {
+    "id": 5667,
+    "type": "feature",
+    "status": "done",
+    "title": "Walks the grid's rows band by band with the arrows, adds with Shift, completes bands with Command-A, opens with Return",
+    "detail": "Ported Slint's picking: an arrow keeps its column inside its band and lands on a short row's last cell, crossing at the band's edge. Shift adds from the anchor to the tile reached, in the order shown; Command-A completes the bands the selection touches; Return opens the tile the keys stand on. The cursor's tile carries the accent ring and is revealed. Checked by keys::tests (destination and completed, with twins) and the flow the_grid_keys_walk_rows_band_by_band… (twin: a flat jump of the columns would land on C). In the real app, 11 down presses reveal tile 44 with its accent ring. Slint port, wave 1 (gallery lane, gallery:grid-keys)."
+  },
+  {
+    "id": 5668,
+    "type": "feature",
+    "status": "done",
+    "title": "Marks a tile out of reach, its RGB passes and its JPEG companion as Slint did",
+    "detail": "A photo whose original is out of reach shows at 0.4 with a disc at the top right (cross for a disk not connected, warning for access refused, question for not found) and a tip naming why. Its keys are hidden. A frame of RGB passes carries an 'RGB' seal at the bottom right, or 'R/G/B missing' with a tip naming the pass gone. A RAW with a JPEG hidden behind it carries '+JPG' where there is no seal, and the keys hide where they do not fit. Checked by tile_marks::tests and reading::tests (companions, Seal::of), each with twins. Slint port, wave 1 (gallery lane, gallery:tile-states)."
+  },
+  {
+    "id": 5669,
+    "type": "feature",
+    "status": "done",
+    "title": "Strikes a medal onto its tile and lifts it off with Slint's motion",
+    "detail": "A medal laid lands from 1.3 to 1 on the lively spring with a 0.45 glint fading out. A medal taken off leaves to 0.6, fading, on the firm curve, over the Quick pace (140 ms), with none under Reduce Motion. It uses ds::motion's Tween and next_frame only, with no new motion token. The RGB seal is a foil from ds::marks. Checked by striking::tests (landing then rest, with a twin). Slint port, wave 1 (gallery lane, motion:medals-seal)."
+  },
+  {
+    "id": 5670,
+    "type": "fix",
+    "status": "done",
+    "title": "Shows the tile menu's lines out of reach rather than hiding them",
+    "detail": "Cause: the studio's cell menu hid lines the scope could not take, where Slint greyed them in place. Now, keeping the studio's Edit line: the count of photos out of reach comes first. Copy Settings… stays in place, out of reach on several photos. Paste is out of reach with nothing copied, Move into a New Roll in a project, and every verb when no photo of the scope is in reach. Checked by the flow a_tile_menu_shows_out_of_reach… (choosing Copy on two photos keeps the menu; twin: on one photo it acts and closes it). In the real app (French), the menu on two photos shows Copy and Paste greyed (runs/gallery/menu1). Slint port, wave 1 (gallery lane, gallery:tile-menu)."
+  },
+  {
+    "id": 5671,
+    "type": "fix",
+    "status": "done",
+    "title": "Bounds the Prepared Roll's left-out count to the open photo's own folder",
+    "detail": "The count now comes from `left_out`: the photos of the open photo's own folder that are still waiting on a Prepare and are not in the ONI Trash. Before, it counted every photo the gallery listed that was not on the open roll, and in a folder of rolls that took in every other roll's photos. A photo prepared with another roll always belongs to that roll. Nothing is written. Slint port, wave 1 (files lane, files:left-out-scope)."
+  },
+  {
+    "id": 5672,
+    "type": "fix",
+    "status": "done",
+    "title": "Stops other rolls' photos from counting as left out of the open roll",
+    "detail": "The owner's \"1577 photos de cette pellicule ont été laissées de côté\" came from the old count above, across a folder of many rolls. A new flow proves the fix: a folder of two rolls with A's photo open counts none of B's, and B's references stay the same. Its twin adds a never-prepared A3 in A's folder, which is counted and joins A. In the real app on two rolls, B's photo said \"Agit sur les 2 photos de cette pellicule.\" and A's photo counted 1, not 3. Slint port, wave 1 (files lane, prepare:prep-1577-laissees)."
+  },
+  {
+    "id": 5673,
+    "type": "fix",
+    "status": "done",
+    "title": "Makes Include Them one undoable step that never writes onto another roll",
+    "detail": "`EditorStore::join_roll` now skips any photo whose sidecar puts it on a roll (`RollKey::of` is some), whether this roll or another. Slides and digital photos are skipped too. The studio defers the rewrite, runs it off the interface thread through `on_disk`, and lands it as one undo step. Writes: only the sidecars of the left-out photos in the open folder (roll reference, preparation and roll settings, each photo's own look kept). A unit test with a twin and the new flow cover it. Slint port, wave 1 (files lane, files:join-roll-gesture)."
+  },
+  {
+    "id": 5674,
+    "type": "fix",
+    "status": "done",
+    "title": "Runs every disk gesture through one runner that always frees the disk",
+    "detail": "`Studio::on_disk` runs the gesture on its own thread under catch_unwind and records its photos and start time. On landing it always clears `disk_busy`. A run that never starts or panics calls the new `EditorStore::abandoned()`, which records the open frame's part and clears the pending landing, and says what happened. New Roll, undo/redo walks, Make a Roll / Back to a Folder, Rename, the ONI Trash marks and Include Them now use it. What they write (moves, sidecars, marks, roll marker) is unchanged; only where they run changed. Slint port, wave 1 (files lane, files:disk-busy-stuck)."
+  },
+  {
+    "id": 5675,
+    "type": "feature",
+    "status": "done",
+    "title": "Holds a close while a disk gesture runs, and asks once it runs past 2 s",
+    "detail": "A close or ⌘Q during a disk gesture keeps the window open and closes again as soon as the gesture lands. If the gesture is still running after 2 s, it asks Slint's \"A disk is not answering\" question, naming the gesture and its photos. Quit Anyway quits; Cancel keeps waiting and quits once the gesture lands. The export and unsaved-settings questions are unchanged; `close_question` now returns a `Question` struct instead of a tuple. Slint port, wave 1 (files lane, files:quit-guard)."
+  },
+  {
+    "id": 5676,
+    "type": "fix",
+    "status": "done",
+    "title": "Writes pending Prepare drafts before a rename or New Roll moves the photos",
+    "detail": "`prepare::draft::drafts_drained()` queues a marker on the draft writer and returns a wait. Rename and New Roll run it on the gesture's thread before settling the sidecar writes and moving anything, so no draft is written to a path that just moved. `close_draft` uses it too. There are no new writes, only the order changes: queued draft writes land before the move. Slint port, wave 1 (files lane, files:rename-draft-drain)."
+  },
+  {
+    "id": 5677,
+    "type": "fix",
+    "status": "done",
+    "title": "Refuses a New Roll that would move a photo whose settings were refused",
+    "detail": "`lay_new_roll` checks the moved photos against `store.unsaved()`. If one matches, nothing moves and the notice says \"Nothing was moved, as the settings of “{name}” could not be saved: {error}\", with the name marked for the log. A flow covers it: a read-only folder refuses A's sidecar and New Roll moves nothing. Its twin, with a writable folder, moves both frames and shows no notice. Slint port, wave 1 (files lane, files:new-roll-unsaved-among)."
+  },
+  {
+    "id": 5678,
+    "type": "feature",
+    "status": "done",
+    "title": "Titles disk-gesture notices and adds Show in Finder where Slint had it",
+    "detail": "`Studio::told_in` builds on the new `Told` notice API (`tell` and `act`). A New Roll that leaves frames behind is titled \"New Roll\" with a Show in Finder key on the parent folder. An undo or redo walk is titled Undo or Redo, with the key on the folder that kept what could not move. New Roll, Make a Roll, Rename and abandoned-gesture refusals are titled with their gesture. Slint port, wave 1 (files lane, files:gesture-notices)."
+  },
+  {
+    "id": 5679,
+    "type": "feature",
+    "status": "done",
+    "title": "Makes Include It/Them and Move into a New Roll… design-system keycaps",
+    "detail": "Both keys are now `ds::cap` keycaps at theme::KEYCAP, one plate per row as in Slint's roll_tab.slint. They keep their help texts, existing msgids and the warning-toned note above them. In the real app (fr) they show as L'INCLURE and DÉPLACER DANS UNE NOUVELLE PELLICULE…. Slint port, wave 1 (files lane, files:prepared-keys-look)."
+  },
+  {
+    "id": 5680,
+    "type": "feature",
+    "status": "done",
+    "title": "Keeps Prepare the Roll… a flat button and the two roll keys keycaps",
+    "detail": "Following the PM note, Prepare the Roll… for a photo never prepared stays Slint's flat button (`ds::flat`), and only Les inclure and Déplacer… became keycaps. Every length goes through theme::px. Slint port, wave 1 (files lane, prepare:roll-boutons-keycap)."
+  },
+  {
+    "id": 5681,
+    "type": "fix",
+    "status": "done",
+    "title": "The traffic lights stand centred in the 64 pt bar, 20 pt from the window's edge, and the bar starts past the room they take",
+    "detail": "Cause: no position was ever set, so AppKit left the lights at its default top, and the bar's start was a guess. Fix: chrome::lay_lights reads the close button's real frame, calls set_traffic_light_position(20, round((64 − h)/2)) and returns the room from the zoom light's right edge (16 pt in full screen); the bar starts there. Checked: the chrome flow reads the close light's centre back from AppKit at 32.0 and the room at 100 (with a twin), and so did the French app runs. Slint port, wave 1 (window-bar lane, window:traffic-lights-centre)."
+  },
+  {
+    "id": 5682,
+    "type": "fix",
+    "status": "done",
+    "title": "The macOS window buttons sit centred in the bar's height",
+    "detail": "Same root cause and fix as window:traffic-lights-centre: the height comes from the close button's frame rather than an assumed 14 pt, and GPUI re-applies the position on resize and after full screen. Checked by the chrome flow (centre 32.0 ± 0.5) and in the real app at 1100×680 and 1500×940. Slint port, wave 1 (window-bar lane, header:feux-tricolores)."
+  },
+  {
+    "id": 5683,
+    "type": "fix",
+    "status": "done",
+    "title": "A double click on the bar's empty room zooms or minimises the window as the system setting asks, and a single press drags it",
+    "detail": "Cause: the bar only started a window move, so the second press was taken as another drag. Fix: bar::RoomPress maps the click count, and room_pressed calls start_window_move or titlebar_double_click (which reads AppleActionOnDoubleClick). The handler sits on the 64 pt bar room, so it also works while exporting, and the keys occlude it. Checked by the unit test a_second_press_on_the_bar_s_room_is_the_title_bar_s_double_click, with a twin. Slint port, wave 1 (window-bar lane, window:titlebar-double-click)."
+  },
+  {
+    "id": 5684,
+    "type": "fix",
+    "status": "done",
+    "title": "Double-clicking the bar zooms the window again, the export room included",
+    "detail": "Same fix as window:titlebar-double-click: the handler lives on the bar room, which stays in place while the bar slides away for the export. Checked by the bar's unit test and its twin. Slint port, wave 1 (window-bar lane, header:double-clic-zoom)."
+  },
+  {
+    "id": 5685,
+    "type": "fix",
+    "status": "done",
+    "title": "A launch opens on the starter's size, centred, then grows to the app's 1100 × 680 least size, also centred, as the starter gives way",
+    "detail": "Cause: the window opened at a fixed 1600×1000 at the screen's corner with no minimum. Fix: theme::WINDOW_MIN and SPLASH_PICTURE. The window opens with Bounds::centered at the starter's 720 × (480 + band). On the first frame after the starter, lay_chrome grows it: setContentMinSize, resize to ONI_WINDOW or 1100×680, then center. Scripted runs open directly at the app's size with the 1100×680 minimum. Checked in real runs (shots at 1100×680, 1500×940 and 1600×1000) and by every flow, now pinned at ONI_WINDOW=1600x1000. Slint port, wave 1 (window-bar lane, window:window-min-size-launch)."
+  },
+  {
+    "id": 5686,
+    "type": "feature",
+    "status": "done",
+    "title": "The window is titled Open Negative Initiative, never becomes a tab of another window, and a bare binary shows ONI's icon in the Dock",
+    "detail": "Fix: TitlebarOptions takes a marked title. chrome::untabbed calls NSWindow::setAllowsAutomaticWindowTabbing(false). chrome::dock_icon sets the application icon from assets/icons/app-icon.png only when the main bundle has no identifier, so a bundled app keeps its own icon. Checked: it builds and runs without error. The Dock itself cannot be captured without screen recording. Slint port, wave 1 (window-bar lane, window:window-title-tabbing-icon)."
+  },
+  {
+    "id": 5687,
+    "type": "fix",
+    "status": "done",
+    "title": "A live resize of a zoomed photo renders no value step during the sweep and renders it once the window rests",
+    "detail": "Adds the check the diagnosis asked for. A flow zooms a photo, then takes 60 sinusoidal size steps between 1600×1000 and 1200×720 while ONI_STUDIO_RECORDS is written. It asserts renders before (as the twin), none during the sweep, at least one after, and that the editor still stands. Checked: the flow passes. Slint port, wave 1 (window-bar lane, window:resize-check)."
+  },
+  {
+    "id": 5688,
+    "type": "fix",
+    "status": "done",
+    "title": "Sheet, Compare and Settings no longer light grey while held: their state shows as the ring round the card",
+    "detail": "Cause: the bar passed on=true to these keys, which filled them with ON_FACE, unlike Slint, which showed a tool's state as its ring and tab. Fix: bar.rs passes on=false for Sheet, Crop, De-dust, Compare and Settings, and the rings layer shows their state. Checked in real-app shots (De-dust + Compare, Sheet): the keys stay flat and the rings and tabs show. Slint port, wave 1 (window-bar lane, header:modes-fond-gris)."
+  },
+  {
+    "id": 5689,
+    "type": "feature",
+    "status": "done",
+    "title": "Each held canvas tool rings the card in its own ink, nested in its keys' order: Sheet, Crop, De-dust, Compare, Film Base",
+    "detail": "Cause: only Crop and De-dust had a ring, drawn as a border that took room in the card. Fix: the new app/mode_rings.rs holds the five rings' tweens. Each ring is inset by the rings held outside it and has radius max(0, 12 − inset), with the card's square corners kept beside the photo and the hidden columns. The rings are painted in one absolute canvas over the window, and none show while preparing or exporting. SHEET and COMPARE inks were added to theme.rs with light twins. Checked: unit tests for nesting, fade and corners (each with a twin), the chrome flow (De-dust at inset 0 and Compare at 1, then Compare moving out), and real shots of Sheet, De-dust + Compare and Film Base. Slint port, wave 1 (window-bar lane, header:anneaux-modes)."
+  },
+  {
+    "id": 5690,
+    "type": "feature",
+    "status": "done",
+    "title": "A 5 pt tab joins each ring to its key in the bar, and the Film Base ring's side tab joins it to the PICK FILM BASE keycap",
+    "detail": "Cause: a 3 pt strip under the key stood in for Slint's tab. Fix: paint_rings lays each key tab from the key's probe (x and w of the key, from card.y − 5, with top radius 3). It lays the base side tab from the BASE_KEY mark the keycap carries: from card.right − inset − 1, inset + 1 + 5 wide, with right radius 3, and only while the keycap lies beside the card. Marks are cleared every frame, so a stale probe leaves no tab. The old held() strip is deleted. Checked in real shots (De-dust and Compare tabs, Sheet tab, and the base side tab on a roll waiting on its base). Slint port, wave 1 (window-bar lane, header:onglets-anneaux)."
+  },
+  {
+    "id": 5691,
+    "type": "fix",
+    "status": "done",
+    "title": "The tool rings are a layout-free overlay above the card, so the photo never moves when a tool is held",
+    "detail": "Same layer as header:anneaux-modes, drawn with paint_quad outlines from a canvas laid absolute over the window. The card only marks its bounds. Checked: the chrome flow asserts the canvas's bounds are equal with and without a ring, with a twin that the rings did change. Slint port, wave 1 (window-bar lane, canvas:mode-rings)."
+  },
+  {
+    "id": 5692,
+    "type": "feature",
+    "status": "done",
+    "title": "A ring fades in and out over 160 ms, and the rings inside it ease to their new inset over 140 ms; a ring appearing fresh lays its inset at once",
+    "detail": "Fix: Rings::hold aims each ring's opacity tween at OVERLAY_OUT and its inset at QUICK on EASE_OUT. A ring appearing from nothing is laid at its inset with Tween::at_rest. Frames are requested only while a ring moves, and Reduce Motion stills the fade. Checked by the unit test a_ring_let_go_fades_out_and_the_rings_inside_ease_outward (twin: a ring vanishing at once fails it) and in the real app. Slint port, wave 1 (window-bar lane, motion:mode-rings)."
+  },
+  {
+    "id": 5693,
+    "type": "fix",
+    "status": "done",
+    "title": "Holding Crop or De-dust no longer shrinks the photo by the ring's border",
+    "detail": "Cause: tools::ring() laid border_2 on the card, which took 2 pt of the canvas's layout and moved the photo. Fix: ring() is removed and the ring is drawn by the overlay. Checked: the chrome flow's canvas-equality assertion, and identical canvas probes in the real app's states. Slint port, wave 1 (window-bar lane, canvas:ring-border-resize)."
+  },
+  {
+    "id": 5694,
+    "type": "fix",
+    "status": "done",
+    "title": "The mode key is as wide as BACK or EDIT, whichever is wider, with its legend's padding on both sides",
+    "detail": "Cause: the key took a fixed 48 pt, so BACK, or RETOUR in French, touched its edges. Fix: Fit.mode = max(cap(Edit), cap(Back)), with cap = max(48, max(word, 16) + 24), and it is used both for the key's width and for the fold widths. Checked: the chrome flow asserts the key is wider than 49 pt and keeps its width between modes. In French, RETOUR and ÉDITION are 71 pt wide. Slint port, wave 1 (window-bar lane, header:bouton-retour-etroit)."
+  },
+  {
+    "id": 5695,
+    "type": "perf",
+    "status": "done",
+    "title": "The bar folds in three levels from widths measured once per language, and a resize shapes no word",
+    "detail": "Cause: the fold was simplified and recomputed by shaping text every frame. Fix: chrome::Fit measures every mode's whole, compact and bare widths once per language. Fit::fold applies Slint's formula: start + 16 + mode + max(editor, gallery, steps) + own + 110 + 3×24, plus the year's room while it shows. centred() lays the centre on the window's middle until its zone pushes it. At the bare level ADD FOLDER and the year key drop their words. Checked: unit tests for the fold (with a year twin) and for centring (with a twin); real shots show the whole fold at 1500 wide and the bare fold at 1100. The live resize flow passes. Slint port, wave 1 (window-bar lane, header:pliage-barre-saccades)."
+  },
+  {
+    "id": 5696,
+    "type": "fix",
+    "status": "done",
+    "title": "Opening the export slides the bar up out of its room instead of cutting it, and the room still drags and zooms the window",
+    "detail": "Cause: the bar was removed at once while exporting, along with its drag handler. Fix: bar_room keeps a clipped 64 pt room carrying the press handler. The bar inside is laid at top −round(travel × 64) and left out once fully gone. Checked: a real-app shot 200 ms into the export shows the bar half gone, and at rest the room stays empty. The state's travel value reads 0 at rest. Slint port, wave 1 (window-bar lane, header:barre-export-glisse)."
+  },
+  {
+    "id": 5697,
+    "type": "feature",
+    "status": "done",
+    "title": "The export travels in over 420 ms on a firm spring: the bar rises, the editor's library and panel part to the sides, and the export column slides in from the right",
+    "detail": "Fix: Studio::export_travel eases one value, keyed on the export sheet being open, over motion::TRAVEL on FIRM; it is zero under Reduce Motion, and lay_chrome asks for frames while it moves. Each part is laid at a rounded offset: the bar at −64 × t, the library at −260 × t, the panel at +340 × t, and the export column at +340 × (1 − t). The export card's own lerp and the gallery's columns do not travel yet. Checked in real shots mid-travel and at rest. Slint port, wave 1 (window-bar lane, motion:export-travel)."
+  },
+  {
+    "id": 5698,
+    "type": "fix",
+    "status": "done",
+    "title": "The bar's keys say what they do and are enabled as in Slint",
+    "detail": "Fix: Paste All's help counts the photos it reaches (\"Paste to {count} Photos of the Roll\", from the roll's measured members less the open photo, else Paste to Roll). Reset follows can_reset. Crop and De-dust need a single photo that is not the Sheet. Compare needs a photo. Copy needs a photo, and Settings is never lit. Undo and Redo, Trash and Export keep their chords in their helps. Checked in the real French bar: disabled keys fade and enabled ones do not. The helps are read through tr(). Slint port, wave 1 (window-bar lane, header:aides-etats-touches)."
+  },
+  {
+    "id": 5699,
+    "type": "fix",
+    "status": "done",
+    "title": "EXPORT and ADD FOLDER take the accent only when Slint's rules say so, EXPORT hides during Prepare's window step, its word elides, and the update key shows UPDATING while downloading",
+    "detail": "Fix: ADD FOLDER takes the accent only on the archive, with nothing exportable, no roll waiting and no update. EXPORT is accented unless a roll waits in the gallery or a canvas tool is held. The export slot stays empty during placing, and its word ellipsises within 110 pt. The update key shows UPDATING and goes out of reach while downloading. Its help names the version and the ⌘E chord. Stop stays in EXPORT's slot until wave 2's LoadBar takes it. Checked in real shots of the gallery, the editor, a held tool and Prepare's window step. Slint port, wave 1 (window-bar lane, header:export-ajouter-stop)."
+  },
+  {
+    "id": 5700,
+    "type": "feature",
+    "status": "done",
+    "title": "During Prepare's window step the bar holds BACK, Undo and Redo, a rule, and the two step tabs Film Type and Window",
+    "detail": "Fix: a prepare branch in bar.rs when prepare.placing is set: the mode key becomes BACK (Studio::leave_window, the column's own Back, out of reach while measuring). Step keys are history, then a rule, then a segmented pair 112 pt wide each: Film Type goes back, and Window is the current step. All fade out of reach while measuring, and the export slot stays empty. Checked by driving a fresh roll through prepare negative in French at 1500 and at 1100 wide. Slint port, wave 1 (window-bar lane, header:barre-preparation)."
+  },
+  {
+    "id": 5701,
+    "type": "fix",
+    "status": "done",
+    "title": "The WRAPPED 26 key tells its title, goes out of reach while WRAPPED is open, hides during Prepare and drops its word at the bare fold",
+    "detail": "Fix: year_key(fold) adds .told(title), is free while wrapped is not shown, and shows only in the gallery outside placing. Its legend is empty at Fold::Bare, and the fold counts its room as Slint did. Checked in real gallery shots: shown with its film glyph, and absent in the editor and in Prepare. Slint port, wave 1 (window-bar lane, header:touche-wrapped)."
+  },
+  {
+    "id": 5702,
+    "type": "feature",
+    "status": "done",
+    "title": "PICK FILM BASE is a 40 pt orange keycap whose help follows whether it is armed, and the armed pick rings the card in orange with a tab to the keycap",
+    "detail": "Fix: base_block lays ds::cap on AWAITED across the row with a help depending on armed state (\"Pick the bare film on the photo\" / \"Click on bare film in the photo; Escape lets it go\"). The keycap carries the BASE_KEY mark the ring's side tab reads. Skip gets its help, and a pick plays the press sound. The ring opens when the tab is Colour and the pick is armed. Checked: a fresh roll prepared in French waits on PRÉLEVER LA BASE DU FILM, with a 40 pt probe, the orange ring and the side tab. Slint port, wave 1 (window-bar lane, prepare:base-anneau-keycap)."
+  },
+  {
+    "id": 5703,
+    "type": "feature",
+    "status": "done",
+    "title": "Opens the ONI Manual in its own window beside the main one",
+    "detail": "Cause: Help > ONI Manual opened the browser; 2.0.5 showed the manual inside the app. Fix: a GPUI window hosting the system webview through wry (WKWebView on macOS, WebView2 on Windows), placed right of the main window and pulled back where the screen ends. The window is reused for later pages, keeps the last page asked while it builds, and leaves full screen first. Navigation goes through the new `oni_engine::manual::visit` (manual pages stay in the window, other http/https/mailto links go to the browser, anything else is refused); the browser is the fallback when no webview builds, and closing the main window still quits. Check: 4 `manual` tests with twins in oni-engine pass, and a real run (`menu Manual`, windows listed with CGWindowList) showed a 520-point window beside the main one with no error logged. Slint port, wave 1 (help lane, help:help-manual-window)."
+  },
+  {
+    "id": 5704,
+    "type": "fix",
+    "status": "done",
+    "title": "Shows the Diagnostic Log in its own window, following the log as it grows",
+    "detail": "Cause: the log was a sheet over the main window that read the whole file. Fix: a window of its own, like 2.0.5's ConsoleWindow, holding the last 4000 lines. It reads the file incrementally off the interface thread every 500 ms, completes a partial line on the next read, starts a new log when the file shrinks, and reads only the last MiB at first. It shows the watchdog's block count and offers Copy and Show in Finder. Check: Slint's two Tail tests pass, and a real run opened a 620×420 window centred on the main one. Slint port, wave 1 (help lane, help:diagnostic-log-window)."
+  },
+  {
+    "id": 5705,
+    "type": "feature",
+    "status": "done",
+    "title": "Brings back the interface watchdog that logs and counts the main thread's blocks",
+    "detail": "Cause: the studio had no watchdog, so a frozen interface left no trace. Fix: Slint's watchdog is ported for macOS. A beat answered on the main queue, plus a run-loop observer, logs each block past 350 ms with what the screen shows (the gallery, or the photo as an anonymity token) and counts it for the log window. Turns past 0.1 s are logged as hitches, and past 5 s `/usr/bin/sample` names the heaviest path; the footprint comes from proc_pid_rusage. Check: the ported tests pass on sample fixtures, and the real run logged 'slow · the interface thread worked 0.33 s without resting · shows: the gallery'. Slint port, wave 1 (help lane, help:watchdog-missing)."
+  },
+  {
+    "id": 5706,
+    "type": "fix",
+    "status": "done",
+    "title": "Lays out Report a Bug as 2.0.5's sheet with its footer order and a live Send key",
+    "detail": "Cause: the report sheet lost Slint's layout, so Send never woke as words were typed, and a late answer could land on a sheet opened afterwards. Fix: it is now a notice-width ds sheet with a display title and 13-point notes. The footer runs Cancel, Community, then the accent Send key, which is disabled until a word is typed and turns into Sending… and then Done. The field's edits re-render the sheet. A round counter drops answers meant for an earlier opening, and closing hands the keys back to the window. Check: clippy is clean on the file, the overlays flow opens the report sheet, and a real-run shot showed it. Slint port, wave 1 (help lane, help:report-sheet)."
+  },
+  {
+    "id": 5707,
+    "type": "fix",
+    "status": "done",
+    "title": "Sizes Settings to its tallest page and words it as 2.0.5 did",
+    "detail": "Cause: the card had a fixed 720-point height, notes were set at caption size, the version showed bare, a press outside closed the sheet, and every frame read preferences.json from disk. Fix: all pages share one grid cell, with the chosen page laid last and the others invisible, so the card keeps the tallest page's height. Notes are 13-point ds notes, the version reads 'Version 2.0.5' (the existing 'Version {n}' text), and keys sit SPACE_SM apart. Check for Updates and the Help keys close Settings first, and presses outside are swallowed as in Slint. Preferences are held while the sheet is open and written through Preferences::set (same keys as before; set re-reads the file under its lock, so no other key is lost). Check: real-run shots of General, Connected Apps and About, and the organising and settings flows pass. Slint port, wave 1 (help lane, help:settings-sheet)."
+  },
+  {
+    "id": 5708,
+    "type": "fix",
+    "status": "done",
+    "title": "Credits The Lens DB with its mark and closes Settings before Connect",
+    "detail": "Cause: Connected Apps showed a caption and keys with no mark, Disconnect had no explanation, and Connect left Settings open over the sign-in. Fix: the mark is credited ('Catalogue provided by', the aperture drawn in the theme's text and panel inks and redrawn when the appearance changes, then THE LENS DB in bold), and pressing it opens the site. The state is a 13-point note, Disconnect gets its tooltip, and Connect closes Settings before signing in. The misplaced 'The Lens DB' entry in the block notes was removed. Check: real-run shot of the page, and the notes test asserts that 'The Lens DB' has no '?'. Slint port, wave 1 (help lane, help:settings-connected-apps)."
+  },
+  {
+    "id": 5709,
+    "type": "fix",
+    "status": "done",
+    "title": "Ports 2.0.5's menu bar: counted titles, mode item, presets list, What's New and greyed items",
+    "detail": "Cause: the studio's bar lost Slint's titles, items and liveness. Fix: File gets 'New Project from This Photo' or 'from {count} Photos', an Editor/Gallery item and 'Export {n} Photos…'. Rolls follow Slint's order with 'Ungroup {count} Photos'. View ends with Stripes on ⌘⇧Y, and Help gains 'What's New in ONI 2.0' next to Show What's New Again. Settings lists the presets under an Apply title, each line applying that preset, then a Delete a Preset submenu that opens Edit Presets asking first; 'No Presets' shows when there are none. Each item's listener is attached only where its gesture can act (selection, editor or gallery, roll, painting, Wrapped not shown), so GPUI greys the rest. Settings… stays in the ONI menu, and the canvas lane's zoom liveness is kept. Check: the projects, exporting, context and quitting flows that drive menu steps pass (one unrelated Locate failure noted), and clippy is clean. Slint port, wave 1 (help lane, help:menus-bar)."
+  },
+  {
+    "id": 5710,
+    "type": "fix",
+    "status": "done",
+    "title": "Words each block's note for what the photo and Settings show",
+    "detail": "Cause: the Colour note always named C, M and Y, and Sharpening and Chroma Denoise did not say they are off on a contact sheet. Fix: notes::follow records, at each frame, whether Settings shows the filters as CMY and whether the open photo is a contact sheet. Every '?' then reads note_in with that context: Temperature and Tint wording when CMY is off, and 'Off on a contact sheet…' for the two grain blocks on a sheet. Check: unit test a_note_follows_what_the_photo_and_settings_show, with Texture's unchanged words on a sheet as the twin. Slint port, wave 1 (help lane, help:help-notes-variants)."
+  },
+  {
+    "id": 5711,
+    "type": "fix",
+    "status": "done",
+    "title": "Plays a help card's demo in the language now chosen",
+    "detail": "Cause: decoded demos were cached by subject, so after a language change a card kept playing the first language's film. Fix: the cache is keyed by the embedded clip's bytes, and clip() picks the clip for oni_i18n::current(). Check: test a_language_changed_plays_its_own_demo (English vs French Film Base differ, English again is the same decode; twin: Crop, shared by English and Spanish, is one decode). Slint port, wave 1 (help lane, help:demos-language-cache)."
+  },
+  {
+    "id": 5712,
+    "type": "feature",
+    "status": "done",
+    "title": "The overlays flow leaves the Diagnostic Log's own window open",
+    "detail": "The flow that opens and closes every overlay counted the Diagnostic Log as an overlay left open, but the log is now a window of its own. The flow now checks that the report sheet opens the log, that every other overlay closes, and that the log's window stays open. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5713,
+    "type": "feature",
+    "status": "done",
+    "title": "The scripted state writes the open menu's dimmed lines, and the gone-folder flow reads them",
+    "detail": "For a folder whose disk is gone, the menu lists Open, Locate…, Rename…, Make a Roll, New Folder Inside, Show the Parent Folder and Remove from Library…, with Rename…, Make a Roll and New Folder Inside dimmed. The scripted state now writes the open menu's dimmed lines (`popup_off`), and the flow checks the menu and its dimmed lines. Its twin, a folder that is present, offers no Locate… and dims nothing. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5714,
+    "type": "feature",
+    "status": "done",
+    "title": "Hide the Library works in the editor alone, as in Slint",
+    "detail": "Slint disabled Hide the Library in the gallery (`hide_library: !gallery`), and the studio binds ⌥⌘[ only while editing. The flow now presses the key in the gallery first and checks that nothing hides. It then opens a photo and checks that the key hides the library and shows it again. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5715,
+    "type": "fix",
+    "status": "done",
+    "title": "The editor's strip heads each roll with its own name and count, and numbers its photos on their roll",
+    "detail": "The editor's strip laid one heading for the whole folder: the open photo's folder name with the count of every photo shown (\"Roll A 6\" over two rolls). It also numbered the photos across the whole folder. It now lays each roll's own heading and count over that roll's photos, numbered from 1 on their roll as the gallery and Slint's tree do, and the status line's Frame n of m now counts on the open photo's roll. A flow checks the headings, counts and numbers on two rolls, and its twin checks a folder of one roll. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5716,
+    "type": "feature",
+    "status": "done",
+    "title": "The gallery's column and the Info block draw their canisters at their own size",
+    "detail": "The roll's side column and its Info block drew the canister from the raster returned by `canisters::of`, scaled to fit. They now draw `canisters::icon(id, side)` at 24 and 32 points, as the library rows do. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5717,
+    "type": "fix",
+    "status": "done",
+    "title": "The gallery holds at most 1000 tiles and lets the least recently shown half go first",
+    "detail": "Tiles were never let go, so a large folder kept every thumbnail in memory and in the GPU atlas. As Slint's `Memory` did (limit 1000), once 1000 tiles are held the half least recently shown is dropped from memory and the atlas, never a tile on screen or one that just landed. A tile let go is read again from its file when the grid, the strip or the side column shows it, and the progress line counts every tile made, held or let go. A unit test checks the order; a real-app run on 1100 photos walked down and back up with every tile in view shown and about 600 held. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5718,
+    "type": "feature",
+    "status": "done",
+    "title": "The sliders' − and + keys sink and click as keycaps",
+    "detail": "ds::rail::nudge now builds its keys from ds::small_key instead of small_cap plus a flat opacity fade, so each key gets the keycap's press depth, the hand's veil and its click. small_cap had no other caller and is removed. The key's corner and sign size are now tokens (theme::NUDGE_RADIUS, NUDGE_GLYPH). Every caller (panel, mixer, disc, export quality, Auto De-dust) keeps its .on_click and .told unchanged. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5719,
+    "type": "fix",
+    "status": "done",
+    "title": "The export's HDR switch is out of reach on a TIFF",
+    "detail": "export/screen.rs now lays the HDR switch with ds::switch::switch_as(\"hdr\", …, false, false) instead of fading ds::switch with .opacity. The switch is faded and also refuses the press. Before, the faded switch still took the hand. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5720,
+    "type": "feature",
+    "status": "done",
+    "title": "Settings' Sharing switch follows the invitation's choice at once",
+    "detail": "flip_invite now writes through the preferences the Settings sheet holds (Studio::preferences, now pub(crate)) instead of through a fresh Preferences::load beside them. Every choice the sheet shows is therefore written through the one holder, so its Sharing switch slides as the preference flips. The holder writes through to disk, which every other reader reads, and the sheet still reads nothing from disk per frame. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5721,
+    "type": "feature",
+    "status": "done",
+    "title": "The bar's Compare key works on the contact sheet",
+    "detail": "The Compare key is now enabled whenever a photo is open, alone or with the frames together, as 2.0.5's key was (enabled on Bar.has-photo). Before, it was disabled while together. toggle_compare already worked on the sheet from its shortcut and menu. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5722,
+    "type": "feature",
+    "status": "done",
+    "title": "A keycap with no legend centres its glyph",
+    "detail": "ds::cap now lays no words row when its legend is empty, as 2.0.5's BarFace did. A bare keycap's glyph therefore stands centred on its cap: ADD FOLDER and the bar's film-roll key at the bare fold (French, 1100 pt wide). Slint port, wave 1 integration."
+  },
+  {
+    "id": 5723,
+    "type": "feature",
+    "status": "done",
+    "title": "A help card's Learn more opens the manual's window",
+    "detail": "Learn more now calls crate::help::manual::open(oni_engine::manual::of_mark(subject, page), window, cx), as the Help menu's Manual does, instead of opening the browser. A scripted run still only records the page asked, which state[\"manual\"] reads through card::asked(), so no check opens a webview or reaches the network. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5724,
+    "type": "feature",
+    "status": "done",
+    "title": "The window's chrome and mode rings are modules of app",
+    "detail": "app/chrome.rs and app/mode_rings.rs are now declared in app/mod.rs instead of with #[path] inside app/window.rs. Their paths become crate::app::chrome and crate::app::mode_rings. Each user is updated with a one-line edit: window.rs, bar.rs, chrome.rs, studio.rs and editor/film_base/mod.rs. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5725,
+    "type": "feature",
+    "status": "done",
+    "title": "The design system's tokens are split by subject",
+    "detail": "ds/theme.rs (398 lines, now 173) keeps px, hex, c, lit, glass, the scrims, the radii, FAMILY and fonts. Its tokens move into submodules of ds/theme/, re-exported by glob: palette, layout, text, keys, surfaces, canvas, medals and sliders, beside the existing menus. Every theme::X path still holds. A script checked that all 191 tokens survive once with unchanged types and values. SCRIM's and STATUS_HEIGHT's misplaced doc comments now sit beside their tokens. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5726,
+    "type": "feature",
+    "status": "done",
+    "title": "The quit's disk timer drops a unit let-binding",
+    "detail": "app/quitting.rs:123 now calls cx.update(asked) directly, since it returns unit. This clears clippy's let_unit_value. Behaviour is unchanged. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5727,
+    "type": "fix",
+    "status": "done",
+    "title": "Prepare's step tabs number their steps and check the one done",
+    "detail": "New ds::tabs::step lays a walk's step as a tab: its place in a 16 pt disc on the track's ink, a check there once the step is done, then its words. Out of reach it fades and ignores the hand; the hover no longer brightens it. The bar's Film Type (done) and Window (on screen) tabs use it, as 2.0.5's ordered Tabs did. segment now shares the same internal tab() ground. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5728,
+    "type": "feature",
+    "status": "done",
+    "title": "The studio speaks French and Spanish for every text the port's first wave added",
+    "detail": "The 52 texts wave 1 added through tr(), tr!, trc, trn and marked are in both catalogues. They cover the bar's Window menu, Paste to the Roll, the card's preview and colour space lines, the gallery and preset menus, the quit and disk-wait sheets, UPDATING, Dismiss, the film base pick and Skip, Before and After, the missing-original tile marks, the ONI Trash moves, the diagnostic log, the contact sheet note, the Auto White Balance help, The Lens DB credit, the disk gate outcomes and the new roll steps. 46 take 2.0.5's translations word for word (Dismiss: Fermer, Cerrar). Six are new and follow 2.0.5's wording with their named places kept: {zoom} · preview, the crop and measuring-window arrow hints, the diagnostic log's error, {n} block(s) recorded and Nothing was moved with the photo named. No existing translation was lost or changed, and the catalogue check (cargo test -p oni-i18n --test catalogue) passes. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5729,
+    "type": "fix",
+    "status": "done",
+    "title": "A close on a disk not answering names the settings it loses and asks again after Cancel",
+    "detail": "Two bugs in close_question. First, its disk branch returned before the settings that were refused or left unsaved, so Quit Anyway dropped them without saying so. Second, after a Cancel the thread-local WAITING became Some(true), and close_question then returned none, so every later close was swallowed. Now the 'A disk is not answering' question also names the settings a quit would lose, and the WAITING filter is gone, so a close after Cancel asks again. The Cancel still quits the app on its own once the gesture lands and nothing is lost. close_answered is factored out of may_close. A scripted `close cancel` step and a `close_message` state key let a flow read the answer. Flow quitting::a_close_on_a_disk_not_answering_names_what_it_loses_and_asks_again_after_cancel: Roll A's folder is read-only, an edit there is refused, and a Remove on Roll B is held by slow-drive. The message names the latest settings, and a close after Cancel asks again. Each check fails with its fix reverted. Twin: with nothing lost, no settings are named and the Cancel quits once the gesture lands. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5730,
+    "type": "fix",
+    "status": "done",
+    "title": "Rewrites from a balance, a flat-field, a history step and Paste to Roll run as disk gestures a quit waits for",
+    "detail": "These rewrites ran Deferred::run on bare threads, outside on_disk: parked_off (Auto White Balance over a selection, Apply Flat-Field to Selection, history Back to a step or version) and Paste to Roll. disk_busy and FLYING never saw them, so a quit could cut them halfway without asking. parked_off(photos) now runs the rewrite through on_disk under 'Writing…' and lands it through land_rewrite. Paste to Roll runs through on_disk under its own name, with the photos of the roll. Callers now pass the photos they rewrite: lay_balance, apply_flat, version_chosen and step_chosen. Flow quitting::a_close_during_a_paste_on_the_roll_asks_as_for_any_gesture_on_the_disk: under slow-drive, a close 2.5 s into a Paste to Roll asks 'A disk is not answering'. It fails with the bare thread put back. Twin: once the paste has landed, a close asks nothing. The Prepare measure stays outside on_disk on purpose: it writes nothing until it lands, synchronously, on the interface thread. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5731,
+    "type": "fix",
+    "status": "done",
+    "title": "A Prepare among rolls narrows at once and lands on the roll it measured",
+    "detail": "narrow_to_roll put the Prepare back before the asynchronous open_folder landed. lay_folder then dropped its placing, stock and mask frame; the draft brought the window step back, but without the mask. A read still pending when the measure started could also land mid-measure, and roll_landing then wrote the marker or the film onto whatever folder was shown. The fix has four parts. (1) narrow_to_roll now keeps only the roll's photos out of the rolls already listed, in the same turn: unprepared indices remapped, marks kept by path, bands none, the folder remembered, the read under way left. (2) The measure start leaves any pending read. (3) The measure carries its roll (folder, photos, stock, frames; Measuring, in the new prepare/landing.rs). The marker or film lands there and the draft is dropped there (queue_draft_in), and the editor opens only if that roll is still shown. (4) lay_folder and open_project keep a running measure's progress and stop (Prepare::clear). Flow library::a_prepare_among_rolls_keeps_its_choices_and_lands_on_its_own_roll, on a folder of rolls: frame F0 is taken as the flat-field, then a Prepare starts on F1 and another folder is asked during the window step. The checks: bands none, window step and mask frame kept, F1 to F3 measured but not F0, marker only in the roll's folder, the other folder untouched, editor on F1. It fails with the old narrow, and again with the measure-start leave removed. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5732,
+    "type": "fix",
+    "status": "done",
+    "title": "A roll renamed or moved among rolls keeps the folder of rolls shown",
+    "detail": "Under bands, follow replaced the photos with the lead's folder listing alone while the bands still showed. The gallery went empty while the selection held hidden photos. Under a folder of rolls, follow now carries the photos and the bands' folders by the moves, a renamed roll's title included (rolls_followed). It then reads the folder of rolls again in a kept mode: read_folder with Kept, which lays the whole read at once when it ends (read_again). That re-read keeps the open photo, the scroll and the Prepare's choices, and lays back the photo shown and the selection by path. Flow library::a_roll_renamed_among_rolls_keeps_every_roll_shown: Roll B is renamed to Roll C from the library, and both rolls stay shown with their 3 photos. It fails with the old follow. Twin: both rolls are shown before the rename. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5733,
+    "type": "fix",
+    "status": "done",
+    "title": "A band heading in the ONI Trash renames no folder",
+    "detail": "band_folder checked only projects.showing. A double click on the ONI Trash's heading therefore renamed the folder of the first trashed photo. heading_renames(first) now names the roll's folder, or the folder shown, and names none in a project or the ONI Trash. A heading_renames state key exposes it. Flow library::a_heading_in_the_trash_renames_no_folder: the Trash's heading renames none. It fails with the old check. Twin: the folder's heading renames 'Scans'. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5734,
+    "type": "fix",
+    "status": "done",
+    "title": "A list laid by another gesture ends the folder read under way",
+    "detail": "open_project, follow and the narrowing replaced the photos without bumping gallery.reading. join_roll_read then appended a stale read's rolls, and its first landing even took a project off the screen. leave_read() now ends the read in open_project, in follow (the re-read of a folder of rolls starts a new one), in narrow_to_roll and at the measure start. A relist of the same folder (Reset Roll, the trash toggle) keeps its read: the rolls still to come belong to it. trashed_elsewhere no longer adds the trashed photos that lie under the folder of rolls shown, since they join as their roll lands, so none is listed twice. Flow library::a_project_opened_while_a_folder_is_read_stays_shown: a project opened in the same turn as a folder read stays shown with its 1 photo. It fails without the leave. Twin: a read left alone lands, showing 3 photos. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5735,
+    "type": "fix",
+    "status": "done",
+    "title": "A photo waiting on its Prepare opens nothing at launch before the marks are read",
+    "detail": "prepare.unprepared stayed empty at launch until read_marks landed, so an edit or a walk could open a photo of a roll never prepared. A new field, Prepare.marks_read, is set by unprepared_laid and by each roll that joins a read, and reset when a folder is laid. A new method, Studio::waits_on_prepare(i), reads the photo's own sidecar while the marks are unread; it now gates edit (gallery) and walk (editor). Flow library::a_photo_waiting_on_its_prepare_opens_nothing_before_its_marks_are_read: 'edit' as the first step on a roll never prepared leaves the editor closed and shows the 'prepare the roll first' notice. It fails with the old gate. Twin: a prepared roll's photo opens. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5736,
+    "type": "fix",
+    "status": "done",
+    "title": "Tiles a gesture lets go leave GPUI's atlas too, and the export's list asks back a tile let go",
+    "detail": "Cause: Tiles::retain dropped tiles from the map alone, so a New Roll split, a relisted folder of rolls or a kept re-read left their pictures in the atlas until the next folder; the export sheet's target list read held tiles alone, so a target let go under the 1000-tile bound showed blank. Fix: retain hands back the tiles it lets go, each caller drops them from the atlas, and the export list reads shown_tile, which notes a held tile shown and asks one let go again. Slint port, wave 1 integration."
+  },
+  {
+    "id": 5737,
+    "type": "fix",
+    "status": "done",
+    "title": "A scripted run's Manual menu opens no page",
+    "detail": "Cause: only a help card's Learn more recorded its page under ONI_STUDIO_STEPS; the Manual menu built the webview and loaded the site. Fix: manual::open records the page for every caller under a script, and the state's manual key reads it. Slint port, wave 1 integration."
   }
 ]

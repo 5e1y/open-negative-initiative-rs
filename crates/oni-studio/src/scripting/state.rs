@@ -41,7 +41,7 @@ impl Studio {
             "photo": self.paths.get(self.index).map(|p| name(p)),
             "selected": self.selected,
             "tab": format!("{:?}", self.editor.tab),
-            "notice": self.notice.as_deref().map(oni_i18n::spoken),
+            "notice": self.notice.words().map(|w| oni_i18n::spoken(&w)),
             "sheets": { "settings": self.settings_sheet.open, "export": self.export.sheet.open, "kit": self.kit.picking, "report": self.report_open() },
             "report_message": self.report_message(cx),
             "overlays": {
@@ -84,7 +84,10 @@ impl Studio {
             },
         });
         state["settings_page"] = self.settings_sheet.page.into();
+        let off = self.popup.as_ref().map(|p| p.entries.iter().filter(|e| e.line.off).map(|e| e.line.words.to_string()).collect::<Vec<_>>());
+        state["popup_off"] = json!(off);
         state["bar_key"] = crate::ds::geom::get("paste-all").map(|b| f32::from(b.size.width)).into();
+        state["chrome"] = self.chrome_state();
         state["loupe"] = loupe;
         let presets: Vec<String> = self.kept_presets().into_iter().map(|k| k.name).collect();
         let quality = self.export_kept().jpeg_quality;
@@ -102,6 +105,7 @@ impl Studio {
         state["masks"] = json!(oni_engine::flat_fields::entries(&self.support).iter().map(|e| (e.id.clone(), json!(e.name))).collect::<Map<String, Value>>());
         state["project_info"] = json!(self.gallery.sides.project.as_ref().map(|p| p.state(cx)));
         (state["bands"], state["roll_waits"], state["tree"]) = (self.bands_state(), json!(self.roll_waits()), self.tree_state());
+        (state["strip"], state["place"]) = (self.strip_state(), json!(self.place(self.index)));
         state["hint"] = json!(self.status_hint());
         state["read_only"] = json!(self.editing && self.store.path().is_some() && !self.store.writable());
         state["migration"] = self.migration_state();
@@ -110,6 +114,10 @@ impl Studio {
         state["copying"] = json!({ "asked": self.editor.copying.rows, "at_once": self.editor.copying.at_once, "board": self.store.board.settings.is_some() });
         state["fitted"] = json!(self.editor.viewport.scale.is_none());
         state["close_asked"] = json!(self.close_asked);
+        state["mask_frame"] = json!(self.prepare.digitised.mask_frame.as_deref().map(name));
+        let renames = |b: &(String, String, Vec<usize>)| b.2.first().and_then(|&i| self.heading_renames(i)).map(|f| oni_library::paths::name(&f));
+        state["heading_renames"] = json!(self.gallery_bands(&self.shown()).iter().map(renames).collect::<Vec<_>>());
+        state["close_message"] = json!(self.close_question(None).map(|q| q.message));
         state["invite"] = json!(self.invite_shown());
         let standing = &self.canvas.read(cx).standing;
         state["stand_in"] = json!(standing.standing().map(|(s, _)| s.kind));
@@ -129,9 +137,13 @@ impl Studio {
         state["stocks"] = json!({"chosen": self.prepare.stock, "open": self.listing, "first": self.editor.panel.stock_search.as_ref().and_then(|s| s.first.get())});
         state["panel"] = json!(oni_params::all().iter().filter(|p| (p.shown)(self.settings(), self.prefs)).map(|p| p.id).collect::<Vec<_>>());
         state["folder"] = json!(self.paths.get(self.index).map(|p| oni_library::paths::parent(p)));
-        (state["manual"], state["wrapped"]) = (json!(crate::help::card::asked()), self.wrapped_state());
+        (state["manual"], state["wrapped"]) = (json!(crate::help::manual::asked()), self.wrapped_state());
         state["empty"] = json!(self.emptiness().map(|(title, ..)| title));
         (state["starter"], state["tip"]) = (json!(crate::app::starter::standing()), json!(crate::ds::told_last().map(|t| t.to_string())));
+        let bounds = |b: gpui::Bounds<gpui::Pixels>| json!([b.origin.x, b.origin.y, b.size.width, b.size.height].map(f32::from));
+        state["probes"] = Value::Object(crate::ds::geom::all().into_iter().map(|(n, b)| (n, bounds(b))).collect());
+        state["help"] = json!(crate::help::card::open_subject());
+        state["prepare_film"] = json!(format!("{:?}", self.prepare.film));
         if let Ok(text) = serde_json::to_string_pretty(&state) {
             let _ = std::fs::write(to, text);
         }

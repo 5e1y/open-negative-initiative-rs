@@ -1,18 +1,44 @@
-//! Each block's note, the one its "?" shows.
+//! Each block's note, the one its "?" shows, worded for what the photo and Settings show.
 
 use oni_i18n::tr;
+use std::cell::Cell;
+
+/// What a note's words follow: Colour's filters shown as C, M and Y, and a contact sheet's scan, whose frames are small
+/// copies the grain blocks leave alone.
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
+pub struct Shown {
+    pub cmy: bool,
+    pub sheet: bool,
+}
+
+thread_local! {
+    static SHOWN: Cell<Shown> = const { Cell::new(Shown { cmy: false, sheet: false }) };
+}
+
+/// What the studio shows as it lays its frame, which the notes laid in it follow.
+pub fn follow(studio: &crate::studio::Studio) {
+    let sheet = studio.editing && studio.settings().sheet.is_some();
+    SHOWN.set(Shown { cmy: studio.prefs.enlarger, sheet });
+}
 
 /// The "?" of the block titled `subject` on the manual's `page`, none for a block without a note.
 pub fn mark(id: impl Into<gpui::SharedString>, subject: &'static str, page: Option<&'static str>) -> Option<gpui::Div> {
     // Crop's names the platform's own Option key.
     let option = oni_engine::platform::keys(oni_engine::platform::Platform::THIS).option;
-    let note = note(subject)?.replacen("{}", option, 1).into();
+    let note = note_in(subject, SHOWN.get())?.replacen("{}", option, 1).into();
     Some(crate::ds::help_mark(id, crate::help::card::Card { subject, note, page }))
 }
 
-/// The note of the block titled `title`, none for a block without one.
-pub fn note(title: &str) -> Option<&'static str> {
+/// The note of the block titled `title`, worded for what `shown` holds.
+pub fn note_in(title: &str, shown: Shown) -> Option<&'static str> {
+    let off_on_sheet = || tr("Off on a contact sheet, whose frames are small copies. Your settings stay for the photo.");
     Some(match title {
+        "Sharpening" | "Chroma Denoise" if shown.sheet => off_on_sheet(),
+        "Colour" if !shown.cmy => tr(
+            "Auto White Balance turns the photo's light toward grey: Neutral all the way, Soft halfway, Warm and Cold to grey then a little warmer \
+                or cooler. Temperature moves it between blue and yellow, Tint between green and magenta. Saturation makes every colour stronger or \
+                greyer.",
+        ),
         "Crop" => tr(
             "Drag the frame's corners or edges, or move it with the arrow keys ({} and an arrow moves its right or bottom edge, \
              Shift ten times as far). Return or DONE keeps the crop; Escape or Cancel undoes it.",
@@ -133,7 +159,29 @@ pub fn note(title: &str) -> Option<&'static str> {
             "Select a shot of the empty light panel in the gallery, then Use This Frame as Flat-Field. Without it, uneven light darkens or tints \
                 every frame's corners.",
         ),
-        "The Lens DB" => tr("Signs ONI out of The Lens DB; your Kit stays there"),
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Colour's note names the filters as Settings shows them, and the grain blocks say they are off on a contact sheet;
+    /// the twin, the blocks the sheet leaves be, keep their own words there.
+    #[test]
+    fn a_note_follows_what_the_photo_and_settings_show() {
+        let colour = |cmy| note_in("Colour", Shown { cmy, sheet: false }).unwrap();
+        assert!(colour(false).contains("Temperature") && !colour(false).contains("C cyan"));
+        assert!(colour(true).contains("C cyan") && !colour(true).contains("Temperature"));
+        let note = |title| note_in(title, Shown::default());
+        assert_eq!(note("Colour"), Some(colour(false)), "Settings at rest show Temperature and Tint");
+        let on_sheet = Shown { cmy: false, sheet: true };
+        for title in ["Sharpening", "Chroma Denoise"] {
+            assert!(note_in(title, on_sheet).unwrap().starts_with("Off on a contact sheet"), "{title}");
+            assert!(!note(title).unwrap().starts_with("Off on a contact sheet"), "{title} on a photo");
+        }
+        assert_eq!(note_in("Texture", on_sheet), note("Texture"), "twin: Texture keeps its words on a sheet");
+        assert_eq!(note("The Lens DB"), None, "Settings' The Lens DB has no \"?\"");
+    }
 }

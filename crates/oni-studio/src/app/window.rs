@@ -1,5 +1,6 @@
 //! The window: the bar over the gallery or the editor, and the app that opens it on a roll.
 
+use crate::app::{chrome, mode_rings};
 use crate::editor::canvas::{CanvasView, Folders, Renderer};
 use crate::gallery::Drawer;
 use crate::editor::histogram::HistogramView;
@@ -11,7 +12,7 @@ use crate::scripting::steps;
 use futures::StreamExt;
 use gpui::{
     App, AppContext, Bounds, MouseButton, Context, IntoElement, Render, SharedString, StyleRefinement,
-    TitlebarOptions, Window, WindowBackgroundAppearance, WindowBounds, WindowOptions, div, point, prelude::*, size,
+    TitlebarOptions, Window, WindowBackgroundAppearance, WindowBounds, WindowOptions, div, prelude::*, size,
 };
 use crate::ds::theme::px;
 use oni_core::{Archive, EditorStore};
@@ -37,6 +38,8 @@ fn unsync_layer(window: &Window) {
 impl Render for Studio {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::scripting::records::rec("build", 0);
+        crate::help::notes::follow(self);
+        self.lay_chrome(window);
         self.lay_menus(cx);
         self.lay_columns(window, cx);
         self.lay_export(window, cx);
@@ -54,19 +57,24 @@ impl Render for Studio {
             .flex_col()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Studio::key))
+            .on_key_up(cx.listener(Studio::key_up))
             .font_family(SharedString::from(theme::FAMILY))
             .text_size(px(theme::BODY_SIZE))
             .text_color(c(theme::TEXT))
             .bg(c(theme::PANEL))
             .relative()
-            .when(!exporting, |d| d.child(self.bar(window, cx)))
-            .when(exporting, |d| d.child(div().h(px(theme::BAR_HEIGHT)).flex_none()))
+            .child(self.bar_room(window, cx))
             .child(body)
+            .children(self.flight_view(cx))
+            .children(self.rings_view())
             .children(self.notice_view(cx))
             .children(self.sheets(window, cx))
+            .children(crate::ds::scrim_fade())
             .children(self.welcome_view(window.viewport_size(), cx))
             .children(self.wrapped_view(window.viewport_size(), cx))
             .children(self.popup_view(cx))
+            .children(crate::help::card::layer(window))
+            .children(crate::ds::tip::layer(window))
             .children(crate::app::starter::view())
     }
 }
@@ -92,9 +100,9 @@ impl Studio {
             .children(self.found_veil(cx))
             .children(self.found_rings(cx))
             .children(self.loupe(cx))
-            .children(self.sheet_view())
             .children(self.failure_card(cx))
             .children(self.read_only_badge())
+            .children(self.held(cx))
             .on_hover(cx.listener(|this, over: &bool, _w, cx| {
                 if !*over {
                     this.editor.pointer = None;
@@ -104,14 +112,20 @@ impl Studio {
         // Crop lays no presets on its canvas.
         let presets = (self.editor.tab != oni_params::Tab::Crop).then(|| self.presets_tab(cx)).into_iter().flatten();
         let card = crate::app::card::card().rounded_tr(px(0.0)).p(px(theme::CARD_PAD)).flex().child(canvas).child(self.canvas_band(cx)).children(presets);
-        let card = card.when_some(self.ring(), |d, ink| d.border_2().border_color(c(ink)));
+        // The card squares its corners where no column stands beside it, and its rings with it.
+        let (left, right) = (self.editor.library_hidden, self.editor.panel.hidden);
+        let card = card.when(left, |d| d.rounded_l(px(0.0))).when(right, |d| d.rounded_br(px(0.0))).child(mode_rings::mark(mode_rings::CARD));
+        // Back from the export, the columns travel in from the window's sides as the bar comes down.
+        let away = self.travel();
+        let nav = self.nav_column(cx).map(|n| div().relative().left(px((-away * theme::LIBRARY_WIDTH).round())).child(n));
+        let panel = div().relative().left(px((away * theme::PANEL_WIDTH).round())).w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx));
         div()
             .flex_1()
             .min_h_0()
             .flex()
-            .when(!self.editor.library_hidden, |d| d.children(self.nav_column(cx)))
+            .when(!left, |d| d.children(nav))
             .child(div().flex_1().h_full().flex().flex_col().child(card).child(self.status_line(cx)))
-            .when(!self.editor.panel.hidden, |d| d.child(div().w(px(theme::PANEL_WIDTH)).flex_none().h_full().child(self.panel(cx))))
+            .when(!right, |d| d.child(panel))
             .children(self.history_column(cx))
     }
 }
@@ -184,20 +198,23 @@ pub fn run() {
 
     let start = move |cx: &mut App, folder: PathBuf, (paths, bands): crate::gallery::bands::Listed| {
         let _ = oni_engine::preferences::Preferences::load(&support).set(oni_engine::preferences::OPENED_FOLDER, folder.to_string_lossy().into());
-        let unprepared = crate::prepare::unprepared(&paths);
         let (landed_tx, mut landed_rx) = futures::channel::mpsc::unbounded();
         let renderer = Renderer::start(Folders { support: support.clone(), patches, proof: crate::export::proof(&support) }, landed_tx);
         let (tiles_tx, mut tiles_rx) = futures::channel::mpsc::unbounded();
         let drawer = Drawer::start(renderer.engine.clone(), support.clone(), tiles_tx);
-        let (sheet_tx, mut sheet_rx) = futures::channel::mpsc::unbounded();
-        let sheet = crate::editor::tools::sheet::Sheet::start(renderer.engine.clone(), sheet_tx);
+        let sheet = crate::editor::tools::sheet::Sheet::default();
         for p in &paths {
             drawer.ask(p);
         }
         let stock_files = crate::app::stock_files::Watch::start(&support);
+        // A launch a person makes opens on the starter's size and grows to the app's as the starter gives way.
+        let small = std::env::var_os("ONI_STUDIO_STEPS").is_none();
+        let (w, h) = if small { chrome::starter_size() } else { chrome::app_size() };
+        let least = if small { (w, h) } else { theme::WINDOW_MIN };
         let options = WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(Bounds { origin: point(px(0.0), px(0.0)), size: size(px(1600.0), px(1000.0)) })),
-            titlebar: Some(TitlebarOptions { title: Some(oni_i18n::marked("ONI").into()), appears_transparent: true, traffic_light_position: Some(point(px(18.0), px(16.0))) }),
+            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, size(px(w), px(h)), cx))),
+            window_min_size: Some(size(px(least.0), px(least.1))),
+            titlebar: Some(TitlebarOptions { title: Some(oni_i18n::marked("Open Negative Initiative").into()), appears_transparent: true, traffic_light_position: None }),
             focus: !background,
             show: true,
             app_owns_titlebar_drag: true,
@@ -208,14 +225,13 @@ pub fn run() {
         };
         let window = cx.open_window(options, move |window, cx| {
             unsync_layer(window);
+            let lights = chrome::lay_lights(window);
             cx.new(|cx: &mut Context<Studio>| {
                 let size = Rc::new(Cell::new(((0, 0), 1.0)));
                 let weak = cx.weak_entity();
-                let resized: Rc<dyn Fn((u32, u32), &mut App)> = Rc::new(move |_, cx| {
-                    let _ = weak.update(cx, |s, _| s.offer());
-                });
-                let canvas = cx.new(|_| CanvasView { shown: None, size: size.clone(), resized, landings: Vec::new(), split: None, standing: Default::default() });
-                let (shown, scripted) = (canvas.downgrade(), canvas.clone());
+                let resized: crate::editor::canvas::Resized = Rc::new(move |size, cx| weak.update(cx, |s, cx| s.canvas_resized(size, cx)).ok().flatten());
+                let canvas = cx.new(|_| CanvasView::new(size.clone(), resized));
+                let scripted = canvas.clone();
                 let histogram = cx.new(|_| HistogramView::new(crate::ds::theme::PANEL_WIDTH, crate::editor::histogram::HEIGHT));
                 let counted = histogram.downgrade();
                 cx.spawn(async move |failed, cx| {
@@ -223,7 +239,7 @@ pub fn run() {
                         match l {
                             Ok(mut l) => {
                                 let _ = failed.update(cx, |s, cx| s.landing(&mut l, cx));
-                                let Ok(h) = shown.update(cx, |c, cx| c.landed(l, cx)) else { break };
+                                let Ok(h) = failed.update(cx, |s, cx| s.canvas_landed(l, cx)) else { break };
                                 if let Some(h) = h {
                                     let _ = failed.update(cx, |s, cx| s.editors_counted(h.clone(), cx));
                                     let _ = counted.update(cx, |v, cx| v.counted(h, cx));
@@ -245,14 +261,6 @@ pub fn run() {
                     }
                 })
                 .detach();
-                cx.spawn(async move |studio, cx| {
-                    while let Some(f) = sheet_rx.next().await {
-                        if studio.update(cx, |s, cx| s.frame_landed(f, cx)).is_err() {
-                            break;
-                        }
-                    }
-                })
-                .detach();
                 stock_files.listen(cx);
                 let steps = steps::asked();
                 if !steps.is_empty() {
@@ -262,7 +270,7 @@ pub fn run() {
                 window.focus(&focus, cx);
                 let store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
                 let shelf = crate::presets::shelf::Shelf::load(&support);
-                let gallery = crate::gallery::Gallery::new(&paths, drawer, bands, oni_engine::gallery::kept_columns(&preferences));
+                let gallery = crate::gallery::Gallery::new(drawer, bands, oni_engine::gallery::kept_columns(&preferences));
                 let mut studio = Studio {
                     store,
                     paths,
@@ -278,8 +286,8 @@ pub fn run() {
                     welcome: None,
                     menus_laid: None,
                     listing: None,
-                    notice: None,
-                    prepare: crate::prepare::Prepare { unprepared: unprepared.clone(), ..Default::default() },
+                    notice: Default::default(),
+                    prepare: Default::default(),
                     prefs,
                     editing: false,
                     changes: 0,
@@ -297,6 +305,7 @@ pub fn run() {
                     kit: crate::kit::Kit::load(&support),
                     editor: crate::editor::Editor::new(folded.clone(), histogram, sheet, crate::editor::tools::dedust::auto::Finder::load(&support), cx),
                     gallery,
+                    chrome: chrome::Chrome { lights, ..chrome::Chrome::new(small) },
                 };
                 // The open photo's last edits and the text typed in a field written as the window closes or the app quits,
                 // a close that would lose work asked first.
@@ -314,7 +323,7 @@ pub fn run() {
                 studio.brought(brought, cx);
                 studio.load_projects(cx);
                 studio.dng_folder_read(cx);
-                studio.resume_draft(cx);
+                studio.read_marks(true, cx);
                 studio.kit_recount(cx);
                 if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
                     studio.edit(cx);
@@ -323,9 +332,16 @@ pub fn run() {
             })
         });
         cx.spawn(async move |cx| {
-            if window.await.is_ok() && !background {
-                cx.update(|cx| cx.activate(true));
-            }
+            let Ok(window) = window.await else { return };
+            cx.update(|cx| {
+                if let Ok(studio) = window.entity(cx) {
+                    crate::app::watchdog::watch(&studio, cx);
+                }
+                crate::app::watchdog::start();
+                if !background {
+                    cx.activate(true);
+                }
+            });
         })
         .detach();
     };
@@ -334,11 +350,13 @@ pub fn run() {
             crate::app::launch::unseen();
         }
         cx.text_system().add_fonts(crate::ds::theme::fonts()).expect("ONI's faces");
+        chrome::untabbed();
+        chrome::dock_icon();
         crate::app::menus::install(cx);
         crate::ds::text_field::bind(cx);
-        // One window: closing it ends the app.
+        // The main window closing ends the app: the manual's and the log's stand only beside it.
         cx.on_window_closed(|cx, _| {
-            if cx.windows().is_empty() {
+            if cx.windows().iter().all(|w| crate::help::beside(*w)) {
                 cx.quit();
             }
         })

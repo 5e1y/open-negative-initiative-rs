@@ -30,7 +30,9 @@ pub const GAP: usize = 30;
 pub const MARGIN: usize = 2 * GAP;
 pub(crate) const ROWS_APART: usize = 4 * GAP;
 pub const FOOT: usize = 4 * MARGIN;
-pub(crate) const NUMBER: usize = 56;
+pub const NUMBER: usize = 56;
+/// A frame's proportions before its decode tells them.
+pub const UNKNOWN: (f64, f64) = (3.0, 2.0);
 /// The logo's band across the sheet's bottom, under the foot and inside the margin: the logo a tile
 /// wide, 246 by 64, stands 266 px tall.
 pub const BAND: usize = 270;

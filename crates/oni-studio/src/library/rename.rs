@@ -50,7 +50,7 @@ impl Studio {
                 }
                 Err(e) => {
                     let (folder, cause) = (paths::name(&inside), refusal::cause(&e));
-                    this.notice = Some(oni_i18n::tr!("The folder could not be made inside “{folder}”: {cause}.", folder = folder, cause = cause));
+                    this.notice.set(Some(oni_i18n::tr!("The folder could not be made inside “{folder}”: {cause}.", folder = folder, cause = cause)));
                     cx.notify();
                 }
             });
@@ -69,11 +69,11 @@ impl Studio {
         }
         // A separator would move the folder rather than name it, a leading dot would hide it.
         if let Some(why) = oni_library::names::refused(name, Platform::THIS) {
-            self.notice = Some(why);
+            self.notice.set(Some(why));
             return;
         }
         if let Some(e) = self.store.flush() {
-            self.notice = Some(oni_i18n::tr!("The folder was not renamed, as the open photo's settings could not be saved: {error}", error = e));
+            self.notice.set(Some(oni_i18n::tr!("The folder was not renamed, as the open photo's settings could not be saved: {error}", error = e)));
             return;
         }
         if self.paths.iter().any(|p| paths::holds(from, p)) {
@@ -81,10 +81,10 @@ impl Studio {
         }
         let (old, new) = (from.to_string(), paths::join(&paths::parent(from), name));
         let (at, to, named) = (old.clone(), new.clone(), name.to_string());
-        self.disk_busy = Some(tr("Rename").to_string());
-        let (tx, rx) = futures::channel::oneshot::channel();
-        let _ = std::thread::Builder::new().name("renaming a folder".into()).spawn(move || {
-            // Every sidecar write posted under the folder lands before it moves, none while it moves.
+        let drafts = crate::prepare::draft::drafts_drained();
+        let run = move || {
+            // Every draft and sidecar write posted under the folder lands before it moves, none while it moves.
+            drafts();
             oni_settings::sidecar::pending::settle_under(&[Path::new(&at)]);
             let _held = oni_settings::sidecar::held::hold_under(Path::new(&at));
             let renamed = roll_folder::rename_folder(&at, &to);
@@ -94,26 +94,19 @@ impl Studio {
                 film.name = named;
                 let _ = folders::set_roll(Some(&film), &to);
             }
-            drop(tx.send(renamed));
-        });
-        cx.spawn(async move |this, cx| {
-            let Ok(renamed) = rx.await else { return };
-            let _ = this.update(cx, |this, cx| {
-                this.disk_busy = None;
-                match renamed {
-                    Err(e) => this.notice = Some(refusal::rename_refused(&e, Platform::THIS)),
-                    Ok(()) => {
-                        let moves = [Move { from: old.clone(), to: new.clone() }];
-                        this.notice = this.nav_followed(&old, &new);
-                        // A move made outside the history: its steps follow, so an undo reaches the files where they are.
-                        this.store.follow_history(&moves);
-                        this.store.forget_measured();
-                        this.follow(&moves, cx);
-                    }
-                }
-            });
-            let _ = this.update(cx, |_, cx| cx.notify());
-        })
-        .detach();
+            renamed
+        };
+        self.on_disk((tr("Rename").to_string(), vec![old.clone()]), run, move |this, renamed, cx| match renamed {
+            Err(e) => this.told_in(tr("Rename"), refusal::rename_refused(&e, Platform::THIS), None),
+            Ok(()) => {
+                let moves = [Move { from: old.clone(), to: new.clone() }];
+                let followed = this.nav_followed(&old, &new);
+                this.notice.set(followed);
+                // A move made outside the history: its steps follow, so an undo reaches the files where they are.
+                this.store.follow_history(&moves);
+                this.store.forget_measured();
+                this.follow(&moves, cx);
+            }
+        }, cx);
     }
 }

@@ -203,3 +203,60 @@ fn a_folder_asked_for_is_looked_at_before_it_opens() {
     assert!(notice("gone").starts_with("Not found"), "a folder gone says so: {}", notice("gone"));
     assert_eq!(root.state("other")["shown_photos"], serde_json::json!(["C.tif"]), "twin: a plain folder opens");
 }
+
+/// A folder of two rolls, A's photo open, Include Them pressed: the roll each photo stands on after, and Roll B's before.
+fn joined(name: &str, unprepared: bool) -> (Root, Vec<Option<oni_settings::Id>>, Vec<Option<oni_settings::Id>>) {
+    let root = Root::new(name);
+    let roll = |folder: &str, names: &[&str]| -> Vec<std::path::PathBuf> {
+        let frames: Vec<_> = names.iter().map(|n| root.scans().join(folder).join(n)).collect();
+        std::fs::create_dir_all(root.scans().join(folder)).unwrap();
+        frames.iter().for_each(|f| oni_fixtures::tiff::linear_tiff(f, 96, 64, 0.8));
+        common::prepared(&frames);
+        frames
+    };
+    let (a, b) = (roll("Roll A", &["A1.tif", "A2.tif"]), roll("Roll B", &["B1.tif", "B2.tif"]));
+    let left = root.scans().join("Roll A").join("A3.tif");
+    if unprepared {
+        oni_fixtures::tiff::linear_tiff(&left, 96, 64, 0.8);
+    }
+    let reference = |f: &std::path::PathBuf| oni_settings::sidecar::read(f, false).ok().and_then(|l| l.settings.roll_reference).map(|r| r.id);
+    let before = b.iter().map(reference).collect();
+    common::run(&root, &["wait 2500", "select 0", "edit", "until shown 20000", "wait 300", "join-roll", "until written 20000", "wait 500", "state joined"], &[]);
+    (root, [a, b, vec![left]].concat().iter().map(reference).collect(), before)
+}
+
+/// Include Them reaches the photos of the open roll's own folder never prepared, never another roll's.
+#[test]
+fn include_them_reaches_the_open_roll_s_own_folder_alone() {
+    let (root, rolls, b) = joined("join-scope", false);
+    assert_eq!(root.state("joined")["editing"], true, "A1 opens\n{}", root.said());
+    assert!(rolls[0].is_some() && rolls[0] != b[0], "the rolls differ: {rolls:?}");
+    assert_eq!(rolls[2..4], b[..], "Roll B keeps its own roll");
+    // Twin: a photo of A's folder never prepared is left out of A, and Include Them gives it A's roll.
+    let (root, rolls, b) = joined("join-scope-left", true);
+    assert_eq!(rolls[4], rolls[0], "A3 joins A's roll\n{}", root.said());
+    assert_eq!(rolls[2..4], b[..], "and Roll B is still left alone");
+}
+
+/// A New Roll carrying a photo whose latest settings a disk refused moves nothing, said under its name; one carrying
+/// every frame says nothing.
+#[test]
+fn a_new_roll_moves_nothing_while_one_of_its_photos_keeps_settings_unsaved() {
+    use std::os::unix::fs::PermissionsExt;
+    let steps = ["wait 2000", "select 0", "edit", "until shown 20000", "set lighting.exposure 1", "wait 1500", "back", "wait 800", "select 0 1", "new-roll", "wait 2500", "state made"];
+    let root = Root::new("new-roll-unsaved");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    // The roll's folder takes no file: A's sidecar write is refused, and kept unsaved.
+    std::fs::set_permissions(root.scans(), std::fs::Permissions::from_mode(0o555)).unwrap();
+    common::run(&root, &steps, &[]);
+    std::fs::set_permissions(root.scans(), std::fs::Permissions::from_mode(0o755)).unwrap();
+    let notice = root.state("made")["notice"].as_str().unwrap_or_default().to_string();
+    assert!(notice.starts_with("New Roll\nNothing was moved, as the settings of “A.tif”"), "the refusal names the photo: {notice}\n{}", root.said());
+    assert!(root.scans().join("A.tif").exists() && root.scans().join("B.tif").exists(), "nothing moved");
+    // Twin: every setting written, the roll carries both frames and says nothing.
+    let root = Root::new("new-roll-saved");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    common::run(&root, &steps, &[]);
+    assert!(root.state("made")["notice"].is_null(), "a roll carrying every frame says nothing: {}", root.state("made")["notice"]);
+    assert!(!root.scans().join("A.tif").exists(), "A moved into its roll\n{}", root.said());
+}

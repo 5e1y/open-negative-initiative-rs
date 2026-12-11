@@ -1,9 +1,9 @@
 //! The gallery's one filter: a menu in three parts, the medals, then the bodies and the lenses the folder's
 //! photos were shot with, one pick a part under All Photos; the tiles, the arrows, ⌘A and the walk follow what it keeps.
 
-use crate::app::popup::{Act, Popup};
+use crate::app::popup::{Act, Entry, Popup, Spot};
 use crate::studio::Studio;
-use gpui::{Context, Pixels, Point, SharedString};
+use gpui::Context;
 use oni_engine::library::{Filter, gear_names};
 use oni_i18n::tr;
 use oni_library::index::gear_key;
@@ -98,17 +98,13 @@ impl Studio {
         cx.notify();
     }
 
-    /// The filter's menu where its pill was pressed; a body or lens picked stays listed while no photo names it any
-    /// more, so the filter stays seen and undone in one pick.
-    pub fn filter_menu(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+    /// The filter's menu under its pill, in three parts: the medals, the bodies, the lenses, each part's name out of
+    /// reach over it; a body or lens picked stays listed while no photo names it any more, so it stays seen and undone.
+    pub fn filter_menu(&mut self, spot: Spot, cx: &mut Context<Self>) {
         let f = &self.gallery.filter;
-        let mut lines: Vec<(SharedString, Act)> = vec![(tr("All Photos").into(), Act::Filter(Pick::All))];
-        let (mut ticked, mut rules) = (if f.cuts() { Vec::new() } else { vec![0] }, vec![1]);
-        for m in [Medal::Gold, Medal::Silver, Medal::Bronze] {
-            if f.medal == Some(m) {
-                ticked.push(lines.len());
-            }
-            lines.push((medal_word(m).into(), Act::Filter(Pick::Medal(m))));
+        let mut entries = vec![Entry::new(tr("All Photos"), Act::Filter(Pick::All)).checked(!f.cuts())];
+        for (i, m) in [Medal::Gold, Medal::Silver, Medal::Bronze].into_iter().enumerate() {
+            entries.push(Entry::new(medal_word(m), Act::Filter(Pick::Medal(m))).checked(f.medal == Some(m)).medal(i + 1).ruled(i == 0));
         }
         let rows: Vec<oni_library::Entry> = self.paths.iter().filter_map(|p| self.gallery.gear.get(p)).cloned().collect();
         for lens in [false, true] {
@@ -122,17 +118,14 @@ impl Studio {
             if names.is_empty() {
                 continue;
             }
-            rules.push(lines.len());
-            lines.push((if lens { tr("Lens") } else { tr("Camera") }.into(), Act::Heading));
+            entries.push(Entry::new(if lens { tr("Lens") } else { tr("Camera") }, Act::Heading).ruled(true));
             for name in names {
-                if held.is_some_and(|h| gear_key(h) == gear_key(&name)) {
-                    ticked.push(lines.len());
-                }
+                let checked = held.is_some_and(|h| gear_key(h) == gear_key(&name));
                 let pick = if lens { Pick::Lens(name.clone()) } else { Pick::Body(name.clone()) };
-                lines.push((name.into(), Act::Filter(pick)));
+                entries.push(Entry::new(name, Act::Filter(pick)).checked(checked));
             }
         }
-        self.popup = Some(Popup { at, lines, rules, ticked });
+        self.popup = Some(Popup::new(spot, entries, cx));
         cx.notify();
     }
 }

@@ -19,7 +19,7 @@ pub struct Studio {
     pub focus: FocusHandle,
     /// The choice whose list is open.
     pub listing: Option<&'static str>,
-    pub notice: Option<String>,
+    pub notice: crate::ds::notice::Told,
     /// The roll's Prepare, and the photos waiting on one.
     pub prepare: crate::prepare::Prepare,
     pub roll: Option<crate::editor::panel::prepared_roll::Scope>,
@@ -54,13 +54,15 @@ pub struct Studio {
     pub editor: crate::editor::Editor,
     /// The gallery's own state: its tiles' drawer, medals, filter and trash.
     pub gallery: crate::gallery::Gallery,
+    /// The window's chrome: the lights' room, the bar's widths, the canvas tools' rings and the export's travel.
+    pub chrome: crate::app::chrome::Chrome,
 }
 
 impl Studio {
     /// A sheet holds the keys while it is open, Escape closing it.
     pub fn sheet_up(&self) -> bool {
         let (settings, export, presets) = (self.settings_sheet.open, self.export.sheet.open, self.shelf.editor.is_some());
-        settings || export || presets || self.kit.picking || crate::help::diagnostic::shown() || self.report_open() || self.popup.is_some()
+        settings || export || presets || self.kit.picking || self.report_open() || self.popup.is_some()
     }
 
     pub fn path(&self) -> &str {
@@ -73,11 +75,12 @@ impl Studio {
 
     /// The photo as it stands, offered to the canvas while the editor shows.
     pub fn offer(&self) {
-        if !self.editing {
+        // A resize under way asks its one render once it rests.
+        if !self.editing || self.editor.gesture.resizing() {
             return;
         }
         if self.together() {
-            return self.ask_sheet();
+            return self.renderer.offer(self.sheet_job());
         }
         // Crop shows the photo whole under the frame it moves.
         let mut settings = self.previewed();
@@ -86,7 +89,8 @@ impl Studio {
         }
         let reference = self.compared(&settings);
         let (path, size, viewport) = (self.path().to_string(), self.size.get().0, self.editor.viewport);
-        self.renderer.offer(Job { path, settings, size, viewport, reference, levels: self.levels_wanted(), loupe: self.loupe_wanted() });
+        let coarse = self.editor.gesture.coarse();
+        self.renderer.offer(Job { path, settings, size, viewport, reference, levels: self.levels_wanted(), loupe: self.loupe_wanted(), coarse, sheet: None });
     }
 
     pub fn command(&mut self, c: Command, cx: &mut Context<Self>) {
@@ -127,7 +131,7 @@ impl Studio {
         let failure = self.store.flush();
         self.journal_settled();
         if let Some(failure) = failure {
-            self.notice = Some(reader::said(&failure));
+            self.notice.set(Some(reader::said(&failure)));
             cx.notify();
         }
     }
@@ -143,7 +147,7 @@ impl Studio {
         }
         self.index = next;
         self.editor.reading = None;
-        if self.prepare.unprepared.contains(&next) {
+        if self.waits_on_prepare(next) {
             // A photo whose roll waits on a Prepare opens nothing: the gallery comes back on it, its column on the film
             // saying what to do, so no notice says it twice.
             return self.back(cx);
@@ -170,7 +174,7 @@ impl Studio {
                 }
             }
         });
-        self.notice = opened.as_ref().err().map(|e| reader::said(&e.to_string()));
+        self.notice.set(opened.as_ref().err().map(|e| reader::said(&e.to_string())));
         if opened.is_ok() {
             self.journal_opened();
         }
@@ -221,7 +225,7 @@ impl Studio {
                     }
                     Some(_) => cx.notify(),
                     None => {
-                        this.notice = Some(oni_i18n::tr("Nothing changed.").to_string());
+                        this.notice.set(Some(oni_i18n::tr("Nothing changed.").to_string()));
                         cx.notify();
                     }
                 }
@@ -240,7 +244,7 @@ impl Studio {
             (key, false, _, _) if self.wrapped.shown || self.welcome.is_some() => self.overlay_key(key, window, cx),
             // A notice takes Escape before the view under it, as a sheet does.
             ("escape", false, _, _) if self.notice.is_some() => {
-                self.notice = None;
+                self.notice.dismiss();
                 cx.notify();
             }
             // Beside a frame an arrow moves it; bare, it walks the photos.
@@ -250,8 +254,9 @@ impl Studio {
                     self.walk(if matches!(arrow, "left" | "up") { -1 } else { 1 }, cx);
                 }
             }
-            // Space fits the photo to the window, once while held; De-dust keeps it for its brush.
-            ("space", false, false, true) if !e.is_held && self.editor.tab != Tab::Dedust => self.zoom_fit(cx),
+            // Space fits the photo to the window, once while held; in De-dust, held, a press pans past the brush.
+            ("space", false, false, true) if self.editor.tab == Tab::Dedust => self.hold_space(true, cx),
+            ("space", false, false, true) if !e.is_held => self.zoom_fit(cx),
             ("escape", false, _, true) => {
                 if self.editor.split.is_some() {
                     self.toggle_compare(cx);
@@ -259,7 +264,8 @@ impl Studio {
                     self.back(cx);
                 }
             }
-            ("enter", false, _, false) => self.edit(cx),
+            // Return alone opens the tile the keys stand on, once while held.
+            ("enter", false, false, false) if !e.is_held && !k.modifiers.alt && !k.modifiers.control => self.open_cursor(cx),
             // Return is a tool's Done, as Escape is its Cancel.
             ("enter", false, _, true) if self.editor.tab.is_tool() => self.leave_tool(false, cx),
             (n, false, false, _) if crate::gallery::medals::of_key(n).is_some() => self.lay_medal(crate::gallery::medals::of_key(n).unwrap_or_default(), cx),

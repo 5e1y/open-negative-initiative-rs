@@ -59,6 +59,32 @@ pub struct Slider {
     pub rest: Rest,
     /// Its readout on a scan whose long side is known, in that scan's pixels: a grain's width.
     pub on_scan: Option<fn(f32, f64) -> f32>,
+    /// What lights its track, where its axis does not name the ends; its knob in the hue its value carries.
+    pub fill: Fill,
+    pub knob_hue: Option<Hue>,
+}
+
+/// A hue a track or a knob takes, which the interface's palette paints in each appearance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hue {
+    Red,
+    Green,
+    Blue,
+    Cyan,
+    Magenta,
+    Yellow,
+    White,
+    Black,
+}
+
+/// What a track shows under its knob: lit from its left end up to it, lit in a hue there from faint to strong, a
+/// gradient from one hue to the other, or brushed metal up to it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fill {
+    Level,
+    Ramp(Hue),
+    Bipolar(Hue, Hue),
+    Metal,
 }
 
 /// How a track lays its range under the hand.
@@ -80,7 +106,17 @@ pub enum Notches {
 impl Slider {
     /// A slider on `knob` over `range`, read as `readout`: even, free, resting on the photo's import state.
     pub fn on(knob: Knob, range: (f32, f32), readout: Readout) -> Slider {
-        Slider { knob, range, bend: Bend::Even, readout, axis: None, inverted: false, notches: Notches::Off, rest: Rest::Imported, on_scan: None }
+        let (fill, knob_hue) = (Fill::Level, None);
+        Slider { knob, range, bend: Bend::Even, readout, axis: None, inverted: false, notches: Notches::Off, rest: Rest::Imported, on_scan: None, fill, knob_hue }
+    }
+
+    /// The fill its track shows: its axis's two ends where it runs along one, else its own.
+    pub fn lit(&self) -> Fill {
+        match self.axis {
+            Some(Axis::Warmth) => Fill::Bipolar(Hue::Blue, Hue::Yellow),
+            Some(Axis::Tint) => Fill::Bipolar(Hue::Green, Hue::Magenta),
+            None => self.fill,
+        }
     }
 
     /// The travel the track lays on these settings: the knob's own range.
@@ -253,6 +289,18 @@ mod tests {
         assert!(apart.contains('\u{2026}'), "{apart}");
         // Twin: frames reading alike read one value, as one frame does.
         assert_eq!(exposure.span_readout(0.2, 0.2, None), exposure.readout(0.2, None));
+    }
+
+    #[test]
+    fn the_window_points_and_the_channels_carry_their_hues() {
+        let track = |id: &str| crate::get(id).and_then(|p| p.slider()).map(|k| (k.lit(), k.knob_hue));
+        assert_eq!(track("lighting.white"), Some((Fill::Ramp(Hue::White), Some(Hue::White))));
+        assert_eq!(track("lighting.black"), Some((Fill::Ramp(Hue::Black), Some(Hue::Black))));
+        assert_eq!(track("channels.green-white"), Some((Fill::Ramp(Hue::Green), None)));
+        assert_eq!(track("channels.red-mid"), Some((Fill::Bipolar(Hue::Cyan, Hue::Red), None)));
+        assert_eq!(track("colour.temperature"), Some((Fill::Bipolar(Hue::Blue, Hue::Yellow), None)), "an axis names its ends");
+        // Twin: Exposure lights its track plainly, on the keycap's knob.
+        assert_eq!(track("lighting.exposure"), Some((Fill::Level, None)));
     }
 
     #[test]

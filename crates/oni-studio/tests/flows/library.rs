@@ -62,3 +62,105 @@ fn the_library_s_rows_show_their_roll_and_their_reach_and_keep_their_folds_acros
     assert!(row("first", "Roll A").is_none(), "twin: folded, the roll's row is not shown");
     assert!(row("again", "Roll A").is_some(), "the folds are kept for the next launch: {}", root.state("again")["tree"]);
 }
+
+/// Where `photo`, a roll's title and a name, lies among the photos the folder of rolls lays, as state `n` read it.
+fn index_of(root: &Root, n: &str, photo: &str) -> usize {
+    let bands = root.state(n)["bands"].as_array().cloned().unwrap_or_default();
+    let named = |b: &serde_json::Value| b["photos"].as_array().unwrap().iter().map(|p| format!("{}/{}", b["title"].as_str().unwrap(), p.as_str().unwrap())).collect::<Vec<_>>();
+    let order: Vec<String> = bands.iter().flat_map(named).collect();
+    order.iter().position(|p| p == photo).unwrap_or_else(|| panic!("{photo} among {order:?}\n{}", root.said()))
+}
+
+/// A Prepare among rolls lays the photo's roll alone at once, keeping the frame taken as its flat-field, and measures that
+/// roll whatever folder is asked meanwhile: its frames and its film land in its own folder, and no other.
+#[test]
+fn a_prepare_among_rolls_keeps_its_choices_and_lands_on_its_own_roll() {
+    let root = Root::new("rolls-prepare");
+    let other = roll(&root, "2024/Other", 2, false);
+    let frames = roll(&root, "2024/Roll", 4, false);
+    // The flat-field's frame a blank, the others darker one after the other, so the measure finds a window's range.
+    frames.iter().enumerate().for_each(|(i, f)| oni_fixtures::tiff::linear_tiff(f, 96, 64, 1.0 - 0.2 * i as f32));
+    common::run(&root, &["wait 2000", "state rolls"], &[]);
+    let mask = format!("select {}", index_of(&root, "rolls", "Roll/F0.tif"));
+    let lead = format!("select {}", index_of(&root, "rolls", "Roll/F1.tif"));
+    let elsewhere = format!("folder {}", other[0].parent().unwrap().display());
+    let steps = ["wait 2000", &mask, "flat camera", "flat take", "wait 1500", &lead, "prepare negative", "wait 800", "state window"];
+    let steps: Vec<&str> = steps.into_iter().chain([&elsewhere, "prepare negative", "until editing 30000", "wait 500", "state prepared"]).collect();
+    common::run(&root, &steps, &[]);
+
+    let window = root.state("window");
+    assert!(window["bands"].is_null(), "the Prepare lays the photo's roll alone: {}", window["bands"]);
+    assert_eq!(window["window_step"], true, "and goes on to the window\n{}", root.said());
+    assert_eq!(window["mask_frame"], "F0.tif", "the frame taken as the flat-field is kept out of the measure");
+    let prepared = |f: &PathBuf| oni_settings::sidecar::read(f, false).is_ok_and(|l| l.settings.roll_reference.is_some());
+    assert!(frames[1..].iter().all(prepared), "the roll's frames are measured\n{}", root.said());
+    assert!(!prepared(&frames[0]), "twin: the flat-field's frame is not");
+    assert!(!other.iter().any(prepared), "the folder asked during the window step is left as it was");
+    let film = |f: &str| oni_library::folders::roll(&root.scans().join(f).to_string_lossy()).is_some();
+    assert!(film("2024/Roll"), "the roll's folder is marked a roll\n{}", root.said());
+    assert!(!film("2024/Other") && !film("2024"), "and no other folder");
+    let landed = root.state("prepared");
+    assert_eq!((landed["editing"].clone(), landed["photo"].clone()), (true.into(), "F1.tif".into()), "the editor opens on the roll measured");
+}
+
+/// A roll renamed among rolls keeps every roll in the gallery, the renamed one under its new name.
+#[test]
+fn a_roll_renamed_among_rolls_keeps_every_roll_shown() {
+    let root = Root::new("rolls-rename");
+    roll(&root, "2024/Roll A", 2, true);
+    roll(&root, "2024/Roll B", 1, true);
+    let typed = ["stroke cmd-a", "stroke R", "stroke o", "stroke l", "stroke l", "stroke space", "stroke C", "stroke enter"];
+    let opening = ["wait 2000", "state before", "nav-fold Scans", "wait 300", "nav-fold 2024", "wait 300", "state unfolded", "context folder Roll B", "context pick 1"];
+    let steps: Vec<&str> = opening.into_iter().chain(typed).chain(["wait 2000", "state after"]).collect();
+    common::run(&root, &steps, &[]);
+    let titles = |n: &str| -> Vec<String> {
+        let mut t: Vec<String> = root.state(n)["bands"].as_array().map(|b| b.iter().map(|b| b["title"].as_str().unwrap().to_string()).collect()).unwrap_or_default();
+        t.sort();
+        t
+    };
+    assert_eq!(titles("before"), ["Roll A", "Roll B"], "twin: both rolls shown first");
+    assert!(root.scans().join("2024/Roll C/F0.tif").exists(), "the roll's folder is renamed {}\n{}", root.state("unfolded")["library"], root.said());
+    assert_eq!(titles("after"), ["Roll A", "Roll C"], "every roll stays shown, the renamed one under its new name\n{}", root.said());
+    assert_eq!(root.state("after")["photos"].as_array().map(Vec::len), Some(3), "with all their photos");
+}
+
+/// A band's heading renames the folder it shows, and none in the ONI Trash, whose photos lie anywhere.
+#[test]
+fn a_heading_in_the_trash_renames_no_folder() {
+    let root = Root::new("heading-renames");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let steps = ["wait 2000", "select 0", "keys cmd-backspace", "wait 800", "state folder", "trash-view", "wait 400", "state trash"];
+    common::run(&root, &steps, &[]);
+    assert_eq!(root.state("folder")["heading_renames"], serde_json::json!(["Scans"]), "twin: a folder's heading renames it");
+    assert_eq!(root.state("trash")["heading_renames"], serde_json::json!([null]), "the ONI Trash's renames nothing\n{}", root.said());
+}
+
+/// A project opened while a folder is read stays shown: the read under way is left, never laid over it.
+#[test]
+fn a_project_opened_while_a_folder_is_read_stays_shown() {
+    let root = Root::new("rolls-project");
+    roll(&root, "2024/Roll A", 2, true);
+    roll(&root, "2024/Roll B", 1, true);
+    let again = format!("folder {}", root.scans().display());
+    let steps = ["wait 2000", "select 0", "project new", "wait 600", &again, "project open 0", "wait 1500", "state project", &again, "wait 1500", "state folder"];
+    common::run(&root, &steps, &[]);
+    let (project, folder) = (root.state("project"), root.state("folder"));
+    assert_eq!(project["project"], true, "the project stays shown\n{}", root.said());
+    assert_eq!(project["photos"].as_array().map(Vec::len), Some(1), "with its own photo alone: {}", project["photos"]);
+    assert_eq!((folder["project"].clone(), folder["photos"].as_array().map(Vec::len)), (false.into(), Some(3)), "twin: a read left alone lands");
+}
+
+/// A photo of a roll never prepared opens nothing at launch, before the gallery has read what its sidecars mark.
+#[test]
+fn a_photo_waiting_on_its_prepare_opens_nothing_before_its_marks_are_read() {
+    let root = Root::new("launch-unprepared");
+    roll(&root, "Roll", 2, false);
+    common::run(&root, &["edit", "state opened"], &[]);
+    let opened = root.state("opened");
+    assert_eq!(opened["editing"], false, "the editor does not open\n{}", root.said());
+    assert_eq!(opened["notice"], "To edit this photograph, prepare the roll first");
+    let root = Root::new("launch-prepared");
+    roll(&root, "Roll", 2, true);
+    common::run(&root, &["edit", "state opened"], &[]);
+    assert_eq!(root.state("opened")["editing"], true, "twin: a prepared roll's photo opens\n{}", root.said());
+}

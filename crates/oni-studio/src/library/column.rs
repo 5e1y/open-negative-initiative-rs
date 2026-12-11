@@ -27,7 +27,7 @@ pub(crate) fn row(id: SharedString, depth: usize, picked: bool) -> gpui::Statefu
 
 /// A row's glyph in its slot.
 pub(crate) fn glyph(name: &str) -> Div {
-    div().w(px(22.0)).flex_none().flex().items_center().justify_center().child(icon(name, theme::ICON, theme::TEXT_SECONDARY))
+    div().w(px(theme::STOCK_SLOT)).flex_none().flex().items_center().justify_center().child(icon(name, theme::ICON, theme::TEXT_SECONDARY))
 }
 
 impl Studio {
@@ -48,7 +48,9 @@ impl Studio {
             return Some(column.child(self.projects_section(cx)).into_any_element());
         }
         let filter = (!self.editing).then(|| {
-            let pill = ds::pill("filter", crate::gallery::filter::face(&self.gallery.filter)).on_click(cx.listener(|this, e: &gpui::ClickEvent, _w, cx| this.filter_menu(e.position(), cx)));
+            let open = self.popup_under("filter");
+            let pill = ds::menu::picker("filter", ds::menu::Face::Pill, crate::gallery::filter::face(&self.gallery.filter), true, open, true);
+            let pill = pill.on_click(cx.listener(|this, _e, _w, cx| this.filter_menu(crate::app::popup::Spot::Under("filter".into()), cx)));
             div().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_SM)).child(pill)
         });
         let rows = div().id("nav-rows").px(px(theme::SPACE_MD)).flex().flex_col().overflow_y_scroll().children(self.nav_rows(nav, cx)).child(self.trash_row(cx));
@@ -69,7 +71,7 @@ impl Studio {
         // Two of the library's folders named alike carry the folders above them.
         let trails = oni_library::navigator::trails(&nav.library.by_name());
         nav.rows.iter().enumerate().map(|(i, (path, depth))| {
-            if let Some((_, field)) = nav.renaming.as_ref().filter(|(p, _)| p == path) {
+            if let Some((_, field)) = nav.renaming.as_ref().filter(|(p, f)| p == path && !self.band_renames(f)) {
                 return div().pl(px(theme::SPACE_XS + STEP * *depth as f32)).child(field.clone()).into_any_element();
             }
             let heading = is_heading(path);
@@ -93,10 +95,10 @@ impl Studio {
             }
             let name = div().flex_1().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(paths::name(path));
             let trail = trails.get(path).filter(|_| *depth == 0).map(|t| div().flex_none().text_color(c(theme::TEXT_TERTIARY)).child(t.clone()));
-            let canister = facts.and_then(|f| f.roll).filter(|_| away.is_none()).and_then(crate::ds::canisters::of);
+            let canister = facts.and_then(|f| f.roll).filter(|id| away.is_none() && crate::ds::canisters::of(id).is_some());
             let mark = match canister {
-                Some(art) => div().w(px(22.0)).h(px(theme::ICON)).flex_none().child(img(art).size_full().object_fit(ObjectFit::Contain)),
-                None => glyph(if picked { "folder-open" } else { "folder" }),
+                Some(id) => crate::ds::canisters::icon(id, theme::STOCK_SLOT).into_any_element(),
+                None => glyph(if picked { "folder-open" } else { "folder" }).into_any_element(),
             };
             let unprepared = away.is_none() && facts.is_some_and(|f| f.unprepared);
             let (caption, help) = away.map_or((None, None), |(caption, help)| (Some(caption), Some(help)));
@@ -136,31 +138,36 @@ impl Studio {
             this.editor.strip_singles = !this.editor.strip_singles;
             cx.notify();
         }));
-        let kept = ds::pill("strip-filter", if self.gallery.filter.cuts() { crate::gallery::filter::face(&self.gallery.filter) } else { tr("All").to_string() });
+        let words = if self.gallery.filter.cuts() { crate::gallery::filter::face(&self.gallery.filter) } else { tr("All").to_string() };
+        let kept = ds::menu::picker("strip-filter", ds::menu::Face::Pill, words, true, self.popup_under("strip-filter"), true);
         let head = div().px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).flex().gap(px(theme::SPACE_SM)).child(layout);
-        head.child(kept.on_click(cx.listener(|this, e: &gpui::ClickEvent, _w, cx| this.filter_menu(e.position(), cx))))
+        head.child(kept.on_click(cx.listener(|this, _e, _w, cx| this.filter_menu(crate::app::popup::Spot::Under("strip-filter".into()), cx))))
     }
 
-    /// The roll's film strip in the editor: its layout and its filter, the roll's heading, then its photos two a row.
+    /// The film strip in the editor: its layout and its filter, then each roll's heading and count over its photos.
     fn strip(&self, cx: &Context<Self>) -> impl IntoElement {
         let columns = if self.editor.strip_singles { 1 } else { 2 };
         let head = self.list_head(cx);
-        let shown = self.shown();
-        let folder = std::path::Path::new(self.path()).parent().map(|p| paths::name(&p.to_string_lossy())).unwrap_or_default();
-        let count = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(shown.len().to_string());
-        let roll = row(SharedString::from("strip-roll"), 0, false).text_color(c(theme::TEXT)).child(div().w(px(10.0)).child(ds::fold_mark(true)));
-        let roll = roll.child(glyph("folder-open")).child(div().flex_1().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(folder)).child(count);
         let cell = (INNER - (columns - 1) as f32 * theme::SPACE_SM) / columns as f32;
-        let cells = shown.into_iter().map(|i| self.strip_cell(i, cell, cx));
-        let grid = div().flex().flex_wrap().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).pb(px(theme::SPACE_SM)).children(cells);
-        let list = div().id("strip").flex_1().min_h_0().px(px(theme::SPACE_MD)).overflow_y_scroll().child(roll).child(grid);
+        let mut list = div().id("strip").flex_1().min_h_0().px(px(theme::SPACE_MD)).overflow_y_scroll();
+        for (k, (title, photos)) in self.strip_rolls().into_iter().enumerate() {
+            let count = div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(photos.len().to_string());
+            let roll = row(SharedString::from(format!("strip-roll-{k}")), 0, false).text_color(c(theme::TEXT)).child(div().w(px(10.0)).child(ds::fold_mark(true)));
+            let roll = roll.child(glyph("folder-open")).child(div().flex_1().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(title)).child(count);
+            let cells = photos.into_iter().map(|(i, number)| self.strip_cell(i, number, cell, cx));
+            let grid = div().flex().flex_wrap().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).pb(px(theme::SPACE_SM)).children(cells);
+            list = list.child(roll).child(grid);
+        }
         div().flex_1().min_h_0().flex().flex_col().child(head).child(list)
     }
 
     /// A photo's tile in a list: its picture three by two, ringed while open, its number and name under it.
     pub(crate) fn tile_cell(&self, id: SharedString, path: &str, width: f32, open: bool, number: usize) -> Stateful<Div> {
-        let picture = div().relative().w(px(width)).h(px((width * 2.0 / 3.0).round())).rounded(theme::radius_card()).bg(c(theme::TILE)).overflow_hidden();
-        let picture = picture.children(self.gallery.tiles.get(path).map(|t| img(t.clone()).size_full().object_fit(ObjectFit::Contain)));
+        let picture = div().relative().w(px(width)).h(px((width * 2.0 / 3.0).round())).rounded(theme::radius_card()).bg(c(theme::TILE));
+        // An image paints its own corners, inside the open photo's ring: a clip rounds none.
+        let inner = theme::radius_card() - px(if open { 2.0 } else { 0.0 });
+        let picture = picture.children(self.gallery.tiles.get(path).map(|t| img(t.clone()).size_full().rounded(inner).object_fit(ObjectFit::Contain)));
+        let picture = picture.child(self.tile_watch(path));
         let picture = picture.when(open, |d| d.border_2().border_color(c(theme::SELECTED)));
         let full = studio::name_of(path).to_string();
         let stem = full.rsplit_once('.').map_or(full.as_str(), |(s, _)| s).to_string();
@@ -170,9 +177,9 @@ impl Studio {
         div().id(id).relative().w(px(width)).flex().flex_col().cursor_pointer().child(picture).child(caption)
     }
 
-    /// One photo of the strip, a press walking to it.
-    fn strip_cell(&self, i: usize, width: f32, cx: &Context<Self>) -> AnyElement {
-        let cell = self.tile_cell(SharedString::from(format!("strip-{i}")), &self.paths[i], width, i == self.index, i + 1);
+    /// One photo of the strip, numbered on its roll, a press walking to it.
+    fn strip_cell(&self, i: usize, number: usize, width: f32, cx: &Context<Self>) -> AnyElement {
+        let cell = self.tile_cell(SharedString::from(format!("strip-{i}")), &self.paths[i], width, i == self.index, number);
         cell.on_click(cx.listener(move |this, _e, _w, cx| {
             let shown = this.shown();
             let at = |k: usize| shown.iter().position(|&j| j == k);

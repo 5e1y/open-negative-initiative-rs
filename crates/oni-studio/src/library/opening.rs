@@ -42,7 +42,7 @@ impl Studio {
     }
 
     fn looked(&mut self, seen: Looked, window: &mut Window, cx: &mut Context<Self>) {
-        self.notice = match seen {
+        self.notice.set(match seen {
             Looked::Open { folder, wide: false } => return self.open_folder(Path::new(&folder), cx),
             Looked::Open { folder, wide: true } => return self.ask_wide(folder, window, cx),
             Looked::Refused { path, state: Presence::Offline(Away::Denied) } => Some(oni_i18n::tr!("Not opened: ONI has no access to {path}", path = named(&path))),
@@ -51,7 +51,7 @@ impl Studio {
                 "Not opened: “{name}” is another app's library, which keeps its photos inside. ONI changes nothing in it.",
                 name = named(&paths::name(&package))
             )),
-        };
+        });
         cx.notify();
     }
 

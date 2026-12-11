@@ -85,24 +85,20 @@ impl Studio {
         let laid = self.store.lay_balance(targets, strategy, auto, found);
         self.store.defer_rewrites(false);
         if let Ok(Some(failure)) = &laid {
-            self.notice = Some(crate::editor::reader::said(failure));
+            self.notice.set(Some(crate::editor::reader::said(failure)));
         }
-        self.parked_off(cx);
+        self.parked_off(targets.to_vec(), cx);
     }
 
-    /// The rewrites a gesture on several photos parked, run off the interface thread and landed as a paste's.
-    pub fn parked_off(&mut self, cx: &mut Context<Self>) {
+    /// The rewrites a gesture on `photos` parked, run as the gesture on the disk, which a quit waits for, and landed as
+    /// a paste's.
+    pub fn parked_off(&mut self, photos: Vec<String>, cx: &mut Context<Self>) {
         let Some(deferred) = self.store.parked() else { return self.pasted(cx) };
-        let (tx, rx) = futures::channel::oneshot::channel();
-        let _ = std::thread::Builder::new().name("balance writes".into()).spawn(move || drop(tx.send(deferred.run())));
-        cx.spawn(async move |this, cx| {
-            let Ok(done) = rx.await else { return };
-            let _ = this.update(cx, |this, cx| {
-                this.store.land_rewrite(done);
-                this.pasted(cx);
-            });
-        })
-        .detach();
+        let landed = |this: &mut Studio, done, cx: &mut Context<Studio>| {
+            this.store.land_rewrite(done);
+            this.pasted(cx);
+        };
+        self.on_disk((tr("Writing…").to_string(), photos), move || deferred.run(), landed, cx);
     }
 }
 

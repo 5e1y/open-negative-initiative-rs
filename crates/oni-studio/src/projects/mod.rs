@@ -54,7 +54,7 @@ impl Studio {
         self.projects.due = brought.projects_due;
         self.gallery.sides.places_due = brought.places_due;
         if let Some(notice) = brought.notice {
-            self.notice = Some(tr(notice).to_string());
+            self.notice.set(Some(tr(notice).to_string()));
         }
         self.migrate(brought.tell, cx);
         self.watch_volumes(cx);
@@ -109,7 +109,7 @@ impl Studio {
         }
         self.projects.file.projects = carried;
         if let Err(e) = project::save(&self.support, &self.projects.file) {
-            self.notice = Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e));
+            self.notice.set(Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e)));
         }
     }
 
@@ -145,7 +145,7 @@ impl Studio {
             return false;
         }
         let refused = if self.projects.due { tr(oni_engine::migration::NOT_BROUGHT).to_string() } else { oni_library::state::left_newer().to_string() };
-        self.notice = Some(refused);
+        self.notice.set(Some(refused));
         cx.notify();
         true
     }
@@ -153,7 +153,7 @@ impl Studio {
     /// The projects' file written, a refusal said.
     pub(crate) fn projects_saved(&mut self) {
         if let Err(e) = project::save(&self.support, &self.projects.file) {
-            self.notice = Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e));
+            self.notice.set(Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e)));
         }
     }
 
@@ -187,7 +187,7 @@ impl Studio {
         self.projects.open = stands(&self.projects.open, &self.projects.file.projects);
         self.projects.showing = stands(&self.projects.showing, &self.projects.file.projects);
         if let Err(e) = project::save(&self.support, &self.projects.file) {
-            self.notice = Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e));
+            self.notice.set(Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e)));
         }
         self.relist();
         cx.notify();
@@ -217,17 +217,19 @@ impl Studio {
         self.projects.open = Some(id);
         let listed = self.project_paths(id);
         if listed.is_empty() {
-            self.notice = Some(tr("No Photos in a Project").to_string());
+            self.notice.set(Some(tr("No Photos in a Project").to_string()));
             return cx.notify();
         }
         self.back(cx);
         self.flush(cx);
         self.store.close();
+        self.leave_read();
         self.projects.showing = Some(id);
         self.paths = listed;
         self.store.set_archive_paths(self.paths.clone());
         (self.index, self.selected, self.gallery.filter) = (0, BTreeSet::from([0]), Default::default());
-        (self.prepare, self.roll, self.gallery.trash_open) = (Default::default(), None, false);
+        self.prepare.clear();
+        (self.roll, self.gallery.trash_open) = (None, false);
         self.drop_tiles(cx);
         self.unprepared_read();
         self.marks_read();
@@ -280,7 +282,7 @@ impl Studio {
                 trn("One was already in it.", "{n} were already in it.", already as u64)
             ),
         };
-        self.notice = Some(said.replace("{project}", &project));
+        self.notice.set(Some(said.replace("{project}", &project)));
     }
 
     /// Remove from Project: the photos picked leave the project the column picks, said with where one still shows.
@@ -298,7 +300,7 @@ impl Studio {
             cx,
         );
         if !said.is_empty() {
-            self.notice = Some(said);
+            self.notice.set(Some(said));
         }
     }
 

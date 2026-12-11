@@ -53,7 +53,7 @@ impl Studio {
     /// once one is recognised there, else a prompt asks first.
     pub fn check_place(&mut self, from: String, to: String, window: &mut Window, cx: &mut Context<Self>) {
         if paths::holds(&from, &to) {
-            self.notice = Some(oni_i18n::tr!("“{name}” cannot stand in for itself.", name = oni_i18n::named(&paths::name(&from))));
+            self.notice.set(Some(oni_i18n::tr!("“{name}” cannot stand in for itself.", name = oni_i18n::named(&paths::name(&from)))));
             return cx.notify();
         }
         let (at, there) = (from.clone(), to.clone());
@@ -73,12 +73,12 @@ impl Studio {
     fn place_checked(&mut self, from: String, to: String, recognised: Option<Recognised>, window: &mut Window, cx: &mut Context<Self>) {
         let (gone, place) = (oni_i18n::named(&paths::name(&from)), oni_i18n::named(&paths::name(&to)));
         let Some(recognised) = recognised else {
-            self.notice = Some(oni_i18n::tr!("“{name}” is there again: it stays where it is.", name = gone));
+            self.notice.set(Some(oni_i18n::tr!("“{name}” is there again: it stays where it is.", name = gone)));
             return cx.notify();
         };
         if recognised.found > 0 {
             let said = trn("{n} photo of {total} recognised in “{place}”: “{gone}” follows it.", "{n} photos of {total} recognised in “{place}”: “{gone}” follows it.", recognised.found as u64);
-            self.notice = Some(said.replace("{total}", &recognised.total.to_string()).replace("{place}", &place).replace("{gone}", &gone));
+            self.notice.set(Some(said.replace("{total}", &recognised.total.to_string()).replace("{place}", &place).replace("{gone}", &gone)));
             return self.follow_located(from, to, recognised, cx);
         }
         let message = match recognised.total {
@@ -111,7 +111,7 @@ impl Studio {
                 let kept = recognised.other.iter().map(|p| Move { from: p.clone(), to: p.clone() });
                 let moves: Vec<Move> = kept.chain([Move { from: from.clone(), to: to.clone() }]).collect();
                 if let Some(failed) = this.nav_followed(&from, &to) {
-                    this.notice = Some(failed);
+                    this.notice.set(Some(failed));
                 }
                 this.store.follow_history(&moves);
                 this.store.forget_measured();
@@ -165,7 +165,7 @@ impl Studio {
             let forgot = forgot.await;
             let _ = this.update(cx, |this, cx| {
                 match forgot {
-                    Err(why) => this.notice = Some(why),
+                    Err(why) => this.notice.set(Some(why)),
                     Ok(()) => this.forgotten(&folder),
                 }
                 cx.notify();
@@ -181,7 +181,7 @@ impl Studio {
         let failed = (nav.library.forget(folder) > 0 && nav.kept).then(|| nav.library.save(&support).err()).flatten();
         nav.model.unfolded.retain(|p| !paths::holds(folder, p));
         nav.facts.retain(|p, _| !paths::holds(folder, p));
-        self.notice = failed.map(|e| oni_i18n::tr!("The library cannot be saved: {error}", error = e));
+        self.notice.set(failed.map(|e| oni_i18n::tr!("The library cannot be saved: {error}", error = e)));
         self.remember_folds();
     }
 }

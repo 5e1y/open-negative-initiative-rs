@@ -58,7 +58,7 @@ impl Studio {
         if refused.is_empty() {
             return;
         }
-        self.notice = Some(refused.iter().map(stock_files::told).collect::<Vec<_>>().join("\n"));
+        self.notice.set(Some(refused.iter().map(stock_files::told).collect::<Vec<_>>().join("\n")));
         cx.notify();
     }
 }

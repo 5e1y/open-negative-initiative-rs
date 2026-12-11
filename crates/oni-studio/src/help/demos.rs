@@ -49,14 +49,20 @@ pub fn film(subject: &str, language: Language) -> Option<&'static [u8]> {
 }
 
 thread_local! {
-    static DECODED: RefCell<HashMap<&'static str, Arc<Image>>> = RefCell::new(HashMap::new());
+    /// Each film decoded once, known by its own bytes: a worded demo is one film a language, so a language changed
+    /// plays its own.
+    static DECODED: RefCell<HashMap<usize, Arc<Image>>> = RefCell::new(HashMap::new());
 }
 
 /// The demo of `subject` in the app's language, as the card plays it; the window decodes its frames once.
-pub fn clip(subject: &'static str) -> Option<Arc<Image>> {
-    let bytes = film(subject, oni_i18n::current())?;
+pub fn clip(subject: &str) -> Option<Arc<Image>> {
+    clip_in(subject, oni_i18n::current())
+}
+
+fn clip_in(subject: &str, language: Language) -> Option<Arc<Image>> {
+    let bytes = film(subject, language)?;
     let made = || Arc::new(Image::from_bytes(ImageFormat::Gif, bytes.to_vec()));
-    Some(DECODED.with(|d| d.borrow_mut().entry(subject).or_insert_with(made).clone()))
+    Some(DECODED.with_borrow_mut(|d| d.entry(bytes.as_ptr() as usize).or_insert_with(made).clone()))
 }
 
 #[cfg(test)]
@@ -78,7 +84,7 @@ mod tests {
     #[test]
     fn each_demo_is_a_looping_film_under_its_ceiling_and_has_a_note() {
         for subject in FILMS.iter().map(|(s, ..)| *s) {
-            assert!(crate::help::notes::note(subject).is_some(), "{subject}: its card has a note to stand on");
+            assert!(crate::help::notes::note_in(subject, Default::default()).is_some(), "{subject}: its card has a note to stand on");
             for language in Language::ALL {
                 let bytes = film(subject, language).expect("a demo");
                 assert!(within_ceiling(bytes), "{subject} weighs {} KB", bytes.len() / 1024);
@@ -90,5 +96,17 @@ mod tests {
         assert!(!within_ceiling(&vec![0u8; CEILING + 1]));
         assert_eq!(frames(b"GIF89a"), 0);
         assert_ne!(film("Film Base", Language::French), film("Film Base", Language::English), "a worded demo in each language");
+    }
+
+    /// A worded demo played in English, then in French, plays the French film; a demo without words is one film in
+    /// every language, decoded once.
+    #[test]
+    fn a_language_changed_plays_its_own_demo() {
+        let english = clip_in("Film Base", Language::English).unwrap();
+        let french = clip_in("Film Base", Language::French).unwrap();
+        assert!(!Arc::ptr_eq(&english, &french), "the French film, not the English one decoded first");
+        assert!(Arc::ptr_eq(&english, &clip_in("Film Base", Language::English).unwrap()), "each film decoded once");
+        // Twin: a demo without words is one film, shared by every language.
+        assert!(Arc::ptr_eq(&clip_in("Crop", Language::English).unwrap(), &clip_in("Crop", Language::Spanish).unwrap()));
     }
 }

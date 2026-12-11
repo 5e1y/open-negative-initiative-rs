@@ -5,6 +5,7 @@ pub mod canvas;
 pub mod stand_in;
 pub mod absent;
 pub mod navigate;
+pub mod resizing;
 pub mod disc;
 pub mod film_base;
 pub mod reset;
@@ -39,6 +40,8 @@ pub struct Editor {
     pub viewport: oni_engine::viewport::Viewport,
     /// What the hand holds on the canvas, from its press to its release.
     pub hold: Option<crate::editor::navigate::Hold>,
+    /// The hand's gesture or resize under way, each asking its sharp render once it rests.
+    pub gesture: crate::editor::resizing::Gesture,
     /// Where the pointer last was over the canvas, for the brush and the loupe drawn under it.
     pub pointer: Option<gpui::Point<gpui::Pixels>>,
     pub histogram: gpui::Entity<crate::editor::histogram::HistogramView>,
@@ -72,6 +75,7 @@ impl Editor {
             reading: None,
             viewport: Default::default(),
             hold: None,
+            gesture: Default::default(),
             pointer: None,
             histogram,
             sheet,

@@ -143,7 +143,6 @@ impl EditorStore {
         Ok(failure.map(|f| f.to_string()))
     }
 
-    /// The roll's settings and reference on the frames of its folder never measured with it.
     /// `applyFlatField(to:)`: the open frame's flat-field written on others, one step.
     pub fn apply_flat_field(&mut self, paths: &[String]) -> usize {
         self.release();
@@ -160,6 +159,8 @@ impl EditorStore {
         self.launched(deferred)
     }
 
+    /// The open frame's roll, its preparation and settings, on the frames among `paths` standing on no roll, one step: a
+    /// frame its sidecar says is on a roll, this one or another, is that roll's and is left as it is.
     pub fn join_roll(&mut self, paths: &[String]) -> usize {
         self.release();
         if self.deferring() {
@@ -170,7 +171,10 @@ impl EditorStore {
         let all: BTreeSet<roll_settings::Field> = roll_settings::Field::ALL.into_iter().collect();
         let label = |n: usize| trn("Join the roll", "Join the roll with {n} photos", n as u64);
         let finish = Finish::named(label, Vec::new()).when_changed().joining(RollKey::Measured(reference.id));
-        let deferred = self.deferred(Written::default(), paths, finish, move |_, loaded| {
+        let deferred = self.deferred(Written::default(), paths, finish, move |path, loaded| {
+            if RollKey::of(path, loaded).is_some() {
+                return None;
+            }
             let mut joined = roll_settings::copied(&all, &donor, loaded);
             joined.roll_reference = Some(reference.clone());
             // The windows were placed on the decode the roll read; a joining RAW keeps no primaries.
@@ -257,5 +261,42 @@ impl EditorStore {
         });
         let deferred = deferred.preserving();
         self.launched(deferred)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use oni_settings::frame::RollReference;
+
+    fn on_roll(id: Id) -> PipelineSettings {
+        let reference = RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false };
+        PipelineSettings { roll_reference: Some(reference), ..PipelineSettings::rest(ConversionMode::Negative, false) }
+    }
+
+    /// Include Them gives the roll to a frame on no roll and never to one another roll's Prepare wrote.
+    #[test]
+    fn a_roll_joined_reaches_the_frames_on_no_roll_alone() {
+        let dir = std::env::temp_dir().join(format!("oni-core-join-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (ours, theirs) = (Id::new(), Id::new());
+        let laid = |name: &str, settings: Option<PipelineSettings>| {
+            let path = dir.join(name);
+            std::fs::write(&path, b"").unwrap();
+            if let Some(s) = settings {
+                sidecar::write(&s, &path, WriteOptions::default()).unwrap();
+            }
+            path.to_string_lossy().into_owned()
+        };
+        let frames = [laid("a.tif", Some(on_roll(ours))), laid("b.tif", None), laid("c.tif", Some(on_roll(theirs)))];
+        let mut store = EditorStore::new(Archive::new(frames.to_vec(), |_: &Path| false));
+        store.open(&frames[0]).unwrap();
+        let reference = |p: &str| sidecar::read(Path::new(p), false).ok().and_then(|l| l.settings.roll_reference).map(|r| r.id);
+        assert_eq!(store.join_roll(&frames[1..]), 1, "one frame joins");
+        assert_eq!(reference(&frames[2]), Some(theirs), "another roll's frame keeps its roll");
+        // Twin: the frame on no roll takes this one.
+        assert_eq!(reference(&frames[1]), Some(ours));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

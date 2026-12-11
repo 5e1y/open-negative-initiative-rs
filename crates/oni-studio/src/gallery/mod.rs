@@ -2,6 +2,7 @@
 //! (`oni_engine::thumbnails::drawn`), on an engine apart from the canvas's and kept in the support folder.
 
 pub mod bands;
+pub mod drawer;
 pub mod empty;
 pub mod filter;
 pub mod medals;
@@ -10,25 +11,21 @@ pub mod info;
 pub mod reset_roll;
 pub mod trash;
 pub mod side_column;
+pub mod striking;
+pub mod grid;
+pub mod heading;
+pub mod keys;
+pub mod reading;
+pub mod tile_marks;
+pub mod tiles;
 
-use crate::editor::reader;
+pub use drawer::{DRAWN, Drawer, Tile};
+
 use crate::studio::Studio;
-use crate::ds::theme::{self, c};
-use gpui::{Context, IntoElement, Modifiers, MouseButton, MouseDownEvent, ObjectFit, ParentElement, RenderImage, SharedString, Styled, StyledImage, Window, div, img, prelude::*};
-use crate::ds::theme::px;
-use oni_engine::display::Screen;
-use oni_engine::gallery::Metrics;
-use oni_engine::render::{self, Previews};
-use oni_engine::thumbnails;
-use std::collections::{BTreeSet, VecDeque};
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Condvar, Mutex, OnceLock};
-
-/// A tile landed: its photo and its picture.
-pub type Tile = (String, Arc<RenderImage>);
-
-/// The tiles rendered since launch, a tile read back from the disk's cache left out, which the flows read.
-pub static DRAWN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+use crate::ds::theme;
+use gpui::{Context, IntoElement, Modifiers, ParentElement, RenderImage, Styled, Window, div, prelude::*};
+use std::collections::BTreeSet;
+use std::sync::Arc;
 
 /// The gallery's own state, apart from the folder's photos and selection the editor shares.
 pub struct Gallery {
@@ -38,8 +35,8 @@ pub struct Gallery {
     /// The Kit asked by a press on the gallery's ground, in the roll's column until a photo is picked.
     pub kit_asked: bool,
     pub sides: crate::library::navigator::Sides,
-    /// Each photo's tile by its path, as GPUI holds it until it is let go.
-    pub tiles: std::collections::HashMap<String, std::sync::Arc<gpui::RenderImage>>,
+    /// Each photo's tile by its path, as GPUI holds it until it is let go, the least recently shown let go first.
+    pub tiles: tiles::Tiles,
     pub drawer: crate::gallery::Drawer,
     /// The gallery's columns, a rung of `oni_engine::gallery::COLUMN_STEPS`.
     pub columns: usize,
@@ -50,115 +47,58 @@ pub struct Gallery {
     pub filter: oni_engine::library::Filter,
     /// Each photo's gear as the library reads it, which the filter's bodies and lenses come from.
     pub gear: std::collections::HashMap<String, oni_library::Entry>,
+    /// The grid's scroll from its document's top, its room on screen as last laid, and the layout laid there.
+    pub scroll: f32,
+    pub area: Option<gpui::Bounds<gpui::Pixels>>,
+    pub laid: Option<grid::Laid>,
+    /// The photo the next grid laid shows, scrolled the least to reveal it.
+    pub aim: Option<usize>,
+    /// The photos in view the drawer was last told to draw first.
+    pub viewed: Vec<String>,
+    /// The folder read under way, a newer one leaving an older one's landings unlaid.
+    pub reading: u64,
+    /// Each RGB frame's seal, each original out of reach, each RAW's paired JPEG, as the photos' marks were last read.
+    pub seals: std::collections::HashMap<String, reading::Seal>,
+    pub away: std::collections::HashMap<String, oni_library::presence::Presence>,
+    pub companions: std::collections::HashMap<String, String>,
+    /// The library's field for a folder's name while a band's heading holds it.
+    pub band_field: Option<gpui::EntityId>,
+    /// The tile the grid's keys stand on, ringed, since the last arrow; a press puts it down.
+    pub cursor: Option<usize>,
+    /// The medals a hand just gave or took off, landing or leaving on their tiles.
+    pub struck: std::collections::HashMap<String, striking::Struck>,
 }
 
 impl Gallery {
-    /// The gallery of `paths`, their medals, trash and gear read, on `columns`, `bands` the folder's rolls when it holds them.
-    pub fn new(paths: &[String], drawer: Drawer, bands: Option<crate::gallery::bands::Bands>, columns: usize) -> Gallery {
-        let (medals, trashed, gear) = medals::read(paths);
+    /// The gallery of `bands` on `columns`, its marks laid once read.
+    pub fn new(drawer: Drawer, bands: Option<crate::gallery::bands::Bands>, columns: usize) -> Gallery {
         let sides = crate::library::navigator::Sides { bands, ..Default::default() };
-        Gallery { trashed, trash_open: false, kit_asked: false, sides, tiles: Default::default(), drawer, columns, kept_press: None, medals, filter: Default::default(), gear }
-    }
-}
-
-/// The photos waiting for their tile, the latest asked for first.
-#[derive(Clone, Default)]
-pub struct Drawer {
-    queue: Arc<(Mutex<VecDeque<String>>, Condvar)>,
-}
-
-impl Drawer {
-    /// Starts the thread drawing the tiles once the canvas's engine exists, each sent on `landed`.
-    pub fn start(engine: Arc<OnceLock<render::Shared>>, support: PathBuf, landed: futures::channel::mpsc::UnboundedSender<Tile>) -> Drawer {
-        let drawer = Drawer::default();
-        let queue = drawer.queue.clone();
-        let run = move || {
-            // A tile's decode yields to any the hand waits on.
-            oni_engine::decode_gate::in_background();
-            let editor = loop {
-                if let Some(e) = engine.get() {
-                    break e.clone();
-                }
-                std::thread::sleep(std::time::Duration::from_millis(20));
-            };
-            // Its own engine on the canvas's device, so the canvas's renders wait one submission, never a tile.
-            let engine = apart(&editor);
-            let previews = Arc::new(Mutex::new(Previews::default()));
-            let mut seed = 0u32;
-            loop {
-                let path = {
-                    let (held, ready) = &*queue;
-                    let mut q = held.lock().expect("tiles");
-                    if q.is_empty()
-                        && let Ok(mut e) = engine.lock()
-                    {
-                        // Idle, the textures sized to the last photo's decode go back to the GPU.
-                        e.purge();
-                    }
-                    while q.is_empty() {
-                        q = ready.wait(q).expect("tiles");
-                    }
-                    q.pop_front().expect("a photo")
-                };
-                let Some(fingerprint) = oni_library::relink::fingerprint(Path::new(&path)) else { continue };
-                seed = seed.wrapping_add(1);
-                match thumbnails::drawn(&engine, &previews, &path, Screen::DisplayP3, seed, (&support, &fingerprint)) {
-                    Ok((jpeg, (rgba, w, h))) => {
-                        if jpeg.is_some() {
-                            DRAWN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        }
-                        if let Some(jpeg) = jpeg
-                            && let Err(e) = thumbnails::persist(&support, &fingerprint, &jpeg)
-                        {
-                            eprintln!("oni-studio: a tile not kept: {e}");
-                        }
-                        if let Some(tile) = picture(rgba, w, h)
-                            && landed.unbounded_send((path, tile)).is_err()
-                        {
-                            return;
-                        }
-                    }
-                    Err(e) => eprintln!("oni-studio: a tile: {}", reader::said(&e)),
-                }
-            }
-        };
-        if let Err(e) = std::thread::Builder::new().name("tiles".into()).spawn(run) {
-            eprintln!("oni-studio: no thread for the tiles: {e}");
+        Gallery {
+            trashed: Default::default(),
+            trash_open: false,
+            kit_asked: false,
+            sides,
+            tiles: Default::default(),
+            drawer,
+            columns,
+            kept_press: None,
+            medals: Default::default(),
+            filter: Default::default(),
+            gear: Default::default(),
+            scroll: 0.0,
+            area: None,
+            laid: None,
+            aim: None,
+            viewed: Vec::new(),
+            reading: 0,
+            seals: Default::default(),
+            away: Default::default(),
+            companions: Default::default(),
+            band_field: None,
+            cursor: None,
+            struck: Default::default(),
         }
-        drawer
     }
-
-    /// `path`'s tile drawn after those asked before it.
-    pub fn ask(&self, path: &str) {
-        self.asked(path, false);
-    }
-
-    /// `path`'s tile drawn next.
-    pub fn ask_first(&self, path: &str) {
-        self.asked(path, true);
-    }
-
-    fn asked(&self, path: &str, first: bool) {
-        let (held, ready) = &*self.queue;
-        let Ok(mut q) = held.lock() else { return };
-        q.retain(|p| p != path);
-        if first {
-            q.push_front(path.to_string());
-        } else {
-            q.push_back(path.to_string());
-        }
-        ready.notify_one();
-    }
-}
-
-/// An engine apart on the canvas's device, laying the canvas's proof, so a tile or a frame shows as the canvas does.
-pub fn apart(editor: &render::Shared) -> render::Shared {
-    let Ok(apart) = editor.apart() else { return editor.clone() };
-    let proof = editor.lock().ok().and_then(|e| e.proof.wanted.clone());
-    if let Ok(mut e) = apart.lock() {
-        e.proof.wanted = proof;
-    }
-    apart
 }
 
 /// RGBA bytes as GPUI's image, which it holds in B, G, R, A order.
@@ -171,9 +111,8 @@ pub(crate) fn picture(mut rgba: Vec<u8>, w: usize, h: usize) -> Option<Arc<Rende
 }
 
 impl Studio {
-    /// The tiles in rows of `columns`, the selected ones ringed; a double click opens one.
-    pub fn gallery_screen(&self, window: &Window, cx: &Context<Self>) -> impl IntoElement {
-        let m = Metrics::GALLERY;
+    /// The grid of the photos shown between the library and the roll's column, or the window step's card.
+    pub fn gallery_screen(&mut self, window: &Window, cx: &Context<Self>) -> impl IntoElement {
         let column = (self.roll_waits() || self.prepare.asked) && self.projects.showing.is_none();
         let kit = self.selected.is_empty() && !column && (self.gallery.kit_asked || self.paths.is_empty());
         let info = match () {
@@ -183,75 +122,11 @@ impl Studio {
             _ => self.info_column(cx).filter(|_| !column),
         };
         let right = if column || info.is_some() { theme::PANEL_WIDTH } else { 0.0 };
-        let width = f32::from(window.viewport_size().width) - theme::LIBRARY_WIDTH - right;
-        let bands = self.gallery_bands(&self.shown());
-        let counts: Vec<(String, String, usize)> = bands.iter().map(|(t, c, b)| (t.clone(), c.clone(), b.len())).collect();
-        let layout = oni_engine::gallery::Layout::new(&counts, self.gallery.columns, width, m);
-        // Whole points, rounded down so a row never passes the width the layout shared out.
-        let (w, h) = (layout.tile.0.floor(), layout.tile.1.round());
-        let mut sections = Vec::new();
-        for (title, trail, shown) in bands {
-            let mut grid = div().flex().flex_wrap().gap(px(m.gutter)).px(px(m.margin)).pb(px(m.padding));
-            for i in shown {
-                let path = &self.paths[i];
-                let carried = self.carried(i);
-                let picked = self.selected.contains(&i);
-                let mut tile = div()
-                    .id(SharedString::from(format!("tile-{i}")))
-                    .w(px(w))
-                    .h(px(h))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(theme::radius_card())
-                    .bg(c(theme::TILE))
-                    .overflow_hidden()
-                    .cursor_pointer()
-                    .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
-                        cx.stop_propagation();
-                        let plain = e.modifiers == Modifiers::default();
-                        if e.modifiers.control {
-                            this.tile_menu(i, e.position, cx)
-                        } else if !this.press_kept(i, e.click_count, plain) {
-                            this.pick(i, e.click_count, e.modifiers, cx)
-                        }
-                    }))
-                    .on_mouse_up(MouseButton::Left, cx.listener(move |this, _e, _w, cx| this.released(i, cx)))
-                    .on_drag(crate::gallery::tile_drag::Dragged(i), move |_d, _at, _w, cx| cx.new(|_| crate::gallery::tile_drag::Badge(carried)))
-                    .child(crate::ds::geom::probe(format!("tile-{i}")))
-                    .on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
-                        cx.stop_propagation();
-                        this.tile_menu(i, e.position, cx);
-                    }));
-                if let Some(t) = self.gallery.tiles.get(path) {
-                    tile = tile.child(img(t.clone()).size_full().object_fit(ObjectFit::Contain));
-                }
-                let group = SharedString::from(format!("tile-group-{i}"));
-                let badge = self.gallery.medals.get(path).copied().and_then(|m| crate::gallery::medals::badge(m, group.clone()));
-                let keys = (!self.gallery.trash_open).then(|| self.tile_keys(i, group.clone(), cx));
-                tile = tile.relative().group(group).children(badge).children(keys);
-                if picked {
-                    let inner = div().absolute().inset(px(2.0)).rounded(px(10.0)).border_1().border_color(c(theme::SCRIM));
-                    tile = tile.child(div().absolute().inset_0().rounded(theme::radius_card()).border_2().border_color(c(theme::SELECTED)).child(inner));
-                }
-                grid = grid.child(tile);
-            }
-            sections.push(self.band_heading(title, trail, m).into_any_element());
-            sections.push(grid.into_any_element());
-        }
+        let estimate = f32::from(window.viewport_size().width) - theme::LIBRARY_WIDTH - right;
+        self.lay_grid(self.gallery.area.map_or(estimate, |a| f32::from(a.size.width)));
         let tiles = match self.prepare.placing {
             Some(_) => self.window_card(cx),
-            None => {
-                // A press on the ground between the tiles picks none, and the Kit takes the roll's column.
-                let scroll = div().id("gallery").relative().size_full().pt(px(m.padding)).overflow_y_scroll().child(crate::ds::geom::probe("gallery")).children(sections);
-                let scroll = scroll.children(self.empty_grid(cx));
-                let scroll = scroll.on_mouse_down(MouseButton::Left, cx.listener(|this, _e, _w, cx| {
-                    this.selected.clear();
-                    this.gallery.kit_asked = true;
-                    cx.notify();
-                }));
-                div().flex_1().h_full().flex().flex_col().child(crate::app::card::card().child(scroll)).child(self.status_line(cx)).into_any_element()
-            }
+            None => div().flex_1().h_full().flex().flex_col().child(crate::app::card::card().child(self.grid(window, cx))).child(self.status_line(cx)).into_any_element(),
         };
         div().flex_1().min_h_0().flex().children(self.nav_column(cx)).child(tiles).when(column, |d| d.child(self.prepare_column(cx))).children(info)
     }
@@ -259,7 +134,7 @@ impl Studio {
     /// A press on a tile: it alone is selected, a double click opening it; ⌘ adds or takes it away, ⇧ selects every
     /// tile from the photo at `index` to it, as the Finder does.
     pub fn pick(&mut self, i: usize, clicks: usize, m: Modifiers, cx: &mut Context<Self>) {
-        self.gallery.kit_asked = false;
+        (self.gallery.kit_asked, self.gallery.cursor) = (false, None);
         if m.shift {
             self.selected = self.shown().into_iter().filter(|&j| j >= self.index.min(i) && j <= self.index.max(i)).collect();
         } else if m.platform && self.selected.contains(&i) && self.selected.len() > 1 {
@@ -287,8 +162,8 @@ impl Studio {
         if self.editing {
             return;
         }
-        if self.prepare.unprepared.contains(&self.index) {
-            self.notice = Some(oni_i18n::tr("To edit this photograph, prepare the roll first").to_string());
+        if self.waits_on_prepare(self.index) {
+            self.notice.set(Some(oni_i18n::tr("To edit this photograph, prepare the roll first").to_string()));
             return cx.notify();
         }
         if self.writes_said() {
@@ -313,13 +188,14 @@ impl Studio {
         self.selected = BTreeSet::from([self.index]);
         self.editor.panel.drag = None;
         self.listing = None;
+        self.gallery.aim = Some(self.index);
         self.gallery.drawer.ask_first(self.path());
         cx.notify();
     }
 
     /// Every tile let go of, in GPUI's atlas too, which keeps a picture until told.
     pub fn drop_tiles(&mut self, cx: &mut Context<Self>) {
-        for (_, tile) in self.gallery.tiles.drain() {
+        for tile in self.gallery.tiles.drain() {
             cx.drop_image(tile, None);
         }
     }
@@ -327,26 +203,10 @@ impl Studio {
     /// A tile landed, shown.
     pub fn tile_landed(&mut self, (path, tile): Tile, cx: &mut Context<Self>) {
         // GPUI's atlas keeps a picture until it is let go.
-        if let Some(old) = self.gallery.tiles.insert(path, tile) {
-            cx.drop_image(old, None);
+        let in_view = self.gallery.viewed.contains(&path);
+        for gone in self.gallery.tiles.insert(path, tile, in_view) {
+            cx.drop_image(gone, None);
         }
-        cx.notify();
-    }
-
-    /// The photo selected moved one tile, or one row up or down; with ⇧ the tile reached joins the selection.
-    pub fn select_by(&mut self, key: &str, shift: bool, cx: &mut Context<Self>) {
-        let by = match key {
-            "left" => -1,
-            "right" => 1,
-            "up" => -(self.gallery.columns as isize),
-            _ => self.gallery.columns as isize,
-        };
-        let Some(next) = self.shown_from(self.index, by) else { return };
-        self.index = next;
-        if !shift {
-            self.selected.clear();
-        }
-        self.selected.insert(self.index);
         cx.notify();
     }
 

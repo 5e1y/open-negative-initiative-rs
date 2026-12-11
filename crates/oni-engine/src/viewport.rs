@@ -1,6 +1,9 @@
 //! `Viewport` and `CanvasEvents`: what part of the image is looked at, a scale relative to full
 //! resolution and an offset in drawable pixels, and how the wheel, the trackpad and a drag move it.
 
+mod follow;
+pub use follow::{Rect, SETTLE, covering, followed, moved};
+
 /// A width and a height, in the unit the caller names.
 pub type Size = (f64, f64);
 

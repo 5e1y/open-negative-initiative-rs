@@ -1,0 +1,79 @@
+//! A switch, its words after it: the slider's knob sliding on a lively spring in a slot sunk to the canvas, the slot lit
+//! up to it while on, a lamp at rest where it leaves while off; the knob grows under the hand as a slider's, and a flip
+//! clicks.
+
+use crate::app::clicks;
+use crate::ds::geom::probe;
+use crate::ds::keycap::{self, sense};
+use crate::ds::motion;
+use crate::ds::rail;
+use crate::ds::theme::{self, c, px};
+use gpui::{
+    BoxShadow, Div, InteractiveElement, ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, div, point,
+    prelude::FluentBuilder,
+};
+
+/// A switch within reach.
+pub fn switch(id: impl Into<SharedString>, label: impl Into<SharedString>, on: bool) -> Stateful<Div> {
+    switch_as(id, label, on, true)
+}
+
+/// A switch, faded and still out of reach.
+pub fn switch_as(id: impl Into<SharedString>, label: impl Into<SharedString>, on: bool, enabled: bool) -> Stateful<Div> {
+    let id = id.into();
+    let (height, slot, travel) = (theme::SLIDER_HEIGHT, theme::SWITCH_SLOT, theme::SWITCH_TRAVEL);
+    let hand = format!("{id}-knob");
+    let (along, shown) = slid(&id, on);
+    let groove = |d: Div| d.absolute().top(px((height - slot) / 2.0)).h(px(slot)).rounded_full();
+    let lip = BoxShadow { color: c(theme::WELL_LIP.0), offset: point(px(0.0), px(1.0)), blur_radius: px(0.0), spread_radius: px(0.0), inset: false };
+    let ground = groove(div()).left_0().right_0().bg(c(theme::CANVAS)).shadow(vec![lip]);
+    let lit = groove(div()).left_0().w(px(theme::KNOB_WIDTH / 2.0 + along)).bg(c(theme::LCD_INK));
+    let lamp = crate::ds::lamp(false).absolute().left(px(theme::KNOB_WIDTH + (travel - theme::LAMP) / 2.0)).top(px((height - theme::LAMP) / 2.0));
+    // The tabs' hollow: its edge and the shade under its rim lie over what it holds.
+    let rim = BoxShadow { color: c(theme::TABS_SHADE), offset: point(px(0.0), px(theme::TABS_DROP)), blur_radius: px(theme::TABS_REACH), spread_radius: px(0.0), inset: true };
+    let shade = groove(div()).left_0().right_0().border_1().border_color(c(theme::WELL_EDGE)).shadow(vec![rim]);
+    let over = keycap::touch(&hand, enabled).over;
+    let knob = div().absolute().top_0().left(px(theme::KNOB_WIDTH / 2.0 + along)).child(rail::handle(&hand, c(theme::KEYCAP), over));
+    let switch = div().relative().flex_none().w(px(theme::KNOB_WIDTH + travel)).h(px(height));
+    let switch = switch.child(ground).child(lit).child(lamp).child(shade).child(knob).children(shown.frames());
+    let switch = switch.when(enabled, |d| d.child(sense(hand.into(), false)));
+    let row = div().id(id.clone()).relative().flex().items_center().gap(px(theme::SPACE_SM)).child(switch).child(label.into());
+    let row = row.child(probe(id.to_string()));
+    match enabled {
+        true => row.cursor_pointer().on_click(|_e, _w, _cx| clicks::press()),
+        // Out of reach it takes no press, whatever its caller listens for.
+        false => row.opacity(theme::DISABLED).child(div().absolute().inset_0().occlude()),
+    }
+}
+
+/// How far switch `id`'s knob stands along its travel, in whole points, sliding on the tab pill's spring as it flips.
+fn slid(id: &str, on: bool) -> (f32, motion::Shown) {
+    let shown = motion::eased(&format!("switch:{id}"), if on { 1.0 } else { 0.0 }, motion::GRAB, motion::LIVELY);
+    ((theme::SWITCH_TRAVEL * shown.at).round(), shown)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_flipped_switch_slides_its_knob_a_little_past_its_end_then_rests_on_it() {
+        let (t0, travel) = (Instant::now(), theme::SWITCH_TRAVEL);
+        let at = |ms: u64| {
+            motion::hold(Some(t0 + Duration::from_millis(ms)));
+            slid("switch-test", true).0
+        };
+        motion::hold(Some(t0));
+        assert_eq!(slid("switch-test", false).0, 0.0, "first seen, it stands where it is");
+        let path: Vec<f32> = (0..=60).map(|i| at(i * 8)).collect();
+        assert_eq!(path[0], 0.0, "flipped, it sets off from where it stood");
+        assert!(path[2] > 0.0 && path[2] < travel, "two frames in it is on its way: {}", path[2]);
+        assert!(path.iter().any(|x| *x > travel), "the spring carries it past its end");
+        assert_eq!(at(1000), travel);
+        assert!(path.iter().all(|x| x.fract() == 0.0), "every place a whole point");
+        // Twin: a switch seen first on stands there at once, with nothing to slide.
+        assert_eq!(slid("switch-test-on", true).0, travel);
+        motion::hold(None);
+    }
+}

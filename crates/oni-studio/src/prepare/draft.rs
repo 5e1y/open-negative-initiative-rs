@@ -40,6 +40,18 @@ fn send(job: Job) -> bool {
     writer().lock().unwrap_or_else(PoisonError::into_inner).send(job).is_ok()
 }
 
+/// A wait on every draft queued so far, for a thread about to move a roll's files: a draft landing during the move
+/// would write into the folder as it was.
+pub fn drafts_drained() -> impl FnOnce() + Send + 'static {
+    let (done, written) = mpsc::channel();
+    let queued = send(Job::Written(done));
+    move || {
+        if queued {
+            let _ = written.recv();
+        }
+    }
+}
+
 impl Studio {
     /// The roll's draft as it stands: none before its window step was reached, while it measures, or on a digital roll,
     /// which holds no choice to resume.
@@ -85,15 +97,17 @@ impl Studio {
     /// As the window closes or the app quits: the draft written, its write and those before it waited for.
     pub fn close_draft(&mut self, cx: &mut Context<Self>) {
         self.save_draft(cx);
-        let (done, written) = mpsc::channel();
-        if send(Job::Written(done)) {
-            let _ = written.recv();
-        }
+        drafts_drained()();
     }
 
     fn queue_draft(&self, draft: Option<Draft>, cx: &mut Context<Self>) {
         let Some(folder) = Some(self.roll_folder()).filter(|f| !f.is_empty()).map(PathBuf::from) else { return };
         let names: Vec<String> = self.roll_frames().iter().map(|f| paths::name(f)).collect();
+        self.queue_draft_in(folder, names, draft, cx);
+    }
+
+    /// `draft` queued for the frames `names` of `folder`, none taking them out of its drafts; a refusal said.
+    pub(crate) fn queue_draft_in(&self, folder: PathBuf, names: Vec<String>, draft: Option<Draft>, cx: &mut Context<Self>) {
         let n = names.len() as u64;
         let (said, heard) = futures::channel::oneshot::channel();
         if !send(Job::Write(folder, names, draft, said)) {
@@ -103,7 +117,7 @@ impl Studio {
             let Ok(Some(cause)) = heard.await else { return };
             let said = oni_i18n::trn("One frame's preparation could not be saved: {cause}", "{n} frames' preparation could not be saved: {cause}", n);
             let _ = this.update(cx, |this, cx| {
-                this.notice = Some(said.replace("{cause}", &crate::editor::reader::said(&cause)));
+                this.notice.set(Some(said.replace("{cause}", &crate::editor::reader::said(&cause))));
                 cx.notify();
             });
         })

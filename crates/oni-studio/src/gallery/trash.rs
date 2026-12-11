@@ -56,53 +56,47 @@ impl Studio {
         self.gallery.trash_open = !self.gallery.trash_open;
         self.relist();
         self.marks_read();
-        let undrawn: Vec<String> = self.paths.iter().filter(|p| !self.gallery.tiles.contains_key(*p)).cloned().collect();
+        let undrawn: Vec<String> = self.paths.iter().filter(|p| !self.gallery.tiles.made(p)).cloned().collect();
         undrawn.iter().for_each(|p| self.gallery.drawer.ask(p));
         if self.gallery.trash_open && self.shown().is_empty() {
-            self.notice = Some(tr("ONI Trash Is Empty").to_string());
+            self.notice.set(Some(tr("ONI Trash Is Empty").to_string()));
         }
         cx.notify();
     }
 
     /// The marks written or cleared off this thread, the open photo left first when it goes, then landed as one step.
     fn mark(&mut self, targets: Vec<String>, date: Option<Date>, cx: &mut Context<Self>) {
-        if targets.is_empty() || self.disk_busy.is_some() || self.prepare.progress.is_some() || self.export.running.is_some() {
-            return;
+        if targets.is_empty() || self.busy_said() {
+            return cx.notify();
         }
         let editing = self.editing;
         self.back(cx);
         self.store.mark_begun(&targets, date);
         // A rename or a move asked meanwhile waits: these writes land under the folder they would move.
-        self.disk_busy = Some(if date.is_some() { tr("Move to ONI Trash") } else { tr("Restore") }.to_string());
+        let busy = if date.is_some() { tr("Moving to the ONI Trash") } else { tr("Restoring from the ONI Trash") };
         let (run, mosaic) = (targets.clone(), self.store.mosaic_rule());
-        let (tx, rx) = futures::channel::oneshot::channel();
-        let _ = std::thread::Builder::new()
-            .name(oni_i18n::marked("ONI Trash").into())
-            .spawn(move || drop(tx.send(oni_core::store::mark_run(&run, date, &|p: &std::path::Path| mosaic(p)))));
-        cx.spawn(async move |this, cx| {
-            let Ok(outcome) = rx.await else { return };
-            let _ = this.update(cx, |this, cx| {
-                this.disk_busy = None;
-                let frames = this.store.mark_landed(&targets, &outcome, date);
-                this.notice = this.store.failure.take().or_else(|| {
-                    (date.is_some() && frames > 0).then(|| trn("One photo moved to the ONI Trash.", "{n} photos moved to the ONI Trash.", frames as u64))
-                });
-                this.marks_read();
-                // The index learns the marks, so the trash of another folder lists them.
-                this.index_shown(cx);
-                if editing && !this.gallery.trash_open && this.shown().contains(&this.index) {
-                    this.edit(cx);
-                }
-                cx.notify();
-            });
-        })
-        .detach();
+        let marked = move || oni_core::store::mark_run(&run, date, &|p: &std::path::Path| mosaic(p));
+        self.on_disk((busy.to_string(), targets.clone()), marked, move |this, outcome, cx| {
+            let frames = this.store.mark_landed(&targets, &outcome, date);
+            this.notice.set(this.store.failure.take().or_else(|| {
+                (date.is_some() && frames > 0).then(|| trn("One photo moved to the ONI Trash.", "{n} photos moved to the ONI Trash.", frames as u64))
+            }));
+            this.marks_read();
+            // The index learns the marks, so the trash of another folder lists them.
+            this.index_shown(cx);
+            if editing && !this.gallery.trash_open && this.shown().contains(&this.index) {
+                this.edit(cx);
+            }
+        }, cx);
     }
 
     /// The photos the library index holds in the ONI Trash, in folders the gallery does not show.
     pub fn trashed_elsewhere(&self) -> Vec<String> {
         let here: std::collections::HashSet<&str> = self.paths.iter().map(String::as_str).collect();
-        self.projects.trashed.iter().filter(|p| !here.contains(p.as_str())).cloned().collect()
+        // A folder of rolls lists its own as their rolls land, a read under way included.
+        let rolls = self.gallery.sides.bands.as_ref().filter(|_| self.projects.showing.is_none()).map(|b| b.folder.as_str());
+        let elsewhere = |p: &&String| !here.contains(p.as_str()) && !rolls.is_some_and(|f| oni_library::paths::holds(f, p));
+        self.projects.trashed.iter().filter(elsewhere).cloned().collect()
     }
 
     /// The medals and the trash's marks read again, the photo shown and the selection kept among those shown.

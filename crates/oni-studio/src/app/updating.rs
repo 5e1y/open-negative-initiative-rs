@@ -145,19 +145,23 @@ impl Studio {
                     timing::line(&format!("update left to install by hand: {why}"));
                     system::reveal(&path);
                     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                    self.notice = Some(oni_i18n::tr!("{name} is in Downloads, its signature checked: open it to install.", name = name));
+                    self.notice.set(Some(oni_i18n::tr!("{name} is in Downloads, its signature checked: open it to install.", name = name)));
                 }
             },
-            Err(message) => self.notice = Some(message),
+            Err(message) => self.notice.set(Some(message)),
         }
         cx.notify();
     }
 
     /// The bar's key while an update waits, busy while it downloads.
     pub fn update_key(&self, cx: &Context<Self>) -> Option<Stateful<Div>> {
-        self.updates.available.as_ref()?;
-        let label = if self.updates.downloading { "…".to_string() } else { feed::key_title() };
-        Some(ds::cap("update", Some("download"), &label, crate::ds::theme::ACCENT, true).on_click(cx.listener(|this, _e, _w, cx| this.download_update(cx))))
+        let item = self.updates.available.as_ref()?;
+        // EXPORT's slot while an update waits, out of reach while it downloads; the export keeps its chord.
+        let (label, free) = if self.updates.downloading { (tr("UPDATING").to_string(), false) } else { (feed::key_title(), true) };
+        let chord = format!("{}E", oni_engine::platform::keys(oni_engine::platform::Platform::THIS).command);
+        let help = oni_i18n::tr!("Download version {version} · export stays on {key}", version = item.display, key = chord);
+        let key = ds::Told::told(ds::cap("update", Some("download"), &label, crate::ds::theme::ACCENT, free), help);
+        Some(if free { key.on_click(cx.listener(|this, _e, _w, cx| this.download_update(cx))) } else { key })
     }
 }
 

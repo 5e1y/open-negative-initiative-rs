@@ -1,6 +1,7 @@
 //! The Colour tab: a digital photo's film, the colour, its channels, Lighting, the paper's tone, its proof and the effects.
 
 use super::*;
+use crate::control::{Fill, Hue};
 use oni_core::knob::{Channel, SAUCE_RANGE};
 use oni_settings::blocks::{Bloom, Grain, Halation, PaperCorrection, Vignette};
 use oni_settings::tone::{Print, color_density};
@@ -97,7 +98,10 @@ fn colour() -> Vec<Param> {
     let filters = "each channel's odds × 2^(its filter in stops)";
     let enlarger = |s: &PipelineSettings, p: Prefs| p.enlarger && coloured(s, p);
     let plain = |s: &PipelineSettings, p: Prefs| !p.enlarger && coloured(s, p);
-    let filter = |id, label, c| slider(id, label, COLOUR, Stage::Negative, negative(filters), Slider::on(Knob::Filtration(c), Print::FILTER_RANGE, Readout::Stops)).shown(enlarger);
+    let filter = |id, label, c| {
+        let track = Slider { fill: bipolar(c), ..Slider::on(Knob::Filtration(c), Print::FILTER_RANGE, Readout::Stops) };
+        slider(id, label, COLOUR, Stage::Negative, negative(filters), track).shown(enlarger)
+    };
     let laid = negative("the filters FFCC's reading lays: Neutral whole, Soft half, Warm and Cold 0.5 EV of Temperature either way");
     let warmth = negative("red's odds against blue's, × 2^±EV/2 along the Planckian axis");
     let density = negative("each channel's odds spread from their mean by the colour density");
@@ -135,9 +139,13 @@ fn channels() -> Vec<Param> {
     let contrast = negative("the channel's slope at the grey, 4^contrast on two arcs of odds");
     let mut out = Vec::new();
     for (c, [white, black, middle, steep], [white_l, black_l, middle_l, steep_l]) in CHANNELS_OF {
-        out.push(slider(white, white_l, CHANNELS, Stage::Negative, window, Slider::on(Knob::ChannelWhite(c), Print::CHANNEL_WHITE_RANGE, Readout::SignedPercent)));
-        out.push(slider(black, black_l, CHANNELS, Stage::Negative, window, Slider::on(Knob::ChannelBlack(c), Print::CHANNEL_BLACK_RANGE, Readout::SignedPercent)).inverted());
-        out.push(slider(middle, middle_l, CHANNELS, Stage::Negative, mid, Slider::on(Knob::ChannelMid(c), Print::ZONE_RANGE, Readout::SignedPercent)));
+        let ramp = Fill::Ramp(hue(c));
+        let white_track = Slider { fill: ramp, ..Slider::on(Knob::ChannelWhite(c), Print::CHANNEL_WHITE_RANGE, Readout::SignedPercent) };
+        let black_track = Slider { fill: ramp, ..Slider::on(Knob::ChannelBlack(c), Print::CHANNEL_BLACK_RANGE, Readout::SignedPercent) };
+        let mid_track = Slider { fill: bipolar(c), ..Slider::on(Knob::ChannelMid(c), Print::ZONE_RANGE, Readout::SignedPercent) };
+        out.push(slider(white, white_l, CHANNELS, Stage::Negative, window, white_track));
+        out.push(slider(black, black_l, CHANNELS, Stage::Negative, window, black_track).inverted());
+        out.push(slider(middle, middle_l, CHANNELS, Stage::Negative, mid, mid_track));
         out.push(slider(steep, steep_l, CHANNELS, Stage::Negative, contrast, Slider::on(Knob::ChannelContrast(c), Print::CHANNEL_CONTRAST_RANGE, Readout::SignedPercent)));
     }
     out.into_iter().map(|p| p.shown(coloured)).collect()
@@ -145,16 +153,21 @@ fn channels() -> Vec<Param> {
 
 fn lighting() -> Vec<Param> {
     let lit = |id, label, equation, knob, range, readout| slider(id, label, LIGHTING, Stage::Negative, negative(equation), Slider::on(knob, range, readout));
+    // The window's ends lit and capped in their own light, white and black.
+    let point = |id, label, equation, knob, hue| {
+        let track = Slider { fill: Fill::Ramp(hue), knob_hue: Some(hue), ..Slider::on(knob, Print::POINT_RANGE, Readout::SignedPercent) };
+        slider(id, label, LIGHTING, Stage::Negative, negative(equation), track)
+    };
     let sauce = Formula::Kernel { kernel: "shoulder", equation: "x + x³((1 − x)S(x) + W − 1), |g|/50 of the way; the print a quarter lower at +50" };
     vec![
         lit("lighting.exposure", oni_i18n::marked("Exposure"), "each tone share's odds u / (1 − u) × the film's stop on the grey, ends held", Knob::Exposure, Print::EXPOSURE_RANGE, Readout::Stops),
         lit("lighting.contrast", oni_i18n::marked("Contrast"), "slope 4^contrast at the printed grey, on two arcs of odds, ends held", Knob::Contrast, Print::CONTRAST_RANGE, Readout::SignedPercent),
         lit("lighting.highlights", oni_i18n::marked("Highlights"), "t · 3.6 p² (1 − p) over the window from black to white, monotone, ends held", Knob::Highlights, Print::QUARTER_RANGE, Readout::SignedPercent),
         lit("lighting.shadows", oni_i18n::marked("Shadows"), "t · 3.6 p (1 − p)² over the window from black to white, monotone, ends held", Knob::Shadows, Print::QUARTER_RANGE, Readout::SignedPercent),
-        lit("lighting.white", oni_i18n::marked("White point"), "the window's white, each channel's tone share read beneath it", Knob::WhitePoint, Print::POINT_RANGE, Readout::SignedPercent)
+        point("lighting.white", oni_i18n::marked("White point"), "the window's white, each channel's tone share read beneath it", Knob::WhitePoint, Hue::White)
             .rest(Rest::Centred)
             .automation(white_point()),
-        lit("lighting.black", oni_i18n::marked("Black point"), "the window's black, each channel's tone share read above it", Knob::BlackPoint, Print::POINT_RANGE, Readout::SignedPercent).inverted(),
+        point("lighting.black", oni_i18n::marked("Black point"), "the window's black, each channel's tone share read above it", Knob::BlackPoint, Hue::Black).inverted(),
         slider("lighting.shoulder", oni_i18n::marked("Secret Sauce"), LIGHTING, Stage::Shoulder, sauce, Slider::on(Knob::Shoulder, Print::SHOULDER_RANGE, Readout::SignedWhole)),
     ]
 }
@@ -182,12 +195,35 @@ fn tone() -> Vec<Param> {
         slider("tone.compression", oni_i18n::marked("Colour compression"), TONE, Stage::Finish, compression, Slider::on(Knob::ColourCompression, Print::COMPRESSION_RANGE, Readout::Decimal)).rest(Rest::Paper),
         slider("tone.black-lift", oni_i18n::marked("Black lift"), TONE, Stage::Ends, ends, Slider::on(Knob::BlackLift, Print::BLACK_LIFT_RANGE, Readout::FinePercent)),
         slider("tone.white-lift", oni_i18n::marked("White lift"), TONE, Stage::Ends, ends, Slider::on(Knob::WhiteLift, Print::WHITE_LIFT_RANGE, Readout::Percent)),
-        slider("proof.red", oni_i18n::marked("Red"), PROOF, Stage::Paper, proof, Slider::on(Knob::Paper(Channel::Red), PaperCorrection::RANGE, Readout::Stops)),
-        slider("proof.green", "Green", PROOF, Stage::Paper, proof, Slider::on(Knob::Paper(Channel::Green), PaperCorrection::RANGE, Readout::Stops)),
-        slider("proof.blue", oni_i18n::marked("Blue"), PROOF, Stage::Paper, proof, Slider::on(Knob::Paper(Channel::Blue), PaperCorrection::RANGE, Readout::Stops)),
+        slider("proof.red", oni_i18n::marked("Red"), PROOF, Stage::Paper, proof, gain(Channel::Red)),
+        slider("proof.green", "Green", PROOF, Stage::Paper, proof, gain(Channel::Green)),
+        slider("proof.blue", oni_i18n::marked("Blue"), PROOF, Stage::Paper, proof, gain(Channel::Blue)),
         slider("effects.vignette", "Vignette", EFFECTS, Stage::Effects, vignette, Slider::on(Knob::Vignette, Vignette::RANGE, Readout::Stops)),
-        slider("effects.chrome", "Chrome", EFFECTS, Stage::Effects, chrome, Slider::on(Knob::Chrome, SAUCE_RANGE, Readout::Percent)).shown(coloured),
+        slider("effects.chrome", "Chrome", EFFECTS, Stage::Effects, chrome, Slider { fill: Fill::Metal, ..Slider::on(Knob::Chrome, SAUCE_RANGE, Readout::Percent) }).shown(coloured),
     ]
+}
+
+/// A channel's own hue, which its points are lit in.
+fn hue(c: Channel) -> Hue {
+    match c {
+        Channel::Red => Hue::Red,
+        Channel::Green => Hue::Green,
+        Channel::Blue => Hue::Blue,
+    }
+}
+
+/// A channel's track from its complement to its own hue, as a move along it turns the print.
+fn bipolar(c: Channel) -> Fill {
+    match c {
+        Channel::Red => Fill::Bipolar(Hue::Cyan, Hue::Red),
+        Channel::Green => Fill::Bipolar(Hue::Magenta, Hue::Green),
+        Channel::Blue => Fill::Bipolar(Hue::Yellow, Hue::Blue),
+    }
+}
+
+/// A proof's gain on one print channel, its track from the channel's complement to its hue.
+fn gain(c: Channel) -> Slider {
+    Slider { fill: bipolar(c), ..Slider::on(Knob::Paper(c), PaperCorrection::RANGE, Readout::Stops) }
 }
 
 /// The names of a film effect's levels, as its readout writes them after its number.

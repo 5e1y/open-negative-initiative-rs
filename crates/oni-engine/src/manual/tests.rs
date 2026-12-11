@@ -35,3 +35,21 @@ fn a_mark_opens_its_own_section_by_its_subject_and_page() {
     assert_eq!(of_mark("Lightning", None), home());
     assert_eq!(of_mark("Lighting", Some("export")), format!("{COLOUR}?app=1#lighting"));
 }
+
+#[test]
+fn the_window_keeps_the_manual_and_sends_the_rest_out() {
+    assert_eq!(visit(&format!("{COLOUR}?app=1#tone")), Visit::Show);
+    assert_eq!(visit("https://open-negative-initiative.com/manual/roll"), Visit::InApp("https://open-negative-initiative.com/manual/roll?app=1".into()));
+    assert_eq!(visit("https://open-negative-initiative.com/download"), Visit::Browser);
+    assert_eq!(visit("https://example.com/a/page"), Visit::Browser);
+    assert_eq!(visit("mailto:someone@example.com"), Visit::Browser);
+    assert_eq!(visit("about:blank"), Visit::Show);
+    assert_eq!(visit("javascript:alert(1)"), Visit::Refuse);
+    assert_eq!(visit("https://open-negative-initiative.com/fr/manual/tone?app=1"), Visit::Show, "a language's manual stays");
+    // Twin: a path that only starts like the manual's is another page, in any language, and plain http leaves too.
+    assert_eq!(visit("https://open-negative-initiative.com/manualx?app=1"), Visit::Browser);
+    assert_eq!(visit("https://open-negative-initiative.com/frmanual?app=1"), Visit::Browser);
+    assert_eq!(visit("https://open-negative-initiative.com/de/manual?app=1"), Visit::Browser);
+    assert_eq!(visit("http://open-negative-initiative.com/manual?app=1"), Visit::Browser);
+    assert!(elsewhere("https://example.com") && !elsewhere("file:///etc/hosts"), "twin: no local file leaves for the browser");
+}

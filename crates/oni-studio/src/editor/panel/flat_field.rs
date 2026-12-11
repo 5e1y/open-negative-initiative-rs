@@ -16,7 +16,7 @@ use oni_settings::frame::{FlatField, FlatFieldMask};
 use std::path::{Path, PathBuf};
 
 impl Studio {
-    fn lay_photo_flat(&mut self, flat: FlatField, cx: &mut Context<Self>) {
+    pub(crate) fn lay_photo_flat(&mut self, flat: FlatField, cx: &mut Context<Self>) {
         let mut next = self.settings().clone();
         next.flat_field = flat;
         self.command(Command::Write(Box::new(next)), cx);
@@ -39,7 +39,7 @@ impl Studio {
                 match read {
                     Ok(entry) if this.path() == path => this.lay_photo_flat(masks::chose(&this.settings().flat_field, MaskLine::Custom(entry.id)), cx),
                     Ok(_) => {}
-                    Err(failure) => this.notice = Some(format!("{} {}", tr("No Mask Loaded"), tr(failure.message()))),
+                    Err(failure) => this.notice.set(Some(format!("{} {}", tr("No Mask Loaded"), tr(failure.message())))),
                 }
                 cx.notify();
             });
@@ -105,16 +105,19 @@ impl Studio {
         if on {
             let entries = flat_fields::entries(&self.support);
             let chosen = masks::chosen(&flat);
-            let renaming = self.prepare.digitised.renaming.as_ref().map(|(id, field)| (MaskLine::Custom(id.clone()), field.clone()));
-            for (i, (line, title)) in masks::mask_options(&flat, &entries).into_iter().enumerate() {
-                if let Some((_, field)) = renaming.as_ref().filter(|(named, _)| *named == line) {
-                    rows.push(field.clone().into_any_element());
-                    continue;
+            // The mask renamed is the one chosen: its name is typed where the picker names it.
+            let renamed = self.prepare.digitised.renaming.as_ref().filter(|(id, _)| MaskLine::Custom(id.clone()) == chosen).map(|(_, field)| field.clone());
+            let mask = match renamed {
+                Some(field) => field.into_any_element(),
+                None => {
+                    let options = masks::mask_options(&flat, &entries);
+                    let title = options.into_iter().find(|(line, _)| *line == chosen).map_or_else(|| tr("None selected").to_string(), |(_, title)| title);
+                    let picker = ds::menu::picker("photo-mask", ds::menu::Face::Field, title, true, self.popup_under("photo-mask"), true);
+                    picker.on_click(cx.listener(|this, _e, _w, cx| this.mask_menu(cx))).into_any_element()
                 }
-                let (from, lit) = (flat.clone(), line == chosen);
-                let row = ds::segment(SharedString::from(format!("photo-mask-{i}")), title, lit).justify_start().px(px(theme::SPACE_SM));
-                rows.push(row.on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(masks::chose(&from, line.clone()), cx))).into_any_element());
-            }
+            };
+            let label = div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).child(tr("Mask").to_string());
+            rows.push(div().flex().flex_col().gap(px(theme::SPACE_XS)).child(label).child(mask).into_any_element());
             if entries.is_empty() {
                 let note = tr("No mask yet: take a frame of the empty light panel, shot on this rig.");
                 rows.push(div().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(note.to_string()).into_any_element());
@@ -153,7 +156,7 @@ impl Studio {
         self.store.defer_rewrites(true);
         self.store.apply_flat_field(&picked);
         self.store.defer_rewrites(false);
-        self.parked_off(cx);
+        self.parked_off(picked, cx);
     }
 
     /// A script's word on the open photo's flat-field: `on`, `off`, `take`, or a picture's path to load.

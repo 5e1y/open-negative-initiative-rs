@@ -66,6 +66,14 @@ impl Gpu {
                 self.at_rest(slot);
                 continue;
             };
+            if let Some(together) = job.sheet.clone() {
+                let rendered = self.render_sheet(seq, &job, &together, slot).map_err(|e| (job.path.clone(), e));
+                if landed.unbounded_send(rendered).is_err() {
+                    return;
+                }
+                (self.rest.last, self.rest.ahead) = (None, Vec::new());
+                continue;
+            }
             let rendered = self.render(seq, &job);
             let short = matches!(rendered, Ok((_, true)));
             if landed.unbounded_send(rendered.map(|(l, _)| l).map_err(|e| (job.path.clone(), e))).is_err() {

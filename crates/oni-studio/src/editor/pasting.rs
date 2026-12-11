@@ -42,33 +42,31 @@ impl Studio {
             RollPaste::Off(deferred) => deferred,
             RollPaste::Laid => return self.pasted_on_roll(alone, cx),
             RollPaste::Refused => {
-                self.notice = Some(tr(self.store.no_hand_why()).to_string());
+                self.notice.set(Some(tr(self.store.no_hand_why()).to_string()));
                 return cx.notify();
             }
         };
-        let (tx, rx) = futures::channel::oneshot::channel();
-        let _ = std::thread::Builder::new().name("paste to roll".into()).spawn(move || drop(tx.send(deferred.run())));
-        cx.spawn(async move |this, cx| {
-            let Ok(done) = rx.await else { return };
-            let _ = this.update(cx, |this, cx| {
-                let (count, _) = this.store.land_rewrite(done);
-                this.pasted_on_roll(count, cx);
-            });
-        })
-        .detach();
+        // The roll's other frames lie in the open photo's folder, each read where the rewrite runs.
+        let folder = oni_library::paths::parent(self.path());
+        let photos = self.paths.iter().filter(|p| oni_library::paths::parent(p) == folder).cloned().collect();
+        let landed = |this: &mut Studio, done, cx: &mut Context<Studio>| {
+            let (count, _) = this.store.land_rewrite(done);
+            this.pasted_on_roll(count, cx);
+        };
+        self.on_disk((tr("Paste to Roll").to_string(), photos), move || deferred.run(), landed, cx);
     }
 
     /// A paste on the roll landed, the photos it rewrote counted once any failure is said.
     fn pasted_on_roll(&mut self, rewritten: usize, cx: &mut Context<Self>) {
         self.pasted(cx);
         if rewritten > 0 && self.notice.is_none() {
-            self.notice = Some(trn("Settings pasted on one photo.", "Settings pasted on {n} photos of the roll.", rewritten as u64).to_string());
+            self.notice.set(Some(trn("Settings pasted on one photo.", "Settings pasted on {n} photos of the roll.", rewritten as u64).to_string()));
         }
     }
 
     /// A paste landed: the open photo rendered and written at rest, each photo its step reached drawn again.
     pub(crate) fn pasted(&mut self, cx: &mut Context<Self>) {
-        self.notice = self.store.failure.take().map(|f| crate::editor::reader::said(&f));
+        self.notice.set(self.store.failure.take().map(|f| crate::editor::reader::said(&f)));
         self.store.history().undo_paths().iter().for_each(|p| self.gallery.drawer.ask(p));
         self.offer();
         self.write_at_rest(cx);

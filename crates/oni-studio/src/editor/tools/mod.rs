@@ -113,15 +113,6 @@ impl Studio {
         }
     }
 
-    /// The ink of the pane that shows, ringing the card.
-    pub fn ring(&self) -> Option<u32> {
-        match self.editor.tab {
-            Tab::Crop => Some(crate::ds::theme::CROP),
-            Tab::Dedust => Some(crate::ds::theme::DUST),
-            _ => None,
-        }
-    }
-
     /// A pane left by Done, or by Cancel with what it moves on the open photo put back as it opened: Crop's framing,
     /// De-dust's corrections; then the tab it opened from.
     pub fn leave_tool(&mut self, cancel: bool, cx: &mut Context<Self>) {

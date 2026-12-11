@@ -118,6 +118,8 @@ fn spawned(root: &Root, folder: Option<&Path>, steps: &[&str], env: &[(&str, &st
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_oni"));
     cmd.args(folder).env("ONI_SUPPORT", root.support()).env("ONI_CACHES", root.caches()).env("ONI_BACKGROUND", "1").env("HOME", home);
     cmd.env("ONI_LANGUAGE", "en").env("ONI_STUDIO_STEPS", script.join("; ")).stdout(Stdio::null()).stderr(err);
+    // The size every flow's places were read at, the app's least being smaller.
+    cmd.env("ONI_WINDOW", "1600x1000");
     for (k, v) in env {
         cmd.env(k, v);
     }

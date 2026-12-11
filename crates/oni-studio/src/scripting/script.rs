@@ -151,8 +151,8 @@ pub enum Step {
     Pass,
     Shot(PathBuf),
     Quit,
-    /// What a close would ask, read without its window.
-    Close,
+    /// What a close would ask, read without its window; `close cancel` answers its question Cancel.
+    Close(bool),
 }
 
 /// The steps the environment asks for; a step it cannot read is said and left out.
@@ -280,7 +280,8 @@ fn read(text: &str) -> Option<Step> {
         ["pass"] => Some(Step::Pass),
         ["shot", path] => Some(Step::Shot(PathBuf::from(path))),
         ["quit"] => Some(Step::Quit),
-        ["close"] => Some(Step::Close),
+        ["close"] => Some(Step::Close(false)),
+        ["close", "cancel"] => Some(Step::Close(true)),
         _ => None,
     };
     if step.is_none() {

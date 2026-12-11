@@ -43,8 +43,8 @@ impl Studio {
         let Some(named) = self.unsaved_named() else { return };
         match retry {
             Some(true) => match self.store.retry_unsaved(Some(&named)) {
-                Some(refused) => self.notice = Some(refused),
-                None => self.notice = Some(tr("The kept edits are saved.").to_string()),
+                Some(refused) => self.notice.set(Some(refused)),
+                None => self.notice.set(Some(tr("The kept edits are saved.").to_string())),
             },
             Some(false) => {
                 if self.store.discard_unsaved(&named) && self.editing {
@@ -82,7 +82,7 @@ impl Studio {
     fn volumes_moved(&mut self, cx: &mut Context<Self>) {
         if !self.store.unsaved().is_empty() && self.store.retry_unsaved(None).is_none() && self.store.unsaved().is_empty() {
             self.converting.kept_for_now.clear();
-            self.notice = Some(tr("The kept edits are saved.").to_string());
+            self.notice.set(Some(tr("The kept edits are saved.").to_string()));
         }
         self.migrate(false, cx);
         cx.notify();

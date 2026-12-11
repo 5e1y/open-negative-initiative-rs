@@ -61,7 +61,7 @@ impl Studio {
         let _ = Preferences::load(&self.support).set(COPY_CARRIES, rows.iter().cloned().collect::<Vec<_>>().into());
         self.store.copy_settings(from.as_deref(), rows);
         match (self.store.failure.take(), self.store.board.settings.clone()) {
-            (Some(message), _) => self.notice = Some(message),
+            (Some(message), _) => self.notice.set(Some(message)),
             (None, Some(text)) => self.editor.copying.count = clipboard::write(&text),
             (None, None) => {}
         }

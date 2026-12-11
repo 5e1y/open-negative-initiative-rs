@@ -33,6 +33,8 @@ pub struct Sheet {
     /// The name sheet while open: a new preset's, or the saved one's renamed.
     pub naming: Option<Option<usize>>,
     pub line: crate::export::line::LineCard,
+    /// The canvas's colour-space chooser open under its chip, holding the keys while it shows.
+    pub chooser: Option<gpui::FocusHandle>,
 }
 
 /// What a typed field writes: the file's width or height, the artist, the copyright.

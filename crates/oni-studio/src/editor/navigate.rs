@@ -3,9 +3,14 @@
 
 use crate::ds::geom;
 use crate::studio::Studio;
-use gpui::{Context, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PinchEvent, Point, ScrollDelta, ScrollEvent, Window};
+use gpui::{
+    AnyElement, CursorStyle, DispatchPhase, IntoElement, KeyUpEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PinchEvent, Pixels, Point,
+    ScrollDelta, ScrollEvent, Styled, Window, div,
+};
+use gpui::prelude::*;
 use crate::ds::theme::px;
 use crate::editor::tools::Armed;
+use oni_params::Tab;
 use crate::editor::tools::crop::frame::Held;
 use oni_engine::viewport::{self, Viewport};
 
@@ -35,24 +40,27 @@ impl Studio {
         (f64::from(at.x - origin.x) * backing, f64::from(at.y - origin.y) * backing)
     }
 
-    /// The viewport moved by `by`, the picture shown moved with it and the view rendered.
-    fn navigate(&mut self, by: impl FnOnce(&mut Viewport, viewport::Size, viewport::Size), cx: &mut Context<Self>) {
+    /// The viewport moved by `by`, the picture shown moved with it at once by arithmetic alone, the view rendered.
+    pub(crate) fn navigate(&mut self, by: impl FnOnce(&mut Viewport, viewport::Size, viewport::Size), cx: &mut Context<Self>) {
         let Some((full, view, _)) = self.frame(cx) else { return };
-        let before = self.editor.viewport.placement(full, view).image;
+        let before = self.editor.viewport;
         by(&mut self.editor.viewport, full, view);
-        let after = self.editor.viewport.placement(full, view).image;
-        if before == after {
+        if self.editor.viewport == before {
             return;
         }
+        let (now, size) = (self.editor.viewport, self.size.get().0);
         self.canvas.update(cx, |c, cx| {
-            if let Some(l) = c.shown.as_mut() {
-                let k = after.2 / before.2;
-                let (x, y, w, h) = l.placed;
-                l.placed = (after.0 + (x - before.0) * k, after.1 + (y - before.1) * k, w * k, h * k);
-                cx.notify();
-            }
+            c.follow(now, size);
+            cx.notify();
         });
         self.offer();
+        cx.notify();
+    }
+
+    /// A render landed, laid where the view now puts it; the picture's count when it carries one.
+    pub fn canvas_landed(&mut self, l: crate::editor::canvas::Landed, cx: &mut Context<Self>) -> Option<oni_measure::histogram::Histogram> {
+        let now = self.editor.viewport;
+        self.canvas.update(cx, |c, cx| c.landed(l, now, cx))
     }
 
     /// ⌘+ and ⌘−: the editor's next rung of the zoom, the gallery's next number of columns.
@@ -69,6 +77,14 @@ impl Studio {
         Some(oni_params::readout::number(self.editor.viewport.effective_scale(full, view) * 100.0, 0, false, oni_params::Unit::Percent))
     }
 
+    /// Whether the view shows the preview enlarged past its pixels, and whether − and + have a rung to go to.
+    pub fn zoom_reach(&self, cx: &Context<Self>) -> (bool, bool, bool) {
+        let Some((full, view, _)) = self.frame(cx) else { return (false, false, false) };
+        let v = self.editor.viewport;
+        let (share, whole) = self.canvas.read(cx).shown.as_ref().map_or((1.0, true), |l| l.enlarges);
+        (viewport::enlarged(v.effective_scale(full, view), share, whole), v.rung(-1, full, view).is_some(), v.rung(1, full, view).is_some())
+    }
+
     pub fn zoom_fit(&mut self, cx: &mut Context<Self>) {
         if self.editing {
             self.navigate(|v, _, _| v.fit(), cx);
@@ -82,7 +98,13 @@ impl Studio {
 
     pub fn canvas_down(&mut self, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let at = e.position;
-        self.editor.hold = if self.grab_split(at, window) {
+        self.editor.gesture.keys = matches!(self.armed(), Some(Armed::Crop | Armed::Window));
+        // Space held, or ⌘, pans in De-dust past the brush and whatever else is armed.
+        self.editor.hold = if self.space_pans() || (self.editor.tab == Tab::Dedust && e.modifiers.platform) {
+            Some(Hold::Pan(at))
+        } else if self.grab_split(at, window) {
+            // The split jumps to the press, as a slider's knob does.
+            self.move_split(at, window, cx);
             Some(Hold::Split)
         } else if let Some(held) = self.grab_frame(at, cx) {
             Some(Hold::Frame(held))
@@ -150,7 +172,7 @@ impl Studio {
             cx.notify();
         }
         if !e.dragging() {
-            return;
+            return self.hover_frame(at, cx);
         }
         match self.editor.hold {
             Some(Hold::Split) => self.move_split(at, window, cx),
@@ -160,7 +182,7 @@ impl Studio {
                 self.editor.hold = Some(Hold::Pan(at));
                 let b = f64::from(window.scale_factor());
                 let (dx, dy) = (f64::from(at.x - from.x), f64::from(at.y - from.y));
-                self.navigate(|v, full, view| v.pan(viewport::pan_step(dx, dy, b), full, view), cx);
+                self.by_hand(|v, full, view| v.pan(viewport::pan_step(dx, dy, b), full, view), cx);
             }
             None => {}
         }
@@ -183,15 +205,60 @@ impl Studio {
         };
         if viewport::zooms(precise, e.modifiers.platform) {
             let factor = viewport::zoom_factor(dy, precise);
-            self.navigate(|v, full, view| v.zoom_by(factor, at, full, view), cx);
+            self.by_hand(|v, full, view| v.zoom_by(factor, at, full, view), cx);
         } else {
-            self.navigate(|v, full, view| v.pan(viewport::pan_step(dx, dy, b), full, view), cx);
+            self.by_hand(|v, full, view| v.pan(viewport::pan_step(dx, dy, b), full, view), cx);
         }
     }
 
     pub fn canvas_pinch(&mut self, e: &PinchEvent, window: &mut Window, cx: &mut Context<Self>) {
         let at = self.on_canvas(e.position, f64::from(window.scale_factor()));
         let factor = f64::from(1.0 + e.delta);
-        self.navigate(|v, full, view| v.zoom_by(factor, at, full, view), cx);
+        self.by_hand(|v, full, view| v.zoom_by(factor, at, full, view), cx);
+    }
+
+    /// Space held or let go in De-dust, where a press then pans.
+    pub(crate) fn hold_space(&mut self, held: bool, cx: &mut Context<Self>) {
+        if self.editor.gesture.space != held {
+            self.editor.gesture.space = held;
+            cx.notify();
+        }
+    }
+
+    pub fn key_up(&mut self, e: &KeyUpEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if e.keystroke.key == "space" {
+            self.hold_space(false, cx);
+        }
+    }
+
+    fn space_pans(&self) -> bool {
+        self.editor.gesture.space && self.editor.tab == Tab::Dedust
+    }
+
+    /// Over the canvas while the hand holds it: its moves and its release past the canvas still reach it, as the
+    /// canvas's own handlers take them inside; while Space pans, the hand shows open, closed once pressed.
+    pub fn held(&self, cx: &Context<Self>) -> impl Iterator<Item = AnyElement> {
+        let pressed = matches!(self.editor.hold, Some(Hold::Pan(_)));
+        let hand = self.space_pans().then(|| {
+            let style = if pressed { CursorStyle::ClosedHand } else { CursorStyle::OpenHand };
+            div().absolute().inset_0().cursor(style).into_any_element()
+        });
+        let capture = self.editor.hold.is_some().then(|| {
+            let (moved, released) = (cx.entity().downgrade(), cx.entity().downgrade());
+            let listen = move |inside: gpui::Bounds<Pixels>, _: (), window: &mut Window, _: &mut gpui::App| {
+                window.on_mouse_event(move |e: &MouseMoveEvent, phase, window, cx| {
+                    if phase == DispatchPhase::Bubble && !inside.contains(&e.position) {
+                        let _ = moved.update(cx, |s, cx| s.canvas_move(e, window, cx));
+                    }
+                });
+                window.on_mouse_event(move |e: &MouseUpEvent, phase, window, cx| {
+                    if phase == DispatchPhase::Bubble && e.button == MouseButton::Left && !inside.contains(&e.position) {
+                        let _ = released.update(cx, |s, cx| s.canvas_up(e, window, cx));
+                    }
+                });
+            };
+            gpui::canvas(|_, _, _| {}, listen).absolute().inset_0().into_any_element()
+        });
+        hand.into_iter().chain(capture).chain(self.split_guide(cx))
     }
 }

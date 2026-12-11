@@ -3,10 +3,15 @@
 
 use crate::editor::disc::BRUSH_STEP;
 use crate::studio::Studio;
-use gpui::{App, AsyncApp, Context, Div, InteractiveElement, KeyBinding, Keystroke, Menu, MenuItem, WeakEntity, actions};
+use gpui::{App, Context, Div, InteractiveElement, KeyBinding, Menu, MenuItem, actions};
+use gpui::prelude::FluentBuilder as _;
 use oni_core::Command;
-use oni_i18n::tr;
+use oni_core::preset_parameters as carries;
+use oni_i18n::{tr, trn};
 use oni_params::Tab;
+
+mod scripted;
+pub use scripted::{choose, drag, drag_between, drag_on, hover_on, press, stroke};
 
 actions!(
     studio,
@@ -14,7 +19,7 @@ actions!(
         Quit, Hide, OpenFolder, Refresh, Reveal, Export, TogglePanel, Mirror, PasteToRoll, Undo, Redo, ResetSettings, ZoomOut, ZoomIn, ZoomToFit, Crop, BiggerBrush, SmallerBrush, NoMedal, Gold,
         Silver, Bronze, Filter, PrepareRoll, ResetRoll, NewRoll, Ungroup, Remove, Restore, ToggleTrash, OpenSettings, CopySettings, PasteSettings, SelectAll, Compare, History, Welcome,
         SavePreset, EditPresets, ImportPresets, PastePresetCode, ShowPresetsFolder, Manual, DiagnosticLog, Year, Stripes, CheckUpdates, ReportProblem, ToggleSound,
-        NewProject, RemoveFromProject, DeleteProject, ToggleLibrary, Dedust
+        NewProject, RemoveFromProject, DeleteProject, ToggleLibrary, Dedust, Mode, WhatsNewAgain
     ]
 );
 
@@ -22,6 +27,20 @@ actions!(
 #[derive(Clone, PartialEq, gpui::Action)]
 #[action(namespace = studio, no_json)]
 pub struct AddToProject {
+    pub at: usize,
+}
+
+/// Settings' line laying the preset at `at` in the shelf's order on the targets.
+#[derive(Clone, PartialEq, gpui::Action)]
+#[action(namespace = studio, no_json)]
+pub struct ApplyPreset {
+    pub at: usize,
+}
+
+/// Settings > Delete a Preset's line: Edit Presets opened on it, asking first.
+#[derive(Clone, PartialEq, gpui::Action)]
+#[action(namespace = studio, no_json)]
+pub struct DeletePreset {
     pub at: usize,
 }
 
@@ -44,13 +63,17 @@ pub struct Titles {
     panel_hidden: bool,
     library_hidden: bool,
     dedusting: bool,
-    pasting: usize,
+    /// The photos a gesture reaches: the open one, or the gallery's selection.
+    count: usize,
     trash_open: bool,
     comparing: bool,
     history: bool,
     stripes: bool,
     muted: bool,
     projects: Vec<String>,
+    /// Each preset's line, its name and what it carries, then its name alone; the title the list stands under.
+    presets: Vec<(String, String)>,
+    apply: String,
 }
 
 /// The menus and their shortcuts, laid once the app runs.
@@ -87,6 +110,8 @@ pub fn install(cx: &mut App) {
         // The keys the settings were copied and pasted with before ⌘C and ⌘V still are.
         KeyBinding::new("cmd-shift-c", CopySettings, None),
         KeyBinding::new("cmd-shift-v", PasteSettings, None),
+        KeyBinding::new("cmd-?", Manual, None),
+        KeyBinding::new("cmd-shift-y", Stripes, None),
     ]);
 }
 
@@ -100,9 +125,13 @@ pub fn lay(cx: &App, t: &Titles) {
     let library = if t.library_hidden { tr("Show the Library") } else { tr("Hide the Library") };
     let correcting = if t.dedusting { tr("Done Correcting") } else { tr("Remove Dust & Scratches") };
     let mirror = if t.mirrored { tr("Unmirror") } else { tr("Mirror Horizontally") };
-    let roll = if t.pasting > 1 { tr!("Move {count} Photos into a New Roll…", count = t.pasting) } else { tr("Move into a New Roll…").to_string() };
-    let paste = if t.pasting > 1 { tr!("Paste Settings to {count} Photos", count = t.pasting) } else { tr("Paste Settings").to_string() };
-    let n = t.pasting;
+    let n = t.count;
+    let roll = if n > 1 { tr!("Move {count} Photos into a New Roll…", count = n) } else { tr("Move into a New Roll…").to_string() };
+    let paste = if n > 1 { tr!("Paste Settings to {count} Photos", count = n) } else { tr("Paste Settings").to_string() };
+    let ungroup = if n > 1 { tr!("Ungroup {count} Photos", count = n) } else { tr("Ungroup").to_string() };
+    let project = if n > 1 { tr!("New Project from {count} Photos", count = n) } else { tr("New Project from This Photo").to_string() };
+    let export = if n > 1 { trn("Export Photo…", "Export {n} Photos…", n as u64) } else { tr("Export…").to_string() };
+    let mode = if t.editing { tr("Gallery") } else { tr("Editor") };
     let remove = if n > 1 { tr!("Move {count} Photos to ONI Trash", count = n) } else { tr("Move to ONI Trash").to_string() };
     let restore = if n > 1 && t.trash_open { tr!("Restore {count} Photos", count = n) } else { tr("Restore").to_string() };
     let history = if t.history { tr("Hide the History") } else { tr("Show the History") };
@@ -115,7 +144,10 @@ pub fn lay(cx: &App, t: &Titles) {
         Menu { name: oni_i18n::marked("ONI").into(), items: vec![item(tr("Settings…"), OpenSettings), sep(), item(tr("Hide ONI"), Hide), sep(), item(tr("Quit ONI"), Quit)], disabled: false },
         menu(tr("File"), vec![
             item(tr("Open Folder…"), OpenFolder),
-            item(tr("Export…"), Export),
+            item(project, NewProject),
+            sep(),
+            item(mode, Mode),
+            item(export, Export),
             sep(),
             item(tr("Refresh"), Refresh),
             item(tr("Show the Selected Photo"), Reveal),
@@ -123,7 +155,6 @@ pub fn lay(cx: &App, t: &Titles) {
             item(remove, Remove),
             item(restore, Restore),
             sep(),
-            item(tr("New Project"), NewProject),
             MenuItem::submenu(menu(tr("Add to Project"), t.projects.iter().enumerate().map(|(at, name)| item(name, AddToProject { at })).collect())),
             item(tr("Remove from Project"), RemoveFromProject),
             item(tr("Delete Project"), DeleteProject),
@@ -136,7 +167,6 @@ pub fn lay(cx: &App, t: &Titles) {
             sep(),
             item(compare, Compare),
             item(history, History),
-            item(stripes, Stripes),
             item(library, ToggleLibrary),
             item(panel, TogglePanel),
             item(trash, ToggleTrash),
@@ -147,38 +177,56 @@ pub fn lay(cx: &App, t: &Titles) {
             item(mirror, Mirror),
             sep(),
             item(sound, ToggleSound),
+            item(stripes, Stripes),
         ]),
         menu(tr("Labels"), vec![item(tr("None"), NoMedal), item(tr("Gold"), Gold), item(tr("Silver"), Silver), item(tr("Bronze"), Bronze), sep(), MenuItem::action(filtered, Filter)]),
-        menu(tr("Rolls"), vec![item(tr("Prepare the Roll…"), PrepareRoll), item(tr("Reset the Roll…"), ResetRoll), item(roll, NewRoll), item(tr("Ungroup"), Ungroup)]),
-        menu(tr("Settings"), vec![item(tr("Copy Settings…"), CopySettings), item(paste, PasteSettings), item(tr("Paste to Roll"), PasteToRoll),
-            sep(),
-            item(tr("Save as Preset…"), SavePreset),
-            item(tr("Edit Presets…"), EditPresets),
-            item(tr("Import Presets…"), ImportPresets),
-            item(tr("Paste Preset Code"), PastePresetCode),
-            item(tr("Show Presets Folder"), ShowPresetsFolder),
-        ]),
+        menu(tr("Rolls"), vec![item(roll, NewRoll), item(ungroup, Ungroup), sep(), item(tr("Prepare the Roll…"), PrepareRoll), item(tr("Reset the Roll…"), ResetRoll)]),
+        menu(tr("Settings"), [item(tr("Copy Settings…"), CopySettings), item(paste, PasteSettings), item(tr("Paste to Roll"), PasteToRoll), sep()].into_iter()
+            .chain([
+                item(tr("Save as Preset…"), SavePreset),
+                item(tr("Edit Presets…"), EditPresets),
+                item(tr("Import Presets…"), ImportPresets),
+                item(tr("Paste Preset Code"), PastePresetCode),
+                item(tr("Show Presets Folder"), ShowPresetsFolder),
+                sep(),
+            ])
+            .chain(presets(t))
+            .collect()),
         menu(tr("Help"), vec![
             item(tr("Check for Updates…"), CheckUpdates),
             sep(),
             item(tr("ONI Manual"), Manual),
             item(tr("Show Diagnostic Log"), DiagnosticLog),
-            sep(),
-            item(tr("Show What's New Again"), Welcome),
+            item(tr("What's New in ONI {}").replace("{}", oni_engine::welcome::release(oni_engine::welcome::EDITION)), Welcome),
+            item(tr("Show What's New Again"), WhatsNewAgain),
             item(tr("Report a Bug / Give Feedback…"), ReportProblem),
             item(tr("Show My Year on Film"), Year),
         ]),
     ]);
 }
 
+/// Settings' presets: the title they stand under, a line each laying it, then Delete a Preset's own list; none, a line
+/// saying so.
+fn presets(t: &Titles) -> Vec<MenuItem> {
+    if t.presets.is_empty() {
+        return vec![item(tr("No Presets"), gpui::NoAction).disabled(true)];
+    }
+    let lines = t.presets.iter().enumerate().map(|(at, (line, _))| item(line, ApplyPreset { at }));
+    let doomed = t.presets.iter().enumerate().map(|(at, (_, name))| item(name, DeletePreset { at })).collect();
+    let deleting = [MenuItem::separator(), MenuItem::submenu(menu(tr("Delete a Preset"), doomed))];
+    std::iter::once(item(&t.apply, gpui::NoAction).disabled(true)).chain(lines).chain(deleting).collect()
+}
+
 impl Studio {
     /// The root's listeners for every menu item the window answers. A sheet covers the window: under it only the sheets'
     /// own keys and the app's answer, so no key or menu item reaches the photos it hides.
     pub fn menu_actions(&self, root: Div, cx: &mut Context<Self>) -> Div {
+        // Zoom Out and Zoom In stand greyed where the editor's zoom has no rung left that way.
+        let (_, zoom_out, zoom_in) = if self.editing { self.zoom_reach(cx) } else { (false, true, true) };
         let root = root
             .on_action(cx.listener(|this, _: &Export, _w, cx| this.toggle_export_sheet(cx)))
             .on_action(cx.listener(|this, _: &OpenSettings, _w, cx| this.toggle_settings(cx)))
-            .on_action(cx.listener(|_this, _: &Manual, _w, _cx| oni_engine::system::open_url(&oni_engine::manual::home())))
+            .on_action(cx.listener(|_this, _: &Manual, window, cx| crate::help::manual::open(oni_engine::manual::home(), window, cx)))
             .on_action(cx.listener(|this, _: &DiagnosticLog, _w, cx| this.show_log(cx)))
             .on_action(cx.listener(|this, _: &CheckUpdates, window, cx| this.check_for_updates(true, window, cx)))
             .on_action(cx.listener(|this, _: &ReportProblem, window, cx| this.open_report(window, cx)))
@@ -186,61 +234,80 @@ impl Studio {
         if self.sheet_up() {
             return root;
         }
+        // An item stands greyed where its gesture cannot act: on nothing picked, beside no photo, or off a roll.
+        let n = if self.editing { 1 } else { self.selected.len() };
+        let (editing, gallery, roll) = (self.editing, !self.editing, self.on_a_roll());
+        let single = editing && !self.together();
+        let painting = editing && self.editor.tab == Tab::Dedust;
         let medal = |key: &'static str| move |this: &mut Studio, cx: &mut Context<Studio>| this.lay_medal(crate::gallery::medals::of_key(key).unwrap_or_default(), cx);
         let (none, gold, silver, bronze) = (medal("0"), medal("1"), medal("2"), medal("3"));
         root.on_action(cx.listener(|this, _: &OpenFolder, window, cx| this.ask_folder(window, cx)))
             .on_action(cx.listener(|this, _: &Refresh, _w, cx| this.refresh(cx)))
-            .on_action(cx.listener(|this, _: &Reveal, _w, _cx| this.reveal_selected()))
-            .on_action(cx.listener(|this, _: &Compare, _w, cx| this.toggle_compare(cx)))
+            .when(n > 0, |d| d.on_action(cx.listener(|this, _: &Reveal, _w, _cx| this.reveal_selected())))
+            .when(editing || !self.paths.is_empty(), |d| d.on_action(cx.listener(|this, _: &Mode, _w, cx| if this.editing { this.back(cx) } else { this.edit(cx) })))
+            .when(editing, |d| d.on_action(cx.listener(|this, _: &Compare, _w, cx| this.toggle_compare(cx))))
             .on_action(cx.listener(|this, _: &History, _w, cx| this.toggle_history(cx)))
-            .on_action(cx.listener(|this, _: &Welcome, _w, cx| this.whats_new_again(cx)))
-            .on_action(cx.listener(|this, _: &NewProject, window, cx| this.new_project_named(false, window, cx)))
+            .on_action(cx.listener(|this, _: &Welcome, _w, cx| this.open_welcome(true, cx)))
+            .on_action(cx.listener(|this, _: &WhatsNewAgain, _w, cx| this.whats_new_again(cx)))
+            .when(n > 0 && !self.gallery.trash_open, |d| d.on_action(cx.listener(|this, _: &NewProject, window, cx| this.new_project_named(false, window, cx))))
             .on_action(cx.listener(|this, a: &AddToProject, window, cx| this.add_to_project(a.at, window, cx)))
             .on_action(cx.listener(|this, _: &RemoveFromProject, _w, cx| this.remove_from_project(cx)))
             .on_action(cx.listener(|this, _: &DeleteProject, window, cx| this.ask_delete_project(window, cx)))
             .on_action(cx.listener(|this, _: &Stripes, _w, cx| this.toggle_stripes(cx)))
-            .on_action(cx.listener(|this, _: &Year, _w, cx| if !this.wrapped.shown { this.show_wrapped(cx) }))
-            .on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx)))
-            .on_action(cx.listener(|this, _: &ToggleLibrary, _w, cx| {
+            .when(!self.wrapped.shown, |d| d.on_action(cx.listener(|this, _: &Year, _w, cx| this.show_wrapped(cx))))
+            .when(editing, |d| d.on_action(cx.listener(|this, _: &TogglePanel, _w, cx| this.toggle_panel(cx))))
+            .when(editing, |d| d.on_action(cx.listener(|this, _: &ToggleLibrary, _w, cx| {
                 this.editor.library_hidden = !this.editor.library_hidden;
                 cx.notify();
-            }))
-            .on_action(cx.listener(|this, _: &Dedust, _w, cx| match this.editor.tab == Tab::Dedust {
+            })))
+            .when(single || painting, |d| d.on_action(cx.listener(|this, _: &Dedust, _w, cx| match this.editor.tab == Tab::Dedust {
                 true => this.leave_tool(false, cx),
-                false if this.editing => this.tab_to(Tab::Dedust, cx),
-                false => {}
-            }))
-            .on_action(cx.listener(|this, _: &Mirror, _w, cx| this.mirror(cx)))
-            .on_action(cx.listener(|this, _: &PasteToRoll, window, cx| if this.on_a_roll() { this.paste_to_roll(window, cx) }))
+                false => this.tab_to(Tab::Dedust, cx),
+            })))
+            .when(single, |d| d.on_action(cx.listener(|this, _: &Mirror, _w, cx| this.mirror(cx))))
+            .when(editing && roll, |d| d.on_action(cx.listener(|this, _: &PasteToRoll, window, cx| this.paste_to_roll(window, cx))))
             .on_action(cx.listener(|this, _: &Undo, _w, cx| this.history_step(true, cx)))
             .on_action(cx.listener(|this, _: &Redo, _w, cx| this.history_step(false, cx)))
-            .on_action(cx.listener(|this, _: &ResetSettings, _w, cx| this.reset_targets(cx)))
-            .on_action(cx.listener(|this, _: &ZoomOut, _w, cx| this.zoom_step(-1, cx)))
-            .on_action(cx.listener(|this, _: &ZoomIn, _w, cx| this.zoom_step(1, cx)))
-            .on_action(cx.listener(|this, _: &ZoomToFit, _w, cx| this.zoom_fit(cx)))
-            .on_action(cx.listener(|this, _: &Crop, _w, cx| if this.editing { this.tab_to(Tab::Crop, cx) }))
-            .on_action(cx.listener(|this, _: &BiggerBrush, _w, cx| if this.editing { this.resize_brush(BRUSH_STEP, cx) }))
-            .on_action(cx.listener(|this, _: &SmallerBrush, _w, cx| if this.editing { this.resize_brush(-BRUSH_STEP, cx) }))
-            .on_action(cx.listener(move |this, _: &NoMedal, _w, cx| none(this, cx)))
-            .on_action(cx.listener(move |this, _: &Gold, _w, cx| gold(this, cx)))
-            .on_action(cx.listener(move |this, _: &Silver, _w, cx| silver(this, cx)))
-            .on_action(cx.listener(move |this, _: &Bronze, _w, cx| bronze(this, cx)))
-            .on_action(cx.listener(|this, _: &Filter, _w, cx| if !this.editing { this.cycle_filter(cx) }))
-            .on_action(cx.listener(|this, _: &PrepareRoll, _w, cx| if this.on_a_roll() { this.ask_prepare(cx) }))
-            .on_action(cx.listener(|this, _: &ResetRoll, window, cx| if this.on_a_roll() { this.ask_reset_roll(window, cx) }))
-            .on_action(cx.listener(|this, _: &NewRoll, window, cx| if this.on_a_roll() { this.ask_new_roll(window, cx) }))
-            .on_action(cx.listener(|this, _: &Ungroup, _w, cx| this.ungroup(cx)))
-            .on_action(cx.listener(|this, _: &Remove, _w, cx| this.move_to_trash(cx)))
-            .on_action(cx.listener(|this, _: &Restore, _w, cx| this.restore(cx)))
+            .when(n > 0, |d| d.on_action(cx.listener(|this, _: &ResetSettings, _w, cx| this.reset_targets(cx))))
+            .when(zoom_out, |d| d.on_action(cx.listener(|this, _: &ZoomOut, _w, cx| this.zoom_step(-1, cx))))
+            .when(zoom_in, |d| d.on_action(cx.listener(|this, _: &ZoomIn, _w, cx| this.zoom_step(1, cx))))
+            .when(editing, |d| d.on_action(cx.listener(|this, _: &ZoomToFit, _w, cx| this.zoom_fit(cx))))
+            .when(single, |d| d.on_action(cx.listener(|this, _: &Crop, _w, cx| this.tab_to(Tab::Crop, cx))))
+            .when(painting, |d| d.on_action(cx.listener(|this, _: &BiggerBrush, _w, cx| this.resize_brush(BRUSH_STEP, cx))))
+            .when(painting, |d| d.on_action(cx.listener(|this, _: &SmallerBrush, _w, cx| this.resize_brush(-BRUSH_STEP, cx))))
+            .when(n > 0, |d| {
+                d.on_action(cx.listener(move |this, _: &NoMedal, _w, cx| none(this, cx)))
+                    .on_action(cx.listener(move |this, _: &Gold, _w, cx| gold(this, cx)))
+                    .on_action(cx.listener(move |this, _: &Silver, _w, cx| silver(this, cx)))
+                    .on_action(cx.listener(move |this, _: &Bronze, _w, cx| bronze(this, cx)))
+            })
+            .when(gallery, |d| d.on_action(cx.listener(|this, _: &Filter, _w, cx| this.cycle_filter(cx))))
+            .when(roll, |d| d.on_action(cx.listener(|this, _: &PrepareRoll, _w, cx| this.ask_prepare(cx))))
+            .when(gallery && roll, |d| d.on_action(cx.listener(|this, _: &ResetRoll, window, cx| this.ask_reset_roll(window, cx))))
+            .when(gallery && roll && n > 0, |d| d.on_action(cx.listener(|this, _: &NewRoll, window, cx| this.ask_new_roll(window, cx))))
+            .when(n > 0, |d| d.on_action(cx.listener(|this, _: &Ungroup, _w, cx| this.ungroup(cx))))
+            .when(n > 0, |d| d.on_action(cx.listener(|this, _: &Remove, _w, cx| this.move_to_trash(cx))))
+            .when(gallery && self.gallery.trash_open && n > 0, |d| d.on_action(cx.listener(|this, _: &Restore, _w, cx| this.restore(cx))))
             .on_action(cx.listener(|this, _: &ToggleTrash, _w, cx| this.toggle_trash(cx)))
-            .on_action(cx.listener(|this, _: &SavePreset, _w, cx| this.save_preset(cx)))
-            .on_action(cx.listener(|this, _: &EditPresets, _w, cx| this.open_presets_editor(cx)))
+            .when(editing, |d| d.on_action(cx.listener(|this, _: &SavePreset, _w, cx| this.save_preset(cx))))
+            .when(!self.shelf.held.is_empty(), |d| d.on_action(cx.listener(|this, _: &EditPresets, _w, cx| this.open_presets_editor(cx))))
+            .when(n > 0, |d| d.on_action(cx.listener(|this, a: &ApplyPreset, _w, cx| this.apply_preset(a.at, cx))))
+            .on_action(cx.listener(|this, a: &DeletePreset, _w, cx| this.ask_deleting_preset(a.at, cx)))
             .on_action(cx.listener(|this, _: &ImportPresets, _w, cx| this.import_presets(cx)))
             .on_action(cx.listener(|this, _: &PastePresetCode, _w, cx| this.paste_preset_code(cx)))
             .on_action(cx.listener(|this, _: &ShowPresetsFolder, _w, _cx| this.show_presets_folder()))
-            .on_action(cx.listener(|this, _: &CopySettings, _w, cx| this.copy_settings(cx)))
-            .on_action(cx.listener(|this, _: &PasteSettings, window, cx| this.paste_settings(window, cx)))
+            .when(editing || n == 1, |d| d.on_action(cx.listener(|this, _: &CopySettings, _w, cx| this.copy_settings(cx))))
+            .when(n > 0, |d| d.on_action(cx.listener(|this, _: &PasteSettings, window, cx| this.paste_settings(window, cx))))
             .on_action(cx.listener(|this, _: &SelectAll, _w, cx| if this.editing { this.show_sheet(cx) } else { this.select_all(cx) }))
+    }
+
+    /// Delete a Preset's line: Edit Presets opened on that preset, its question asked before anything goes.
+    fn ask_deleting_preset(&mut self, at: usize, cx: &mut Context<Self>) {
+        self.open_presets_editor(cx);
+        if let Some(e) = self.shelf.editor.as_mut().filter(|_| at < self.shelf.held.len()) {
+            (e.selected, e.asking) = (Some(at), true);
+        }
+        cx.notify();
     }
 
     /// The titles as the studio stands, laid on the menus when they moved; read at each frame.
@@ -250,11 +317,18 @@ impl Studio {
         let name = |step| crate::editor::history::named(step, open.as_deref());
         let (undo, redo) = (h.next_undo().and_then(name), h.next_redo().and_then(name));
         let mirrored = self.editing && self.settings().geometry.mirrored;
-        let pasting = self.targets().len();
+        let count = if self.editing { 1 } else { self.selected.len() };
+        let only = if self.editing { Some(self.path()) } else { self.selected.first().map(|&i| self.paths[i].as_str()) };
+        let apply = match (count, only) {
+            (0, _) => tr("Apply").to_string(),
+            (1, Some(only)) => tr!("Apply to “{name}”", name = std::path::Path::new(only).file_stem().map_or(only.into(), |s| s.to_string_lossy())),
+            _ => tr!("Apply to {count} Photos", count = count),
+        };
+        let presets = self.shelf.held.iter().map(|p| (format!("{} · {}", p.name, carries::label(&p.parameters)), p.name.clone())).collect();
         let (panel_hidden, trash_open) = (self.editor.panel.hidden, self.gallery.trash_open);
         let comparing = self.editor.split.is_some();
-        let t = Titles { filter: self.gallery.filter.clone(), editing: self.editing, undo, redo, mirrored, panel_hidden, pasting, trash_open, comparing, history: self.editor.history.shown,
-            stripes: crate::editor::stripes::on(), muted: crate::app::clicks::muted(), projects: self.project_names(), library_hidden: self.editor.library_hidden,
+        let t = Titles { filter: self.gallery.filter.clone(), editing: self.editing, undo, redo, mirrored, panel_hidden, count, trash_open, comparing, history: self.editor.history.shown,
+            stripes: crate::editor::stripes::on(), muted: crate::app::clicks::muted(), projects: self.project_names(), library_hidden: self.editor.library_hidden, presets, apply,
             dedusting: self.editing && self.editor.tab == Tab::Dedust };
         if self.menus_laid.as_ref() != Some(&t) {
             lay(cx, &t);
@@ -277,7 +351,7 @@ impl Studio {
     /// ⌘Z and ⇧⌘Z: the open photo's step in the editor, the gallery's in the gallery.
     pub(crate) fn history_step(&mut self, undo: bool, cx: &mut Context<Self>) {
         if let Some(running) = self.disk_busy.clone() {
-            self.notice = Some(oni_i18n::tr!("“{gesture}” is still under way: try again once it is done.", gesture = running));
+            self.notice.set(Some(oni_i18n::tr!("“{gesture}” is still under way: try again once it is done.", gesture = running)));
             return cx.notify();
         }
         match self.editing {
@@ -291,8 +365,7 @@ impl Studio {
     }
 
     fn select_all(&mut self, cx: &mut Context<Self>) {
-        self.selected = self.shown().into_iter().collect();
-        cx.notify();
+        self.select_bands(cx);
     }
 
     /// Prepare the Roll…: the gallery's column on the film step, for the roll the selection or the open photo brings.
@@ -301,98 +374,4 @@ impl Studio {
         self.prepare.asked = true;
         cx.notify();
     }
-}
-
-/// A step's shortcut, pressed as a hand would: on the studio's focus, through the bindings and then the window's keys.
-pub fn press(keys: &str, studio: &WeakEntity<Studio>, cx: &mut AsyncApp) {
-    if let Ok(focus) = studio.update(cx, |s, _| s.focus.clone()) {
-        stroke(keys, Some(focus), cx);
-    }
-}
-
-/// `keys` pressed where `focus` lies, else where the focus already is.
-pub fn stroke(keys: &str, focus: Option<gpui::FocusHandle>, cx: &mut AsyncApp) {
-    // GPUI's parser holds its source for good; a run's few strokes live as long as the run.
-    let keys: &'static str = Box::leak(keys.to_string().into_boxed_str());
-    let stroke = Keystroke::parse(keys).ok();
-    cx.update(|cx| {
-        let Some(w) = cx.windows().first().copied() else { return };
-        let _ = w.update(cx, |_, window, cx| {
-            if let Some(focus) = focus {
-                window.focus(&focus, cx);
-            }
-            if let Some(stroke) = stroke {
-                window.dispatch_keystroke(stroke, cx);
-            }
-        });
-    });
-}
-
-/// A press dragged across the canvas as the system sends it, from and to fractions of the canvas: each event is
-/// dispatched where the pointer is, so what lies over the canvas takes it first.
-pub fn drag(from: (f32, f32), to: (f32, f32), cx: &mut AsyncApp) {
-    drag_on("canvas", from, to, cx);
-}
-
-/// The press dragged across the element probed as `name`, in fractions of it: a click where `from` is `to`.
-pub fn drag_on(name: &str, from: (f32, f32), to: (f32, f32), cx: &mut AsyncApp) {
-    let Some(b) = crate::ds::geom::get(name) else { return };
-    let at = |(x, y): (f32, f32)| gpui::point(b.origin.x + b.size.width * x, b.origin.y + b.size.height * y);
-    pressed_across(at(from), at(to), cx);
-}
-
-/// The pointer moved onto the element probed as `name`, at fractions of its size, and left there.
-pub fn hover_on(name: &str, (x, y): (f32, f32), cx: &mut AsyncApp) {
-    let Some(b) = crate::ds::geom::get(name) else { return };
-    let position = gpui::point(b.origin.x + b.size.width * x, b.origin.y + b.size.height * y);
-    let moved = gpui::PlatformInput::MouseMove(gpui::MouseMoveEvent { position, pressed_button: None, modifiers: gpui::Modifiers::default() });
-    cx.update(|cx| {
-        let Some(w) = cx.windows().first().copied() else { return };
-        let _ = w.update(cx, |_, window, cx| {
-            window.dispatch_event(moved, cx);
-        });
-    });
-}
-
-/// The press dragged from the middle of the element probed as `from` to the middle of `to`.
-pub fn drag_between(from: &str, to: &str, cx: &mut AsyncApp) {
-    if let (Some(a), Some(b)) = (crate::ds::geom::get(from), crate::ds::geom::get(to)) {
-        pressed_across(a.center(), b.center(), cx);
-    }
-}
-
-/// A press at `from`, moved through the middle to `to` and released there, each event where the pointer is.
-fn pressed_across(from: gpui::Point<gpui::Pixels>, to: gpui::Point<gpui::Pixels>, cx: &mut AsyncApp) {
-    use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
-    let (button, modifiers) = (MouseButton::Left, Modifiers::default());
-    let moved = |position, pressed| PlatformInput::MouseMove(MouseMoveEvent { position, pressed_button: pressed, modifiers });
-    let middle = gpui::point((from.x + to.x) / 2.0, (from.y + to.y) / 2.0);
-    let events = [
-        moved(from, None),
-        PlatformInput::MouseDown(MouseDownEvent { button, position: from, modifiers, click_count: 1, first_mouse: false }),
-        moved(middle, Some(button)),
-        moved(to, Some(button)),
-        PlatformInput::MouseUp(MouseUpEvent { button, position: to, modifiers, click_count: 1 }),
-    ];
-    cx.update(|cx| {
-        let Some(w) = cx.windows().first().copied() else { return };
-        let _ = w.update(cx, |_, window, cx| {
-            for e in events {
-                window.dispatch_event(e, cx);
-            }
-        });
-    });
-}
-
-/// The menu item whose action is `name` (`ReportProblem`) chosen, as a click on it would.
-pub fn choose(name: &str, studio: &WeakEntity<Studio>, cx: &mut AsyncApp) {
-    let Ok(focus) = studio.update(cx, |s, _| s.focus.clone()) else { return };
-    cx.update(|cx| {
-        let Ok(action) = cx.build_action(&format!("studio::{name}"), None) else { return };
-        let Some(w) = cx.windows().first().copied() else { return };
-        let _ = w.update(cx, |_, window, cx| {
-            window.focus(&focus, cx);
-            window.dispatch_action(action, cx);
-        });
-    });
 }

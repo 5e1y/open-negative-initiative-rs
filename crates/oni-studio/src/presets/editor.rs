@@ -81,7 +81,7 @@ impl Studio {
             return;
         }
         if let Err(e) = presets::save(&p, &self.presets_folder()) {
-            self.notice = Some(e.to_string());
+            self.notice.set(Some(e.to_string()));
         }
         self.repick(id);
         cx.notify();
@@ -259,7 +259,7 @@ impl Studio {
 
     /// A title and what it means, said in the bar.
     fn advise(&mut self, title: &str, message: &str, cx: &mut Context<Self>) {
-        self.notice = Some(if message.is_empty() { title.to_string() } else { format!("{title} {message}") });
+        self.notice.set(Some(if message.is_empty() { title.to_string() } else { format!("{title} {message}") }));
         cx.notify();
     }
 }
