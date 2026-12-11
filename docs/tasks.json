@@ -18722,5 +18722,12 @@
     "status": "done",
     "title": "The studio tidies the library index and the thumbnails once a launch, as the app before it did",
     "detail": "The GPUI studio only ever added rows to the library index: a photo deleted or moved outside ONI stayed a row for good, counted by Wrapped and the projects, and its thumbnail stayed in the support folder; the tidy that pruned them went with the Slint app's launch, and #5588 then removed it as code nothing called. oni_engine::library::tidy and thumbnails::sweep come back from history with their checks; the tidy now also drops the rows an older build invented (library::drop_invented, which only the removed folder read ran). The studio runs it once a launch, off the interface thread, right after the gallery's first rows land in the index: rows of files gone from a disk that answers are pruned, the folder shown and the library's places keeping the rows of a folder gone for Locate and Forget, and on an index older than a day the thumbnails no row claims are swept, 5000 at most, none younger than ten minutes. Checked live: a NEF moved out of the folder between two launches loses its row on the second (tidy: 1 rows pruned)."
+  },
+  {
+    "id": 5601,
+    "type": "perf",
+    "status": "done",
+    "title": "The gallery's tile engine gives its textures back to the GPU once no tile waits",
+    "detail": "The tiles thread renders on an engine of its own, whose texture pool stays sized to the last photo decoded: on a session of 97 Lumix S1R RAWs it held 292 MB of GPU memory for as long as the gallery stayed open, every tile already drawn. The thread now purges that pool each time its queue runs dry, as an export does after each render; the next tile lays its textures again. Measured on that session: the process's footprint at rest falls from 919 MB to 717 MB, the graphics share from 292 MB to 62 MB. The rest is freed decode buffers the system allocator keeps for reuse and hands back under memory pressure; it does not grow with the folder."
   }
 ]

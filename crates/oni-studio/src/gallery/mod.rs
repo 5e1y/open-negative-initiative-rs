@@ -87,6 +87,12 @@ impl Drawer {
                 let path = {
                     let (held, ready) = &*queue;
                     let mut q = held.lock().expect("tiles");
+                    if q.is_empty()
+                        && let Ok(mut e) = engine.lock()
+                    {
+                        // Idle, the textures sized to the last photo's decode go back to the GPU.
+                        e.purge();
+                    }
                     while q.is_empty() {
                         q = ready.wait(q).expect("tiles");
                     }
